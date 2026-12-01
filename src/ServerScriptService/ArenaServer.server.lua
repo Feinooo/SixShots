@@ -18,6 +18,7 @@ local HttpService = game:GetService("HttpService")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local Debris = game:GetService("Debris")
+local TweenService = game:GetService("TweenService")
 local UserService = game:GetService("UserService")
 local StarterPlayer = game:GetService("StarterPlayer")
 
@@ -42,7 +43,7 @@ local CONFIG = {
 	PROTECTION = 2,              -- invincible à l'apparition (annulé dès qu'on tire)
 	SOIN_KILL = 30,
 
-	SHERIFF = { TETE = 100, CORPS = 50, MEMBRE = 35, BALLES = 6, CADENCE = 0.42, RECHARGE = 2.0, PORTEE = 600 },
+	SHERIFF = { TETE = 100, CORPS = 50, MEMBRE = 50, BALLES = 6, CADENCE = 0.42, RECHARGE = 2.0, PORTEE = 600 },
 	COUTEAU = { DEGATS = 100, PORTEE = 7.5, CADENCE = 0.55 },
 	TOLERANCE = 7,               -- marge (studs) pour accepter un tir du client malgré le ping
 
@@ -1104,6 +1105,44 @@ local function enleverProtection(fiche)
 	if ff then ff:Destroy() end
 end
 
+-- barre de vie moderne au-dessus de la tête (cachée pour soi-même)
+local function barreVie(fiche)
+	local tete = fiche.modele:FindFirstChild("Head")
+	local hum = fiche.humanoid
+	if not tete or not hum then return end
+	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	local bb = nouveau("BillboardGui", {
+		Name = "ArenaVie", Size = UDim2.fromOffset(130, 36), StudsOffsetWorldSpace = Vector3.new(0, 2.4, 0),
+		AlwaysOnTop = false, MaxDistance = 160, LightInfluence = 0, ResetOnSpawn = false,
+	}, tete)
+	if fiche.joueur then bb.PlayerToHideFrom = fiche.joueur end
+	nouveau("TextLabel", {
+		BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 16), Text = fiche.nom, Font = Enum.Font.GothamBold,
+		TextSize = 13, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.45,
+	}, bb)
+	local fond = nouveau("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 20), Size = UDim2.fromOffset(86, 8),
+		BackgroundColor3 = Color3.fromRGB(14, 14, 18), BackgroundTransparency = 0.2, BorderSizePixel = 0, ClipsDescendants = true,
+	}, bb)
+	nouveau("UICorner", { CornerRadius = UDim.new(0, 4) }, fond)
+	nouveau("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 1, Transparency = 0.3 }, fond)
+	local fantome = nouveau("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 210, 90), BorderSizePixel = 0 }, fond)
+	nouveau("UICorner", { CornerRadius = UDim.new(0, 4) }, fantome)
+	local plein = nouveau("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, fond)
+	nouveau("UICorner", { CornerRadius = UDim.new(0, 4) }, plein)
+	nouveau("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0, 0.25) }, plein)
+	for i = 1, 3 do
+		nouveau("Frame", { Position = UDim2.new(i / 4, 0, 0, 0), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = Color3.fromRGB(14, 14, 18), BackgroundTransparency = 0.3, BorderSizePixel = 0, ZIndex = 3 }, fond)
+	end
+	hum.HealthChanged:Connect(function(pv)
+		local p = math.clamp(pv / math.max(1, hum.MaxHealth), 0, 1)
+		plein.Size = UDim2.fromScale(p, 1)
+		plein.BackgroundColor3 = (p > 0.5 and Color3.new(1, 1, 1)) or (p > 0.25 and Color3.fromRGB(255, 176, 32)) or Color3.fromRGB(235, 60, 50)
+		TweenService:Create(fantome, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.25), { Size = UDim2.fromScale(p, 1) }):Play()
+	end)
+end
+
 local function enregistrer(modele, infos)
 	local hum = modele:FindFirstChildOfClass("Humanoid")
 	local fiche = {
@@ -1124,10 +1163,11 @@ local function enregistrer(modele, infos)
 	local ff = nouveau("ForceField", { Name = "ArenaProtection", Visible = true }, modele)
 	Debris:AddItem(ff, CONFIG.PROTECTION)
 	hum.Died:Connect(function() surMort(fiche) end)
+	barreVie(fiche)
 	return fiche
 end
 
-local function infliger(attaquant, cible, degats, zone, arme)
+local function infliger(attaquant, cible, degats, zone, arme, point)
 	if not cible or cible.mort or attaquant == cible then return false end
 	local hum = cible.humanoid
 	if not hum or hum.Health <= 0 then return false end
@@ -1135,7 +1175,10 @@ local function infliger(attaquant, cible, degats, zone, arme)
 	cible.derniereAttaque = { par = attaquant, tete = zone == "tete", arme = arme, t = os.clock() }
 	hum.Health = math.max(0, hum.Health - degats)
 	local tue = hum.Health <= 0
-	if attaquant.joueur then R.Touche:FireClient(attaquant.joueur, zone == "tete", tue, degats) end
+	if attaquant.joueur then
+		local tete = cible.modele:FindFirstChild("Head")
+		R.Touche:FireClient(attaquant.joueur, zone == "tete", tue, degats, point or (tete and tete.Position) or nil)
+	end
 	if cible.joueur then
 		local r = attaquant.modele:FindFirstChild("HumanoidRootPart")
 		R.Degat:FireClient(cible.joueur, r and r.Position or nil, degats)
@@ -1155,7 +1198,7 @@ local function tirer(fiche, origine, direction)
 		local cible = trouverFiche(res.Instance)
 		if cible and cible ~= fiche then
 			local zone = zoneTouchee(res.Instance)
-			touche = infliger(fiche, cible, degatsZone(zone), zone, "Sheriff")
+			touche = infliger(fiche, cible, degatsZone(zone), zone, "Sheriff", res.Position)
 		end
 	end
 	R.Effet:FireAllClients("Tir", fiche.modele, point, touche, res and res.Normal or nil)
@@ -1230,7 +1273,7 @@ R.Tir.OnServerEvent:Connect(function(joueur, origine, direction, partie, point)
 			if okDir and okPos and dist <= CONFIG.SHERIFF.PORTEE + 5 and ligneLibre(origine, point) then
 				valide = true
 				local zone = zoneTouchee(partie)
-				local touche = infliger(fiche, cible, degatsZone(zone), zone, "Sheriff")
+				local touche = infliger(fiche, cible, degatsZone(zone), zone, "Sheriff", point)
 				R.Effet:FireAllClients("Tir", perso, point, touche, nil)
 			end
 		end

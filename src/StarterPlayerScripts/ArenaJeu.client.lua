@@ -1196,9 +1196,41 @@ RE.Effet.OnClientEvent:Connect(function(type, modele, point, touche, normale)
 	end
 end)
 
-RE.Touche.OnClientEvent:Connect(function(tete, tue)
+-- chiffre de dégâts qui saute à l'endroit touché : blanc au corps, rouge et plus gros à la tête
+local function nombreDegat(point, degats, tete)
+	local ancre = partieEffet(Vector3.new(0.1, 0.1, 0.1), CFrame.new(point), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)
+	ancre.Transparency = 1
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(140, 56)
+	bb.AlwaysOnTop = true
+	bb.LightInfluence = 0
+	local decalage = Vector3.new((math.random() - 0.5) * 1.2, 0.6, 0)
+	bb.StudsOffsetWorldSpace = decalage
+	bb.Adornee = ancre
+	bb.Parent = ancre
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Text = tostring(degats)
+	t.Font = F.titre
+	t.TextSize = tete and 36 or 26
+	t.TextColor3 = tete and Color3.fromRGB(255, 50, 50) or Color3.new(1, 1, 1)
+	t.TextStrokeColor3 = Color3.new(0, 0, 0)
+	t.TextStrokeTransparency = 0.15
+	t.Parent = bb
+	local echelleTexte = Instance.new("UIScale")
+	echelleTexte.Scale = 1.6
+	echelleTexte.Parent = t
+	TweenService:Create(echelleTexte, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	TweenService:Create(bb, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { StudsOffsetWorldSpace = decalage + Vector3.new(0, 1.6, 0) }):Play()
+	TweenService:Create(t, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.45), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	Debris:AddItem(ancre, 0.9)
+end
+
+RE.Touche.OnClientEvent:Connect(function(tete, tue, degats, point)
 	hitmarker(tete, tue)
 	jouerSon(tue and "kill" or (tete and "tete" or "touche"))
+	if point and degats then nombreDegat(point, degats, tete) end
 end)
 
 RE.Degat.OnClientEvent:Connect(function(position, degats)
