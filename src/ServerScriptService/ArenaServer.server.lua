@@ -375,8 +375,8 @@ local function construireSheriffMesh(skin, source)
 			if c:IsA("MeshPart") then c.TextureID = "" end
 			local n = c.Name
 			if string.find(n, "Neon", 1, true) then
-				c.Color = skin.accent or skin.detail
-				c.Material = Enum.Material.Neon
+				c.Color = skin.accent or b
+				c.Material = skin.accent and Enum.Material.Neon or Enum.Material.Metal
 			elseif string.find(n, "Bordure", 1, true) then
 				c.Color = b
 				c.Material = Enum.Material.Metal
