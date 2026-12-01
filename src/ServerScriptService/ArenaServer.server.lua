@@ -380,10 +380,13 @@ end
 -- Sheriff en vrai modèle 3D (fait dans Blender) : un Model « SheriffMesh » dans ReplicatedStorage.
 -- Les pièces « Marqueur_* » donnent le bout du canon, la prise, le haut, le centre du barillet et la visée.
 -- Chaque pièce a sa zone dans le nom (Corps, Bordure, Crosse, Neon, Fonce) pour les couleurs des skins.
+-- Pareil pour le couteau : « KnifeMesh » (blender/couteau.py), zones en plus : Acier (lame), Clair (fil).
 local LONGUEUR_SHERIFF = 2.3 -- distance prise → bout du canon en studs (même taille qu'avant)
+local LONGUEUR_COUTEAU = 2.12 -- distance prise → pointe de la lame en studs
 local sourceMesh = ReplicatedStorage:FindFirstChild("SheriffMesh")
+local sourceCouteau = ReplicatedStorage:FindFirstChild("KnifeMesh")
 
-local function construireSheriffMesh(skin, source)
+local function construireArmeMesh(nomOutil, skin, source, longueur)
 	local function trouver(nom)
 		for _, o in ipairs(source:GetDescendants()) do
 			if o:IsA("BasePart") and string.find(o.Name, nom, 1, true) then return o end
@@ -392,7 +395,7 @@ local function construireSheriffMesh(skin, source)
 	end
 	local mBout, mPrise, mHaut = trouver("Marqueur_Bout"), trouver("Marqueur_Prise"), trouver("Marqueur_Haut")
 	if not (mBout and mPrise and mHaut) then
-		warn("[SIX SHOTS] SheriffMesh : marqueurs introuvables, on garde le Sheriff en blocs.")
+		warn("[SIX SHOTS] " .. source.Name .. " : marqueurs introuvables, on garde l'arme en blocs.")
 		return nil
 	end
 	local prise = mPrise.Position
@@ -401,9 +404,9 @@ local function construireSheriffMesh(skin, source)
 	avant = (avant - haut * avant:Dot(haut)).Unit
 	local droite = avant:Cross(haut)
 	local repere = CFrame.fromMatrix(prise, droite, haut, -avant)
-	local k = LONGUEUR_SHERIFF / math.max(0.01, repere:PointToObjectSpace(mBout.Position).Magnitude)
+	local k = longueur / math.max(0.01, repere:PointToObjectSpace(mBout.Position).Magnitude)
 
-	local outil = nouveau("Tool", { Name = "Sheriff", CanBeDropped = false, RequiresHandle = true, ManualActivationOnly = true, ToolTip = "Sheriff" })
+	local outil = nouveau("Tool", { Name = nomOutil, CanBeDropped = false, RequiresHandle = true, ManualActivationOnly = true, ToolTip = nomOutil })
 	outil:SetAttribute("Skin", skin.id)
 	local h = pieceArme(outil, "Handle", Vector3.new(0.25, 0.25, 0.25), CFrame.new(), skin.crosse, Enum.Material.SmoothPlastic)
 	h.Transparency = 1
@@ -428,6 +431,14 @@ local function construireSheriffMesh(skin, source)
 			if string.find(n, "Neon", 1, true) then
 				c.Color = skin.accent or b
 				c.Material = skin.accent and Enum.Material.Neon or Enum.Material.Metal
+			elseif string.find(n, "Clair", 1, true) then
+				c.Color = Color3.fromRGB(245, 247, 250) -- fil de la lame, très brillant
+				c.Material = Enum.Material.Metal
+				c.Reflectance = 0.35
+			elseif string.find(n, "Acier", 1, true) then
+				c.Color = Color3.fromRGB(214, 218, 224) -- acier de la lame (même couleur pour tous les skins)
+				c.Material = Enum.Material.Metal
+				c.Reflectance = 0.25
 			elseif string.find(n, "Bordure", 1, true) then
 				c.Color = b
 				c.Material = Enum.Material.Metal
@@ -458,12 +469,15 @@ end
 if sourceMesh then
 	print("[SIX SHOTS] SheriffMesh trouvé : le Sheriff utilise le modèle 3D.")
 end
+if sourceCouteau then
+	print("[SIX SHOTS] KnifeMesh trouvé : le couteau utilise le modèle 3D.")
+end
 
 for _, s in ipairs(SKINS) do
-	local a = (sourceMesh and construireSheriffMesh(s, sourceMesh)) or construireSheriff(s)
+	local a = (sourceMesh and construireArmeMesh("Sheriff", s, sourceMesh, LONGUEUR_SHERIFF)) or construireSheriff(s)
 	a.Name = "Sheriff_" .. s.id
 	a.Parent = dossierModeles
-	local k = construireCouteau(s)
+	local k = (sourceCouteau and construireArmeMesh("Knife", s, sourceCouteau, LONGUEUR_COUTEAU)) or construireCouteau(s)
 	k.Name = "Knife_" .. s.id
 	k.Parent = dossierModeles
 end

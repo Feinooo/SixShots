@@ -124,10 +124,11 @@ local ECHELLE_VUE = 0.25
 local SHERIFF_HANCHE = CFrame.new(1.05, -1.25, -2.6) * CFrame.Angles(0.12, 0.24, 0.16)
 -- COUTEAU : la main est en bas à droite, la lame part vers la gauche (vers le centre),
 -- le plat de la lame face à toi et les dents du dos en bas (comme sur la capture)
-local COUTEAU_MAIN = CFrame.new(0.62, -0.74, -2.0)
+-- (valeurs identiques à blender/couteau.py : COUTEAU_MAIN / COUTEAU_DIR)
+local COUTEAU_MAIN = CFrame.new(0.55, -0.6, -1.6)
 local COUTEAU_ROT
 do
-	local d = Vector3.new(-0.75, -0.12, -0.65).Unit -- direction de la lame vue de la caméra
+	local d = Vector3.new(-0.88, -0.28, -0.45).Unit -- direction de la lame vue de la caméra
 	local z = -d
 	local face = Vector3.new(0, 0, 1)
 	local x = (face - d * face:Dot(d)).Unit
@@ -967,9 +968,53 @@ local function construireVue(outil)
 	local couleurPoing = peau:Lerp(Color3.new(0, 0, 0), 0.18)
 	-- BRAS façon low-poly (comme la capture) : gros avant-bras qui s'élargit vers le coude, poing qui tient l'arme.
 	-- grip / versCoude sont en coordonnées CAMÉRA ; ref = position de base de l'arme (pour les convertir)
+	-- BrasMesh (fait dans Blender, blender/couteau.py) : repère pris sur ses marqueurs Main / Coude / Haut
+	local brasMesh = ReplicatedStorage:FindFirstChild("BrasMesh")
+	local brasRepere, brasEchelle
+	if brasMesh then
+		local function trouver(n)
+			for _, o in ipairs(brasMesh:GetDescendants()) do
+				if o:IsA("BasePart") and string.find(o.Name, n, 1, true) then return o end
+			end
+		end
+		local mMain, mCoude, mHaut = trouver("Marqueur_Main"), trouver("Marqueur_Coude"), trouver("Marqueur_Haut")
+		if mMain and mCoude and mHaut then
+			local z = (mCoude.Position - mMain.Position).Unit
+			local y = mHaut.Position - mMain.Position
+			y = (y - z * y:Dot(z)).Unit
+			brasRepere = CFrame.fromMatrix(mMain.Position, y:Cross(z), y, z)
+			brasEchelle = 4.8 / math.max(0.01, (mCoude.Position - mMain.Position).Magnitude)
+		else
+			brasMesh = nil
+		end
+	end
 	local function bras(ref, grip, versCoude, nom, avecPoing)
 		local W, H, E, L = 0.62, 0.56, 0.2, 4.6
 		local e = versCoude.Unit
+		if brasMesh then
+			-- le poing (marqueur Main) est sur la prise, l'avant-bras part vers le coude
+			local cadre = ref:Inverse() * CFrame.lookAt(grip, grip - e, Vector3.new(0, 1, 0))
+			for _, src in ipairs(brasMesh:GetDescendants()) do
+				if src:IsA("BasePart") and not string.find(src.Name, "Marqueur", 1, true)
+					and (avecPoing or not string.find(src.Name, "Poing", 1, true)) then
+					local p = src:Clone()
+					for _, ch in ipairs(p:GetChildren()) do ch:Destroy() end
+					local loc = brasRepere:ToObjectSpace(src.CFrame)
+					p.Size = src.Size * brasEchelle * ECHELLE_VUE
+					p.Color = peau
+					p.Material = Enum.Material.SmoothPlastic
+					if p:IsA("MeshPart") then p.TextureID = "" end
+					p.Anchored = true
+					p.CanCollide = false
+					p.CanQuery = false
+					p.CanTouch = false
+					p.CastShadow = false
+					p.Parent = m
+					table.insert(parts, { p = p, o = cadre * CFrame.new(loc.Position * brasEchelle) * loc.Rotation, nom = nom })
+				end
+			end
+			return
+		end
 		local debut = grip + e * (avecPoing and 0.26 or 0)
 		local centre = debut + e * (L / 2)
 		local o = ref:Inverse() * CFrame.lookAt(centre, centre - e, Vector3.new(0, 1, 0))
@@ -988,8 +1033,9 @@ local function construireVue(outil)
 		bras(SHERIFF_HANCHE, SHERIFF_HANCHE * Vector3.new(0, -0.12, 0.14), Vector3.new(0.9, -1.05, 1.5), "Bras", true)
 	else
 		-- bras droit qui tient le manche + bout du bras gauche dans le coin en bas à gauche
-		bras(COUTEAU_MAIN, COUTEAU_MAIN * (COUTEAU_ROT * Vector3.new(0, 0, 0.22)), Vector3.new(1.0, -0.85, 1.6), "Bras", true)
-		bras(COUTEAU_MAIN, Vector3.new(-1.05, -0.9, -1.9), Vector3.new(-0.9, -0.95, 1.6), "BrasFixe", false)
+		-- (mêmes valeurs que blender/couteau.py, réglées sur la capture avec le rendu couteau_jeu.png)
+		bras(COUTEAU_MAIN, COUTEAU_MAIN.Position, Vector3.new(0.75, -0.65, 1.0), "Bras", true)
+		bras(COUTEAU_MAIN, Vector3.new(-0.95, -0.78, -1.6), Vector3.new(-0.8, -0.9, 1.2), "BrasFixe", false)
 	end
 	S.ligneVisee = modele:GetAttribute("LigneVisee") or 0.87
 	S.centreBarillet = modele:GetAttribute("CentreBarillet") or Vector3.new(0, 0.5, -0.42)
