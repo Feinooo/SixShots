@@ -43,6 +43,14 @@ lireConfig()
 ReplicatedStorage:GetAttributeChangedSignal("Config"):Connect(lireConfig)
 
 -- Sons de base de Roblox en attendant : remplace-les par des sons de la Toolbox si tu veux.
+-- >>> COLLE ICI LES ID DE TES SONS IMPORTÉS (dossier SixShots\sons) : "rbxassetid://123456789" <<<
+local MES_SONS = {
+	tir = "",      -- tir.wav
+	touche = "",   -- touche.wav (50 dégâts)
+	tete = "",     -- tete.wav (headshot)
+	kill = "",     -- kill.wav
+}
+
 local SONS = {
 	tir = { id = "rbxasset://sounds/Rocket shot.wav", volume = 0.5, vitesse = 1.8 },
 	vide = { id = "rbxasset://sounds/button.wav", volume = 0.5, vitesse = 1.5 },
@@ -55,6 +63,13 @@ local SONS = {
 	kill = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.9, vitesse = 1 },
 	niveau = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.9, vitesse = 0.75 },
 }
+-- si un son perso est rempli, il remplace celui de secours (et joue à sa vitesse normale)
+local REGLAGE_PERSO = { tir = 0.7, touche = 0.6, tete = 0.9, kill = 0.8 }
+for nom, id in pairs(MES_SONS) do
+	if id ~= "" and SONS[nom] then
+		SONS[nom] = { id = id, volume = REGLAGE_PERSO[nom] or 0.7, vitesse = 1 }
+	end
+end
 
 -- Réglages (remplacés par ceux du menu dès qu'ils arrivent)
 local REG = {
