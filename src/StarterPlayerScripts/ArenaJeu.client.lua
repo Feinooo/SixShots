@@ -120,6 +120,20 @@ local S = {
 -- identique, mais elle ne dépasse plus dans les murs quand on est collé à un bord de la map.
 local ECHELLE_VUE = 0.25
 
+-- position de l'arme à la hanche (coordonnées caméra, avant ECHELLE_VUE)
+local SHERIFF_HANCHE = CFrame.new(1.05, -1.25, -2.6) * CFrame.Angles(0.12, 0.24, 0.16)
+-- COUTEAU : la main est en bas à droite, la lame part vers la gauche (vers le centre),
+-- le plat de la lame face à toi et les dents du dos en bas (comme sur la capture)
+local COUTEAU_MAIN = CFrame.new(0.62, -0.74, -2.0)
+local COUTEAU_ROT
+do
+	local d = Vector3.new(-0.75, -0.12, -0.65).Unit -- direction de la lame vue de la caméra
+	local z = -d
+	local face = Vector3.new(0, 0, 1)
+	local x = (face - d * face:Dot(d)).Unit
+	COUTEAU_ROT = CFrame.fromMatrix(Vector3.zero, x, z:Cross(x), z)
+end
+
 local effetsLocaux = Instance.new("Folder")
 effetsLocaux.Name = "ArenaEffetsLocaux"
 effetsLocaux.Parent = workspace
@@ -175,6 +189,21 @@ task.spawn(function()
 	end
 	pcall(function() game:GetService("ContentProvider"):PreloadAsync(aCharger) end)
 end)
+
+-- PAS de son « ouhh » de Roblox à la mort (pour tous les persos) : on met le son « Died » à 0
+local function couperSonMort(perso)
+	local function verifier(o)
+		if o:IsA("Sound") and o.Name == "Died" then o.Volume = 0 end
+	end
+	for _, o in ipairs(perso:GetDescendants()) do verifier(o) end
+	perso.DescendantAdded:Connect(verifier)
+end
+local function brancherSonsJoueur(p)
+	if p.Character then couperSonMort(p.Character) end
+	p.CharacterAdded:Connect(couperSonMort)
+end
+for _, p in ipairs(Players:GetPlayers()) do brancherSonsJoueur(p) end
+Players.PlayerAdded:Connect(brancherSonsJoueur)
 
 local function jouerSon(nom, position, volumeMult)
 	local s = SONS[nom]
@@ -888,6 +917,8 @@ local function construireVue(outil)
 	m.Name = "ArenaVueArme"
 	local parts = {}
 	local bout
+	-- le couteau est tourné dans la main (voir COUTEAU_ROT) ; le Sheriff garde son orientation
+	local rotModele = (outil.Name == "Knife") and COUTEAU_ROT or CFrame.new()
 	for _, p in ipairs(modele:GetDescendants()) do
 		if p:IsA("BasePart") then
 			local c = p:Clone()
@@ -904,24 +935,26 @@ local function construireVue(outil)
 				if att:IsA("Attachment") then att.Position = att.Position * ECHELLE_VUE end
 			end
 			c.Parent = m
-			table.insert(parts, { p = c, o = handle.CFrame:ToObjectSpace(p.CFrame), nom = p.Name })
+			table.insert(parts, { p = c, o = rotModele * handle.CFrame:ToObjectSpace(p.CFrame), nom = p.Name })
 			if p == handle then bout = c:FindFirstChild("Bout") end
 		end
 	end
-	local function membre(taille, couleur, mat, offset)
-		local p = Instance.new("Part")
+	local function piece(classe, taille, couleur, offset, nom)
+		local p = Instance.new(classe)
 		p.Size = taille * ECHELLE_VUE
 		p.Color = couleur
-		p.Material = mat
+		p.Material = Enum.Material.SmoothPlastic
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
 		p.Anchored = true
 		p.CanCollide = false
 		p.CanQuery = false
 		p.CanTouch = false
 		p.CastShadow = false
 		p.Parent = m
-		table.insert(parts, { p = p, o = offset, nom = "Bras" })
+		table.insert(parts, { p = p, o = offset, nom = nom })
 	end
-	-- un seul bras, couleur de peau de ton avatar (Body Colors), main qui entoure la crosse
+	-- couleur de ton avatar (Body Colors)
 	local perso = joueur.Character
 	local peau = Color3.fromRGB(234, 184, 146)
 	local couleurs = perso and perso:FindFirstChildOfClass("BodyColors")
@@ -931,12 +964,32 @@ local function construireVue(outil)
 		local mainReelle = perso and (perso:FindFirstChild("RightHand") or perso:FindFirstChild("Right Arm"))
 		if mainReelle then peau = mainReelle.Color end
 	end
-	-- un seul bras rectangle (pas de main à part), son bout tient la crosse
-	local lisse = Enum.Material.SmoothPlastic
+	local couleurPoing = peau:Lerp(Color3.new(0, 0, 0), 0.18)
+	-- BRAS façon low-poly (comme la capture) : gros avant-bras qui s'élargit vers le coude, poing qui tient l'arme.
+	-- grip / versCoude sont en coordonnées CAMÉRA ; ref = position de base de l'arme (pour les convertir)
+	local function bras(ref, grip, versCoude, nom, avecPoing)
+		local W, H, E, L = 0.62, 0.56, 0.2, 4.6
+		local e = versCoude.Unit
+		local debut = grip + e * (avecPoing and 0.26 or 0)
+		local centre = debut + e * (L / 2)
+		local o = ref:Inverse() * CFrame.lookAt(centre, centre - e, Vector3.new(0, 1, 0))
+		piece("Part", Vector3.new(W, H, L), peau, o, nom)
+		-- 4 biseaux : rien côté main, de plus en plus épais vers le coude
+		piece("WedgePart", Vector3.new(W, E, L), peau, o * CFrame.new(0, H / 2 + E / 2, 0), nom)
+		piece("WedgePart", Vector3.new(W, E, L), peau, o * CFrame.new(0, -(H / 2 + E / 2), 0) * CFrame.Angles(0, 0, math.pi), nom)
+		piece("WedgePart", Vector3.new(H, E, L), peau, o * CFrame.new(W / 2 + E / 2, 0, 0) * CFrame.Angles(0, 0, -math.pi / 2), nom)
+		piece("WedgePart", Vector3.new(H, E, L), peau, o * CFrame.new(-(W / 2 + E / 2), 0, 0) * CFrame.Angles(0, 0, math.pi / 2), nom)
+		if avecPoing then
+			piece("Part", Vector3.new(W * 0.92, H * 1.02, 0.5), couleurPoing, o * CFrame.new(0, 0, -L / 2 - 0.25), nom)
+		end
+	end
 	if outil.Name == "Sheriff" then
-		membre(Vector3.new(0.55, 0.55, 3.4), peau, lisse, CFrame.new(0, -0.32, 1.5) * CFrame.Angles(0.22, 0, 0))
+		-- un seul bras (le droit), qui arrive d'en bas à droite et tient la crosse
+		bras(SHERIFF_HANCHE, SHERIFF_HANCHE * Vector3.new(0, -0.12, 0.14), Vector3.new(0.9, -1.05, 1.5), "Bras", true)
 	else
-		membre(Vector3.new(0.55, 0.55, 3.4), peau, lisse, CFrame.new(0, -0.05, 1.75) * CFrame.Angles(0.1, 0, 0))
+		-- bras droit qui tient le manche + bout du bras gauche dans le coin en bas à gauche
+		bras(COUTEAU_MAIN, COUTEAU_MAIN * (COUTEAU_ROT * Vector3.new(0, 0, 0.22)), Vector3.new(1.0, -0.85, 1.6), "Bras", true)
+		bras(COUTEAU_MAIN, Vector3.new(-1.05, -0.9, -1.9), Vector3.new(-0.9, -0.95, 1.6), "BrasFixe", false)
 	end
 	S.ligneVisee = modele:GetAttribute("LigneVisee") or 0.87
 	S.centreBarillet = modele:GetAttribute("CentreBarillet") or Vector3.new(0, 0.5, -0.42)
@@ -2032,12 +2085,12 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	local base
 	if vue.type == "Sheriff" then
 		-- petit et bas à droite : le haut de l'arme reste sous la ligne du réticule
-		local hanche = CFrame.new(1.05, -1.25, -2.6) * CFrame.Angles(0.12, 0.24, 0.16)
+		local hanche = SHERIFF_HANCHE
 		-- en visée : au centre, assez loin pour rester petit, guidon pile sur le réticule
 		local visee = CFrame.new(0, -(S.ligneVisee or 0.87), -2.7)
 		base = hanche:Lerp(visee, ads)
 	else
-		base = CFrame.new(1.05, -1.15, -2.2) * CFrame.Angles(0.2, 0.3, 0.1)
+		base = COUTEAU_MAIN -- la main ; l'orientation du couteau est déjà dans ses pièces (COUTEAU_ROT)
 	end
 	local sprintPose = CFrame.new():Lerp(CFrame.new(-0.1, -0.35, 0.2) * CFrame.Angles(-0.5, 0.75, 0.25), S.sprintAlpha)
 	local accroupiPose = (S.accroupi or S.glisse) and CFrame.new(-0.05, 0.03, 0) * CFrame.Angles(0, 0, 0.08) or CFrame.new()
@@ -2062,7 +2115,9 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	end
 	local mur = S.murAlpha
 	local repli = CFrame.new(-0.1 * mur, 0.15 * mur, 1.4 * mur) * CFrame.Angles(0.85 * mur, -0.15 * mur, 0.2 * mur)
-	local L = base * sprintPose * accroupiPose * mouvement * repli * bob * sway * sortie * recul * rueKill * special * coup
+	-- le bras gauche (couteau) suit les mouvements mais pas les coups / inspections
+	local Lfixe = base * sprintPose * accroupiPose * mouvement * repli * bob * sway * sortie
+	local L = Lfixe * recul * rueKill * special * coup
 	local cf = camera.CFrame * L
 	-- tout ce qui s'appelle « Barillet... » tourne autour de l'axe du barillet
 	local pivot
@@ -2082,8 +2137,8 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	end
 	local camCF = camera.CFrame
 	for _, piece in ipairs(vue.parts) do
-		local rel = L
-		if tour and piece.nom ~= "Bras" then rel = rel * tour end
+		local rel = (piece.nom == "BrasFixe") and Lfixe or L
+		if tour and piece.nom ~= "Bras" and piece.nom ~= "BrasFixe" then rel = rel * tour end
 		if pivot and string.sub(piece.nom, 1, 8) == "Barillet" then
 			rel = rel * pivot * piece.o
 		else

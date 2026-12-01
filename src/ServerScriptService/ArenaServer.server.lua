@@ -313,32 +313,65 @@ local function construireCouteau(skin)
 	outil:SetAttribute("Skin", skin.id)
 	local c, mc = skin.corps, Enum.Material[skin.matCorps]
 	local g, mg = skin.crosse, Enum.Material[skin.matCrosse]
-	local acier = Color3.fromRGB(196, 200, 206)
+	-- COUTEAU BAÏONNETTE (comme la capture) : lame large et brillante avec pointe, dents sur le dos,
+	-- trou ovale, garde avec anneau côté dos, manche noir strié. Lame vers -Z, dos vers +Y, fil vers -Y.
+	local acier = Color3.fromRGB(214, 218, 224)
+	local filClair = Color3.fromRGB(245, 247, 250)
+	local creux = Color3.fromRGB(34, 36, 40)
+	local M = Enum.Material.Metal
+	local function brillant(p) p.Reflectance = 0.25 return p end
+	local function coin(nom, taille, cf, couleur, mat)
+		local w = Instance.new("WedgePart")
+		w.Name = nom
+		w.Size = taille
+		w.CFrame = cf
+		w.Color = couleur
+		w.Material = mat
+		w.CanCollide = false
+		w.CanQuery = false
+		w.CanTouch = false
+		w.Massless = true
+		w.CastShadow = false
+		w.Parent = outil
+		return w
+	end
 	local h = pieceArme(outil, "Handle", Vector3.new(0.25, 0.25, 0.25), CFrame.new(), g, mg)
 	h.Transparency = 1
-	pieceArme(outil, "Manche", Vector3.new(0.26, 0.32, 0.95), CFrame.new(0, 0, 0.15), g, mg)
-	for i = 0, 2 do
-		pieceArme(outil, "Strie", Vector3.new(0.28, 0.34, 0.06), CFrame.new(0, 0, -0.15 + i * 0.25), g:Lerp(Color3.new(0, 0, 0), 0.35), mg)
+
+	-- MANCHE : noir (couleur crosse du skin) avec anneaux, pommeau métal
+	pieceArme(outil, "Manche", Vector3.new(0.24, 0.3, 0.9), CFrame.new(0, 0, 0.2), g, mg)
+	for i = 0, 3 do
+		pieceArme(outil, "Strie", Vector3.new(0.26, 0.32, 0.05), CFrame.new(0, 0, -0.1 + i * 0.2), g:Lerp(Color3.new(0, 0, 0), 0.4), mg)
 	end
-	pieceArme(outil, "Pommeau", Vector3.new(0.28, 0.34, 0.14), CFrame.new(0, 0, 0.68), c, mc)
-	pieceArme(outil, "Garde", Vector3.new(0.2, 0.58, 0.1), CFrame.new(0, 0.04, -0.36), c, mc)
-	pieceArme(outil, "Lame", Vector3.new(0.05, 0.38, 1.15), CFrame.new(0, 0.08, -0.98), acier, Enum.Material.Metal)
-	pieceArme(outil, "Fil", Vector3.new(0.055, 0.05, 1.12), CFrame.new(0, -0.1, -0.98), Color3.fromRGB(235, 238, 242), Enum.Material.Metal)
-	local pointe = Instance.new("WedgePart")
-	pointe.Name = "Pointe"
-	pointe.Size = Vector3.new(0.05, 0.38, 0.5)
-	pointe.CFrame = CFrame.new(0, 0.08, -1.8) * CFrame.Angles(0, 0, math.pi)
-	pointe.Color = acier
-	pointe.Material = Enum.Material.Metal
-	pointe.CanCollide = false
-	pointe.CanQuery = false
-	pointe.CanTouch = false
-	pointe.Massless = true
-	pointe.CastShadow = false
-	pointe.Parent = outil
-	pieceArme(outil, "Dos", Vector3.new(0.07, 0.06, 1.0), CFrame.new(0, 0.28, -0.92), c, mc)
+	pieceArme(outil, "Pommeau", Vector3.new(0.26, 0.34, 0.12), CFrame.new(0, 0, 0.7), c, mc)
+
+	-- GARDE + ANNEAU (côté dos de la lame)
+	pieceArme(outil, "Garde", Vector3.new(0.14, 0.62, 0.09), CFrame.new(0, 0.1, -0.3), c, mc)
+	local centreAnneau, r = Vector3.new(0, 0.5, -0.14), 0.15
+	for k = 0, 9 do
+		local a = math.rad(k * 36)
+		local pos = centreAnneau + Vector3.new(0, r * math.cos(a), r * math.sin(a))
+		local tangente = Vector3.new(0, -math.sin(a), math.cos(a))
+		pieceArme(outil, "Anneau", Vector3.new(0.07, 0.07, 0.11), CFrame.lookAt(pos, pos + tangente, Vector3.new(1, 0, 0)), c, mc)
+	end
+
+	-- LAME : corps + fil clair + gouttière + pointe (le dos descend vers la pointe)
+	brillant(pieceArme(outil, "Lame", Vector3.new(0.05, 0.4, 1.3), CFrame.new(0, 0, -1.0), acier, M))
+	brillant(pieceArme(outil, "Fil", Vector3.new(0.056, 0.07, 1.3), CFrame.new(0, -0.17, -1.0), filClair, M))
+	brillant(pieceArme(outil, "FilPointe", Vector3.new(0.056, 0.07, 0.42), CFrame.new(0, -0.17, -1.85), filClair, M))
+	brillant(coin("Pointe", Vector3.new(0.05, 0.4, 0.55), CFrame.new(0, 0, -1.925), acier, M))
+	pieceArme(outil, "Gouttiere", Vector3.new(0.058, 0.035, 0.85), CFrame.new(0, 0.07, -0.95), acier:Lerp(Color3.new(0, 0, 0), 0.35), M)
+	-- trou ovale près de la garde
+	pieceArme(outil, "Trou", Vector3.new(0.06, 0.09, 0.12), CFrame.new(0, 0.08, -0.56), creux, M)
+	for _, dz in ipairs({ -0.06, 0.06 }) do
+		pieceArme(outil, "Trou", Vector3.new(0.06, 0.09, 0.09), CFrame.new(0, 0.08, -0.56 + dz), creux, M, CYL) -- axe du cylindre = X = face de la lame
+	end
+	-- dents sur le dos de la lame
+	for i = 0, 6 do
+		brillant(coin("Dent", Vector3.new(0.05, 0.06, 0.075), CFrame.new(0, 0.23, -0.5 - i * 0.075), acier, M))
+	end
 	if skin.accent then
-		pieceArme(outil, "Lueur", Vector3.new(0.075, 0.03, 0.9), CFrame.new(0, 0.315, -0.92), skin.accent, Enum.Material.Neon)
+		pieceArme(outil, "Lueur", Vector3.new(0.06, 0.03, 0.8), CFrame.new(0, 0.07, -0.97), skin.accent, Enum.Material.Neon)
 	end
 	souder(outil, h)
 	return outil
