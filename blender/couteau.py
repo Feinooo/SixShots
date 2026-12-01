@@ -22,10 +22,11 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 
 # ------------------------------------------------------------------ valeurs du jeu (identiques à ArenaJeu)
-COUTEAU_MAIN = Vector((0.55, -0.6, -1.6))        # main droite, coordonnées caméra Roblox
-COUTEAU_DIR = Vector((-0.88, -0.28, -0.45))       # direction de la lame (caméra Roblox)
-BRAS_DROIT_DIR = Vector((0.75, -0.65, 1.0))        # de la main vers le coude
-BRAS_GAUCHE_MAIN = Vector((-0.95, -0.78, -1.6))
+COUTEAU_MAIN = Vector((0.8, -0.52, -1.7))        # main droite, coordonnées caméra Roblox
+COUTEAU_DIR = Vector((-0.95, -0.22, -0.25))       # direction de la lame (caméra Roblox)
+BRAS_DROIT_DIR = Vector((0.8, -0.6, 0.9))        # de la main vers le coude
+BRAS_DROIT_DECALAGE = Vector((0.06, 0.15, 0.0))  # la main un peu au-dessus de la prise (cache le manche)
+BRAS_GAUCHE_MAIN = Vector((-1.3, -1.18, -1.07))
 BRAS_GAUCHE_DIR = Vector((-0.8, -0.9, 1.2))
 FOV = 80
 
@@ -129,40 +130,39 @@ def marqueur(nom, pos):
 
 # ================================================================== LE COUTEAU
 CIBLE = COUTEAU
-DOS, FIL, TALON, BOUT_Y = 0.2, -0.2, -0.34, -2.12
+DOS, FIL, TALON, BOUT_Y = 0.2, -0.3, -0.34, -2.3
 
-# --- lame : talon, dos droit avec dents, pointe en « clip » qui descend, fil qui remonte en ventre
-pts = [(TALON, FIL + 0.01), (TALON, DOS)]
-y = -0.46
+# --- lame (comme la capture) : DOS droit avec des dents fines près de la garde, la POINTE est sur la ligne
+# du dos ; le FIL fait un gros ventre qui remonte jusqu'à la pointe. En jeu le dos est en bas.
+POINTE_Z = DOS - 0.04
+pts = [(TALON, FIL + 0.02), (TALON, DOS)]
+y = -0.62
 pts.append((y, DOS))
-for i in range(8):  # dents de scie (vers l'avant)
-    pts += [(y - 0.055, DOS + 0.062), (y - 0.075, DOS)]
-    y -= 0.075
-pts.append((-1.36, DOS))
-for i in range(1, 9):  # clip : courbe concave du dos vers la pointe
-    s = i / 8
-    pts.append((-1.36 + (BOUT_Y + 1.36) * s, DOS - 0.2 * (s ** 1.7)))
-bord = []  # le fil, de la pointe vers le talon
-for i in range(1, 13):
-    u = 1 - i / 12
-    yy = -1.0 + (BOUT_Y + 1.0) * u
-    bord.append((yy, FIL + 0.2 * (u ** 2.3)))
-bord += [(-0.6, FIL), (TALON + 0.02, FIL)]
+for i in range(12):  # dents fines
+    pts += [(y - 0.032, DOS + 0.045), (y - 0.046, DOS)]
+    y -= 0.046
+pts += [(-1.95, DOS), (-2.12, DOS - 0.01), (BOUT_Y, POINTE_Z)]
+bord = []  # le fil, de la pointe vers le talon (ventre)
+for i in range(1, 15):
+    u = 1 - i / 14
+    yy = -0.95 + (BOUT_Y + 0.95) * u
+    bord.append((yy, FIL + (POINTE_Z - FIL) * (u ** 1.9)))
+bord += [(-0.6, FIL), (TALON + 0.03, FIL)]
 pts += bord
-lame = profil("Acier_Lame", pts, 0.05, biseau=0.012)
-creuser_ovale(lame, 0.085, 0.045, (0, -0.64, 0.05))
+lame = profil("Acier_Lame", pts, 0.055, biseau=0.012)
+creuser_ovale(lame, 0.15, 0.045, (0, -0.9, -0.02))
 
-# biseau brillant le long du fil
-fil_haut = [(yy, zz + 0.075) for (yy, zz) in bord[:-1]]
-fil_pts = [(BOUT_Y + 0.04, 0.0)] + bord[1:-1] + list(reversed(fil_haut[1:]))
-profil("Clair_Fil", fil_pts, 0.058, biseau=0.0)
-# gouttière (filet lumineux pour les skins à néon)
-profil("Neon_Gouttiere", [(-0.82, 0.035), (-1.48, 0.035), (-1.52, 0.055), (-0.82, 0.065)], 0.056, biseau=0.0)
+# biseau brillant le long du fil (bande claire de 0.08)
+fil_int = [(yy, zz + 0.08) for (yy, zz) in bord[:-1]]
+fil_pts = [(BOUT_Y + 0.03, POINTE_Z - 0.01)] + bord[1:-1] + list(reversed(fil_int[1:]))
+profil("Clair_Fil", fil_pts, 0.062, biseau=0.0)
+# filet le long du dos (lumineux pour les skins à néon)
+profil("Neon_Gouttiere", [(-1.3, DOS - 0.07), (-2.0, DOS - 0.07), (-2.02, DOS - 0.05), (-1.3, DOS - 0.045)], 0.06, biseau=0.0)
 
-# --- garde + anneau côté dos
-profil("Corps_Garde", [(-0.29, -0.27), (-0.29, 0.42), (-0.37, 0.42), (-0.37, -0.27)], 0.15, biseau=0.025)
-bpy.ops.mesh.primitive_torus_add(major_radius=0.13, minor_radius=0.032, major_segments=32, minor_segments=10,
-                                 location=(0, -0.22, 0.53), rotation=(0, math.radians(90), 0))
+# --- garde : dépasse côté FIL ; anneau côté DOS, collé à la garde
+profil("Corps_Garde", [(-0.3, FIL - 0.16), (-0.3, DOS + 0.05), (-0.37, DOS + 0.05), (-0.37, FIL - 0.16)], 0.15, biseau=0.025)
+bpy.ops.mesh.primitive_torus_add(major_radius=0.13, minor_radius=0.033, major_segments=32, minor_segments=10,
+                                 location=(0, -0.24, DOS + 0.17), rotation=(0, math.radians(90), 0))
 finir(bpy.context.active_object, "Corps_Anneau")
 
 # --- manche noir arrondi, anneaux en relief, pommeau
@@ -179,17 +179,16 @@ marqueur("Haut", (0, 0.0, 1.0))
 
 # ================================================================== LE BRAS (low-poly, facettes)
 CIBLE = BRAS
-def tube_octo(nom, anneaux):
-    """anneaux = [(y, rx, rz)] ; octogone à plat sur le dessus, bouts fermés."""
+def tube_carre(nom, sections, biseau=0.03):
+    """sections = [(y, largeur, hauteur, chanfrein, dz)] : rectangle aux coins chanfreinés (8 sommets),
+    décalé en hauteur de dz. Grandes faces planes + petits chanfreins = low-poly lisse de la capture."""
     me = bpy.data.meshes.new(nom)
     bm = bmesh.new()
     rings = []
-    for (yy, rx, rz) in anneaux:
-        ring = []
-        for k in range(8):
-            a = math.radians(22.5 + 45 * k)
-            ring.append(bm.verts.new((rx * math.cos(a), yy, rz * math.sin(a))))
-        rings.append(ring)
+    for (yy, w, h, c, dz) in sections:
+        x, z = w / 2, h / 2
+        coins = [(x - c, z), (x, z - c), (x, -z + c), (x - c, -z), (-x + c, -z), (-x, -z + c), (-x, z - c), (-x + c, z)]
+        rings.append([bm.verts.new((px, yy, pz + dz)) for (px, pz) in coins])
     for r0, r1 in zip(rings, rings[1:]):
         for k in range(8):
             bm.faces.new((r0[k], r0[(k + 1) % 8], r1[(k + 1) % 8], r1[k]))
@@ -199,16 +198,21 @@ def tube_octo(nom, anneaux):
     bm.to_mesh(me)
     bm.free()
     o = lier(bpy.data.objects.new(nom, me))
-    return finir(o, nom, 0.02, 1, 25)
+    return finir(o, nom, biseau, 2, 30)
 
-# avant-bras : fin au poignet, s'élargit vers le coude (main en Y = 0, coude vers +Y)
-tube_octo("Peau_AvantBras", [(0.26, 0.3, 0.28), (0.7, 0.34, 0.31), (2.2, 0.43, 0.39), (4.8, 0.51, 0.46)])
-# poing refermé : paume + 4 doigts repliés + pouce dessus
-boite("Peau_Poing", (0.58, 0.5, 0.54), (0, 0.0, 0), biseau=0.06)
-for k in range(4):
-    zz = 0.19 - k * 0.13
-    boite("Peau_PoingDoigt", (0.6, 0.15, 0.115), (0.01, -0.25, zz), biseau=0.03)
-boite("Peau_PoingPouce", (0.16, 0.36, 0.15), (-0.25, -0.12, 0.29), rot=(0, 0, 12), biseau=0.035)
+# BRAS + MAIN d'un seul tenant (pas de couture au poignet) : gros bloc plus large que haut,
+# grandes faces planes, chanfreins doux. La main (Y < 0.3) est un peu plus large que le poignet,
+# sans doigts, avec un bout franc (comme la capture). Main en Y = 0, coude vers +Y.
+tube_carre("Peau_Bras", [
+    (-0.46, 0.66, 0.5, 0.14, -0.03),   # bout de la main (jointures)
+    (-0.32, 0.72, 0.56, 0.13, -0.01),
+    (0.05, 0.74, 0.58, 0.12, 0.0),     # paume
+    (0.32, 0.7, 0.54, 0.11, 0.0),      # poignet
+    (0.75, 0.77, 0.58, 0.12, 0.01),
+    (1.6, 0.92, 0.68, 0.15, 0.03),
+    (3.2, 1.06, 0.78, 0.17, 0.04),
+    (4.8, 1.14, 0.84, 0.18, 0.04),     # coude (hors écran)
+], biseau=0.03)
 
 marqueur("Main", (0, 0, 0))
 marqueur("Coude", (0, 4.8, 0))
@@ -217,17 +221,17 @@ marqueur("Haut", (0, 0, 1.0))
 for d in DECOUPES:
     d.hide_set(True)
 
-# couteau lisse aux angles doux, bras à facettes nettes
-for o in COUTEAU:
+# tout lissé par angle : grandes faces planes, chanfreins doux
+for o in COUTEAU + BRAS:
     if not o.name.startswith("Marqueur"):
         bpy.ops.object.select_all(action="DESELECT")
         o.select_set(True)
         bpy.context.view_layer.objects.active = o
         try:
-            bpy.ops.object.shade_auto_smooth(angle=math.radians(35))
+            bpy.ops.object.shade_auto_smooth(angle=math.radians(22 if o in BRAS else 35))
         except Exception:
             try:
-                bpy.ops.object.shade_smooth_by_angle(angle=math.radians(35))
+                bpy.ops.object.shade_smooth_by_angle(angle=math.radians(22 if o in BRAS else 35))
             except Exception:
                 pass
 
@@ -297,7 +301,7 @@ montrer(BRAS, False)
 rendre(camera("CamCote", (5, -0.7, 0.15), (0, -0.7, 0.15), ortho=3.2), "couteau_cote.png")
 montrer(BRAS, True)
 montrer(COUTEAU, False)
-rendre(camera("CamBras", (3.5, 1.8, 2.0), (0, 1.6, 0)), "bras_34.png")
+rendre(camera("CamBras", (3.2, -2.2, 2.0), (0, 1.2, 0)), "bras_34.png")
 montrer(COUTEAU, True)
 
 # 2) vue « comme en jeu » : caméra Roblox à l'origine (Roblox X, Y, Z) -> Blender (X, -Z, Y)
@@ -344,10 +348,13 @@ for o in dupliquer(BRAS):
     else:
         bras_gauche.append(o)
 placer(COUTEAU, F_couteau, PRISE)
-placer(BRAS, look_at(COUTEAU_MAIN, COUTEAU_MAIN - BRAS_DROIT_DIR), (0, 0, 0))
+MAIN_D = COUTEAU_MAIN + BRAS_DROIT_DECALAGE
+placer(BRAS, look_at(MAIN_D, MAIN_D - BRAS_DROIT_DIR), (0, 0, 0))
 placer(bras_gauche, look_at(BRAS_GAUCHE_MAIN, BRAS_GAUCHE_MAIN - BRAS_GAUCHE_DIR), (0, 0, 0))
 
 lumiere((2, -2, 3), 250, (0.5, 2, -0.8))
+bpy.ops.object.light_add(type="SUN", rotation=(math.radians(40), math.radians(-25), math.radians(20)))
+bpy.context.active_object.data.energy = 2.5
 lumiere((-2, 1, 2), 120, (0.5, 2, -0.8))
 bpy.ops.object.camera_add(location=(0, 0, 0), rotation=(math.radians(90), 0, 0))
 camjeu = bpy.context.active_object

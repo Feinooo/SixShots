@@ -382,7 +382,7 @@ end
 -- Chaque pièce a sa zone dans le nom (Corps, Bordure, Crosse, Neon, Fonce) pour les couleurs des skins.
 -- Pareil pour le couteau : « KnifeMesh » (blender/couteau.py), zones en plus : Acier (lame), Clair (fil).
 local LONGUEUR_SHERIFF = 2.3 -- distance prise → bout du canon en studs (même taille qu'avant)
-local LONGUEUR_COUTEAU = 2.12 -- distance prise → pointe de la lame en studs
+local LONGUEUR_COUTEAU = 2.3 -- distance prise → pointe de la lame en studs
 local sourceMesh = ReplicatedStorage:FindFirstChild("SheriffMesh")
 local sourceCouteau = ReplicatedStorage:FindFirstChild("KnifeMesh")
 
@@ -434,11 +434,11 @@ local function construireArmeMesh(nomOutil, skin, source, longueur)
 			elseif string.find(n, "Clair", 1, true) then
 				c.Color = Color3.fromRGB(245, 247, 250) -- fil de la lame, très brillant
 				c.Material = Enum.Material.Metal
-				c.Reflectance = 0.35
+				c.Reflectance = 0.5
 			elseif string.find(n, "Acier", 1, true) then
 				c.Color = Color3.fromRGB(214, 218, 224) -- acier de la lame (même couleur pour tous les skins)
 				c.Material = Enum.Material.Metal
-				c.Reflectance = 0.25
+				c.Reflectance = 0.38
 			elseif string.find(n, "Bordure", 1, true) then
 				c.Color = b
 				c.Material = Enum.Material.Metal
