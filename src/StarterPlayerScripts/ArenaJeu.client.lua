@@ -111,6 +111,8 @@ local S = {
 	bobT = 0, swayX = 0, swayY = 0, vue = nil, scores = {},
 	hipBase = 2, hipActuel = 2, vitesseH = 0, auSol = true,
 	toucheCamera = nil, toucheDelta = Vector2.zero, tueurPos = nil,
+	strafe = 0, avance = 0, killPunch = 0, killCote = 1, pvAffiche = nil,
+	rechargeDepart = nil, ballesAffichees = nil,
 }
 
 local effetsLocaux = Instance.new("Folder")
@@ -374,27 +376,49 @@ do
 	})
 	UI.nomArme = texte(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(200, 16), Text = "SHERIFF", Font = F.titre, TextSize = 13, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Right })
 	UI.balles = texte(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -46, 0, 14), Size = UDim2.fromOffset(100, 48), Text = "6", Font = F.titre, TextSize = 46, TextXAlignment = Enum.TextXAlignment.Right })
+	UI.ballesEchelle = Instance.new("UIScale")
+	UI.ballesEchelle.Parent = UI.balles
 	UI.ballesMax = texte(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 34), Size = UDim2.fromOffset(42, 24), Text = "/ 6", Font = F.titre, TextSize = 18, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Right })
 	UI.pastilles = {}
 	for i = 1, 6 do
 		UI.pastilles[i] = arrondi(cadre(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -(i - 1) * 12, 0, 66), Size = UDim2.fromOffset(8, 4), BackgroundColor3 = THEME.texte }), 2)
 	end
 	UI.indice = texte(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 72), Size = UDim2.fromOffset(200, 14), Text = "", Font = F.titre, TextSize = 11, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Right })
-	UI.recharge = arrondi(cadre(UI.combat, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 34), Size = UDim2.fromOffset(90, 3), BackgroundColor3 = Color3.fromRGB(60, 60, 66), Visible = false }), 2)
-	UI.rechargeBarre = arrondi(cadre(UI.recharge, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = THEME.accent }), 2)
 end
 
--- vie (bas gauche) + aides des touches au-dessus
+-- vie (bas gauche) : gros chiffre + barre moderne (dégâts = traînée blanche, soin = vert) + aides des touches au-dessus
 do
 	UI.vie = cadre(UI.combat, {
 		AnchorPoint = TACTILE and Vector2.new(0, 0) or Vector2.new(0, 1),
-		Position = TACTILE and UDim2.new(0, 20, 0, 60) or UDim2.new(0, 32, 1, -28),
-		Size = UDim2.fromOffset(240, 40), BackgroundTransparency = 1,
+		Position = TACTILE and UDim2.new(0, 20, 0, 60) or UDim2.new(0, 32, 1, -26),
+		Size = UDim2.fromOffset(300, 44), BackgroundTransparency = 1,
 	})
-	UI.vieTexte = texte(UI.vie, { Size = UDim2.fromOffset(70, 30), Text = "100", Font = F.titre, TextSize = 30, TextXAlignment = Enum.TextXAlignment.Left })
-	texte(UI.vie, { Position = UDim2.fromOffset(72, 8), Size = UDim2.fromOffset(40, 16), Text = "HP", Font = F.titre, TextSize = 12, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Left })
-	UI.vieFond = arrondi(cadre(UI.vie, { Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 0, 5), BackgroundColor3 = Color3.fromRGB(50, 50, 56), BackgroundTransparency = 0.2 }), 3)
-	UI.vieBarre = arrondi(cadre(UI.vieFond, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = THEME.texte }), 3)
+	UI.vieTexte = texte(UI.vie, { Position = UDim2.fromOffset(0, 2), Size = UDim2.fromOffset(68, 40), Text = "100", Font = F.titre, TextSize = 38, TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.75 })
+	UI.vieEchelle = Instance.new("UIScale")
+	UI.vieEchelle.Parent = UI.vieTexte
+	texte(UI.vie, { Position = UDim2.fromOffset(76, 6), Size = UDim2.fromOffset(80, 12), Text = "HEALTH", Font = F.titre, TextSize = 10, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Left })
+	UI.vieGain = texte(UI.vie, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 4), Size = UDim2.fromOffset(90, 16), Text = "", Font = F.titre, TextSize = 14, TextColor3 = THEME.vert, TextXAlignment = Enum.TextXAlignment.Right, TextTransparency = 1, TextStrokeTransparency = 1 })
+	-- la barre (CanvasGroup = les coins arrondis coupent aussi le remplissage)
+	UI.vieFond = Instance.new("CanvasGroup")
+	UI.vieFond.Position = UDim2.fromOffset(76, 22)
+	UI.vieFond.Size = UDim2.new(1, -76, 0, 14)
+	UI.vieFond.BackgroundColor3 = Color3.fromRGB(12, 12, 16)
+	UI.vieFond.BackgroundTransparency = 0.35
+	UI.vieFond.BorderSizePixel = 0
+	UI.vieFond.Parent = UI.vie
+	arrondi(UI.vieFond, 4)
+	contour(UI.vieFond, 1, Color3.new(1, 1, 1), 0.82)
+	UI.vieTrace = cadre(UI.vieFond, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.45, ZIndex = 1 })
+	UI.vieSoin = cadre(UI.vieFond, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = THEME.vert, BackgroundTransparency = 1, ZIndex = 2 })
+	UI.vieBarre = cadre(UI.vieFond, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = THEME.texte, ZIndex = 3 })
+	local g = Instance.new("UIGradient") -- reflet : haut clair, bas plus sombre
+	g.Rotation = 90
+	g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(175, 178, 185))
+	g.Parent = UI.vieBarre
+	-- crans tous les 25 PV
+	for i = 1, 3 do
+		cadre(UI.vieFond, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(i / 4, 0), Size = UDim2.new(0, 2, 1, 0), BackgroundColor3 = Color3.fromRGB(12, 12, 16), BackgroundTransparency = 0.25, ZIndex = 4 })
+	end
 	UI.aides = cadre(UI.combat, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 32, 1, -84), Size = UDim2.fromOffset(220, 200), BackgroundTransparency = 1, Visible = not TACTILE })
 	local l = Instance.new("UIListLayout")
 	l.VerticalAlignment = Enum.VerticalAlignment.Bottom
@@ -590,14 +614,15 @@ end
 local function majMunitions()
 	local couteau = S.outil and S.outil.Name == "Knife"
 	UI.nomArme.Text = couteau and "KNIFE" or "SHERIFF"
-	UI.balles.Text = couteau and "" or tostring(S.balles)
+	-- pendant la recharge, on affiche les balles qui reviennent une par une
+	local n = (S.rechargeDebut and S.ballesAffichees) or S.balles
+	UI.balles.Text = couteau and "" or tostring(n)
 	UI.ballesMax.Visible = not couteau
-	UI.balles.TextColor3 = (not couteau and S.balles <= 1) and THEME.rouge or THEME.texte
+	UI.balles.TextColor3 = (not couteau and n <= 1) and THEME.rouge or THEME.texte
 	for i, f in ipairs(UI.pastilles) do
 		f.Visible = not couteau
-		f.BackgroundTransparency = (i <= S.balles) and 0 or 0.75
+		f.BackgroundTransparency = (i <= n) and 0 or 0.75
 	end
-	UI.recharge.Visible = S.rechargeDebut ~= nil and not couteau
 	if couteau then
 		UI.indice.Text = ""
 	elseif S.rechargeDebut then
@@ -619,10 +644,63 @@ local function majVie()
 	local perso = joueur.Character
 	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
 	if not hum then return end
-	local p = math.clamp(hum.Health / math.max(1, hum.MaxHealth), 0, 1)
-	UI.vieTexte.Text = tostring(math.ceil(hum.Health))
-	TweenService:Create(UI.vieBarre, TweenInfo.new(0.15), { Size = UDim2.fromScale(p, 1) }):Play()
-	UI.vieBarre.BackgroundColor3 = p > 0.5 and THEME.texte or (p > 0.25 and THEME.accent or THEME.rouge)
+	local pv = math.max(0, hum.Health)
+	local p = math.clamp(pv / math.max(1, hum.MaxHealth), 0, 1)
+	local avant = S.pvAffiche
+	S.pvAffiche = pv
+	UI.vieTexte.Text = tostring(math.ceil(pv))
+	local couleur = p > 0.5 and THEME.texte or (p > 0.3 and THEME.accent or THEME.rouge)
+	UI.vieBarre.BackgroundColor3 = couleur
+	for _, tw in ipairs(UI.vieTweens or {}) do tw:Cancel() end
+	local function tw(obj, info, props)
+		local t = TweenService:Create(obj, info, props)
+		table.insert(UI.vieTweens, t)
+		t:Play()
+	end
+	UI.vieTweens = {}
+	if avant and pv >= avant + 5 then
+		-- SOIN (vol de vie sur un kill) : la partie gagnée s'allume en vert, la barre monte la rejoindre
+		local gain = math.floor(pv - avant + 0.5)
+		UI.vieSoin.Size = UDim2.fromScale(p, 1)
+		UI.vieSoin.BackgroundTransparency = 0.1
+		UI.vieTrace.Size = UDim2.fromScale(p, 1)
+		tw(UI.vieBarre, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.08), { Size = UDim2.fromScale(p, 1) })
+		tw(UI.vieSoin, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.5), { BackgroundTransparency = 1 })
+		UI.vieTexte.TextColor3 = THEME.vert
+		tw(UI.vieTexte, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.3), { TextColor3 = (p <= 0.3) and THEME.rouge or THEME.texte })
+		UI.vieEchelle.Scale = 1.3
+		tw(UI.vieEchelle, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
+		UI.vieGain.Text = "+" .. gain .. " HP"
+		UI.vieGain.TextTransparency = 0
+		UI.vieGain.TextStrokeTransparency = 0.6
+		UI.vieGain.Position = UDim2.new(1, 0, 0, 8)
+		tw(UI.vieGain, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(1, 0, 0, 2) })
+		tw(UI.vieGain, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.9), { TextTransparency = 1, TextStrokeTransparency = 1 })
+	else
+		-- DÉGÂTS : la barre tombe tout de suite, la traînée blanche suit un peu après
+		UI.vieBarre.Size = UDim2.fromScale(p, 1)
+		UI.vieSoin.BackgroundTransparency = 1
+		UI.vieTexte.TextColor3 = (p <= 0.3) and THEME.rouge or THEME.texte
+		if avant and pv < avant then
+			tw(UI.vieTrace, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.3), { Size = UDim2.fromScale(p, 1) })
+			UI.vieEchelle.Scale = 1.15
+			tw(UI.vieEchelle, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 })
+		else
+			UI.vieTrace.Size = UDim2.fromScale(p, 1)
+		end
+	end
+end
+
+-- une balle revient dans le barillet pendant la recharge : la pastille s'allume et le chiffre « saute »
+local function popBalle(i)
+	local f = UI.pastilles[i]
+	if f then
+		f.BackgroundColor3 = THEME.accent
+		f.Size = UDim2.fromOffset(8, 9)
+		TweenService:Create(f, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(8, 4), BackgroundColor3 = THEME.texte }):Play()
+	end
+	UI.ballesEchelle.Scale = 1.28
+	TweenService:Create(UI.ballesEchelle, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 end
 
 local function construireAides()
@@ -1157,6 +1235,8 @@ end)
 joueur:GetAttributeChangedSignal("Recharge"):Connect(function()
 	if joueur:GetAttribute("Recharge") then
 		S.rechargeDebut = os.clock()
+		S.rechargeDepart = S.balles
+		S.ballesAffichees = S.balles
 		S.douillesEjectees = false
 		S.ejecterMaintenant = false
 		S.inspectDebut = nil
@@ -1166,7 +1246,13 @@ joueur:GetAttributeChangedSignal("Recharge"):Connect(function()
 		end)
 	else
 		S.rechargeDebut = nil
+		local avant = S.ballesAffichees
+		S.ballesAffichees = nil
 		S.balles = joueur:GetAttribute("Balles") or S.balles
+		-- si le serveur finit avant l'affichage, les dernières balles « arrivent » quand même
+		if avant and S.balles > avant and not (S.outil and S.outil.Name == "Knife") then
+			for i = avant + 1, S.balles do popBalle(i) end
+		end
 	end
 	majMunitions()
 end)
@@ -1203,6 +1289,9 @@ local function surPerso(perso)
 	S.accroupiMobile = false
 	S.viseMobile = false
 	S.rechargeDebut = nil
+	S.ballesAffichees = nil
+	S.pvAffiche = nil
+	S.killPunch = 0
 	S.tueurPos = nil
 	S.recup = 0
 	UI.mort.Visible = false
@@ -1395,7 +1484,13 @@ RE.Touche.OnClientEvent:Connect(function(tete, tue, degats, point)
 	hitmarker(tete, tue)
 	-- headshot = « ding », sinon « tock » ; si ça tue, le carillon du kill s'ajoute par-dessus
 	jouerSon(tete and "tete" or "touche")
-	if tue then jouerSon("kill") end
+	if tue then
+		jouerSon("kill")
+		-- KILL : coup de recul satisfaisant (caméra qui claque vers le haut, petit zoom, l'arme rue)
+		S.killPunch = 1
+		S.killCote = (math.random() < 0.5) and -1 or 1
+		S.recul = math.max(S.recul, 1.5)
+	end
 	if point and degats then nombreDegat(point, degats, tete) end
 end)
 
@@ -1546,6 +1641,9 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	S.recul *= math.exp(-dt * 14)
 	S.bloom *= math.exp(-dt * 5)
 	S.secousse *= math.exp(-dt * 9)
+	S.killPunch *= math.exp(-dt * 6)
+	-- courbe du kill : monte très vite puis redescend en douceur (0 -> 1 -> 0)
+	local kick = 4 * S.killPunch * (1 - S.killPunch)
 
 	local perso = joueur.Character
 	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
@@ -1582,6 +1680,18 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	if hrp then
 		local v = hrp.AssemblyLinearVelocity
 		S.vitesseH = Vector3.new(v.X, 0, v.Z).Magnitude
+	end
+	-- déplacement gauche/droite et avant/arrière par rapport à là où on regarde (lissé)
+	do
+		local lat, av = 0, 0
+		if hrp and not S.mort then
+			local v = hrp.AssemblyLinearVelocity
+			lat = v:Dot(Vector3.new(math.cos(S.yaw), 0, -math.sin(S.yaw))) / CFG.vitesse
+			av = v:Dot(Vector3.new(-math.sin(S.yaw), 0, -math.cos(S.yaw))) / CFG.vitesse
+		end
+		local l = math.min(1, dt * 7)
+		S.strafe += (math.clamp(lat, -1.2, 1.2) - S.strafe) * l
+		S.avance += (math.clamp(av, -1.2, 1.2) - S.avance) * l
 	end
 	S.auSol = hum ~= nil and hum.FloorMaterial ~= Enum.Material.Air
 
@@ -1631,14 +1741,21 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		local t = os.clock()
 		local secousse = CFrame.Angles(math.sin(t * 60) * 0.004 * S.secousse, math.cos(t * 55) * 0.004 * S.secousse, 0)
 		local inclinaison = CFrame.Angles(0, 0, 0.09 * (S.glisseAlpha or 0))
-		camera.CFrame = CFrame.new(pos) * CFrame.Angles(0, S.yaw, 0) * CFrame.Angles(S.pitch, 0, 0) * secousse * inclinaison
+		-- la caméra penche du côté où on se déplace (moins en visée)
+		local penche = CFrame.Angles(0, 0, -0.03 * S.strafe * (1 - 0.6 * S.adsAlpha))
+		-- coup de recul du kill : la caméra claque vers le haut et tourne un peu sur le côté
+		local coupKill = CFrame.Angles(0.03 * kick, 0, 0.022 * kick * S.killCote)
+		camera.CFrame = CFrame.new(pos) * CFrame.Angles(0, S.yaw, 0) * CFrame.Angles(S.pitch, 0, 0) * secousse * inclinaison * penche * coupKill
 	elseif S.mort and S.tueurPos then
 		local p = camera.CFrame.Position
 		camera.CFrame = camera.CFrame:Lerp(CFrame.lookAt(p, S.tueurPos), math.min(1, dt * 3))
 	end
 	local enVol = os.clock() < (S.padFin or 0)
 	local fovCible = (REG.fov or 80) * (1 - 0.28 * S.adsAlpha) * (1 + 0.1 * (S.glisseAlpha or 0)) * (enVol and 1.08 or 1)
-	camera.FieldOfView += (fovCible - camera.FieldOfView) * math.min(1, dt * 14)
+	S.fovBase = S.fovBase or camera.FieldOfView
+	S.fovBase += (fovCible - S.fovBase) * math.min(1, dt * 14)
+	-- petit zoom « punch » sur un kill (appliqué par-dessus, sans fausser le lissage)
+	camera.FieldOfView = S.fovBase * (1 - 0.07 * kick)
 
 	for _, p in ipairs(S.partsPerso) do p.LocalTransparencyModifier = 1 end
 
@@ -1650,8 +1767,25 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	end
 	majViseur((REG.viseurEcart or 4) + pixels)
 	UI.viseurGroupe.GroupTransparency = math.clamp(S.adsAlpha * 1.6 + S.sprintAlpha * 0.7, 0, 1)
-	if S.rechargeDebut then
-		UI.rechargeBarre.Size = UDim2.fromScale(math.clamp((os.clock() - S.rechargeDebut) / CFG.recharge, 0, 1), 1)
+	-- RECHARGE : les balles reviennent une par une à droite, la dernière tombe pile à la fin
+	if S.rechargeDebut and S.ballesAffichees and S.rechargeDepart then
+		local p = (os.clock() - S.rechargeDebut) / CFG.recharge
+		local manque = CFG.balles - S.rechargeDepart
+		local n = S.rechargeDepart + math.floor(math.clamp((p - 0.25) / 0.75, 0, 1) * manque + 1e-6)
+		if n > S.ballesAffichees then
+			local couteau = S.outil and S.outil.Name == "Knife"
+			for i = S.ballesAffichees + 1, n do
+				if not couteau then popBalle(i) end
+			end
+			S.ballesAffichees = n
+			majMunitions()
+		end
+	end
+	-- vie basse : la barre clignote doucement
+	if S.pvAffiche and S.pvAffiche > 0 and S.pvAffiche <= 30 then
+		UI.vieBarre.BackgroundTransparency = 0.35 - 0.35 * math.cos(os.clock() * 7)
+	elseif UI.vieBarre.BackgroundTransparency ~= 0 then
+		UI.vieBarre.BackgroundTransparency = 0
 	end
 
 	-- vue FPS
@@ -1789,7 +1923,14 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	end
 	local sprintPose = CFrame.new():Lerp(CFrame.new(-0.1, -0.35, 0.2) * CFrame.Angles(-0.5, 0.75, 0.25), S.sprintAlpha)
 	local accroupiPose = (S.accroupi or S.glisse) and CFrame.new(-0.05, 0.03, 0) * CFrame.Angles(0, 0, 0.08) or CFrame.new()
-	local cf = camera.CFrame * base * sprintPose * accroupiPose * bob * sway * sortie * recul * special * coup
+	-- l'arme traîne un peu derrière le mouvement : elle glisse à l'opposé et penche du côté où on va ;
+	-- en avançant elle recule un peu vers toi, en reculant elle part un peu en avant
+	local fm = 1 - ads * 0.75
+	local mouvement = CFrame.new(-0.07 * S.strafe * fm, -0.02 * math.abs(S.strafe) * fm, 0.06 * S.avance * fm)
+		* CFrame.Angles(0.03 * S.avance * fm, 0.07 * S.strafe * fm, -0.16 * S.strafe * fm)
+	-- kill : l'arme rue vers le haut un peu plus longtemps que le recul normal
+	local rueKill = CFrame.new(0, 0.03 * kick, 0.08 * kick) * CFrame.Angles(0.22 * kick * (1 - 0.6 * ads), 0, 0.08 * kick * S.killCote)
+	local cf = camera.CFrame * base * sprintPose * accroupiPose * mouvement * bob * sway * sortie * recul * rueKill * special * coup
 	-- tout ce qui s'appelle « Barillet... » tourne autour de l'axe du barillet
 	local pivot
 	local centre = S.centreBarillet or Vector3.new(0, 0.5, -0.42)

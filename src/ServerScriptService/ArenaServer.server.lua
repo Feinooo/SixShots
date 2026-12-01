@@ -44,7 +44,7 @@ local CONFIG = {
 	REAPPARITION = 10,           -- secondes avant de réapparaître (Espace = réapparaître tout de suite)
 	REAPPARITION_BOT = 3,
 	PROTECTION = 2,              -- invincible à l'apparition (annulé dès qu'on tire)
-	SOIN_KILL = 30,
+	SOIN_KILL = 20,
 
 	SHERIFF = { TETE = 100, CORPS = 50, MEMBRE = 50, BALLES = 6, CADENCE = 0.42, RECHARGE = 2.0, PORTEE = 600 },
 	COUTEAU = { DEGATS = 100, PORTEE = 7.5, CADENCE = 0.55 },
