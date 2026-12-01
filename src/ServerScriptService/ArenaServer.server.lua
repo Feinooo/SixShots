@@ -52,7 +52,7 @@ local CONFIG = {
 
 	PV = 100,
 	VITESSE = 19,                -- vitesse de marche (pas de course ; le client gère visée, accroupi, glissade)
-	REAPPARITION = 10,           -- secondes de spectateur après la mort, puis retour au lobby (Espace = tout de suite)
+	REAPPARITION = 10,           -- secondes de spectateur après la mort, Espace = réapparaître dans le match, sinon retour au lobby
 	REAPPARITION_BOT = 3,
 	PROTECTION = 2,              -- invincible à l'apparition (annulé dès qu'on tire)
 	SOIN_KILL = 20,
@@ -1922,12 +1922,15 @@ local function retourLobby(joueur, perso)
 	faireApparaitre(joueur) -- Pret = false -> réapparaît dans la zone d'attente, le menu s'affiche
 end
 
--- Espace pendant l'écran de mort : retour au lobby tout de suite (seulement si on est vraiment mort)
+-- Espace pendant l'écran de mort : on RÉAPPARAÎT dans le match (seulement si on est vraiment mort).
+-- Les kills/morts du match restent gardés (scores par joueur), même après un passage au lobby.
 R.Reapparaitre.OnServerEvent:Connect(function(joueur)
 	local perso = joueur.Character
 	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
 	if not joueur:GetAttribute("EnArene") or (hum and hum.Health > 0) then return end
-	task.spawn(retourLobby, joueur, perso)
+	if perso and perso:GetAttribute("Reapparition") then return end
+	if perso then perso:SetAttribute("Reapparition", true) end
+	task.spawn(faireApparaitre, joueur) -- Pret reste vrai -> spawn dans l'arène (ou au lobby si le match est fini)
 end)
 
 R.Jouer.OnServerEvent:Connect(function(joueur, pret)
@@ -2077,7 +2080,8 @@ task.spawn(function()
 			local finMatch = os.clock() + CONFIG.DUREE_MATCH
 			while os.clock() < finMatch and manche.etat == "Match" do
 				task.wait(0.25)
-				if #joueursPrets() == 0 then break end
+				-- le match CONTINUE même si tout le monde est au menu (les bots jouent) ; il s'arrête seulement si le serveur est vide
+				if #Players:GetPlayers() == 0 then break end
 			end
 			if manche.etat == "Match" then finirMatch() end
 			task.wait(CONFIG.DUREE_FIN)

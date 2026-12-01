@@ -533,9 +533,9 @@ do
 	UI.specAide = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -80), Size = UDim2.fromOffset(700, 16), Text = "", Font = F.gras, TextSize = 13, TextColor3 = THEME.gris, RichText = true })
 	UI.mortChrono = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -48), Size = UDim2.fromOffset(700, 20), Text = "", Font = F.titre, TextSize = 16, TextColor3 = THEME.accent })
 	UI.mortAide = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -26), Size = UDim2.fromOffset(700, 16), Text = "", Font = F.gras, TextSize = 13, TextColor3 = THEME.texte, RichText = true })
-	-- sur mobile : toucher l'écran = joueur suivant, bouton LOBBY = retour au lobby tout de suite
+	-- sur mobile : toucher l'écran = joueur suivant, bouton RESPAWN = réapparaître dans le match
 	UI.mortBouton = bouton(UI.mort, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Visible = TACTILE })
-	UI.mortLobby = arrondi(bouton(UI.mort, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -20, 1, -20), Size = UDim2.fromOffset(110, 44), Text = "LOBBY", TextSize = 15, ZIndex = 2, Visible = TACTILE }), 10)
+	UI.mortLobby = arrondi(bouton(UI.mort, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -20, 1, -20), Size = UDim2.fromOffset(120, 44), Text = "RESPAWN", TextSize = 15, ZIndex = 2, Visible = TACTILE }), 10)
 end
 
 -- écran de fin de match
@@ -1180,11 +1180,11 @@ end
 for _, pad in ipairs(CollectionService:GetTagged("ArenaPad")) do brancherPad(pad) end
 CollectionService:GetInstanceAddedSignal("ArenaPad"):Connect(brancherPad)
 
--- retour au lobby tout de suite (pendant le mode spectateur)
+-- réapparaître dans le match (pendant le mode spectateur) ; sinon retour au lobby au bout de 10 s
 local function demanderReapparition()
 	if not S.mort or S.reapDemandee then return end
 	S.reapDemandee = true
-	UI.mortChrono.Text = "BACK TO LOBBY..."
+	UI.mortChrono.Text = "RESPAWNING..."
 	RE.Reapparaitre:FireServer()
 end
 
@@ -1638,7 +1638,7 @@ RE.Mort.OnClientEvent:Connect(function(tueur, delai, positionTueur, pvTueur, mod
 	local orange = '<font color="#FFB020">'
 	UI.specAide.Text = TACTILE and "TAP THE SCREEN  -  NEXT PLAYER"
 		or (orange .. nomTouche(REG.touches.Tirer) .. "</font>  NEXT PLAYER     " .. orange .. nomTouche(REG.touches.Viser) .. "</font>  PREVIOUS")
-	UI.mortAide.Text = TACTILE and "" or (orange .. nomTouche(REG.touches.Sauter) .. "</font>  BACK TO LOBBY NOW")
+	UI.mortAide.Text = TACTILE and "" or (orange .. nomTouche(REG.touches.Sauter) .. "</font>  RESPAWN")
 	-- on commence par regarder celui qui t'a tué
 	if modeleTueur and modeleTueur.Parent and modeleTueur ~= joueur.Character then
 		regarder(modeleTueur)
