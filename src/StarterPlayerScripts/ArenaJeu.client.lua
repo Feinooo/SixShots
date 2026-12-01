@@ -27,7 +27,7 @@ workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function() camera = 
 
 local dossierRemotes = ReplicatedStorage:WaitForChild("ArenaRemotes")
 local RE = {}
-for _, nom in ipairs({ "Tir", "Recharger", "Couteau", "Effet", "Touche", "Degat", "KillFeed", "Kill", "Mort", "Fin", "Message", "Niveau" }) do
+for _, nom in ipairs({ "Tir", "Recharger", "Couteau", "Effet", "Touche", "Degat", "KillFeed", "Kill", "Mort", "Fin", "Message", "Niveau", "Reapparaitre" }) do
 	RE[nom] = dossierRemotes:WaitForChild(nom)
 end
 local modeles = ReplicatedStorage:WaitForChild("ArenaModeles")
@@ -491,6 +491,9 @@ do
 	UI.mortPar = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.4, 44), Size = UDim2.fromOffset(700, 26), Text = "", Font = F.titre, TextSize = 20 })
 	UI.mortPv = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.4, 70), Size = UDim2.fromOffset(700, 18), Text = "", Font = F.gras, TextSize = 13, TextColor3 = THEME.gris })
 	UI.mortChrono = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.4, 104), Size = UDim2.fromOffset(700, 20), Text = "", Font = F.titre, TextSize = 15, TextColor3 = THEME.accent })
+	UI.mortAide = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.4, 132), Size = UDim2.fromOffset(700, 18), Text = "", Font = F.gras, TextSize = 13, TextColor3 = THEME.texte })
+	-- sur mobile : toucher l'écran de mort pour réapparaître
+	UI.mortBouton = bouton(UI.mort, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Visible = TACTILE })
 end
 
 -- écran de fin de match
@@ -517,8 +520,8 @@ do
 	UI.vitesseGroupe.GroupTransparency = 1
 	UI.vitesseGroupe.Parent = UI.combat
 	UI.lignesVitesse = {}
-	for i = 1, 18 do
-		local a = (i / 18) * math.pi * 2 + math.random() * 0.2
+	for i = 1, 8 do
+		local a = (i / 8) * math.pi * 2 + math.random() * 0.3
 		local dx, dy = math.cos(a), math.sin(a)
 		local f = cadre(UI.vitesseGroupe, {
 			AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(3, 70 + math.random(0, 50)),
@@ -1055,9 +1058,20 @@ local function relacheGlisser() end
 ---------------------------------------------------------------------------
 -- TOUCHES
 ---------------------------------------------------------------------------
+local function demanderReapparition()
+	if not S.mort or S.reapDemandee then return end
+	S.reapDemandee = true
+	UI.mortChrono.Text = "RESPAWNING..."
+	RE.Reapparaitre:FireServer()
+end
+
 UserInputService.InputBegan:Connect(function(input, gpe)
 	if not S.enArene then return end
 	local T = REG.touches
+	if S.mort and not gpe and correspond(input, T.Sauter) then
+		demanderReapparition()
+		return
+	end
 	if correspond(input, T.Menu) and not gpe then
 		joueur:SetAttribute("DemandePause", os.clock())
 		return
@@ -1109,6 +1123,7 @@ UI.mTir.Activated:Connect(action)
 UI.mRecharge.Activated:Connect(demanderRecharge)
 UI.mVise.Activated:Connect(function() S.viseMobile = not S.viseMobile end)
 UI.mAccroupi.Activated:Connect(appuiGlisser)
+UI.mortBouton.Activated:Connect(demanderReapparition)
 if UI.boutonSlot1 then UI.boutonSlot1.Activated:Connect(function() equiperNom("Sheriff") end) end
 if UI.boutonSlot2 then UI.boutonSlot2.Activated:Connect(function() equiperNom("Knife") end) end
 
@@ -1388,9 +1403,11 @@ RE.Mort.OnClientEvent:Connect(function(tueur, delai, positionTueur, pvTueur)
 	UI.mort.Visible = true
 	UI.mortPar.Text = tueur and ("BY " .. string.upper(tueur)) or ""
 	UI.mortPv.Text = (tueur and pvTueur) and (string.upper(tueur) .. " HAD " .. pvTueur .. " HP LEFT") or ""
+	S.reapDemandee = false
+	UI.mortAide.Text = TACTILE and "TAP TO RESPAWN NOW" or ("PRESS " .. nomTouche(REG.touches.Sauter) .. " TO RESPAWN NOW")
 	task.spawn(function()
 		for i = math.ceil(delai or CFG.reapparition), 1, -1 do
-			if not UI.mort.Visible then return end
+			if not UI.mort.Visible or S.reapDemandee then return end
 			UI.mortChrono.Text = "RESPAWN IN " .. i
 			task.wait(1)
 		end

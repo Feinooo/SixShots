@@ -39,7 +39,8 @@ local CONFIG = {
 
 	PV = 100,
 	VITESSE = 19,                -- vitesse de marche (pas de course ; le client gère visée, accroupi, glissade)
-	REAPPARITION = 3,
+	REAPPARITION = 10,           -- secondes avant de réapparaître (Espace = réapparaître tout de suite)
+	REAPPARITION_BOT = 3,
 	PROTECTION = 2,              -- invincible à l'apparition (annulé dès qu'on tire)
 	SOIN_KILL = 30,
 
@@ -133,7 +134,7 @@ local R = {
 	Effet = remote("Effet"), Touche = remote("Touche"), Degat = remote("Degat"),
 	KillFeed = remote("KillFeed"), Kill = remote("Kill"), Mort = remote("Mort"),
 	Fin = remote("Fin"), Message = remote("Message"), Niveau = remote("Niveau"),
-	Jouer = remote("Jouer"), Voter = remote("Voter"), Reglages = remote("Reglages"),
+	Jouer = remote("Jouer"), Voter = remote("Voter"), Reglages = remote("Reglages"), Reapparaitre = remote("Reapparaitre"),
 	Boutique = remote("Boutique", true), Classements = remote("Classements", true),
 }
 
@@ -1132,9 +1133,7 @@ local function barreVie(fiche)
 	local plein = nouveau("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, fond)
 	nouveau("UICorner", { CornerRadius = UDim.new(0, 4) }, plein)
 	nouveau("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0, 0.25) }, plein)
-	for i = 1, 3 do
-		nouveau("Frame", { Position = UDim2.new(i / 4, 0, 0, 0), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = Color3.fromRGB(14, 14, 18), BackgroundTransparency = 0.3, BorderSizePixel = 0, ZIndex = 3 }, fond)
-	end
+	-- barre d'un seul tenant : à 50 PV sur 100 elle est pile à la moitié
 	hum.HealthChanged:Connect(function(pv)
 		local p = math.clamp(pv / math.max(1, hum.MaxHealth), 0, 1)
 		plein.Size = UDim2.fromScale(p, 1)
@@ -1378,7 +1377,7 @@ surMort = function(fiche)
 		if sk and sk.kills >= CONFIG.KILLS_VICTOIRE then task.defer(finirMatch) end
 	end
 	if fiche.bot then
-		task.delay(CONFIG.REAPPARITION, function()
+		task.delay(CONFIG.REAPPARITION_BOT, function()
 			if fiche.modele then fiche.modele:Destroy() end
 			if manche.etat == "Match" and manche.numero == numero then apparaitreBot(fiche.bot) end
 		end)
@@ -1714,6 +1713,17 @@ R.Voter.OnServerEvent:Connect(function(joueur, i)
 	if manche.etat ~= "Vote" or (i ~= 1 and i ~= 2) then return end
 	votes[joueur] = i
 	publierVotes()
+end)
+
+-- Espace pendant l'écran de mort : on réapparaît tout de suite (seulement si on est vraiment mort)
+R.Reapparaitre.OnServerEvent:Connect(function(joueur)
+	if manche.etat ~= "Match" or not joueur:GetAttribute("EnArene") then return end
+	local perso = joueur.Character
+	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
+	if hum and hum.Health > 0 then return end
+	if perso and perso:GetAttribute("Reapparition") then return end
+	if perso then perso:SetAttribute("Reapparition", true) end
+	task.spawn(faireApparaitre, joueur)
 end)
 
 R.Jouer.OnServerEvent:Connect(function(joueur, pret)
