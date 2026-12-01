@@ -46,7 +46,8 @@ ReplicatedStorage:GetAttributeChangedSignal("Config"):Connect(lireConfig)
 -- Pour en remettre un, ajoute une ligne ici, par ex. : tir = { id = "rbxassetid://105921956799169", volume = 0.7, vitesse = 1 },
 -- (anciens ID : tir 105921956799169, touche 72779866218488, tête 119784894042720)
 local SONS = {
-	kill = { id = "rbxassetid://99714359500650", volume = 0.8, vitesse = 1 }, -- kill_son.wav (fin atténuée)
+	-- fondu = secondes d'atténuation à la fin du son (il ne se coupe pas net)
+	kill = { id = "rbxassetid://6729922069", volume = 0.8, vitesse = 1, fondu = 0.35 }, -- ancien : kill_son 99714359500650
 }
 
 -- Réglages (remplacés par ceux du menu dès qu'ils arrivent)
@@ -168,7 +169,18 @@ local function jouerSon(nom, position, volumeMult)
 		son.Parent = SoundService
 	end
 	son:Play()
-	Debris:AddItem(hote, 4)
+	Debris:AddItem(hote, 6)
+	-- atténuation douce à la fin du son
+	if s.fondu and s.fondu > 0 then
+		task.spawn(function()
+			if not son.IsLoaded then son.Loaded:Wait() end
+			local duree = son.TimeLength / math.max(0.01, son.PlaybackSpeed)
+			task.wait(math.max(0, duree - s.fondu))
+			if son.Parent then
+				TweenService:Create(son, TweenInfo.new(s.fondu, Enum.EasingStyle.Sine, Enum.EasingDirection.In), { Volume = 0 }):Play()
+			end
+		end)
+	end
 end
 
 local function cadre(parent, props)
