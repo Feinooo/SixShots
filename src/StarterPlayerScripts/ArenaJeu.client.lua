@@ -1079,6 +1079,8 @@ end)
 joueur:GetAttributeChangedSignal("Recharge"):Connect(function()
 	if joueur:GetAttribute("Recharge") then
 		S.rechargeDebut = os.clock()
+		S.douillesEjectees = false
+		S.ejecterMaintenant = false
 		S.inspectDebut = nil
 		jouerSon("recharge")
 		task.delay(CFG.recharge * 0.75, function()
@@ -1196,35 +1198,86 @@ RE.Effet.OnClientEvent:Connect(function(type, modele, point, touche, normale)
 	end
 end)
 
--- chiffre de dégâts qui saute à l'endroit touché : blanc au corps, rouge et plus gros à la tête
+-- chiffre de dégâts à l'endroit touché : il apparaît, puis se CASSE en 2 moitiés qui s'écartent
+-- 100 (tête) = doré et plus gros, 50 = rouge sang
 local function nombreDegat(point, degats, tete)
 	local ancre = partieEffet(Vector3.new(0.1, 0.1, 0.1), CFrame.new(point), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)
 	ancre.Transparency = 1
 	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(140, 56)
+	bb.Size = UDim2.fromOffset(160, 70)
 	bb.AlwaysOnTop = true
 	bb.LightInfluence = 0
 	local decalage = Vector3.new((math.random() - 0.5) * 1.2, 0.6, 0)
 	bb.StudsOffsetWorldSpace = decalage
 	bb.Adornee = ancre
 	bb.Parent = ancre
-	local t = Instance.new("TextLabel")
-	t.Size = UDim2.fromScale(1, 1)
-	t.BackgroundTransparency = 1
-	t.Text = tostring(degats)
-	t.Font = F.titre
-	t.TextSize = tete and 36 or 26
-	t.TextColor3 = tete and Color3.fromRGB(255, 50, 50) or Color3.new(1, 1, 1)
-	t.TextStrokeColor3 = Color3.new(0, 0, 0)
-	t.TextStrokeTransparency = 0.15
-	t.Parent = bb
-	local echelleTexte = Instance.new("UIScale")
-	echelleTexte.Scale = 1.6
-	echelleTexte.Parent = t
-	TweenService:Create(echelleTexte, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-	TweenService:Create(bb, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { StudsOffsetWorldSpace = decalage + Vector3.new(0, 1.6, 0) }):Play()
-	TweenService:Create(t, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.45), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
-	Debris:AddItem(ancre, 0.9)
+	local boite = Instance.new("Frame")
+	boite.Size = UDim2.fromScale(1, 1)
+	boite.BackgroundTransparency = 1
+	boite.Parent = bb
+	local echelle = Instance.new("UIScale")
+	echelle.Scale = 1.7
+	echelle.Parent = boite
+	local couleur = tete and Color3.fromRGB(255, 196, 40) or Color3.fromRGB(150, 8, 14)
+	local contourCouleur = tete and Color3.fromRGB(90, 50, 0) or Color3.fromRGB(20, 0, 0)
+	-- deux moitiés : chacune montre le même chiffre mais n'en garde que le haut ou le bas
+	local moities = {}
+	for i = 0, 1 do
+		local clip = Instance.new("Frame")
+		clip.BackgroundTransparency = 1
+		clip.ClipsDescendants = true
+		clip.Size = UDim2.fromScale(1, 0.5)
+		clip.Position = UDim2.fromScale(0, i * 0.5)
+		clip.Parent = boite
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency = 1
+		t.Size = UDim2.fromScale(1, 2)
+		t.Position = UDim2.fromScale(0, -i)
+		t.Text = tostring(degats)
+		t.Font = F.titre
+		t.TextSize = tete and 40 or 30
+		t.TextColor3 = couleur
+		t.TextStrokeColor3 = contourCouleur
+		t.TextStrokeTransparency = 0
+		t.Parent = clip
+		moities[i + 1] = { clip = clip, texte = t }
+	end
+	TweenService:Create(echelle, TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	TweenService:Create(bb, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { StudsOffsetWorldSpace = decalage + Vector3.new(0, 1.2, 0) }):Play()
+	task.delay(0.3, function()
+		if not boite.Parent then return end
+		local info = TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		local haut, bas = moities[1], moities[2]
+		TweenService:Create(haut.clip, info, { Position = UDim2.new(0, -10, 0, -8) }):Play()
+		TweenService:Create(bas.clip, info, { Position = UDim2.new(0, 10, 0.5, 8) }):Play()
+		for _, m in ipairs(moities) do
+			TweenService:Create(m.texte, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.05), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		end
+	end)
+	Debris:AddItem(ancre, 1)
+end
+
+-- douilles qui tombent quand le barillet s'ouvre
+local function ejecterDouilles(cfBarillet)
+	for i = 0, 5 do
+		local a = math.rad(i * 60)
+		local pos = (cfBarillet * CFrame.new(math.sin(a) * 0.15, math.cos(a) * 0.15, 0.2)).Position
+		local d = Instance.new("Part")
+		d.Shape = Enum.PartType.Cylinder
+		d.Size = Vector3.new(0.22, 0.08, 0.08)
+		d.CFrame = CFrame.new(pos) * CFrame.Angles(0, math.pi / 2, 0)
+		d.Color = Color3.fromRGB(205, 160, 60)
+		d.Material = Enum.Material.Metal
+		d.CanCollide = false
+		d.CanQuery = false
+		d.CanTouch = false
+		d.CastShadow = false
+		d.Massless = true
+		d.Parent = effetsLocaux
+		d.AssemblyLinearVelocity = camera.CFrame.LookVector * -2 + camera.CFrame.RightVector * (math.random() * 2 - 3) + Vector3.new(0, 2 + math.random() * 2, 0)
+		d.AssemblyAngularVelocity = Vector3.new(math.random() * 20 - 10, math.random() * 20 - 10, math.random() * 20 - 10)
+		Debris:AddItem(d, 1.2)
+	end
 end
 
 RE.Touche.OnClientEvent:Connect(function(tete, tue, degats, point)
@@ -1481,12 +1534,26 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	-- recul visuel léger : l'arme recule vers toi au lieu de monter devant la cible
 	local recul = CFrame.new(0, 0.015 * r, 0.22 * r) * CFrame.Angles(0.18 * r * (1 - 0.6 * ads), 0, 0)
 
-	local special, spin = CFrame.new(), 0
+	local special, spin, sortieBarillet = CFrame.new(), 0, 0
 	if S.rechargeDebut and vue.type == "Sheriff" then
+		-- recharge : coup de poignet -> le barillet bascule sur le côté, les douilles tombent,
+		-- puis second coup de poignet -> il se referme en tournant
 		local p = math.clamp((t - S.rechargeDebut) / CFG.recharge, 0, 1)
-		local s = math.sin(p * math.pi)
-		special = CFrame.new(-0.25 * s, -0.25 * s, 0.1 * s) * CFrame.Angles(0.4 * s, 0.25 * s, 1.0 * s)
-		spin = p * math.pi * 6
+		local function seg(a, b) return math.clamp((p - a) / (b - a), 0, 1) end
+		local pose = math.sin(math.min(1, p / 0.12) * math.pi / 2) * (1 - seg(0.88, 1))
+		special = CFrame.new(-0.22 * pose, 0.18 * pose, 0.12 * pose) * CFrame.Angles(0.3 * pose, 0.2 * pose, 0.85 * pose)
+		local coupOuvre = math.sin(seg(0.08, 0.2) * math.pi)
+		local coupFerme = math.sin(seg(0.72, 0.82) * math.pi)
+		special = special * CFrame.Angles(0.12 * coupFerme, 0, 0.4 * coupOuvre - 0.5 * coupFerme)
+		local ouvre = seg(0.08, 0.2)
+		ouvre = 1 - (1 - ouvre) ^ 3
+		local ferme = seg(0.72, 0.82)
+		sortieBarillet = ouvre * (1 - ferme)
+		spin = seg(0.72, 0.95) * math.pi * 2
+		if p >= 0.22 and not S.douillesEjectees then
+			S.douillesEjectees = true
+			S.ejecterMaintenant = true
+		end
 	elseif S.inspectDebut then
 		local p = (t - S.inspectDebut) / 2.4
 		if p >= 1 then
@@ -1529,9 +1596,19 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	local cf = camera.CFrame * base * sprintPose * accroupiPose * bob * sway * sortie * recul * special * coup
 	-- tout ce qui s'appelle « Barillet... » tourne autour de l'axe du barillet
 	local pivot
+	local centre = S.centreBarillet or Vector3.new(0, 0.5, -0.42)
 	if spin ~= 0 then
-		local centre = S.centreBarillet or Vector3.new(0, 0.5, -0.42)
 		pivot = CFrame.new(centre) * CFrame.Angles(0, 0, spin) * CFrame.new(-centre)
+	end
+	-- barillet qui bascule à gauche autour d'un axe sous lui (parallèle au canon)
+	if sortieBarillet > 0 then
+		local axe = centre + Vector3.new(-0.04, -0.26, 0)
+		local bascule = CFrame.new(axe) * CFrame.Angles(0, 0, sortieBarillet * math.rad(80)) * CFrame.new(-axe)
+		pivot = bascule * (pivot or CFrame.new())
+		if S.ejecterMaintenant then
+			S.ejecterMaintenant = false
+			ejecterDouilles(cf * bascule * CFrame.new(centre))
+		end
 	end
 	for _, piece in ipairs(vue.parts) do
 		local c = cf
