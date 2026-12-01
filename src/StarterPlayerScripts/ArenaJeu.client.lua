@@ -1,0 +1,1421 @@
+--[[
+	SIX SHOTS — JEU
+	LocalScript à mettre dans StarterPlayer > StarterPlayerScripts.
+
+	En match : caméra FPS faite main (sensibilité réglable), visée (clic droit),
+	sprint, glissade / accroupi (Ctrl), inspection (T), Sheriff (1) et couteau (2),
+	recul + dispersion réalistes, effets (traçantes, flash, impacts, trous de balle),
+	HUD moderne (réticule personnalisable, munitions, vie, armes, aides des touches,
+	kill feed, indicateurs de dégâts), écran de mort, écran de fin, tableau des scores.
+	Les réglages et les touches viennent du script ArenaMenu (attribut local « ReglagesActifs »).
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local StarterGui = game:GetService("StarterGui")
+local HttpService = game:GetService("HttpService")
+local SoundService = game:GetService("SoundService")
+local Debris = game:GetService("Debris")
+
+local joueur = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function() camera = workspace.CurrentCamera end)
+
+local dossierRemotes = ReplicatedStorage:WaitForChild("ArenaRemotes")
+local RE = {}
+for _, nom in ipairs({ "Tir", "Recharger", "Couteau", "Effet", "Touche", "Degat", "KillFeed", "Kill", "Mort", "Fin", "Message", "Niveau" }) do
+	RE[nom] = dossierRemotes:WaitForChild(nom)
+end
+local modeles = ReplicatedStorage:WaitForChild("ArenaModeles")
+
+local CFG = { cadence = 0.42, recharge = 2, balles = 6, portee = 600, couteau = 0.55, killsVictoire = 25, reapparition = 3, vitesse = 16 }
+local function lireConfig()
+	local ok, t = pcall(function() return HttpService:JSONDecode(ReplicatedStorage:GetAttribute("Config") or "") end)
+	if ok and type(t) == "table" then
+		for k, v in pairs(t) do CFG[k] = v end
+	end
+end
+lireConfig()
+ReplicatedStorage:GetAttributeChangedSignal("Config"):Connect(lireConfig)
+
+-- Sons de base de Roblox en attendant : remplace-les par des sons de la Toolbox si tu veux.
+local SONS = {
+	tir = { id = "rbxasset://sounds/Rocket shot.wav", volume = 0.5, vitesse = 1.8 },
+	vide = { id = "rbxasset://sounds/button.wav", volume = 0.5, vitesse = 1.5 },
+	recharge = { id = "rbxasset://sounds/clickfast.wav", volume = 0.6, vitesse = 0.9 },
+	couteau = { id = "rbxasset://sounds/swordslash.wav", volume = 0.5, vitesse = 1.3 },
+	sortir = { id = "rbxasset://sounds/unsheath.wav", volume = 0.3, vitesse = 1.4 },
+	glisse = { id = "rbxasset://sounds/swordlunge.wav", volume = 0.3, vitesse = 0.6 },
+	touche = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.45, vitesse = 1.6 },
+	tete = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.8, vitesse = 2.3 },
+	kill = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.9, vitesse = 1 },
+	niveau = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.9, vitesse = 0.75 },
+}
+
+-- Réglages (remplacés par ceux du menu dès qu'ils arrivent)
+local REG = {
+	sensi = 1, sensiVisee = 0.7, fov = 80, aides = true,
+	viseurStyle = "Cross", viseurCouleur = "#00FF7F", viseurTaille = 1, viseurEcart = 4, viseurEpaisseur = 2,
+	viseurContour = true, viseurDynamique = true, volEffets = 0.8,
+	touches = {
+		Tirer = "MouseButton1", Viser = "MouseButton2", Recharger = "R", Glisser = "LeftControl", Sprint = "LeftShift",
+		Inspecter = "T", Arme1 = "One", Arme2 = "Two", Sauter = "Space",
+		Avancer = "W", Reculer = "S", Gauche = "A", Droite = "D", Scores = "Tab", Menu = "M",
+	},
+}
+local NOMS_TOUCHES = {
+	MouseButton1 = "LMB", MouseButton2 = "RMB", MouseButton3 = "MMB", LeftControl = "CTRL", RightControl = "RCTRL",
+	LeftShift = "SHIFT", RightShift = "RSHIFT", Space = "SPACE", LeftAlt = "ALT", RightAlt = "RALT", Tab = "TAB",
+	Return = "ENTER", CapsLock = "CAPS", Backspace = "BKSP", One = "1", Two = "2", Three = "3", Four = "4", Five = "5",
+	Six = "6", Seven = "7", Eight = "8", Nine = "9", Zero = "0", Escape = "ESC",
+}
+local function nomTouche(b) return NOMS_TOUCHES[b or ""] or string.upper(tostring(b or "?")) end
+
+local function estEnfonce(b)
+	if type(b) ~= "string" then return false end
+	if b:sub(1, 11) == "MouseButton" then
+		local ok, t = pcall(function() return Enum.UserInputType[b] end)
+		return ok and UserInputService:IsMouseButtonPressed(t) or false
+	end
+	local ok, kc = pcall(function() return Enum.KeyCode[b] end)
+	return (ok and kc and UserInputService:IsKeyDown(kc)) or false
+end
+
+local function correspond(input, b)
+	if type(b) ~= "string" then return false end
+	if input.UserInputType == Enum.UserInputType.Keyboard then return input.KeyCode.Name == b end
+	return input.UserInputType.Name == b
+end
+
+local CLAVIER = UserInputService.KeyboardEnabled
+local TACTILE = UserInputService.TouchEnabled and not CLAVIER
+
+local THEME = {
+	fond = Color3.fromRGB(14, 15, 18), carte = Color3.fromRGB(22, 24, 29), carte2 = Color3.fromRGB(32, 35, 42),
+	accent = Color3.fromRGB(255, 176, 32), texte = Color3.fromRGB(240, 242, 246), gris = Color3.fromRGB(150, 156, 168),
+	vert = Color3.fromRGB(90, 210, 120), rouge = Color3.fromRGB(235, 72, 62),
+}
+local F = { titre = Enum.Font.GothamBlack, gras = Enum.Font.GothamBold, normal = Enum.Font.GothamMedium }
+
+-- état du joueur local
+local S = {
+	enArene = false, mort = false, uiOuverte = false, attenteYaw = false,
+	outil = nil, partsPerso = {},
+	balles = 6, dernierTir = 0, dernierCouteau = 0, rechargeDebut = nil, coupDebut = nil, coteCoup = 1, inspectDebut = nil,
+	viseMaintenu = false, viseMobile = false, vise = false, adsAlpha = 0,
+	sprint = false, sprintMobile = false, sprintAlpha = 0, sprintBloque = 0,
+	accroupi = false, accroupiMobile = false, glisse = nil, glisseRecharge = 0,
+	yaw = 0, pitch = 0, recup = 0, bloom = 0, recul = 0, secousse = 0,
+	bobT = 0, swayX = 0, swayY = 0, vue = nil, scores = {},
+	hipBase = 2, hipActuel = 2, vitesseH = 0, auSol = true,
+	toucheCamera = nil, toucheDelta = Vector2.zero, tueurPos = nil,
+}
+
+local effetsLocaux = Instance.new("Folder")
+effetsLocaux.Name = "ArenaEffetsLocaux"
+effetsLocaux.Parent = workspace
+local paramsTir = RaycastParams.new()
+paramsTir.FilterType = Enum.RaycastFilterType.Exclude
+
+-- contrôles de Roblox (coupés en match sur PC : on gère nous-mêmes les touches)
+local controles
+task.spawn(function()
+	local ok, module = pcall(function()
+		return require(joueur:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule"))
+	end)
+	if ok and module then controles = module:GetControls() end
+end)
+local function majControles()
+	if not controles then return end
+	if S.enArene and CLAVIER then controles:Disable() else controles:Enable() end
+end
+
+task.spawn(function()
+	for _ = 1, 30 do
+		local ok = pcall(function()
+			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
+			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.EmotesMenu, false)
+		end)
+		if ok then break end
+		task.wait(0.5)
+	end
+end)
+
+---------------------------------------------------------------------------
+-- OUTILS
+---------------------------------------------------------------------------
+local function jouerSon(nom, position, volumeMult)
+	local s = SONS[nom]
+	if not s or s.id == "" then return end
+	local son = Instance.new("Sound")
+	son.SoundId = s.id
+	son.Volume = (s.volume or 0.5) * (volumeMult or 1) * (REG.volEffets or 0.8)
+	son.PlaybackSpeed = (s.vitesse or 1) * (0.95 + math.random() * 0.1)
+	local hote = son
+	if position then
+		hote = Instance.new("Part")
+		hote.Anchored = true
+		hote.CanCollide = false
+		hote.CanQuery = false
+		hote.CanTouch = false
+		hote.Transparency = 1
+		hote.Size = Vector3.new(0.2, 0.2, 0.2)
+		hote.CFrame = CFrame.new(position)
+		hote.Parent = effetsLocaux
+		son.RollOffMinDistance = 10
+		son.RollOffMaxDistance = 300
+		son.Parent = hote
+	else
+		son.Parent = SoundService
+	end
+	son:Play()
+	Debris:AddItem(hote, 4)
+end
+
+local function cadre(parent, props)
+	local f = Instance.new("Frame")
+	f.BorderSizePixel = 0
+	f.BackgroundColor3 = THEME.carte
+	for k, v in pairs(props) do f[k] = v end
+	f.Parent = parent
+	return f
+end
+local function texte(parent, props)
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.TextColor3 = THEME.texte
+	t.Font = F.gras
+	t.TextSize = 16
+	for k, v in pairs(props) do t[k] = v end
+	t.Parent = parent
+	return t
+end
+local function bouton(parent, props)
+	local b = Instance.new("TextButton")
+	b.BorderSizePixel = 0
+	b.BackgroundColor3 = THEME.carte2
+	b.TextColor3 = THEME.texte
+	b.Font = F.titre
+	b.TextSize = 16
+	for k, v in pairs(props) do b[k] = v end
+	b.Parent = parent
+	return b
+end
+local function arrondi(o, r)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, r or 8)
+	c.Parent = o
+	return o
+end
+local function contour(o, ep, couleur, transparence)
+	local s = Instance.new("UIStroke")
+	s.Thickness = ep or 1
+	s.Color = couleur or Color3.new(1, 1, 1)
+	s.Transparency = transparence or 0.9
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = o
+	return s
+end
+local function echapper(t)
+	return (tostring(t):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
+end
+
+-- réticule (même dessin que l'aperçu du menu)
+local function construireViseur(parent, r)
+	parent:ClearAllChildren()
+	local ok, couleur = pcall(Color3.fromHex, r.viseurCouleur or "#00FF7F")
+	if not ok then couleur = Color3.new(1, 1, 1) end
+	local th = math.max(1, math.floor(r.viseurEpaisseur or 2))
+	local L = math.max(2, math.floor(7 * (r.viseurTaille or 1)))
+	local style = r.viseurStyle or "Cross"
+	local elems = {}
+	local function trait(w, h)
+		local f = Instance.new("Frame")
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.BorderSizePixel = 0
+		f.BackgroundColor3 = couleur
+		f.Size = UDim2.fromOffset(w, h)
+		f.Position = UDim2.fromScale(0.5, 0.5)
+		f.Parent = parent
+		if r.viseurContour then
+			local s = Instance.new("UIStroke")
+			s.Thickness = 1
+			s.Color = Color3.new(0, 0, 0)
+			s.Transparency = 0.3
+			s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			s.Parent = f
+		end
+		return f
+	end
+	if style == "Cross" or style == "Cross + Dot" or style == "T-Shape" then
+		for _, d in ipairs({ Vector2.new(0, -1), Vector2.new(0, 1), Vector2.new(-1, 0), Vector2.new(1, 0) }) do
+			if not (style == "T-Shape" and d.Y == -1) then
+				local f = (d.X == 0) and trait(th, L) or trait(L, th)
+				table.insert(elems, { f = f, d = d })
+			end
+		end
+	end
+	if style == "Cross + Dot" or style == "Dot" or style == "Circle" then
+		local taille = (style == "Dot") and th + 2 or th
+		local f = trait(taille, taille)
+		if style == "Dot" then arrondi(f, 99) end
+	end
+	local cercle
+	if style == "Circle" then
+		cercle = Instance.new("Frame")
+		cercle.AnchorPoint = Vector2.new(0.5, 0.5)
+		cercle.Position = UDim2.fromScale(0.5, 0.5)
+		cercle.BackgroundTransparency = 1
+		cercle.Parent = parent
+		arrondi(cercle, 999)
+		local s = Instance.new("UIStroke")
+		s.Thickness = th
+		s.Color = couleur
+		s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		s.Parent = cercle
+	end
+	return function(ecart)
+		for _, e in ipairs(elems) do
+			local off = ecart + L / 2
+			e.f.Position = UDim2.new(0.5, e.d.X * off, 0.5, e.d.Y * off)
+		end
+		if cercle then
+			local t = math.floor((ecart + L / 2) * 2)
+			cercle.Size = UDim2.fromOffset(t, t)
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- HUD
+---------------------------------------------------------------------------
+local UI = {}
+local gui = Instance.new("ScreenGui")
+gui.Name = "ArenaHUD"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.DisplayOrder = 1
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = joueur:WaitForChild("PlayerGui")
+
+UI.combat = cadre(gui, { Name = "Combat", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
+UI.flash = cadre(UI.combat, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(190, 20, 20), BackgroundTransparency = 1 })
+UI.viseur = cadre(UI.combat, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(160, 160), BackgroundTransparency = 1 })
+UI.viseurGroupe = Instance.new("CanvasGroup")
+UI.viseurGroupe.Size = UDim2.fromScale(1, 1)
+UI.viseurGroupe.BackgroundTransparency = 1
+UI.viseurGroupe.Parent = UI.viseur
+local majViseur = construireViseur(UI.viseurGroupe, REG)
+
+-- hitmarker
+do
+	UI.hit = Instance.new("CanvasGroup")
+	UI.hit.AnchorPoint = Vector2.new(0.5, 0.5)
+	UI.hit.Position = UDim2.fromScale(0.5, 0.5)
+	UI.hit.Size = UDim2.fromOffset(44, 44)
+	UI.hit.BackgroundTransparency = 1
+	UI.hit.GroupTransparency = 1
+	UI.hit.Parent = UI.combat
+	UI.hitBarres = {}
+	for i = 0, 3 do
+		local a = 45 + i * 90
+		local r = math.rad(a)
+		table.insert(UI.hitBarres, cadre(UI.hit, {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, math.cos(r) * 11, 0.5, math.sin(r) * 11),
+			Size = UDim2.fromOffset(11, 2), Rotation = a, BackgroundColor3 = Color3.new(1, 1, 1),
+		}))
+	end
+end
+
+-- munitions (bas droite)
+do
+	UI.mun = cadre(UI.combat, {
+		AnchorPoint = TACTILE and Vector2.new(1, 0) or Vector2.new(1, 1),
+		Position = TACTILE and UDim2.new(1, -20, 0, 60) or UDim2.new(1, -32, 1, -28),
+		Size = UDim2.fromOffset(210, 84), BackgroundTransparency = 1,
+	})
+	UI.nomArme = texte(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(200, 16), Text = "SHERIFF", Font = F.titre, TextSize = 13, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Right })
+	UI.balles = texte(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -46, 0, 14), Size = UDim2.fromOffset(100, 48), Text = "6", Font = F.titre, TextSize = 46, TextXAlignment = Enum.TextXAlignment.Right })
+	UI.ballesMax = texte(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 34), Size = UDim2.fromOffset(42, 24), Text = "/ 6", Font = F.titre, TextSize = 18, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Right })
+	UI.pastilles = {}
+	for i = 1, 6 do
+		UI.pastilles[i] = arrondi(cadre(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -(i - 1) * 12, 0, 66), Size = UDim2.fromOffset(8, 4), BackgroundColor3 = THEME.texte }), 2)
+	end
+	UI.indice = texte(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 72), Size = UDim2.fromOffset(200, 14), Text = "", Font = F.titre, TextSize = 11, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Right })
+	UI.recharge = arrondi(cadre(UI.combat, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 34), Size = UDim2.fromOffset(90, 3), BackgroundColor3 = Color3.fromRGB(60, 60, 66), Visible = false }), 2)
+	UI.rechargeBarre = arrondi(cadre(UI.recharge, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = THEME.accent }), 2)
+end
+
+-- vie (bas gauche) + aides des touches au-dessus
+do
+	UI.vie = cadre(UI.combat, {
+		AnchorPoint = TACTILE and Vector2.new(0, 0) or Vector2.new(0, 1),
+		Position = TACTILE and UDim2.new(0, 20, 0, 60) or UDim2.new(0, 32, 1, -28),
+		Size = UDim2.fromOffset(240, 40), BackgroundTransparency = 1,
+	})
+	UI.vieTexte = texte(UI.vie, { Size = UDim2.fromOffset(70, 30), Text = "100", Font = F.titre, TextSize = 30, TextXAlignment = Enum.TextXAlignment.Left })
+	texte(UI.vie, { Position = UDim2.fromOffset(72, 8), Size = UDim2.fromOffset(40, 16), Text = "HP", Font = F.titre, TextSize = 12, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Left })
+	UI.vieFond = arrondi(cadre(UI.vie, { Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 0, 5), BackgroundColor3 = Color3.fromRGB(50, 50, 56), BackgroundTransparency = 0.2 }), 3)
+	UI.vieBarre = arrondi(cadre(UI.vieFond, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = THEME.texte }), 3)
+	UI.aides = cadre(UI.combat, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 32, 1, -84), Size = UDim2.fromOffset(220, 200), BackgroundTransparency = 1, Visible = not TACTILE })
+	local l = Instance.new("UIListLayout")
+	l.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	l.SortOrder = Enum.SortOrder.LayoutOrder
+	l.Padding = UDim.new(0, 2)
+	l.Parent = UI.aides
+end
+
+-- emplacements des armes (bas centre)
+do
+	UI.slots = cadre(UI.combat, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(236, 42), BackgroundTransparency = 1 })
+	UI.slot = {}
+	for i, info in ipairs({ { "Sheriff", "SHERIFF", "Arme1" }, { "Knife", "KNIFE", "Arme2" } }) do
+		local f = arrondi(cadre(UI.slots, { Position = UDim2.fromOffset((i - 1) * 124, 0), Size = UDim2.fromOffset(112, 42), BackgroundTransparency = 0.35 }), 8)
+		local trait = contour(f, 1, THEME.accent, 1)
+		local cle = texte(f, { Position = UDim2.fromOffset(8, 4), Size = UDim2.fromOffset(40, 12), Text = "", Font = F.titre, TextSize = 10, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Left })
+		local nom = texte(f, { Position = UDim2.fromOffset(8, 16), Size = UDim2.new(1, -16, 0, 20), Text = info[2], Font = F.titre, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left })
+		if TACTILE then
+			local b = bouton(f, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "" })
+			UI["boutonSlot" .. i] = b
+		end
+		UI.slot[info[1]] = { cadre = f, trait = trait, cle = cle, nom = nom, action = info[3] }
+	end
+end
+
+-- haut : chrono, map, score
+do
+	UI.haut = cadre(gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.fromOffset(360, 70), BackgroundTransparency = 1, Visible = false })
+	UI.chrono = texte(UI.haut, { Size = UDim2.new(1, 0, 0, 30), Text = "", Font = F.titre, TextSize = 28 })
+	UI.score = texte(UI.haut, { Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, 0, 0, 18), Text = "", Font = F.gras, TextSize = 13, RichText = true })
+	UI.carte = texte(UI.haut, { Position = UDim2.fromOffset(0, 50), Size = UDim2.new(1, 0, 0, 14), Text = "", Font = F.gras, TextSize = 11, TextColor3 = THEME.gris })
+	for _, l in ipairs({ UI.chrono, UI.score, UI.carte }) do
+		l.TextStrokeTransparency = 0.6
+	end
+end
+
+-- kill feed
+do
+	UI.feed = cadre(gui, { AnchorPoint = Vector2.new(1, 0), Position = TACTILE and UDim2.new(1, -20, 0, 160) or UDim2.new(1, -24, 0, 16), Size = UDim2.fromOffset(420, 200), BackgroundTransparency = 1 })
+	local l = Instance.new("UIListLayout")
+	l.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	l.SortOrder = Enum.SortOrder.LayoutOrder
+	l.Padding = UDim.new(0, 4)
+	l.Parent = UI.feed
+end
+
+-- annonces
+do
+	local function etiquette(props)
+		props.TextTransparency = 1
+		props.TextStrokeTransparency = 1
+		return texte(gui, props)
+	end
+	UI.annonce = etiquette({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 90), Size = UDim2.fromOffset(600, 26), Text = "", Font = F.titre, TextSize = 22 })
+	UI.annonceEchelle = Instance.new("UIScale")
+	UI.annonceEchelle.Parent = UI.annonce
+	UI.sousAnnonce = etiquette({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 114), Size = UDim2.fromOffset(600, 18), Text = "", Font = F.titre, TextSize = 14, TextColor3 = THEME.accent })
+	UI.bandeau = etiquette({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 96), Size = UDim2.fromOffset(800, 24), Text = "", Font = F.titre, TextSize = 18, TextColor3 = THEME.accent })
+	UI.niveau = etiquette({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.28), Size = UDim2.fromOffset(600, 50), Text = "", Font = F.titre, TextSize = 42, TextColor3 = THEME.accent })
+	UI.niveauSous = etiquette({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.28, 38), Size = UDim2.fromOffset(600, 24), Text = "", Font = F.titre, TextSize = 18 })
+end
+
+-- tableau des scores
+do
+	UI.tableau = cadre(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromOffset(500, 440), BackgroundColor3 = THEME.fond, BackgroundTransparency = 0.08, Visible = false })
+	arrondi(UI.tableau, 14)
+	contour(UI.tableau, 1, Color3.new(1, 1, 1), 0.85)
+	texte(UI.tableau, { Position = UDim2.fromOffset(24, 16), Size = UDim2.new(1, -48, 0, 28), Text = "SCOREBOARD", Font = F.titre, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left })
+	UI.tableauCarte = texte(UI.tableau, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 20), Size = UDim2.fromOffset(200, 20), Text = "", Font = F.gras, TextSize = 13, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Right })
+	local entete = cadre(UI.tableau, { Position = UDim2.fromOffset(24, 56), Size = UDim2.new(1, -48, 0, 18), BackgroundTransparency = 1 })
+	texte(entete, { Size = UDim2.fromScale(0.6, 1), Text = "PLAYER", TextSize = 11, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Left })
+	texte(entete, { Position = UDim2.fromScale(0.6, 0), Size = UDim2.fromScale(0.2, 1), Text = "KILLS", TextSize = 11, TextColor3 = THEME.gris })
+	texte(entete, { Position = UDim2.fromScale(0.8, 0), Size = UDim2.fromScale(0.2, 1), Text = "DEATHS", TextSize = 11, TextColor3 = THEME.gris })
+	UI.lignes = cadre(UI.tableau, { Position = UDim2.fromOffset(24, 80), Size = UDim2.new(1, -48, 1, -96), BackgroundTransparency = 1 })
+	local l = Instance.new("UIListLayout")
+	l.Padding = UDim.new(0, 4)
+	l.SortOrder = Enum.SortOrder.LayoutOrder
+	l.Parent = UI.lignes
+end
+
+-- écran de mort
+do
+	UI.mort = cadre(gui, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(20, 0, 0), BackgroundTransparency = 0.45, Visible = false })
+	UI.mortTitre = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromOffset(700, 50), Text = "ELIMINATED", Font = F.titre, TextSize = 46, TextColor3 = THEME.rouge })
+	UI.mortPar = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.4, 44), Size = UDim2.fromOffset(700, 26), Text = "", Font = F.titre, TextSize = 20 })
+	UI.mortPv = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.4, 70), Size = UDim2.fromOffset(700, 18), Text = "", Font = F.gras, TextSize = 13, TextColor3 = THEME.gris })
+	UI.mortChrono = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.4, 104), Size = UDim2.fromOffset(700, 20), Text = "", Font = F.titre, TextSize = 15, TextColor3 = THEME.accent })
+end
+
+-- écran de fin de match
+do
+	UI.fin = cadre(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(480, 430), BackgroundColor3 = THEME.fond, BackgroundTransparency = 0.04, Visible = false })
+	arrondi(UI.fin, 14)
+	contour(UI.fin, 1, Color3.new(1, 1, 1), 0.85)
+	UI.finTitre = texte(UI.fin, { Position = UDim2.fromOffset(0, 20), Size = UDim2.new(1, 0, 0, 40), Text = "MATCH OVER", Font = F.titre, TextSize = 36 })
+	UI.finGagnant = texte(UI.fin, { Position = UDim2.fromOffset(20, 64), Size = UDim2.new(1, -40, 0, 22), Text = "", Font = F.gras, TextSize = 15, TextColor3 = THEME.gris })
+	UI.finListe = cadre(UI.fin, { Position = UDim2.fromOffset(28, 100), Size = UDim2.new(1, -56, 0, 200), BackgroundTransparency = 1 })
+	local l = Instance.new("UIListLayout")
+	l.Padding = UDim.new(0, 6)
+	l.SortOrder = Enum.SortOrder.LayoutOrder
+	l.Parent = UI.finListe
+	UI.finGains = texte(UI.fin, { Position = UDim2.new(0, 20, 1, -86), Size = UDim2.new(1, -40, 0, 26), Text = "", Font = F.titre, TextSize = 20, TextColor3 = THEME.accent })
+	UI.finSuite = texte(UI.fin, { Position = UDim2.new(0, 20, 1, -54), Size = UDim2.new(1, -40, 0, 20), Text = "", Font = F.gras, TextSize = 13, TextColor3 = THEME.gris })
+end
+
+-- boutons tactiles
+do
+	local function rond(texteB, x, y, taille, couleur)
+		local b = arrondi(bouton(UI.combat, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, x, 1, y), Size = UDim2.fromOffset(taille, taille), Text = texteB, TextSize = 13, BackgroundColor3 = couleur or THEME.carte2, BackgroundTransparency = 0.25, Visible = TACTILE }), taille / 2)
+		return b
+	end
+	UI.mTir = rond("FIRE", -150, -150, 90, THEME.rouge)
+	UI.mVise = rond("AIM", -40, -260, 64)
+	UI.mRecharge = rond("R", -120, -260, 56)
+	UI.mAccroupi = rond("CROUCH", -40, -40, 64)
+	UI.mSprint = rond("RUN", -260, -60, 60)
+end
+
+---------------------------------------------------------------------------
+-- AFFICHAGES
+---------------------------------------------------------------------------
+local tweens = {}
+local function apparaitre(label, msg, duree, couleur)
+	label.Text = msg
+	if couleur then label.TextColor3 = couleur end
+	if tweens[label] then tweens[label]:Cancel() end
+	label.TextTransparency = 0
+	label.TextStrokeTransparency = 0.5
+	local tw = TweenService:Create(label, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, duree or 1.4), { TextTransparency = 1, TextStrokeTransparency = 1 })
+	tweens[label] = tw
+	tw:Play()
+end
+
+local tweenHit
+local function hitmarker(tete, tue)
+	local c = tue and THEME.rouge or (tete and THEME.accent or Color3.new(1, 1, 1))
+	for _, b in ipairs(UI.hitBarres) do b.BackgroundColor3 = c end
+	UI.hit.GroupTransparency = 0
+	local t = tue and 56 or 44
+	UI.hit.Size = UDim2.fromOffset(t, t)
+	if tweenHit then tweenHit:Cancel() end
+	tweenHit = TweenService:Create(UI.hit, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { GroupTransparency = 1, Size = UDim2.fromOffset(36, 36) })
+	tweenHit:Play()
+end
+
+local function indicateurDegat(position)
+	if not position then return end
+	local versAtt = position - camera.CFrame.Position
+	versAtt = Vector3.new(versAtt.X, 0, versAtt.Z)
+	if versAtt.Magnitude < 0.1 then return end
+	local look = camera.CFrame.LookVector
+	local right = camera.CFrame.RightVector
+	local a = math.atan2(versAtt.Unit:Dot(Vector3.new(right.X, 0, right.Z).Unit), versAtt.Unit:Dot(Vector3.new(look.X, 0, look.Z).Unit))
+	local f = arrondi(cadre(UI.combat, {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, math.sin(a) * 120, 0.5, -math.cos(a) * 120),
+		Size = UDim2.fromOffset(46, 6), Rotation = math.deg(a), BackgroundColor3 = THEME.rouge,
+	}), 3)
+	TweenService:Create(f, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { BackgroundTransparency = 1 }):Play()
+	Debris:AddItem(f, 1.3)
+end
+
+local function majMunitions()
+	local couteau = S.outil and S.outil.Name == "Knife"
+	UI.nomArme.Text = couteau and "KNIFE" or "SHERIFF"
+	UI.balles.Text = couteau and "" or tostring(S.balles)
+	UI.ballesMax.Visible = not couteau
+	UI.balles.TextColor3 = (not couteau and S.balles <= 1) and THEME.rouge or THEME.texte
+	for i, f in ipairs(UI.pastilles) do
+		f.Visible = not couteau
+		f.BackgroundTransparency = (i <= S.balles) and 0 or 0.75
+	end
+	UI.recharge.Visible = S.rechargeDebut ~= nil and not couteau
+	if couteau then
+		UI.indice.Text = ""
+	elseif S.rechargeDebut then
+		UI.indice.Text = "RELOADING"
+	elseif S.balles == 0 then
+		UI.indice.Text = TACTILE and "TAP R TO RELOAD" or ("PRESS " .. nomTouche(REG.touches.Recharger) .. " TO RELOAD")
+	else
+		UI.indice.Text = ""
+	end
+	for nom, s in pairs(UI.slot) do
+		local actif = S.outil and S.outil.Name == nom
+		s.trait.Transparency = actif and 0 or 1
+		s.cadre.BackgroundTransparency = actif and 0.15 or 0.5
+		s.nom.TextColor3 = actif and THEME.texte or THEME.gris
+	end
+end
+
+local function majVie()
+	local perso = joueur.Character
+	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
+	if not hum then return end
+	local p = math.clamp(hum.Health / math.max(1, hum.MaxHealth), 0, 1)
+	UI.vieTexte.Text = tostring(math.ceil(hum.Health))
+	TweenService:Create(UI.vieBarre, TweenInfo.new(0.15), { Size = UDim2.fromScale(p, 1) }):Play()
+	UI.vieBarre.BackgroundColor3 = p > 0.5 and THEME.texte or (p > 0.25 and THEME.accent or THEME.rouge)
+end
+
+local function construireAides()
+	for _, c in ipairs(UI.aides:GetChildren()) do
+		if c:IsA("TextLabel") then c:Destroy() end
+	end
+	local T = REG.touches
+	for i, a in ipairs({
+		{ T.Tirer, "Shoot" }, { T.Viser, "Aim" }, { T.Recharger, "Reload" }, { T.Sprint, "Sprint" },
+		{ T.Glisser, "Slide / Crouch" }, { T.Inspecter, "Inspect" }, { T.Arme1, "Sheriff" }, { T.Arme2, "Knife" },
+		{ T.Scores, "Scoreboard" }, { T.Menu, "Menu" },
+	}) do
+		texte(UI.aides, {
+			Size = UDim2.new(1, 0, 0, 15), LayoutOrder = i, RichText = true, TextSize = 12, Font = F.gras,
+			TextColor3 = Color3.fromRGB(215, 218, 225), TextTransparency = 0.15, TextStrokeTransparency = 0.7,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Text = '<font color="#FFB020">' .. echapper(nomTouche(a[1])) .. "</font>   " .. a[2],
+		})
+	end
+	UI.aides.Visible = REG.aides and not TACTILE
+	for _, s in pairs(UI.slot) do s.cle.Text = TACTILE and "" or nomTouche(T[s.action]) end
+end
+
+local function lireReglages()
+	local brut = joueur:GetAttribute("ReglagesActifs")
+	if type(brut) ~= "string" then return end
+	local ok, t = pcall(function() return HttpService:JSONDecode(brut) end)
+	if not ok or type(t) ~= "table" then return end
+	for k, v in pairs(t) do
+		if k == "touches" and type(v) == "table" then
+			for a, b in pairs(v) do REG.touches[a] = b end
+		else
+			REG[k] = v
+		end
+	end
+	majViseur = construireViseur(UI.viseurGroupe, REG)
+	construireAides()
+	majMunitions()
+end
+joueur:GetAttributeChangedSignal("ReglagesActifs"):Connect(lireReglages)
+lireReglages()
+construireAides()
+
+local ordreFeed = 0
+local function ajouterKillFeed(tueur, victime, arme, tete)
+	ordreFeed += 1
+	local moi = joueur.DisplayName
+	local function nomColore(n, defaut)
+		return string.format('<font color="%s">%s</font>', n == moi and "#FFB020" or defaut, echapper(n))
+	end
+	local txt
+	if tueur then
+		txt = nomColore(tueur, "#FFFFFF") .. '  <font color="#8C92A0">' .. (arme == "Knife" and "KNIFE" or "SHERIFF") .. "</font>"
+			.. (tete and '  <font color="#FF5544">HEADSHOT</font>' or "") .. "  " .. nomColore(victime, "#FF8C78")
+	else
+		txt = nomColore(victime, "#FF8C78") .. '  <font color="#8C92A0">died</font>'
+	end
+	local f = arrondi(cadre(UI.feed, { Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = THEME.fond, BackgroundTransparency = 0.35, LayoutOrder = -ordreFeed }), 6)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 10)
+	pad.PaddingRight = UDim.new(0, 10)
+	pad.Parent = f
+	texte(f, { Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, RichText = true, Text = txt, TextSize = 13 })
+	local entrees = {}
+	for _, c in ipairs(UI.feed:GetChildren()) do
+		if c:IsA("Frame") then table.insert(entrees, c) end
+	end
+	if #entrees > 6 then
+		table.sort(entrees, function(a, b) return a.LayoutOrder < b.LayoutOrder end)
+		entrees[#entrees]:Destroy()
+	end
+	task.delay(6, function()
+		if f.Parent then f:Destroy() end
+	end)
+end
+
+local function majTableau()
+	for _, c in ipairs(UI.lignes:GetChildren()) do
+		if c:IsA("Frame") then c:Destroy() end
+	end
+	UI.tableauCarte.Text = ReplicatedStorage:GetAttribute("Carte") or ""
+	for i, s in ipairs(S.scores) do
+		if i > 12 then break end
+		local moi = (s.u == joueur.UserId)
+		local ligne = arrondi(cadre(UI.lignes, { Size = UDim2.new(1, 0, 0, 26), BackgroundColor3 = moi and Color3.fromRGB(70, 52, 20) or THEME.carte, LayoutOrder = i }), 6)
+		texte(ligne, { Position = UDim2.fromOffset(10, 0), Size = UDim2.new(0.6, -10, 1, 0), Text = i .. ".  " .. tostring(s.n) .. (s.b and "  (bot)" or ""), TextSize = 13, TextColor3 = moi and THEME.accent or THEME.texte, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd })
+		texte(ligne, { Position = UDim2.fromScale(0.6, 0), Size = UDim2.fromScale(0.2, 1), Text = tostring(s.k), Font = F.titre, TextSize = 14 })
+		texte(ligne, { Position = UDim2.fromScale(0.8, 0), Size = UDim2.fromScale(0.2, 1), Text = tostring(s.m), Font = F.titre, TextSize = 14, TextColor3 = THEME.gris })
+	end
+end
+
+local function lireScores()
+	local ok, t = pcall(function() return HttpService:JSONDecode(ReplicatedStorage:GetAttribute("Scores") or "[]") end)
+	S.scores = (ok and type(t) == "table") and t or {}
+	if UI.tableau.Visible then majTableau() end
+end
+ReplicatedStorage:GetAttributeChangedSignal("Scores"):Connect(lireScores)
+lireScores()
+
+---------------------------------------------------------------------------
+-- VUE FPS (arme + bras)
+---------------------------------------------------------------------------
+local GANT = Color3.fromRGB(34, 34, 36)
+local MANCHE = Color3.fromRGB(60, 64, 56)
+
+local function detruireVue()
+	if S.vue then
+		S.vue.modele:Destroy()
+		S.vue = nil
+	end
+end
+
+local function construireVue(outil)
+	detruireVue()
+	if not S.enArene then return end
+	local modele = modeles:FindFirstChild(outil.Name .. "_" .. tostring(outil:GetAttribute("Skin"))) or outil
+	local handle = modele:FindFirstChild("Handle")
+	if not handle then return end
+	local m = Instance.new("Model")
+	m.Name = "ArenaVueArme"
+	local parts = {}
+	local bout
+	for _, p in ipairs(modele:GetDescendants()) do
+		if p:IsA("BasePart") then
+			local c = p:Clone()
+			for _, ch in ipairs(c:GetChildren()) do
+				if not ch:IsA("Attachment") then ch:Destroy() end
+			end
+			c.Anchored = true
+			c.CanCollide = false
+			c.CanQuery = false
+			c.CanTouch = false
+			c.CastShadow = false
+			c.Parent = m
+			table.insert(parts, { p = c, o = handle.CFrame:ToObjectSpace(p.CFrame), nom = p.Name })
+			if p == handle then bout = c:FindFirstChild("Bout") end
+		end
+	end
+	local function membre(taille, couleur, mat, offset)
+		local p = Instance.new("Part")
+		p.Size = taille
+		p.Color = couleur
+		p.Material = mat
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Parent = m
+		table.insert(parts, { p = p, o = offset, nom = "Bras" })
+	end
+	if outil.Name == "Sheriff" then
+		membre(Vector3.new(0.44, 0.62, 0.5), GANT, Enum.Material.Fabric, CFrame.new(0, -0.15, 0.15) * CFrame.Angles(math.rad(-16), 0, 0))
+		membre(Vector3.new(0.5, 0.5, 2.3), MANCHE, Enum.Material.Fabric, CFrame.new(0.08, -0.5, 1.4) * CFrame.Angles(0.22, 0, 0))
+		membre(Vector3.new(0.42, 0.5, 0.5), GANT, Enum.Material.Fabric, CFrame.new(-0.24, -0.3, 0.06) * CFrame.Angles(0, 0.45, 0))
+		membre(Vector3.new(0.5, 0.5, 2.3), MANCHE, Enum.Material.Fabric, CFrame.new(-0.88, -0.58, 1.12) * CFrame.Angles(0.15, 0.62, 0))
+	else
+		membre(Vector3.new(0.44, 0.46, 0.55), GANT, Enum.Material.Fabric, CFrame.new(0, 0, 0.15))
+		membre(Vector3.new(0.5, 0.5, 2.3), MANCHE, Enum.Material.Fabric, CFrame.new(0.06, -0.12, 1.45))
+	end
+	m.Parent = camera
+	S.vue = { modele = m, parts = parts, type = outil.Name, bout = bout, debut = os.clock() }
+end
+
+local connexionsOutil = {}
+local function desequiper()
+	S.outil = nil
+	S.inspectDebut = nil
+	detruireVue()
+	majMunitions()
+end
+
+local function equiper(outil)
+	desequiper()
+	S.outil = outil
+	S.coupDebut = nil
+	construireVue(outil)
+	jouerSon("sortir")
+	majMunitions()
+end
+
+local function equiperNom(nom)
+	local perso = joueur.Character
+	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
+	if not hum or S.mort then return end
+	if S.outil and S.outil.Name == nom then return end
+	local sac = joueur:FindFirstChildOfClass("Backpack")
+	local outil = sac and sac:FindFirstChild(nom)
+	if outil then hum:EquipTool(outil) end
+end
+
+---------------------------------------------------------------------------
+-- EFFETS
+---------------------------------------------------------------------------
+local function partieEffet(taille, cf, couleur, mat, forme)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	if forme then p.Shape = forme end
+	p.Size = taille
+	p.CFrame = cf
+	p.Color = couleur
+	p.Material = mat or Enum.Material.Neon
+	p.Parent = effetsLocaux
+	return p
+end
+
+local function traceur(a, b)
+	local d = (b - a).Magnitude
+	if d < 1 then return end
+	local p = partieEffet(Vector3.new(0.05, 0.05, d), CFrame.lookAt(a, b) * CFrame.new(0, 0, -d / 2), Color3.fromRGB(255, 225, 160))
+	TweenService:Create(p, TweenInfo.new(0.09), { Transparency = 1, Size = Vector3.new(0.01, 0.01, d) }):Play()
+	Debris:AddItem(p, 0.12)
+end
+
+local function flash(position)
+	local p = partieEffet(Vector3.new(0.5, 0.5, 0.5), CFrame.new(position), Color3.fromRGB(255, 205, 110), Enum.Material.Neon, Enum.PartType.Ball)
+	local l = Instance.new("PointLight")
+	l.Range = 14
+	l.Brightness = 3
+	l.Color = Color3.fromRGB(255, 190, 110)
+	l.Parent = p
+	TweenService:Create(p, TweenInfo.new(0.06), { Transparency = 1, Size = Vector3.new(1, 1, 1) }):Play()
+	Debris:AddItem(p, 0.07)
+	local fumee = partieEffet(Vector3.new(0.4, 0.4, 0.4), CFrame.new(position), Color3.fromRGB(200, 200, 200), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+	fumee.Transparency = 0.6
+	TweenService:Create(fumee, TweenInfo.new(0.5), { Transparency = 1, Size = Vector3.new(1.6, 1.6, 1.6), CFrame = CFrame.new(position + Vector3.new(0, 0.6, 0)) }):Play()
+	Debris:AddItem(fumee, 0.55)
+end
+
+local function impact(point, normale, inst, chair)
+	if chair then
+		local p = partieEffet(Vector3.new(0.4, 0.4, 0.4), CFrame.new(point), Color3.fromRGB(170, 20, 20), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		TweenService:Create(p, TweenInfo.new(0.3), { Size = Vector3.new(1.4, 1.4, 1.4), Transparency = 1 }):Play()
+		Debris:AddItem(p, 0.35)
+		return
+	end
+	local couleur = (inst and inst:IsA("BasePart")) and inst.Color or Color3.fromRGB(200, 180, 140)
+	local poussiere = partieEffet(Vector3.new(0.3, 0.3, 0.3), CFrame.new(point), couleur, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+	TweenService:Create(poussiere, TweenInfo.new(0.4), { Size = Vector3.new(1.6, 1.6, 1.6), Transparency = 1 }):Play()
+	Debris:AddItem(poussiere, 0.45)
+	for _ = 1, 3 do
+		local dir = (normale or Vector3.new(0, 1, 0)) + Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5)
+		local e = partieEffet(Vector3.new(0.08, 0.08, 0.08), CFrame.new(point), Color3.fromRGB(255, 200, 100))
+		TweenService:Create(e, TweenInfo.new(0.2), { CFrame = CFrame.new(point + dir.Unit * 1.5), Transparency = 1 }):Play()
+		Debris:AddItem(e, 0.25)
+	end
+	if normale and inst and inst.Anchored then
+		local trou = partieEffet(Vector3.new(0.22, 0.22, 0.04), CFrame.lookAt(point + normale * 0.02, point + normale * 1), Color3.fromRGB(20, 20, 20), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		trou.Size = Vector3.new(0.04, 0.22, 0.22)
+		trou.CFrame = CFrame.lookAt(point + normale * 0.02, point + normale) * CFrame.Angles(0, math.pi / 2, 0)
+		Debris:AddItem(trou, 10)
+	end
+end
+
+---------------------------------------------------------------------------
+-- TIR / COUTEAU / RECHARGE / INSPECTION
+---------------------------------------------------------------------------
+local function devier(dir, angle)
+	if angle <= 0 then return dir end
+	local cf = CFrame.lookAt(Vector3.zero, dir)
+	local r = math.sqrt(math.random()) * angle
+	local t = math.random() * math.pi * 2
+	return (cf * CFrame.Angles(math.sin(t) * r, math.cos(t) * r, 0)).LookVector
+end
+
+local function ecartActuel()
+	local base = S.vise and 0.002 or 0.024
+	local mouvement = math.clamp(S.vitesseH / 16, 0, 1.6) * (S.vise and 0.008 or 0.02)
+	local air = S.auSol and 0 or 0.06
+	local e = base + mouvement + air + S.bloom
+	if S.accroupi then e *= 0.7 end
+	if S.sprint then e += 0.03 end
+	return e
+end
+
+local function enMatch()
+	return ReplicatedStorage:GetAttribute("Etat") == "Match"
+end
+
+local function demanderRecharge()
+	if not S.enArene or S.mort or S.rechargeDebut or S.balles >= CFG.balles then return end
+	if not S.outil or S.outil.Name ~= "Sheriff" then return end
+	S.inspectDebut = nil
+	RE.Recharger:FireServer()
+end
+
+local function tirer()
+	if not S.outil or S.outil.Name ~= "Sheriff" or not enMatch() then return end
+	local t = os.clock()
+	if t - S.dernierTir < CFG.cadence or S.rechargeDebut then return end
+	if S.balles <= 0 then
+		S.dernierTir = t
+		jouerSon("vide")
+		demanderRecharge()
+		return
+	end
+	S.dernierTir = t
+	S.balles -= 1
+	S.inspectDebut = nil
+	S.sprintBloque = t + 0.45
+	S.sprint = false
+	majMunitions()
+	local origine = camera.CFrame.Position
+	local dir = devier(camera.CFrame.LookVector, ecartActuel())
+	paramsTir.FilterDescendantsInstances = { joueur.Character, camera, effetsLocaux }
+	local res = workspace:Raycast(origine, dir * CFG.portee, paramsTir)
+	local point = res and res.Position or (origine + dir * CFG.portee)
+	RE.Tir:FireServer(origine, dir, res and res.Instance or nil, point)
+	local kick = S.vise and 0.03 or 0.045
+	S.pitch += kick
+	S.recup += kick * 0.7
+	S.yaw += (math.random() - 0.5) * 0.016
+	S.recul = 1
+	S.bloom = math.min(S.bloom + 0.02, 0.06)
+	S.secousse = 0.5
+	jouerSon("tir")
+	local depart = (S.vue and S.vue.bout) and S.vue.bout.WorldPosition or origine
+	traceur(depart, point)
+	flash(depart)
+	if res then
+		local o = res.Instance
+		local chair = o and (o.Parent and o.Parent:FindFirstChildOfClass("Humanoid") or (o.Parent and o.Parent.Parent and o.Parent.Parent:FindFirstChildOfClass("Humanoid")))
+		impact(res.Position, res.Normal, o, chair ~= nil)
+	end
+end
+
+local function couteau()
+	if not S.outil or S.outil.Name ~= "Knife" or not enMatch() then return end
+	local t = os.clock()
+	if t - S.dernierCouteau < CFG.couteau then return end
+	S.dernierCouteau = t
+	S.coupDebut = t
+	S.coteCoup = -S.coteCoup
+	S.inspectDebut = nil
+	jouerSon("couteau")
+	RE.Couteau:FireServer(camera.CFrame.LookVector)
+end
+
+local function action()
+	if S.mort or S.uiOuverte or not S.outil then return end
+	if S.outil.Name == "Sheriff" then tirer() else couteau() end
+end
+
+local function inspecter()
+	if not S.outil or S.mort or S.rechargeDebut or S.vise then return end
+	S.inspectDebut = os.clock()
+end
+
+local function appuiGlisser()
+	local perso = joueur.Character
+	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
+	local hrp = perso and perso:FindFirstChild("HumanoidRootPart")
+	if not hum or not hrp or S.mort then return end
+	local vitesse = S.vitesseH
+	if (S.sprint or vitesse > 19) and S.auSol and not S.glisse and os.clock() >= S.glisseRecharge then
+		local v = hrp.AssemblyLinearVelocity
+		local plat = Vector3.new(v.X, 0, v.Z)
+		if plat.Magnitude > 1 then
+			S.glisse = { debut = os.clock(), dir = plat.Unit }
+			S.glisseRecharge = os.clock() + 1.2
+			S.sprint = false
+			jouerSon("glisse")
+			return
+		end
+	end
+	S.accroupi = true
+end
+
+local function relacheGlisser()
+	if not S.glisse then S.accroupi = S.accroupiMobile end
+end
+
+---------------------------------------------------------------------------
+-- TOUCHES
+---------------------------------------------------------------------------
+UserInputService.InputBegan:Connect(function(input, gpe)
+	if not S.enArene then return end
+	local T = REG.touches
+	if correspond(input, T.Menu) and not gpe then
+		joueur:SetAttribute("DemandePause", os.clock())
+		return
+	end
+	if correspond(input, T.Scores) and not gpe then
+		UI.tableau.Visible = true
+		majTableau()
+		return
+	end
+	if gpe or S.uiOuverte then return end
+	if correspond(input, T.Tirer) then action() end
+	if correspond(input, T.Viser) then S.viseMaintenu = true end
+	if correspond(input, T.Recharger) then demanderRecharge() end
+	if correspond(input, T.Glisser) then appuiGlisser() end
+	if correspond(input, T.Inspecter) then inspecter() end
+	if correspond(input, T.Arme1) then equiperNom("Sheriff") end
+	if correspond(input, T.Arme2) then equiperNom("Knife") end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	local T = REG.touches
+	if correspond(input, T.Scores) then UI.tableau.Visible = false end
+	if correspond(input, T.Viser) then S.viseMaintenu = false end
+	if correspond(input, T.Glisser) then relacheGlisser() end
+end)
+
+UserInputService.InputChanged:Connect(function(input, gpe)
+	if not S.enArene or gpe or S.uiOuverte then return end
+	if input.UserInputType == Enum.UserInputType.MouseWheel then
+		equiperNom((S.outil and S.outil.Name == "Sheriff") and "Knife" or "Sheriff")
+	end
+end)
+
+-- caméra au doigt (moitié droite de l'écran)
+UserInputService.TouchStarted:Connect(function(touch, gpe)
+	if gpe or not S.enArene then return end
+	if touch.Position.X > camera.ViewportSize.X * 0.35 then S.toucheCamera = touch end
+end)
+UserInputService.TouchMoved:Connect(function(touch)
+	if touch == S.toucheCamera then
+		S.toucheDelta += Vector2.new(touch.Delta.X, touch.Delta.Y)
+	end
+end)
+UserInputService.TouchEnded:Connect(function(touch)
+	if touch == S.toucheCamera then S.toucheCamera = nil end
+end)
+
+UI.mTir.Activated:Connect(action)
+UI.mRecharge.Activated:Connect(demanderRecharge)
+UI.mVise.Activated:Connect(function() S.viseMobile = not S.viseMobile end)
+UI.mSprint.Activated:Connect(function() S.sprintMobile = not S.sprintMobile end)
+UI.mAccroupi.Activated:Connect(function()
+	if S.vitesseH > 19 and not S.glisse then
+		appuiGlisser()
+	else
+		S.accroupiMobile = not S.accroupiMobile
+		S.accroupi = S.accroupiMobile
+	end
+end)
+if UI.boutonSlot1 then UI.boutonSlot1.Activated:Connect(function() equiperNom("Sheriff") end) end
+if UI.boutonSlot2 then UI.boutonSlot2.Activated:Connect(function() equiperNom("Knife") end) end
+
+joueur:GetAttributeChangedSignal("Balles"):Connect(function()
+	S.balles = joueur:GetAttribute("Balles") or S.balles
+	majMunitions()
+end)
+joueur:GetAttributeChangedSignal("Recharge"):Connect(function()
+	if joueur:GetAttribute("Recharge") then
+		S.rechargeDebut = os.clock()
+		S.inspectDebut = nil
+		jouerSon("recharge")
+		task.delay(CFG.recharge * 0.75, function()
+			if S.rechargeDebut then jouerSon("recharge") end
+		end)
+	else
+		S.rechargeDebut = nil
+		S.balles = joueur:GetAttribute("Balles") or S.balles
+	end
+	majMunitions()
+end)
+joueur:GetAttributeChangedSignal("UIOuverte"):Connect(function()
+	S.uiOuverte = joueur:GetAttribute("UIOuverte") == true
+	if S.uiOuverte then
+		S.viseMaintenu = false
+		UI.tableau.Visible = false
+	end
+end)
+
+---------------------------------------------------------------------------
+-- MODE ARÈNE / MENU + PERSONNAGE
+---------------------------------------------------------------------------
+local function appliquerMode()
+	S.enArene = joueur:GetAttribute("EnArene") == true
+	UI.combat.Visible = S.enArene
+	UI.haut.Visible = S.enArene
+	majControles()
+	if S.enArene then
+		if S.outil and not S.vue then construireVue(S.outil) end
+	else
+		detruireVue()
+		UI.mort.Visible = false
+		UI.tableau.Visible = false
+	end
+end
+joueur:GetAttributeChangedSignal("EnArene"):Connect(appliquerMode)
+
+local function surPerso(perso)
+	S.mort = false
+	S.glisse = nil
+	S.accroupi = false
+	S.accroupiMobile = false
+	S.viseMobile = false
+	S.rechargeDebut = nil
+	S.tueurPos = nil
+	S.recup = 0
+	UI.mort.Visible = false
+	desequiper()
+	S.balles = joueur:GetAttribute("Balles") or CFG.balles
+	S.partsPerso = {}
+	local function ajouter(o)
+		if o:IsA("BasePart") then table.insert(S.partsPerso, o) end
+	end
+	for _, o in ipairs(perso:GetDescendants()) do ajouter(o) end
+	perso.DescendantAdded:Connect(ajouter)
+	local hum = perso:WaitForChild("Humanoid", 10)
+	if not hum then return end
+	hum.HealthChanged:Connect(majVie)
+	majVie()
+	hum.Died:Connect(function()
+		S.mort = true
+		detruireVue()
+	end)
+	perso.ChildAdded:Connect(function(o)
+		if o:IsA("Tool") then equiper(o) end
+	end)
+	perso.ChildRemoved:Connect(function(o)
+		if o == S.outil then desequiper() end
+	end)
+	for _, o in ipairs(perso:GetChildren()) do
+		if o:IsA("Tool") then equiper(o) end
+	end
+	-- on attend que le serveur ait placé le perso avant de prendre son orientation
+	S.attenteYaw = true
+	task.delay(0.25, function()
+		local hrp = perso:FindFirstChild("HumanoidRootPart")
+		if hrp then
+			local look = hrp.CFrame.LookVector
+			S.yaw = math.atan2(-look.X, -look.Z)
+			S.pitch = 0
+		end
+		S.hipBase = hum.HipHeight
+		S.hipActuel = hum.HipHeight
+		S.attenteYaw = false
+	end)
+	appliquerMode()
+end
+joueur.CharacterAdded:Connect(surPerso)
+if joueur.Character then task.spawn(surPerso, joueur.Character) end
+appliquerMode()
+
+---------------------------------------------------------------------------
+-- ÉVÉNEMENTS DU SERVEUR
+---------------------------------------------------------------------------
+RE.Effet.OnClientEvent:Connect(function(type, modele, point, touche, normale)
+	if modele == joueur.Character then return end
+	if type == "Tir" then
+		local outil = modele and modele:FindFirstChild("Sheriff")
+		local h = outil and outil:FindFirstChild("Handle")
+		local bout = h and h:FindFirstChild("Bout")
+		local tete = modele and modele:FindFirstChild("Head")
+		local depart = (bout and bout.WorldPosition) or (tete and tete.Position) or point
+		traceur(depart, point)
+		flash(depart)
+		jouerSon("tir", depart)
+		local res
+		if not touche and normale then
+			paramsTir.FilterDescendantsInstances = { camera, effetsLocaux }
+			res = workspace:Raycast(point + normale * 0.5, -normale, paramsTir)
+		end
+		impact(point, normale, res and res.Instance or nil, touche)
+	elseif type == "Recharge" or type == "Couteau" then
+		local r = modele and modele:FindFirstChild("HumanoidRootPart")
+		if r then jouerSon(type == "Recharge" and "recharge" or "couteau", r.Position, 0.7) end
+	end
+end)
+
+RE.Touche.OnClientEvent:Connect(function(tete, tue)
+	hitmarker(tete, tue)
+	jouerSon(tue and "kill" or (tete and "tete" or "touche"))
+end)
+
+RE.Degat.OnClientEvent:Connect(function(position, degats)
+	UI.flash.BackgroundTransparency = math.clamp(0.8 - (degats or 0) / 300, 0.45, 0.85)
+	TweenService:Create(UI.flash, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
+	S.secousse = math.max(S.secousse, 0.8)
+	indicateurDegat(position)
+end)
+
+RE.Kill.OnClientEvent:Connect(function(victime, tete, gain, serie)
+	local sous = (tete and "HEADSHOT   " or "") .. "+" .. tostring(gain) .. " COINS"
+	if serie and serie >= 2 then sous ..= "   STREAK " .. serie end
+	apparaitre(UI.annonce, "ELIMINATED " .. string.upper(tostring(victime)), 1.3, tete and THEME.accent or THEME.texte)
+	apparaitre(UI.sousAnnonce, sous, 1.3)
+	UI.annonceEchelle.Scale = 1.3
+	TweenService:Create(UI.annonceEchelle, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+end)
+
+RE.KillFeed.OnClientEvent:Connect(ajouterKillFeed)
+
+RE.Message.OnClientEvent:Connect(function(msg)
+	apparaitre(UI.bandeau, msg, 2.5, THEME.accent)
+end)
+
+RE.Niveau.OnClientEvent:Connect(function(niveau, bonus)
+	apparaitre(UI.niveau, "LEVEL UP", 2, THEME.accent)
+	apparaitre(UI.niveauSous, "LEVEL " .. niveau .. "   +" .. tostring(bonus) .. " COINS", 2, THEME.texte)
+	jouerSon("niveau")
+end)
+
+RE.Mort.OnClientEvent:Connect(function(tueur, delai, positionTueur, pvTueur)
+	S.mort = true
+	S.tueurPos = positionTueur
+	UI.mort.Visible = true
+	UI.mortPar.Text = tueur and ("BY " .. string.upper(tueur)) or ""
+	UI.mortPv.Text = (tueur and pvTueur) and (string.upper(tueur) .. " HAD " .. pvTueur .. " HP LEFT") or ""
+	task.spawn(function()
+		for i = math.ceil(delai or CFG.reapparition), 1, -1 do
+			if not UI.mort.Visible then return end
+			UI.mortChrono.Text = "RESPAWN IN " .. i
+			task.wait(1)
+		end
+	end)
+end)
+
+RE.Fin.OnClientEvent:Connect(function(data)
+	UI.mort.Visible = false
+	for _, c in ipairs(UI.finListe:GetChildren()) do
+		if c:IsA("Frame") then c:Destroy() end
+	end
+	local gagne = data.rang == 1 and data.gagnant ~= nil
+	UI.finTitre.Text = gagne and "VICTORY" or "MATCH OVER"
+	UI.finTitre.TextColor3 = gagne and THEME.accent or THEME.texte
+	UI.finGagnant.Text = data.gagnant and ("WINNER: " .. string.upper(data.gagnant) .. "  -  " .. tostring(data.killsGagnant) .. " KILLS  -  " .. tostring(data.carte)) or "NO WINNER"
+	for i, s in ipairs(data.top or {}) do
+		local ligne = arrondi(cadre(UI.finListe, { Size = UDim2.new(1, 0, 0, 32), BackgroundColor3 = THEME.carte, LayoutOrder = i }), 8)
+		texte(ligne, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(0.7, -12, 1, 0), Text = i .. ".  " .. tostring(s.n) .. (s.b and "  (bot)" or ""), Font = F.titre, TextSize = 15, TextColor3 = i == 1 and THEME.accent or THEME.texte, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd })
+		texte(ligne, { Position = UDim2.fromScale(0.7, 0), Size = UDim2.new(0.3, -12, 1, 0), Text = tostring(s.k) .. " / " .. tostring(s.m), Font = F.titre, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right })
+	end
+	UI.finGains.Text = (data.pieces or 0) > 0 and ("+" .. data.pieces .. " COINS     +" .. tostring(data.xp) .. " XP") or ""
+	local suite = data.suite or 0
+	UI.finSuite.Text = (data.rang and ("You finished #" .. data.rang) or "") .. (suite > 0 and ("   -   WIN STREAK " .. suite) or "")
+	UI.fin.Visible = true
+	task.delay(data.duree or 10, function() UI.fin.Visible = false end)
+end)
+
+-- chrono + score en haut
+task.spawn(function()
+	while true do
+		if S.enArene then
+			local fin = ReplicatedStorage:GetAttribute("Fin") or 0
+			local reste = math.max(0, math.ceil(fin - workspace:GetServerTimeNow()))
+			UI.chrono.Text = string.format("%d:%02d", reste // 60, reste % 60)
+			local moi, premier = 0, S.scores[1]
+			for _, s in ipairs(S.scores) do
+				if s.u == joueur.UserId then moi = s.k end
+			end
+			UI.score.Text = '<font color="#FFB020">YOU ' .. moi .. "</font>     1ST " .. (premier and premier.k or 0) .. "     /  " .. CFG.killsVictoire
+			UI.carte.Text = string.upper(ReplicatedStorage:GetAttribute("Carte") or "") .. "  -  DEATHMATCH"
+		end
+		task.wait(0.2)
+	end
+end)
+
+---------------------------------------------------------------------------
+-- BOUCLE PRINCIPALE : caméra, déplacements, vue FPS, réticule
+---------------------------------------------------------------------------
+local function deplacer(dt, hum, hrp, fige)
+	local T = REG.touches
+	local x, z = 0, 0
+	local actif = not S.uiOuverte and not fige and not S.mort
+	if actif and CLAVIER then
+		if estEnfonce(T.Avancer) then z += 1 end
+		if estEnfonce(T.Reculer) then z -= 1 end
+		if estEnfonce(T.Droite) then x += 1 end
+		if estEnfonce(T.Gauche) then x -= 1 end
+	end
+	local avant = Vector3.new(-math.sin(S.yaw), 0, -math.cos(S.yaw))
+	local droite = Vector3.new(math.cos(S.yaw), 0, -math.sin(S.yaw))
+	local dir = avant * z + droite * x
+	if dir.Magnitude > 1 then dir = dir.Unit end
+
+	local veutSprint = (CLAVIER and actif and estEnfonce(T.Sprint) and z > 0) or (TACTILE and S.sprintMobile and hum.MoveDirection.Magnitude > 0.5)
+	S.sprint = veutSprint and not S.vise and not S.accroupi and not S.glisse and os.clock() >= S.sprintBloque
+
+	local vitesse = CFG.vitesse
+	if S.glisse then
+		local p = (os.clock() - S.glisse.debut) / 0.8
+		if p >= 1 or (not S.auSol and p > 0.3) then
+			S.glisse = nil
+			S.accroupi = (CLAVIER and estEnfonce(T.Glisser)) or S.accroupiMobile
+		else
+			vitesse = 36 - 22 * p
+			dir = S.glisse.dir
+		end
+	end
+	if not S.glisse then
+		if S.accroupi then
+			vitesse = 8
+		elseif S.vise then
+			vitesse = 10.5
+		elseif S.sprint then
+			vitesse = 24
+		end
+	end
+	if fige or S.uiOuverte then vitesse = fige and 0 or vitesse end
+	hum.WalkSpeed = vitesse
+	if CLAVIER or S.glisse then
+		hum:Move(S.uiOuverte and Vector3.zero or dir, false)
+	end
+	if actif and CLAVIER and estEnfonce(T.Sauter) then
+		S.accroupi = false
+		S.glisse = nil
+		hum.Jump = true
+	end
+	local cibleHip = S.hipBase - ((S.accroupi or S.glisse) and 1.3 or 0)
+	S.hipActuel += (cibleHip - S.hipActuel) * math.min(1, dt * 12)
+	hum.HipHeight = S.hipActuel
+end
+
+RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, function(dt)
+	if not S.enArene then return end
+	dt = math.min(dt, 0.1)
+	S.recul *= math.exp(-dt * 14)
+	S.bloom *= math.exp(-dt * 5)
+	S.secousse *= math.exp(-dt * 9)
+
+	local perso = joueur.Character
+	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
+	local hrp = perso and perso:FindFirstChild("HumanoidRootPart")
+	local fige = ReplicatedStorage:GetAttribute("Etat") == "Fin"
+
+	if S.uiOuverte then
+		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+		UserInputService.MouseIconEnabled = true
+	else
+		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+		UserInputService.MouseIconEnabled = false
+	end
+	camera.CameraType = Enum.CameraType.Scriptable
+
+	-- vise / états
+	S.vise = (S.viseMaintenu or S.viseMobile) and S.outil ~= nil and S.outil.Name == "Sheriff" and not S.mort and not S.uiOuverte and not S.glisse and not fige
+	if S.vise then S.inspectDebut = nil end
+	S.adsAlpha += ((S.vise and 1 or 0) - S.adsAlpha) * math.min(1, dt * 14)
+	S.sprintAlpha += ((S.sprint and 1 or 0) - S.sprintAlpha) * math.min(1, dt * 10)
+	if hrp then
+		local v = hrp.AssemblyLinearVelocity
+		S.vitesseH = Vector3.new(v.X, 0, v.Z).Magnitude
+	end
+	S.auSol = hum ~= nil and hum.FloorMaterial ~= Enum.Material.Air
+
+	-- rotation de la caméra
+	local delta = Vector2.zero
+	if not S.uiOuverte and not S.mort then
+		delta = UserInputService:GetMouseDelta() + S.toucheDelta
+		local facteur = 0.0022 * (REG.sensi or 1) * (S.vise and (REG.sensiVisee or 0.7) or 1)
+		S.yaw -= delta.X * facteur
+		S.pitch = math.clamp(S.pitch - delta.Y * facteur, -1.45, 1.45)
+	end
+	S.toucheDelta = Vector2.zero
+	if S.recup > 0 then
+		local r = math.min(S.recup, dt * 0.3)
+		S.pitch -= r
+		S.recup -= r
+	end
+
+	if hum and hrp and not S.mort then
+		deplacer(dt, hum, hrp, fige)
+		if not S.attenteYaw then
+			hum.AutoRotate = false
+			hrp.CFrame = CFrame.new(hrp.Position) * CFrame.Angles(0, S.yaw, 0)
+		end
+		local pos = hrp.Position + Vector3.new(0, 1.55, 0)
+		local t = os.clock()
+		local secousse = CFrame.Angles(math.sin(t * 60) * 0.004 * S.secousse, math.cos(t * 55) * 0.004 * S.secousse, 0)
+		local inclinaison = S.glisse and CFrame.Angles(0, 0, 0.08) or CFrame.new()
+		camera.CFrame = CFrame.new(pos) * CFrame.Angles(0, S.yaw, 0) * CFrame.Angles(S.pitch, 0, 0) * secousse * inclinaison
+	elseif S.mort and S.tueurPos then
+		local p = camera.CFrame.Position
+		camera.CFrame = camera.CFrame:Lerp(CFrame.lookAt(p, S.tueurPos), math.min(1, dt * 3))
+	end
+	local fovCible = (REG.fov or 80) * (1 - 0.28 * S.adsAlpha) * (1 + 0.06 * S.sprintAlpha)
+	camera.FieldOfView += (fovCible - camera.FieldOfView) * math.min(1, dt * 14)
+
+	for _, p in ipairs(S.partsPerso) do p.LocalTransparencyModifier = 1 end
+
+	-- réticule
+	local vs = camera.ViewportSize
+	local pixels = 0
+	if REG.viseurDynamique then
+		pixels = math.tan(ecartActuel()) / math.tan(math.rad(camera.FieldOfView / 2)) * (vs.Y / 2)
+	end
+	majViseur((REG.viseurEcart or 4) + pixels)
+	UI.viseurGroupe.GroupTransparency = math.clamp(S.adsAlpha * 1.6 + S.sprintAlpha * 0.7, 0, 1)
+	if S.rechargeDebut then
+		UI.rechargeBarre.Size = UDim2.fromScale(math.clamp((os.clock() - S.rechargeDebut) / CFG.recharge, 0, 1), 1)
+	end
+
+	-- vue FPS
+	local vue = S.vue
+	if not vue then return end
+	local t = os.clock()
+	local ads = S.adsAlpha
+	local lissage = math.min(1, dt * 10)
+	S.swayX += (math.clamp(-delta.X * 0.005, -0.12, 0.12) - S.swayX) * lissage
+	S.swayY += (math.clamp(-delta.Y * 0.005, -0.1, 0.1) - S.swayY) * lissage
+	local m = math.clamp(S.vitesseH / 16, 0, 1.5) * (S.auSol and 1 or 0.2)
+	S.bobT += dt * (5 + 6 * m)
+	local bobForce = (1 - ads * 0.85) * (1 + S.sprintAlpha * 0.8)
+	local bob = CFrame.new(math.sin(S.bobT) * 0.04 * m * bobForce, -math.abs(math.cos(S.bobT)) * 0.045 * m * bobForce, 0)
+	local swayForce = 1 - ads * 0.8
+	local sway = CFrame.Angles(S.swayY * 0.6 * swayForce, S.swayX * swayForce, S.swayX * 0.8 * swayForce)
+
+	local e = math.clamp((t - vue.debut) / 0.3, 0, 1)
+	local inv = (1 - e) ^ 2
+	local sortie = CFrame.new(0, -1.1 * inv, 0.3 * inv) * CFrame.Angles(-0.9 * inv, 0, 0)
+	local r = S.recul
+	local recul = CFrame.new(0, 0.04 * r, 0.3 * r * (1 - 0.5 * ads)) * CFrame.Angles(0.45 * r * (1 - 0.6 * ads), 0, 0)
+
+	local special, spin = CFrame.new(), 0
+	if S.rechargeDebut and vue.type == "Sheriff" then
+		local p = math.clamp((t - S.rechargeDebut) / CFG.recharge, 0, 1)
+		local s = math.sin(p * math.pi)
+		special = CFrame.new(-0.25 * s, -0.25 * s, 0.1 * s) * CFrame.Angles(0.4 * s, 0.25 * s, 1.0 * s)
+		spin = p * math.pi * 6
+	elseif S.inspectDebut then
+		local p = (t - S.inspectDebut) / 2.4
+		if p >= 1 then
+			S.inspectDebut = nil
+		else
+			local s = math.sin(p * math.pi)
+			if vue.type == "Sheriff" then
+				special = CFrame.new(-0.4 * s, 0.25 * s, 0.25 * s) * CFrame.Angles(0.2 * s, 1.1 * s, 0.9 * s)
+				if p > 0.5 then spin = (p - 0.5) * math.pi * 4 end
+			else
+				special = CFrame.new(-0.35 * s, 0.25 * s, 0.1 * s) * CFrame.Angles(0.3 * s, 0.8 * s, p * math.pi * 2)
+			end
+		end
+	end
+	local coup = CFrame.new()
+	if S.coupDebut and vue.type == "Knife" then
+		local p = (t - S.coupDebut) / 0.28
+		if p < 1 then
+			local s = math.sin(p * math.pi)
+			local c = S.coteCoup
+			coup = CFrame.new(-0.7 * s * c, 0.2 * s, -0.6 * s) * CFrame.Angles(-0.2 * s, 1.1 * s * c, -0.9 * s * c)
+		else
+			S.coupDebut = nil
+		end
+	end
+
+	local base
+	if vue.type == "Sheriff" then
+		base = CFrame.new(0.85, -0.95, -2.1):Lerp(CFrame.new(0, -1.03, -1.7), ads)
+	else
+		base = CFrame.new(1.0, -1.05, -1.9) * CFrame.Angles(0.15, 0.25, 0)
+	end
+	local sprintPose = CFrame.new():Lerp(CFrame.new(-0.1, -0.35, 0.2) * CFrame.Angles(-0.5, 0.75, 0.25), S.sprintAlpha)
+	local accroupiPose = (S.accroupi or S.glisse) and CFrame.new(-0.05, 0.03, 0) * CFrame.Angles(0, 0, 0.08) or CFrame.new()
+	local cf = camera.CFrame * base * sprintPose * accroupiPose * bob * sway * sortie * recul * special * coup
+	for _, piece in ipairs(vue.parts) do
+		local c = cf * piece.o
+		if spin ~= 0 and piece.nom == "Barillet" then c = c * CFrame.Angles(spin, 0, 0) end
+		piece.p.CFrame = c
+	end
+end)
+
+print("[SIX SHOTS] Jeu prêt.")

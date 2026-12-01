@@ -2,12 +2,13 @@
 	SIX SHOTS — SERVEUR
 	Script à mettre dans ServerScriptService.
 
-	Arène FPS en chacun pour soi : un revolver (6 balles) + un couteau,
-	manches chronométrées, pièces, niveaux et skins de revolver.
-	Le serveur construit toute la carte (Dust Town + le lobby), fabrique les armes,
-	vérifie chaque tir envoyé par les clients et fait jouer les bots.
-
-	Tous les réglages sont en haut : CONFIG et SKINS.
+	Match à mort en chacun pour soi (Sheriff = revolver 6 coups + couteau).
+	- 6 petites maps construites par ce script ; avant chaque match, 2 maps sont
+	  tirées au hasard et les joueurs votent.
+	- Les joueurs restent dans le menu tant qu'ils n'ont pas cliqué sur JOUER.
+	- Pièces, XP, niveaux, skins, réglages et touches sauvegardés.
+	- Top 100 : kills, meilleure série de kills, meilleure série de victoires.
+	Tous les réglages sont en haut (CONFIG, SKINS).
 ]]
 
 local Players = game:GetService("Players")
@@ -17,70 +18,65 @@ local HttpService = game:GetService("HttpService")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local Debris = game:GetService("Debris")
+local UserService = game:GetService("UserService")
+local StarterPlayer = game:GetService("StarterPlayer")
 
 ---------------------------------------------------------------------------
 -- RÉGLAGES
 ---------------------------------------------------------------------------
 local CONFIG = {
 	NOM_JEU = "SIX SHOTS",
-	DATASTORE = "SixShots_Joueurs_v1",
-	NETTOYER = true,            -- supprime la Baseplate et la SpawnLocation du modèle de base
+	DATASTORE = "SixShots_Joueurs_v2",
+	NETTOYER = true,             -- supprime la Baseplate et la SpawnLocation du modèle de base
 
-	JOUEURS_MIN = 2,            -- joueurs nécessaires pour lancer une manche SANS bots
-	REMPLIR_AVEC_BOTS = 6,      -- on complète avec des bots jusqu'à ce nombre de combattants (0 = pas de bots)
-	DUREE_PAUSE = 15,           -- secondes au lobby entre deux manches
-	DUREE_MANCHE = 180,
-	DUREE_FIN = 8,              -- écran de fin de manche
-	KILLS_VICTOIRE = 20,        -- le premier à ce nombre de kills gagne direct
+	JOUEURS_MIN = 2,             -- joueurs prêts nécessaires SANS bots
+	REMPLIR_AVEC_BOTS = 6,       -- complète avec des bots jusqu'à ce nombre de combattants (0 = pas de bots)
+	DUREE_VOTE = 15,
+	DUREE_MATCH = 240,
+	DUREE_FIN = 10,
+	KILLS_VICTOIRE = 25,
 
 	PV = 100,
-	VITESSE = 18,
+	VITESSE = 16,                -- vitesse de marche (le client gère sprint, visée, accroupi, glissade)
 	REAPPARITION = 3,
-	PROTECTION = 2,             -- invincibilité à l'apparition (annulée dès qu'on tire)
-	SOIN_KILL = 25,             -- PV rendus au tueur
+	PROTECTION = 2,              -- invincible à l'apparition (annulé dès qu'on tire)
+	SOIN_KILL = 30,
 
-	REVOLVER = { DEGATS = 50, TETE = 100, BALLES = 6, CADENCE = 0.38, RECHARGE = 1.9, PORTEE = 500 },
-	COUTEAU = { DEGATS = 100, PORTEE = 7.5, CADENCE = 0.6 },
-	TOLERANCE = 7,              -- marge (studs) pour accepter un tir du client malgré le ping
+	SHERIFF = { TETE = 100, CORPS = 50, MEMBRE = 35, BALLES = 6, CADENCE = 0.42, RECHARGE = 2.0, PORTEE = 600 },
+	COUTEAU = { DEGATS = 100, PORTEE = 7.5, CADENCE = 0.55 },
+	TOLERANCE = 7,               -- marge (studs) pour accepter un tir du client malgré le ping
 
-	PIECES_KILL = 10, PIECES_TETE = 5, PIECES_MANCHE = 10, PIECES_VICTOIRE = 60, PIECES_NIVEAU = 25,
-	XP_KILL = 20, XP_TETE = 10, XP_MANCHE = 20, XP_VICTOIRE = 80,
+	PIECES_KILL = 10, PIECES_TETE = 5, PIECES_MATCH = 10, PIECES_VICTOIRE = 60, PIECES_NIVEAU = 25,
+	XP_KILL = 20, XP_TETE = 10, XP_MATCH = 20, XP_VICTOIRE = 80,
 
-	BOT = { VITESSE = 16, CADENCE = 1.25, PRECISION = 0.45, VUE = 180 },
+	BOT = { VITESSE = 15, CADENCE = 1.3, PRECISION = 0.42, VUE = 160 },
 
-	ARENE = Vector3.new(0, 0, 0),       -- centre de l'arène, au niveau du sol
-	LOBBY = Vector3.new(0, 300, 1500),  -- centre du lobby (loin, dans le ciel)
+	PARC = Vector3.new(0, 400, -3000),   -- là où attendent les persos des joueurs qui sont dans le menu
+	ESPACEMENT_CARTES = 1200,
+	MAJ_CLASSEMENTS = 120,               -- secondes entre deux mises à jour des top 100
 }
 
--- Skins de revolver (le couteau prend les mêmes couleurs).
--- matMetal / matBois = nom d'un Enum.Material. accent = bandes néon (facultatif).
+-- Skins (le couteau prend les mêmes couleurs). mat* = nom d'un Enum.Material.
 local SKINS = {
-	{ id = "Classic", nom = "Classic", prix = 0,    niveau = 1,  metal = Color3.fromRGB(70, 72, 78),    matMetal = "Metal",  bois = Color3.fromRGB(112, 70, 40),  matBois = "Wood" },
-	{ id = "Desert",  nom = "Desert",  prix = 300,  niveau = 1,  metal = Color3.fromRGB(196, 168, 120), matMetal = "Metal",  bois = Color3.fromRGB(86, 52, 28),   matBois = "WoodPlanks" },
-	{ id = "Ivory",   nom = "Ivory",   prix = 600,  niveau = 3,  metal = Color3.fromRGB(40, 40, 44),    matMetal = "Metal",  bois = Color3.fromRGB(235, 228, 210), matBois = "Marble" },
-	{ id = "Frost",   nom = "Frost",   prix = 900,  niveau = 5,  metal = Color3.fromRGB(170, 215, 255), matMetal = "Ice",    bois = Color3.fromRGB(225, 240, 255), matBois = "Glass", accent = Color3.fromRGB(120, 200, 255) },
-	{ id = "Toxic",   nom = "Toxic",   prix = 1500, niveau = 8,  metal = Color3.fromRGB(35, 38, 35),    matMetal = "Metal",  bois = Color3.fromRGB(25, 25, 25),   matBois = "SmoothPlastic", accent = Color3.fromRGB(90, 255, 80) },
-	{ id = "Gold",    nom = "Gold",    prix = 2500, niveau = 10, metal = Color3.fromRGB(255, 196, 60),  matMetal = "Foil",   bois = Color3.fromRGB(30, 22, 18),   matBois = "Wood" },
-	{ id = "Inferno", nom = "Inferno", prix = 4000, niveau = 15, metal = Color3.fromRGB(40, 25, 22),    matMetal = "Basalt", bois = Color3.fromRGB(60, 20, 10),   matBois = "CrackedLava", accent = Color3.fromRGB(255, 110, 30) },
-	{ id = "Galaxy",  nom = "Galaxy",  prix = 7500, niveau = 20, metal = Color3.fromRGB(70, 30, 140),   matMetal = "Glass",  bois = Color3.fromRGB(20, 10, 45),   matBois = "SmoothPlastic", accent = Color3.fromRGB(200, 120, 255) },
+	{ id = "Stock",  nom = "Stock",      prix = 0,    niveau = 1,  corps = Color3.fromRGB(42, 44, 48),    matCorps = "Metal",  crosse = Color3.fromRGB(24, 24, 26),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(140, 142, 148) },
+	{ id = "Tan",    nom = "Desert Tan", prix = 300,  niveau = 1,  corps = Color3.fromRGB(196, 170, 128), matCorps = "Metal",  crosse = Color3.fromRGB(70, 58, 44),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(60, 60, 62) },
+	{ id = "Arctic", nom = "Arctic",     prix = 600,  niveau = 3,  corps = Color3.fromRGB(232, 234, 238), matCorps = "Metal",  crosse = Color3.fromRGB(60, 64, 70),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(110, 170, 255) },
+	{ id = "Carbon", nom = "Carbon",     prix = 1000, niveau = 5,  corps = Color3.fromRGB(26, 26, 30),    matCorps = "Slate",  crosse = Color3.fromRGB(14, 14, 16),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(230, 50, 50), accent = Color3.fromRGB(255, 60, 60) },
+	{ id = "Heritage", nom = "Heritage", prix = 1500, niveau = 8,  corps = Color3.fromRGB(64, 64, 70),    matCorps = "Metal",  crosse = Color3.fromRGB(122, 74, 40), matCrosse = "Wood", detail = Color3.fromRGB(205, 175, 95) },
+	{ id = "Gold",   nom = "Gold",       prix = 3000, niveau = 12, corps = Color3.fromRGB(255, 196, 70),  matCorps = "Foil",   crosse = Color3.fromRGB(24, 20, 18),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 232, 160) },
+	{ id = "Cyber",  nom = "Cyber",      prix = 5000, niveau = 16, corps = Color3.fromRGB(22, 24, 32),    matCorps = "Metal",  crosse = Color3.fromRGB(32, 32, 42),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(0, 225, 255), accent = Color3.fromRGB(0, 225, 255) },
+	{ id = "Void",   nom = "Void",       prix = 8000, niveau = 20, corps = Color3.fromRGB(46, 22, 78),    matCorps = "Glass",  crosse = Color3.fromRGB(16, 8, 26),   matCrosse = "SmoothPlastic", detail = Color3.fromRGB(190, 110, 255), accent = Color3.fromRGB(190, 110, 255) },
 }
 
--- Points d'apparition dans l'arène (x, z par rapport au centre)
-local SPAWNS = {
-	{ -100, -4 }, { 100, 4 }, { 0, -100 }, { 0, 100 },
-	{ -98, -98 }, { 98, -98 }, { -98, 98 }, { 98, 98 },
-	{ -45, -12 }, { 45, 12 }, { -18, 10 }, { 22, -6 },
-	{ -72, 62 }, { 75, -62 }, { -74, -62 }, { 30, 66 },
-}
-
-local NOMS_BOTS = { "Dusty", "Jesse", "Clint", "Billy", "Wyatt", "Annie", "Doc", "Buck", "Colt", "Maverick", "Rattler", "Sundance" }
+local NOMS_BOTS = { "Ghost", "Viper", "Nova", "Blaze", "Rook", "Echo", "Kilo", "Raven", "Jinx", "Atlas", "Onyx", "Zero" }
 
 ---------------------------------------------------------------------------
 -- OUTILS
 ---------------------------------------------------------------------------
-local A = CONFIG.ARENE
 local SKIN_PAR_ID = {}
 for _, s in ipairs(SKINS) do SKIN_PAR_ID[s.id] = s end
+local CYL = Enum.PartType.Cylinder
+local Y90 = CFrame.Angles(0, math.rad(90), 0)
 
 local function nouveau(classe, props, parent)
 	local o = Instance.new(classe)
@@ -104,16 +100,11 @@ local function bloc(parent, taille, cf, couleur, materiau, nom, forme)
 	return p
 end
 
-local function panneau(partie, texte, face, couleur)
-	local g = Instance.new("SurfaceGui")
-	g.Face = face or Enum.NormalId.Front
-	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	g.PixelsPerStud = 40
-	g.Parent = partie
+local function panneau(partie, texte, face, couleur, police)
+	local g = nouveau("SurfaceGui", { Face = face or Enum.NormalId.Front, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 40, LightInfluence = 0 }, partie)
 	nouveau("TextLabel", {
 		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = texte, TextScaled = true,
-		Font = Enum.Font.Antique, TextColor3 = couleur or Color3.fromRGB(250, 228, 180),
-		TextStrokeTransparency = 0.5,
+		Font = police or Enum.Font.GothamBlack, TextColor3 = couleur or Color3.new(1, 1, 1),
 	}, g)
 	return g
 end
@@ -126,9 +117,11 @@ if CONFIG.NETTOYER then
 end
 
 Players.CharacterAutoLoads = false
+StarterPlayer.EnableMouseLockOption = false
+StarterPlayer.CameraMaxZoomDistance = 20
 
 ---------------------------------------------------------------------------
--- REMOTES + CONFIG PUBLIÉE POUR LES CLIENTS
+-- REMOTES + INFOS POUR LES CLIENTS
 ---------------------------------------------------------------------------
 local dossierRemotes = nouveau("Folder", { Name = "ArenaRemotes" }, ReplicatedStorage)
 local function remote(nom, estFonction)
@@ -139,27 +132,29 @@ local R = {
 	Effet = remote("Effet"), Touche = remote("Touche"), Degat = remote("Degat"),
 	KillFeed = remote("KillFeed"), Kill = remote("Kill"), Mort = remote("Mort"),
 	Fin = remote("Fin"), Message = remote("Message"), Niveau = remote("Niveau"),
-	Boutique = remote("Boutique", true),
+	Jouer = remote("Jouer"), Voter = remote("Voter"), Reglages = remote("Reglages"),
+	Boutique = remote("Boutique", true), Classements = remote("Classements", true),
 }
 
 ReplicatedStorage:SetAttribute("NomJeu", CONFIG.NOM_JEU)
 ReplicatedStorage:SetAttribute("Config", HttpService:JSONEncode({
-	cadence = CONFIG.REVOLVER.CADENCE, recharge = CONFIG.REVOLVER.RECHARGE, balles = CONFIG.REVOLVER.BALLES,
-	portee = CONFIG.REVOLVER.PORTEE, couteau = CONFIG.COUTEAU.CADENCE, killsVictoire = CONFIG.KILLS_VICTOIRE,
-	reapparition = CONFIG.REAPPARITION,
+	cadence = CONFIG.SHERIFF.CADENCE, recharge = CONFIG.SHERIFF.RECHARGE, balles = CONFIG.SHERIFF.BALLES,
+	portee = CONFIG.SHERIFF.PORTEE, couteau = CONFIG.COUTEAU.CADENCE, killsVictoire = CONFIG.KILLS_VICTOIRE,
+	reapparition = CONFIG.REAPPARITION, vitesse = CONFIG.VITESSE,
 }))
 do
 	local liste = {}
 	for _, s in ipairs(SKINS) do table.insert(liste, { id = s.id, nom = s.nom, prix = s.prix, niveau = s.niveau }) end
 	ReplicatedStorage:SetAttribute("Skins", HttpService:JSONEncode(liste))
 end
-ReplicatedStorage:SetAttribute("Etat", "Attente")
-ReplicatedStorage:SetAttribute("Fin", 0)
-ReplicatedStorage:SetAttribute("Scores", "[]")
+for nom, valeur in pairs({ Etat = "Attente", Fin = 0, Carte = "", VoteChoix = "[]", Votes = "[0,0]", Scores = "[]", NbPrets = 0 }) do
+	ReplicatedStorage:SetAttribute(nom, valeur)
+end
 
 ---------------------------------------------------------------------------
--- ARMES (modèles rangés dans ReplicatedStorage.ArenaModeles)
--- Le canon pointe vers l'avant de la Handle (-Z) : le perso tient l'arme droit devant lui.
+-- ARMES : SHERIFF (revolver moderne) + COUTEAU DE COMBAT
+-- Le canon pointe vers l'avant de la Handle (-Z), le haut est +Y.
+-- La ligne de visée (hausse + guidon) est à Y = 1.03 : le client s'en sert pour viser.
 ---------------------------------------------------------------------------
 local dossierModeles = nouveau("Folder", { Name = "ArenaModeles" }, ReplicatedStorage)
 
@@ -191,452 +186,574 @@ local function souder(modele, racine)
 	end
 end
 
-local CYL = Enum.PartType.Cylinder
-local Y90 = CFrame.Angles(0, math.rad(90), 0)
-
-local function construireRevolver(skin)
-	local outil = nouveau("Tool", { Name = "Revolver", CanBeDropped = false, RequiresHandle = true, ToolTip = "Revolver" })
+local function construireSheriff(skin)
+	local outil = nouveau("Tool", { Name = "Sheriff", CanBeDropped = false, RequiresHandle = true, ManualActivationOnly = true, ToolTip = "Sheriff" })
 	outil:SetAttribute("Skin", skin.id)
-	local metal, mm = skin.metal, Enum.Material[skin.matMetal]
-	local bois, mb = skin.bois, Enum.Material[skin.matBois]
-	local h = pieceArme(outil, "Handle", Vector3.new(0.32, 0.95, 0.5), CFrame.new(0, 0, 0.05), bois, mb)
-	pieceArme(outil, "Crosse", Vector3.new(0.34, 0.3, 0.56), CFrame.new(0, -0.42, 0.1), bois, mb)
-	pieceArme(outil, "Carcasse", Vector3.new(0.34, 0.42, 1.0), CFrame.new(0, 0.62, -0.3), metal, mm)
-	pieceArme(outil, "Barillet", Vector3.new(0.62, 0.56, 0.56), CFrame.new(0, 0.66, -0.42) * Y90, metal, mm, CYL)
-	pieceArme(outil, "Canon", Vector3.new(1.5, 0.22, 0.22), CFrame.new(0, 0.74, -1.5) * Y90, metal, mm, CYL)
-	pieceArme(outil, "SousCanon", Vector3.new(0.14, 0.12, 1.1), CFrame.new(0, 0.58, -1.35), metal, mm)
-	pieceArme(outil, "Guidon", Vector3.new(0.06, 0.14, 0.1), CFrame.new(0, 0.9, -2.15), metal, mm)
-	pieceArme(outil, "Chien", Vector3.new(0.1, 0.26, 0.16), CFrame.new(0, 0.86, 0.18) * CFrame.Angles(math.rad(-25), 0, 0), metal, mm)
-	pieceArme(outil, "Pontet", Vector3.new(0.08, 0.06, 0.42), CFrame.new(0, 0.2, -0.38), metal, mm)
-	pieceArme(outil, "Detente", Vector3.new(0.06, 0.22, 0.06), CFrame.new(0, 0.32, -0.3), metal, mm)
+	local c, mc = skin.corps, Enum.Material[skin.matCorps]
+	local g, mg = skin.crosse, Enum.Material[skin.matCrosse]
+	local d = skin.detail
+	local M = Enum.Material.Metal
+	local inclinaison = CFrame.Angles(math.rad(-16), 0, 0)
+	local h = pieceArme(outil, "Handle", Vector3.new(0.3, 0.3, 0.3), CFrame.new(), g, mg)
+	h.Transparency = 1
+	-- poignée inclinée avec rainures pour les doigts
+	pieceArme(outil, "Poignee", Vector3.new(0.34, 1.05, 0.5), CFrame.new(0, -0.12, 0.12) * inclinaison, g, mg)
+	pieceArme(outil, "DosPoignee", Vector3.new(0.3, 0.9, 0.12), CFrame.new(0, -0.08, 0.4) * inclinaison, c, mc)
+	for i = 0, 2 do
+		pieceArme(outil, "Rainure", Vector3.new(0.36, 0.08, 0.1), CFrame.new(0, 0.12 - i * 0.24, -0.12 + i * 0.07) * inclinaison, g:Lerp(Color3.new(0, 0, 0), 0.3), mg)
+	end
+	pieceArme(outil, "Talon", Vector3.new(0.36, 0.1, 0.56), CFrame.new(0, -0.66, 0.27) * inclinaison, c, mc)
+	-- carcasse
+	pieceArme(outil, "Carcasse", Vector3.new(0.36, 0.5, 1.05), CFrame.new(0, 0.55, -0.32), c, mc)
+	pieceArme(outil, "Plaque", Vector3.new(0.38, 0.3, 0.42), CFrame.new(0, 0.5, -0.02), c:Lerp(Color3.new(0, 0, 0), 0.25), mc)
+	pieceArme(outil, "Bande", Vector3.new(0.3, 0.12, 1.12), CFrame.new(0, 0.86, -0.4), c, mc)
+	pieceArme(outil, "Rail", Vector3.new(0.16, 0.05, 0.85), CFrame.new(0, 0.945, -0.45), d, M)
+	-- barillet
+	pieceArme(outil, "Barillet", Vector3.new(0.66, 0.6, 0.6), CFrame.new(0, 0.6, -0.46) * Y90, c:Lerp(Color3.new(0, 0, 0), 0.12), mc, CYL)
+	pieceArme(outil, "Axe", Vector3.new(0.7, 0.16, 0.16), CFrame.new(0, 0.6, -0.46) * Y90, d, M, CYL)
+	-- canon plein (style moderne) + bande ventilée
+	pieceArme(outil, "Canon", Vector3.new(0.26, 0.44, 1.25), CFrame.new(0, 0.66, -1.42), c, mc)
+	pieceArme(outil, "Ventilation", Vector3.new(0.14, 0.07, 1.25), CFrame.new(0, 0.915, -1.42), d, M)
+	pieceArme(outil, "Bouche", Vector3.new(0.12, 0.25, 0.25), CFrame.new(0, 0.74, -2.08) * Y90, Color3.fromRGB(15, 15, 15), M, CYL)
+	-- organes de visée
+	pieceArme(outil, "Guidon", Vector3.new(0.06, 0.16, 0.12), CFrame.new(0, 0.97, -1.98), c, mc)
+	pieceArme(outil, "PointGuidon", Vector3.new(0.065, 0.05, 0.05), CFrame.new(0, 1.03, -1.95), Color3.fromRGB(255, 120, 30), Enum.Material.Neon)
+	for _, sx in ipairs({ -1, 1 }) do
+		pieceArme(outil, "Hausse", Vector3.new(0.05, 0.13, 0.1), CFrame.new(sx * 0.075, 0.98, 0.08), Color3.fromRGB(20, 20, 20), M)
+	end
+	-- chien, détente, pontet
+	pieceArme(outil, "Chien", Vector3.new(0.1, 0.28, 0.16), CFrame.new(0, 0.84, 0.25) * CFrame.Angles(math.rad(-30), 0, 0), Color3.fromRGB(25, 25, 25), M)
+	pieceArme(outil, "Detente", Vector3.new(0.06, 0.24, 0.06), CFrame.new(0, 0.28, -0.4) * CFrame.Angles(math.rad(12), 0, 0), Color3.fromRGB(25, 25, 25), M)
+	pieceArme(outil, "Pontet", Vector3.new(0.08, 0.06, 0.52), CFrame.new(0, 0.1, -0.46), c, mc)
+	pieceArme(outil, "PontetAvant", Vector3.new(0.08, 0.32, 0.06), CFrame.new(0, 0.24, -0.71), c, mc)
 	if skin.accent then
-		pieceArme(outil, "Ligne", Vector3.new(0.36, 0.06, 1.02), CFrame.new(0, 0.62, -0.3), skin.accent, Enum.Material.Neon)
-		pieceArme(outil, "Anneau", Vector3.new(0.08, 0.3, 0.3), CFrame.new(0, 0.74, -2.2) * Y90, skin.accent, Enum.Material.Neon, CYL)
-		pieceArme(outil, "LigneCrosse", Vector3.new(0.36, 0.06, 0.52), CFrame.new(0, -0.1, 0.05), skin.accent, Enum.Material.Neon)
+		for _, sx in ipairs({ -1, 1 }) do
+			pieceArme(outil, "Lueur", Vector3.new(0.02, 0.04, 1.15), CFrame.new(sx * 0.135, 0.56, -1.42), skin.accent, Enum.Material.Neon)
+		end
+		pieceArme(outil, "LueurPoignee", Vector3.new(0.38, 0.04, 0.3), CFrame.new(0, -0.3, 0.17) * inclinaison, skin.accent, Enum.Material.Neon)
 	end
 	local bout = Instance.new("Attachment")
 	bout.Name = "Bout"
-	bout.Position = h.CFrame:PointToObjectSpace(Vector3.new(0, 0.74, -2.3))
+	bout.Position = Vector3.new(0, 0.74, -2.18)
 	bout.Parent = h
 	souder(outil, h)
 	return outil
 end
 
 local function construireCouteau(skin)
-	local outil = nouveau("Tool", { Name = "Knife", CanBeDropped = false, RequiresHandle = true, ToolTip = "Knife" })
+	local outil = nouveau("Tool", { Name = "Knife", CanBeDropped = false, RequiresHandle = true, ManualActivationOnly = true, ToolTip = "Knife" })
 	outil:SetAttribute("Skin", skin.id)
-	local metal, mm = skin.metal, Enum.Material[skin.matMetal]
-	local bois, mb = skin.bois, Enum.Material[skin.matBois]
-	local h = pieceArme(outil, "Handle", Vector3.new(0.24, 0.28, 0.85), CFrame.new(0, 0, 0.1), bois, mb)
-	pieceArme(outil, "Garde", Vector3.new(0.18, 0.5, 0.12), CFrame.new(0, 0, -0.38), metal, mm)
-	pieceArme(outil, "Lame", Vector3.new(0.05, 0.32, 1.3), CFrame.new(0, 0.02, -1.1), Color3.fromRGB(205, 210, 215), Enum.Material.Metal)
-	pieceArme(outil, "Pointe", Vector3.new(0.05, 0.18, 0.35), CFrame.new(0, 0.09, -1.9), Color3.fromRGB(205, 210, 215), Enum.Material.Metal)
-	pieceArme(outil, "Dos", Vector3.new(0.07, 0.07, 1.25), CFrame.new(0, 0.16, -1.1), metal, mm)
+	local c, mc = skin.corps, Enum.Material[skin.matCorps]
+	local g, mg = skin.crosse, Enum.Material[skin.matCrosse]
+	local acier = Color3.fromRGB(196, 200, 206)
+	local h = pieceArme(outil, "Handle", Vector3.new(0.25, 0.25, 0.25), CFrame.new(), g, mg)
+	h.Transparency = 1
+	pieceArme(outil, "Manche", Vector3.new(0.26, 0.32, 0.95), CFrame.new(0, 0, 0.15), g, mg)
+	for i = 0, 2 do
+		pieceArme(outil, "Strie", Vector3.new(0.28, 0.34, 0.06), CFrame.new(0, 0, -0.15 + i * 0.25), g:Lerp(Color3.new(0, 0, 0), 0.35), mg)
+	end
+	pieceArme(outil, "Pommeau", Vector3.new(0.28, 0.34, 0.14), CFrame.new(0, 0, 0.68), c, mc)
+	pieceArme(outil, "Garde", Vector3.new(0.2, 0.58, 0.1), CFrame.new(0, 0.04, -0.36), c, mc)
+	pieceArme(outil, "Lame", Vector3.new(0.05, 0.38, 1.15), CFrame.new(0, 0.08, -0.98), acier, Enum.Material.Metal)
+	pieceArme(outil, "Fil", Vector3.new(0.055, 0.05, 1.12), CFrame.new(0, -0.1, -0.98), Color3.fromRGB(235, 238, 242), Enum.Material.Metal)
+	local pointe = Instance.new("WedgePart")
+	pointe.Name = "Pointe"
+	pointe.Size = Vector3.new(0.05, 0.38, 0.5)
+	pointe.CFrame = CFrame.new(0, 0.08, -1.8) * CFrame.Angles(0, 0, math.pi)
+	pointe.Color = acier
+	pointe.Material = Enum.Material.Metal
+	pointe.CanCollide = false
+	pointe.CanQuery = false
+	pointe.CanTouch = false
+	pointe.Massless = true
+	pointe.CastShadow = false
+	pointe.Parent = outil
+	pieceArme(outil, "Dos", Vector3.new(0.07, 0.06, 1.0), CFrame.new(0, 0.28, -0.92), c, mc)
 	if skin.accent then
-		pieceArme(outil, "Ligne", Vector3.new(0.07, 0.06, 1.0), CFrame.new(0, -0.08, -1.05), skin.accent, Enum.Material.Neon)
+		pieceArme(outil, "Lueur", Vector3.new(0.075, 0.03, 0.9), CFrame.new(0, 0.315, -0.92), skin.accent, Enum.Material.Neon)
 	end
 	souder(outil, h)
 	return outil
 end
 
 for _, s in ipairs(SKINS) do
-	local r = construireRevolver(s)
-	r.Name = "Revolver_" .. s.id
-	r.Parent = dossierModeles
-	local c = construireCouteau(s)
-	c.Name = "Knife_" .. s.id
-	c.Parent = dossierModeles
+	local a = construireSheriff(s)
+	a.Name = "Sheriff_" .. s.id
+	a.Parent = dossierModeles
+	local k = construireCouteau(s)
+	k.Name = "Knife_" .. s.id
+	k.Parent = dossierModeles
 end
 
 local function cloneArme(type, skinId)
-	local modele = dossierModeles:FindFirstChild(type .. "_" .. tostring(skinId)) or dossierModeles:FindFirstChild(type .. "_Classic")
+	local modele = dossierModeles:FindFirstChild(type .. "_" .. tostring(skinId)) or dossierModeles:FindFirstChild(type .. "_Stock")
 	local o = modele:Clone()
 	o.Name = type
 	return o
 end
 
 ---------------------------------------------------------------------------
--- LA CARTE : DUST TOWN (ville du Far West dans un canyon)
+-- LES 6 MAPS (petites, faciles à lire)
 ---------------------------------------------------------------------------
-local C = {
-	sable = Color3.fromRGB(222, 186, 128), terre = Color3.fromRGB(176, 128, 82),
-	bois = Color3.fromRGB(128, 86, 50), boisFonce = Color3.fromRGB(84, 56, 34), boisClair = Color3.fromRGB(170, 124, 80),
-	toit = Color3.fromRGB(92, 58, 38), vitre = Color3.fromRGB(40, 34, 30), cactus = Color3.fromRGB(86, 140, 70),
-	foin = Color3.fromRGB(226, 196, 104), toile = Color3.fromRGB(236, 226, 200), grange = Color3.fromRGB(150, 60, 45),
-	pierre = Color3.fromRGB(150, 140, 125),
-}
-local ROCHES = { Color3.fromRGB(184, 104, 62), Color3.fromRGB(160, 88, 54), Color3.fromRGB(200, 128, 78), Color3.fromRGB(172, 98, 66) }
-local rngCarte = Random.new(1849)
-local function couleurRoche() return ROCHES[rngCarte:NextInteger(1, #ROCHES)] end
-local function P(x, y, z) return CFrame.new(A.X + x, A.Y + y, A.Z + z) end
-
-local dossierCarte = nouveau("Folder", { Name = "ArenaCarte" }, workspace)
-local dossierLobby = nouveau("Folder", { Name = "ArenaLobby" }, workspace)
+local dossierCartes = nouveau("Folder", { Name = "ArenaCartes" }, workspace)
 local dossierBots = nouveau("Folder", { Name = "ArenaBots" }, workspace)
+local dossierParc = nouveau("Folder", { Name = "ArenaParc" }, workspace)
+local rng = Random.new(2026)
+local M = Enum.Material
 
-local function batiment(x, z, l, p, h, couleur, nom, face, echelle)
-	local m = nouveau("Model", { Name = nom }, dossierCarte)
-	-- la façade est du côté -Z local ; face = 1 → elle regarde +Z dans le monde
-	local base = P(x, 0, z) * CFrame.Angles(0, face == 1 and math.pi or 0, 0)
-	local av = -p / 2
-	local W = Enum.Material.Wood
-	bloc(m, Vector3.new(l, h, p), base * CFrame.new(0, h / 2, 0), couleur, Enum.Material.WoodPlanks, "Murs")
-	bloc(m, Vector3.new(l + 2, 0.8, p + 2), base * CFrame.new(0, h + 0.4, 0), C.toit, W, "Toit")
-	bloc(m, Vector3.new(l + 0.6, 5, 0.8), base * CFrame.new(0, h + 2.5, av - 0.6), couleur:Lerp(Color3.new(0, 0, 0), 0.12), Enum.Material.WoodPlanks, "Facade")
-	local enseigne = bloc(m, Vector3.new(l * 0.75, 3, 0.3), base * CFrame.new(0, h + 2.6, av - 1.15), C.boisFonce, W, "Enseigne")
-	panneau(enseigne, nom)
-	-- porche + auvent
-	bloc(m, Vector3.new(l, 0.8, 6), base * CFrame.new(0, 0.4, av - 3), C.boisFonce, Enum.Material.WoodPlanks, "Porche")
-	local hp = math.min(9, h - 2)
-	bloc(m, Vector3.new(l + 0.4, 0.5, 6.6), base * CFrame.new(0, hp + 0.25, av - 3.1), C.toit, W, "Auvent")
-	for i = 0, 3 do
-		local px = -l / 2 + 0.6 + i * (l - 1.2) / 3
-		bloc(m, Vector3.new(0.6, hp - 0.8, 0.6), base * CFrame.new(px, 0.8 + (hp - 0.8) / 2, av - 5.9), C.bois, W, "Poteau")
+local function outilsCarte(dossier, O)
+	local t = {}
+	function t.b(sx, sy, sz, x, y, z, couleur, mat, ry, forme, nom)
+		return bloc(dossier, Vector3.new(sx, sy, sz), CFrame.new(O + Vector3.new(x, y, z)) * CFrame.Angles(0, ry or 0, 0), couleur, mat, nom, forme)
 	end
-	-- porte + fenêtres
-	bloc(m, Vector3.new(4.5, 7.5, 0.4), base * CFrame.new(0, 0.8 + 3.75, av - 0.1), C.boisFonce, W, "Porte")
-	for _, sx in ipairs({ -1, 1 }) do
-		bloc(m, Vector3.new(3.6, 3.6, 0.3), base * CFrame.new(sx * l / 4, 4.6, av - 0.1), C.vitre, Enum.Material.Glass, "Fenetre")
-		if h >= 15 then
-			bloc(m, Vector3.new(3.6, 3.6, 0.3), base * CFrame.new(sx * l / 4, h - 4, av - 0.1), C.vitre, Enum.Material.Glass, "Fenetre")
-		end
+	-- bloc posé au sol (ou sur une hauteur "base")
+	function t.pose(sx, sy, sz, x, z, couleur, mat, ry, base, nom)
+		return t.b(sx, sy, sz, x, (base or 0) + sy / 2, z, couleur, mat, ry, nil, nom)
 	end
-	if h >= 15 then
-		bloc(m, Vector3.new(3.6, 3.6, 0.3), base * CFrame.new(0, h - 4, av - 0.1), C.vitre, Enum.Material.Glass, "Fenetre")
+	-- cylindre vertical (y = centre)
+	function t.cyl(h, d, x, y, z, couleur, mat, nom)
+		return bloc(dossier, Vector3.new(h, d, d), CFrame.new(O + Vector3.new(x, y, z)) * CFrame.Angles(0, 0, math.pi / 2), couleur, mat, nom, CYL)
 	end
-	-- échelle pour monter sur le toit
-	if echelle then
-		local th = math.ceil((h + 0.8) / 2) * 2
+	function t.boule(d, x, y, z, couleur, mat)
+		return bloc(dossier, Vector3.new(d, d, d), CFrame.new(O + Vector3.new(x, y, z)), couleur, mat, "Boule", Enum.PartType.Ball)
+	end
+	function t.echelle(x, z, h, base)
+		local th = math.ceil(h / 2) * 2
 		local tr = Instance.new("TrussPart")
 		tr.Anchored = true
 		tr.Size = Vector3.new(2, th, 2)
-		tr.CFrame = base * CFrame.new(l / 2 + 2, th / 2, p / 4)
-		tr.Color = C.boisFonce
-		tr.Material = W
-		tr.Parent = m
+		tr.CFrame = CFrame.new(O + Vector3.new(x, (base or 0) + th / 2, z))
+		tr.Color = Color3.fromRGB(70, 72, 78)
+		tr.Material = M.Metal
+		tr.Parent = dossier
+		return tr
 	end
-end
-
-local function grange(x, z, l, p, h, nom, face)
-	local m = nouveau("Model", { Name = nom }, dossierCarte)
-	local base = P(x, 0, z) * CFrame.Angles(0, face == 1 and math.pi or 0, 0)
-	local W = Enum.Material.Wood
-	bloc(m, Vector3.new(l, 0.6, p), base * CFrame.new(0, 0.3, 0), C.boisFonce, Enum.Material.WoodPlanks, "Plancher")
-	for ix = -1, 1 do
-		for _, iz in ipairs({ -1, 1 }) do
-			bloc(m, Vector3.new(1, h, 1), base * CFrame.new(ix * (l / 2 - 0.5), h / 2, iz * (p / 2 - 0.5)), C.bois, W, "Poteau")
+	-- rampe : monte vers -Z local (ry = 0 → vers -Z, math.pi → +Z, -math.pi/2 → +X, math.pi/2 → -X)
+	function t.rampe(x, z, largeur, h, longueur, ry, couleur, mat)
+		local a = math.atan2(h, longueur)
+		local L = math.sqrt(h * h + longueur * longueur)
+		return bloc(dossier, Vector3.new(largeur, 1, L), CFrame.new(O + Vector3.new(x, h / 2, z)) * CFrame.Angles(0, ry or 0, 0) * CFrame.Angles(a, 0, 0), couleur, mat, "Rampe")
+	end
+	function t.sol(taille, couleur, mat)
+		return t.b(taille, 4, taille, 0, -2, 0, couleur, mat, 0, nil, "Sol")
+	end
+	function t.murs(demi, h, couleur, mat)
+		for _, m in ipairs({ { 0, -demi, demi * 2 + 2, 2 }, { 0, demi, demi * 2 + 2, 2 }, { -demi, 0, 2, demi * 2 + 2 }, { demi, 0, 2, demi * 2 + 2 } }) do
+			if h > 0 then t.b(m[3], h, m[4], m[1], h / 2, m[2], couleur, mat, 0, nil, "Mur") end
+			local inv = t.b(m[3], 300, m[4], m[1], 150, m[2], Color3.new(1, 1, 1), nil, 0, nil, "MurInvisible")
+			inv.Transparency = 1
+			inv.CanQuery = false
+			inv.CastShadow = false
 		end
 	end
-	bloc(m, Vector3.new(l, h, 0.8), base * CFrame.new(0, h / 2, p / 2 - 0.4), C.grange, Enum.Material.WoodPlanks, "Fond")
-	for _, sx in ipairs({ -1, 1 }) do
-		bloc(m, Vector3.new(0.8, h * 0.45, p - 1), base * CFrame.new(sx * (l / 2 - 0.4), h * 0.225, 0), C.grange, Enum.Material.WoodPlanks, "Cote")
+	function t.caisse(x, z, taille, base, ry, couleur)
+		return t.pose(taille, taille, taille, x, z, couleur or Color3.fromRGB(150, 112, 72), M.WoodPlanks, ry, base, "Caisse")
 	end
-	local a = math.rad(22)
-	local lp = (p / 2 + 1.5) / math.cos(a)
-	for _, sz in ipairs({ -1, 1 }) do
-		bloc(m, Vector3.new(l + 2, 0.8, lp), base * CFrame.new(0, h + math.tan(a) * p / 4, sz * p / 4) * CFrame.Angles(-sz * a, 0, 0), C.toit, W, "Toit")
+	function t.tonneau(x, z, couleur)
+		return t.cyl(3.4, 2.6, x, 1.7, z, couleur or Color3.fromRGB(60, 90, 140), M.Metal, "Tonneau")
 	end
-	local enseigne = bloc(m, Vector3.new(l * 0.6, 2.4, 0.3), base * CFrame.new(0, h - 1.4, -p / 2 + 0.3), C.boisFonce, W, "Enseigne")
-	panneau(enseigne, nom)
-	for i, pos in ipairs({ { -7, 3 }, { 0, 5 }, { 7, 2 } }) do
-		bloc(m, Vector3.new(5, 3, 3), base * CFrame.new(pos[1], 2.1, pos[2]) * CFrame.Angles(0, i * 0.3, 0), C.foin, Enum.Material.Fabric, "Foin")
+	function t.lumiere(x, y, z, couleur, portee, intensite)
+		local p = t.b(1.2, 0.4, 1.2, x, y, z, couleur, M.Neon, 0, nil, "Lampe")
+		nouveau("PointLight", { Color = couleur, Range = portee or 30, Brightness = intensite or 1.5, Shadows = true }, p)
+		return p
 	end
+	return t
 end
 
-local function chateauDEau(x, z)
-	local m = nouveau("Model", { Name = "WaterTower" }, dossierCarte)
-	local o = P(x, 0, z)
-	local hP = 18
-	for _, sx in ipairs({ -1, 1 }) do
-		for _, sz in ipairs({ -1, 1 }) do
-			bloc(m, Vector3.new(1.2, hP, 1.2), o * CFrame.new(sx * 4, hP / 2, sz * 4), C.bois, Enum.Material.Wood, "Pied")
-		end
-		bloc(m, Vector3.new(0.5, 0.5, 11), o * CFrame.new(sx * 4, 7, 0) * CFrame.Angles(math.rad(38), 0, 0), C.boisFonce, Enum.Material.Wood, "Croisillon")
-	end
-	bloc(m, Vector3.new(11, 1, 11), o * CFrame.new(0, hP + 0.5, 0), C.boisFonce, Enum.Material.WoodPlanks, "Plateforme")
-	bloc(m, Vector3.new(8, 7, 7), o * CFrame.new(0, hP + 5, 0) * CFrame.Angles(0, 0, math.pi / 2), C.bois, Enum.Material.WoodPlanks, "Reservoir", CYL)
-	bloc(m, Vector3.new(0.6, 7.6, 7.6), o * CFrame.new(0, hP + 9.2, 0) * CFrame.Angles(0, 0, math.pi / 2), C.toit, Enum.Material.Wood, "Couvercle", CYL)
-	local tr = Instance.new("TrussPart")
-	tr.Anchored = true
-	tr.Size = Vector3.new(2, 20, 2)
-	tr.CFrame = o * CFrame.new(6.5, 10, 0)
-	tr.Color = C.boisFonce
-	tr.Material = Enum.Material.Wood
-	tr.Parent = m
-end
-
-local function puits(x, z)
-	local m = nouveau("Model", { Name = "Well" }, dossierCarte)
-	bloc(m, Vector3.new(3, 7, 7), P(x, 1.5, z) * CFrame.Angles(0, 0, math.pi / 2), C.pierre, Enum.Material.Cobblestone, "Puits", CYL)
-	bloc(m, Vector3.new(0.3, 5.6, 5.6), P(x, 2.95, z) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(40, 70, 90), Enum.Material.Glass, "Eau", CYL)
-	for _, sx in ipairs({ -1, 1 }) do
-		bloc(m, Vector3.new(0.6, 6, 0.6), P(x + sx * 3, 5, z), C.bois, Enum.Material.Wood, "Montant")
-	end
-	bloc(m, Vector3.new(8, 0.6, 5), P(x, 8.2, z), C.toit, Enum.Material.Wood, "Toit")
-end
-
-local function chariot(x, z, angle)
-	local m = nouveau("Model", { Name = "Wagon" }, dossierCarte)
-	local o = P(x, 0, z) * CFrame.Angles(0, angle, 0)
-	bloc(m, Vector3.new(5, 2.5, 10), o * CFrame.new(0, 2.6, 0), C.bois, Enum.Material.WoodPlanks, "Caisse")
-	for _, sx in ipairs({ -1, 1 }) do
-		for _, sz in ipairs({ -1, 1 }) do
-			bloc(m, Vector3.new(0.5, 3, 3), o * CFrame.new(sx * 2.8, 1.5, sz * 3.2), C.boisFonce, Enum.Material.Wood, "Roue", CYL)
-		end
-	end
-	bloc(m, Vector3.new(9, 5, 5), o * CFrame.new(0, 3.85, 0) * Y90, C.toile, Enum.Material.Fabric, "Bache", CYL)
-	bloc(m, Vector3.new(0.4, 0.4, 4), o * CFrame.new(0, 1.5, -7), C.boisFonce, Enum.Material.Wood, "Timon")
-end
-
-local function caisses(x, z, n)
-	local m = nouveau("Model", { Name = "Crates" }, dossierCarte)
-	for i = 1, n do
-		local dx, dz, dy = (i - 1) % 2 * 4.3, math.floor((i - 1) / 2) % 2 * 4.3, (i > 4) and 4 or 0
-		bloc(m, Vector3.new(4, 4, 4), P(x + dx, 2 + dy, z + dz) * CFrame.Angles(0, rngCarte:NextNumber(-0.2, 0.2), 0), C.boisClair, Enum.Material.WoodPlanks, "Caisse")
-	end
-	if n >= 3 then
-		bloc(m, Vector3.new(4, 4, 4), P(x + 2, 6, z + 1), C.boisClair, Enum.Material.WoodPlanks, "Caisse")
-	end
-end
-
-local function tonneau(x, z)
-	bloc(dossierCarte, Vector3.new(3.4, 2.6, 2.6), P(x, 1.7, z) * CFrame.Angles(0, 0, math.pi / 2), C.bois, Enum.Material.Wood, "Tonneau", CYL)
-end
-
-local function cactus(x, z, h)
-	local m = nouveau("Model", { Name = "Cactus" }, dossierCarte)
-	local o = P(x, 0, z) * CFrame.Angles(0, rngCarte:NextNumber(0, 6.28), 0)
-	local G = Enum.Material.Grass
-	bloc(m, Vector3.new(h, 1.8, 1.8), o * CFrame.new(0, h / 2, 0) * CFrame.Angles(0, 0, math.pi / 2), C.cactus, G, "Tronc", CYL)
-	bloc(m, Vector3.new(1.8, 1.8, 1.8), o * CFrame.new(0, h, 0), C.cactus, G, "Sommet", Enum.PartType.Ball)
-	for _, sx in ipairs({ -1, 1 }) do
-		local hb = h * (sx == 1 and 0.55 or 0.4)
-		bloc(m, Vector3.new(1.8, 1.2, 1.2), o * CFrame.new(sx * 1.4, hb, 0), C.cactus, G, "Bras", CYL)
-		bloc(m, Vector3.new(2.6, 1.2, 1.2), o * CFrame.new(sx * 2.2, hb + 1.1, 0) * CFrame.Angles(0, 0, math.pi / 2), C.cactus, G, "Bras", CYL)
-	end
-end
-
-local function rocher(x, z, taille)
-	for _ = 1, 3 do
-		local s = taille * rngCarte:NextNumber(0.6, 1)
-		bloc(dossierCarte, Vector3.new(s * 1.3, s, s * 1.1),
-			P(x + rngCarte:NextNumber(-taille / 2, taille / 2), s * 0.35, z + rngCarte:NextNumber(-taille / 2, taille / 2))
-				* CFrame.Angles(rngCarte:NextNumber(-0.4, 0.4), rngCarte:NextNumber(0, 6.28), rngCarte:NextNumber(-0.4, 0.4)),
-			couleurRoche(), Enum.Material.Rock, "Rocher")
-	end
-end
-
-local function barriere(x1, z1, x2, z2)
-	local a = A + Vector3.new(x1, 0, z1)
-	local b = A + Vector3.new(x2, 0, z2)
-	local L = (b - a).Magnitude
-	local cf = CFrame.lookAt(a, b)
-	local n = math.max(1, math.floor(L / 5))
-	for i = 0, n do
-		bloc(dossierCarte, Vector3.new(0.6, 3.6, 0.6), cf * CFrame.new(0, 1.8, -L * i / n), C.bois, Enum.Material.Wood, "Piquet")
-	end
-	for _, hh in ipairs({ 1.4, 2.8 }) do
-		bloc(dossierCarte, Vector3.new(0.3, 0.4, L), cf * CFrame.new(0, hh, -L / 2), C.boisClair, Enum.Material.Wood, "Lisse")
-	end
-end
-
-local function cimetiere(x, z)
-	for i = 0, 3 do
-		for j = 0, 2 do
-			local o = P(x - 9 + i * 6, 0, z - 6 + j * 6) * CFrame.Angles(0, rngCarte:NextNumber(-0.15, 0.15), rngCarte:NextNumber(-0.08, 0.08))
-			bloc(dossierCarte, Vector3.new(0.5, 3.4, 0.5), o * CFrame.new(0, 1.7, 0), C.boisClair, Enum.Material.Wood, "Croix")
-			bloc(dossierCarte, Vector3.new(1.8, 0.45, 0.5), o * CFrame.new(0, 2.5, 0), C.boisClair, Enum.Material.Wood, "Croix")
-			bloc(dossierCarte, Vector3.new(2, 0.7, 4), o * CFrame.new(0, 0.2, 1.6), C.terre, Enum.Material.Ground, "Tombe")
-		end
-	end
-	barriere(x - 13, z - 10, x + 13, z - 10)
-	barriere(x + 13, z - 10, x + 13, z + 12)
-	barriere(x - 13, z + 12, x - 13, z - 10)
-end
-
-local function portail(x)
-	for _, z in ipairs({ -18, 18 }) do
-		bloc(dossierCarte, Vector3.new(1.6, 18, 1.6), P(x, 9, z), C.bois, Enum.Material.Wood, "Poteau")
-	end
-	bloc(dossierCarte, Vector3.new(1.8, 1.6, 38), P(x, 17.6, 0), C.boisFonce, Enum.Material.Wood, "Poutre")
-	local e = bloc(dossierCarte, Vector3.new(0.4, 3.4, 16), P(x, 14.8, 0), C.boisFonce, Enum.Material.Wood, "Enseigne")
-	panneau(e, "DUST TOWN", Enum.NormalId.Left)
-	panneau(e, "DUST TOWN", Enum.NormalId.Right)
-end
-
-local function construireCarte()
-	-- sol, rue, ornières
-	bloc(dossierCarte, Vector3.new(320, 6, 320), P(0, -3, 0), C.sable, Enum.Material.Sand, "Sol")
-	bloc(dossierCarte, Vector3.new(230, 0.3, 32), P(0, 0.15, 0), C.terre, Enum.Material.Ground, "Rue")
-	for _, z in ipairs({ -5, 5 }) do
-		bloc(dossierCarte, Vector3.new(230, 0.32, 1.4), P(0, 0.16, z), C.terre:Lerp(Color3.new(0, 0, 0), 0.15), Enum.Material.Ground, "Orniere")
-	end
-
-	-- falaises du canyon tout autour
-	for cote = 1, 4 do
-		for i = -6, 6 do
-			local h = rngCarte:NextNumber(38, 62)
-			local t = i * 22
-			local x, z, rot
-			if cote == 1 then
-				x, z, rot = t, -128, 0
-			elseif cote == 2 then
-				x, z, rot = t, 128, 0
-			elseif cote == 3 then
-				x, z, rot = -128, t, math.pi / 2
-			else
-				x, z, rot = 128, t, math.pi / 2
+-- Chaque map : nom, petite description, couleur (pour les cartes du vote), lumière, et fonction qui la construit.
+local CARTES = {
+	{
+		id = "Dunes", nom = "DUNES", desc = "Desert village", couleur = "#E0A85A",
+		lumiere = { heure = 14.5, eclat = 2.8, ambiance = Color3.fromRGB(130, 110, 90), dehors = Color3.fromRGB(170, 150, 120), densite = 0.3, atm = Color3.fromRGB(240, 210, 160), decay = Color3.fromRGB(200, 150, 100), brume = 1.2 },
+		construire = function(t)
+			local sable, adobe, adobe2 = Color3.fromRGB(226, 196, 140), Color3.fromRGB(214, 172, 120), Color3.fromRGB(190, 148, 102)
+			local toiles = { Color3.fromRGB(190, 60, 50), Color3.fromRGB(40, 110, 150), Color3.fromRGB(230, 180, 60), Color3.fromRGB(70, 140, 90) }
+			t.sol(130, sable, M.Sand)
+			t.murs(56, 14, adobe2, M.Sandstone)
+			for _, s in ipairs({ -1, 1 }) do
+				-- grande maison, toit accessible par une échelle côté centre
+				t.pose(22, 10, 16, s * 30, s * 30, adobe, M.Sandstone)
+				for _, w in ipairs({ { -7, -8, 8, 0.8 }, { 7, -8, 8, 0.8 }, { 0, 8, 22, 0.8 }, { -11, 0, 0.8, 16 }, { 11, 0, 0.8, 16 } }) do
+					t.pose(w[3], 2.4, w[4], s * 30 + w[1] * s, s * 30 + w[2] * s, adobe2, M.Sandstone, 0, 10)
+				end
+				t.echelle(s * 30, s * 21, 11)
+				t.pose(3, 6, 0.3, s * 30 + 6 * s, s * 21.9, Color3.fromRGB(80, 55, 35), M.Wood)
+				-- petite maison
+				t.pose(14, 7, 14, s * 30, s * -32, adobe2, M.Sandstone)
+				t.pose(15, 0.6, 15, s * 30, s * -32, adobe, M.Sandstone, 0, 7)
+				-- murets
+				t.pose(14, 3.5, 1.2, 0, s * 24, adobe2, M.Sandstone)
+				t.pose(1.2, 3.5, 14, s * 24, 0, adobe2, M.Sandstone)
+				t.caisse(s * 44, s * 4, 4)
+				t.caisse(s * 44, s * 8.3, 4)
+				t.caisse(s * 12, s * 40, 4)
+				t.tonneau(s * 20, s * -12, Color3.fromRGB(120, 80, 50))
+				t.tonneau(s * 40, s * 14, Color3.fromRGB(120, 80, 50))
+				-- palmier
+				local px, pz = s * 46, s * -46
+				t.cyl(14, 1.4, px, 7, pz, Color3.fromRGB(120, 90, 60), M.Wood)
+				for i = 0, 4 do
+					local feuille = t.b(1.6, 0.3, 7, px, 13.6, pz, Color3.fromRGB(70, 140, 60), M.Grass, i * math.pi * 2 / 5)
+					feuille.CFrame = feuille.CFrame * CFrame.new(0, 0, -3) * CFrame.Angles(math.rad(-18), 0, 0)
+				end
 			end
-			local largeur, epaisseur = rngCarte:NextNumber(24, 34), rngCarte:NextNumber(18, 26)
-			local cf = P(x, h / 2 - 2, z) * CFrame.Angles(0, rot + rngCarte:NextNumber(-0.25, 0.25), rngCarte:NextNumber(-0.06, 0.06))
-			local couleur = couleurRoche()
-			bloc(dossierCarte, Vector3.new(largeur, h, epaisseur), cf, couleur, Enum.Material.Rock, "Falaise")
-			bloc(dossierCarte, Vector3.new(largeur + 0.6, 2.5, epaisseur + 0.6), cf * CFrame.new(0, rngCarte:NextNumber(-h / 4, h / 4), 0),
-				couleur:Lerp(Color3.new(0, 0, 0), 0.2), Enum.Material.Sandstone, "Strate")
+			-- marché au centre
+			for i, pos in ipairs({ { -11, -11 }, { 11, 11 }, { 11, -11 }, { -11, 11 } }) do
+				local x, z = pos[1], pos[2]
+				t.pose(6, 3, 2, x, z, Color3.fromRGB(140, 100, 60), M.WoodPlanks)
+				for _, c in ipairs({ { -3, -2 }, { 3, -2 }, { -3, 2 }, { 3, 2 } }) do
+					t.pose(0.4, 6, 0.4, x + c[1], z + c[2], Color3.fromRGB(90, 65, 40), M.Wood)
+				end
+				t.b(7.2, 0.3, 5.2, x, 6.1, z, toiles[i], M.Fabric)
+			end
+			t.cyl(2.6, 7, 0, 1.3, 0, Color3.fromRGB(160, 140, 115), M.Cobblestone)
+			t.cyl(0.3, 5.8, 0, 2.55, 0, Color3.fromRGB(60, 110, 140), M.Glass)
+		end,
+	},
+	{
+		id = "Docks", nom = "DOCKS", desc = "Shipping yard", couleur = "#3C8CC8",
+		lumiere = { heure = 17.6, eclat = 2.2, ambiance = Color3.fromRGB(110, 95, 100), dehors = Color3.fromRGB(160, 130, 120), densite = 0.35, atm = Color3.fromRGB(250, 180, 140), decay = Color3.fromRGB(180, 100, 90), brume = 1.6 },
+		construire = function(t)
+			local beton = Color3.fromRGB(122, 124, 128)
+			t.sol(130, beton, M.Concrete)
+			t.b(400, 1, 400, 0, -5, 0, Color3.fromRGB(40, 90, 120), M.Glass, 0, nil, "Mer")
+			t.murs(56, 7, Color3.fromRGB(150, 152, 156), M.Concrete)
+			local function conteneur(x, z, ry, couleur, base)
+				t.pose(8, 8.6, 20, x, z, couleur, M.CorrodedMetal, ry, base, "Conteneur")
+				t.pose(8.2, 0.4, 20.2, x, z, couleur:Lerp(Color3.new(0, 0, 0), 0.3), M.Metal, ry, (base or 0) + 8.4, "Rebord")
+			end
+			conteneur(-30, -30, 0, Color3.fromRGB(170, 50, 40))
+			conteneur(-30, -30, 0, Color3.fromRGB(40, 90, 160), 8.6)
+			t.echelle(-25, -30, 17.2)
+			conteneur(30, 30, 0, Color3.fromRGB(50, 130, 70))
+			conteneur(30, 30, 0, Color3.fromRGB(220, 130, 40), 8.6)
+			t.echelle(25, 30, 17.2)
+			conteneur(0, -38, math.pi / 2, Color3.fromRGB(40, 90, 160))
+			conteneur(0, 38, math.pi / 2, Color3.fromRGB(170, 50, 40))
+			conteneur(-38, 20, 0, Color3.fromRGB(220, 180, 40))
+			conteneur(38, -20, 0, Color3.fromRGB(110, 110, 115))
+			conteneur(-14, 6, math.pi / 2, Color3.fromRGB(30, 130, 130))
+			conteneur(14, -6, math.pi / 2, Color3.fromRGB(120, 60, 140))
+			-- grue
+			for _, z in ipairs({ -22, 22 }) do t.pose(2, 30, 2, 46, z, Color3.fromRGB(230, 170, 30), M.Metal) end
+			t.b(2, 2, 46, 46, 31, 0, Color3.fromRGB(230, 170, 30), M.Metal)
+			-- bureau
+			t.pose(12, 8, 10, -44, -44, Color3.fromRGB(200, 200, 205), M.SmoothPlastic)
+			t.b(8, 2.5, 0.3, -44, 5, -38.9, Color3.fromRGB(80, 120, 150), M.Glass)
+			-- palettes et caisses
+			t.caisse(18, 18, 4)
+			t.caisse(-18, -18, 4)
+			t.caisse(-4, 22, 4, 0, 0.3)
+			t.caisse(4, -22, 4, 0, -0.3)
+			for _, b in ipairs({ { 48, -40 }, { 48, 40 }, { -48, 40 } }) do t.tonneau(b[1], b[2], Color3.fromRGB(200, 60, 40)) end
+			-- marquages au sol
+			for _, x in ipairs({ -20, 0, 20 }) do t.b(0.6, 0.05, 90, x, 0.03, 0, Color3.fromRGB(230, 190, 40), M.SmoothPlastic, 0, nil, "Ligne") end
+		end,
+	},
+	{
+		id = "Warehouse", nom = "WAREHOUSE", desc = "Indoor storage", couleur = "#8C8C96",
+		lumiere = { heure = 12, eclat = 1.2, ambiance = Color3.fromRGB(120, 120, 130), dehors = Color3.fromRGB(130, 130, 140), densite = 0.2, atm = Color3.fromRGB(200, 200, 210), decay = Color3.fromRGB(150, 150, 160), brume = 0.5 },
+		construire = function(t)
+			local metal = Color3.fromRGB(96, 102, 110)
+			t.sol(120, Color3.fromRGB(110, 110, 112), M.Concrete)
+			t.murs(56, 24, metal, M.DiamondPlate)
+			t.b(116, 1, 116, 0, 24.5, 0, Color3.fromRGB(70, 74, 80), M.Metal, 0, nil, "Toit")
+			for _, x in ipairs({ -36, 0, 36 }) do
+				for _, z in ipairs({ -36, 0, 36 }) do t.lumiere(x, 23.6, z, Color3.fromRGB(255, 244, 220), 50, 1.6) end
+			end
+			local function etagere(x, z)
+				local orange, bleu = Color3.fromRGB(230, 120, 30), Color3.fromRGB(40, 80, 160)
+				for _, dz in ipairs({ -10.75, 0, 10.75 }) do
+					for _, dx in ipairs({ -1.75, 1.75 }) do t.pose(0.5, 9, 0.5, x + dx, z + dz, bleu, M.Metal) end
+				end
+				for _, hy in ipairs({ 0.2, 3.2, 6.2 }) do t.b(4, 0.4, 22, x, hy, z, orange, M.Metal) end
+				for i = -2, 2 do
+					t.pose(3, 2.6, 3.6, x, z + i * 4.3, Color3.fromRGB(170, 130, 85), M.Cardboard, 0, 0.4)
+					if i % 2 == 0 then t.pose(3, 2.4, 3.4, x, z + i * 4.3, Color3.fromRGB(160, 120, 80), M.Cardboard, 0, 3.4) end
+				end
+			end
+			for _, x in ipairs({ -40, -27, 27, 40 }) do
+				etagere(x, -26)
+				etagere(x, 26)
+			end
+			-- passerelle centrale avec deux rampes
+			t.pose(24, 1, 10, 0, 0, Color3.fromRGB(80, 84, 90), M.DiamondPlate, 0, 9)
+			for _, sx in ipairs({ -1, 1 }) do
+				for _, sz in ipairs({ -1, 1 }) do t.pose(0.8, 9, 0.8, sx * 11, sz * 4, metal, M.Metal) end
+				t.b(24, 2.4, 0.4, 0, 11.2, sx * 4.8, Color3.fromRGB(230, 190, 40), M.Metal, 0, nil, "Garde")
+			end
+			t.rampe(-20, 0, 6, 10, 16, -math.pi / 2, Color3.fromRGB(80, 84, 90), M.DiamondPlate)
+			t.rampe(20, 0, 6, 10, 16, math.pi / 2, Color3.fromRGB(80, 84, 90), M.DiamondPlate)
+			-- palettes, chariot élévateur, bureau
+			t.pose(4, 3, 7, 0, 30, Color3.fromRGB(240, 190, 30), M.Metal)
+			t.pose(3, 5, 2, 0, 33, Color3.fromRGB(40, 40, 40), M.Metal)
+			t.pose(4, 3, 7, 0, -30, Color3.fromRGB(240, 190, 30), M.Metal)
+			t.caisse(-12, 40, 4)
+			t.caisse(12, -40, 4)
+			t.caisse(-14, -14, 4)
+			t.caisse(14, 14, 4)
+			t.pose(12, 9, 10, -46, 46, Color3.fromRGB(190, 190, 195), M.SmoothPlastic)
+			t.b(9, 3, 0.3, -46, 5.5, 40.9, Color3.fromRGB(120, 160, 190), M.Glass)
+		end,
+	},
+	{
+		id = "Rooftop", nom = "ROOFTOP", desc = "City roof at dusk", couleur = "#A050DC",
+		lumiere = { heure = 18.2, eclat = 1.6, ambiance = Color3.fromRGB(100, 90, 130), dehors = Color3.fromRGB(130, 110, 160), densite = 0.36, atm = Color3.fromRGB(200, 150, 220), decay = Color3.fromRGB(120, 80, 160), brume = 1.4 },
+		construire = function(t)
+			local toit = Color3.fromRGB(88, 90, 96)
+			t.sol(116, toit, M.Concrete)
+			t.b(116, 200, 116, 0, -104, 0, Color3.fromRGB(60, 62, 70), M.Concrete, 0, nil, "Immeuble")
+			t.murs(56, 3, Color3.fromRGB(120, 122, 128), M.Concrete)
+			-- skyline autour
+			local neons = { Color3.fromRGB(255, 60, 180), Color3.fromRGB(0, 220, 255), Color3.fromRGB(255, 190, 40), Color3.fromRGB(140, 90, 255) }
+			for i = 0, 15 do
+				local a = i / 16 * math.pi * 2
+				local dist = rng:NextNumber(110, 170)
+				local h = rng:NextNumber(150, 280)
+				local x, z = math.cos(a) * dist, math.sin(a) * dist
+				local l = rng:NextNumber(30, 50)
+				t.b(l, h, l, x, h / 2 - 210, z, Color3.fromRGB(40, 42, 52), M.Glass, -a)
+				t.b(l + 0.4, 1.2, l + 0.4, x, h - 214, z, neons[i % #neons + 1], M.Neon, -a)
+			end
+			-- cage d'escalier avec échelle
+			t.pose(12, 10, 10, -30, -30, Color3.fromRGB(150, 150, 156), M.Concrete)
+			t.pose(4, 7, 0.3, -30, -24.9, Color3.fromRGB(60, 60, 64), M.Metal)
+			t.echelle(-37, -30, 11)
+			-- château d'eau
+			for _, dx in ipairs({ -4, 4 }) do
+				for _, dz in ipairs({ -4, 4 }) do t.pose(1, 8, 1, 30 + dx, 30 + dz, Color3.fromRGB(60, 60, 64), M.Metal) end
+			end
+			t.pose(10, 1, 10, 30, 30, Color3.fromRGB(70, 72, 78), M.DiamondPlate, 0, 8)
+			t.cyl(8, 7, 30, 13, 30, Color3.fromRGB(140, 100, 70), M.WoodPlanks)
+			t.echelle(36, 30, 9)
+			-- climatiseurs
+			for _, c in ipairs({ { 10, -30 }, { -10, 30 }, { 40, -8 }, { -40, 8 }, { 20, 8 }, { -20, -8 } }) do
+				t.pose(6, 4, 4, c[1], c[2], Color3.fromRGB(190, 192, 196), M.Metal)
+				t.cyl(0.3, 3, c[1], 4.2, c[2], Color3.fromRGB(40, 40, 44), M.Metal)
+			end
+			-- verrière au centre
+			t.pose(16, 2.5, 10, 0, 0, Color3.fromRGB(120, 122, 128), M.Concrete)
+			t.pose(15, 0.4, 9, 0, 0, Color3.fromRGB(140, 200, 230), M.Glass, 0, 2.5)
+			-- héliport
+			t.pose(20, 2, 20, 34, -34, Color3.fromRGB(70, 72, 80), M.Concrete)
+			t.b(1.2, 0.05, 8, 31.5, 2.03, -34, Color3.new(1, 1, 1), M.SmoothPlastic)
+			t.b(1.2, 0.05, 8, 36.5, 2.03, -34, Color3.new(1, 1, 1), M.SmoothPlastic)
+			t.b(5, 0.05, 1.2, 34, 2.03, -34, Color3.new(1, 1, 1), M.SmoothPlastic)
+			-- panneau publicitaire
+			for _, dx in ipairs({ -8, 8 }) do t.pose(0.8, 9, 0.8, -44 + dx, 42, Color3.fromRGB(50, 50, 54), M.Metal) end
+			local pub = t.b(20, 7, 0.6, -44, 12.5, 42, Color3.fromRGB(20, 20, 26), M.SmoothPlastic, math.pi)
+			panneau(pub, CONFIG.NOM_JEU, Enum.NormalId.Front, Color3.fromRGB(0, 220, 255))
+			t.caisse(-46, -10, 4, 0, 0.2, Color3.fromRGB(110, 90, 70))
+			t.caisse(46, 12, 4, 0, -0.2, Color3.fromRGB(110, 90, 70))
+		end,
+	},
+	{
+		id = "Outpost", nom = "OUTPOST", desc = "Snowy mountain camp", couleur = "#B4DCF0",
+		lumiere = { heure = 10.5, eclat = 2, ambiance = Color3.fromRGB(140, 150, 170), dehors = Color3.fromRGB(170, 180, 200), densite = 0.42, atm = Color3.fromRGB(220, 230, 245), decay = Color3.fromRGB(170, 185, 210), brume = 2 },
+		construire = function(t)
+			local neige, roche, bois = Color3.fromRGB(235, 240, 245), Color3.fromRGB(110, 115, 125), Color3.fromRGB(110, 75, 50)
+			t.sol(130, neige, M.Snow)
+			t.murs(56, 16, roche, M.Rock)
+			local function cabane(x, z, ry)
+				local base = CFrame.new(t.b(14, 8, 10, x, 4, z, bois, M.Wood, ry, nil, "Cabane").Position) * CFrame.Angles(0, ry, 0)
+				for _, sz in ipairs({ -1, 1 }) do
+					local p = t.b(15.5, 0.6, 7, x, 9.4, z, Color3.fromRGB(200, 210, 220), M.Snow)
+					p.CFrame = base * CFrame.new(0, 5.3, sz * 2.6) * CFrame.Angles(-sz * math.rad(30), 0, 0)
+				end
+				local porte = t.b(3, 6, 0.3, x, 3, z, Color3.fromRGB(70, 48, 30), M.Wood)
+				porte.CFrame = base * CFrame.new(0, -1, -5.1)
+			end
+			cabane(-32, -30, 0)
+			cabane(32, 30, math.pi)
+			cabane(34, -32, math.pi / 2)
+			cabane(-34, 32, -math.pi / 2)
+			-- tour de guet au centre
+			for _, dx in ipairs({ -3.5, 3.5 }) do
+				for _, dz in ipairs({ -3.5, 3.5 }) do t.pose(1, 12, 1, dx, dz, bois, M.Wood) end
+			end
+			t.pose(10, 1, 10, 0, 0, Color3.fromRGB(90, 62, 40), M.WoodPlanks, 0, 12)
+			t.pose(10, 2.6, 0.5, 0, -4.75, bois, M.Wood, 0, 13)
+			t.pose(10, 2.6, 0.5, 0, 4.75, bois, M.Wood, 0, 13)
+			t.pose(0.5, 2.6, 10, -4.75, 0, bois, M.Wood, 0, 13)
+			t.echelle(6, 0, 13)
+			-- sacs de sable autour
+			for i = 0, 3 do
+				local a = i * math.pi / 2 + math.pi / 4
+				t.pose(9, 3.2, 2.2, math.cos(a) * 16, math.sin(a) * 16, Color3.fromRGB(170, 150, 110), M.Fabric, -a + math.pi / 2)
+			end
+			-- sapins
+			local function sapin(x, z, h)
+				t.cyl(h * 0.35, 1.2, x, h * 0.175, z, Color3.fromRGB(90, 60, 40), M.Wood)
+				for i = 0, 2 do
+					local s = h * (0.5 - i * 0.13)
+					t.b(s, h * 0.28, s, x, h * (0.35 + i * 0.22), z, Color3.fromRGB(50, 95, 65), M.Grass, math.rad(45 * i))
+				end
+			end
+			for _, p in ipairs({ { -48, -10, 16 }, { -46, 12, 13 }, { 48, 8, 15 }, { 47, -14, 12 }, { -12, 48, 14 }, { 14, -48, 15 }, { 10, 47, 12 }, { -14, -47, 13 } }) do
+				sapin(p[1], p[2], p[3])
+			end
+			-- rochers, caisses, feu de camp
+			for _, r in ipairs({ { -20, 6 }, { 20, -6 }, { -6, -26 }, { 6, 26 } }) do
+				t.b(5, 3.5, 4, r[1], 1.2, r[2], roche, M.Slate, rng:NextNumber(0, 6))
+			end
+			t.caisse(-22, -44, 4, 0, 0.2, Color3.fromRGB(90, 100, 70))
+			t.caisse(22, 44, 4, 0, -0.2, Color3.fromRGB(90, 100, 70))
+			local feu = t.b(2, 0.6, 2, -14, 0.3, 20, Color3.fromRGB(255, 120, 30), M.Neon)
+			nouveau("Fire", { Size = 4, Heat = 6 }, feu)
+			nouveau("PointLight", { Color = Color3.fromRGB(255, 150, 60), Range = 20, Brightness = 2 }, feu)
+		end,
+	},
+	{
+		id = "Temple", nom = "TEMPLE", desc = "Garden courtyard", couleur = "#E05A6E",
+		lumiere = { heure = 16.8, eclat = 2.4, ambiance = Color3.fromRGB(130, 105, 95), dehors = Color3.fromRGB(175, 140, 120), densite = 0.3, atm = Color3.fromRGB(245, 200, 170), decay = Color3.fromRGB(200, 130, 110), brume = 1.2 },
+		construire = function(t)
+			local pierre, mur, rouge = Color3.fromRGB(176, 170, 160), Color3.fromRGB(150, 140, 128), Color3.fromRGB(170, 45, 40)
+			t.sol(130, pierre, M.Slate)
+			t.murs(56, 12, mur, M.Granite)
+			-- pyramide de marches + sanctuaire
+			t.pose(30, 1, 30, 0, 0, mur, M.Granite)
+			t.pose(27, 1, 27, 0, 0, pierre, M.Granite, 0, 1)
+			t.pose(24, 1, 24, 0, 0, mur, M.Granite, 0, 2)
+			for _, dx in ipairs({ -9, 9 }) do
+				for _, dz in ipairs({ -9, 9 }) do t.pose(1.6, 8, 1.6, dx, dz, rouge, M.Wood, 0, 3) end
+			end
+			t.pose(22, 1, 22, 0, 0, rouge, M.Wood, 0, 11)
+			t.pose(24, 0.6, 24, 0, 0, Color3.fromRGB(50, 45, 45), M.Slate, 0, 12)
+			t.lumiere(0, 9, 0, Color3.fromRGB(255, 190, 120), 26, 1.5)
+			-- colonnades nord et sud
+			for _, z in ipairs({ -36, 36 }) do
+				for x = -40, 40, 10 do t.pose(2, 10, 2, x, z, rouge, M.Wood) end
+				t.b(84, 1.2, 3, 0, 10.6, z, Color3.fromRGB(60, 50, 50), M.Wood)
+			end
+			-- haies
+			for _, h in ipairs({ { -34, -14 }, { 34, 14 }, { -34, 14 }, { 34, -14 } }) do
+				t.pose(3, 4, 14, h[1], h[2], Color3.fromRGB(60, 120, 60), M.Grass)
+			end
+			for _, h in ipairs({ { -16, -46 }, { 16, 46 } }) do
+				t.pose(14, 4, 3, h[1], h[2], Color3.fromRGB(60, 120, 60), M.Grass)
+			end
+			-- bassins
+			for _, sx in ipairs({ -1, 1 }) do
+				t.cyl(1.6, 9, sx * 22, 0.8, sx * -24, mur, M.Granite)
+				t.cyl(0.2, 7.6, sx * 22, 1.55, sx * -24, Color3.fromRGB(60, 120, 150), M.Glass)
+			end
+			-- cerisiers
+			for _, a in ipairs({ { -46, -46 }, { 46, 46 }, { 46, -46 }, { -46, 46 } }) do
+				t.cyl(8, 1.4, a[1], 4, a[2], Color3.fromRGB(90, 60, 50), M.Wood)
+				t.boule(9, a[1], 10, a[2], Color3.fromRGB(255, 170, 200), M.Grass)
+				t.boule(6, a[1] + 2.5, 8.5, a[2] - 2, Color3.fromRGB(255, 185, 210), M.Grass)
+			end
+			-- lanternes
+			for _, l in ipairs({ { -20, 0 }, { 20, 0 }, { 0, -20 }, { 0, 20 } }) do
+				t.pose(1.2, 4, 1.2, l[1], l[2], mur, M.Granite)
+				t.lumiere(l[1], 4.4, l[2], Color3.fromRGB(255, 190, 120), 16, 1)
+			end
+		end,
+	},
+}
+local CARTE_PAR_ID = {}
+
+local function genererSpawns(carte)
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { carte.dossier }
+	local candidats = {}
+	for x = -48, 48, 8 do
+		for z = -48, 48, 8 do
+			local pos = carte.origine + Vector3.new(x, 3.2, z)
+			local libre = true
+			for _, p in ipairs(workspace:GetPartBoundsInBox(CFrame.new(pos), Vector3.new(4, 5.5, 4), params)) do
+				if p.CanCollide then libre = false break end
+			end
+			if libre then table.insert(candidats, pos) end
 		end
 	end
-	-- murs invisibles (on ne peut pas sortir, les balles passent au travers)
-	for _, mur in ipairs({ { 0, -114, 240, 2 }, { 0, 114, 240, 2 }, { -114, 0, 2, 240 }, { 114, 0, 2, 240 } }) do
-		local p = bloc(dossierCarte, Vector3.new(mur[3], 400, mur[4]), P(mur[1], 200, mur[2]), Color3.new(1, 1, 1), nil, "MurInvisible")
-		p.Transparency = 1
-		p.CanQuery = false
-		p.CastShadow = false
+	local choisis = {}
+	if #candidats == 0 then return { carte.origine + Vector3.new(0, 4, 0) } end
+	table.insert(choisis, candidats[1])
+	while #choisis < math.min(12, #candidats) do
+		local meilleur, md = nil, -1
+		for _, c in ipairs(candidats) do
+			local d = math.huge
+			for _, s in ipairs(choisis) do d = math.min(d, (c - s).Magnitude) end
+			if d > md then meilleur, md = c, d end
+		end
+		table.insert(choisis, meilleur)
 	end
-
-	-- rangée nord (façades vers le sud) et rangée sud (façades vers le nord)
-	batiment(-62, -38, 30, 24, 18, Color3.fromRGB(150, 70, 50), "SALOON", 1, true)
-	batiment(-24, -38, 22, 22, 15, Color3.fromRGB(110, 120, 130), "BANK", 1, false)
-	batiment(12, -38, 24, 22, 13, Color3.fromRGB(196, 160, 110), "GENERAL STORE", 1, true)
-	batiment(54, -38, 32, 24, 22, Color3.fromRGB(90, 110, 80), "HOTEL", 1, false)
-	batiment(-60, 38, 28, 24, 16, Color3.fromRGB(170, 120, 70), "SHERIFF", -1, true)
-	batiment(-22, 38, 24, 22, 14, Color3.fromRGB(130, 90, 110), "POST OFFICE", -1, false)
-	grange(18, 40, 28, 22, 12, "STABLE", -1)
-	batiment(58, 38, 26, 24, 18, Color3.fromRGB(80, 70, 70), "UNDERTAKER", -1, true)
-
-	-- la rue
-	puits(0, 0)
-	chariot(-40, 7, math.pi / 2)
-	chariot(38, -8, math.pi / 2 + 0.2)
-	caisses(-86, -10, 3)
-	caisses(82, 6, 3)
-	caisses(26, 11, 2)
-	for _, t in ipairs({ { -12, -13 }, { 12, 13 }, { 60, 12 }, { -58, -12 }, { -70, 13 }, { 70, -12 }, { -6, 14 } }) do
-		tonneau(t[1], t[2])
-	end
-	bloc(dossierCarte, Vector3.new(8, 2.2, 3), P(-26, 1.1, -14), C.bois, Enum.Material.WoodPlanks, "Abreuvoir")
-	bloc(dossierCarte, Vector3.new(7.4, 0.2, 2.4), P(-26, 2.15, -14), Color3.fromRGB(50, 80, 100), Enum.Material.Glass, "Eau")
-	portail(100)
-	portail(-100)
-
-	-- derrière la rangée nord
-	chateauDEau(-88, -85)
-	rocher(-30, -82, 8)
-	rocher(42, -92, 9)
-	rocher(92, -60, 7)
-	caisses(8, -74, 5)
-	chariot(70, -80, 0.6)
-	-- derrière la rangée sud
-	barriere(-88, 75, -56, 75)
-	barriere(-56, 75, -56, 97)
-	barriere(-56, 97, -88, 97)
-	barriere(-88, 97, -88, 90)
-	barriere(-88, 82, -88, 75)
-	for i, pos in ipairs({ { -80, 82 }, { -66, 88 }, { -74, 92 } }) do
-		bloc(dossierCarte, Vector3.new(5, 3, 3), P(pos[1], 1.5, pos[2]) * CFrame.Angles(0, i, 0), C.foin, Enum.Material.Fabric, "Foin")
-	end
-	cimetiere(62, 82)
-	rocher(30, 92, 8)
-	rocher(-30, 72, 6)
-	caisses(-8, 78, 3)
-
-	for _, c in ipairs({
-		{ -100, -40, 9 }, { -60, -104, 7 }, { 12, -104, 8 }, { 70, -104, 6 }, { 104, -30, 8 },
-		{ 104, 40, 7 }, { 86, 104, 9 }, { -12, 104, 7 }, { -48, 104, 8 }, { -104, 55, 6 }, { -104, 28, 8 },
-	}) do
-		cactus(c[1], c[2], c[3])
-	end
+	return choisis
 end
 
-local function construireLobby()
-	local L = CONFIG.LOBBY
-	local function Q(x, y, z) return CFrame.new(L.X + x, L.Y + y, L.Z + z) end
-	bloc(dossierLobby, Vector3.new(96, 12, 96), Q(0, -8, 0), C.sable, Enum.Material.Sand, "Ile")
-	bloc(dossierLobby, Vector3.new(80, 2, 80), Q(0, -1, 0), C.boisFonce, Enum.Material.WoodPlanks, "Plancher")
-	for _, mur in ipairs({ { 0, -40, 80, 1 }, { 0, 40, 80, 1 }, { -40, 0, 1, 80 }, { 40, 0, 1, 80 } }) do
-		bloc(dossierLobby, Vector3.new(mur[3], 0.5, mur[4]), Q(mur[1], 3, mur[2]), C.boisClair, Enum.Material.Wood, "Rampe")
-		local p = bloc(dossierLobby, Vector3.new(mur[3], 40, mur[4]), Q(mur[1], 20, mur[2]), Color3.new(1, 1, 1), nil, "MurInvisible")
-		p.Transparency = 1
-		p.CanQuery = false
-	end
-	for i = -4, 4 do
-		for _, cote in ipairs({ { i * 10, -40 }, { i * 10, 40 }, { -40, i * 10 }, { 40, i * 10 } }) do
-			bloc(dossierLobby, Vector3.new(0.8, 3.4, 0.8), Q(cote[1], 1.7, cote[2]), C.bois, Enum.Material.Wood, "Piquet")
-		end
-	end
+for i, carte in ipairs(CARTES) do
+	carte.origine = Vector3.new((i - 1) * CONFIG.ESPACEMENT_CARTES, 0, 0)
+	carte.dossier = nouveau("Folder", { Name = carte.id }, dossierCartes)
+	local ok, err = pcall(carte.construire, outilsCarte(carte.dossier, carte.origine))
+	if not ok then warn("[SIX SHOTS] Map " .. carte.id .. " : " .. tostring(err)) end
+	carte.spawns = genererSpawns(carte)
+	CARTE_PAR_ID[carte.id] = carte
+end
+
+-- zone d'attente des persos (invisible pour les joueurs : ils voient le menu)
+do
+	local P = CONFIG.PARC
+	bloc(dossierParc, Vector3.new(80, 2, 80), CFrame.new(P - Vector3.new(0, 1, 0)), Color3.fromRGB(40, 40, 44), M.SmoothPlastic, "Sol")
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "ArenaSpawn"
 	spawn.Anchored = true
-	spawn.Size = Vector3.new(10, 0.4, 10)
-	spawn.CFrame = Q(0, 0.2, 0)
-	spawn.Color = Color3.fromRGB(255, 196, 70)
-	spawn.Material = Enum.Material.Neon
+	spawn.Size = Vector3.new(6, 0.4, 6)
+	spawn.CFrame = CFrame.new(P + Vector3.new(0, 0.2, 0))
 	spawn.Duration = 0
 	spawn.Neutral = true
-	spawn.Parent = dossierLobby
-	-- grand panneau titre
-	for _, sx in ipairs({ -1, 1 }) do
-		bloc(dossierLobby, Vector3.new(1.4, 22, 1.4), Q(sx * 20, 11, -32), C.bois, Enum.Material.Wood, "Poteau")
-	end
-	local titre = bloc(dossierLobby, Vector3.new(40, 10, 1), Q(0, 16, -32) * CFrame.Angles(0, math.pi, 0), C.boisFonce, Enum.Material.WoodPlanks, "Titre")
-	panneau(titre, CONFIG.NOM_JEU, Enum.NormalId.Front, Color3.fromRGB(255, 200, 80))
-	local sous = bloc(dossierLobby, Vector3.new(34, 3, 0.6), Q(0, 9.5, -32) * CFrame.Angles(0, math.pi, 0), C.boisFonce, Enum.Material.WoodPlanks, "SousTitre")
-	panneau(sous, "FREE FOR ALL  -  REVOLVER & KNIFE")
-	-- déco
-	for _, t in ipairs({ { -32, -20 }, { -30, -24 }, { 32, 24 }, { 28, 30 }, { -34, 30 } }) do
-		bloc(dossierLobby, Vector3.new(3.4, 2.6, 2.6), Q(t[1], 1.7, t[2]) * CFrame.Angles(0, 0, math.pi / 2), C.bois, Enum.Material.Wood, "Tonneau", CYL)
-	end
-	for _, c in ipairs({ { 30, -28 }, { -28, 18 }, { 18, 32 } }) do
-		bloc(dossierLobby, Vector3.new(4, 4, 4), Q(c[1], 2, c[2]) * CFrame.Angles(0, 0.3, 0), C.boisClair, Enum.Material.WoodPlanks, "Caisse")
-	end
-	for _, l in ipairs({ { -20, -20 }, { 20, -20 }, { -20, 20 }, { 20, 20 } }) do
-		bloc(dossierLobby, Vector3.new(0.6, 9, 0.6), Q(l[1], 4.5, l[2]), C.boisFonce, Enum.Material.Wood, "Lampadaire")
-		local lampe = bloc(dossierLobby, Vector3.new(1.2, 1.4, 1.2), Q(l[1], 9.4, l[2]), Color3.fromRGB(255, 190, 110), Enum.Material.Neon, "Lanterne")
-		nouveau("PointLight", { Range = 22, Brightness = 1.6, Color = Color3.fromRGB(255, 180, 100) }, lampe)
-	end
+	spawn.Transparency = 1
+	spawn.CanCollide = false
+	spawn.Parent = dossierParc
 end
 
-local function reglerLumiere()
-	Lighting.ClockTime = 16.6
-	Lighting.Brightness = 2.6
-	Lighting.Ambient = Color3.fromRGB(120, 95, 75)
-	Lighting.OutdoorAmbient = Color3.fromRGB(170, 140, 110)
+local function appliquerLumiere(l)
+	Lighting.ClockTime = l.heure
+	Lighting.Brightness = l.eclat
+	Lighting.Ambient = l.ambiance
+	Lighting.OutdoorAmbient = l.dehors
 	Lighting.GlobalShadows = true
+	Lighting.EnvironmentDiffuseScale = 0.7
+	Lighting.EnvironmentSpecularScale = 0.8
 	local atm = Lighting:FindFirstChildOfClass("Atmosphere") or nouveau("Atmosphere", {}, Lighting)
-	atm.Density = 0.32
-	atm.Offset = 0.1
-	atm.Color = Color3.fromRGB(240, 200, 150)
-	atm.Decay = Color3.fromRGB(190, 120, 80)
-	atm.Glare = 0.4
-	atm.Haze = 1.6
+	atm.Density = l.densite
+	atm.Offset = 0.15
+	atm.Color = l.atm
+	atm.Decay = l.decay
+	atm.Glare = 0.3
+	atm.Haze = l.brume
 	if not Lighting:FindFirstChild("ArenaCouleurs") then
-		nouveau("ColorCorrectionEffect", { Name = "ArenaCouleurs", Brightness = 0.02, Contrast = 0.12, Saturation = 0.08, TintColor = Color3.fromRGB(255, 245, 230) }, Lighting)
-		nouveau("BloomEffect", { Name = "ArenaBloom", Intensity = 0.5, Size = 24, Threshold = 1.6 }, Lighting)
-		nouveau("SunRaysEffect", { Name = "ArenaRayons", Intensity = 0.06, Spread = 0.6 }, Lighting)
+		nouveau("ColorCorrectionEffect", { Name = "ArenaCouleurs", Brightness = 0.02, Contrast = 0.1, Saturation = 0.05 }, Lighting)
+		nouveau("BloomEffect", { Name = "ArenaBloom", Intensity = 0.4, Size = 24, Threshold = 1.7 }, Lighting)
+		nouveau("SunRaysEffect", { Name = "ArenaRayons", Intensity = 0.05, Spread = 0.6 }, Lighting)
 	end
 end
-
-construireCarte()
-construireLobby()
-reglerLumiere()
+appliquerLumiere(CARTES[1].lumiere)
 
 ---------------------------------------------------------------------------
--- SAUVEGARDE
+-- SAUVEGARDE + CLASSEMENTS
 ---------------------------------------------------------------------------
 local magasin
 do
 	local ok, res = pcall(function() return DataStoreService:GetDataStore(CONFIG.DATASTORE) end)
 	if ok then magasin = res else warn("[SIX SHOTS] DataStore indisponible : " .. tostring(res)) end
 end
+
+local CLASSEMENTS = {
+	kills = { store = "SS_Kills_v1", champ = "kills" },
+	serie = { store = "SS_MeilleureSerie_v1", champ = "meilleureSerie" },
+	victoires = { store = "SS_MeilleureSuite_v1", champ = "meilleureSuite" },
+}
+local ordonnes = {}
+for cle, def in pairs(CLASSEMENTS) do
+	local ok, res = pcall(function() return DataStoreService:GetOrderedDataStore(def.store) end)
+	if ok then ordonnes[cle] = res end
+end
+local cacheClassements = { kills = {}, serie = {}, victoires = {} }
+local classementsDispo = false
+local cacheNoms = {}
+
 local donnees = {}
 local chargeOk = {}
 
@@ -650,19 +767,18 @@ local function charger(joueur)
 			d = res
 			chargeOk[joueur] = true
 		else
-			warn("[SIX SHOTS] Chargement raté (pas de sauvegarde pour cette session) : " .. tostring(res))
+			warn("[SIX SHOTS] Chargement raté (pas de sauvegarde cette session) : " .. tostring(res))
 		end
 	end
 	if type(d) ~= "table" then d = {} end
-	d.pieces = tonumber(d.pieces) or 0
-	d.xp = tonumber(d.xp) or 0
-	d.niveau = tonumber(d.niveau) or 1
-	d.kills = tonumber(d.kills) or 0
-	d.morts = tonumber(d.morts) or 0
-	d.victoires = tonumber(d.victoires) or 0
+	for _, champ in ipairs({ "pieces", "xp", "kills", "morts", "victoires", "meilleureSerie", "suiteVictoires", "meilleureSuite" }) do
+		d[champ] = tonumber(d[champ]) or 0
+	end
+	d.niveau = math.max(1, tonumber(d.niveau) or 1)
 	if type(d.skins) ~= "table" then d.skins = {} end
-	d.skins.Classic = true
-	if not SKIN_PAR_ID[d.skin or ""] or not d.skins[d.skin] then d.skin = "Classic" end
+	d.skins.Stock = true
+	if not SKIN_PAR_ID[d.skin or ""] or not d.skins[d.skin] then d.skin = "Stock" end
+	if type(d.reglages) ~= "string" then d.reglages = "" end
 	return d
 end
 
@@ -671,7 +787,58 @@ local function sauvegarder(joueur)
 	if not d or not magasin or not chargeOk[joueur] then return end
 	local ok, err = pcall(function() magasin:SetAsync("J_" .. joueur.UserId, d) end)
 	if not ok then warn("[SIX SHOTS] Sauvegarde ratée : " .. tostring(err)) end
+	for cle, def in pairs(CLASSEMENTS) do
+		local store = ordonnes[cle]
+		local v = math.floor(d[def.champ] or 0)
+		if store and v > 0 then
+			pcall(function() store:SetAsync(tostring(joueur.UserId), v) end)
+		end
+	end
 end
+
+local function majClassements()
+	local auMoinsUn = false
+	for cle in pairs(CLASSEMENTS) do
+		local store = ordonnes[cle]
+		if store then
+			local ok, pages = pcall(function() return store:GetSortedAsync(false, 100) end)
+			if ok and pages then
+				auMoinsUn = true
+				local page = pages:GetCurrentPage()
+				local manquants = {}
+				for _, e in ipairs(page) do
+					local id = tonumber(e.key)
+					if id and not cacheNoms[id] then table.insert(manquants, id) end
+				end
+				if #manquants > 0 then
+					local ok2, infos = pcall(function() return UserService:GetUserInfosByUserIdsAsync(manquants) end)
+					if ok2 and type(infos) == "table" then
+						for _, info in ipairs(infos) do cacheNoms[info.Id] = info.DisplayName end
+					end
+				end
+				local liste = {}
+				for i, e in ipairs(page) do
+					local id = tonumber(e.key)
+					table.insert(liste, { r = i, n = (id and cacheNoms[id]) or ("Player " .. tostring(e.key)), v = e.value, u = id })
+				end
+				cacheClassements[cle] = liste
+			end
+		end
+	end
+	classementsDispo = auMoinsUn
+end
+
+R.Classements.OnServerInvoke = function(_, type)
+	if not cacheClassements[type] then return { dispo = classementsDispo, liste = {} } end
+	return { dispo = classementsDispo, liste = cacheClassements[type] }
+end
+
+task.spawn(function()
+	while true do
+		pcall(majClassements)
+		task.wait(CONFIG.MAJ_CLASSEMENTS)
+	end
+end)
 
 local function publier(joueur)
 	local d = donnees[joueur]
@@ -684,6 +851,9 @@ local function publier(joueur)
 	joueur:SetAttribute("Skins", HttpService:JSONEncode(d.skins))
 	joueur:SetAttribute("Victoires", d.victoires)
 	joueur:SetAttribute("KillsTotal", d.kills)
+	joueur:SetAttribute("MeilleureSerie", d.meilleureSerie)
+	joueur:SetAttribute("MeilleureSuite", d.meilleureSuite)
+	joueur:SetAttribute("SuiteVictoires", d.suiteVictoires)
 	local ls = joueur:FindFirstChild("leaderstats")
 	local lv = ls and ls:FindFirstChild("Level")
 	if lv then lv.Value = d.niveau end
@@ -727,19 +897,26 @@ R.Boutique.OnServerInvoke = function(joueur, action, id)
 	return false, "?"
 end
 
+R.Reglages.OnServerEvent:Connect(function(joueur, json)
+	local d = donnees[joueur]
+	if not d or type(json) ~= "string" or #json > 6000 then return end
+	local ok = pcall(function() return HttpService:JSONDecode(json) end)
+	if ok then d.reglages = json end
+end)
+
 ---------------------------------------------------------------------------
 -- COMBAT
 ---------------------------------------------------------------------------
-local manche = { etat = "Attente", numero = 0 }
+local manche = { etat = "Attente", numero = 0, carte = nil }
 local combattants = {}  -- [modèle] = fiche
 local etatArme = {}     -- [clé] = { balles, rechargeFin, dernierTir, dernierCouteau }
 local scores = {}       -- [clé] = { nom, kills, morts, bot, userId }
 
-local surMort, finirManche, lancerRecharge, apparaitreBot
+local surMort, finirMatch, lancerRecharge, apparaitreBot
 
 local paramsCarte = RaycastParams.new()
 paramsCarte.FilterType = Enum.RaycastFilterType.Include
-paramsCarte.FilterDescendantsInstances = { dossierCarte }
+paramsCarte.FilterDescendantsInstances = { dossierCartes }
 
 local function ligneLibre(a, b)
 	local d = b - a
@@ -757,14 +934,24 @@ local function trouverFiche(partie)
 	return nil
 end
 
-local function estTete(partie)
-	if partie.Name == "Head" then return true end
-	local acc = partie.Parent
-	if acc and acc:IsA("Accessory") then
-		local t = acc.AccessoryType
-		return t == Enum.AccessoryType.Hat or t == Enum.AccessoryType.Hair or t == Enum.AccessoryType.Face
+-- "tete", "membre" ou "corps"
+local function zoneTouchee(partie)
+	if partie.Name == "Head" then return "tete" end
+	local parent = partie.Parent
+	if parent and parent:IsA("Accessory") then
+		local t = parent.AccessoryType
+		if t == Enum.AccessoryType.Hat or t == Enum.AccessoryType.Hair or t == Enum.AccessoryType.Face then return "tete" end
+		return "corps"
 	end
-	return false
+	local n = partie.Name
+	if n:find("Arm") or n:find("Hand") or n:find("Leg") or n:find("Foot") then return "membre" end
+	return "corps"
+end
+
+local function degatsZone(zone)
+	if zone == "tete" then return CONFIG.SHERIFF.TETE end
+	if zone == "membre" then return CONFIG.SHERIFF.MEMBRE end
+	return CONFIG.SHERIFF.CORPS
 end
 
 local function publierScores()
@@ -792,30 +979,31 @@ local function enregistrer(modele, infos)
 		nom = infos.nom, cle = infos.cle, serie = 0, protegeJusqua = os.clock() + CONFIG.PROTECTION,
 	}
 	combattants[modele] = fiche
-	etatArme[infos.cle] = { balles = CONFIG.REVOLVER.BALLES, dernierTir = 0, dernierCouteau = 0 }
+	etatArme[infos.cle] = { balles = CONFIG.SHERIFF.BALLES, dernierTir = 0, dernierCouteau = 0 }
 	if infos.joueur then
-		infos.joueur:SetAttribute("Balles", CONFIG.REVOLVER.BALLES)
+		infos.joueur:SetAttribute("Balles", CONFIG.SHERIFF.BALLES)
 		infos.joueur:SetAttribute("Recharge", false)
+		infos.joueur:SetAttribute("Serie", 0)
 	end
 	if not scores[infos.cle] then
 		scores[infos.cle] = { nom = infos.nom, kills = 0, morts = 0, bot = infos.bot ~= nil, userId = infos.joueur and infos.joueur.UserId or nil }
 		publierScores()
 	end
-	local ff = nouveau("ForceField", { Name = "ArenaProtection" }, modele)
+	local ff = nouveau("ForceField", { Name = "ArenaProtection", Visible = true }, modele)
 	Debris:AddItem(ff, CONFIG.PROTECTION)
 	hum.Died:Connect(function() surMort(fiche) end)
 	return fiche
 end
 
-local function infliger(attaquant, cible, degats, tete, arme)
+local function infliger(attaquant, cible, degats, zone, arme)
 	if not cible or cible.mort or attaquant == cible then return false end
 	local hum = cible.humanoid
 	if not hum or hum.Health <= 0 then return false end
 	if os.clock() < (cible.protegeJusqua or 0) then return false end
-	cible.derniereAttaque = { par = attaquant, tete = tete, arme = arme, t = os.clock() }
+	cible.derniereAttaque = { par = attaquant, tete = zone == "tete", arme = arme, t = os.clock() }
 	hum.Health = math.max(0, hum.Health - degats)
 	local tue = hum.Health <= 0
-	if attaquant.joueur then R.Touche:FireClient(attaquant.joueur, tete, tue, degats) end
+	if attaquant.joueur then R.Touche:FireClient(attaquant.joueur, zone == "tete", tue, degats) end
 	if cible.joueur then
 		local r = attaquant.modele:FindFirstChild("HumanoidRootPart")
 		R.Degat:FireClient(cible.joueur, r and r.Position or nil, degats)
@@ -823,35 +1011,34 @@ local function infliger(attaquant, cible, degats, tete, arme)
 	return true
 end
 
--- tir vérifié par le serveur (bots, ou client qui n'a rien touché de valable)
 local function tirer(fiche, origine, direction)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { fiche.modele, dossierLobby }
-	local dir = direction.Unit * CONFIG.REVOLVER.PORTEE
+	params.FilterDescendantsInstances = { fiche.modele, dossierParc }
+	local dir = direction.Unit * CONFIG.SHERIFF.PORTEE
 	local res = workspace:Raycast(origine, dir, params)
 	local point = res and res.Position or (origine + dir)
 	local touche = false
 	if res then
 		local cible = trouverFiche(res.Instance)
 		if cible and cible ~= fiche then
-			local t = estTete(res.Instance)
-			touche = infliger(fiche, cible, t and CONFIG.REVOLVER.TETE or CONFIG.REVOLVER.DEGATS, t, "Revolver")
+			local zone = zoneTouchee(res.Instance)
+			touche = infliger(fiche, cible, degatsZone(zone), zone, "Sheriff")
 		end
 	end
-	R.Effet:FireAllClients("Tir", fiche.modele, point, touche)
+	R.Effet:FireAllClients("Tir", fiche.modele, point, touche, res and res.Normal or nil)
 end
 
 lancerRecharge = function(fiche)
 	local e = etatArme[fiche.cle]
-	if not e or e.rechargeFin or e.balles >= CONFIG.REVOLVER.BALLES then return end
-	e.rechargeFin = os.clock() + CONFIG.REVOLVER.RECHARGE
+	if not e or e.rechargeFin or e.balles >= CONFIG.SHERIFF.BALLES then return end
+	e.rechargeFin = os.clock() + CONFIG.SHERIFF.RECHARGE
 	if fiche.joueur then fiche.joueur:SetAttribute("Recharge", true) end
 	R.Effet:FireAllClients("Recharge", fiche.modele)
-	task.delay(CONFIG.REVOLVER.RECHARGE, function()
+	task.delay(CONFIG.SHERIFF.RECHARGE, function()
 		if etatArme[fiche.cle] ~= e then return end
 		e.rechargeFin = nil
-		e.balles = CONFIG.REVOLVER.BALLES
+		e.balles = CONFIG.SHERIFF.BALLES
 		if fiche.joueur then
 			fiche.joueur:SetAttribute("Balles", e.balles)
 			fiche.joueur:SetAttribute("Recharge", false)
@@ -877,23 +1064,23 @@ local function coupCouteau(fiche, direction)
 		end
 	end
 	local touche = false
-	if meilleur then touche = infliger(fiche, meilleur, CONFIG.COUTEAU.DEGATS, false, "Knife") end
+	if meilleur then touche = infliger(fiche, meilleur, CONFIG.COUTEAU.DEGATS, "corps", "Knife") end
 	R.Effet:FireAllClients("Couteau", fiche.modele, touche)
 end
 
 R.Tir.OnServerEvent:Connect(function(joueur, origine, direction, partie, point)
-	if manche.etat ~= "Manche" then return end
+	if manche.etat ~= "Match" then return end
 	if typeof(origine) ~= "Vector3" or typeof(direction) ~= "Vector3" or direction.Magnitude < 0.5 then return end
 	direction = direction.Unit
 	local perso = joueur.Character
 	local fiche = perso and combattants[perso]
-	if not fiche or fiche.mort or not perso:FindFirstChild("Revolver") then return end
+	if not fiche or fiche.mort or not perso:FindFirstChild("Sheriff") then return end
 	local tete = perso:FindFirstChild("Head")
 	if not tete or (tete.Position - origine).Magnitude > 10 then return end
 	local e = etatArme[fiche.cle]
 	local now = os.clock()
 	if not e or e.rechargeFin or e.balles <= 0 then return end
-	if now - e.dernierTir < CONFIG.REVOLVER.CADENCE * 0.8 then return end
+	if now - e.dernierTir < CONFIG.SHERIFF.CADENCE * 0.8 then return end
 	e.dernierTir = now
 	e.balles -= 1
 	joueur:SetAttribute("Balles", e.balles)
@@ -908,11 +1095,11 @@ R.Tir.OnServerEvent:Connect(function(joueur, origine, direction, partie, point)
 			local dist = versPoint.Magnitude
 			local okDir = dist > 0.1 and versPoint.Unit:Dot(direction) > 0.97
 			local okPos = (partie.Position - point).Magnitude <= partie.Size.Magnitude * 0.5 + CONFIG.TOLERANCE
-			if okDir and okPos and dist <= CONFIG.REVOLVER.PORTEE + 5 and ligneLibre(origine, point) then
+			if okDir and okPos and dist <= CONFIG.SHERIFF.PORTEE + 5 and ligneLibre(origine, point) then
 				valide = true
-				local t = estTete(partie)
-				local touche = infliger(fiche, cible, t and CONFIG.REVOLVER.TETE or CONFIG.REVOLVER.DEGATS, t, "Revolver")
-				R.Effet:FireAllClients("Tir", perso, point, touche)
+				local zone = zoneTouchee(partie)
+				local touche = infliger(fiche, cible, degatsZone(zone), zone, "Sheriff")
+				R.Effet:FireAllClients("Tir", perso, point, touche, nil)
 			end
 		end
 	end
@@ -923,11 +1110,11 @@ end)
 R.Recharger.OnServerEvent:Connect(function(joueur)
 	local perso = joueur.Character
 	local fiche = perso and combattants[perso]
-	if fiche and not fiche.mort and manche.etat == "Manche" then lancerRecharge(fiche) end
+	if fiche and not fiche.mort and manche.etat == "Match" then lancerRecharge(fiche) end
 end)
 
 R.Couteau.OnServerEvent:Connect(function(joueur, direction)
-	if manche.etat ~= "Manche" then return end
+	if manche.etat ~= "Match" then return end
 	local perso = joueur.Character
 	local fiche = perso and combattants[perso]
 	if not fiche or fiche.mort or not perso:FindFirstChild("Knife") then return end
@@ -939,12 +1126,13 @@ R.Couteau.OnServerEvent:Connect(function(joueur, direction)
 	coupCouteau(fiche, direction)
 end)
 
-local function recompenserKill(joueur, tete)
+local function recompenserKill(joueur, tete, serie)
 	local d = donnees[joueur]
 	if not d then return 0 end
 	local gain = CONFIG.PIECES_KILL + (tete and CONFIG.PIECES_TETE or 0)
 	d.pieces += gain
 	d.kills += 1
+	if serie > d.meilleureSerie then d.meilleureSerie = serie end
 	donnerXp(joueur, CONFIG.XP_KILL + (tete and CONFIG.XP_TETE or 0))
 	return gain
 end
@@ -953,7 +1141,7 @@ surMort = function(fiche)
 	if fiche.mort then return end
 	fiche.mort = true
 	combattants[fiche.modele] = nil
-	local enCours = manche.etat == "Manche"
+	local enCours = manche.etat == "Match"
 	local numero = manche.numero
 	local sv = scores[fiche.cle]
 	if sv and enCours then sv.morts += 1 end
@@ -967,7 +1155,8 @@ surMort = function(fiche)
 		if sk then sk.kills += 1 end
 		tueur.serie = (tueur.serie or 0) + 1
 		if tueur.joueur then
-			local gain = recompenserKill(tueur.joueur, att.tete)
+			tueur.joueur:SetAttribute("Serie", tueur.serie)
+			local gain = recompenserKill(tueur.joueur, att.tete, tueur.serie)
 			local ls = tueur.joueur:FindFirstChild("leaderstats")
 			local kv = ls and ls:FindFirstChild("Kills")
 			if kv and sk then kv.Value = sk.kills end
@@ -978,35 +1167,38 @@ surMort = function(fiche)
 		end
 		local s = tueur.serie
 		if s == 3 or s == 5 or s == 8 or (s >= 10 and s % 5 == 0) then
-			R.Message:FireAllClients(string.upper(tueur.nom) .. " IS ON A " .. s .. " KILL STREAK!")
+			R.Message:FireAllClients(string.upper(tueur.nom) .. " IS ON A " .. s .. " KILL STREAK")
 		end
 		if fiche.serie >= 3 then
-			R.Message:FireAllClients(string.upper(tueur.nom) .. " ENDED " .. string.upper(fiche.nom) .. "'S STREAK!")
+			R.Message:FireAllClients(string.upper(tueur.nom) .. " ENDED " .. string.upper(fiche.nom) .. "'S STREAK")
 		end
 	end
 	if enCours then
 		R.KillFeed:FireAllClients(tueur and tueur.nom or nil, fiche.nom, att and att.arme or nil, (tueur and att.tete) or false)
 	end
 	if fiche.joueur then
-		R.Mort:FireClient(fiche.joueur, tueur and tueur.nom or nil, CONFIG.REAPPARITION)
+		local hrpT = tueur and tueur.modele:FindFirstChild("HumanoidRootPart")
+		R.Mort:FireClient(fiche.joueur, tueur and tueur.nom or nil, CONFIG.REAPPARITION, hrpT and hrpT.Position or nil,
+			tueur and tueur.humanoid and math.ceil(tueur.humanoid.Health) or nil)
 	end
 	publierScores()
 	if enCours and tueur then
 		local sk = scores[tueur.cle]
-		if sk and sk.kills >= CONFIG.KILLS_VICTOIRE then task.defer(finirManche) end
+		if sk and sk.kills >= CONFIG.KILLS_VICTOIRE then task.defer(finirMatch) end
 	end
 	if fiche.bot then
 		task.delay(CONFIG.REAPPARITION, function()
 			if fiche.modele then fiche.modele:Destroy() end
-			if manche.etat == "Manche" and manche.numero == numero then apparaitreBot(fiche.bot) end
+			if manche.etat == "Match" and manche.numero == numero then apparaitreBot(fiche.bot) end
 		end)
 	end
 end
 
 local function choisirSpawn()
+	local carte = manche.carte
+	if not carte then return CFrame.new(CONFIG.PARC + Vector3.new(0, 4, 0)) end
 	local candidats = {}
-	for _, s in ipairs(SPAWNS) do
-		local pos = A + Vector3.new(s[1], 3.5, s[2])
+	for _, pos in ipairs(carte.spawns) do
 		local mini = math.huge
 		for m, f in pairs(combattants) do
 			local r = m:FindFirstChild("HumanoidRootPart")
@@ -1016,68 +1208,67 @@ local function choisirSpawn()
 	end
 	table.sort(candidats, function(a, b) return a.d > b.d end)
 	local c = candidats[math.random(1, math.min(3, #candidats))]
-	return CFrame.lookAt(c.pos, Vector3.new(A.X, c.pos.Y, A.Z))
+	local centre = Vector3.new(carte.origine.X, c.pos.Y, carte.origine.Z)
+	if (centre - c.pos).Magnitude < 1 then return CFrame.new(c.pos) end
+	return CFrame.lookAt(c.pos, centre)
 end
 
 ---------------------------------------------------------------------------
--- APPARITION DES JOUEURS
+-- APPARITION DES JOUEURS (menu ou match)
 ---------------------------------------------------------------------------
 local function donnerArmes(joueur, perso)
 	local d = donnees[joueur]
-	local id = d and d.skin or "Classic"
+	local id = d and d.skin or "Stock"
 	local sac = joueur:FindFirstChildOfClass("Backpack")
 	if not sac then return end
 	sac:ClearAllChildren()
 	for _, o in ipairs(perso:GetChildren()) do
 		if o:IsA("Tool") then o:Destroy() end
 	end
-	local rev = cloneArme("Revolver", id)
+	local arme = cloneArme("Sheriff", id)
 	local cou = cloneArme("Knife", id)
-	rev.Parent = sac
+	arme.Parent = sac
 	cou.Parent = sac
 	local hum = perso:FindFirstChildOfClass("Humanoid")
-	if hum then hum:EquipTool(rev) end
+	if hum then hum:EquipTool(arme) end
 end
 
 local function faireApparaitre(joueur)
 	if not joueur.Parent then return end
-	local enArene = manche.etat == "Manche"
+	local enArene = manche.etat == "Match" and manche.carte ~= nil and joueur:GetAttribute("Pret") == true
 	joueur:SetAttribute("EnArene", enArene)
+	local cf = enArene and choisirSpawn() or CFrame.new(CONFIG.PARC + Vector3.new(math.random(-30, 30), 4, math.random(-30, 30)))
+	if workspace.StreamingEnabled then
+		pcall(function() joueur:RequestStreamAroundAsync(cf.Position, 5) end)
+	end
 	joueur:LoadCharacter()
 	local perso = joueur.Character
 	if not perso then return end
 	local hrp = perso:WaitForChild("HumanoidRootPart", 5)
 	if not hrp then return end
-	if enArene and manche.etat == "Manche" then
-		perso:PivotTo(choisirSpawn())
+	perso:PivotTo(cf)
+	if enArene then
 		enregistrer(perso, { joueur = joueur, nom = joueur.DisplayName, cle = "J" .. joueur.UserId })
 		donnerArmes(joueur, perso)
 	else
-		joueur:SetAttribute("EnArene", false)
-		local L = CONFIG.LOBBY
-		perso:PivotTo(CFrame.new(L + Vector3.new(math.random(-12, 12), 4, math.random(-6, 14))))
+		hrp.Anchored = true
 	end
 end
 
 ---------------------------------------------------------------------------
 -- BOTS
 ---------------------------------------------------------------------------
-local ANIMS_BOT = {
-	idle = "rbxassetid://507766666",
-	course = "rbxassetid://507767714",
-	arme = "rbxassetid://507768375",
-}
+local ANIMS_BOT = { idle = "rbxassetid://507766666", course = "rbxassetid://507767714", arme = "rbxassetid://507768375" }
 
 local function creerIdentiteBot(i)
 	local peaux = { Color3.fromRGB(234, 184, 146), Color3.fromRGB(204, 142, 105), Color3.fromRGB(160, 105, 70), Color3.fromRGB(110, 70, 45) }
-	local chemises = { Color3.fromRGB(150, 60, 45), Color3.fromRGB(60, 90, 140), Color3.fromRGB(200, 180, 140), Color3.fromRGB(70, 110, 70), Color3.fromRGB(40, 40, 45) }
+	local hauts = { Color3.fromRGB(40, 44, 52), Color3.fromRGB(70, 80, 60), Color3.fromRGB(120, 40, 40), Color3.fromRGB(40, 70, 120), Color3.fromRGB(200, 200, 205) }
 	return {
 		cle = "B" .. i,
 		nom = NOMS_BOTS[(i - 1) % #NOMS_BOTS + 1],
 		peau = peaux[math.random(1, #peaux)],
-		chemise = chemises[math.random(1, #chemises)],
-		pantalon = Color3.fromRGB(math.random(50, 90), math.random(40, 60), math.random(30, 45)),
-		chapeau = Color3.fromRGB(math.random(70, 130), math.random(45, 80), math.random(25, 45)),
+		haut = hauts[math.random(1, #hauts)],
+		bas = Color3.fromRGB(math.random(30, 70), math.random(30, 60), math.random(30, 60)),
 		skin = SKINS[math.random(1, 5)].id,
 	}
 end
@@ -1098,37 +1289,28 @@ apparaitreBot = function(id)
 	desc.HeadColor = id.peau
 	desc.LeftArmColor = id.peau
 	desc.RightArmColor = id.peau
-	desc.TorsoColor = id.chemise
-	desc.LeftLegColor = id.pantalon
-	desc.RightLegColor = id.pantalon
+	desc.TorsoColor = id.haut
+	desc.LeftLegColor = id.bas
+	desc.RightLegColor = id.bas
 	local ok, modele = pcall(function() return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15) end)
 	if not ok or not modele then
 		warn("[SIX SHOTS] Bot impossible à créer : " .. tostring(modele))
 		return
 	end
-	if manche.etat ~= "Manche" then modele:Destroy() return end
+	if manche.etat ~= "Match" then modele:Destroy() return end
 	modele.Name = id.nom
 	local hum = modele:FindFirstChildOfClass("Humanoid")
 	local hrp = modele:FindFirstChild("HumanoidRootPart")
-	local tete = modele:FindFirstChild("Head")
-	hum.DisplayName = "[BOT] " .. id.nom
+	hum.DisplayName = id.nom .. " [BOT]"
 	hum.MaxHealth = CONFIG.PV
 	hum.Health = CONFIG.PV
 	hum.WalkSpeed = CONFIG.BOT.VITESSE
 	local animate = modele:FindFirstChild("Animate")
 	if animate then animate:Destroy() end
-	-- chapeau de cow-boy
-	if tete then
-		local bord = pieceArme(modele, "ChapeauBord", Vector3.new(0.2, 2.6, 2.6), tete.CFrame * CFrame.new(0, 0.5, 0) * CFrame.Angles(0, 0, math.pi / 2), id.chapeau, Enum.Material.Fabric, CYL)
-		local haut = pieceArme(modele, "ChapeauHaut", Vector3.new(1.0, 1.35, 1.35), tete.CFrame * CFrame.new(0, 0.95, 0) * CFrame.Angles(0, 0, math.pi / 2), id.chapeau, Enum.Material.Fabric, CYL)
-		nouveau("WeldConstraint", { Part0 = tete, Part1 = bord }, bord)
-		nouveau("WeldConstraint", { Part0 = tete, Part1 = haut }, haut)
-	end
 	modele:PivotTo(choisirSpawn())
 	modele.Parent = dossierBots
 	pcall(function() hrp:SetNetworkOwner(nil) end)
-	local rev = cloneArme("Revolver", id.skin)
-	hum:EquipTool(rev)
+	hum:EquipTool(cloneArme("Sheriff", id.skin))
 
 	local att = nouveau("Attachment", { Name = "ArenaVisee" }, hrp)
 	local ao = nouveau("AlignOrientation", {
@@ -1137,10 +1319,7 @@ apparaitreBot = function(id)
 	}, hrp)
 
 	local fiche = enregistrer(modele, { bot = id, nom = id.nom, cle = id.cle })
-	fiche.ia = {
-		prochainChoix = 0, prochainTir = os.clock() + 1, prochainPas = 0, prochainCouteau = 0,
-		finDestination = 0, bloque = 0, errance = 0, ao = ao,
-	}
+	fiche.ia = { prochainChoix = 0, prochainTir = os.clock() + 1, prochainPas = 0, prochainCouteau = 0, finDestination = 0, bloque = 0, errance = 0, ao = ao }
 	local animator = hum:FindFirstChildOfClass("Animator") or nouveau("Animator", {}, hum)
 	fiche.anims = {
 		idle = chargerAnim(animator, ANIMS_BOT.idle, Enum.AnimationPriority.Idle),
@@ -1185,7 +1364,7 @@ local function tirBot(fiche, cible, dist)
 		or cible.modele:FindFirstChild("UpperTorso") or cible.modele:FindFirstChild("HumanoidRootPart")
 	if not tete or not visee then return end
 	local origine = tete.Position + (visee.Position - tete.Position).Unit * 1.5
-	local chance = math.clamp(CONFIG.BOT.PRECISION * (1.25 - dist / 160), 0.08, 0.85)
+	local chance = math.clamp(CONFIG.BOT.PRECISION * (1.25 - dist / 140), 0.08, 0.85)
 	local point = visee.Position
 	if math.random() > chance then
 		local ecart = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5)
@@ -1200,8 +1379,9 @@ local function tirBot(fiche, cible, dist)
 end
 
 local function destinationAuHasard(etat, now)
-	local s = SPAWNS[math.random(1, #SPAWNS)]
-	etat.destination = A + Vector3.new(s[1], 0, s[2])
+	local carte = manche.carte
+	if not carte then return end
+	etat.destination = carte.spawns[math.random(1, #carte.spawns)]
 	etat.finDestination = now + 10
 end
 
@@ -1209,7 +1389,7 @@ local function ia(fiche)
 	local m = fiche.modele
 	local hum = fiche.humanoid
 	local hrp = m:FindFirstChild("HumanoidRootPart")
-	if fiche.mort or not hrp or hum.Health <= 0 or manche.etat ~= "Manche" then return end
+	if fiche.mort or not hrp or hum.Health <= 0 or manche.etat ~= "Match" then return end
 	local now = os.clock()
 	local etat = fiche.ia
 	if now >= etat.prochainChoix then
@@ -1241,7 +1421,7 @@ local function ia(fiche)
 			local cote = hrp.CFrame.RightVector * (math.random() < 0.5 and -1 or 1) * math.random(5, 12)
 			local avance = Vector3.zero
 			if plat.Magnitude > 0.1 then
-				if dist > 70 then avance = plat.Unit * 18 elseif dist < 12 then avance = plat.Unit * 6 end
+				if dist > 60 then avance = plat.Unit * 16 elseif dist < 12 then avance = plat.Unit * 6 end
 			end
 			hum:MoveTo(hrp.Position + cote + avance)
 			etat.prochainPas = now + math.random(7, 15) / 10
@@ -1262,13 +1442,12 @@ local function ia(fiche)
 			end
 			but = etat.destination
 		end
-		if now >= etat.prochainPas then
+		if but and now >= etat.prochainPas then
 			hum:MoveTo(but)
 			etat.prochainPas = now + 0.5
 		end
 	end
 
-	-- coincé contre un mur : on saute, puis on part ailleurs
 	local p = hrp.Position
 	if etat.dernierePos and (p - etat.dernierePos).Magnitude < 0.25 and hum.MoveDirection.Magnitude > 0.1 then
 		hum.Jump = true
@@ -1311,34 +1490,74 @@ RunService.Heartbeat:Connect(function(dt)
 end)
 
 ---------------------------------------------------------------------------
--- MANCHES
+-- DÉROULEMENT : ATTENTE → VOTE → MATCH → FIN → VOTE...
 ---------------------------------------------------------------------------
+local votes = {}       -- [joueur] = 1 ou 2
+local choixVote = {}   -- 2 maps
+
 local function definirEtat(etat, duree)
 	manche.etat = etat
 	ReplicatedStorage:SetAttribute("Etat", etat)
 	ReplicatedStorage:SetAttribute("Fin", duree and (workspace:GetServerTimeNow() + duree) or 0)
 end
 
-local function demarrerManche()
+local function joueursPrets()
+	local liste = {}
+	for _, j in ipairs(Players:GetPlayers()) do
+		if j:GetAttribute("Pret") then table.insert(liste, j) end
+	end
+	ReplicatedStorage:SetAttribute("NbPrets", #liste)
+	return liste
+end
+
+local function publierVotes()
+	local c = { 0, 0 }
+	for j, v in pairs(votes) do
+		if j.Parent and c[v] then c[v] += 1 end
+	end
+	ReplicatedStorage:SetAttribute("Votes", HttpService:JSONEncode(c))
+	return c
+end
+
+R.Voter.OnServerEvent:Connect(function(joueur, i)
+	if manche.etat ~= "Vote" or (i ~= 1 and i ~= 2) then return end
+	votes[joueur] = i
+	publierVotes()
+end)
+
+R.Jouer.OnServerEvent:Connect(function(joueur, pret)
+	pret = pret == true
+	if joueur:GetAttribute("Pret") == pret then return end
+	joueur:SetAttribute("Pret", pret)
+	joueursPrets()
+	if pret and manche.etat == "Match" then
+		task.spawn(faireApparaitre, joueur)
+	elseif not pret and joueur:GetAttribute("EnArene") then
+		task.spawn(faireApparaitre, joueur)
+	end
+end)
+
+local function demarrerMatch(carte)
 	manche.numero += 1
+	manche.carte = carte
 	scores = {}
+	ReplicatedStorage:SetAttribute("Carte", carte.nom)
+	appliquerLumiere(carte.lumiere)
 	for _, j in ipairs(Players:GetPlayers()) do
 		local ls = j:FindFirstChild("leaderstats")
 		local kv = ls and ls:FindFirstChild("Kills")
 		if kv then kv.Value = 0 end
 	end
-	definirEtat("Manche", CONFIG.DUREE_MANCHE)
+	definirEtat("Match", CONFIG.DUREE_MATCH)
 	publierScores()
-	for _, j in ipairs(Players:GetPlayers()) do task.spawn(faireApparaitre, j) end
-	local nbBots = math.max(0, CONFIG.REMPLIR_AVEC_BOTS - #Players:GetPlayers())
-	for i = 1, nbBots do
-		local id = creerIdentiteBot(i)
-		task.spawn(apparaitreBot, id)
-	end
+	local prets = joueursPrets()
+	for _, j in ipairs(prets) do task.spawn(faireApparaitre, j) end
+	local nbBots = math.max(0, CONFIG.REMPLIR_AVEC_BOTS - #prets)
+	for i = 1, nbBots do task.spawn(apparaitreBot, creerIdentiteBot(i)) end
 end
 
-finirManche = function()
-	if manche.etat ~= "Manche" then return end
+finirMatch = function()
+	if manche.etat ~= "Match" then return end
 	definirEtat("Fin", CONFIG.DUREE_FIN)
 	for m, f in pairs(combattants) do
 		f.protegeJusqua = math.huge
@@ -1372,56 +1591,84 @@ finirManche = function()
 			if e.cle == cle then rang = i end
 		end
 		local pieces, xp = 0, 0
+		local d = donnees[j]
 		if rang then
 			local estGagnant = gagnant ~= nil and gagnant.cle == cle
-			pieces = CONFIG.PIECES_MANCHE + (estGagnant and CONFIG.PIECES_VICTOIRE or 0)
-			xp = CONFIG.XP_MANCHE + (estGagnant and CONFIG.XP_VICTOIRE or 0)
-			local d = donnees[j]
+			pieces = CONFIG.PIECES_MATCH + (estGagnant and CONFIG.PIECES_VICTOIRE or 0)
+			xp = CONFIG.XP_MATCH + (estGagnant and CONFIG.XP_VICTOIRE or 0)
 			if d then
 				d.pieces += pieces
-				if estGagnant then d.victoires += 1 end
+				if estGagnant then
+					d.victoires += 1
+					d.suiteVictoires += 1
+					if d.suiteVictoires > d.meilleureSuite then d.meilleureSuite = d.suiteVictoires end
+				else
+					d.suiteVictoires = 0
+				end
 			end
 			donnerXp(j, xp)
 		end
 		R.Fin:FireClient(j, {
 			gagnant = gagnant and gagnant.nom or nil, killsGagnant = gagnant and gagnant.kills or 0,
 			top = top, rang = rang, pieces = pieces, xp = xp, duree = CONFIG.DUREE_FIN,
+			suite = d and d.suiteVictoires or 0, carte = manche.carte and manche.carte.nom or "",
 		})
 	end
 end
 
-local function retourLobby()
+local function retourMenu()
 	for _, m in ipairs(dossierBots:GetChildren()) do m:Destroy() end
 	combattants = {}
 	etatArme = {}
-	definirEtat("Pause", CONFIG.DUREE_PAUSE)
-	for _, j in ipairs(Players:GetPlayers()) do task.spawn(faireApparaitre, j) end
+	manche.carte = nil
+	ReplicatedStorage:SetAttribute("Carte", "")
+	definirEtat("Attente")
+	for _, j in ipairs(Players:GetPlayers()) do
+		if j:GetAttribute("EnArene") then task.spawn(faireApparaitre, j) end
+	end
+end
+
+local function minimumPrets()
+	return CONFIG.REMPLIR_AVEC_BOTS > 0 and 1 or CONFIG.JOUEURS_MIN
 end
 
 task.spawn(function()
 	while true do
-		local minimum = CONFIG.REMPLIR_AVEC_BOTS > 0 and 1 or CONFIG.JOUEURS_MIN
-		while #Players:GetPlayers() < minimum do
+		-- attente : il faut des joueurs qui ont cliqué sur JOUER
+		while #joueursPrets() < minimumPrets() do
 			if manche.etat ~= "Attente" then definirEtat("Attente") end
-			task.wait(1)
+			task.wait(0.5)
 		end
-		definirEtat("Pause", CONFIG.DUREE_PAUSE)
-		local fin = os.clock() + CONFIG.DUREE_PAUSE
+		-- vote entre 2 maps au hasard
+		local a = math.random(1, #CARTES)
+		local b = math.random(1, #CARTES - 1)
+		if b >= a then b += 1 end
+		choixVote = { CARTES[a], CARTES[b] }
+		votes = {}
+		ReplicatedStorage:SetAttribute("VoteChoix", HttpService:JSONEncode({
+			{ id = choixVote[1].id, nom = choixVote[1].nom, desc = choixVote[1].desc, couleur = choixVote[1].couleur },
+			{ id = choixVote[2].id, nom = choixVote[2].nom, desc = choixVote[2].desc, couleur = choixVote[2].couleur },
+		}))
+		publierVotes()
+		definirEtat("Vote", CONFIG.DUREE_VOTE)
+		local fin = os.clock() + CONFIG.DUREE_VOTE
 		local assez = true
 		while os.clock() < fin do
 			task.wait(0.25)
-			if #Players:GetPlayers() < minimum then assez = false break end
+			if #joueursPrets() < minimumPrets() then assez = false break end
 		end
 		if assez then
-			demarrerManche()
-			local finManche = os.clock() + CONFIG.DUREE_MANCHE
-			while os.clock() < finManche and manche.etat == "Manche" do
+			local c = publierVotes()
+			local gagnante = (c[1] > c[2] and 1) or (c[2] > c[1] and 2) or math.random(1, 2)
+			demarrerMatch(choixVote[gagnante])
+			local finMatch = os.clock() + CONFIG.DUREE_MATCH
+			while os.clock() < finMatch and manche.etat == "Match" do
 				task.wait(0.25)
-				if #Players:GetPlayers() == 0 then break end
+				if #joueursPrets() == 0 then break end
 			end
-			if manche.etat == "Manche" then finirManche() end
+			if manche.etat == "Match" then finirMatch() end
 			task.wait(CONFIG.DUREE_FIN)
-			retourLobby()
+			retourMenu()
 		end
 	end
 end)
@@ -1430,10 +1677,14 @@ end)
 -- JOUEURS
 ---------------------------------------------------------------------------
 local function surJoueur(joueur)
+	joueur.DevEnableMouseLock = false
 	local ls = nouveau("Folder", { Name = "leaderstats" }, joueur)
 	nouveau("IntValue", { Name = "Kills", Value = 0 }, ls)
 	nouveau("IntValue", { Name = "Level", Value = 1 }, ls)
+	cacheNoms[joueur.UserId] = joueur.DisplayName
+	joueur:SetAttribute("Pret", false)
 	donnees[joueur] = charger(joueur)
+	joueur:SetAttribute("ReglagesSauves", donnees[joueur].reglages)
 	publier(joueur)
 
 	joueur.CharacterAdded:Connect(function(perso)
@@ -1462,9 +1713,11 @@ Players.PlayerAdded:Connect(surJoueur)
 for _, j in ipairs(Players:GetPlayers()) do task.spawn(surJoueur, j) end
 
 Players.PlayerRemoving:Connect(function(joueur)
+	votes[joueur] = nil
 	sauvegarder(joueur)
 	donnees[joueur] = nil
 	chargeOk[joueur] = nil
+	task.defer(joueursPrets)
 end)
 
 game:BindToClose(function()
@@ -1478,4 +1731,4 @@ task.spawn(function()
 	end
 end)
 
-print("[SIX SHOTS] Serveur prêt.")
+print("[SIX SHOTS] Serveur prêt (" .. #CARTES .. " maps).")
