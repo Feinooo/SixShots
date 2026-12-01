@@ -45,10 +45,10 @@ ReplicatedStorage:GetAttributeChangedSignal("Config"):Connect(lireConfig)
 -- Sons de base de Roblox en attendant : remplace-les par des sons de la Toolbox si tu veux.
 -- >>> COLLE ICI LES ID DE TES SONS IMPORTÉS (dossier SixShots\sons) : "rbxassetid://123456789" <<<
 local MES_SONS = {
-	tir = "",      -- tir.wav
-	touche = "",   -- touche.wav (50 dégâts)
-	tete = "",     -- tete.wav (headshot)
-	kill = "",     -- kill.wav
+	tir = "rbxassetid://105921956799169",     -- tir.wav
+	touche = "rbxassetid://72779866218488",   -- touche.wav (50 dégâts)
+	tete = "rbxassetid://119784894042720",    -- tete.wav (headshot)
+	kill = "rbxassetid://134594658484507",    -- kill.wav
 }
 
 local SONS = {
