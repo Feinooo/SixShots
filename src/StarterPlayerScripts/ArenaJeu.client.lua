@@ -20,6 +20,7 @@ local HttpService = game:GetService("HttpService")
 local SoundService = game:GetService("SoundService")
 local Debris = game:GetService("Debris")
 local TextService = game:GetService("TextService")
+local CollectionService = game:GetService("CollectionService")
 
 local joueur = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -1058,6 +1059,24 @@ local function relacheGlisser() end
 ---------------------------------------------------------------------------
 -- TOUCHES
 ---------------------------------------------------------------------------
+-- JUMP PADS : quand ton perso touche un pad, il est propulsé vers la plateforme visée
+local function brancherPad(pad)
+	pad.Touched:Connect(function(touche)
+		local perso = joueur.Character
+		if not perso or not touche:IsDescendantOf(perso) or S.mort then return end
+		if os.clock() < (S.padRecharge or 0) then return end
+		local hrp = perso:FindFirstChild("HumanoidRootPart")
+		if not hrp then return end
+		S.padRecharge = os.clock() + 0.4
+		S.padPoussee = pad:GetAttribute("Poussee") or Vector3.zero
+		S.padFin = os.clock() + (pad:GetAttribute("Duree") or 0.8)
+		S.glisse = nil
+		hrp.AssemblyLinearVelocity = Vector3.new(S.padPoussee.X, pad:GetAttribute("Hauteur") or 80, S.padPoussee.Z)
+	end)
+end
+for _, pad in ipairs(CollectionService:GetTagged("ArenaPad")) do brancherPad(pad) end
+CollectionService:GetInstanceAddedSignal("ArenaPad"):Connect(brancherPad)
+
 local function demanderReapparition()
 	if not S.mort or S.reapDemandee then return end
 	S.reapDemandee = true
@@ -1564,6 +1583,11 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 
 	if hum and hrp and not S.mort then
 		deplacer(dt, hum, hrp, fige)
+		-- en vol après un jump pad : on garde la poussée horizontale (sinon Roblox la freine en l'air)
+		if os.clock() < (S.padFin or 0) and S.padPoussee then
+			local v = hrp.AssemblyLinearVelocity
+			hrp.AssemblyLinearVelocity = Vector3.new(S.padPoussee.X, v.Y, S.padPoussee.Z)
+		end
 		if not S.attenteYaw then
 			hum.AutoRotate = false
 			hrp.CFrame = CFrame.new(hrp.Position) * CFrame.Angles(0, S.yaw, 0)
@@ -1577,7 +1601,8 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		local p = camera.CFrame.Position
 		camera.CFrame = camera.CFrame:Lerp(CFrame.lookAt(p, S.tueurPos), math.min(1, dt * 3))
 	end
-	local fovCible = (REG.fov or 80) * (1 - 0.28 * S.adsAlpha) * (1 + 0.1 * (S.glisseAlpha or 0))
+	local enVol = os.clock() < (S.padFin or 0)
+	local fovCible = (REG.fov or 80) * (1 - 0.28 * S.adsAlpha) * (1 + 0.1 * (S.glisseAlpha or 0)) * (enVol and 1.08 or 1)
 	camera.FieldOfView += (fovCible - camera.FieldOfView) * math.min(1, dt * 14)
 
 	for _, p in ipairs(S.partsPerso) do p.LocalTransparencyModifier = 1 end

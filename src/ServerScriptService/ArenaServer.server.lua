@@ -21,6 +21,8 @@ local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 local UserService = game:GetService("UserService")
 local StarterPlayer = game:GetService("StarterPlayer")
+local ServerStorage = game:GetService("ServerStorage")
+local CollectionService = game:GetService("CollectionService")
 
 ---------------------------------------------------------------------------
 -- RÉGLAGES
@@ -55,6 +57,7 @@ local CONFIG = {
 
 	PARC = Vector3.new(0, 400, -3000),   -- là où attendent les persos des joueurs qui sont dans le menu
 	ESPACEMENT_CARTES = 1200,
+	CARTE_TEST = "Arcade",               -- map toujours proposée au vote (pour la tester) ; nil = vote normal
 	MAJ_CLASSEMENTS = 120,               -- secondes entre deux mises à jour des top 100
 }
 
@@ -491,7 +494,92 @@ local function outilsCarte(dossier, O)
 		nouveau("PointLight", { Color = couleur, Range = portee or 30, Brightness = intensite or 1.5, Shadows = true }, p)
 		return p
 	end
+	t.dossier = dossier
+	t.O = O
 	return t
+end
+
+-- MAPS FAITES DANS BLENDER : couleurs appliquées d'après le nom des pièces (Bloc_Rouge_3, Neon_Cyan_2, Sol_Clair...)
+local PALETTE_ARCADE = {
+	Clair = Color3.fromRGB(235, 235, 242), Blanc = Color3.fromRGB(248, 248, 250), Gris = Color3.fromRGB(140, 145, 158),
+	Rouge = Color3.fromRGB(240, 64, 56), Orange = Color3.fromRGB(255, 140, 38), Jaune = Color3.fromRGB(255, 210, 40),
+	Bleu = Color3.fromRGB(46, 115, 242), Cyan = Color3.fromRGB(26, 216, 242), Violet = Color3.fromRGB(140, 76, 242),
+}
+local function couleurArcade(nom)
+	for cle, c in pairs(PALETTE_ARCADE) do
+		if string.find(nom, "_" .. cle, 1, true) then return c end
+	end
+	if string.sub(nom, 1, 3) == "Sol" then return PALETTE_ARCADE.Clair end
+	if string.sub(nom, 1, 4) == "Pad_" then return PALETTE_ARCADE.Jaune end
+	return PALETTE_ARCADE.Gris
+end
+
+-- Pose un modèle importé (ServerStorage.<nomSource>) comme map : remise à l'échelle grâce aux marqueurs,
+-- couleurs, jump pads (trajectoire calculée vers leur Cible_X), murs invisibles.
+local function poserMapImportee(t, nomSource)
+	local source = ServerStorage:FindFirstChild(nomSource)
+	if not source then error(nomSource .. " absente de ServerStorage (importe le .fbx et renomme-le " .. nomSource .. ")") end
+	local pieces = {}
+	for _, o in ipairs(source:GetDescendants()) do
+		if o:IsA("BasePart") then table.insert(pieces, o) end
+	end
+	local function trouver(debut)
+		for _, p in ipairs(pieces) do
+			if string.sub(p.Name, 1, #debut) == debut then return p end
+		end
+		return nil
+	end
+	local mO, mE, mH = trouver("Marqueur_Origine"), trouver("Marqueur_Echelle"), trouver("Marqueur_Haut")
+	if not (mO and mE and mH) then error("marqueurs introuvables dans " .. nomSource) end
+	local origine = mO.Position
+	local versEchelle = mE.Position - origine
+	local k = 100 / versEchelle.Magnitude -- 100 unités Blender = 100 studs
+	local droite = versEchelle.Unit
+	local haut = mH.Position - origine
+	haut = (haut - droite * haut:Dot(droite)).Unit
+	local repere = CFrame.fromMatrix(origine, droite, haut)
+	local function versMonde(pos) return t.O + repere:PointToObjectSpace(pos) * k end
+
+	local cibles = {}
+	for _, p in ipairs(pieces) do
+		local lettre = string.match(p.Name, "^Cible_(%a+)")
+		if lettre then cibles[lettre] = versMonde(p.Position) end
+	end
+	local g = workspace.Gravity
+	for _, p in ipairs(pieces) do
+		local n = p.Name
+		if string.sub(n, 1, 9) ~= "Marqueur_" and string.sub(n, 1, 6) ~= "Cible_" then
+			local c = p:Clone()
+			for _, enfant in ipairs(c:GetChildren()) do
+				if not enfant:IsA("Attachment") then enfant:Destroy() end
+			end
+			local loc = repere:ToObjectSpace(p.CFrame)
+			c.Size = p.Size * k
+			c.CFrame = CFrame.new(t.O + loc.Position * k) * loc.Rotation
+			c.Anchored = true
+			if c:IsA("MeshPart") then c.TextureID = "" end
+			c.Color = couleurArcade(n)
+			local neon = string.sub(n, 1, 5) == "Neon_" or string.sub(n, 1, 4) == "Pad_"
+			c.Material = neon and Enum.Material.Neon or Enum.Material.SmoothPlastic
+			c.CastShadow = not neon
+			local lettre = string.match(n, "^Pad_(%a+)")
+			if lettre and cibles[lettre] then
+				-- trajectoire : on monte jusqu'à 8 studs au-dessus du plus haut point, puis on retombe sur la cible
+				local depart = c.Position + Vector3.new(0, 3, 0)
+				local d = cibles[lettre] - depart
+				local apex = math.max(d.Y, 0) + 8
+				local vy = math.sqrt(2 * g * apex)
+				local duree = vy / g + math.sqrt(2 * (apex - d.Y) / g)
+				local plat = Vector3.new(d.X, 0, d.Z) / duree
+				c:SetAttribute("Hauteur", vy)
+				c:SetAttribute("Poussee", plat)
+				c:SetAttribute("Duree", duree)
+				CollectionService:AddTag(c, "ArenaPad")
+			end
+			c.Parent = t.dossier
+		end
+	end
+	t.murs(56, 0) -- murs invisibles seulement
 end
 
 -- Chaque map : nom, petite description, couleur (pour les cartes du vote), lumière, et fonction qui la construit.
@@ -784,6 +872,14 @@ local CARTES = {
 			end
 		end,
 	},
+	{
+		-- map arcade modélisée dans Blender (blender/map_arcade.py -> map_arcade.fbx -> ServerStorage.MapArcade)
+		id = "Arcade", nom = "ARCADE PLAZA", desc = "Arcade arena, jump pads", couleur = "#FF4FA0",
+		lumiere = { heure = 13, eclat = 3, ambiance = Color3.fromRGB(150, 150, 165), dehors = Color3.fromRGB(175, 175, 190), densite = 0.2, atm = Color3.fromRGB(230, 236, 250), decay = Color3.fromRGB(180, 190, 225), brume = 0.2, saturation = 0.32, contraste = 0.2, teinte = Color3.fromRGB(255, 252, 245), expo = 0.2, nuages = 0.45 },
+		construire = function(t)
+			poserMapImportee(t, "MapArcade")
+		end,
+	},
 }
 local CARTE_PAR_ID = {}
 
@@ -821,7 +917,10 @@ for i, carte in ipairs(CARTES) do
 	carte.origine = Vector3.new((i - 1) * CONFIG.ESPACEMENT_CARTES, 0, 0)
 	carte.dossier = nouveau("Folder", { Name = carte.id }, dossierCartes)
 	local ok, err = pcall(carte.construire, outilsCarte(carte.dossier, carte.origine))
-	if not ok then warn("[SIX SHOTS] Map " .. carte.id .. " : " .. tostring(err)) end
+	if not ok then
+		warn("[SIX SHOTS] Map " .. carte.id .. " : " .. tostring(err))
+		carte.indisponible = true -- elle ne sera pas proposée au vote
+	end
 	carte.spawns = genererSpawns(carte)
 	CARTE_PAR_ID[carte.id] = carte
 end
@@ -1699,6 +1798,32 @@ local function ia(fiche)
 	end
 end
 
+-- JUMP PADS pour les bots (les joueurs sont gérés par leur propre client)
+local function brancherPad(pad)
+	local recharge = {}
+	pad.Touched:Connect(function(touche)
+		local modele = touche:FindFirstAncestorOfClass("Model")
+		local f = modele and combattants[modele]
+		if not f or not f.bot or f.mort then return end
+		if recharge[modele] and os.clock() < recharge[modele] then return end
+		recharge[modele] = os.clock() + 0.5
+		local hrp = modele:FindFirstChild("HumanoidRootPart")
+		if not hrp then return end
+		local poussee = pad:GetAttribute("Poussee") or Vector3.zero
+		local fin = os.clock() + (pad:GetAttribute("Duree") or 0.8)
+		hrp.AssemblyLinearVelocity = Vector3.new(poussee.X, pad:GetAttribute("Hauteur") or 80, poussee.Z)
+		task.spawn(function()
+			while os.clock() < fin and hrp.Parent do
+				local v = hrp.AssemblyLinearVelocity
+				hrp.AssemblyLinearVelocity = Vector3.new(poussee.X, v.Y, poussee.Z)
+				RunService.Heartbeat:Wait()
+			end
+		end)
+	end)
+end
+for _, pad in ipairs(CollectionService:GetTagged("ArenaPad")) do brancherPad(pad) end
+CollectionService:GetInstanceAddedSignal("ArenaPad"):Connect(brancherPad)
+
 local accIa = 0
 RunService.Heartbeat:Connect(function(dt)
 	accIa += dt
@@ -1874,10 +1999,18 @@ task.spawn(function()
 			task.wait(0.5)
 		end
 		-- vote entre 2 maps au hasard
-		local a = math.random(1, #CARTES)
-		local b = math.random(1, #CARTES - 1)
-		if b >= a then b += 1 end
-		choixVote = { CARTES[a], CARTES[b] }
+		local dispo = {}
+		for _, c in ipairs(CARTES) do
+			if not c.indisponible then table.insert(dispo, c) end
+		end
+		local test = CONFIG.CARTE_TEST and CARTE_PAR_ID[CONFIG.CARTE_TEST]
+		if test and test.indisponible then test = nil end
+		local premiere = test or dispo[math.random(1, #dispo)]
+		local autres = {}
+		for _, c in ipairs(dispo) do
+			if c ~= premiere then table.insert(autres, c) end
+		end
+		choixVote = { premiere, autres[math.random(1, math.max(1, #autres))] or premiere }
 		votes = {}
 		ReplicatedStorage:SetAttribute("VoteChoix", HttpService:JSONEncode({
 			{ id = choixVote[1].id, nom = choixVote[1].nom, desc = choixVote[1].desc, couleur = choixVote[1].couleur },
