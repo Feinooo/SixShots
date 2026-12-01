@@ -121,70 +121,79 @@ def pad(lettre, x, y, z, cible):
     cylindre("Neon_Jaune_Anneau", x, y, z, 2.8, 0.3, biseau=0.08, agrandir_rayon=False)
     repere("Cible_" + lettre, *cible)
 
-# ------------------------------------------------------------------ LA MAP
+# ------------------------------------------------------------------ LA MAP (en studs réels, ~190 x 190)
+B = boite_brute  # tout est donné en studs réels ici
+
+def marches(base, axe, a_bas, a_haut, autre, largeur, hauteur, z0=0.0):
+    """Marches de 1 stud. axe = "x" ou "y" : on monte de a_bas vers a_haut ; autre = position sur l'autre axe."""
+    n = int(round(hauteur))
+    pas = (a_haut - a_bas) / n
+    for i in range(1, n + 1):
+        a = a_bas + pas * (i - 0.5)
+        if axe == "x":
+            B(base, a, autre, z0, abs(pas) + 0.02, largeur, i, biseau=0.12)
+        else:
+            B(base, autre, a, z0, largeur, abs(pas) + 0.02, i, biseau=0.12)
+
+D = 96  # demi-largeur jusqu'au milieu des murs
+
 # sol + zones de couleur
-boite("Sol_Clair", 0, 0, -2, 116, 116, 2, biseau=0.2)
-boite("Sol_Rouge", 0, 38, 0, 112, 36, 0.06, biseau=0)
-boite("Sol_Bleu", 0, -38, 0, 112, 36, 0.06, biseau=0)
-cylindre("Sol_Jaune_Centre", 0, 0, 0, 16, 0.07, biseau=0, sommets=48)
+B("Sol_Clair", 0, 0, -2.5, 2 * D + 4, 2 * D + 4, 2.5, biseau=0.2)
+B("Sol_Rouge", 0, 62, 0, 2 * D - 6, 64, 0.06, biseau=0)
+B("Sol_Bleu", 0, -62, 0, 2 * D - 6, 64, 0.06, biseau=0)
+bpy.ops.mesh.primitive_cylinder_add(vertices=56, radius=27, depth=0.07, location=(0, 0, 0.035))
+finir(bpy.context.active_object, "Sol_Jaune_Centre", 0)
 
-# murs de bordure bas + néon dessus
-for (cx, cy, sx, sy, coul) in ((0, 57, 116, 2, "Rouge"), (0, -57, 116, 2, "Bleu"), (57, 0, 2, 112, "Blanc"), (-57, 0, 2, 112, "Blanc")):
-    boite("Mur_" + coul, cx, cy, 0, sx, sy, 5, biseau=0.4)
-    boite("Neon_" + ("Rouge" if coul == "Rouge" else "Bleu" if coul == "Bleu" else "Cyan"), cx, cy, 5, sx, sy * 0.5, 0.25, biseau=0)
+# murs de bordure + néon dessus
+for (cx, cy, sx, sy, coul, neon) in ((0, D, 2 * D + 3, 3, "Rouge", "Rouge"), (0, -D, 2 * D + 3, 3, "Bleu", "Bleu"),
+                                     (D, 0, 3, 2 * D - 3, "Blanc", "Cyan"), (-D, 0, 3, 2 * D - 3, "Blanc", "Cyan")):
+    B("Mur_" + coul, cx, cy, 0, sx, sy, 8, biseau=0.5)
+    B("Neon_" + neon + "_Mur", cx, cy, 8, sx, 1.2, 0.3, biseau=0) if sx > sy else B("Neon_" + neon + "_Mur", cx, cy, 8, 1.2, sy, 0.3, biseau=0)
 
-# TOUR CENTRALE : niveau 1 (Z=8) + niveau 2 (Z=16)
+# TOUR CENTRALE — niveau 1 (dessus à Z=12), niveau 2 (dessus à Z=23)
 for sx in (-1, 1):
     for sy in (-1, 1):
-        boite("Bloc_Gris_Pilier", sx * 10.5, sy * 10.5, 0, 3, 3, 7, biseau=0.4)
-boite("Bloc_Blanc_Niveau1", 0, 0, 7, 24, 24, 1, biseau=0.3)
-boite("Neon_Cyan_Bord1", 0, 12.1, 7.2, 24, 0.3, 0.6, biseau=0)
-boite("Neon_Cyan_Bord1", 0, -12.1, 7.2, 24, 0.3, 0.6, biseau=0)
+        B("Bloc_Gris_Pilier", sx * 16, sy * 16, 0, 6, 6, 10.5, biseau=0.5)
+B("Bloc_Blanc_Niveau1", 0, 0, 10.5, 40, 40, 1.5, biseau=0.3)
+for sy in (-1, 1):
+    B("Neon_Cyan_Bord1", 0, sy * 20.1, 10.7, 40, 0.3, 0.8, biseau=0)
 for sy, coul in ((1, "Rouge"), (-1, "Bleu")):
     for sx in (-1, 1):
-        boite("Bloc_" + coul + "_Muret", sx * 7.5, sy * 11.3, 8, 9, 1.4, 3, biseau=0.4)
+        B("Bloc_" + coul + "_Muret", sx * 12.5, sy * 19, 12, 15, 2, 4.5, biseau=0.5)
 for sx in (-1, 1):
     for sy in (-1, 1):
-        boite("Bloc_Gris_Pilier2", sx * 5, sy * 5, 8, 2, 2, 7, biseau=0.3)
-boite("Bloc_Orange_Niveau2", 0, 0, 15, 12, 12, 1, biseau=0.3)
+        B("Bloc_Gris_Pilier2", sx * 9, sy * 9, 12, 3, 3, 9.5, biseau=0.4)
+B("Bloc_Orange_Niveau2", 0, 0, 21.5, 24, 24, 1.5, biseau=0.3)
 for sx in (-1, 1):
-    boite("Bloc_Orange_Muret2", sx * 5.6, 0, 16, 0.8, 7, 2.2, biseau=0.25)
-# escaliers est / ouest vers le niveau 1
-escalier("Bloc_Blanc_Marche", 24, 12, 0, 6, 8)
-escalier("Bloc_Blanc_Marche", -24, -12, 0, 6, 8)
+    B("Bloc_Orange_Muret2", sx * 11.3, 0, 23, 1.4, 12, 3, biseau=0.3)
+# escaliers sol -> niveau 1 (est / ouest), niveau 1 -> niveau 2 (nord / sud, dans l'ouverture des murets)
+marches("Bloc_Blanc_Marche", "x", 40, 20, 0, 12, 12)
+marches("Bloc_Blanc_Marche", "x", -40, -20, 0, 12, 12)
+marches("Bloc_Blanc_Marche", "y", 20, 12, 0, 8, 11, z0=12)
+marches("Bloc_Blanc_Marche", "y", -20, -12, 0, 8, 11, z0=12)
 
-# PASSERELLES latérales (Z=10) avec piliers, rambarde et escalier extérieur
+# PASSERELLES latérales (dessus à Z=15)
 for sx in (-1, 1):
-    x = sx * 40
-    boite("Bloc_Blanc_Passerelle", x, 0, 9, 8, 62, 1, biseau=0.3)
-    for y in (-30, -15, 0, 15, 30):
-        boite("Bloc_Gris_PilierP", x, y, 0, 2.2, 2.2, 9, biseau=0.3)
-    for (y0, y1) in ((-31, -4), (4, 31)):
-        boite("Bloc_Violet_Rambarde", x + sx * 3.7, (y0 + y1) / 2, 10, 0.6, y1 - y0, 2, biseau=0.2)
-        boite("Neon_Violet_Rambarde", x + sx * 3.7, (y0 + y1) / 2, 12, 0.7, y1 - y0, 0.2, biseau=0)
-    escalier("Bloc_Blanc_Marche", x + sx * 14, x + sx * 4, 0, 6, 10)
+    x = sx * 66
+    B("Bloc_Blanc_Passerelle", x, 0, 13.5, 14, 108, 1.5, biseau=0.3)
+    for y in (-50, -25, 0, 25, 50):
+        B("Bloc_Gris_PilierP", x, y, 0, 4, 4, 13.5, biseau=0.4)
+    for (y0, y1) in ((-54, -6), (6, 54)):
+        B("Bloc_Violet_Rambarde", x + sx * 6.6, (y0 + y1) / 2, 15, 0.8, y1 - y0, 2.5, biseau=0.2)
+        B("Neon_Violet_Rambarde", x + sx * 6.6, (y0 + y1) / 2, 17.5, 0.9, y1 - y0, 0.25, biseau=0)
+    marches("Bloc_Blanc_Marche", "x", sx * 88, sx * 73, 0, 10, 15)
 
-# ABRIS à hauteur de torse (symétriques) — chaud au nord, froid au sud
+# GROS ABRIS (cachent tout le corps) — chaud au nord, froid au sud
 for sy, coul, coul2 in ((1, "Rouge", "Orange"), (-1, "Bleu", "Cyan")):
-    boite("Bloc_" + coul, 0, sy * 34, 0, 12, 3, 4, biseau=0.7)
+    B("Bloc_" + coul, 0, sy * 56, 0, 22, 6, 7, biseau=0.6)
     for sx in (-1, 1):
-        boite("Bloc_" + coul2, sx * 18, sy * 28, 0, 8, 3, 4, biseau=0.7)
-        boite("Bloc_" + coul, sx * 12, sy * 46, 0, 6, 6, 5, biseau=0.8)
-        boite("Bloc_" + coul2, sx * 30, sy * 14, 0, 4, 4, 4, biseau=0.6)
-        boite("Bloc_" + coul, sx * 50, sy * 10, 0, 3, 10, 4, biseau=0.6)
-        boite("Bloc_Jaune", sx * 26, sy * 46, 0, 4, 4, 4, biseau=0.6)
+        B("Bloc_" + coul2, sx * 32, sy * 44, 0, 14, 6, 6, biseau=0.6)
+        B("Bloc_" + coul, sx * 20, sy * 78, 0, 12, 12, 9, biseau=0.6)
+        B("Bloc_" + coul2, sx * 46, sy * 24, 0, 8, 8, 6, biseau=0.6)
+        B("Bloc_" + coul, sx * 84, sy * 30, 0, 6, 16, 6, biseau=0.6)
+        B("Bloc_Jaune", sx * 44, sy * 76, 0, 8, 8, 7, biseau=0.6)
 for sx in (-1, 1):
-    boite("Bloc_Blanc", sx * 26, 0, 0, 3, 9, 4, biseau=0.6)
-
-# JUMP PADS (+ cible où ils envoient)
-pad("A", 0, 22, 0, (0, 8.5, 8.6))      # vers le niveau 1 (nord)
-pad("B", 0, -22, 0, (0, -8.5, 8.6))    # vers le niveau 1 (sud)
-pad("C", 28, 38, 0, (40, 24, 10.6))    # vers les passerelles
-pad("D", -28, 38, 0, (-40, 24, 10.6))
-pad("E", 28, -38, 0, (40, -24, 10.6))
-pad("F", -28, -38, 0, (-40, -24, 10.6))
-pad("G", 7, 7, 8, (2, 2, 16.6))        # du niveau 1 vers le niveau 2
-pad("H", -7, -7, 8, (-2, -2, 16.6))
+    B("Bloc_Blanc", sx * 50, 0, 0, 6, 16, 6, biseau=0.6)
 
 # repères pour le jeu (taille / orientation)
 repere("Marqueur_Origine", 0, 0, 0, brut=True)
@@ -239,9 +248,9 @@ soleil = bpy.context.active_object
 soleil.data.energy = 4
 soleil.rotation_euler = (math.radians(40), math.radians(15), math.radians(30))
 
-rendre(camera((0, 0, 260), (0, 0, 0), ortho=175), "map_dessus.png")
-rendre(camera((135, -135, 95), (0, 0, 2), focale=30), "map_34.png")
-rendre(camera((-62, -72, 5.5), (0, 0, 7), focale=22), "map_joueur.png")
+rendre(camera((0, 0, 300), (0, 0, 0), ortho=205), "map_dessus.png")
+rendre(camera((155, -155, 110), (0, 0, 2), focale=30), "map_34.png")
+rendre(camera((-30, -88, 5.5), (0, 0, 9), focale=22), "map_joueur.png")
 
 # ------------------------------------------------------------------ export FBX
 bpy.ops.object.select_all(action="DESELECT")

@@ -888,11 +888,11 @@ local CARTES = {
 	},
 	{
 		-- map arcade modélisée dans Blender (blender/map_arcade.py -> map_arcade.fbx -> ServerStorage.MapArcade)
-		id = "Arcade", nom = "ARCADE PLAZA", desc = "Arcade arena, jump pads", couleur = "#FF4FA0",
-		demi = 79, -- demi-largeur intérieure (map 165 x 165)
+		id = "Arcade", nom = "ARCADE PLAZA", desc = "Arcade arena", couleur = "#FF4FA0",
+		demi = 94, -- demi-largeur intérieure (map ~190 x 190)
 		lumiere = { heure = 14, eclat = 2.1, ambiance = Color3.fromRGB(120, 122, 135), dehors = Color3.fromRGB(140, 142, 155), densite = 0.25, atm = Color3.fromRGB(215, 222, 238), decay = Color3.fromRGB(170, 180, 210), brume = 0.3, saturation = 0.12, contraste = 0.12, teinte = Color3.fromRGB(255, 253, 248), expo = -0.1, nuages = 0.45 },
 		construire = function(t)
-			poserMapImportee(t, "MapArcade", 79)
+			poserMapImportee(t, "MapArcade", 94)
 		end,
 	},
 }
@@ -1262,25 +1262,26 @@ local function barreVie(fiche)
 	if not tete or not hum then return end
 	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	-- taille en STUDS (pas en pixels) : le pseudo et la barre rapetissent avec la distance, comme un objet du monde
 	local bb = nouveau("BillboardGui", {
-		Name = "ArenaVie", Size = UDim2.fromOffset(130, 36), StudsOffsetWorldSpace = Vector3.new(0, 2.4, 0),
-		AlwaysOnTop = false, MaxDistance = 160, LightInfluence = 0, ResetOnSpawn = false,
+		Name = "ArenaVie", Size = UDim2.fromScale(4.2, 1.15), StudsOffsetWorldSpace = Vector3.new(0, 2.3, 0),
+		AlwaysOnTop = false, MaxDistance = 200, LightInfluence = 0, ResetOnSpawn = false,
 	}, tete)
 	if fiche.joueur then bb.PlayerToHideFrom = fiche.joueur end
 	nouveau("TextLabel", {
-		BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 16), Text = fiche.nom, Font = Enum.Font.GothamBold,
-		TextSize = 13, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.45,
+		BackgroundTransparency = 1, Size = UDim2.fromScale(1, 0.52), Text = fiche.nom, Font = Enum.Font.GothamBold,
+		TextScaled = true, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.45,
 	}, bb)
 	local fond = nouveau("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 20), Size = UDim2.fromOffset(86, 8),
+		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.64), Size = UDim2.fromScale(0.72, 0.22),
 		BackgroundColor3 = Color3.fromRGB(14, 14, 18), BackgroundTransparency = 0.2, BorderSizePixel = 0, ClipsDescendants = true,
 	}, bb)
-	nouveau("UICorner", { CornerRadius = UDim.new(0, 4) }, fond)
+	nouveau("UICorner", { CornerRadius = UDim.new(0.5, 0) }, fond)
 	nouveau("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 1, Transparency = 0.3 }, fond)
 	local fantome = nouveau("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 210, 90), BorderSizePixel = 0 }, fond)
-	nouveau("UICorner", { CornerRadius = UDim.new(0, 4) }, fantome)
+	nouveau("UICorner", { CornerRadius = UDim.new(0.5, 0) }, fantome)
 	local plein = nouveau("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, fond)
-	nouveau("UICorner", { CornerRadius = UDim.new(0, 4) }, plein)
+	nouveau("UICorner", { CornerRadius = UDim.new(0.5, 0) }, plein)
 	nouveau("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0, 0.25) }, plein)
 	-- barre d'un seul tenant : à 50 PV sur 100 elle est pile à la moitié
 	hum.HealthChanged:Connect(function(pv)

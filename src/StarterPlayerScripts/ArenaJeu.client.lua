@@ -1045,7 +1045,11 @@ local function appuiGlisser()
 		local v = hrp.AssemblyLinearVelocity
 		local plat = Vector3.new(v.X, 0, v.Z)
 		if plat.Magnitude > 1 then
-			S.glisse = { debut = os.clock(), dir = plat.Unit }
+			-- vitesse de départ : 42, ou plus si on enchaîne juste après un slide-jump (on garde l'élan)
+			local depart = 42
+			if S.elan and os.clock() - S.elan.atterri < 0.35 then depart = math.max(depart, S.elan.vitesse) end
+			S.glisse = { debut = os.clock(), dir = plat.Unit, vDepart = math.min(depart, 60) }
+			S.elan = nil
 			S.glisseRecharge = os.clock() + 1.2
 			S.sprint = false
 			jouerSon("glisse")
@@ -1214,6 +1218,13 @@ local function surPerso(perso)
 	if not hum then return end
 	hum.HealthChanged:Connect(majVie)
 	majVie()
+	-- slide-jump aussi sur mobile (bouton saut de Roblox) : si on saute pendant une glissade, on garde l'élan
+	hum.StateChanged:Connect(function(_, etat)
+		if etat == Enum.HumanoidStateType.Jumping and S.glisse then
+			S.elan = { dir = S.glisse.dir, vitesse = math.max(26, (S.glisse.vitesse or 30) * 1.1), debut = os.clock(), atterri = math.huge }
+			S.glisse = nil
+		end
+	end)
 	hum.Died:Connect(function()
 		S.mort = true
 		detruireVue()
@@ -1489,12 +1500,15 @@ local function deplacer(dt, hum, hrp, fige)
 
 	local vitesse = CFG.vitesse
 	if S.glisse then
-		local p = (os.clock() - S.glisse.debut) / 0.8
+		local p = (os.clock() - S.glisse.debut) / 0.9
 		if p >= 1 or (not S.auSol and p > 0.3) then
 			S.glisse = nil
 			S.accroupi = false
 		else
-			vitesse = 36 - 22 * p
+			-- la vitesse part de vDepart et redescend vers 20 (bien plus vite qu'en marchant)
+			local v0 = S.glisse.vDepart or 42
+			vitesse = v0 - (v0 - 20) * p
+			S.glisse.vitesse = vitesse
 			dir = S.glisse.dir
 		end
 	end
@@ -1513,6 +1527,10 @@ local function deplacer(dt, hum, hrp, fige)
 		hum:Move(S.uiOuverte and Vector3.zero or dir, false)
 	end
 	if actif and CLAVIER and estEnfonce(T.Sauter) then
+		-- SLIDE-JUMP : sauter pendant une glissade garde sa vitesse en l'air (+10 %)
+		if S.glisse and S.auSol then
+			S.elan = { dir = S.glisse.dir, vitesse = math.max(26, (S.glisse.vitesse or 30) * 1.1), debut = os.clock(), atterri = math.huge }
+		end
 		S.accroupi = false
 		S.glisse = nil
 		hum.Jump = true
@@ -1547,7 +1565,8 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	S.vise = (S.viseMaintenu or S.viseMobile) and S.outil ~= nil and S.outil.Name == "Sheriff" and not S.mort and not S.uiOuverte and not S.glisse and not fige
 	if S.vise then S.inspectDebut = nil end
 	S.adsAlpha += ((S.vise and 1 or 0) - S.adsAlpha) * math.min(1, dt * 14)
-	S.glisseAlpha = (S.glisseAlpha or 0) + (((S.glisse and 1) or 0) - (S.glisseAlpha or 0)) * math.min(1, dt * 12)
+	local enElan = S.glisse ~= nil or (S.elan ~= nil and S.elan.atterri == math.huge)
+	S.glisseAlpha = (S.glisseAlpha or 0) + (((enElan and 1) or 0) - (S.glisseAlpha or 0)) * math.min(1, dt * 12)
 	if S.poussiere and S.poussiere.Parent then S.poussiere.Enabled = S.glisse ~= nil end
 	-- lignes de vitesse sur les bords de l'écran pendant la glissade
 	UI.vitesseGroupe.GroupTransparency = 1 - 0.75 * S.glisseAlpha
@@ -1583,6 +1602,22 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 
 	if hum and hrp and not S.mort then
 		deplacer(dt, hum, hrp, fige)
+		-- ÉLAN du slide-jump : en l'air on garde la vitesse de la glissade (on peut un peu tourner avec la souris)
+		if S.elan then
+			local en = S.elan
+			local t0 = os.clock() - en.debut
+			if S.auSol and t0 > 0.15 then
+				if en.atterri == math.huge then en.atterri = os.clock() end
+				-- un court instant après l'atterrissage pour enchaîner une glissade, puis l'élan s'arrête
+				if os.clock() - en.atterri > 0.35 then S.elan = nil end
+			else
+				local avant = Vector3.new(-math.sin(S.yaw), 0, -math.cos(S.yaw))
+				en.dir = (en.dir + (avant - en.dir) * math.min(1, dt * 1.5)).Unit
+				local vit = en.vitesse * math.exp(-t0 * 0.25)
+				local v = hrp.AssemblyLinearVelocity
+				hrp.AssemblyLinearVelocity = Vector3.new(en.dir.X * vit, v.Y, en.dir.Z * vit)
+			end
+		end
 		-- en vol après un jump pad : on garde la poussée horizontale (sinon Roblox la freine en l'air)
 		if os.clock() < (S.padFin or 0) and S.padPoussee then
 			local v = hrp.AssemblyLinearVelocity
