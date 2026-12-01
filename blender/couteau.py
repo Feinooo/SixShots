@@ -24,9 +24,9 @@ scene = bpy.context.scene
 # ------------------------------------------------------------------ valeurs du jeu (identiques à ArenaJeu)
 COUTEAU_MAIN = Vector((0.8, -0.52, -1.7))        # main droite, coordonnées caméra Roblox
 COUTEAU_DIR = Vector((-0.95, -0.22, -0.25))       # direction de la lame (caméra Roblox)
-BRAS_DROIT_DIR = Vector((0.8, -0.6, 0.9))        # de la main vers le coude
-BRAS_DROIT_DECALAGE = Vector((0.06, 0.15, 0.0))  # la main un peu au-dessus de la prise (cache le manche)
-BRAS_GAUCHE_MAIN = Vector((-1.3, -1.18, -1.07))
+BRAS_DROIT_DIR = Vector((0.6, -0.5, 1.35))        # de la main vers le coude
+BRAS_DROIT_DECALAGE = Vector((0.05, 0.12, 0.0))  # la main un peu au-dessus de la prise (cache le manche)
+BRAS_GAUCHE_MAIN = Vector((-1.12, -1.0, -1.3))
 BRAS_GAUCHE_DIR = Vector((-0.8, -0.9, 1.2))
 FOV = 80
 
@@ -200,19 +200,13 @@ def tube_carre(nom, sections, biseau=0.03):
     o = lier(bpy.data.objects.new(nom, me))
     return finir(o, nom, biseau, 2, 30)
 
-# BRAS + MAIN d'un seul tenant (pas de couture au poignet) : gros bloc plus large que haut,
-# grandes faces planes, chanfreins doux. La main (Y < 0.3) est un peu plus large que le poignet,
-# sans doigts, avec un bout franc (comme la capture). Main en Y = 0, coude vers +Y.
+# BRAS façon Roblox (capture du 02/12) : un BLOC CARRÉ, presque aussi épais que large, arêtes nettes
+# (tout petit chanfrein), qui ne s'affine pas. La main = le bout plat du bloc, d'où sort le couteau.
+# Main en Y = 0 (bout du bloc en Y = -0.42), coude vers +Y.
 tube_carre("Peau_Bras", [
-    (-0.46, 0.66, 0.5, 0.14, -0.03),   # bout de la main (jointures)
-    (-0.32, 0.72, 0.56, 0.13, -0.01),
-    (0.05, 0.74, 0.58, 0.12, 0.0),     # paume
-    (0.32, 0.7, 0.54, 0.11, 0.0),      # poignet
-    (0.75, 0.77, 0.58, 0.12, 0.01),
-    (1.6, 0.92, 0.68, 0.15, 0.03),
-    (3.2, 1.06, 0.78, 0.17, 0.04),
-    (4.8, 1.14, 0.84, 0.18, 0.04),     # coude (hors écran)
-], biseau=0.03)
+    (-0.3, 0.64, 0.62, 0.03, 0.0),     # bout plat (la main)
+    (4.8, 0.68, 0.66, 0.03, 0.0),      # coude (hors écran)
+], biseau=0.018)
 
 marqueur("Main", (0, 0, 0))
 marqueur("Coude", (0, 4.8, 0))

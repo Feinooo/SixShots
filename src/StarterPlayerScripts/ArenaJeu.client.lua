@@ -989,7 +989,7 @@ local function construireVue(outil)
 		end
 	end
 	local function bras(ref, grip, versCoude, nom, avecPoing)
-		local W, H, E, L = 0.74, 0.58, 0.22, 4.6
+		local W, H, E, L = 0.64, 0.62, 0.02, 4.6 -- bloc carré façon bras Roblox
 		local e = versCoude.Unit
 		if brasMesh then
 			-- le poing (marqueur Main) est sur la prise, l'avant-bras part vers le coude
@@ -1034,8 +1034,8 @@ local function construireVue(outil)
 	else
 		-- bras droit qui tient le manche + bout du bras gauche dans le coin en bas à gauche
 		-- (mêmes valeurs que blender/couteau.py, réglées sur la capture avec le rendu couteau_jeu.png)
-		bras(COUTEAU_MAIN, COUTEAU_MAIN.Position + Vector3.new(0.06, 0.15, 0), Vector3.new(0.8, -0.6, 0.9), "Bras", true)
-		bras(COUTEAU_MAIN, Vector3.new(-1.3, -1.18, -1.07), Vector3.new(-0.8, -0.9, 1.2), "BrasFixe", false)
+		bras(COUTEAU_MAIN, COUTEAU_MAIN.Position + Vector3.new(0.05, 0.12, 0), Vector3.new(0.6, -0.5, 1.35), "Bras", true)
+		bras(COUTEAU_MAIN, Vector3.new(-1.12, -1.0, -1.3), Vector3.new(-0.8, -0.9, 1.2), "BrasFixe", false)
 	end
 	S.ligneVisee = modele:GetAttribute("LigneVisee") or 0.87
 	S.centreBarillet = modele:GetAttribute("CentreBarillet") or Vector3.new(0, 0.5, -0.42)
