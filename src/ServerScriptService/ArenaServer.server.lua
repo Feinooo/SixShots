@@ -498,7 +498,7 @@ end
 local CARTES = {
 	{
 		id = "Dunes", nom = "DUNES", desc = "Desert village", couleur = "#E0A85A",
-		lumiere = { heure = 14.5, eclat = 2.8, ambiance = Color3.fromRGB(130, 110, 90), dehors = Color3.fromRGB(170, 150, 120), densite = 0.3, atm = Color3.fromRGB(240, 210, 160), decay = Color3.fromRGB(200, 150, 100), brume = 1.2 },
+		lumiere = { heure = 14.5, eclat = 3, ambiance = Color3.fromRGB(140, 115, 90), dehors = Color3.fromRGB(180, 155, 120), densite = 0.24, atm = Color3.fromRGB(245, 215, 170), decay = Color3.fromRGB(210, 150, 100), brume = 0.4, saturation = 0.3, contraste = 0.18, teinte = Color3.fromRGB(255, 244, 225), expo = 0.15, nuages = 0.4 },
 		construire = function(t)
 			local sable, adobe, adobe2 = Color3.fromRGB(226, 196, 140), Color3.fromRGB(214, 172, 120), Color3.fromRGB(190, 148, 102)
 			local toiles = { Color3.fromRGB(190, 60, 50), Color3.fromRGB(40, 110, 150), Color3.fromRGB(230, 180, 60), Color3.fromRGB(70, 140, 90) }
@@ -546,7 +546,7 @@ local CARTES = {
 	},
 	{
 		id = "Docks", nom = "DOCKS", desc = "Shipping yard", couleur = "#3C8CC8",
-		lumiere = { heure = 17.6, eclat = 2.2, ambiance = Color3.fromRGB(110, 95, 100), dehors = Color3.fromRGB(160, 130, 120), densite = 0.35, atm = Color3.fromRGB(250, 180, 140), decay = Color3.fromRGB(180, 100, 90), brume = 1.6 },
+		lumiere = { heure = 17.6, eclat = 2.6, ambiance = Color3.fromRGB(120, 100, 105), dehors = Color3.fromRGB(175, 135, 120), densite = 0.28, atm = Color3.fromRGB(255, 185, 140), decay = Color3.fromRGB(200, 105, 85), brume = 0.6, saturation = 0.3, contraste = 0.2, teinte = Color3.fromRGB(255, 236, 215), expo = 0.2, nuages = 0.55 },
 		construire = function(t)
 			local beton = Color3.fromRGB(122, 124, 128)
 			t.sol(130, beton, M.Concrete)
@@ -586,7 +586,7 @@ local CARTES = {
 	},
 	{
 		id = "Warehouse", nom = "WAREHOUSE", desc = "Indoor storage", couleur = "#8C8C96",
-		lumiere = { heure = 12, eclat = 1.2, ambiance = Color3.fromRGB(120, 120, 130), dehors = Color3.fromRGB(130, 130, 140), densite = 0.2, atm = Color3.fromRGB(200, 200, 210), decay = Color3.fromRGB(150, 150, 160), brume = 0.5 },
+		lumiere = { heure = 12, eclat = 1.6, ambiance = Color3.fromRGB(150, 150, 160), dehors = Color3.fromRGB(150, 150, 160), densite = 0.15, atm = Color3.fromRGB(210, 210, 220), decay = Color3.fromRGB(160, 160, 170), brume = 0.1, saturation = 0.22, contraste = 0.15, teinte = Color3.fromRGB(250, 250, 255), expo = 0.3, nuages = 0 },
 		construire = function(t)
 			local metal = Color3.fromRGB(96, 102, 110)
 			t.sol(120, Color3.fromRGB(110, 110, 112), M.Concrete)
@@ -632,7 +632,7 @@ local CARTES = {
 	},
 	{
 		id = "Rooftop", nom = "ROOFTOP", desc = "City roof at dusk", couleur = "#A050DC",
-		lumiere = { heure = 18.2, eclat = 1.6, ambiance = Color3.fromRGB(100, 90, 130), dehors = Color3.fromRGB(130, 110, 160), densite = 0.36, atm = Color3.fromRGB(200, 150, 220), decay = Color3.fromRGB(120, 80, 160), brume = 1.4 },
+		lumiere = { heure = 18.2, eclat = 2, ambiance = Color3.fromRGB(115, 100, 145), dehors = Color3.fromRGB(150, 120, 175), densite = 0.28, atm = Color3.fromRGB(215, 155, 230), decay = Color3.fromRGB(140, 85, 180), brume = 0.5, saturation = 0.35, contraste = 0.22, teinte = Color3.fromRGB(250, 238, 255), expo = 0.2, nuages = 0.5 },
 		construire = function(t)
 			local toit = Color3.fromRGB(88, 90, 96)
 			t.sol(116, toit, M.Concrete)
@@ -683,7 +683,7 @@ local CARTES = {
 	},
 	{
 		id = "Outpost", nom = "OUTPOST", desc = "Snowy mountain camp", couleur = "#B4DCF0",
-		lumiere = { heure = 10.5, eclat = 2, ambiance = Color3.fromRGB(140, 150, 170), dehors = Color3.fromRGB(170, 180, 200), densite = 0.42, atm = Color3.fromRGB(220, 230, 245), decay = Color3.fromRGB(170, 185, 210), brume = 2 },
+		lumiere = { heure = 10.5, eclat = 2.6, ambiance = Color3.fromRGB(150, 160, 180), dehors = Color3.fromRGB(180, 190, 210), densite = 0.3, atm = Color3.fromRGB(225, 235, 250), decay = Color3.fromRGB(175, 190, 215), brume = 0.6, saturation = 0.2, contraste = 0.18, teinte = Color3.fromRGB(240, 248, 255), expo = 0.1, nuages = 0.75 },
 		construire = function(t)
 			local neige, roche, bois = Color3.fromRGB(235, 240, 245), Color3.fromRGB(110, 115, 125), Color3.fromRGB(110, 75, 50)
 			t.sol(130, neige, M.Snow)
@@ -739,7 +739,7 @@ local CARTES = {
 	},
 	{
 		id = "Temple", nom = "TEMPLE", desc = "Garden courtyard", couleur = "#E05A6E",
-		lumiere = { heure = 16.8, eclat = 2.4, ambiance = Color3.fromRGB(130, 105, 95), dehors = Color3.fromRGB(175, 140, 120), densite = 0.3, atm = Color3.fromRGB(245, 200, 170), decay = Color3.fromRGB(200, 130, 110), brume = 1.2 },
+		lumiere = { heure = 16.8, eclat = 2.8, ambiance = Color3.fromRGB(140, 110, 95), dehors = Color3.fromRGB(185, 145, 120), densite = 0.24, atm = Color3.fromRGB(250, 205, 170), decay = Color3.fromRGB(215, 135, 105), brume = 0.4, saturation = 0.32, contraste = 0.2, teinte = Color3.fromRGB(255, 240, 215), expo = 0.15, nuages = 0.45 },
 		construire = function(t)
 			local pierre, mur, rouge = Color3.fromRGB(176, 170, 160), Color3.fromRGB(150, 140, 128), Color3.fromRGB(170, 45, 40)
 			t.sol(130, pierre, M.Slate)
@@ -842,26 +842,59 @@ do
 	spawn.Parent = dossierParc
 end
 
+-- ÉTALONNAGE « VIF ET COLORÉ » : appliqué au lancement puis au début de chaque match (selon la map).
+-- Champs de chaque map : heure, eclat, ambiance, dehors, densite, atm, decay, brume,
+-- saturation, contraste, teinte, expo, nuages (0 = pas de nuages).
+local function effet(classe, nom)
+	return Lighting:FindFirstChild(nom) or nouveau(classe, { Name = nom }, Lighting)
+end
+
 local function appliquerLumiere(l)
 	Lighting.ClockTime = l.heure
 	Lighting.Brightness = l.eclat
 	Lighting.Ambient = l.ambiance
 	Lighting.OutdoorAmbient = l.dehors
 	Lighting.GlobalShadows = true
-	Lighting.EnvironmentDiffuseScale = 0.7
-	Lighting.EnvironmentSpecularScale = 0.8
+	Lighting.ShadowSoftness = 0.25
+	Lighting.EnvironmentDiffuseScale = 1
+	Lighting.EnvironmentSpecularScale = 1
+	Lighting.ExposureCompensation = l.expo or 0.15
+
+	-- moins de brume : c'est elle qui « délavait » l'image
 	local atm = Lighting:FindFirstChildOfClass("Atmosphere") or nouveau("Atmosphere", {}, Lighting)
 	atm.Density = l.densite
-	atm.Offset = 0.15
+	atm.Offset = 0.2
 	atm.Color = l.atm
 	atm.Decay = l.decay
-	atm.Glare = 0.3
+	atm.Glare = 0.25
 	atm.Haze = l.brume
-	if not Lighting:FindFirstChild("ArenaCouleurs") then
-		nouveau("ColorCorrectionEffect", { Name = "ArenaCouleurs", Brightness = 0.02, Contrast = 0.1, Saturation = 0.05 }, Lighting)
-		nouveau("BloomEffect", { Name = "ArenaBloom", Intensity = 0.4, Size = 24, Threshold = 1.7 }, Lighting)
-		nouveau("SunRaysEffect", { Name = "ArenaRayons", Intensity = 0.05, Spread = 0.6 }, Lighting)
-	end
+
+	local cc = effet("ColorCorrectionEffect", "ArenaCouleurs")
+	cc.Saturation = l.saturation or 0.25
+	cc.Contrast = l.contraste or 0.18
+	cc.Brightness = 0.03
+	cc.TintColor = l.teinte or Color3.fromRGB(255, 250, 240)
+
+	local bloom = effet("BloomEffect", "ArenaBloom")
+	bloom.Intensity = 0.6
+	bloom.Size = 28
+	bloom.Threshold = 1.25
+
+	local rayons = effet("SunRaysEffect", "ArenaRayons")
+	rayons.Intensity = 0.12
+	rayons.Spread = 0.7
+
+	-- ciel + nuages
+	local ciel = Lighting:FindFirstChildOfClass("Sky") or nouveau("Sky", { Name = "ArenaCiel" }, Lighting)
+	ciel.SunAngularSize = 14
+	ciel.MoonAngularSize = 9
+	ciel.StarCount = 3000
+	ciel.CelestialBodiesShown = true
+	local nuages = workspace.Terrain:FindFirstChildOfClass("Clouds") or nouveau("Clouds", {}, workspace.Terrain)
+	nuages.Cover = l.nuages or 0.5
+	nuages.Density = 0.6
+	nuages.Color = Color3.new(1, 1, 1)
+	nuages.Enabled = (l.nuages or 0.5) > 0
 end
 appliquerLumiere(CARTES[1].lumiere)
 
