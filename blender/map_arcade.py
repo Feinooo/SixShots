@@ -139,8 +139,8 @@ D = 96  # demi-largeur jusqu'au milieu des murs
 
 # sol + zones de couleur
 B("Sol_Clair", 0, 0, -2.5, 2 * D + 4, 2 * D + 4, 2.5, biseau=0.2)
-B("Sol_Rouge", 0, 62, 0, 2 * D - 6, 64, 0.06, biseau=0)
-B("Sol_Bleu", 0, -62, 0, 2 * D - 6, 64, 0.06, biseau=0)
+B("Sol_Rouge", 0, 62.25, 0, 2 * D - 3, 64.5, 0.06, biseau=0)  # touche pile le pied des murs
+B("Sol_Bleu", 0, -62.25, 0, 2 * D - 3, 64.5, 0.06, biseau=0)
 bpy.ops.mesh.primitive_cylinder_add(vertices=56, radius=27, depth=0.07, location=(0, 0, 0.035))
 finir(bpy.context.active_object, "Sol_Jaune_Centre", 0)
 

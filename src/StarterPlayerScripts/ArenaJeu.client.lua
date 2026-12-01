@@ -1411,11 +1411,11 @@ local function nombreDegat(point, degats, tete)
 	boite.BackgroundTransparency = 1
 	boite.Parent = bb
 	local echelle = Instance.new("UIScale")
-	echelle.Scale = 1.7
+	echelle.Scale = 1.5
 	echelle.Parent = boite
 	local couleur = tete and Color3.fromRGB(255, 196, 40) or Color3.fromRGB(150, 8, 14)
 	local contourCouleur = tete and Color3.fromRGB(90, 50, 0) or Color3.fromRGB(20, 0, 0)
-	local taille = tete and 40 or 30
+	local taille = tete and 33 or 25 -- un peu plus petit qu'avant (40 / 30)
 	-- le chiffre est coupé entre le 1er caractère et le reste : « 5 | 0 », « 1 | 00 »
 	local texteComplet = tostring(degats)
 	local morceaux = { string.sub(texteComplet, 1, 1), string.sub(texteComplet, 2) }

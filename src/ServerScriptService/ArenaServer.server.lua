@@ -24,6 +24,17 @@ local StarterPlayer = game:GetService("StarterPlayer")
 local ServerStorage = game:GetService("ServerStorage")
 local CollectionService = game:GetService("CollectionService")
 
+-- pas de régénération de vie : un Script VIDE nommé « Health » dans StarterCharacterScripts
+-- remplace celui de Roblox (qui rend 1 % de vie par seconde)
+do
+	local scs = StarterPlayer:FindFirstChildOfClass("StarterCharacterScripts")
+	if scs and not scs:FindFirstChild("Health") then
+		local vide = Instance.new("Script")
+		vide.Name = "Health"
+		vide.Parent = scs
+	end
+end
+
 ---------------------------------------------------------------------------
 -- RÉGLAGES
 ---------------------------------------------------------------------------
@@ -593,7 +604,17 @@ local function poserMapImportee(t, nomSource, demi)
 			c.Parent = t.dossier
 		end
 	end
-	t.murs(demi or 56, 0) -- murs invisibles seulement
+	-- murs invisibles collés PILE contre la face intérieure des murs de la map (pas de décalage) :
+	-- leur face intérieure est à « demi », ils sont épais de 4 vers l'extérieur et montent très haut
+	demi = demi or 56
+	local ep = 4
+	for _, m in ipairs({ { 0, -(demi + ep / 2), demi * 2 + ep * 2, ep }, { 0, demi + ep / 2, demi * 2 + ep * 2, ep },
+		{ -(demi + ep / 2), 0, ep, demi * 2 + ep * 2 }, { demi + ep / 2, 0, ep, demi * 2 + ep * 2 } }) do
+		local inv = t.b(m[3], 300, m[4], m[1], 150, m[2], Color3.new(1, 1, 1), nil, 0, nil, "MurInvisible")
+		inv.Transparency = 1
+		inv.CanQuery = false
+		inv.CastShadow = false
+	end
 end
 
 -- Chaque map : nom, petite description, couleur (pour les cartes du vote), lumière, et fonction qui la construit.
@@ -889,10 +910,10 @@ local CARTES = {
 	{
 		-- map arcade modélisée dans Blender (blender/map_arcade.py -> map_arcade.fbx -> ServerStorage.MapArcade)
 		id = "Arcade", nom = "ARCADE PLAZA", desc = "Arcade arena", couleur = "#FF4FA0",
-		demi = 94, -- demi-largeur intérieure (map ~190 x 190)
+		demi = 94.5, -- demi-largeur intérieure = face intérieure des murs (map ~190 x 190)
 		lumiere = { heure = 14, eclat = 2.1, ambiance = Color3.fromRGB(120, 122, 135), dehors = Color3.fromRGB(140, 142, 155), densite = 0.25, atm = Color3.fromRGB(215, 222, 238), decay = Color3.fromRGB(170, 180, 210), brume = 0.3, saturation = 0.12, contraste = 0.12, teinte = Color3.fromRGB(255, 253, 248), expo = -0.1, nuages = 0.45 },
 		construire = function(t)
-			poserMapImportee(t, "MapArcade", 94)
+			poserMapImportee(t, "MapArcade", 94.5)
 		end,
 	},
 }
@@ -2078,6 +2099,11 @@ local function surJoueur(joueur)
 		hum.MaxHealth = CONFIG.PV
 		hum.Health = CONFIG.PV
 		hum.WalkSpeed = CONFIG.VITESSE
+		-- PAS de régénération : la vie ne remonte QUE par le vol de vie (+20 PV par kill)
+		task.spawn(function()
+			local regen = perso:WaitForChild("Health", 3)
+			if regen and regen:IsA("Script") then regen:Destroy() end
+		end)
 		hum.Died:Connect(function()
 			task.delay(CONFIG.REAPPARITION, function()
 				if joueur.Parent and joueur.Character == perso then faireApparaitre(joueur) end
