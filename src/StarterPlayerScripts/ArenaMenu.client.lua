@@ -626,7 +626,7 @@ local function apercuArme(vp, id)
 	m.Parent = vp
 	local cam = Instance.new("Camera")
 	cam.FieldOfView = 30
-	cam.CFrame = CFrame.lookAt(Vector3.new(6, 1.2, -0.6), Vector3.new(0, 0.3, -0.95))
+	cam.CFrame = CFrame.lookAt(Vector3.new(6, 1, -0.6), Vector3.new(0, 0.08, -0.9))
 	cam.Parent = vp
 	vp.CurrentCamera = cam
 end

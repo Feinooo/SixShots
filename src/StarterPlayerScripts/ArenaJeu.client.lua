@@ -768,20 +768,25 @@ local function construireVue(outil)
 		p.Parent = m
 		table.insert(parts, { p = p, o = offset, nom = "Bras" })
 	end
-	-- un seul bras, gros et carré comme un bras Roblox, aux couleurs de ton avatar
+	-- un seul bras, couleur de peau de ton avatar (Body Colors), main qui entoure la crosse
 	local perso = joueur.Character
-	local brasReel = perso and (perso:FindFirstChild("RightLowerArm") or perso:FindFirstChild("Right Arm"))
-	local mainReelle = perso and (perso:FindFirstChild("RightHand") or brasReel)
-	local couleurBras = brasReel and brasReel.Color or Color3.fromRGB(234, 184, 146)
-	local couleurMain = mainReelle and mainReelle.Color or couleurBras
+	local peau = Color3.fromRGB(234, 184, 146)
+	local couleurs = perso and perso:FindFirstChildOfClass("BodyColors")
+	if couleurs then
+		peau = couleurs.RightArmColor3
+	else
+		local mainReelle = perso and (perso:FindFirstChild("RightHand") or perso:FindFirstChild("Right Arm"))
+		if mainReelle then peau = mainReelle.Color end
+	end
 	local lisse = Enum.Material.SmoothPlastic
 	if outil.Name == "Sheriff" then
-		membre(Vector3.new(0.62, 0.7, 0.62), couleurMain, lisse, CFrame.new(0, -0.2, 0.14) * CFrame.Angles(math.rad(-16), 0, 0))
-		membre(Vector3.new(0.82, 0.82, 3.4), couleurBras, lisse, CFrame.new(0.05, -0.58, 1.95) * CFrame.Angles(0.18, 0, 0))
+		membre(Vector3.new(0.4, 0.46, 0.44), peau, lisse, CFrame.new(0, -0.12, 0.13) * CFrame.Angles(math.rad(-14), 0, 0))
+		membre(Vector3.new(0.5, 0.5, 3.2), peau, lisse, CFrame.new(0.04, -0.5, 1.85) * CFrame.Angles(0.2, 0, 0))
 	else
-		membre(Vector3.new(0.62, 0.62, 0.62), couleurMain, lisse, CFrame.new(0, 0, 0.16))
-		membre(Vector3.new(0.82, 0.82, 3.4), couleurBras, lisse, CFrame.new(0.05, -0.22, 1.95) * CFrame.Angles(0.1, 0, 0))
+		membre(Vector3.new(0.42, 0.44, 0.48), peau, lisse, CFrame.new(0, 0, 0.16))
+		membre(Vector3.new(0.5, 0.5, 3.2), peau, lisse, CFrame.new(0.04, -0.2, 1.85) * CFrame.Angles(0.1, 0, 0))
 	end
+	S.ligneVisee = modele:GetAttribute("LigneVisee") or 0.81
 	m.Parent = camera
 	S.vue = { modele = m, parts = parts, type = outil.Name, bout = bout, debut = os.clock() }
 end
@@ -840,15 +845,17 @@ local function traceur(a, b)
 	Debris:AddItem(p, 0.12)
 end
 
-local function flash(position)
-	local p = partieEffet(Vector3.new(0.5, 0.5, 0.5), CFrame.new(position), Color3.fromRGB(255, 205, 110), Enum.Material.Neon, Enum.PartType.Ball)
+local function flash(position, petit)
+	local t = petit and 0.25 or 0.5
+	local p = partieEffet(Vector3.new(t, t, t), CFrame.new(position), Color3.fromRGB(255, 205, 110), Enum.Material.Neon, Enum.PartType.Ball)
 	local l = Instance.new("PointLight")
 	l.Range = 14
 	l.Brightness = 3
 	l.Color = Color3.fromRGB(255, 190, 110)
 	l.Parent = p
-	TweenService:Create(p, TweenInfo.new(0.06), { Transparency = 1, Size = Vector3.new(1, 1, 1) }):Play()
+	TweenService:Create(p, TweenInfo.new(0.06), { Transparency = 1, Size = Vector3.new(t * 2, t * 2, t * 2) }):Play()
 	Debris:AddItem(p, 0.07)
+	if petit then return end
 	local fumee = partieEffet(Vector3.new(0.4, 0.4, 0.4), CFrame.new(position), Color3.fromRGB(200, 200, 200), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
 	fumee.Transparency = 0.6
 	TweenService:Create(fumee, TweenInfo.new(0.5), { Transparency = 1, Size = Vector3.new(1.6, 1.6, 1.6), CFrame = CFrame.new(position + Vector3.new(0, 0.6, 0)) }):Play()
@@ -944,7 +951,7 @@ local function tirer()
 	jouerSon("tir")
 	local depart = (S.vue and S.vue.bout) and S.vue.bout.WorldPosition or origine
 	traceur(depart, point)
-	flash(depart)
+	flash(depart, true)
 	if res then
 		local o = res.Instance
 		local chair = o and (o.Parent and o.Parent:FindFirstChildOfClass("Humanoid") or (o.Parent and o.Parent.Parent and o.Parent.Parent:FindFirstChildOfClass("Humanoid")))
@@ -1426,7 +1433,8 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	local inv = (1 - e) ^ 2
 	local sortie = CFrame.new(0, -1.1 * inv, 0.3 * inv) * CFrame.Angles(-0.9 * inv, 0, 0)
 	local r = S.recul
-	local recul = CFrame.new(0, 0.04 * r, 0.3 * r * (1 - 0.5 * ads)) * CFrame.Angles(0.45 * r * (1 - 0.6 * ads), 0, 0)
+	-- recul visuel léger : l'arme recule vers toi au lieu de monter devant la cible
+	local recul = CFrame.new(0, 0.015 * r, 0.22 * r) * CFrame.Angles(0.18 * r * (1 - 0.6 * ads), 0, 0)
 
 	local special, spin = CFrame.new(), 0
 	if S.rechargeDebut and vue.type == "Sheriff" then
@@ -1463,11 +1471,13 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	-- hanche : en bas à droite, tourné vers le réticule / visée : au centre, vu de derrière
 	local base
 	if vue.type == "Sheriff" then
-		local hanche = CFrame.new(0.72, -0.8, -1.75) * CFrame.Angles(0.06, 0.16, 0.12)
-		local visee = CFrame.new(0, -1.03, -1.55)
+		-- petit et bas à droite : le haut de l'arme reste sous la ligne du réticule
+		local hanche = CFrame.new(1.05, -1.25, -2.6) * CFrame.Angles(0.12, 0.24, 0.16)
+		-- en visée : au centre, assez loin pour rester petit, guidon pile sur le réticule
+		local visee = CFrame.new(0, -(S.ligneVisee or 0.81), -2.7)
 		base = hanche:Lerp(visee, ads)
 	else
-		base = CFrame.new(0.85, -0.9, -1.6) * CFrame.Angles(0.2, 0.3, 0.1)
+		base = CFrame.new(1.05, -1.15, -2.2) * CFrame.Angles(0.2, 0.3, 0.1)
 	end
 	local sprintPose = CFrame.new():Lerp(CFrame.new(-0.1, -0.35, 0.2) * CFrame.Angles(-0.5, 0.75, 0.25), S.sprintAlpha)
 	local accroupiPose = (S.accroupi or S.glisse) and CFrame.new(-0.05, 0.03, 0) * CFrame.Angles(0, 0, 0.08) or CFrame.new()
