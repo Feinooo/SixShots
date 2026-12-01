@@ -48,7 +48,8 @@ ReplicatedStorage:GetAttributeChangedSignal("Config"):Connect(lireConfig)
 local SONS = {
 	-- fondu = secondes d'atténuation à la fin du son (il ne se coupe pas net)
 	-- ids = plusieurs sons : un est tiré au hasard à chaque fois
-	kill = { ids = { "rbxassetid://126510074595652", "rbxassetid://92724668342418" }, volume = 0.8, vitesse = 1, fondu = 0.35 },
+	-- debut = secondes à sauter au début du son (si le fichier commence par un silence)
+	kill = { ids = { "rbxassetid://126510074595652", "rbxassetid://92724668342418" }, volume = 0.8, vitesse = 1, fondu = 0.35, debut = 0 },
 	-- anciens sons de kill : 6729922069, kill_son 99714359500650
 }
 
@@ -146,13 +147,34 @@ end)
 ---------------------------------------------------------------------------
 -- OUTILS
 ---------------------------------------------------------------------------
+-- sons préchargés au lancement : au moment du kill, on joue une copie déjà prête (pas de téléchargement)
+local modelesSons = {}
+local function modeleSon(id)
+	local m = modelesSons[id]
+	if not m then
+		m = Instance.new("Sound")
+		m.Name = "ArenaModeleSon"
+		m.SoundId = id
+		m.Parent = SoundService
+		modelesSons[id] = m
+	end
+	return m
+end
+task.spawn(function()
+	local aCharger = {}
+	for _, s in pairs(SONS) do
+		for _, id in ipairs(s.ids or { s.id }) do table.insert(aCharger, modeleSon(id)) end
+	end
+	pcall(function() game:GetService("ContentProvider"):PreloadAsync(aCharger) end)
+end)
+
 local function jouerSon(nom, position, volumeMult)
 	local s = SONS[nom]
 	if not s then return end
 	local id = s.ids and s.ids[math.random(1, #s.ids)] or s.id
 	if not id or id == "" then return end
-	local son = Instance.new("Sound")
-	son.SoundId = id
+	local son = modeleSon(id):Clone() -- copie d'un son déjà chargé : il part tout de suite
+	if s.debut and s.debut > 0 then son.TimePosition = s.debut end
 	son.Volume = (s.volume or 0.5) * (volumeMult or 1) * (REG.volEffets or 0.8)
 	son.PlaybackSpeed = (s.vitesse or 1) * (0.95 + math.random() * 0.1)
 	local hote = son
