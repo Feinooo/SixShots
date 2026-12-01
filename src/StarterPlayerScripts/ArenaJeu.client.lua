@@ -48,7 +48,7 @@ local MES_SONS = {
 	tir = "rbxassetid://105921956799169",     -- tir.wav
 	touche = "rbxassetid://72779866218488",   -- touche.wav (50 dégâts)
 	tete = "rbxassetid://119784894042720",    -- tete.wav (headshot)
-	kill = "rbxassetid://134594658484507",    -- kill.wav
+	kill = "rbxassetid://99714359500650",     -- kill_son.wav (fin atténuée)
 }
 
 local SONS = {
