@@ -40,7 +40,7 @@ local MUSIQUES = {
 ---------------------------------------------------------------------------
 local DEFAUTS = {
 	sensi = 1, sensiVisee = 0.7, fov = 80, aides = true,
-	viseurStyle = "Cross", viseurCouleur = "#00FF7F", viseurTaille = 1, viseurEcart = 4, viseurEpaisseur = 2,
+	viseurStyle = "Cross", viseurCouleur = "#FFFFFF", viseurTaille = 0.8, viseurEcart = 3, viseurEpaisseur = 2,
 	viseurContour = true, viseurDynamique = true,
 	musique = true, volMusique = 0.4, volEffets = 0.8,
 	touches = {

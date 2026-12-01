@@ -58,7 +58,7 @@ local SONS = {
 -- Réglages (remplacés par ceux du menu dès qu'ils arrivent)
 local REG = {
 	sensi = 1, sensiVisee = 0.7, fov = 80, aides = true,
-	viseurStyle = "Cross", viseurCouleur = "#00FF7F", viseurTaille = 1, viseurEcart = 4, viseurEpaisseur = 2,
+	viseurStyle = "Cross", viseurCouleur = "#FFFFFF", viseurTaille = 0.8, viseurEcart = 3, viseurEpaisseur = 2,
 	viseurContour = true, viseurDynamique = true, volEffets = 0.8,
 	touches = {
 		Tirer = "MouseButton1", Viser = "MouseButton2", Recharger = "R", Glisser = "LeftControl", Sprint = "LeftShift",
@@ -336,7 +336,7 @@ end
 do
 	UI.mun = cadre(UI.combat, {
 		AnchorPoint = TACTILE and Vector2.new(1, 0) or Vector2.new(1, 1),
-		Position = TACTILE and UDim2.new(1, -20, 0, 60) or UDim2.new(1, -32, 1, -28),
+		Position = TACTILE and UDim2.new(1, -20, 0, 60) or UDim2.new(1, -32, 1, -76),
 		Size = UDim2.fromOffset(210, 84), BackgroundTransparency = 1,
 	})
 	UI.nomArme = texte(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(200, 16), Text = "SHERIFF", Font = F.titre, TextSize = 13, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Right })
@@ -372,7 +372,11 @@ end
 
 -- emplacements des armes (bas centre)
 do
-	UI.slots = cadre(UI.combat, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(236, 42), BackgroundTransparency = 1 })
+	UI.slots = cadre(UI.combat, {
+		AnchorPoint = TACTILE and Vector2.new(0.5, 1) or Vector2.new(1, 1),
+		Position = TACTILE and UDim2.new(0.5, 0, 1, -20) or UDim2.new(1, -32, 1, -24),
+		Size = UDim2.fromOffset(236, 42), BackgroundTransparency = 1,
+	})
 	UI.slot = {}
 	for i, info in ipairs({ { "Sheriff", "SHERIFF", "Arme1" }, { "Knife", "KNIFE", "Arme2" } }) do
 		local f = arrondi(cadre(UI.slots, { Position = UDim2.fromOffset((i - 1) * 124, 0), Size = UDim2.fromOffset(112, 42), BackgroundTransparency = 0.35 }), 8)
@@ -387,14 +391,20 @@ do
 	end
 end
 
--- haut : chrono, map, score
+-- haut : classement en portraits (top 5 + toi) puis chrono
 do
-	UI.haut = cadre(gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.fromOffset(360, 70), BackgroundTransparency = 1, Visible = false })
-	UI.chrono = texte(UI.haut, { Size = UDim2.new(1, 0, 0, 30), Text = "", Font = F.titre, TextSize = 28 })
-	UI.score = texte(UI.haut, { Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, 0, 0, 18), Text = "", Font = F.gras, TextSize = 13, RichText = true })
-	UI.carte = texte(UI.haut, { Position = UDim2.fromOffset(0, 50), Size = UDim2.new(1, 0, 0, 14), Text = "", Font = F.gras, TextSize = 11, TextColor3 = THEME.gris })
-	for _, l in ipairs({ UI.chrono, UI.score, UI.carte }) do
-		l.TextStrokeTransparency = 0.6
+	UI.haut = cadre(gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(520, 100), BackgroundTransparency = 1, Visible = false })
+	UI.portraits = cadre(UI.haut, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(0, 56), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1 })
+	local l = Instance.new("UIListLayout")
+	l.FillDirection = Enum.FillDirection.Horizontal
+	l.VerticalAlignment = Enum.VerticalAlignment.Center
+	l.SortOrder = Enum.SortOrder.LayoutOrder
+	l.Padding = UDim.new(0, 6)
+	l.Parent = UI.portraits
+	UI.chrono = texte(UI.haut, { Position = UDim2.fromOffset(0, 60), Size = UDim2.new(1, 0, 0, 20), Text = "", Font = F.titre, TextSize = 18 })
+	UI.carte = texte(UI.haut, { Position = UDim2.fromOffset(0, 80), Size = UDim2.new(1, 0, 0, 14), Text = "", Font = F.gras, TextSize = 11, TextColor3 = THEME.gris })
+	for _, lab in ipairs({ UI.chrono, UI.carte }) do
+		lab.TextStrokeTransparency = 0.6
 	end
 end
 
@@ -650,10 +660,61 @@ local function majTableau()
 	end
 end
 
+-- portraits du haut
+local photos = {}
+local function tuilePortrait(rang, s, estMoi, ordre)
+	local f = arrondi(cadre(UI.portraits, { Size = UDim2.fromOffset(estMoi and 54 or 48, estMoi and 54 or 48), BackgroundColor3 = THEME.carte2, BackgroundTransparency = 0.1, LayoutOrder = ordre }), 6)
+	contour(f, estMoi and 2 or 1, estMoi and THEME.accent or Color3.new(1, 1, 1), estMoi and 0 or 0.75)
+	if s.u then
+		local img = Instance.new("ImageLabel")
+		img.Size = UDim2.fromScale(1, 1)
+		img.BackgroundTransparency = 1
+		img.Parent = f
+		arrondi(img, 6)
+		if photos[s.u] then
+			img.Image = photos[s.u]
+		else
+			task.spawn(function()
+				local ok, image = pcall(function()
+					return Players:GetUserThumbnailAsync(s.u, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100)
+				end)
+				if ok then
+					photos[s.u] = image
+					if img.Parent then img.Image = image end
+				end
+			end)
+		end
+	else
+		texte(f, { Size = UDim2.fromScale(1, 1), Text = string.upper(string.sub(tostring(s.n), 1, 1)), Font = F.titre, TextSize = 22, TextColor3 = THEME.gris })
+	end
+	local r = texte(f, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -2, 1, 0), Size = UDim2.fromOffset(40, 16), Text = "#" .. rang, Font = F.titre, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right })
+	r.TextStrokeTransparency = 0.2
+	local k = texte(f, { Position = UDim2.fromOffset(3, 1), Size = UDim2.fromOffset(30, 14), Text = tostring(s.k), Font = F.titre, TextSize = 12, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Left })
+	k.TextStrokeTransparency = 0.2
+end
+
+local function majPortraits()
+	for _, c in ipairs(UI.portraits:GetChildren()) do
+		if c:IsA("Frame") then c:Destroy() end
+	end
+	local monRang
+	for i, s in ipairs(S.scores) do
+		if s.u == joueur.UserId then monRang = i end
+	end
+	for i = 1, math.min(5, #S.scores) do
+		tuilePortrait(i, S.scores[i], i == monRang, i)
+	end
+	if monRang and monRang > 5 then
+		cadre(UI.portraits, { Size = UDim2.fromOffset(2, 36), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.6, LayoutOrder = 6 })
+		tuilePortrait(monRang, S.scores[monRang], true, 7)
+	end
+end
+
 local function lireScores()
 	local ok, t = pcall(function() return HttpService:JSONDecode(ReplicatedStorage:GetAttribute("Scores") or "[]") end)
 	S.scores = (ok and type(t) == "table") and t or {}
 	if UI.tableau.Visible then majTableau() end
+	majPortraits()
 end
 ReplicatedStorage:GetAttributeChangedSignal("Scores"):Connect(lireScores)
 lireScores()
@@ -661,9 +722,6 @@ lireScores()
 ---------------------------------------------------------------------------
 -- VUE FPS (arme + bras)
 ---------------------------------------------------------------------------
-local GANT = Color3.fromRGB(34, 34, 36)
-local MANCHE = Color3.fromRGB(60, 64, 56)
-
 local function detruireVue()
 	if S.vue then
 		S.vue.modele:Destroy()
@@ -710,14 +768,19 @@ local function construireVue(outil)
 		p.Parent = m
 		table.insert(parts, { p = p, o = offset, nom = "Bras" })
 	end
+	-- un seul bras, gros et carré comme un bras Roblox, aux couleurs de ton avatar
+	local perso = joueur.Character
+	local brasReel = perso and (perso:FindFirstChild("RightLowerArm") or perso:FindFirstChild("Right Arm"))
+	local mainReelle = perso and (perso:FindFirstChild("RightHand") or brasReel)
+	local couleurBras = brasReel and brasReel.Color or Color3.fromRGB(234, 184, 146)
+	local couleurMain = mainReelle and mainReelle.Color or couleurBras
+	local lisse = Enum.Material.SmoothPlastic
 	if outil.Name == "Sheriff" then
-		membre(Vector3.new(0.44, 0.62, 0.5), GANT, Enum.Material.Fabric, CFrame.new(0, -0.15, 0.15) * CFrame.Angles(math.rad(-16), 0, 0))
-		membre(Vector3.new(0.5, 0.5, 2.3), MANCHE, Enum.Material.Fabric, CFrame.new(0.08, -0.5, 1.4) * CFrame.Angles(0.22, 0, 0))
-		membre(Vector3.new(0.42, 0.5, 0.5), GANT, Enum.Material.Fabric, CFrame.new(-0.24, -0.3, 0.06) * CFrame.Angles(0, 0.45, 0))
-		membre(Vector3.new(0.5, 0.5, 2.3), MANCHE, Enum.Material.Fabric, CFrame.new(-0.88, -0.58, 1.12) * CFrame.Angles(0.15, 0.62, 0))
+		membre(Vector3.new(0.62, 0.7, 0.62), couleurMain, lisse, CFrame.new(0, -0.2, 0.14) * CFrame.Angles(math.rad(-16), 0, 0))
+		membre(Vector3.new(0.82, 0.82, 3.4), couleurBras, lisse, CFrame.new(0.05, -0.58, 1.95) * CFrame.Angles(0.18, 0, 0))
 	else
-		membre(Vector3.new(0.44, 0.46, 0.55), GANT, Enum.Material.Fabric, CFrame.new(0, 0, 0.15))
-		membre(Vector3.new(0.5, 0.5, 2.3), MANCHE, Enum.Material.Fabric, CFrame.new(0.06, -0.12, 1.45))
+		membre(Vector3.new(0.62, 0.62, 0.62), couleurMain, lisse, CFrame.new(0, 0, 0.16))
+		membre(Vector3.new(0.82, 0.82, 3.4), couleurBras, lisse, CFrame.new(0.05, -0.22, 1.95) * CFrame.Angles(0.1, 0, 0))
 	end
 	m.Parent = camera
 	S.vue = { modele = m, parts = parts, type = outil.Name, bout = bout, debut = os.clock() }
@@ -1203,12 +1266,7 @@ task.spawn(function()
 			local fin = ReplicatedStorage:GetAttribute("Fin") or 0
 			local reste = math.max(0, math.ceil(fin - workspace:GetServerTimeNow()))
 			UI.chrono.Text = string.format("%d:%02d", reste // 60, reste % 60)
-			local moi, premier = 0, S.scores[1]
-			for _, s in ipairs(S.scores) do
-				if s.u == joueur.UserId then moi = s.k end
-			end
-			UI.score.Text = '<font color="#FFB020">YOU ' .. moi .. "</font>     1ST " .. (premier and premier.k or 0) .. "     /  " .. CFG.killsVictoire
-			UI.carte.Text = string.upper(ReplicatedStorage:GetAttribute("Carte") or "") .. "  -  DEATHMATCH"
+			UI.carte.Text = string.upper(ReplicatedStorage:GetAttribute("Carte") or "") .. "  -  FIRST TO " .. CFG.killsVictoire
 		end
 		task.wait(0.2)
 	end
@@ -1402,11 +1460,14 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		end
 	end
 
+	-- hanche : en bas à droite, tourné vers le réticule / visée : au centre, vu de derrière
 	local base
 	if vue.type == "Sheriff" then
-		base = CFrame.new(0.85, -0.95, -2.1):Lerp(CFrame.new(0, -1.03, -1.7), ads)
+		local hanche = CFrame.new(0.72, -0.8, -1.75) * CFrame.Angles(0.06, 0.16, 0.12)
+		local visee = CFrame.new(0, -1.03, -1.55)
+		base = hanche:Lerp(visee, ads)
 	else
-		base = CFrame.new(1.0, -1.05, -1.9) * CFrame.Angles(0.15, 0.25, 0)
+		base = CFrame.new(0.85, -0.9, -1.6) * CFrame.Angles(0.2, 0.3, 0.1)
 	end
 	local sprintPose = CFrame.new():Lerp(CFrame.new(-0.1, -0.35, 0.2) * CFrame.Angles(-0.5, 0.75, 0.25), S.sprintAlpha)
 	local accroupiPose = (S.accroupi or S.glisse) and CFrame.new(-0.05, 0.03, 0) * CFrame.Angles(0, 0, 0.08) or CFrame.new()
