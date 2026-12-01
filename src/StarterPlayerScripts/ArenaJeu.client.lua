@@ -47,7 +47,9 @@ ReplicatedStorage:GetAttributeChangedSignal("Config"):Connect(lireConfig)
 -- (anciens ID : tir 105921956799169, touche 72779866218488, tête 119784894042720)
 local SONS = {
 	-- fondu = secondes d'atténuation à la fin du son (il ne se coupe pas net)
-	kill = { id = "rbxassetid://6729922069", volume = 0.8, vitesse = 1, fondu = 0.35 }, -- ancien : kill_son 99714359500650
+	-- ids = plusieurs sons : un est tiré au hasard à chaque fois
+	kill = { ids = { "rbxassetid://126510074595652", "rbxassetid://92724668342418" }, volume = 0.8, vitesse = 1, fondu = 0.35 },
+	-- anciens sons de kill : 6729922069, kill_son 99714359500650
 }
 
 -- Réglages (remplacés par ceux du menu dès qu'ils arrivent)
@@ -146,9 +148,11 @@ end)
 ---------------------------------------------------------------------------
 local function jouerSon(nom, position, volumeMult)
 	local s = SONS[nom]
-	if not s or s.id == "" then return end
+	if not s then return end
+	local id = s.ids and s.ids[math.random(1, #s.ids)] or s.id
+	if not id or id == "" then return end
 	local son = Instance.new("Sound")
-	son.SoundId = s.id
+	son.SoundId = id
 	son.Volume = (s.volume or 0.5) * (volumeMult or 1) * (REG.volEffets or 0.8)
 	son.PlaybackSpeed = (s.vitesse or 1) * (0.95 + math.random() * 0.1)
 	local hote = son
