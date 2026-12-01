@@ -478,6 +478,25 @@ do
 	UI.finSuite = texte(UI.fin, { Position = UDim2.new(0, 20, 1, -54), Size = UDim2.new(1, -40, 0, 20), Text = "", Font = F.gras, TextSize = 13, TextColor3 = THEME.gris })
 end
 
+-- lignes de vitesse (glissade) : traits blancs qui filent du centre vers les bords
+do
+	UI.vitesseGroupe = Instance.new("CanvasGroup")
+	UI.vitesseGroupe.Size = UDim2.fromScale(1, 1)
+	UI.vitesseGroupe.BackgroundTransparency = 1
+	UI.vitesseGroupe.GroupTransparency = 1
+	UI.vitesseGroupe.Parent = UI.combat
+	UI.lignesVitesse = {}
+	for i = 1, 18 do
+		local a = (i / 18) * math.pi * 2 + math.random() * 0.2
+		local dx, dy = math.cos(a), math.sin(a)
+		local f = cadre(UI.vitesseGroupe, {
+			AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(3, 70 + math.random(0, 50)),
+			Rotation = math.deg(a) + 90, BackgroundColor3 = Color3.new(1, 1, 1),
+		})
+		table.insert(UI.lignesVitesse, { f = f, dx = dx, dy = dy, r = 0.55 + math.random() * 0.45, v = 1.4 + math.random() * 1.2 })
+	end
+end
+
 -- boutons tactiles
 do
 	local function rond(texteB, x, y, taille, couleur)
@@ -987,7 +1006,7 @@ local function appuiGlisser()
 		return
 	end
 	local vitesse = S.vitesseH
-	if vitesse > 12 and S.auSol and os.clock() >= S.glisseRecharge then
+	if vitesse > 12 and S.auSol then -- pas de temps d'attente : on peut reglisser aussitôt
 		local v = hrp.AssemblyLinearVelocity
 		local plat = Vector3.new(v.X, 0, v.Z)
 		if plat.Magnitude > 1 then
@@ -1155,6 +1174,27 @@ local function surPerso(perso)
 		S.hipBase = hum.HipHeight
 		S.hipActuel = hum.HipHeight
 		S.attenteYaw = false
+		-- poussière qui jaillit du sol devant toi pendant une glissade
+		if hrp then
+			local att = Instance.new("Attachment")
+			att.Name = "ArenaGlisse"
+			att.Position = Vector3.new(0, -(hum.HipHeight + hrp.Size.Y / 2) + 0.2, -1.2)
+			att.Parent = hrp
+			local pe = Instance.new("ParticleEmitter")
+			pe.Texture = "rbxasset://textures/particles/smoke_main.dds"
+			pe.Color = ColorSequence.new(Color3.fromRGB(205, 195, 175))
+			pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 2.4) })
+			pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 1) })
+			pe.Lifetime = NumberRange.new(0.3, 0.55)
+			pe.Rate = 80
+			pe.Speed = NumberRange.new(3, 7)
+			pe.SpreadAngle = Vector2.new(55, 55)
+			pe.EmissionDirection = Enum.NormalId.Top
+			pe.Drag = 4
+			pe.Enabled = false
+			pe.Parent = att
+			S.poussiere = pe
+		end
 	end)
 	appliquerMode()
 end
@@ -1438,6 +1478,18 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	S.vise = (S.viseMaintenu or S.viseMobile) and S.outil ~= nil and S.outil.Name == "Sheriff" and not S.mort and not S.uiOuverte and not S.glisse and not fige
 	if S.vise then S.inspectDebut = nil end
 	S.adsAlpha += ((S.vise and 1 or 0) - S.adsAlpha) * math.min(1, dt * 14)
+	S.glisseAlpha = (S.glisseAlpha or 0) + (((S.glisse and 1) or 0) - (S.glisseAlpha or 0)) * math.min(1, dt * 12)
+	if S.poussiere and S.poussiere.Parent then S.poussiere.Enabled = S.glisse ~= nil end
+	-- lignes de vitesse sur les bords de l'écran pendant la glissade
+	UI.vitesseGroupe.GroupTransparency = 1 - 0.75 * S.glisseAlpha
+	if S.glisseAlpha > 0.02 then
+		for _, l in ipairs(UI.lignesVitesse) do
+			l.r += dt * l.v
+			if l.r > 1 then l.r = 0.55 + math.random() * 0.1 end
+			l.f.Position = UDim2.fromScale(0.5 + l.dx * l.r * 0.55, 0.5 + l.dy * l.r * 0.55)
+			l.f.BackgroundTransparency = 0.2 + (1 - l.r) * 0.6
+		end
+	end
 	S.sprintAlpha += ((S.sprint and 1 or 0) - S.sprintAlpha) * math.min(1, dt * 10)
 	if hrp then
 		local v = hrp.AssemblyLinearVelocity
@@ -1469,13 +1521,13 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		local pos = hrp.Position + Vector3.new(0, 1.55, 0)
 		local t = os.clock()
 		local secousse = CFrame.Angles(math.sin(t * 60) * 0.004 * S.secousse, math.cos(t * 55) * 0.004 * S.secousse, 0)
-		local inclinaison = S.glisse and CFrame.Angles(0, 0, 0.08) or CFrame.new()
+		local inclinaison = CFrame.Angles(0, 0, 0.09 * (S.glisseAlpha or 0))
 		camera.CFrame = CFrame.new(pos) * CFrame.Angles(0, S.yaw, 0) * CFrame.Angles(S.pitch, 0, 0) * secousse * inclinaison
 	elseif S.mort and S.tueurPos then
 		local p = camera.CFrame.Position
 		camera.CFrame = camera.CFrame:Lerp(CFrame.lookAt(p, S.tueurPos), math.min(1, dt * 3))
 	end
-	local fovCible = (REG.fov or 80) * (1 - 0.28 * S.adsAlpha) * (1 + 0.06 * S.sprintAlpha)
+	local fovCible = (REG.fov or 80) * (1 - 0.28 * S.adsAlpha) * (1 + 0.1 * (S.glisseAlpha or 0))
 	camera.FieldOfView += (fovCible - camera.FieldOfView) * math.min(1, dt * 14)
 
 	for _, p in ipairs(S.partsPerso) do p.LocalTransparencyModifier = 1 end
@@ -1561,11 +1613,11 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			-- pose = { temps, x, y, z, tangage, lacet, roulis }
 			local cles = (vue.type == "Sheriff") and {
 				{ 0.00, 0, 0, 0, 0, 0, 0 },
-				{ 0.14, -0.3, 0.22, 0.4, 0.12, -0.55, 0.2 },    -- on rapproche, on regarde le flanc droit
-				{ 0.32, -0.36, 0.26, 0.46, 0.08, -0.7, 0.32 },  -- on tient la pose (léger glissement)
-				{ 0.50, -0.4, 0.3, 0.42, 0.02, -0.45, 2.55 },   -- rotation du poignet : flanc gauche
-				{ 0.66, -0.36, 0.27, 0.44, 0.1, -0.4, 2.7 },
-				{ 0.80, -0.18, 0.14, 0.26, 0.35, -0.15, 0.5 },  -- on revient en levant un peu le canon
+				{ 0.14, -0.3, 0.22, 0.4, 0.12, -0.55, 0.2 },    -- on rapproche, on regarde le flanc
+				{ 0.34, -0.36, 0.26, 0.46, 0.08, -0.7, 0.32 },  -- on tient la pose (léger glissement)
+				{ 0.52, -0.33, 0.3, 0.42, 0.3, -0.5, 0.26 },    -- on lève un peu le canon pour le regarder
+				{ 0.68, -0.3, 0.26, 0.44, 0.14, -0.62, 0.3 },
+				{ 0.82, -0.15, 0.12, 0.22, 0.2, -0.2, 0.15 },   -- on revient
 				{ 1.00, 0, 0, 0, 0, 0, 0 },
 			} or {
 				{ 0.00, 0, 0, 0, 0, 0, 0 },
