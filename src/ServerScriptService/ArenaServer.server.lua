@@ -326,8 +326,90 @@ local function construireCouteau(skin)
 	return outil
 end
 
+-- Sheriff en vrai modèle 3D (fait dans Blender) : un Model « SheriffMesh » dans ReplicatedStorage.
+-- Les pièces « Marqueur_* » donnent le bout du canon, la prise, le haut, le centre du barillet et la visée.
+-- Chaque pièce a sa zone dans le nom (Corps, Bordure, Crosse, Neon, Fonce) pour les couleurs des skins.
+local LONGUEUR_SHERIFF = 2.3 -- distance prise → bout du canon en studs (même taille qu'avant)
+local sourceMesh = ReplicatedStorage:FindFirstChild("SheriffMesh")
+
+local function construireSheriffMesh(skin, source)
+	local function trouver(nom)
+		for _, o in ipairs(source:GetDescendants()) do
+			if o:IsA("BasePart") and string.find(o.Name, nom, 1, true) then return o end
+		end
+		return nil
+	end
+	local mBout, mPrise, mHaut = trouver("Marqueur_Bout"), trouver("Marqueur_Prise"), trouver("Marqueur_Haut")
+	if not (mBout and mPrise and mHaut) then
+		warn("[SIX SHOTS] SheriffMesh : marqueurs introuvables, on garde le Sheriff en blocs.")
+		return nil
+	end
+	local prise = mPrise.Position
+	local haut = (mHaut.Position - prise).Unit
+	local avant = mBout.Position - prise
+	avant = (avant - haut * avant:Dot(haut)).Unit
+	local droite = avant:Cross(haut)
+	local repere = CFrame.fromMatrix(prise, droite, haut, -avant)
+	local k = LONGUEUR_SHERIFF / math.max(0.01, repere:PointToObjectSpace(mBout.Position).Magnitude)
+
+	local outil = nouveau("Tool", { Name = "Sheriff", CanBeDropped = false, RequiresHandle = true, ManualActivationOnly = true, ToolTip = "Sheriff" })
+	outil:SetAttribute("Skin", skin.id)
+	local h = pieceArme(outil, "Handle", Vector3.new(0.25, 0.25, 0.25), CFrame.new(), skin.crosse, Enum.Material.SmoothPlastic)
+	h.Transparency = 1
+	local b = BORDURES[skin.id] or Color3.fromRGB(196, 198, 204)
+	for _, p in ipairs(source:GetDescendants()) do
+		if p:IsA("BasePart") and not string.find(p.Name, "Marqueur", 1, true) then
+			local c = p:Clone()
+			for _, enfant in ipairs(c:GetChildren()) do
+				if enfant:IsA("JointInstance") or enfant:IsA("WeldConstraint") then enfant:Destroy() end
+			end
+			local loc = repere:ToObjectSpace(p.CFrame)
+			c.Size = p.Size * k
+			c.CFrame = CFrame.new(loc.Position * k) * loc.Rotation
+			c.Anchored = false
+			c.CanCollide = false
+			c.CanQuery = false
+			c.CanTouch = false
+			c.Massless = true
+			c.CastShadow = false
+			if c:IsA("MeshPart") then c.TextureID = "" end
+			local n = c.Name
+			if string.find(n, "Neon", 1, true) then
+				c.Color = skin.accent or skin.detail
+				c.Material = Enum.Material.Neon
+			elseif string.find(n, "Bordure", 1, true) then
+				c.Color = b
+				c.Material = Enum.Material.Metal
+			elseif string.find(n, "Crosse", 1, true) then
+				c.Color = skin.crosse
+				c.Material = Enum.Material[skin.matCrosse]
+			elseif string.find(n, "Fonce", 1, true) then
+				c.Color = Color3.fromRGB(26, 27, 31)
+				c.Material = Enum.Material.Metal
+			else
+				c.Color = skin.corps
+				c.Material = Enum.Material[skin.matCorps]
+			end
+			c.Parent = outil
+		end
+	end
+	local mCentre, mVisee = trouver("Marqueur_Centre"), trouver("Marqueur_Visee")
+	outil:SetAttribute("CentreBarillet", mCentre and repere:PointToObjectSpace(mCentre.Position) * k or Vector3.new(0, 0.5, -0.42))
+	outil:SetAttribute("LigneVisee", mVisee and (repere:PointToObjectSpace(mVisee.Position) * k).Y or 0.87)
+	local bout = Instance.new("Attachment")
+	bout.Name = "Bout"
+	bout.Position = repere:PointToObjectSpace(mBout.Position) * k
+	bout.Parent = h
+	souder(outil, h)
+	return outil
+end
+
+if sourceMesh then
+	print("[SIX SHOTS] SheriffMesh trouvé : le Sheriff utilise le modèle 3D.")
+end
+
 for _, s in ipairs(SKINS) do
-	local a = construireSheriff(s)
+	local a = (sourceMesh and construireSheriffMesh(s, sourceMesh)) or construireSheriff(s)
 	a.Name = "Sheriff_" .. s.id
 	a.Parent = dossierModeles
 	local k = construireCouteau(s)
