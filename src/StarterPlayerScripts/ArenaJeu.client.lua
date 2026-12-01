@@ -112,8 +112,13 @@ local S = {
 	hipBase = 2, hipActuel = 2, vitesseH = 0, auSol = true,
 	toucheCamera = nil, toucheDelta = Vector2.zero, tueurPos = nil,
 	strafe = 0, avance = 0, killPunch = 0, killCote = 1, pvAffiche = nil,
-	rechargeDepart = nil, ballesAffichees = nil,
+	rechargeDepart = nil, ballesAffichees = nil, murAlpha = 0,
+	spec = nil, specIndex = 0, retourLobby = nil,
 }
+
+-- L'arme FPS est réduite ET rapprochée de la caméra dans la même proportion : à l'écran elle est
+-- identique, mais elle ne dépasse plus dans les murs quand on est collé à un bord de la map.
+local ECHELLE_VUE = 0.25
 
 local effetsLocaux = Instance.new("Folder")
 effetsLocaux.Name = "ArenaEffetsLocaux"
@@ -511,14 +516,26 @@ end
 
 -- écran de mort
 do
-	UI.mort = cadre(gui, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(20, 0, 0), BackgroundTransparency = 0.45, Visible = false })
-	UI.mortTitre = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromOffset(700, 50), Text = "ELIMINATED", Font = F.titre, TextSize = 46, TextColor3 = THEME.rouge })
-	UI.mortPar = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.4, 44), Size = UDim2.fromOffset(700, 26), Text = "", Font = F.titre, TextSize = 20 })
-	UI.mortPv = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.4, 70), Size = UDim2.fromOffset(700, 18), Text = "", Font = F.gras, TextSize = 13, TextColor3 = THEME.gris })
-	UI.mortChrono = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.4, 104), Size = UDim2.fromOffset(700, 20), Text = "", Font = F.titre, TextSize = 15, TextColor3 = THEME.accent })
-	UI.mortAide = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.4, 132), Size = UDim2.fromOffset(700, 18), Text = "", Font = F.gras, TextSize = 13, TextColor3 = THEME.texte })
-	-- sur mobile : toucher l'écran de mort pour réapparaître
+	-- MODE SPECTATEUR : on voit le jeu (pas de voile rouge), infos en haut, joueur regardé en bas
+	UI.mort = cadre(gui, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
+	-- bandeau sombre dégradé en bas pour lire les textes
+	local bas = cadre(UI.mort, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 190), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0 })
+	local g = Instance.new("UIGradient")
+	g.Rotation = -90
+	g.Transparency = NumberSequence.new(0.35, 1)
+	g.Parent = bas
+	UI.mortTitre = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 128), Size = UDim2.fromOffset(700, 40), Text = "ELIMINATED", Font = F.titre, TextSize = 36, TextColor3 = THEME.rouge, TextStrokeTransparency = 0.6 })
+	UI.mortPar = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 166), Size = UDim2.fromOffset(700, 22), Text = "", Font = F.titre, TextSize = 18, TextStrokeTransparency = 0.6 })
+	UI.mortPv = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 190), Size = UDim2.fromOffset(700, 16), Text = "", Font = F.gras, TextSize = 13, TextColor3 = THEME.gris, TextStrokeTransparency = 0.7 })
+	-- bas : qui on regarde
+	UI.specTag = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -134), Size = UDim2.fromOffset(700, 14), Text = "YOUR KILLER", Font = F.titre, TextSize = 12, TextColor3 = THEME.rouge, Visible = false })
+	UI.specNom = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -100), Size = UDim2.fromOffset(700, 34), Text = "", Font = F.titre, TextSize = 30 })
+	UI.specAide = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -80), Size = UDim2.fromOffset(700, 16), Text = "", Font = F.gras, TextSize = 13, TextColor3 = THEME.gris, RichText = true })
+	UI.mortChrono = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -48), Size = UDim2.fromOffset(700, 20), Text = "", Font = F.titre, TextSize = 16, TextColor3 = THEME.accent })
+	UI.mortAide = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -26), Size = UDim2.fromOffset(700, 16), Text = "", Font = F.gras, TextSize = 13, TextColor3 = THEME.texte, RichText = true })
+	-- sur mobile : toucher l'écran = joueur suivant, bouton LOBBY = retour au lobby tout de suite
 	UI.mortBouton = bouton(UI.mort, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Visible = TACTILE })
+	UI.mortLobby = arrondi(bouton(UI.mort, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -20, 1, -20), Size = UDim2.fromOffset(110, 44), Text = "LOBBY", TextSize = 15, ZIndex = 2, Visible = TACTILE }), 10)
 end
 
 -- écran de fin de match
@@ -882,6 +899,10 @@ local function construireVue(outil)
 			c.CanQuery = false
 			c.CanTouch = false
 			c.CastShadow = false
+			c.Size = c.Size * ECHELLE_VUE
+			for _, att in ipairs(c:GetChildren()) do
+				if att:IsA("Attachment") then att.Position = att.Position * ECHELLE_VUE end
+			end
 			c.Parent = m
 			table.insert(parts, { p = c, o = handle.CFrame:ToObjectSpace(p.CFrame), nom = p.Name })
 			if p == handle then bout = c:FindFirstChild("Bout") end
@@ -889,7 +910,7 @@ local function construireVue(outil)
 	end
 	local function membre(taille, couleur, mat, offset)
 		local p = Instance.new("Part")
-		p.Size = taille
+		p.Size = taille * ECHELLE_VUE
 		p.Color = couleur
 		p.Material = mat
 		p.Anchored = true
@@ -977,8 +998,8 @@ local function traceur(a, b)
 	Debris:AddItem(p, 0.12)
 end
 
-local function flash(position, petit)
-	local t = petit and 0.25 or 0.5
+local function flash(position, petit, echelle)
+	local t = (petit and 0.25 or 0.5) * (echelle or 1)
 	local p = partieEffet(Vector3.new(t, t, t), CFrame.new(position), Color3.fromRGB(255, 205, 110), Enum.Material.Neon, Enum.PartType.Ball)
 	local l = Instance.new("PointLight")
 	l.Range = 14
@@ -1079,7 +1100,7 @@ local function tirer()
 	jouerSon("tir")
 	local depart = (S.vue and S.vue.bout) and S.vue.bout.WorldPosition or origine
 	traceur(depart, point)
-	flash(depart, true)
+	flash(depart, true, (S.vue and S.vue.bout) and ECHELLE_VUE or 1) -- flamme à l'échelle de l'arme FPS
 	if res then
 		local o = res.Instance
 		local chair = o and (o.Parent and o.Parent:FindFirstChildOfClass("Humanoid") or (o.Parent and o.Parent.Parent and o.Parent.Parent:FindFirstChildOfClass("Humanoid")))
@@ -1159,19 +1180,96 @@ end
 for _, pad in ipairs(CollectionService:GetTagged("ArenaPad")) do brancherPad(pad) end
 CollectionService:GetInstanceAddedSignal("ArenaPad"):Connect(brancherPad)
 
+-- retour au lobby tout de suite (pendant le mode spectateur)
 local function demanderReapparition()
 	if not S.mort or S.reapDemandee then return end
 	S.reapDemandee = true
-	UI.mortChrono.Text = "RESPAWNING..."
+	UI.mortChrono.Text = "BACK TO LOBBY..."
 	RE.Reapparaitre:FireServer()
+end
+
+---------------------------------------------------------------------------
+-- MODE SPECTATEUR (après la mort) : on suit ton tueur, clic gauche = joueur suivant
+---------------------------------------------------------------------------
+local function combattantsVivants()
+	local liste = {}
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= joueur and p:GetAttribute("EnArene") and p.Character then table.insert(liste, p.Character) end
+	end
+	local bots = workspace:FindFirstChild("ArenaBots")
+	if bots then
+		for _, m in ipairs(bots:GetChildren()) do table.insert(liste, m) end
+	end
+	local vivants = {}
+	for _, m in ipairs(liste) do
+		local h = m:FindFirstChildOfClass("Humanoid")
+		if h and h.Health > 0 and m:FindFirstChild("HumanoidRootPart") then table.insert(vivants, m) end
+	end
+	table.sort(vivants, function(a, b) return a.Name < b.Name end)
+	return vivants
+end
+
+local function regarder(m)
+	S.spec = m
+	S.specPerdu = nil
+	S.specSnap = true
+	if m then
+		local p = Players:GetPlayerFromCharacter(m)
+		UI.specNom.Text = string.upper(p and p.DisplayName or m.Name)
+		UI.specTag.Visible = (m == S.specTueur)
+	else
+		UI.specNom.Text = "NO ONE TO SPECTATE"
+		UI.specTag.Visible = false
+	end
+end
+
+local function specSuivant(sens)
+	local l = combattantsVivants()
+	if #l == 0 then regarder(nil) return end
+	local i = table.find(l, S.spec) or 0
+	i = (i - 1 + (sens or 1)) % #l + 1
+	regarder(l[i])
+end
+
+-- caméra à la 3e personne derrière l'épaule du joueur regardé, sans passer à travers les murs
+local function cameraSpectateur(dt)
+	local m = S.spec
+	local h = m and m.Parent and m:FindFirstChildOfClass("Humanoid")
+	local r = m and m.Parent and m:FindFirstChild("HumanoidRootPart")
+	if not (h and r and h.Health > 0) then
+		-- il est mort / parti : on reste 1 seconde puis on passe au suivant
+		S.specPerdu = S.specPerdu or os.clock()
+		if os.clock() - S.specPerdu > 1 then specSuivant(1) end
+		return
+	end
+	local look = r.CFrame.LookVector
+	look = Vector3.new(look.X, 0, look.Z)
+	look = look.Magnitude > 0.01 and look.Unit or Vector3.new(0, 0, -1)
+	local droite = look:Cross(Vector3.yAxis)
+	local tete = r.Position + Vector3.new(0, 1.6, 0)
+	local voulu = tete - look * 7.5 + droite * 1.8 + Vector3.new(0, 1.4, 0)
+	paramsTir.FilterDescendantsInstances = { m, joueur.Character, camera, effetsLocaux }
+	local res = workspace:Raycast(tete, voulu - tete, paramsTir)
+	if res then
+		local d = (res.Position - tete).Magnitude
+		voulu = tete + (voulu - tete).Unit * math.max(0.5, d - 0.6)
+	end
+	local cfV = CFrame.lookAt(voulu, tete + look * 8)
+	if S.specSnap then
+		camera.CFrame = cfV
+		S.specSnap = false
+	else
+		camera.CFrame = camera.CFrame:Lerp(cfV, math.min(1, dt * 10))
+	end
 end
 
 UserInputService.InputBegan:Connect(function(input, gpe)
 	if not S.enArene then return end
 	local T = REG.touches
-	if S.mort and not gpe and correspond(input, T.Sauter) then
-		demanderReapparition()
-		return
+	if S.mort and not gpe then
+		if correspond(input, T.Sauter) then demanderReapparition() return end
+		if correspond(input, T.Tirer) then specSuivant(1) return end
+		if correspond(input, T.Viser) then specSuivant(-1) return end
 	end
 	if correspond(input, T.Menu) and not gpe then
 		joueur:SetAttribute("DemandePause", os.clock())
@@ -1224,7 +1322,8 @@ UI.mTir.Activated:Connect(action)
 UI.mRecharge.Activated:Connect(demanderRecharge)
 UI.mVise.Activated:Connect(function() S.viseMobile = not S.viseMobile end)
 UI.mAccroupi.Activated:Connect(appuiGlisser)
-UI.mortBouton.Activated:Connect(demanderReapparition)
+UI.mortBouton.Activated:Connect(function() if S.mort then specSuivant(1) end end)
+UI.mortLobby.Activated:Connect(demanderReapparition)
 if UI.boutonSlot1 then UI.boutonSlot1.Activated:Connect(function() equiperNom("Sheriff") end) end
 if UI.boutonSlot2 then UI.boutonSlot2.Activated:Connect(function() equiperNom("Knife") end) end
 
@@ -1269,7 +1368,7 @@ end)
 ---------------------------------------------------------------------------
 local function appliquerMode()
 	S.enArene = joueur:GetAttribute("EnArene") == true
-	UI.combat.Visible = S.enArene
+	UI.combat.Visible = S.enArene and not S.mort
 	UI.haut.Visible = S.enArene
 	majControles()
 	if S.enArene then
@@ -1292,6 +1391,10 @@ local function surPerso(perso)
 	S.ballesAffichees = nil
 	S.pvAffiche = nil
 	S.killPunch = 0
+	S.murAlpha = 0
+	S.spec = nil
+	S.specTueur = nil
+	S.mortId = nil
 	S.tueurPos = nil
 	S.recup = 0
 	UI.mort.Visible = false
@@ -1316,6 +1419,7 @@ local function surPerso(perso)
 	end)
 	hum.Died:Connect(function()
 		S.mort = true
+		UI.combat.Visible = false
 		detruireVue()
 	end)
 	perso.ChildAdded:Connect(function(o)
@@ -1522,20 +1626,35 @@ RE.Niveau.OnClientEvent:Connect(function(niveau, bonus)
 	jouerSon("niveau")
 end)
 
-RE.Mort.OnClientEvent:Connect(function(tueur, delai, positionTueur, pvTueur)
+RE.Mort.OnClientEvent:Connect(function(tueur, delai, positionTueur, pvTueur, modeleTueur)
 	S.mort = true
 	S.tueurPos = positionTueur
+	S.specTueur = modeleTueur
+	UI.combat.Visible = false
 	UI.mort.Visible = true
 	UI.mortPar.Text = tueur and ("BY " .. string.upper(tueur)) or ""
 	UI.mortPv.Text = (tueur and pvTueur) and (string.upper(tueur) .. " HAD " .. pvTueur .. " HP LEFT") or ""
 	S.reapDemandee = false
-	UI.mortAide.Text = TACTILE and "TAP TO RESPAWN NOW" or ("PRESS " .. nomTouche(REG.touches.Sauter) .. " TO RESPAWN NOW")
+	local orange = '<font color="#FFB020">'
+	UI.specAide.Text = TACTILE and "TAP THE SCREEN  -  NEXT PLAYER"
+		or (orange .. nomTouche(REG.touches.Tirer) .. "</font>  NEXT PLAYER     " .. orange .. nomTouche(REG.touches.Viser) .. "</font>  PREVIOUS")
+	UI.mortAide.Text = TACTILE and "" or (orange .. nomTouche(REG.touches.Sauter) .. "</font>  BACK TO LOBBY NOW")
+	-- on commence par regarder celui qui t'a tué
+	if modeleTueur and modeleTueur.Parent and modeleTueur ~= joueur.Character then
+		regarder(modeleTueur)
+	else
+		S.spec = nil
+		specSuivant(1)
+	end
+	local id = {}
+	S.mortId = id
 	task.spawn(function()
 		for i = math.ceil(delai or CFG.reapparition), 1, -1 do
-			if not UI.mort.Visible or S.reapDemandee then return end
-			UI.mortChrono.Text = "RESPAWN IN " .. i
+			if not UI.mort.Visible or S.reapDemandee or S.mortId ~= id then return end
+			UI.mortChrono.Text = "BACK TO LOBBY IN " .. i
 			task.wait(1)
 		end
+		if UI.mort.Visible and S.mortId == id then UI.mortChrono.Text = "BACK TO LOBBY..." end
 	end)
 end)
 
@@ -1746,9 +1865,8 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		-- coup de recul du kill : la caméra claque vers le haut et tourne un peu sur le côté
 		local coupKill = CFrame.Angles(0.03 * kick, 0, 0.022 * kick * S.killCote)
 		camera.CFrame = CFrame.new(pos) * CFrame.Angles(0, S.yaw, 0) * CFrame.Angles(S.pitch, 0, 0) * secousse * inclinaison * penche * coupKill
-	elseif S.mort and S.tueurPos then
-		local p = camera.CFrame.Position
-		camera.CFrame = camera.CFrame:Lerp(CFrame.lookAt(p, S.tueurPos), math.min(1, dt * 3))
+	elseif S.mort and UI.mort.Visible then
+		cameraSpectateur(dt)
 	end
 	local enVol = os.clock() < (S.padFin or 0)
 	local fovCible = (REG.fov or 80) * (1 - 0.28 * S.adsAlpha) * (1 + 0.1 * (S.glisseAlpha or 0)) * (enVol and 1.08 or 1)
@@ -1930,7 +2048,22 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		* CFrame.Angles(0.03 * S.avance * fm, 0.07 * S.strafe * fm, -0.16 * S.strafe * fm)
 	-- kill : l'arme rue vers le haut un peu plus longtemps que le recul normal
 	local rueKill = CFrame.new(0, 0.03 * kick, 0.08 * kick) * CFrame.Angles(0.22 * kick * (1 - 0.6 * ads), 0, 0.08 * kick * S.killCote)
-	local cf = camera.CFrame * base * sprintPose * accroupiPose * mouvement * bob * sway * sortie * recul * rueKill * special * coup
+	-- MUR TOUT PRÈS : l'arme se replie (reculée vers toi, canon relevé) au lieu de rentrer dans le mur
+	do
+		paramsTir.FilterDescendantsInstances = { joueur.Character, camera, effetsLocaux }
+		local o = camera.CFrame.Position
+		local dMin = math.huge
+		for _, d in ipairs({ camera.CFrame.LookVector, (camera.CFrame * CFrame.new(0.45, -0.4, -1)).Position - o }) do
+			local res = workspace:Raycast(o, d.Unit * 2, paramsTir)
+			if res then dMin = math.min(dMin, (res.Position - o).Magnitude) end
+		end
+		local cible = math.clamp((1.3 - dMin) / 0.8, 0, 1)
+		S.murAlpha += (cible - S.murAlpha) * math.min(1, dt * 12)
+	end
+	local mur = S.murAlpha
+	local repli = CFrame.new(-0.1 * mur, 0.15 * mur, 1.4 * mur) * CFrame.Angles(0.85 * mur, -0.15 * mur, 0.2 * mur)
+	local L = base * sprintPose * accroupiPose * mouvement * repli * bob * sway * sortie * recul * rueKill * special * coup
+	local cf = camera.CFrame * L
 	-- tout ce qui s'appelle « Barillet... » tourne autour de l'axe du barillet
 	local pivot
 	local centre = S.centreBarillet or Vector3.new(0, 0.5, -0.42)
@@ -1947,14 +2080,17 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			ejecterDouilles(cf * bascule * CFrame.new(centre))
 		end
 	end
+	local camCF = camera.CFrame
 	for _, piece in ipairs(vue.parts) do
-		local c = cf
-		if tour and piece.nom ~= "Bras" then c = c * tour end
+		local rel = L
+		if tour and piece.nom ~= "Bras" then rel = rel * tour end
 		if pivot and string.sub(piece.nom, 1, 8) == "Barillet" then
-			piece.p.CFrame = c * pivot * piece.o
+			rel = rel * pivot * piece.o
 		else
-			piece.p.CFrame = c * piece.o
+			rel = rel * piece.o
 		end
+		-- même place à l'écran, mais réduite et rapprochée (voir ECHELLE_VUE)
+		piece.p.CFrame = camCF * CFrame.new(rel.Position * ECHELLE_VUE) * rel.Rotation
 	end
 end)
 

@@ -52,7 +52,7 @@ local CONFIG = {
 
 	PV = 100,
 	VITESSE = 19,                -- vitesse de marche (pas de course ; le client gère visée, accroupi, glissade)
-	REAPPARITION = 10,           -- secondes avant de réapparaître (Espace = réapparaître tout de suite)
+	REAPPARITION = 10,           -- secondes de spectateur après la mort, puis retour au lobby (Espace = tout de suite)
 	REAPPARITION_BOT = 3,
 	PROTECTION = 2,              -- invincible à l'apparition (annulé dès qu'on tire)
 	SOIN_KILL = 20,
@@ -1540,7 +1540,7 @@ surMort = function(fiche)
 	if fiche.joueur then
 		local hrpT = tueur and tueur.modele:FindFirstChild("HumanoidRootPart")
 		R.Mort:FireClient(fiche.joueur, tueur and tueur.nom or nil, CONFIG.REAPPARITION, hrpT and hrpT.Position or nil,
-			tueur and tueur.humanoid and math.ceil(tueur.humanoid.Health) or nil)
+			tueur and tueur.humanoid and math.ceil(tueur.humanoid.Health) or nil, tueur and tueur.modele or nil)
 	end
 	publierScores()
 	if enCours and tueur then
@@ -1912,15 +1912,22 @@ R.Voter.OnServerEvent:Connect(function(joueur, i)
 	publierVotes()
 end)
 
--- Espace pendant l'écran de mort : on réapparaît tout de suite (seulement si on est vraiment mort)
-R.Reapparaitre.OnServerEvent:Connect(function(joueur)
-	if manche.etat ~= "Match" or not joueur:GetAttribute("EnArene") then return end
-	local perso = joueur.Character
-	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
-	if hum and hum.Health > 0 then return end
+-- après la mort (10 s de spectateur) : retour au LOBBY. Il faut rappuyer sur PLAY pour revenir dans le match.
+local function retourLobby(joueur, perso)
+	if not joueur.Parent or joueur.Character ~= perso then return end
 	if perso and perso:GetAttribute("Reapparition") then return end
 	if perso then perso:SetAttribute("Reapparition", true) end
-	task.spawn(faireApparaitre, joueur)
+	joueur:SetAttribute("Pret", false)
+	joueursPrets()
+	faireApparaitre(joueur) -- Pret = false -> réapparaît dans la zone d'attente, le menu s'affiche
+end
+
+-- Espace pendant l'écran de mort : retour au lobby tout de suite (seulement si on est vraiment mort)
+R.Reapparaitre.OnServerEvent:Connect(function(joueur)
+	local perso = joueur.Character
+	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
+	if not joueur:GetAttribute("EnArene") or (hum and hum.Health > 0) then return end
+	task.spawn(retourLobby, joueur, perso)
 end)
 
 R.Jouer.OnServerEvent:Connect(function(joueur, pret)
@@ -2106,7 +2113,12 @@ local function surJoueur(joueur)
 		end)
 		hum.Died:Connect(function()
 			task.delay(CONFIG.REAPPARITION, function()
-				if joueur.Parent and joueur.Character == perso then faireApparaitre(joueur) end
+				if not joueur.Parent or joueur.Character ~= perso then return end
+				if joueur:GetAttribute("EnArene") then
+					retourLobby(joueur, perso)
+				else
+					faireApparaitre(joueur)
+				end
 			end)
 		end)
 	end)
