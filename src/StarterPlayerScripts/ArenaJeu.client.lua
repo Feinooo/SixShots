@@ -778,15 +778,14 @@ local function construireVue(outil)
 		local mainReelle = perso and (perso:FindFirstChild("RightHand") or perso:FindFirstChild("Right Arm"))
 		if mainReelle then peau = mainReelle.Color end
 	end
+	-- un seul bras rectangle (pas de main à part), son bout tient la crosse
 	local lisse = Enum.Material.SmoothPlastic
 	if outil.Name == "Sheriff" then
-		membre(Vector3.new(0.4, 0.46, 0.44), peau, lisse, CFrame.new(0, -0.12, 0.13) * CFrame.Angles(math.rad(-14), 0, 0))
-		membre(Vector3.new(0.5, 0.5, 3.2), peau, lisse, CFrame.new(0.04, -0.5, 1.85) * CFrame.Angles(0.2, 0, 0))
+		membre(Vector3.new(0.55, 0.55, 3.4), peau, lisse, CFrame.new(0, -0.32, 1.5) * CFrame.Angles(0.22, 0, 0))
 	else
-		membre(Vector3.new(0.42, 0.44, 0.48), peau, lisse, CFrame.new(0, 0, 0.16))
-		membre(Vector3.new(0.5, 0.5, 3.2), peau, lisse, CFrame.new(0.04, -0.2, 1.85) * CFrame.Angles(0.1, 0, 0))
+		membre(Vector3.new(0.55, 0.55, 3.4), peau, lisse, CFrame.new(0, -0.05, 1.75) * CFrame.Angles(0.1, 0, 0))
 	end
-	S.ligneVisee = modele:GetAttribute("LigneVisee") or 0.83
+	S.ligneVisee = modele:GetAttribute("LigneVisee") or 0.87
 	S.centreBarillet = modele:GetAttribute("CentreBarillet") or Vector3.new(0, 0.5, -0.42)
 	m.Parent = camera
 	S.vue = { modele = m, parts = parts, type = outil.Name, bout = bout, debut = os.clock() }
@@ -1475,7 +1474,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		-- petit et bas à droite : le haut de l'arme reste sous la ligne du réticule
 		local hanche = CFrame.new(1.05, -1.25, -2.6) * CFrame.Angles(0.12, 0.24, 0.16)
 		-- en visée : au centre, assez loin pour rester petit, guidon pile sur le réticule
-		local visee = CFrame.new(0, -(S.ligneVisee or 0.83), -2.7)
+		local visee = CFrame.new(0, -(S.ligneVisee or 0.87), -2.7)
 		base = hanche:Lerp(visee, ads)
 	else
 		base = CFrame.new(1.05, -1.15, -2.2) * CFrame.Angles(0.2, 0.3, 0.1)
