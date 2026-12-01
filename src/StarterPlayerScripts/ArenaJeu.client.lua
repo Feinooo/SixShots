@@ -786,7 +786,8 @@ local function construireVue(outil)
 		membre(Vector3.new(0.42, 0.44, 0.48), peau, lisse, CFrame.new(0, 0, 0.16))
 		membre(Vector3.new(0.5, 0.5, 3.2), peau, lisse, CFrame.new(0.04, -0.2, 1.85) * CFrame.Angles(0.1, 0, 0))
 	end
-	S.ligneVisee = modele:GetAttribute("LigneVisee") or 0.81
+	S.ligneVisee = modele:GetAttribute("LigneVisee") or 0.83
+	S.centreBarillet = modele:GetAttribute("CentreBarillet") or Vector3.new(0, 0.5, -0.42)
 	m.Parent = camera
 	S.vue = { modele = m, parts = parts, type = outil.Name, bout = bout, debut = os.clock() }
 end
@@ -1474,7 +1475,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		-- petit et bas à droite : le haut de l'arme reste sous la ligne du réticule
 		local hanche = CFrame.new(1.05, -1.25, -2.6) * CFrame.Angles(0.12, 0.24, 0.16)
 		-- en visée : au centre, assez loin pour rester petit, guidon pile sur le réticule
-		local visee = CFrame.new(0, -(S.ligneVisee or 0.81), -2.7)
+		local visee = CFrame.new(0, -(S.ligneVisee or 0.83), -2.7)
 		base = hanche:Lerp(visee, ads)
 	else
 		base = CFrame.new(1.05, -1.15, -2.2) * CFrame.Angles(0.2, 0.3, 0.1)
@@ -1482,10 +1483,18 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	local sprintPose = CFrame.new():Lerp(CFrame.new(-0.1, -0.35, 0.2) * CFrame.Angles(-0.5, 0.75, 0.25), S.sprintAlpha)
 	local accroupiPose = (S.accroupi or S.glisse) and CFrame.new(-0.05, 0.03, 0) * CFrame.Angles(0, 0, 0.08) or CFrame.new()
 	local cf = camera.CFrame * base * sprintPose * accroupiPose * bob * sway * sortie * recul * special * coup
+	-- tout ce qui s'appelle « Barillet... » tourne autour de l'axe du barillet
+	local pivot
+	if spin ~= 0 then
+		local centre = S.centreBarillet or Vector3.new(0, 0.5, -0.42)
+		pivot = CFrame.new(centre) * CFrame.Angles(0, 0, spin) * CFrame.new(-centre)
+	end
 	for _, piece in ipairs(vue.parts) do
-		local c = cf * piece.o
-		if spin ~= 0 and piece.nom == "Barillet" then c = c * CFrame.Angles(spin, 0, 0) end
-		piece.p.CFrame = c
+		if pivot and string.sub(piece.nom, 1, 8) == "Barillet" then
+			piece.p.CFrame = cf * pivot * piece.o
+		else
+			piece.p.CFrame = cf * piece.o
+		end
 	end
 end)
 

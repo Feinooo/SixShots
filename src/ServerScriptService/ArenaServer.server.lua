@@ -193,44 +193,91 @@ local function construireSheriff(skin)
 	local g, mg = skin.crosse, Enum.Material[skin.matCrosse]
 	local d = skin.detail
 	local M = Enum.Material.Metal
-	local sombre = c:Lerp(Color3.new(0, 0, 0), 0.35)
+	local sombre = c:Lerp(Color3.new(0, 0, 0), 0.4)
+	local clair = c:Lerp(Color3.new(1, 1, 1), 0.18)
+	local trou = Color3.fromRGB(12, 12, 14)
+	local X90 = CFrame.Angles(0, 0, math.pi / 2) -- cylindre couché sur le côté (axe gauche-droite)
 	local function incl(deg) return CFrame.Angles(math.rad(deg), 0, 0) end
-	-- revolver classique, fin : canon rond, barillet rond, crosse arrondie (« bec d'oiseau »)
+	local CENTRE = Vector3.new(0, 0.5, -0.42) -- centre du barillet (le client le fait tourner autour)
+
 	local h = pieceArme(outil, "Handle", Vector3.new(0.25, 0.25, 0.25), CFrame.new(), g, mg)
 	h.Transparency = 1
-	-- crosse courbée en 3 morceaux + dos métal
-	pieceArme(outil, "Crosse1", Vector3.new(0.26, 0.5, 0.38), CFrame.new(0, 0.08, 0.1) * incl(-8), g, mg)
-	pieceArme(outil, "Crosse2", Vector3.new(0.26, 0.42, 0.38), CFrame.new(0, -0.3, 0.2) * incl(-26), g, mg)
-	pieceArme(outil, "Crosse3", Vector3.new(0.26, 0.38, 0.38), CFrame.new(0, -0.55, 0.32) * CFrame.Angles(0, 0, math.pi / 2), g, mg, CYL)
-	pieceArme(outil, "DosCrosse", Vector3.new(0.27, 0.72, 0.06), CFrame.new(0, -0.1, 0.31) * incl(-20), c, mc)
-	-- carcasse + bande du dessus
-	pieceArme(outil, "Carcasse", Vector3.new(0.26, 0.4, 0.72), CFrame.new(0, 0.48, -0.24), c, mc)
-	pieceArme(outil, "Bande", Vector3.new(0.16, 0.08, 0.92), CFrame.new(0, 0.74, -0.38), c, mc)
-	-- barillet rond (tourne pendant la recharge)
-	pieceArme(outil, "Barillet", Vector3.new(0.58, 0.54, 0.54), CFrame.new(0, 0.5, -0.42) * Y90, sombre, mc, CYL)
-	pieceArme(outil, "FaceBarillet", Vector3.new(0.04, 0.42, 0.42), CFrame.new(0, 0.5, -0.725) * Y90, c, mc, CYL)
-	-- canon rond + logement de la baguette dessous
-	pieceArme(outil, "Canon", Vector3.new(1.55, 0.2, 0.2), CFrame.new(0, 0.62, -1.48) * Y90, c, mc, CYL)
-	pieceArme(outil, "Baguette", Vector3.new(1.0, 0.11, 0.11), CFrame.new(0, 0.47, -1.2) * Y90, sombre, mc, CYL)
-	pieceArme(outil, "Bouche", Vector3.new(0.04, 0.13, 0.13), CFrame.new(0, 0.62, -2.26) * Y90, Color3.fromRGB(10, 10, 10), M, CYL)
-	-- visée : guidon devant, cran derrière (ligne de visée à Y = 0.81)
-	pieceArme(outil, "Guidon", Vector3.new(0.04, 0.12, 0.14), CFrame.new(0, 0.76, -2.15), c, mc)
+
+	-- CROSSE : courbée, bout arrondi, plaquettes + médaillon de chaque côté
+	pieceArme(outil, "Crosse1", Vector3.new(0.24, 0.5, 0.36), CFrame.new(0, 0.08, 0.1) * incl(-8), g, mg)
+	pieceArme(outil, "Crosse2", Vector3.new(0.24, 0.42, 0.36), CFrame.new(0, -0.3, 0.2) * incl(-26), g, mg)
+	pieceArme(outil, "Crosse3", Vector3.new(0.24, 0.36, 0.36), CFrame.new(0, -0.53, 0.31) * X90, g, mg, CYL)
+	pieceArme(outil, "Plaquette", Vector3.new(0.27, 0.62, 0.26), CFrame.new(0, -0.12, 0.17) * incl(-17), g:Lerp(Color3.new(1, 1, 1), 0.08), mg)
+	pieceArme(outil, "Medaillon", Vector3.new(0.29, 0.11, 0.11), CFrame.new(0, -0.08, 0.16) * X90, d, M, CYL)
+	pieceArme(outil, "DosCrosse", Vector3.new(0.25, 0.74, 0.06), CFrame.new(0, -0.1, 0.32) * incl(-20), c, mc)
+	pieceArme(outil, "Calotte", Vector3.new(0.25, 0.4, 0.4), CFrame.new(0, -0.55, 0.32) * X90, c, mc, CYL)
+
+	-- CARCASSE : arrondie derrière (là où est le chien) et devant en bas
+	pieceArme(outil, "Carcasse", Vector3.new(0.26, 0.36, 0.62), CFrame.new(0, 0.46, -0.2), c, mc)
+	pieceArme(outil, "CarcasseArriere", Vector3.new(0.26, 0.34, 0.34), CFrame.new(0, 0.58, 0.02) * X90, c, mc, CYL)
+	pieceArme(outil, "CarcasseAvant", Vector3.new(0.26, 0.2, 0.2), CFrame.new(0, 0.32, -0.5) * X90, c, mc, CYL)
+	pieceArme(outil, "Bande", Vector3.new(0.16, 0.08, 0.95), CFrame.new(0, 0.75, -0.4), c, mc)
 	for _, sx in ipairs({ -1, 1 }) do
-		pieceArme(outil, "Cran", Vector3.new(0.04, 0.07, 0.08), CFrame.new(sx * 0.05, 0.805, 0.02), c, mc)
+		pieceArme(outil, "Gravure", Vector3.new(0.01, 0.04, 0.46), CFrame.new(sx * 0.133, 0.4, -0.2), d, M)
+		pieceArme(outil, "Vis", Vector3.new(0.02, 0.06, 0.06), CFrame.new(sx * 0.135, 0.52, 0.02) * X90, d, M, CYL)
+		pieceArme(outil, "Vis", Vector3.new(0.02, 0.05, 0.05), CFrame.new(sx * 0.135, 0.33, -0.36) * X90, d, M, CYL)
 	end
-	-- chien avec son ergot
-	pieceArme(outil, "Chien", Vector3.new(0.08, 0.2, 0.12), CFrame.new(0, 0.62, 0.08), sombre, M)
-	pieceArme(outil, "Ergot", Vector3.new(0.08, 0.1, 0.28), CFrame.new(0, 0.74, 0.2) * incl(-35), sombre, M)
-	-- pontet arrondi + détente
-	pieceArme(outil, "Pontet", Vector3.new(0.05, 0.05, 0.36), CFrame.new(0, 0.11, -0.3), c, mc)
-	pieceArme(outil, "PontetAvant", Vector3.new(0.05, 0.22, 0.05), CFrame.new(0, 0.2, -0.49) * incl(18), c, mc)
-	pieceArme(outil, "Detente", Vector3.new(0.04, 0.17, 0.04), CFrame.new(0, 0.23, -0.27) * incl(15), sombre, M)
-	pieceArme(outil, "Vis", Vector3.new(0.28, 0.06, 0.06), CFrame.new(0, 0.42, -0.08) * CFrame.Angles(0, 0, math.pi / 2), d, M, CYL)
+
+	-- BARILLET : rond, biseauté, 6 cannelures, 6 chambres visibles devant
+	pieceArme(outil, "Barillet", Vector3.new(0.56, 0.56, 0.56), CFrame.new(CENTRE) * Y90, c, mc, CYL)
+	pieceArme(outil, "BarilletAvant", Vector3.new(0.05, 0.5, 0.5), CFrame.new(CENTRE + Vector3.new(0, 0, -0.3)) * Y90, clair, mc, CYL)
+	pieceArme(outil, "BarilletArriere", Vector3.new(0.05, 0.5, 0.5), CFrame.new(CENTRE + Vector3.new(0, 0, 0.3)) * Y90, clair, mc, CYL)
+	for i = 0, 5 do
+		local a = math.rad(i * 60 + 30)
+		pieceArme(outil, "BarilletCannelure", Vector3.new(0.07, 0.06, 0.36), CFrame.new(CENTRE) * CFrame.Angles(0, 0, a) * CFrame.new(0, 0.26, 0), sombre, mc)
+		local b = math.rad(i * 60)
+		pieceArme(outil, "BarilletChambre", Vector3.new(0.03, 0.1, 0.1), CFrame.new(CENTRE) * CFrame.Angles(0, 0, b) * CFrame.new(0, 0.15, -0.33) * Y90, trou, M, CYL)
+	end
+	pieceArme(outil, "BarilletAxe", Vector3.new(0.05, 0.08, 0.08), CFrame.new(CENTRE + Vector3.new(0, 0, -0.34)) * Y90, d, M, CYL)
+
+	-- CANON : rond avec bande ventilée dessus, bouche renforcée
+	pieceArme(outil, "Canon", Vector3.new(1.5, 0.2, 0.2), CFrame.new(0, 0.62, -1.47) * Y90, c, mc, CYL)
+	pieceArme(outil, "BandeCanon", Vector3.new(0.07, 0.07, 1.42), CFrame.new(0, 0.725, -1.47), c, mc)
+	pieceArme(outil, "Bouche", Vector3.new(0.1, 0.25, 0.25), CFrame.new(0, 0.62, -2.18) * Y90, clair, mc, CYL)
+	pieceArme(outil, "Ame", Vector3.new(0.02, 0.1, 0.1), CFrame.new(0, 0.62, -2.235) * Y90, trou, M, CYL)
+	pieceArme(outil, "BagueCanon", Vector3.new(0.06, 0.23, 0.23), CFrame.new(0, 0.62, -0.82) * Y90, clair, mc, CYL)
+	-- baguette d'éjection sous le canon
+	pieceArme(outil, "Baguette", Vector3.new(0.95, 0.12, 0.12), CFrame.new(0, 0.46, -1.2) * Y90, sombre, mc, CYL)
+	pieceArme(outil, "TeteBaguette", Vector3.new(0.08, 0.15, 0.15), CFrame.new(0, 0.46, -1.7) * Y90, d, M, CYL)
+
+	-- VISÉE : guidon devant, cran derrière (ligne de visée à Y = 0.83)
+	pieceArme(outil, "Guidon", Vector3.new(0.04, 0.11, 0.13), CFrame.new(0, 0.8, -2.1), c, mc)
+	for _, sx in ipairs({ -1, 1 }) do
+		pieceArme(outil, "Cran", Vector3.new(0.04, 0.08, 0.08), CFrame.new(sx * 0.05, 0.81, 0.02), c, mc)
+	end
+
+	-- CHIEN : corps + ergot strié
+	pieceArme(outil, "Chien", Vector3.new(0.08, 0.22, 0.12), CFrame.new(0, 0.66, 0.12), sombre, M)
+	pieceArme(outil, "Ergot", Vector3.new(0.09, 0.08, 0.26), CFrame.new(0, 0.78, 0.24) * incl(-35), sombre, M)
+	for i = 0, 2 do
+		pieceArme(outil, "Strie", Vector3.new(0.1, 0.02, 0.03), CFrame.new(0, 0.83 + i * 0.03, 0.2 + i * 0.05) * incl(-35), trou, M)
+	end
+
+	-- PONTET arrondi (fait de petits segments) + détente courbée
+	local cy, cz, r = 0.24, -0.33, 0.15
+	for t = -40, 170, 30 do
+		local a = math.rad(t)
+		local pos = Vector3.new(0, cy - r * math.cos(a), cz - r * math.sin(a))
+		local tangente = Vector3.new(0, r * math.sin(a), -r * math.cos(a))
+		pieceArme(outil, "Pontet", Vector3.new(0.05, 0.05, 0.1), CFrame.lookAt(pos, pos + tangente), c, mc)
+	end
+	pieceArme(outil, "Detente", Vector3.new(0.04, 0.1, 0.04), CFrame.new(0, 0.3, -0.29) * incl(5), sombre, M)
+	pieceArme(outil, "DetenteBas", Vector3.new(0.04, 0.08, 0.04), CFrame.new(0, 0.22, -0.27) * incl(30), sombre, M)
+
+	-- LUEURS (skins avec accent)
 	if skin.accent then
-		pieceArme(outil, "Lueur", Vector3.new(0.035, 0.025, 1.3), CFrame.new(0, 0.725, -1.5), skin.accent, Enum.Material.Neon)
-		pieceArme(outil, "LueurCrosse", Vector3.new(0.27, 0.26, 0.16), CFrame.new(0, -0.05, 0.12) * incl(-12), skin.accent, Enum.Material.Neon)
+		pieceArme(outil, "Lueur", Vector3.new(0.03, 0.02, 1.3), CFrame.new(0, 0.765, -1.5), skin.accent, Enum.Material.Neon)
+		pieceArme(outil, "BarilletLueur", Vector3.new(0.03, 0.575, 0.575), CFrame.new(CENTRE) * Y90, skin.accent, Enum.Material.Neon, CYL)
+		pieceArme(outil, "LueurCrosse", Vector3.new(0.275, 0.4, 0.05), CFrame.new(0, -0.12, 0.05) * incl(-17), skin.accent, Enum.Material.Neon)
 	end
-	outil:SetAttribute("LigneVisee", 0.81)
+
+	outil:SetAttribute("LigneVisee", 0.83)
+	outil:SetAttribute("CentreBarillet", CENTRE)
 	local bout = Instance.new("Attachment")
 	bout.Name = "Bout"
 	bout.Position = Vector3.new(0, 0.62, -2.3)
