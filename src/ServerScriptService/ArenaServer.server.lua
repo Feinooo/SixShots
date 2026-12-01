@@ -37,7 +37,7 @@ local CONFIG = {
 	KILLS_VICTOIRE = 25,
 
 	PV = 100,
-	VITESSE = 16,                -- vitesse de marche (le client gère sprint, visée, accroupi, glissade)
+	VITESSE = 19,                -- vitesse de marche (pas de course ; le client gère visée, accroupi, glissade)
 	REAPPARITION = 3,
 	PROTECTION = 2,              -- invincible à l'apparition (annulé dès qu'on tire)
 	SOIN_KILL = 30,

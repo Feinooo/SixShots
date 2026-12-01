@@ -61,7 +61,7 @@ local REG = {
 	viseurStyle = "Cross", viseurCouleur = "#FFFFFF", viseurTaille = 0.8, viseurEcart = 3, viseurEpaisseur = 2,
 	viseurContour = true, viseurDynamique = true, volEffets = 0.8,
 	touches = {
-		Tirer = "MouseButton1", Viser = "MouseButton2", Recharger = "R", Glisser = "LeftControl", Sprint = "LeftShift",
+		Tirer = "MouseButton1", Viser = "MouseButton2", Recharger = "R", Glisser = "LeftControl",
 		Inspecter = "T", Arme1 = "One", Arme2 = "Two", Sauter = "Space",
 		Avancer = "W", Reculer = "S", Gauche = "A", Droite = "D", Scores = "Tab", Menu = "M",
 	},
@@ -486,8 +486,7 @@ do
 	UI.mTir = rond("FIRE", -150, -150, 90, THEME.rouge)
 	UI.mVise = rond("AIM", -40, -260, 64)
 	UI.mRecharge = rond("R", -120, -260, 56)
-	UI.mAccroupi = rond("CROUCH", -40, -40, 64)
-	UI.mSprint = rond("RUN", -260, -60, 60)
+	UI.mAccroupi = rond("SLIDE", -40, -40, 64)
 end
 
 ---------------------------------------------------------------------------
@@ -577,7 +576,7 @@ local function construireAides()
 	end
 	local T = REG.touches
 	for i, a in ipairs({
-		{ T.Tirer, "Shoot" }, { T.Viser, "Aim" }, { T.Recharger, "Reload" }, { T.Sprint, "Sprint" },
+		{ T.Tirer, "Shoot" }, { T.Viser, "Aim" }, { T.Recharger, "Reload" },
 		{ T.Glisser, "Slide / Crouch" }, { T.Inspecter, "Inspect" }, { T.Arme1, "Sheriff" }, { T.Arme2, "Knife" },
 		{ T.Scores, "Scoreboard" }, { T.Menu, "Menu" },
 	}) do
@@ -932,6 +931,7 @@ local function tirer()
 	S.dernierTir = t
 	S.balles -= 1
 	S.inspectDebut = nil
+	if S.vue then S.vue.tourFini = true end -- tirer coupe le tour de l'arme
 	S.sprintBloque = t + 0.45
 	S.sprint = false
 	majMunitions()
@@ -987,7 +987,7 @@ local function appuiGlisser()
 	local hrp = perso and perso:FindFirstChild("HumanoidRootPart")
 	if not hum or not hrp or S.mort then return end
 	local vitesse = S.vitesseH
-	if (S.sprint or vitesse > 19) and S.auSol and not S.glisse and os.clock() >= S.glisseRecharge then
+	if vitesse > 12 and S.auSol and not S.glisse and os.clock() >= S.glisseRecharge then
 		local v = hrp.AssemblyLinearVelocity
 		local plat = Vector3.new(v.X, 0, v.Z)
 		if plat.Magnitude > 1 then
@@ -1061,9 +1061,8 @@ end)
 UI.mTir.Activated:Connect(action)
 UI.mRecharge.Activated:Connect(demanderRecharge)
 UI.mVise.Activated:Connect(function() S.viseMobile = not S.viseMobile end)
-UI.mSprint.Activated:Connect(function() S.sprintMobile = not S.sprintMobile end)
 UI.mAccroupi.Activated:Connect(function()
-	if S.vitesseH > 19 and not S.glisse then
+	if S.vitesseH > 12 and not S.glisse then
 		appuiGlisser()
 	else
 		S.accroupiMobile = not S.accroupiMobile
@@ -1297,8 +1296,7 @@ local function deplacer(dt, hum, hrp, fige)
 	local dir = avant * z + droite * x
 	if dir.Magnitude > 1 then dir = dir.Unit end
 
-	local veutSprint = (CLAVIER and actif and estEnfonce(T.Sprint) and z > 0) or (TACTILE and S.sprintMobile and hum.MoveDirection.Magnitude > 0.5)
-	S.sprint = veutSprint and not S.vise and not S.accroupi and not S.glisse and os.clock() >= S.sprintBloque
+	S.sprint = false -- pas de course : seulement la glissade
 
 	local vitesse = CFG.vitesse
 	if S.glisse then
@@ -1432,6 +1430,21 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	local e = math.clamp((t - vue.debut) / 0.3, 0, 1)
 	local inv = (1 - e) ^ 2
 	local sortie = CFrame.new(0, -1.1 * inv, 0.3 * inv) * CFrame.Angles(-0.9 * inv, 0, 0)
+	-- tour façon Far West quand on sort le Sheriff : l'arme tourne autour du doigt sur la détente
+	local tour
+	if vue.type == "Sheriff" and not vue.tourFini then
+		local p = (t - vue.debut - 0.08) / 0.62
+		if p >= 1 then
+			vue.tourFini = true
+		elseif p > 0 then
+			local ease = 1 - (1 - p) ^ 3
+			local angle = (1 - ease) * math.pi * 2
+			local doigt = Vector3.new(0, 0.24, -0.33)
+			tour = CFrame.new(doigt) * CFrame.Angles(angle, 0, 0) * CFrame.new(-doigt)
+		else
+			tour = CFrame.new()
+		end
+	end
 	local r = S.recul
 	-- recul visuel léger : l'arme recule vers toi au lieu de monter devant la cible
 	local recul = CFrame.new(0, 0.015 * r, 0.22 * r) * CFrame.Angles(0.18 * r * (1 - 0.6 * ads), 0, 0)
@@ -1489,10 +1502,12 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		pivot = CFrame.new(centre) * CFrame.Angles(0, 0, spin) * CFrame.new(-centre)
 	end
 	for _, piece in ipairs(vue.parts) do
+		local c = cf
+		if tour and piece.nom ~= "Bras" then c = c * tour end
 		if pivot and string.sub(piece.nom, 1, 8) == "Barillet" then
-			piece.p.CFrame = cf * pivot * piece.o
+			piece.p.CFrame = c * pivot * piece.o
 		else
-			piece.p.CFrame = cf * piece.o
+			piece.p.CFrame = c * piece.o
 		end
 	end
 end)
