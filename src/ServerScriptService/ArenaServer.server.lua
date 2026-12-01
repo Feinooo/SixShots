@@ -501,7 +501,7 @@ end
 
 -- MAPS FAITES DANS BLENDER : couleurs appliquées d'après le nom des pièces (Bloc_Rouge_3, Neon_Cyan_2, Sol_Clair...)
 local PALETTE_ARCADE = {
-	Clair = Color3.fromRGB(235, 235, 242), Blanc = Color3.fromRGB(248, 248, 250), Gris = Color3.fromRGB(140, 145, 158),
+	Clair = Color3.fromRGB(196, 199, 208), Blanc = Color3.fromRGB(218, 220, 226), Gris = Color3.fromRGB(128, 132, 145),
 	Rouge = Color3.fromRGB(240, 64, 56), Orange = Color3.fromRGB(255, 140, 38), Jaune = Color3.fromRGB(255, 210, 40),
 	Bleu = Color3.fromRGB(46, 115, 242), Cyan = Color3.fromRGB(26, 216, 242), Violet = Color3.fromRGB(140, 76, 242),
 }
@@ -875,7 +875,7 @@ local CARTES = {
 	{
 		-- map arcade modélisée dans Blender (blender/map_arcade.py -> map_arcade.fbx -> ServerStorage.MapArcade)
 		id = "Arcade", nom = "ARCADE PLAZA", desc = "Arcade arena, jump pads", couleur = "#FF4FA0",
-		lumiere = { heure = 13, eclat = 3, ambiance = Color3.fromRGB(150, 150, 165), dehors = Color3.fromRGB(175, 175, 190), densite = 0.2, atm = Color3.fromRGB(230, 236, 250), decay = Color3.fromRGB(180, 190, 225), brume = 0.2, saturation = 0.32, contraste = 0.2, teinte = Color3.fromRGB(255, 252, 245), expo = 0.2, nuages = 0.45 },
+		lumiere = { heure = 14, eclat = 2.1, ambiance = Color3.fromRGB(120, 122, 135), dehors = Color3.fromRGB(140, 142, 155), densite = 0.25, atm = Color3.fromRGB(215, 222, 238), decay = Color3.fromRGB(170, 180, 210), brume = 0.3, saturation = 0.12, contraste = 0.12, teinte = Color3.fromRGB(255, 253, 248), expo = -0.1, nuages = 0.45 },
 		construire = function(t)
 			poserMapImportee(t, "MapArcade")
 		end,
@@ -971,17 +971,18 @@ local function appliquerLumiere(l)
 	local cc = effet("ColorCorrectionEffect", "ArenaCouleurs")
 	cc.Saturation = l.saturation or 0.25
 	cc.Contrast = l.contraste or 0.18
-	cc.Brightness = 0.03
+	cc.Brightness = 0
 	cc.TintColor = l.teinte or Color3.fromRGB(255, 250, 240)
 
+	-- lueur et rayons plus discrets (c'était trop « flashy »)
 	local bloom = effet("BloomEffect", "ArenaBloom")
-	bloom.Intensity = 0.6
-	bloom.Size = 28
-	bloom.Threshold = 1.25
+	bloom.Intensity = 0.3
+	bloom.Size = 24
+	bloom.Threshold = 1.7
 
 	local rayons = effet("SunRaysEffect", "ArenaRayons")
-	rayons.Intensity = 0.12
-	rayons.Spread = 0.7
+	rayons.Intensity = 0.06
+	rayons.Spread = 0.6
 
 	-- ciel + nuages
 	local ciel = Lighting:FindFirstChildOfClass("Sky") or nouveau("Sky", { Name = "ArenaCiel" }, Lighting)

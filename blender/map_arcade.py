@@ -20,7 +20,7 @@ scene = bpy.context.scene
 
 # palette arcade (même noms que dans le jeu)
 PALETTE = {
-    "Clair": (0.92, 0.92, 0.95), "Blanc": (0.97, 0.97, 0.98), "Gris": (0.55, 0.57, 0.62),
+    "Clair": (0.78, 0.79, 0.83), "Blanc": (0.86, 0.87, 0.9), "Gris": (0.55, 0.57, 0.62),
     "Rouge": (0.95, 0.25, 0.22), "Orange": (1.0, 0.55, 0.15), "Jaune": (1.0, 0.82, 0.15),
     "Bleu": (0.18, 0.45, 0.95), "Cyan": (0.1, 0.85, 0.95), "Violet": (0.55, 0.3, 0.95),
 }
@@ -60,7 +60,7 @@ def nommer(base):
     compteur[base] = compteur.get(base, 0) + 1
     return "%s_%d" % (base, compteur[base])
 
-def finir(o, base, biseau, segments=3, garder_nom=False):
+def finir(o, base, biseau, segments=1, garder_nom=False):
     nom = base if garder_nom else nommer(base)
     o.name = nom
     o.data.name = nom
@@ -79,9 +79,9 @@ def boite(base, cx, cy, z0, sx, sy, sz, biseau=0.3, garder_nom=False):
     o = bpy.context.active_object
     o.scale = (sx, sy, sz)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    return finir(o, base, min(biseau, sx / 2.2, sy / 2.2, sz / 2.2), garder_nom=garder_nom)
+    return finir(o, base, min(biseau * 0.25, 0.15, sx / 2.2, sy / 2.2, sz / 2.2), garder_nom=garder_nom)
 
-def cylindre(base, cx, cy, z0, rayon, hauteur, biseau=0.15, garder_nom=False, sommets=32):
+def cylindre(base, cx, cy, z0, rayon, hauteur, biseau=0.05, garder_nom=False, sommets=32):
     bpy.ops.mesh.primitive_cylinder_add(vertices=sommets, radius=rayon, depth=hauteur, location=(cx, cy, z0 + hauteur / 2))
     return finir(bpy.context.active_object, base, biseau, garder_nom=garder_nom)
 
