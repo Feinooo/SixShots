@@ -73,20 +73,34 @@ def finir(o, base, biseau, segments=1, garder_nom=False):
     EXPORT.append(o)
     return o
 
-def boite(base, cx, cy, z0, sx, sy, sz, biseau=0.3, garder_nom=False):
-    """Boîte posée : (cx, cy) = centre, z0 = bas, (sx, sy, sz) = taille."""
+# AGRANDISSEMENT : toute la map est décrite à l'échelle d'origine (116 x 116) puis agrandie ici.
+# EH = largeur/profondeur (x1.42 -> surface x2), EV = hauteur (x1.15 : les marches restent à 1 stud)
+EH, EV = 1.42, 1.15
+
+def boite_brute(base, cx, cy, z0, sx, sy, sz, biseau=0.3, garder_nom=False):
+    """Boîte posée, en studs réels : (cx, cy) = centre, z0 = bas, (sx, sy, sz) = taille."""
     bpy.ops.mesh.primitive_cube_add(size=1, location=(cx, cy, z0 + sz / 2))
     o = bpy.context.active_object
     o.scale = (sx, sy, sz)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     return finir(o, base, min(biseau * 0.25, 0.15, sx / 2.2, sy / 2.2, sz / 2.2), garder_nom=garder_nom)
 
-def cylindre(base, cx, cy, z0, rayon, hauteur, biseau=0.05, garder_nom=False, sommets=32):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=sommets, radius=rayon, depth=hauteur, location=(cx, cy, z0 + hauteur / 2))
+def boite(base, cx, cy, z0, sx, sy, sz, biseau=0.3, garder_nom=False):
+    """Boîte à l'échelle d'origine (agrandie automatiquement). Les objets très fins (néons) ne s'épaississent pas."""
+    ex = EH if sx > 1 else 1
+    ey = EH if sy > 1 else 1
+    ez = EV if sz > 0.5 else 1
+    return boite_brute(base, cx * EH, cy * EH, z0 * EV, sx * ex, sy * ey, sz * ez, biseau, garder_nom)
+
+def cylindre(base, cx, cy, z0, rayon, hauteur, biseau=0.05, garder_nom=False, sommets=32, agrandir_rayon=True):
+    r = rayon * (EH if agrandir_rayon else 1)
+    h = hauteur * (EV if hauteur > 0.5 else 1)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=sommets, radius=r, depth=h, location=(cx * EH, cy * EH, z0 * EV + h / 2))
     return finir(bpy.context.active_object, base, biseau, garder_nom=garder_nom)
 
-def repere(nom, x, y, z):
-    bpy.ops.mesh.primitive_cube_add(size=0.4, location=(x, y, z))
+def repere(nom, x, y, z, brut=False):
+    pos = (x, y, z) if brut else (x * EH, y * EH, z * EV)
+    bpy.ops.mesh.primitive_cube_add(size=0.4, location=pos)
     o = bpy.context.active_object
     o.name = nom
     o.data.name = nom
@@ -94,16 +108,17 @@ def repere(nom, x, y, z):
     EXPORT.append(o)
 
 def escalier(base, x_bas, x_haut, cy, largeur, hauteur):
-    """Marches de 1 stud qui montent de x_bas vers x_haut (chaque marche = 1 objet)."""
-    n = int(round(hauteur))
-    pas = (x_haut - x_bas) / n
+    """Marches de 1 stud qui montent de x_bas vers x_haut (chaque marche = 1 objet), échelle d'origine en entrée."""
+    xb, xh, y, l = x_bas * EH, x_haut * EH, cy * EH, largeur * EH
+    n = int(round(hauteur * EV))
+    pas = (xh - xb) / n
     for i in range(1, n + 1):
-        cx = x_bas + pas * (i - 0.5)
-        boite(base, cx, cy, 0, abs(pas) + 0.02, largeur, i, biseau=0.12)
+        boite_brute(base, xb + pas * (i - 0.5), y, 0, abs(pas) + 0.02, l, i, biseau=0.12)
 
 def pad(lettre, x, y, z, cible):
-    cylindre("Pad_" + lettre, x, y, z, 2.3, 0.45, biseau=0.12, garder_nom=True)
-    cylindre("Neon_Jaune_Anneau", x, y, z, 2.8, 0.3, biseau=0.08)
+    # les pads gardent leur taille (2.3 de rayon) : seule leur position s'agrandit
+    cylindre("Pad_" + lettre, x, y, z, 2.3, 0.45, biseau=0.12, garder_nom=True, agrandir_rayon=False)
+    cylindre("Neon_Jaune_Anneau", x, y, z, 2.8, 0.3, biseau=0.08, agrandir_rayon=False)
     repere("Cible_" + lettre, *cible)
 
 # ------------------------------------------------------------------ LA MAP
@@ -172,9 +187,9 @@ pad("G", 7, 7, 8, (2, 2, 16.6))        # du niveau 1 vers le niveau 2
 pad("H", -7, -7, 8, (-2, -2, 16.6))
 
 # repères pour le jeu (taille / orientation)
-repere("Marqueur_Origine", 0, 0, 0)
-repere("Marqueur_Echelle", 100, 0, 0)
-repere("Marqueur_Haut", 0, 0, 10)
+repere("Marqueur_Origine", 0, 0, 0, brut=True)
+repere("Marqueur_Echelle", 100, 0, 0, brut=True)
+repere("Marqueur_Haut", 0, 0, 10, brut=True)
 
 for o in EXPORT:
     bpy.ops.object.select_all(action="DESELECT")
@@ -224,9 +239,9 @@ soleil = bpy.context.active_object
 soleil.data.energy = 4
 soleil.rotation_euler = (math.radians(40), math.radians(15), math.radians(30))
 
-rendre(camera((0, 0, 200), (0, 0, 0), ortho=125), "map_dessus.png")
-rendre(camera((95, -95, 70), (0, 0, 2), focale=30), "map_34.png")
-rendre(camera((-44, -50, 5.5), (0, 0, 6), focale=22), "map_joueur.png")
+rendre(camera((0, 0, 260), (0, 0, 0), ortho=175), "map_dessus.png")
+rendre(camera((135, -135, 95), (0, 0, 2), focale=30), "map_34.png")
+rendre(camera((-62, -72, 5.5), (0, 0, 7), focale=22), "map_joueur.png")
 
 # ------------------------------------------------------------------ export FBX
 bpy.ops.object.select_all(action="DESELECT")

@@ -57,6 +57,8 @@ local CONFIG = {
 
 	PARC = Vector3.new(0, 400, -3000),   -- là où attendent les persos des joueurs qui sont dans le menu
 	ESPACEMENT_CARTES = 1200,
+	TEXTURE_GRILLE = "rbxassetid://6372755229", -- quadrillage des maps arcade ("" = pas de quadrillage)
+	TAILLE_CARREAU = 4,                  -- taille d'un carré du quadrillage, en studs
 	CARTE_TEST = "Arcade",               -- map toujours proposée au vote (pour la tester) ; nil = vote normal
 	MAJ_CLASSEMENTS = 120,               -- secondes entre deux mises à jour des top 100
 }
@@ -516,7 +518,18 @@ end
 
 -- Pose un modèle importé (ServerStorage.<nomSource>) comme map : remise à l'échelle grâce aux marqueurs,
 -- couleurs, jump pads (trajectoire calculée vers leur Cible_X), murs invisibles.
-local function poserMapImportee(t, nomSource)
+-- quadrillage posé sur toutes les faces (petits carrés) : texture de grille de la Baseplate de Roblox
+local function quadriller(partie)
+	for _, face in ipairs(Enum.NormalId:GetEnumItems()) do
+		nouveau("Texture", {
+			Name = "ArenaGrille", Face = face, Texture = CONFIG.TEXTURE_GRILLE,
+			StudsPerTileU = CONFIG.TAILLE_CARREAU, StudsPerTileV = CONFIG.TAILLE_CARREAU,
+			Color3 = Color3.new(0, 0, 0), Transparency = 0.7,
+		}, partie)
+	end
+end
+
+local function poserMapImportee(t, nomSource, demi)
 	local source = ServerStorage:FindFirstChild(nomSource)
 	if not source then error(nomSource .. " absente de ServerStorage (importe le .fbx et renomme-le " .. nomSource .. ")") end
 	local pieces = {}
@@ -562,6 +575,7 @@ local function poserMapImportee(t, nomSource)
 			local neon = string.sub(n, 1, 5) == "Neon_" or string.sub(n, 1, 4) == "Pad_"
 			c.Material = neon and Enum.Material.Neon or Enum.Material.SmoothPlastic
 			c.CastShadow = not neon
+			if not neon and CONFIG.TEXTURE_GRILLE ~= "" then quadriller(c) end
 			local lettre = string.match(n, "^Pad_(%a+)")
 			if lettre and cibles[lettre] then
 				-- trajectoire : on monte jusqu'à 8 studs au-dessus du plus haut point, puis on retombe sur la cible
@@ -579,7 +593,7 @@ local function poserMapImportee(t, nomSource)
 			c.Parent = t.dossier
 		end
 	end
-	t.murs(56, 0) -- murs invisibles seulement
+	t.murs(demi or 56, 0) -- murs invisibles seulement
 end
 
 -- Chaque map : nom, petite description, couleur (pour les cartes du vote), lumière, et fonction qui la construit.
@@ -875,9 +889,10 @@ local CARTES = {
 	{
 		-- map arcade modélisée dans Blender (blender/map_arcade.py -> map_arcade.fbx -> ServerStorage.MapArcade)
 		id = "Arcade", nom = "ARCADE PLAZA", desc = "Arcade arena, jump pads", couleur = "#FF4FA0",
+		demi = 79, -- demi-largeur intérieure (map 165 x 165)
 		lumiere = { heure = 14, eclat = 2.1, ambiance = Color3.fromRGB(120, 122, 135), dehors = Color3.fromRGB(140, 142, 155), densite = 0.25, atm = Color3.fromRGB(215, 222, 238), decay = Color3.fromRGB(170, 180, 210), brume = 0.3, saturation = 0.12, contraste = 0.12, teinte = Color3.fromRGB(255, 253, 248), expo = -0.1, nuages = 0.45 },
 		construire = function(t)
-			poserMapImportee(t, "MapArcade")
+			poserMapImportee(t, "MapArcade", 79)
 		end,
 	},
 }
@@ -888,8 +903,9 @@ local function genererSpawns(carte)
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { carte.dossier }
 	local candidats = {}
-	for x = -48, 48, 8 do
-		for z = -48, 48, 8 do
+	local m = (carte.demi or 56) - 8 -- on cherche des spawns sur toute la surface de la map
+	for x = -m, m, 8 do
+		for z = -m, m, 8 do
 			local pos = carte.origine + Vector3.new(x, 3.2, z)
 			local libre = true
 			for _, p in ipairs(workspace:GetPartBoundsInBox(CFrame.new(pos), Vector3.new(4, 5.5, 4), params)) do
