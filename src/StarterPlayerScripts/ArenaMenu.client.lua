@@ -51,7 +51,7 @@ local DEFAUTS = {
 }
 local ACTIONS = {
 	{ "Avancer", "Move forward" }, { "Reculer", "Move backward" }, { "Gauche", "Move left" }, { "Droite", "Move right" },
-	{ "Sauter", "Jump" }, { "Glisser", "Slide / Crouch" }, { "Tirer", "Shoot" }, { "Viser", "Aim" },
+	{ "Sauter", "Jump" }, { "Glisser", "Slide" }, { "Tirer", "Shoot" }, { "Viser", "Aim" },
 	{ "Recharger", "Reload" }, { "Inspecter", "Inspect weapon" }, { "Arme1", "Sheriff" }, { "Arme2", "Knife" },
 	{ "Scores", "Scoreboard" }, { "Menu", "Pause menu" },
 }

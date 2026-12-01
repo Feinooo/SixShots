@@ -577,7 +577,7 @@ local function construireAides()
 	local T = REG.touches
 	for i, a in ipairs({
 		{ T.Tirer, "Shoot" }, { T.Viser, "Aim" }, { T.Recharger, "Reload" },
-		{ T.Glisser, "Slide / Crouch" }, { T.Inspecter, "Inspect" }, { T.Arme1, "Sheriff" }, { T.Arme2, "Knife" },
+		{ T.Glisser, "Slide" }, { T.Inspecter, "Inspect" }, { T.Arme1, "Sheriff" }, { T.Arme2, "Knife" },
 		{ T.Scores, "Scoreboard" }, { T.Menu, "Menu" },
 	}) do
 		texte(UI.aides, {
@@ -995,15 +995,12 @@ local function appuiGlisser()
 			S.glisseRecharge = os.clock() + 1.2
 			S.sprint = false
 			jouerSon("glisse")
-			return
 		end
 	end
-	S.accroupi = true
+	-- pas d'accroupi : à l'arrêt, la touche ne fait rien
 end
 
-local function relacheGlisser()
-	if not S.glisse then S.accroupi = S.accroupiMobile end
-end
+local function relacheGlisser() end
 
 ---------------------------------------------------------------------------
 -- TOUCHES
@@ -1061,14 +1058,7 @@ end)
 UI.mTir.Activated:Connect(action)
 UI.mRecharge.Activated:Connect(demanderRecharge)
 UI.mVise.Activated:Connect(function() S.viseMobile = not S.viseMobile end)
-UI.mAccroupi.Activated:Connect(function()
-	if S.vitesseH > 12 and not S.glisse then
-		appuiGlisser()
-	else
-		S.accroupiMobile = not S.accroupiMobile
-		S.accroupi = S.accroupiMobile
-	end
-end)
+UI.mAccroupi.Activated:Connect(appuiGlisser)
 if UI.boutonSlot1 then UI.boutonSlot1.Activated:Connect(function() equiperNom("Sheriff") end) end
 if UI.boutonSlot2 then UI.boutonSlot2.Activated:Connect(function() equiperNom("Knife") end) end
 
@@ -1220,19 +1210,19 @@ local function nombreDegat(point, degats, tete)
 	echelle.Parent = boite
 	local couleur = tete and Color3.fromRGB(255, 196, 40) or Color3.fromRGB(150, 8, 14)
 	local contourCouleur = tete and Color3.fromRGB(90, 50, 0) or Color3.fromRGB(20, 0, 0)
-	-- deux moitiés : chacune montre le même chiffre mais n'en garde que le haut ou le bas
+	-- deux moitiés coupées verticalement : chacune montre le même chiffre mais n'en garde que la gauche ou la droite
 	local moities = {}
 	for i = 0, 1 do
 		local clip = Instance.new("Frame")
 		clip.BackgroundTransparency = 1
 		clip.ClipsDescendants = true
-		clip.Size = UDim2.fromScale(1, 0.5)
-		clip.Position = UDim2.fromScale(0, i * 0.5)
+		clip.Size = UDim2.fromScale(0.5, 1)
+		clip.Position = UDim2.fromScale(i * 0.5, 0)
 		clip.Parent = boite
 		local t = Instance.new("TextLabel")
 		t.BackgroundTransparency = 1
-		t.Size = UDim2.fromScale(1, 2)
-		t.Position = UDim2.fromScale(0, -i)
+		t.Size = UDim2.fromScale(2, 1)
+		t.Position = UDim2.fromScale(-i, 0)
 		t.Text = tostring(degats)
 		t.Font = F.titre
 		t.TextSize = tete and 40 or 30
@@ -1246,12 +1236,13 @@ local function nombreDegat(point, degats, tete)
 	TweenService:Create(bb, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { StudsOffsetWorldSpace = decalage + Vector3.new(0, 1.2, 0) }):Play()
 	task.delay(0.3, function()
 		if not boite.Parent then return end
-		local info = TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-		local haut, bas = moities[1], moities[2]
-		TweenService:Create(haut.clip, info, { Position = UDim2.new(0, -10, 0, -8) }):Play()
-		TweenService:Create(bas.clip, info, { Position = UDim2.new(0, 10, 0.5, 8) }):Play()
+		-- chaque moitié tombe de son côté (accélère comme une vraie chute)
+		local chute = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		local gauche, droite = moities[1], moities[2]
+		TweenService:Create(gauche.clip, chute, { Position = UDim2.new(0, -18, 0, 46) }):Play()
+		TweenService:Create(droite.clip, chute, { Position = UDim2.new(0.5, 18, 0, 46) }):Play()
 		for _, m in ipairs(moities) do
-			TweenService:Create(m.texte, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.05), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+			TweenService:Create(m.texte, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.15), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 		end
 	end)
 	Debris:AddItem(ancre, 1)
@@ -1274,7 +1265,7 @@ local function ejecterDouilles(cfBarillet)
 		d.CastShadow = false
 		d.Massless = true
 		d.Parent = effetsLocaux
-		d.AssemblyLinearVelocity = camera.CFrame.LookVector * -2 + camera.CFrame.RightVector * (math.random() * 2 - 3) + Vector3.new(0, 2 + math.random() * 2, 0)
+		d.AssemblyLinearVelocity = camera.CFrame.LookVector * -1.5 + camera.CFrame.RightVector * (math.random() * 1.5 - 2.5) + Vector3.new(0, -3 - math.random() * 2, 0)
 		d.AssemblyAngularVelocity = Vector3.new(math.random() * 20 - 10, math.random() * 20 - 10, math.random() * 20 - 10)
 		Debris:AddItem(d, 1.2)
 	end
@@ -1388,7 +1379,7 @@ local function deplacer(dt, hum, hrp, fige)
 		local p = (os.clock() - S.glisse.debut) / 0.8
 		if p >= 1 or (not S.auSol and p > 0.3) then
 			S.glisse = nil
-			S.accroupi = (CLAVIER and estEnfonce(T.Glisser)) or S.accroupiMobile
+			S.accroupi = false
 		else
 			vitesse = 36 - 22 * p
 			dir = S.glisse.dir
@@ -1535,36 +1526,53 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	local recul = CFrame.new(0, 0.015 * r, 0.22 * r) * CFrame.Angles(0.18 * r * (1 - 0.6 * ads), 0, 0)
 
 	local special, spin, sortieBarillet = CFrame.new(), 0, 0
+	local function seg(p, a, b) return math.clamp((p - a) / (b - a), 0, 1) end
+	local function sortieDos(x) -- dépasse un peu puis revient (effet « clac »)
+		local c1, c3 = 2.2, 3.2
+		return 1 + c3 * (x - 1) ^ 3 + c1 * (x - 1) ^ 2
+	end
+	local function doux(x) return x * x * (3 - 2 * x) end
 	if S.rechargeDebut and vue.type == "Sheriff" then
-		-- recharge : coup de poignet -> le barillet bascule sur le côté, les douilles tombent,
-		-- puis second coup de poignet -> il se referme en tournant
+		-- RECHARGE : coup de poignet sec à gauche -> le barillet jaillit sur le côté,
+		-- canon vers le ciel -> les douilles tombent, on revient, coup sec à droite -> il claque et se referme
 		local p = math.clamp((t - S.rechargeDebut) / CFG.recharge, 0, 1)
-		local function seg(a, b) return math.clamp((p - a) / (b - a), 0, 1) end
-		local pose = math.sin(math.min(1, p / 0.12) * math.pi / 2) * (1 - seg(0.88, 1))
-		special = CFrame.new(-0.22 * pose, 0.18 * pose, 0.12 * pose) * CFrame.Angles(0.3 * pose, 0.2 * pose, 0.85 * pose)
-		local coupOuvre = math.sin(seg(0.08, 0.2) * math.pi)
-		local coupFerme = math.sin(seg(0.72, 0.82) * math.pi)
-		special = special * CFrame.Angles(0.12 * coupFerme, 0, 0.4 * coupOuvre - 0.5 * coupFerme)
-		local ouvre = seg(0.08, 0.2)
-		ouvre = 1 - (1 - ouvre) ^ 3
-		local ferme = seg(0.72, 0.82)
-		sortieBarillet = ouvre * (1 - ferme)
-		spin = seg(0.72, 0.95) * math.pi * 2
-		if p >= 0.22 and not S.douillesEjectees then
+		local penche = sortieDos(seg(p, 0, 0.1)) * (1 - doux(seg(p, 0.82, 1)))
+		local leve = doux(seg(p, 0.14, 0.26)) * (1 - doux(seg(p, 0.34, 0.5)))
+		local coupFerme = math.sin(seg(p, 0.68, 0.76) * math.pi)
+		special = CFrame.new(-0.2 * penche, 0.12 * penche + 0.15 * leve, 0.1 * penche)
+			* CFrame.Angles(0.25 * penche + 0.75 * leve + 0.15 * coupFerme, 0.15 * penche, 0.95 * penche - 0.55 * coupFerme)
+		sortieBarillet = math.max(0, sortieDos(seg(p, 0.04, 0.13))) * (1 - seg(p, 0.68, 0.73))
+		spin = seg(p, 0.68, 0.9) * math.pi * 3
+		if p >= 0.18 and not S.douillesEjectees then
 			S.douillesEjectees = true
 			S.ejecterMaintenant = true
 		end
 	elseif S.inspectDebut then
-		local p = (t - S.inspectDebut) / 2.4
+		local p = (t - S.inspectDebut) / 3
 		if p >= 1 then
 			S.inspectDebut = nil
+		elseif vue.type == "Sheriff" then
+			-- INSPECTION : on lève l'arme et on montre le flanc, un tour complet sur le doigt,
+			-- on ouvre le barillet et on le fait tourner d'un coup de pouce, on le referme d'un coup sec
+			local montre = doux(seg(p, 0, 0.15)) * (1 - doux(seg(p, 0.86, 1)))
+			special = CFrame.new(-0.45 * montre, 0.3 * montre, 0.35 * montre) * CFrame.Angles(0.15 * montre, 1.15 * montre, 0.35 * montre)
+			local twirl = seg(p, 0.18, 0.4)
+			if twirl > 0 and twirl < 1 then
+				local doigt = Vector3.new(0, 0.24, -0.33)
+				tour = CFrame.new(doigt) * CFrame.Angles(-(1 - (1 - twirl) ^ 2) * math.pi * 2, 0, 0) * CFrame.new(-doigt)
+			end
+			sortieBarillet = math.max(0, sortieDos(seg(p, 0.45, 0.52))) * (1 - seg(p, 0.76, 0.8))
+			spin = (1 - (1 - seg(p, 0.52, 0.76)) ^ 2) * math.pi * 6
+			local claque = math.sin(seg(p, 0.76, 0.82) * math.pi)
+			special = special * CFrame.Angles(0, 0, -0.35 * claque)
 		else
-			local s = math.sin(p * math.pi)
-			if vue.type == "Sheriff" then
-				special = CFrame.new(-0.4 * s, 0.25 * s, 0.25 * s) * CFrame.Angles(0.2 * s, 1.1 * s, 0.9 * s)
-				if p > 0.5 then spin = (p - 0.5) * math.pi * 4 end
-			else
-				special = CFrame.new(-0.35 * s, 0.25 * s, 0.1 * s) * CFrame.Angles(0.3 * s, 0.8 * s, p * math.pi * 2)
+			-- couteau : lancé en l'air en tournant, rattrapé, puis on montre la lame
+			local saut = math.sin(seg(p, 0.1, 0.45) * math.pi)
+			local vrille = (1 - (1 - seg(p, 0.1, 0.45)) ^ 2) * math.pi * 4
+			local montre = doux(seg(p, 0.5, 0.62)) * (1 - doux(seg(p, 0.85, 1)))
+			special = CFrame.new(-0.35 * montre, 0.2 * montre, 0.2 * montre) * CFrame.Angles(0, 0.9 * montre, 0.4 * montre)
+			if saut > 0 then
+				tour = CFrame.new(-0.2 * saut, 0.9 * saut, 0) * CFrame.Angles(vrille, 0, 0) -- seul le couteau vole, le bras reste
 			end
 		end
 	end
