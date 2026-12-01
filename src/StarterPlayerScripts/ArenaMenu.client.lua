@@ -215,13 +215,7 @@ local function formater(n)
 	return r
 end
 local function sonClic()
-	local s = Instance.new("Sound")
-	s.SoundId = "rbxasset://sounds/electronicpingshort.wav"
-	s.Volume = 0.25 * REG.volEffets
-	s.PlaybackSpeed = 2.2
-	s.Parent = SoundService
-	s:Play()
-	game:GetService("Debris"):AddItem(s, 2)
+	-- pas de son de clic pour l'instant (seul le son du kill est gardé dans le jeu)
 end
 
 -- réticule (même dessin que dans le jeu) — renvoie une fonction maj(ecart)
