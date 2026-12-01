@@ -19,6 +19,7 @@ local StarterGui = game:GetService("StarterGui")
 local HttpService = game:GetService("HttpService")
 local SoundService = game:GetService("SoundService")
 local Debris = game:GetService("Debris")
+local TextService = game:GetService("TextService")
 
 local joueur = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -897,14 +898,9 @@ local function devier(dir, angle)
 	return (cf * CFrame.Angles(math.sin(t) * r, math.cos(t) * r, 0)).LookVector
 end
 
+-- précision parfaite : les balles partent toujours droit (saut, glissade, marche, hanche)
 local function ecartActuel()
-	local base = S.vise and 0.002 or 0.024
-	local mouvement = math.clamp(S.vitesseH / 16, 0, 1.6) * (S.vise and 0.008 or 0.02)
-	local air = S.auSol and 0 or 0.06
-	local e = base + mouvement + air + S.bloom
-	if S.accroupi then e *= 0.7 end
-	if S.sprint then e += 0.03 end
-	return e
+	return 0
 end
 
 local function enMatch()
@@ -986,8 +982,12 @@ local function appuiGlisser()
 	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
 	local hrp = perso and perso:FindFirstChild("HumanoidRootPart")
 	if not hum or not hrp or S.mort then return end
+	if S.glisse then
+		S.glisse = nil -- réappuyer pendant la glissade l'annule
+		return
+	end
 	local vitesse = S.vitesseH
-	if vitesse > 12 and S.auSol and not S.glisse and os.clock() >= S.glisseRecharge then
+	if vitesse > 12 and S.auSol and os.clock() >= S.glisseRecharge then
 		local v = hrp.AssemblyLinearVelocity
 		local plat = Vector3.new(v.X, 0, v.Z)
 		if plat.Magnitude > 1 then
@@ -1194,7 +1194,7 @@ local function nombreDegat(point, degats, tete)
 	local ancre = partieEffet(Vector3.new(0.1, 0.1, 0.1), CFrame.new(point), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)
 	ancre.Transparency = 1
 	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(160, 70)
+	bb.Size = UDim2.fromOffset(180, 80)
 	bb.AlwaysOnTop = true
 	bb.LightInfluence = 0
 	local decalage = Vector3.new((math.random() - 0.5) * 1.2, 0.6, 0)
@@ -1210,39 +1210,43 @@ local function nombreDegat(point, degats, tete)
 	echelle.Parent = boite
 	local couleur = tete and Color3.fromRGB(255, 196, 40) or Color3.fromRGB(150, 8, 14)
 	local contourCouleur = tete and Color3.fromRGB(90, 50, 0) or Color3.fromRGB(20, 0, 0)
-	-- deux moitiés coupées verticalement : chacune montre le même chiffre mais n'en garde que la gauche ou la droite
-	local moities = {}
-	for i = 0, 1 do
-		local clip = Instance.new("Frame")
-		clip.BackgroundTransparency = 1
-		clip.ClipsDescendants = true
-		clip.Size = UDim2.fromScale(0.5, 1)
-		clip.Position = UDim2.fromScale(i * 0.5, 0)
-		clip.Parent = boite
+	local taille = tete and 40 or 30
+	-- le chiffre est coupé entre le 1er caractère et le reste : « 5 | 0 », « 1 | 00 »
+	local texteComplet = tostring(degats)
+	local morceaux = { string.sub(texteComplet, 1, 1), string.sub(texteComplet, 2) }
+	local largeurs = {}
+	for i, m in ipairs(morceaux) do
+		largeurs[i] = TextService:GetTextSize(m, taille, F.titre, Vector2.new(400, 100)).X
+	end
+	local total = largeurs[1] + largeurs[2]
+	local etiquettes = {}
+	local x = -total / 2
+	for i, m in ipairs(morceaux) do
 		local t = Instance.new("TextLabel")
 		t.BackgroundTransparency = 1
-		t.Size = UDim2.fromScale(2, 1)
-		t.Position = UDim2.fromScale(-i, 0)
-		t.Text = tostring(degats)
+		t.AnchorPoint = Vector2.new(0, 0.5)
+		t.Size = UDim2.fromOffset(largeurs[i] + 2, taille + 6)
+		t.Position = UDim2.new(0.5, x, 0.5, 0)
+		t.Text = m
 		t.Font = F.titre
-		t.TextSize = tete and 40 or 30
+		t.TextSize = taille
 		t.TextColor3 = couleur
 		t.TextStrokeColor3 = contourCouleur
 		t.TextStrokeTransparency = 0
-		t.Parent = clip
-		moities[i + 1] = { clip = clip, texte = t }
+		t.Parent = boite
+		etiquettes[i] = { label = t, x = x }
+		x += largeurs[i]
 	end
 	TweenService:Create(echelle, TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	TweenService:Create(bb, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { StudsOffsetWorldSpace = decalage + Vector3.new(0, 1.2, 0) }):Play()
 	task.delay(0.3, function()
 		if not boite.Parent then return end
-		-- chaque moitié tombe de son côté (accélère comme une vraie chute)
+		-- le 1er morceau tombe à gauche en tournant, le reste tombe à droite
 		local chute = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		local gauche, droite = moities[1], moities[2]
-		TweenService:Create(gauche.clip, chute, { Position = UDim2.new(0, -18, 0, 46) }):Play()
-		TweenService:Create(droite.clip, chute, { Position = UDim2.new(0.5, 18, 0, 46) }):Play()
-		for _, m in ipairs(moities) do
-			TweenService:Create(m.texte, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.15), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		for i, e in ipairs(etiquettes) do
+			local sens = (i == 1) and -1 or 1
+			TweenService:Create(e.label, chute, { Position = UDim2.new(0.5, e.x + sens * 20, 0.5, 46), Rotation = sens * 35 }):Play()
+			TweenService:Create(e.label, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.15), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 		end
 	end)
 	Debris:AddItem(ancre, 1)
@@ -1552,28 +1556,31 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		if p >= 1 then
 			S.inspectDebut = nil
 		elseif vue.type == "Sheriff" then
-			-- INSPECTION : on lève l'arme et on montre le flanc, un tour complet sur le doigt,
-			-- on ouvre le barillet et on le fait tourner d'un coup de pouce, on le referme d'un coup sec
-			local montre = doux(seg(p, 0, 0.15)) * (1 - doux(seg(p, 0.86, 1)))
-			special = CFrame.new(-0.45 * montre, 0.3 * montre, 0.35 * montre) * CFrame.Angles(0.15 * montre, 1.15 * montre, 0.35 * montre)
-			local twirl = seg(p, 0.18, 0.4)
-			if twirl > 0 and twirl < 1 then
-				local doigt = Vector3.new(0, 0.24, -0.33)
-				tour = CFrame.new(doigt) * CFrame.Angles(-(1 - (1 - twirl) ^ 2) * math.pi * 2, 0, 0) * CFrame.new(-doigt)
+			-- INSPECTION : on rapproche l'arme et on regarde le flanc droit, on la fait rouler pour
+			-- montrer le flanc gauche, on la lance en l'air avec un salto arrière, on la rattrape
+			-- et on finit canon vers le haut comme un cow-boy avant de revenir
+			local centreArme = Vector3.new(0, 0.5, -0.9)
+			local approche = doux(seg(p, 0, 0.14)) * (1 - doux(seg(p, 0.88, 1)))
+			special = CFrame.new(-0.5 * approche, 0.35 * approche, 0.55 * approche) * CFrame.Angles(0.1 * approche, -0.85 * approche, 0)
+			local roule = doux(seg(p, 0.18, 0.36)) * (1 - doux(seg(p, 0.42, 0.5)))
+			local lance = seg(p, 0.5, 0.72)
+			local rattrape = math.sin(seg(p, 0.72, 0.8) * math.pi)
+			local pose = doux(seg(p, 0.8, 0.86)) * (1 - doux(seg(p, 0.9, 0.98)))
+			local m = CFrame.new(centreArme) * CFrame.Angles(0, 0, roule * math.pi)
+			if lance > 0 and lance < 1 then
+				local hauteur = math.sin(lance * math.pi) * 1.1
+				m = m * CFrame.new(0, hauteur, 0) * CFrame.Angles(lance * math.pi * 2, 0, 0)
 			end
-			sortieBarillet = math.max(0, sortieDos(seg(p, 0.45, 0.52))) * (1 - seg(p, 0.76, 0.8))
-			spin = (1 - (1 - seg(p, 0.52, 0.76)) ^ 2) * math.pi * 6
-			local claque = math.sin(seg(p, 0.76, 0.82) * math.pi)
-			special = special * CFrame.Angles(0, 0, -0.35 * claque)
+			m = m * CFrame.new(0, -0.12 * rattrape, 0) * CFrame.Angles(0.9 * pose, 0, 0) * CFrame.new(-centreArme)
+			tour = m -- seule l'arme bouge, le bras reste en place
 		else
-			-- couteau : lancé en l'air en tournant, rattrapé, puis on montre la lame
-			local saut = math.sin(seg(p, 0.1, 0.45) * math.pi)
-			local vrille = (1 - (1 - seg(p, 0.1, 0.45)) ^ 2) * math.pi * 4
-			local montre = doux(seg(p, 0.5, 0.62)) * (1 - doux(seg(p, 0.85, 1)))
-			special = CFrame.new(-0.35 * montre, 0.2 * montre, 0.2 * montre) * CFrame.Angles(0, 0.9 * montre, 0.4 * montre)
-			if saut > 0 then
-				tour = CFrame.new(-0.2 * saut, 0.9 * saut, 0) * CFrame.Angles(vrille, 0, 0) -- seul le couteau vole, le bras reste
-			end
+			-- couteau : il tourne à plat entre les doigts (2 tours), puis on montre le fil de la lame
+			local centreLame = Vector3.new(0, 0.05, -0.6)
+			local approche = doux(seg(p, 0, 0.12)) * (1 - doux(seg(p, 0.88, 1)))
+			special = CFrame.new(-0.35 * approche, 0.25 * approche, 0.2 * approche)
+			local tourne = 1 - (1 - seg(p, 0.15, 0.55)) ^ 2
+			local fil = doux(seg(p, 0.6, 0.7)) * (1 - doux(seg(p, 0.82, 0.9)))
+			tour = CFrame.new(centreLame) * CFrame.Angles(0, tourne * math.pi * 4, fil * 1.4) * CFrame.new(-centreLame)
 		end
 	end
 	local coup = CFrame.new()
