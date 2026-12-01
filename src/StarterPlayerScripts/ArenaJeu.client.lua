@@ -1332,7 +1332,9 @@ end
 
 RE.Touche.OnClientEvent:Connect(function(tete, tue, degats, point)
 	hitmarker(tete, tue)
-	jouerSon(tue and "kill" or (tete and "tete" or "touche"))
+	-- headshot = « ding », sinon « tock » ; si ça tue, le carillon du kill s'ajoute par-dessus
+	jouerSon(tete and "tete" or "touche")
+	if tue then jouerSon("kill") end
 	if point and degats then nombreDegat(point, degats, tete) end
 end)
 
