@@ -1555,32 +1555,51 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		local p = (t - S.inspectDebut) / 3
 		if p >= 1 then
 			S.inspectDebut = nil
-		elseif vue.type == "Sheriff" then
-			-- INSPECTION : on rapproche l'arme et on regarde le flanc droit, on la fait rouler pour
-			-- montrer le flanc gauche, on la lance en l'air avec un salto arrière, on la rattrape
-			-- et on finit canon vers le haut comme un cow-boy avant de revenir
-			local centreArme = Vector3.new(0, 0.5, -0.9)
-			local approche = doux(seg(p, 0, 0.14)) * (1 - doux(seg(p, 0.88, 1)))
-			special = CFrame.new(-0.5 * approche, 0.35 * approche, 0.55 * approche) * CFrame.Angles(0.1 * approche, -0.85 * approche, 0)
-			local roule = doux(seg(p, 0.18, 0.36)) * (1 - doux(seg(p, 0.42, 0.5)))
-			local lance = seg(p, 0.5, 0.72)
-			local rattrape = math.sin(seg(p, 0.72, 0.8) * math.pi)
-			local pose = doux(seg(p, 0.8, 0.86)) * (1 - doux(seg(p, 0.9, 0.98)))
-			local m = CFrame.new(centreArme) * CFrame.Angles(0, 0, roule * math.pi)
-			if lance > 0 and lance < 1 then
-				local hauteur = math.sin(lance * math.pi) * 1.1
-				m = m * CFrame.new(0, hauteur, 0) * CFrame.Angles(lance * math.pi * 2, 0, 0)
-			end
-			m = m * CFrame.new(0, -0.12 * rattrape, 0) * CFrame.Angles(0.9 * pose, 0, 0) * CFrame.new(-centreArme)
-			tour = m -- seule l'arme bouge, le bras reste en place
 		else
-			-- couteau : il tourne à plat entre les doigts (2 tours), puis on montre le fil de la lame
-			local centreLame = Vector3.new(0, 0.05, -0.6)
-			local approche = doux(seg(p, 0, 0.12)) * (1 - doux(seg(p, 0.88, 1)))
-			special = CFrame.new(-0.35 * approche, 0.25 * approche, 0.2 * approche)
-			local tourne = 1 - (1 - seg(p, 0.15, 0.55)) ^ 2
-			local fil = doux(seg(p, 0.6, 0.7)) * (1 - doux(seg(p, 0.82, 0.9)))
-			tour = CFrame.new(centreLame) * CFrame.Angles(0, tourne * math.pi * 4, fil * 1.4) * CFrame.new(-centreLame)
+			-- INSPECTION NATURELLE : toute la main bouge et passe par des poses clés reliées par une
+			-- courbe fluide (pas d'arrêt sec entre deux poses), avec un petit tremblement de main.
+			-- pose = { temps, x, y, z, tangage, lacet, roulis }
+			local cles = (vue.type == "Sheriff") and {
+				{ 0.00, 0, 0, 0, 0, 0, 0 },
+				{ 0.14, -0.3, 0.22, 0.4, 0.12, -0.55, 0.2 },    -- on rapproche, on regarde le flanc droit
+				{ 0.32, -0.36, 0.26, 0.46, 0.08, -0.7, 0.32 },  -- on tient la pose (léger glissement)
+				{ 0.50, -0.4, 0.3, 0.42, 0.02, -0.45, 2.55 },   -- rotation du poignet : flanc gauche
+				{ 0.66, -0.36, 0.27, 0.44, 0.1, -0.4, 2.7 },
+				{ 0.80, -0.18, 0.14, 0.26, 0.35, -0.15, 0.5 },  -- on revient en levant un peu le canon
+				{ 1.00, 0, 0, 0, 0, 0, 0 },
+			} or {
+				{ 0.00, 0, 0, 0, 0, 0, 0 },
+				{ 0.16, -0.3, 0.2, 0.3, 0.1, -0.7, 0.15 },      -- on regarde le côté de la lame
+				{ 0.36, -0.32, 0.22, 0.32, 0.05, -0.8, 0.25 },
+				{ 0.54, -0.34, 0.24, 0.3, 0.0, -0.5, 3.0 },     -- on retourne la lame dans la paume
+				{ 0.72, -0.3, 0.22, 0.3, 0.2, -0.3, 3.1 },
+				{ 0.86, -0.12, 0.08, 0.12, 0.1, -0.1, 0.4 },
+				{ 1.00, 0, 0, 0, 0, 0, 0 },
+			}
+			local i = 1
+			while i < #cles - 1 and p > cles[i + 1][1] do i += 1 end
+			local a, b = cles[i], cles[i + 1]
+			local avant, apres = cles[math.max(1, i - 1)], cles[math.min(#cles, i + 2)]
+			local u = math.clamp((p - a[1]) / (b[1] - a[1]), 0, 1)
+			local v = {}
+			for k = 2, 7 do
+				-- spline de Catmull-Rom : vitesse continue d'une pose à l'autre
+				local p0, p1, p2, p3 = avant[k], a[k], b[k], apres[k]
+				v[k] = 0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u * u * u)
+			end
+			local main = math.sin(p * math.pi) -- tremblement de main, plus fort au milieu de l'inspection
+			local tremble = CFrame.Angles(math.sin(t * 7.3) * 0.012 * main, math.sin(t * 5.1) * 0.015 * main, math.sin(t * 6.2) * 0.01 * main)
+			special = CFrame.new(v[2], v[3], v[4]) * CFrame.Angles(v[5], v[6], v[7]) * tremble
+			if vue.type == "Sheriff" then
+				-- le pouce fait rouler le barillet pendant qu'on regarde
+				spin = (1 - (1 - seg(p, 0.2, 0.42)) ^ 2) * math.pi * 2
+				-- un seul tour sur le doigt pour finir, en revenant
+				local twirl = seg(p, 0.82, 0.98)
+				if twirl > 0 and twirl < 1 then
+					local doigt = Vector3.new(0, 0.24, -0.33)
+					tour = CFrame.new(doigt) * CFrame.Angles((1 - (1 - twirl) ^ 3) * math.pi * 2, 0, 0) * CFrame.new(-doigt)
+				end
+			end
 		end
 	end
 	local coup = CFrame.new()

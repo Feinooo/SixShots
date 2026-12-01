@@ -1186,22 +1186,38 @@ local function infliger(attaquant, cible, degats, zone, arme, point)
 	return true
 end
 
-local function tirer(fiche, origine, direction)
+-- Tir qui TRAVERSE les joueurs : la balle touche tous les persos alignés et ne s'arrête que sur la carte.
+-- dejaTouches = modèles déjà touchés (par exemple la cible validée côté client).
+local function tirer(fiche, origine, direction, dejaTouches)
+	local exclus = { fiche.modele, dossierParc }
+	for _, m in ipairs(dejaTouches or {}) do table.insert(exclus, m) end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { fiche.modele, dossierParc }
 	local dir = direction.Unit * CONFIG.SHERIFF.PORTEE
-	local res = workspace:Raycast(origine, dir, params)
-	local point = res and res.Position or (origine + dir)
-	local touche = false
-	if res then
-		local cible = trouverFiche(res.Instance)
-		if cible and cible ~= fiche then
-			local zone = zoneTouchee(res.Instance)
-			touche = infliger(fiche, cible, degatsZone(zone), zone, "Sheriff", res.Position)
+	local point, normale = origine + dir, nil
+	local touche = dejaTouches ~= nil and #dejaTouches > 0
+	for _ = 1, 12 do
+		params.FilterDescendantsInstances = exclus
+		local res = workspace:Raycast(origine, dir, params)
+		if not res then break end
+		local modele = res.Instance:FindFirstAncestorOfClass("Model")
+		local perso = modele and modele:FindFirstChildOfClass("Humanoid") and modele
+		-- un accessoire est rangé dans le perso : on remonte jusqu'au modèle qui a un Humanoid
+		if not perso and modele and modele.Parent and modele.Parent:FindFirstChildOfClass("Humanoid") then perso = modele.Parent end
+		if perso then
+			local cible = trouverFiche(res.Instance)
+			if cible and cible ~= fiche then
+				local zone = zoneTouchee(res.Instance)
+				if infliger(fiche, cible, degatsZone(zone), zone, "Sheriff", res.Position) then touche = true end
+			end
+			table.insert(exclus, perso) -- on continue à travers ce perso (vivant ou mort)
+			point = res.Position
+		else
+			point, normale = res.Position, res.Normal -- un mur : la balle s'arrête
+			break
 		end
 	end
-	R.Effet:FireAllClients("Tir", fiche.modele, point, touche, res and res.Normal or nil)
+	R.Effet:FireAllClients("Tir", fiche.modele, point, touche, normale)
 end
 
 lancerRecharge = function(fiche)
@@ -1262,7 +1278,7 @@ R.Tir.OnServerEvent:Connect(function(joueur, origine, direction, partie, point)
 	enleverProtection(fiche)
 
 	-- le client dit ce qu'il a touché : on vérifie que c'est crédible
-	local valide = false
+	local dejaTouches = {}
 	if typeof(partie) == "Instance" and partie:IsA("BasePart") and typeof(point) == "Vector3" then
 		local cible = trouverFiche(partie)
 		if cible and cible ~= fiche and not cible.mort then
@@ -1271,14 +1287,14 @@ R.Tir.OnServerEvent:Connect(function(joueur, origine, direction, partie, point)
 			local okDir = dist > 0.1 and versPoint.Unit:Dot(direction) > 0.97
 			local okPos = (partie.Position - point).Magnitude <= partie.Size.Magnitude * 0.5 + CONFIG.TOLERANCE
 			if okDir and okPos and dist <= CONFIG.SHERIFF.PORTEE + 5 and ligneLibre(origine, point) then
-				valide = true
 				local zone = zoneTouchee(partie)
-				local touche = infliger(fiche, cible, degatsZone(zone), zone, "Sheriff", point)
-				R.Effet:FireAllClients("Tir", perso, point, touche, nil)
+				infliger(fiche, cible, degatsZone(zone), zone, "Sheriff", point)
+				table.insert(dejaTouches, cible.modele)
 			end
 		end
 	end
-	if not valide then tirer(fiche, origine, direction) end
+	-- la balle continue à travers et touche aussi les persos alignés derrière
+	tirer(fiche, origine, direction, dejaTouches)
 	if e.balles <= 0 then lancerRecharge(fiche) end
 end)
 
