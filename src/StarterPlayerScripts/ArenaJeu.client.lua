@@ -138,7 +138,7 @@ do
 end
 
 -- GESTES -----------------------------------------------------------------
-local DUREE_COUP = 0.45       -- coup de couteau : armer, coup, accompagnement, retour
+local DUREE_COUP = 0.55       -- coup de couteau : armer, grand balayage, le bras revient par le bas
 local DUREE_RANGEMENT = 0.15  -- l'arme qu'on range descend hors de l'écran
 local RETARD_SORTIE = 0.08    -- la nouvelle arme commence à sortir pendant que l'autre descend
 
@@ -176,6 +176,9 @@ local function couperPetitLancer()
 	if vue and vue.vol and vue.vol.annulable then
 		vue.porteur = vue.vol.dest
 		vue.vol = nil
+	end
+	if S.geste and (S.geste.def.annulable or S.geste.def.coupable) then
+		S.geste.annuleA = S.geste.annuleA or os.clock()
 	end
 end
 
@@ -1377,6 +1380,10 @@ end
 local function inspecter()
 	if not S.outil or S.mort or S.rechargeDebut or S.vise or gesteBloque() then return end
 	if S.geste and S.geste.def.annulable then S.geste = nil end
+	if S.outil.Name == "Knife" then
+		if S.vue and S.vue.porteur == "droite" and not S.vue.vol then jouerGeste("inspectionCouteau") end
+		return
+	end
 	S.inspectDebut = os.clock()
 	S.inspectEtapes = nil
 end
@@ -2054,71 +2061,103 @@ end
 -- chien (le pouce arme le chien). tour = tour du gun autour du doigt ; roule = couteau roulé dans les doigts ;
 -- barillet = le pouce fait rouler le barillet. annulable = s'arrête en douceur si on bouge / appuie.
 local GESTES = {
-	-- SORTIE DU COUTEAU : la main gauche arrive seule avec le couteau, plonge (élan), coup de poignet -> il
-	-- part en l'air en tournant vers la droite ; la main droite apparaît, se cale dessous, le cueille et
-	-- encaisse son poids ; la gauche retourne dans son coin.
+	-- Gestes relevés image par image sur les clips Medal du user (60 i/s) : même rythme et mêmes trajectoires,
+	-- avec nos armes et nos bras.
+	-- SORTIE DU COUTEAU : la main droite sort du bas de l'écran, pointe en l'air, et d'un coup de poignet
+	-- lance le couteau très haut (presque en haut de l'écran). Il fait ~0,8 tour lentement (sens horaire) ;
+	-- pendant le vol la main redescend hors de l'écran puis remonte le cueillir. Vol ≈ 0,5 s.
 	sortieCouteau = {
-		duree = 0.95, bloque = 0.70,
-		source = "gauche", dest = "droite", lacher = 0.295, attrape = 0.653, hauteur = 0.32, tours = 1,
-		gauche = {
-			{ 0.00, 0.35, -1.05, -0.15, -0.6, 0.0, 0.4, "vif" },     -- sous l'écran : monte vite puis freine
-			{ 0.15, 0.83, 0.63, -0.30, 0.10, 0.10, -0.10 },          -- présente le couteau
-			{ 0.23, 0.79, 0.54, -0.27, 0.05, 0.10, 0.35, "lent" },   -- ÉLAN : plonge, poignet cassé en arrière
-			{ 0.295, 1.00, 0.70, -0.35, 0.15, 0.0, -0.45 },          -- coup de poignet : lâché
-			{ 0.40, 1.06, 0.77, -0.36, 0.20, 0.0, -0.60 },           -- la main continue après le lâcher
-			{ 0.50, 0.86, 0.62, -0.25, 0.0, 0.0, -0.20 },            -- se détend
-			{ 0.62, 0.40, 0.22, -0.10, 0.0, 0.0, -0.05, "tenu" },    -- redescend vers son coin
-			{ 0.76, 0, 0, 0, 0, 0, 0 },
+		duree = 0.8, bloque = 0.62,
+		source = "droite", dest = "droite", lacher = 0.14, attrape = 0.76, hauteur = 1.65, tours = 0,
+		droite = {
+			{ 0.00, 0.35, -1.90, 0.30, -0.60, 0.15, -0.90, "vif" },  -- sort du bas de l'écran, pointe en l'air
+			{ 0.09, -0.25, 0.45, 0.05, 0.10, 0.05, -1.15, "lent" },  -- monte le couteau
+			{ 0.14, -0.20, 0.85, 0.00, 0.20, 0.00, -1.35 },          -- coup de poignet vers le haut : lâché
+			{ 0.22, -0.15, 0.95, 0.05, 0.25, 0.00, -1.30, "lent" },  -- la main va au bout du geste
+			{ 0.42, 0.30, -1.70, 0.25, -0.50, 0.10, -0.40 },         -- redescend hors de l'écran
+			{ 0.58, 0.10, -0.60, 0.10, -0.15, 0.00, 0.05 },          -- remonte sous le couteau
+			{ 0.76, 0.00, -0.05, 0.00, 0.00, 0.00, 0.05 },           -- ATTRAPÉ
+			{ 0.86, 0.02, -0.10, 0.02, -0.08, 0, 0.02 },             -- le poids : petite plongée
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
-		droite = {
-			{ 0.00, 0.30, -2.35, 0.30, -0.9, 0.2, 0.35 },            -- cachée sous l'écran
-			{ 0.19, 0.28, -2.15, 0.26, -0.75, 0.15, 0.35, "lent" },  -- toujours cachée : elle part quand le couteau est lâché
-			{ 0.40, 0.02, -0.18, 0.08, 0.10, 0.0, 0.40 },            -- paume vers le haut, sous la trajectoire
-			{ 0.58, -0.12, 0.12, 0.05, 0.05, 0.0, 0.20 },            -- remonte pour aller le cueillir
-			{ 0.653, -0.15, 0.18, 0.05, 0.0, 0.0, 0.05 },            -- ATTRAPÉ (le choc vient du ressort)
-			{ 0.76, -0.05, -0.02, 0.02, 0.0, 0.0, 0.0 },
+		gauche = { -- le bras gauche arrive dans son coin pendant le vol
+			{ 0.00, 0, -1.30, 0.20, -0.40, 0, 0 },
+			{ 0.45, 0, -1.30, 0.20, -0.40, 0, 0, "vif" },
+			{ 0.75, 0, 0, 0, 0, 0, 0 },
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
-	-- SORTIE DU SHERIFF : la main remonte du holster canon vers le bas, le gun fait un tour autour du doigt
-	-- (part vite, ralentit), il claque dans la paume (poids), puis le pouce arme le chien.
+	-- INSPECTION DU COUTEAU (T) : le même lancer, depuis la main au repos. Frapper le coupe net
+	-- (le couteau revient dans la main), mais bouger ne l'arrête pas.
+	inspectionCouteau = {
+		duree = 0.8, bloque = 0, coupable = true,
+		source = "droite", dest = "droite", lacher = 0.14, attrape = 0.76, hauteur = 1.65, tours = 0,
+		droite = {
+			{ 0.00, 0, 0, 0, 0, 0, 0, "lent" },
+			{ 0.09, -0.25, 0.45, 0.05, 0.10, 0.05, -1.15, "lent" },
+			{ 0.14, -0.20, 0.85, 0.00, 0.20, 0.00, -1.35 },
+			{ 0.22, -0.15, 0.95, 0.05, 0.25, 0.00, -1.30, "lent" },
+			{ 0.42, 0.30, -1.70, 0.25, -0.50, 0.10, -0.40 },
+			{ 0.58, 0.10, -0.60, 0.10, -0.15, 0.00, 0.05 },
+			{ 0.76, 0.00, -0.05, 0.00, 0.00, 0.00, 0.05 },
+			{ 0.86, 0.02, -0.10, 0.02, -0.08, 0, 0.02 },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+	},
+	-- SORTIE DU SHERIFF : la main sort du bas à droite avec le gun couché, canon vers le haut à gauche ;
+	-- il reste présenté une demi-seconde (dérive lente), puis se remet en joue d'un coup sec et le pouce arme le chien.
 	sortieSheriff = {
-		duree = 0.7, bloque = 0.5,
-		tour = { debut = 0.14, fin = 0.657, tours = 1 }, cale = 0.657, chien = 0.72,
+		duree = 0.85, bloque = 0.62, cale = 0.76, chien = 0.82,
 		droite = {
-			{ 0.00, 0.30, -1.25, 0.45, -1.05, 0.35, 0.55, "vif" },
-			{ 0.23, 0.06, -0.18, 0.12, 0.25, 0.10, 0.14 },
-			{ 0.45, -0.03, 0.05, -0.03, -0.04, -0.03, -0.04 },
-			{ 0.657, 0.0, -0.01, 0.0, 0.0, 0.0, 0.0 },
-			{ 0.80, 0.005, 0.012, 0.0, 0.05, 0.01, 0.02 },           -- petit coup sec du pouce
+			{ 0.00, 0.45, -1.50, 0.50, 0.20, 0.35, 1.30, "vif" },    -- sort du bas de l'écran
+			{ 0.13, -0.15, 0.12, 0.40, 0.75, 0.45, 1.15 },           -- présenté couché, canon vers le haut à gauche
+			{ 0.64, -0.24, 0.18, 0.36, 0.64, 0.40, 1.02, "lent" },   -- tenu (dérive lente)
+			{ 0.76, 0.02, -0.03, 0.00, -0.06, -0.02, -0.08 },        -- remis en joue d'un coup sec
+			{ 0.88, 0, 0.01, 0, 0.02, 0, 0.02 },
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
-	-- COUPS DE COUTEAU (clic gauche), un sur deux : on arme (petit recul + poignet cassé), le coup part
-	-- très vite en arc, la main va au bout (accompagnement) puis revient avec un léger dépassement.
-	-- Pour la lame (vers la gauche) : roulis négatif = la pointe monte, lacet négatif = la pointe part vers l'avant.
-	coupDroit = { -- de en haut à droite vers en bas à gauche, le tranchant devant
-		duree = 0.45,
+	-- INSPECTION DU SHERIFF (T) : deux poses lentes pour admirer l'arme (le flanc, canon vers le haut à
+	-- droite, le pouce fait rouler le barillet ; puis le dessus, canon vers le haut à gauche), puis retour.
+	inspectionSheriff = {
+		duree = 4.4,
+		barillet = { debut = 0.14, fin = 0.36, tours = 1 },
 		droite = {
-			{ 0.00, 0, 0, 0, 0, 0, 0, "lent" },
-			{ 0.17, 0.42, 0.55, 0.15, 0.08, 0.15, -0.90, "lent" },  -- armé : main remontée à droite, pointe vers le haut
-			{ 0.29, -0.55, 0.18, -0.25, 0.12, -0.18, -0.25 },       -- le coup traverse le centre en arc
-			{ 0.41, -1.20, -0.28, -0.25, 0.10, 0.0, 0.32 },         -- fin du coup en bas à gauche, pointe vers le bas
-			{ 0.55, -1.28, -0.36, -0.20, 0.10, 0.0, 0.38, "tenu" },  -- accompagnement
-			{ 0.82, 0.04, -0.03, 0.02, 0, 0.02, -0.03 },            -- retour (dépasse à peine)
+			{ 0.00, 0, 0, 0, 0, 0, 0, "tenu" },
+			{ 0.10, -0.40, 0.42, 0.45, 1.00, -0.78, -0.35 },         -- le flanc, canon vers le haut à droite
+			{ 0.42, -0.43, 0.46, 0.47, 0.95, -0.86, -0.40, "tenu" },
+			{ 0.52, -0.22, 0.36, 0.42, 0.95, 0.50, 1.10 },           -- le dessus, canon vers le haut à gauche
+			{ 0.84, -0.24, 0.40, 0.44, 1.00, 0.56, 1.16, "tenu" },
+			{ 0.94, 0.01, -0.02, 0, -0.04, 0, -0.03 },
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
-	coupRevers = { -- revers : la main part à gauche devant soi, puis le coup balaie vers la droite
-		duree = 0.45,
+	-- COUPS DE COUTEAU (clic gauche), un sur deux : préparation très courte, grand balayage qui sort de
+	-- l'écran, le bras revient par le bas. Pour la lame (vers la gauche) : roulis négatif = la pointe monte.
+	coupDroit = { -- de en haut à droite vers en bas à gauche
+		duree = 0.55,
 		droite = {
 			{ 0.00, 0, 0, 0, 0, 0, 0, "lent" },
-			{ 0.17, -1.15, 0.38, 0.05, -0.08, 0.10, -0.70, "lent" }, -- armé : main ramenée à gauche, pointe en l'air
-			{ 0.29, -0.35, 0.10, -0.25, -0.12, -0.22, -0.30 },     -- le coup balaie vers la droite
-			{ 0.41, 0.60, -0.35, -0.15, -0.15, -0.30, 0.20 },      -- fin du coup à droite
-			{ 0.55, 0.68, -0.42, -0.10, -0.15, -0.30, 0.25, "tenu" },
-			{ 0.82, -0.03, -0.03, 0.02, 0, -0.02, 0.03 },
+			{ 0.10, 0.45, 0.75, 0.20, 0.10, 0.20, -1.50, "lent" },   -- armé : bras levé à droite, pointe en l'air
+			{ 0.22, -0.50, 0.15, -0.35, 0.15, -0.15, -0.50 },        -- le coup traverse le centre
+			{ 0.34, -1.60, -1.10, -0.20, 0.15, 0.00, 0.40 },         -- part en bas à gauche, sort de l'écran
+			{ 0.52, -0.40, -2.30, 0.20, -0.30, 0.00, 0.30, "tenu" }, -- caché sous l'écran
+			{ 0.78, 0.08, -0.35, 0.05, -0.10, 0, 0.05 },             -- revient par le bas
+			{ 0.90, 0, 0.03, 0, 0.02, 0, -0.02 },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+	},
+	coupRevers = { -- revers : de la gauche, remonte au centre, balaie vers la droite et sort de l'écran
+		duree = 0.55,
+		droite = {
+			{ 0.00, 0, 0, 0, 0, 0, 0, "lent" },
+			{ 0.10, -0.95, 0.05, 0.00, 0.05, 0.10, 0.10, "lent" },   -- armé : main à gauche, lame vers la gauche
+			{ 0.22, -0.15, 0.65, -0.30, 0.10, -0.10, -1.20 },        -- remonte au centre, pointe en l'air
+			{ 0.34, 0.95, 0.45, -0.10, 0.05, -0.15, -0.90 },         -- balaie vers la droite
+			{ 0.48, 2.40, -1.40, 0.20, -0.20, 0, -0.40 },            -- sort de l'écran en bas à droite
+			{ 0.62, 0.60, -2.30, 0.25, -0.40, 0, 0.10, "tenu" },     -- caché sous l'écran
+			{ 0.82, 0.08, -0.35, 0.05, -0.10, 0, 0.05 },             -- revient par le bas
+			{ 0.92, 0, 0.03, 0, 0.02, 0, -0.02 },
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
@@ -2515,7 +2554,8 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			S.ejecterMaintenant = true
 		end
 	elseif S.inspectDebut then
-		local duree = (vue.type == "Sheriff") and 3 or 2.6
+		local defI = GESTES.inspectionSheriff
+		local duree = defI.duree
 		local p = (t - S.inspectDebut) / duree
 		if p >= 1 then
 			S.inspectDebut = nil
@@ -2523,52 +2563,13 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		else
 			S.inspectEtapes = S.inspectEtapes or {}
 			-- INSPECTION : toute la main passe par des poses clés (courbe fluide) avec un léger tremblement
-			local cles = (vue.type == "Sheriff") and {
-				{ 0.00, 0, 0, 0, 0, 0, 0 },
-				{ 0.14, -0.3, 0.22, 0.4, 0.12, -0.55, 0.2 },    -- on rapproche, on regarde le flanc
-				{ 0.34, -0.36, 0.26, 0.46, 0.08, -0.7, 0.32 },  -- le pouce fait rouler le barillet
-				{ 0.52, -0.33, 0.3, 0.42, 0.3, 0.45, -0.3 },    -- on retourne le poignet : l'autre flanc
-				{ 0.66, -0.3, 0.26, 0.44, 0.14, 0.5, -0.25, "tenu" },
-				{ 0.74, -0.08, 0.04, 0.1, 0.05, 0.05, 0.0, "lent" }, -- élan avant les 2 tours
-				{ 0.80, -0.02, 0.08, 0.02, 0.18, 0, -0.04 },    -- coup de poignet : ça tourne
-				{ 0.94, 0, 0.0, 0, 0.0, 0, 0 },                  -- calé dans la paume
-				{ 1.00, 0, 0, 0, 0, 0, 0 },
-			} or {
-				{ 0.00, 0, 0, 0, 0, 0, 0 },
-				{ 0.16, -0.3, 0.2, 0.3, 0.1, -0.7, 0.15 },      -- on lève la lame, on regarde un plat
-				{ 0.36, -0.32, 0.22, 0.32, 0.05, -0.8, 0.25 },
-				{ 0.56, -0.3, 0.22, 0.3, 0.05, -0.6, 0.2 },     -- (roulée dans les doigts : l'autre plat)
-				{ 0.62, -0.25, 0.14, 0.25, 0.0, -0.3, 0.25, "lent" }, -- petite plongée : élan
-				{ 0.66, -0.25, 0.24, 0.25, 0.0, -0.3, -0.1 },   -- lâché
-				{ 0.80, -0.22, 0.22, 0.24, 0.0, -0.3, 0.0 },    -- rattrapé
-				{ 0.86, -0.18, 0.10, 0.2, 0.0, -0.25, 0.15 },
-				{ 1.00, 0, 0, 0, 0, 0, 0 },
-			}
+			local cles = defI.droite
 			local main = math.sin(p * math.pi) -- tremblement de main, plus fort au milieu de l'inspection
 			local tremble = CFrame.Angles(math.sin(t * 7.3) * 0.012 * main, math.sin(t * 5.1) * 0.015 * main, math.sin(t * 6.2) * 0.01 * main)
 			special = poseCles(cles, p) * tremble
-			if vue.type == "Sheriff" then
-				spin = (1 - (1 - seg(p, 0.2, 0.42)) ^ 2) * math.pi * 2
-				-- 2 tours autour du doigt qui ralentissent, puis calé dans la paume avec le poids
-				local tw = seg(p, 0.78, 0.94)
-				if tw > 0 and tw < 1 then
-					local angle = -math.pi * 4 * (1 - tw) ^ 2.2
-					tour = CFrame.new(DOIGT) * CFrame.Angles(angle, 0, 0) * CFrame.new(-DOIGT)
-				elseif tw >= 1 and not S.inspectEtapes.cale then
-					S.inspectEtapes.cale = true
-					impulsion(vue.ressortD, Vector3.new(0, -0.45, 0.05), Vector3.new(-0.5, 0, 0), prof.masse)
-					impulsion(vue.ressortArme, Vector3.zero, Vector3.new(-2.8, 0, 0), prof.masse)
-				end
-			else
-				local r = seg(p, 0.38, 0.56)
-				if r > 0 and r < 1 then
-					tour = CFrame.fromAxisAngle(COUTEAU_DIR.Unit, math.pi * 2 * doux(r))
-				end
-				if p >= 0.66 and not S.inspectEtapes.lance then
-					S.inspectEtapes.lance = true
-					inspectLancer = true
-				end
-			end
+			-- le pouce fait rouler le barillet pendant la première pose
+			local b = defI.barillet
+			spin = (1 - (1 - seg(p, b.debut, b.fin)) ^ 2) * math.pi * 2 * b.tours
 		end
 	end
 
@@ -2685,12 +2686,12 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	-- moments clés du geste (une seule fois chacun)
 	if g then
 		local def = g.def
-		if def.lacher and not g.faits.lacher and pG >= def.lacher then
+		if def.lacher and not g.faits.lacher and not g.annuleA and pG >= def.lacher then
 			g.faits.lacher = true
 			local cle = def.droite and poseCles(def.droite, def.attrape) or nil
 			local Wdest = cle and (RsansPiste * cle) or R
 			lancerArme(cadreArme(def.source or "droite"), def.dest or "droite", (def.attrape - def.lacher) * def.duree,
-				def.hauteur, def.tours, def.annulable, cle, Wdest)
+				def.hauteur, def.tours, def.annulable or def.coupable, cle, Wdest)
 			jouerSon("couteau", nil, 0.3) -- petit « fouit » du couteau qui part
 		end
 		if def.cale and not g.faits.cale and pG >= def.cale then
@@ -2725,7 +2726,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			-- ATTRAPÉ : la main encaisse le poids (plus il tombe vite, plus le choc est fort)
 			vue.vol = nil
 			vue.porteur = vol.dest
-			local choc = math.clamp(vol.vitesseChute / 8, 0.3, 1.2)
+			local choc = math.clamp(vol.vitesseChute / 20, 0.3, 1.0)
 			impulsion(vue.ressortD, Vector3.new(0, -0.7 * choc, 0.12 * choc), Vector3.new(-0.35 * choc, 0, 0.9 * choc), prof.masse)
 			impulsion(vue.ressortArme, Vector3.zero, Vector3.new(0, 0, 1.3 * choc), prof.masse) -- le couteau dépasse un peu dans la main
 			S.secousse = math.max(S.secousse, 0.35 * choc)
