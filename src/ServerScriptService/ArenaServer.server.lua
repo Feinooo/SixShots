@@ -431,14 +431,23 @@ local function construireArmeMesh(nomOutil, skin, source, longueur)
 			if string.find(n, "Neon", 1, true) then
 				c.Color = skin.accent or b
 				c.Material = skin.accent and Enum.Material.Neon or Enum.Material.Metal
+			elseif string.find(n, "Reflet", 1, true) then
+				-- reflet du soleil sur la lame : invisible ici, allumé par le client selon l'angle du soleil
+				c.Color = Color3.fromRGB(255, 255, 255)
+				c.Material = Enum.Material.Neon
+				c.Transparency = 1
 			elseif string.find(n, "Clair", 1, true) then
-				c.Color = Color3.fromRGB(245, 247, 250) -- fil de la lame, très brillant
+				c.Color = Color3.fromRGB(236, 239, 243) -- fil affûté, très brillant
 				c.Material = Enum.Material.Metal
-				c.Reflectance = 0.5
+				c.Reflectance = 0.55
+			elseif string.find(n, "Poli", 1, true) then
+				c.Color = Color3.fromRGB(196, 201, 209) -- grand biseau poli miroir
+				c.Material = Enum.Material.Metal
+				c.Reflectance = 0.45
 			elseif string.find(n, "Acier", 1, true) then
-				c.Color = Color3.fromRGB(214, 218, 224) -- acier de la lame (même couleur pour tous les skins)
+				c.Color = Color3.fromRGB(138, 143, 151) -- acier satiné (haut de la lame), même couleur pour tous les skins
 				c.Material = Enum.Material.Metal
-				c.Reflectance = 0.38
+				c.Reflectance = 0.18
 			elseif string.find(n, "Bordure", 1, true) then
 				c.Color = b
 				c.Material = Enum.Material.Metal

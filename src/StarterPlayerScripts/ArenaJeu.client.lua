@@ -21,6 +21,7 @@ local SoundService = game:GetService("SoundService")
 local Debris = game:GetService("Debris")
 local TextService = game:GetService("TextService")
 local CollectionService = game:GetService("CollectionService")
+local Lighting = game:GetService("Lighting")
 
 local joueur = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -133,6 +134,17 @@ do
 	local face = Vector3.new(0, 0, 1)
 	local x = (face - d * face:Dot(d)).Unit
 	COUTEAU_ROT = CFrame.fromMatrix(Vector3.zero, x, z:Cross(x), z)
+end
+
+-- GESTES (durées en secondes)
+local DUREE_LANCER = 1.1      -- sortie du couteau : il part en l'air en tournant et on le rattrape
+local LANCER_LACHE = 0.22     -- moment (0..1) où la main le lâche
+local LANCER_ATTRAPE = 0.7    -- moment (0..1) où la main le rattrape
+local DUREE_SORTIE_SHERIFF = 0.6
+local DUREE_COUP = 0.45       -- coup de couteau : préparation, coup, accompagnement, retour
+
+local function lancerEnCours()
+	return S.vue ~= nil and S.vue.type == "Knife" and os.clock() - S.vue.debut < DUREE_LANCER * 0.78
 end
 
 local effetsLocaux = Instance.new("Folder")
@@ -917,7 +929,8 @@ local function construireVue(outil)
 	local m = Instance.new("Model")
 	m.Name = "ArenaVueArme"
 	local parts = {}
-	local bout
+	local bout, poignee
+	local reflets, brillants = {}, {}
 	-- le couteau est tourné dans la main (voir COUTEAU_ROT) ; le Sheriff garde son orientation
 	local rotModele = (outil.Name == "Knife") and COUTEAU_ROT or CFrame.new()
 	for _, p in ipairs(modele:GetDescendants()) do
@@ -937,7 +950,20 @@ local function construireVue(outil)
 			end
 			c.Parent = m
 			table.insert(parts, { p = c, o = rotModele * handle.CFrame:ToObjectSpace(p.CFrame), nom = p.Name })
-			if p == handle then bout = c:FindFirstChild("Bout") end
+			if p == handle then
+				bout = c:FindFirstChild("Bout")
+				poignee = c
+			end
+			-- reflets du soleil (bandes « Reflet_1..6 ») et acier poli qui s'éclaire quand le soleil tape
+			local n = tonumber(string.match(p.Name, "Reflet_(%d+)"))
+			if n then
+				c.Transparency = 1
+				c.Material = Enum.Material.Neon
+				c.Color = Color3.new(1, 1, 1)
+				table.insert(reflets, { p = c, n = n })
+			elseif string.find(p.Name, "Poli", 1, true) or string.find(p.Name, "Clair", 1, true) then
+				table.insert(brillants, { p = c, couleur = c.Color, reflet = c.Reflectance })
+			end
 		end
 	end
 	local function piece(classe, taille, couleur, offset, nom)
@@ -1040,7 +1066,16 @@ local function construireVue(outil)
 	S.ligneVisee = modele:GetAttribute("LigneVisee") or 0.87
 	S.centreBarillet = modele:GetAttribute("CentreBarillet") or Vector3.new(0, 0.5, -0.42)
 	m.Parent = camera
-	S.vue = { modele = m, parts = parts, type = outil.Name, bout = bout, debut = os.clock() }
+	table.sort(reflets, function(a, b) return a.n < b.n end)
+	-- centre du couteau (point autour duquel il tourne quand on le lance en l'air), repère de la main
+	local pivot = Vector3.new(-0.9, 0, 0)
+	if outil.Name == "Knife" and bout then
+		pivot = rotModele * (bout.Position / ECHELLE_VUE * 0.4)
+	end
+	S.vue = {
+		modele = m, parts = parts, type = outil.Name, bout = bout, debut = os.clock(),
+		poignee = poignee, reflets = reflets, brillants = brillants, pivot = pivot,
+	}
 end
 
 local connexionsOutil = {}
@@ -1209,6 +1244,7 @@ end
 
 local function couteau()
 	if not S.outil or S.outil.Name ~= "Knife" or not enMatch() then return end
+	if lancerEnCours() then return end -- le couteau est encore en l'air
 	local t = os.clock()
 	if t - S.dernierCouteau < CFG.couteau then return end
 	S.dernierCouteau = t
@@ -1225,7 +1261,7 @@ local function action()
 end
 
 local function inspecter()
-	if not S.outil or S.mort or S.rechargeDebut or S.vise then return end
+	if not S.outil or S.mort or S.rechargeDebut or S.vise or lancerEnCours() then return end
 	S.inspectDebut = os.clock()
 end
 
@@ -1853,6 +1889,61 @@ local function deplacer(dt, hum, hrp, fige)
 	hum.HipHeight = S.hipActuel
 end
 
+---------------------------------------------------------------------------
+-- GESTES HUMAINS : poses clés reliées par une courbe fluide (Catmull-Rom), pas d'arrêt sec.
+-- pose = { moment 0..1, x, y, z, tangage, lacet, roulis } (repère de la main, vue caméra).
+-- Pour le couteau (lame vers la gauche) : roulis négatif = la pointe monte.
+---------------------------------------------------------------------------
+local function poseCles(cles, p, cote)
+	cote = cote or 1
+	p = math.clamp(p, 0, 1)
+	local i = 1
+	while i < #cles - 1 and p > cles[i + 1][1] do i += 1 end
+	local a, b = cles[i], cles[i + 1]
+	local avant, apres = cles[math.max(1, i - 1)], cles[math.min(#cles, i + 2)]
+	local u = math.clamp((p - a[1]) / math.max(1e-4, b[1] - a[1]), 0, 1)
+	local v = {}
+	for k = 2, 7 do
+		local p0, p1, p2, p3 = avant[k], a[k], b[k], apres[k]
+		v[k] = 0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u * u * u)
+	end
+	-- cote = -1 : geste en miroir (gauche/droite)
+	return CFrame.new(v[2] * cote, v[3], v[4]) * CFrame.Angles(v[5], v[6] * cote, v[7] * cote)
+end
+
+-- SORTIE DU COUTEAU : la main monte, donne un petit coup de poignet vers le haut et lâche le couteau,
+-- se détend pendant qu'il tourne en l'air, remonte pour le cueillir, encaisse le choc puis se pose.
+local CLES_LANCER = {
+	{ 0.00, 0.2, -1.3, 0.3, -0.9, 0.2, 0.35 },     -- sous l'écran
+	{ 0.13, 0.03, -0.14, 0.05, 0.08, 0, 0.1 },      -- elle monte vite
+	{ 0.22, -0.05, 0.14, -0.05, 0.3, 0, -0.32 },    -- coup de poignet : on lâche
+	{ 0.36, 0.07, -0.12, 0.06, -0.12, 0.05, 0.08 }, -- la main se détend, un peu plus bas
+	{ 0.54, 0.02, -0.02, 0.02, 0, 0, 0 },
+	{ 0.66, -0.03, 0.11, -0.02, 0.06, 0, -0.05 },   -- elle remonte pour cueillir le couteau
+	{ 0.70, -0.03, 0.1, -0.02, 0.05, 0, -0.04 },    -- attrapé
+	{ 0.80, 0.03, -0.14, 0.06, -0.14, 0, 0.14 },    -- le poids du couteau fait plonger la main
+	{ 0.91, -0.01, 0.03, 0, 0.04, 0, -0.03 },       -- petit rebond
+	{ 1.00, 0, 0, 0, 0, 0, 0 },
+}
+-- SORTIE DU SHERIFF : la main remonte du holster en tournant le poignet, dépasse un peu et se cale
+local CLES_SORTIE_SHERIFF = {
+	{ 0.00, 0.3, -1.25, 0.45, -1.05, 0.35, 0.55 },
+	{ 0.32, 0.06, -0.18, 0.12, 0.28, 0.12, 0.16 },
+	{ 0.58, -0.02, 0.04, -0.03, -0.07, -0.03, -0.05 },
+	{ 0.80, 0.005, -0.012, 0.005, 0.02, 0.005, 0.012 },
+	{ 1.00, 0, 0, 0, 0, 0, 0 },
+}
+-- COUP DE COUTEAU : on arme (main tirée en arrière, poignet cassé), coup rapide en travers,
+-- accompagnement au bout du geste, retour en place
+local CLES_COUP = {
+	{ 0.00, 0, 0, 0, 0, 0, 0 },
+	{ 0.2, 0.25, 0.12, 0.18, 0.1, -0.35, 0.35 },
+	{ 0.42, -0.78, 0.18, -0.65, -0.2, 1.2, -0.95 },
+	{ 0.58, -0.92, 0.04, -0.5, -0.26, 1.36, -1.05 },
+	{ 0.8, -0.25, -0.05, -0.1, -0.05, 0.4, -0.3 },
+	{ 1.00, 0, 0, 0, 0, 0, 0 },
+}
+
 RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	if not S.enArene then return end
 	dt = math.min(dt, 0.1)
@@ -1911,7 +2002,21 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		S.strafe += (math.clamp(lat, -1.2, 1.2) - S.strafe) * l
 		S.avance += (math.clamp(av, -1.2, 1.2) - S.avance) * l
 	end
+	local etaitAuSol = S.auSol
 	S.auSol = hum ~= nil and hum.FloorMaterial ~= Enum.Material.Air
+	-- atterrissage : plus on est resté longtemps en l'air, plus les bras encaissent
+	if not S.auSol and etaitAuSol then
+		S.decollage = os.clock()
+	elseif S.auSol and not etaitAuSol and S.decollage then
+		local enAir = os.clock() - S.decollage
+		if enAir > 0.2 then
+			S.atterrissage = 1
+			S.atterrissageForce = math.clamp(enAir / 0.9, 0.35, 1)
+		end
+		S.decollage = nil
+	end
+	S.atterrissage = (S.atterrissage or 0) * math.exp(-dt * 5)
+	S.enAirAlpha = (S.enAirAlpha or 0) + (((S.auSol or S.mort) and 0 or 1) - (S.enAirAlpha or 0)) * math.min(1, dt * 6)
 
 	-- rotation de la caméra
 	local delta = Vector2.zero
@@ -2010,19 +2115,66 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	if not vue then return end
 	local t = os.clock()
 	local ads = S.adsAlpha
-	local lissage = math.min(1, dt * 10)
-	S.swayX += (math.clamp(-delta.X * 0.005, -0.12, 0.12) - S.swayX) * lissage
-	S.swayY += (math.clamp(-delta.Y * 0.005, -0.1, 0.1) - S.swayY) * lissage
+	-- INERTIE des bras : un ressort (et pas un simple lissage) -> quand on tourne vite, les bras
+	-- traînent derrière, dépassent un peu quand on s'arrête, puis se recalent
+	do
+		local cibleX = math.clamp(-delta.X * 0.005, -0.12, 0.12)
+		local cibleY = math.clamp(-delta.Y * 0.005, -0.1, 0.1)
+		S.swayVX = (S.swayVX or 0) + ((cibleX - S.swayX) * 150 - (S.swayVX or 0) * 15) * dt
+		S.swayVY = (S.swayVY or 0) + ((cibleY - S.swayY) * 150 - (S.swayVY or 0) * 15) * dt
+		S.swayX = math.clamp(S.swayX + S.swayVX * dt, -0.2, 0.2)
+		S.swayY = math.clamp(S.swayY + S.swayVY * dt, -0.18, 0.18)
+	end
 	local m = math.clamp(S.vitesseH / 16, 0, 1.5) * (S.auSol and 1 or 0.2)
 	S.bobT += dt * (5 + 6 * m)
 	local bobForce = (1 - ads * 0.85) * (1 + S.sprintAlpha * 0.8)
+	-- balancement de la marche en « 8 » : les bras montent et descendent à chaque pas et roulent un peu
 	local bob = CFrame.new(math.sin(S.bobT) * 0.04 * m * bobForce, -math.abs(math.cos(S.bobT)) * 0.045 * m * bobForce, 0)
+		* CFrame.Angles(math.abs(math.cos(S.bobT)) * 0.025 * m * bobForce, math.sin(S.bobT) * 0.015 * m * bobForce, math.sin(S.bobT) * 0.035 * m * bobForce)
 	local swayForce = 1 - ads * 0.8
 	local sway = CFrame.Angles(S.swayY * 0.6 * swayForce, S.swayX * swayForce, S.swayX * 0.8 * swayForce)
+	-- RESPIRATION à l'arrêt : les bras ne sont jamais parfaitement immobiles
+	local repos = (1 - math.clamp(m, 0, 1)) * (1 - ads * 0.85)
+	local respiration = CFrame.new(math.sin(t * 0.9) * 0.008 * repos, math.sin(t * 1.8) * 0.013 * repos, 0)
+		* CFrame.Angles(math.sin(t * 1.8 + 0.6) * 0.012 * repos, math.sin(t * 0.7) * 0.006 * repos, math.sin(t * 0.9) * 0.01 * repos)
+	-- saut / atterrissage : en l'air les bras flottent un peu, à l'atterrissage ils plongent puis remontent
+	local air = S.enAirAlpha or 0
+	local atr = S.atterrissage or 0
+	local choc = 4 * atr * (1 - atr) * (S.atterrissageForce or 0) * (1 - ads * 0.6)
+	local saut = CFrame.new(0, 0.04 * air - 0.16 * choc, 0.04 * choc) * CFrame.Angles(0.05 * air - 0.12 * choc, 0, 0.03 * choc)
 
-	local e = math.clamp((t - vue.debut) / 0.3, 0, 1)
-	local inv = (1 - e) ^ 2
+	-- sortie du bras gauche (couteau) : il remonte du bas de l'écran
+	local e = math.clamp((t - vue.debut - (vue.type == "Knife" and 0.1 or 0)) / 0.35, 0, 1)
+	local inv = (1 - e) ^ 3
 	local sortie = CFrame.new(0, -1.1 * inv, 0.3 * inv) * CFrame.Angles(-0.9 * inv, 0, 0)
+	-- sortie de la main droite : vrais gestes (lancer du couteau / Sheriff tiré du holster)
+	local sortieMain = CFrame.new()
+	local vol -- position du couteau pendant qu'il vole (repère de la main au repos)
+	if vue.type == "Knife" then
+		local p = (t - vue.debut) / DUREE_LANCER
+		if p < 1 then
+			sortieMain = poseCles(CLES_LANCER, p)
+			if p > LANCER_LACHE and p < LANCER_ATTRAPE then
+				if not vue.lache then
+					vue.lache = true
+					jouerSon("couteau", nil, 0.35) -- petit « fouit » du couteau qui part
+				end
+				local u = (p - LANCER_LACHE) / (LANCER_ATTRAPE - LANCER_LACHE)
+				local A, B = poseCles(CLES_LANCER, LANCER_LACHE), poseCles(CLES_LANCER, LANCER_ATTRAPE)
+				local arc = CFrame.new(-0.22 * math.sin(math.pi * u), 0.85 * 4 * u * (1 - u), -0.12 * math.sin(math.pi * u))
+				local piv = vue.pivot
+				-- 2 tours complets (il revient pile dans le bon sens), un peu de flottement sur le côté
+				local tourne = CFrame.new(piv) * CFrame.Angles(0, 0.35 * math.sin(math.pi * u), -math.pi * 4 * u) * CFrame.new(-piv)
+				vol = arc * A:Lerp(B, u) * tourne
+			elseif p >= LANCER_ATTRAPE and not vue.attrape then
+				vue.attrape = true
+				jouerSon("sortir", nil, 0.8) -- clac dans la main
+			end
+		end
+	elseif vue.type == "Sheriff" then
+		local p = (t - vue.debut) / DUREE_SORTIE_SHERIFF
+		if p < 1 then sortieMain = poseCles(CLES_SORTIE_SHERIFF, p) end
+	end
 	-- tour façon Far West quand on sort le Sheriff : l'arme tourne autour du doigt sur la détente
 	local tour
 	if vue.type == "Sheriff" and not vue.tourFini then
@@ -2115,13 +2267,15 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			end
 		end
 	end
-	local coup = CFrame.new()
+	local coup, coupGauche = CFrame.new(), CFrame.new()
 	if S.coupDebut and vue.type == "Knife" then
-		local p = (t - S.coupDebut) / 0.28
+		local p = (t - S.coupDebut) / DUREE_COUP
 		if p < 1 then
-			local s = math.sin(p * math.pi)
 			local c = S.coteCoup
-			coup = CFrame.new(-0.7 * s * c, 0.2 * s, -0.6 * s) * CFrame.Angles(-0.2 * s, 1.1 * s * c, -0.9 * s * c)
+			coup = poseCles(CLES_COUP, p, c)
+			-- le bras gauche part un peu à l'opposé (le corps tourne avec le coup)
+			local s = math.sin(p * math.pi)
+			coupGauche = CFrame.new(0.1 * s * c, -0.05 * s, 0.06 * s) * CFrame.Angles(0, -0.1 * s * c, 0.05 * s * c)
 		else
 			S.coupDebut = nil
 		end
@@ -2162,8 +2316,10 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	local mur = S.murAlpha
 	local repli = CFrame.new(-0.1 * mur, 0.15 * mur, 1.4 * mur) * CFrame.Angles(0.85 * mur, -0.15 * mur, 0.2 * mur)
 	-- le bras gauche (couteau) suit les mouvements mais pas les coups / inspections
-	local Lfixe = base * sprintPose * accroupiPose * mouvement * repli * bob * sway * sortie
-	local L = Lfixe * recul * rueKill * special * coup
+	local Lbase = base * sprintPose * accroupiPose * mouvement * repli * saut * bob * sway * respiration
+	local Lfixe = Lbase * sortie * coupGauche
+	local L = Lbase * sortieMain * recul * rueKill * special * coup
+	local Lvol = vol and (Lbase * vol) -- le couteau en l'air ne suit plus la main
 	local cf = camera.CFrame * L
 	-- tout ce qui s'appelle « Barillet... » tourne autour de l'axe du barillet
 	local pivot
@@ -2183,8 +2339,9 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	end
 	local camCF = camera.CFrame
 	for _, piece in ipairs(vue.parts) do
-		local rel = (piece.nom == "BrasFixe") and Lfixe or L
-		if tour and piece.nom ~= "Bras" and piece.nom ~= "BrasFixe" then rel = rel * tour end
+		local estBras = piece.nom == "Bras" or piece.nom == "BrasFixe"
+		local rel = (piece.nom == "BrasFixe") and Lfixe or ((Lvol and not estBras) and Lvol or L)
+		if tour and not estBras then rel = rel * tour end
 		if pivot and string.sub(piece.nom, 1, 8) == "Barillet" then
 			rel = rel * pivot * piece.o
 		else
@@ -2192,6 +2349,41 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		end
 		-- même place à l'écran, mais réduite et rapprochée (voir ECHELLE_VUE)
 		piece.p.CFrame = camCF * CFrame.new(rel.Position * ECHELLE_VUE) * rel.Rotation
+	end
+
+	-- REFLET DU SOLEIL sur la lame : on calcule où part la lumière du soleil qui rebondit sur le plat
+	-- de la lame. Si elle arrive dans l'œil, l'acier poli s'éclaire et une bande de lumière apparaît ;
+	-- quand la lame tourne (coups, inspection, lancer), le reflet glisse le long de la lame.
+	if vue.poignee and vue.bout and (#vue.reflets > 0 or #vue.brillants > 0) then
+		local cfP = vue.poignee.CFrame
+		local normale = cfP.RightVector -- le plat de la lame
+		local pointe = vue.bout.WorldPosition
+		local axe = pointe - cfP.Position
+		if axe.Magnitude > 1e-3 then
+			axe = axe.Unit
+			local milieu = (pointe + cfP.Position) / 2
+			local regard = (milieu - camCF.Position).Unit
+			local rebond = regard - 2 * regard:Dot(normale) * normale -- direction réfléchie par la lame
+			local soleil = Lighting:GetSunDirection()
+			local eclat = math.clamp((rebond:Dot(soleil) - 0.3) / 0.7, 0, 1) ^ 2
+			-- petit scintillement permanent de l'acier, même quand le soleil n'est pas pile dans l'axe
+			local miroite = 0.08 + 0.06 * math.sin(t * 1.3 + rebond.X * 6)
+			local force = math.max(eclat, miroite * (1 - eclat))
+			local n = #vue.reflets
+			if n > 0 then
+				-- position du reflet le long de la lame (1 = près de la garde, n = vers la pointe)
+				local position = 1 + (math.clamp(rebond:Dot(axe) * 1.6, -1, 1) * 0.5 + 0.5) * (n - 1)
+				for _, r in ipairs(vue.reflets) do
+					local poids = math.max(0, 1 - math.abs(r.n - position) / 1.1)
+					r.p.Transparency = 1 - math.clamp(eclat * poids * 0.8, 0, 0.8)
+				end
+			end
+			local blanc = Color3.new(1, 1, 1)
+			for _, b in ipairs(vue.brillants) do
+				b.p.Color = b.couleur:Lerp(blanc, force * 0.75)
+				b.p.Reflectance = math.clamp(b.reflet + force * 0.3, 0, 1)
+			end
+		end
 	end
 end)
 

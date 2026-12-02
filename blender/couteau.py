@@ -50,8 +50,10 @@ def materiau(nom, rgb, metal=0.0, rugosite=0.5):
 MAT = {
     "Fonce": materiau("Fonce", (0.02, 0.02, 0.022), 0.1, 0.6),
     "Neon": materiau("Neon", (0.35, 0.37, 0.4), 1.0, 0.3),
-    "Clair": materiau("Clair", (0.95, 0.96, 0.98), 1.0, 0.12),
-    "Acier": materiau("Acier", (0.78, 0.8, 0.83), 1.0, 0.18),
+    "Reflet": materiau("Reflet", (1.0, 1.0, 1.0), 0.0, 0.1),
+    "Clair": materiau("Clair", (0.95, 0.96, 0.98), 1.0, 0.08),
+    "Poli": materiau("Poli", (0.86, 0.88, 0.91), 1.0, 0.1),
+    "Acier": materiau("Acier", (0.55, 0.57, 0.6), 1.0, 0.32),
     "Corps": materiau("Corps", (0.04, 0.04, 0.045), 0.4, 0.45),
     "Crosse": materiau("Crosse", (0.025, 0.025, 0.028), 0.0, 0.7),
     "Peau": materiau("Peau", (0.45, 0.25, 0.15), 0.0, 0.8),
@@ -154,21 +156,12 @@ for i in range(n):  # dents de scie (creusées dans le fil)
 pts += [P(0, 241)]
 lame = profil("Acier_Lame", pts, 0.055, biseau=0.01)
 
-# fente arrondie (pas un ovale) au milieu de la lame
-def fente(cible, cy, cz, longueur, hauteur):
-    r = hauteur / 2
-    demi = longueur / 2 - r
-    contour = []
-    for i in range(13):
-        a = -math.pi / 2 + math.pi * i / 12
-        contour.append((cy - demi - r * math.cos(a), cz + r * math.sin(a)))
-    for i in range(13):
-        a = math.pi / 2 + math.pi * i / 12
-        contour.append((cy + demi - r * math.cos(a), cz + r * math.sin(a)))
+def prisme(contour, demi=0.3):
+    """Volume caché (contour (y, z) extrudé sur X) qui sert d'outil de découpe."""
     me = bpy.data.meshes.new("Decoupe")
     bm = bmesh.new()
-    bas = [bm.verts.new((-0.3, y, z)) for (y, z) in contour]
-    haut = [bm.verts.new((0.3, y, z)) for (y, z) in contour]
+    bas = [bm.verts.new((-demi, y, z)) for (y, z) in contour]
+    haut = [bm.verts.new((demi, y, z)) for (y, z) in contour]
     bm.faces.new(bas)
     bm.faces.new(list(reversed(haut)))
     for i in range(len(contour)):
@@ -180,15 +173,49 @@ def fente(cible, cy, cz, longueur, hauteur):
     c = lier(bpy.data.objects.new("Decoupe", me))
     c.hide_render = True
     DECOUPES.append(c)
-    m = cible.modifiers.new("Creux", "BOOLEAN")
-    m.operation = "DIFFERENCE"
-    m.object = c
+    return c
+
+def booleen(cible, outil, operation):
+    m = cible.modifiers.new("Bool", "BOOLEAN")
+    m.operation = operation
+    m.object = outil
     for mod in list(cible.modifiers):
         if mod.type == "BEVEL":
             cible.modifiers.move(cible.modifiers.find(mod.name), len(cible.modifiers) - 1)
 
+# fente arrondie (pas un ovale) au milieu de la lame
 fy, fz = P(347, 134)
-fente(lame, fy, fz, 0.19, 0.09)
+def contour_fente(cy, cz, longueur, hauteur):
+    r = hauteur / 2
+    demi = longueur / 2 - r
+    c = []
+    for i in range(13):
+        a = -math.pi / 2 + math.pi * i / 12
+        c.append((cy - demi - r * math.cos(a), cz + r * math.sin(a)))
+    for i in range(13):
+        a = math.pi / 2 + math.pi * i / 12
+        c.append((cy + demi - r * math.cos(a), cz + r * math.sin(a)))
+    return c
+outil_fente = prisme(contour_fente(fy, fz, 0.19, 0.09))
+booleen(lame, outil_fente, "DIFFERENCE")
+# silhouette exacte de la lame (pour garder les reflets à l'intérieur)
+outil_silhouette = prisme(pts, 0.2)
+
+# VRAIE LAME : grand biseau poli (côté tranchant, sur ~45 % de la hauteur) jusqu'à la pointe ;
+# le haut de la lame reste en acier satiné. Le biseau suit le fil (au fond des dents sur la partie dentée).
+fil_biseau = [P(40, 241), P(356, 243)]
+fil_biseau += [(y0, base - creux - 0.004), (y0 + 0.005, base - 0.004)]
+fil_biseau += [P(575, 258), P(637, 256), P(700, 247), P(800, 222), P(900, 182), P(960, 148)]
+ligne_biseau = [P(930, 120), P(700, 128), P(400, 132), P(120, 134), P(40, 140)]
+profil("Poli_Biseau", fil_biseau + ligne_biseau, 0.059, biseau=0.0)
+
+# BANDES DE REFLET (soleil) : 6 traits en biais, invisibles au repos ; le jeu les allume l'une après
+# l'autre selon l'angle de la lame et du soleil -> un reflet qui glisse sur l'acier.
+for i, s0 in enumerate((95, 205, 455, 575, 700, 830)):
+    bande = profil("Reflet_%d" % (i + 1), [P(s0, -30), P(s0 + 34, -30), P(s0 + 34 + 90, 300), P(s0 + 90, 300)], 0.066, biseau=0.0)
+    booleen(bande, outil_silhouette, "INTERSECT")
+    booleen(bande, outil_fente, "DIFFERENCE")
+    bande.hide_render = True
 
 # biseaux brillants : contre-tranchant (entre la courbe du dos et la ligne droite vers la pointe)
 # et fil du ventre (bande fine de la pointe jusqu'à la marche)
@@ -401,4 +428,59 @@ camjeu.data.clip_start = 0.05
 scene.render.resolution_x = 1920
 scene.render.resolution_y = 1080
 rendre(camjeu, "couteau_jeu.png")
+
+# ------------------------------------------------------------------ aperçu du LANCER (variable d'env. LANCER=1)
+# Recopie de CLES_LANCER / poseCles d'ArenaJeu : à garder identique si on change le geste dans le jeu.
+if os.environ.get("LANCER"):
+    CLES = [
+        (0.00, 0.2, -1.3, 0.3, -0.9, 0.2, 0.35), (0.13, 0.03, -0.14, 0.05, 0.08, 0, 0.1),
+        (0.22, -0.05, 0.14, -0.05, 0.3, 0, -0.32), (0.36, 0.07, -0.12, 0.06, -0.12, 0.05, 0.08),
+        (0.54, 0.02, -0.02, 0.02, 0, 0, 0), (0.66, -0.03, 0.11, -0.02, 0.06, 0, -0.05),
+        (0.70, -0.03, 0.1, -0.02, 0.05, 0, -0.04), (0.80, 0.03, -0.14, 0.06, -0.14, 0, 0.14),
+        (0.91, -0.01, 0.03, 0, 0.04, 0, -0.03), (1.00, 0, 0, 0, 0, 0, 0),
+    ]
+    def cfr(x, y, z, rx, ry, rz):
+        return (Matrix.Translation((x, y, z)) @ Matrix.Rotation(rx, 4, "X")
+                @ Matrix.Rotation(ry, 4, "Y") @ Matrix.Rotation(rz, 4, "Z"))
+    def pose(p):
+        p = max(0.0, min(1.0, p))
+        i = 0
+        while i < len(CLES) - 2 and p > CLES[i + 1][0]:
+            i += 1
+        a, b = CLES[i], CLES[i + 1]
+        av, ap = CLES[max(0, i - 1)], CLES[min(len(CLES) - 1, i + 2)]
+        u = max(0.0, min(1.0, (p - a[0]) / max(1e-4, b[0] - a[0])))
+        v = []
+        for k in range(1, 7):
+            p0, p1, p2, p3 = av[k], a[k], b[k], ap[k]
+            v.append(0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u
+                            + (-p0 + 3 * p1 - 3 * p2 + p3) * u ** 3))
+        return cfr(*v)
+    def lerp_cf(A, B, u):
+        ta, ra, _ = A.decompose()
+        tb, rb, _ = B.decompose()
+        return Matrix.Translation(ta.lerp(tb, u)) @ ra.slerp(rb, u).to_matrix().to_4x4()
+    T = Matrix.Translation(COUTEAU_MAIN)
+    Ti = Matrix.Translation(-COUTEAU_MAIN)
+    Ci = C.inverted()
+    base_c = {o: o.matrix_world.copy() for o in COUTEAU}
+    base_b = {o: o.matrix_world.copy() for o in BRAS}
+    # centre du couteau dans le repère de la main (comme vue.pivot) : 40 % de la prise vers la pointe
+    piv = COUTEAU_DIR.normalized() * 2.3 * 0.4
+    scene.render.resolution_x, scene.render.resolution_y = 960, 540
+    for k, p in enumerate((0.08, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8)):
+        anim = pose(p)
+        if 0.22 < p < 0.7:
+            u = (p - 0.22) / 0.48
+            arc = Matrix.Translation((-0.22 * math.sin(math.pi * u), 0.85 * 4 * u * (1 - u), -0.12 * math.sin(math.pi * u)))
+            tourne = (Matrix.Translation(piv) @ Matrix.Rotation(0.35 * math.sin(math.pi * u), 4, "Y")
+                      @ Matrix.Rotation(-math.pi * 4 * u, 4, "Z") @ Matrix.Translation(-piv))
+            vol = arc @ lerp_cf(pose(0.22), pose(0.7), u) @ tourne
+        else:
+            vol = anim
+        for o, m0 in base_c.items():
+            o.matrix_world = C @ T @ vol @ Ti @ Ci @ m0
+        for o, m0 in base_b.items():
+            o.matrix_world = C @ T @ anim @ Ti @ Ci @ m0
+        rendre(camjeu, "lancer_%d.png" % k)
 print("SIX SHOTS : couteau", len(COUTEAU), "bras", len(BRAS), "- moteur", scene.render.engine)
