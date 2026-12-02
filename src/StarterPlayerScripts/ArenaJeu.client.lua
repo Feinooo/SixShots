@@ -1173,8 +1173,9 @@ local function construireVue(outil)
 	S.vue = {
 		modele = m, parts = parts, type = outil.Name, bout = bout, debut = debut,
 		poignee = poignee, reflets = reflets, brillants = brillants, eclats = eclats, pivot = pivot,
-		-- le couteau sort dans la main gauche (elle le lance à la droite) ; le Sheriff sort dans la droite
-		porteur = (outil.Name == "Knife") and "gauche" or "droite",
+		-- les deux armes sortent dans la main DROITE (c'est elle qui lance le couteau en l'air) ;
+		-- avant, le couteau partait de la main gauche : sa lame apparaissait en bas à gauche à la sortie
+		porteur = "droite",
 		ressortD = nouveauRessort(), ressortG = nouveauRessort(), ressortArme = nouveauRessort(),
 		axeChien = modele:GetAttribute("AxeChien"), chien = 0, chienCible = 0,
 	}
