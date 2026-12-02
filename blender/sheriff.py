@@ -12,7 +12,7 @@ Zones dans les noms (Corps, Bordure, Crosse, Neon, Fonce) = couleurs des skins d
 Les repères sont IDENTIQUES à la v2 (Prise, Bout, Centre, AxeChien) : le placement en jeu ne change pas.
 Les pièces de même nom sont fusionnées à la fin (moins de MeshParts dans Roblox).
 """
-import bpy, bmesh, math, os, sys
+import bpy, bmesh, math, os, sys, time
 from mathutils import Vector
 
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -20,12 +20,45 @@ DOSSIER = args[0] if len(args) > 0 else os.path.join(os.path.dirname(os.path.abs
 FBX = args[1] if len(args) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "Sheriff.fbx")
 os.makedirs(DOSSIER, exist_ok=True)
 
-bpy.ops.wm.read_factory_settings(use_empty=True)
+# EN DIRECT = lancé dans le Blender ouvert du user (MCP) : on ne vide pas sa scène, tout va dans la collection
+# « Sheriff » (vidée à chaque lancement) et la vue se rafraîchit à chaque pièce pour qu'il voie l'arme se monter.
+EN_DIRECT = not bpy.app.background
+if not EN_DIRECT:
+    bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
+if EN_DIRECT:
+    COLL = bpy.data.collections.get("Sheriff") or bpy.data.collections.new("Sheriff")
+    if COLL.name not in scene.collection.children:
+        scene.collection.children.link(COLL)
+    for o in list(COLL.objects):
+        bpy.data.objects.remove(o)
+    for lc in bpy.context.view_layer.layer_collection.children:
+        if lc.collection == COLL:
+            bpy.context.view_layer.active_layer_collection = lc
+    if bpy.context.object and bpy.context.object.mode != "OBJECT":
+        bpy.ops.object.mode_set(mode="OBJECT")
+    for zone3d in bpy.context.screen.areas:          # vue 3/4 côté joueur, en mode Matériau
+        if zone3d.type == "VIEW_3D":
+            esp = zone3d.spaces.active
+            esp.shading.type = "MATERIAL"
+            esp.region_3d.view_location = (0, -0.9, 0.25)
+            esp.region_3d.view_distance = 4.2
+            esp.region_3d.view_rotation = Vector((1.0, 0.45, 0.35)).to_track_quat("Z", "Y")
+else:
+    COLL = scene.collection
+
+def montrer(pause=0.06):
+    """En direct : redessine la fenêtre pour que la pièce qui vient d'être faite apparaisse."""
+    if EN_DIRECT:
+        try:
+            bpy.ops.wm.redraw_timer(type="DRAW_WIN_SWAP", iterations=1)
+            time.sleep(pause)
+        except Exception:
+            pass
 
 # ------------------------------------------------------------------ matériaux (aperçu skin « Stock » éclairci)
 def materiau(nom, rgb, metal=0.0, rugosite=0.5, emission=0.0):
-    m = bpy.data.materials.new(nom)
+    m = bpy.data.materials.get("SixShots_" + nom) or bpy.data.materials.new("SixShots_" + nom)
     m.diffuse_color = (*rgb, 1.0)
     m.metallic = metal
     m.roughness = rugosite
@@ -59,7 +92,7 @@ def zone(nom):
 EXPORT, DECOUPES = [], []
 
 def lier(o):
-    bpy.context.collection.objects.link(o)
+    COLL.objects.link(o)
     return o
 
 def biseauter(o, largeur, segments=3, angle=35):
@@ -78,6 +111,7 @@ def finir(o, nom, biseau=0.0, segments=3, angle=35):
         biseauter(o, biseau, segments, angle)
     o.data.materials.append(zone(nom))
     EXPORT.append(o)
+    montrer()
     return o
 
 def arc(cy, cz, r, a0, a1, n=8, rz=None):
@@ -340,64 +374,73 @@ for o in EXPORT:
     TRIS += t
     print("  %-22s %6d triangles" % (o.name, t))
 
-# ------------------------------------------------------------------ rendus de contrôle
-def camera(nom, pos, cible, ortho=None, focale=50):
-    bpy.ops.object.camera_add(location=pos)
-    cam = bpy.context.active_object
-    cam.rotation_euler = (Vector(cible) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
-    cam.data.lens = focale
-    if ortho:
-        cam.data.type = "ORTHO"
-        cam.data.ortho_scale = ortho
-    return cam
+def rendus_et_export():
+    """Hors direct : rendus PNG de contrôle + export FBX."""
+    # ------------------------------------------------------------------ rendus de contrôle
+    def camera(nom, pos, cible, ortho=None, focale=50):
+        bpy.ops.object.camera_add(location=pos)
+        cam = bpy.context.active_object
+        cam.rotation_euler = (Vector(cible) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
+        cam.data.lens = focale
+        if ortho:
+            cam.data.type = "ORTHO"
+            cam.data.ortho_scale = ortho
+        return cam
 
-def rendre(cam, fichier):
-    scene.camera = cam
-    scene.render.filepath = os.path.join(DOSSIER, fichier)
-    bpy.ops.render.render(write_still=True)
+    def rendre(cam, fichier):
+        scene.camera = cam
+        scene.render.filepath = os.path.join(DOSSIER, fichier)
+        bpy.ops.render.render(write_still=True)
 
-scene.render.resolution_x = 1280
-scene.render.resolution_y = 720
-for moteur in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT", "BLENDER_WORKBENCH"):
+    scene.render.resolution_x = 1280
+    scene.render.resolution_y = 720
+    for moteur in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT", "BLENDER_WORKBENCH"):
+        try:
+            scene.render.engine = moteur
+            break
+        except TypeError:
+            continue
     try:
-        scene.render.engine = moteur
-        break
-    except TypeError:
-        continue
-try:
-    scene.view_settings.view_transform = "AgX"
-except Exception:
-    pass
-world = bpy.data.worlds.new("Fond")
-scene.world = world
-try:
-    world.use_nodes = True
-    bg = next(n for n in world.node_tree.nodes if n.type == "BACKGROUND")
-    bg.inputs[0].default_value = (0.32, 0.42, 0.58, 1)
-    bg.inputs[1].default_value = 0.6
-except Exception:
-    world.color = (0.32, 0.42, 0.58)
-for p, e, t in (((3, 1.5, 4), 900, 3), ((-3, -2, 2), 300, 4), ((0.5, 3, 0.5), 500, 1.5)):
-    bpy.ops.object.light_add(type="AREA", location=p)
-    l = bpy.context.active_object
-    l.data.energy = e
-    l.data.size = t
-    l.rotation_euler = (Vector((0, -0.9, 0.3)) - Vector(p)).to_track_quat("-Z", "Y").to_euler()
+        scene.view_settings.view_transform = "AgX"
+    except Exception:
+        pass
+    world = bpy.data.worlds.new("Fond")
+    scene.world = world
+    try:
+        world.use_nodes = True
+        bg = next(n for n in world.node_tree.nodes if n.type == "BACKGROUND")
+        bg.inputs[0].default_value = (0.32, 0.42, 0.58, 1)
+        bg.inputs[1].default_value = 0.6
+    except Exception:
+        world.color = (0.32, 0.42, 0.58)
+    for p, e, t in (((3, 1.5, 4), 900, 3), ((-3, -2, 2), 300, 4), ((0.5, 3, 0.5), 500, 1.5)):
+        bpy.ops.object.light_add(type="AREA", location=p)
+        l = bpy.context.active_object
+        l.data.energy = e
+        l.data.size = t
+        l.rotation_euler = (Vector((0, -0.9, 0.3)) - Vector(p)).to_track_quat("-Z", "Y").to_euler()
 
-if os.environ.get("SANS_RENDU") != "1":
-    centre_vue = (0, -0.95, 0.15)
-    rendre(camera("CamCote", (4.5, -0.95, 0.15), centre_vue, ortho=3.3), "sheriff_cote.png")
-    rendre(camera("Cam34", (2.2, 1.5, 1.4), (0, -0.85, 0.35), focale=40), "sheriff_34.png")
-    rendre(camera("CamAvant", (1.4, -3.9, 1.2), (0, -0.9, 0.4), focale=45), "sheriff_avant.png")
-    rendre(camera("CamDessus", (1.2, -1.0, 3.5), (0, -1.0, 0.5), focale=35), "sheriff_dessus.png")
+    if os.environ.get("SANS_RENDU") != "1":
+        centre_vue = (0, -0.95, 0.15)
+        rendre(camera("CamCote", (4.5, -0.95, 0.15), centre_vue, ortho=3.3), "sheriff_cote.png")
+        rendre(camera("Cam34", (2.2, 1.5, 1.4), (0, -0.85, 0.35), focale=40), "sheriff_34.png")
+        rendre(camera("CamAvant", (1.4, -3.9, 1.2), (0, -0.9, 0.4), focale=45), "sheriff_avant.png")
+        rendre(camera("CamDessus", (1.2, -1.0, 3.5), (0, -1.0, 0.5), focale=35), "sheriff_dessus.png")
 
-# ------------------------------------------------------------------ export FBX
-bpy.ops.object.select_all(action="DESELECT")
-for o in EXPORT:
-    o.select_set(True)
-bpy.ops.export_scene.fbx(
-    filepath=FBX, use_selection=True, object_types={"MESH"}, use_mesh_modifiers=True,
-    mesh_smooth_type="FACE", apply_unit_scale=True, apply_scale_options="FBX_SCALE_ALL",
-    axis_forward="-Z", axis_up="Y", bake_space_transform=True,
-)
-print("SIX SHOTS : objets", len(EXPORT), "- triangles", TRIS, "- moteur", scene.render.engine)
+    # ------------------------------------------------------------------ export FBX
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in EXPORT:
+        o.select_set(True)
+    bpy.ops.export_scene.fbx(
+        filepath=FBX, use_selection=True, object_types={"MESH"}, use_mesh_modifiers=True,
+        mesh_smooth_type="FACE", apply_unit_scale=True, apply_scale_options="FBX_SCALE_ALL",
+        axis_forward="-Z", axis_up="Y", bake_space_transform=True,
+    )
+    print("SIX SHOTS : objets", len(EXPORT), "- triangles", TRIS, "- moteur", scene.render.engine)
+
+if EN_DIRECT:
+    bpy.ops.object.select_all(action="DESELECT")
+    montrer()
+    print("SIX SHOTS (en direct) : objets", len(EXPORT), "- triangles", TRIS)
+else:
+    rendus_et_export()
