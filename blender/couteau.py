@@ -9,7 +9,7 @@ Zones dans les noms (Acier, Clair, Corps, Crosse, Fonce, Neon, Peau) = couleurs 
 Le rendu « couteau_jeu.png » reproduit la caméra du jeu (FOV 80) avec les MÊMES valeurs que ArenaJeu
 (COUTEAU_MAIN, COUTEAU_DIR, bras) : on le compare à la capture.
 """
-import bpy, bmesh, math, os, sys
+import bpy, bmesh, math, os, sys, time
 from mathutils import Vector, Matrix
 
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -18,8 +18,44 @@ DOSSIER = args[0] if len(args) > 0 else os.path.join(ICI, "rendus")
 SORTIE = args[1] if len(args) > 1 else ICI
 os.makedirs(DOSSIER, exist_ok=True)
 
-bpy.ops.wm.read_factory_settings(use_empty=True)
+# EN DIRECT = lancé dans le Blender ouvert du user (MCP) : on ne vide pas sa scène, tout va dans la collection
+# « Couteau » (vidée à chaque lancement), la vue se rafraîchit à chaque pièce ; pas d'export ni de rendus.
+EN_DIRECT = not bpy.app.background
+if not EN_DIRECT:
+    bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
+if EN_DIRECT:
+    COLL = bpy.data.collections.get("Couteau") or bpy.data.collections.new("Couteau")
+    if COLL.name not in scene.collection.children:
+        scene.collection.children.link(COLL)
+    for o in list(COLL.objects):
+        bpy.data.objects.remove(o)
+    for lc in bpy.context.view_layer.layer_collection.children:
+        if lc.collection == COLL:
+            bpy.context.view_layer.active_layer_collection = lc
+            lc.exclude = False
+        elif lc.collection.name == "Sheriff":
+            lc.hide_viewport = True          # on range le Sheriff pendant qu'on travaille sur le couteau
+    if bpy.context.object and bpy.context.object.mode != "OBJECT":
+        bpy.ops.object.mode_set(mode="OBJECT")
+    for zone3d in bpy.context.screen.areas:  # vue sur le plat de la lame (côté visible en jeu), mode Matériau
+        if zone3d.type == "VIEW_3D":
+            esp = zone3d.spaces.active
+            esp.shading.type = "MATERIAL"
+            esp.region_3d.view_location = (0, -0.85, 0.05)
+            esp.region_3d.view_distance = 3.6
+            esp.region_3d.view_rotation = Vector((1.0, 0.25, 0.3)).to_track_quat("Z", "Y")
+else:
+    COLL = scene.collection
+
+def direct(pause=0.05):
+    """En direct : redessine la fenêtre pour que la pièce qui vient d'être faite apparaisse."""
+    if EN_DIRECT:
+        try:
+            bpy.ops.wm.redraw_timer(type="DRAW_WIN_SWAP", iterations=1)
+            time.sleep(pause)
+        except Exception:
+            pass
 
 # ------------------------------------------------------------------ valeurs du jeu (identiques à ArenaJeu)
 COUTEAU_MAIN = Vector((0.98, -0.92, -2.65))        # main droite, coordonnées caméra Roblox
@@ -32,13 +68,13 @@ FOV = 80
 
 # ------------------------------------------------------------------ matériaux (aperçu)
 def materiau(nom, rgb, metal=0.0, rugosite=0.5):
-    m = bpy.data.materials.new(nom)
+    m = bpy.data.materials.get("SSK_" + nom) or bpy.data.materials.new("SSK_" + nom)
     m.diffuse_color = (*rgb, 1.0)
     m.metallic = metal
     m.roughness = rugosite
     try:
         m.use_nodes = True
-        bsdf = m.node_tree.nodes.get("Principled BSDF")
+        bsdf = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
         bsdf.inputs["Base Color"].default_value = (*rgb, 1.0)
         bsdf.inputs["Metallic"].default_value = metal
         bsdf.inputs["Roughness"].default_value = rugosite
@@ -72,7 +108,7 @@ COUTEAU, BRAS, DECOUPES = [], [], []
 CIBLE = COUTEAU
 
 def lier(o):
-    bpy.context.collection.objects.link(o)
+    COLL.objects.link(o)
     return o
 
 def finir(o, nom, biseau=0.0, segments=3, angle=40):
@@ -86,6 +122,7 @@ def finir(o, nom, biseau=0.0, segments=3, angle=40):
         b.angle_limit = math.radians(angle)
     o.data.materials.append(zone(nom))
     CIBLE.append(o)
+    direct()
     return o
 
 def profil(nom, points, epaisseur, biseau=0.02, segments=3, x=0.0):
@@ -255,6 +292,25 @@ for (p0, p1) in ((A, B), (Cs, Ds)):
                            plane_no=Vector((0, -d.z, d.y)))
 bord_fil = [P(x, y) for (x, y) in [(1445, 1560), (2300, 1558)] + ventre + [POINTE_PX]]
 bord_dos = [P(x, y) for (x, y) in [(2090, 1288), (2181, 1293), POINTE_PX]]
+
+# FIL : micro-biseau le long du tranchant (comme un vrai couteau affûté) = une fine bande à part, très brillante.
+# On recoupe le maillage parallèlement à chaque segment du tranchant, à W de lui, côté dos.
+W_FIL = R(13)
+def dist_fil(y, z):
+    best = 9.0
+    for (ya, za), (yb, zb) in zip(bord_fil, bord_fil[1:]):
+        dy, dz = yb - ya, zb - za
+        L2 = dy * dy + dz * dz
+        t = 0.0 if L2 < 1e-12 else max(0.0, min(1.0, ((y - ya) * dy + (z - za) * dz) / L2))
+        best = min(best, math.hypot(y - (ya + t * dy), z - (za + t * dz)))
+    return best
+for (ya, za), (yb, zb) in zip(bord_fil, bord_fil[1:]):
+    d = Vector((0, yb - ya, zb - za)).normalized()
+    n = Vector((0, -d.z, d.y))
+    if n.z > 0:
+        n = -n                                   # vers le dos de la lame
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:],
+                           plane_co=Vector((0, ya, za)) + n * W_FIL, plane_no=n)
 def ligne(p0, p1, y):
     t = (y - p0.y) / (p1.y - p0.y)
     return p0.z + (p1.z - p0.z) * t
@@ -267,6 +323,9 @@ for v in bm.verts:
             ze = interp(bord_fil, y)
             t = 1.0 if ze - zl < 1e-6 else min(1.0, (z - zl) / (ze - zl))
             f = min(f, 1 - 0.85 * t)
+        df = dist_fil(y, z)
+        if df < W_FIL + 1e-6:                    # micro-biseau : pente plus raide juste au bord
+            f = min(f, 0.05 + 0.2 * df / W_FIL)
     if y <= Cs.y + 1e-6:
         zl = ligne(Cs, Ds, y)
         if z < zl - 1e-6:
@@ -288,28 +347,30 @@ booleen(lame, outil_trou, "DIFFERENCE")
 appliquer(lame)
 me = lame.data
 
-# texture dégradé rose / violet (notre propre motif) + fil argenté ; UV = vue de côté
+# ACIER : plus aucune couleur. Texture « acier brossé » faite maison (gris neutre, stries fines dans le sens
+# de la lame, un peu plus sombre vers le dos) ; UV = vue de côté. Elle va sur le PLAT (« Teinte_Lame » : le jeu
+# garde sa texture, la passe en Metal réfléchissant et pose dessus l'éclat blanc quand le soleil tape).
 YMIN, YMAX = Y(2755), Y(1225)
 ZMIN, ZMAX = (1285 - 1418) * K, (1560 - 1418) * K
 import numpy as np
 TW, TH = 1024, 256
+rng = np.random.default_rng(9)
 iy = (np.arange(TW) + 0.5) / TW * (YMAX - YMIN) + YMIN
 iz = (np.arange(TH) + 0.5) / TH * (ZMAX - ZMIN) + ZMIN
 YY, ZZ = np.meshgrid(iy, iz)
-bruit = (np.sin(YY * 3.1 + ZZ * 6.0) * 0.5 + np.sin(YY * 7.7 - ZZ * 12.0 + 1.3) * 0.3
-         + np.sin(YY * 15.0 + ZZ * 21.0 + 2.1) * 0.15 + np.sin(YY * 1.4 - 0.6) * 0.35)
-melange = np.clip(0.5 + 0.55 * bruit, 0, 1)[..., None]
-rose = np.array([0.93, 0.09, 0.50])
-violet = np.array([0.33, 0.12, 0.66])
-rgb = violet + (rose - violet) * melange
-# fil argenté le long du tranchant
-zfil = np.array([interp(bord_fil, y) if y <= A.y else 9 for y in iy])[None, :]
-argent = np.clip(1 - (zfil - ZZ) / 0.012, 0, 1)[..., None] * (ZZ <= zfil + 0.01)[..., None]
-rgb = rgb + (np.array([0.88, 0.88, 0.92]) - rgb) * argent
-img = bpy.data.images.new("lame_m9", TW, TH)
+stries = rng.normal(0, 1, (TH, 1)) * 0.55 + rng.normal(0, 1, (TH, TW)) * 0.12   # lignes horizontales
+for _ in range(3):                                                                # étirées le long de la lame
+    stries = (stries + np.roll(stries, 1, axis=1) + np.roll(stries, -1, axis=1) + np.roll(stries, 2, axis=1)
+              + np.roll(stries, -2, axis=1)) / 5
+stries = (stries - stries.mean()) / (stries.std() + 1e-6)
+vague = 0.5 + 0.5 * np.sin(YY * 2.3 + ZZ * 1.7)                                  # léger voile de lumière
+dos_sombre = np.clip((ZZ - ZMIN) / (ZMAX - ZMIN), 0, 1)
+gris = 0.60 + 0.035 * stries + 0.04 * vague + 0.05 * dos_sombre
+rgb = np.repeat(np.clip(gris, 0, 1)[..., None], 3, axis=2) * np.array([0.985, 0.995, 1.0])  # acier un poil froid
+img = bpy.data.images.get("lame_acier") or bpy.data.images.new("lame_acier", TW, TH)
 img.pixels.foreach_set(np.concatenate([rgb, np.ones((TH, TW, 1))], axis=2).astype(np.float32).ravel())
 os.makedirs(os.path.join(SORTIE, "textures"), exist_ok=True)
-img.filepath_raw = os.path.join(SORTIE, "textures", "lame_m9.png")
+img.filepath_raw = os.path.join(SORTIE, "textures", "lame_acier.png")
 img.file_format = "PNG"
 img.save()
 uv = me.uv_layers.new(name="UVMap")
@@ -317,19 +378,48 @@ for poly in me.polygons:
     for li in poly.loop_indices:
         co = me.vertices[me.loops[li].vertex_index].co
         uv.data[li].uv = ((co.y - YMIN) / (YMAX - YMIN), (co.z - ZMIN) / (ZMAX - ZMIN))
-mat_lame = bpy.data.materials.new("Teinte")
+mat_lame = bpy.data.materials.get("SSK_Teinte") or bpy.data.materials.new("SSK_Teinte")
 mat_lame.use_nodes = True
-bsdf = next(n for n in mat_lame.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-tex = mat_lame.node_tree.nodes.new("ShaderNodeTexImage")
+nt = mat_lame.node_tree
+bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+tex = next((n for n in nt.nodes if n.type == "TEX_IMAGE"), None) or nt.nodes.new("ShaderNodeTexImage")
 tex.image = img
-mat_lame.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
-bsdf.inputs["Metallic"].default_value = 0.55
-bsdf.inputs["Roughness"].default_value = 0.22
-lame.name = "Teinte_Lame"
-b = lame.modifiers.new("Biseau", "BEVEL")
-b.width, b.segments, b.limit_method, b.angle_limit = 0.004, 2, "ANGLE", math.radians(50)
-lame.data.materials.append(mat_lame)
-COUTEAU.append(lame)
+nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+bsdf.inputs["Metallic"].default_value = 1.0
+bsdf.inputs["Roughness"].default_value = 0.26
+
+# DÉCOUPE EN ZONES (une pièce par finition) : plat brossé / grand biseau poli miroir / contre-tranchant poli /
+# fil très brillant. Les pièces se touchent exactement (mêmes arêtes), le jeu donne à chacune son acier.
+def classe(c):
+    y, z = c.y, c.z
+    if y <= A.y + 1e-6 and dist_fil(y, z) < W_FIL * 0.95:
+        return "Clair_Fil"
+    if y <= A.y + 1e-6 and z > ligne(A, B, y) + 1e-5:
+        return "Poli_Biseau"
+    if y <= Cs.y + 1e-6 and z < ligne(Cs, Ds, y) - 1e-5:
+        return "Poli_ContreTranchant"
+    return "Teinte_Lame"
+ZONES_LAME = {}
+lame.name = "Lame_Brute"
+for nom in ("Teinte_Lame", "Poli_Biseau", "Poli_ContreTranchant", "Clair_Fil"):
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if classe(f.calc_center_median()) != nom], context="FACES")
+    m2 = bpy.data.meshes.new(nom)
+    bm.to_mesh(m2)
+    bm.free()
+    o = lier(bpy.data.objects.new(nom, m2))
+    o.matrix_world = lame.matrix_world.copy()
+    if nom == "Teinte_Lame":
+        o.data.materials.append(mat_lame)
+        COUTEAU.append(o)
+        direct(0.15)
+    else:
+        finir(o, nom)
+    ZONES_LAME[nom] = o
+    print("  zone %-22s %5d faces" % (nom, len(m2.polygons)))
+bpy.data.objects.remove(lame)
+lame = ZONES_LAME["Teinte_Lame"]
 
 # BANDES DE REFLET (soleil) : 6 traits en biais sur le PLAT de la lame (au-dessus de l'émouture et avant
 # le contre-tranchant), invisibles au repos ; le jeu les allume selon l'angle de la lame et du soleil.
@@ -473,299 +563,311 @@ for o in COUTEAU + BRAS:
             except Exception:
                 pass
 
-# ------------------------------------------------------------------ export FBX (avant de déplacer quoi que ce soit)
-def exporter(objets, chemin):
+if EN_DIRECT:
     bpy.ops.object.select_all(action="DESELECT")
-    for o in objets:
-        o.hide_set(False)
-        o.select_set(True)
-    bpy.ops.export_scene.fbx(
-        filepath=chemin, use_selection=True, object_types={"MESH"}, use_mesh_modifiers=True,
-        mesh_smooth_type="FACE", apply_unit_scale=True, apply_scale_options="FBX_SCALE_ALL",
-        axis_forward="-Z", axis_up="Y", bake_space_transform=True,
-        path_mode="COPY", embed_textures=True,  # la texture de la lame voyage dans le .fbx
-    )
+    for d in DECOUPES:
+        d.hide_set(True)
+    for o in COUTEAU:
+        if o.name.startswith("Reflet"):  # bandes de reflet : invisibles tant que le soleil ne tape pas
+            o.hide_set(True)
+    for o in BRAS:                       # le bras est à la même place que le manche : on le cache
+        o.hide_set(True)
+    direct()
+    print("SIX SHOTS (en direct) : couteau", len(COUTEAU), "bras", len(BRAS))
+else:
+    # ------------------------------------------------------------------ export FBX (avant de déplacer quoi que ce soit)
+    def exporter(objets, chemin):
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in objets:
+            o.hide_set(False)
+            o.select_set(True)
+        bpy.ops.export_scene.fbx(
+            filepath=chemin, use_selection=True, object_types={"MESH"}, use_mesh_modifiers=True,
+            mesh_smooth_type="FACE", apply_unit_scale=True, apply_scale_options="FBX_SCALE_ALL",
+            axis_forward="-Z", axis_up="Y", bake_space_transform=True,
+            path_mode="COPY", embed_textures=True,  # la texture de la lame voyage dans le .fbx
+        )
 
-exporter(COUTEAU, os.path.join(SORTIE, "Knife.fbx"))
-exporter(BRAS, os.path.join(SORTIE, "Bras.fbx"))
+    exporter(COUTEAU, os.path.join(SORTIE, "Knife.fbx"))
+    exporter(BRAS, os.path.join(SORTIE, "Bras.fbx"))
 
-# ------------------------------------------------------------------ rendus
-scene.render.resolution_x = 1280
-scene.render.resolution_y = 720
-for moteur in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT", "BLENDER_WORKBENCH"):
+    # ------------------------------------------------------------------ rendus
+    scene.render.resolution_x = 1280
+    scene.render.resolution_y = 720
+    for moteur in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT", "BLENDER_WORKBENCH"):
+        try:
+            scene.render.engine = moteur
+            break
+        except Exception:
+            continue
+    world = bpy.data.worlds.new("Fond")
+    scene.world = world
     try:
-        scene.render.engine = moteur
-        break
+        world.use_nodes = True
+        world.node_tree.nodes["Background"].inputs[0].default_value = (0.55, 0.6, 0.68, 1)
+        world.node_tree.nodes["Background"].inputs[1].default_value = 1.0
     except Exception:
-        continue
-world = bpy.data.worlds.new("Fond")
-scene.world = world
-try:
-    world.use_nodes = True
-    world.node_tree.nodes["Background"].inputs[0].default_value = (0.55, 0.6, 0.68, 1)
-    world.node_tree.nodes["Background"].inputs[1].default_value = 1.0
-except Exception:
-    world.color = (0.55, 0.6, 0.68)
+        world.color = (0.55, 0.6, 0.68)
 
-def lumiere(p, e, cible=(0, 0, 0)):
-    bpy.ops.object.light_add(type="AREA", location=p)
-    l = bpy.context.active_object
-    l.data.energy = e
-    l.data.size = 3
-    l.rotation_euler = (Vector(cible) - Vector(p)).to_track_quat("-Z", "Y").to_euler()
+    def lumiere(p, e, cible=(0, 0, 0)):
+        bpy.ops.object.light_add(type="AREA", location=p)
+        l = bpy.context.active_object
+        l.data.energy = e
+        l.data.size = 3
+        l.rotation_euler = (Vector(cible) - Vector(p)).to_track_quat("-Z", "Y").to_euler()
 
-def camera(nom, pos, cible, ortho=None):
-    bpy.ops.object.camera_add(location=pos)
-    cam = bpy.context.active_object
-    cam.rotation_euler = (Vector(cible) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
-    if ortho:
-        cam.data.type = "ORTHO"
-        cam.data.ortho_scale = ortho
-    return cam
+    def camera(nom, pos, cible, ortho=None):
+        bpy.ops.object.camera_add(location=pos)
+        cam = bpy.context.active_object
+        cam.rotation_euler = (Vector(cible) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
+        if ortho:
+            cam.data.type = "ORTHO"
+            cam.data.ortho_scale = ortho
+        return cam
 
-def rendre(cam, fichier):
-    scene.camera = cam
-    scene.render.filepath = os.path.join(DOSSIER, fichier)
-    bpy.ops.render.render(write_still=True)
+    def rendre(cam, fichier):
+        scene.camera = cam
+        scene.render.filepath = os.path.join(DOSSIER, fichier)
+        bpy.ops.render.render(write_still=True)
 
-def montrer(objets, oui):
-    for o in objets:
-        if not o.name.startswith("Marqueur"):
-            o.hide_render = not oui
+    def montrer(objets, oui):
+        for o in objets:
+            if not o.name.startswith("Marqueur"):
+                o.hide_render = not oui
 
-# 1) profil du couteau et du bras
-lumiere((3, 1, 3), 500)
-lumiere((-3, -2, 2), 300)
-montrer(BRAS, False)
-# vue de côté dans le même sens que la photo du user (pointe à droite, tranchant en bas)
-cam_cote = camera("CamCote", (5, -0.75, 0), (0, -0.75, 0), ortho=3.4)
-cam_cote.matrix_world = Matrix(((0, 0, 1, 5), (-1, 0, 0, -0.75), (0, -1, 0, 0), (0, 0, 0, 1)))
-rendre(cam_cote, "couteau_cote.png")
-montrer(BRAS, True)
-montrer(COUTEAU, False)
-rendre(camera("CamBras", (3.2, -2.2, 2.0), (0, 1.2, 0)), "bras_34.png")
-montrer(COUTEAU, True)
+    # 1) profil du couteau et du bras
+    lumiere((3, 1, 3), 500)
+    lumiere((-3, -2, 2), 300)
+    montrer(BRAS, False)
+    # vue de côté dans le même sens que la photo du user (pointe à droite, tranchant en bas)
+    cam_cote = camera("CamCote", (5, -0.75, 0), (0, -0.75, 0), ortho=3.4)
+    cam_cote.matrix_world = Matrix(((0, 0, 1, 5), (-1, 0, 0, -0.75), (0, -1, 0, 0), (0, 0, 0, 1)))
+    rendre(cam_cote, "couteau_cote.png")
+    montrer(BRAS, True)
+    montrer(COUTEAU, False)
+    rendre(camera("CamBras", (3.2, -2.2, 2.0), (0, 1.2, 0)), "bras_34.png")
+    montrer(COUTEAU, True)
 
-# 2) vue « comme en jeu » : caméra Roblox à l'origine (Roblox X, Y, Z) -> Blender (X, -Z, Y)
-C = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
-# modèle Blender -> repère local Roblox de l'arme (même résultat que l'import FBX + les marqueurs)
-L = Matrix(((-1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
+    # 2) vue « comme en jeu » : caméra Roblox à l'origine (Roblox X, Y, Z) -> Blender (X, -Z, Y)
+    C = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
+    # modèle Blender -> repère local Roblox de l'arme (même résultat que l'import FBX + les marqueurs)
+    L = Matrix(((-1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 
-def repere(pos, X, Y, Z):
-    return Matrix(((X.x, Y.x, Z.x, pos.x), (X.y, Y.y, Z.y, pos.y), (X.z, Y.z, Z.z, pos.z), (0, 0, 0, 1)))
+    def repere(pos, X, Y, Z):
+        return Matrix(((X.x, Y.x, Z.x, pos.x), (X.y, Y.y, Z.y, pos.y), (X.z, Y.z, Z.z, pos.z), (0, 0, 0, 1)))
 
-def look_at(pos, cible, haut=Vector((0, 1, 0))):
-    """CFrame.lookAt de Roblox."""
-    look = (cible - pos).normalized()
-    droite = look.cross(haut).normalized()
-    h = droite.cross(look)
-    return repere(pos, droite, h, -look)
+    def look_at(pos, cible, haut=Vector((0, 1, 0))):
+        """CFrame.lookAt de Roblox."""
+        look = (cible - pos).normalized()
+        droite = look.cross(haut).normalized()
+        h = droite.cross(look)
+        return repere(pos, droite, h, -look)
 
-def couteau_rot():
-    d = COUTEAU_DIR.normalized()
-    z = -d
-    face = Vector((0, 0, 1))
-    x = (face - d * face.dot(d)).normalized()
-    return repere(Vector((0, 0, 0)), x, z.cross(x), z)
+    def couteau_rot():
+        d = COUTEAU_DIR.normalized()
+        z = -d
+        face = Vector((0, 0, 1))
+        x = (face - d * face.dot(d)).normalized()
+        return repere(Vector((0, 0, 0)), x, z.cross(x), z)
 
-def placer(objets, F, origine):
-    for o in objets:
-        o.matrix_world = C @ F @ L @ Matrix.Translation(-Vector(origine)) @ o.matrix_world
+    def placer(objets, F, origine):
+        for o in objets:
+            o.matrix_world = C @ F @ L @ Matrix.Translation(-Vector(origine)) @ o.matrix_world
 
-def dupliquer(objets):
-    copies = []
-    for o in objets:
-        c = o.copy()
-        c.data = o.data.copy()
-        bpy.context.collection.objects.link(c)
-        copies.append(c)
-    return copies
+    def dupliquer(objets):
+        copies = []
+        for o in objets:
+            c = o.copy()
+            c.data = o.data.copy()
+            bpy.context.collection.objects.link(c)
+            copies.append(c)
+        return copies
 
-bpy.context.view_layer.update()
-F_couteau = Matrix.Translation(COUTEAU_MAIN) @ couteau_rot()
-bras_gauche = dupliquer(BRAS)  # la main gauche a son poing : elle tient le couteau à la sortie
-placer(COUTEAU, F_couteau, PRISE)
-MAIN_D = COUTEAU_MAIN + BRAS_DROIT_DECALAGE
-placer(BRAS, look_at(MAIN_D, MAIN_D - BRAS_DROIT_DIR), (0, 0, 0))
-placer(bras_gauche, look_at(BRAS_GAUCHE_MAIN, BRAS_GAUCHE_MAIN - BRAS_GAUCHE_DIR), (0, 0, 0))
+    bpy.context.view_layer.update()
+    F_couteau = Matrix.Translation(COUTEAU_MAIN) @ couteau_rot()
+    bras_gauche = dupliquer(BRAS)  # la main gauche a son poing : elle tient le couteau à la sortie
+    placer(COUTEAU, F_couteau, PRISE)
+    MAIN_D = COUTEAU_MAIN + BRAS_DROIT_DECALAGE
+    placer(BRAS, look_at(MAIN_D, MAIN_D - BRAS_DROIT_DIR), (0, 0, 0))
+    placer(bras_gauche, look_at(BRAS_GAUCHE_MAIN, BRAS_GAUCHE_MAIN - BRAS_GAUCHE_DIR), (0, 0, 0))
 
-lumiere((2, -2, 3), 250, (0.5, 2, -0.8))
-bpy.ops.object.light_add(type="SUN", rotation=(math.radians(40), math.radians(-25), math.radians(20)))
-bpy.context.active_object.data.energy = 2.5
-lumiere((-2, 1, 2), 120, (0.5, 2, -0.8))
-bpy.ops.object.camera_add(location=(0, 0, 0), rotation=(math.radians(90), 0, 0))
-camjeu = bpy.context.active_object
-camjeu.data.sensor_fit = "VERTICAL"
-camjeu.data.angle = math.radians(FOV)
-camjeu.data.clip_start = 0.05
-scene.render.resolution_x = 1920
-scene.render.resolution_y = 1080
-rendre(camjeu, "couteau_jeu.png")
+    lumiere((2, -2, 3), 250, (0.5, 2, -0.8))
+    bpy.ops.object.light_add(type="SUN", rotation=(math.radians(40), math.radians(-25), math.radians(20)))
+    bpy.context.active_object.data.energy = 2.5
+    lumiere((-2, 1, 2), 120, (0.5, 2, -0.8))
+    bpy.ops.object.camera_add(location=(0, 0, 0), rotation=(math.radians(90), 0, 0))
+    camjeu = bpy.context.active_object
+    camjeu.data.sensor_fit = "VERTICAL"
+    camjeu.data.angle = math.radians(FOV)
+    camjeu.data.clip_start = 0.05
+    scene.render.resolution_x = 1920
+    scene.render.resolution_y = 1080
+    rendre(camjeu, "couteau_jeu.png")
 
-# ------------------------------------------------------------------ aperçu d'un GESTE (variable d'env. GESTE=<nom>)
-# Lit directement la table GESTES de src/StarterPlayerScripts/ArenaJeu.client.lua (rien n'est recopié à la main)
-# et rend 12 images « comme en jeu » : geste_<nom>_00.png ... geste_<nom>_11.png.
-# Mêmes calculs que le jeu : poseCles (Catmull-Rom + courbes), deux mains, PRISE_GAUCHE, vol en parabole.
-if os.environ.get("GESTE"):
-    import re
-    NOM = os.environ["GESTE"]
-    LUA = os.path.join(ICI, "..", "src", "StarterPlayerScripts", "ArenaJeu.client.lua")
-    texte = open(LUA, encoding="utf-8").read()
+    # ------------------------------------------------------------------ aperçu d'un GESTE (variable d'env. GESTE=<nom>)
+    # Lit directement la table GESTES de src/StarterPlayerScripts/ArenaJeu.client.lua (rien n'est recopié à la main)
+    # et rend 12 images « comme en jeu » : geste_<nom>_00.png ... geste_<nom>_11.png.
+    # Mêmes calculs que le jeu : poseCles (Catmull-Rom + courbes), deux mains, PRISE_GAUCHE, vol en parabole.
+    if os.environ.get("GESTE"):
+        import re
+        NOM = os.environ["GESTE"]
+        LUA = os.path.join(ICI, "..", "src", "StarterPlayerScripts", "ArenaJeu.client.lua")
+        texte = open(LUA, encoding="utf-8").read()
 
-    def bloc(source, debut):
-        """Texte entre l'accolade ouvrante trouvée à « debut » et l'accolade fermante qui lui correspond."""
-        i = source.index("{", debut)
-        prof = 0
-        for j in range(i, len(source)):
-            if source[j] == "{":
-                prof += 1
-            elif source[j] == "}":
-                prof -= 1
-                if prof == 0:
-                    return source[i + 1:j]
-        raise ValueError("accolade non fermée")
+        def bloc(source, debut):
+            """Texte entre l'accolade ouvrante trouvée à « debut » et l'accolade fermante qui lui correspond."""
+            i = source.index("{", debut)
+            prof = 0
+            for j in range(i, len(source)):
+                if source[j] == "{":
+                    prof += 1
+                elif source[j] == "}":
+                    prof -= 1
+                    if prof == 0:
+                        return source[i + 1:j]
+            raise ValueError("accolade non fermée")
 
-    gestes = bloc(texte, re.search(r"local GESTES = ", texte).start())
-    m = re.search(r"\n\t" + NOM + r" = \{", gestes)
-    if not m:
-        raise SystemExit("geste introuvable : " + NOM)
-    DEF = bloc(gestes, m.start())
-    sans_commentaires = re.sub(r"--[^\n]*", "", DEF)
+        gestes = bloc(texte, re.search(r"local GESTES = ", texte).start())
+        m = re.search(r"\n\t" + NOM + r" = \{", gestes)
+        if not m:
+            raise SystemExit("geste introuvable : " + NOM)
+        DEF = bloc(gestes, m.start())
+        sans_commentaires = re.sub(r"--[^\n]*", "", DEF)
 
-    def champ(nom, defaut=None):
-        r = re.search(r"\b" + nom + r"\s*=\s*([-\d.]+)", sans_commentaires)
-        return float(r.group(1)) if r else defaut
+        def champ(nom, defaut=None):
+            r = re.search(r"\b" + nom + r"\s*=\s*([-\d.]+)", sans_commentaires)
+            return float(r.group(1)) if r else defaut
 
-    def chaine(nom, defaut=None):
-        r = re.search(r"\b" + nom + r"\s*=\s*\"(\w+)\"", sans_commentaires)
-        return r.group(1) if r else defaut
+        def chaine(nom, defaut=None):
+            r = re.search(r"\b" + nom + r"\s*=\s*\"(\w+)\"", sans_commentaires)
+            return r.group(1) if r else defaut
 
-    def piste(nom):
-        r = re.search(r"\b" + nom + r"\s*=\s*\{", sans_commentaires)
-        if not r:
-            return None
-        cles = []
-        for c in re.finditer(r"\{([^{}]*)\}", bloc(sans_commentaires, r.start())):
-            morceaux = [x.strip() for x in c.group(1).split(",") if x.strip()]
-            nombres = [float(x) for x in morceaux[:7]]
-            courbe = morceaux[7].strip('"') if len(morceaux) > 7 else None
-            cles.append(tuple(nombres) + (courbe,))
-        return cles
+        def piste(nom):
+            r = re.search(r"\b" + nom + r"\s*=\s*\{", sans_commentaires)
+            if not r:
+                return None
+            cles = []
+            for c in re.finditer(r"\{([^{}]*)\}", bloc(sans_commentaires, r.start())):
+                morceaux = [x.strip() for x in c.group(1).split(",") if x.strip()]
+                nombres = [float(x) for x in morceaux[:7]]
+                courbe = morceaux[7].strip('"') if len(morceaux) > 7 else None
+                cles.append(tuple(nombres) + (courbe,))
+            return cles
 
-    DUREE = champ("duree")
-    PISTE_D, PISTE_G = piste("droite"), piste("gauche")
-    LACHER, ATTRAPE = champ("lacher"), champ("attrape")
-    HAUTEUR, TOURS = champ("hauteur", 0.5), champ("tours", 1)
-    SOURCE, DEST = chaine("source", "droite"), chaine("dest", "droite")
-    print("GESTE", NOM, "duree", DUREE, "lacher", LACHER, "attrape", ATTRAPE, SOURCE, "->", DEST)
+        DUREE = champ("duree")
+        PISTE_D, PISTE_G = piste("droite"), piste("gauche")
+        LACHER, ATTRAPE = champ("lacher"), champ("attrape")
+        HAUTEUR, TOURS = champ("hauteur", 0.5), champ("tours", 1)
+        SOURCE, DEST = chaine("source", "droite"), chaine("dest", "droite")
+        print("GESTE", NOM, "duree", DUREE, "lacher", LACHER, "attrape", ATTRAPE, SOURCE, "->", DEST)
 
-    COURBES = {"vif": lambda u: 1 - (1 - u) ** 2, "lent": lambda u: u * u, "tenu": lambda u: u * u * (3 - 2 * u)}
+        COURBES = {"vif": lambda u: 1 - (1 - u) ** 2, "lent": lambda u: u * u, "tenu": lambda u: u * u * (3 - 2 * u)}
 
-    def cfr(x, y, z, rx, ry, rz):
-        """CFrame.new(x, y, z) * CFrame.Angles(rx, ry, rz) de Roblox."""
-        return (Matrix.Translation((x, y, z)) @ Matrix.Rotation(rx, 4, "X")
-                @ Matrix.Rotation(ry, 4, "Y") @ Matrix.Rotation(rz, 4, "Z"))
+        def cfr(x, y, z, rx, ry, rz):
+            """CFrame.new(x, y, z) * CFrame.Angles(rx, ry, rz) de Roblox."""
+            return (Matrix.Translation((x, y, z)) @ Matrix.Rotation(rx, 4, "X")
+                    @ Matrix.Rotation(ry, 4, "Y") @ Matrix.Rotation(rz, 4, "Z"))
 
-    def pose(cles, p):
-        if not cles:
-            return Matrix.Identity(4)
-        p = max(0.0, min(1.0, p))
-        i = 0
-        while i < len(cles) - 2 and p > cles[i + 1][0]:
-            i += 1
-        a, b = cles[i], cles[i + 1]
-        av, ap = cles[max(0, i - 1)], cles[min(len(cles) - 1, i + 2)]
-        u = max(0.0, min(1.0, (p - a[0]) / max(1e-4, b[0] - a[0])))
-        if a[7] in COURBES:
-            u = COURBES[a[7]](u)
-        v = []
-        for k in range(1, 7):
-            p0, p1, p2, p3 = av[k], a[k], b[k], ap[k]
-            v.append(0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u
-                            + (-p0 + 3 * p1 - 3 * p2 + p3) * u ** 3))
-        return cfr(*v)
+        def pose(cles, p):
+            if not cles:
+                return Matrix.Identity(4)
+            p = max(0.0, min(1.0, p))
+            i = 0
+            while i < len(cles) - 2 and p > cles[i + 1][0]:
+                i += 1
+            a, b = cles[i], cles[i + 1]
+            av, ap = cles[max(0, i - 1)], cles[min(len(cles) - 1, i + 2)]
+            u = max(0.0, min(1.0, (p - a[0]) / max(1e-4, b[0] - a[0])))
+            if a[7] in COURBES:
+                u = COURBES[a[7]](u)
+            v = []
+            for k in range(1, 7):
+                p0, p1, p2, p3 = av[k], a[k], b[k], ap[k]
+                v.append(0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u
+                                + (-p0 + 3 * p1 - 3 * p2 + p3) * u ** 3))
+            return cfr(*v)
 
-    def rot_de(M):
-        return M.to_3x3().normalized().to_4x4()
+        def rot_de(M):
+            return M.to_3x3().normalized().to_4x4()
 
-    ROT = couteau_rot()
-    dG = Vector((0.3, 0.92, -0.25)).normalized()
-    zG = -dG
-    xG = (Vector((0, 0, 1)) - dG * Vector((0, 0, 1)).dot(dG)).normalized()
-    PRISE_GAUCHE = Matrix.Translation((0.06, 0.14, -0.08)) @ repere(Vector((0, 0, 0)), xG, zG.cross(xG), zG) @ ROT.inverted()
-    MAIN_D = Matrix.Translation(COUTEAU_MAIN)
-    MAIN_G = Matrix.Translation(BRAS_GAUCHE_MAIN)
-    PIV = COUTEAU_DIR.normalized() * 2.3 * 0.35  # centre de masse (comme vue.pivot)
-    DIR = COUTEAU_DIR.normalized()
+        ROT = couteau_rot()
+        dG = Vector((0.3, 0.92, -0.25)).normalized()
+        zG = -dG
+        xG = (Vector((0, 0, 1)) - dG * Vector((0, 0, 1)).dot(dG)).normalized()
+        PRISE_GAUCHE = Matrix.Translation((0.06, 0.14, -0.08)) @ repere(Vector((0, 0, 0)), xG, zG.cross(xG), zG) @ ROT.inverted()
+        MAIN_D = Matrix.Translation(COUTEAU_MAIN)
+        MAIN_G = Matrix.Translation(BRAS_GAUCHE_MAIN)
+        PIV = COUTEAU_DIR.normalized() * 2.3 * 0.35  # centre de masse (comme vue.pivot)
+        DIR = COUTEAU_DIR.normalized()
 
-    # bras accrochés à un coude fixe (comme cadreBras dans le jeu)
-    def bras_cadre(F, grip, versCoude, origine):
-        e = versCoude.normalized()
-        repos = look_at(grip, grip - e)
-        main = F @ (grip - origine)
-        d = (grip + e * 3.5) - main
-        d.normalize()
-        haut = F.to_3x3().normalized() @ Vector((0, 1, 0))
-        if abs(d.dot(haut)) > 0.95:
-            haut = Vector((0, 1, 0))
-        return look_at(main, main - d, haut) @ repos.inverted()
+        # bras accrochés à un coude fixe (comme cadreBras dans le jeu)
+        def bras_cadre(F, grip, versCoude, origine):
+            e = versCoude.normalized()
+            repos = look_at(grip, grip - e)
+            main = F @ (grip - origine)
+            d = (grip + e * 3.5) - main
+            d.normalize()
+            haut = F.to_3x3().normalized() @ Vector((0, 1, 0))
+            if abs(d.dot(haut)) > 0.95:
+                haut = Vector((0, 1, 0))
+            return look_at(main, main - d, haut) @ repos.inverted()
 
-    def mains(p):
-        return MAIN_D @ pose(PISTE_D, p), MAIN_G @ pose(PISTE_G, p)
+        def mains(p):
+            return MAIN_D @ pose(PISTE_D, p), MAIN_G @ pose(PISTE_G, p)
 
-    def cadre(qui, R, G):
-        return G @ PRISE_GAUCHE if qui == "gauche" else R
+        def cadre(qui, R, G):
+            return G @ PRISE_GAUCHE if qui == "gauche" else R
 
-    vol = None
-    if LACHER is not None:
-        R0, G0 = mains(LACHER)
-        Ws = cadre(SOURCE, R0, G0)
-        R1, G1 = mains(ATTRAPE)
-        Wd = cadre(DEST, R1, G1)
-        d0 = rot_de(Ws).to_3x3() @ DIR
-        d1 = rot_de(Wd).to_3x3() @ DIR
-        ecart = (math.atan2(d0.y, d0.x) - math.atan2(d1.y, d1.x)) % (2 * math.pi)
-        if ecart > 2 * math.pi - 0.4:
-            ecart -= 2 * math.pi
-        vol = dict(P0=Ws @ PIV, P1=Wd @ PIV, O0=rot_de(Ws), Od=rot_de(Wd),
-                   total=-(ecart + 2 * math.pi * TOURS), H=HAUTEUR)
-        print("tours en vol :", round(-vol["total"] / (2 * math.pi), 2))
+        vol = None
+        if LACHER is not None:
+            R0, G0 = mains(LACHER)
+            Ws = cadre(SOURCE, R0, G0)
+            R1, G1 = mains(ATTRAPE)
+            Wd = cadre(DEST, R1, G1)
+            d0 = rot_de(Ws).to_3x3() @ DIR
+            d1 = rot_de(Wd).to_3x3() @ DIR
+            ecart = (math.atan2(d0.y, d0.x) - math.atan2(d1.y, d1.x)) % (2 * math.pi)
+            if ecart > 2 * math.pi - 0.4:
+                ecart -= 2 * math.pi
+            vol = dict(P0=Ws @ PIV, P1=Wd @ PIV, O0=rot_de(Ws), Od=rot_de(Wd),
+                       total=-(ecart + 2 * math.pi * TOURS), H=HAUTEUR)
+            print("tours en vol :", round(-vol["total"] / (2 * math.pi), 2))
 
-    def arme(p, R, G):
-        if vol is None:
-            return R
-        if p < LACHER:
-            return cadre(SOURCE, R, G)
-        if p >= ATTRAPE:
-            return cadre(DEST, R, G)
-        u = (p - LACHER) / (ATTRAPE - LACHER)
-        pos = vol["P0"].lerp(vol["P1"], u) + Vector((0, 4 * vol["H"] * u * (1 - u), 0))
-        O = Matrix.Rotation(vol["total"] * u, 4, "Z") @ vol["O0"]
-        s = max(0.0, min(1.0, (u - 0.75) / 0.25))
-        s = s * s * (3 - 2 * s)
-        q = O.to_quaternion().slerp(vol["Od"].to_quaternion(), s)
-        return Matrix.Translation(pos) @ q.to_matrix().to_4x4() @ Matrix.Translation(-PIV)
+        def arme(p, R, G):
+            if vol is None:
+                return R
+            if p < LACHER:
+                return cadre(SOURCE, R, G)
+            if p >= ATTRAPE:
+                return cadre(DEST, R, G)
+            u = (p - LACHER) / (ATTRAPE - LACHER)
+            pos = vol["P0"].lerp(vol["P1"], u) + Vector((0, 4 * vol["H"] * u * (1 - u), 0))
+            O = Matrix.Rotation(vol["total"] * u, 4, "Z") @ vol["O0"]
+            s = max(0.0, min(1.0, (u - 0.75) / 0.25))
+            s = s * s * (3 - 2 * s)
+            q = O.to_quaternion().slerp(vol["Od"].to_quaternion(), s)
+            return Matrix.Translation(pos) @ q.to_matrix().to_4x4() @ Matrix.Translation(-PIV)
 
-    Ci = C.inverted()
-    Ti_d = Matrix.Translation(-COUTEAU_MAIN)
-    Ti_g = Matrix.Translation(-BRAS_GAUCHE_MAIN)
-    base_c = {o: o.matrix_world.copy() for o in COUTEAU}
-    base_d = {o: o.matrix_world.copy() for o in BRAS}
-    base_g = {o: o.matrix_world.copy() for o in bras_gauche}
-    scene.render.resolution_x, scene.render.resolution_y = 640, 360
-    moments = [float(x) for x in os.environ.get("MOMENTS", "").split(",") if x] or \
-              [0.05, 0.12, 0.2, 0.26, 0.31, 0.38, 0.45, 0.52, 0.6, 0.66, 0.75, 0.9]
-    for k, p in enumerate(moments):
-        R, G = mains(p)
-        W = arme(p, R, G)
-        for o, m0 in base_c.items():
-            o.matrix_world = C @ W @ Ti_d @ Ci @ m0
-        Bd = bras_cadre(R, COUTEAU_MAIN + BRAS_DROIT_DECALAGE, BRAS_DROIT_DIR, COUTEAU_MAIN)
-        Bg = bras_cadre(G, BRAS_GAUCHE_MAIN, BRAS_GAUCHE_DIR, BRAS_GAUCHE_MAIN)
-        for o, m0 in base_d.items():
-            o.matrix_world = C @ Bd @ Ci @ m0
-        for o, m0 in base_g.items():
-            o.matrix_world = C @ Bg @ Ci @ m0
-        rendre(camjeu, "geste_%s_%02d.png" % (NOM, k))
-        print("image", k, "p =", p, "t =", round(p * DUREE, 3))
-print("SIX SHOTS : couteau", len(COUTEAU), "bras", len(BRAS), "- moteur", scene.render.engine)
+        Ci = C.inverted()
+        Ti_d = Matrix.Translation(-COUTEAU_MAIN)
+        Ti_g = Matrix.Translation(-BRAS_GAUCHE_MAIN)
+        base_c = {o: o.matrix_world.copy() for o in COUTEAU}
+        base_d = {o: o.matrix_world.copy() for o in BRAS}
+        base_g = {o: o.matrix_world.copy() for o in bras_gauche}
+        scene.render.resolution_x, scene.render.resolution_y = 640, 360
+        moments = [float(x) for x in os.environ.get("MOMENTS", "").split(",") if x] or \
+                  [0.05, 0.12, 0.2, 0.26, 0.31, 0.38, 0.45, 0.52, 0.6, 0.66, 0.75, 0.9]
+        for k, p in enumerate(moments):
+            R, G = mains(p)
+            W = arme(p, R, G)
+            for o, m0 in base_c.items():
+                o.matrix_world = C @ W @ Ti_d @ Ci @ m0
+            Bd = bras_cadre(R, COUTEAU_MAIN + BRAS_DROIT_DECALAGE, BRAS_DROIT_DIR, COUTEAU_MAIN)
+            Bg = bras_cadre(G, BRAS_GAUCHE_MAIN, BRAS_GAUCHE_DIR, BRAS_GAUCHE_MAIN)
+            for o, m0 in base_d.items():
+                o.matrix_world = C @ Bd @ Ci @ m0
+            for o, m0 in base_g.items():
+                o.matrix_world = C @ Bg @ Ci @ m0
+            rendre(camjeu, "geste_%s_%02d.png" % (NOM, k))
+            print("image", k, "p =", p, "t =", round(p * DUREE, 3))
+    print("SIX SHOTS : couteau", len(COUTEAU), "bras", len(BRAS), "- moteur", scene.render.engine)
