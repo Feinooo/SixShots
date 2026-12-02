@@ -482,6 +482,8 @@ local function construireArmeMesh(nomOutil, skin, source, longueur)
 	local mCentre, mVisee = trouver("Marqueur_Centre"), trouver("Marqueur_Visee")
 	outil:SetAttribute("CentreBarillet", mCentre and repere:PointToObjectSpace(mCentre.Position) * k or Vector3.new(0, 0.5, -0.42))
 	outil:SetAttribute("LigneVisee", mVisee and (repere:PointToObjectSpace(mVisee.Position) * k).Y or 0.87)
+	local mChien = trouver("Marqueur_AxeChien")
+	if mChien then outil:SetAttribute("AxeChien", repere:PointToObjectSpace(mChien.Position) * k) end
 	local bout = Instance.new("Attachment")
 	bout.Name = "Bout"
 	bout.Position = repere:PointToObjectSpace(mBout.Position) * k

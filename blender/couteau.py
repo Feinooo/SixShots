@@ -583,12 +583,7 @@ def dupliquer(objets):
 
 bpy.context.view_layer.update()
 F_couteau = Matrix.Translation(COUTEAU_MAIN) @ couteau_rot()
-bras_gauche = []
-for o in dupliquer(BRAS):
-    if "Poing" in o.name:
-        bpy.data.objects.remove(o, do_unlink=True)  # le bras gauche n'a pas de poing
-    else:
-        bras_gauche.append(o)
+bras_gauche = dupliquer(BRAS)  # la main gauche a son poing : elle tient le couteau à la sortie
 placer(COUTEAU, F_couteau, PRISE)
 MAIN_D = COUTEAU_MAIN + BRAS_DROIT_DECALAGE
 placer(BRAS, look_at(MAIN_D, MAIN_D - BRAS_DROIT_DIR), (0, 0, 0))
@@ -607,58 +602,156 @@ scene.render.resolution_x = 1920
 scene.render.resolution_y = 1080
 rendre(camjeu, "couteau_jeu.png")
 
-# ------------------------------------------------------------------ aperçu du LANCER (variable d'env. LANCER=1)
-# Recopie de CLES_LANCER / poseCles d'ArenaJeu : à garder identique si on change le geste dans le jeu.
-if os.environ.get("LANCER"):
-    CLES = [
-        (0.00, 0.2, -1.3, 0.3, -0.9, 0.2, 0.35), (0.13, 0.03, -0.14, 0.05, 0.08, 0, 0.1),
-        (0.22, -0.05, 0.14, -0.05, 0.3, 0, -0.32), (0.36, 0.07, -0.12, 0.06, -0.12, 0.05, 0.08),
-        (0.54, 0.02, -0.02, 0.02, 0, 0, 0), (0.66, -0.03, 0.11, -0.02, 0.06, 0, -0.05),
-        (0.70, -0.03, 0.1, -0.02, 0.05, 0, -0.04), (0.80, 0.03, -0.14, 0.06, -0.14, 0, 0.14),
-        (0.91, -0.01, 0.03, 0, 0.04, 0, -0.03), (1.00, 0, 0, 0, 0, 0, 0),
-    ]
+# ------------------------------------------------------------------ aperçu d'un GESTE (variable d'env. GESTE=<nom>)
+# Lit directement la table GESTES de src/StarterPlayerScripts/ArenaJeu.client.lua (rien n'est recopié à la main)
+# et rend 12 images « comme en jeu » : geste_<nom>_00.png ... geste_<nom>_11.png.
+# Mêmes calculs que le jeu : poseCles (Catmull-Rom + courbes), deux mains, PRISE_GAUCHE, vol en parabole.
+if os.environ.get("GESTE"):
+    import re
+    NOM = os.environ["GESTE"]
+    LUA = os.path.join(ICI, "..", "src", "StarterPlayerScripts", "ArenaJeu.client.lua")
+    texte = open(LUA, encoding="utf-8").read()
+
+    def bloc(source, debut):
+        """Texte entre l'accolade ouvrante trouvée à « debut » et l'accolade fermante qui lui correspond."""
+        i = source.index("{", debut)
+        prof = 0
+        for j in range(i, len(source)):
+            if source[j] == "{":
+                prof += 1
+            elif source[j] == "}":
+                prof -= 1
+                if prof == 0:
+                    return source[i + 1:j]
+        raise ValueError("accolade non fermée")
+
+    gestes = bloc(texte, re.search(r"local GESTES = ", texte).start())
+    m = re.search(r"\n\t" + NOM + r" = \{", gestes)
+    if not m:
+        raise SystemExit("geste introuvable : " + NOM)
+    DEF = bloc(gestes, m.start())
+    sans_commentaires = re.sub(r"--[^\n]*", "", DEF)
+
+    def champ(nom, defaut=None):
+        r = re.search(r"\b" + nom + r"\s*=\s*([-\d.]+)", sans_commentaires)
+        return float(r.group(1)) if r else defaut
+
+    def chaine(nom, defaut=None):
+        r = re.search(r"\b" + nom + r"\s*=\s*\"(\w+)\"", sans_commentaires)
+        return r.group(1) if r else defaut
+
+    def piste(nom):
+        r = re.search(r"\b" + nom + r"\s*=\s*\{", sans_commentaires)
+        if not r:
+            return None
+        cles = []
+        for c in re.finditer(r"\{([^{}]*)\}", bloc(sans_commentaires, r.start())):
+            morceaux = [x.strip() for x in c.group(1).split(",") if x.strip()]
+            nombres = [float(x) for x in morceaux[:7]]
+            courbe = morceaux[7].strip('"') if len(morceaux) > 7 else None
+            cles.append(tuple(nombres) + (courbe,))
+        return cles
+
+    DUREE = champ("duree")
+    PISTE_D, PISTE_G = piste("droite"), piste("gauche")
+    LACHER, ATTRAPE = champ("lacher"), champ("attrape")
+    HAUTEUR, TOURS = champ("hauteur", 0.5), champ("tours", 1)
+    SOURCE, DEST = chaine("source", "droite"), chaine("dest", "droite")
+    print("GESTE", NOM, "duree", DUREE, "lacher", LACHER, "attrape", ATTRAPE, SOURCE, "->", DEST)
+
+    COURBES = {"vif": lambda u: 1 - (1 - u) ** 2, "lent": lambda u: u * u, "tenu": lambda u: u * u * (3 - 2 * u)}
+
     def cfr(x, y, z, rx, ry, rz):
+        """CFrame.new(x, y, z) * CFrame.Angles(rx, ry, rz) de Roblox."""
         return (Matrix.Translation((x, y, z)) @ Matrix.Rotation(rx, 4, "X")
                 @ Matrix.Rotation(ry, 4, "Y") @ Matrix.Rotation(rz, 4, "Z"))
-    def pose(p):
+
+    def pose(cles, p):
+        if not cles:
+            return Matrix.Identity(4)
         p = max(0.0, min(1.0, p))
         i = 0
-        while i < len(CLES) - 2 and p > CLES[i + 1][0]:
+        while i < len(cles) - 2 and p > cles[i + 1][0]:
             i += 1
-        a, b = CLES[i], CLES[i + 1]
-        av, ap = CLES[max(0, i - 1)], CLES[min(len(CLES) - 1, i + 2)]
+        a, b = cles[i], cles[i + 1]
+        av, ap = cles[max(0, i - 1)], cles[min(len(cles) - 1, i + 2)]
         u = max(0.0, min(1.0, (p - a[0]) / max(1e-4, b[0] - a[0])))
+        if a[7] in COURBES:
+            u = COURBES[a[7]](u)
         v = []
         for k in range(1, 7):
             p0, p1, p2, p3 = av[k], a[k], b[k], ap[k]
             v.append(0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u
                             + (-p0 + 3 * p1 - 3 * p2 + p3) * u ** 3))
         return cfr(*v)
-    def lerp_cf(A, B, u):
-        ta, ra, _ = A.decompose()
-        tb, rb, _ = B.decompose()
-        return Matrix.Translation(ta.lerp(tb, u)) @ ra.slerp(rb, u).to_matrix().to_4x4()
-    T = Matrix.Translation(COUTEAU_MAIN)
-    Ti = Matrix.Translation(-COUTEAU_MAIN)
+
+    def rot_de(M):
+        return M.to_3x3().normalized().to_4x4()
+
+    ROT = couteau_rot()
+    dG = Vector((0.3, 0.92, -0.25)).normalized()
+    zG = -dG
+    xG = (Vector((0, 0, 1)) - dG * Vector((0, 0, 1)).dot(dG)).normalized()
+    PRISE_GAUCHE = Matrix.Translation((0.06, 0.14, -0.08)) @ repere(Vector((0, 0, 0)), xG, zG.cross(xG), zG) @ ROT.inverted()
+    MAIN_D = Matrix.Translation(COUTEAU_MAIN)
+    MAIN_G = Matrix.Translation(BRAS_GAUCHE_MAIN)
+    PIV = COUTEAU_DIR.normalized() * 2.3 * 0.35  # centre de masse (comme vue.pivot)
+    DIR = COUTEAU_DIR.normalized()
+
+    def mains(p):
+        return MAIN_D @ pose(PISTE_D, p), MAIN_G @ pose(PISTE_G, p)
+
+    def cadre(qui, R, G):
+        return G @ PRISE_GAUCHE if qui == "gauche" else R
+
+    vol = None
+    if LACHER is not None:
+        R0, G0 = mains(LACHER)
+        Ws = cadre(SOURCE, R0, G0)
+        R1, G1 = mains(ATTRAPE)
+        Wd = cadre(DEST, R1, G1)
+        d0 = rot_de(Ws).to_3x3() @ DIR
+        d1 = rot_de(Wd).to_3x3() @ DIR
+        ecart = (math.atan2(d0.y, d0.x) - math.atan2(d1.y, d1.x)) % (2 * math.pi)
+        if ecart > 2 * math.pi - 0.4:
+            ecart -= 2 * math.pi
+        vol = dict(P0=Ws @ PIV, P1=Wd @ PIV, O0=rot_de(Ws), Od=rot_de(Wd),
+                   total=-(ecart + 2 * math.pi * TOURS), H=HAUTEUR)
+        print("tours en vol :", round(-vol["total"] / (2 * math.pi), 2))
+
+    def arme(p, R, G):
+        if vol is None:
+            return R
+        if p < LACHER:
+            return cadre(SOURCE, R, G)
+        if p >= ATTRAPE:
+            return cadre(DEST, R, G)
+        u = (p - LACHER) / (ATTRAPE - LACHER)
+        pos = vol["P0"].lerp(vol["P1"], u) + Vector((0, 4 * vol["H"] * u * (1 - u), 0))
+        O = Matrix.Rotation(vol["total"] * u, 4, "Z") @ vol["O0"]
+        s = max(0.0, min(1.0, (u - 0.75) / 0.25))
+        s = s * s * (3 - 2 * s)
+        q = O.to_quaternion().slerp(vol["Od"].to_quaternion(), s)
+        return Matrix.Translation(pos) @ q.to_matrix().to_4x4() @ Matrix.Translation(-PIV)
+
     Ci = C.inverted()
+    Ti_d = Matrix.Translation(-COUTEAU_MAIN)
+    Ti_g = Matrix.Translation(-BRAS_GAUCHE_MAIN)
     base_c = {o: o.matrix_world.copy() for o in COUTEAU}
-    base_b = {o: o.matrix_world.copy() for o in BRAS}
-    # centre du couteau dans le repère de la main (comme vue.pivot) : 40 % de la prise vers la pointe
-    piv = COUTEAU_DIR.normalized() * 2.3 * 0.4
-    scene.render.resolution_x, scene.render.resolution_y = 960, 540
-    for k, p in enumerate((0.08, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8)):
-        anim = pose(p)
-        if 0.22 < p < 0.7:
-            u = (p - 0.22) / 0.48
-            arc = Matrix.Translation((-0.22 * math.sin(math.pi * u), 0.85 * 4 * u * (1 - u), -0.12 * math.sin(math.pi * u)))
-            tourne = (Matrix.Translation(piv) @ Matrix.Rotation(0.35 * math.sin(math.pi * u), 4, "Y")
-                      @ Matrix.Rotation(-math.pi * 4 * u, 4, "Z") @ Matrix.Translation(-piv))
-            vol = arc @ lerp_cf(pose(0.22), pose(0.7), u) @ tourne
-        else:
-            vol = anim
+    base_d = {o: o.matrix_world.copy() for o in BRAS}
+    base_g = {o: o.matrix_world.copy() for o in bras_gauche}
+    scene.render.resolution_x, scene.render.resolution_y = 640, 360
+    moments = [float(x) for x in os.environ.get("MOMENTS", "").split(",") if x] or \
+              [0.05, 0.12, 0.2, 0.26, 0.31, 0.38, 0.45, 0.52, 0.6, 0.66, 0.75, 0.9]
+    for k, p in enumerate(moments):
+        R, G = mains(p)
+        W = arme(p, R, G)
         for o, m0 in base_c.items():
-            o.matrix_world = C @ T @ vol @ Ti @ Ci @ m0
-        for o, m0 in base_b.items():
-            o.matrix_world = C @ T @ anim @ Ti @ Ci @ m0
-        rendre(camjeu, "lancer_%d.png" % k)
+            o.matrix_world = C @ W @ Ti_d @ Ci @ m0
+        for o, m0 in base_d.items():
+            o.matrix_world = C @ R @ Ti_d @ Ci @ m0
+        for o, m0 in base_g.items():
+            o.matrix_world = C @ G @ Ti_g @ Ci @ m0
+        rendre(camjeu, "geste_%s_%02d.png" % (NOM, k))
+        print("image", k, "p =", p, "t =", round(p * DUREE, 3))
 print("SIX SHOTS : couteau", len(COUTEAU), "bras", len(BRAS), "- moteur", scene.render.engine)

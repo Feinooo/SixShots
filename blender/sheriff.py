@@ -216,6 +216,7 @@ marqueur("Prise", (0, 0.08, 0.0))
 marqueur("Haut", (0, 0.08, 1.0))
 marqueur("Centre", CENTRE)
 marqueur("Visee", (0, 0, 0.86))
+marqueur("AxeChien", (0, 0.03, 0.59))   # axe du chien (il pivote autour quand on l'arme / au tir)
 
 for d in DECOUPES:
     d.hide_set(True)
