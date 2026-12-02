@@ -125,7 +125,7 @@ local SHERIFF_HANCHE = CFrame.new(1.05, -1.25, -2.6) * CFrame.Angles(0.12, 0.24,
 -- COUTEAU : la main est en bas à droite, la lame part vers la gauche (vers le centre),
 -- le plat de la lame face à toi et les dents du dos en bas (comme sur la capture)
 -- (valeurs identiques à blender/couteau.py : COUTEAU_MAIN / COUTEAU_DIR)
-local COUTEAU_MAIN = CFrame.new(0.8, -0.52, -1.7)
+local COUTEAU_MAIN = CFrame.new(0.98, -0.92, -2.65)
 local COUTEAU_ROT
 do
 	local d = Vector3.new(-0.95, -0.22, -0.25).Unit -- direction de la lame vue de la caméra
@@ -989,7 +989,7 @@ local function construireVue(outil)
 		end
 	end
 	local function bras(ref, grip, versCoude, nom, avecPoing)
-		local W, H, E, L = 0.64, 0.62, 0.02, 4.6 -- bloc carré façon bras Roblox
+		local W, H, E, L = 0.96, 0.93, 0.02, 4.6 -- bloc carré façon bras Roblox
 		local e = versCoude.Unit
 		if brasMesh then
 			-- le poing (marqueur Main) est sur la prise, l'avant-bras part vers le coude
@@ -1034,8 +1034,8 @@ local function construireVue(outil)
 	else
 		-- bras droit qui tient le manche + bout du bras gauche dans le coin en bas à gauche
 		-- (mêmes valeurs que blender/couteau.py, réglées sur la capture avec le rendu couteau_jeu.png)
-		bras(COUTEAU_MAIN, COUTEAU_MAIN.Position + Vector3.new(0.05, 0.12, 0), Vector3.new(0.6, -0.5, 1.35), "Bras", true)
-		bras(COUTEAU_MAIN, Vector3.new(-1.12, -1.0, -1.3), Vector3.new(-0.8, -0.9, 1.2), "BrasFixe", false)
+		bras(COUTEAU_MAIN, COUTEAU_MAIN.Position + Vector3.new(0.24, 0.14, 0.05), Vector3.new(0.6, -0.75, 1.2), "Bras", true)
+		bras(COUTEAU_MAIN, Vector3.new(-1.45, -1.35, -1.85), Vector3.new(-0.8, -0.9, 1.2), "BrasFixe", false)
 	end
 	S.ligneVisee = modele:GetAttribute("LigneVisee") or 0.87
 	S.centreBarillet = modele:GetAttribute("CentreBarillet") or Vector3.new(0, 0.5, -0.42)

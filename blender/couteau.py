@@ -22,11 +22,11 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 
 # ------------------------------------------------------------------ valeurs du jeu (identiques à ArenaJeu)
-COUTEAU_MAIN = Vector((0.8, -0.52, -1.7))        # main droite, coordonnées caméra Roblox
+COUTEAU_MAIN = Vector((0.98, -0.92, -2.65))        # main droite, coordonnées caméra Roblox
 COUTEAU_DIR = Vector((-0.95, -0.22, -0.25))       # direction de la lame (caméra Roblox)
-BRAS_DROIT_DIR = Vector((0.6, -0.5, 1.35))        # de la main vers le coude
-BRAS_DROIT_DECALAGE = Vector((0.05, 0.12, 0.0))  # la main un peu au-dessus de la prise (cache le manche)
-BRAS_GAUCHE_MAIN = Vector((-1.12, -1.0, -1.3))
+BRAS_DROIT_DIR = Vector((0.6, -0.75, 1.2))        # de la main vers le coude
+BRAS_DROIT_DECALAGE = Vector((0.24, 0.14, 0.05))  # la main un peu au-dessus de la prise (cache le manche)
+BRAS_GAUCHE_MAIN = Vector((-1.45, -1.35, -1.85))
 BRAS_GAUCHE_DIR = Vector((-0.8, -0.9, 1.2))
 FOV = 80
 
@@ -204,8 +204,8 @@ def tube_carre(nom, sections, biseau=0.03):
 # (tout petit chanfrein), qui ne s'affine pas. La main = le bout plat du bloc, d'où sort le couteau.
 # Main en Y = 0 (bout du bloc en Y = -0.42), coude vers +Y.
 tube_carre("Peau_Bras", [
-    (-0.3, 0.64, 0.62, 0.03, 0.0),     # bout plat (la main)
-    (4.8, 0.68, 0.66, 0.03, 0.0),      # coude (hors écran)
+    (-0.2, 0.96, 0.93, 0.045, 0.0),    # bout plat (la main)
+    (4.8, 1.0, 0.97, 0.045, 0.0),      # coude (hors écran)
 ], biseau=0.018)
 
 marqueur("Main", (0, 0, 0))
