@@ -432,10 +432,11 @@ local function construireArmeMesh(nomOutil, skin, source, longueur)
 			if string.find(n, "Teinte", 1, true) then
 				c.Color = Color3.fromRGB(205, 45, 135) -- couleur de secours si la texture n'a pas été importée
 				c.Material = Enum.Material.Metal
-				c.Reflectance = 0.12
+				c.Reflectance = 0.3 -- acier poli : renvoie le ciel et le soleil
 			elseif string.find(n, "Bordeaux", 1, true) then
 				c.Color = Color3.fromRGB(112, 22, 58) -- garde, anneau et capot
 				c.Material = Enum.Material.Metal
+				c.Reflectance = 0.12
 			elseif string.find(n, "Noir", 1, true) then
 				-- manche : caoutchouc noir, parties striées en relief
 				c.Color = Color3.fromRGB(24, 24, 27)

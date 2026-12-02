@@ -698,6 +698,18 @@ if os.environ.get("GESTE"):
     PIV = COUTEAU_DIR.normalized() * 2.3 * 0.35  # centre de masse (comme vue.pivot)
     DIR = COUTEAU_DIR.normalized()
 
+    # bras accrochés à un coude fixe (comme cadreBras dans le jeu)
+    def bras_cadre(F, grip, versCoude, origine):
+        e = versCoude.normalized()
+        repos = look_at(grip, grip - e)
+        main = F @ (grip - origine)
+        d = (grip + e * 3.5) - main
+        d.normalize()
+        haut = F.to_3x3().normalized() @ Vector((0, 1, 0))
+        if abs(d.dot(haut)) > 0.95:
+            haut = Vector((0, 1, 0))
+        return look_at(main, main - d, haut) @ repos.inverted()
+
     def mains(p):
         return MAIN_D @ pose(PISTE_D, p), MAIN_G @ pose(PISTE_G, p)
 
@@ -748,10 +760,12 @@ if os.environ.get("GESTE"):
         W = arme(p, R, G)
         for o, m0 in base_c.items():
             o.matrix_world = C @ W @ Ti_d @ Ci @ m0
+        Bd = bras_cadre(R, COUTEAU_MAIN + BRAS_DROIT_DECALAGE, BRAS_DROIT_DIR, COUTEAU_MAIN)
+        Bg = bras_cadre(G, BRAS_GAUCHE_MAIN, BRAS_GAUCHE_DIR, BRAS_GAUCHE_MAIN)
         for o, m0 in base_d.items():
-            o.matrix_world = C @ R @ Ti_d @ Ci @ m0
+            o.matrix_world = C @ Bd @ Ci @ m0
         for o, m0 in base_g.items():
-            o.matrix_world = C @ G @ Ti_g @ Ci @ m0
+            o.matrix_world = C @ Bg @ Ci @ m0
         rendre(camjeu, "geste_%s_%02d.png" % (NOM, k))
         print("image", k, "p =", p, "t =", round(p * DUREE, 3))
 print("SIX SHOTS : couteau", len(COUTEAU), "bras", len(BRAS), "- moteur", scene.render.engine)

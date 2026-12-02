@@ -981,7 +981,7 @@ local function construireVue(outil)
 	m.Name = "ArenaVueArme"
 	local parts = {}
 	local bout, poignee
-	local reflets, brillants = {}, {}
+	local reflets, brillants, eclats = {}, {}, {}
 	-- le couteau est tourné dans la main (voir COUTEAU_ROT) ; le Sheriff garde son orientation
 	local rotModele = (outil.Name == "Knife") and COUTEAU_ROT or CFrame.new()
 	for _, p in ipairs(modele:GetDescendants()) do
@@ -1015,6 +1015,21 @@ local function construireVue(outil)
 				table.insert(reflets, { p = c, n = n })
 			elseif string.find(p.Name, "Poli", 1, true) or string.find(p.Name, "Clair", 1, true) then
 				table.insert(brillants, { p = c, couleur = c.Color, reflet = c.Reflectance })
+			elseif string.find(p.Name, "Teinte", 1, true) then
+				-- ÉCLAT : une copie blanche lumineuse de la lame, posée par-dessus, invisible au repos ;
+				-- elle s'allume quand le soleil tape sur le plat de la lame ou quand la lame tourne vite
+				local eclat = c:Clone()
+				for _, ch in ipairs(eclat:GetChildren()) do ch:Destroy() end
+				if eclat:IsA("MeshPart") then eclat.TextureID = "" end
+				eclat.Name = "Eclat_Lame"
+				eclat.Material = Enum.Material.Neon
+				eclat.Color = Color3.fromRGB(255, 250, 245)
+				eclat.Reflectance = 0
+				eclat.Transparency = 1
+				eclat.Size = c.Size * Vector3.new(1.35, 1.004, 1.004) -- un poil plus épaisse : pas de scintillement
+				eclat.Parent = m
+				table.insert(parts, { p = eclat, o = rotModele * handle.CFrame:ToObjectSpace(p.CFrame), nom = "Eclat_Lame" })
+				table.insert(eclats, eclat)
 			end
 		end
 	end
@@ -1106,15 +1121,28 @@ local function construireVue(outil)
 			piece("Part", Vector3.new(W * 0.92, H * 1.02, 0.5), couleurPoing, o * CFrame.new(0, 0, -L / 2 - 0.25), nom)
 		end
 	end
+	-- chaque bras garde un COUDE FIXE hors de l'écran : quand la main tourne (coup, inspection...), seul le
+	-- poignet tourne et l'avant-bras se réoriente vers le coude, au lieu de balayer l'écran devant la caméra
+	local function brasAccroche(ref, grip, versCoude, nom, avecPoing)
+		local avant = #parts
+		bras(ref, grip, versCoude, nom, avecPoing)
+		local e = versCoude.Unit
+		local repos = ref:Inverse() * CFrame.lookAt(grip, grip - e, Vector3.new(0, 1, 0))
+		local info = { grip = ref:PointToObjectSpace(grip), coude = grip + e * 3.5, refRot = ref.Rotation }
+		for i = avant + 1, #parts do
+			parts[i].loc = repos:Inverse() * parts[i].o
+			parts[i].bras = info
+		end
+	end
 	if outil.Name == "Sheriff" then
 		-- un seul bras (le droit), qui arrive d'en bas à droite et tient la crosse
-		bras(SHERIFF_HANCHE, SHERIFF_HANCHE * Vector3.new(0, -0.12, 0.14), Vector3.new(0.9, -1.05, 1.5), "Bras", true)
+		brasAccroche(SHERIFF_HANCHE, SHERIFF_HANCHE * Vector3.new(0, -0.12, 0.14), Vector3.new(0.9, -1.05, 1.5), "Bras", true)
 	else
 		-- bras droit qui tient le manche + bout du bras gauche dans le coin en bas à gauche
 		-- (mêmes valeurs que blender/couteau.py, réglées sur la capture avec le rendu couteau_jeu.png)
-		bras(COUTEAU_MAIN, COUTEAU_MAIN.Position + Vector3.new(0.24, 0.14, 0.05), Vector3.new(0.6, -0.75, 1.2), "Bras", true)
+		brasAccroche(COUTEAU_MAIN, COUTEAU_MAIN.Position + Vector3.new(0.24, 0.14, 0.05), Vector3.new(0.6, -0.75, 1.2), "Bras", true)
 		-- bras GAUCHE : exprimé dans le repère de SA main (MAIN_GAUCHE), pour qu'elle puisse bouger seule
-		bras(MAIN_GAUCHE, MAIN_GAUCHE.Position, Vector3.new(-0.8, -0.9, 1.2), "BrasFixe", true)
+		brasAccroche(MAIN_GAUCHE, MAIN_GAUCHE.Position, Vector3.new(-0.8, -0.9, 1.2), "BrasFixe", true)
 	end
 	S.ligneVisee = modele:GetAttribute("LigneVisee") or 0.87
 	S.centreBarillet = modele:GetAttribute("CentreBarillet") or Vector3.new(0, 0.5, -0.42)
@@ -1141,7 +1169,7 @@ local function construireVue(outil)
 	local debut = os.clock() + (S.vueSortante and RETARD_SORTIE or 0)
 	S.vue = {
 		modele = m, parts = parts, type = outil.Name, bout = bout, debut = debut,
-		poignee = poignee, reflets = reflets, brillants = brillants, pivot = pivot,
+		poignee = poignee, reflets = reflets, brillants = brillants, eclats = eclats, pivot = pivot,
 		-- le couteau sort dans la main gauche (elle le lance à la droite) ; le Sheriff sort dans la droite
 		porteur = (outil.Name == "Knife") and "gauche" or "droite",
 		ressortD = nouveauRessort(), ressortG = nouveauRessort(), ressortArme = nouveauRessort(),
@@ -2020,16 +2048,6 @@ local function poseCles(cles, p, cote)
 	return CFrame.new(v[2] * cote, v[3], v[4]) * CFrame.Angles(v[5], v[6] * cote, v[7] * cote)
 end
 
--- COUP DE COUTEAU : on arme (main tirée en arrière, poignet cassé), coup rapide en travers,
--- accompagnement au bout du geste, retour en place avec un léger dépassement
-local CLES_COUP = {
-	{ 0.00, 0, 0, 0, 0, 0, 0, "lent" },
-	{ 0.2, 0.25, 0.12, 0.18, 0.1, -0.35, 0.35, "lent" },
-	{ 0.42, -0.78, 0.18, -0.65, -0.2, 1.2, -0.95 },
-	{ 0.58, -0.92, 0.04, -0.5, -0.26, 1.36, -1.05, "tenu" },
-	{ 0.8, 0.03, -0.02, 0.02, 0.02, -0.05, 0.04 },
-	{ 1.00, 0, 0, 0, 0, 0, 0 },
-}
 
 -- Chaque geste : duree (s), bloque (s pendant lesquelles on ne peut pas attaquer), pistes droite / gauche,
 -- et des moments clés (0..1) : lacher / attrape (vol de l'arme), cale (gun calé dans la paume après un tour),
@@ -2074,6 +2092,33 @@ local GESTES = {
 			{ 0.45, -0.03, 0.05, -0.03, -0.04, -0.03, -0.04 },
 			{ 0.657, 0.0, -0.01, 0.0, 0.0, 0.0, 0.0 },
 			{ 0.80, 0.005, 0.012, 0.0, 0.05, 0.01, 0.02 },           -- petit coup sec du pouce
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+	},
+	-- COUPS DE COUTEAU (clic gauche), un sur deux : on arme (petit recul + poignet cassé), le coup part
+	-- très vite en arc, la main va au bout (accompagnement) puis revient avec un léger dépassement.
+	-- Pour la lame (vers la gauche) : roulis négatif = la pointe monte, lacet négatif = la pointe part vers l'avant.
+	coupDroit = { -- de en haut à droite vers en bas à gauche, le tranchant devant
+		duree = 0.45,
+		droite = {
+			{ 0.00, 0, 0, 0, 0, 0, 0, "lent" },
+			{ 0.17, 0.42, 0.55, 0.15, 0.08, 0.15, -0.90, "lent" },  -- armé : main remontée à droite, pointe vers le haut
+			{ 0.29, -0.55, 0.18, -0.25, 0.12, -0.18, -0.25 },       -- le coup traverse le centre en arc
+			{ 0.41, -1.20, -0.28, -0.25, 0.10, 0.0, 0.32 },         -- fin du coup en bas à gauche, pointe vers le bas
+			{ 0.55, -1.28, -0.36, -0.20, 0.10, 0.0, 0.38, "tenu" },  -- accompagnement
+			{ 0.82, 0.04, -0.03, 0.02, 0, 0.02, -0.03 },            -- retour (dépasse à peine)
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+	},
+	coupRevers = { -- revers : la main part à gauche devant soi, puis le coup balaie vers la droite
+		duree = 0.45,
+		droite = {
+			{ 0.00, 0, 0, 0, 0, 0, 0, "lent" },
+			{ 0.17, -1.15, 0.38, 0.05, -0.08, 0.10, -0.70, "lent" }, -- armé : main ramenée à gauche, pointe en l'air
+			{ 0.29, -0.35, 0.10, -0.25, -0.12, -0.22, -0.30 },     -- le coup balaie vers la droite
+			{ 0.41, 0.60, -0.35, -0.15, -0.15, -0.30, 0.20 },      -- fin du coup à droite
+			{ 0.55, 0.68, -0.42, -0.10, -0.15, -0.30, 0.25, "tenu" },
+			{ 0.82, -0.03, -0.03, 0.02, 0, -0.02, 0.03 },
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
@@ -2145,6 +2190,19 @@ local function majRessort(r, raideur, amorti, dt)
 		r.a += r.w * h
 	end
 	return CFrame.new(r.p) * CFrame.Angles(r.a.X, r.a.Y, r.a.Z)
+end
+-- position d'une pièce de bras : la main suit son repère F (position + torsion du poignet), mais l'avant-bras
+-- vise toujours le coude fixe (hors écran) -> il ne peut jamais passer devant la caméra
+local function cadreBras(F, piece)
+	local b = piece.bras
+	if not b then return F * piece.o end
+	local main = F * b.grip
+	local dir = b.coude - main
+	if dir.Magnitude < 0.3 then return F * piece.o end
+	dir = dir.Unit
+	local haut = (F.Rotation * b.refRot:Inverse()) * Vector3.yAxis
+	if math.abs(dir:Dot(haut)) > 0.95 then haut = Vector3.yAxis end
+	return CFrame.lookAt(main, main - dir, haut) * piece.loc
 end
 -- un choc (vitesse ajoutée), divisé par la masse : une arme lourde bouge moins mais plus longtemps
 local function impulsion(r, lineaire, angulaire, masse)
@@ -2530,7 +2588,8 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		local p = tc / DUREE_COUP
 		if p < 1 then
 			local c = S.coteCoup
-			coup = CFrame.new():Lerp(poseCles(CLES_COUP, p, c), S.coupVariation or 1)
+			local cles = (c > 0) and GESTES.coupDroit.droite or GESTES.coupRevers.droite
+			coup = CFrame.new():Lerp(poseCles(cles, p), S.coupVariation or 1)
 			-- le bras gauche part un peu à l'opposé (le corps tourne avec le coup)
 			local s = math.sin(p * math.pi)
 			coupGauche = CFrame.new(0.1 * s * c, -0.05 * s, 0.06 * s) * CFrame.Angles(0, -0.1 * s * c, 0.05 * s * c)
@@ -2713,9 +2772,9 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	for _, piece in ipairs(vue.parts) do
 		local rel
 		if piece.role == "droite" then
-			rel = R * piece.o
+			rel = cadreBras(R, piece)
 		elseif piece.role == "gauche" then
-			rel = G * piece.o
+			rel = cadreBras(G, piece)
 		else
 			local a = W
 			if piece.chien and chienCF then a = a * chienCF end
@@ -2731,7 +2790,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	-- REFLET DU SOLEIL sur la lame : on calcule où part la lumière du soleil qui rebondit sur le plat
 	-- de la lame. Si elle arrive dans l'œil, l'acier poli s'éclaire et une bande de lumière apparaît ;
 	-- quand la lame tourne (coups, inspection, lancer), le reflet glisse le long de la lame.
-	if vue.poignee and vue.bout and (#vue.reflets > 0 or #vue.brillants > 0) then
+	if vue.poignee and vue.bout and (#vue.reflets > 0 or #vue.brillants > 0 or #vue.eclats > 0) then
 		local cfP = vue.poignee.CFrame
 		local normale = cfP.RightVector -- le plat de la lame
 		local pointe = vue.bout.WorldPosition
@@ -2741,18 +2800,33 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			local milieu = (pointe + cfP.Position) / 2
 			local regard = (milieu - camCF.Position).Unit
 			local rebond = regard - 2 * regard:Dot(normale) * normale -- direction réfléchie par la lame
-			local soleil = Lighting:GetSunDirection()
-			local eclat = math.clamp((rebond:Dot(soleil) - 0.3) / 0.7, 0, 1) ^ 2
-			-- petit scintillement permanent de l'acier, même quand le soleil n'est pas pile dans l'axe
+			local d = rebond:Dot(Lighting:GetSunDirection())
+			-- le soleil arrive pile dans l'œil : gros éclat blanc
+			local eclat = math.clamp((d - 0.5) / 0.5, 0, 1) ^ 2
+			-- la lame renvoie aussi la lumière du ciel : elle luit doucement dès qu'elle est tournée vers le soleil
+			local lueur = math.clamp((d + 0.3) / 1.3, 0, 1) ^ 2
+			-- quand la lame tourne vite (coup, lancer, inspection), elle accroche la lumière au passage
+			local prec = vue.normalePrec or normale
+			vue.normalePrec = normale
+			local vitesse = (normale - prec).Magnitude / math.max(dt, 1 / 240)
+			local accroche = math.clamp((vitesse - 3) / 9, 0, 1) * (0.45 + 0.55 * lueur)
+			vue.flash = math.max((vue.flash or 0) * math.exp(-dt * 9), accroche)
+			local total = math.clamp(eclat + vue.flash * 0.8, 0, 1)
+			-- petit scintillement permanent de l'acier
 			local miroite = 0.08 + 0.06 * math.sin(t * 1.3 + rebond.X * 6)
-			local force = math.max(eclat, miroite * (1 - eclat))
+			local force = math.max(total, miroite * (1 - total))
+			for _, e in ipairs(vue.eclats) do
+				e.Transparency = 1 - math.clamp(0.1 * lueur + 0.5 * eclat + 0.35 * vue.flash, 0, 0.7)
+			end
 			local n = #vue.reflets
 			if n > 0 then
-				-- position du reflet le long de la lame (1 = près de la garde, n = vers la pointe)
+				-- position du reflet le long de la lame (1 = près de la garde, n = vers la pointe) ;
+				-- pendant un mouvement rapide, la bande de lumière court le long de la lame
 				local position = 1 + (math.clamp(rebond:Dot(axe) * 1.6, -1, 1) * 0.5 + 0.5) * (n - 1)
+				if vue.flash > 0.05 then position = 1 + ((t * 9) % 1) * (n - 1) end
 				for _, r in ipairs(vue.reflets) do
-					local poids = math.max(0, 1 - math.abs(r.n - position) / 1.1)
-					r.p.Transparency = 1 - math.clamp(eclat * poids * 0.8, 0, 0.8)
+					local poids = math.max(0, 1 - math.abs(r.n - position) / 1.2)
+					r.p.Transparency = 1 - math.clamp(total * poids * 0.9, 0, 0.9)
 				end
 			end
 			local blanc = Color3.new(1, 1, 1)
