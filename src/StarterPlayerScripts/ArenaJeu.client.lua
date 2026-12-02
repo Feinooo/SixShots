@@ -149,7 +149,8 @@ local POIDS = {
 }
 
 -- MAIN GAUCHE (couteau) : au repos dans le coin en bas à gauche (même place que le bras gauche fixe)
-local MAIN_GAUCHE = CFrame.new(-1.85, -1.85, -1.9)
+-- légèrement avancée (plus loin devant et un peu plus haut), comme le bras gauche dans KILLSTREAK
+local MAIN_GAUCHE = CFrame.new(-1.78, -1.76, -2.15)
 -- couteau tenu dans la main GAUCHE (avant le lancer) : lame vers le haut et un peu vers la droite,
 -- plat face à la caméra ; exprimé comme un décalage à appliquer aux pièces du couteau (déjà tournées par COUTEAU_ROT)
 local PRISE_GAUCHE
