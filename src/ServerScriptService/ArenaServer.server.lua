@@ -442,6 +442,9 @@ local function construireArmeMesh(nomOutil, skin, source, longueur)
 			elseif string.find(n, "Bordure", 1, true) then
 				c.Color = b
 				c.Material = Enum.Material.Metal
+			elseif string.find(n, "Rouge", 1, true) then
+				c.Color = Color3.fromRGB(158, 52, 34) -- manche rouge du couteau (comme la capture)
+				c.Material = Enum.Material.SmoothPlastic
 			elseif string.find(n, "Crosse", 1, true) then
 				c.Color = skin.crosse
 				c.Material = Enum.Material[skin.matCrosse]

@@ -55,6 +55,7 @@ MAT = {
     "Corps": materiau("Corps", (0.04, 0.04, 0.045), 0.4, 0.45),
     "Crosse": materiau("Crosse", (0.025, 0.025, 0.028), 0.0, 0.7),
     "Peau": materiau("Peau", (0.45, 0.25, 0.15), 0.0, 0.8),
+    "Rouge": materiau("Rouge", (0.42, 0.06, 0.03), 0.0, 0.55),
 }
 
 def zone(nom):
@@ -130,47 +131,89 @@ def marqueur(nom, pos):
 
 # ================================================================== LE COUTEAU
 CIBLE = COUTEAU
-DOS, FIL, TALON, BOUT_Y = 0.2, -0.3, -0.34, -2.3
+# Couteau relevé point par point sur la capture du 02/12 (Screenshots 2026-12-02 005310, « Vanilla Knife ») :
+# s = distance depuis la garde, t = distance depuis le dos, en pixels de la capture, puis K = unités par pixel.
+# En jeu, Z+ est EN BAS de l'écran : le côté tranchant (dents + gros anneau) est donc en Z+, le dos en Z-.
+TALON, BOUT_Y = -0.34, -2.3
+K = 0.002016
+DOS = -0.30                                  # ligne du dos (t = 0)
+def P(s, t):
+    return (TALON - s * K, DOS + t * K)
 
-# --- lame (comme la capture) : DOS droit avec des dents fines près de la garde, la POINTE est sur la ligne
-# du dos ; le FIL fait un gros ventre qui remonte jusqu'à la pointe. En jeu le dos est en bas.
-POINTE_Z = DOS - 0.04
-pts = [(TALON, FIL + 0.02), (TALON, DOS)]
-y = -0.62
-pts.append((y, DOS))
-for i in range(12):  # dents fines
-    pts += [(y - 0.032, DOS + 0.045), (y - 0.046, DOS)]
-    y -= 0.046
-pts += [(-1.95, DOS), (-2.12, DOS - 0.01), (BOUT_Y, POINTE_Z)]
-bord = []  # le fil, de la pointe vers le talon (ventre)
-for i in range(1, 15):
-    u = 1 - i / 14
-    yy = -0.95 + (BOUT_Y + 0.95) * u
-    bord.append((yy, FIL + (POINTE_Z - FIL) * (u ** 1.9)))
-bord += [(-0.6, FIL), (TALON + 0.03, FIL)]
-pts += bord
-lame = profil("Acier_Lame", pts, 0.055, biseau=0.012)
-creuser_ovale(lame, 0.15, 0.045, (0, -0.9, -0.02))
+# --- lame : dos droit + petite encoche près de la garde, contre-tranchant qui descend vers la pointe,
+# ventre qui remonte vers la pointe, petite marche, 8 dents de scie, fil droit jusqu'à la garde.
+clip = [P(415, 0), P(590, 15), P(765, 42), P(880, 85)]
+POINTE = P(972, 142)
+ventre = [P(900, 185), P(800, 225), P(700, 250), P(637, 259), P(590, 261), P(572, 262)]
+pts = [P(0, 0), P(12, 0), P(16, 12), P(32, 12), P(36, 0)] + clip + [POINTE] + ventre
+y0, y1, base, creux, n = P(560, 0)[0], P(356, 0)[0], DOS + 246 * K, 0.034, 8
+pas = (y1 - y0) / n
+pts.append((y0, base))
+for i in range(n):  # dents de scie (creusées dans le fil)
+    pts += [(y0 + pas * (i + 0.62), base - creux), (y0 + pas * (i + 1), base)]
+pts += [P(0, 241)]
+lame = profil("Acier_Lame", pts, 0.055, biseau=0.01)
 
-# biseau brillant le long du fil (bande claire de 0.08)
-fil_int = [(yy, zz + 0.08) for (yy, zz) in bord[:-1]]
-fil_pts = [(BOUT_Y + 0.03, POINTE_Z - 0.01)] + bord[1:-1] + list(reversed(fil_int[1:]))
-profil("Clair_Fil", fil_pts, 0.062, biseau=0.0)
-# filet le long du dos (lumineux pour les skins à néon)
-profil("Neon_Gouttiere", [(-1.3, DOS - 0.07), (-2.0, DOS - 0.07), (-2.02, DOS - 0.05), (-1.3, DOS - 0.045)], 0.06, biseau=0.0)
+# fente arrondie (pas un ovale) au milieu de la lame
+def fente(cible, cy, cz, longueur, hauteur):
+    r = hauteur / 2
+    demi = longueur / 2 - r
+    contour = []
+    for i in range(13):
+        a = -math.pi / 2 + math.pi * i / 12
+        contour.append((cy - demi - r * math.cos(a), cz + r * math.sin(a)))
+    for i in range(13):
+        a = math.pi / 2 + math.pi * i / 12
+        contour.append((cy + demi - r * math.cos(a), cz + r * math.sin(a)))
+    me = bpy.data.meshes.new("Decoupe")
+    bm = bmesh.new()
+    bas = [bm.verts.new((-0.3, y, z)) for (y, z) in contour]
+    haut = [bm.verts.new((0.3, y, z)) for (y, z) in contour]
+    bm.faces.new(bas)
+    bm.faces.new(list(reversed(haut)))
+    for i in range(len(contour)):
+        j = (i + 1) % len(contour)
+        bm.faces.new((bas[i], bas[j], haut[j], haut[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    c = lier(bpy.data.objects.new("Decoupe", me))
+    c.hide_render = True
+    DECOUPES.append(c)
+    m = cible.modifiers.new("Creux", "BOOLEAN")
+    m.operation = "DIFFERENCE"
+    m.object = c
+    for mod in list(cible.modifiers):
+        if mod.type == "BEVEL":
+            cible.modifiers.move(cible.modifiers.find(mod.name), len(cible.modifiers) - 1)
 
-# --- garde : dépasse côté FIL ; anneau côté DOS, collé à la garde
-profil("Corps_Garde", [(-0.3, FIL - 0.16), (-0.3, DOS + 0.05), (-0.37, DOS + 0.05), (-0.37, FIL - 0.16)], 0.15, biseau=0.025)
-bpy.ops.mesh.primitive_torus_add(major_radius=0.13, minor_radius=0.033, major_segments=32, minor_segments=10,
-                                 location=(0, -0.24, DOS + 0.17), rotation=(0, math.radians(90), 0))
-finir(bpy.context.active_object, "Corps_Anneau")
+fy, fz = P(347, 134)
+fente(lame, fy, fz, 0.19, 0.09)
 
-# --- manche noir arrondi, anneaux en relief, pommeau
-profil("Crosse_Manche", [(-0.37, 0.15), (-0.1, 0.16), (0.1, 0.155), (0.3, 0.14),
-                          (0.3, -0.15), (0.1, -0.165), (-0.1, -0.17), (-0.37, -0.16)], 0.22, biseau=0.07, segments=4)
-for yy in (-0.2, -0.04, 0.12):
-    profil("Fonce_Strie", [(yy - 0.022, 0.172), (yy + 0.022, 0.17), (yy + 0.022, -0.182), (yy - 0.022, -0.184)], 0.245, biseau=0.015)
-profil("Corps_Pommeau", [(0.28, 0.15), (0.4, 0.14), (0.42, 0.0), (0.4, -0.15), (0.28, -0.16)], 0.24, biseau=0.03)
+# biseaux brillants : contre-tranchant (entre la courbe du dos et la ligne droite vers la pointe)
+# et fil du ventre (bande fine de la pointe jusqu'à la marche)
+profil("Clair_ContreTranchant", clip + [POINTE, P(800, 95), P(600, 40)], 0.062, biseau=0.0)
+fil_ext = [POINTE] + ventre[:-1]
+fil_int = [(y, z - 0.036) for (y, z) in reversed(ventre[:-1])]
+profil("Clair_Fil", fil_ext + fil_int + [P(955, 140)], 0.062, biseau=0.0)
+
+# --- garde noire : barre fine qui dépasse un peu côté dos (petit crochet) et descend côté tranchant
+# jusqu'au gros anneau.
+GY0, GY1 = -0.30, -0.37
+profil("Fonce_Garde", [(GY0, DOS - 0.06), (GY0, 0.27), (GY1, 0.27), (GY1, DOS - 0.06)], 0.13, biseau=0.02)
+bpy.ops.mesh.primitive_torus_add(major_radius=0.042, minor_radius=0.014, major_segments=20, minor_segments=8,
+                                 location=(0, -0.335, DOS - 0.095), rotation=(0, math.radians(90), 0))
+finir(bpy.context.active_object, "Fonce_Crochet")
+# gros anneau côté tranchant, un peu tourné (on voit le trou en ellipse sur la capture)
+bpy.ops.mesh.primitive_torus_add(major_radius=0.125, minor_radius=0.036, major_segments=36, minor_segments=12,
+                                 location=(0, -0.29, 0.39),
+                                 rotation=(0, math.radians(90), math.radians(-55)))
+finir(bpy.context.active_object, "Fonce_Anneau")
+
+# --- manche rouge uni (plat, presque aussi haut que la lame), pommeau noir
+profil("Rouge_Manche", [(GY0, -0.25), (-0.1, -0.235), (0.1, -0.225), (0.32, -0.215),
+                         (0.32, 0.15), (0.1, 0.16), (-0.1, 0.17), (GY0, 0.18)], 0.2, biseau=0.05, segments=4)
+profil("Fonce_Pommeau", [(0.31, -0.23), (0.4, -0.22), (0.43, -0.03), (0.4, 0.16), (0.31, 0.17)], 0.22, biseau=0.03)
 
 PRISE = (0, 0.0, 0)
 marqueur("Prise", PRISE)
