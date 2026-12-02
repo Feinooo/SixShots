@@ -58,6 +58,8 @@ MAT = {
     "Crosse": materiau("Crosse", (0.025, 0.025, 0.028), 0.0, 0.7),
     "Peau": materiau("Peau", (0.45, 0.25, 0.15), 0.0, 0.8),
     "Rouge": materiau("Rouge", (0.42, 0.06, 0.03), 0.0, 0.55),
+    "Bordeaux": materiau("Bordeaux", (0.2, 0.012, 0.06), 0.5, 0.35),
+    "Noir": materiau("Noir", (0.016, 0.016, 0.018), 0.0, 0.75),
 }
 
 def zone(nom):
@@ -131,37 +133,38 @@ def marqueur(nom, pos):
     o.hide_render = True
     CIBLE.append(o)
 
-# ================================================================== LE COUTEAU
+# ================================================================== LE COUTEAU : BAÏONNETTE M9
 CIBLE = COUTEAU
-# Couteau relevé point par point sur la capture du 02/12 (Screenshots 2026-12-02 005310, « Vanilla Knife ») :
-# s = distance depuis la garde, t = distance depuis le dos, en pixels de la capture, puis K = unités par pixel.
-# En jeu, Z+ est EN BAS de l'écran : le côté tranchant (dents + gros anneau) est donc en Z+, le dos en Z-.
-TALON, BOUT_Y = -0.34, -2.3
-K = 0.002016
-DOS = -0.30                                  # ligne du dos (t = 0)
-def P(s, t):
-    return (TALON - s * K, DOS + t * K)
+# Relevé sur la photo du user (Documents/SixShots/real-cs2-m9-bayonet-...webp), redressée à l'horizontale
+# (rotation de 45°, image 2828 px) : X photo vers la pointe, Y photo vers le bas, en pixels.
+# Prise (là où la main tient le manche) = X photo 860 ; pointe = (2755, 1405) ; axe du manche = Y photo 1418.
+# En jeu, Z+ est EN BAS de l'écran : bas de la photo (tranchant) = Z+, crans du dos = Z-.
+K = 2.3 / (2755 - 860)          # unités par pixel : prise -> pointe = 2.3 (LONGUEUR_COUTEAU du serveur)
+def P(x, y):
+    return (-(x - 860) * K, (y - 1418) * K)
+def Y(x):
+    return -(x - 860) * K
+def R(px):
+    return px * K
 
-# --- lame : dos droit + petite encoche près de la garde, contre-tranchant qui descend vers la pointe,
-# ventre qui remonte vers la pointe, petite marche, 8 dents de scie, fil droit jusqu'à la garde.
-clip = [P(415, 0), P(590, 15), P(765, 42), P(880, 85)]
-POINTE = P(972, 142)
-ventre = [P(900, 185), P(800, 225), P(700, 250), P(637, 259), P(590, 261), P(572, 262)]
-pts = [P(0, 0), P(12, 0), P(16, 12), P(32, 12), P(36, 0)] + clip + [POINTE] + ventre
-y0, y1, base, creux, n = P(560, 0)[0], P(356, 0)[0], DOS + 246 * K, 0.034, 8
-pas = (y1 - y0) / n
-pts.append((y0, base))
-for i in range(n):  # dents de scie (creusées dans le fil)
-    pts += [(y0 + pas * (i + 0.62), base - creux), (y0 + pas * (i + 1), base)]
-pts += [P(0, 241)]
-lame = profil("Acier_Lame", pts, 0.055, biseau=0.01)
+def interp(poly, y):
+    """Valeur z d'une ligne brisée [(y, z)...] à l'abscisse y (y décroissant vers la pointe)."""
+    pts_ = sorted(poly)
+    if y <= pts_[0][0]:
+        return pts_[0][1]
+    if y >= pts_[-1][0]:
+        return pts_[-1][1]
+    for (ya, za), (yb, zb) in zip(pts_, pts_[1:]):
+        if ya <= y <= yb:
+            return za + (zb - za) * (y - ya) / max(1e-9, yb - ya)
+    return pts_[-1][1]
 
-def prisme(contour, demi=0.3):
+def prisme(contour, demi=0.3, x=0.0):
     """Volume caché (contour (y, z) extrudé sur X) qui sert d'outil de découpe."""
     me = bpy.data.meshes.new("Decoupe")
     bm = bmesh.new()
-    bas = [bm.verts.new((-demi, y, z)) for (y, z) in contour]
-    haut = [bm.verts.new((demi, y, z)) for (y, z) in contour]
+    bas = [bm.verts.new((x - demi, y, z)) for (y, z) in contour]
+    haut = [bm.verts.new((x + demi, y, z)) for (y, z) in contour]
     bm.faces.new(bas)
     bm.faces.new(list(reversed(haut)))
     for i in range(len(contour)):
@@ -183,68 +186,239 @@ def booleen(cible, outil, operation):
         if mod.type == "BEVEL":
             cible.modifiers.move(cible.modifiers.find(mod.name), len(cible.modifiers) - 1)
 
-# fente arrondie (pas un ovale) au milieu de la lame
-fy, fz = P(347, 134)
-def contour_fente(cy, cz, longueur, hauteur):
+def appliquer(o):
+    bpy.ops.object.select_all(action="DESELECT")
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+    for mod in list(o.modifiers):
+        if mod.type != "BEVEL":
+            bpy.ops.object.modifier_apply(modifier=mod.name)
+
+def stade(cy, cz, longueur, hauteur, angle=0.0, n=12):
+    """Contour d'un trou oblong (bouts ronds), incliné de « angle »."""
     r = hauteur / 2
     demi = longueur / 2 - r
     c = []
-    for i in range(13):
-        a = -math.pi / 2 + math.pi * i / 12
-        c.append((cy - demi - r * math.cos(a), cz + r * math.sin(a)))
-    for i in range(13):
-        a = math.pi / 2 + math.pi * i / 12
-        c.append((cy + demi - r * math.cos(a), cz + r * math.sin(a)))
+    for cote, a0 in ((-1, -math.pi / 2), (1, math.pi / 2)):
+        for i in range(n + 1):
+            a = a0 + math.pi * i / n
+            c.append((cote * demi - r * math.cos(a), r * math.sin(a)))
+    ca, sa = math.cos(angle), math.sin(angle)
+    return [(cy + u * ca - v * sa, cz + u * sa + v * ca) for (u, v) in c]
+
+def rect_arrondi(y0, z0, y1, z1, r, n=4):
+    c = []
+    for (cy, cz, a0) in ((y1 + r, z0 + r, math.pi), (y0 - r, z0 + r, 1.5 * math.pi),
+                         (y0 - r, z1 - r, 0.0), (y1 + r, z1 - r, 0.5 * math.pi)):
+        for i in range(n + 1):
+            a = a0 + 0.5 * math.pi * i / n
+            c.append((cy + r * math.cos(a), cz + r * math.sin(a)))
     return c
-outil_fente = prisme(contour_fente(fy, fz, 0.19, 0.09))
-booleen(lame, outil_fente, "DIFFERENCE")
-# silhouette exacte de la lame (pour garder les reflets à l'intérieur)
+
+# --- LAME : dos droit avec 9 crans arrondis, contre-tranchant droit jusqu'à la pointe, ventre, long
+# tranchant droit, petite encoche d'affûtage, talon carré contre la garde.
+EP = 0.058                                   # épaisseur au dos
+dos = [(1225, 1285), (1403, 1285)]
+for cx in (1422, 1501, 1580, 1659, 1738, 1817, 1896, 1975, 2054):   # 9 crans (photo)
+    l, prof = 19, 47
+    dos += [(cx - l, 1285)]
+    for i in range(7):                       # fond arrondi
+        a = math.pi * i / 6
+        dos.append((cx - l * math.cos(a), 1285 + prof - l + l * math.sin(a)))
+    dos += [(cx + l, 1287)]
+dos += [(2090, 1288), (2181, 1293)]
+POINTE_PX = (2755, 1405)
+ventre = [(2680, 1450), (2600, 1485), (2500, 1520), (2400, 1545), (2300, 1558)]
+fil = [(1445, 1560)]
+talon = [(1428, 1546), (1225, 1546)]
+contour_px = dos + [POINTE_PX] + ventre + fil + talon
+pts = [P(x, y) for (x, y) in contour_px]
+
+me = bpy.data.meshes.new("Teinte_Lame")
+bm = bmesh.new()
+bas = [bm.verts.new((-EP / 2, y, z)) for (y, z) in pts]
+haut = [bm.verts.new((EP / 2, y, z)) for (y, z) in pts]
+bm.faces.new(bas)
+bm.faces.new(list(reversed(haut)))
+for i in range(len(pts)):
+    j = (i + 1) % len(pts)
+    bm.faces.new((bas[i], bas[j], haut[j], haut[i]))
+bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+# VRAI AFFÛTAGE : la lame s'amincit vers le tranchant (grand biseau sous la ligne d'émouture) et vers
+# le contre-tranchant (au-dessus de sa ligne). On coupe le maillage le long de ces lignes puis on rapproche
+# les sommets du plan central.
+A, B = Vector((0, *P(1430, 1478))), Vector((0, *P(*POINTE_PX)))      # ligne d'émouture -> pointe
+Cs, Ds = Vector((0, *P(2150, 1335))), B                              # ligne du contre-tranchant
+for (p0, p1) in ((A, B), (Cs, Ds)):
+    d = (p1 - p0).normalized()
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=p0,
+                           plane_no=Vector((0, -d.z, d.y)))
+bord_fil = [P(x, y) for (x, y) in [(1445, 1560), (2300, 1558)] + ventre + [POINTE_PX]]
+bord_dos = [P(x, y) for (x, y) in [(2090, 1288), (2181, 1293), POINTE_PX]]
+def ligne(p0, p1, y):
+    t = (y - p0.y) / (p1.y - p0.y)
+    return p0.z + (p1.z - p0.z) * t
+for v in bm.verts:
+    y, z = v.co.y, v.co.z
+    f = 1.0
+    if y <= A.y + 1e-6:
+        zl = ligne(A, B, y)
+        if z > zl + 1e-6:
+            ze = interp(bord_fil, y)
+            t = 1.0 if ze - zl < 1e-6 else min(1.0, (z - zl) / (ze - zl))
+            f = min(f, 1 - 0.85 * t)
+    if y <= Cs.y + 1e-6:
+        zl = ligne(Cs, Ds, y)
+        if z < zl - 1e-6:
+            zd = interp(bord_dos, y)
+            t = 1.0 if zl - zd < 1e-6 else min(1.0, (zl - z) / (zl - zd))
+            f = min(f, 1 - 0.6 * t)
+    v.co.x *= f
+bmesh.ops.triangulate(bm, faces=[fc for fc in bm.faces if len(fc.verts) > 4])
+bm.to_mesh(me)
+bm.free()
+lame = lier(bpy.data.objects.new("Teinte_Lame", me))
+# gouttière (creusée des deux côtés) + trou oblong
+gouttiere = rect_arrondi(Y(1435), (1355 - 1418) * K, Y(2115), (1425 - 1418) * K, R(9))
+booleen(lame, prisme(gouttiere, 0.05, EP / 2 - 0.009 + 0.05), "DIFFERENCE")
+booleen(lame, prisme(gouttiere, 0.05, -(EP / 2 - 0.009 + 0.05)), "DIFFERENCE")
+trou = stade(Y(2260), (1386 - 1418) * K, R(130), R(72), math.radians(-4))
+outil_trou = prisme(trou, 0.2)
+booleen(lame, outil_trou, "DIFFERENCE")
+appliquer(lame)
+me = lame.data
+
+# texture dégradé rose / violet (notre propre motif) + fil argenté ; UV = vue de côté
+YMIN, YMAX = Y(2755), Y(1225)
+ZMIN, ZMAX = (1285 - 1418) * K, (1560 - 1418) * K
+import numpy as np
+TW, TH = 1024, 256
+iy = (np.arange(TW) + 0.5) / TW * (YMAX - YMIN) + YMIN
+iz = (np.arange(TH) + 0.5) / TH * (ZMAX - ZMIN) + ZMIN
+YY, ZZ = np.meshgrid(iy, iz)
+bruit = (np.sin(YY * 3.1 + ZZ * 6.0) * 0.5 + np.sin(YY * 7.7 - ZZ * 12.0 + 1.3) * 0.3
+         + np.sin(YY * 15.0 + ZZ * 21.0 + 2.1) * 0.15 + np.sin(YY * 1.4 - 0.6) * 0.35)
+melange = np.clip(0.5 + 0.55 * bruit, 0, 1)[..., None]
+rose = np.array([0.93, 0.09, 0.50])
+violet = np.array([0.33, 0.12, 0.66])
+rgb = violet + (rose - violet) * melange
+# fil argenté le long du tranchant
+zfil = np.array([interp(bord_fil, y) if y <= A.y else 9 for y in iy])[None, :]
+argent = np.clip(1 - (zfil - ZZ) / 0.012, 0, 1)[..., None] * (ZZ <= zfil + 0.01)[..., None]
+rgb = rgb + (np.array([0.88, 0.88, 0.92]) - rgb) * argent
+img = bpy.data.images.new("lame_m9", TW, TH)
+img.pixels.foreach_set(np.concatenate([rgb, np.ones((TH, TW, 1))], axis=2).astype(np.float32).ravel())
+os.makedirs(os.path.join(SORTIE, "textures"), exist_ok=True)
+img.filepath_raw = os.path.join(SORTIE, "textures", "lame_m9.png")
+img.file_format = "PNG"
+img.save()
+uv = me.uv_layers.new(name="UVMap")
+for poly in me.polygons:
+    for li in poly.loop_indices:
+        co = me.vertices[me.loops[li].vertex_index].co
+        uv.data[li].uv = ((co.y - YMIN) / (YMAX - YMIN), (co.z - ZMIN) / (ZMAX - ZMIN))
+mat_lame = bpy.data.materials.new("Teinte")
+mat_lame.use_nodes = True
+bsdf = next(n for n in mat_lame.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+tex = mat_lame.node_tree.nodes.new("ShaderNodeTexImage")
+tex.image = img
+mat_lame.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+bsdf.inputs["Metallic"].default_value = 0.55
+bsdf.inputs["Roughness"].default_value = 0.22
+lame.name = "Teinte_Lame"
+b = lame.modifiers.new("Biseau", "BEVEL")
+b.width, b.segments, b.limit_method, b.angle_limit = 0.004, 2, "ANGLE", math.radians(50)
+lame.data.materials.append(mat_lame)
+COUTEAU.append(lame)
+
+# BANDES DE REFLET (soleil) : 6 traits en biais sur le PLAT de la lame (au-dessus de l'émouture et avant
+# le contre-tranchant), invisibles au repos ; le jeu les allume selon l'angle de la lame et du soleil.
+plat = [P(1225, 1150), P(2150, 1150), P(2150, 1335), P(*POINTE_PX), P(1430, 1478), P(1225, 1478)]
+outil_plat = prisme(plat, 0.2)
 outil_silhouette = prisme(pts, 0.2)
-
-# VRAIE LAME : grand biseau poli (côté tranchant, sur ~45 % de la hauteur) jusqu'à la pointe ;
-# le haut de la lame reste en acier satiné. Le biseau suit le fil (au fond des dents sur la partie dentée).
-fil_biseau = [P(40, 241), P(356, 243)]
-fil_biseau += [(y0, base - creux - 0.004), (y0 + 0.005, base - 0.004)]
-fil_biseau += [P(575, 258), P(637, 256), P(700, 247), P(800, 222), P(900, 182), P(960, 148)]
-ligne_biseau = [P(930, 120), P(700, 128), P(400, 132), P(120, 134), P(40, 140)]
-profil("Poli_Biseau", fil_biseau + ligne_biseau, 0.059, biseau=0.0)
-
-# BANDES DE REFLET (soleil) : 6 traits en biais, invisibles au repos ; le jeu les allume l'une après
-# l'autre selon l'angle de la lame et du soleil -> un reflet qui glisse sur l'acier.
-for i, s0 in enumerate((95, 205, 455, 575, 700, 830)):
-    bande = profil("Reflet_%d" % (i + 1), [P(s0, -30), P(s0 + 34, -30), P(s0 + 34 + 90, 300), P(s0 + 90, 300)], 0.066, biseau=0.0)
+for i, x0 in enumerate((1290, 1480, 1700, 1880, 2050, 2380)):
+    bande = profil("Reflet_%d" % (i + 1), [P(x0, 1250), P(x0 + 45, 1250), P(x0 + 45 - 110, 1590), P(x0 - 110, 1590)],
+                   EP + 0.006, biseau=0.0)
     booleen(bande, outil_silhouette, "INTERSECT")
-    booleen(bande, outil_fente, "DIFFERENCE")
+    booleen(bande, outil_plat, "INTERSECT")
+    booleen(bande, outil_trou, "DIFFERENCE")
     bande.hide_render = True
 
-# biseaux brillants : contre-tranchant (entre la courbe du dos et la ligne droite vers la pointe)
-# et fil du ventre (bande fine de la pointe jusqu'à la marche)
-profil("Clair_ContreTranchant", clip + [POINTE, P(800, 95), P(600, 40)], 0.062, biseau=0.0)
-fil_ext = [POINTE] + ventre[:-1]
-fil_int = [(y, z - 0.036) for (y, z) in reversed(ventre[:-1])]
-profil("Clair_Fil", fil_ext + fil_int + [P(955, 140)], 0.062, biseau=0.0)
+# --- GARDE bordeaux : plaque plate perpendiculaire à la lame + ANNEAU de canon en haut (axe = la lame)
+GY0, GY1 = Y(1200), Y(1245)
+boite("Bordeaux_Garde", (0.2, GY0 - GY1, (1695 - 1290) * K), (0, (GY0 + GY1) / 2, ((1290 + 1695) / 2 - 1418) * K), biseau=0.018)
+def anneau_plat(nom, y0, y1, cz, r_ext, r_int, n=40, biseau=0.006):
+    me = bpy.data.meshes.new(nom)
+    bm = bmesh.new()
+    def cercle(r, y):
+        return [bm.verts.new((r * math.cos(2 * math.pi * i / n), y, cz + r * math.sin(2 * math.pi * i / n))) for i in range(n)]
+    eo0, eo1, ei0, ei1 = cercle(r_ext, y0), cercle(r_ext, y1), cercle(r_int, y0), cercle(r_int, y1)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((eo0[i], eo0[j], eo1[j], eo1[i]))
+        bm.faces.new((ei0[j], ei0[i], ei1[i], ei1[j]))
+        bm.faces.new((eo0[j], eo0[i], ei0[i], ei0[j]))
+        bm.faces.new((eo1[i], eo1[j], ei1[j], ei1[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    o = lier(bpy.data.objects.new(nom, me))
+    return finir(o, nom, biseau, 2, 50)
+anneau_plat("Bordeaux_Anneau", Y(1203), Y(1250), (1186 - 1418) * K, R(114), R(87))
 
-# --- garde noire : barre fine qui dépasse un peu côté dos (petit crochet) et descend côté tranchant
-# jusqu'au gros anneau.
-GY0, GY1 = -0.30, -0.37
-profil("Fonce_Garde", [(GY0, DOS - 0.06), (GY0, 0.27), (GY1, 0.27), (GY1, DOS - 0.06)], 0.13, biseau=0.02)
-bpy.ops.mesh.primitive_torus_add(major_radius=0.042, minor_radius=0.014, major_segments=20, minor_segments=8,
-                                 location=(0, -0.335, DOS - 0.095), rotation=(0, math.radians(90), 0))
-finir(bpy.context.active_object, "Fonce_Crochet")
-# gros anneau côté tranchant, un peu tourné (on voit le trou en ellipse sur la capture)
-bpy.ops.mesh.primitive_torus_add(major_radius=0.125, minor_radius=0.036, major_segments=36, minor_segments=12,
-                                 location=(0, -0.29, 0.39),
-                                 rotation=(0, math.radians(90), math.radians(-55)))
-finir(bpy.context.active_object, "Fonce_Anneau")
+# --- MANCHE noir le long de l'axe Y : virole lisse, 4 x 4 blocs striés, plaquette à vis, partie lisse,
+# pommeau strié, capot bordeaux avec son ergot.
+def cylindre(nom, x0, x1, r, cz=0.0, n=32, biseau=0.012, segments=3):
+    y0, y1 = Y(x0), Y(x1)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=n, radius=r, depth=abs(y1 - y0), location=(0, (y0 + y1) / 2, cz),
+                                        rotation=(math.radians(90), 0, 0))
+    return finir(bpy.context.active_object, nom, biseau, segments, 50)
+def secteur(nom, x0, x1, r_in, r_out, a0, a1, n=8, biseau=0.007):
+    y0, y1 = Y(x0), Y(x1)
+    me = bpy.data.meshes.new(nom)
+    bm = bmesh.new()
+    def arc(r, y):
+        return [bm.verts.new((r * math.cos(a0 + (a1 - a0) * i / n), y, r * math.sin(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+    o0, o1, i0, i1 = arc(r_out, y0), arc(r_out, y1), arc(r_in, y0), arc(r_in, y1)
+    for i in range(n):
+        bm.faces.new((o0[i], o0[i + 1], o1[i + 1], o1[i]))
+        bm.faces.new((i0[i + 1], i0[i], i1[i], i1[i + 1]))
+    bm.faces.new(o0 + list(reversed(i0)))
+    bm.faces.new(list(reversed(o1)) + i1)
+    bm.faces.new((o0[0], i0[0], i1[0], o1[0]))
+    bm.faces.new((o0[-1], o1[-1], i1[-1], i0[-1]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    o = lier(bpy.data.objects.new(nom, me))
+    return finir(o, nom, biseau, 2, 50)
 
-# --- manche rouge uni (plat, presque aussi haut que la lame), pommeau noir
-profil("Rouge_Manche", [(GY0, -0.25), (-0.1, -0.235), (0.1, -0.225), (0.32, -0.215),
-                         (0.32, 0.15), (0.1, 0.16), (-0.1, 0.17), (GY0, 0.18)], 0.2, biseau=0.05, segments=4)
-profil("Fonce_Pommeau", [(0.31, -0.23), (0.4, -0.22), (0.43, -0.03), (0.4, 0.16), (0.31, 0.17)], 0.22, biseau=0.03)
+cylindre("Noir_Virole", 1060, 1205, R(113), biseau=0.014)
+cylindre("Noir_Ame", 505, 1062, R(88), biseau=0.0)
+ECART = math.radians(4)
+for (x0, x1) in ((535, 650), (667, 783), (802, 915), (932, 1048)):
+    for q in range(4):
+        a0 = q * math.pi / 2 + ECART
+        secteur("Noir_Strie_Bloc", x0, x1, R(86), R(110), a0, a0 + math.pi / 2 - 2 * ECART)
+# plaquette à 2 vis (posée sur les blocs, côté visible et de l'autre côté)
+zr = (1352 - 1418) * K
+for cote in (1, -1):
+    xr = cote * math.sqrt(max(0.0, R(112) ** 2 - zr ** 2))
+    boite("Fonce_Plaquette", (0.014, Y(785) - Y(1060), R(26)), (xr, (Y(785) + Y(1060)) / 2, zr), biseau=0.004)
+    for xv in (798, 1048):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=R(10), depth=0.01, location=(xr + cote * 0.008, Y(xv), zr),
+                                            rotation=(0, math.radians(90), 0))
+        finir(bpy.context.active_object, "Acier_Vis", 0.0)
+cylindre("Noir_Arriere", 432, 527, R(112), biseau=0.016)
+cylindre("Noir_Strie_Pommeau", 298, 436, R(122), biseau=0.03, segments=4)
+cylindre("Bordeaux_Capot", 250, 302, R(121), biseau=0.01)
+cylindre("Bordeaux_Bride", 205, 256, R(125), cz=(1440 - 1418) * K, biseau=0.01)
+boite("Bordeaux_Ergot", (0.09, Y(205) - Y(262), R(30)), (0, (Y(205) + Y(262)) / 2, (1557 - 1418) * K), biseau=0.006)
 
 PRISE = (0, 0.0, 0)
+BOUT_Y = Y(2755)
 marqueur("Prise", PRISE)
-marqueur("Bout", (0, BOUT_Y, 0))
+marqueur("Bout", (0, BOUT_Y, P(*POINTE_PX)[1]))
 marqueur("Haut", (0, 0.0, 1.0))
 
 # ================================================================== LE BRAS (low-poly, facettes)
@@ -309,6 +483,7 @@ def exporter(objets, chemin):
         filepath=chemin, use_selection=True, object_types={"MESH"}, use_mesh_modifiers=True,
         mesh_smooth_type="FACE", apply_unit_scale=True, apply_scale_options="FBX_SCALE_ALL",
         axis_forward="-Z", axis_up="Y", bake_space_transform=True,
+        path_mode="COPY", embed_textures=True,  # la texture de la lame voyage dans le .fbx
     )
 
 exporter(COUTEAU, os.path.join(SORTIE, "Knife.fbx"))
@@ -362,7 +537,10 @@ def montrer(objets, oui):
 lumiere((3, 1, 3), 500)
 lumiere((-3, -2, 2), 300)
 montrer(BRAS, False)
-rendre(camera("CamCote", (5, -0.7, 0.15), (0, -0.7, 0.15), ortho=3.2), "couteau_cote.png")
+# vue de côté dans le même sens que la photo du user (pointe à droite, tranchant en bas)
+cam_cote = camera("CamCote", (5, -0.75, 0), (0, -0.75, 0), ortho=3.4)
+cam_cote.matrix_world = Matrix(((0, 0, 1, 5), (-1, 0, 0, -0.75), (0, -1, 0, 0), (0, 0, 0, 1)))
+rendre(cam_cote, "couteau_cote.png")
 montrer(BRAS, True)
 montrer(COUTEAU, False)
 rendre(camera("CamBras", (3.2, -2.2, 2.0), (0, 1.2, 0)), "bras_34.png")

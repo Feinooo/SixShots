@@ -937,7 +937,8 @@ local function construireVue(outil)
 		if p:IsA("BasePart") then
 			local c = p:Clone()
 			for _, ch in ipairs(c:GetChildren()) do
-				if not ch:IsA("Attachment") then ch:Destroy() end
+				-- on garde les repères et la texture de la lame (SurfaceAppearance)
+				if not (ch:IsA("Attachment") or ch:IsA("SurfaceAppearance")) then ch:Destroy() end
 			end
 			c.Anchored = true
 			c.CanCollide = false

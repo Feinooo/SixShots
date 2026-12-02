@@ -426,9 +426,21 @@ local function construireArmeMesh(nomOutil, skin, source, longueur)
 			c.CanTouch = false
 			c.Massless = true
 			c.CastShadow = false
-			if c:IsA("MeshPart") then c.TextureID = "" end
 			local n = c.Name
-			if string.find(n, "Neon", 1, true) then
+			-- la lame « Teinte » garde sa texture (dégradé rose / violet importé avec le .fbx)
+			if c:IsA("MeshPart") and not string.find(n, "Teinte", 1, true) then c.TextureID = "" end
+			if string.find(n, "Teinte", 1, true) then
+				c.Color = Color3.fromRGB(205, 45, 135) -- couleur de secours si la texture n'a pas été importée
+				c.Material = Enum.Material.Metal
+				c.Reflectance = 0.12
+			elseif string.find(n, "Bordeaux", 1, true) then
+				c.Color = Color3.fromRGB(112, 22, 58) -- garde, anneau et capot
+				c.Material = Enum.Material.Metal
+			elseif string.find(n, "Noir", 1, true) then
+				-- manche : caoutchouc noir, parties striées en relief
+				c.Color = Color3.fromRGB(24, 24, 27)
+				c.Material = string.find(n, "Strie", 1, true) and Enum.Material.DiamondPlate or Enum.Material.SmoothPlastic
+			elseif string.find(n, "Neon", 1, true) then
 				c.Color = skin.accent or b
 				c.Material = skin.accent and Enum.Material.Neon or Enum.Material.Metal
 			elseif string.find(n, "Reflet", 1, true) then
