@@ -1,26 +1,29 @@
-"""
-SIX SHOTS — Sheriff (revolver western stylisé), généré par script dans Blender.
+﻿"""
+SIX SHOTS — Sheriff v3 : revolver « hard-surface » moderne (style KILLSTREAK), généré par script dans Blender.
 Lancer :  blender --background --factory-startup --python sheriff.py -- <dossier_rendus> <fichier.fbx>
 
-Technique : on dessine la SILHOUETTE de profil des pièces (courbes), on l'épaissit (Solidify)
-et on arrondit les arêtes (Bevel) -> formes lisses façon dessin animé.
+Technique : silhouette de profil (y, z) épaissie (Solidify), creusée (Boolean), puis chanfreinée (Bevel)
+-> arêtes nettes mais adoucies, pièces bien séparées (carcasse, canon, nervure ventilée, barillet cannelé,
+chien strié, pontet, détente, crosse à doigts, panneaux texturés, vis).
 
-Convention : X = droite, Y négatif = vers l'avant (le canon), Z = haut. 1 unité ≈ 1 stud.
-Zones dans les noms (Corps, Bordure, Crosse, Neon, Fonce) = couleurs des skins dans le jeu.
-« Marqueur_* » = repères pour le jeu (supprimés en jeu). « Barillet* » tourne à la recharge.
+Convention : X = côté gauche du gun en jeu (celui que voit la caméra), Y négatif = vers l'avant (le canon), Z = haut.
+Zones dans les noms (Corps, Bordure, Crosse, Neon, Fonce) = couleurs des skins dans le jeu (serveur).
+« Marqueur_* » = repères pour le jeu. « Barillet* » tourne / bascule à la recharge. « *Chien* » pivote autour d'AxeChien.
+Les repères sont IDENTIQUES à la v2 (Prise, Bout, Centre, AxeChien) : le placement en jeu ne change pas.
+Les pièces de même nom sont fusionnées à la fin (moins de MeshParts dans Roblox).
 """
 import bpy, bmesh, math, os, sys
 from mathutils import Vector
 
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-DOSSIER = args[0] if len(args) > 0 else os.path.join(os.path.dirname(__file__), "rendus")
-FBX = args[1] if len(args) > 1 else os.path.join(os.path.dirname(__file__), "Sheriff.fbx")
+DOSSIER = args[0] if len(args) > 0 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "rendus")
+FBX = args[1] if len(args) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "Sheriff.fbx")
 os.makedirs(DOSSIER, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 
-# ------------------------------------------------------------------ matériaux (aperçu « rouge et argent »)
+# ------------------------------------------------------------------ matériaux (aperçu skin « Stock » éclairci)
 def materiau(nom, rgb, metal=0.0, rugosite=0.5, emission=0.0):
     m = bpy.data.materials.new(nom)
     m.diffuse_color = (*rgb, 1.0)
@@ -28,7 +31,7 @@ def materiau(nom, rgb, metal=0.0, rugosite=0.5, emission=0.0):
     m.roughness = rugosite
     try:
         m.use_nodes = True
-        bsdf = m.node_tree.nodes.get("Principled BSDF")
+        bsdf = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
         bsdf.inputs["Base Color"].default_value = (*rgb, 1.0)
         bsdf.inputs["Metallic"].default_value = metal
         bsdf.inputs["Roughness"].default_value = rugosite
@@ -40,11 +43,11 @@ def materiau(nom, rgb, metal=0.0, rugosite=0.5, emission=0.0):
     return m
 
 MAT = {
-    "Corps": materiau("Corps", (0.62, 0.03, 0.04), 0.2, 0.35),
-    "Bordure": materiau("Bordure", (0.75, 0.77, 0.8), 1.0, 0.22),
-    "Crosse": materiau("Crosse", (0.55, 0.02, 0.03), 0.1, 0.4),
-    "Neon": materiau("Neon", (0.75, 0.77, 0.8), 1.0, 0.22),
-    "Fonce": materiau("Fonce", (0.03, 0.03, 0.035), 0.3, 0.55),
+    "Corps": materiau("Corps", (0.55, 0.04, 0.05), 0.35, 0.32),
+    "Bordure": materiau("Bordure", (0.62, 0.64, 0.68), 1.0, 0.25),
+    "Crosse": materiau("Crosse", (0.035, 0.035, 0.04), 0.0, 0.6),
+    "Neon": materiau("Neon", (1.0, 0.25, 0.2), 0.0, 0.3, emission=4.0),
+    "Fonce": materiau("Fonce", (0.025, 0.025, 0.03), 0.5, 0.45),
 }
 
 def zone(nom):
@@ -59,15 +62,20 @@ def lier(o):
     bpy.context.collection.objects.link(o)
     return o
 
-def finir(o, nom, biseau=0.0, segments=4, angle=40):
+def biseauter(o, largeur, segments=3, angle=35):
+    b = o.modifiers.new("Biseau", "BEVEL")
+    b.width = largeur
+    b.segments = segments
+    b.limit_method = "ANGLE"
+    b.angle_limit = math.radians(angle)
+    b.use_clamp_overlap = True
+    return b
+
+def finir(o, nom, biseau=0.0, segments=3, angle=35):
     o.name = nom
     o.data.name = nom
     if biseau > 0:
-        b = o.modifiers.new("Biseau", "BEVEL")
-        b.width = biseau
-        b.segments = segments
-        b.limit_method = "ANGLE"
-        b.angle_limit = math.radians(angle)
+        biseauter(o, biseau, segments, angle)
     o.data.materials.append(zone(nom))
     EXPORT.append(o)
     return o
@@ -75,10 +83,11 @@ def finir(o, nom, biseau=0.0, segments=4, angle=40):
 def arc(cy, cz, r, a0, a1, n=8, rz=None):
     """Points d'un arc dans le plan (y, z). Angles en degrés, 0° = vers l'arrière (+y), 90° = haut."""
     rz = rz or r
-    return [(cy + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), cz + rz * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+    return [(cy + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)),
+             cz + rz * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
 
-def profil(nom, points, epaisseur, biseau=0.03, segments=4, x=0.0):
-    """Silhouette (y, z) épaissie sur l'axe X puis arrondie."""
+def profil(nom, points, epaisseur, biseau=0.025, segments=3, x=0.0, angle=35):
+    """Silhouette (y, z) épaissie sur l'axe X (centrée sur x) puis chanfreinée."""
     me = bpy.data.meshes.new(nom)
     bm = bmesh.new()
     vs = [bm.verts.new((x, y, z)) for (y, z) in points]
@@ -90,52 +99,47 @@ def profil(nom, points, epaisseur, biseau=0.03, segments=4, x=0.0):
     s = o.modifiers.new("Epaisseur", "SOLIDIFY")
     s.thickness = epaisseur
     s.offset = 0
-    return finir(o, nom, biseau, segments)
+    s.use_even_offset = True
+    return finir(o, nom, biseau, segments, angle)
 
-def tube(nom, points, rayon):
-    """Tube lisse qui suit des points (y, z) — pontet, détente."""
-    cu = bpy.data.curves.new(nom, "CURVE")
-    cu.dimensions = "3D"
-    cu.bevel_depth = rayon
-    cu.bevel_resolution = 3
-    cu.use_fill_caps = True
-    sp = cu.splines.new("POLY")
-    sp.points.add(len(points) - 1)
-    for i, (y, z) in enumerate(points):
-        sp.points[i].co = (0, y, z, 1)
-    o = lier(bpy.data.objects.new(nom, cu))
-    bpy.ops.object.select_all(action="DESELECT")
-    o.select_set(True)
-    bpy.context.view_layer.objects.active = o
-    bpy.ops.object.convert(target="MESH")
-    o = bpy.context.active_object
-    return finir(o, nom)
-
-def boite(nom, taille, pos, rot=(0, 0, 0), biseau=0.02):
+def boite(nom, taille, pos, rot=(0, 0, 0), biseau=0.012, segments=2):
     bpy.ops.mesh.primitive_cube_add(size=1, location=pos, rotation=[math.radians(a) for a in rot])
     o = bpy.context.active_object
     o.scale = taille
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    return finir(o, nom, biseau, 3)
+    return finir(o, nom, biseau, segments)
 
-def cylindre(nom, rayon, longueur, pos, axe="Y", sommets=40, biseau=0.0):
-    rot = {"X": (0, 90, 0), "Y": (90, 0, 0), "Z": (0, 0, 0)}[axe]
-    bpy.ops.mesh.primitive_cylinder_add(vertices=sommets, radius=rayon, depth=longueur, location=pos, rotation=[math.radians(a) for a in rot])
-    return finir(bpy.context.active_object, nom, biseau, 3)
+ROT = {"X": (0, 90, 0), "Y": (90, 0, 0), "Z": (0, 0, 0)}
 
-def creuser(cible, rayon, longueur, pos, axe="Y"):
-    rot = {"X": (0, 90, 0), "Y": (90, 0, 0), "Z": (0, 0, 0)}[axe]
-    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=rayon, depth=longueur, location=pos, rotation=[math.radians(a) for a in rot])
-    c = bpy.context.active_object
+def cylindre(nom, rayon, longueur, pos, axe="Y", sommets=32, biseau=0.0, segments=2):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=sommets, radius=rayon, depth=longueur, location=pos,
+                                        rotation=[math.radians(a) for a in ROT[axe]])
+    return finir(bpy.context.active_object, nom, biseau, segments)
+
+def _couper(cible, c):
     c.name = "Decoupe"
     c.hide_render = True
     DECOUPES.append(c)
     m = cible.modifiers.new("Creux", "BOOLEAN")
     m.operation = "DIFFERENCE"
+    m.solver = "EXACT"
     m.object = c
+    # le chanfrein passe toujours après les découpes
     for mod in list(cible.modifiers):
         if mod.type == "BEVEL":
             cible.modifiers.move(cible.modifiers.find(mod.name), len(cible.modifiers) - 1)
+
+def creuser(cible, rayon, longueur, pos, axe="Y", sommets=24):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=sommets, radius=rayon, depth=longueur, location=pos,
+                                        rotation=[math.radians(a) for a in ROT[axe]])
+    _couper(cible, bpy.context.active_object)
+
+def entailler(cible, taille, pos, rot=(0, 0, 0)):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=pos, rotation=[math.radians(a) for a in rot])
+    c = bpy.context.active_object
+    c.scale = taille
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    _couper(cible, c)
 
 def marqueur(nom, pos):
     bpy.ops.mesh.primitive_cube_add(size=0.02, location=pos)
@@ -143,102 +147,205 @@ def marqueur(nom, pos):
     o.name = "Marqueur_" + nom
     o.data.name = o.name
     o.data.materials.append(MAT["Fonce"])
+    o.hide_render = True
     EXPORT.append(o)
 
-# ------------------------------------------------------------------ LE SHERIFF
-CENTRE = (0, -0.42, 0.5)
+# ================================================================== LE SHERIFF
+CENTRE = (0, -0.42, 0.5)        # axe du barillet (inchangé)
+AME_Z = 0.655                   # axe du canon = chambre du haut
+HAUT = 0.86                     # dessus de la carcasse / de la nervure
+VISEE = 0.905                   # ligne de visée (haut du guidon = fond du cran)
+DEMI = 0.13                     # demi-épaisseur de la carcasse
 
-# 1) carcasse + crosse en une seule silhouette courbée (bec d'oiseau)
+# ------------------------------------------------ 1) carcasse : fenêtre du barillet, dos du chien, armature de crosse
 carcasse = (
-    [(-0.72, 0.74), (0.02, 0.74)]
-    + arc(0.02, 0.56, 0.18, 90, 0, 6)                       # arrondi derrière le chien
-    + [(0.24, 0.4), (0.28, 0.15), (0.33, -0.15), (0.39, -0.42), (0.44, -0.56)]   # dos de la crosse
-    + arc(0.33, -0.6, 0.12, 20, -110, 8)                    # bas arrondi de la crosse
-    + [(0.2, -0.68), (0.12, -0.6), (0.07, -0.42), (0.03, -0.22), (0.0, -0.04), (-0.04, 0.1), (-0.12, 0.22)]  # devant
-    + [(-0.56, 0.22), (-0.66, 0.26), (-0.72, 0.34)]
+    [(-0.88, HAUT), (0.0, HAUT)]
+    + arc(0.0, 0.62, 0.24, 90, 5, 7)                          # dos arrondi derrière le chien
+    + [(0.255, 0.45), (0.29, 0.15), (0.34, -0.15), (0.40, -0.42), (0.45, -0.58)]
+    + arc(0.34, -0.61, 0.115, 15, -110, 6)                    # talon de crosse
+    + [(0.2, -0.70), (0.12, -0.62), (0.06, -0.42), (0.02, -0.22), (-0.02, -0.04), (-0.06, 0.06)]
+    + [(-0.62, 0.08), (-0.80, 0.12), (-0.88, 0.22)]
 )
-profil("Corps_Carcasse", carcasse, 0.24, biseau=0.045)
+corps = profil("Corps_Carcasse", carcasse, DEMI * 2, biseau=0.03)
+entailler(corps, (0.6, 0.6, 0.58), (0, -0.42, 0.50))          # fenêtre : Y -0.72..-0.12, Z 0.21..0.79
+entailler(corps, (0.14, 0.4, 0.3), (0, 0.16, 0.86))            # fente du chien dans le dos de la carcasse
 
-# 2) insert noir avec creux pour les doigts (dépasse un peu devant)
-insert = [(-0.05, 0.07), (-0.02, 0.0), (-0.06, -0.08), (-0.01, -0.17), (-0.04, -0.25), (0.02, -0.34),
-          (0.0, -0.42), (0.06, -0.5), (0.1, -0.6), (0.18, -0.6), (0.14, -0.44), (0.1, -0.24), (0.07, -0.04), (0.05, 0.07)]
-profil("Fonce_Insert", insert, 0.255, biseau=0.03)
-
-# 3) plaquettes de crosse (couleur du skin, dépassent sur les côtés) + vis
-plaquette = [(0.11, 0.12), (0.2, 0.22), (0.27, 0.0), (0.33, -0.3), (0.36, -0.5), (0.3, -0.6), (0.19, -0.58),
-             (0.14, -0.4), (0.11, -0.2), (0.09, 0.0)]
-profil("Crosse_Plaquette", plaquette, 0.29, biseau=0.035)
+# plaque latérale en léger relief des deux côtés (ligne de contour visible) + 3 vis
+plaque = [(-0.08, 0.80), (0.02, 0.80), (0.12, 0.70), (0.19, 0.50), (0.21, 0.30), (0.12, 0.16), (-0.02, 0.10), (-0.08, 0.14)]
 for sx in (-1, 1):
-    cylindre("Bordure_Vis", 0.035, 0.02, (sx * 0.146, 0.2, -0.12), axe="X", sommets=20)
-    cylindre("Bordure_Vis", 0.03, 0.02, (sx * 0.146, 0.27, -0.45), axe="X", sommets=20)
+    profil("Corps_Plaque", plaque, 0.012, biseau=0.005, segments=1, x=sx * (DEMI + 0.004))
+    for (vy, vz) in ((0.10, 0.66), (0.14, 0.24), (-0.03, 0.18)):
+        v = cylindre("Bordure_Vis", 0.022, 0.012, (sx * (DEMI + 0.012), vy, vz), axe="X", sommets=14, biseau=0.004, segments=1)
+        entailler(v, (0.02, 0.034, 0.006), (sx * (DEMI + 0.018), vy, vz), rot=(35, 0, 0))
 
-# 4) bouclier argent derrière le barillet + vis de carcasse
-profil("Bordure_Bouclier", [(-0.15, 0.72), (0.0, 0.72), (0.04, 0.6), (0.02, 0.4), (-0.02, 0.3), (-0.15, 0.28)], 0.255, biseau=0.025)
+# loquet du barillet (côté caméra), strié
+boite("Bordure_Loquet", (0.03, 0.17, 0.075), (DEMI + 0.018, -0.02, 0.61), biseau=0.012)
+for i in range(4):
+    boite("Fonce_Loquet", (0.008, 0.012, 0.06), (DEMI + 0.034, -0.08 + i * 0.04, 0.61), biseau=0)
+
+# ------------------------------------------------ 2) canon à nervure ventilée et sous-garde pleine longueur
+FRONT = -2.30
+canon = [(-0.84, 0.785), (FRONT + 0.03, 0.785), (FRONT, 0.755), (FRONT, 0.50), (-0.84, 0.50)]
+tube = profil("Corps_Canon", canon, 0.21, biseau=0.03)
+creuser(tube, 0.058, 0.3, (0, FRONT, AME_Z))                   # âme
+entailler(tube, (0.05, 1.0, 0.045), (0.105, -1.42, 0.65))      # rainures latérales (le néon va dedans)
+entailler(tube, (0.05, 1.0, 0.045), (-0.105, -1.42, 0.65))
+for i in range(3):                                             # évents du compensateur, traversants
+    entailler(tube, (0.4, 0.032, 0.085), (0, -2.0 - i * 0.075, 0.70), rot=(-20, 0, 0))
+cylindre("Fonce_Ame", 0.059, 0.02, (0, FRONT + 0.09, AME_Z), sommets=24)
 for sx in (-1, 1):
-    cylindre("Bordure_Vis", 0.028, 0.02, (sx * 0.13, -0.62, 0.3), axe="X", sommets=16)
+    boite("Neon_Filet", (0.012, 0.96, 0.022), (sx * 0.1, -1.42, 0.65), biseau=0.004, segments=1)
 
-# 5) canon : long, nervure dessus, dessous foncé, filet argent sur le côté, bout arrondi
-canon = [(-0.7, 0.76), (-2.3, 0.76), (-2.3, 0.56), (-0.7, 0.56)]
-profil("Corps_Canon", canon, 0.2, biseau=0.045)
-profil("Fonce_Dessous", [(-0.7, 0.57), (-1.62, 0.57), (-1.68, 0.5), (-1.62, 0.42), (-0.82, 0.38), (-0.7, 0.42)], 0.17, biseau=0.03)
-boite("Bordure_Nervure", (0.09, 1.5, 0.05), (0, -1.47, 0.785), biseau=0.015)
+# sous-garde (logement de l'extracteur) : plus étroite, arrondie devant
+lug = [(-0.80, 0.53), (FRONT, 0.53), (FRONT, 0.43)] + arc(FRONT + 0.07, 0.43, 0.07, 180, 270, 5)[1:] + [(-0.86, 0.36), (-0.80, 0.40)]
+sous = profil("Corps_SousGarde", lug, 0.165, biseau=0.03)
+entailler(sous, (0.4, 0.5, 0.012), (0, -1.45, 0.45))           # ligne de séparation sur les côtés
+cylindre("Fonce_Extracteur", 0.035, 0.03, (0, FRONT + 0.005, 0.45), sommets=16)
+
+# nervure ventilée (bordure), affleurante avec la carcasse, 7 fenêtres
+rib = profil("Bordure_Nervure", [(-0.86, HAUT), (FRONT + 0.06, HAUT), (FRONT + 0.03, 0.78), (-0.86, 0.78)], 0.085, biseau=0.012, segments=2)
+for i in range(7):
+    entailler(rib, (0.3, 0.11, 0.035), (0, -1.02 - i * 0.16, 0.815))
+for i in range(16):                                            # stries anti-reflet sur le dessus
+    boite("Fonce_Strie", (0.07, 0.008, 0.006), (0, -0.95 - i * 0.075, HAUT + 0.001), biseau=0)
+
+# guidon (rampe) avec insert lumineux face au tireur
+profil("Corps_Guidon", [(-2.06, HAUT - 0.01), (-2.24, HAUT - 0.01), (-2.21, VISEE), (-2.12, VISEE)], 0.045, biseau=0.008, segments=1)
+boite("Neon_Guidon", (0.03, 0.012, 0.022), (0, -2.118, VISEE - 0.018), rot=(-30, 0, 0), biseau=0)
+
+# ------------------------------------------------ 3) hausse réglable (cran) sur le dessus de la carcasse
+boite("Fonce_Hausse", (0.13, 0.15, 0.03), (0, -0.04, HAUT + 0.014), biseau=0.008)
 for sx in (-1, 1):
-    boite("Neon_Filet", (0.005, 1.35, 0.025), (sx * 0.1, -1.47, 0.64), biseau=0)
-cylindre("Fonce_Ame", 0.055, 0.03, (0, -2.295, 0.66), axe="Y", sommets=24)
+    boite("Fonce_Cran", (0.045, 0.06, 0.06), (sx * 0.043, 0.0, VISEE - 0.01), biseau=0.006)
+    boite("Neon_Point", (0.012, 0.004, 0.012), (sx * 0.043, 0.031, VISEE + 0.005), biseau=0)
+cylindre("Bordure_Reglage", 0.012, 0.02, (0.075, -0.04, HAUT + 0.02), axe="X", sommets=10)
 
-# 6) visée : guidon devant, cran derrière (ligne de visée Z = 0.86)
-profil("Corps_Guidon", [(-2.08, 0.8), (-2.2, 0.8), (-2.18, 0.88), (-2.11, 0.88)], 0.05, biseau=0.01)
-for sx in (-1, 1):
-    boite("Fonce_Cran", (0.04, 0.07, 0.1), (sx * 0.05, 0.0, 0.8), biseau=0.01)
-
-# 7) barillet argent : cannelures creusées + 6 chambres devant
-barillet = cylindre("Barillet_Bordure", 0.27, 0.56, CENTRE, axe="Y", sommets=56, biseau=0.035)
+# ------------------------------------------------ 4) barillet cannelé, 6 chambres, encoches, axe
+barillet = cylindre("Barillet_Bordure", 0.27, 0.56, CENTRE, axe="Y", sommets=48, biseau=0.03, segments=3)
 for i in range(6):
     a = math.radians(i * 60 + 30)
-    creuser(barillet, 0.075, 0.42, (math.sin(a) * 0.31, CENTRE[1], CENTRE[2] + math.cos(a) * 0.31))
+    creuser(barillet, 0.068, 0.36, (math.sin(a) * 0.305, CENTRE[1] - 0.04, CENTRE[2] + math.cos(a) * 0.305), sommets=16)
     b = math.radians(i * 60)
-    creuser(barillet, 0.05, 0.1, (math.sin(b) * 0.15, CENTRE[1] - 0.29, CENTRE[2] + math.cos(b) * 0.15))
-cylindre("Barillet_Fonce", 0.04, 0.6, CENTRE, axe="Y", sommets=16)
+    creuser(barillet, 0.058, 0.2, (math.sin(b) * 0.155, CENTRE[1] - 0.29, CENTRE[2] + math.cos(b) * 0.155), sommets=20)
+    entailler(barillet, (0.035, 0.05, 0.04), (math.sin(b) * 0.27, CENTRE[1] + 0.2, CENTRE[2] + math.cos(b) * 0.27),
+              rot=(0, -i * 60, 0))
+for i in range(6):                                             # culots des balles au fond des chambres
+    b = math.radians(i * 60)
+    cylindre("Barillet_Fonce", 0.05, 0.02, (math.sin(b) * 0.155, CENTRE[1] - 0.205, CENTRE[2] + math.cos(b) * 0.155), sommets=14)
+cylindre("Barillet_Fonce", 0.035, 0.66, CENTRE, axe="Y", sommets=14)
+cylindre("Barillet_Bordure", 0.08, 0.06, (0, CENTRE[1] - 0.29, CENTRE[2]), axe="Y", sommets=24, biseau=0.012)  # étoile d'extraction
 
-# 8) chien argent avec gros ergot
-chien = [(-0.02, 0.62), (0.02, 0.8), (0.1, 0.84), (0.2, 0.9), (0.3, 0.97), (0.36, 0.95), (0.3, 0.86),
-         (0.2, 0.76), (0.14, 0.64), (0.04, 0.56)]
-profil("Bordure_Chien", chien, 0.13, biseau=0.03)
+# ------------------------------------------------ 5) chien : corps + ergot strié
+chien = [(-0.03, 0.58), (-0.02, 0.84), (0.04, 0.92), (0.13, 0.96), (0.25, 0.99), (0.30, 0.97),
+         (0.29, 0.91), (0.21, 0.87), (0.15, 0.80), (0.12, 0.68), (0.09, 0.58)]
+profil("Bordure_Chien", chien, 0.11, biseau=0.018)
+for i in range(4):                                             # stries sur l'ergot
+    t = 0.09 + i * 0.05
+    boite("Fonce_Chien_Strie", (0.115, 0.012, 0.012), (0, t, 0.945 + (t - 0.09) * 0.27), rot=(-15, 0, 0), biseau=0)
 
-# 9) pontet arrondi + détente courbée (tubes lisses)
-pontet = [(-0.3 + 0.19 * math.cos(math.radians(t)), 0.22 + 0.17 * math.sin(math.radians(t))) for t in range(180, 361, 12)]
-tube("Bordure_Pontet", pontet, 0.028)
-tube("Bordure_Detente", [(-0.3, 0.24), (-0.29, 0.17), (-0.26, 0.11), (-0.21, 0.07)], 0.022)
+# ------------------------------------------------ 6) pontet (anneau) et détente
+pontet = (arc(-0.29, 0.10, 0.24, 180, 345, 12, rz=0.22) + [(-0.03, 0.06)]
+          + arc(-0.29, 0.10, 0.195, 340, 180, 12, rz=0.175))
+profil("Corps_Pontet", pontet, 0.12, biseau=0.02)
+detente = [(-0.29, 0.13), (-0.30, 0.06), (-0.285, 0.0), (-0.25, -0.05), (-0.22, -0.06), (-0.235, -0.02),
+           (-0.25, 0.03), (-0.245, 0.09), (-0.23, 0.13)]
+profil("Bordure_Detente", detente, 0.07, biseau=0.015)
 
-# marqueurs pour le jeu
+# ------------------------------------------------ 7) crosse enveloppante à doigts + panneaux texturés + talon
+def avant_crosse(z):
+    """Ligne de la face avant de la crosse (y en fonction de z), avec 3 creux pour les doigts."""
+    base = -0.03 - 0.22 * (z + 0.02)
+    return base - 0.02 - 0.025 * math.cos(2 * math.pi * (z + 0.18) / 0.19 + math.pi)
+
+face = [(avant_crosse(-0.66 + i * 0.62 / 24), -0.66 + i * 0.62 / 24) for i in range(25)]
+crosse = ([(0.21, 0.33), (0.25, 0.10), (0.29, -0.15), (0.345, -0.40), (0.39, -0.56)]
+          + arc(0.30, -0.60, 0.1, 10, -100, 6)[1:]
+          + [(0.15, -0.70)] + face + [(-0.05, 0.02), (0.06, 0.18), (0.14, 0.29)])
+profil("Crosse_Poignee", crosse, 0.31, biseau=0.04, segments=3, angle=30)
+
+panneau = [(0.12, 0.17), (0.20, 0.17), (0.24, -0.05), (0.29, -0.32), (0.32, -0.50), (0.26, -0.58), (0.15, -0.58),
+           (0.10, -0.40), (0.08, -0.15), (0.08, 0.05)]
+for sx in (-1, 1):
+    p = profil("Fonce_Panneau", panneau, 0.02, biseau=0.006, segments=1, x=sx * 0.157)
+    for i in range(11):                                        # stries de prise
+        entailler(p, (0.012, 0.4, 0.014), (sx * 0.168, 0.2, 0.12 - i * 0.065), rot=(-14, 0, 0))
+    v = cylindre("Bordure_Vis", 0.026, 0.012, (sx * 0.168, 0.21, -0.2), axe="X", sommets=16, biseau=0.004, segments=1)
+    cylindre("Neon_Medaillon", 0.012, 0.004, (sx * 0.175, 0.21, -0.2), axe="X", sommets=12)
+
+profil("Bordure_Talon", arc(0.30, -0.60, 0.115, 10, -100, 6) + [(0.15, -0.715), (0.15, -0.66), (0.29, -0.64), (0.38, -0.58)],
+       0.25, biseau=0.015)
+
+# ------------------------------------------------ marqueurs pour le jeu (mêmes positions que la v2, visée remontée)
 marqueur("Bout", (0, -2.33, 0.66))
 marqueur("Prise", (0, 0.08, 0.0))
 marqueur("Haut", (0, 0.08, 1.0))
 marqueur("Centre", CENTRE)
-marqueur("Visee", (0, 0, 0.86))
-marqueur("AxeChien", (0, 0.03, 0.59))   # axe du chien (il pivote autour quand on l'arme / au tir)
+marqueur("Visee", (0, 0, VISEE))
+marqueur("AxeChien", (0, 0.03, 0.59))
 
-for d in DECOUPES:
-    d.hide_set(True)
-
+# ------------------------------------------------------------------ figer : appliquer les modificateurs, lisser, fusionner
+deps = bpy.context.evaluated_depsgraph_get()
+FIGES = []
+for o in EXPORT:
+    if o.name.startswith("Marqueur"):
+        FIGES.append(o)
+        continue
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(deps))
+    nom = o.name.split(".")[0]
+    n = lier(bpy.data.objects.new(nom, me))
+    n.matrix_world = o.matrix_world.copy()
+    FIGES.append(n)
 for o in EXPORT:
     if not o.name.startswith("Marqueur"):
-        bpy.ops.object.select_all(action="DESELECT")
+        bpy.data.objects.remove(o)
+for d in DECOUPES:
+    bpy.data.objects.remove(d)
+
+groupes = {}
+for o in FIGES:
+    groupes.setdefault(o.name.split(".")[0], []).append(o)
+EXPORT = []
+for nom, objs in groupes.items():
+    if nom.startswith("Marqueur") or len(objs) == 1:
+        EXPORT.extend(objs)
+        objs[0].name = nom
+        continue
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
         o.select_set(True)
-        bpy.context.view_layer.objects.active = o
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.join()
+    j = bpy.context.active_object
+    j.name = nom
+    j.data.name = nom
+    EXPORT.append(j)
+
+TRIS = 0
+for o in EXPORT:
+    if o.name.startswith("Marqueur"):
+        continue
+    for p in o.data.polygons:
+        p.use_smooth = True
+    bpy.ops.object.select_all(action="DESELECT")
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+    try:
+        bpy.ops.object.shade_smooth_by_angle(angle=math.radians(32))
+    except Exception:
         try:
-            bpy.ops.object.shade_auto_smooth(angle=math.radians(35))
+            bpy.ops.object.shade_auto_smooth(angle=math.radians(32))
         except Exception:
-            try:
-                bpy.ops.object.shade_smooth_by_angle(angle=math.radians(35))
-            except Exception:
-                pass
+            pass
+    t = sum(len(p.vertices) - 2 for p in o.data.polygons)
+    TRIS += t
+    print("  %-22s %6d triangles" % (o.name, t))
 
 # ------------------------------------------------------------------ rendus de contrôle
-def camera(nom, pos, cible, ortho=None):
+def camera(nom, pos, cible, ortho=None, focale=50):
     bpy.ops.object.camera_add(location=pos)
     cam = bpy.context.active_object
     cam.rotation_euler = (Vector(cible) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
+    cam.data.lens = focale
     if ortho:
         cam.data.type = "ORTHO"
         cam.data.ortho_scale = ortho
@@ -255,27 +362,34 @@ for moteur in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT", "BLENDER_WORKBENCH"):
     try:
         scene.render.engine = moteur
         break
-    except Exception:
+    except TypeError:
         continue
+try:
+    scene.view_settings.view_transform = "AgX"
+except Exception:
+    pass
 world = bpy.data.worlds.new("Fond")
 scene.world = world
 try:
     world.use_nodes = True
-    world.node_tree.nodes["Background"].inputs[0].default_value = (0.35, 0.55, 0.85, 1)
-    world.node_tree.nodes["Background"].inputs[1].default_value = 0.7
+    bg = next(n for n in world.node_tree.nodes if n.type == "BACKGROUND")
+    bg.inputs[0].default_value = (0.32, 0.42, 0.58, 1)
+    bg.inputs[1].default_value = 0.6
 except Exception:
-    world.color = (0.35, 0.55, 0.85)
-for p, e in (((3, 2, 4), 700), ((-3, -2, 2), 350), ((0, 3, -1), 250)):
+    world.color = (0.32, 0.42, 0.58)
+for p, e, t in (((3, 1.5, 4), 900, 3), ((-3, -2, 2), 300, 4), ((0.5, 3, 0.5), 500, 1.5)):
     bpy.ops.object.light_add(type="AREA", location=p)
     l = bpy.context.active_object
     l.data.energy = e
-    l.data.size = 3
-    l.rotation_euler = (Vector((0, -1, 0.2)) - Vector(p)).to_track_quat("-Z", "Y").to_euler()
+    l.data.size = t
+    l.rotation_euler = (Vector((0, -0.9, 0.3)) - Vector(p)).to_track_quat("-Z", "Y").to_euler()
 
-centre_vue = (0, -0.95, 0.1)
-rendre(camera("CamCote", (4.5, -0.95, 0.1), centre_vue, ortho=3.3), "sheriff_cote.png")
-rendre(camera("Cam34", (2.4, 1.6, 1.3), (0, -0.9, 0.3)), "sheriff_34.png")
-rendre(camera("CamAvant", (1.5, -4.0, 1.1), centre_vue), "sheriff_avant.png")
+if os.environ.get("SANS_RENDU") != "1":
+    centre_vue = (0, -0.95, 0.15)
+    rendre(camera("CamCote", (4.5, -0.95, 0.15), centre_vue, ortho=3.3), "sheriff_cote.png")
+    rendre(camera("Cam34", (2.2, 1.5, 1.4), (0, -0.85, 0.35), focale=40), "sheriff_34.png")
+    rendre(camera("CamAvant", (1.4, -3.9, 1.2), (0, -0.9, 0.4), focale=45), "sheriff_avant.png")
+    rendre(camera("CamDessus", (1.2, -1.0, 3.5), (0, -1.0, 0.5), focale=35), "sheriff_dessus.png")
 
 # ------------------------------------------------------------------ export FBX
 bpy.ops.object.select_all(action="DESELECT")
@@ -286,4 +400,4 @@ bpy.ops.export_scene.fbx(
     mesh_smooth_type="FACE", apply_unit_scale=True, apply_scale_options="FBX_SCALE_ALL",
     axis_forward="-Z", axis_up="Y", bake_space_transform=True,
 )
-print("SIX SHOTS : objets", len(EXPORT), "- moteur", scene.render.engine)
+print("SIX SHOTS : objets", len(EXPORT), "- triangles", TRIS, "- moteur", scene.render.engine)
