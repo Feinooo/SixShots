@@ -149,7 +149,7 @@ local POIDS = {
 }
 
 -- MAIN GAUCHE (couteau) : au repos dans le coin en bas à gauche (même place que le bras gauche fixe)
-local MAIN_GAUCHE = CFrame.new(-1.45, -1.35, -1.85)
+local MAIN_GAUCHE = CFrame.new(-1.85, -1.85, -1.9)
 -- couteau tenu dans la main GAUCHE (avant le lancer) : lame vers le haut et un peu vers la droite,
 -- plat face à la caméra ; exprimé comme un décalage à appliquer aux pièces du couteau (déjà tournées par COUTEAU_ROT)
 local PRISE_GAUCHE
@@ -2110,8 +2110,8 @@ local GESTES = {
 		duree = 0.85, bloque = 0.62, cale = 0.76, chien = 0.82,
 		droite = {
 			{ 0.00, 0.45, -1.50, 0.50, 0.20, 0.35, 1.30, "vif" },    -- sort du bas de l'écran
-			{ 0.13, -0.15, 0.12, 0.40, 0.75, 0.45, 1.15 },           -- présenté couché, canon vers le haut à gauche
-			{ 0.64, -0.24, 0.18, 0.36, 0.64, 0.40, 1.02, "lent" },   -- tenu (dérive lente)
+			{ 0.13, -0.30, 0.20, -0.35, 0.75, 0.45, 1.15 },          -- présenté couché, canon vers le haut à gauche
+			{ 0.64, -0.36, 0.25, -0.40, 0.64, 0.40, 1.02, "lent" },   -- tenu (dérive lente)
 			{ 0.76, 0.02, -0.03, 0.00, -0.06, -0.02, -0.08 },        -- remis en joue d'un coup sec
 			{ 0.88, 0, 0.01, 0, 0.02, 0, 0.02 },
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
@@ -2124,10 +2124,10 @@ local GESTES = {
 		barillet = { debut = 0.14, fin = 0.36, tours = 1 },
 		droite = {
 			{ 0.00, 0, 0, 0, 0, 0, 0, "tenu" },
-			{ 0.10, -0.40, 0.42, 0.45, 1.00, -0.78, -0.35 },         -- le flanc, canon vers le haut à droite
-			{ 0.42, -0.43, 0.46, 0.47, 0.95, -0.86, -0.40, "tenu" },
-			{ 0.52, -0.22, 0.36, 0.42, 0.95, 0.50, 1.10 },           -- le dessus, canon vers le haut à gauche
-			{ 0.84, -0.24, 0.40, 0.44, 1.00, 0.56, 1.16, "tenu" },
+			{ 0.10, -0.30, 0.28, -0.30, 0.80, -1.00, -0.40 },        -- le flanc, canon vers le haut à droite
+			{ 0.42, -0.32, 0.31, -0.33, 0.77, -1.05, -0.45, "tenu" },
+			{ 0.52, -0.35, 0.30, -0.30, 0.90, 0.50, 1.10 },          -- le dessus, canon vers le haut à gauche
+			{ 0.84, -0.37, 0.33, -0.33, 0.95, 0.56, 1.16, "tenu" },
 			{ 0.94, 0.01, -0.02, 0, -0.04, 0, -0.03 },
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},

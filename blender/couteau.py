@@ -26,7 +26,7 @@ COUTEAU_MAIN = Vector((0.98, -0.92, -2.65))        # main droite, coordonnées c
 COUTEAU_DIR = Vector((-0.95, -0.22, -0.25))       # direction de la lame (caméra Roblox)
 BRAS_DROIT_DIR = Vector((0.6, -0.75, 1.2))        # de la main vers le coude
 BRAS_DROIT_DECALAGE = Vector((0.24, 0.14, 0.05))  # la main un peu au-dessus de la prise (cache le manche)
-BRAS_GAUCHE_MAIN = Vector((-1.45, -1.35, -1.85))
+BRAS_GAUCHE_MAIN = Vector((-1.85, -1.85, -1.9))
 BRAS_GAUCHE_DIR = Vector((-0.8, -0.9, 1.2))
 FOV = 80
 
