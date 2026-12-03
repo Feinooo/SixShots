@@ -546,6 +546,35 @@ marqueur("Main", (0, 0, 0))
 marqueur("Coude", (0, 4.8, 0))
 marqueur("Haut", (0, 0, 1.0))
 
+# LAME INVERSÉE (demande du user le 03/12) : tranchant et dents échangés haut <-> bas, garde et manche
+# inchangés. Miroir en Z autour de l'axe du manche (Z = 0) ; on applique d'abord les booléens, on retourne
+# les faces et on inverse le V des UV pour que la texture acier (dos plus sombre) suive le dos de la lame.
+INVERSER_LAME = True
+if INVERSER_LAME:
+    for o in COUTEAU:
+        if not (o.name.startswith(("Teinte_Lame", "Poli_", "Clair_", "Reflet_"))):
+            continue
+        cache = o.hide_get()
+        o.hide_set(False)
+        bpy.ops.object.select_all(action="DESELECT")
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        for mod in list(o.modifiers):
+            bpy.ops.object.modifier_apply(modifier=mod.name)
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        for v in bm.verts:
+            v.co.z = -v.co.z
+        bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+        bm.to_mesh(o.data)
+        bm.free()
+        for uvl in o.data.uv_layers:
+            for d in uvl.data:
+                d.uv.y = 1.0 - d.uv.y
+        o.data.update()
+        o.hide_set(cache)
+        direct(0.05)
+
 for d in DECOUPES:
     d.hide_set(True)
 
@@ -632,7 +661,7 @@ else:
 
     def montrer(objets, oui):
         for o in objets:
-            if not o.name.startswith("Marqueur"):
+            if not o.name.startswith(("Marqueur", "Reflet")):  # bandes de reflet : éteintes comme en jeu au repos
                 o.hide_render = not oui
 
     # 1) profil du couteau et du bras
