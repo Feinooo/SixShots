@@ -1852,7 +1852,7 @@ RE.Effet.OnClientEvent:Connect(function(type, modele, point, touche, normale)
 end)
 
 -- chiffre de dégâts à l'endroit touché : il apparaît, puis se CASSE en 2 moitiés qui s'écartent
--- 100 (tête) = doré et plus gros, 50 = rouge sang
+-- 100 (tête) = doré et plus gros, 50 = blanc ; les deux avec un contour noir épais (UIStroke, plus gras que TextStroke)
 local function nombreDegat(point, degats, tete)
 	local ancre = partieEffet(Vector3.new(0.1, 0.1, 0.1), CFrame.new(point), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)
 	ancre.Transparency = 1
@@ -1871,8 +1871,8 @@ local function nombreDegat(point, degats, tete)
 	local echelle = Instance.new("UIScale")
 	echelle.Scale = 1.5
 	echelle.Parent = boite
-	local couleur = tete and Color3.fromRGB(255, 196, 40) or Color3.fromRGB(150, 8, 14)
-	local contourCouleur = tete and Color3.fromRGB(90, 50, 0) or Color3.fromRGB(20, 0, 0)
+	local couleur = tete and Color3.fromRGB(255, 196, 40) or Color3.new(1, 1, 1)
+	local contourCouleur = Color3.new(0, 0, 0)
 	local taille = tete and 33 or 25 -- un peu plus petit qu'avant (40 / 30)
 	-- le chiffre est coupé entre le 1er caractère et le reste : « 5 | 0 », « 1 | 00 »
 	local texteComplet = tostring(degats)
@@ -1894,10 +1894,14 @@ local function nombreDegat(point, degats, tete)
 		t.Font = F.titre
 		t.TextSize = taille
 		t.TextColor3 = couleur
-		t.TextStrokeColor3 = contourCouleur
-		t.TextStrokeTransparency = 0
+		t.TextStrokeTransparency = 1
+		local contour = Instance.new("UIStroke")
+		contour.Color = contourCouleur
+		contour.Thickness = 2.5
+		contour.LineJoinMode = Enum.LineJoinMode.Round
+		contour.Parent = t
 		t.Parent = boite
-		etiquettes[i] = { label = t, x = x }
+		etiquettes[i] = { label = t, x = x, contour = contour }
 		x += largeurs[i]
 	end
 	TweenService:Create(echelle, TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
@@ -1910,6 +1914,7 @@ local function nombreDegat(point, degats, tete)
 			local sens = (i == 1) and -1 or 1
 			TweenService:Create(e.label, chute, { Position = UDim2.new(0.5, e.x + sens * 20, 0.5, 46), Rotation = sens * 35 }):Play()
 			TweenService:Create(e.label, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.15), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+			TweenService:Create(e.contour, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.15), { Transparency = 1 }):Play()
 		end
 	end)
 	Debris:AddItem(ancre, 1)
