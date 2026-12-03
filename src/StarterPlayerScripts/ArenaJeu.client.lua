@@ -2198,19 +2198,20 @@ local GESTES = {
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
-	coupRevers = { -- 2e coup : main à peu près au milieu de l'écran (un peu à droite), pointe de la lame en haut
-		-- à droite (au 1er quart de l'écran en partant du haut). Mouvement un peu circulaire de droite à
-		-- gauche : la main arrive vers le quart en bas à gauche (~25 % / 75 %), puis sort de l'écran
+	coupRevers = { -- 2e coup (schéma du user, Sans-titre-2026-12-03-0407.svg) : étape 1 = main à droite (~85 % / 40 %),
+		-- bras presque vertical depuis le bas, pointe de la lame en haut à droite (presque dans le coin). La pointe
+		-- passe en arc tout en haut vers la gauche puis redescend : étape 2 = main vers le quart bas gauche
+		-- (~30 % / 75 %), lame dressée. Puis la main continue en bas à gauche et sort de l'écran (étape 3)
 		duree = 0.42,
 		droite = {
 			{ 0.00, 0, 0, 0, 0, 0, 0 },
-			{ 0.10, -1.55, 0.80, 0.00, 0.05, -0.20, -2.30, "lent" },   -- prêt : main au milieu, pointe en haut à droite
-			{ 0.18, -1.70, 0.65, -0.05, 0.05, -0.20, -2.10 },           -- le coup part
-			{ 0.26, -2.00, 0.35, -0.10, 0.00, -0.20, -1.80 },           -- l'arc tourne vers la gauche
-			{ 0.34, -2.75, -0.05, -0.10, 0.00, -0.20, -1.40 },
-			{ 0.42, -3.37, -0.25, 0.00, 0.00, -0.20, -1.10 },           -- main au quart en bas à gauche
-			{ 0.50, -4.44, -1.09, 0.10, 0.00, -0.20, -0.80 },          -- sort de l'écran en bas à gauche
-			{ 0.58, -4.80, -2.00, 0.10, 0.10, -0.10, -0.50 },
+			{ 0.10, 1.27, 1.32, -0.50, 0.05, -0.20, -2.30, "lent" },    -- étape 1 : main à droite, pointe en haut à droite
+			{ 0.17, -0.43, 1.75, -0.50, 0.05, -0.20, -2.05 },          -- l'arc passe en haut vers la gauche
+			{ 0.24, -1.88, 1.22, -0.50, 0.00, -0.20, -1.90 },          -- au milieu, commence à redescendre
+			{ 0.31, -2.80, 0.41, -0.70, 0.00, -0.20, -1.75 },
+			{ 0.38, -3.56, -0.56, -0.90, 0.00, -0.20, -1.65 },           -- étape 2 : main au quart bas gauche, lame dressée
+			{ 0.46, -4.60, -1.80, -0.60, 0.00, -0.20, -1.55 },          -- sort de l'écran en bas à gauche
+			{ 0.54, -5.00, -2.50, -0.20, 0.10, -0.10, -1.40 },
 			{ 0.72, -1.50, -2.60, 0.20, 0.20, -0.10, -0.20, "tenu" },  -- caché sous l'écran
 			{ 0.85, 0.40, -0.80, 0.05, 0.05, 0, 0.10, "vif" },         -- revient par le bas à droite
 			{ 0.94, 0.03, -0.05, 0, 0.02, 0, 0 },
