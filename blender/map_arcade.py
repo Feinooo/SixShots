@@ -64,6 +64,7 @@ PALETTE = {
     "Rouge": (255, 46, 76), "Orange": (255, 132, 0), "Jaune": (255, 214, 0),
     "Bleu": (28, 104, 255), "Cyan": (0, 214, 255), "Violet": (146, 64, 255),
     "Rose": (255, 82, 176), "Vert": (36, 222, 112), "Corail": (255, 122, 122), "Ciel": (104, 186, 255),
+    "Noir": (20, 20, 22),
 }
 def lin(c):
     return tuple(((v / 255) ** 2.2) for v in c)
@@ -205,15 +206,36 @@ def camp(sy):
 # tous les blocs sont posés à Z = 0, directement sur ce sol
 boite("Sol_Clair", -128, -128, -3, 128, 128, 0)
 
-# murs (épaisseur 4, hauteur 24 : plus hauts que les passerelles) + néon dessus
-HM = 24
+# MURS DE LIMITE façon « bumpers » (épaisseur 4, hauteur 40) : on doit voir tout de suite que c'est le bord de la map.
+# Sur la face intérieure : coussins rembourrés orange / noir en bas (là où rien n'est collé au mur), bande de danger
+# rayée (texture posée par le serveur sur les « Bande_ »), ligne néon, et un gros rebord arrondi en haut.
+HM = 40
 boite("Mur_Rouge", -128, M, 0, 128, 128, HM)
 boite("Mur_Bleu", -128, -M, 0, 128, -128, HM)
-boite("Neon_Rose_Mur", -126, 125.5, HM, 126, 126.5, HM + 0.35, rond=0.15)
-boite("Neon_Cyan_Mur", -126, -125.5, HM, 126, -126.5, HM + 0.35, rond=0.15)
 for sx in (-1, 1):
     boite("Mur_Violet", sx * M, -M, 0, sx * 128, M, HM)
-    boite("Neon_Violet_Mur", sx * 125.5, -M, HM, sx * 126.5, M, HM + 0.35, rond=0.15)
+
+def sur_mur(base, cote, a0, a1, d0, d1, z0, z1, rond=ROND):
+    """Boîte collée à la face intérieure d'un mur. cote = 'N', 'S', 'E', 'O' ; a = position le long du mur ;
+    d = distance vers l'intérieur depuis la face du mur (d < 0 = dans le mur) ; z = hauteur."""
+    if cote in ("N", "S"):
+        s = 1 if cote == "N" else -1
+        return boite(base, a0, s * (M - d1), z0, a1, s * (M - d0), z1, rond)
+    s = 1 if cote == "E" else -1
+    return boite(base, s * (M - d1), a0, z0, s * (M - d0), a1, z1, rond)
+
+for cote in ("N", "S", "E", "O"):
+    long_ = 128 if cote in ("N", "S") else 123          # les murs est/ouest s'arrêtent contre ceux du nord/sud
+    sur_mur("Bloc_Orange_Rebord", cote, -long_, long_, -4, 1, HM, HM + 2, rond=0.8)
+    lb = 124 if cote in ("N", "S") else 123.5
+    sur_mur("Bande_Orange_Mur", cote, -lb, lb, 0, 0.5, 26, 30, rond=0.15)
+    ln = 124 if cote in ("N", "S") else 123.7
+    sur_mur("Neon_Orange_Mur", cote, -ln, ln, 0, 0.3, 33, 33.5, rond=0.1)
+    # coussins : nord/sud entre les rampes des nids (x -64..64), est/ouest sous les passerelles (y -60..60)
+    lim = 64 if cote in ("N", "S") else 60
+    for i, a in enumerate(range(-lim, lim, 8)):
+        o = sur_mur("Bumper_" + ("Orange" if i % 2 == 0 else "Noir"), cote, a, a + 8, 0, 2.5, 0, 5, rond=1.0)
+        o["ignore"] = "Bumper_"        # arrondi aussi entre deux coussins voisins (effet rembourré)
 
 # TOUR CENTRALE : niveau 1 (dessus Z=12, 48x48), niveau 2 (dessus Z=24)
 for sx in (-1, 1):
@@ -312,7 +334,9 @@ def arrondir():
         rond = o.get("rond", ROND)
         if rond <= 0 or o.name.startswith(("Marqueur_", "Cible_")):
             continue
+        ign = o.get("ignore")
         voisins = [a for p, a, vmn, vmx in arbres if p is not o and not p.name.startswith(("Marqueur_", "Cible_"))
+                   and not (ign and p.name.startswith(ign))
                    and all(vmn[i] - TOL <= mx[i] and mn[i] <= vmx[i] + TOL for i in range(3))]
         bm = bmesh.new()
         bm.from_mesh(o.data)
