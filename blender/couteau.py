@@ -58,12 +58,12 @@ def direct(pause=0.05):
             pass
 
 # ------------------------------------------------------------------ valeurs du jeu (identiques à ArenaJeu)
-COUTEAU_MAIN = Vector((0.98, -0.92, -2.65))        # main droite, coordonnées caméra Roblox
-COUTEAU_DIR = Vector((-0.95, -0.22, -0.25))       # direction de la lame (caméra Roblox)
-BRAS_DROIT_DIR = Vector((0.6, -0.75, 1.2))        # de la main vers le coude
+COUTEAU_MAIN = Vector((1.62, -1.08, -2.35))        # main droite, coordonnées caméra Roblox
+COUTEAU_DIR = Vector((-0.96, 0.1, -0.26))       # direction de la lame (caméra Roblox)
+BRAS_DROIT_DIR = Vector((0.9, -0.75, 0.8))        # de la main vers le coude
 BRAS_DROIT_DECALAGE = Vector((0.24, 0.14, 0.05))  # la main un peu au-dessus de la prise (cache le manche)
-BRAS_GAUCHE_MAIN = Vector((-1.78, -1.76, -2.15))
-BRAS_GAUCHE_DIR = Vector((-0.8, -0.9, 1.2))
+BRAS_GAUCHE_MAIN = Vector((-1.55, -1.45, -2.15))
+BRAS_GAUCHE_DIR = Vector((-0.55, -1.0, 0.9))
 FOV = 80
 
 # ------------------------------------------------------------------ matériaux (aperçu)

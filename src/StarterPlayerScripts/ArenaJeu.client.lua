@@ -126,8 +126,10 @@ local SHERIFF_HANCHE = CFrame.new(1.05, -1.25, -2.6) * CFrame.Angles(0.12, 0.24,
 -- COUTEAU : la main est en bas à droite, la lame part vers la gauche (vers le centre),
 -- le plat de la lame face à toi et les dents du dos en bas (comme sur la capture)
 -- (valeurs identiques à blender/couteau.py : COUTEAU_MAIN / COUTEAU_DIR)
-local COUTEAU_MAIN = CFrame.new(0.98, -0.92, -2.65)
-local COUTEAU_DIR = Vector3.new(-0.95, -0.22, -0.25) -- direction de la lame vue de la caméra (main droite au repos)
+-- PRISE « APEX » (images.jpg) : main droite au bord droit, un peu sous le milieu ; lame presque à plat
+-- qui traverse l'écran vers la gauche en remontant légèrement et en s'éloignant (pointe sous le réticule)
+local COUTEAU_MAIN = CFrame.new(1.62, -1.08, -2.35)
+local COUTEAU_DIR = Vector3.new(-0.96, 0.1, -0.26) -- direction de la lame vue de la caméra (main droite au repos)
 local COUTEAU_ROT
 do
 	local d = COUTEAU_DIR.Unit
@@ -150,7 +152,7 @@ local POIDS = {
 
 -- MAIN GAUCHE (couteau) : au repos dans le coin en bas à gauche (même place que le bras gauche fixe)
 -- légèrement avancée (plus loin devant et un peu plus haut), comme le bras gauche dans KILLSTREAK
-local MAIN_GAUCHE = CFrame.new(-1.78, -1.76, -2.15)
+local MAIN_GAUCHE = CFrame.new(-1.55, -1.45, -2.15) -- prise Apex : le poing gauche se voit en bas à gauche
 -- couteau tenu dans la main GAUCHE (avant le lancer) : lame vers le haut et un peu vers la droite,
 -- plat face à la caméra ; exprimé comme un décalage à appliquer aux pièces du couteau (déjà tournées par COUTEAU_ROT)
 local PRISE_GAUCHE
@@ -1144,9 +1146,9 @@ local function construireVue(outil)
 	else
 		-- bras droit qui tient le manche + bout du bras gauche dans le coin en bas à gauche
 		-- (mêmes valeurs que blender/couteau.py, réglées sur la capture avec le rendu couteau_jeu.png)
-		brasAccroche(COUTEAU_MAIN, COUTEAU_MAIN.Position + Vector3.new(0.24, 0.14, 0.05), Vector3.new(0.6, -0.75, 1.2), "Bras", true)
+		brasAccroche(COUTEAU_MAIN, COUTEAU_MAIN.Position + Vector3.new(0.24, 0.14, 0.05), Vector3.new(0.9, -0.75, 0.8), "Bras", true)
 		-- bras GAUCHE : exprimé dans le repère de SA main (MAIN_GAUCHE), pour qu'elle puisse bouger seule
-		brasAccroche(MAIN_GAUCHE, MAIN_GAUCHE.Position, Vector3.new(-0.8, -0.9, 1.2), "BrasFixe", true)
+		brasAccroche(MAIN_GAUCHE, MAIN_GAUCHE.Position, Vector3.new(-0.55, -1.0, 0.9), "BrasFixe", true)
 	end
 	S.ligneVisee = modele:GetAttribute("LigneVisee") or 0.87
 	S.centreBarillet = modele:GetAttribute("CentreBarillet") or Vector3.new(0, 0.5, -0.42)
