@@ -2172,8 +2172,8 @@ local GESTES = {
 		barillet = { debut = 0.14, fin = 0.36, tours = 1 },
 		droite = {
 			{ 0.00, 0, 0, 0, 0, 0, 0, "tenu" },
-			{ 0.10, -1.66, 0.54, -1.07, 0.70, 1.25, -0.83 },          -- de PROFIL (schéma du user) : flanc face à l'écran, canon horizontal vers la GAUCHE, un peu à gauche du centre
-			{ 0.42, -1.68, 0.56, -1.08, 0.76, 1.23, -0.89, "tenu" },
+			{ 0.10, 0.26, 0.23, -0.59, 0.70, 1.25, -0.83 },           -- de PROFIL : flanc face à l'écran, canon horizontal vers la GAUCHE, gun au milieu de l'écran
+			{ 0.42, 0.24, 0.25, -0.60, 0.76, 1.23, -0.89, "tenu" },
 			{ 0.52, -0.35, 0.30, -0.30, 0.90, 0.50, 1.10 },          -- le dessus, canon vers le haut à gauche
 			{ 0.84, -0.37, 0.33, -0.33, 0.95, 0.56, 1.16, "tenu" },
 			{ 0.94, 0.01, -0.02, 0, -0.04, 0, -0.03 },
