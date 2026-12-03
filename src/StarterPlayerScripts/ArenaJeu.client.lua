@@ -2161,15 +2161,15 @@ local GESTES = {
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
-	-- INSPECTION DU SHERIFF (T) : deux poses lentes pour admirer l'arme (le flanc, canon vers le haut à
-	-- droite, le pouce fait rouler le barillet ; puis le dessus, canon vers le haut à gauche), puis retour.
+	-- INSPECTION DU SHERIFF (T) : deux poses lentes pour admirer l'arme (de face, canon vers le haut à droite,
+	-- en miroir de la 2e pose, le pouce fait rouler le barillet ; puis le dessus, canon vers le haut à gauche), puis retour.
 	inspectionSheriff = {
 		duree = 4.4,
 		barillet = { debut = 0.14, fin = 0.36, tours = 1 },
 		droite = {
 			{ 0.00, 0, 0, 0, 0, 0, 0, "tenu" },
-			{ 0.10, -0.30, 0.28, -0.30, 0.80, -1.00, -0.40 },        -- le flanc, canon vers le haut à droite
-			{ 0.42, -0.32, 0.31, -0.33, 0.77, -1.05, -0.45, "tenu" },
+			{ 0.10, -0.05, 0.30, -0.30, 0.90, -0.98, -1.45 },         -- de face : l'inverse de la 2e pose, canon vers le haut à droite
+			{ 0.42, -0.07, 0.33, -0.33, 0.95, -1.04, -1.51, "tenu" },
 			{ 0.52, -0.35, 0.30, -0.30, 0.90, 0.50, 1.10 },          -- le dessus, canon vers le haut à gauche
 			{ 0.84, -0.37, 0.33, -0.33, 0.95, 0.56, 1.16, "tenu" },
 			{ 0.94, 0.01, -0.02, 0, -0.04, 0, -0.03 },
