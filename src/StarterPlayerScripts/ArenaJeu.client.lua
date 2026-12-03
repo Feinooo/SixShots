@@ -2285,11 +2285,13 @@ local function majRessort(r, raideur, amorti, dt)
 end
 -- position d'une pièce de bras : la main suit son repère F (position + torsion du poignet), mais l'avant-bras
 -- vise toujours le coude fixe (hors écran) -> il ne peut jamais passer devant la caméra
-local function cadreBras(F, piece)
+-- suitCoude (facultatif) : déplacement du coude. Pendant un coup de couteau le coude suit la main (comme
+-- dans KILLSTREAK, tout le bras glisse avec le couteau en gardant sa diagonale depuis le bas à droite)
+local function cadreBras(F, piece, suitCoude)
 	local b = piece.bras
 	if not b then return F * piece.o end
 	local main = F * b.grip
-	local dir = b.coude - main
+	local dir = (suitCoude and (b.coude + suitCoude) or b.coude) - main
 	if dir.Magnitude < 0.3 then return F * piece.o end
 	dir = dir.Unit
 	local haut = (F.Rotation * b.refRot:Inverse()) * Vector3.yAxis
@@ -2710,6 +2712,8 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	local loco = accroupiPose * mouvement * repli * saut
 	local RsansPiste = base * sprintPose * loco * bob * sway * respiration * impD
 	local R = RsansPiste * pisteD * rueKill * special * coup
+	-- le coude suit le déplacement de la main dû au coup (pas sa rotation) : le bras glisse en entier
+	local coudeCoup = R.Position - (RsansPiste * pisteD * rueKill * special).Position
 	local G = MAIN_GAUCHE * sprintPoseG * loco * bobG * sway * respiration * impG * pisteG * coupGauche
 	local function cadreArme(qui)
 		if qui == "gauche" then return G * PRISE_GAUCHE end
@@ -2827,7 +2831,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	for _, piece in ipairs(vue.parts) do
 		local rel
 		if piece.role == "droite" then
-			rel = cadreBras(R, piece)
+			rel = cadreBras(R, piece, coudeCoup)
 		elseif piece.role == "gauche" then
 			rel = cadreBras(G, piece)
 		else
