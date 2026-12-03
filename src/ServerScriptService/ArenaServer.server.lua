@@ -68,8 +68,8 @@ local CONFIG = {
 
 	PARC = Vector3.new(0, 400, -3000),   -- là où attendent les persos des joueurs qui sont dans le menu
 	ESPACEMENT_CARTES = 1200,
-	TEXTURE_GRILLE = "rbxassetid://6372755229", -- quadrillage des maps arcade ("" = pas de quadrillage)
-	TAILLE_CARREAU = 4,                  -- taille d'un carré du quadrillage, en studs
+	TEXTURE_GRILLE = "rbxassetid://98194096284056", -- quadrillage des maps arcade, gros traits ("" = pas de quadrillage)
+	TAILLE_CARREAU = 4,                  -- taille d'un carré du quadrillage, en studs (traits ~0.6 stud)
 	CARTE_TEST = "Arcade",               -- map toujours proposée au vote (pour la tester) ; nil = vote normal
 	MAJ_CLASSEMENTS = 120,               -- secondes entre deux mises à jour des top 100
 
@@ -609,9 +609,11 @@ end
 
 -- MAPS FAITES DANS BLENDER : couleurs appliquées d'après le nom des pièces (Bloc_Rouge_3, Neon_Cyan_2, Sol_Clair...)
 local PALETTE_ARCADE = {
-	Clair = Color3.fromRGB(196, 199, 208), Blanc = Color3.fromRGB(218, 220, 226), Gris = Color3.fromRGB(128, 132, 145),
-	Rouge = Color3.fromRGB(240, 64, 56), Orange = Color3.fromRGB(255, 140, 38), Jaune = Color3.fromRGB(255, 210, 40),
-	Bleu = Color3.fromRGB(46, 115, 242), Cyan = Color3.fromRGB(26, 216, 242), Violet = Color3.fromRGB(140, 76, 242),
+	-- couleurs vives (cartoon) ; mêmes noms que dans blender/map_arcade.py
+	Clair = Color3.fromRGB(232, 235, 246), Blanc = Color3.fromRGB(248, 248, 255), Gris = Color3.fromRGB(120, 126, 150),
+	Rouge = Color3.fromRGB(255, 46, 76), Orange = Color3.fromRGB(255, 132, 0), Jaune = Color3.fromRGB(255, 214, 0),
+	Bleu = Color3.fromRGB(28, 104, 255), Cyan = Color3.fromRGB(0, 214, 255), Violet = Color3.fromRGB(146, 64, 255),
+	Rose = Color3.fromRGB(255, 82, 176), Vert = Color3.fromRGB(36, 222, 112), Corail = Color3.fromRGB(255, 122, 122), Ciel = Color3.fromRGB(104, 186, 255),
 }
 local function couleurArcade(nom)
 	for cle, c in pairs(PALETTE_ARCADE) do
@@ -630,7 +632,7 @@ local function quadriller(partie)
 		nouveau("Texture", {
 			Name = "ArenaGrille", Face = face, Texture = CONFIG.TEXTURE_GRILLE,
 			StudsPerTileU = CONFIG.TAILLE_CARREAU, StudsPerTileV = CONFIG.TAILLE_CARREAU,
-			Color3 = Color3.new(0, 0, 0), Transparency = 0.7,
+			Color3 = Color3.new(0, 0, 0), Transparency = 0.62, -- traits = la couleur du bloc en plus foncé (style cartoon)
 		}, partie)
 	end
 end
@@ -1005,10 +1007,10 @@ local CARTES = {
 	{
 		-- map arcade modélisée dans Blender (blender/map_arcade.py -> map_arcade.fbx -> ServerStorage.MapArcade)
 		id = "Arcade", nom = "ARCADE PLAZA", desc = "Arcade arena", couleur = "#FF4FA0",
-		demi = 94.5, -- demi-largeur intérieure = face intérieure des murs (map ~190 x 190)
-		lumiere = { heure = 14, eclat = 2.1, ambiance = Color3.fromRGB(120, 122, 135), dehors = Color3.fromRGB(140, 142, 155), densite = 0.25, atm = Color3.fromRGB(215, 222, 238), decay = Color3.fromRGB(170, 180, 210), brume = 0.3, saturation = 0.12, contraste = 0.12, teinte = Color3.fromRGB(255, 253, 248), expo = -0.1, nuages = 0.45 },
+		demi = 124.5, -- demi-largeur intérieure = face intérieure des murs (map ~250 x 250)
+		lumiere = { heure = 14, eclat = 2.4, ambiance = Color3.fromRGB(135, 138, 152), dehors = Color3.fromRGB(150, 152, 168), densite = 0.16, atm = Color3.fromRGB(215, 225, 245), decay = Color3.fromRGB(170, 185, 225), brume = 0.05, saturation = 0.32, contraste = 0.16, teinte = Color3.fromRGB(255, 253, 248), expo = 0, nuages = 0.45 },
 		construire = function(t)
-			poserMapImportee(t, "MapArcade", 94.5)
+			poserMapImportee(t, "MapArcade", 124.5)
 		end,
 	},
 }
