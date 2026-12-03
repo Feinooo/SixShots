@@ -1033,7 +1033,9 @@ local CARTES = {
 		-- map arcade modélisée dans Blender (blender/map_arcade.py -> map_arcade.fbx -> ServerStorage.MapArcade)
 		id = "Arcade", nom = "ARCADE PLAZA", desc = "Arcade arena", couleur = "#FF4FA0",
 		demi = 124, -- demi-largeur intérieure = face intérieure des murs (map 248 x 248)
-		lumiere = { heure = 14, eclat = 2.4, ambiance = Color3.fromRGB(135, 138, 152), dehors = Color3.fromRGB(150, 152, 168), densite = 0.16, atm = Color3.fromRGB(215, 225, 245), decay = Color3.fromRGB(170, 185, 225), brume = 0.05, saturation = 0.32, contraste = 0.16, teinte = Color3.fromRGB(255, 253, 248), expo = 0, nuages = 0.45 },
+		-- jour « cartoon » : soleil plus bas (ombres longues), ombres nettes et plus foncées (ambiance plus basse),
+		-- pas d'éblouissement (glare 0, bloom seulement sur les néons, exposition un peu baissée), couleurs vives et contrastées
+		lumiere = { heure = 15.4, eclat = 2.7, ambiance = Color3.fromRGB(84, 88, 104), dehors = Color3.fromRGB(92, 96, 114), densite = 0.1, atm = Color3.fromRGB(220, 230, 250), decay = Color3.fromRGB(185, 198, 230), brume = 0, glare = 0, saturation = 0.4, contraste = 0.22, teinte = Color3.fromRGB(255, 249, 238), expo = -0.1, nuages = 0.35, bloom = { 0.25, 18, 2.4 }, rayons = 0, ombre = 0.06 },
 		construire = function(t)
 			poserMapImportee(t, "MapArcade", 124)
 		end,
@@ -1124,7 +1126,7 @@ local function appliquerLumiere(l)
 	atm.Offset = 0.2
 	atm.Color = l.atm
 	atm.Decay = l.decay
-	atm.Glare = 0.25
+	atm.Glare = l.glare or 0.25
 	atm.Haze = l.brume
 
 	local cc = effet("ColorCorrectionEffect", "ArenaCouleurs")
