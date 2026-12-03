@@ -206,9 +206,7 @@ def camp(sy):
 # tous les blocs sont posés à Z = 0, directement sur ce sol
 boite("Sol_Clair", -128, -128, -3, 128, 128, 0)
 
-# MURS DE LIMITE façon « bumpers » (épaisseur 4, hauteur 40) : on doit voir tout de suite que c'est le bord de la map.
-# Sur la face intérieure : coussins rembourrés orange / noir en bas (là où rien n'est collé au mur), bande de danger
-# rayée (texture posée par le serveur sur les « Bande_ »), ligne néon, et un gros rebord arrondi en haut.
+# MURS DE LIMITE (épaisseur 4, hauteur 40) : on doit voir tout de suite que c'est le bord de la map (décor plus bas).
 HM = 40
 boite("Mur_Rouge", -128, M, 0, 128, 128, HM)
 boite("Mur_Bleu", -128, -M, 0, 128, -128, HM)
@@ -224,18 +222,38 @@ def sur_mur(base, cote, a0, a1, d0, d1, z0, z1, rond=ROND):
     s = 1 if cote == "E" else -1
     return boite(base, s * (M - d1), a0, z0, s * (M - d0), a1, z1, rond)
 
+# Décor MODERNE de la face intérieure (arène sci-fi épurée) :
+# - en bas (seulement là où rien n'est collé au mur) : socle sombre en retrait + rail bumper continu arrondi + néon encastré
+# - au-dessus des passerelles (z >= 20, libre partout) : modules = pilastres gris + panneaux sombres + fine ligne néon
+# - en haut : rebord orange net en porte-à-faux, avec un néon caché dessous
+W_PIL, MODULES = 1.6, 16
 for cote in ("N", "S", "E", "O"):
-    long_ = 128 if cote in ("N", "S") else 123          # les murs est/ouest s'arrêtent contre ceux du nord/sud
-    sur_mur("Bloc_Orange_Rebord", cote, -long_, long_, -4, 1, HM, HM + 2, rond=0.8)
-    lb = 124 if cote in ("N", "S") else 123.5
-    sur_mur("Bande_Orange_Mur", cote, -lb, lb, 0, 0.5, 26, 30, rond=0.15)
-    ln = 124 if cote in ("N", "S") else 123.7
-    sur_mur("Neon_Orange_Mur", cote, -ln, ln, 0, 0.3, 33, 33.5, rond=0.1)
-    # coussins : nord/sud entre les rampes des nids (x -64..64), est/ouest sous les passerelles (y -60..60)
-    lim = 64 if cote in ("N", "S") else 60
-    for i, a in enumerate(range(-lim, lim, 8)):
-        o = sur_mur("Bumper_" + ("Orange" if i % 2 == 0 else "Noir"), cote, a, a + 8, 0, 2.5, 0, 5, rond=1.0)
-        o["ignore"] = "Bumper_"        # arrondi aussi entre deux coussins voisins (effet rembourré)
+    ns = cote in ("N", "S")
+    lc = 128 if ns else 122                              # rebord : est/ouest s'arrête contre celui du nord/sud
+    sur_mur("Bloc_Orange_Rebord", cote, -lc, lc, -4, 2, HM, HM + 1.2, rond=0.3)
+    sur_mur("Neon_Orange_SousRebord", cote, -(lc if ns else 122), (lc if ns else 122), 0.3, 1.7, HM - 0.25, HM, rond=0.08)
+    pas = (2 * M - W_PIL) / MODULES
+    centres = [-M + W_PIL / 2 + k * pas for k in range(MODULES + 1)]
+    if not ns:
+        centres = centres[1:-1]                          # les coins appartiennent aux murs nord/sud
+    for c in centres:
+        sur_mur("Mur_Pilastre", cote, c - W_PIL / 2, c + W_PIL / 2, 0, 1.2, 20, HM)
+    bords = [] if ns else [-(M - 1.2)]
+    for c in centres:
+        bords += [c - W_PIL / 2, c + W_PIL / 2]
+    if not ns:
+        bords.append(M - 1.2)
+    else:
+        bords = bords[1:-1]
+    for i in range(0, len(bords), 2):
+        a0, a1 = bords[i], bords[i + 1]
+        sur_mur("Bloc_Noir_Panneau", cote, a0, a1, 0, 0.25, 22, 38, rond=0.1)
+        sur_mur("Neon_Orange_Mur", cote, a0, a1, 0, 0.4, 21, 21.3, rond=0.08)
+    # rail bumper bas : nord/sud entre les rampes des nids (x -64..64), est/ouest sous les passerelles (y -60..60)
+    lim = 64 if ns else 60
+    sur_mur("Bloc_Noir_Socle", cote, -lim, lim, 0, 1.0, 0, 1)
+    sur_mur("Bumper_Noir_Rail", cote, -lim, lim, 0, 1.8, 1, 4.5, rond=0.9)
+    sur_mur("Neon_Orange_Bumper", cote, -lim + 1, lim - 1, 1.75, 1.92, 2.6, 2.9, rond=0.06)
 
 # TOUR CENTRALE : niveau 1 (dessus Z=12, 48x48), niveau 2 (dessus Z=24)
 for sx in (-1, 1):
