@@ -104,7 +104,7 @@ local F = { titre = Enum.Font.GothamBlack, gras = Enum.Font.GothamBold, normal =
 local S = {
 	enArene = false, mort = false, uiOuverte = false, attenteYaw = false,
 	outil = nil, partsPerso = {},
-	balles = 6, dernierTir = 0, dernierCouteau = 0, rechargeDebut = nil, coupDebut = nil, coteCoup = 1, inspectDebut = nil,
+	balles = 6, dernierTir = 0, dernierCouteau = 0, rechargeDebut = nil, coupDebut = nil, coteCoup = -1, inspectDebut = nil, -- -1 : le 1er coup est la diagonale
 	viseMaintenu = false, viseMobile = false, vise = false, adsAlpha = 0,
 	sprint = false, sprintMobile = false, sprintAlpha = 0, sprintBloque = 0,
 	accroupi = false, accroupiMobile = false, glisse = nil, glisseRecharge = 0,
@@ -2136,32 +2136,43 @@ local GESTES = {
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
-	-- COUPS DE COUTEAU (clic gauche), un sur deux : préparation très courte, grand balayage qui sort de
-	-- l'écran, le bras revient par le bas. Pour la lame (vers la gauche) : roulis négatif = la pointe monte.
-	coupDroit = { -- de en haut à droite vers en bas à gauche
+	-- COUPS DE COUTEAU (clic gauche), en alternance, COMME KILLSTREAK : relevés image par image sur ses clips
+	-- Medal (60 i/s), positions converties en coordonnées caméra depuis la main au repos (prise « Apex »).
+	-- Pour la lame (vers la gauche) : roulis négatif = la pointe monte (-1.57 = verticale, plus = vers la droite).
+	coupDroit = { -- 1er coup : petit recul, bras levé en haut à droite pointe en l'air, grande diagonale
+		-- jusqu'en bas à gauche (sort de l'écran en 0,14 s), reste caché, revient par le bas à droite
 		duree = 0.55,
 		droite = {
-			{ 0.00, 0, 0, 0, 0, 0, 0, "lent" },
-			{ 0.10, 0.45, 0.75, 0.20, 0.10, 0.20, -1.50, "lent" },   -- armé : bras levé à droite, pointe en l'air
-			{ 0.22, -0.50, 0.15, -0.35, 0.15, -0.15, -0.50 },        -- le coup traverse le centre
-			{ 0.34, -1.60, -1.10, -0.20, 0.15, 0.00, 0.40 },         -- part en bas à gauche, sort de l'écran
-			{ 0.52, -0.40, -2.30, 0.20, -0.30, 0.00, 0.30, "tenu" }, -- caché sous l'écran
-			{ 0.78, 0.08, -0.35, 0.05, -0.10, 0, 0.05 },             -- revient par le bas
-			{ 0.90, 0, 0.03, 0, 0.02, 0, -0.02 },
+			{ 0.00, 0, 0, 0, 0, 0, 0 },
+			{ 0.055, 0.30, -0.18, 0.05, 0.05, -0.05, 0.12 },          -- petit recul vers le bas à droite
+			{ 0.18, -0.15, 0.80, 0.00, 0.25, 0.10, -1.95, "lent" },    -- armé : main en haut à droite, pointe vers le ciel
+			{ 0.24, -0.36, 0.76, -0.10, 0.10, 0.10, -1.25 },          -- le coup part, lame en haut à gauche
+			{ 0.30, -1.27, 0.21, -0.30, -0.10, 0.12, -0.70 },         -- traverse le centre (vers l'avant)
+			{ 0.36, -2.67, -0.57, -0.20, -0.20, 0.15, -0.20 },        -- en bas à gauche
+			{ 0.44, -3.70, -1.50, 0.10, -0.10, 0.10, 0.20 },          -- sorti de l'écran en bas à gauche
+			{ 0.60, -0.60, -2.40, 0.30, 0.20, -0.30, 0.30, "tenu" },  -- caché sous l'écran
+			{ 0.80, 0.35, -0.95, 0.10, 0.10, -0.10, 0.10, "vif" },    -- remonte par le bas à droite
+			{ 0.91, 0.02, 0.03, 0, 0.02, 0, -0.02 },
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
-	coupRevers = { -- revers : de la gauche, remonte au centre, balaie vers la droite et sort de l'écran
-		duree = 0.55,
+	coupRevers = { -- 2e coup : le bras plonge sous l'écran, ressort en bas au milieu lame vers la gauche,
+		-- remonte vers le centre et balaie vers la droite en traînant la lame, sort à droite, revient par le bas
+		duree = 0.5,
 		droite = {
-			{ 0.00, 0, 0, 0, 0, 0, 0, "lent" },
-			{ 0.10, -0.95, 0.05, 0.00, 0.05, 0.10, 0.10, "lent" },   -- armé : main à gauche, lame vers la gauche
-			{ 0.22, -0.15, 0.65, -0.30, 0.10, -0.10, -1.20 },        -- remonte au centre, pointe en l'air
-			{ 0.34, 0.95, 0.45, -0.10, 0.05, -0.15, -0.90 },         -- balaie vers la droite
-			{ 0.48, 2.40, -1.40, 0.20, -0.20, 0, -0.40 },            -- sort de l'écran en bas à droite
-			{ 0.62, 0.60, -2.30, 0.25, -0.40, 0, 0.10, "tenu" },     -- caché sous l'écran
-			{ 0.82, 0.08, -0.35, 0.05, -0.10, 0, 0.05 },             -- revient par le bas
-			{ 0.92, 0, 0.03, 0, 0.02, 0, -0.02 },
+			{ 0.00, 0, 0, 0, 0, 0, 0, "vif" },
+			{ 0.07, -0.92, -1.48, 0, 0.10, 0, 0.30 },                 -- plonge sous l'écran
+			{ 0.14, -1.97, -0.30, -0.10, 0, 0.10, 0.15 },             -- ressort en bas au milieu, lame vers la gauche
+			{ 0.21, -1.27, 0.49, -0.25, -0.10, 0.05, -0.60 },         -- remonte, lame en haut à gauche
+			{ 0.28, -0.78, 0.45, -0.30, -0.10, 0, -0.50 },            -- au centre (vers l'avant)
+			{ 0.35, -0.22, 0.20, -0.25, 0, -0.05, -0.30 },            -- balaie vers la droite
+			{ 0.42, 0.48, 0.08, -0.15, 0, -0.10, -0.20 },
+			{ 0.49, 1.67, 0.10, 0, 0.05, -0.15, -0.15 },              -- arrive au bord droit
+			{ 0.56, 2.40, -0.60, 0.10, 0.10, -0.20, 0 },              -- sort de l'écran à droite
+			{ 0.64, 2.70, -1.70, 0.20, 0.20, -0.20, 0.10 },
+			{ 0.72, 0.80, -2.30, 0.20, 0.20, -0.30, 0.10, "tenu" },   -- caché sous l'écran
+			{ 0.88, 0.06, -0.25, 0.03, 0.05, -0.08, 0.04, "vif" },    -- revient par le bas
+			{ 0.94, 0, 0.02, 0, 0.01, 0, -0.01 },
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
@@ -2590,10 +2601,11 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 				tc = t - S.coupDebut
 			end
 		end
-		local p = tc / DUREE_COUP
+		local c = S.coteCoup
+		local defCoup = (c > 0) and GESTES.coupDroit or GESTES.coupRevers
+		local p = tc / (defCoup.duree or DUREE_COUP)
 		if p < 1 then
-			local c = S.coteCoup
-			local cles = (c > 0) and GESTES.coupDroit.droite or GESTES.coupRevers.droite
+			local cles = defCoup.droite
 			coup = CFrame.new():Lerp(poseCles(cles, p), S.coupVariation or 1)
 			-- le bras gauche part un peu à l'opposé (le corps tourne avec le coup)
 			local s = math.sin(p * math.pi)
