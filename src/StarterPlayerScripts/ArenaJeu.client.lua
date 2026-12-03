@@ -166,6 +166,8 @@ local SHERIFF_HANCHE = CFrame.new(1.05, -1.25, -2.6) * CFrame.Angles(0.12, 0.24,
 -- qui traverse l'écran vers la gauche en remontant légèrement et en s'éloignant (pointe sous le réticule)
 local COUTEAU_MAIN = CFrame.new(1.62, -1.08, -2.35)
 local COUTEAU_DIR = Vector3.new(-0.96, 0.1, -0.26) -- direction de la lame vue de la caméra (main droite au repos)
+-- pendant un coup de couteau, l'avant-bras descend en diagonale raide vers le bas à droite (comme KILLSTREAK)
+local DIR_BRAS_COUP = Vector3.new(0.5, -1, 0.25).Unit
 local COUTEAU_ROT
 do
 	local d = COUTEAU_DIR.Unit
@@ -2183,13 +2185,15 @@ local GESTES = {
 		duree = 0.55,
 		droite = {
 			{ 0.00, 0, 0, 0, 0, 0, 0 },
-			{ 0.064, 0.21, 0.21, 0.05, 0.05, 0, -0.90 },               -- la main monte, la lame se redresse
-			{ 0.127, 0.05, 0.45, 0.50, 0.10, -0.20, -2.25, "lent" },  -- armé : lame dressée, un peu vers la droite
-			{ 0.19, -0.78, 0.37, 0.00, 0.00, -0.90, -1.65 },           -- le coup part (lame vue par la tranche)
-			{ 0.255, -1.62, -0.02, -0.10, -0.05, -1.20, -1.50 },       -- passe au milieu, lame toujours droite
-			{ 0.32, -2.60, -0.57, -0.05, -0.10, -1.00, -1.35 },        -- en bas à gauche
-			{ 0.38, -3.59, -1.28, 0.05, -0.10, -0.80, -1.20 },         -- sort de l'écran en bas à gauche
-			{ 0.55, -1.00, -2.60, 0.20, 0.20, -0.30, -0.40, "tenu" },  -- caché sous l'écran
+			{ 0.06, 0.10, -0.15, 0.00, 0, 0, 0.35 },                   -- la main descend un peu, la lame pique vers le bas
+			{ 0.12, 0.15, -0.20, 0.30, 0, 0, 0.20, "vif" },
+			{ 0.18, 0.30, 0.85, 0.40, 0.10, 0.00, -2.45 },            -- armé TOUT PRÈS : grosse lame penchée à droite
+			{ 0.24, -0.40, 0.50, 0.20, 0.05, -0.60, -2.00 },           -- remonte un peu vers la gauche (l'arc)
+			{ 0.30, -1.28, 0.15, 0.10, 0.00, -1.20, -1.65 },           -- redescend au milieu, lame dressée par la tranche
+			{ 0.36, -1.97, -0.25, 0.00, -0.05, -1.00, -1.45 },
+			{ 0.42, -3.02, -1.00, 0.00, -0.10, -0.80, -1.30 },         -- en bas à gauche
+			{ 0.49, -3.80, -1.60, 0.05, -0.10, -0.70, -1.20 },         -- sort de l'écran en bas à gauche
+			{ 0.62, -1.00, -2.60, 0.20, 0.20, -0.30, -0.40, "tenu" },  -- caché sous l'écran
 			{ 0.73, 0.48, -0.89, 0.05, 0.05, -0.05, 0.10, "vif" },     -- revient par le bas à droite
 			{ 0.85, 0.04, -0.06, 0, 0.02, 0, -0.02 },
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
@@ -2203,8 +2207,8 @@ local GESTES = {
 			{ 0.00, 0, 0, 0, 0, 0, 0, "vif" },
 			{ 0.075, -1.62, -1.36, 0, 0.10, 0, 0.20 },                 -- plonge sous l'écran
 			{ 0.19, -2.46, -0.89, 0, 0.05, 0, 0.10 },                  -- remonte à gauche
-			{ 0.245, -2.11, 0.21, -0.10, 0, 0, 0.15 },                 -- ressort à gauche, lame vers la gauche
-			{ 0.32, -1.41, 0.80, -0.20, -0.05, -0.20, -0.70 },         -- au centre en haut, lame en haut à gauche
+			{ 0.245, -2.11, -0.05, -0.10, 0, 0, 0.15 },                 -- ressort à gauche, lame vers la gauche
+			{ 0.32, -1.41, 0.65, -0.20, -0.05, -0.20, -0.70 },         -- au centre en haut, lame en haut à gauche
 			{ 0.415, -0.71, 0.53, -0.15, 0, -0.30, -0.80 },            -- la diagonale descend vers la droite
 			{ 0.51, 0.00, 0.13, -0.05, 0.05, -0.30, -0.80 },
 			{ 0.62, 1.05, -0.50, 0.05, 0.10, -0.25, -0.80 },           -- en bas à droite
@@ -2285,13 +2289,17 @@ local function majRessort(r, raideur, amorti, dt)
 end
 -- position d'une pièce de bras : la main suit son repère F (position + torsion du poignet), mais l'avant-bras
 -- vise toujours le coude fixe (hors écran) -> il ne peut jamais passer devant la caméra
--- suitCoude (facultatif) : déplacement du coude. Pendant un coup de couteau le coude suit la main (comme
--- dans KILLSTREAK, tout le bras glisse avec le couteau en gardant sa diagonale depuis le bas à droite)
-local function cadreBras(F, piece, suitCoude)
+-- poidsCoup (facultatif, 0..1) : pendant un coup de couteau le coude n'est plus fixe, il suit la main et
+-- l'avant-bras part en diagonale raide vers le bas à droite (DIR_BRAS_COUP), comme dans KILLSTREAK
+local function cadreBras(F, piece, poidsCoup)
 	local b = piece.bras
 	if not b then return F * piece.o end
 	local main = F * b.grip
-	local dir = (suitCoude and (b.coude + suitCoude) or b.coude) - main
+	local coude = b.coude
+	if poidsCoup and poidsCoup > 0 then
+		coude = coude:Lerp(main + DIR_BRAS_COUP * 3.5, poidsCoup)
+	end
+	local dir = coude - main
 	if dir.Magnitude < 0.3 then return F * piece.o end
 	dir = dir.Unit
 	local haut = (F.Rotation * b.refRot:Inverse()) * Vector3.yAxis
@@ -2630,6 +2638,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 
 	-- COUP DE COUTEAU (si ça touche, le geste se fige 40 ms : la lame « mord »)
 	local coup, coupGauche = CFrame.new(), CFrame.new()
+	local poidsBrasCoup = 0 -- 0 = coude fixe (repos), 1 = bras en diagonale qui suit la main (coup)
 	if S.coupDebut and vue.type == "Knife" then
 		local tc = t - S.coupDebut
 		if S.coupGel then
@@ -2650,6 +2659,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			-- le bras gauche part un peu à l'opposé (le corps tourne avec le coup)
 			local s = math.sin(p * math.pi)
 			coupGauche = CFrame.new(0.1 * s * c, -0.05 * s, 0.06 * s) * CFrame.Angles(0, -0.1 * s * c, 0.05 * s * c)
+			poidsBrasCoup = math.clamp(p / 0.12, 0, 1) * math.clamp((1 - p) / 0.15, 0, 1)
 		else
 			S.coupDebut = nil
 		end
@@ -2712,8 +2722,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	local loco = accroupiPose * mouvement * repli * saut
 	local RsansPiste = base * sprintPose * loco * bob * sway * respiration * impD
 	local R = RsansPiste * pisteD * rueKill * special * coup
-	-- le coude suit le déplacement de la main dû au coup (pas sa rotation) : le bras glisse en entier
-	local coudeCoup = R.Position - (RsansPiste * pisteD * rueKill * special).Position
+	local coudeCoup = poidsBrasCoup > 0 and poidsBrasCoup or nil
 	local G = MAIN_GAUCHE * sprintPoseG * loco * bobG * sway * respiration * impG * pisteG * coupGauche
 	local function cadreArme(qui)
 		if qui == "gauche" then return G * PRISE_GAUCHE end

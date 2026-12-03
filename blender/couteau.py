@@ -829,12 +829,18 @@ else:
         PIV = COUTEAU_DIR.normalized() * 2.3 * 0.35  # centre de masse (comme vue.pivot)
         DIR = COUTEAU_DIR.normalized()
 
-        # bras accrochés à un coude fixe (comme cadreBras dans le jeu)
-        def bras_cadre(F, grip, versCoude, origine):
+        # bras accrochés à un coude fixe (comme cadreBras dans le jeu) ; poids > 0 = pendant un coup de couteau,
+        # le coude suit la main en diagonale raide vers le bas à droite (DIR_BRAS_COUP du jeu)
+        DIR_BRAS_COUP = Vector((0.5, -1, 0.25)).normalized()
+
+        def bras_cadre(F, grip, versCoude, origine, poids=0.0):
             e = versCoude.normalized()
             repos = look_at(grip, grip - e)
             main = F @ (grip - origine)
-            d = (grip + e * 3.5) - main
+            coude = grip + e * 3.5
+            if poids > 0:
+                coude = coude.lerp(main + DIR_BRAS_COUP * 3.5, poids)
+            d = coude - main
             d.normalize()
             haut = F.to_3x3().normalized() @ Vector((0, 1, 0))
             if abs(d.dot(haut)) > 0.95:
@@ -891,7 +897,10 @@ else:
             W = arme(p, R, G)
             for o, m0 in base_c.items():
                 o.matrix_world = C @ W @ Ti_d @ Ci @ m0
-            Bd = bras_cadre(R, COUTEAU_MAIN + BRAS_DROIT_DECALAGE, BRAS_DROIT_DIR, COUTEAU_MAIN)
+            poids = 0.0
+            if NOM.startswith("coup"):  # comme poidsBrasCoup dans le jeu
+                poids = max(0.0, min(1.0, p / 0.12)) * max(0.0, min(1.0, (1 - p) / 0.15))
+            Bd = bras_cadre(R, COUTEAU_MAIN + BRAS_DROIT_DECALAGE, BRAS_DROIT_DIR, COUTEAU_MAIN, poids)
             Bg = bras_cadre(G, BRAS_GAUCHE_MAIN, BRAS_GAUCHE_DIR, BRAS_GAUCHE_MAIN)
             for o, m0 in base_d.items():
                 o.matrix_world = C @ Bd @ Ci @ m0
