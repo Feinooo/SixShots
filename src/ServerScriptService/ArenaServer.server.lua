@@ -712,7 +712,7 @@ local function poserMapImportee(t, nomSource, demi)
 			local neon = string.sub(n, 1, 5) == "Neon_" or string.sub(n, 1, 4) == "Pad_"
 			c.Material = neon and Enum.Material.Neon or Enum.Material.SmoothPlastic
 			c.MaterialVariant = neon and "" or MATERIAU_MAT
-			c.CastShadow = not neon
+			c.CastShadow = false -- map sans ombres (rendu clair et net) : en plus c'est moins cher
 			local auSol = c.Position.Y - c.Size.Y / 2 <= t.O.Y + 0.2
 			if not neon and CONFIG.TEXTURE_GRILLE ~= "" then quadriller(c, auSol) end
 			-- fluidité : seules les jump pads ont besoin des contacts (Touched) ; le tir passe par des raycasts (CanQuery)
@@ -1042,9 +1042,9 @@ local CARTES = {
 		-- map arcade modélisée dans Blender (blender/map_arcade.py -> map_arcade.fbx -> ServerStorage.MapArcade)
 		id = "Arcade", nom = "ARCADE PLAZA", desc = "Arcade arena", couleur = "#FF4FA0",
 		demi = 124, -- demi-largeur intérieure = face intérieure des murs (map 248 x 248)
-		-- jour « cartoon » : soleil plus bas (ombres longues), ombres nettes et plus foncées (ambiance plus basse),
-		-- pas d'éblouissement (glare 0, bloom seulement sur les néons, exposition un peu baissée), couleurs vives et contrastées
-		lumiere = { heure = 15.4, eclat = 3.1, ambiance = Color3.fromRGB(70, 70, 76), dehors = Color3.fromRGB(76, 76, 82), densite = 0.1, atm = Color3.fromRGB(225, 230, 242), decay = Color3.fromRGB(190, 198, 220), brume = 0, glare = 0, saturation = 0.38, contraste = 0.24, teinte = Color3.fromRGB(255, 250, 242), expo = -0.1, nuages = 0.35, bloom = { 0.25, 18, 2.4 }, rayons = 0, ombre = 0.04 },
+		-- rendu CLAIR et NET, sans ombres (choix du user) : lumière uniforme et assez forte, pas de brume ni de halo,
+		-- couleurs franches sans exagérer le contraste
+		lumiere = { heure = 13, eclat = 2, ambiance = Color3.fromRGB(150, 150, 156), dehors = Color3.fromRGB(162, 162, 168), densite = 0, atm = Color3.fromRGB(240, 244, 255), decay = Color3.fromRGB(220, 228, 245), brume = 0, glare = 0, saturation = 0.25, contraste = 0.12, teinte = Color3.fromRGB(255, 255, 255), expo = 0, nuages = 0.3, bloom = { 0, 8, 3 }, rayons = 0, ombre = 0, ombres = false },
 		construire = function(t)
 			poserMapImportee(t, "MapArcade", 124)
 		end,
@@ -1123,7 +1123,7 @@ local function appliquerLumiere(l)
 	Lighting.Brightness = l.eclat
 	Lighting.Ambient = l.ambiance
 	Lighting.OutdoorAmbient = l.dehors
-	Lighting.GlobalShadows = true
+	Lighting.GlobalShadows = l.ombres ~= false -- false = aucune ombre (map Arcade)
 	Lighting.ShadowSoftness = l.ombre or 0.25
 	Lighting.EnvironmentDiffuseScale = 1
 	Lighting.EnvironmentSpecularScale = 1
