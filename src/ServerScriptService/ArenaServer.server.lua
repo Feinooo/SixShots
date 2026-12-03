@@ -619,12 +619,16 @@ local PALETTE_ARCADE = {
 local THEME_ARCADE = {
 	sol = Color3.fromRGB(38, 37, 36), mur = Color3.fromRGB(54, 53, 52),
 	structure = Color3.fromRGB(255, 132, 0), pad = Color3.fromRGB(255, 214, 0),
+	plateforme = Color3.fromRGB(20, 20, 22), -- grandes surfaces planes : étages, passerelles, pentes, nids, rampes
 }
 local function couleurArcade(nom)
 	if THEME_ARCADE then
 		if string.sub(nom, 1, 3) == "Sol" then return THEME_ARCADE.sol end
 		if string.sub(nom, 1, 4) == "Mur_" then return THEME_ARCADE.mur end
 		if string.sub(nom, 1, 4) == "Pad_" then return THEME_ARCADE.pad end
+		for _, mot in ipairs({ "_Niveau", "_Passerelle", "_Pente", "_Nid_", "_Rampe" }) do
+			if string.find(nom, mot, 1, true) then return THEME_ARCADE.plateforme end
+		end
 		return THEME_ARCADE.structure
 	end
 	for cle, c in pairs(PALETTE_ARCADE) do
