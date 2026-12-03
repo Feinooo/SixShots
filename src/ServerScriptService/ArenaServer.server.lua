@@ -615,7 +615,18 @@ local PALETTE_ARCADE = {
 	Bleu = Color3.fromRGB(28, 104, 255), Cyan = Color3.fromRGB(0, 214, 255), Violet = Color3.fromRGB(146, 64, 255),
 	Rose = Color3.fromRGB(255, 82, 176), Vert = Color3.fromRGB(36, 222, 112), Corail = Color3.fromRGB(255, 122, 122), Ciel = Color3.fromRGB(104, 186, 255),
 }
+-- THÈME (demande du user) : sol + murs gris très foncé, toutes les structures orange, jump pads jaunes
+local THEME_ARCADE = {
+	sol = Color3.fromRGB(38, 37, 36), mur = Color3.fromRGB(54, 53, 52),
+	structure = Color3.fromRGB(255, 132, 0), pad = Color3.fromRGB(255, 214, 0),
+}
 local function couleurArcade(nom)
+	if THEME_ARCADE then
+		if string.sub(nom, 1, 3) == "Sol" then return THEME_ARCADE.sol end
+		if string.sub(nom, 1, 4) == "Mur_" then return THEME_ARCADE.mur end
+		if string.sub(nom, 1, 4) == "Pad_" then return THEME_ARCADE.pad end
+		return THEME_ARCADE.structure
+	end
 	for cle, c in pairs(PALETTE_ARCADE) do
 		if string.find(nom, "_" .. cle, 1, true) then return c end
 	end
