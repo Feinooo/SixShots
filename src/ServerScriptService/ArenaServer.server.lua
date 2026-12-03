@@ -102,7 +102,6 @@ local SKINS = {
 	{ id = "Void",   nom = "Void",       prix = 8000, niveau = 20, corps = Color3.fromRGB(46, 22, 78),    matCorps = "Glass",  crosse = Color3.fromRGB(16, 8, 26),   matCrosse = "SmoothPlastic", detail = Color3.fromRGB(190, 110, 255), accent = Color3.fromRGB(190, 110, 255) },
 }
 
-local NOMS_BOTS = { "Ghost", "Viper", "Nova", "Blaze", "Rook", "Echo", "Kilo", "Raven", "Jinx", "Atlas", "Onyx", "Zero" }
 
 ---------------------------------------------------------------------------
 -- OUTILS
@@ -1409,7 +1408,7 @@ end
 local function publierScores()
 	local liste = {}
 	for _, s in pairs(scores) do
-		table.insert(liste, { n = s.nom, k = s.kills, m = s.morts, b = s.bot or nil, u = s.userId })
+		table.insert(liste, { n = s.nom, k = s.kills, m = s.morts, u = s.userId })
 	end
 	table.sort(liste, function(a, b)
 		if a.k ~= b.k then return a.k > b.k end
@@ -1475,7 +1474,7 @@ local function enregistrer(modele, infos)
 		infos.joueur:SetAttribute("Serie", 0)
 	end
 	if not scores[infos.cle] and not infos.mannequin then
-		scores[infos.cle] = { nom = infos.nom, kills = 0, morts = 0, bot = infos.bot ~= nil, userId = infos.joueur and infos.joueur.UserId or nil }
+		scores[infos.cle] = { nom = infos.nom, kills = 0, morts = 0, bot = infos.bot ~= nil, userId = infos.joueur and infos.joueur.UserId or (infos.bot and infos.bot.avatar and infos.bot.avatar.userId) or nil }
 		publierScores()
 	end
 	if infos.mannequin then
@@ -2031,12 +2030,92 @@ end
 ---------------------------------------------------------------------------
 local ANIMS_BOT = { idle = "rbxassetid://507766666", course = "rbxassetid://507767714", arme = "rbxassetid://507768375" }
 
-local function creerIdentiteBot(i)
+-- BOTS « COMME DE VRAIS JOUEURS » :
+--  * avatar d'un vrai compte Roblox tiré au hasard (vêtements, accessoires, couleurs, morphologie) ; la photo du
+--    tableau des scores est celle de ce compte, pour que tout colle
+--  * pseudo généré au hasard dans le style des pseudos Roblox ordinaires (prénom + chiffres, deux mots collés,
+--    « itz », un « _ »…), jamais deux fois le même dans une partie, jamais le nom d'un joueur présent
+--  * plus de « [BOT] » au-dessus de la tête ni de « (bot) » dans les scores
+local PRENOMS = {
+	"maya", "leo", "ava", "noah", "zoe", "liam", "ella", "lucas", "mia", "owen", "lily", "aiden", "chloe", "ryan",
+	"nora", "caleb", "ruby", "jaden", "isla", "mason", "sofia", "dylan", "hazel", "kai", "aria", "eli", "finn",
+	"ivy", "theo", "max", "sam", "alex", "jordan", "tyler", "emma", "jake", "ben", "kayla", "nico", "adam",
+	"sara", "milo", "jade", "evan", "lena", "oscar", "nina", "hugo", "rosa", "felix", "tess", "marco", "lola",
+}
+local MOTS = {
+	"mochi", "boba", "kiwi", "mango", "pixel", "cloud", "frost", "sunny", "maple", "olive", "waffle", "noodle",
+	"pebble", "toast", "cookie", "peach", "honey", "comet", "orbit", "lemon", "berry", "cocoa", "ziggy", "bubble",
+	"velvet", "cosmo", "jelly", "panda", "otter", "koala", "bean", "sprout", "cactus", "marble", "coral", "misty",
+	"breeze", "nugget", "dino", "rocket", "biscuit", "muffin", "pickle", "taco", "sushi", "latte", "mint", "plum",
+	"cherry", "melon", "lychee", "tofu", "sky", "moon", "star", "river", "willow", "ember", "frog", "duck", "bunny",
+}
+local function majuscule(m) return string.upper(string.sub(m, 1, 1)) .. string.sub(m, 2) end
+local function chiffres(nmin, nmax)
+	local s = ""
+	for _ = 1, math.random(nmin, nmax) do s ..= tostring(math.random(0, 9)) end
+	return s
+end
+local function au(t) return t[math.random(1, #t)] end
+local MODELES_PSEUDO = {
+	function() return au(PRENOMS) .. chiffres(2, 4) end,                          -- maya2093
+	function() return majuscule(au(PRENOMS)) .. chiffres(1, 3) end,               -- Leo07
+	function() return majuscule(au(MOTS)) .. majuscule(au(MOTS)) end,             -- MochiCloud
+	function() return au(MOTS) .. au(MOTS) .. chiffres(0, 2) end,                 -- kiwiboba4
+	function() return au(PRENOMS) .. "_" .. au(MOTS) end,                         -- leo_pebble
+	function() return au(MOTS) .. "_" .. chiffres(2, 3) end,                      -- frost_772
+	function() return "itz" .. majuscule(au(PRENOMS)) .. chiffres(0, 2) end,      -- itzAva12
+	function() return "x" .. majuscule(au(PRENOMS)) .. "x" .. chiffres(0, 2) end, -- xNorax
+	function() return majuscule(au(PRENOMS)) .. majuscule(au(MOTS)) end,          -- MiloMango
+	function() return au(MOTS) .. au(PRENOMS) .. chiffres(2, 2) end,              -- honeyeli09
+	function()                                                                    -- Mxrcus, jadennn
+		local p = au(PRENOMS)
+		if math.random() < 0.5 then
+			local i = string.find(p, "[aeiou]", 2)
+			if i then p = string.sub(p, 1, i - 1) .. "x" .. string.sub(p, i + 1) end
+			return majuscule(p)
+		end
+		return p .. string.rep(string.sub(p, -1), math.random(2, 3))
+	end,
+}
+local function genererPseudo(pris)
+	for _ = 1, 50 do
+		local n = au(MODELES_PSEUDO)()
+		if #n >= 3 and #n <= 20 and not pris[string.lower(n)] then return n end
+	end
+	return au(PRENOMS) .. chiffres(4, 4)
+end
+
+-- réserve d'avatars : des comptes Roblox tirés au hasard, gardés seulement s'ils ont un vrai look
+-- (haut + bas + cheveux ou chapeau). Remplie en fond au démarrage du serveur.
+local avatarsBots = {}
+task.spawn(function()
+	local essais = 0
+	while #avatarsBots < 24 and essais < 300 do
+		essais += 1
+		local id = math.random(2, 450) * 10000000 + math.random(0, 9999999)
+		local ok, desc = pcall(function() return Players:GetHumanoidDescriptionFromUserId(id) end)
+		if ok and desc and (desc.Shirt ~= 0 or desc.GraphicTShirt ~= 0) and desc.Pants ~= 0
+			and (desc.HairAccessory ~= "" or desc.HatAccessory ~= "") then
+			table.insert(avatarsBots, { desc = desc, userId = id })
+		end
+		task.wait(0.15)
+	end
+end)
+
+-- pris = pseudos déjà utilisés (en minuscules) ; avatarsPris = avatars déjà donnés à un bot de cette partie
+local function creerIdentiteBot(i, pris, avatarsPris)
+	local avatar
+	for _ = 1, 10 do
+		local a = avatarsBots[math.random(1, math.max(#avatarsBots, 1))]
+		if a and not avatarsPris[a] then avatar = a break end
+	end
+	if avatar then avatarsPris[avatar] = true end
 	local peaux = { Color3.fromRGB(234, 184, 146), Color3.fromRGB(204, 142, 105), Color3.fromRGB(160, 105, 70), Color3.fromRGB(110, 70, 45) }
 	local hauts = { Color3.fromRGB(40, 44, 52), Color3.fromRGB(70, 80, 60), Color3.fromRGB(120, 40, 40), Color3.fromRGB(40, 70, 120), Color3.fromRGB(200, 200, 205) }
 	return {
 		cle = "B" .. i,
-		nom = NOMS_BOTS[(i - 1) % #NOMS_BOTS + 1],
+		nom = genererPseudo(pris),
+		avatar = avatar,
 		peau = peaux[math.random(1, #peaux)],
 		haut = hauts[math.random(1, #hauts)],
 		bas = Color3.fromRGB(math.random(30, 70), math.random(30, 60), math.random(30, 60)),
@@ -2056,13 +2135,19 @@ local function chargerAnim(animator, id, priorite)
 end
 
 apparaitreBot = function(id)
-	local desc = Instance.new("HumanoidDescription")
-	desc.HeadColor = id.peau
-	desc.LeftArmColor = id.peau
-	desc.RightArmColor = id.peau
-	desc.TorsoColor = id.haut
-	desc.LeftLegColor = id.bas
-	desc.RightLegColor = id.bas
+	local desc
+	if id.avatar then
+		desc = id.avatar.desc:Clone() -- look d'un vrai compte
+	else
+		-- réserve d'avatars pas encore prête (tout début du serveur) : perso uni
+		desc = Instance.new("HumanoidDescription")
+		desc.HeadColor = id.peau
+		desc.LeftArmColor = id.peau
+		desc.RightArmColor = id.peau
+		desc.TorsoColor = id.haut
+		desc.LeftLegColor = id.bas
+		desc.RightLegColor = id.bas
+	end
 	local ok, modele = pcall(function() return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15) end)
 	if not ok or not modele then
 		warn("[SIX SHOTS] Bot impossible à créer : " .. tostring(modele))
@@ -2072,7 +2157,7 @@ apparaitreBot = function(id)
 	modele.Name = id.nom
 	local hum = modele:FindFirstChildOfClass("Humanoid")
 	local hrp = modele:FindFirstChild("HumanoidRootPart")
-	hum.DisplayName = id.nom .. " [BOT]"
+	hum.DisplayName = id.nom
 	hum.MaxHealth = CONFIG.PV
 	hum.Health = CONFIG.PV
 	hum.WalkSpeed = CONFIG.BOT.VITESSE
@@ -2437,7 +2522,16 @@ local function demarrerMatch(carte)
 	local prets = joueursPrets()
 	for _, j in ipairs(prets) do task.spawn(faireApparaitre, j) end
 	local nbBots = math.max(0, CONFIG.REMPLIR_AVEC_BOTS - #prets)
-	for i = 1, nbBots do task.spawn(apparaitreBot, creerIdentiteBot(i)) end
+	local pris, avatarsPris = {}, {}
+	for _, j in ipairs(Players:GetPlayers()) do
+		pris[string.lower(j.Name)] = true
+		pris[string.lower(j.DisplayName)] = true
+	end
+	for i = 1, nbBots do
+		local id = creerIdentiteBot(i, pris, avatarsPris)
+		pris[string.lower(id.nom)] = true
+		task.spawn(apparaitreBot, id)
+	end
 end
 
 finirMatch = function()
@@ -2466,7 +2560,7 @@ finirMatch = function()
 	if gagnant and gagnant.kills == 0 then gagnant = nil end
 	local top = {}
 	for i = 1, math.min(5, #liste) do
-		top[i] = { n = liste[i].nom, k = liste[i].kills, m = liste[i].morts, b = liste[i].bot }
+		top[i] = { n = liste[i].nom, k = liste[i].kills, m = liste[i].morts }
 	end
 	for _, j in ipairs(Players:GetPlayers()) do
 		local cle = "J" .. j.UserId

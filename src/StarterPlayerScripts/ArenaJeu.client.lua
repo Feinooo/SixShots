@@ -957,7 +957,7 @@ local function majTableau()
 		if i > 12 then break end
 		local moi = (s.u == joueur.UserId)
 		local ligne = arrondi(cadre(UI.lignes, { Size = UDim2.new(1, 0, 0, 26), BackgroundColor3 = moi and Color3.fromRGB(70, 52, 20) or THEME.carte, LayoutOrder = i }), 6)
-		texte(ligne, { Position = UDim2.fromOffset(10, 0), Size = UDim2.new(0.6, -10, 1, 0), Text = i .. ".  " .. tostring(s.n) .. (s.b and "  (bot)" or ""), TextSize = 13, TextColor3 = moi and THEME.accent or THEME.texte, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd })
+		texte(ligne, { Position = UDim2.fromOffset(10, 0), Size = UDim2.new(0.6, -10, 1, 0), Text = i .. ".  " .. tostring(s.n), TextSize = 13, TextColor3 = moi and THEME.accent or THEME.texte, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd })
 		texte(ligne, { Position = UDim2.fromScale(0.6, 0), Size = UDim2.fromScale(0.2, 1), Text = tostring(s.k), Font = F.titre, TextSize = 14 })
 		texte(ligne, { Position = UDim2.fromScale(0.8, 0), Size = UDim2.fromScale(0.2, 1), Text = tostring(s.m), Font = F.titre, TextSize = 14, TextColor3 = THEME.gris })
 	end
@@ -2200,7 +2200,7 @@ RE.Fin.OnClientEvent:Connect(function(data)
 	UI.finGagnant.Text = data.gagnant and ("WINNER: " .. string.upper(data.gagnant) .. "  -  " .. tostring(data.killsGagnant) .. " KILLS  -  " .. tostring(data.carte)) or "NO WINNER"
 	for i, s in ipairs(data.top or {}) do
 		local ligne = arrondi(cadre(UI.finListe, { Size = UDim2.new(1, 0, 0, 32), BackgroundColor3 = THEME.carte, LayoutOrder = i }), 8)
-		texte(ligne, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(0.7, -12, 1, 0), Text = i .. ".  " .. tostring(s.n) .. (s.b and "  (bot)" or ""), Font = F.titre, TextSize = 15, TextColor3 = i == 1 and THEME.accent or THEME.texte, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd })
+		texte(ligne, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(0.7, -12, 1, 0), Text = i .. ".  " .. tostring(s.n), Font = F.titre, TextSize = 15, TextColor3 = i == 1 and THEME.accent or THEME.texte, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd })
 		texte(ligne, { Position = UDim2.fromScale(0.7, 0), Size = UDim2.new(0.3, -12, 1, 0), Text = tostring(s.k) .. " / " .. tostring(s.m), Font = F.titre, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right })
 	end
 	UI.finGains.Text = (data.pieces or 0) > 0 and ("+" .. data.pieces .. " COINS     +" .. tostring(data.xp) .. " XP") or ""
