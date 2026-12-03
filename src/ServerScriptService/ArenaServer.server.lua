@@ -630,9 +630,9 @@ local PALETTE_ARCADE = {
 }
 -- THÈME (demande du user) : sol + murs gris très foncé, toutes les structures orange, jump pads jaunes
 local THEME_ARCADE = {
-	sol = Color3.fromRGB(56, 56, 58), mur = Color3.fromRGB(70, 70, 74),
+	sol = Color3.fromRGB(118, 120, 126), mur = Color3.fromRGB(84, 86, 94), -- sol gris moyen-clair : les joueurs ressortent mieux
 	structure = Color3.fromRGB(255, 132, 0), pad = Color3.fromRGB(255, 214, 0),
-	plateforme = Color3.fromRGB(20, 20, 22), -- grandes surfaces planes : étages, passerelles, pentes, nids, rampes
+	plateforme = Color3.fromRGB(46, 48, 56), -- grandes surfaces planes : étages, passerelles, pentes, nids, rampes
 }
 local function couleurArcade(nom)
 	if THEME_ARCADE then
@@ -1057,8 +1057,8 @@ local CARTES = {
 		id = "Arcade", nom = "ARCADE PLAZA", desc = "Arcade arena", couleur = "#FF4FA0",
 		demi = 124, -- demi-largeur intérieure = face intérieure des murs (map 248 x 248)
 		-- rendu CLAIR et NET, sans ombres (choix du user) : lumière uniforme et assez forte, pas de brume ni de halo,
-		-- couleurs franches sans exagérer le contraste
-		lumiere = { heure = 13, eclat = 2, ambiance = Color3.fromRGB(150, 150, 156), dehors = Color3.fromRGB(162, 162, 168), densite = 0, atm = Color3.fromRGB(240, 244, 255), decay = Color3.fromRGB(220, 228, 245), brume = 0, glare = 0, saturation = 0.25, contraste = 0.12, teinte = Color3.fromRGB(255, 255, 255), expo = 0, nuages = 0.3, bloom = { 0, 8, 3 }, rayons = 0, ombre = 0, ombres = false },
+		-- couleurs franches sans exagérer le contraste ; ombrage léger (dessus clairs, côtés un peu plus foncés) grâce au soleil plus fort que l'ambiance
+		lumiere = { heure = 13.5, eclat = 2.6, ambiance = Color3.fromRGB(112, 112, 118), dehors = Color3.fromRGB(120, 120, 126), densite = 0, atm = Color3.fromRGB(240, 244, 255), decay = Color3.fromRGB(220, 228, 245), brume = 0, glare = 0, saturation = 0.25, contraste = 0.12, teinte = Color3.fromRGB(255, 255, 255), expo = 0, nuages = 0.3, bloom = { 0, 8, 3 }, rayons = 0, ombre = 0, ombres = false },
 		construire = function(t)
 			poserMapImportee(t, "MapArcade", 124)
 		end,
