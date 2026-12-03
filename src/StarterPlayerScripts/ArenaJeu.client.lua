@@ -34,6 +34,42 @@ for _, nom in ipairs({ "Tir", "Recharger", "Couteau", "Effet", "Touche", "Degat"
 end
 local modeles = ReplicatedStorage:WaitForChild("ArenaModeles")
 
+-- MODE ADMIN (tests) : F2 = invincible oui / non, seulement si le serveur t'a donné l'attribut « Admin »
+-- (en Studio : toujours ; en jeu publié : CONFIG.ADMIN.IDS du serveur). Petit texte en haut à gauche.
+do
+	local remoteAdmin = dossierRemotes:WaitForChild("Admin", 10)
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "ArenaAdmin"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 50
+	gui.IgnoreGuiInset = true
+	local label = Instance.new("TextLabel")
+	label.Position = UDim2.fromOffset(14, 10)
+	label.Size = UDim2.fromOffset(260, 18)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.GothamBold
+	label.TextSize = 12
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.TextStrokeTransparency = 0.6
+	label.Parent = gui
+	gui.Parent = joueur:WaitForChild("PlayerGui")
+	local function majAdmin()
+		label.Visible = joueur:GetAttribute("Admin") == true
+		local on = joueur:GetAttribute("Invincible") == true
+		label.Text = on and "ADMIN - GOD MODE ON (F2)" or "ADMIN - GOD MODE OFF (F2)"
+		label.TextColor3 = on and Color3.fromRGB(255, 200, 60) or Color3.fromRGB(170, 170, 175)
+	end
+	joueur:GetAttributeChangedSignal("Admin"):Connect(majAdmin)
+	joueur:GetAttributeChangedSignal("Invincible"):Connect(majAdmin)
+	majAdmin()
+	UserInputService.InputBegan:Connect(function(input, gpe)
+		if gpe or input.KeyCode ~= Enum.KeyCode.F2 then return end
+		if remoteAdmin and joueur:GetAttribute("Admin") then
+			remoteAdmin:FireServer(not joueur:GetAttribute("Invincible"))
+		end
+	end)
+end
+
 local CFG = { cadence = 0.42, recharge = 2, balles = 6, portee = 600, couteau = 0.55, killsVictoire = 25, reapparition = 3, vitesse = 16 }
 local function lireConfig()
 	local ok, t = pcall(function() return HttpService:JSONDecode(ReplicatedStorage:GetAttribute("Config") or "") end)

@@ -72,6 +72,10 @@ local CONFIG = {
 	TAILLE_CARREAU = 4,                  -- taille d'un carré du quadrillage, en studs
 	CARTE_TEST = "Arcade",               -- map toujours proposée au vote (pour la tester) ; nil = vote normal
 	MAJ_CLASSEMENTS = 120,               -- secondes entre deux mises à jour des top 100
+
+	-- MODE ADMIN (pour tester tranquillement) : en Studio tout le monde est admin, en jeu publié seulement ces UserId.
+	-- Admin invincible = ne prend aucun dégât. F2 en jeu l'active / le coupe.
+	ADMIN = { IDS = { 1582569757 }, INVINCIBLE_EN_STUDIO = true },
 }
 
 -- Skins (le couteau prend les mêmes couleurs). mat* = nom d'un Enum.Material.
@@ -152,7 +156,24 @@ local R = {
 	Fin = remote("Fin"), Message = remote("Message"), Niveau = remote("Niveau"),
 	Jouer = remote("Jouer"), Voter = remote("Voter"), Reglages = remote("Reglages"), Reapparaitre = remote("Reapparaitre"),
 	Boutique = remote("Boutique", true), Classements = remote("Classements", true),
+	Admin = remote("Admin"),
 }
+
+-- MODE ADMIN : attributs joueur « Admin » et « Invincible » (le client affiche l'état et envoie F2)
+local function estAdmin(joueur)
+	return RunService:IsStudio() or table.find(CONFIG.ADMIN.IDS, joueur.UserId) ~= nil
+end
+local function preparerAdmin(joueur)
+	if not estAdmin(joueur) then return end
+	joueur:SetAttribute("Admin", true)
+	joueur:SetAttribute("Invincible", RunService:IsStudio() and CONFIG.ADMIN.INVINCIBLE_EN_STUDIO or false)
+end
+Players.PlayerAdded:Connect(preparerAdmin)
+for _, j in ipairs(Players:GetPlayers()) do preparerAdmin(j) end
+R.Admin.OnServerEvent:Connect(function(joueur, actif)
+	if not estAdmin(joueur) then return end
+	joueur:SetAttribute("Invincible", actif == true)
+end)
 
 ReplicatedStorage:SetAttribute("NomJeu", CONFIG.NOM_JEU)
 ReplicatedStorage:SetAttribute("Config", HttpService:JSONEncode({
@@ -1416,6 +1437,7 @@ local function infliger(attaquant, cible, degats, zone, arme, point)
 	local hum = cible.humanoid
 	if not hum or hum.Health <= 0 then return false end
 	if os.clock() < (cible.protegeJusqua or 0) then return false end
+	if cible.joueur and cible.joueur:GetAttribute("Invincible") then return false end -- mode admin
 	cible.derniereAttaque = { par = attaquant, tete = zone == "tete", arme = arme, t = os.clock() }
 	hum.Health = math.max(0, hum.Health - degats)
 	local tue = hum.Health <= 0
