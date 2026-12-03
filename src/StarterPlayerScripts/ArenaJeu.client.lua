@@ -1368,12 +1368,12 @@ end
 -- sur les surfaces dures touchées en rasant et traverse les pièces fines. Les traînées viennent d'une réserve
 -- (pool) au lieu d'être recréées à chaque tir. Les dégâts, eux, sont décidés par le serveur.
 local BALLE_DEFAUT = {
-	VITESSE = 1000, GRAVITE = 0.15, DUREE = 1.2, RICOCHET_ANGLE = 12, RICOCHET_DURETE = 5, RICOCHETS_MAX = 2,
+	VITESSE = 2500, GRAVITE = 0.15, DUREE = 0.5, RICOCHET_ANGLE = 12, RICOCHET_DURETE = 5, RICOCHETS_MAX = 2,
 	PERTE_RICOCHET = 0.25, PENETRATION = 3, FROLEMENT = 5, DURETES = { Default = 5 },
 }
 local function reglagesBalle() return CFG.balle or BALLE_DEFAUT end
 local LOIN = CFrame.new(0, 1e6, 0)
-local LONGUEUR_TRAINEE = 9
+local LONGUEUR_TRAINEE = 16
 local reserveTrainees = {}
 local ballesVisu = {}
 local paramsVisu = RaycastParams.new()
