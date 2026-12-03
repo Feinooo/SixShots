@@ -2179,42 +2179,39 @@ local GESTES = {
 	-- Pour la lame (vers la gauche) : roulis négatif = la pointe monte (-1.57 = verticale, plus = vers la droite).
 	-- (v2, d'après les images HD du clip 045242521 : 824-842 et 860-910)
 	-- lacet = la lame tourne sur elle-même (vue par la tranche quand elle fend l'air)
-	coupDroit = { -- 1er coup : la main monte un peu à droite et la lame se dresse (pointe en l'air, un peu
-		-- vers la droite), puis le bras balaie en diagonale jusqu'en bas à gauche EN GARDANT LA LAME DROITE
-		-- (vue par la tranche au milieu), sort de l'écran à 0,21 s, reste caché, revient par le bas à droite
+	coupDroit = { -- 1er coup : coup CIRCULAIRE de gauche à droite, lame à l'horizontale. La main part armer à
+		-- gauche (lame vers la gauche), puis balaie vers la droite en arc (un peu plus loin au milieu) en
+		-- gardant la lame bien visible à l'horizontale, et sort de l'écran à droite
 		duree = 0.55,
 		droite = {
 			{ 0.00, 0, 0, 0, 0, 0, 0 },
-			{ 0.06, 0.10, -0.15, 0.00, 0, 0, 0.35 },                   -- la main descend un peu, la lame pique vers le bas
-			{ 0.12, 0.15, -0.20, 0.30, 0, 0, 0.20, "vif" },
-			{ 0.18, 0.30, 0.85, 0.40, 0.10, 0.00, -2.45 },            -- armé TOUT PRÈS : grosse lame penchée à droite
-			{ 0.24, -0.40, 0.50, 0.20, 0.05, -0.60, -2.00 },           -- remonte un peu vers la gauche (l'arc)
-			{ 0.30, -1.28, 0.15, 0.10, 0.00, -1.20, -1.65 },           -- redescend au milieu, lame dressée par la tranche
-			{ 0.36, -1.97, -0.25, 0.00, -0.05, -1.00, -1.45 },
-			{ 0.42, -3.02, -1.00, 0.00, -0.10, -0.80, -1.30 },         -- en bas à gauche
-			{ 0.49, -3.80, -1.60, 0.05, -0.10, -0.70, -1.20 },         -- sort de l'écran en bas à gauche
-			{ 0.62, -1.00, -2.60, 0.20, 0.20, -0.30, -0.40, "tenu" },  -- caché sous l'écran
-			{ 0.73, 0.48, -0.89, 0.05, 0.05, -0.05, 0.10, "vif" },     -- revient par le bas à droite
-			{ 0.85, 0.04, -0.06, 0, 0.02, 0, -0.02 },
+			{ 0.08, -1.90, 0.55, 0.25, 0.00, 0.25, 0.00 },
+			{ 0.16, -3.20, 0.70, 0.30, 0.00, 0.45, 0.05, "lent" },     -- armé à gauche, lame horizontale vers la gauche
+			{ 0.24, -2.80, 0.80, 0.00, 0.00, 0.20, 0.05 },             -- le coup part
+			{ 0.31, -1.60, 0.85, -0.20, 0.00, -0.10, 0.05 },           -- au milieu, un peu plus loin (l'arc)
+			{ 0.38, -0.40, 0.75, -0.15, 0.00, -0.40, 0.05 },           -- la lame tourne un peu avec le bras
+			{ 0.45, 0.90, 0.50, 0.05, 0.00, -0.70, 0.05 },             -- à droite
+			{ 0.52, 2.40, 0.00, 0.30, 0.00, -0.95, 0.05 },             -- sort de l'écran à droite
+			{ 0.65, 1.20, -2.40, 0.20, 0.20, -0.30, -0.30, "tenu" },   -- caché sous l'écran
+			{ 0.76, 0.48, -0.89, 0.05, 0.05, -0.05, 0.10, "vif" },     -- revient par le bas à droite
+			{ 0.87, 0.04, -0.06, 0, 0.02, 0, -0.02 },
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
-	coupRevers = { -- 2e coup : le bras plonge sous l'écran, ressort à gauche (lame vers la gauche), monte au
-		-- centre et la lame pointe en haut à gauche, puis grande diagonale vers le BAS À DROITE en traînant la
-		-- lame (toujours pointée en haut à gauche), sort en bas à droite et revient presque aussitôt
+	coupRevers = { -- 2e coup : part un peu du haut à droite (lame pointée en haut à gauche), descend en arc un
+		-- peu circulaire (bombé vers le milieu) jusqu'en bas à droite, puis sort de l'écran
 		duree = 0.53,
 		droite = {
 			{ 0.00, 0, 0, 0, 0, 0, 0, "vif" },
-			{ 0.075, -1.62, -1.36, 0, 0.10, 0, 0.20 },                 -- plonge sous l'écran
-			{ 0.19, -2.46, -0.89, 0, 0.05, 0, 0.10 },                  -- remonte à gauche
-			{ 0.245, -2.11, -0.05, -0.10, 0, 0, 0.15 },                 -- ressort à gauche, lame vers la gauche
-			{ 0.32, -1.41, 0.65, -0.20, -0.05, -0.20, -0.70 },         -- au centre en haut, lame en haut à gauche
-			{ 0.415, -0.71, 0.53, -0.15, 0, -0.30, -0.80 },            -- la diagonale descend vers la droite
-			{ 0.51, 0.00, 0.13, -0.05, 0.05, -0.30, -0.80 },
-			{ 0.62, 1.05, -0.50, 0.05, 0.10, -0.25, -0.80 },           -- en bas à droite
-			{ 0.755, 1.89, -1.09, 0.10, 0.15, -0.20, -0.70 },          -- sort de l'écran en bas à droite
-			{ 0.85, 0.90, -1.90, 0.10, 0.15, -0.20, -0.30, "vif" },    -- caché
-			{ 0.94, 0.03, -0.08, 0, 0.02, 0, 0, "vif" },               -- déjà revenue
+			{ 0.10, 0.20, 1.10, 0.15, 0.05, -0.20, -0.70 },            -- monte en haut à droite
+			{ 0.18, 0.05, 1.60, 0.25, 0.05, -0.30, -1.10, "lent" },    -- armé en haut à droite
+			{ 0.27, -0.55, 1.10, -0.20, 0.00, -0.30, -0.85 },          -- l'arc part vers le milieu
+			{ 0.36, -0.75, 0.20, -0.35, 0.00, -0.30, -0.55 },          -- au creux de l'arc
+			{ 0.45, -0.20, -0.75, -0.15, 0.05, -0.30, -0.35 },         -- redescend vers la droite
+			{ 0.54, 0.80, -1.45, 0.10, 0.10, -0.25, -0.25 },           -- en bas à droite
+			{ 0.62, 1.70, -2.30, 0.15, 0.15, -0.20, -0.20 },           -- sort de l'écran en bas à droite
+			{ 0.74, 0.90, -2.20, 0.10, 0.15, -0.15, -0.20, "tenu" },   -- caché
+			{ 0.88, 0.10, -0.25, 0.02, 0.03, 0, 0, "vif" },            -- revient
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
