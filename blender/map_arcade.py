@@ -184,9 +184,38 @@ def repere(nom, x, y, z):
     o = objet(nom, bm, 0, garder_nom=True)
     o.data.materials[0] = materiau("Violet", True)
 
+def anneau(base, cx, cy, z0, r_in, r_out, h, sommets=64, rond=0.04):
+    """Anneau plat (couronne) : rayon intérieur r_in, extérieur r_out, épaisseur h."""
+    bm = bmesh.new()
+    cercles = []
+    for z in (z0, z0 + h):
+        for r in (r_in, r_out):
+            cercles.append([bm.verts.new((cx + r * math.cos(2 * math.pi * i / sommets),
+                                          cy + r * math.sin(2 * math.pi * i / sommets), z)) for i in range(sommets)])
+    bi, be, hi, he = cercles
+    for i in range(sommets):
+        j = (i + 1) % sommets
+        bm.faces.new((bi[i], bi[j], be[j], be[i]))      # dessous
+        bm.faces.new((hi[i], he[i], he[j], hi[j]))      # dessus
+        bm.faces.new((be[i], be[j], he[j], he[i]))      # bord extérieur
+        bm.faces.new((bi[i], hi[i], hi[j], bi[j]))      # bord intérieur
+    return objet(base, bm, rond)
+
 def pad(lettre, x, y, cible):
-    cylindre("Pad_" + lettre, x, y, 0, 2.6, 0.5, rond=0.2, garder_nom=True)
-    cylindre("Neon_Jaune_Anneau", x, y, 0, 3.3, 0.3, rond=0.12)
+    """JUMP PAD moderne : socle sombre arrondi, anneau néon fin, plaque de lancement jaune (le déclencheur),
+    et 3 flèches néon au sol qui montrent où la pad envoie."""
+    cylindre("Bloc_Noir_PadSocle", x, y, 0, 4.4, 0.6, rond=0.3, sommets=64)
+    anneau("Neon_Orange_PadAnneau", x, y, 0.6, 3.25, 3.7, 0.1)
+    cylindre("Pad_" + lettre, x, y, 0.6, 2.8, 0.22, rond=0.08, sommets=64, garder_nom=True)
+    dx, dy = cible[0] - x, cible[1] - y
+    n = math.hypot(dx, dy) or 1
+    ux, uy = dx / n, dy / n                      # direction vers la cible
+    vx, vy = -uy, ux
+    forme = [(0.55, 0), (-0.45, 1.0), (-1.05, 1.0), (-0.05, 0), (-1.05, -1.0), (-0.45, -1.0)]   # chevron
+    for dist in (6.5, 8.5, 10.5):
+        cx, cy = x + ux * dist, y + uy * dist
+        plan("Neon_Orange_Fleche", [(cx + (u * ux + v * vx) * 1.2, cy + (u * uy + v * vy) * 1.2) for u, v in forme],
+             0, 0.06, rond=0.02)
     repere("Cible_" + lettre, *cible)
 
 def sym4(f):
