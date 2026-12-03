@@ -528,6 +528,69 @@ for sx in (-1, 1):
     m = cylindre("Noir_Medaillon", L(10), 0.012, (sx * (h + 0.001), Yp(72), Zp(386)), axe="X", seg=32, biseau=0.004)
     couper(m, lambda bm, sx=sx, h=h: bm_cyl(bm, L(7.5), 0.006, (sx * (h + 0.008), Yp(72), Zp(386)), "X", 32))
 
+# ------------------------------------------------ 8) DÉTAILS « VRAI GUN » (surtout ce que voit la caméra : dessus et côté +X)
+def z_pont(x):
+    """Hauteur du dessus du pont (top strap) au pixel x : 157 à x=196 -> 163 à x=300."""
+    return Zp(157 + (x - 196) * 6.0 / 104.0)
+
+# a) canal de visée creusé dans le pont + stries anti-reflet au fond
+PENTE = math.degrees(math.atan2(z_pont(300) - z_pont(196), Yp(300) - Yp(196)))
+couper(corps, lambda bm: bm_boite(bm, (0.05, abs(Yp(318) - Yp(206)), 0.016),
+                                  (0, (Yp(318) + Yp(206)) / 2, z_pont(262)), rot=(PENTE, 0, 0)))
+for i in range(19):
+    xx = 210 + i * 5.6
+    boite("Fonce_Strie_Pont", (0.046, L(1.3), 0.004), (0, Yp(xx), z_pont(xx) - 0.0075), rot=(PENTE, 0, 0), biseau=0)
+
+# b) bande mate sur la nervure du canon + stries transversales (de la carcasse à la rampe du guidon)
+Z_NERVURE = AME_Z + L(21)
+boite("Acier_Bande", (0.072, abs(Yp(504) - Yp(334)), 0.004), (0, (Yp(504) + Yp(334)) / 2, Z_NERVURE + 0.0012), biseau=0.0015, segments=1)
+for i in range(30):
+    xx = 338 + i * 5.6
+    boite("Fonce_Strie_Canon", (0.066, L(1.2), 0.002), (0, Yp(xx), Z_NERVURE + 0.0035), biseau=0)
+
+# c) insert rouge à l'arrière du guidon (face au tireur)
+boite("Rouge_Insert", (0.022, 0.006, L(5.5)), (0, Yp(549) + 0.002, Zp(157.5)), biseau=0.001, segments=1)
+
+# d) hausse : vis d'élévation sur le dessus, ressort de dérive côté droit
+cylindre("Acier_Vis", L(2.4), 0.01, (0, Yp(190), Zp(153) + 0.004), axe="Z", seg=12)
+cylindre("Acier_Vis", L(2.2), 0.012, (-0.052, Yp(198), Zp(162)), axe="X", seg=12)
+
+# e) joint canon / carcasse : liseré sombre tout autour du canon, et cône de forcement dans la fenêtre
+def bague(nom, y, ep, echelle):
+    bm = bmesh.new()
+    sec = [(x * echelle, z * echelle) for (x, z) in SECTION]
+    a = [bm.verts.new((x, y - ep / 2, AME_Z + z)) for (x, z) in sec]
+    b = [bm.verts.new((x, y + ep / 2, AME_Z + z)) for (x, z) in sec]
+    n = len(sec)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((a[i], a[j], b[j], b[i]))
+    bm.faces.new(list(reversed(a)))
+    bm.faces.new(b)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return finir(objet_bm(nom, bm), nom)
+bague("Fonce_Joint", Yp(333), 0.005, 1.012)
+cylindre("Acier_Cone", L(8), abs(Yp(293) - Yp(289)), (0, (Yp(289) + Yp(293)) / 2, AME_Z), seg=20)
+
+# f) bout de la masse pleine : logement et tête de la baguette d'éjection
+Z_EJ = AME_Z - L(27.5)
+couper(tube, lambda bm: bm_cyl(bm, L(6), 0.05, (0, FRONT, Z_EJ), "Y", 20))
+cylindre("Acier_Ejecteur", L(4.2), 0.02, (0, FRONT + 0.016, Z_EJ), seg=18, biseau=0.002, segments=1)
+cylindre("Fonce_Ejecteur", L(6.1), 0.006, (0, FRONT + 0.024, Z_EJ), seg=20)
+for sx in (-1, 1):                                            # goupille du canon (point visible sur la photo)
+    cylindre("Acier_Vis", L(1.8), 0.006, (sx * 0.099, Yp(410), Zp(206)), axe="X", seg=10)
+
+# g) loquet de barillet strié, côté caméra (+X) comme sur le vrai revolver (côté gauche)
+loquet = profil("Acier_Loquet", pts([(164, 203), (196, 203), (199, 206), (199, 214), (196, 217), (164, 217),
+                                     (161, 214), (161, 206)]), 0.022, biseau=0.004, segments=2, x=DEMI + 0.008)
+for i in range(6):
+    boite("Fonce_Loquet", (0.006, L(1.1), L(11)), (DEMI + 0.019, Yp(168 + i * 5), Zp(210)), biseau=0)
+
+# h) contour de la grue (yoke) : fine ligne sombre sur les deux flancs, sous l'avant du barillet
+for sx in (-1, 1):
+    profil("Fonce_Ligne", pts([(291, 253), (293.5, 253), (293.5, 279.5), (320, 279.5), (320, 281.5), (291, 281.5)]),
+           0.002, biseau=0, x=sx * (DEMI + 0.0008))
+
 # ------------------------------------------------ marqueurs pour le jeu
 marqueur("Bout", (0, FRONT - 0.02, AME_Z))
 marqueur("Prise", (0, 0.08, 0.0))
@@ -572,6 +635,29 @@ for nom, objs in groupes.items():
     j.name = nom
     j.data.name = nom
     EXPORT.append(j)
+
+# UV « boîte » pour les pièces inox : le jeu leur met une SurfaceAppearance (inox brossé PBR, texture qui se
+# répète). Le brossage (sens U de la texture) suit le canon (axe Y) sur les flancs et sur le dessus.
+TUILE = 0.45                                       # la texture se répète tous les 0.45 unités
+def uv_boite(o):
+    me = o.data
+    uv = me.uv_layers.get("UVMap") or me.uv_layers.new(name="UVMap")
+    mw = o.matrix_world
+    for p in me.polygons:
+        n = p.normal
+        ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
+        for li in p.loop_indices:
+            c = mw @ me.vertices[me.loops[li].vertex_index].co
+            if ax >= ay and ax >= az:
+                u, v = c.y, c.z
+            elif az >= ay:
+                u, v = c.y, c.x
+            else:
+                u, v = c.x, c.z
+            uv.data[li].uv = (u / TUILE, v / TUILE)
+for o in EXPORT:
+    if o.name.startswith(("Poli", "Acier", "Barillet_Poli", "Barillet_Acier")):
+        uv_boite(o)
 
 TRIS = 0
 for o in EXPORT:
