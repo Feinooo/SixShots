@@ -644,14 +644,12 @@ end
 local TEXTURE_BANDE = "rbxassetid://80560910566335" -- rayures de danger noires (blender/textures/bande_danger.png)
 -- surfaces mates : MaterialVariant avec une carte de rugosité blanche (blender/textures/rugosite_mat.png) -> plus de reflet flou du soleil
 local MATERIAU_MAT = "ArenaMat"
-do
-	local MaterialService = game:GetService("MaterialService")
-	local mv = MaterialService:FindFirstChild(MATERIAU_MAT) or Instance.new("MaterialVariant")
-	mv.Name = MATERIAU_MAT
-	mv.BaseMaterial = Enum.Material.SmoothPlastic
-	mv.RoughnessMap = "rbxassetid://95728088401557"
-	mv.StudsPerTile = 8
-	mv.Parent = MaterialService
+-- ATTENTION : un script en jeu n'a PAS le droit de régler un MaterialVariant (« lacking capability Plugin ») :
+-- ça faisait planter tout le serveur au lancement (plus de partie, plus d'avatar). Le MaterialVariant « ArenaMat »
+-- est donc créé une fois pour toutes dans la place (MaterialService, en mode édition) ; ici on ne fait que vérifier.
+if not game:GetService("MaterialService"):FindFirstChild(MATERIAU_MAT) then
+	warn("[SIX SHOTS] MaterialService." .. MATERIAU_MAT .. " manquant : surfaces non mates")
+	MATERIAU_MAT = ""
 end
 local function quadriller(partie, sansDessous)
 	local nom = partie.Name
