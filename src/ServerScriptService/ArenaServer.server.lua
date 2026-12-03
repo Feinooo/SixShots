@@ -642,8 +642,10 @@ end
 -- Pose un modèle importé (ServerStorage.<nomSource>) comme map : remise à l'échelle grâce aux marqueurs,
 -- couleurs, jump pads (trajectoire calculée vers leur Cible_X), murs invisibles.
 -- quadrillage posé sur toutes les faces (petits carrés) : texture de grille de la Baseplate de Roblox
-local function quadriller(partie)
+local function quadriller(partie, sansDessous)
 	for _, face in ipairs(Enum.NormalId:GetEnumItems()) do
+		-- fluidité : pas de texture sur le dessous d'une pièce posée au sol (jamais visible)
+		if sansDessous and face == Enum.NormalId.Bottom then continue end
 		nouveau("Texture", {
 			Name = "ArenaGrille", Face = face, Texture = CONFIG.TEXTURE_GRILLE,
 			StudsPerTileU = CONFIG.TAILLE_CARREAU, StudsPerTileV = CONFIG.TAILLE_CARREAU,
@@ -698,7 +700,11 @@ local function poserMapImportee(t, nomSource, demi)
 			local neon = string.sub(n, 1, 5) == "Neon_" or string.sub(n, 1, 4) == "Pad_"
 			c.Material = neon and Enum.Material.Neon or Enum.Material.SmoothPlastic
 			c.CastShadow = not neon
-			if not neon and CONFIG.TEXTURE_GRILLE ~= "" then quadriller(c) end
+			local auSol = c.Position.Y - c.Size.Y / 2 <= t.O.Y + 0.2
+			if not neon and CONFIG.TEXTURE_GRILLE ~= "" then quadriller(c, auSol) end
+			-- fluidité : seules les jump pads ont besoin des contacts (Touched) ; le tir passe par des raycasts (CanQuery)
+			c.CanTouch = string.sub(n, 1, 4) == "Pad_"
+			c.EnableFluidForces = false
 			local lettre = string.match(n, "^Pad_(%a+)")
 			if lettre and cibles[lettre] then
 				-- trajectoire : on monte jusqu'à 8 studs au-dessus du plus haut point, puis on retombe sur la cible
@@ -712,8 +718,38 @@ local function poserMapImportee(t, nomSource, demi)
 				c:SetAttribute("Poussee", plat)
 				c:SetAttribute("Duree", duree)
 				CollectionService:AddTag(c, "ArenaPad")
+				-- la nuit : petite lueur jaune autour de la pad (sans ombre = pas chère)
+				nouveau("PointLight", { Color = c.Color, Range = 14, Brightness = 2, Shadows = false }, c)
 			end
 			c.Parent = t.dossier
+		end
+	end
+	-- LUMIÈRES DE NUIT (peu nombreuses, sans ombres = fluide) : tour, coins (nids), milieu de chaque mur
+	if nomSource == "MapArcade" then
+		local support = t.b(1, 1, 1, 0, -50, 0, Color3.new(0, 0, 0), nil, 0, nil, "ArenaLumieres")
+		support.Transparency = 1
+		support.CanCollide = false
+		support.CanQuery = false
+		support.CanTouch = false
+		support.CastShadow = false
+		local orange = Color3.fromRGB(255, 150, 60)
+		local froid = Color3.fromRGB(120, 150, 255)
+		local d = (demi or 124) - 6
+		local points = {
+			{ Vector3.new(0, 17, 0), orange, 36, 1.4 },          -- sous le 2e étage de la tour
+			{ Vector3.new(0, 30, 0), orange, 30, 0.8 },          -- au-dessus de la tour
+		}
+		for _, sx in ipairs({ -1, 1 }) do
+			for _, sz in ipairs({ -1, 1 }) do
+				table.insert(points, { Vector3.new(sx * (d - 8), 14, sz * (d - 8)), orange, 40, 1.1 }) -- nids des coins
+			end
+			table.insert(points, { Vector3.new(sx * d, 20, 0), froid, 48, 0.7 })               -- passerelles (murs est/ouest)
+			table.insert(points, { Vector3.new(0, 18, sx * d), froid, 48, 0.7 })               -- murs nord/sud
+		end
+		for _, p in ipairs(points) do
+			local a = nouveau("Attachment", { WorldPosition = t.O + p[1] }, support)
+			a.WorldPosition = t.O + p[1]
+			nouveau("PointLight", { Color = p[2], Range = p[3], Brightness = p[4], Shadows = false }, a)
 		end
 	end
 	-- murs invisibles collés PILE contre la face intérieure des murs de la map (pas de décalage) :
@@ -1022,8 +1058,10 @@ local CARTES = {
 	{
 		-- map arcade modélisée dans Blender (blender/map_arcade.py -> map_arcade.fbx -> ServerStorage.MapArcade)
 		id = "Arcade", nom = "ARCADE PLAZA", desc = "Arcade arena", couleur = "#FF4FA0",
-		demi = 124.5, -- demi-largeur intérieure = face intérieure des murs (map ~250 x 250)
-		lumiere = { heure = 14, eclat = 2.4, ambiance = Color3.fromRGB(135, 138, 152), dehors = Color3.fromRGB(150, 152, 168), densite = 0.16, atm = Color3.fromRGB(215, 225, 245), decay = Color3.fromRGB(170, 185, 225), brume = 0.05, saturation = 0.32, contraste = 0.16, teinte = Color3.fromRGB(255, 253, 248), expo = 0, nuages = 0.45 },
+		demi = 124, -- demi-largeur intérieure = face intérieure des murs (map 248 x 248)
+		-- MODE NUIT : lune + ambiance bleutée assez claire pour bien voir les joueurs, néons qui brillent (bloom),
+		-- quelques lumières sans ombre (pas chères) posées par poserMapImportee
+		lumiere = { heure = 0, eclat = 1.3, ambiance = Color3.fromRGB(78, 82, 110), dehors = Color3.fromRGB(96, 102, 138), densite = 0.3, atm = Color3.fromRGB(44, 52, 86), decay = Color3.fromRGB(22, 26, 48), brume = 0.12, saturation = 0.2, contraste = 0.22, teinte = Color3.fromRGB(222, 230, 255), expo = 0.35, nuages = 0.22, nuagesCouleur = Color3.fromRGB(62, 68, 98), bloom = { 0.9, 30, 1.15 }, rayons = 0, ombre = 0.4 },
 		construire = function(t)
 			poserMapImportee(t, "MapArcade", 124)
 		end,
@@ -1103,7 +1141,7 @@ local function appliquerLumiere(l)
 	Lighting.Ambient = l.ambiance
 	Lighting.OutdoorAmbient = l.dehors
 	Lighting.GlobalShadows = true
-	Lighting.ShadowSoftness = 0.25
+	Lighting.ShadowSoftness = l.ombre or 0.25
 	Lighting.EnvironmentDiffuseScale = 1
 	Lighting.EnvironmentSpecularScale = 1
 	Lighting.ExposureCompensation = l.expo or 0.15
@@ -1125,12 +1163,13 @@ local function appliquerLumiere(l)
 
 	-- lueur et rayons plus discrets (c'était trop « flashy »)
 	local bloom = effet("BloomEffect", "ArenaBloom")
-	bloom.Intensity = 0.3
-	bloom.Size = 24
-	bloom.Threshold = 1.7
+	local b = l.bloom or { 0.3, 24, 1.7 } -- { intensité, taille, seuil } (la nuit : plus fort pour faire briller les néons)
+	bloom.Intensity = b[1]
+	bloom.Size = b[2]
+	bloom.Threshold = b[3]
 
 	local rayons = effet("SunRaysEffect", "ArenaRayons")
-	rayons.Intensity = 0.06
+	rayons.Intensity = l.rayons or 0.06
 	rayons.Spread = 0.6
 
 	-- ciel + nuages
@@ -1142,7 +1181,7 @@ local function appliquerLumiere(l)
 	local nuages = workspace.Terrain:FindFirstChildOfClass("Clouds") or nouveau("Clouds", {}, workspace.Terrain)
 	nuages.Cover = l.nuages or 0.5
 	nuages.Density = 0.6
-	nuages.Color = Color3.new(1, 1, 1)
+	nuages.Color = l.nuagesCouleur or Color3.new(1, 1, 1)
 	nuages.Enabled = (l.nuages or 0.5) > 0
 end
 appliquerLumiere(CARTES[1].lumiere)
