@@ -221,21 +221,20 @@ for sx in (-1, 1):
         cylindre("Bloc_Violet_Pilier", sx * 18, sy * 18, 0, 3.2, 10)
         cylindre("Bloc_Violet_Pilier2", sx * 8, sy * 8, 12, 1.8, 10)
 boite("Bloc_Blanc_Niveau1", -24, -24, 10, 24, 24, 12)
-# niveau 2 + ses 2 paliers d'arrivée = un seul objet (pas de joint)
-plan("Bloc_Orange_Niveau2_L", [(-12, -12), (4, -12), (4, -20), (12, -20), (12, 12), (-4, 12), (-4, 20), (-12, 20)], 22, 24)
+boite("Bloc_Orange_Niveau2", -12, -12, 22, 12, 12, 24)
 for s in (-1, 1):
     boite("Neon_Cyan_Bord1", -16, s * 24, 10.6, 16, s * 24.35, 11.4, rond=0.12)
-# rampes sol -> niveau 1 (est / ouest), sommet collé au bord du niveau 1
-for sx in (-1, 1):
-    rampe_x("Bloc_Blanc_Rampe", sx * 60, sx * 24, -8, 8, 0, 12)
-# rampes niveau 1 -> niveau 2 (nord vers l'ouest, sud vers l'est), sommet collé au palier
-rampe_x("Bloc_Jaune_Rampe", 24, -4, 12, 20, 12, 24)
-rampe_x("Bloc_Jaune_Rampe", -24, 4, -20, -12, 12, 24)
+# Parcours (même chose des deux côtés, symétrie par demi-tour) : la rampe du sol arrive sur un coin du niveau 1,
+# le joueur tourne d'un quart de tour vers l'intérieur et trouve tout de suite le pied de la 2e rampe,
+# qui longe le niveau 2 ; en haut, il passe de côté sur le niveau 2 (la rampe est collée contre lui).
+for s in (1, -1):
+    rampe_x("Bloc_Blanc_Rampe", s * 60, s * 24, -s * 24, -s * 12, 0, 12)        # sol -> niveau 1 (couloir sud-est / nord-ouest)
+    rampe_y("Bloc_Jaune_Rampe", -s * 12, s * 12, s * 12, s * 20, 12, 24)        # niveau 1 -> niveau 2, collée au niveau 2
 # murets du niveau 1 (là où il n'y a pas de rampe)
-boite("Bloc_Rose_Muret", 22, -22, 12, 24, -8, 16)
-boite("Bloc_Rose_Muret", -22, 8, 12, -24, 22, 16)
-boite("Bloc_" + CHAUD["fort"] + "_Muret", -24, 22, 12, -8, 24, 16)
-boite("Bloc_" + FROID["fort"] + "_Muret", 8, -22, 12, 24, -24, 16)
+boite("Bloc_Rose_Muret", 22, 12, 12, 24, 24, 16)
+boite("Bloc_Rose_Muret", -22, -12, 12, -24, -24, 16)
+boite("Bloc_" + CHAUD["fort"] + "_Muret", -8, 22, 12, 8, 24, 16)
+boite("Bloc_" + FROID["fort"] + "_Muret", -8, -22, 12, 8, -24, 16)
 cylindre("Bloc_Jaune_Coeur", 0, 0, 0, 4, 6)
 
 # PASSERELLES collées aux murs est/ouest (dessus Z=16), qui descendent en pente douce sur les nids des coins
@@ -276,7 +275,7 @@ def couvertures(sx, sy):
     # L près de la tour (un seul objet)
     plan("Bloc_" + c["moyen"] + "_L", [(sx * x, sy * y) for x, y in
          ((32, 40), (48, 40), (48, 28), (52, 28), (52, 44), (32, 44))], 0, 8)
-    cylindre("Bloc_Jaune_Rond", sx * 60, sy * 28, 0, 4, 12)
+    cylindre("Bloc_Jaune_Rond", sx * 60, sy * 36, 0, 4, 12)
     # gros cube + petit cube centré dessus
     boite("Bloc_" + c["fort"] + "_Cube", sx * 60, sy * 80, 0, sx * 76, sy * 96, 12)
     boite("Bloc_" + c["doux"] + "_Cube", sx * 64, sy * 84, 12, sx * 72, sy * 92, 18)
