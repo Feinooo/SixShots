@@ -2179,22 +2179,33 @@ local GESTES = {
 	-- Pour la lame (vers la gauche) : roulis négatif = la pointe monte (-1.57 = verticale, plus = vers la droite).
 	-- (v2, d'après les images HD du clip 045242521 : 824-842 et 860-910)
 	-- lacet = la lame tourne sur elle-même (vue par la tranche quand elle fend l'air)
-	coupDroit = { -- 1er coup : coup CIRCULAIRE de gauche à droite, lame à l'horizontale. La main part armer à
-		-- gauche (lame vers la gauche), balaie vers la droite en arc et finit EN BAS À DROITE (main hors de
-		-- l'écran, on ne voit presque que la lame), puis sort. Rapide : le balayage dure ~0,15 s
-		duree = 0.42,
+	coupDroit = { -- 1er coup (schéma du user, qqq.svg) : étape 1 = rien à l'écran ; étape 2 = le bras entre par le
+		-- bas à gauche en s'enfonçant dans l'écran ; étape 3 = main en bas à gauche (~28 % / 68 %), lame à
+		-- l'horizontale vers la gauche, bras en diagonale depuis le bas à droite, puis balaie vers la DROITE en
+		-- s'éloignant ; étape 4 = la main revient vers la caméra en bas à droite (~76 % / 73 %), lame relevée vers
+		-- le haut à gauche, puis sort à droite ; étape 5 = plus rien
+		duree = 0.50,
 		droite = {
 			{ 0.00, 0, 0, 0, 0, 0, 0 },
-			{ 0.10, -3.20, 0.72, 0.20, 0.00, 0.35, 0.00, "lent" },     -- armé à gauche (main ~18 % / 60 %)
-			{ 0.17, -2.70, 0.70, -0.10, 0.00, 0.10, 0.00 },            -- le coup part
-			{ 0.24, -1.22, 0.55, -0.30, 0.00, -0.35, 0.00 },           -- au milieu, un peu plus loin (l'arc)
-			{ 0.31, 0.20, 0.15, -0.20, 0.00, -0.65, 0.00 },            -- l'arc redescend vers la droite
-			{ 0.38, 0.83, -0.30, 0.00, 0.00, -0.80, -0.05 },           -- en bas à droite
-			{ 0.45, 1.59, -0.90, 0.20, 0.00, -0.90, -0.15 },           -- main au coin, on ne voit que la lame
-			{ 0.52, 2.40, -2.00, 0.25, 0.10, -0.70, -0.20 },           -- sort de l'écran
-			{ 0.66, 1.00, -2.40, 0.20, 0.20, -0.30, -0.30, "tenu" },   -- caché sous l'écran
-			{ 0.80, 0.40, -0.80, 0.05, 0.05, -0.05, 0.10, "vif" },     -- revient par le bas à droite
-			{ 0.92, 0.03, -0.05, 0, 0.02, 0, 0 },
+			{ 0.06, -0.60, -1.60, 0.20, 0.00, 0.10, 0.00 },            -- étape 1 : plonge hors de l'écran
+			{ 0.12, -3.46, -1.16, 0.30, 0.00, 0.30, 0.00 },            -- caché sous le bas à gauche
+			{ 0.20, -3.58, -0.81, 0.00, 0.00, 0.30, -0.10 },           -- étape 2 : entre par le bas à gauche
+			{ 0.24, -3.55, -0.30, -0.25, 0.00, 0.30, -0.05 },          -- monte en s'enfonçant
+			{ 0.28, -3.49, 0.22, -0.50, 0.00, 0.30, 0.00 },            -- étape 3 : main en bas à gauche, lame horizontale
+			{ 0.31, -2.95, 0.32, -0.62, 0.00, 0.15, 0.00 },            -- part vers la droite
+			{ 0.34, -2.35, 0.36, -0.70, 0.00, 0.00, -0.05 },           -- au plus loin
+			{ 0.37, -1.65, 0.39, -0.68, 0.00, -0.15, -0.15 },
+			{ 0.40, -1.00, 0.39, -0.60, 0.00, -0.30, -0.30 },          -- passe le milieu
+			{ 0.43, -0.60, 0.35, -0.40, 0.00, -0.30, -0.50 },          -- revient vers la caméra
+			{ 0.46, -0.25, 0.22, -0.20, 0.00, -0.30, -0.50 },
+			{ 0.49, -0.08, 0.12, 0.00, 0.00, -0.30, -0.62 },
+			{ 0.52, 0.05, 0.00, 0.20, 0.00, -0.30, -0.72 },            -- étape 4 : en bas à droite, lame vers le haut à gauche
+			{ 0.56, 0.70, -0.12, 0.25, 0.00, -0.30, -0.75 },
+			{ 0.60, 1.44, -0.30, 0.30, 0.00, -0.30, -0.80 },           -- sort à droite
+			{ 0.67, 2.60, -1.10, 0.30, 0.05, -0.30, -0.75 },
+			{ 0.78, 1.00, -2.40, 0.20, 0.20, -0.20, -0.40, "tenu" },   -- étape 5 : caché sous l'écran
+			{ 0.90, 0.30, -0.60, 0.05, 0.05, 0, 0.05, "vif" },         -- revient par le bas à droite
+			{ 0.96, 0.02, -0.04, 0, 0.01, 0, 0 },
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
@@ -2202,19 +2213,24 @@ local GESTES = {
 		-- bras presque vertical depuis le bas, pointe de la lame en haut à droite (presque dans le coin). La pointe
 		-- passe en arc tout en haut vers la gauche puis redescend : étape 2 = main vers le quart bas gauche
 		-- (~30 % / 75 %), lame dressée. Puis la main continue en bas à gauche et sort de l'écran (étape 3)
-		duree = 0.42,
+		duree = 0.50,
 		droite = {
 			{ 0.00, 0, 0, 0, 0, 0, 0 },
-			{ 0.10, 1.27, 1.32, -0.50, 0.05, -0.20, -2.30, "lent" },    -- étape 1 : main à droite, pointe en haut à droite
-			{ 0.17, -0.43, 1.75, -0.50, 0.05, -0.20, -2.05 },          -- l'arc passe en haut vers la gauche
-			{ 0.24, -1.88, 1.22, -0.50, 0.00, -0.20, -1.90 },          -- au milieu, commence à redescendre
-			{ 0.31, -2.80, 0.41, -0.70, 0.00, -0.20, -1.75 },
-			{ 0.38, -3.56, -0.56, -0.90, 0.00, -0.20, -1.65 },           -- étape 2 : main au quart bas gauche, lame dressée
-			{ 0.46, -4.60, -1.80, -0.60, 0.00, -0.20, -1.55 },          -- sort de l'écran en bas à gauche
-			{ 0.54, -5.00, -2.50, -0.20, 0.10, -0.10, -1.40 },
-			{ 0.72, -1.50, -2.60, 0.20, 0.20, -0.10, -0.20, "tenu" },  -- caché sous l'écran
-			{ 0.85, 0.40, -0.80, 0.05, 0.05, 0, 0.10, "vif" },         -- revient par le bas à droite
-			{ 0.94, 0.03, -0.05, 0, 0.02, 0, 0 },
+			{ 0.08, 1.27, 1.32, -0.50, 0.05, -0.20, -2.30, "lent" },   -- étape 1 : main à droite, pointe en haut à droite
+			{ 0.13, 0.45, 1.68, -0.50, 0.05, -0.20, -2.18 },           -- l'arc monte
+			{ 0.18, -0.43, 1.75, -0.50, 0.05, -0.20, -2.05 },          -- passe tout en haut vers la gauche
+			{ 0.23, -1.20, 1.58, -0.50, 0.02, -0.20, -1.97 },
+			{ 0.28, -1.88, 1.22, -0.50, 0.00, -0.20, -1.90 },          -- au milieu, commence à redescendre
+			{ 0.32, -2.38, 0.85, -0.60, 0.00, -0.20, -1.82 },
+			{ 0.36, -2.80, 0.41, -0.70, 0.00, -0.20, -1.75 },
+			{ 0.40, -3.20, -0.08, -0.80, 0.00, -0.20, -1.70 },
+			{ 0.44, -3.56, -0.56, -0.90, 0.00, -0.20, -1.65 },         -- étape 2 : main au quart bas gauche, lame dressée
+			{ 0.49, -4.10, -1.15, -0.75, 0.00, -0.20, -1.60 },
+			{ 0.54, -4.60, -1.80, -0.60, 0.00, -0.20, -1.55 },         -- sort de l'écran en bas à gauche
+			{ 0.60, -5.00, -2.50, -0.20, 0.10, -0.10, -1.40 },
+			{ 0.74, -1.50, -2.60, 0.20, 0.20, -0.10, -0.20, "tenu" },  -- caché sous l'écran
+			{ 0.87, 0.40, -0.80, 0.05, 0.05, 0, 0.10, "vif" },         -- revient par le bas à droite
+			{ 0.95, 0.03, -0.05, 0, 0.02, 0, 0 },
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
