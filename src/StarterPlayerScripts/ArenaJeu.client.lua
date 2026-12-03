@@ -2175,40 +2175,42 @@ local GESTES = {
 	-- COUPS DE COUTEAU (clic gauche), en alternance, COMME KILLSTREAK : relevés image par image sur ses clips
 	-- Medal (60 i/s), positions converties en coordonnées caméra depuis la main au repos (prise « Apex »).
 	-- Pour la lame (vers la gauche) : roulis négatif = la pointe monte (-1.57 = verticale, plus = vers la droite).
-	coupDroit = { -- 1er coup : petit recul, bras levé en haut à droite pointe en l'air, grande diagonale
-		-- jusqu'en bas à gauche (sort de l'écran en 0,14 s), reste caché, revient par le bas à droite
+	-- (v2, d'après les images HD du clip 045242521 : 824-842 et 860-910)
+	-- lacet = la lame tourne sur elle-même (vue par la tranche quand elle fend l'air)
+	coupDroit = { -- 1er coup : la main monte un peu à droite et la lame se dresse (pointe en l'air, un peu
+		-- vers la droite), puis le bras balaie en diagonale jusqu'en bas à gauche EN GARDANT LA LAME DROITE
+		-- (vue par la tranche au milieu), sort de l'écran à 0,21 s, reste caché, revient par le bas à droite
 		duree = 0.55,
 		droite = {
 			{ 0.00, 0, 0, 0, 0, 0, 0 },
-			{ 0.055, 0.30, -0.18, 0.05, 0.05, -0.05, 0.12 },          -- petit recul vers le bas à droite
-			{ 0.18, -0.15, 0.80, 0.00, 0.25, 0.10, -1.95, "lent" },    -- armé : main en haut à droite, pointe vers le ciel
-			{ 0.24, -0.36, 0.76, -0.10, 0.10, 0.10, -1.25 },          -- le coup part, lame en haut à gauche
-			{ 0.30, -1.27, 0.21, -0.30, -0.10, 0.12, -0.70 },         -- traverse le centre (vers l'avant)
-			{ 0.36, -2.67, -0.57, -0.20, -0.20, 0.15, -0.20 },        -- en bas à gauche
-			{ 0.44, -3.70, -1.50, 0.10, -0.10, 0.10, 0.20 },          -- sorti de l'écran en bas à gauche
-			{ 0.60, -0.60, -2.40, 0.30, 0.20, -0.30, 0.30, "tenu" },  -- caché sous l'écran
-			{ 0.80, 0.35, -0.95, 0.10, 0.10, -0.10, 0.10, "vif" },    -- remonte par le bas à droite
-			{ 0.91, 0.02, 0.03, 0, 0.02, 0, -0.02 },
+			{ 0.064, 0.21, 0.21, 0.05, 0.05, 0, -0.90 },               -- la main monte, la lame se redresse
+			{ 0.127, 0.05, 0.45, 0.50, 0.10, -0.20, -2.25, "lent" },  -- armé : lame dressée, un peu vers la droite
+			{ 0.19, -0.78, 0.37, 0.00, 0.00, -0.90, -1.65 },           -- le coup part (lame vue par la tranche)
+			{ 0.255, -1.62, -0.02, -0.10, -0.05, -1.20, -1.50 },       -- passe au milieu, lame toujours droite
+			{ 0.32, -2.60, -0.57, -0.05, -0.10, -1.00, -1.35 },        -- en bas à gauche
+			{ 0.38, -3.59, -1.28, 0.05, -0.10, -0.80, -1.20 },         -- sort de l'écran en bas à gauche
+			{ 0.55, -1.00, -2.60, 0.20, 0.20, -0.30, -0.40, "tenu" },  -- caché sous l'écran
+			{ 0.73, 0.48, -0.89, 0.05, 0.05, -0.05, 0.10, "vif" },     -- revient par le bas à droite
+			{ 0.85, 0.04, -0.06, 0, 0.02, 0, -0.02 },
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
-	coupRevers = { -- 2e coup : le bras plonge sous l'écran, ressort en bas au milieu lame vers la gauche,
-		-- remonte vers le centre et balaie vers la droite en traînant la lame, sort à droite, revient par le bas
-		duree = 0.5,
+	coupRevers = { -- 2e coup : le bras plonge sous l'écran, ressort à gauche (lame vers la gauche), monte au
+		-- centre et la lame pointe en haut à gauche, puis grande diagonale vers le BAS À DROITE en traînant la
+		-- lame (toujours pointée en haut à gauche), sort en bas à droite et revient presque aussitôt
+		duree = 0.53,
 		droite = {
 			{ 0.00, 0, 0, 0, 0, 0, 0, "vif" },
-			{ 0.07, -0.92, -1.48, 0, 0.10, 0, 0.30 },                 -- plonge sous l'écran
-			{ 0.14, -1.97, -0.30, -0.10, 0, 0.10, 0.15 },             -- ressort en bas au milieu, lame vers la gauche
-			{ 0.21, -1.27, 0.49, -0.25, -0.10, 0.05, -0.60 },         -- remonte, lame en haut à gauche
-			{ 0.28, -0.78, 0.45, -0.30, -0.10, 0, -0.50 },            -- au centre (vers l'avant)
-			{ 0.35, -0.22, 0.20, -0.25, 0, -0.05, -0.30 },            -- balaie vers la droite
-			{ 0.42, 0.48, 0.08, -0.15, 0, -0.10, -0.20 },
-			{ 0.49, 1.67, 0.10, 0, 0.05, -0.15, -0.15 },              -- arrive au bord droit
-			{ 0.56, 2.40, -0.60, 0.10, 0.10, -0.20, 0 },              -- sort de l'écran à droite
-			{ 0.64, 2.70, -1.70, 0.20, 0.20, -0.20, 0.10 },
-			{ 0.72, 0.80, -2.30, 0.20, 0.20, -0.30, 0.10, "tenu" },   -- caché sous l'écran
-			{ 0.88, 0.06, -0.25, 0.03, 0.05, -0.08, 0.04, "vif" },    -- revient par le bas
-			{ 0.94, 0, 0.02, 0, 0.01, 0, -0.01 },
+			{ 0.075, -1.62, -1.36, 0, 0.10, 0, 0.20 },                 -- plonge sous l'écran
+			{ 0.19, -2.46, -0.89, 0, 0.05, 0, 0.10 },                  -- remonte à gauche
+			{ 0.245, -2.11, 0.21, -0.10, 0, 0, 0.15 },                 -- ressort à gauche, lame vers la gauche
+			{ 0.32, -1.41, 0.80, -0.20, -0.05, -0.20, -0.70 },         -- au centre en haut, lame en haut à gauche
+			{ 0.415, -0.71, 0.53, -0.15, 0, -0.30, -0.80 },            -- la diagonale descend vers la droite
+			{ 0.51, 0.00, 0.13, -0.05, 0.05, -0.30, -0.80 },
+			{ 0.62, 1.05, -0.50, 0.05, 0.10, -0.25, -0.80 },           -- en bas à droite
+			{ 0.755, 1.89, -1.09, 0.10, 0.15, -0.20, -0.70 },          -- sort de l'écran en bas à droite
+			{ 0.85, 0.90, -1.90, 0.10, 0.15, -0.20, -0.30, "vif" },    -- caché
+			{ 0.94, 0.03, -0.08, 0, 0.02, 0, 0, "vif" },               -- déjà revenue
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
