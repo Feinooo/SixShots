@@ -347,34 +347,186 @@ crosse = pts([
     (25, 375), (28, 360), (32, 343), (36, 330), (41, 320), (48, 308), (54, 300), (60, 292), (67, 284), (74, 275),
     (80, 262), (84, 248), (88, 233), (94, 226), (100, 221),
 ])
-DEMI_CROSSE = 0.172
-# caoutchouc bien rond : gros chanfrein à beaucoup de segments (flancs bombés comme sur la photo)
-poignee = profil("Noir_Poignee", crosse, DEMI_CROSSE * 2, biseau=0.085, segments=7, angle=30)
-panneau = pts([(82, 272), (110, 282), (137, 298), (132, 330), (124, 360), (117, 395), (108, 414), (40, 413),
-               (30, 398), (38, 350), (50, 305), (65, 285)])
+DEMI_CROSSE = 0.165
+# CROSSE « COUSSIN » : plus de flancs plats. Le contour est rempli d'un maillage fin (Delaunay) et chaque point
+# est gonflé selon sa distance au bord (profil arrondi comme du caoutchouc moulé) ; le dos est plus épais
+# au creux de la paume. Les creux des doigts suivent donc la forme en 3D.
+import numpy as np
+from mathutils.geometry import delaunay_2d_cdt
 
-def panneau_colle(nom, contour, sx):
-    """Panneau quadrillé plaqué SUR le caoutchouc (il épouse les bords arrondis) : face maillée fin,
-    collée à la surface de la crosse (Shrinkwrap), puis une épaisseur infime."""
+def reechantillonner(contour, pas):
+    out = []
+    n = len(contour)
+    for i in range(n):
+        a, b = Vector(contour[i]), Vector(contour[(i + 1) % n])
+        k = max(1, int((b - a).length / pas))
+        out += [tuple(a.lerp(b, j / k)) for j in range(k)]
+    return out
+
+def dans_poly(P, poly):
+    x, y = P[:, 0], P[:, 1]
+    dedans = np.zeros(len(P), bool)
+    n = len(poly)
+    for i in range(n):
+        (x1, y1), (x2, y2) = poly[i], poly[(i + 1) % n]
+        c = ((y1 > y) != (y2 > y)) & (x < (x2 - x1) * (y - y1) / ((y2 - y1) + 1e-12) + x1)
+        dedans ^= c
+    return dedans
+
+def dist_bord(P, poly):
+    A = np.array(poly)
+    B = np.roll(A, -1, 0)
+    AB = B - A
+    AP = P[:, None, :] - A[None, :, :]
+    t = np.clip((AP * AB[None]).sum(2) / ((AB * AB).sum(1)[None] + 1e-12), 0, 1)
+    proj = A[None] + t[..., None] * AB[None]
+    return np.sqrt(((P[:, None, :] - proj) ** 2).sum(2)).min(1)
+
+BORD, _ARETE = [], []
+for _i in range(len(crosse)):
+    _a, _b = Vector(crosse[_i]), Vector(crosse[(_i + 1) % len(crosse)])
+    _k = max(1, int((_b - _a).length / 0.011))
+    for _j in range(_k):
+        BORD.append(tuple(_a.lerp(_b, _j / _k)))
+        _ARETE.append(_i)
+# CONTACT avec la carcasse : le haut de la crosse, de (112, 221) à (180, 283) (arêtes 1 à 8 du contour).
+# Là, le caoutchouc garde toute son épaisseur (il affleure le métal) au lieu de s'arrondir à zéro.
+CONTACT = [1 <= e <= 8 or (e == 9 and BORD[i] == tuple(Vector(crosse[9]))) for i, e in enumerate(_ARETE)]
+_n = len(BORD)
+_SEG = [(BORD[i], BORD[(i + 1) % _n]) for i in range(_n) if not (CONTACT[i] and CONTACT[(i + 1) % _n])]
+_SA = np.array([a for a, b in _SEG])
+_SB = np.array([b for a, b in _SEG])
+ARRONDI = 0.095                                   # rayon de l'arrondi du caoutchouc
+PAUME = np.array(px(52, 335))                     # gonflement de la paume (dos de la crosse)
+
+def dist_expose(P):
+    AB = _SB - _SA
+    AP = P[:, None, :] - _SA[None]
+    t = np.clip((AP * AB[None]).sum(2) / ((AB * AB).sum(1)[None] + 1e-12), 0, 1)
+    proj = _SA[None] + t[..., None] * AB[None]
+    return np.sqrt(((P[:, None, :] - proj) ** 2).sum(2)).min(1)
+
+def demi_epaisseur(P):
+    d = dist_expose(P)
+    t = np.clip(d / ARRONDI, 0, 1)
+    gonfle = DEMI_CROSSE + 0.022 * np.exp(-((P - PAUME) ** 2).sum(1) / (2 * 0.16 ** 2))
+    return gonfle * np.sqrt(1 - (1 - t) ** 2)
+
+def coussin(nom, contour_fin):
+    ys = [p[0] for p in contour_fin]
+    zs = [p[1] for p in contour_fin]
+    gy, gz = np.meshgrid(np.arange(min(ys), max(ys), 0.017), np.arange(min(zs), max(zs), 0.017))
+    G = np.stack([gy.ravel(), gz.ravel()], 1)
+    G = G[dans_poly(G, contour_fin)]
+    G = G[dist_bord(G, contour_fin) > 0.007]
+    nb = len(contour_fin)
+    sommets = [Vector(p) for p in contour_fin] + [Vector(p) for p in G]
+    res = delaunay_2d_cdt(sommets, [(i, (i + 1) % nb) for i in range(nb)], [list(range(nb))], 1, 1e-7)
+    co, tris, orig = res[0], res[2], res[3]
+    sortie = {}                                   # indice d'entrée (bord) -> indice de sortie
+    for o_i, ins in enumerate(orig):
+        for k in ins:
+            if k < nb:
+                sortie[k] = o_i
+    P = np.array([[v.x, v.y] for v in co])
+    hx = demi_epaisseur(P)
     bm = bmesh.new()
-    vs = [bm.verts.new((sx * (DEMI_CROSSE + 0.01), y, z)) for (y, z) in contour]
-    bm.faces.new(vs)
-    bmesh.ops.triangulate(bm, faces=bm.faces[:])
-    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=5, use_grid_fill=True)
+    haut, bas = [], []
+    for (y, z), h in zip(P, hx):
+        if h < 1e-5:
+            v = bm.verts.new((0.0, y, z))
+            haut.append(v)
+            bas.append(v)
+        else:
+            haut.append(bm.verts.new((h, y, z)))
+            bas.append(bm.verts.new((-h, y, z)))
+    for f in tris:
+        try:
+            bm.faces.new([haut[i] for i in f])
+            bm.faces.new([bas[i] for i in reversed(f)])
+        except ValueError:
+            pass
+    for i in range(nb):                           # paroi plate contre la carcasse
+        j = (i + 1) % nb
+        if CONTACT[i] and CONTACT[j] and i in sortie and j in sortie:
+            a, b = sortie[i], sortie[j]
+            try:
+                bm.faces.new((haut[a], haut[b], bas[b], bas[a]))
+            except ValueError:
+                pass
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-6)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return finir(objet_bm(nom, bm), nom)
+
+poignee = coussin("Noir_Poignee", BORD)
+_lisse = poignee.modifiers.new("Lisse", "SMOOTH")          # efface les petites bosses du maillage
+_lisse.factor = 0.6
+_lisse.iterations = 4
+
+def plaque_collee(nom, contour, sx, decalage, epaisseur, anneau=None):
+    """Pièce fine plaquée SUR le caoutchouc bombé (Shrinkwrap) : panneau quadrillé ou liseré."""
+    fin = reechantillonner(contour, 0.012)
+    bm = bmesh.new()
+    if anneau is None:
+        nb = len(fin)
+        sommets = [Vector(p) for p in fin]
+        ys = [p[0] for p in fin]
+        zs = [p[1] for p in fin]
+        gy, gz = np.meshgrid(np.arange(min(ys), max(ys), 0.02), np.arange(min(zs), max(zs), 0.02))
+        G = np.stack([gy.ravel(), gz.ravel()], 1)
+        G = G[dans_poly(G, fin)]
+        G = G[dist_bord(G, fin) > 0.006]
+        sommets += [Vector(p) for p in G]
+        res = delaunay_2d_cdt(sommets, [(i, (i + 1) % nb) for i in range(nb)], [list(range(nb))], 1, 1e-7)
+        vs = [bm.verts.new((sx * 0.3, v.x, v.y)) for v in res[0]]
+        for f in res[2]:
+            try:
+                bm.faces.new([vs[i] for i in (f if sx > 0 else list(reversed(f)))])
+            except ValueError:
+                pass
+    else:                                             # bande de largeur « anneau » autour du contour
+        c = Vector((sum(p[0] for p in fin) / len(fin), sum(p[1] for p in fin) / len(fin)))
+        dedans = [bm.verts.new((sx * 0.3, *p)) for p in fin]
+        dehors = []
+        n = len(fin)
+        for i, p in enumerate(fin):
+            t = (Vector(fin[(i + 1) % n]) - Vector(fin[i - 1])).normalized()
+            nrm = Vector((t.y, -t.x))
+            if nrm.dot(Vector(p) - c) < 0:
+                nrm = -nrm
+            q = Vector(p) + nrm * anneau
+            dehors.append(bm.verts.new((sx * 0.3, q.x, q.y)))
+        for i in range(n):
+            j = (i + 1) % n
+            quad = [dedans[i], dedans[j], dehors[j], dehors[i]]
+            bm.faces.new(quad if sx > 0 else list(reversed(quad)))
     o = objet_bm(nom, bm)
     sw = o.modifiers.new("Colle", "SHRINKWRAP")
     sw.target = poignee
     sw.wrap_method = "NEAREST_SURFACEPOINT"
-    sw.offset = 0.003
+    sw.offset = decalage
     s = o.modifiers.new("Epaisseur", "SOLIDIFY")
-    s.thickness = 0.004
+    s.thickness = epaisseur
     s.offset = 0
     return finir(o, nom)
 
+def surface(xp, yp):
+    """Demi-épaisseur de la crosse au pixel (xp, yp) de la photo (pour poser vis et médaillon dessus)."""
+    return float(demi_epaisseur(np.array([px(xp, yp)]))[0])
+
+panneau = [(84, 274), (110, 283), (135, 298), (131, 330), (123, 360), (116, 394), (107, 411), (42, 411),
+           (32, 397), (39, 350), (51, 306), (66, 287)]
 for sx in (-1, 1):
-    panneau_colle("Noir_Strie_Panneau", panneau, sx)
-    cylindre("Fonce_Vis_Crosse", L(6), 0.012, (sx * (DEMI_CROSSE + 0.004), Yp(68), Zp(343)), axe="X", seg=20, biseau=0.003)
-    cylindre("Acier_Vis", L(3), 0.012, (sx * (DEMI_CROSSE + 0.009), Yp(68), Zp(343)), axe="X", seg=14)
+    plaque_collee("Noir_Strie_Panneau", pts(panneau), sx, 0.0015, 0.003)            # quadrillage (DiamondPlate)
+    plaque_collee("Noir_Lisere", pts(panneau), sx, 0.0035, 0.004, anneau=L(2.2))      # bourrelet autour
+    # vis de crosse noyée dans une collerette, et médaillon rond (lisse, sans logo)
+    h = surface(68, 343)
+    cylindre("Fonce_Vis_Crosse", L(6.5), 0.016, (sx * (h + 0.002), Yp(68), Zp(343)), axe="X", seg=24, biseau=0.004)
+    v = cylindre("Acier_Vis", L(3.2), 0.012, (sx * (h + 0.009), Yp(68), Zp(343)), axe="X", seg=16, biseau=0.002, segments=1)
+    couper(v, lambda bm, sx=sx, h=h: bm_cyl(bm, L(1.4), 0.02, (sx * (h + 0.016), Yp(68), Zp(343)), "X", 6))   # empreinte six pans
+    h = surface(72, 386)
+    m = cylindre("Noir_Medaillon", L(10), 0.012, (sx * (h + 0.001), Yp(72), Zp(386)), axe="X", seg=32, biseau=0.004)
+    couper(m, lambda bm, sx=sx, h=h: bm_cyl(bm, L(7.5), 0.006, (sx * (h + 0.008), Yp(72), Zp(386)), "X", 32))
 
 # ------------------------------------------------ marqueurs pour le jeu
 marqueur("Bout", (0, FRONT - 0.02, AME_Z))
