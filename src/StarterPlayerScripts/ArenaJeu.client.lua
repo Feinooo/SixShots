@@ -2180,38 +2180,40 @@ local GESTES = {
 	-- (v2, d'après les images HD du clip 045242521 : 824-842 et 860-910)
 	-- lacet = la lame tourne sur elle-même (vue par la tranche quand elle fend l'air)
 	coupDroit = { -- 1er coup : coup CIRCULAIRE de gauche à droite, lame à l'horizontale. La main part armer à
-		-- gauche (lame vers la gauche), puis balaie vers la droite en arc (un peu plus loin au milieu) en
-		-- gardant la lame bien visible à l'horizontale, et sort de l'écran à droite
-		duree = 0.55,
+		-- gauche (lame vers la gauche), balaie vers la droite en arc et finit EN BAS À DROITE (main hors de
+		-- l'écran, on ne voit presque que la lame), puis sort. Rapide : le balayage dure ~0,15 s
+		duree = 0.42,
 		droite = {
 			{ 0.00, 0, 0, 0, 0, 0, 0 },
-			{ 0.08, -1.90, 0.55, 0.25, 0.00, 0.25, 0.00 },
-			{ 0.16, -3.20, 0.70, 0.30, 0.00, 0.45, 0.05, "lent" },     -- armé à gauche, lame horizontale vers la gauche
-			{ 0.24, -2.80, 0.80, 0.00, 0.00, 0.20, 0.05 },             -- le coup part
-			{ 0.31, -1.60, 0.85, -0.20, 0.00, -0.10, 0.05 },           -- au milieu, un peu plus loin (l'arc)
-			{ 0.38, -0.40, 0.75, -0.15, 0.00, -0.40, 0.05 },           -- la lame tourne un peu avec le bras
-			{ 0.45, 0.90, 0.50, 0.05, 0.00, -0.70, 0.05 },             -- à droite
-			{ 0.52, 2.40, 0.00, 0.30, 0.00, -0.95, 0.05 },             -- sort de l'écran à droite
-			{ 0.65, 1.20, -2.40, 0.20, 0.20, -0.30, -0.30, "tenu" },   -- caché sous l'écran
-			{ 0.76, 0.48, -0.89, 0.05, 0.05, -0.05, 0.10, "vif" },     -- revient par le bas à droite
-			{ 0.87, 0.04, -0.06, 0, 0.02, 0, -0.02 },
+			{ 0.10, -3.20, 0.72, 0.20, 0.00, 0.35, 0.00, "lent" },     -- armé à gauche (main ~18 % / 60 %)
+			{ 0.17, -2.70, 0.70, -0.10, 0.00, 0.10, 0.00 },            -- le coup part
+			{ 0.24, -1.22, 0.55, -0.30, 0.00, -0.35, 0.00 },           -- au milieu, un peu plus loin (l'arc)
+			{ 0.31, 0.20, 0.15, -0.20, 0.00, -0.65, 0.00 },            -- l'arc redescend vers la droite
+			{ 0.38, 0.83, -0.30, 0.00, 0.00, -0.80, -0.05 },           -- en bas à droite
+			{ 0.45, 1.59, -0.90, 0.20, 0.00, -0.90, -0.15 },           -- main au coin, on ne voit que la lame
+			{ 0.52, 2.40, -2.00, 0.25, 0.10, -0.70, -0.20 },           -- sort de l'écran
+			{ 0.66, 1.00, -2.40, 0.20, 0.20, -0.30, -0.30, "tenu" },   -- caché sous l'écran
+			{ 0.80, 0.40, -0.80, 0.05, 0.05, -0.05, 0.10, "vif" },     -- revient par le bas à droite
+			{ 0.92, 0.03, -0.05, 0, 0.02, 0, 0 },
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
-	coupRevers = { -- 2e coup : part un peu du haut à droite (lame pointée en haut à gauche), descend en arc un
-		-- peu circulaire (bombé vers le milieu) jusqu'en bas à droite, puis sort de l'écran
-		duree = 0.53,
+	coupRevers = { -- 2e coup : main à peu près au milieu de l'écran (un peu à droite), pointe de la lame en haut
+		-- à droite (au 1er quart de l'écran en partant du haut). Mouvement un peu circulaire de droite à
+		-- gauche : la main arrive vers le quart en bas à gauche (~25 % / 75 %), puis sort de l'écran
+		duree = 0.42,
 		droite = {
-			{ 0.00, 0, 0, 0, 0, 0, 0, "vif" },
-			{ 0.10, 0.20, 1.10, 0.15, 0.05, -0.20, -0.70 },            -- monte en haut à droite
-			{ 0.18, 0.05, 1.60, 0.25, 0.05, -0.30, -1.10, "lent" },    -- armé en haut à droite
-			{ 0.27, -0.55, 1.10, -0.20, 0.00, -0.30, -0.85 },          -- l'arc part vers le milieu
-			{ 0.36, -0.75, 0.20, -0.35, 0.00, -0.30, -0.55 },          -- au creux de l'arc
-			{ 0.45, -0.20, -0.75, -0.15, 0.05, -0.30, -0.35 },         -- redescend vers la droite
-			{ 0.54, 0.80, -1.45, 0.10, 0.10, -0.25, -0.25 },           -- en bas à droite
-			{ 0.62, 1.70, -2.30, 0.15, 0.15, -0.20, -0.20 },           -- sort de l'écran en bas à droite
-			{ 0.74, 0.90, -2.20, 0.10, 0.15, -0.15, -0.20, "tenu" },   -- caché
-			{ 0.88, 0.10, -0.25, 0.02, 0.03, 0, 0, "vif" },            -- revient
+			{ 0.00, 0, 0, 0, 0, 0, 0 },
+			{ 0.10, -1.55, 0.80, 0.00, 0.05, -0.20, -2.30, "lent" },   -- prêt : main au milieu, pointe en haut à droite
+			{ 0.18, -1.70, 0.65, -0.05, 0.05, -0.20, -2.10 },           -- le coup part
+			{ 0.26, -2.00, 0.35, -0.10, 0.00, -0.20, -1.80 },           -- l'arc tourne vers la gauche
+			{ 0.34, -2.75, -0.05, -0.10, 0.00, -0.20, -1.40 },
+			{ 0.42, -3.37, -0.25, 0.00, 0.00, -0.20, -1.10 },           -- main au quart en bas à gauche
+			{ 0.50, -4.44, -1.09, 0.10, 0.00, -0.20, -0.80 },          -- sort de l'écran en bas à gauche
+			{ 0.58, -4.80, -2.00, 0.10, 0.10, -0.10, -0.50 },
+			{ 0.72, -1.50, -2.60, 0.20, 0.20, -0.10, -0.20, "tenu" },  -- caché sous l'écran
+			{ 0.85, 0.40, -0.80, 0.05, 0.05, 0, 0.10, "vif" },         -- revient par le bas à droite
+			{ 0.94, 0.03, -0.05, 0, 0.02, 0, 0 },
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
