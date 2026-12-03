@@ -616,7 +616,7 @@ local PALETTE_ARCADE = {
 }
 -- THÈME (demande du user) : sol + murs gris très foncé, toutes les structures orange, jump pads jaunes
 local THEME_ARCADE = {
-	sol = Color3.fromRGB(38, 37, 36), mur = Color3.fromRGB(54, 53, 52),
+	sol = Color3.fromRGB(56, 56, 58), mur = Color3.fromRGB(70, 70, 74),
 	structure = Color3.fromRGB(255, 132, 0), pad = Color3.fromRGB(255, 214, 0),
 	plateforme = Color3.fromRGB(20, 20, 22), -- grandes surfaces planes : étages, passerelles, pentes, nids, rampes
 }
@@ -642,6 +642,17 @@ end
 -- couleurs, jump pads (trajectoire calculée vers leur Cible_X), murs invisibles.
 -- quadrillage posé sur toutes les faces (petits carrés) : texture de grille de la Baseplate de Roblox
 local TEXTURE_BANDE = "rbxassetid://80560910566335" -- rayures de danger noires (blender/textures/bande_danger.png)
+-- surfaces mates : MaterialVariant avec une carte de rugosité blanche (blender/textures/rugosite_mat.png) -> plus de reflet flou du soleil
+local MATERIAU_MAT = "ArenaMat"
+do
+	local MaterialService = game:GetService("MaterialService")
+	local mv = MaterialService:FindFirstChild(MATERIAU_MAT) or Instance.new("MaterialVariant")
+	mv.Name = MATERIAU_MAT
+	mv.BaseMaterial = Enum.Material.SmoothPlastic
+	mv.RoughnessMap = "rbxassetid://95728088401557"
+	mv.StudsPerTile = 8
+	mv.Parent = MaterialService
+end
 local function quadriller(partie, sansDessous)
 	local nom = partie.Name
 	if string.sub(nom, 1, 7) == "Bumper_" then return end -- coussins des murs : lisses (effet rembourré)
@@ -702,6 +713,7 @@ local function poserMapImportee(t, nomSource, demi)
 			c.Color = couleurArcade(n)
 			local neon = string.sub(n, 1, 5) == "Neon_" or string.sub(n, 1, 4) == "Pad_"
 			c.Material = neon and Enum.Material.Neon or Enum.Material.SmoothPlastic
+			c.MaterialVariant = neon and "" or MATERIAU_MAT
 			c.CastShadow = not neon
 			local auSol = c.Position.Y - c.Size.Y / 2 <= t.O.Y + 0.2
 			if not neon and CONFIG.TEXTURE_GRILLE ~= "" then quadriller(c, auSol) end
@@ -1034,7 +1046,7 @@ local CARTES = {
 		demi = 124, -- demi-largeur intérieure = face intérieure des murs (map 248 x 248)
 		-- jour « cartoon » : soleil plus bas (ombres longues), ombres nettes et plus foncées (ambiance plus basse),
 		-- pas d'éblouissement (glare 0, bloom seulement sur les néons, exposition un peu baissée), couleurs vives et contrastées
-		lumiere = { heure = 15.4, eclat = 2.7, ambiance = Color3.fromRGB(84, 88, 104), dehors = Color3.fromRGB(92, 96, 114), densite = 0.1, atm = Color3.fromRGB(220, 230, 250), decay = Color3.fromRGB(185, 198, 230), brume = 0, glare = 0, saturation = 0.4, contraste = 0.22, teinte = Color3.fromRGB(255, 249, 238), expo = -0.1, nuages = 0.35, bloom = { 0.25, 18, 2.4 }, rayons = 0, ombre = 0.06 },
+		lumiere = { heure = 15.4, eclat = 3.1, ambiance = Color3.fromRGB(70, 70, 76), dehors = Color3.fromRGB(76, 76, 82), densite = 0.1, atm = Color3.fromRGB(225, 230, 242), decay = Color3.fromRGB(190, 198, 220), brume = 0, glare = 0, saturation = 0.38, contraste = 0.24, teinte = Color3.fromRGB(255, 250, 242), expo = -0.1, nuages = 0.35, bloom = { 0.25, 18, 2.4 }, rayons = 0, ombre = 0.04 },
 		construire = function(t)
 			poserMapImportee(t, "MapArcade", 124)
 		end,
