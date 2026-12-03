@@ -1350,6 +1350,7 @@ end
 local function demanderRecharge()
 	if not S.enArene or S.mort or S.rechargeDebut or S.balles >= CFG.balles then return end
 	if not S.outil or S.outil.Name ~= "Sheriff" then return end
+	S.viseMaintenu, S.viseMobile = false, false -- la visée s'annule tout de suite (sans attendre le serveur)
 	S.inspectDebut = nil
 	RE.Recharger:FireServer()
 end
@@ -1593,7 +1594,7 @@ UserInputService.InputBegan:Connect(function(input, gpe)
 	end
 	if gpe or S.uiOuverte then return end
 	if correspond(input, T.Tirer) then action() end
-	if correspond(input, T.Viser) then S.viseMaintenu = true end
+	if correspond(input, T.Viser) and not S.rechargeDebut then S.viseMaintenu = true end -- pas de visée pendant la recharge
 	if correspond(input, T.Recharger) then demanderRecharge() end
 	if correspond(input, T.Glisser) then appuiGlisser() end
 	if correspond(input, T.Inspecter) then inspecter() end
@@ -1631,7 +1632,7 @@ end)
 
 UI.mTir.Activated:Connect(action)
 UI.mRecharge.Activated:Connect(demanderRecharge)
-UI.mVise.Activated:Connect(function() S.viseMobile = not S.viseMobile end)
+UI.mVise.Activated:Connect(function() if not S.rechargeDebut then S.viseMobile = not S.viseMobile end end)
 UI.mAccroupi.Activated:Connect(appuiGlisser)
 UI.mortBouton.Activated:Connect(function() if S.mort then specSuivant(1) end end)
 UI.mortLobby.Activated:Connect(demanderReapparition)
@@ -1646,6 +1647,9 @@ joueur:GetAttributeChangedSignal("Recharge"):Connect(function()
 	if joueur:GetAttribute("Recharge") then
 		S.rechargeDebut = os.clock()
 		S.rechargeDepart = S.balles
+		-- la recharge annule la visée : il faudra recliquer pour viser une fois la recharge finie
+		S.viseMaintenu = false
+		S.viseMobile = false
 		S.ballesAffichees = S.balles
 		S.douillesEjectees = false
 		S.ejecterMaintenant = false
@@ -2172,8 +2176,8 @@ local GESTES = {
 		barillet = { debut = 0.14, fin = 0.36, tours = 1 },
 		droite = {
 			{ 0.00, 0, 0, 0, 0, 0, 0, "tenu" },
-			{ 0.10, 0.26, 0.23, -0.59, 0.70, 1.25, -0.83 },           -- de PROFIL : flanc face à l'écran, canon horizontal vers la GAUCHE, gun au milieu de l'écran
-			{ 0.42, 0.24, 0.25, -0.60, 0.76, 1.23, -0.89, "tenu" },
+			{ 0.10, 0.26, 0.23, -0.59, 0.15, 0.82, -0.35 },           -- de 3/4 : flanc tourné vers l'écran, en biais (canon vers la gauche et vers le fond), gun au milieu de l'écran
+			{ 0.42, 0.24, 0.25, -0.60, 0.19, 0.81, -0.39, "tenu" },
 			{ 0.52, -0.35, 0.30, -0.30, 0.90, 0.50, 1.10 },          -- le dessus, canon vers le haut à gauche
 			{ 0.84, -0.37, 0.33, -0.33, 0.95, 0.56, 1.16, "tenu" },
 			{ 0.94, 0.01, -0.02, 0, -0.04, 0, -0.03 },
@@ -2552,7 +2556,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	camera.CameraType = Enum.CameraType.Scriptable
 
 	-- vise / états
-	S.vise = (S.viseMaintenu or S.viseMobile) and S.outil ~= nil and S.outil.Name == "Sheriff" and not S.mort and not S.uiOuverte and not S.glisse and not fige
+	S.vise = (S.viseMaintenu or S.viseMobile) and S.outil ~= nil and S.outil.Name == "Sheriff" and not S.mort and not S.uiOuverte and not S.glisse and not fige and not S.rechargeDebut
 	if S.vise then S.inspectDebut = nil end
 	S.adsAlpha += ((S.vise and 1 or 0) - S.adsAlpha) * math.min(1, dt * 14)
 	local enElan = S.glisse ~= nil or (S.elan ~= nil and S.elan.atterri == math.huge)
