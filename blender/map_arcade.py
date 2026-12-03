@@ -201,13 +201,9 @@ FROID = {"fort": "Bleu", "moyen": "Cyan", "doux": "Vert", "sol": "Ciel"}        
 def camp(sy):
     return CHAUD if sy > 0 else FROID
 
-# sol + zones de couleur (collées aux murs)
+# sol : une seule surface plane continue (plus de zones de couleur ni de rond central : leurs bords faisaient une marche)
+# tous les blocs sont posés à Z = 0, directement sur ce sol
 boite("Sol_Clair", -128, -128, -3, 128, 128, 0)
-for sy in (-1, 1):
-    boite("Sol_" + camp(sy)["sol"], -M, sy * 16, 0, M, sy * M, 0.08, rond=0)
-bm = bmesh.new()
-bmesh.ops.create_cone(bm, cap_ends=True, segments=72, radius1=32, radius2=32, depth=0.1, matrix=Matrix.Translation((0, 0, 0.05)))
-objet("Sol_Jaune_Centre", bm, 0)
 
 # murs (épaisseur 4, hauteur 24 : plus hauts que les passerelles) + néon dessus
 HM = 24
