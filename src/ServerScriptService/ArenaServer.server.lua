@@ -68,8 +68,8 @@ local CONFIG = {
 
 	PARC = Vector3.new(0, 400, -3000),   -- là où attendent les persos des joueurs qui sont dans le menu
 	ESPACEMENT_CARTES = 1200,
-	TEXTURE_GRILLE = "rbxassetid://98194096284056", -- quadrillage des maps arcade, gros traits ("" = pas de quadrillage)
-	TAILLE_CARREAU = 4,                  -- taille d'un carré du quadrillage, en studs (traits ~0.6 stud)
+	TEXTURE_GRILLE = "rbxassetid://104218525823534", -- quadrillage des maps arcade, traits fins ("" = pas de quadrillage)
+	TAILLE_CARREAU = 4,                  -- taille d'un carré du quadrillage, en studs (traits ~0.16 stud)
 	CARTE_TEST = "Arcade",               -- map toujours proposée au vote (pour la tester) ; nil = vote normal
 	MAJ_CLASSEMENTS = 120,               -- secondes entre deux mises à jour des top 100
 
@@ -632,7 +632,7 @@ local function quadriller(partie)
 		nouveau("Texture", {
 			Name = "ArenaGrille", Face = face, Texture = CONFIG.TEXTURE_GRILLE,
 			StudsPerTileU = CONFIG.TAILLE_CARREAU, StudsPerTileV = CONFIG.TAILLE_CARREAU,
-			Color3 = Color3.new(0, 0, 0), Transparency = 0.62, -- traits = la couleur du bloc en plus foncé (style cartoon)
+			Color3 = Color3.new(0, 0, 0), Transparency = 0.75, -- traits = la couleur du bloc en plus foncé (style cartoon)
 		}, partie)
 	end
 end
@@ -1010,7 +1010,7 @@ local CARTES = {
 		demi = 124.5, -- demi-largeur intérieure = face intérieure des murs (map ~250 x 250)
 		lumiere = { heure = 14, eclat = 2.4, ambiance = Color3.fromRGB(135, 138, 152), dehors = Color3.fromRGB(150, 152, 168), densite = 0.16, atm = Color3.fromRGB(215, 225, 245), decay = Color3.fromRGB(170, 185, 225), brume = 0.05, saturation = 0.32, contraste = 0.16, teinte = Color3.fromRGB(255, 253, 248), expo = 0, nuages = 0.45 },
 		construire = function(t)
-			poserMapImportee(t, "MapArcade", 124.5)
+			poserMapImportee(t, "MapArcade", 124)
 		end,
 	},
 }

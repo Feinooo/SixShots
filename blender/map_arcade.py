@@ -1,15 +1,20 @@
 """
-SIX SHOTS — map « ARCADE PLAZA » v2 : style cartoon (tout arrondi, lisse), plus grande, rampes partout.
+SIX SHOTS — map « ARCADE PLAZA » v3 : cartoon lisse (petits arrondis nets), gros blocs, tout calé sur une grille de 4 studs.
 Lancer :  blender --background --factory-startup --python map_arcade.py -- <dossier_rendus> <fichier.fbx>
 En direct (MCP) : exec dans le Blender ouvert du user -> collection « MapArcade » (le reste est caché).
 
-1 unité = 1 stud. X = est, Y = nord, Z = haut. Sol à Z = 0. Murs : face intérieure à ±(D - 1.5).
-Règle : chaque objet est une forme CONVEXE (boîte arrondie, cylindre, rampe) -> collisions justes dans Roblox.
+1 unité = 1 stud. X = est, Y = nord, Z = haut. Sol à Z = 0. Murs : face intérieure à ±124.
+Règles v3 :
+- chaque bord de bloc tombe sur un multiple de 4 (= TAILLE_CARREAU du serveur) -> les blocs se touchent sans trou
+  et le quadrillage continue d'un bloc à l'autre ;
+- l'arrondi ne se fait PAS sur une arête qui touche un autre objet (sol, mur, bloc voisin) -> les blocs ont l'air soudés ;
+- les formes sont convexes (Hull dans Roblox), sauf les noms en « _L » (forme en L -> PreciseConvexDecomposition).
 Noms = rôle + couleur (lus par le serveur, PALETTE_ARCADE) : Sol_*, Bloc_<Couleur>_*, Mur_<Couleur>, Neon_<Couleur>_*,
 Pad_X (jump pad) + Cible_X (où il envoie), Marqueur_Origine / Marqueur_Echelle (+100 en X) / Marqueur_Haut (+10 en Z).
 """
 import bpy, bmesh, math, os, sys, time
 from mathutils import Vector, Matrix
+from mathutils.bvhtree import BVHTree
 
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 ICI = r"C:\Users\User\Documents\SixShots\blender"
@@ -89,69 +94,88 @@ def couleur_de(nom):
         return "Jaune"
     return "Gris"
 
-# ------------------------------------------------------------------ formes de base (toutes convexes)
+# ------------------------------------------------------------------ formes de base
 EXPORT = []
 compteur = {}
+ROND = 0.35          # rayon des arêtes (petit = net, style cartoon lisse)
+SEGMENTS = 3
 
 def nommer(base):
     compteur[base] = compteur.get(base, 0) + 1
     return "%s_%d" % (base, compteur[base])
 
-def objet(base, bm, rond, garder_nom=False, segments=4):
+def objet(base, bm, rond=ROND, garder_nom=False):
     nom = base if garder_nom else nommer(base)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new(nom)
     bm.to_mesh(me)
     bm.free()
     o = bpy.data.objects.new(nom, me)
     COLL.objects.link(o)
-    if rond > 0:
-        b = o.modifiers.new("Arrondi", "BEVEL")
-        b.width = rond
-        b.segments = segments
-        b.limit_method = "ANGLE"
-        b.angle_limit = math.radians(30)
-        b.use_clamp_overlap = True
-        b.harden_normals = True
+    o["rond"] = rond
     for p in me.polygons:
-        p.use_smooth = True
+        p.use_smooth = rond > 0          # sans arrondi = faces plates
     me.materials.append(materiau(couleur_de(base), base.startswith("Neon") or base.startswith("Pad")))
     EXPORT.append(o)
     if len(EXPORT) % 6 == 0:
         montrer()
     return o
 
-def boite(base, cx, cy, z0, sx, sy, sz, rond=None, garder_nom=False):
-    """Boîte arrondie posée : (cx, cy) = centre, z0 = bas, (sx, sy, sz) = taille. rond = rayon des arêtes."""
-    if rond is None:
-        rond = min(1.1, min(sx, sy, sz) * 0.24)
+def boite(base, x0, y0, z0, x1, y1, z1, rond=ROND, garder_nom=False):
+    """Boîte par ses bords : de (x0, y0, z0) à (x1, y1, z1). Ordre libre (pratique pour les symétries)."""
+    x0, x1 = sorted((x0, x1)); y0, y1 = sorted((y0, y1)); z0, z1 = sorted((z0, z1))
     bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Translation((cx, cy, z0 + sz / 2)) @ Matrix.Diagonal((sx, sy, sz, 1)))
+    bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Translation(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2))
+                          @ Matrix.Diagonal((x1 - x0, y1 - y0, z1 - z0, 1)))
     return objet(base, bm, rond, garder_nom)
 
-def cylindre(base, cx, cy, z0, r, h, rond=None, sommets=40, garder_nom=False):
-    if rond is None:
-        rond = min(0.9, r * 0.3, h * 0.3)
+def cylindre(base, cx, cy, z0, r, h, rond=ROND, sommets=40, garder_nom=False):
     bm = bmesh.new()
     bmesh.ops.create_cone(bm, cap_ends=True, segments=sommets, radius1=r, radius2=r, depth=h,
                           matrix=Matrix.Translation((cx, cy, z0 + h / 2)))
     return objet(base, bm, rond, garder_nom)
 
-def rampe(base, xa, ya, xb, yb, largeur, z_bas, z_haut, rond=0.5):
-    """Rampe pleine (prisme) : bas en (xa, ya) à z_bas, haut en (xb, yb) à z_haut, posée sur z_bas."""
-    L = math.hypot(xb - xa, yb - ya)
-    h = z_haut - z_bas
-    w = largeur / 2
-    lip = 0.25                       # petit rebord au pied : évite une arête trop fine
-    pts = [(0, -w, 0), (L, -w, 0), (L, w, 0), (0, w, 0), (L, -w, h), (L, w, h), (0, -w, lip), (0, w, lip)]
+def plan(base, points, z0, z1, rond=ROND):
+    """Forme plate (contour 2D) extrudée de z0 à z1 : sert aux formes en L (un seul objet, pas de joint)."""
+    aire = sum(points[i][0] * points[(i + 1) % len(points)][1] - points[(i + 1) % len(points)][0] * points[i][1]
+               for i in range(len(points)))
+    if aire < 0:
+        points = list(reversed(points))
     bm = bmesh.new()
-    v = [bm.verts.new(p) for p in pts]
-    for f in ((0, 3, 2, 1), (1, 2, 5, 4), (0, 1, 4, 6), (3, 7, 5, 2), (6, 4, 5, 7), (0, 6, 7, 3)):
-        bm.faces.new([v[i] for i in f])
-    bm.normal_update()
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    a = math.atan2(yb - ya, xb - xa)
-    bmesh.ops.transform(bm, matrix=Matrix.Translation((xa, ya, z_bas)) @ Matrix.Rotation(a, 4, "Z"), verts=bm.verts)
+    bas = [bm.verts.new((x, y, z0)) for x, y in points]
+    haut = [bm.verts.new((x, y, z1)) for x, y in points]
+    bm.faces.new(list(reversed(bas)))
+    bm.faces.new(haut)
+    n = len(points)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((bas[i], bas[j], haut[j], haut[i]))
     return objet(base, bm, rond)
+
+def coin(base, x0, x1, y0, y1, h0, h1, axe="X", z0=0, rond=ROND):
+    """Bloc plein dont le dessus est en pente : hauteur h0 au début de l'axe (x0 ou y0), h1 à la fin. Sert de rampe.
+    Si h0 ou h1 vaut 0, le pied garde un petit rebord de 0.25 (pas d'arête trop fine)."""
+    h0, h1 = max(h0, 0.25), max(h1, 0.25)
+    if axe == "X":
+        coins = [(x0, y0, h0), (x1, y0, h1), (x1, y1, h1), (x0, y1, h0)]
+    else:
+        coins = [(x0, y0, h0), (x1, y0, h0), (x1, y1, h1), (x0, y1, h1)]
+    bm = bmesh.new()
+    bas = [bm.verts.new((x, y, z0)) for x, y, _ in coins]
+    haut = [bm.verts.new((x, y, z0 + h)) for x, y, h in coins]
+    bm.faces.new(bas)
+    bm.faces.new(haut)
+    for i in range(4):
+        j = (i + 1) % 4
+        bm.faces.new((bas[i], bas[j], haut[j], haut[i]))
+    return objet(base, bm, rond)
+
+def rampe_x(base, xa, xb, y0, y1, z_bas, z_haut):
+    """Rampe le long de X : pied en xa (z_bas), sommet en xb (z_haut). Posée sur z_bas."""
+    return coin(base, xa, xb, y0, y1, 0, z_haut - z_bas, "X", z_bas)
+
+def rampe_y(base, ya, yb, x0, x1, z_bas, z_haut):
+    return coin(base, x0, x1, ya, yb, 0, z_haut - z_bas, "Y", z_bas)
 
 def repere(nom, x, y, z):
     bm = bmesh.new()
@@ -170,117 +194,164 @@ def sym4(f):
         for sy in (-1, 1):
             f(sx, sy)
 
-# ------------------------------------------------------------------ LA MAP (~250 x 250)
-D = 126                      # demi-largeur jusqu'au milieu des murs (face intérieure à D - 1.5 = 124.5)
+# ------------------------------------------------------------------ LA MAP (intérieur 248 x 248, grille de 4)
+M = 124                      # face intérieure des murs
 CHAUD = {"fort": "Rouge", "moyen": "Orange", "doux": "Rose", "sol": "Corail"}     # nord
 FROID = {"fort": "Bleu", "moyen": "Cyan", "doux": "Vert", "sol": "Ciel"}          # sud
 def camp(sy):
     return CHAUD if sy > 0 else FROID
 
-# sol + zones de couleur
-boite("Sol_Clair", 0, 0, -3, 2 * D + 4, 2 * D + 4, 3, rond=0.3)
+# sol + zones de couleur (collées aux murs)
+boite("Sol_Clair", -128, -128, -3, 128, 128, 0)
 for sy in (-1, 1):
-    boite("Sol_" + camp(sy)["sol"], 0, sy * (D + 8) / 2, 0, 2 * D - 3, D - 9, 0.08, rond=0)
+    boite("Sol_" + camp(sy)["sol"], -M, sy * 16, 0, M, sy * M, 0.08, rond=0)
 bm = bmesh.new()
 bmesh.ops.create_cone(bm, cap_ends=True, segments=72, radius1=32, radius2=32, depth=0.1, matrix=Matrix.Translation((0, 0, 0.05)))
 objet("Sol_Jaune_Centre", bm, 0)
 
-# murs de bordure arrondis + néon dessus
-for (cx, cy, sx, sy, coul, neon) in ((0, D, 2 * D + 3, 3, "Rouge", "Rose"), (0, -D, 2 * D + 3, 3, "Bleu", "Cyan"),
-                                     (D, 0, 3, 2 * D - 3, "Violet", "Violet"), (-D, 0, 3, 2 * D - 3, "Violet", "Violet")):
-    boite("Mur_" + coul, cx, cy, 0, sx, sy, 10, rond=1.2)
-    if sx > sy:
-        boite("Neon_" + neon + "_Mur", cx, cy, 10, sx - 2, 1.0, 0.35, rond=0.15)
-    else:
-        boite("Neon_" + neon + "_Mur", cx, cy, 10, 1.0, sy - 2, 0.35, rond=0.15)
+# murs (épaisseur 4, hauteur 24 : plus hauts que les passerelles) + néon dessus
+HM = 24
+boite("Mur_Rouge", -128, M, 0, 128, 128, HM)
+boite("Mur_Bleu", -128, -M, 0, 128, -128, HM)
+boite("Neon_Rose_Mur", -126, 125.5, HM, 126, 126.5, HM + 0.35, rond=0.15)
+boite("Neon_Cyan_Mur", -126, -125.5, HM, 126, -126.5, HM + 0.35, rond=0.15)
+for sx in (-1, 1):
+    boite("Mur_Violet", sx * M, -M, 0, sx * 128, M, HM)
+    boite("Neon_Violet_Mur", sx * 125.5, -M, HM, sx * 126.5, M, HM + 0.35, rond=0.15)
 
-# TOUR CENTRALE : niveau 1 (dessus Z=12, 46x46), niveau 2 (dessus Z=22, 20x20)
+# TOUR CENTRALE : niveau 1 (dessus Z=12, 48x48), niveau 2 (dessus Z=24)
 for sx in (-1, 1):
     for sy in (-1, 1):
-        cylindre("Bloc_Violet_Pilier", sx * 18, sy * 18, 0, 3.2, 10.6)
-        cylindre("Bloc_Violet_Pilier2", sx * 7.5, sy * 7.5, 12, 1.7, 8.6)
-boite("Bloc_Blanc_Niveau1", 0, 0, 10.5, 46, 46, 1.5, rond=0.6)
-boite("Bloc_Orange_Niveau2", 0, 0, 20.5, 20, 20, 1.5, rond=0.6)
-for sy in (-1, 1):
-    boite("Neon_Cyan_Bord1", 0, sy * 23.05, 10.9, 40, 0.35, 0.7, rond=0.12)
-    boite("Neon_Jaune_Bord2", 0, sy * 10.05, 20.9, 16, 0.35, 0.7, rond=0.12)
-# rampes sol -> niveau 1 (est / ouest)
-rampe("Bloc_Blanc_Rampe", 52, 0, 23, 0, 12, 0, 12)
-rampe("Bloc_Blanc_Rampe", -52, 0, -23, 0, 12, 0, 12)
-# rampes niveau 1 -> niveau 2 : longent le bord nord (vers l'ouest) et le bord sud (vers l'est), palier collé au niveau 2
-rampe("Bloc_Jaune_Rampe", 21.5, 16.5, -2, 16.5, 7, 12, 22)
-boite("Bloc_Orange_Palier", -6, 15, 20.5, 8, 10, 1.5, rond=0.6)
-rampe("Bloc_Jaune_Rampe", -21.5, -16.5, 2, -16.5, 7, 12, 22)
-boite("Bloc_Orange_Palier", 6, -15, 20.5, 8, 10, 1.5, rond=0.6)
-# murets du niveau 1 (couverture), coupés là où arrivent les rampes du sol
-for sy in (-1, 1):
-    c = camp(sy)["fort"]
-    boite("Bloc_" + c + "_Muret", sy * -12, sy * 21.8, 12, 16, 1.6, 3.5, rond=0.7)
+        cylindre("Bloc_Violet_Pilier", sx * 18, sy * 18, 0, 3.2, 10)
+        cylindre("Bloc_Violet_Pilier2", sx * 8, sy * 8, 12, 1.8, 10)
+boite("Bloc_Blanc_Niveau1", -24, -24, 10, 24, 24, 12)
+# niveau 2 + ses 2 paliers d'arrivée = un seul objet (pas de joint)
+plan("Bloc_Orange_Niveau2_L", [(-12, -12), (4, -12), (4, -20), (12, -20), (12, 12), (-4, 12), (-4, 20), (-12, 20)], 22, 24)
+for s in (-1, 1):
+    boite("Neon_Cyan_Bord1", -16, s * 24, 10.6, 16, s * 24.35, 11.4, rond=0.12)
+# rampes sol -> niveau 1 (est / ouest), sommet collé au bord du niveau 1
 for sx in (-1, 1):
-    boite("Bloc_Rose_Muret", sx * 21.8, sx * -14, 12, 1.6, 12, 3.5, rond=0.7)
-# murets du niveau 2
-for sx in (-1, 1):
-    boite("Bloc_Orange_Muret2", sx * 9.2, 0, 22, 1.4, 10, 3, rond=0.6)
-# petit cœur sous la tour
-cylindre("Bloc_Jaune_Coeur", 0, 0, 0, 4, 4.5)
+    rampe_x("Bloc_Blanc_Rampe", sx * 60, sx * 24, -8, 8, 0, 12)
+# rampes niveau 1 -> niveau 2 (nord vers l'ouest, sud vers l'est), sommet collé au palier
+rampe_x("Bloc_Jaune_Rampe", 24, -4, 12, 20, 12, 24)
+rampe_x("Bloc_Jaune_Rampe", -24, 4, -20, -12, 12, 24)
+# murets du niveau 1 (là où il n'y a pas de rampe)
+boite("Bloc_Rose_Muret", 22, -22, 12, 24, -8, 16)
+boite("Bloc_Rose_Muret", -22, 8, 12, -24, 22, 16)
+boite("Bloc_" + CHAUD["fort"] + "_Muret", -24, 22, 12, -8, 24, 16)
+boite("Bloc_" + FROID["fort"] + "_Muret", 8, -22, 12, 24, -24, 16)
+cylindre("Bloc_Jaune_Coeur", 0, 0, 0, 4, 6)
 
-# PASSERELLES latérales (dessus Z=14) sur piliers ronds, rampes aux deux bouts
+# PASSERELLES collées aux murs est/ouest (dessus Z=16), qui descendent en pente douce sur les nids des coins
 for sx in (-1, 1):
-    x = sx * 88
-    boite("Bloc_Blanc_Passerelle", x, 0, 12.5, 14, 124, 1.5, rond=0.6)
-    for y in (-56, -28, 0, 28, 56):
-        cylindre("Bloc_Violet_PilierP", x, y, 0, 2.3, 12.6)
-    for (y0, y1) in ((-60, -8), (8, 60)):
-        boite("Bloc_Violet_Rambarde", x + sx * 6.4, (y0 + y1) / 2, 14, 1.0, y1 - y0, 2.6, rond=0.45)
-        boite("Neon_Violet_Rambarde", x + sx * 6.4, (y0 + y1) / 2, 16.6, 1.1, y1 - y0 - 1, 0.25, rond=0.1)
+    boite("Bloc_Blanc_Passerelle", sx * 108, -60, 14, sx * M, 60, 16)
+    for y in (-48, -24, 0, 24, 48):
+        cylindre("Bloc_Violet_PilierP", sx * 116, y, 0, 2.4, 14)
+    for (y0, y1) in ((-60, -12), (12, 60)):
+        boite("Bloc_Violet_Rambarde", sx * 108, y0, 16, sx * 110, y1, 19)
+        boite("Neon_Violet_Rambarde", sx * 108.4, y0 + 0.5, 19, sx * 109.6, y1 - 0.5, 19.3, rond=0.1)
     for sy in (-1, 1):
-        rampe("Bloc_Blanc_Rampe", x, sy * 95, x, sy * 62, 12, 0, 14)
+        # pente pleine : 16 de haut contre la passerelle, 8 de haut contre le nid
+        coin("Bloc_Blanc_Pente", min(sx * 108, sx * M), max(sx * 108, sx * M),
+             min(sy * 60, sy * 96), max(sy * 60, sy * 96),
+             16 if sy > 0 else 8, 8 if sy > 0 else 16, "Y")
 
-# NIDS dans les coins (dessus Z=7) avec leur rampe
+# NIDS dans les coins (dessus Z=8), collés aux deux murs ; 4 blocs pour que pente et rampe tombent pile sur un bloc
 def nid(sx, sy):
     c = camp(sy)
-    cx, cy = sx * 108, sy * 108
-    boite("Bloc_" + c["moyen"] + "_Nid", cx, cy, 0, 26, 26, 7, rond=1.0)
-    boite("Bloc_" + c["fort"] + "_MuretNid", cx - sx * 12, cy - sy * 4, 7, 1.6, 12, 3.2, rond=0.7)
-    boite("Bloc_" + c["fort"] + "_MuretNid", cx + sx * 4, cy - sy * 12, 7, 12, 1.6, 3.2, rond=0.7)
-    rampe("Bloc_Blanc_Rampe", sx * 108, sy * 70, sx * 108, sy * 95, 10, 0, 7)
+    for (xa, xb) in ((96, 108), (108, M)):
+        for (ya, yb) in ((96, 112), (112, M)):
+            boite("Bloc_" + c["moyen"] + "_Nid", sx * xa, sy * ya, 0, sx * xb, sy * yb, 8)
+    boite("Bloc_" + c["fort"] + "_MuretNid", sx * 96, sy * 96, 8, sx * 98, sy * 112, 12)
+    boite("Bloc_" + c["fort"] + "_MuretNid", sx * 98, sy * 96, 8, sx * 108, sy * 98, 12)
+    # rampe du sol au nid, le long du mur nord/sud
+    rampe_x("Bloc_Blanc_Rampe", sx * 64, sx * 96, sy * 112, sy * M, 0, 8)
 sym4(nid)
 
-# COUVERTURES au sol (nouvelle disposition, symétrique nord/sud et est/ouest)
+# COUVERTURES au sol (symétriques nord/sud et est/ouest), toutes plus grosses qu'en v2
 for sy in (-1, 1):
     c = camp(sy)
-    boite("Bloc_" + c["fort"] + "_Abri", 0, sy * 66, 0, 30, 7, 8)              # gros abri devant chaque camp
-    boite("Bloc_" + c["doux"] + "_Muret", 0, sy * 96, 0, 18, 3, 3.5)           # muret bas (s'accroupir)
-    pad("A" if sy > 0 else "B", 0, sy * 44, (0, sy * 4, 22.6))                 # jump pad -> sommet de la tour
+    boite("Bloc_" + c["fort"] + "_Abri", -20, sy * 64, 0, 20, sy * 72, 12)            # gros abri devant chaque camp
+    boite("Bloc_" + c["doux"] + "_Muret", -12, sy * 100, 0, 12, sy * 104, 4)         # muret bas
+    pad("A" if sy > 0 else "B", 0, sy * 44, (0, sy * 4, 24.6))                       # jump pad -> sommet de la tour
 
 def couvertures(sx, sy):
     c = camp(sy)
-    # L près de la tour
-    boite("Bloc_" + c["moyen"] + "_L", sx * 38, sy * 40, 0, 16, 5, 6)
-    boite("Bloc_" + c["moyen"] + "_L", sx * 43.5, sy * 33.5, 0, 5, 8, 6)
-    # gros pilier rond
-    cylindre("Bloc_Jaune_Rond", sx * 58, sy * 24, 0, 3.8, 9)
-    # gros cube + petit cube posé dessus
-    boite("Bloc_" + c["fort"] + "_Cube", sx * 62, sy * 84, 0, 13, 13, 10)
-    boite("Bloc_" + c["doux"] + "_Cube", sx * 64, sy * 86, 10, 7, 7, 5)
-    # mini rampe-couverture (on peut monter dessus)
-    rampe("Bloc_" + c["doux"] + "_Bosse", sx * 30, sy * 84, sx * 40, sy * 84, 8, 0, 4)
-    boite("Bloc_" + c["doux"] + "_Bosse", sx * 43, sy * 84, 0, 6, 8, 4)
-    # couloir le long des passerelles
-    boite("Bloc_Blanc_Bloc", sx * 108, sy * 30, 0, 8, 14, 6)
-    cylindre("Bloc_" + c["moyen"] + "_Borne", sx * 70, sy * 52, 0, 2.6, 5)
-    # remplissage du milieu de terrain
-    boite("Bloc_" + c["doux"] + "_Caisse", sx * 46, sy * 62, 0, 8, 8, 7)
-    boite("Bloc_Blanc_Paroi", sx * 22, sy * 52, 0, 3, 14, 7)
-    cylindre("Bloc_" + c["fort"] + "_Rond", sx * 26, sy * 108, 0, 3.2, 6)
+    # L près de la tour (un seul objet)
+    plan("Bloc_" + c["moyen"] + "_L", [(sx * x, sy * y) for x, y in
+         ((32, 40), (48, 40), (48, 28), (52, 28), (52, 44), (32, 44))], 0, 8)
+    cylindre("Bloc_Jaune_Rond", sx * 60, sy * 28, 0, 4, 12)
+    # gros cube + petit cube centré dessus
+    boite("Bloc_" + c["fort"] + "_Cube", sx * 60, sy * 80, 0, sx * 76, sy * 96, 12)
+    boite("Bloc_" + c["doux"] + "_Cube", sx * 64, sy * 84, 12, sx * 72, sy * 92, 18)
+    # bosse : petite rampe collée à un bloc de même hauteur
+    rampe_x("Bloc_" + c["doux"] + "_Bosse", sx * 32, sx * 44, sy * 80, sy * 88, 0, 4)
+    boite("Bloc_" + c["doux"] + "_Bosse", sx * 44, sy * 80, 0, sx * 52, sy * 88, 4)
+    cylindre("Bloc_" + c["moyen"] + "_Borne", sx * 80, sy * 56, 0, 3, 6)
+    boite("Bloc_" + c["doux"] + "_Caisse", sx * 40, sy * 60, 0, sx * 48, sy * 68, 8)
+    boite("Bloc_Blanc_Paroi", sx * 24, sy * 44, 0, sx * 28, sy * 60, 8)
+    cylindre("Bloc_" + c["fort"] + "_Rond", sx * 28, sy * 112, 0, 3.6, 8)
 sym4(couvertures)
 for sx in (-1, 1):
-    boite("Bloc_Blanc_Central", sx * 68, 0, 0, 6, 20, 6)                        # entre rampe de la tour et passerelle
+    boite("Bloc_Blanc_Central", sx * 68, -12, 0, sx * 76, 12, 8)
 
 # repères pour le jeu (taille / orientation)
 repere("Marqueur_Origine", 0, 0, 0)
 repere("Marqueur_Echelle", 100, 0, 0)
 repere("Marqueur_Haut", 0, 0, 10)
+
+# ------------------------------------------------------------------ arrondis : seulement les arêtes vives LIBRES
+# Une arête qui touche un autre objet (sol, mur, bloc voisin) reste droite -> les blocs ont l'air collés, sans rainure.
+def arrondir():
+    arbres = []
+    for o in EXPORT:
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        pts = [v.co for v in bm.verts]
+        mn = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+        mx = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+        arbres.append((o, BVHTree.FromBMesh(bm), mn, mx))
+        bm.free()
+    TOL = 0.03
+    for o, _, mn, mx in arbres:
+        rond = o.get("rond", ROND)
+        if rond <= 0 or o.name.startswith(("Marqueur_", "Cible_")):
+            continue
+        voisins = [a for p, a, vmn, vmx in arbres if p is not o and not p.name.startswith(("Marqueur_", "Cible_"))
+                   and all(vmn[i] - TOL <= mx[i] and mn[i] <= vmx[i] + TOL for i in range(3))]
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bm.edges.ensure_lookup_table()
+        poids, vives = [], []
+        for e in bm.edges:
+            vive = e.is_manifold and e.calc_face_angle(0) > math.radians(30)
+            vives.append(vive)
+            colle = False
+            if vive:
+                a, b = e.verts[0].co, e.verts[1].co
+                for t in (0.2, 0.5, 0.8):
+                    p = a.lerp(b, t)
+                    if not any((arb.find_nearest(p, TOL)[0] is not None) for arb in voisins):
+                        break
+                else:
+                    colle = True
+            poids.append(1.0 if vive and not colle else 0.0)
+        bm.free()
+        me = o.data
+        att = me.attributes.get("bevel_weight_edge") or me.attributes.new("bevel_weight_edge", "FLOAT", "EDGE")
+        att.data.foreach_set("value", poids)
+        # arête vive laissée droite = ombrage net (sinon le lissage la fait paraître molle / transparente)
+        net = me.attributes.get("sharp_edge") or me.attributes.new("sharp_edge", "BOOLEAN", "EDGE")
+        net.data.foreach_set("value", [v and p == 0 for v, p in zip(vives, poids)])
+        dims = o.dimensions
+        b = o.modifiers.new("Arrondi", "BEVEL")
+        b.width = min(rond, max(min(d for d in dims if d > 0.01) * 0.3, 0.05))
+        b.segments = SEGMENTS
+        b.limit_method = "WEIGHT"
+        b.use_clamp_overlap = True
+        b.harden_normals = True
+arrondir()
+montrer()
 
 TRIS = 0
 dg = bpy.context.evaluated_depsgraph_get()
@@ -343,6 +414,17 @@ def rendus_et_export():
     print("ARCADE : objets", len(EXPORT), "- triangles", TRIS)
 
 if EN_DIRECT:
+    # soleil + ciel d'aperçu (pas exportés) pour voir la map éclairée dans le Blender du user
+    sd = bpy.data.lights.get("Soleil_Apercu") or bpy.data.lights.new("Soleil_Apercu", "SUN")
+    sd.energy = 4
+    sun = bpy.data.objects.new("Soleil_Apercu", sd)
+    COLL.objects.link(sun)
+    sun.rotation_euler = (math.radians(40), math.radians(15), math.radians(30))
+    ciel = bpy.data.worlds.get("Ciel_Apercu") or bpy.data.worlds.new("Ciel_Apercu")
+    ciel.use_nodes = True
+    fond = next(n for n in ciel.node_tree.nodes if n.type == "BACKGROUND")
+    fond.inputs[0].default_value = (0.35, 0.6, 1.0, 1)
+    scene.world = ciel
     montrer()
     print("ARCADE (en direct) : objets", len(EXPORT), "- triangles", TRIS)
 else:
