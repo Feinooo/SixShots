@@ -1593,7 +1593,12 @@ R.Tir.OnServerEvent:Connect(function(joueur, origine, direction, partie, point)
 	local e = etatArme[fiche.cle]
 	local now = os.clock()
 	if not e or e.rechargeFin or e.balles <= 0 then return end
-	if now - e.dernierTir < CONFIG.SHERIFF.CADENCE * 0.8 then return end
+	-- cadence : avec le ping, deux tirs envoyés à 0,42 s d'écart peuvent ARRIVER collés. On ne compare donc pas
+	-- au tir précédent (ça jetait des tirs valides : on voyait la balle toucher mais sans dégâts) ; on suit le
+	-- rythme moyen : un tir peut arriver jusqu'à 0,25 s en avance, mais tirer plus vite en continu est refusé.
+	local cad = CONFIG.SHERIFF.CADENCE
+	if now < (e.tirAutorise or 0) - cad * 0.6 then return end
+	e.tirAutorise = math.max(now, e.tirAutorise or 0) + cad
 	e.dernierTir = now
 	e.balles -= 1
 	joueur:SetAttribute("Balles", e.balles)

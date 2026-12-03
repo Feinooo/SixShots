@@ -228,6 +228,20 @@ effetsLocaux.Name = "ArenaEffetsLocaux"
 effetsLocaux.Parent = workspace
 local paramsTir = RaycastParams.new()
 paramsTir.FilterType = Enum.RaycastFilterType.Exclude
+-- AIDE AU TIR (comme les shooters Roblox connus) : la balle est un rayon infiniment fin ; si elle frôle un perso
+-- sans le toucher, on la teste aussi avec une petite sphère autour du rayon (seulement contre les persos, et
+-- seulement si aucun mur n'est plus près) : un tir qui passe juste au bord d'un bras ou de la tête compte.
+local RAYON_AIDE_TIR = 0.45
+local paramsPersos = RaycastParams.new()
+paramsPersos.FilterType = Enum.RaycastFilterType.Include
+local function persoDe(o)
+	local m = o and o:FindFirstAncestorOfClass("Model")
+	while m do
+		if m:FindFirstChildOfClass("Humanoid") then return m end
+		m = m.Parent and m.Parent:FindFirstAncestorOfClass("Model")
+	end
+	return nil
+end
 
 -- contrôles de Roblox (coupés en match sur PC : on gère nous-mêmes les touches)
 local controles
@@ -1381,6 +1395,19 @@ local function tirer()
 	local dir = devier(camera.CFrame.LookVector, ecartActuel())
 	paramsTir.FilterDescendantsInstances = { joueur.Character, camera, effetsLocaux }
 	local res = workspace:Raycast(origine, dir * CFG.portee, paramsTir)
+	if not (res and persoDe(res.Instance)) then
+		local persos = {}
+		for _, pl in ipairs(Players:GetPlayers()) do
+			if pl ~= joueur and pl.Character then table.insert(persos, pl.Character) end
+		end
+		local bots = workspace:FindFirstChild("ArenaBots")
+		if bots then table.insert(persos, bots) end
+		paramsPersos.FilterDescendantsInstances = persos
+		local aide = workspace:Spherecast(origine, RAYON_AIDE_TIR, dir * CFG.portee, paramsPersos)
+		if aide and persoDe(aide.Instance) and (not res or (aide.Position - origine).Magnitude < (res.Position - origine).Magnitude) then
+			res = aide
+		end
+	end
 	local point = res and res.Position or (origine + dir * CFG.portee)
 	RE.Tir:FireServer(origine, dir, res and res.Instance or nil, point)
 	local kick = S.vise and 0.03 or 0.045
