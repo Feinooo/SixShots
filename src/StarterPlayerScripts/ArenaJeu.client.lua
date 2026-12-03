@@ -2482,7 +2482,7 @@ local function cadreBras(F, piece, poidsCoup, poidsRigide)
 		local v = tourne * b.versCoude
 		local n = v.Magnitude
 		-- un bras DROIT arrive toujours du bas à droite : on empêche l'avant-bras de passer à gauche ou au-dessus
-		v = Vector3.new(math.max(v.X, 0.35 * n), math.min(v.Y, -0.3 * n), v.Z).Unit * n
+		v = Vector3.new(math.max(v.X, 1.2 * n), math.min(v.Y, -0.3 * n), v.Z).Unit * n
 		-- le bout du bras ne doit jamais se voir (on dirait un bras coupé) : tant qu'il est dans l'écran,
 		-- on incline l'avant-bras vers le bas (et un peu vers la caméra) pour qu'il sorte par le bas
 		local L = b.longueur or n
@@ -2492,7 +2492,7 @@ local function cadreBras(F, piece, poidsCoup, poidsRigide)
 		for _ = 1, 12 do
 			local bout = main + v.Unit * L
 			if bout.Z > -0.05 or math.abs(bout.X) > -bout.Z * th * 1.05 or math.abs(bout.Y) > -bout.Z * tv * 1.05 then break end
-			v = (v.Unit + Vector3.new(0, -0.25, 0.1)).Unit * n
+			v = (v.Unit + Vector3.new(0.2, -0.2, 0.1)).Unit * n
 		end
 		coude = coude:Lerp(main + v, poidsRigide)
 	end
