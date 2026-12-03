@@ -59,6 +59,19 @@ local CONFIG = {
 
 	SHERIFF = { TETE = 100, CORPS = 50, MEMBRE = 50, BALLES = 6, CADENCE = 0.42, RECHARGE = 2.0, PORTEE = 600 },
 	COUTEAU = { DEGATS = 100, PORTEE = 7.5, CADENCE = 0.55 },
+	-- balles physiques (voir « BALLES PHYSIQUES ») : vitesse en studs/s, GRAVITE = part de workspace.Gravity, DUREE en s,
+	-- RICOCHET_ANGLE en degrés (angle rasant max), PENETRATION = épaisseur × dureté que la balle peut traverser,
+	-- FROLEMENT = distance (studs) à la tête sous laquelle une balle qui passe « frôle » un joueur
+	BALLE = {
+		VITESSE = 1000, GRAVITE = 0.15, DUREE = 1.2,
+		RICOCHET_ANGLE = 12, RICOCHET_DURETE = 5, RICOCHETS_MAX = 2, PERTE_RICOCHET = 0.25,
+		PENETRATION = 3, FROLEMENT = 5,
+		DURETES = {
+			Default = 5, Glass = 1, Fabric = 1, Cardboard = 1, Wood = 2, WoodPlanks = 2, Plywood = 2, Ice = 3,
+			Plastic = 5, SmoothPlastic = 5, Neon = 5, Foil = 6, Concrete = 8, Brick = 8, Cobblestone = 8, Pavement = 8,
+			Granite = 9, Marble = 9, Slate = 9, Rock = 9, Basalt = 9, CorrodedMetal = 9, Metal = 10, DiamondPlate = 10,
+		},
+	},
 
 	PIECES_KILL = 10, PIECES_TETE = 5, PIECES_MATCH = 10, PIECES_VICTOIRE = 60, PIECES_NIVEAU = 25,
 	XP_KILL = 20, XP_TETE = 10, XP_MATCH = 20, XP_VICTOIRE = 80,
@@ -179,6 +192,7 @@ ReplicatedStorage:SetAttribute("Config", HttpService:JSONEncode({
 	cadence = CONFIG.SHERIFF.CADENCE, recharge = CONFIG.SHERIFF.RECHARGE, balles = CONFIG.SHERIFF.BALLES,
 	portee = CONFIG.SHERIFF.PORTEE, couteau = CONFIG.COUTEAU.CADENCE, killsVictoire = CONFIG.KILLS_VICTOIRE,
 	reapparition = CONFIG.REAPPARITION, vitesse = CONFIG.VITESSE,
+	balle = CONFIG.BALLE,
 }))
 do
 	local liste = {}
@@ -1598,68 +1612,201 @@ local function toucheModele(modele, origine, dir, distMax, t)
 	return nil
 end
 
--- Tir d'un JOUEUR avec hitbox remontées dans le temps. temps = instants à essayer (le plus probable d'abord) :
--- chaque perso devant le premier mur est touché s'il était sur la trajectoire à l'un de ces instants.
--- La balle traverse les persos (comme tirer() plus bas) et s'arrête sur la carte.
-local function tirerRembobine(fiche, origine, direction, temps)
-	local dir = direction.Unit
-	local portee = CONFIG.SHERIFF.PORTEE
-	local mur = workspace:Raycast(origine, dir * portee, paramsCarte)
-	local distMur = mur and (mur.Position - origine).Magnitude or portee
-	local touches = {}
-	for modele, cible in pairs(combattants) do
-		if cible ~= fiche and not cible.mort then
-			for _, t in ipairs(temps) do
-				local partie, d = toucheModele(modele, origine, dir, distMur, t)
-				if partie then
-					table.insert(touches, { cible = cible, partie = partie, d = d })
-					break
+-- BALLES PHYSIQUES (toutes les notions du module EnaltCast utiles à un revolver) : la balle VOYAGE.
+--  * vitesse + légère gravité (la chute ne se voit que de loin), durée de vie limitée
+--  * RICOCHET sur une surface dure touchée en rasant (petit angle), avec perte de vitesse (max 2)
+--  * PÉNÉTRATION des pièces fines : coût = épaisseur × dureté du matériau ; la balle ressort plus lente.
+--    Dureté : CONFIG.BALLE.DURETES (par matériau) ou attribut « Hardness » posé sur une pièce de la map.
+--  * dégâts proportionnels à la vitesse gardée (une balle qui a ricoché ou traversé tape moins fort)
+--  * hitbox remontées dans le temps (voir plus haut) à l'instant où la balle passe, pour les tirs des joueurs
+--  * la balle traverse les persos (comme avant) et s'arrête sur la carte
+--  * FRÔLEMENT : une balle qui passe tout près de la tête d'un joueur le prévient (secousse « fiou »)
+--  * debug (admin F6) : chemin et impacts calculés par le serveur affichés chez l'admin (gros, transparents)
+--  * ralenti des balles (admin F8) : attribut TempsBalles sur ReplicatedStorage
+-- Le client simule la même trajectoire pour l'affichage (mêmes réglages, envoyés dans l'attribut « Config »).
+-- Pas repris d'EnaltCast : calcul en parallèle (Actors) et LOD d'affichage, utiles pour des milliers de balles.
+local BAL = CONFIG.BALLE
+local SURFACE = 0.01
+local ECARTS_TEMPS = { 0, -0.05, 0.05, -0.1, 0.1, -0.15, 0.15 }
+local ballesEnVol = {}
+local paramsSortie = RaycastParams.new()
+paramsSortie.FilterType = Enum.RaycastFilterType.Include
+
+local function graviteBalle()
+	return Vector3.new(0, -workspace.Gravity * BAL.GRAVITE, 0)
+end
+
+local function dureteDe(partie)
+	local a = partie:GetAttribute("Hardness")
+	if typeof(a) == "number" then return a end
+	return BAL.DURETES[partie.Material.Name] or BAL.DURETES.Default
+end
+
+-- que fait la balle en touchant la carte : "ricochet" / "penetration" (+ nouvelle vitesse, position, puissance) ou "impact"
+local function resoudre(res, vel, puissance)
+	local partie = res.Instance
+	local vitesse = vel.Magnitude
+	local dir = vel / math.max(vitesse, 1e-6)
+	local n = res.Normal
+	local durete = (partie ~= workspace.Terrain and partie:IsA("BasePart")) and dureteDe(partie) or BAL.DURETES.Default
+	local rasant = math.deg(math.asin(math.clamp(-dir:Dot(n), 0, 1)))
+	if rasant <= BAL.RICOCHET_ANGLE and durete >= BAL.RICOCHET_DURETE then
+		return "ricochet", (vel - 2 * vel:Dot(n) * n) * (1 - BAL.PERTE_RICOCHET), res.Position + n * SURFACE, puissance
+	end
+	if puissance > 0 and partie ~= workspace.Terrain and partie:IsA("BasePart") then
+		-- sortie : rayon lancé en sens inverse depuis l'autre côté de la pièce
+		local sonde = math.min(partie.Size.Magnitude, 64)
+		paramsSortie.FilterDescendantsInstances = { partie }
+		local s = workspace:Raycast(res.Position + dir * sonde, -dir * sonde, paramsSortie)
+		if s then
+			local cout = (s.Position - res.Position).Magnitude * durete
+			if cout <= puissance then
+				return "penetration", vel * math.sqrt((puissance - cout) / puissance), s.Position + dir * SURFACE, puissance - cout
+			end
+		end
+	end
+	return "impact"
+end
+
+local function debugActif()
+	for _, pl in ipairs(Players:GetPlayers()) do
+		if pl:GetAttribute("DebugBalles") then return true end
+	end
+	return false
+end
+
+-- instants où tester les persos : pour un joueur, ce qu'il voyait quand la balle passait là (± marge) ; bot : maintenant
+local function tempsTest(b, maintenant)
+	if not b.base then return { maintenant } end
+	local liste = {}
+	for _, e in ipairs(ECARTS_TEMPS) do
+		table.insert(liste, math.clamp(b.base + b.age + e, maintenant - HISTO_DUREE, maintenant))
+	end
+	table.insert(liste, maintenant)
+	return liste
+end
+
+local function etapeBalle(b, dt, maintenant)
+	local g = graviteBalle()
+	local reste = b.vel * dt + g * (0.5 * dt * dt)
+	b.vel += g * dt
+	local pos = b.pos
+	local temps = tempsTest(b, maintenant)
+	for _ = 1, 6 do -- un même pas peut contenir un ricochet ou une traversée
+		local long = reste.Magnitude
+		if long < 1e-4 then break end
+		local dir = reste / long
+		local mur = workspace:Raycast(pos, reste, paramsCarte)
+		local distMur = mur and mur.Distance or long
+		-- persos sur ce bout de trajet (hitbox remontées dans le temps)
+		local touches = {}
+		for modele, cible in pairs(combattants) do
+			if cible ~= b.fiche and not cible.mort and not b.touches[modele] then
+				for _, t in ipairs(temps) do
+					local partie, d = toucheModele(modele, pos, dir, distMur, t)
+					if partie then
+						table.insert(touches, { cible = cible, partie = partie, d = d })
+						break
+					end
 				end
 			end
 		end
-	end
-	table.sort(touches, function(a, b) return a.d < b.d end)
-	local touche = false
-	for _, h in ipairs(touches) do
-		local zone = zoneTouchee(h.partie)
-		if infliger(fiche, h.cible, degatsZone(zone), zone, "Sheriff", origine + dir * h.d) then touche = true end
-	end
-	R.Effet:FireAllClients("Tir", fiche.modele, mur and mur.Position or (origine + dir * portee), touche, mur and mur.Normal or nil)
-end
-
--- Tir qui TRAVERSE les joueurs : la balle touche tous les persos alignés et ne s'arrête que sur la carte.
--- dejaTouches = modèles déjà touchés (par exemple la cible validée côté client).
-local function tirer(fiche, origine, direction, dejaTouches)
-	local exclus = { fiche.modele, dossierParc }
-	for _, m in ipairs(dejaTouches or {}) do table.insert(exclus, m) end
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	local dir = direction.Unit * CONFIG.SHERIFF.PORTEE
-	local point, normale = origine + dir, nil
-	local touche = dejaTouches ~= nil and #dejaTouches > 0
-	for _ = 1, 12 do
-		params.FilterDescendantsInstances = exclus
-		local res = workspace:Raycast(origine, dir, params)
-		if not res then break end
-		local modele = res.Instance:FindFirstAncestorOfClass("Model")
-		local perso = modele and modele:FindFirstChildOfClass("Humanoid") and modele
-		-- un accessoire est rangé dans le perso : on remonte jusqu'au modèle qui a un Humanoid
-		if not perso and modele and modele.Parent and modele.Parent:FindFirstChildOfClass("Humanoid") then perso = modele.Parent end
-		if perso then
-			local cible = trouverFiche(res.Instance)
-			if cible and cible ~= fiche then
-				local zone = zoneTouchee(res.Instance)
-				if infliger(fiche, cible, degatsZone(zone), zone, "Sheriff", res.Position) then touche = true end
+		table.sort(touches, function(x, y) return x.d < y.d end)
+		local facteur = math.min(b.vel.Magnitude / BAL.VITESSE, 1)
+		for _, h in ipairs(touches) do
+			b.touches[h.cible.modele] = true
+			local zone = zoneTouchee(h.partie)
+			local degats = degatsZone(zone)
+			if facteur < 0.98 then degats = math.max(1, math.floor(degats * facteur + 0.5)) end
+			local point = pos + dir * h.d
+			if infliger(b.fiche, h.cible, degats, zone, "Sheriff", point) then b.touche = true end
+			if b.debug then table.insert(b.debug.impacts, { p = point, g = "perso" }) end
+		end
+		-- frôlement : la balle passe près de la tête d'un joueur qu'elle n'a pas touché
+		for _, pl in ipairs(Players:GetPlayers()) do
+			local perso = pl.Character
+			local tete = perso and perso:FindFirstChild("Head")
+			if tete and not b.frole[pl] and not b.touches[perso] then
+				local le = math.clamp((tete.Position - pos):Dot(dir), 0, distMur)
+				local proche = pos + dir * le
+				if (tete.Position - proche).Magnitude <= BAL.FROLEMENT then
+					b.frole[pl] = true
+					R.Effet:FireClient(pl, "Frole", nil, proche)
+				end
 			end
-			table.insert(exclus, perso) -- on continue à travers ce perso (vivant ou mort)
-			point = res.Position
-		else
-			point, normale = res.Position, res.Normal -- un mur : la balle s'arrête
+		end
+		if not mur then
+			pos += reste
 			break
 		end
+		local avant = b.vel.Magnitude
+		local genre, nv, np, puissance = resoudre(mur, b.vel, b.puissance)
+		if b.debug then
+			table.insert(b.debug.chemin, mur.Position)
+			table.insert(b.debug.impacts, { p = mur.Position, g = (genre == "ricochet" and b.ricochets >= BAL.RICOCHETS_MAX) and "impact" or genre })
+		end
+		if genre == "ricochet" and b.ricochets < BAL.RICOCHETS_MAX then
+			b.ricochets += 1
+		elseif genre ~= "penetration" then
+			b.pos, b.fini = mur.Position, true
+			return
+		end
+		b.vel, b.puissance = nv, puissance
+		reste = nv.Unit * math.max(long - distMur, 0) * (nv.Magnitude / math.max(avant, 1e-6))
+		pos = np
 	end
-	R.Effet:FireAllClients("Tir", fiche.modele, point, touche, normale)
+	b.dist += (pos - b.pos).Magnitude
+	b.pos = pos
+	if b.debug then table.insert(b.debug.chemin, pos) end
+	if b.t >= BAL.DUREE or b.dist >= CONFIG.SHERIFF.PORTEE then b.fini = true end
 end
+
+-- avance une balle de dtReel secondes (petits pas de 1/60 s au plus ; ralenti admin compris)
+local function avancerBalle(b, dtReel, maintenant)
+	local echelle = ReplicatedStorage:GetAttribute("TempsBalles") or 1
+	local total = dtReel * echelle
+	local n = math.max(1, math.ceil(total * 60))
+	for _ = 1, n do
+		if b.fini then return end
+		b.t += total / n
+		b.age += dtReel / n
+		etapeBalle(b, total / n, maintenant)
+	end
+end
+
+local function finirBalle(b)
+	if not b.debug then return end
+	for _, pl in ipairs(Players:GetPlayers()) do
+		if pl:GetAttribute("DebugBalles") then R.Effet:FireClient(pl, "DebugBalle", nil, b.debug.chemin, b.debug.impacts) end
+	end
+end
+
+-- base = heure (serveur) de ce que voyait le tireur au moment du tir (nil pour un bot) ; rattrapage = temps déjà
+-- écoulé depuis le tir (le ping) : la balle est avancée d'autant tout de suite
+local function lancerBalle(fiche, origine, direction, base, rattrapage)
+	local b = {
+		fiche = fiche, pos = origine, vel = direction.Unit * BAL.VITESSE, base = base, t = 0, age = 0, dist = 0,
+		ricochets = 0, puissance = BAL.PENETRATION, touches = {}, frole = {},
+		debug = debugActif() and { chemin = { origine }, impacts = {} } or nil,
+	}
+	if fiche.joueur then b.frole[fiche.joueur] = true end
+	R.Effet:FireAllClients("Tir", fiche.modele, origine, direction.Unit) -- chaque client simule la même balle
+	if rattrapage and rattrapage > 0 then avancerBalle(b, math.min(rattrapage, 0.25), workspace:GetServerTimeNow()) end
+	if b.fini then finirBalle(b) else table.insert(ballesEnVol, b) end
+end
+
+RunService.Heartbeat:Connect(function(dt)
+	if #ballesEnVol == 0 then return end
+	local maintenant = workspace:GetServerTimeNow()
+	for i = #ballesEnVol, 1, -1 do
+		local b = ballesEnVol[i]
+		avancerBalle(b, dt, maintenant)
+		if b.fini then
+			table.remove(ballesEnVol, i)
+			finirBalle(b)
+		end
+	end
+end)
 
 lancerRecharge = function(fiche)
 	local e = etatArme[fiche.cle]
@@ -1723,18 +1870,11 @@ R.Tir.OnServerEvent:Connect(function(joueur, origine, direction, _partie, _point
 	joueur:SetAttribute("Balles", e.balles)
 	enleverProtection(fiche)
 
-	-- c'est le SERVEUR qui décide ce qui est touché, avec les hitbox replacées à l'instant du tir (voir
-	-- tirerRembobine). Ce que les autres persos font sur l'écran du tireur a environ « ping + ~0,1 s »
-	-- de retard sur le serveur : on essaie cet instant d'abord, puis autour (±0,15 s), jamais plus de 1 s en arrière.
+	-- c'est le SERVEUR qui décide ce qui est touché : la balle voyage (lancerBalle) et teste les hitbox replacées
+	-- là où le tireur les voyait. Ce que les autres persos font sur son écran a environ « ping + ~0,1 s » de retard.
 	local maintenant = workspace:GetServerTimeNow()
 	local heure = (typeof(heureTir) == "number" and heureTir == heureTir) and math.clamp(heureTir, maintenant - 1, maintenant) or maintenant
-	local centre = heure - joueur:GetNetworkPing() - 0.08
-	local temps = {}
-	for _, ecart in ipairs({ 0, -0.05, 0.05, -0.1, 0.1, -0.15, 0.15 }) do
-		table.insert(temps, math.clamp(centre + ecart, maintenant - HISTO_DUREE, maintenant))
-	end
-	table.insert(temps, maintenant)
-	tirerRembobine(fiche, origine, direction, temps)
+	lancerBalle(fiche, origine, direction, heure - joueur:GetNetworkPing() - 0.08, maintenant - heure)
 	if e.balles <= 0 then lancerRecharge(fiche) end
 end)
 
@@ -2005,6 +2145,10 @@ R.AdminTest.OnServerEvent:Connect(function(joueur, action, regard)
 	if not estAdmin(joueur) then return end
 	if action == "pause" then
 		ReplicatedStorage:SetAttribute("BotsEnPause", not ReplicatedStorage:GetAttribute("BotsEnPause"))
+	elseif action == "debug" then
+		joueur:SetAttribute("DebugBalles", not joueur:GetAttribute("DebugBalles"))
+	elseif action == "ralenti" then
+		ReplicatedStorage:SetAttribute("TempsBalles", (ReplicatedStorage:GetAttribute("TempsBalles") or 1) < 1 and 1 or 0.1)
 	elseif action == "retirer" then
 		for _, f in ipairs(mannequins) do
 			f.retire = true
@@ -2071,7 +2215,7 @@ local function tirBot(fiche, cible, dist)
 	e.balles -= 1
 	e.dernierTir = os.clock()
 	enleverProtection(fiche)
-	tirer(fiche, origine, point - origine)
+	lancerBalle(fiche, origine, point - origine, nil, 0)
 	if e.balles <= 0 then lancerRecharge(fiche) end
 end
 

@@ -35,7 +35,8 @@ end
 local modeles = ReplicatedStorage:WaitForChild("ArenaModeles")
 
 -- MODE ADMIN (tests) : F2 = invincible oui / non, F3 = poser un mannequin immobile là où on vise, F4 = retirer les
--- mannequins, F5 = bots en pause (immobiles, ne tirent plus). Seulement si le serveur t'a donné l'attribut « Admin »
+-- mannequins, F5 = bots en pause (immobiles, ne tirent plus), F6 = debug des balles (trajets client / serveur),
+-- F8 = balles au ralenti (F7 est pris par Roblox). Seulement si le serveur t'a donné l'attribut « Admin »
 -- (en Studio : toujours ; en jeu publié : CONFIG.ADMIN.IDS du serveur). Petit texte en haut à gauche.
 do
 	local remoteAdmin = dossierRemotes:WaitForChild("Admin", 10)
@@ -47,7 +48,7 @@ do
 	gui.IgnoreGuiInset = true
 	local label = Instance.new("TextLabel")
 	label.Position = UDim2.fromOffset(14, 10)
-	label.Size = UDim2.fromOffset(360, 32)
+	label.Size = UDim2.fromOffset(420, 48)
 	label.TextYAlignment = Enum.TextYAlignment.Top
 	label.BackgroundTransparency = 1
 	label.Font = Enum.Font.GothamBold
@@ -61,11 +62,15 @@ do
 		local on = joueur:GetAttribute("Invincible") == true
 		label.Text = (on and "ADMIN - GOD MODE ON (F2)" or "ADMIN - GOD MODE OFF (F2)")
 			.. "\nF3 DUMMY  -  F4 REMOVE DUMMIES  -  F5 BOTS " .. (ReplicatedStorage:GetAttribute("BotsEnPause") and "PAUSED" or "ACTIVE")
+			.. "\nF6 BULLET DEBUG " .. (joueur:GetAttribute("DebugBalles") and "ON" or "OFF")
+			.. "  -  F8 SLOW BULLETS " .. (((ReplicatedStorage:GetAttribute("TempsBalles") or 1) < 1) and "ON" or "OFF")
 		label.TextColor3 = on and Color3.fromRGB(255, 200, 60) or Color3.fromRGB(170, 170, 175)
 	end
 	joueur:GetAttributeChangedSignal("Admin"):Connect(majAdmin)
 	joueur:GetAttributeChangedSignal("Invincible"):Connect(majAdmin)
 	ReplicatedStorage:GetAttributeChangedSignal("BotsEnPause"):Connect(majAdmin)
+	ReplicatedStorage:GetAttributeChangedSignal("TempsBalles"):Connect(majAdmin)
+	joueur:GetAttributeChangedSignal("DebugBalles"):Connect(majAdmin)
 	majAdmin()
 	UserInputService.InputBegan:Connect(function(input, gpe)
 		if gpe or not joueur:GetAttribute("Admin") then return end
@@ -78,6 +83,10 @@ do
 			remoteTest:FireServer("retirer")
 		elseif remoteTest and k == Enum.KeyCode.F5 then
 			remoteTest:FireServer("pause")
+		elseif remoteTest and k == Enum.KeyCode.F6 then
+			remoteTest:FireServer("debug")
+		elseif remoteTest and k == Enum.KeyCode.F8 then
+			remoteTest:FireServer("ralenti")
 		end
 	end)
 end
@@ -99,6 +108,7 @@ local SONS = {
 	-- fondu = secondes d'atténuation à la fin du son (il ne se coupe pas net)
 	-- ids = plusieurs sons : un est tiré au hasard à chaque fois
 	-- debut = secondes à sauter au début du son (si le fichier commence par un silence)
+	-- frole = { id = "rbxassetid://...", volume = 0.6 } : son d'une balle qui passe tout près (vide pour l'instant)
 	kill = { ids = { "rbxassetid://126510074595652", "rbxassetid://92724668342418" }, volume = 0.8, vitesse = 1, fondu = 0.35, debut = 0 },
 	-- anciens sons de kill : 6729922069, kill_son 99714359500650
 }
@@ -1353,6 +1363,180 @@ local function impact(point, normale, inst, chair)
 	end
 end
 
+-- BALLES VISIBLES : même physique que le serveur (voir « BALLES PHYSIQUES » dans le script serveur, réglages
+-- reçus dans CFG.balle). Chaque tir lance une petite traînée lumineuse qui VOYAGE, tombe un peu de loin, ricoche
+-- sur les surfaces dures touchées en rasant et traverse les pièces fines. Les traînées viennent d'une réserve
+-- (pool) au lieu d'être recréées à chaque tir. Les dégâts, eux, sont décidés par le serveur.
+local BALLE_DEFAUT = {
+	VITESSE = 1000, GRAVITE = 0.15, DUREE = 1.2, RICOCHET_ANGLE = 12, RICOCHET_DURETE = 5, RICOCHETS_MAX = 2,
+	PERTE_RICOCHET = 0.25, PENETRATION = 3, FROLEMENT = 5, DURETES = { Default = 5 },
+}
+local function reglagesBalle() return CFG.balle or BALLE_DEFAUT end
+local LOIN = CFrame.new(0, 1e6, 0)
+local LONGUEUR_TRAINEE = 9
+local reserveTrainees = {}
+local ballesVisu = {}
+local paramsVisu = RaycastParams.new()
+paramsVisu.FilterType = Enum.RaycastFilterType.Exclude
+local paramsSortieVisu = RaycastParams.new()
+paramsSortieVisu.FilterType = Enum.RaycastFilterType.Include
+
+local function prendreTrainee()
+	local p = table.remove(reserveTrainees)
+	if not p or not p.Parent then
+		p = partieEffet(Vector3.new(0.07, 0.07, 1), LOIN, Color3.fromRGB(255, 225, 160))
+	end
+	return p
+end
+local function rendreTrainee(p)
+	p.CFrame = LOIN
+	table.insert(reserveTrainees, p)
+end
+
+-- DEBUG (admin F6) : chemin du client en blanc fin, chemin du serveur en rouge épais transparent ; impacts en
+-- boules (rouge = mur, rose = perso, jaune = ricochet, bleu = traversée). Celles du serveur sont plus grosses et
+-- plus pâles : une boule du client doit tomber DANS celle du serveur pour le même tir.
+local COULEURS_DEBUG = {
+	impact = Color3.fromRGB(255, 80, 60), perso = Color3.fromRGB(255, 60, 220),
+	ricochet = Color3.fromRGB(255, 210, 50), penetration = Color3.fromRGB(60, 170, 255),
+}
+local function traitDebug(a, b, couleur, epaisseur, transparence)
+	local d = (b - a).Magnitude
+	if d < 0.05 then return end
+	local p = partieEffet(Vector3.new(epaisseur, epaisseur, d), CFrame.lookAt(a, b) * CFrame.new(0, 0, -d / 2), couleur)
+	p.Transparency = transparence
+	Debris:AddItem(p, 4)
+end
+local function bouleDebug(pos, genre, taille, transparence)
+	local p = partieEffet(Vector3.one * taille, CFrame.new(pos), COULEURS_DEBUG[genre] or COULEURS_DEBUG.impact, Enum.Material.Neon, Enum.PartType.Ball)
+	p.Transparency = transparence
+	Debris:AddItem(p, 5)
+end
+
+local function dureteBalle(partie)
+	local a = partie:GetAttribute("Hardness")
+	if typeof(a) == "number" then return a end
+	local d = reglagesBalle().DURETES
+	return d[partie.Material.Name] or d.Default or 5
+end
+
+-- même règle que le serveur : "ricochet" / "penetration" (+ vitesse, position, puissance) ou "impact"
+local function resoudreBalle(res, vel, puissance)
+	local B = reglagesBalle()
+	local partie = res.Instance
+	local dir = vel / math.max(vel.Magnitude, 1e-6)
+	local n = res.Normal
+	local durete = (partie ~= workspace.Terrain and partie:IsA("BasePart")) and dureteBalle(partie) or (B.DURETES.Default or 5)
+	local rasant = math.deg(math.asin(math.clamp(-dir:Dot(n), 0, 1)))
+	if rasant <= B.RICOCHET_ANGLE and durete >= B.RICOCHET_DURETE then
+		return "ricochet", (vel - 2 * vel:Dot(n) * n) * (1 - B.PERTE_RICOCHET), res.Position + n * 0.01, puissance
+	end
+	if puissance > 0 and partie ~= workspace.Terrain and partie:IsA("BasePart") then
+		local sonde = math.min(partie.Size.Magnitude, 64)
+		paramsSortieVisu.FilterDescendantsInstances = { partie }
+		local s = workspace:Raycast(res.Position + dir * sonde, -dir * sonde, paramsSortieVisu)
+		if s then
+			local cout = (s.Position - res.Position).Magnitude * durete
+			if cout <= puissance then
+				return "penetration", vel * math.sqrt((puissance - cout) / puissance), s.Position + dir * 0.01, puissance - cout
+			end
+		end
+	end
+	return "impact"
+end
+
+-- origine/dir = le vrai départ de la balle (caméra du tireur) ; depart = bout du canon (pour dessiner la traînée)
+local function lancerBalleVisu(origine, dir, depart, tireur)
+	local B = reglagesBalle()
+	local debug = joueur:GetAttribute("DebugBalles") == true
+	table.insert(ballesVisu, {
+		pos = origine, vel = dir.Unit * B.VITESSE, t = 0, dist = 0, ricochets = 0, puissance = B.PENETRATION,
+		exclus = { camera, effetsLocaux, tireur }, trainee = prendreTrainee(), avant = depart or origine,
+		chemin = debug and { origine } or nil,
+	})
+end
+
+local function etapeBalleVisu(b, dt)
+	local B = reglagesBalle()
+	local g = Vector3.new(0, -workspace.Gravity * B.GRAVITE, 0)
+	local reste = b.vel * dt + g * (0.5 * dt * dt)
+	b.vel += g * dt
+	local pos = b.pos
+	for _ = 1, 8 do
+		local long = reste.Magnitude
+		if long < 1e-4 then break end
+		paramsVisu.FilterDescendantsInstances = b.exclus
+		local res = workspace:Raycast(pos, reste, paramsVisu)
+		if not res then
+			pos += reste
+			break
+		end
+		local o = res.Instance
+		local modele = o:FindFirstAncestorOfClass("Model")
+		local perso = modele and (modele:FindFirstChildOfClass("Humanoid") and modele
+			or (modele.Parent and modele.Parent:FindFirstChildOfClass("Humanoid") and modele.Parent))
+		if perso then
+			-- un perso : giclée, et la balle continue à travers (comme sur le serveur)
+			impact(res.Position, res.Normal, o, true)
+			table.insert(b.exclus, perso)
+			if b.chemin then bouleDebug(res.Position, "perso", 0.4, 0.1) end
+		else
+			local avant = b.vel.Magnitude
+			local genre, nv, np, puissance = resoudreBalle(res, b.vel, b.puissance)
+			if genre == "ricochet" and b.ricochets >= B.RICOCHETS_MAX then genre = "impact" end
+			impact(res.Position, res.Normal, o, false)
+			if b.chemin then
+				table.insert(b.chemin, res.Position)
+				bouleDebug(res.Position, genre, 0.4, 0.1)
+			end
+			if genre == "impact" then
+				b.pos, b.fini = res.Position, true
+				return
+			end
+			if genre == "ricochet" then b.ricochets += 1 end
+			b.vel, b.puissance = nv, puissance
+			reste = nv.Unit * math.max(long - res.Distance, 0) * (nv.Magnitude / math.max(avant, 1e-6))
+			pos = np
+		end
+	end
+	b.dist += (pos - b.pos).Magnitude
+	b.pos = pos
+	if b.chemin then table.insert(b.chemin, pos) end
+	if b.t >= B.DUREE or b.dist >= CFG.portee then b.fini = true end
+end
+
+RunService.RenderStepped:Connect(function(dt)
+	if #ballesVisu == 0 then return end
+	local total = dt * (ReplicatedStorage:GetAttribute("TempsBalles") or 1)
+	local n = math.max(1, math.ceil(total * 60))
+	for i = #ballesVisu, 1, -1 do
+		local b = ballesVisu[i]
+		for _ = 1, n do
+			if b.fini then break end
+			b.t += total / n
+			etapeBalleVisu(b, total / n)
+		end
+		-- traînée : les derniers studs parcourus (au 1er pas, depuis le bout du canon)
+		local a, c = b.avant, b.pos
+		local d = (c - a).Magnitude
+		if d > 0.05 then
+			local L = math.min(d, LONGUEUR_TRAINEE)
+			local dir = (c - a) / d
+			b.trainee.Size = Vector3.new(0.07, 0.07, L)
+			b.trainee.CFrame = CFrame.lookAt(c, c + dir) * CFrame.new(0, 0, L / 2)
+		end
+		b.avant = b.pos
+		if b.fini then
+			table.remove(ballesVisu, i)
+			local p = b.trainee
+			task.delay(0.03, function() rendreTrainee(p) end) -- reste visible le temps d'une image à l'impact
+			if b.chemin then
+				for k = 2, #b.chemin do traitDebug(b.chemin[k - 1], b.chemin[k], Color3.new(1, 1, 1), 0.05, 0.1) end
+			end
+		end
+	end
+end)
+
 ---------------------------------------------------------------------------
 -- TIR / COUTEAU / RECHARGE / INSPECTION
 ---------------------------------------------------------------------------
@@ -1405,23 +1589,9 @@ local function tirer()
 	majMunitions()
 	local origine = camera.CFrame.Position
 	local dir = devier(camera.CFrame.LookVector, ecartActuel())
-	paramsTir.FilterDescendantsInstances = { joueur.Character, camera, effetsLocaux }
-	local res = workspace:Raycast(origine, dir * CFG.portee, paramsTir)
-	if not (res and persoDe(res.Instance)) then
-		local persos = {}
-		for _, pl in ipairs(Players:GetPlayers()) do
-			if pl ~= joueur and pl.Character then table.insert(persos, pl.Character) end
-		end
-		local bots = workspace:FindFirstChild("ArenaBots")
-		if bots then table.insert(persos, bots) end
-		paramsPersos.FilterDescendantsInstances = persos
-		local aide = workspace:Spherecast(origine, RAYON_AIDE_TIR, dir * CFG.portee, paramsPersos)
-		if aide and persoDe(aide.Instance) and (not res or (aide.Position - origine).Magnitude < (res.Position - origine).Magnitude) then
-			res = aide
-		end
-	end
-	local point = res and res.Position or (origine + dir * CFG.portee)
-	RE.Tir:FireServer(origine, dir, res and res.Instance or nil, point, workspace:GetServerTimeNow()) -- heure du tir : le serveur y replace les hitbox
+	-- la balle voyage : le serveur la simule (dégâts) et le client l'affiche (lancerBalleVisu) ; heure du tir =
+	-- l'instant où le serveur replace les hitbox
+	RE.Tir:FireServer(origine, dir, nil, nil, workspace:GetServerTimeNow())
 	local kick = S.vise and 0.03 or 0.045
 	S.pitch += kick
 	S.recup += kick * 0.7
@@ -1431,13 +1601,8 @@ local function tirer()
 	S.secousse = 0.5
 	jouerSon("tir")
 	local depart = (S.vue and S.vue.bout) and S.vue.bout.WorldPosition or origine
-	traceur(depart, point)
+	lancerBalleVisu(origine, dir, depart, joueur.Character)
 	flash(depart, true, (S.vue and S.vue.bout) and ECHELLE_VUE or 1) -- flamme à l'échelle de l'arme FPS
-	if res then
-		local o = res.Instance
-		local chair = o and (o.Parent and o.Parent:FindFirstChildOfClass("Humanoid") or (o.Parent and o.Parent.Parent and o.Parent.Parent:FindFirstChildOfClass("Humanoid")))
-		impact(res.Position, res.Normal, o, chair ~= nil)
-	end
 end
 
 local function couteau()
@@ -1828,23 +1993,25 @@ appliquerMode()
 ---------------------------------------------------------------------------
 -- ÉVÉNEMENTS DU SERVEUR
 ---------------------------------------------------------------------------
-RE.Effet.OnClientEvent:Connect(function(type, modele, point, touche, normale)
-	if modele == joueur.Character then return end
+RE.Effet.OnClientEvent:Connect(function(type, modele, a, b, c)
+	if modele and modele == joueur.Character then return end
 	if type == "Tir" then
+		-- a = départ de la balle, b = direction : on simule la même balle que le serveur
 		local outil = modele and modele:FindFirstChild("Sheriff")
 		local h = outil and outil:FindFirstChild("Handle")
 		local bout = h and h:FindFirstChild("Bout")
-		local tete = modele and modele:FindFirstChild("Head")
-		local depart = (bout and bout.WorldPosition) or (tete and tete.Position) or point
-		traceur(depart, point)
+		local depart = (bout and bout.WorldPosition) or a
+		if typeof(a) == "Vector3" and typeof(b) == "Vector3" then lancerBalleVisu(a, b, depart, modele) end
 		flash(depart)
 		jouerSon("tir", depart)
-		local res
-		if not touche and normale then
-			paramsTir.FilterDescendantsInstances = { camera, effetsLocaux }
-			res = workspace:Raycast(point + normale * 0.5, -normale, paramsTir)
-		end
-		impact(point, normale, res and res.Instance or nil, touche)
+	elseif type == "Frole" then
+		-- une balle vient de passer tout près de ta tête
+		S.secousse = math.max(S.secousse, 0.45)
+		jouerSon("frole", a)
+	elseif type == "DebugBalle" then
+		-- admin F6 : trajet et impacts calculés par le SERVEUR (gros et pâles)
+		for k = 2, #(a or {}) do traitDebug(a[k - 1], a[k], Color3.fromRGB(255, 70, 70), 0.16, 0.65) end
+		for _, imp in ipairs(b or {}) do bouleDebug(imp.p, imp.g, 1.1, 0.7) end
 	elseif type == "Recharge" or type == "Couteau" then
 		local r = modele and modele:FindFirstChild("HumanoidRootPart")
 		if r then jouerSon(type == "Recharge" and "recharge" or "couteau", r.Position, 0.7) end
