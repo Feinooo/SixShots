@@ -1,6 +1,6 @@
 # Lit l'animation du zip (arms@knife.fbx) et sort, pour chaque coup, les positions clés du jeu :
-# Utilisation : blender --background --factory-startup --python blender/extraire_coups.py -- <arms@knife.fbx> <sortie.lua>
 # { t, x, y, z, tangage, lacet, roulis } relatives au repos, en espace caméra Roblox (X droite, Y haut, Z arrière).
+# Utilisation : blender --background --factory-startup --python blender/extraire_coups.py -- <arms@knife.fbx> <sortie.lua>
 import bpy, sys, math
 from mathutils import Matrix, Vector
 args = sys.argv[sys.argv.index("--") + 1:]
