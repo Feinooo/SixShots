@@ -156,7 +156,7 @@ local R = {
 	Fin = remote("Fin"), Message = remote("Message"), Niveau = remote("Niveau"),
 	Jouer = remote("Jouer"), Voter = remote("Voter"), Reglages = remote("Reglages"), Reapparaitre = remote("Reapparaitre"),
 	Boutique = remote("Boutique", true), Classements = remote("Classements", true),
-	Admin = remote("Admin"),
+	Admin = remote("Admin"), AdminTest = remote("AdminTest"),
 }
 
 -- MODE ADMIN : attributs joueur « Admin » et « Invincible » (le client affiche l'état et envoie F2)
@@ -1339,7 +1339,7 @@ local combattants = {}  -- [modèle] = fiche
 local etatArme = {}     -- [clé] = { balles, rechargeFin, dernierTir, dernierCouteau }
 local scores = {}       -- [clé] = { nom, kills, morts, bot, userId }
 
-local surMort, finirMatch, lancerRecharge, apparaitreBot
+local surMort, finirMatch, lancerRecharge, apparaitreBot, creerMannequin
 
 local paramsCarte = RaycastParams.new()
 paramsCarte.FilterType = Enum.RaycastFilterType.Include
@@ -1449,12 +1449,17 @@ local function enregistrer(modele, infos)
 		infos.joueur:SetAttribute("Recharge", false)
 		infos.joueur:SetAttribute("Serie", 0)
 	end
-	if not scores[infos.cle] then
+	if not scores[infos.cle] and not infos.mannequin then
 		scores[infos.cle] = { nom = infos.nom, kills = 0, morts = 0, bot = infos.bot ~= nil, userId = infos.joueur and infos.joueur.UserId or nil }
 		publierScores()
 	end
-	local ff = nouveau("ForceField", { Name = "ArenaProtection", Visible = true }, modele)
-	Debris:AddItem(ff, CONFIG.PROTECTION)
+	if infos.mannequin then
+		fiche.mannequin = infos.mannequin
+		fiche.protegeJusqua = 0 -- un mannequin d'entraînement se touche tout de suite
+	else
+		local ff = nouveau("ForceField", { Name = "ArenaProtection", Visible = true }, modele)
+		Debris:AddItem(ff, CONFIG.PROTECTION)
+	end
 	hum.Died:Connect(function() surMort(fiche) end)
 	barreVie(fiche)
 	return fiche
@@ -1631,6 +1636,15 @@ surMort = function(fiche)
 	if fiche.mort then return end
 	fiche.mort = true
 	combattants[fiche.modele] = nil
+	if fiche.mannequin then
+		-- MANNEQUIN (mode admin) : pas de score ni de kill feed, il réapparaît à la même place 2 s après
+		local cf = fiche.mannequin
+		task.delay(2, function()
+			if fiche.modele then fiche.modele:Destroy() end
+			if manche.etat == "Match" and not fiche.retire then creerMannequin(cf) end
+		end)
+		return
+	end
 	local enCours = manche.etat == "Match"
 	local numero = manche.numero
 	local sv = scores[fiche.cle]
@@ -1820,6 +1834,63 @@ apparaitreBot = function(id)
 	if fiche.anims.arme then fiche.anims.arme:Play() end
 end
 
+-- MANNEQUINS D'ENTRAÎNEMENT (mode admin, F3) : persos immobiles qui encaissent les tirs et les coups de couteau
+-- comme un vrai joueur (mêmes hitbox, mêmes dégâts, barre de vie), sans compter dans les scores ; les bots les ignorent.
+local mannequins = {}
+local nbMannequins = 0
+creerMannequin = function(sol)
+	local desc = Instance.new("HumanoidDescription")
+	local peau = Color3.fromRGB(205, 205, 210)
+	desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = peau, peau, peau
+	desc.TorsoColor = Color3.fromRGB(215, 70, 60)
+	desc.LeftLegColor, desc.RightLegColor = Color3.fromRGB(60, 60, 70), Color3.fromRGB(60, 60, 70)
+	local ok, modele = pcall(function() return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15) end)
+	if not ok or not modele then return end
+	nbMannequins += 1
+	modele.Name = "Dummy"
+	modele:SetAttribute("Mannequin", true)
+	local hum = modele:FindFirstChildOfClass("Humanoid")
+	local hrp = modele:FindFirstChild("HumanoidRootPart")
+	hum.DisplayName = "DUMMY"
+	hum.MaxHealth = CONFIG.PV
+	hum.Health = CONFIG.PV
+	hum.WalkSpeed = 0
+	hum.JumpPower = 0
+	local animate = modele:FindFirstChild("Animate")
+	if animate then animate:Destroy() end
+	modele:PivotTo(sol + Vector3.new(0, hum.HipHeight + hrp.Size.Y / 2, 0))
+	hrp.Anchored = true
+	modele.Parent = dossierBots
+	local fiche = enregistrer(modele, { mannequin = sol, nom = "Dummy", cle = "mannequin" .. nbMannequins })
+	table.insert(mannequins, fiche)
+end
+
+R.AdminTest.OnServerEvent:Connect(function(joueur, action, regard)
+	if not estAdmin(joueur) then return end
+	if action == "pause" then
+		ReplicatedStorage:SetAttribute("BotsEnPause", not ReplicatedStorage:GetAttribute("BotsEnPause"))
+	elseif action == "retirer" then
+		for _, f in ipairs(mannequins) do
+			f.retire = true
+			combattants[f.modele] = nil
+			if f.modele then f.modele:Destroy() end
+		end
+		mannequins = {}
+	elseif action == "mannequin" and manche.etat == "Match" and typeof(regard) == "Vector3" and regard.Magnitude > 0.5 then
+		local perso = joueur.Character
+		local tete = perso and perso:FindFirstChild("Head")
+		if not tete then return end
+		local dir = regard.Unit
+		-- là où on vise (au plus 80 studs), un peu en retrait d'un mur, puis posé au sol
+		local res = workspace:Raycast(tete.Position, dir * 80, paramsCarte)
+		local pos = res and (res.Position - dir * 1.5) or (tete.Position + dir * 25)
+		local sol = workspace:Raycast(pos + Vector3.new(0, 3, 0), Vector3.new(0, -80, 0), paramsCarte)
+		local p = sol and sol.Position or pos
+		local face = Vector3.new(tete.Position.X, p.Y, tete.Position.Z)
+		creerMannequin((face - p).Magnitude > 0.1 and CFrame.lookAt(p, face) or CFrame.new(p))
+	end
+end)
+
 local function voit(fiche, cible)
 	local t1 = fiche.modele:FindFirstChild("Head")
 	local t2 = cible.modele:FindFirstChild("Head")
@@ -1830,7 +1901,7 @@ end
 local function chercherCible(fiche, hrp)
 	local meilleur, score = nil, math.huge
 	for m, c in pairs(combattants) do
-		if c ~= fiche and not c.mort then
+		if c ~= fiche and not c.mort and not c.mannequin then
 			local r = m:FindFirstChild("HumanoidRootPart")
 			if r then
 				local d = (r.Position - hrp.Position).Magnitude
@@ -1880,6 +1951,11 @@ local function ia(fiche)
 	local hum = fiche.humanoid
 	local hrp = m:FindFirstChild("HumanoidRootPart")
 	if fiche.mort or not hrp or hum.Health <= 0 or manche.etat ~= "Match" then return end
+	if ReplicatedStorage:GetAttribute("BotsEnPause") then -- mode admin : les bots restent plantés là, sans tirer
+		hum:MoveTo(hrp.Position)
+		if fiche.ia.ao then fiche.ia.ao.Enabled = false end
+		return
+	end
 	local now = os.clock()
 	local etat = fiche.ia
 	if now >= etat.prochainChoix then

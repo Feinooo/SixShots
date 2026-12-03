@@ -34,10 +34,12 @@ for _, nom in ipairs({ "Tir", "Recharger", "Couteau", "Effet", "Touche", "Degat"
 end
 local modeles = ReplicatedStorage:WaitForChild("ArenaModeles")
 
--- MODE ADMIN (tests) : F2 = invincible oui / non, seulement si le serveur t'a donné l'attribut « Admin »
+-- MODE ADMIN (tests) : F2 = invincible oui / non, F3 = poser un mannequin immobile là où on vise, F4 = retirer les
+-- mannequins, F5 = bots en pause (immobiles, ne tirent plus). Seulement si le serveur t'a donné l'attribut « Admin »
 -- (en Studio : toujours ; en jeu publié : CONFIG.ADMIN.IDS du serveur). Petit texte en haut à gauche.
 do
 	local remoteAdmin = dossierRemotes:WaitForChild("Admin", 10)
+	local remoteTest = dossierRemotes:WaitForChild("AdminTest", 10)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "ArenaAdmin"
 	gui.ResetOnSpawn = false
@@ -45,7 +47,8 @@ do
 	gui.IgnoreGuiInset = true
 	local label = Instance.new("TextLabel")
 	label.Position = UDim2.fromOffset(14, 10)
-	label.Size = UDim2.fromOffset(260, 18)
+	label.Size = UDim2.fromOffset(360, 32)
+	label.TextYAlignment = Enum.TextYAlignment.Top
 	label.BackgroundTransparency = 1
 	label.Font = Enum.Font.GothamBold
 	label.TextSize = 12
@@ -56,16 +59,25 @@ do
 	local function majAdmin()
 		label.Visible = joueur:GetAttribute("Admin") == true
 		local on = joueur:GetAttribute("Invincible") == true
-		label.Text = on and "ADMIN - GOD MODE ON (F2)" or "ADMIN - GOD MODE OFF (F2)"
+		label.Text = (on and "ADMIN - GOD MODE ON (F2)" or "ADMIN - GOD MODE OFF (F2)")
+			.. "\nF3 DUMMY  -  F4 REMOVE DUMMIES  -  F5 BOTS " .. (ReplicatedStorage:GetAttribute("BotsEnPause") and "PAUSED" or "ACTIVE")
 		label.TextColor3 = on and Color3.fromRGB(255, 200, 60) or Color3.fromRGB(170, 170, 175)
 	end
 	joueur:GetAttributeChangedSignal("Admin"):Connect(majAdmin)
 	joueur:GetAttributeChangedSignal("Invincible"):Connect(majAdmin)
+	ReplicatedStorage:GetAttributeChangedSignal("BotsEnPause"):Connect(majAdmin)
 	majAdmin()
 	UserInputService.InputBegan:Connect(function(input, gpe)
-		if gpe or input.KeyCode ~= Enum.KeyCode.F2 then return end
-		if remoteAdmin and joueur:GetAttribute("Admin") then
+		if gpe or not joueur:GetAttribute("Admin") then return end
+		local k = input.KeyCode
+		if k == Enum.KeyCode.F2 and remoteAdmin then
 			remoteAdmin:FireServer(not joueur:GetAttribute("Invincible"))
+		elseif remoteTest and k == Enum.KeyCode.F3 then
+			remoteTest:FireServer("mannequin", workspace.CurrentCamera.CFrame.LookVector)
+		elseif remoteTest and k == Enum.KeyCode.F4 then
+			remoteTest:FireServer("retirer")
+		elseif remoteTest and k == Enum.KeyCode.F5 then
+			remoteTest:FireServer("pause")
 		end
 	end)
 end
