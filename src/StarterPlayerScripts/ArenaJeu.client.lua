@@ -2489,11 +2489,29 @@ local function cadreBras(F, piece, poidsCoup, poidsRigide)
 		local tv = math.tan(math.rad(camera.FieldOfView) / 2)
 		local vp = camera.ViewportSize
 		local th = tv * vp.X / math.max(vp.Y, 1)
-		for _ = 1, 12 do
-			local bout = main + v.Unit * L
-			if bout.Z > -0.05 or math.abs(bout.X) > -bout.Z * th * 1.05 or math.abs(bout.Y) > -bout.Z * tv * 1.05 then break end
-			v = (v.Unit + Vector3.new(0.2, -0.2, 0.1)).Unit * n
+		local function dedans(d)
+			local bout = main + d * L
+			return bout.Z < -0.05 and math.abs(bout.X) < -bout.Z * th * 1.05 and math.abs(bout.Y) < -bout.Z * tv * 1.05
 		end
+		-- calcul CONTINU (dichotomie) de la plus petite inclinaison vers le bas à droite qui sort le bout de l'écran :
+		-- avant, on inclinait par paliers fixes et le bras sautait d'un palier à l'autre quand la main bougeait
+		local u = v.Unit
+		if dedans(u) then
+			local sortie = Vector3.new(0.6, -0.7, 0.4).Unit
+			local lo, hi = 0, 1
+			for _ = 1, 16 do
+				local m = (lo + hi) / 2
+				if dedans(u:Lerp(sortie, m).Unit) then lo = m else hi = m end
+			end
+			u = u:Lerp(sortie, hi).Unit
+		end
+		v = u * n
+		-- lissage dans le temps (toutes les pièces du bras d'une même image reçoivent la même direction)
+		local maintenant = os.clock()
+		if b.dirLisse and maintenant - b.tLisse < 0.2 then
+			v = b.dirLisse:Lerp(v, 1 - math.exp(-(maintenant - b.tLisse) * 20))
+		end
+		b.dirLisse, b.tLisse = v, maintenant
 		coude = coude:Lerp(main + v, poidsRigide)
 	end
 	local dir = coude - main
