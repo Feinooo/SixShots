@@ -1421,7 +1421,7 @@ local function tirer()
 		end
 	end
 	local point = res and res.Position or (origine + dir * CFG.portee)
-	RE.Tir:FireServer(origine, dir, res and res.Instance or nil, point)
+	RE.Tir:FireServer(origine, dir, res and res.Instance or nil, point, workspace:GetServerTimeNow()) -- heure du tir : le serveur y replace les hitbox
 	local kick = S.vise and 0.03 or 0.045
 	S.pitch += kick
 	S.recup += kick * 0.7

@@ -59,7 +59,6 @@ local CONFIG = {
 
 	SHERIFF = { TETE = 100, CORPS = 50, MEMBRE = 50, BALLES = 6, CADENCE = 0.42, RECHARGE = 2.0, PORTEE = 600 },
 	COUTEAU = { DEGATS = 100, PORTEE = 7.5, CADENCE = 0.55 },
-	TOLERANCE = 7,               -- marge (studs) pour accepter un tir du client malgré le ping
 
 	PIECES_KILL = 10, PIECES_TETE = 5, PIECES_MATCH = 10, PIECES_VICTOIRE = 60, PIECES_NIVEAU = 25,
 	XP_KILL = 20, XP_TETE = 10, XP_MATCH = 20, XP_VICTOIRE = 80,
@@ -1487,6 +1486,137 @@ local function infliger(attaquant, cible, degats, zone, arme, point)
 	return true
 end
 
+-- HITBOX REMONTÉES DANS LE TEMPS (lag compensation, même principe que le module EnaltCast, licence MIT) :
+-- le serveur garde 1 s d'historique des parties de chaque perso (30 photos par seconde). Quand un joueur tire,
+-- il envoie l'heure de son tir ; le serveur replace les hitbox là où elles étaient SUR L'ÉCRAN DU TIREUR et
+-- teste la balle contre ces boîtes. C'est un calcul géométrique (rayon contre boîte orientée) : aucune vraie
+-- partie n'est déplacée. Résultat : si tu vises quelqu'un qui court, tu le touches même avec du ping.
+local HISTO_DUREE, HISTO_PAS = 1, 1 / 30
+local RAYON_BALLE = 0.45 -- balle « épaisse » (comme l'aide à la visée du client) si le rayon fin ne touche rien
+local histo = {}         -- { t = heure serveur, poses = { [partie] = CFrame } }, de la plus ancienne à la plus récente
+local histoProchain = 0
+
+local function partiesHitbox(modele)
+	local liste = {}
+	for _, p in ipairs(modele:GetDescendants()) do
+		if p:IsA("BasePart") and p.CanQuery and (p.Parent == modele or p.Parent:IsA("Accessory")) then
+			table.insert(liste, p)
+		end
+	end
+	return liste
+end
+
+RunService.Heartbeat:Connect(function()
+	local now = workspace:GetServerTimeNow()
+	if now < histoProchain then return end
+	histoProchain += HISTO_PAS
+	if histoProchain <= now then histoProchain = now + HISTO_PAS end
+	local poses = {}
+	for modele, f in pairs(combattants) do
+		if not f.mort then
+			for _, p in ipairs(partiesHitbox(modele)) do poses[p] = p.CFrame end
+		end
+	end
+	table.insert(histo, { t = now, poses = poses })
+	while #histo > 2 and histo[1].t < now - HISTO_DUREE do table.remove(histo, 1) end
+end)
+
+-- les 2 photos qui encadrent l'instant t (B = nil : entre la dernière photo et maintenant)
+local function cadreTemps(t)
+	local n = #histo
+	if n == 0 then return nil, nil, 0 end
+	local dernier = histo[n]
+	if t >= dernier.t then
+		local span = workspace:GetServerTimeNow() - dernier.t
+		return dernier, nil, span > 1e-6 and math.clamp((t - dernier.t) / span, 0, 1) or 1
+	end
+	if t <= histo[1].t then return histo[1], histo[1], 0 end
+	local lo, hi = 1, n
+	while hi - lo > 1 do
+		local m = (lo + hi) // 2
+		if histo[m].t <= t then lo = m else hi = m end
+	end
+	local A, B = histo[lo], histo[hi]
+	return A, B, (t - A.t) / math.max(B.t - A.t, 1e-6)
+end
+
+-- rayon contre boîte orientée : distance d'entrée le long de dir (vecteur unitaire), ou nil
+local function rayonBoite(origine, dir, distMax, cf, taille)
+	local o = cf:PointToObjectSpace(origine)
+	local d = cf:VectorToObjectSpace(dir)
+	local h = taille * 0.5
+	local tMin, tMax = 0, distMax
+	for _, axe in ipairs({ "X", "Y", "Z" }) do
+		local oa, da, ha = o[axe], d[axe], h[axe]
+		if math.abs(da) < 1e-6 then
+			if oa < -ha or oa > ha then return nil end
+		else
+			local t1, t2 = (-ha - oa) / da, (ha - oa) / da
+			if t1 > t2 then t1, t2 = t2, t1 end
+			tMin, tMax = math.max(tMin, t1), math.min(tMax, t2)
+			if tMin > tMax then return nil end
+		end
+	end
+	return tMin
+end
+
+-- où la balle entre dans ce perso à l'instant t : (partie, distance) ou nil. Rayon fin d'abord, balle épaisse sinon.
+local function toucheModele(modele, origine, dir, distMax, t)
+	local A, B, alpha = cadreTemps(t)
+	local parties = partiesHitbox(modele)
+	for _, rayon in ipairs({ 0, RAYON_BALLE }) do
+		local gonfle = Vector3.one * (rayon * 2)
+		local meilleur, meilleurD = nil, distMax
+		for _, p in ipairs(parties) do
+			local cf
+			if not A then
+				cf = p.CFrame
+			else
+				local a = A.poses[p]
+				if a then
+					local b = (B == nil) and p.CFrame or B.poses[p] or a
+					cf = a:Lerp(b, alpha)
+				end
+			end
+			if cf then
+				local d = rayonBoite(origine, dir, meilleurD, cf, p.Size + gonfle)
+				if d and d < meilleurD then meilleur, meilleurD = p, d end
+			end
+		end
+		if meilleur then return meilleur, meilleurD end
+	end
+	return nil
+end
+
+-- Tir d'un JOUEUR avec hitbox remontées dans le temps. temps = instants à essayer (le plus probable d'abord) :
+-- chaque perso devant le premier mur est touché s'il était sur la trajectoire à l'un de ces instants.
+-- La balle traverse les persos (comme tirer() plus bas) et s'arrête sur la carte.
+local function tirerRembobine(fiche, origine, direction, temps)
+	local dir = direction.Unit
+	local portee = CONFIG.SHERIFF.PORTEE
+	local mur = workspace:Raycast(origine, dir * portee, paramsCarte)
+	local distMur = mur and (mur.Position - origine).Magnitude or portee
+	local touches = {}
+	for modele, cible in pairs(combattants) do
+		if cible ~= fiche and not cible.mort then
+			for _, t in ipairs(temps) do
+				local partie, d = toucheModele(modele, origine, dir, distMur, t)
+				if partie then
+					table.insert(touches, { cible = cible, partie = partie, d = d })
+					break
+				end
+			end
+		end
+	end
+	table.sort(touches, function(a, b) return a.d < b.d end)
+	local touche = false
+	for _, h in ipairs(touches) do
+		local zone = zoneTouchee(h.partie)
+		if infliger(fiche, h.cible, degatsZone(zone), zone, "Sheriff", origine + dir * h.d) then touche = true end
+	end
+	R.Effet:FireAllClients("Tir", fiche.modele, mur and mur.Position or (origine + dir * portee), touche, mur and mur.Normal or nil)
+end
+
 -- Tir qui TRAVERSE les joueurs : la balle touche tous les persos alignés et ne s'arrête que sur la carte.
 -- dejaTouches = modèles déjà touchés (par exemple la cible validée côté client).
 local function tirer(fiche, origine, direction, dejaTouches)
@@ -1560,7 +1690,7 @@ local function coupCouteau(fiche, direction)
 	R.Effet:FireAllClients("Couteau", fiche.modele, touche)
 end
 
-R.Tir.OnServerEvent:Connect(function(joueur, origine, direction, partie, point)
+R.Tir.OnServerEvent:Connect(function(joueur, origine, direction, _partie, _point, heureTir)
 	if manche.etat ~= "Match" then return end
 	if typeof(origine) ~= "Vector3" or typeof(direction) ~= "Vector3" or direction.Magnitude < 0.5 then return end
 	direction = direction.Unit
@@ -1583,24 +1713,18 @@ R.Tir.OnServerEvent:Connect(function(joueur, origine, direction, partie, point)
 	joueur:SetAttribute("Balles", e.balles)
 	enleverProtection(fiche)
 
-	-- le client dit ce qu'il a touché : on vérifie que c'est crédible
-	local dejaTouches = {}
-	if typeof(partie) == "Instance" and partie:IsA("BasePart") and typeof(point) == "Vector3" then
-		local cible = trouverFiche(partie)
-		if cible and cible ~= fiche and not cible.mort then
-			local versPoint = point - origine
-			local dist = versPoint.Magnitude
-			local okDir = dist > 0.1 and versPoint.Unit:Dot(direction) > 0.97
-			local okPos = (partie.Position - point).Magnitude <= partie.Size.Magnitude * 0.5 + CONFIG.TOLERANCE
-			if okDir and okPos and dist <= CONFIG.SHERIFF.PORTEE + 5 and ligneLibre(origine, point) then
-				local zone = zoneTouchee(partie)
-				infliger(fiche, cible, degatsZone(zone), zone, "Sheriff", point)
-				table.insert(dejaTouches, cible.modele)
-			end
-		end
+	-- c'est le SERVEUR qui décide ce qui est touché, avec les hitbox replacées à l'instant du tir (voir
+	-- tirerRembobine). Ce que les autres persos font sur l'écran du tireur a environ « ping + ~0,1 s »
+	-- de retard sur le serveur : on essaie cet instant d'abord, puis autour (±0,15 s), jamais plus de 1 s en arrière.
+	local maintenant = workspace:GetServerTimeNow()
+	local heure = (typeof(heureTir) == "number" and heureTir == heureTir) and math.clamp(heureTir, maintenant - 1, maintenant) or maintenant
+	local centre = heure - joueur:GetNetworkPing() - 0.08
+	local temps = {}
+	for _, ecart in ipairs({ 0, -0.05, 0.05, -0.1, 0.1, -0.15, 0.15 }) do
+		table.insert(temps, math.clamp(centre + ecart, maintenant - HISTO_DUREE, maintenant))
 	end
-	-- la balle continue à travers et touche aussi les persos alignés derrière
-	tirer(fiche, origine, direction, dejaTouches)
+	table.insert(temps, maintenant)
+	tirerRembobine(fiche, origine, direction, temps)
 	if e.balles <= 0 then lancerRecharge(fiche) end
 end)
 
