@@ -219,8 +219,8 @@ AME_PX = 190                      # axe du canon (chambre du haut) : y photo
 AME_Z = Zp(AME_PX)
 CYL_PX = (242, 212)               # centre du barillet sur la photo
 CENTRE = (0, Yp(CYL_PX[0]), Zp(CYL_PX[1]))
-R_CYL = L(36)                     # rayon du barillet (72 px de haut)
-DEMI = 0.158                      # demi-épaisseur de la carcasse (un peu moins que le rayon du barillet)
+R_CYL = L(38.5)                   # rayon du barillet : un peu plus gros que la photo pour qu'il déborde bien de la carcasse (dessin du user)
+DEMI = 0.12                       # demi-épaisseur de la carcasse : bien plus étroite que le barillet (dessin du user : vu de derrière, le barillet dépasse des deux côtés)
 VISEE = Zp(155)                   # haut du guidon = fond du cran de hausse
 
 # ------------------------------------------------ 1) carcasse inox
@@ -347,7 +347,7 @@ crosse = pts([
     (25, 375), (28, 360), (32, 343), (36, 330), (41, 320), (48, 308), (54, 300), (60, 292), (67, 284), (74, 275),
     (80, 262), (84, 248), (88, 233), (94, 226), (100, 221),
 ])
-DEMI_CROSSE = 0.165
+DEMI_CROSSE = 0.15
 # CROSSE « COUSSIN » : plus de flancs plats. Le contour est rempli d'un maillage fin (Delaunay) et chaque point
 # est gonflé selon sa distance au bord (profil arrondi comme du caoutchouc moulé) ; le dos est plus épais
 # au creux de la paume. Les creux des doigts suivent donc la forme en 3D.
@@ -406,11 +406,17 @@ def dist_expose(P):
     proj = _SA[None] + t[..., None] * AB[None]
     return np.sqrt(((P[:, None, :] - proj) ** 2).sum(2)).min(1)
 
+_CA = np.array([BORD[i] for i in range(_n) if CONTACT[i]])
+def dist_contact(P):
+    return np.sqrt(((P[:, None, :] - _CA[None]) ** 2).sum(2)).min(1)
+
 def demi_epaisseur(P):
     d = dist_expose(P)
     t = np.clip(d / ARRONDI, 0, 1)
     gonfle = DEMI_CROSSE + 0.022 * np.exp(-((P - PAUME) ** 2).sum(1) / (2 * 0.16 ** 2))
-    return gonfle * np.sqrt(1 - (1 - t) ** 2)
+    h = gonfle * np.sqrt(1 - (1 - t) ** 2)
+    # sous la carcasse la crosse part de la largeur du métal et s'évase en douceur (pas de marche)
+    return np.minimum(h, DEMI + 0.008 + 0.55 * dist_contact(P))
 
 def coussin(nom, contour_fin):
     ys = [p[0] for p in contour_fin]
