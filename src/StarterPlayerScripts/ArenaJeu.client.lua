@@ -1903,7 +1903,7 @@ local function appuiGlisser()
 		S.glisseTampon = os.clock()
 		return
 	end
-	if vitesse > 12 and S.auSol then -- pas de temps d'attente : on peut reglisser aussitôt
+	if vitesse > 10 and S.auSol then -- (> 10 : on peut glisser en visant, vitesse de visée 12) pas de temps d'attente : on peut reglisser aussitôt
 		local v = hrp.AssemblyLinearVelocity
 		local plat = Vector3.new(v.X, 0, v.Z)
 		if plat.Magnitude > 1 then
@@ -3109,7 +3109,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	camera.CameraType = Enum.CameraType.Scriptable
 
 	-- vise / états
-	S.vise = (S.viseMaintenu or S.viseMobile) and S.outil ~= nil and S.outil.Name == "Sheriff" and not S.mort and not S.uiOuverte and not S.glisse and not fige and not S.rechargeDebut
+	S.vise = (S.viseMaintenu or S.viseMobile) and S.outil ~= nil and S.outil.Name == "Sheriff" and not S.mort and not S.uiOuverte and not fige and not S.rechargeDebut -- on peut viser en glissant (demande du user)
 	if S.vise then S.inspectDebut = nil end
 	S.adsAlpha += ((S.vise and 1 or 0) - S.adsAlpha) * math.min(1, dt * 14)
 	-- slide-jump : sauter COUPE l'animation de glissade (caméra penchée, arme baissée, lignes) ; la vitesse, elle,
@@ -3272,7 +3272,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		local pos = hrp.Position + Vector3.new(0, 1.55, 0)
 		local t = os.clock()
 		local secousse = CFrame.Angles(math.sin(t * 60) * 0.004 * S.secousse, math.cos(t * 55) * 0.004 * S.secousse, 0)
-		local inclinaison = CFrame.Angles(0, 0, 0.035 * (S.glisseAlpha or 0)) -- caméra à peine penchée en glissade
+		local inclinaison = CFrame.Angles(0, 0, 0.035 * (S.glisseAlpha or 0) * (1 - 0.7 * S.adsAlpha)) -- caméra à peine penchée en glissade (moins en visée)
 		-- la caméra penche du côté où on se déplace (moins en visée)
 		local penche = CFrame.Angles(0, 0, -0.03 * S.strafe * (1 - 0.6 * S.adsAlpha))
 		-- coup de recul du kill : la caméra claque vers le haut et tourne un peu sur le côté
@@ -3579,7 +3579,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	-- POSE DE GLISSADE (en douceur, suit glisseAlpha) : les bras se baissent un peu et penchent, sans balancer ;
 	-- seulement une fine vibration de frottement au sol, plus forte quand on glisse vite
 	do
-		local ga = S.glisseAlpha or 0
+		local ga = (S.glisseAlpha or 0) * (1 - ads) -- en visée l'arme reste centrée (le viseur ne bouge pas)
 		if ga > 0.001 then
 			local vib = ga * math.clamp(((S.glisse and S.glisse.vitesse) or MVT.GLISSE_FIN) - MVT.GLISSE_FIN, 0, 24) / 24
 			accroupiPose = accroupiPose * CFrame.new(-0.06 * ga + math.sin(t * 43) * 0.004 * vib, -0.1 * ga + math.sin(t * 57) * 0.005 * vib, 0.06 * ga)
