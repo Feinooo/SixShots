@@ -96,6 +96,13 @@ local CFG = { cadence = 0.42, recharge = 2, balles = 6, portee = 600, couteau = 
 -- glissade plus rapide, vitesse en visée un peu plus haute
 -- (saut un peu long en l'air : gravité un peu plus faible que celle de Roblox, ~0,56 s en l'air pour ~7 studs de haut)
 local MVT = { SAUT = 49, GRAVITE_EN_PLUS = -20, VISEE = 12, GLISSE_DEPART = 48, GLISSE_FIN = 24, GLISSE_DUREE = 0.85 }
+-- SLIDE-JUMP (2026-12-04, le user trouvait qu'on perdait trop de vitesse) : le saut garde l'INERTIE de la glissade.
+--  GARDE = part de la vitesse de DÉPART de la glissade qu'on garde au minimum, même si on saute tard
+--  BONUS = +12 % pour le 1er slide-jump d'une série, BONUS_CHAINE = +4 % pour les suivants
+--  MIN / MAX = vitesse en l'air jamais sous MIN ni au-dessus de MAX (pas d'accélération infinie en spammant)
+--  PERTE_AIR = freinage en l'air (par seconde, très faible : on garde sa vitesse)
+--  ATTERRISSAGE = à l'atterrissage la vitesse retombe EN DOUCEUR vers la marche (plus de coup de frein sec)
+local ELAN = { GARDE = 0.85, BONUS = 1.12, BONUS_CHAINE = 1.04, MIN = 32, MAX = 46, PERTE_AIR = 0.05, ATTERRISSAGE = 7 }
 local function lireConfig()
 	local ok, t = pcall(function() return HttpService:JSONDecode(ReplicatedStorage:GetAttribute("Config") or "") end)
 	if ok and type(t) == "table" then
@@ -271,6 +278,8 @@ local function couperPetitLancer()
 	if vue and vue.vol and vue.vol.annulable then
 		vue.porteur = vue.vol.dest
 		vue.vol = nil
+		-- le couteau revient dans la main en 0,1 s depuis là où il était (pas de téléportation)
+		if vue.dernierW then vue.rappel = { debut = os.clock(), W0 = vue.dernierW } end
 	end
 	if S.geste and (S.geste.def.annulable or S.geste.def.coupable) then
 		S.geste.annuleA = S.geste.annuleA or os.clock()
@@ -1869,11 +1878,14 @@ local function inspecter()
 	S.inspectEtapes = nil
 end
 
--- vitesse gardée en l'air par un slide-jump : +15 % pour le PREMIER de la série, sans bonus ensuite
--- (sinon en enchaînant saut / glissade / saut / glissade on accélère à chaque fois)
-local function vitesseElan(v)
-	local bonus = (S.glisseChaine or 0) == 0 and 1.15 or 1
-	return math.clamp((v or 34) * bonus, 26, 44)
+-- vitesse gardée en l'air par un slide-jump : on garde l'inertie de la glissade (au moins ELAN.GARDE de sa vitesse
+-- de départ, même si on saute tard), +12 % pour le PREMIER de la série, +4 % ensuite ; bornée par ELAN.MAX
+-- (en enchaînant saut / glissade / saut / glissade on reste rapide sans accélérer à l'infini)
+local function vitesseElan(g)
+	local v = g and (g.vitesse or g.vDepart) or 34
+	local garde = (g and g.vDepart or MVT.GLISSE_DEPART) * ELAN.GARDE
+	local bonus = (S.glisseChaine or 0) == 0 and ELAN.BONUS or ELAN.BONUS_CHAINE
+	return math.clamp(math.max(v, garde) * bonus, ELAN.MIN, ELAN.MAX)
 end
 
 local function appuiGlisser()
@@ -1900,9 +1912,9 @@ local function appuiGlisser()
 			local enchaine = os.clock() < (S.glisseEnchaine or 0)
 			if enchaine then
 				-- glissade ENCHAÎNÉE juste après une autre (spam saut / glissade) : pas de nouvel élan, elle part de la
-				-- vitesse actuelle un peu freinée -> la vitesse redescend au lieu de grimper
+				-- vitesse actuelle (au moins GLISSE_FIN + 10) -> on reste rapide sans grimper
 				S.glisseChaine = (S.glisseChaine or 0) + 1
-				depart = math.max(MVT.GLISSE_FIN + 4, math.min(MVT.GLISSE_DEPART, vitesse) * 0.88)
+				depart = math.clamp(math.max(vitesse, S.elan and (S.elan.vitActuelle or S.elan.vitesse) or 0), MVT.GLISSE_FIN + 10, MVT.GLISSE_DEPART)
 			else
 				S.glisseChaine = 0
 				if S.elan and os.clock() - S.elan.atterri < 0.35 then depart = math.max(depart, S.elan.vitesse) end
@@ -1935,6 +1947,7 @@ local function brancherPad(pad)
 		S.padPoussee = pad:GetAttribute("Poussee") or Vector3.zero
 		S.padFin = os.clock() + (pad:GetAttribute("Duree") or 0.8)
 		S.glisse = nil
+		S.elan = nil
 		hrp.AssemblyLinearVelocity = Vector3.new(S.padPoussee.X, pad:GetAttribute("Hauteur") or 80, S.padPoussee.Z)
 	end)
 end
@@ -2179,10 +2192,28 @@ local function surPerso(perso)
 	if not hum then return end
 	hum.HealthChanged:Connect(majVie)
 	majVie()
+	-- POSE DE GLISSADE vue par les AUTRES joueurs : l'anim « assis » de Roblox (jambes devant) jouée par-dessus la
+	-- course pendant la glissade -> le perso ne court plus en glissant (l'anim jouée par notre client est répliquée)
+	S.animGlisse = nil
+	task.spawn(function()
+		local animator = hum:WaitForChild("Animator", 5)
+		if not animator then return end
+		local animate = perso:FindFirstChild("Animate")
+		local sit = animate and animate:FindFirstChild("sit")
+		local source = sit and sit:FindFirstChildOfClass("Animation")
+		local anim = Instance.new("Animation")
+		anim.AnimationId = (source and source.AnimationId ~= "" and source.AnimationId) or "rbxassetid://2506281703"
+		local ok, piste = pcall(function() return animator:LoadAnimation(anim) end)
+		if ok and piste and joueur.Character == perso then
+			piste.Priority = Enum.AnimationPriority.Action
+			piste.Looped = true
+			S.animGlisse = piste
+		end
+	end)
 	-- slide-jump aussi sur mobile (bouton saut de Roblox) : si on saute pendant une glissade, on garde l'élan
 	hum.StateChanged:Connect(function(_, etat)
 		if etat == Enum.HumanoidStateType.Jumping and S.glisse then
-			S.elan = { dir = S.glisse.dir, vitesse = vitesseElan(S.glisse.vitesse), debut = os.clock(), atterri = math.huge }
+			S.elan = { dir = S.glisse.dir, vitesse = vitesseElan(S.glisse), debut = os.clock(), atterri = math.huge }
 			S.glisse = nil
 		end
 	end)
@@ -2555,7 +2586,7 @@ local function deplacer(dt, hum, hrp, fige)
 	if actif and CLAVIER and estEnfonce(T.Sauter) then
 		-- SLIDE-JUMP : sauter pendant une glissade garde sa vitesse en l'air (+15 %)
 		if S.glisse and S.auSol then
-			S.elan = { dir = S.glisse.dir, vitesse = vitesseElan(S.glisse.vitesse), debut = os.clock(), atterri = math.huge }
+			S.elan = { dir = S.glisse.dir, vitesse = vitesseElan(S.glisse), debut = os.clock(), atterri = math.huge }
 		end
 		S.accroupi = false
 		S.glisse = nil
@@ -2600,6 +2631,19 @@ local function poseCles(cles, p, cote)
 	return CFrame.new(v[2] * cote, v[3], v[4]) * CFrame.Angles(v[5], v[6] * cote, v[7] * cote)
 end
 
+-- piste d'UNE valeur : { { moment 0..1, valeur }, ... }, reliée en douceur (arrêt doux sur chaque clé)
+local function valeurCles(cles, p)
+	if p <= cles[1][1] then return cles[1][2] end
+	for i = 1, #cles - 1 do
+		local a, b = cles[i], cles[i + 1]
+		if p <= b[1] then
+			local u = (p - a[1]) / math.max(1e-4, b[1] - a[1])
+			u = u * u * (3 - 2 * u)
+			return a[2] + (b[2] - a[2]) * u
+		end
+	end
+	return cles[#cles][2]
+end
 
 -- Chaque geste : duree (s), bloque (s pendant lesquelles on ne peut pas attaquer), pistes droite / gauche,
 -- et des moments clés (0..1) : lacher / attrape (vol de l'arme), cale (gun calé dans la paume après un tour),
@@ -2608,48 +2652,56 @@ end
 local GESTES = {
 	-- Gestes relevés image par image sur les clips Medal du user (60 i/s) : même rythme et mêmes trajectoires,
 	-- avec nos armes et nos bras.
-	-- SORTIE DU COUTEAU : la main droite sort du bas de l'écran, pointe en l'air, et d'un coup de poignet
-	-- lance le couteau très haut (presque en haut de l'écran). Il fait ~0,8 tour lentement (sens horaire) ;
-	-- pendant le vol la main redescend hors de l'écran puis remonte le cueillir. Vol ≈ 0,5 s.
+	-- SORTIE DU COUTEAU, refaite le 2026-12-04 (le user voulait BIEN VOIR le lancer, la vrille et la réception,
+	-- plus humain et plus lent) : la main sort du bas de l'écran, prend son ÉLAN (le poignet se casse vers le bas),
+	-- puis d'un coup de poignet lance le couteau vers le haut du milieu de l'écran (il passe un peu vers toi : on le
+	-- voit en grand). En l'air il fait ~0,8 tour dans le sens horaire + UNE vrille sur lui-même, à vitesse régulière.
+	-- La main ouverte suit le geste, se place dessous, monte à sa rencontre et l'ATTRAPE bien en vue, puis encaisse
+	-- le poids et le ramène en place. Vol ≈ 0,58 s, geste 1,2 s. On peut frapper pendant le vol : le couteau
+	-- revient alors aussitôt dans la main (rappel en 0,1 s), la sortie lente ne bloque pas le combat.
 	sortieCouteau = {
-		duree = 0.8, bloque = 0.62,
-		source = "droite", dest = "droite", lacher = 0.14, attrape = 0.76, hauteur = 1.65, tours = 0, vrille = 1, -- UNE seule vrille (demande du user) ; vrille = tours sur lui-même (autour de la lame) pendant le vol
+		duree = 1.2, bloque = 0.22, coupable = true, brasSuit = true,
+		source = "droite", dest = "droite", lacher = 0.24, attrape = 0.72, hauteur = 0.9, tours = 0, vrille = 1, -- UNE seule vrille (demande du user) ; vrille = tours sur lui-même (autour de la lame) pendant le vol
+		decaleVol = Vector3.new(-0.4, 0, -0.2), -- au sommet du vol : un peu vers le milieu de l'écran (il reste en entier dans l'écran)
 		droite = {
 			{ 0.00, 0.35, -1.90, 0.30, -0.60, 0.15, -0.90, "vif" },  -- sort du bas de l'écran, pointe en l'air
-			{ 0.09, -0.25, 0.45, 0.05, 0.10, 0.05, -1.15, "lent" },  -- monte le couteau
-			{ 0.14, -0.20, 0.85, 0.00, 0.20, 0.00, -1.35 },          -- coup de poignet vers le haut : lâché
-			{ 0.22, -0.15, 0.95, 0.05, 0.25, 0.00, -1.30, "lent" },  -- la main va au bout du geste
-			{ 0.42, 0.30, -1.70, 0.25, -0.50, 0.10, -0.40 },         -- redescend hors de l'écran
-			{ 0.58, 0.10, -0.60, 0.10, -0.15, 0.00, 0.05 },          -- remonte sous le couteau
-			{ 0.76, 0.00, -0.05, 0.00, 0.00, 0.00, 0.05 },           -- ATTRAPÉ
-			{ 0.86, 0.02, -0.10, 0.02, -0.08, 0, 0.02 },             -- le poids : petite plongée
+			{ 0.13, 0.02, -0.12, 0.06, -0.30, 0.05, -0.75, "lent" }, -- ÉLAN : le poignet se casse vers le bas
+			{ 0.24, -0.22, 0.40, -0.04, 0.25, 0.00, -1.25 },         -- coup de poignet vers le haut : LÂCHÉ
+			{ 0.31, -0.26, 0.55, -0.04, 0.32, 0.00, -1.28, "lent" }, -- la main ouverte finit le geste
+			{ 0.48, -0.20, 0.05, 0.02, 0.02, 0.00, -0.30 },          -- redescend un peu, se place sous le couteau
+			{ 0.63, -0.48, 0.38, -0.08, 0.06, 0.02, 0.02 },          -- monte à sa rencontre
+			{ 0.72, -0.55, 0.50, -0.12, 0.06, 0.02, 0.06 },          -- ATTRAPÉ, bien en vue
+			{ 0.79, -0.46, 0.26, -0.06, -0.14, 0.00, 0.16, "vif" },  -- le poids : la main plonge, le poignet encaisse
+			{ 0.90, -0.10, 0.04, 0.00, 0.03, 0, -0.03, "tenu" },     -- ramène le couteau en place (petit dépassement)
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 		gauche = { -- le bras gauche arrive dans son coin pendant le vol
 			{ 0.00, 0, -1.30, 0.20, -0.40, 0, 0 },
-			{ 0.45, 0, -1.30, 0.20, -0.40, 0, 0, "vif" },
-			{ 0.75, 0, 0, 0, 0, 0, 0 },
+			{ 0.40, 0, -1.30, 0.20, -0.40, 0, 0, "vif" },
+			{ 0.72, 0, 0, 0, 0, 0, 0 },
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
-	-- INSPECTION DU COUTEAU (T), refaite le 2026-12-04 (le user n'aimait pas l'ancien lancer) : plus de lancer.
-	-- On amène le couteau vers le milieu de l'écran, lame tournée vers soi pour admirer un flanc, on tourne le
-	-- poignet pour montrer l'autre flanc, puis un tour rapide dans les doigts et retour en main.
-	-- Frapper le coupe net ; bouger ne l'arrête pas.
-	-- INSPECTION DU COUTEAU : tout le bras amène le couteau devant soi, on admire un flanc, on le fait TOURNER
-	-- doucement entre les doigts pour voir le tranchant puis l'autre flanc, la pointe pivote vers soi, puis petit
-	-- moulinet en le ramenant dans la main. Le bras suit la main (brasSuit), rien ne reste figé.
+	-- INSPECTION DU COUTEAU (T), refaite le 2026-12-04 (le user la trouvait « très bizarre » : la main faisait un
+	-- tour complet sur elle-même, impossible pour un vrai poignet). Gestes de vrai bras :
+	--  1. on lève le couteau vers le milieu de l'écran et on le rapproche, lame à plat : on admire un flanc
+	--  2. l'avant-bras pivote AUTOUR DE LA LAME (rotLame) : la lame reste pointe en haut à gauche et montre son
+	--     autre flanc, on l'admire
+	--  3. l'avant-bras revient, et le couteau fait UN tour dans les doigts (roulé autour de la lame) en revenant en main
+	-- Léger tremblement de main pendant qu'on admire. Frapper le coupe net ; bouger ne l'arrête pas.
 	inspectionCouteau = {
-		duree = 3.0, bloque = 0, coupable = true, brasSuit = true,
-		droite = { -- tangage = rotation autour de la lame : 0 = flanc face à l'écran, ~pi = l'autre flanc, 2 pi = tour complet
+		duree = 3.2, bloque = 0, coupable = true, brasSuit = true, tremble = true,
+		roule = { debut = 0.79, fin = 0.93, tours = 1 },
+		rotLame = { { 0.00, 0 }, { 0.35, 0 }, { 0.50, 2.7 }, { 0.65, 2.78 }, { 0.79, 0 } }, -- ~155° : l'autre flanc
+		droite = {
 			{ 0.00, 0, 0, 0, 0, 0, 0, "tenu" },
-			{ 0.16, -0.22, 0.14, -0.30, 0.10, 0.22, -0.42 },          -- monte devant soi, pointe levée, flanc face à l'écran
-			{ 0.36, -0.25, 0.17, -0.32, 0.22, 0.30, -0.48, "tenu" },  -- on l'admire (dérive lente)
-			{ 0.52, -0.20, 0.13, -0.28, 1.65, 0.05, -0.15 },          -- il tourne entre les doigts : le tranchant face à soi
-			{ 0.66, -0.23, 0.16, -0.32, 3.00, -0.20, 0.28 },          -- l'autre flanc, la pointe pivote vers soi
-			{ 0.78, -0.24, 0.17, -0.33, 3.10, -0.24, 0.32, "tenu" },
-			{ 0.92, -0.04, 0.02, 0.02, 6.10, 0, 0.02, "vif" },        -- moulinet : finit le tour en revenant dans la main
-			{ 1.00, 0, 0, 0, 6.2832, 0, 0 },
+			{ 0.15, -0.75, 0.42, 0.15, 0.10, 0.35, -0.30 },           -- lève le couteau devant soi, lame à plat
+			{ 0.34, -0.79, 0.46, 0.18, 0.12, 0.40, -0.36, "tenu" },   -- on l'admire (dérive lente)
+			{ 0.50, -0.74, 0.45, 0.16, 0.08, 0.32, -0.30 },           -- l'avant-bras pivote : l'autre flanc
+			{ 0.65, -0.77, 0.48, 0.18, 0.10, 0.36, -0.34, "tenu" },   -- on l'admire
+			{ 0.79, -0.42, 0.24, 0.05, 0.05, 0.12, -0.10 },           -- l'avant-bras revient en descendant
+			{ 0.92, -0.06, 0.03, 0.00, 0.02, 0, -0.02, "vif" },        -- tour dans les doigts, retour en main
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
 	-- SORTIE DU SHERIFF, copiée du clip Medal du user (Arène des revolvers, 2026-12-04, 60 i/s) : la main monte du
@@ -3065,6 +3117,18 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	local enElan = S.glisse ~= nil
 	S.glisseAlpha = (S.glisseAlpha or 0) + (((enElan and 1) or 0) - (S.glisseAlpha or 0)) * math.min(1, dt * (enElan and 12 or 18))
 	if S.poussiere and S.poussiere.Parent then S.poussiere.Enabled = S.glisse ~= nil end
+	-- pose de glissade du perso (vue des autres) : jouée seulement pendant la glissade
+	do
+		local pg = S.animGlisse
+		if pg then
+			local veut = S.glisse ~= nil and not S.mort
+			if veut and not pg.IsPlaying then
+				pg:Play(0.12)
+			elseif not veut and pg.IsPlaying then
+				pg:Stop(0.15)
+			end
+		end
+	end
 	-- lignes de vitesse sur les bords de l'écran pendant la glissade
 	UI.vitesseGroupe.GroupTransparency = 1 -- lignes de vitesse enlevées
 	-- BOUCLIER d'apparition : petit indicateur à côté de la vie tant qu'on est protégé
@@ -3145,15 +3209,32 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			local en = S.elan
 			local t0 = os.clock() - en.debut
 			if S.auSol and t0 > 0.15 then
-				if en.atterri == math.huge then en.atterri = os.clock() end
-				-- un court instant après l'atterrissage pour enchaîner une glissade, puis l'élan s'arrête
-				if os.clock() - en.atterri > 0.35 then S.elan = nil end
+				if en.atterri == math.huge then
+					en.atterri = os.clock()
+					en.vitAtterri = en.vitActuelle or en.vitesse
+				end
+				-- ATTERRISSAGE : la vitesse retombe en douceur vers la marche (avant : coup de frein sec à 21) ;
+				-- on peut enchaîner une glissade pendant ce temps (elle repart de cette vitesse)
+				local depuis = os.clock() - en.atterri
+				local vitSol = CFG.vitesse + ((en.vitAtterri or CFG.vitesse) - CFG.vitesse) * math.exp(-depuis * ELAN.ATTERRISSAGE)
+				en.vitActuelle = vitSol
+				if not S.glisse and not S.vise and not fige and hum.MoveDirection.Magnitude > 0.1 then
+					hum.WalkSpeed = math.max(hum.WalkSpeed, vitSol)
+				end
+				if depuis > 0.5 then S.elan = nil end
+			elseif os.clock() < (S.padFin or 0) then
+				S.elan = nil -- un jump pad reprend la main
 			else
 				local avant = Vector3.new(-math.sin(S.yaw), 0, -math.cos(S.yaw))
 				en.dir = (en.dir + (avant - en.dir) * math.min(1, dt * 1.5)).Unit
-				local vit = en.vitesse * math.exp(-t0 * 0.18)
+				local vit = en.vitesse * math.exp(-t0 * ELAN.PERTE_AIR)
+				en.vitActuelle = vit
 				local v = hrp.AssemblyLinearVelocity
 				hrp.AssemblyLinearVelocity = Vector3.new(en.dir.X * vit, v.Y, en.dir.Z * vit)
+				-- le Humanoid vise la MÊME vitesse : sinon, entre deux images, il freine le perso vers sa vitesse
+				-- de marche et on perd de l'élan en l'air
+				hum.WalkSpeed = vit
+				if CLAVIER then hum:Move(en.dir, false) end
 			end
 		end
 		-- saut plus sec : un peu plus de gravité pour NOTRE perso en l'air (pas pendant un jump pad, réglé sur la gravité normale)
@@ -3299,7 +3380,10 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		S.swayX = math.clamp(S.swayX + S.swayVX * dt, -0.2, 0.2)
 		S.swayY = math.clamp(S.swayY + S.swayVY * dt, -0.18, 0.18)
 	end
-	local m = math.clamp(S.vitesseH / 16, 0, 1.5) * (S.auSol and 1 or 0.2)
+	-- en GLISSADE les jambes ne courent plus : pas de balancement de marche (avant, la vitesse de la glissade
+	-- donnait le balancement de course le plus fort, on avait l'impression de courir en glissant)
+	local glA = S.glisseAlpha or 0
+	local m = math.clamp(S.vitesseH / 16, 0, 1.5) * (S.auSol and 1 or 0.2) * (1 - glA)
 	S.bobT += dt * (5 + 6 * m)
 	local bobForce = (1 - ads * 0.85) * (1 + S.sprintAlpha * 0.8) * (vue.type == "Sheriff" and 1.15 or 1)
 	-- balancement de la marche en « 8 » : chaque main monte et descend à chaque pas et roule un peu ;
@@ -3312,7 +3396,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	local swayForce = 1 - ads * 0.8
 	local sway = CFrame.Angles(S.swayY * 0.6 * swayForce, S.swayX * swayForce, S.swayX * 0.8 * swayForce)
 	-- RESPIRATION à l'arrêt : les bras ne sont jamais parfaitement immobiles
-	local repos = (1 - math.clamp(m, 0, 1)) * (1 - ads * 0.85)
+	local repos = (1 - math.clamp(m, 0, 1)) * (1 - ads * 0.85) * (1 - glA)
 	local respiration = CFrame.new(math.sin(t * 0.9) * 0.008 * repos, math.sin(t * 1.8) * 0.013 * repos, 0)
 		* CFrame.Angles(math.sin(t * 1.8 + 0.6) * 0.012 * repos, math.sin(t * 0.7) * 0.006 * repos, math.sin(t * 0.9) * 0.01 * repos)
 	-- BALANCIER EN VISÉE (demande du user) : très léger va-et-vient gauche-droite de l'arme (~3,5 s l'aller-retour),
@@ -3348,6 +3432,16 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		else
 			pG = math.max(pG, 0)
 			if def.droite then pisteD = CFrame.new():Lerp(poseCles(def.droite, pG), poids) end
+			-- la main tourne AUTOUR DE LA LAME (= l'avant-bras qui pivote) : appliqué en dernier, la lame reste où
+			-- elle est et montre son autre flanc (avec le tangage des clés, elle balayait l'écran et piquait vers le bas)
+			if def.rotLame then
+				pisteD = pisteD * CFrame.fromAxisAngle(COUTEAU_DIR.Unit, valeurCles(def.rotLame, pG) * poids)
+			end
+			-- léger tremblement de main (on tient le couteau à bout de bras pour l'admirer), plus fort au milieu
+			if def.tremble then
+				local f = math.sin(math.clamp(pG, 0, 1) * math.pi) * poids
+				pisteD = pisteD * CFrame.Angles(math.sin(t * 7.3) * 0.012 * f, math.sin(t * 5.1) * 0.014 * f, math.sin(t * 6.2) * 0.01 * f)
+			end
 			if def.gauche then pisteG = CFrame.new():Lerp(poseCles(def.gauche, pG), poids) end
 			-- tour autour du doigt : part vite puis ralentit (frottement) et finit pile droit
 			if def.tour and pG > def.tour.debut and pG < def.tour.fin then
@@ -3481,7 +3575,17 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	end
 	local sprintPose = CFrame.new():Lerp(CFrame.new(-0.1, -0.35, 0.2) * CFrame.Angles(-0.5, 0.75, 0.25), S.sprintAlpha)
 	local sprintPoseG = CFrame.new():Lerp(CFrame.new(0, -0.25, 0.15) * CFrame.Angles(-0.3, 0.3, 0.15), S.sprintAlpha)
-	local accroupiPose = (S.accroupi or S.glisse) and CFrame.new(-0.05, 0.03, 0) * CFrame.Angles(0, 0, 0.08) or CFrame.new()
+	local accroupiPose = S.accroupi and CFrame.new(-0.05, 0.03, 0) * CFrame.Angles(0, 0, 0.08) or CFrame.new()
+	-- POSE DE GLISSADE (en douceur, suit glisseAlpha) : les bras se baissent un peu et penchent, sans balancer ;
+	-- seulement une fine vibration de frottement au sol, plus forte quand on glisse vite
+	do
+		local ga = S.glisseAlpha or 0
+		if ga > 0.001 then
+			local vib = ga * math.clamp(((S.glisse and S.glisse.vitesse) or MVT.GLISSE_FIN) - MVT.GLISSE_FIN, 0, 24) / 24
+			accroupiPose = accroupiPose * CFrame.new(-0.06 * ga + math.sin(t * 43) * 0.004 * vib, -0.1 * ga + math.sin(t * 57) * 0.005 * vib, 0.06 * ga)
+				* CFrame.Angles(-0.05 * ga, 0.04 * ga, 0.13 * ga)
+		end
+	end
 	-- l'arme traîne un peu derrière le mouvement : elle glisse à l'opposé et penche du côté où on va
 	local fm = 1 - ads * 0.75
 	local mouvement = CFrame.new(-0.07 * S.strafe * fm, -0.02 * math.abs(S.strafe) * fm, 0.06 * S.avance * fm)
@@ -3536,7 +3640,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	end
 
 	-- lance l'arme en l'air : départ = prise actuelle, arrivée = prise de la main qui attrape
-	local function lancerArme(Wsource, dest, T, H, tours, annulable, cleAttrape, Wdest, vrille)
+	local function lancerArme(Wsource, dest, T, H, tours, annulable, cleAttrape, Wdest, vrille, decale)
 		local DIR = COUTEAU_DIR.Unit
 		local d0 = Wsource.Rotation * DIR
 		local d1 = Wdest.Rotation * DIR
@@ -3552,6 +3656,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			total = -(ecart + math.pi * 2 * tours), dest = dest, annulable = annulable, cleAttrape = cleAttrape,
 			roulis = (0.12 + math.random() * 0.13) * ((math.random() < 0.5) and -1 or 1),
 			vrille = math.pi * 2 * (vrille or 0), -- tourne sur lui-même autour de la lame (tours entiers)
+			decale = decale, -- décalage au sommet du vol (repère caméra, avant ECHELLE_VUE)
 			vitesseChute = math.abs((P1.Y - P0.Y) / T - 4 * h / T),
 		}
 		vue.porteur = "air"
@@ -3565,7 +3670,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			local cle = def.droite and poseCles(def.droite, def.attrape) or nil
 			local Wdest = cle and (RsansPiste * cle) or R
 			lancerArme(cadreArme(def.source or "droite"), def.dest or "droite", (def.attrape - def.lacher) * def.duree,
-				def.hauteur, def.tours, def.annulable or def.coupable, cle, Wdest, def.vrille)
+				def.hauteur, def.tours, def.annulable or def.coupable, cle, Wdest, def.vrille, def.decaleVol)
 			jouerSon("couteau", nil, 0.6) -- « fouit » du couteau qui part
 		end
 		if def.cale and not g.faits.cale and pG >= def.cale then
@@ -3594,6 +3699,14 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	local vol = vue.vol
 	if vol then
 		local u = (t - vol.debut) / vol.T
+		-- (test) GesteFige fige aussi le couteau EN VOL au même moment du geste (sinon le vol continue en temps réel)
+		do
+			local figeTest = workspace:GetAttribute("GesteFige")
+			local dg = S.geste and S.geste.def
+			if type(figeTest) == "number" and dg and dg.lacher and dg.attrape then
+				u = math.clamp((figeTest - dg.lacher) / (dg.attrape - dg.lacher), 0, 1)
+			end
+		end
 		-- cible : la prise de la main qui attrape, là où elle sera au moment de l'attraper
 		local Wdest = (vol.dest == "gauche") and cadreArme("gauche") or (vol.cleAttrape and (RsansPiste * vol.cleAttrape) or R)
 		if u >= 1 then
@@ -3610,12 +3723,14 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			-- vraie parabole (gravité constante) + rotation à vitesse constante autour du centre de masse
 			local P1 = Wdest * vue.pivot
 			local pos = vol.P0:Lerp(P1, u) + Vector3.new(0, 4 * vol.H * u * (1 - u), 0)
+			if vol.decale then pos += vol.decale * math.sin(math.pi * u) end
 			local O = CFrame.Angles(0, 0, vol.total * u) * vol.O0 * CFrame.Angles(0, vol.roulis * math.sin(math.pi * u), 0)
 			if vol.vrille ~= 0 then
-				-- VRILLE : part vite du coup de poignet puis ralentit, et finit pile ses tours aux 3/4 du vol
+				-- VRILLE : à vitesse presque RÉGULIÈRE (comme un vrai objet lancé, et pour qu'on la voie bien),
+				-- à peine plus vive au coup de poignet ; elle finit pile ses tours aux 4/5 du vol
 				-- (avant le moment où il se replace dans le sens de la prise)
-				local v = math.clamp(u / 0.75, 0, 1)
-				O = O * CFrame.fromAxisAngle(COUTEAU_DIR.Unit, vol.vrille * (1 - (1 - v) ^ 2))
+				local v = math.clamp(u / 0.8, 0, 1)
+				O = O * CFrame.fromAxisAngle(COUTEAU_DIR.Unit, vol.vrille * (0.75 * v + 0.25 * (1 - (1 - v) ^ 2)))
 			end
 			local s = math.clamp((u - 0.75) / 0.25, 0, 1)
 			O = O:Lerp(Wdest.Rotation, s * s * (3 - 2 * s)) -- arrive pile dans le sens de la prise
@@ -3623,7 +3738,18 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		end
 	else
 		W = cadreArme(vue.porteur) * impA
+		-- couteau rappelé en plein vol (on a frappé) : il rejoint la main en 0,1 s
+		local rp = vue.rappel
+		if rp then
+			local a = (t - rp.debut) / 0.1
+			if a >= 1 then
+				vue.rappel = nil
+			else
+				W = rp.W0:Lerp(W, a * a * (3 - 2 * a))
+			end
+		end
 	end
+	vue.dernierW = W
 	if tourArme then W = W * tourArme end
 	if tour then W = W * tour end
 	local cf = camCF * W

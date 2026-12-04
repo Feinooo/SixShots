@@ -2202,7 +2202,8 @@ end
 ---------------------------------------------------------------------------
 -- BOTS
 ---------------------------------------------------------------------------
-local ANIMS_BOT = { idle = "rbxassetid://507766666", course = "rbxassetid://507767714", arme = "rbxassetid://507768375" }
+local ANIMS_BOT = { idle = "rbxassetid://507766666", course = "rbxassetid://507767714", arme = "rbxassetid://507768375",
+	glisse = "rbxassetid://2506281703" } -- glisse = anim « assis » de Roblox (jambes devant), jouée pendant une glissade
 
 -- BOTS « COMME DE VRAIS JOUEURS » :
 --  * skin de DÉBUT de Roblox (cheveux bacon, coupes et vêtements de départ), tous de la même taille ;
@@ -2357,6 +2358,7 @@ apparaitreBot = function(id)
 		idle = chargerAnim(animator, ANIMS_BOT.idle, Enum.AnimationPriority.Idle),
 		course = chargerAnim(animator, ANIMS_BOT.course, Enum.AnimationPriority.Movement),
 		arme = chargerAnim(animator, ANIMS_BOT.arme, Enum.AnimationPriority.Action),
+		glisse = chargerAnim(animator, ANIMS_BOT.glisse, Enum.AnimationPriority.Movement),
 	}
 	if fiche.anims.idle then fiche.anims.idle:Play() end
 	if fiche.anims.arme then fiche.anims.arme:Play() end
@@ -2487,6 +2489,16 @@ local function glisserBot(fiche, hrp, dir)
 	-- (le perso descend en douceur dans majGlisseBot, plus d'un coup)
 	hum:MoveTo(hrp.Position + dir * 40)
 end
+-- pose de glissade (anim « assis » = jambes devant) : jouée pendant la glissade, coupée au saut et quand il se relève
+local function poseGlisseBot(fiche, veut)
+	local piste = fiche.anims and fiche.anims.glisse
+	if not piste then return end
+	if veut and not piste.IsPlaying then
+		piste:Play(0.12)
+	elseif not veut and piste.IsPlaying then
+		piste:Stop(0.15)
+	end
+end
 -- appelé à chaque image : vitesse de la glissade qui retombe en douceur
 local function majGlisseBot(fiche)
 	local g = fiche.ia and fiche.ia.glisse
@@ -2497,8 +2509,10 @@ local function majGlisseBot(fiche)
 		fiche.ia.glisse = nil
 		hum.HipHeight = g.hip
 		hum.WalkSpeed = CONFIG.BOT.VITESSE
+		poseGlisseBot(fiche, false)
 		return
 	end
+	poseGlisseBot(fiche, not g.sauteA and p < 0.85)
 	hum.WalkSpeed = BOT_GLISSE.DEPART - (BOT_GLISSE.DEPART - BOT_GLISSE.FIN) * (1 - (1 - p) ^ 2)
 	-- FLUIDE : il se baisse en douceur au début et se relève en douceur à la fin (avant : d'un coup, ça sautait)
 	if not (g.saut == false and g.sauteA) then
