@@ -11,6 +11,7 @@
 	  - recharge  : ailes en pétales, le cristal sort à gauche et disparaît, un nouveau remonte par le bas,
 	                rentre et se verrouille (sursaut), les ailes claquent avec le « clac » du jeu (68-73 %)
 	  - inspection: ailes à 25°, le cristal monte et accélère, les éclats aussi, puis tout se reverrouille
+	Chaque geste a ses sons (listes SONS_*_GAIA plus bas, sous licence).
 	Les cotes viennent de blender/build_sheriff_gaia.py (mètres, X gauche, -Y avant, Z haut).
 ]]
 local M = {}
@@ -60,6 +61,32 @@ local SONS_RECHARGE_GAIA = {
 	{ moment = 0.68, id = "rbxassetid://16480551554", volume = 0.8, vitesse = 0.85 },   -- les ailes claquent
 	{ moment = 0.685, id = "rbxassetid://9125626478", volume = 0.35, vitesse = 1.5 },   -- coup sourd du métal
 }
+local WHOOSH, ESPRIT, CARILLON, CLIC, CLAC, CLUNK =
+	"rbxassetid://9125517884", "rbxassetid://9119467553", "rbxassetid://97831431233822",
+	"rbxassetid://9116785204", "rbxassetid://16480551554", "rbxassetid://9125626478"
+-- sortie de l'arme (moment en SECONDES depuis la sortie)
+local SONS_SORTIE_GAIA = {
+	{ moment = 0.04, id = WHOOSH, volume = 0.30, vitesse = 1.5 },    -- les ailes s'entrouvrent
+	{ moment = 0.20, id = CLAC, volume = 0.60, vitesse = 1.0 },      -- elles claquent
+	{ moment = 0.22, id = CARILLON, volume = 0.35, vitesse = 1.35 }, -- le cristal se verrouille / s'illumine
+}
+-- TIR (secondes depuis le tir) : coup « énergie cristalline » en 4 couches
+local SONS_TIR_GAIA = {
+	{ moment = 0, id = CLUNK, volume = 0.9, vitesse = 2.4 },        -- impact sec et lourd
+	{ moment = 0, id = CLAC, volume = 0.9, vitesse = 0.7 },         -- claquement grave du chien
+	{ moment = 0, id = WHOOSH, volume = 0.55, vitesse = 2.6 },      -- décharge électrique très courte
+	{ moment = 0.03, id = CARILLON, volume = 0.22, vitesse = 1.9 }, -- note du cristal qui tourne
+}
+-- inspection (moment = avancement 0..1 de l'inspection), calé sur l'animation
+local SONS_INSPECT_GAIA = {
+	{ moment = 0.14, id = WHOOSH, volume = 0.40, vitesse = 1.0 },    -- les ailes s'ouvrent à 25°
+	{ moment = 0.19, id = CARILLON, volume = 0.45, vitesse = 0.8 },  -- le cristal se met à flotter
+	{ moment = 0.36, id = ESPRIT, volume = 0.22, vitesse = 1.0 },    -- il accélère, les éclats tourbillonnent
+	{ moment = 0.55, id = ESPRIT, volume = 0.26, vitesse = 1.25 },   -- encore plus vite
+	{ moment = 0.75, id = CLIC, volume = 0.50, vitesse = 1.0 },      -- tout se reverrouille
+	{ moment = 0.78, id = CLAC, volume = 0.65, vitesse = 0.95 },     -- les ailes claquent
+	{ moment = 0.80, id = CARILLON, volume = 0.35, vitesse = 1.5 },  -- éclat final
+}
 local SoundService = game:GetService("SoundService")
 local Debris = game:GetService("Debris")
 local function jouer(s, volume)
@@ -75,13 +102,32 @@ end
 -- précharge des sons (pour qu'ils partent tout de suite la première fois)
 task.spawn(function()
 	local liste = {}
-	for _, s in ipairs(SONS_RECHARGE_GAIA) do
-		local son = Instance.new("Sound")
-		son.SoundId = s.id
-		table.insert(liste, son)
+	local vus = {}
+	for _, l in ipairs({ SONS_RECHARGE_GAIA, SONS_SORTIE_GAIA, SONS_TIR_GAIA, SONS_INSPECT_GAIA }) do
+		for _, s in ipairs(l) do
+			if not vus[s.id] then
+				vus[s.id] = true
+				local son = Instance.new("Sound")
+				son.SoundId = s.id
+				table.insert(liste, son)
+			end
+		end
 	end
 	pcall(function() game:GetService("ContentProvider"):PreloadAsync(liste) end)
 end)
+
+-- joue chaque son d'une liste une seule fois par animation (debut = horodatage qui identifie l'animation) ;
+-- marge : un son en retard de plus que ça n'est pas joué (ex. on rejoint une animation déjà avancée)
+local function sequence(info, cle, debut, avance, liste, marge, volume)
+	info.sons = info.sons or {}
+	if not debut then info.sons[cle] = nil return end
+	local st = info.sons[cle]
+	if not st or st.debut ~= debut then st = { debut = debut, n = 0 } info.sons[cle] = st end
+	while st.n < #liste and avance >= liste[st.n + 1].moment do
+		st.n += 1
+		if avance < liste[st.n].moment + marge then jouer(liste[st.n], volume) end
+	end
+end
 
 local function doux(x) return x * x * (3 - 2 * x) end
 
@@ -124,6 +170,7 @@ function M.offsets(vue, etat, t)
 	local s = etat.sortie and (t - etat.sortie) or 99
 	if s >= 0 and s < 0.4 then
 		local f = s * 60
+		sequence(info, "sortie", etat.sortie, s, SONS_SORTIE_GAIA, 0.15, etat.volume)
 		aile += 18 * out3(seg(f, 5, 11)) * (1 - in2(seg(f, 12, 15)))
 		tour += math.rad(60) * out3(seg(f, 9, 16))
 	end
@@ -131,6 +178,7 @@ function M.offsets(vue, etat, t)
 	-- tir
 	local ft = (t - (etat.tir or -99)) * 60
 	if ft >= 0 and ft < 16 then
+		sequence(info, "tir", etat.tir, ft / 60, SONS_TIR_GAIA, 0.1, etat.volume)
 		local vib = { 0, 3, 10, 4, 7, 2, 4, 0.5, 1.5, 0, 0, 0, 0, 0, 0, 0, 0 }
 		local i = math.floor(ft)
 		aile += vib[i + 1] + (vib[i + 2] - vib[i + 1]) * (ft - i)
@@ -143,12 +191,7 @@ function M.offsets(vue, etat, t)
 	if etat.recharge then
 		ignorerBarillet = true
 		local p = math.clamp((t - etat.recharge) / (etat.rechargeDuree or 2), 0, 1)
-		-- sons, chacun une seule fois par recharge
-		if info.sonsRecharge ~= etat.recharge then info.sonsRecharge, info.sonsJoues = etat.recharge, 0 end
-		while info.sonsJoues < #SONS_RECHARGE_GAIA and p >= SONS_RECHARGE_GAIA[info.sonsJoues + 1].moment do
-			info.sonsJoues += 1
-			if p < SONS_RECHARGE_GAIA[info.sonsJoues].moment + 0.08 then jouer(SONS_RECHARGE_GAIA[info.sonsJoues], etat.volume) end
-		end
+		sequence(info, "recharge", etat.recharge, p, SONS_RECHARGE_GAIA, 0.08, etat.volume)
 		aile += 80 * outBack(seg(p, 0.05, 0.15), 1.3) * (1 - in2(seg(p, 0.68, 0.72)))
 		aile += 4 * math.sin(math.pi * seg(p, 0.72, 0.78))
 		if p < 0.30 then
@@ -172,6 +215,7 @@ function M.offsets(vue, etat, t)
 	-- inspection
 	if etat.inspect and etat.inspectDuree then
 		local p = math.clamp((t - etat.inspect) / etat.inspectDuree, 0, 1)
+		sequence(info, "inspect", etat.inspect, p, SONS_INSPECT_GAIA, 0.08, etat.volume)
 		aile += 25 * outBack(seg(p, 0.15, 0.25), 1.6) * (1 - in2(seg(p, 0.76, 0.80)))
 		local h = 0.004 * k * io3(seg(p, 0.19, 0.31)) * (1 - io3(seg(p, 0.74, 0.80)))
 		local saut = math.sin(math.pi * seg(p, 0.80, 0.84))
