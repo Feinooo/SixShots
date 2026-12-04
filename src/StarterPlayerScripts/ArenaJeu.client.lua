@@ -103,8 +103,13 @@ local MVT = { SAUT = 49, GRAVITE_EN_PLUS = -20, VISEE = 12, GLISSE_DEPART = 48, 
 --  (toutes les ~0,78 s), la vitesse en l'air reste ~2x la marche à CHAQUE saut, elle ne baisse pas
 --  MIN / MAX = vitesse en l'air jamais sous MIN ni au-dessus de MAX (pas d'accélération infinie en spammant)
 --  PERTE_AIR = freinage en l'air (par seconde, très faible : on garde sa vitesse)
---  ATTERRISSAGE = à l'atterrissage la vitesse retombe EN DOUCEUR vers la marche (plus de coup de frein sec)
-local ELAN = { GARDE = 0.85, BONUS = 1.12, BONUS_CHAINE = 1.12, MIN = 32, MAX = 46, PERTE_AIR = 0.05, ATTERRISSAGE = 7 }
+--  ATTERRISSAGE = au sol, la vitesse en trop retombe en douceur vers la marche (le perso « glisse » un peu)
+--  TOURNE_SOL / TOURNE_AIR = vitesse à laquelle l'élan tourne vers tes touches (radians par seconde) : l'élan est
+--  un VRAI vecteur vitesse, comme dans Arène des revolvers (clip du user 2026-12-04 23:28) ; changer de direction
+--  après un atterrissage puis ressauter part de la vitesse ACTUELLE, plus jamais de l'ancienne direction
+--  FREIN = touches à l'opposé de l'élan (demi-tour) : la vitesse en trop retombe plus vite
+local ELAN = { GARDE = 0.85, BONUS = 1.12, BONUS_CHAINE = 1.12, MIN = 32, MAX = 46, PERTE_AIR = 0.05, ATTERRISSAGE = 7,
+	TOURNE_SOL = 7, TOURNE_AIR = 4, FREIN = 6 }
 local function lireConfig()
 	local ok, t = pcall(function() return HttpService:JSONDecode(ReplicatedStorage:GetAttribute("Config") or "") end)
 	if ok and type(t) == "table" then
@@ -1904,7 +1909,7 @@ local function inspecter()
 end
 
 -- vitesse gardée en l'air par un slide-jump : on garde l'inertie de la glissade (au moins ELAN.GARDE de sa vitesse
--- de départ, même si on saute tard), +12 % pour le PREMIER de la série, +4 % ensuite ; bornée par ELAN.MAX
+-- de départ, même si on saute tard), +12 % (ELAN.BONUS / BONUS_CHAINE) ; bornée par ELAN.MAX
 -- (en enchaînant saut / glissade / saut / glissade on reste rapide sans accélérer à l'infini)
 local function vitesseElan(g)
 	local v = g and (g.vitesse or g.vDepart) or 34
@@ -1941,10 +1946,10 @@ local function appuiGlisser()
 				-- glissade normale, comme dans Arène des revolvers (la vitesse ne baisse plus d'un saut à l'autre) ;
 				-- pas d'accélération infinie : le slide-jump reste borné par ELAN.MAX
 				S.glisseChaine = (S.glisseChaine or 0) + 1
-				depart = math.max(MVT.GLISSE_DEPART, S.elan and (S.elan.vitActuelle or S.elan.vitesse) or 0)
+				depart = math.max(MVT.GLISSE_DEPART, S.elan and S.elan.v.Magnitude or 0)
 			else
 				S.glisseChaine = 0
-				if S.elan and os.clock() - S.elan.atterri < 0.35 then depart = math.max(depart, S.elan.vitesse) end
+				if S.elan then depart = math.max(depart, S.elan.v.Magnitude) end
 			end
 			S.glisseEnchaine = os.clock() + 1.6
 			S.glisse = { debut = os.clock(), dir = plat.Unit, vDepart = math.min(depart, 60) }
@@ -2245,8 +2250,11 @@ local function surPerso(perso)
 	-- slide-jump aussi sur mobile (bouton saut de Roblox) : si on saute pendant une glissade, on garde l'élan
 	hum.StateChanged:Connect(function(_, etat)
 		if etat == Enum.HumanoidStateType.Jumping and S.glisse then
-			S.elan = { dir = S.glisse.dir, vitesse = vitesseElan(S.glisse), debut = os.clock(), atterri = math.huge }
+			S.elan = { v = S.glisse.dir * vitesseElan(S.glisse), decolle = os.clock() }
 			S.glisse = nil
+		elseif etat == Enum.HumanoidStateType.Jumping and S.elan then
+			-- saut normal pendant qu'on a encore de l'élan : on garde la vitesse ACTUELLE (vecteur), rien de mémorisé
+			S.elan.decolle = os.clock()
 		end
 	end)
 	hum.Died:Connect(function()
@@ -2584,6 +2592,13 @@ local function deplacer(dt, hum, hrp, fige)
 	local droite = Vector3.new(math.cos(S.yaw), 0, -math.sin(S.yaw))
 	local dir = avant * z + droite * x
 	if dir.Magnitude > 1 then dir = dir.Unit end
+	-- direction voulue par le joueur (touches, ou joystick sur mobile) : l'élan tourne vers elle
+	if CLAVIER then
+		S.dirEntree = dir
+	else
+		local md = hum.MoveDirection
+		S.dirEntree = Vector3.new(md.X, 0, md.Z)
+	end
 
 	S.sprint = false -- pas de course : seulement la glissade
 
@@ -2618,7 +2633,7 @@ local function deplacer(dt, hum, hrp, fige)
 	if actif and CLAVIER and estEnfonce(T.Sauter) then
 		-- SLIDE-JUMP : sauter pendant une glissade garde sa vitesse en l'air (+15 %)
 		if S.glisse and S.auSol then
-			S.elan = { dir = S.glisse.dir, vitesse = vitesseElan(S.glisse), debut = os.clock(), atterri = math.huge }
+			S.elan = { v = S.glisse.dir * vitesseElan(S.glisse), decolle = os.clock() }
 		end
 		S.accroupi = false
 		S.glisse = nil
@@ -3237,37 +3252,52 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 
 	if hum and hrp and not S.mort then
 		deplacer(dt, hum, hrp, fige)
-		-- ÉLAN du slide-jump : en l'air on garde la vitesse de la glissade (on peut un peu tourner avec la souris)
+		-- ÉLAN (slide-jump) = un VRAI vecteur vitesse horizontal, comme dans Arène des revolvers :
+		--  * il TOURNE vers tes touches (vite au sol, un peu moins en l'air) ; sans touche, en l'air, on garde sa lancée
+		--  * au sol, la vitesse en trop retombe en douceur vers la marche : le perso « glisse » un peu (sans touche, il
+		--    glisse jusqu'à l'arrêt) ; demi-tour = ça freine plus fort
+		--  * un nouveau saut part de la vitesse ACTUELLE (avant : un saut juste après l'atterrissage ressortait
+		--    l'ancienne vitesse à 100 % dans l'ancienne direction -> propulsé n'importe où, clip du user 2026-12-04)
+		--  * fini dès qu'on est revenu à la vitesse normale : le Humanoid reprend la main
 		if S.elan then
 			local en = S.elan
-			local t0 = os.clock() - en.debut
-			if S.auSol and t0 > 0.15 then
-				if en.atterri == math.huge then
-					en.atterri = os.clock()
-					en.vitAtterri = en.vitActuelle or en.vitesse
-				end
-				-- ATTERRISSAGE : la vitesse retombe en douceur vers la marche (avant : coup de frein sec à 21) ;
-				-- on peut enchaîner une glissade pendant ce temps (elle repart de cette vitesse)
-				local depuis = os.clock() - en.atterri
-				local vitSol = CFG.vitesse + ((en.vitAtterri or CFG.vitesse) - CFG.vitesse) * math.exp(-depuis * ELAN.ATTERRISSAGE)
-				en.vitActuelle = vitSol
-				if not S.glisse and not S.vise and not fige and hum.MoveDirection.Magnitude > 0.1 then
-					hum.WalkSpeed = math.max(hum.WalkSpeed, vitSol)
-				end
-				if depuis > 0.5 then S.elan = nil end
-			elseif os.clock() < (S.padFin or 0) then
-				S.elan = nil -- un jump pad reprend la main
+			local base = hum.WalkSpeed -- vitesse normale de cette image (marche 21, visée 12...), mise par deplacer
+			if fige or S.glisse or os.clock() < (S.padFin or 0) then
+				S.elan = nil -- figé, nouvelle glissade, ou un jump pad reprend la main
 			else
-				local avant = Vector3.new(-math.sin(S.yaw), 0, -math.cos(S.yaw))
-				en.dir = (en.dir + (avant - en.dir) * math.min(1, dt * 1.5)).Unit
-				local vit = en.vitesse * math.exp(-t0 * ELAN.PERTE_AIR)
-				en.vitActuelle = vit
-				local v = hrp.AssemblyLinearVelocity
-				hrp.AssemblyLinearVelocity = Vector3.new(en.dir.X * vit, v.Y, en.dir.Z * vit)
-				-- le Humanoid vise la MÊME vitesse : sinon, entre deux images, il freine le perso vers sa vitesse
-				-- de marche et on perd de l'élan en l'air
-				hum.WalkSpeed = vit
-				if CLAVIER then hum:Move(en.dir, false) end
+				local entree = S.dirEntree or Vector3.zero
+				local auSol = S.auSol and os.clock() - (en.decolle or 0) > 0.15 -- (au décollage le sol est encore « touché » 1-2 images)
+				local v = en.v
+				local vit = v.Magnitude
+				local d = vit > 0.01 and v / vit or entree
+				if entree.Magnitude > 0.1 then
+					-- tourner vers les touches, à vitesse limitée (fluide, pas de virage sec à 46)
+					local a1 = math.atan2(d.X, d.Z)
+					local ecart = (math.atan2(entree.X, entree.Z) - a1 + math.pi) % (2 * math.pi) - math.pi
+					local pas = (auSol and ELAN.TOURNE_SOL or ELAN.TOURNE_AIR) * dt
+					local a = a1 + math.clamp(ecart, -pas, pas)
+					d = Vector3.new(math.sin(a), 0, math.cos(a))
+					if math.abs(ecart) > 2 then -- touches à l'opposé : on freine (la vitesse en trop retombe vite)
+						vit = base + (vit - base) * math.exp(-dt * ELAN.FREIN)
+					end
+				elseif auSol then
+					base = 0 -- plus de touche au sol : on glisse jusqu'à l'arrêt
+				end
+				if auSol then
+					vit = base + (vit - base) * math.exp(-dt * ELAN.ATTERRISSAGE)
+				else
+					vit *= math.exp(-dt * ELAN.PERTE_AIR)
+				end
+				if vit <= base + 0.5 and (auSol or entree.Magnitude > 0.1) then
+					S.elan = nil -- revenu à la vitesse normale
+				else
+					en.v = d * vit
+					local vy = hrp.AssemblyLinearVelocity.Y
+					hrp.AssemblyLinearVelocity = Vector3.new(d.X * vit, vy, d.Z * vit)
+					-- le Humanoid vise la MÊME vitesse dans la MÊME direction : sinon il freine le perso entre deux images
+					hum.WalkSpeed = vit
+					if CLAVIER then hum:Move(d, false) end
+				end
 			end
 		end
 		-- saut plus sec : un peu plus de gravité pour NOTRE perso en l'air (pas pendant un jump pad, réglé sur la gravité normale)
