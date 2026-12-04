@@ -92,6 +92,9 @@ do
 end
 
 local CFG = { cadence = 0.42, recharge = 2, balles = 6, portee = 600, couteau = 0.55, killsVictoire = 25, reapparition = 3, vitesse = 16 }
+-- MOUVEMENT NERVEUX (façon Arène des revolvers) : saut plus sec = même hauteur (~7 studs) mais montée et chute plus rapides,
+-- glissade plus rapide, vitesse en visée un peu plus haute
+local MVT = { SAUT = 58, GRAVITE_EN_PLUS = 90, VISEE = 12, GLISSE_DEPART = 48, GLISSE_FIN = 24, GLISSE_DUREE = 0.85 }
 local function lireConfig()
 	local ok, t = pcall(function() return HttpService:JSONDecode(ReplicatedStorage:GetAttribute("Config") or "") end)
 	if ok and type(t) == "table" then
@@ -1833,7 +1836,7 @@ local function appuiGlisser()
 		local plat = Vector3.new(v.X, 0, v.Z)
 		if plat.Magnitude > 1 then
 			-- vitesse de départ : 42, ou plus si on enchaîne juste après un slide-jump (on garde l'élan)
-			local depart = 42
+			local depart = MVT.GLISSE_DEPART
 			if S.elan and os.clock() - S.elan.atterri < 0.35 then depart = math.max(depart, S.elan.vitesse) end
 			S.glisse = { debut = os.clock(), dir = plat.Unit, vDepart = math.min(depart, 60) }
 			S.elan = nil
@@ -2109,7 +2112,7 @@ local function surPerso(perso)
 	-- slide-jump aussi sur mobile (bouton saut de Roblox) : si on saute pendant une glissade, on garde l'élan
 	hum.StateChanged:Connect(function(_, etat)
 		if etat == Enum.HumanoidStateType.Jumping and S.glisse then
-			S.elan = { dir = S.glisse.dir, vitesse = math.max(26, (S.glisse.vitesse or 30) * 1.1), debut = os.clock(), atterri = math.huge }
+			S.elan = { dir = S.glisse.dir, vitesse = math.max(30, (S.glisse.vitesse or 34) * 1.15), debut = os.clock(), atterri = math.huge }
 			S.glisse = nil
 		end
 	end)
@@ -2432,6 +2435,10 @@ end)
 ---------------------------------------------------------------------------
 local function deplacer(dt, hum, hrp, fige)
 	local T = REG.touches
+	if not hum.UseJumpPower or hum.JumpPower ~= MVT.SAUT then
+		hum.UseJumpPower = true
+		hum.JumpPower = MVT.SAUT
+	end
 	local x, z = 0, 0
 	local actif = not S.uiOuverte and not fige and not S.mort
 	if actif and CLAVIER then
@@ -2449,14 +2456,14 @@ local function deplacer(dt, hum, hrp, fige)
 
 	local vitesse = CFG.vitesse
 	if S.glisse then
-		local p = (os.clock() - S.glisse.debut) / 0.9
+		local p = (os.clock() - S.glisse.debut) / MVT.GLISSE_DUREE
 		if p >= 1 or (not S.auSol and p > 0.3) then
 			S.glisse = nil
 			S.accroupi = false
 		else
-			-- la vitesse part de vDepart et redescend vers 20 (bien plus vite qu'en marchant)
-			local v0 = S.glisse.vDepart or 42
-			vitesse = v0 - (v0 - 20) * p
+			-- la vitesse part de vDepart et redescend vers GLISSE_FIN (bien plus vite qu'en marchant), en douceur à la fin
+			local v0 = S.glisse.vDepart or MVT.GLISSE_DEPART
+			vitesse = v0 - (v0 - MVT.GLISSE_FIN) * (1 - (1 - p) ^ 2)
 			S.glisse.vitesse = vitesse
 			dir = S.glisse.dir
 		end
@@ -2465,7 +2472,7 @@ local function deplacer(dt, hum, hrp, fige)
 		if S.accroupi then
 			vitesse = 8
 		elseif S.vise then
-			vitesse = 10.5
+			vitesse = MVT.VISEE
 		elseif S.sprint then
 			vitesse = 24
 		end
@@ -2476,9 +2483,9 @@ local function deplacer(dt, hum, hrp, fige)
 		hum:Move(S.uiOuverte and Vector3.zero or dir, false)
 	end
 	if actif and CLAVIER and estEnfonce(T.Sauter) then
-		-- SLIDE-JUMP : sauter pendant une glissade garde sa vitesse en l'air (+10 %)
+		-- SLIDE-JUMP : sauter pendant une glissade garde sa vitesse en l'air (+15 %)
 		if S.glisse and S.auSol then
-			S.elan = { dir = S.glisse.dir, vitesse = math.max(26, (S.glisse.vitesse or 30) * 1.1), debut = os.clock(), atterri = math.huge }
+			S.elan = { dir = S.glisse.dir, vitesse = math.max(30, (S.glisse.vitesse or 34) * 1.15), debut = os.clock(), atterri = math.huge }
 		end
 		S.accroupi = false
 		S.glisse = nil
@@ -3050,10 +3057,33 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			else
 				local avant = Vector3.new(-math.sin(S.yaw), 0, -math.cos(S.yaw))
 				en.dir = (en.dir + (avant - en.dir) * math.min(1, dt * 1.5)).Unit
-				local vit = en.vitesse * math.exp(-t0 * 0.25)
+				local vit = en.vitesse * math.exp(-t0 * 0.18)
 				local v = hrp.AssemblyLinearVelocity
 				hrp.AssemblyLinearVelocity = Vector3.new(en.dir.X * vit, v.Y, en.dir.Z * vit)
 			end
+		end
+		-- saut plus sec : un peu plus de gravité pour NOTRE perso en l'air (pas pendant un jump pad, réglé sur la gravité normale)
+		do
+			local force = hrp:FindFirstChild("GraviteEnPlus")
+			if not force then
+				local a = Instance.new("Attachment")
+				a.Name = "GraviteEnPlusPoint"
+				a.Parent = hrp
+				force = Instance.new("VectorForce")
+				force.Name = "GraviteEnPlus"
+				force.Attachment0 = a
+				force.RelativeTo = Enum.ActuatorRelativeTo.World
+				force.ApplyAtCenterOfMass = true
+				force.Parent = hrp
+			end
+			-- masse infinie quand le perso est ancré (début de manche) : pas de force dans ce cas
+			local masse = hrp.AssemblyMass
+			local ok = not hrp.Anchored and masse > 0 and masse < 1e5
+			force.Force = ok and Vector3.new(0, -MVT.GRAVITE_EN_PLUS * masse, 0) or Vector3.zero
+			-- l'état du Humanoid (et pas FloorMaterial, qui reste « au sol » au début du saut)
+			local etat = hum:GetState()
+			local enLAir = etat == Enum.HumanoidStateType.Jumping or etat == Enum.HumanoidStateType.Freefall
+			force.Enabled = ok and enLAir and os.clock() >= (S.padFin or 0)
 		end
 		-- en vol après un jump pad : on garde la poussée horizontale (sinon Roblox la freine en l'air)
 		if os.clock() < (S.padFin or 0) and S.padPoussee then
@@ -3077,7 +3107,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		cameraSpectateur(dt)
 	end
 	local enVol = os.clock() < (S.padFin or 0)
-	local fovCible = (REG.fov or 80) * (1 - 0.28 * S.adsAlpha) * (1 + 0.1 * (S.glisseAlpha or 0)) * (enVol and 1.08 or 1)
+	local fovCible = (REG.fov or 80) * (1 - 0.28 * S.adsAlpha) * (1 + 0.12 * (S.glisseAlpha or 0)) * (1 + 0.04 * math.clamp((S.vitesseH - 19) / 20, 0, 1)) * (enVol and 1.08 or 1)
 	S.fovBase = S.fovBase or camera.FieldOfView
 	S.fovBase += (fovCible - S.fovBase) * math.min(1, dt * 14)
 	-- petit zoom « punch » sur un kill (appliqué par-dessus, sans fausser le lissage)

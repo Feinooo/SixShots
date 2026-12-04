@@ -51,7 +51,7 @@ local CONFIG = {
 	KILLS_VICTOIRE = 25,
 
 	PV = 100,
-	VITESSE = 19,                -- vitesse de marche (pas de course ; le client gère visée, accroupi, glissade)
+	VITESSE = 21,                -- vitesse de marche (19 -> 21 : plus nerveux, façon Arène des revolvers) (pas de course ; le client gère visée, accroupi, glissade)
 	REAPPARITION = 10,           -- secondes de spectateur après la mort, Espace = réapparaître dans le match, sinon retour au lobby
 	REAPPARITION_BOT = 3,
 	PROTECTION = 2,              -- invincible à l'apparition (annulé dès qu'on tire)
