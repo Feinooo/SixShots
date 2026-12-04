@@ -304,7 +304,7 @@ boite("Bloc_Rose_Muret", 22, 12, 12, 24, 24, 16)
 boite("Bloc_Rose_Muret", -22, -12, 12, -24, -24, 16)
 boite("Bloc_" + CHAUD["fort"] + "_Muret", -8, 22, 12, 8, 24, 16)
 boite("Bloc_" + FROID["fort"] + "_Muret", -8, -22, 12, 8, -24, 16)
-cylindre("Bloc_Jaune_Coeur", 0, 0, 0, 4, 6)
+# (2026-12-04) le petit pilier orange au centre, au sol (Bloc_Jaune_Coeur), a été retiré à la demande du user
 
 # PASSERELLES collées aux murs est/ouest (dessus Z=16), qui descendent en pente douce sur les nids des coins
 for sx in (-1, 1):
