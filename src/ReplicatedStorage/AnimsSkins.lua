@@ -49,6 +49,57 @@ local function analyser(vue)
 	return info
 end
 
+-- SONS de la recharge Gaia (Pro Sound Effects / Roblox, sous licence ; un carillon cristal original)
+-- moment = avancement de la recharge (0..1), calé sur l'animation ci-dessous
+local SONS_RECHARGE_GAIA = {
+	{ moment = 0.03, id = "rbxassetid://9125517884", volume = 0.45, vitesse = 1.15 },   -- les ailes s'ouvrent (whoosh électrique)
+	{ moment = 0.16, id = "rbxassetid://9119467553", volume = 0.30, vitesse = 1.45 },   -- le cristal est éjecté
+	{ moment = 0.40, id = "rbxassetid://97831431233822", volume = 0.55, vitesse = 0.9 }, -- le nouveau cristal apparaît
+	{ moment = 0.63, id = "rbxassetid://9116785204", volume = 0.55, vitesse = 1.1 },    -- verrouillage magnétique (cliquetis)
+	{ moment = 0.635, id = "rbxassetid://97831431233822", volume = 0.30, vitesse = 1.6 }, -- éclat aigu du verrouillage
+	{ moment = 0.68, id = "rbxassetid://16480551554", volume = 0.8, vitesse = 0.85 },   -- les ailes claquent
+	{ moment = 0.685, id = "rbxassetid://9125626478", volume = 0.35, vitesse = 1.5 },   -- coup sourd du métal
+}
+local SoundService = game:GetService("SoundService")
+local Debris = game:GetService("Debris")
+local function jouer(s, volume)
+	local son = Instance.new("Sound")
+	son.SoundId = s.id
+	son.Volume = s.volume * (volume or 0.8)
+	son.PlaybackSpeed = s.vitesse * (0.97 + math.random() * 0.06)
+	son.Parent = SoundService
+	son:Play()
+	Debris:AddItem(son, 4)
+end
+
+-- précharge des sons (pour qu'ils partent tout de suite la première fois)
+task.spawn(function()
+	local liste = {}
+	for _, s in ipairs(SONS_RECHARGE_GAIA) do
+		local son = Instance.new("Sound")
+		son.SoundId = s.id
+		table.insert(liste, son)
+	end
+	pcall(function() game:GetService("ContentProvider"):PreloadAsync(liste) end)
+end)
+
+local function doux(x) return x * x * (3 - 2 * x) end
+
+-- GESTE de toute l'arme pendant la recharge Gaia (remplace le coup de poignet du barillet classique) :
+-- l'arme se tourne pour montrer la chambre (flanc gauche vers la caméra), petit sursaut quand le cristal part,
+-- à-coup « aimanté » au verrouillage, claquement quand les ailes se ferment, puis retour en main.
+function M.recharge(vue, p)
+	if not vue or vue.type ~= "Sheriff" then return nil end
+	local info = vue._skin
+	if not (info and info.gaia) then return nil end
+	local a = outBack(seg(p, 0, 0.12), 1.6) * (1 - doux(seg(p, 0.80, 1)))
+	local pouf = math.sin(math.pi * seg(p, 0.16, 0.25))           -- le cristal s'en va
+	local aimant = math.sin(math.pi * seg(p, 0.63, 0.67))         -- verrouillage
+	local clac = math.sin(math.pi * seg(p, 0.68, 0.75))           -- les ailes claquent
+	return CFrame.new(-0.15 * a, 0.10 * a + 0.03 * pouf - 0.035 * aimant, 0.05 * a)
+		* CFrame.Angles(0.20 * a + 0.10 * pouf - 0.05 * aimant + 0.08 * clac, 0.25 * a, -0.55 * a + 0.14 * clac)
+end
+
 function M.offsets(vue, etat, t)
 	if not vue or vue.type ~= "Sheriff" or not etat.centre then return nil end
 	vue._skin = vue._skin or analyser(vue)
@@ -92,6 +143,12 @@ function M.offsets(vue, etat, t)
 	if etat.recharge then
 		ignorerBarillet = true
 		local p = math.clamp((t - etat.recharge) / (etat.rechargeDuree or 2), 0, 1)
+		-- sons, chacun une seule fois par recharge
+		if info.sonsRecharge ~= etat.recharge then info.sonsRecharge, info.sonsJoues = etat.recharge, 0 end
+		while info.sonsJoues < #SONS_RECHARGE_GAIA and p >= SONS_RECHARGE_GAIA[info.sonsJoues + 1].moment do
+			info.sonsJoues += 1
+			if p < SONS_RECHARGE_GAIA[info.sonsJoues].moment + 0.08 then jouer(SONS_RECHARGE_GAIA[info.sonsJoues], etat.volume) end
+		end
 		aile += 80 * outBack(seg(p, 0.05, 0.15), 1.3) * (1 - in2(seg(p, 0.68, 0.72)))
 		aile += 4 * math.sin(math.pi * seg(p, 0.72, 0.78))
 		if p < 0.30 then

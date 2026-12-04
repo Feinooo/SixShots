@@ -3052,6 +3052,13 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			* CFrame.Angles(0.25 * penche + 0.75 * leve + 0.15 * coupFerme, 0.15 * penche, 0.95 * penche - 0.55 * coupFerme)
 		sortieBarillet = math.max(0, sortieDos(seg(p, 0.04, 0.13))) * (1 - seg(p, 0.68, 0.73))
 		spin = seg(p, 0.68, 0.9) * math.pi * 3
+		-- skin avec sa propre recharge (ex. Gaia : ailes + cristal) : son geste remplace celui du barillet classique
+		local geste = animsSkins and animsSkins.recharge and animsSkins.recharge(vue, p)
+		if geste then
+			special = geste
+			sortieBarillet = 0
+			spin = 0
+		end
 		if p >= 0.18 and not S.douillesEjectees then
 			S.douillesEjectees = true
 			S.ejecterMaintenant = true
@@ -3306,6 +3313,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	if animsSkins then
 		local ok, r = pcall(animsSkins.offsets, vue, {
 			centre = S.centreBarillet, tir = S.dernierTir, sortie = vue.debut,
+			volume = REG.volEffets,
 			recharge = S.rechargeDebut, rechargeDuree = CFG.recharge,
 			inspect = S.inspectDebut, inspectDuree = GESTES.inspectionSheriff and GESTES.inspectionSheriff.duree,
 		}, t)
