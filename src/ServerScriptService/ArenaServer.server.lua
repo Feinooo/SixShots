@@ -77,7 +77,8 @@ local CONFIG = {
 	PIECES_KILL = 10, PIECES_TETE = 5, PIECES_MATCH = 10, PIECES_VICTOIRE = 60, PIECES_NIVEAU = 25,
 	XP_KILL = 20, XP_TETE = 10, XP_MATCH = 20, XP_VICTOIRE = 80,
 
-	BOT = { VITESSE = 15, CADENCE = 1.3, PRECISION = 0.42, VUE = 160 },
+	-- bots un peu plus faciles (2026-12-04) : visent moins bien, tirent moins vite, temps de réaction avant le 1er tir
+	BOT = { VITESSE = 18, CADENCE = 1.55, PRECISION = 0.3, VUE = 160, TETE = 0.07, REACTION = 0.45 },
 
 	PARC = Vector3.new(0, 400, -3000),   -- là où attendent les persos des joueurs qui sont dans le menu
 	ESPACEMENT_CARTES = 1200,
@@ -1493,7 +1494,7 @@ local function enregistrer(modele, infos)
 		infos.joueur:SetAttribute("Serie", 0)
 	end
 	if not scores[infos.cle] and not infos.mannequin then
-		scores[infos.cle] = { nom = infos.nom, kills = 0, morts = 0, bot = infos.bot ~= nil, userId = infos.joueur and infos.joueur.UserId or (infos.bot and infos.bot.avatar and infos.bot.avatar.userId) or nil }
+		scores[infos.cle] = { nom = infos.nom, kills = 0, morts = 0, bot = infos.bot ~= nil, userId = infos.joueur and infos.joueur.UserId or nil }
 		publierScores()
 	end
 	if infos.mannequin then
@@ -2102,8 +2103,8 @@ end
 local ANIMS_BOT = { idle = "rbxassetid://507766666", course = "rbxassetid://507767714", arme = "rbxassetid://507768375" }
 
 -- BOTS « COMME DE VRAIS JOUEURS » :
---  * avatar d'un vrai compte Roblox tiré au hasard (vêtements, accessoires, couleurs, morphologie) ; la photo du
---    tableau des scores est celle de ce compte, pour que tout colle
+--  * skin de DÉBUT de Roblox (cheveux bacon, coupes et vêtements de départ), tous de la même taille ;
+--    glissades et sauts comme un joueur (voir glisserBot)
 --  * pseudo généré au hasard dans le style des pseudos Roblox ordinaires (prénom + chiffres, deux mots collés,
 --    « itz », un « _ »…), jamais deux fois le même dans une partie, jamais le nom d'un joueur présent
 --  * plus de « [BOT] » au-dessus de la tête ni de « (bot) » dans les scores
@@ -2156,37 +2157,36 @@ local function genererPseudo(pris)
 	return au(PRENOMS) .. chiffres(4, 4)
 end
 
--- réserve d'avatars : des comptes Roblox tirés au hasard, gardés seulement s'ils ont un vrai look
--- (haut + bas + cheveux ou chapeau). Remplie en fond au démarrage du serveur.
-local avatarsBots = {}
-task.spawn(function()
-	local essais = 0
-	while #avatarsBots < 24 and essais < 300 do
-		essais += 1
-		local id = math.random(2, 450) * 10000000 + math.random(0, 9999999)
-		local ok, desc = pcall(function() return Players:GetHumanoidDescriptionFromUserId(id) end)
-		if ok and desc and (desc.Shirt ~= 0 or desc.GraphicTShirt ~= 0) and desc.Pants ~= 0
-			and (desc.HairAccessory ~= "" or desc.HatAccessory ~= "") then
-			table.insert(avatarsBots, { desc = desc, userId = id })
-		end
-		task.wait(0.15)
-	end
-end)
+-- LOOKS DES BOTS : les skins de DÉBUT de Roblox (cheveux bacon, chignon, coupes de base, vêtements de départ),
+-- corps de base en blocs et TOUS À LA MÊME TAILLE (échelles par défaut, pas de morphologie de compte).
+local CHEVEUX_DEPART = {
+	63690008,   -- cheveux de pote (« bacon hair »)
+	63690008,   -- (deux fois : c'est le plus connu)
+	62724852,   -- chignon châtain
+	451220849,  -- chignon lavande
+	376548738,  -- coupe de charme brune
+	451221329,  -- cheveux bleu pur
+	376526888,  -- cheveux blonds lissés
+	376524487,  -- cheveux blonds en épi
+	62234425,   -- cheveux bruns
+}
+local TENUES_DEPART = { -- { haut, bas } : vêtements de départ ; { 0, 0 } = sans vêtements (couleurs « noob »)
+	{ 144076358, 144076760 }, -- t-shirt rayé + veste en jean / jean vert foncé
+	{ 382538059, 382537569 }, -- maillot vert / jean noir
+	{ 398633584, 398635338 }, -- veste en jean à capuche / pantalon de skateur
+	{ 398635081, 382537569 }, -- chemise écossaise bleue / jean noir
+	{ 0, 0 },
+}
 
 -- pris = pseudos déjà utilisés (en minuscules) ; avatarsPris = avatars déjà donnés à un bot de cette partie
 local function creerIdentiteBot(i, pris, avatarsPris)
-	local avatar
-	for _ = 1, 10 do
-		local a = avatarsBots[math.random(1, math.max(#avatarsBots, 1))]
-		if a and not avatarsPris[a] then avatar = a break end
-	end
-	if avatar then avatarsPris[avatar] = true end
 	local peaux = { Color3.fromRGB(234, 184, 146), Color3.fromRGB(204, 142, 105), Color3.fromRGB(160, 105, 70), Color3.fromRGB(110, 70, 45) }
 	local hauts = { Color3.fromRGB(40, 44, 52), Color3.fromRGB(70, 80, 60), Color3.fromRGB(120, 40, 40), Color3.fromRGB(40, 70, 120), Color3.fromRGB(200, 200, 205) }
 	return {
 		cle = "B" .. i,
 		nom = genererPseudo(pris),
-		avatar = avatar,
+		cheveux = CHEVEUX_DEPART[math.random(1, #CHEVEUX_DEPART)],
+		tenue = TENUES_DEPART[math.random(1, #TENUES_DEPART)],
 		peau = peaux[math.random(1, #peaux)],
 		haut = hauts[math.random(1, #hauts)],
 		bas = Color3.fromRGB(math.random(30, 70), math.random(30, 60), math.random(30, 60)),
@@ -2206,18 +2206,21 @@ local function chargerAnim(animator, id, priorite)
 end
 
 apparaitreBot = function(id)
-	local desc
-	if id.avatar then
-		desc = id.avatar.desc:Clone() -- look d'un vrai compte
+	-- skin de départ : corps de base, échelles par défaut (tous la même taille), cheveux + tenue de départ
+	local desc = Instance.new("HumanoidDescription")
+	desc.HeightScale, desc.WidthScale, desc.DepthScale, desc.HeadScale = 1, 1, 1, 1
+	desc.BodyTypeScale, desc.ProportionScale = 0, 0
+	desc.HairAccessory = tostring(id.cheveux or 63690008)
+	local tenue = id.tenue or TENUES_DEPART[1]
+	desc.Shirt, desc.Pants = tenue[1], tenue[2]
+	if tenue[1] == 0 then -- sans vêtements : les couleurs « noob » d'origine
+		desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = Color3.fromRGB(245, 205, 48), Color3.fromRGB(245, 205, 48), Color3.fromRGB(245, 205, 48)
+		desc.TorsoColor = Color3.fromRGB(13, 105, 172)
+		desc.LeftLegColor, desc.RightLegColor = Color3.fromRGB(75, 151, 75), Color3.fromRGB(75, 151, 75)
 	else
-		-- réserve d'avatars pas encore prête (tout début du serveur) : perso uni
-		desc = Instance.new("HumanoidDescription")
-		desc.HeadColor = id.peau
-		desc.LeftArmColor = id.peau
-		desc.RightArmColor = id.peau
+		desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = id.peau, id.peau, id.peau
 		desc.TorsoColor = id.haut
-		desc.LeftLegColor = id.bas
-		desc.RightLegColor = id.bas
+		desc.LeftLegColor, desc.RightLegColor = id.bas, id.bas
 	end
 	local ok, modele = pcall(function() return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15) end)
 	if not ok or not modele then
@@ -2348,7 +2351,7 @@ local function tirBot(fiche, cible, dist)
 	if not e or e.rechargeFin then return end
 	if e.balles <= 0 then lancerRecharge(fiche) return end
 	local tete = fiche.modele:FindFirstChild("Head")
-	local visee = (math.random() < 0.15 and cible.modele:FindFirstChild("Head"))
+	local visee = (math.random() < CONFIG.BOT.TETE and cible.modele:FindFirstChild("Head"))
 		or cible.modele:FindFirstChild("UpperTorso") or cible.modele:FindFirstChild("HumanoidRootPart")
 	if not tete or not visee then return end
 	local origine = tete.Position + (visee.Position - tete.Position).Unit * 1.5
@@ -2371,6 +2374,36 @@ local function destinationAuHasard(etat, now)
 	if not carte then return end
 	etat.destination = carte.spawns[math.random(1, #carte.spawns)]
 	etat.finDestination = now + 10
+end
+
+-- GLISSADE DES BOTS (comme le joueur) : départ rapide qui ralentit, perso plus bas ; parfois un slide-jump
+local BOT_GLISSE = { DEPART = 44, FIN = 21, DUREE = 0.85, BAISSE = 1.1 }
+local function glisserBot(fiche, hrp, dir)
+	local etat, hum = fiche.ia, fiche.humanoid
+	if etat.glisse or hum.FloorMaterial == Enum.Material.Air then return end
+	etat.glisse = { debut = os.clock(), dir = dir, hip = hum.HipHeight, saut = math.random() < 0.3 }
+	hum.HipHeight = etat.glisse.hip - BOT_GLISSE.BAISSE
+	hum:MoveTo(hrp.Position + dir * 40)
+end
+-- appelé à chaque image : vitesse de la glissade qui retombe en douceur
+local function majGlisseBot(fiche)
+	local g = fiche.ia and fiche.ia.glisse
+	if not g then return end
+	local hum = fiche.humanoid
+	local p = (os.clock() - g.debut) / BOT_GLISSE.DUREE
+	if p >= 1 or fiche.mort or hum.Health <= 0 or ReplicatedStorage:GetAttribute("BotsEnPause") then
+		fiche.ia.glisse = nil
+		hum.HipHeight = g.hip
+		hum.WalkSpeed = CONFIG.BOT.VITESSE
+		return
+	end
+	hum.WalkSpeed = BOT_GLISSE.DEPART - (BOT_GLISSE.DEPART - BOT_GLISSE.FIN) * (1 - (1 - p) ^ 2)
+	if g.saut and p > 0.4 then -- slide-jump : il saute en gardant sa vitesse
+		g.saut = false
+		hum.HipHeight = g.hip
+		hum.Jump = true
+		g.debut = os.clock() - BOT_GLISSE.DUREE * 0.55 -- finit la glissade en l'air, un peu plus court
+	end
 end
 
 local function ia(fiche)
@@ -2396,6 +2429,12 @@ local function ia(fiche)
 	end
 	local thrp = cible and cible.modele:FindFirstChild("HumanoidRootPart")
 	local visible = thrp ~= nil and voit(fiche, cible)
+	-- temps de réaction : quand une cible apparaît, le bot ne tire pas tout de suite
+	if visible and etat.cibleVue ~= cible then
+		etat.prochainTir = math.max(etat.prochainTir, now + CONFIG.BOT.REACTION + math.random() * 0.35)
+	end
+	etat.cibleVue = visible and cible or nil
+	local glisse = etat.glisse ~= nil
 
 	if visible then
 		local versCible = thrp.Position - hrp.Position
@@ -2410,13 +2449,19 @@ local function ia(fiche)
 			etat.prochainCouteau = now + 1.2
 			coupCouteau(fiche, versCible.Unit)
 		end
-		if now >= etat.prochainPas then
+		if now >= etat.prochainPas and not glisse then
 			local cote = hrp.CFrame.RightVector * (math.random() < 0.5 and -1 or 1) * math.random(5, 12)
 			local avance = Vector3.zero
 			if plat.Magnitude > 0.1 then
 				if dist > 60 then avance = plat.Unit * 16 elseif dist < 12 then avance = plat.Unit * 6 end
 			end
-			hum:MoveTo(hrp.Position + cote + avance)
+			local r = math.random()
+			if r < 0.22 and (cote + avance).Magnitude > 1 then
+				glisserBot(fiche, hrp, (cote + avance).Unit) -- glissade sur le côté, comme un joueur
+			else
+				hum:MoveTo(hrp.Position + cote + avance)
+				if r < 0.4 then hum.Jump = true end -- petit saut en se décalant
+			end
 			etat.prochainPas = now + math.random(7, 15) / 10
 		end
 		if now >= etat.prochainTir then
@@ -2435,8 +2480,15 @@ local function ia(fiche)
 			end
 			but = etat.destination
 		end
-		if but and now >= etat.prochainPas then
-			hum:MoveTo(but)
+		if but and now >= etat.prochainPas and not glisse then
+			local vers = Vector3.new(but.X - hrp.Position.X, 0, but.Z - hrp.Position.Z)
+			local v = hrp.AssemblyLinearVelocity
+			-- en courant vers un endroit loin : parfois une glissade vers l'avant (et parfois un slide-jump)
+			if vers.Magnitude > 30 and Vector3.new(v.X, 0, v.Z).Magnitude > 12 and math.random() < 0.12 then
+				glisserBot(fiche, hrp, vers.Unit)
+			else
+				hum:MoveTo(but)
+			end
 			etat.prochainPas = now + 0.5
 		end
 	end
@@ -2497,6 +2549,9 @@ CollectionService:GetInstanceAddedSignal("ArenaPad"):Connect(brancherPad)
 
 local accIa = 0
 RunService.Heartbeat:Connect(function(dt)
+	for _, f in pairs(combattants) do
+		if f.bot and f.ia and f.ia.glisse then pcall(majGlisseBot, f) end
+	end
 	accIa += dt
 	if accIa < 0.15 then return end
 	accIa = 0
