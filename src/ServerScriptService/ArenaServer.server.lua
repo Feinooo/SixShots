@@ -1441,6 +1441,44 @@ local function enleverProtection(fiche)
 	fiche.protegeJusqua = 0
 	local ff = fiche.modele:FindFirstChild("ArenaProtection")
 	if ff then ff:Destroy() end
+	local tete = fiche.modele:FindFirstChild("Head")
+	local bb = tete and tete:FindFirstChild("ArenaBouclier")
+	if bb then bb:Destroy() end
+end
+
+-- dessine un BOUCLIER (haut arrondi + pointe en bas) avec des formes : contour sombre, intérieur bleu clair, reflet
+local function formeBouclier(parent, couleur, taille, z)
+	local boite = nouveau("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(taille, taille),
+		BackgroundTransparency = 1, ZIndex = z,
+	}, parent)
+	local haut = nouveau("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.05), Size = UDim2.fromScale(0.8, 0.5),
+		BackgroundColor3 = couleur, BorderSizePixel = 0, ZIndex = z,
+	}, boite)
+	nouveau("UICorner", { CornerRadius = UDim.new(0.22, 0) }, haut)
+	nouveau("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.566, 0.566),
+		Rotation = 45, BackgroundColor3 = couleur, BorderSizePixel = 0, ZIndex = z,
+	}, boite)
+end
+local function dessinerBouclier(parent)
+	formeBouclier(parent, Color3.fromRGB(10, 30, 50), 1, 1)
+	formeBouclier(parent, Color3.fromRGB(90, 200, 255), 0.8, 2)
+	formeBouclier(parent, Color3.fromRGB(200, 240, 255), 0.36, 3)
+end
+
+-- PROTECTION D'APPARITION : pas de bulle, une icône de BOUCLIER au-dessus de la tête (au-dessus de la barre de vie)
+local function iconeBouclier(fiche, modele)
+	local tete = modele:FindFirstChild("Head")
+	if not tete then return end
+	local bb = nouveau("BillboardGui", {
+		Name = "ArenaBouclier", Size = UDim2.fromScale(1.3, 1.3), StudsOffsetWorldSpace = Vector3.new(0, 3.9, 0),
+		AlwaysOnTop = false, MaxDistance = 250, LightInfluence = 0, ResetOnSpawn = false,
+	}, tete)
+	if fiche.joueur then bb.PlayerToHideFrom = fiche.joueur end
+	dessinerBouclier(bb)
+	Debris:AddItem(bb, CONFIG.PROTECTION)
 end
 
 -- barre de vie moderne au-dessus de la tête (cachée pour soi-même)
@@ -1501,8 +1539,9 @@ local function enregistrer(modele, infos)
 		fiche.mannequin = infos.mannequin
 		fiche.protegeJusqua = 0 -- un mannequin d'entraînement se touche tout de suite
 	else
-		local ff = nouveau("ForceField", { Name = "ArenaProtection", Visible = true }, modele)
+		local ff = nouveau("ForceField", { Name = "ArenaProtection", Visible = false }, modele) -- protégé, mais sans bulle
 		Debris:AddItem(ff, CONFIG.PROTECTION)
+		pcall(iconeBouclier, fiche, modele)
 	end
 	hum.Died:Connect(function() surMort(fiche) end)
 	barreVie(fiche)
@@ -2445,7 +2484,7 @@ local function glisserBot(fiche, hrp, dir)
 	local etat, hum = fiche.ia, fiche.humanoid
 	if etat.glisse or hum.FloorMaterial == Enum.Material.Air then return end
 	etat.glisse = { debut = os.clock(), dir = dir, hip = hum.HipHeight, saut = math.random() < 0.3 }
-	hum.HipHeight = etat.glisse.hip - BOT_GLISSE.BAISSE
+	-- (le perso descend en douceur dans majGlisseBot, plus d'un coup)
 	hum:MoveTo(hrp.Position + dir * 40)
 end
 -- appelé à chaque image : vitesse de la glissade qui retombe en douceur
@@ -2461,8 +2500,14 @@ local function majGlisseBot(fiche)
 		return
 	end
 	hum.WalkSpeed = BOT_GLISSE.DEPART - (BOT_GLISSE.DEPART - BOT_GLISSE.FIN) * (1 - (1 - p) ^ 2)
+	-- FLUIDE : il se baisse en douceur au début et se relève en douceur à la fin (avant : d'un coup, ça sautait)
+	if not (g.saut == false and g.sauteA) then
+		local baisse = BOT_GLISSE.BAISSE * math.clamp((1 - p) / 0.18, 0, 1)
+		hum.HipHeight += ((g.hip - baisse) - hum.HipHeight) * 0.3
+	end
 	if g.saut and p > 0.4 then -- slide-jump : il saute en gardant sa vitesse
 		g.saut = false
+		g.sauteA = os.clock()
 		hum.HipHeight = g.hip
 		hum.Jump = true
 		g.debut = os.clock() - BOT_GLISSE.DUREE * 0.55 -- finit la glissade en l'air, un peu plus court
@@ -2498,8 +2543,12 @@ local function ia(fiche)
 	end
 	etat.cibleVue = visible and cible or nil
 	local glisse = etat.glisse ~= nil
+	-- FLUIDE : s'il perd la cible de vue une fraction de seconde, il garde son comportement de combat (avant, il
+	-- basculait sans arrêt combat / promenade et se retournait d'un coup)
+	if visible then etat.combatJusqua = now + 0.7 end
+	local enCombat = thrp ~= nil and now < (etat.combatJusqua or 0)
 
-	if visible then
+	if enCombat then
 		local versCible = thrp.Position - hrp.Position
 		local dist = versCible.Magnitude
 		local plat = Vector3.new(versCible.X, 0, versCible.Z)
@@ -2508,12 +2557,15 @@ local function ia(fiche)
 			etat.ao.CFrame = CFrame.lookAt(Vector3.zero, plat.Unit)
 			etat.ao.Enabled = true
 		end
-		if dist <= 6 and now >= etat.prochainCouteau then
+		if visible and dist <= 6 and now >= etat.prochainCouteau then
 			etat.prochainCouteau = now + 1.2
 			coupCouteau(fiche, versCible.Unit)
 		end
 		if now >= etat.prochainPas and not glisse then
-			local cote = hrp.CFrame.RightVector * (math.random() < 0.5 and -1 or 1) * math.random(5, 12)
+			-- se décale comme un joueur (A / D) : change souvent de côté et va assez loin pour ne pas s'arrêter
+			-- entre deux décisions (avant : petits pas de 5 à 12 studs, il s'arrêtait net puis repartait)
+			if math.random() < 0.75 then etat.cote = -(etat.cote or 1) end
+			local cote = hrp.CFrame.RightVector * (etat.cote or 1) * math.random(14, 22)
 			local avance = Vector3.zero
 			if plat.Magnitude > 0.1 then
 				if dist > 60 then avance = plat.Unit * 16 elseif dist < 12 then avance = plat.Unit * 6 end
@@ -2523,11 +2575,11 @@ local function ia(fiche)
 				glisserBot(fiche, hrp, (cote + avance).Unit) -- glissade sur le côté, comme un joueur
 			else
 				hum:MoveTo(hrp.Position + cote + avance)
-				if r < 0.4 then hum.Jump = true end -- petit saut en se décalant
+				if r < 0.32 then hum.Jump = true end -- petit saut en se décalant (de temps en temps seulement)
 			end
 			etat.prochainPas = now + math.random(7, 15) / 10
 		end
-		if now >= etat.prochainTir then
+		if visible and now >= etat.prochainTir then
 			etat.prochainTir = now + CONFIG.BOT.CADENCE * (0.8 + math.random() * 0.5)
 			tirBot(fiche, cible, dist)
 		end
@@ -2573,7 +2625,9 @@ local function ia(fiche)
 	local an = fiche.anims
 	if an and an.course and an.idle then
 		local v = hrp.AssemblyLinearVelocity
-		local bouge = Vector3.new(v.X, 0, v.Z).Magnitude > 1.5
+		local vh = Vector3.new(v.X, 0, v.Z).Magnitude
+		-- pas d'anim de course pendant une glissade (les jambes ne courent pas en glissant)
+		local bouge = vh > 1.5 and not etat.glisse
 		if bouge and not an.course.IsPlaying then
 			an.course:Play(0.2)
 			an.idle:Stop(0.2)
@@ -2581,6 +2635,8 @@ local function ia(fiche)
 			an.course:Stop(0.2)
 			an.idle:Play(0.2)
 		end
+		-- les jambes vont à la vitesse du perso (sinon il « patine »)
+		if an.course.IsPlaying then an.course:AdjustSpeed(math.clamp(vh / 16, 0.8, 1.4)) end
 	end
 end
 

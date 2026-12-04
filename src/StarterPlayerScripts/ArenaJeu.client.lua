@@ -94,8 +94,8 @@ end
 local CFG = { cadence = 0.42, recharge = 2, balles = 6, portee = 600, couteau = 0.55, killsVictoire = 25, reapparition = 3, vitesse = 16 }
 -- MOUVEMENT NERVEUX (façon Arène des revolvers) : saut plus sec = même hauteur (~7 studs) mais montée et chute plus rapides,
 -- glissade plus rapide, vitesse en visée un peu plus haute
--- (saut plus long en l'air : gravité un peu plus faible que celle de Roblox, ~0,6 s en l'air pour ~7,5 studs de haut)
-local MVT = { SAUT = 52, GRAVITE_EN_PLUS = -20, VISEE = 12, GLISSE_DEPART = 48, GLISSE_FIN = 24, GLISSE_DUREE = 0.85 }
+-- (saut un peu long en l'air : gravité un peu plus faible que celle de Roblox, ~0,56 s en l'air pour ~7 studs de haut)
+local MVT = { SAUT = 49, GRAVITE_EN_PLUS = -20, VISEE = 12, GLISSE_DEPART = 48, GLISSE_FIN = 24, GLISSE_DUREE = 0.85 }
 local function lireConfig()
 	local ok, t = pcall(function() return HttpService:JSONDecode(ReplicatedStorage:GetAttribute("Config") or "") end)
 	if ok and type(t) == "table" then
@@ -723,6 +723,34 @@ do
 		Size = UDim2.fromOffset(300, 44), BackgroundTransparency = 1,
 	})
 	UI.vieTexte = texte(UI.vie, { Position = UDim2.fromOffset(0, 2), Size = UDim2.fromOffset(68, 40), Text = "100", Font = F.titre, TextSize = 38, TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.75 })
+	-- indicateur de BOUCLIER (protection d'apparition) à droite de la barre de vie
+	UI.bouclier = cadre(UI.vie, {
+		Position = UDim2.fromOffset(312, 6), Size = UDim2.fromOffset(120, 32),
+		BackgroundColor3 = Color3.fromRGB(20, 60, 90), BackgroundTransparency = 0.25, Visible = false,
+	})
+	local coinB = Instance.new("UICorner")
+	coinB.CornerRadius = UDim.new(0, 8)
+	coinB.Parent = UI.bouclier
+	local traitB = Instance.new("UIStroke")
+	traitB.Color = Color3.fromRGB(110, 210, 255)
+	traitB.Thickness = 1.5
+	traitB.Parent = UI.bouclier
+	UI.bouclierTrait = traitB
+	do -- icône de bouclier dessinée avec des formes (haut arrondi + pointe en bas : contour sombre, bleu, reflet)
+		local icone = cadre(UI.bouclier, { Position = UDim2.fromOffset(8, 4), Size = UDim2.fromOffset(24, 24), BackgroundTransparency = 1 })
+		local function forme(couleur, taille, z)
+			local boite = cadre(icone, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(taille, taille), BackgroundTransparency = 1, ZIndex = z })
+			local haut = cadre(boite, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.05), Size = UDim2.fromScale(0.8, 0.5), BackgroundColor3 = couleur, ZIndex = z })
+			local coin = Instance.new("UICorner")
+			coin.CornerRadius = UDim.new(0.22, 0)
+			coin.Parent = haut
+			cadre(boite, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.566, 0.566), Rotation = 45, BackgroundColor3 = couleur, ZIndex = z })
+		end
+		forme(Color3.fromRGB(10, 30, 50), 1, 2)
+		forme(Color3.fromRGB(90, 200, 255), 0.8, 3)
+		forme(Color3.fromRGB(200, 240, 255), 0.36, 4)
+	end
+	texte(UI.bouclier, { Position = UDim2.fromOffset(36, 0), Size = UDim2.fromOffset(80, 32), Text = "SHIELD", Font = F.titre, TextSize = 15, TextColor3 = Color3.fromRGB(150, 225, 255), TextXAlignment = Enum.TextXAlignment.Left })
 	UI.vieEchelle = Instance.new("UIScale")
 	UI.vieEchelle.Parent = UI.vieTexte
 	texte(UI.vie, { Position = UDim2.fromOffset(76, 6), Size = UDim2.fromOffset(80, 12), Text = "HEALTH", Font = F.titre, TextSize = 10, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Left })
@@ -1841,6 +1869,13 @@ local function inspecter()
 	S.inspectEtapes = nil
 end
 
+-- vitesse gardée en l'air par un slide-jump : +15 % pour le PREMIER de la série, sans bonus ensuite
+-- (sinon en enchaînant saut / glissade / saut / glissade on accélère à chaque fois)
+local function vitesseElan(v)
+	local bonus = (S.glisseChaine or 0) == 0 and 1.15 or 1
+	return math.clamp((v or 34) * bonus, 26, 44)
+end
+
 local function appuiGlisser()
 	local perso = joueur.Character
 	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
@@ -1862,7 +1897,17 @@ local function appuiGlisser()
 		if plat.Magnitude > 1 then
 			-- vitesse de départ : 42, ou plus si on enchaîne juste après un slide-jump (on garde l'élan)
 			local depart = MVT.GLISSE_DEPART
-			if S.elan and os.clock() - S.elan.atterri < 0.35 then depart = math.max(depart, S.elan.vitesse) end
+			local enchaine = os.clock() < (S.glisseEnchaine or 0)
+			if enchaine then
+				-- glissade ENCHAÎNÉE juste après une autre (spam saut / glissade) : pas de nouvel élan, elle part de la
+				-- vitesse actuelle un peu freinée -> la vitesse redescend au lieu de grimper
+				S.glisseChaine = (S.glisseChaine or 0) + 1
+				depart = math.max(MVT.GLISSE_FIN + 4, math.min(MVT.GLISSE_DEPART, vitesse) * 0.88)
+			else
+				S.glisseChaine = 0
+				if S.elan and os.clock() - S.elan.atterri < 0.35 then depart = math.max(depart, S.elan.vitesse) end
+			end
+			S.glisseEnchaine = os.clock() + 1.6
 			S.glisse = { debut = os.clock(), dir = plat.Unit, vDepart = math.min(depart, 60) }
 			S.elan = nil
 			S.glisseRecharge = os.clock() + 1.2
@@ -2137,7 +2182,7 @@ local function surPerso(perso)
 	-- slide-jump aussi sur mobile (bouton saut de Roblox) : si on saute pendant une glissade, on garde l'élan
 	hum.StateChanged:Connect(function(_, etat)
 		if etat == Enum.HumanoidStateType.Jumping and S.glisse then
-			S.elan = { dir = S.glisse.dir, vitesse = math.max(30, (S.glisse.vitesse or 34) * 1.15), debut = os.clock(), atterri = math.huge }
+			S.elan = { dir = S.glisse.dir, vitesse = vitesseElan(S.glisse.vitesse), debut = os.clock(), atterri = math.huge }
 			S.glisse = nil
 		end
 	end)
@@ -2510,7 +2555,7 @@ local function deplacer(dt, hum, hrp, fige)
 	if actif and CLAVIER and estEnfonce(T.Sauter) then
 		-- SLIDE-JUMP : sauter pendant une glissade garde sa vitesse en l'air (+15 %)
 		if S.glisse and S.auSol then
-			S.elan = { dir = S.glisse.dir, vitesse = math.max(30, (S.glisse.vitesse or 34) * 1.15), debut = os.clock(), atterri = math.huge }
+			S.elan = { dir = S.glisse.dir, vitesse = vitesseElan(S.glisse.vitesse), debut = os.clock(), atterri = math.huge }
 		end
 		S.accroupi = false
 		S.glisse = nil
@@ -2518,7 +2563,8 @@ local function deplacer(dt, hum, hrp, fige)
 	end
 	local cibleHip = S.hipBase - ((S.accroupi or S.glisse) and 1.3 or 0)
 	S.hipActuel += (cibleHip - S.hipActuel) * math.min(1, dt * 12)
-	hum.HipHeight = S.hipActuel
+	-- on ne réécrit la hauteur que si elle change (la réécrire à chaque image dérange le Humanoid pour rien)
+	if math.abs(hum.HipHeight - S.hipActuel) > 0.002 then hum.HipHeight = S.hipActuel end
 end
 
 ---------------------------------------------------------------------------
@@ -2590,15 +2636,19 @@ local GESTES = {
 	-- On amène le couteau vers le milieu de l'écran, lame tournée vers soi pour admirer un flanc, on tourne le
 	-- poignet pour montrer l'autre flanc, puis un tour rapide dans les doigts et retour en main.
 	-- Frapper le coupe net ; bouger ne l'arrête pas.
+	-- INSPECTION DU COUTEAU : tout le bras amène le couteau devant soi, on admire un flanc, on le fait TOURNER
+	-- doucement entre les doigts pour voir le tranchant puis l'autre flanc, la pointe pivote vers soi, puis petit
+	-- moulinet en le ramenant dans la main. Le bras suit la main (brasSuit), rien ne reste figé.
 	inspectionCouteau = {
-		duree = 2.6, bloque = 0, coupable = true,
+		duree = 3.0, bloque = 0, coupable = true, brasSuit = true,
 		droite = { -- tangage = rotation autour de la lame : 0 = flanc face à l'écran, ~pi = l'autre flanc, 2 pi = tour complet
 			{ 0.00, 0, 0, 0, 0, 0, 0, "tenu" },
-			{ 0.16, -0.26, 0.12, -0.35, 0.15, 0.20, -0.35 },          -- vers le milieu, pointe un peu levée, flanc face à l'écran
-			{ 0.38, -0.28, 0.14, -0.35, 0.20, 0.25, -0.38, "tenu" },  -- tenu (dérive lente)
-			{ 0.52, -0.24, 0.12, -0.35, 2.95, -0.15, 0.30 },          -- coup de poignet : l'autre flanc
-			{ 0.70, -0.26, 0.14, -0.35, 3.05, -0.18, 0.33, "tenu" },
-			{ 0.88, -0.06, 0.03, 0.03, 6.10, 0, 0.02, "vif" },        -- finit le tour en revenant dans la main
+			{ 0.16, -0.22, 0.14, -0.30, 0.10, 0.22, -0.42 },          -- monte devant soi, pointe levée, flanc face à l'écran
+			{ 0.36, -0.25, 0.17, -0.32, 0.22, 0.30, -0.48, "tenu" },  -- on l'admire (dérive lente)
+			{ 0.52, -0.20, 0.13, -0.28, 1.65, 0.05, -0.15 },          -- il tourne entre les doigts : le tranchant face à soi
+			{ 0.66, -0.23, 0.16, -0.32, 3.00, -0.20, 0.28 },          -- l'autre flanc, la pointe pivote vers soi
+			{ 0.78, -0.24, 0.17, -0.33, 3.10, -0.24, 0.32, "tenu" },
+			{ 0.92, -0.04, 0.02, 0.02, 6.10, 0, 0.02, "vif" },        -- moulinet : finit le tour en revenant dans la main
 			{ 1.00, 0, 0, 0, 6.2832, 0, 0 },
 		},
 	},
@@ -2866,19 +2916,21 @@ local GESTES = {
 		},
 	},
 	attenteCouteauLancer = {
-		-- lancer avec ENTRAIN : vrai élan vers le bas, le bras entier monte d'un coup pour l'envoyer, suit un peu
-		-- le couteau vers le haut, redescend le cueillir et encaisse le poids à la réception
-		duree = 1.05, bloque = 0, annulable = true,
-		source = "droite", dest = "droite", lacher = 0.3, attrape = 0.74, hauteur = 0.55, tours = 1,
+		-- lancer HUMAIN : tout l'avant-bras bouge (brasSuit). Le bras descend et recule pour prendre l'élan, remonte
+		-- d'un coup en avant (le poignet claque, le couteau part), la main reste ouverte en l'air et suit le couteau,
+		-- redescend se placer dessous, le cueille un peu plus haut, puis tout le bras encaisse le poids et revient.
+		duree = 1.2, bloque = 0, annulable = true, brasSuit = true,
+		source = "droite", dest = "droite", lacher = 0.32, attrape = 0.72, hauteur = 0.6, tours = 1,
 		droite = {
 			{ 0.00, 0, 0, 0, 0, 0, 0 },
-			{ 0.18, 0.03, -0.16, 0.04, -0.25, 0, 0.18, "lent" },  -- élan : la main descend et le poignet se casse
-			{ 0.30, -0.04, 0.16, -0.04, 0.35, 0, -0.30 },          -- tout le bras monte d'un coup : lâché
-			{ 0.40, -0.03, 0.20, -0.04, 0.25, 0, -0.18 },          -- le bras suit le couteau vers le haut
-			{ 0.58, -0.02, 0.04, 0, 0.05, 0, -0.04 },
-			{ 0.70, -0.03, 0.10, 0, 0.08, 0, 0 },                  -- monte le cueillir
-			{ 0.74, -0.03, 0.09, 0, 0.06, 0, 0 },
-			{ 0.84, 0.01, -0.09, 0.02, -0.12, 0, 0.10 },           -- encaisse le poids
+			{ 0.20, 0.05, -0.22, 0.10, -0.35, 0.05, 0.24, "lent" },  -- élan : le bras descend et recule, poignet cassé
+			{ 0.32, -0.08, 0.24, -0.08, 0.40, -0.05, -0.32 },        -- le bras remonte d'un coup en avant : lâché
+			{ 0.42, -0.10, 0.30, -0.08, 0.30, -0.05, -0.24 },        -- la main suit le couteau vers le haut
+			{ 0.56, -0.06, 0.12, -0.02, 0.12, 0, -0.08 },            -- redescend un peu, attend dessous
+			{ 0.68, -0.08, 0.21, -0.03, 0.14, 0, -0.02 },            -- monte à sa rencontre
+			{ 0.72, -0.08, 0.20, -0.03, 0.12, 0, 0 },                -- attrapé
+			{ 0.82, 0.01, -0.15, 0.05, -0.20, 0, 0.14 },             -- tout le bras encaisse le poids
+			{ 0.92, 0, 0.02, 0, 0.03, 0, -0.02 },                    -- petit rebond
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
@@ -3015,6 +3067,13 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	if S.poussiere and S.poussiere.Parent then S.poussiere.Enabled = S.glisse ~= nil end
 	-- lignes de vitesse sur les bords de l'écran pendant la glissade
 	UI.vitesseGroupe.GroupTransparency = 1 -- lignes de vitesse enlevées
+	-- BOUCLIER d'apparition : petit indicateur à côté de la vie tant qu'on est protégé
+	do
+		local perso = joueur.Character
+		local protege = perso ~= nil and perso:FindFirstChild("ArenaProtection") ~= nil and not S.mort
+		UI.bouclier.Visible = protege
+		if protege then UI.bouclierTrait.Transparency = 0.3 + 0.3 * math.sin(os.clock() * 9) end -- le contour pulse
+	end
 	if S.glisseAlpha > 0.02 then
 		for _, l in ipairs(UI.lignesVitesse) do
 			l.r += dt * l.v
@@ -3227,8 +3286,14 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	-- derrière, dépassent un peu quand on s'arrête, puis se recalent. Arme lourde = ressort plus mou.
 	do
 		local k, c = prof.raideur * 0.9, prof.amorti
-		local cibleX = math.clamp(-delta.X * 0.005, -0.12, 0.12)
-		local cibleY = math.clamp(-delta.Y * 0.005, -0.1, 0.1)
+		-- FLUIDITÉ : on part de la VITESSE de la souris (pixels par seconde), lissée, et pas du mouvement brut de
+		-- l'image : la souris n'envoie pas toujours autant de mouvement à chaque image (une image en reçoit beaucoup,
+		-- la suivante presque rien) et les bras tremblaient en tournant, comme si le jeu saccadait.
+		local dtS = math.clamp(dt, 1 / 240, 1 / 20)
+		local vS = delta / dtS
+		S.vitSouris = (S.vitSouris or Vector2.zero):Lerp(vS, 1 - math.exp(-dtS * 22))
+		local cibleX = math.clamp(-S.vitSouris.X * 0.005 / 60, -0.12, 0.12)
+		local cibleY = math.clamp(-S.vitSouris.Y * 0.005 / 60, -0.1, 0.1)
 		S.swayVX = (S.swayVX or 0) + ((cibleX - S.swayX) * k - (S.swayVX or 0) * c) * dt
 		S.swayVY = (S.swayVY or 0) + ((cibleY - S.swayY) * k - (S.swayVY or 0) * c) * dt
 		S.swayX = math.clamp(S.swayX + S.swayVX * dt, -0.2, 0.2)
@@ -3312,6 +3377,10 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	local function doux(x) return x * x * (3 - 2 * x) end
 	local inspectLancer = false
 	local poidsMainArme = 0 -- 1 = le bras droit tourne avec le gun (inspection), 0 = coude fixe
+	-- geste « bras qui suit » (lancer / inspection du couteau) : tout l'avant-bras bouge avec la main, comme un vrai bras
+	if g and g.def.brasSuit and pG then
+		poidsMainArme = math.clamp(pG / 0.12, 0, 1) * math.clamp((1 - pG) / 0.16, 0, 1)
+	end
 	if S.rechargeDebut and vue.type == "Sheriff" then
 		-- RECHARGE : coup de poignet sec à gauche -> le barillet jaillit sur le côté,
 		-- canon vers le ciel -> les douilles tombent, on revient, coup sec à droite -> il claque et se referme
