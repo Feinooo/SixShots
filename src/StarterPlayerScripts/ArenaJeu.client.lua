@@ -124,8 +124,10 @@ local SONS = {
 	-- sons libres du Creator Store (Pro Sound Effects et whooshs gratuits)
 	glisse = { id = "rbxassetid://9114658416", volume = 0.45, vitesse = 1.15, fondu = 0.6 },            -- glissade (frottement au sol)
 	couteau = { ids = { "rbxassetid://74329390484473", "rbxassetid://87236828574594" }, volume = 0.7, vitesse = 1.1, fondu = 0.15 }, -- coup de couteau (la lame fend l'air)
-	sortirCouteau = { id = "rbxassetid://9116187066", volume = 0.45, vitesse = 1.2, fondu = 0.8 },     -- « shing » quand on sort le couteau
-	attrape = { id = "rbxassetid://9116188210", volume = 0.4, vitesse = 1.3, fondu = 0.9 },           -- le couteau rattrapé dans la main
+	-- SORTIE DU COUTEAU (2026-12-04, calée sur le rythme mesuré dans un clip du user) : 3 sons sur les 3 temps du geste
+	sortirCouteau = { id = "rbxassetid://9113450682", volume = 0.5, vitesse = 1.1, fondu = 0.35 },   -- 1. « shing » : la lame sort (début du geste)
+	lancerCouteau = { id = "rbxassetid://9119698849", volume = 0.55, vitesse = 1.15, fondu = 0.2 },  -- 2. « fouit » : le couteau part en l'air (au lâcher)
+	attrape = { id = "rbxassetid://9125933744", volume = 0.5, vitesse = 1.25, fondu = 0.3 },          -- 3. « clac » métallique : rattrapé dans la main
 	-- anciens sons de kill : 6729922069, kill_son 99714359500650
 }
 
@@ -1513,7 +1515,15 @@ local function equiper(outil)
 	S.outil = outil
 	S.coupDebut = nil
 	construireVue(outil)
-	if outil.Name == "Knife" then jouerSon("sortirCouteau") else jouerSon("sortir") end
+	if outil.Name == "Knife" then
+		-- le « shing » part quand le couteau APPARAÎT (après le rangement de l'autre arme), pas à l'appui sur la touche
+		local delai = S.vue and math.max(0, S.vue.debut - os.clock()) or 0
+		task.delay(delai, function()
+			if S.outil == outil then jouerSon("sortirCouteau") end
+		end)
+	else
+		jouerSon("sortir")
+	end
 	majMunitions()
 end
 
@@ -2657,28 +2667,29 @@ local GESTES = {
 	-- puis d'un coup de poignet lance le couteau vers le haut du milieu de l'écran (il passe un peu vers toi : on le
 	-- voit en grand). En l'air il fait ~0,8 tour dans le sens horaire + UNE vrille sur lui-même, à vitesse régulière.
 	-- La main ouverte suit le geste, se place dessous, monte à sa rencontre et l'ATTRAPE bien en vue, puis encaisse
-	-- le poids et le ramène en place. Vol ≈ 0,58 s, geste 1,2 s. On peut frapper pendant le vol : le couteau
+	-- le poids et le ramène en place. Rythme calé sur un clip du user : lâché à 0,24 s, vol 0,5 s, rattrapé à 0,74 s,
+	-- geste 1,0 s (sons : shing au début, fouit au lâcher, clac à la réception). On peut frapper pendant le vol : le couteau
 	-- revient alors aussitôt dans la main (rappel en 0,1 s), la sortie lente ne bloque pas le combat.
 	sortieCouteau = {
-		duree = 1.2, bloque = 0.22, coupable = true, brasSuit = true,
-		source = "droite", dest = "droite", lacher = 0.24, attrape = 0.72, hauteur = 0.9, tours = 0, vrille = 1, -- UNE seule vrille (demande du user) ; vrille = tours sur lui-même (autour de la lame) pendant le vol
+		duree = 1.0, bloque = 0.22, coupable = true, brasSuit = true,
+		source = "droite", dest = "droite", lacher = 0.24, attrape = 0.74, hauteur = 0.9, tours = 0, vrille = 1, -- UNE seule vrille (demande du user) ; vrille = tours sur lui-même (autour de la lame) pendant le vol
 		decaleVol = Vector3.new(-0.4, 0, -0.2), -- au sommet du vol : un peu vers le milieu de l'écran (il reste en entier dans l'écran)
 		droite = {
 			{ 0.00, 0.35, -1.90, 0.30, -0.60, 0.15, -0.90, "vif" },  -- sort du bas de l'écran, pointe en l'air
 			{ 0.13, 0.02, -0.12, 0.06, -0.30, 0.05, -0.75, "lent" }, -- ÉLAN : le poignet se casse vers le bas
 			{ 0.24, -0.22, 0.40, -0.04, 0.25, 0.00, -1.25 },         -- coup de poignet vers le haut : LÂCHÉ
 			{ 0.31, -0.26, 0.55, -0.04, 0.32, 0.00, -1.28, "lent" }, -- la main ouverte finit le geste
-			{ 0.48, -0.20, 0.05, 0.02, 0.02, 0.00, -0.30 },          -- redescend un peu, se place sous le couteau
-			{ 0.63, -0.48, 0.38, -0.08, 0.06, 0.02, 0.02 },          -- monte à sa rencontre
-			{ 0.72, -0.55, 0.50, -0.12, 0.06, 0.02, 0.06 },          -- ATTRAPÉ, bien en vue
-			{ 0.79, -0.46, 0.26, -0.06, -0.14, 0.00, 0.16, "vif" },  -- le poids : la main plonge, le poignet encaisse
-			{ 0.90, -0.10, 0.04, 0.00, 0.03, 0, -0.03, "tenu" },     -- ramène le couteau en place (petit dépassement)
+			{ 0.49, -0.20, 0.05, 0.02, 0.02, 0.00, -0.30 },          -- redescend un peu, se place sous le couteau
+			{ 0.65, -0.48, 0.38, -0.08, 0.06, 0.02, 0.02 },          -- monte à sa rencontre
+			{ 0.74, -0.55, 0.50, -0.12, 0.06, 0.02, 0.06 },          -- ATTRAPÉ, bien en vue
+			{ 0.81, -0.46, 0.26, -0.06, -0.14, 0.00, 0.16, "vif" },  -- le poids : la main plonge, le poignet encaisse
+			{ 0.91, -0.10, 0.04, 0.00, 0.03, 0, -0.03, "tenu" },     -- ramène le couteau en place (petit dépassement)
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 		gauche = { -- le bras gauche arrive dans son coin pendant le vol
 			{ 0.00, 0, -1.30, 0.20, -0.40, 0, 0 },
-			{ 0.40, 0, -1.30, 0.20, -0.40, 0, 0, "vif" },
-			{ 0.72, 0, 0, 0, 0, 0, 0 },
+			{ 0.41, 0, -1.30, 0.20, -0.40, 0, 0, "vif" },
+			{ 0.74, 0, 0, 0, 0, 0, 0 },
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
@@ -3671,7 +3682,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			local Wdest = cle and (RsansPiste * cle) or R
 			lancerArme(cadreArme(def.source or "droite"), def.dest or "droite", (def.attrape - def.lacher) * def.duree,
 				def.hauteur, def.tours, def.annulable or def.coupable, cle, Wdest, def.vrille, def.decaleVol)
-			jouerSon("couteau", nil, 0.6) -- « fouit » du couteau qui part
+			jouerSon("lancerCouteau") -- « fouit » du couteau qui part en l'air
 		end
 		if def.cale and not g.faits.cale and pG >= def.cale then
 			-- le gun claque dans la paume après le tour : la main encaisse, le gun dépasse un peu puis revient
