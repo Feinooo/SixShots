@@ -15,8 +15,8 @@ import bpy, bmesh, math, os, sys, time
 from mathutils import Vector, Matrix, Quaternion
 
 # ------------------------------------------------------------------ RÉGLAGES (en haut, faciles à changer)
-COULEUR_CRISTAL = (1.0, 0.012, 0.045)        # rubis ; cyan = (0.0, 0.85, 1.0) ; émeraude = (0.05, 1.0, 0.35)
-FORCE_CRISTAL = 3.2
+COULEUR_CRISTAL = (1.0, 0.0, 0.012)          # rubis ; cyan = (0.0, 0.85, 1.0) ; émeraude = (0.05, 1.0, 0.35)
+FORCE_CRISTAL = 2.2
 TEX_RES = int(os.environ.get("TEX_RES", "1024"))
 FPS = 60
 
@@ -178,7 +178,7 @@ def m_or_rose():
     return m
 
 def m_cristal():
-    m = mat_base("GA_Cristal", tuple(c * 0.35 for c in COULEUR_CRISTAL), 0.0, 0.08)
+    m = mat_base("GA_Cristal", tuple(c * 0.55 for c in COULEUR_CRISTAL), 0.0, 0.08)   # rouge rubis profond (pas rose)
     b = _bsdf(m)
     b.inputs["Emission Color"].default_value = (*COULEUR_CRISTAL, 1)
     b.inputs["Emission Strength"].default_value = FORCE_CRISTAL
@@ -249,6 +249,32 @@ def bm_cristal(bm, anneaux, centre, n=6, rot=0.0, axe=Vector((0, 1, 0))):
             for k in range(n): bm.faces.new((a[k], a[(k + 1) % n], b[0]))
         else:
             for k in range(n): bm.faces.new((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]))
+
+def bm_gemme(bm, anneaux, centre, n=8, axe=Vector((0, 1, 0)), rot0=0.0, ecrase=1.0):
+    """cristal taillé : anneaux = [(t, rayon, décalage en fraction de facette)] ; rayon 0 = pointe ;
+    ecrase < 1 aplatit la section (gemme sertie)"""
+    q = Vector((0, 1, 0)).rotation_difference(axe.normalized())
+    rings = []
+    for t, rr, dec in anneaux:
+        if rr == 0:
+            rings.append([bm.verts.new(Vector(centre) + q @ Vector((0, t, 0)))])
+        else:
+            ring = []
+            for k in range(n):
+                a = rot0 + 2 * math.pi * (k + dec) / n
+                ring.append(bm.verts.new(Vector(centre) + q @ Vector((rr * math.sin(a), t, rr * math.cos(a) * ecrase))))
+            rings.append(ring)
+    for a, b in zip(rings, rings[1:]):
+        if len(a) == 1:
+            for k in range(n): bm.faces.new((a[0], b[(k + 1) % n], b[k]))
+        elif len(b) == 1:
+            for k in range(n): bm.faces.new((a[k], a[(k + 1) % n], b[0]))
+        else:
+            # facettes en triangles alternés (look taillé, pas cylindrique)
+            for k in range(n):
+                k1 = (k + 1) % n
+                bm.faces.new((a[k], a[k1], b[k1]))
+                bm.faces.new((a[k], b[k1], b[k]))
 
 def ruban(chemin, w0, w1, pointe=False):
     """contour (u, v) d'une racine qui suit le chemin, largeur w0 -> w1 (pointe = finit en pointe)"""
@@ -378,7 +404,7 @@ VRILLE = bez((0.046, 0.012), (0.036, -0.030), (0.046, -0.070), (0.062, -0.096), 
 for s in (1, -1):
     x0, x1 = sorted((s * 0.0168, s * 0.0189))
     piece("VrilleCrosse", lambda bm, a=x0, b=x1: bm_prisme(bm, ruban(VRILLE, 0.0090, 0.0, pointe=True), a, b),
-          "Handle_Frame", "Ivoire", biseau=0.0008, segs=2)
+          "Handle_Frame", "Ivoire", biseau=0.0008, segs=1)
 # griffes de la cage (2 partent de l'avant en haut, 2 de l'arrière en bas), arquées vers l'extérieur
 def griffe(angle_deg, depuis_avant):
     def f(bm):
@@ -400,8 +426,8 @@ piece("BagueJoint", lambda bm: bm_prisme(bm, [(x, z + ZB) for x, z in octo(0.013
       "Handle_Frame", "OrRose", biseau=0.0005)
 for s in (1, -1):
     for (y0, y1) in ((0.0090, 0.0125), (-0.0570, -0.0530)):
-        piece("AxeAile", lambda bm, s=s, y0=y0, y1=y1: bm_cyl(bm, 0.0024, y0, y1, (s * CHARN_X, CHARN_Z), seg=12),
-              "Handle_Frame", "OrRose", biseau=0.0003)
+        piece("AxeAile", lambda bm, s=s, y0=y0, y1=y1: bm_cyl(bm, 0.0024, y0, y1, (s * CHARN_X, CHARN_Z), seg=10),
+              "Handle_Frame", "OrRose", biseau=0.0)
 piece("CapotCrosse", lambda bm: bm_prisme(bm, [
     (0.033, -0.104), (0.046, -0.1125), (0.064, -0.1115), (0.078, -0.104), (0.0785, -0.100),
     (0.064, -0.106), (0.046, -0.107), (0.034, -0.100)], -0.0168, 0.0168), "Handle_Frame", "OrRose", biseau=0.0008)
@@ -447,15 +473,27 @@ for s, nom in ((1, "Wing_Left"), (-1, "Wing_Right")):
         sx - 0.0003, sx + 0.0003), "Neon_" + nom, "Cristal", biseau=0.0, lisse=False)
 
 # ------------------------------------------------------------------ 7) cœur cristallin + éclats
-CORE = [(-0.017, 0), (-0.011, 0.0075), (-0.005, 0.0105), (0.005, 0.0105), (0.011, 0.0075), (0.017, 0)]
-piece("Coeur", lambda bm: bm_cristal(bm, CORE, (0, YC, ZC)), "Neon_CrystalCore", "Cristal", biseau=0.0, lisse=False)
+CORE = [(-0.0175, 0, 0), (-0.0125, 0.0062, 0.5), (-0.0065, 0.0100, 0), (0.0, 0.0108, 0.5), (0.0065, 0.0100, 0),
+        (0.0125, 0.0062, 0.5), (0.0175, 0, 0)]
+def coeur(bm):
+    bm_gemme(bm, CORE, (0, YC, ZC), n=8)
+    # petits cristaux qui poussent en grappe sur le flanc du cœur (dans la fenêtre, loin des éclats en orbite)
+    for ang, dy, L in ((60, -0.002, 0.0062), (-35, 0.003, 0.0052), (170, 0.0, 0.0058)):
+        a = math.radians(ang)
+        d = Vector((math.sin(a), 0.15 if dy > 0 else -0.15, math.cos(a))).normalized()
+        base = Vector((0, YC + dy, ZC)) + d * 0.0072
+        bm_gemme(bm, [(0, 0.0016, 0), (L * 0.55, 0.0018, 0.5), (L, 0, 0)], base, n=5, axe=d)
+piece("Coeur", coeur, "Neon_CrystalCore", "Cristal", biseau=0.0, lisse=False)
 ORBITE = 0.0125
 def eclats(bm):
-    for k in range(3):
-        a = math.radians(120 * k + 20)
-        y = YC + (0.0125 if k % 2 else -0.0125)
+    # 5 éclats taillés (pointe longue devant, courte derrière), alternés devant / derrière le cœur
+    for k in range(5):
+        a = math.radians(72 * k + 20)
+        y = YC + (0.0128 if k % 2 else -0.0128)
         c = (ORBITE * math.sin(a), y, ZC + ORBITE * math.cos(a))
-        bm_cristal(bm, [(-0.0035, 0), (-0.0010, 0.0018), (0.0010, 0.0018), (0.0035, 0)], c, n=4, rot=a)
+        axe = Vector((math.cos(a) * 0.35, 1, -math.sin(a) * 0.35))
+        bm_gemme(bm, [(-0.0026, 0, 0), (-0.0008, 0.0016, 0), (0.0012, 0.0014, 0.5), (0.0042, 0, 0)], c, n=5,
+                 axe=axe, rot0=a)
 piece("Eclats", eclats, "Neon_CrystalShards", "Cristal", biseau=0.0, lisse=False)
 
 # ------------------------------------------------------------------ 8) chien (pointe de bois + cristal) et détente
@@ -469,6 +507,74 @@ piece("Detente", lambda bm: bm_prisme(bm, [
     (-0.0110, 0.0120), (-0.0040, 0.0120), (-0.0040, 0.0010), (-0.0058, -0.0090), (-0.0102, -0.0148),
     (-0.0150, -0.0158), (-0.0124, -0.0098), (-0.0108, 0.0000)], -0.0032, 0.0032),
     "Trigger", "OrRose", biseau=0.0006, angle=35)
+
+# ------------------------------------------------------------------ 9) DÉTAILS (vis, goupilles, médaillons, gemmes, veines fines)
+# goupilles or rose des axes du chien et de la détente + vis du châssis (les deux flancs)
+def surface(y, z):
+    """flanc visible à cet endroit : la coque ivoire arrière (x = 0.015) ou le châssis (x = DEMI_C)"""
+    return 0.0150 if (0.008 < y < 0.046 and 0.012 < z < 0.082) else DEMI_C
+VIS = ((0.030, 0.028), (-0.052, 0.020), (0.000, 0.016))
+for s in (1, -1):
+    for (y, z, r, nom) in ((AXE_CHIEN.y, AXE_CHIEN.z, 0.0030, "GoupilleChien"), (AXE_DETENTE.y, AXE_DETENTE.z + 0.002, 0.0024, "GoupilleDetente"),
+                           *[(vy, vz, 0.0019, "Vis") for vy, vz in VIS]):
+        xs = surface(y, z)
+        x0, x1 = sorted((s * (xs - 0.0003), s * (xs + 0.0011)))
+        piece(nom, lambda bm, y=y, z=z, r=r, a=x0, b=x1: bm_cyl(bm, r, a, b, (y, z), seg=8, axe="X"),
+              "Handle_Frame", "OrRose", biseau=0.0, lisse=True)
+
+# troisième bague or rose au milieu du canon + anneau de cristal au fond de la bouche
+piece("BagueMilieu", lambda bm: bm_prisme(bm, [(x, z + ZB) for x, z in octo(0.0128, 0.0044)], -0.1480, -0.1515, axe="Y"),
+      "Handle_Frame", "OrRose", biseau=0.0)
+# (disque lumineux au fond du canon : on voit la lueur rouge en regardant la bouche)
+piece("AnneauBouche", lambda bm: bm_cyl(bm, 0.0047, Y_BOUCHE + 0.0060, Y_BOUCHE + 0.0080, (0, ZB), seg=12), "Neon_Veines", "Cristal", biseau=0.0, lisse=False)
+
+# médaillon or rose serti d'un rubis taillé sur chaque flanc de la crosse
+MED = (0.057, -0.060)
+for s in (1, -1):
+    x0, x1 = sorted((s * 0.0172, s * 0.0186))
+    piece("Medaillon", lambda bm, a=x0, b=x1: bm_cyl(bm, 0.0068, a, b, MED, seg=12, axe="X"), "Handle_Frame", "OrRose",
+          biseau=0.0)
+    # griffes de sertissage (4 petites pointes or rose)
+    for k in range(4):
+        a = math.radians(45 + 90 * k)
+        c = (MED[0] + 0.0052 * math.cos(a), MED[1] + 0.0052 * math.sin(a))
+        xa, xb = sorted((s * 0.0185, s * 0.0196))
+        piece("Serti", lambda bm, c=c, a=xa, b=xb: bm_cyl(bm, 0.0009, a, b, c, seg=4, axe="X"), "Handle_Frame", "OrRose", biseau=0.0)
+    piece("RubisCrosse", lambda bm, s=s: bm_gemme(bm, [(0.0, 0.0050, 0), (0.0014, 0.0050, 0.5), (0.0030, 0.0032, 0), (0.0040, 0, 0)],
+          (s * 0.0184, MED[0], MED[1]), n=8, axe=Vector((s, 0, 0))), "Neon_Veines", "Cristal", biseau=0.0, lisse=False)
+
+# cristal de pommeau sous le capot de crosse (pointe vers le bas-arrière)
+piece("CristalPommeau", lambda bm: bm_gemme(bm, [(0.0, 0.0034, 0), (0.0030, 0.0040, 0.5), (0.0070, 0.0026, 0), (0.0110, 0, 0)],
+      (0, 0.058, -0.1085), n=6, axe=Vector((0, 0.35, -1))), "Neon_Veines", "Cristal", biseau=0.0, lisse=False)
+
+# petits rubis au bout de chaque griffe de la cage (sur la griffe, ne bougent pas)
+for a, av in ((30, True), (330, True), (150, False), (210, False)):
+    ytip = 0.004 if av else -(0.004 - YC) + YC
+    aa = math.radians(a)
+    c = Vector((0.0172 * math.sin(aa), ytip, ZC + 0.0172 * math.cos(aa)))
+    d = Vector((0, 1 if av else -1, 0))   # la griffe pointe vers +Y (avant) ou -Y (arrière)
+    piece("RubisGriffe", lambda bm, c=c, d=d: bm_gemme(bm, [(-0.0006, 0, 0), (0.0006, 0.0011, 0.5), (0.0030, 0, 0)], c, n=4, axe=d),
+          "Neon_Veines", "Cristal", biseau=0.0, lisse=False)
+
+# vrilles secondaires (petites racines en pointe qui partent des racines du canon) + veine fine dessus
+VR_C = [bez((-0.160, 0.0560), (-0.172, 0.0470), (-0.184, 0.0440), (-0.196, 0.0420), 6),
+        bez((-0.120, 0.0700), (-0.132, 0.0770), (-0.146, 0.0790), (-0.160, 0.0775), 6)]
+for s in (1, -1):
+    x0, x1 = sorted((s * 0.0116, s * 0.0132))
+    for ch in VR_C:
+        piece("VrilleCanon", lambda bm, ch=ch, a=x0, b=x1: bm_prisme(bm, ruban(ch, 0.0042, 0.0, pointe=True), a, b),
+              "Handle_Frame", "Ivoire", biseau=0.0)
+    # veines fines le long de l'arête dorsale et du sous-canon
+    sx = s * 0.0047
+    piece("VeineDos", lambda bm, sx=sx: bm_prisme(bm, ruban(DOS[2:-1], 0.0011, 0.0005), sx - 0.0003, sx + 0.0003),
+          "Neon_Veines", "Cristal", biseau=0.0, lisse=False)
+    sx = s * 0.0063
+    piece("VeineSous", lambda bm, sx=sx: bm_prisme(bm, ruban(LUG[1:-1], 0.0012, 0.0005), sx - 0.0003, sx + 0.0003),
+          "Neon_Veines", "Cristal", biseau=0.0, lisse=False)
+    # veine en Y sur la coque avant
+    sx = s * 0.0150
+    piece("VeineCoqueAv", lambda bm, sx=sx: bm_prisme(bm, ruban([(-0.050, 0.0740), (-0.060, 0.0660), (-0.064, 0.0520), (-0.061, 0.0380)],
+          0.0011, 0.0005), sx - 0.0003, sx + 0.0003), "Neon_Veines", "Cristal", biseau=0.0, lisse=False)
 
 # =================================================================== FIGER
 for o, g in PIECES:

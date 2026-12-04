@@ -41,12 +41,23 @@ local function autour(p, rot)
 	return CFrame.new(p) * rot * CFrame.new(-p)
 end
 
+local ROUGE_GAIA = Color3.fromRGB(255, 8, 24)
+
 local function analyser(vue)
 	local info = { pieces = {} }
 	for _, piece in ipairs(vue.parts) do
 		info.pieces[piece.nom] = piece
 	end
 	info.gaia = info.pieces.Wing_Left ~= nil and info.pieces.Barillet_Neon_CrystalCore ~= nil
+	-- Gaia : cristaux et veines toujours en néon rouge rubis (quel que soit le skin choisi)
+	if info.gaia then
+		for nom, piece in pairs(info.pieces) do
+			if nom:find("Neon") and piece.p then
+				piece.p.Material = Enum.Material.Neon
+				piece.p.Color = ROUGE_GAIA
+			end
+		end
+	end
 	return info
 end
 
