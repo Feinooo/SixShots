@@ -266,7 +266,10 @@ paramsTir.FilterType = Enum.RaycastFilterType.Exclude
 --  * TÊTE GÉNÉREUSE VERS LE BAS : la zone de la tête descend de HITBOX.TETE_BAS sous le menton (cou, haut
 --    du torse) ; si la ligne de tir passe dans cette zone, c'est un tir à la tête
 --  * pas d'aide au tir autour du corps (l'ancienne sphère de 0,45 est supprimée)
-local HITBOX = { MARGE = 0.1, TETE_BAS = 0.4, TETE_MARGE = 0.1, DEGATS_TETE = 100, DEGATS_CORPS = 50 }
+--  * CHEVEUX / CHAPEAUX = TÊTE (clip du 2026-12-04 : point tout en haut des cheveux -> 999)
+--  * un tir au corps ou au bras = 100 = kill en un tir (comme Arène des revolvers)
+local HITBOX = { MARGE = 0.1, TETE_BAS = 0.4, TETE_MARGE = 0.1, DEGATS_TETE = 100, DEGATS_CORPS = 100 }
+local ACCESSOIRES_TETE = { [Enum.AccessoryType.Hat] = true, [Enum.AccessoryType.Hair] = true, [Enum.AccessoryType.Face] = true }
 local paramsMurs = RaycastParams.new()
 paramsMurs.FilterType = Enum.RaycastFilterType.Include
 
@@ -336,6 +339,21 @@ local function testerTir(origine, dir, portee)
 							local n = p.Name
 							local membre = n:find("Arm") or n:find("Hand") or n:find("Leg") or n:find("Foot")
 							trouve = { modele = modele, partie = p, zone = membre and "membre" or "corps", d = d }
+						end
+					end
+				end
+				-- cheveux, chapeaux, accessoires du visage : comptent comme la tête, mais seulement s'ils sont touchés
+				-- AVANT le corps et au niveau de la tête ou au-dessus (les cheveux longs qui pendent dans le dos ou sur
+				-- les épaules ne transforment pas un tir au corps en tir à la tête)
+				local basTete = tete and tete:IsA("BasePart") and (tete.Position.Y - tete.Size.Y / 2 - HITBOX.TETE_BAS) or nil
+				for _, acc in ipairs(modele:GetChildren()) do
+					if acc:IsA("Accessory") and ACCESSOIRES_TETE[acc.AccessoryType] then
+						local h = acc:FindFirstChild("Handle")
+						if h and h:IsA("BasePart") and h.Transparency < 1 then
+							local d = rayonBoite(origine, dir, trouve and trouve.d or limite, h.CFrame, h.Size + Vector3.one * (HITBOX.TETE_MARGE * 2))
+							if d and (not basTete or (origine + dir * d).Y >= basTete) then
+								trouve = { modele = modele, partie = h, zone = "tete", d = d }
+							end
 						end
 					end
 				end

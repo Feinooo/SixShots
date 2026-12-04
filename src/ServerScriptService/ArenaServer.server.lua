@@ -57,7 +57,8 @@ local CONFIG = {
 	PROTECTION = 2,              -- invincible à l'apparition (annulé dès qu'on tire)
 	SOIN_KILL = 20,
 
-	SHERIFF = { TETE = 100, CORPS = 50, MEMBRE = 50, BALLES = 6, CADENCE = 0.42, RECHARGE = 2.0, PORTEE = 600 },
+	-- Arène des revolvers (clips du 2026-12-04) : un tir au corps ou au bras = 100 = kill en UN tir, comme la tête
+	SHERIFF = { TETE = 100, CORPS = 100, MEMBRE = 100, BALLES = 6, CADENCE = 0.42, RECHARGE = 2.0, PORTEE = 600 },
 	COUTEAU = { DEGATS = 100, PORTEE = 7.5, CADENCE = 0.55 },
 	-- balles physiques (voir « BALLES PHYSIQUES ») : vitesse en studs/s, GRAVITE = part de workspace.Gravity, DUREE en s,
 	-- RICOCHET_ANGLE en degrés (angle rasant max), PENETRATION = épaisseur × dureté que la balle peut traverser,
