@@ -309,6 +309,19 @@ local ACCESSOIRES_TETE = { [Enum.AccessoryType.Hat] = true, [Enum.AccessoryType.
 local paramsMurs = RaycastParams.new()
 paramsMurs.FilterType = Enum.RaycastFilterType.Include
 
+-- CAMÉRA QUI NE RENTRE JAMAIS DANS LES MURS : une sphère de « rayon » part de « depuis » (un point sûr, hors des
+-- murs) vers « vers » ; si un mur de la carte est sur le chemin, on s'arrête juste devant. Utilisé par la
+-- caméra du joueur et la caméra spectateur (avant : on pouvait voir à travers la map, clip du user 2026-12-04).
+local function pointLibre(depuis, vers, rayon)
+	local cartes = workspace:FindFirstChild("ArenaCartes")
+	local ecart = vers - depuis
+	if not cartes or ecart.Magnitude < 1e-3 then return vers end
+	paramsMurs.FilterDescendantsInstances = { cartes }
+	local r = workspace:Spherecast(depuis, rayon, ecart, paramsMurs)
+	if not r then return vers end
+	return depuis + ecart.Unit * math.max(0, r.Distance - 0.05)
+end
+
 -- rayon contre boîte orientée : distance d'entrée le long de dir (vecteur unitaire), ou nil
 local function rayonBoite(origine, dir, distMax, cf, taille)
 	local o = cf:PointToObjectSpace(origine)
@@ -2034,7 +2047,8 @@ local function cameraSpectateur(dt)
 	look = Vector3.new(look.X, 0, look.Z)
 	look = look.Magnitude > 0.01 and look.Unit or Vector3.new(0, 0, -1)
 	local droite = look:Cross(Vector3.yAxis)
-	local tete = r.Position + Vector3.new(0, 1.6, 0)
+	-- la tête du joueur regardé peut être sous un mur en pente : on part de son centre (toujours hors des murs)
+	local tete = pointLibre(r.Position, r.Position + Vector3.new(0, 1.6, 0), 0.4)
 	local voulu = tete - look * 7.5 + droite * 1.8 + Vector3.new(0, 1.4, 0)
 	paramsTir.FilterDescendantsInstances = { m, joueur.Character, camera, effetsLocaux }
 	local res = workspace:Raycast(tete, voulu - tete, paramsTir)
@@ -2042,6 +2056,7 @@ local function cameraSpectateur(dt)
 		local d = (res.Position - tete).Magnitude
 		voulu = tete + (voulu - tete).Unit * math.max(0.5, d - 0.6)
 	end
+	voulu = pointLibre(tete, voulu, 0.4)
 	local cfV = CFrame.lookAt(voulu, tete + look * 8)
 	if S.specSnap then
 		camera.CFrame = cfV
@@ -2049,6 +2064,9 @@ local function cameraSpectateur(dt)
 	else
 		camera.CFrame = camera.CFrame:Lerp(cfV, math.min(1, dt * 10))
 	end
+	-- le glissement en douceur peut couper un coin de mur : on revérifie la position finale
+	local c = camera.CFrame
+	camera.CFrame = c - c.Position + pointLibre(tete, c.Position, 0.4)
 end
 
 UserInputService.InputBegan:Connect(function(input, gpe)
@@ -3285,6 +3303,10 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			hrp.CFrame = CFrame.new(hrp.Position) * CFrame.Angles(0, S.yaw, 0)
 		end
 		local pos = hrp.Position + Vector3.new(0, 1.55, 0)
+		-- COLLISION DE LA CAMÉRA (clip du user 2026-12-04 : contre un mur en pente qui surplombe, ou en glissade
+		-- dessous, l'œil entrait dans le mur et on voyait à travers la map) : une petite sphère part du centre du
+		-- perso (toujours hors des murs) vers l'œil ; si un mur est sur le chemin, l'œil s'arrête juste devant.
+		pos = pointLibre(hrp.Position, pos, 0.35)
 		local t = os.clock()
 		local secousse = CFrame.Angles(math.sin(t * 60) * 0.004 * S.secousse, math.cos(t * 55) * 0.004 * S.secousse, 0)
 		local inclinaison = CFrame.Angles(0, 0, 0.035 * (S.glisseAlpha or 0) * (1 - 0.7 * S.adsAlpha)) -- caméra à peine penchée en glissade (moins en visée)
