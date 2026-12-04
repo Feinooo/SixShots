@@ -1132,7 +1132,25 @@ local function effet(classe, nom)
 	return Lighting:FindFirstChild(nom) or nouveau(classe, { Name = nom }, Lighting)
 end
 
+-- STYLE CLAIR ET DOUX (passé sur toutes les maps, 2026-12-04) : plus de lumière ambiante, ombres plus
+-- douces, moins de contraste et de brume -> image lisible et « propre » façon shooter cartoon.
+-- Pour revenir à l'ancien rendu : STYLE_DOUX = false
+local STYLE_DOUX = true
+local function eclaircir(c, k)
+	return c:Lerp(Color3.new(1, 1, 1), k)
+end
+
 local function appliquerLumiere(l)
+	if STYLE_DOUX then
+		l = table.clone(l)
+		l.ambiance = eclaircir(l.ambiance, 0.18)
+		l.dehors = eclaircir(l.dehors, 0.15)
+		l.ombre = math.max(l.ombre or 0.25, 0.6)
+		l.contraste = (l.contraste or 0.18) * 0.6
+		l.brume = (l.brume or 0) * 0.5
+		l.densite = (l.densite or 0) * 0.7
+		l.expo = (l.expo or 0.15) + 0.1
+	end
 	Lighting.ClockTime = l.heure
 	Lighting.Brightness = l.eclat
 	Lighting.Ambient = l.ambiance

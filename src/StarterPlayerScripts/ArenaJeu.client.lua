@@ -308,6 +308,31 @@ local function ciblesTir()
 	return liste
 end
 
+-- CONTOUR ROUGE sur les ennemis (joueurs + bots) : on les repère mieux. Seulement la partie visible (pas à
+-- travers les murs). Roblox limite à 31 Highlight par écran : on reste large (12 joueurs max).
+task.spawn(function()
+	while true do
+		for _, modele in ipairs(ciblesTir()) do
+			local hum = modele:FindFirstChildOfClass("Humanoid")
+			local h = modele:FindFirstChild("ContourEnnemi")
+			local vivant = hum and hum.Health > 0
+			if vivant and not h then
+				h = Instance.new("Highlight")
+				h.Name = "ContourEnnemi"
+				h.FillTransparency = 1
+				h.OutlineColor = Color3.fromRGB(255, 45, 45)
+				h.OutlineTransparency = 0.1
+				h.DepthMode = Enum.HighlightDepthMode.Occluded
+				h.Adornee = modele
+				h.Parent = modele
+			elseif h and not vivant then
+				h:Destroy()
+			end
+		end
+		task.wait(0.5)
+	end
+end)
+
 -- ce que touche un tir : { modele, partie, zone = "tete"/"membre"/"corps", point } ou nil
 local function testerTir(origine, dir, portee)
 	local distMur = portee
@@ -626,14 +651,25 @@ do
 	UI.hit.BackgroundTransparency = 1
 	UI.hit.GroupTransparency = 1
 	UI.hit.Parent = UI.combat
+	-- 4 pétales en X avec un contour noir (style cartoon) ; UIScale = le « rebond » du hitmarker
+	UI.hitEchelle = Instance.new("UIScale")
+	UI.hitEchelle.Parent = UI.hit
 	UI.hitBarres = {}
 	for i = 0, 3 do
 		local a = 45 + i * 90
 		local r = math.rad(a)
-		table.insert(UI.hitBarres, cadre(UI.hit, {
-			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, math.cos(r) * 11, 0.5, math.sin(r) * 11),
-			Size = UDim2.fromOffset(11, 2), Rotation = a, BackgroundColor3 = Color3.new(1, 1, 1),
-		}))
+		local b = cadre(UI.hit, {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, math.cos(r) * 13, 0.5, math.sin(r) * 13),
+			Size = UDim2.fromOffset(15, 4), Rotation = a, BackgroundColor3 = Color3.new(1, 1, 1),
+		})
+		local coin = Instance.new("UICorner")
+		coin.CornerRadius = UDim.new(1, 0)
+		coin.Parent = b
+		local trait = Instance.new("UIStroke")
+		trait.Color = Color3.new(0, 0, 0)
+		trait.Thickness = 1.5
+		trait.Parent = b
+		table.insert(UI.hitBarres, b)
 	end
 end
 
@@ -865,16 +901,32 @@ local function apparaitre(label, msg, duree, couleur)
 	tw:Play()
 end
 
-local tweenHit
+local tweensHit = {}
 local function hitmarker(tete, tue)
-	local c = tue and THEME.rouge or (tete and THEME.accent or Color3.new(1, 1, 1))
+	-- tête = jaune, corps = rouge (comme les grands shooters cartoon) ; le kill est plus gros
+	local c = tete and Color3.fromRGB(255, 205, 40) or Color3.fromRGB(255, 55, 70)
 	for _, b in ipairs(UI.hitBarres) do b.BackgroundColor3 = c end
+	for _, tw in ipairs(tweensHit) do tw:Cancel() end
+	tweensHit = {}
+	local function tw(obj, info, props)
+		local t = TweenService:Create(obj, info, props)
+		table.insert(tweensHit, t)
+		t:Play()
+		return t
+	end
+	local grand = (tue and 2.1 or 1.6) * (tete and 1.15 or 1)
 	UI.hit.GroupTransparency = 0
-	local t = tue and 56 or 44
-	UI.hit.Size = UDim2.fromOffset(t, t)
-	if tweenHit then tweenHit:Cancel() end
-	tweenHit = TweenService:Create(UI.hit, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { GroupTransparency = 1, Size = UDim2.fromOffset(36, 36) })
-	tweenHit:Play()
+	UI.hit.Rotation = math.random(-8, 8)
+	UI.hitEchelle.Scale = 0.6
+	-- REBOND : jaillit en grand (70 ms), revient en taille normale avec un petit dépassement, reste un instant,
+	-- puis s'efface en rétrécissant
+	local jaillir = tw(UI.hitEchelle, TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = grand })
+	jaillir.Completed:Connect(function(etat)
+		if etat ~= Enum.PlaybackState.Completed then return end
+		tw(UI.hitEchelle, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = tue and 1.25 or 1 })
+		tw(UI.hit, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, tue and 0.35 or 0.18), { GroupTransparency = 1 })
+		tw(UI.hit, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Rotation = 0 })
+	end)
 end
 
 local function indicateurDegat(position)
@@ -1341,6 +1393,16 @@ local function construireVue(outil)
 	end
 	S.ligneVisee = modele:GetAttribute("LigneVisee") or 0.87
 	S.centreBarillet = modele:GetAttribute("CentreBarillet") or Vector3.new(0, 0.5, -0.42)
+	-- CONTOUR NOIR façon dessin animé autour de l'arme et du bras en main (Highlight : trait d'épaisseur
+	-- constante à l'écran, rien à refaire dans Blender, marche pour tous les skins)
+	local contourVue = Instance.new("Highlight")
+	contourVue.Name = "ContourCartoon"
+	contourVue.FillTransparency = 1
+	contourVue.OutlineColor = Color3.new(0, 0, 0)
+	contourVue.OutlineTransparency = 0
+	contourVue.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	contourVue.Adornee = m
+	contourVue.Parent = m
 	m.Parent = camera
 	table.sort(reflets, function(a, b) return a.n < b.n end)
 	-- centre de masse du couteau (le manche de la M9 est lourd : 35 % de la prise vers la pointe) :
@@ -2151,7 +2213,7 @@ local function nombreDegat(point, degats, tete)
 	boite.BackgroundTransparency = 1
 	boite.Parent = bb
 	local echelle = Instance.new("UIScale")
-	echelle.Scale = 1.5
+	echelle.Scale = 0.4
 	echelle.Parent = boite
 	local couleur = tete and Color3.fromRGB(255, 196, 40) or Color3.new(1, 1, 1)
 	local contourCouleur = Color3.new(0, 0, 0)
@@ -2186,7 +2248,12 @@ local function nombreDegat(point, degats, tete)
 		etiquettes[i] = { label = t, x = x, contour = contour }
 		x += largeurs[i]
 	end
-	TweenService:Create(echelle, TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	-- REBOND : jaillit petit -> gros (80 ms) puis revient à sa taille avec un dépassement
+	local pop = TweenService:Create(echelle, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = tete and 1.7 or 1.45 })
+	pop.Completed:Connect(function()
+		if echelle.Parent then TweenService:Create(echelle, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play() end
+	end)
+	pop:Play()
 	TweenService:Create(bb, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { StudsOffsetWorldSpace = decalage + Vector3.new(0, 1.2, 0) }):Play()
 	task.delay(0.3, function()
 		if not boite.Parent then return end
