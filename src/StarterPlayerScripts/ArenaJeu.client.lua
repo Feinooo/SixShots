@@ -98,11 +98,13 @@ local CFG = { cadence = 0.42, recharge = 2, balles = 6, portee = 600, couteau = 
 local MVT = { SAUT = 49, GRAVITE_EN_PLUS = -20, VISEE = 12, GLISSE_DEPART = 48, GLISSE_FIN = 24, GLISSE_DUREE = 0.85 }
 -- SLIDE-JUMP (2026-12-04, le user trouvait qu'on perdait trop de vitesse) : le saut garde l'INERTIE de la glissade.
 --  GARDE = part de la vitesse de DÉPART de la glissade qu'on garde au minimum, même si on saute tard
---  BONUS = +12 % pour le 1er slide-jump d'une série, BONUS_CHAINE = +4 % pour les suivants
+--  BONUS = +12 % pour le 1er slide-jump d'une série, BONUS_CHAINE = pareil pour les suivants : mesuré sur les clips
+--  d'Arène des revolvers du user (2026-12-04), en enchaînant glissade -> saut -> glissade à l'atterrissage -> saut
+--  (toutes les ~0,78 s), la vitesse en l'air reste ~2x la marche à CHAQUE saut, elle ne baisse pas
 --  MIN / MAX = vitesse en l'air jamais sous MIN ni au-dessus de MAX (pas d'accélération infinie en spammant)
 --  PERTE_AIR = freinage en l'air (par seconde, très faible : on garde sa vitesse)
 --  ATTERRISSAGE = à l'atterrissage la vitesse retombe EN DOUCEUR vers la marche (plus de coup de frein sec)
-local ELAN = { GARDE = 0.85, BONUS = 1.12, BONUS_CHAINE = 1.04, MIN = 32, MAX = 46, PERTE_AIR = 0.05, ATTERRISSAGE = 7 }
+local ELAN = { GARDE = 0.85, BONUS = 1.12, BONUS_CHAINE = 1.12, MIN = 32, MAX = 46, PERTE_AIR = 0.05, ATTERRISSAGE = 7 }
 local function lireConfig()
 	local ok, t = pcall(function() return HttpService:JSONDecode(ReplicatedStorage:GetAttribute("Config") or "") end)
 	if ok and type(t) == "table" then
@@ -1904,7 +1906,8 @@ local function appuiGlisser()
 	local hrp = perso and perso:FindFirstChild("HumanoidRootPart")
 	if not hum or not hrp or S.mort then return end
 	if S.glisse then
-		S.glisse = nil -- réappuyer pendant la glissade l'annule
+		-- réappuyer pendant la glissade ne la coupe PLUS (comme Arène des revolvers : dans les clips du user, il
+		-- réappuie souvent juste avant de sauter ; l'annuler faisait perdre tout l'élan du slide-jump)
 		return
 	end
 	local vitesse = S.vitesseH
@@ -1921,10 +1924,11 @@ local function appuiGlisser()
 			local depart = MVT.GLISSE_DEPART
 			local enchaine = os.clock() < (S.glisseEnchaine or 0)
 			if enchaine then
-				-- glissade ENCHAÎNÉE juste après une autre (spam saut / glissade) : pas de nouvel élan, elle part de la
-				-- vitesse actuelle (au moins GLISSE_FIN + 10) -> on reste rapide sans grimper
+				-- glissade ENCHAÎNÉE (glissade -> saut -> glissade à l'atterrissage...) : elle redonne le MÊME élan qu'une
+				-- glissade normale, comme dans Arène des revolvers (la vitesse ne baisse plus d'un saut à l'autre) ;
+				-- pas d'accélération infinie : le slide-jump reste borné par ELAN.MAX
 				S.glisseChaine = (S.glisseChaine or 0) + 1
-				depart = math.clamp(math.max(vitesse, S.elan and (S.elan.vitActuelle or S.elan.vitesse) or 0), MVT.GLISSE_FIN + 10, MVT.GLISSE_DEPART)
+				depart = math.max(MVT.GLISSE_DEPART, S.elan and (S.elan.vitActuelle or S.elan.vitesse) or 0)
 			else
 				S.glisseChaine = 0
 				if S.elan and os.clock() - S.elan.atterri < 0.35 then depart = math.max(depart, S.elan.vitesse) end
