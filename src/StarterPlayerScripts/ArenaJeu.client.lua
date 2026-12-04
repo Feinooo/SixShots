@@ -94,7 +94,8 @@ end
 local CFG = { cadence = 0.42, recharge = 2, balles = 6, portee = 600, couteau = 0.55, killsVictoire = 25, reapparition = 3, vitesse = 16 }
 -- MOUVEMENT NERVEUX (façon Arène des revolvers) : saut plus sec = même hauteur (~7 studs) mais montée et chute plus rapides,
 -- glissade plus rapide, vitesse en visée un peu plus haute
-local MVT = { SAUT = 58, GRAVITE_EN_PLUS = 90, VISEE = 12, GLISSE_DEPART = 48, GLISSE_FIN = 24, GLISSE_DUREE = 0.85 }
+-- (saut plus long en l'air : gravité un peu plus faible que celle de Roblox, ~0,6 s en l'air pour ~7,5 studs de haut)
+local MVT = { SAUT = 52, GRAVITE_EN_PLUS = -20, VISEE = 12, GLISSE_DEPART = 48, GLISSE_FIN = 24, GLISSE_DUREE = 0.85 }
 local function lireConfig()
 	local ok, t = pcall(function() return HttpService:JSONDecode(ReplicatedStorage:GetAttribute("Config") or "") end)
 	if ok and type(t) == "table" then
@@ -113,10 +114,29 @@ local SONS = {
 	-- debut = secondes à sauter au début du son (si le fichier commence par un silence)
 	-- frole = { id = "rbxassetid://...", volume = 0.6 } : son d'une balle qui passe tout près (vide pour l'instant)
 	kill = { ids = { "rbxassetid://126510074595652", "rbxassetid://92724668342418" }, volume = 0.8, vitesse = 1, fondu = 0.35, debut = 0 },
+	-- sons libres du Creator Store (Pro Sound Effects et whooshs gratuits)
+	glisse = { id = "rbxassetid://9114658416", volume = 0.45, vitesse = 1.15, fondu = 0.6 },            -- glissade (frottement au sol)
+	couteau = { ids = { "rbxassetid://74329390484473", "rbxassetid://87236828574594" }, volume = 0.7, vitesse = 1.1, fondu = 0.15 }, -- coup de couteau (la lame fend l'air)
+	sortirCouteau = { id = "rbxassetid://9116187066", volume = 0.45, vitesse = 1.2, fondu = 0.8 },     -- « shing » quand on sort le couteau
+	attrape = { id = "rbxassetid://9116188210", volume = 0.4, vitesse = 1.3, fondu = 0.9 },           -- le couteau rattrapé dans la main
 	-- anciens sons de kill : 6729922069, kill_son 99714359500650
 }
 
 -- Réglages (remplacés par ceux du menu dès qu'ils arrivent)
+-- PAS DE BRUIT DE SAUT : le son « Jumping » de Roblox est coupé pour tous les persos
+local function couperSonSaut(o)
+	if o:IsA("Sound") and o.Name == "Jumping" then
+		o.Volume = 0
+		o:GetPropertyChangedSignal("Volume"):Connect(function()
+			if o.Volume ~= 0 then o.Volume = 0 end
+		end)
+	end
+end
+workspace.DescendantAdded:Connect(couperSonSaut)
+task.defer(function()
+	for _, o in ipairs(workspace:GetDescendants()) do couperSonSaut(o) end
+end)
+
 local REG = {
 	sensi = 1, sensiVisee = 0.7, fov = 80, aides = true,
 	viseurStyle = "Cross", viseurCouleur = "#FFFFFF", viseurTaille = 0.8, viseurEcart = 3, viseurEpaisseur = 2,
@@ -1456,7 +1476,7 @@ local function equiper(outil)
 	S.outil = outil
 	S.coupDebut = nil
 	construireVue(outil)
-	jouerSon("sortir", nil, outil.Name == "Knife" and 0.5 or 1) -- le couteau a aussi son « clac » quand on le rattrape
+	if outil.Name == "Knife" then jouerSon("sortirCouteau") else jouerSon("sortir") end
 	majMunitions()
 end
 
@@ -1831,6 +1851,11 @@ local function appuiGlisser()
 		return
 	end
 	local vitesse = S.vitesseH
+	-- appui un peu AVANT d'atterrir : on garde la demande et on glisse dès qu'on touche le sol
+	if not S.auSol then
+		S.glisseTampon = os.clock()
+		return
+	end
 	if vitesse > 12 and S.auSol then -- pas de temps d'attente : on peut reglisser aussitôt
 		local v = hrp.AssemblyLinearVelocity
 		local plat = Vector3.new(v.X, 0, v.Z)
@@ -2603,7 +2628,7 @@ local GESTES = {
 			{ 0.42, 0.24, 0.25, -0.60, 0.19, 0.81, -0.39, "tenu" },
 			{ 0.52, -0.35, 0.30, -0.30, 0.90, 0.50, 1.10 },          -- le dessus, canon vers le haut à gauche
 			{ 0.84, -0.37, 0.33, -0.33, 0.95, 0.56, 1.16, "tenu" },
-			{ 0.94, 0.01, -0.02, 0, -0.04, 0, -0.03 },
+			{ 0.97, 0, 0, 0, 0, 0, 0 },                               -- retour d'un seul mouvement, sans rebond
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
@@ -2820,17 +2845,13 @@ local GESTES = {
 		},
 	},
 	-- À L'ARRÊT (pour s'occuper les mains) ------------------------------------------------
-	-- tour de gun à l'arrêt (AFK), même style que la sortie du clip : la main se rapproche du milieu et se lève
-	-- un peu, le gun fait un tour complet autour du doigt, claque dans la paume et la main revient
+	-- à l'arrêt (AFK), geste SIMPLE (plus de salto) : on penche le gun sur le côté pour le regarder, puis il revient
 	attenteSheriffTour = {
-		duree = 1.0, bloque = 0, annulable = true,
-		tour = { debut = 0.2, fin = 0.68, tours = 1 }, cale = 0.7,
+		duree = 1.6, bloque = 0, annulable = true,
 		droite = {
-			{ 0.00, 0, 0, 0, 0, 0, 0 },
-			{ 0.14, -0.16, 0.06, 0.04, -0.10, 0.10, 0.02, "lent" }, -- vers le milieu, petit élan vers le bas
-			{ 0.24, -0.22, 0.14, 0.04, 0.22, 0.12, -0.08 },         -- coup de poignet : le gun part
-			{ 0.66, -0.20, 0.10, 0.04, 0.05, 0.08, -0.04 },
-			{ 0.80, 0.00, -0.03, 0, -0.03, 0, 0 },
+			{ 0.00, 0, 0, 0, 0, 0, 0, "tenu" },
+			{ 0.28, -0.08, 0.05, 0.02, 0.06, 0.12, 0.45 },          -- poignet tourné : on voit le flanc du gun
+			{ 0.70, -0.09, 0.06, 0.02, 0.07, 0.14, 0.48, "tenu" },
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
@@ -2845,16 +2866,19 @@ local GESTES = {
 		},
 	},
 	attenteCouteauLancer = {
-		duree = 0.95, bloque = 0, annulable = true,
-		source = "droite", dest = "droite", lacher = 0.3, attrape = 0.74, hauteur = 0.35, tours = 1,
+		-- lancer avec ENTRAIN : vrai élan vers le bas, le bras entier monte d'un coup pour l'envoyer, suit un peu
+		-- le couteau vers le haut, redescend le cueillir et encaisse le poids à la réception
+		duree = 1.05, bloque = 0, annulable = true,
+		source = "droite", dest = "droite", lacher = 0.3, attrape = 0.74, hauteur = 0.55, tours = 1,
 		droite = {
 			{ 0.00, 0, 0, 0, 0, 0, 0 },
-			{ 0.20, 0.02, -0.06, 0, 0, 0, 0.12, "lent" },          -- élan
-			{ 0.30, -0.02, 0.10, 0, 0, 0, -0.20 },                 -- coup de poignet : lâché
-			{ 0.45, 0, 0.02, 0, 0, 0, -0.05 },
-			{ 0.70, -0.02, 0.06, 0, 0, 0, 0 },                     -- va le cueillir
-			{ 0.74, -0.02, 0.05, 0, 0, 0, 0 },
-			{ 0.85, 0, -0.05, 0, 0, 0, 0.08 },
+			{ 0.18, 0.03, -0.16, 0.04, -0.25, 0, 0.18, "lent" },  -- élan : la main descend et le poignet se casse
+			{ 0.30, -0.04, 0.16, -0.04, 0.35, 0, -0.30 },          -- tout le bras monte d'un coup : lâché
+			{ 0.40, -0.03, 0.20, -0.04, 0.25, 0, -0.18 },          -- le bras suit le couteau vers le haut
+			{ 0.58, -0.02, 0.04, 0, 0.05, 0, -0.04 },
+			{ 0.70, -0.03, 0.10, 0, 0.08, 0, 0 },                  -- monte le cueillir
+			{ 0.74, -0.03, 0.09, 0, 0.06, 0, 0 },
+			{ 0.84, 0.01, -0.09, 0.02, -0.12, 0, 0.10 },           -- encaisse le poids
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
@@ -2990,7 +3014,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	S.glisseAlpha = (S.glisseAlpha or 0) + (((enElan and 1) or 0) - (S.glisseAlpha or 0)) * math.min(1, dt * (enElan and 12 or 18))
 	if S.poussiere and S.poussiere.Parent then S.poussiere.Enabled = S.glisse ~= nil end
 	-- lignes de vitesse sur les bords de l'écran pendant la glissade
-	UI.vitesseGroupe.GroupTransparency = 1 - 0.3 * S.glisseAlpha -- visible mais très léger
+	UI.vitesseGroupe.GroupTransparency = 1 -- lignes de vitesse enlevées
 	if S.glisseAlpha > 0.02 then
 		for _, l in ipairs(UI.lignesVitesse) do
 			l.r += dt * l.v
@@ -3024,6 +3048,12 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		S.decollageImpulsion = true -- les bras restent un instant en arrière quand on décolle
 	elseif S.auSol and not etaitAuSol and S.decollage then
 		local enAir = os.clock() - S.decollage
+		-- glissade demandée juste avant d'atterrir (0,3 s max) : elle part maintenant
+		if S.glisseTampon and os.clock() - S.glisseTampon < 0.3 and not S.glisse then
+			S.glisseTampon = nil
+			appuiGlisser()
+		end
+		S.glisseTampon = nil
 		if enAir > 0.2 then
 			S.atterrissage = 1
 			S.atterrissageForce = math.clamp(enAir / 0.9, 0.35, 1)
@@ -3102,7 +3132,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		local pos = hrp.Position + Vector3.new(0, 1.55, 0)
 		local t = os.clock()
 		local secousse = CFrame.Angles(math.sin(t * 60) * 0.004 * S.secousse, math.cos(t * 55) * 0.004 * S.secousse, 0)
-		local inclinaison = CFrame.Angles(0, 0, 0.09 * (S.glisseAlpha or 0))
+		local inclinaison = CFrame.Angles(0, 0, 0.035 * (S.glisseAlpha or 0)) -- caméra à peine penchée en glissade
 		-- la caméra penche du côté où on se déplace (moins en visée)
 		local penche = CFrame.Angles(0, 0, -0.03 * S.strafe * (1 - 0.6 * S.adsAlpha))
 		-- coup de recul du kill : la caméra claque vers le haut et tourne un peu sur le côté
@@ -3112,7 +3142,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		cameraSpectateur(dt)
 	end
 	local enVol = os.clock() < (S.padFin or 0)
-	local fovCible = (REG.fov or 80) * (1 - 0.28 * S.adsAlpha) * (1 + 0.12 * (S.glisseAlpha or 0)) * (1 + 0.04 * math.clamp((S.vitesseH - 19) / 20, 0, 1)) * (enVol and 1.08 or 1)
+	local fovCible = (REG.fov or 80) * (1 - 0.28 * S.adsAlpha) * (1 + 0.04 * (S.glisseAlpha or 0)) * (1 + 0.04 * math.clamp((S.vitesseH - 19) / 20, 0, 1)) * (enVol and 1.08 or 1)
 	S.fovBase = S.fovBase or camera.FieldOfView
 	S.fovBase += (fovCible - S.fovBase) * math.min(1, dt * 14)
 	-- petit zoom « punch » sur un kill (appliqué par-dessus, sans fausser le lissage)
@@ -3318,7 +3348,8 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			local main = math.sin(p * math.pi) -- tremblement de main, plus fort au milieu de l'inspection
 			local tremble = CFrame.Angles(math.sin(t * 7.3) * 0.012 * main, math.sin(t * 5.1) * 0.015 * main, math.sin(t * 6.2) * 0.01 * main)
 			special = poseCles(cles, p) * tremble
-			poidsMainArme = math.clamp(p / 0.08, 0, 1) * math.clamp((1 - p) / 0.06, 0, 1)
+			-- le coude revient en place EN MÊME TEMPS que le gun (pas de petit recalage du bras à la fin)
+			poidsMainArme = math.clamp(p / 0.08, 0, 1) * (1 - doux(seg(p, 0.84, 0.97)))
 			-- le pouce fait rouler le barillet pendant la première pose
 			local b = defI.barillet
 			spin = (1 - (1 - seg(p, b.debut, b.fin)) ^ 2) * math.pi * 2 * b.tours
@@ -3466,7 +3497,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			local Wdest = cle and (RsansPiste * cle) or R
 			lancerArme(cadreArme(def.source or "droite"), def.dest or "droite", (def.attrape - def.lacher) * def.duree,
 				def.hauteur, def.tours, def.annulable or def.coupable, cle, Wdest, def.vrille)
-			jouerSon("couteau", nil, 0.3) -- petit « fouit » du couteau qui part
+			jouerSon("couteau", nil, 0.6) -- « fouit » du couteau qui part
 		end
 		if def.cale and not g.faits.cale and pG >= def.cale then
 			-- le gun claque dans la paume après le tour : la main encaisse, le gun dépasse un peu puis revient
@@ -3504,7 +3535,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			impulsion(vue.ressortD, Vector3.new(0, -0.7 * choc, 0.12 * choc), Vector3.new(-0.35 * choc, 0, 0.9 * choc), prof.masse)
 			impulsion(vue.ressortArme, Vector3.zero, Vector3.new(0, 0, 1.3 * choc), prof.masse) -- le couteau dépasse un peu dans la main
 			S.secousse = math.max(S.secousse, 0.35 * choc)
-			jouerSon("sortir", nil, 0.5 + 0.4 * choc) -- clac dans la main
+			jouerSon("attrape", nil, 0.6 + 0.4 * choc) -- clac métallique dans la main
 			W = cadreArme(vol.dest) * impA
 		else
 			-- vraie parabole (gravité constante) + rotation à vitesse constante autour du centre de masse

@@ -1992,10 +1992,14 @@ local function recompenserKill(joueur, tete, serie)
 	return gain
 end
 
--- À LA MORT, L'ARME RESTE FIGÉE EN L'AIR là où elle était dans la main (comme dans Arène des revolvers), puis
--- disparaît en fondu. On en fait une copie ancrée et on retire la vraie (sinon elle tomberait avec le corps).
-local DUREE_ARME_FIGEE = 3
+-- À LA MORT, L'ARME DISPARAÎT tout de suite (elle ne reste pas en l'air et ne tombe pas avec le corps)
 local function figerArme(modele)
+	local outil = modele and modele:FindFirstChildOfClass("Tool")
+	if outil then outil:Destroy() end
+end
+
+local function ancienneArmeFigee(modele) -- (plus utilisé) ancienne version : copie ancrée en l'air puis fondu
+	local DUREE_ARME_FIGEE = 3
 	local outil = modele and modele:FindFirstChildOfClass("Tool")
 	if not outil then return end
 	outil.Archivable = true
