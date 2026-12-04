@@ -268,7 +268,7 @@ paramsTir.FilterType = Enum.RaycastFilterType.Exclude
 --  * pas d'aide au tir autour du corps (l'ancienne sphère de 0,45 est supprimée)
 --  * CHEVEUX / CHAPEAUX = TÊTE (clip du 2026-12-04 : point tout en haut des cheveux -> 999)
 --  * un tir au corps ou au bras = 100 = kill en un tir (comme Arène des revolvers)
-local HITBOX = { MARGE = 0.1, TETE_BAS = 0.4, TETE_MARGE = 0.1, DEGATS_TETE = 100, DEGATS_CORPS = 100 }
+local HITBOX = { MARGE = 0.1, TETE_BAS = 0.4, TETE_MARGE = 0.1, DEGATS_TETE = 667, DEGATS_CORPS = 100 }
 local ACCESSOIRES_TETE = { [Enum.AccessoryType.Hat] = true, [Enum.AccessoryType.Hair] = true, [Enum.AccessoryType.Face] = true }
 local paramsMurs = RaycastParams.new()
 paramsMurs.FilterType = Enum.RaycastFilterType.Include
