@@ -583,13 +583,18 @@ local function jouerNote(vitesse, volume, duree)
 		end
 	end)
 end
-local function jouerSonKill()
+-- renvoie true si c'est l'ACE PROPRE AU SKIN qui a été joué (alors on ne rejoue pas la petite touche de kill du skin)
+local function jouerSonKill(auSheriff)
 	S.serieKills = (S.serieKills or 0) + 1
 	local n = S.serieKills
 	if n <= 4 then
 		jouerSon("kill", nil, 1, SERIE_HAUTEUR[n])
 		-- à partir du 2e kill, une note par-dessus, plus aiguë à chaque kill : on entend la série monter
 		if n >= 2 then jouerNote(0.85 + 0.17 * n, 0.35 + 0.05 * n, 0.35) end
+	elseif auSheriff and animsSkins and animsSkins.ace and select(2, pcall(animsSkins.ace, S.vue, REG.volEffets)) == true then
+		-- ACE du SKIN (ex. Gaia : ailes, cristal, accord cristal) par-dessus le kill bien aigu
+		jouerSon("kill", nil, 1.05, 1.5)
+		return true
 	else
 		-- ACE : le kill bien aigu + « tou-tou-tou-touuuu » (3 notes courtes qui montent, puis une longue en haut)
 		jouerSon("kill", nil, 1.05, 1.5)
@@ -2496,8 +2501,8 @@ RE.Touche.OnClientEvent:Connect(function(tete, tue, degats, point, arme)
 		if tue then
 			hitmarker(tete, true)
 			-- le son de kill normal TOUJOURS (c'est lui qu'on reconnaît à l'oreille, selon la série) + la touche du skin par-dessus
-			jouerSonKill()
-			if animsSkins and animsSkins.kill then pcall(animsSkins.kill, S.vue, REG.volEffets) end
+			local aceSkin = jouerSonKill(true)
+			if not aceSkin and animsSkins and animsSkins.kill then pcall(animsSkins.kill, S.vue, REG.volEffets) end
 			S.killPunch = 1
 			S.killCote = (math.random() < 0.5) and -1 or 1
 			S.recul = math.max(S.recul, 1.5)

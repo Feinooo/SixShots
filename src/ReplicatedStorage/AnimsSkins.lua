@@ -106,6 +106,27 @@ local SONS_KILL_GAIA = {
 	{ moment = 0.03, id = CARILLON, volume = 0.35, vitesse = 1.5 },    -- note cristal
 	{ moment = 0.09, id = CARILLON, volume = 0.22, vitesse = 2.0 },    -- éclat aigu
 }
+-- ACE avec le Gaia (à partir du 5e kill d'une même vie, demande du user : « un son comme si j'avais fait un ACE,
+-- en rapport avec le skin ») : moment en SECONDES. Plus long et plus grand qu'un kill (~1,6 s) :
+--  1. IMPACT : coup sourd grave + les ailes claquent + la décharge d'énergie qui monte
+--  2. le cristal « monte » : arpège rapide do-mi-sol-do (4 notes cristal)
+--  3. EXPLOSION finale : accord cristal plein (3 notes ensemble, longues) + tourbillon d'éclats + 2e claquement des ailes
+local SONS_ACE_GAIA = {
+	{ moment = 0, id = CLUNK, volume = 0.75, vitesse = 0.6 },                     -- impact grave
+	{ moment = 0, id = CLAC, volume = 0.70, vitesse = 0.8 },                      -- les ailes claquent
+	{ moment = 0, id = WHOOSH, volume = 0.45, vitesse = 0.75 },                   -- la décharge monte
+	{ moment = 0.08, id = CARILLON, volume = 0.40, vitesse = 1.00, duree = 0.12 }, -- do
+	{ moment = 0.16, id = CARILLON, volume = 0.42, vitesse = 1.26, duree = 0.12 }, -- mi
+	{ moment = 0.24, id = CARILLON, volume = 0.45, vitesse = 1.50, duree = 0.12 }, -- sol
+	{ moment = 0.32, id = CARILLON, volume = 0.48, vitesse = 2.00, duree = 0.12 }, -- do aigu
+	{ moment = 0.44, id = CLUNK, volume = 0.60, vitesse = 1.1 },                  -- coup final
+	{ moment = 0.44, id = CLAC, volume = 0.65, vitesse = 1.05 },                  -- les ailes reclaquent
+	{ moment = 0.45, id = CARILLON, volume = 0.55, vitesse = 1.00, duree = 1.1 }, -- ACCORD : do
+	{ moment = 0.45, id = CARILLON, volume = 0.45, vitesse = 1.50, duree = 1.1 }, --          sol
+	{ moment = 0.45, id = CARILLON, volume = 0.50, vitesse = 2.00, duree = 1.1 }, --          do aigu
+	{ moment = 0.47, id = ESPRIT, volume = 0.35, vitesse = 1.3 },                 -- tourbillon d'éclats
+	{ moment = 0.60, id = CARILLON, volume = 0.25, vitesse = 3.00, duree = 0.8 }, -- scintillement tout en haut
+}
 local SoundService = game:GetService("SoundService")
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
@@ -113,7 +134,7 @@ local function jouer(s, volume)
 	local son = Instance.new("Sound")
 	son.SoundId = s.id
 	son.Volume = s.volume * (volume or 0.8)
-	son.PlaybackSpeed = s.vitesse * (0.97 + math.random() * 0.06)
+	son.PlaybackSpeed = s.vitesse * (s.duree and 1 or (0.97 + math.random() * 0.06)) -- notes (duree) : hauteur exacte, sinon l'accord sonne faux
 	son.Parent = SoundService
 	son:Play()
 	Debris:AddItem(son, 4)
@@ -129,7 +150,7 @@ end
 task.spawn(function()
 	local liste = {}
 	local vus = {}
-	for _, l in ipairs({ SONS_RECHARGE_GAIA, SONS_SORTIE_GAIA, SONS_TIR_GAIA, SONS_INSPECT_GAIA, SONS_KILL_GAIA }) do
+	for _, l in ipairs({ SONS_RECHARGE_GAIA, SONS_SORTIE_GAIA, SONS_TIR_GAIA, SONS_INSPECT_GAIA, SONS_KILL_GAIA, SONS_ACE_GAIA }) do
 		for _, s in ipairs(l) do
 			if not vus[s.id] then
 				vus[s.id] = true
@@ -163,6 +184,18 @@ function M.kill(vue, volume)
 	vue._skin = vue._skin or analyser(vue)
 	if not vue._skin.gaia then return false end
 	for _, s in ipairs(SONS_KILL_GAIA) do
+		if s.moment <= 0 then jouer(s, volume) else task.delay(s.moment, jouer, s, volume) end
+	end
+	return true
+end
+
+-- son d'ACE propre au skin (5e kill et suivants d'une même vie) : renvoie true si le skin en a un
+-- (sinon ClientJeu joue l'ACE normal « tou-tou-tou-touuuu »)
+function M.ace(vue, volume)
+	if not vue or vue.type ~= "Sheriff" then return false end
+	vue._skin = vue._skin or analyser(vue)
+	if not vue._skin.gaia then return false end
+	for _, s in ipairs(SONS_ACE_GAIA) do
 		if s.moment <= 0 then jouer(s, volume) else task.delay(s.moment, jouer, s, volume) end
 	end
 	return true
