@@ -568,9 +568,16 @@ end
 -- joué à différentes hauteurs : do, mi, sol, do aigu (accord majeur qui monte).
 local NOTE_ID = "rbxassetid://97831431233822"
 local SERIE_HAUTEUR = { 1.0, 1.12, 1.26, 1.41 } -- hauteur du son de kill pour les kills 1 à 4
-task.spawn(function() pcall(function() game:GetService("ContentProvider"):PreloadAsync({ modeleSon(NOTE_ID) }) end) end)
-local function jouerNote(vitesse, volume, duree)
-	local son = modeleSon(NOTE_ID):Clone()
+-- sons sous licence (Pro Sound Effects, déjà utilisés par le skin Gaia) pour la COUCHE FINALE de l'ACE
+local FINAL_WHOOSH, FINAL_CLUNK, FINAL_ESPRIT = "rbxassetid://9125517884", "rbxassetid://9125626478", "rbxassetid://9119467553"
+task.spawn(function()
+	pcall(function()
+		game:GetService("ContentProvider"):PreloadAsync({ modeleSon(NOTE_ID), modeleSon(FINAL_WHOOSH), modeleSon(FINAL_CLUNK), modeleSon(FINAL_ESPRIT) })
+	end)
+end)
+-- joue un son à hauteur EXACTE (aucun hasard : le N-ième kill sonne toujours pareil), coupé en douceur après « duree »
+local function jouerNote(vitesse, volume, duree, id)
+	local son = modeleSon(id or NOTE_ID):Clone()
 	son.Volume = volume * (REG.volEffets or 0.8)
 	son.PlaybackSpeed = vitesse
 	son.Parent = SoundService
@@ -583,6 +590,34 @@ local function jouerNote(vitesse, volume, duree)
 		end
 	end)
 end
+-- COUCHE FINALE de l'ACE (demande du user : « à partir du 5e c'est le FINAL, plus de sons addictifs qui vont
+-- ensemble », en gardant ceux d'avant). Ajoutée par-dessus TOUS les ACE (skin ou normal), tout en do majeur :
+--  - un souffle qui MONTE juste avant le grand accord (on sent que ça arrive)
+--  - un BOOM grave + le do une octave plus bas sous l'accord (ça remplit, ça « tape »)
+--  - « ti-ti-ti-tiiing » : 4 notes cristal qui grimpent tout en haut juste après (la récompense)
+--  - un scintillement d'éclats, puis l'ÉCHO de l'accord, plus doux (comme une salle qui résonne)
+-- { moment (s), vitesse, volume, duree, id (nil = carillon) }
+local COUCHE_FINALE_ACE = {
+	{ 0.18, 0.55, 0.35, 0.40, FINAL_WHOOSH },  -- souffle qui monte vers l'accord
+	{ 0.44, 0.45, 0.70, 1.20, FINAL_CLUNK },   -- BOOM grave sous l'accord
+	{ 0.44, 0.50, 0.45, 1.20 },                -- do grave (octave en dessous)
+	{ 0.70, 2.00, 0.30, 0.10 },                -- ti   (do)
+	{ 0.78, 2.52, 0.30, 0.10 },                -- ti   (mi)
+	{ 0.86, 3.00, 0.30, 0.10 },                -- ti   (sol)
+	{ 0.94, 4.00, 0.32, 0.60 },                -- tiiing (do tout en haut)
+	{ 0.95, 1.60, 0.25, 0.90, FINAL_ESPRIT },  -- scintillement d'éclats
+	{ 1.30, 1.00, 0.20, 0.80 },                -- ÉCHO de l'accord : do
+	{ 1.30, 1.50, 0.16, 0.80 },                --                    sol
+	{ 1.30, 2.00, 0.18, 0.80 },                --                    do aigu
+}
+local function jouerCoucheFinaleAce()
+	for _, c in ipairs(COUCHE_FINALE_ACE) do
+		task.delay(c[1], jouerNote, c[2], c[3], c[4], c[5])
+	end
+end
+
+-- Chaque N-ième kill d'une vie sonne TOUJOURS pareil (même fichier, même hauteur, aucun hasard) ; la série
+-- repart de 0 à la mort et à chaque nouveau perso (réapparition, retour au lobby).
 -- renvoie true si c'est l'ACE PROPRE AU SKIN qui a été joué (alors on ne rejoue pas la petite touche de kill du skin)
 local function jouerSonKill(auSheriff)
 	S.serieKills = (S.serieKills or 0) + 1
@@ -592,10 +627,12 @@ local function jouerSonKill(auSheriff)
 		-- à partir du 2e kill, une note par-dessus, plus aiguë à chaque kill : on entend la série monter
 		if n >= 2 then jouerNote(0.85 + 0.17 * n, 0.35 + 0.05 * n, 0.35) end
 	elseif auSheriff and animsSkins and animsSkins.ace and select(2, pcall(animsSkins.ace, S.vue, REG.volEffets)) == true then
-		-- ACE du SKIN (ex. Gaia : ailes, cristal, accord cristal) par-dessus le kill bien aigu
+		-- ACE du SKIN (ex. Gaia : ailes, cristal, accord cristal) par-dessus le kill bien aigu + la couche finale
 		jouerSon("kill", nil, 1.05, 1.5)
+		jouerCoucheFinaleAce()
 		return true
 	else
+		jouerCoucheFinaleAce()
 		-- ACE : le kill bien aigu + « tou-tou-tou-touuuu » (3 notes courtes qui montent, puis une longue en haut)
 		jouerSon("kill", nil, 1.05, 1.5)
 		local notes = {
@@ -2251,6 +2288,7 @@ joueur:GetAttributeChangedSignal("EnArene"):Connect(appliquerMode)
 
 local function surPerso(perso)
 	S.mort = false
+	S.serieKills = 0 -- nouveau perso (réapparition, nouveau match) : la série de sons de kill repart du 1er
 	S.glisse = nil
 	S.accroupi = false
 	S.accroupiMobile = false

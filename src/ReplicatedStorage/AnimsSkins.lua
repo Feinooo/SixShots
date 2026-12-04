@@ -130,11 +130,12 @@ local SONS_ACE_GAIA = {
 local SoundService = game:GetService("SoundService")
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
-local function jouer(s, volume)
+-- fixe = true : hauteur EXACTE à chaque fois (sons de kill / ACE : le N-ième kill sonne toujours pareil)
+local function jouer(s, volume, fixe)
 	local son = Instance.new("Sound")
 	son.SoundId = s.id
 	son.Volume = s.volume * (volume or 0.8)
-	son.PlaybackSpeed = s.vitesse * (s.duree and 1 or (0.97 + math.random() * 0.06)) -- notes (duree) : hauteur exacte, sinon l'accord sonne faux
+	son.PlaybackSpeed = s.vitesse * ((fixe or s.duree) and 1 or (0.97 + math.random() * 0.06)) -- notes (duree) : hauteur exacte, sinon l'accord sonne faux
 	son.Parent = SoundService
 	son:Play()
 	Debris:AddItem(son, 4)
@@ -184,7 +185,7 @@ function M.kill(vue, volume)
 	vue._skin = vue._skin or analyser(vue)
 	if not vue._skin.gaia then return false end
 	for _, s in ipairs(SONS_KILL_GAIA) do
-		if s.moment <= 0 then jouer(s, volume) else task.delay(s.moment, jouer, s, volume) end
+		if s.moment <= 0 then jouer(s, volume, true) else task.delay(s.moment, jouer, s, volume, true) end
 	end
 	return true
 end
@@ -196,7 +197,7 @@ function M.ace(vue, volume)
 	vue._skin = vue._skin or analyser(vue)
 	if not vue._skin.gaia then return false end
 	for _, s in ipairs(SONS_ACE_GAIA) do
-		if s.moment <= 0 then jouer(s, volume) else task.delay(s.moment, jouer, s, volume) end
+		if s.moment <= 0 then jouer(s, volume, true) else task.delay(s.moment, jouer, s, volume, true) end
 	end
 	return true
 end
