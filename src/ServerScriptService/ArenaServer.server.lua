@@ -1500,7 +1500,7 @@ local function infliger(attaquant, cible, degats, zone, arme, point)
 	local tue = hum.Health <= 0
 	if attaquant.joueur then
 		local tete = cible.modele:FindFirstChild("Head")
-		R.Touche:FireClient(attaquant.joueur, zone == "tete", tue, degats, point or (tete and tete.Position) or nil)
+		R.Touche:FireClient(attaquant.joueur, zone == "tete", tue, degats, point or (tete and tete.Position) or nil, arme)
 	end
 	if cible.joueur then
 		local r = attaquant.modele:FindFirstChild("HumanoidRootPart")
@@ -1581,6 +1581,47 @@ local function rayonBoite(origine, dir, distMax, cf, taille)
 		end
 	end
 	return tMin
+end
+
+-- où était cette partie à l'instant t (historique), ou maintenant si on ne l'a pas en mémoire
+local function poseA(p, t)
+	local A, B, alpha = cadreTemps(t)
+	local a = A and A.poses[p]
+	if not a then return p.CFrame end
+	local b = (B == nil) and p.CFrame or B.poses[p] or a
+	return a:Lerp(b, alpha)
+end
+
+-- VÉRIFICATION D'UN TIR DE JOUEUR (hitbox façon Arène des revolvers : c'est le CLIENT qui décide du touché, au
+-- pixel, sans retard). Le serveur vérifie seulement que c'est POSSIBLE : la ligne de tir passe à moins de
+-- VERIF_MARGE studs de la partie annoncée, à un instant que le tireur a pu voir (historique), et aucun mur
+-- de la carte n'est entre les deux. Renvoie (cible, zone, point) ou nil (tir refusé).
+local VERIF_MARGE = 2.5
+local VERIF_ECARTS = { 0, -0.1, 0.1, -0.2, 0.2, -0.35, 0.35 }
+local function verifierTir(fiche, origine, dir, partie, zone, base)
+	if typeof(partie) ~= "Instance" or not partie:IsA("BasePart") or not partie:IsDescendantOf(workspace) then return nil end
+	local cible = trouverFiche(partie)
+	if not cible or cible == fiche or cible.mort then return nil end
+	local tete = cible.modele:FindFirstChild("Head")
+	if zone == "tete" then
+		if not tete then return nil end
+	else
+		zone = zoneTouchee(partie)
+		if zone == "tete" then zone = "corps" end
+	end
+	local test = (zone == "tete") and tete or partie
+	local maintenant = workspace:GetServerTimeNow()
+	local gonfle = test.Size + Vector3.one * (VERIF_MARGE * 2)
+	local meilleurD
+	for _, e in ipairs(VERIF_ECARTS) do
+		local t = math.clamp(base + e, maintenant - HISTO_DUREE, maintenant)
+		local d = rayonBoite(origine, dir, CONFIG.SHERIFF.PORTEE, poseA(test, t), gonfle)
+		if d and (not meilleurD or d < meilleurD) then meilleurD = d end
+	end
+	if not meilleurD then return nil end
+	-- mur entre le tireur et la cible ? (on teste jusqu'à l'entrée de la boîte élargie, donc avant la partie)
+	if meilleurD > 0.1 and workspace:Raycast(origine, dir * meilleurD, paramsCarte) then return nil end
+	return cible, zone, origine + dir * (meilleurD + VERIF_MARGE)
 end
 
 -- où la balle entre dans ce perso à l'instant t : (partie, distance) ou nil. Rayon fin d'abord, balle épaisse sinon.
@@ -1725,7 +1766,7 @@ local function etapeBalle(b, dt, maintenant)
 			local degats = degatsZone(zone)
 			if facteur < 0.98 then degats = math.max(1, math.floor(degats * facteur + 0.5)) end
 			local point = pos + dir * h.d
-			if infliger(b.fiche, h.cible, degats, zone, "Sheriff", point) then b.touche = true end
+			if not b.sansDegats and infliger(b.fiche, h.cible, degats, zone, "Sheriff", point) then b.touche = true end
 			if b.debug then table.insert(b.debug.impacts, { p = point, g = "perso" }) end
 		end
 		-- frôlement : la balle passe près de la tête d'un joueur qu'elle n'a pas touché
@@ -1779,9 +1820,11 @@ end
 -- visible) : les dégâts et le kill tombent dès que le serveur reçoit le tir, quelle que soit la distance.
 -- Avant, le serveur attendait que la balle arrive : plus la cible était loin, plus le kill s'affichait tard.
 -- Les hitbox restent replacées à l'instant où la balle passe (base + temps de vol).
-local function lancerBalle(fiche, origine, direction, base)
+-- sansDegats = true pour les tirs des joueurs : leurs dégâts viennent de verifierTir, la balle ne sert plus qu'à
+-- l'affichage chez les autres, au debug et au frôlement.
+local function lancerBalle(fiche, origine, direction, base, sansDegats)
 	local b = {
-		fiche = fiche, pos = origine, vel = direction.Unit * BAL.VITESSE, base = base, t = 0, age = 0, dist = 0,
+		fiche = fiche, pos = origine, vel = direction.Unit * BAL.VITESSE, base = base, t = 0, age = 0, dist = 0, sansDegats = sansDegats,
 		ricochets = 0, puissance = BAL.PENETRATION, touches = {}, frole = {},
 		debug = debugActif() and { chemin = { origine }, impacts = {} } or nil,
 	}
@@ -1837,7 +1880,7 @@ local function coupCouteau(fiche, direction)
 	R.Effet:FireAllClients("Couteau", fiche.modele, touche)
 end
 
-R.Tir.OnServerEvent:Connect(function(joueur, origine, direction, _partie, _point, heureTir)
+R.Tir.OnServerEvent:Connect(function(joueur, origine, direction, partie, zone, heureTir)
 	if manche.etat ~= "Match" then return end
 	if typeof(origine) ~= "Vector3" or typeof(direction) ~= "Vector3" or direction.Magnitude < 0.5 then return end
 	direction = direction.Unit
@@ -1860,11 +1903,20 @@ R.Tir.OnServerEvent:Connect(function(joueur, origine, direction, _partie, _point
 	joueur:SetAttribute("Balles", e.balles)
 	enleverProtection(fiche)
 
-	-- c'est le SERVEUR qui décide ce qui est touché : la balle voyage (lancerBalle) et teste les hitbox replacées
-	-- là où le tireur les voyait. Ce que les autres persos font sur son écran a environ « ping + ~0,1 s » de retard.
+	-- c'est le CLIENT qui a décidé ce qui est touché (partie + zone) ; le serveur vérifie que c'est possible
+	-- (verifierTir) avec les hitbox replacées là où le tireur les voyait (« ping + ~0,1 s » de retard).
 	local maintenant = workspace:GetServerTimeNow()
 	local heure = (typeof(heureTir) == "number" and heureTir == heureTir) and math.clamp(heureTir, maintenant - 1, maintenant) or maintenant
-	lancerBalle(fiche, origine, direction, heure - joueur:GetNetworkPing() - 0.08)
+	local base = heure - joueur:GetNetworkPing() - 0.08
+	if partie ~= nil then
+		local cible, z, point = verifierTir(fiche, origine, direction, partie, zone, base)
+		if cible then
+			infliger(fiche, cible, degatsZone(z), z, "Sheriff", point)
+		else
+			warn("[Tir] refusé pour", joueur.Name, "(trop loin de la cible ou mur)")
+		end
+	end
+	lancerBalle(fiche, origine, direction, base, true)
 	if e.balles <= 0 then lancerRecharge(fiche) end
 end)
 

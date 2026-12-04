@@ -259,10 +259,94 @@ effetsLocaux.Name = "ArenaEffetsLocaux"
 effetsLocaux.Parent = workspace
 local paramsTir = RaycastParams.new()
 paramsTir.FilterType = Enum.RaycastFilterType.Exclude
--- AIDE AU TIR (comme les shooters Roblox connus) : la balle est un rayon infiniment fin ; si elle frôle un perso
--- sans le toucher, on la teste aussi avec une petite sphère autour du rayon (seulement contre les persos, et
--- seulement si aucun mur n'est plus près) : un tir qui passe juste au bord d'un bras ou de la tête compte.
-local RAYON_AIDE_TIR = 0.45
+-- HITBOX FAÇON ARÈNE DES REVOLVERS (relevée image par image sur leurs clips, 2026-12-04) :
+--  * c'est NOTRE écran qui décide du touché (retour immédiat, pas de retard de ping) ; le serveur vérifie
+--    seulement que c'est possible (verifierTir côté serveur)
+--  * corps = silhouette exacte des parties (+ HITBOX.MARGE de chaque côté : un tir pile au bord compte)
+--  * TÊTE GÉNÉREUSE VERS LE BAS : la zone de la tête descend de HITBOX.TETE_BAS sous le menton (cou, haut
+--    du torse) ; si la ligne de tir passe dans cette zone, c'est un tir à la tête
+--  * pas d'aide au tir autour du corps (l'ancienne sphère de 0,45 est supprimée)
+local HITBOX = { MARGE = 0.1, TETE_BAS = 0.4, TETE_MARGE = 0.1, DEGATS_TETE = 100, DEGATS_CORPS = 50 }
+local paramsMurs = RaycastParams.new()
+paramsMurs.FilterType = Enum.RaycastFilterType.Include
+
+-- rayon contre boîte orientée : distance d'entrée le long de dir (vecteur unitaire), ou nil
+local function rayonBoite(origine, dir, distMax, cf, taille)
+	local o = cf:PointToObjectSpace(origine)
+	local d = cf:VectorToObjectSpace(dir)
+	local h = taille * 0.5
+	local tMin, tMax = 0, distMax
+	for _, axe in ipairs({ "X", "Y", "Z" }) do
+		local oa, da, ha = o[axe], d[axe], h[axe]
+		if math.abs(da) < 1e-6 then
+			if oa < -ha or oa > ha then return nil end
+		else
+			local t1, t2 = (-ha - oa) / da, (ha - oa) / da
+			if t1 > t2 then t1, t2 = t2, t1 end
+			tMin, tMax = math.max(tMin, t1), math.min(tMax, t2)
+			if tMin > tMax then return nil end
+		end
+	end
+	return tMin
+end
+
+-- persos qu'on peut toucher : les autres joueurs + bots / mannequins
+local function ciblesTir()
+	local liste = {}
+	for _, pl in ipairs(Players:GetPlayers()) do
+		if pl ~= joueur and pl.Character then table.insert(liste, pl.Character) end
+	end
+	local bots = workspace:FindFirstChild("ArenaBots")
+	if bots then
+		for _, m in ipairs(bots:GetChildren()) do
+			if m:IsA("Model") then table.insert(liste, m) end
+		end
+	end
+	return liste
+end
+
+-- ce que touche un tir : { modele, partie, zone = "tete"/"membre"/"corps", point } ou nil
+local function testerTir(origine, dir, portee)
+	local distMur = portee
+	local cartes = workspace:FindFirstChild("ArenaCartes")
+	if cartes then
+		paramsMurs.FilterDescendantsInstances = { cartes }
+		local mur = workspace:Raycast(origine, dir * portee, paramsMurs)
+		if mur then distMur = mur.Distance end
+	end
+	local meilleur
+	for _, modele in ipairs(ciblesTir()) do
+		local hum = modele:FindFirstChildOfClass("Humanoid")
+		if hum and hum.Health > 0 and not modele:FindFirstChild("ArenaProtection") then
+			local limite = meilleur and meilleur.d or distMur
+			local trouve
+			local tete = modele:FindFirstChild("Head")
+			if tete and tete:IsA("BasePart") then
+				local m = HITBOX.TETE_MARGE
+				local cf = tete.CFrame * CFrame.new(0, -HITBOX.TETE_BAS / 2, 0)
+				local taille = tete.Size + Vector3.new(m * 2, HITBOX.TETE_BAS + m * 2, m * 2)
+				local d = rayonBoite(origine, dir, limite, cf, taille)
+				if d then trouve = { modele = modele, partie = tete, zone = "tete", d = d } end
+			end
+			if not trouve then
+				for _, p in ipairs(modele:GetChildren()) do
+					if p:IsA("BasePart") and p ~= tete and p.Name ~= "HumanoidRootPart" and p.Transparency < 1 then
+						local d = rayonBoite(origine, dir, trouve and trouve.d or limite, p.CFrame, p.Size + Vector3.one * (HITBOX.MARGE * 2))
+						if d then
+							local n = p.Name
+							local membre = n:find("Arm") or n:find("Hand") or n:find("Leg") or n:find("Foot")
+							trouve = { modele = modele, partie = p, zone = membre and "membre" or "corps", d = d }
+						end
+					end
+				end
+			end
+			if trouve then meilleur = trouve end
+		end
+	end
+	if meilleur then meilleur.point = origine + dir * meilleur.d end
+	return meilleur
+end
+
 local paramsPersos = RaycastParams.new()
 paramsPersos.FilterType = Enum.RaycastFilterType.Include
 local function persoDe(o)
@@ -1574,6 +1658,8 @@ local function demanderRecharge()
 	RE.Recharger:FireServer()
 end
 
+local afficherToucheLocal -- défini plus bas (après nombreDegat)
+
 local function tirer()
 	if not S.outil or S.outil.Name ~= "Sheriff" or not enMatch() then return end
 	local t = os.clock()
@@ -1598,9 +1684,11 @@ local function tirer()
 	majMunitions()
 	local origine = camera.CFrame.Position
 	local dir = devier(camera.CFrame.LookVector, ecartActuel())
-	-- la balle voyage : le serveur la simule (dégâts) et le client l'affiche (lancerBalleVisu) ; heure du tir =
-	-- l'instant où le serveur replace les hitbox
-	RE.Tir:FireServer(origine, dir, nil, nil, workspace:GetServerTimeNow())
+	-- c'est NOTRE écran qui décide du touché (hitbox Arène des revolvers, testerTir) ; le serveur vérifie avec
+	-- les hitbox replacées à l'heure du tir. Retour (hitmarker, son, chiffre) tout de suite, sans attendre.
+	local touche = testerTir(origine, dir, CFG.portee)
+	RE.Tir:FireServer(origine, dir, touche and touche.partie or nil, touche and touche.zone or nil, workspace:GetServerTimeNow())
+	if touche and afficherToucheLocal then afficherToucheLocal(touche) end
 	local kick = S.vise and 0.03 or 0.045
 	S.pitch += kick
 	S.recup += kick * 0.7
@@ -2119,7 +2207,27 @@ local function ejecterDouilles(cfBarillet)
 	end
 end
 
-RE.Touche.OnClientEvent:Connect(function(tete, tue, degats, point)
+-- touché décidé par notre écran (Sheriff) : hitmarker + son + chiffre tout de suite. Le serveur confirme
+-- ensuite (RE.Touche) : on n'y rejoue alors que le kill.
+afficherToucheLocal = function(touche)
+	local tete = touche.zone == "tete"
+	hitmarker(tete, false)
+	jouerSon(tete and "tete" or "touche")
+	nombreDegat(touche.point, tete and HITBOX.DEGATS_TETE or HITBOX.DEGATS_CORPS, tete)
+end
+
+RE.Touche.OnClientEvent:Connect(function(tete, tue, degats, point, arme)
+	if arme == "Sheriff" then
+		-- déjà affiché au moment du tir (afficherToucheLocal)
+		if tue then
+			hitmarker(tete, true)
+			jouerSon("kill")
+			S.killPunch = 1
+			S.killCote = (math.random() < 0.5) and -1 or 1
+			S.recul = math.max(S.recul, 1.5)
+		end
+		return
+	end
 	hitmarker(tete, tue)
 	-- coup de couteau qui touche : la lame « mord » (le geste se fige 40 ms) + petit coup de caméra
 	if S.outil and S.outil.Name == "Knife" and S.coupDebut and not S.coupGel then
