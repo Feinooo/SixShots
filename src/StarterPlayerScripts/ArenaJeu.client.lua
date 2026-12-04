@@ -178,6 +178,15 @@ local S = {
 -- L'arme FPS est réduite ET rapprochée de la caméra dans la même proportion : à l'écran elle est
 -- identique, mais elle ne dépasse plus dans les murs quand on est collé à un bord de la map.
 local ECHELLE_VUE = 0.25
+-- animations propres aux skins 3D (ailes, cristal...) : module à part, ReplicatedStorage.AnimsSkins
+local animsSkins = nil
+do
+	local m = ReplicatedStorage:FindFirstChild("AnimsSkins")
+	if m then
+		local ok, r = pcall(require, m)
+		if ok then animsSkins = r else warn("[SIX SHOTS] AnimsSkins : ", r) end
+	end
+end
 
 -- position de l'arme à la hanche (coordonnées caméra, avant ECHELLE_VUE)
 local SHERIFF_HANCHE = CFrame.new(1.05, -1.25, -2.6) * CFrame.Angles(0.12, 0.24, 0.16)
@@ -3293,6 +3302,15 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			ejecterDouilles(cf * bascule * CFrame.new(centre))
 		end
 	end
+	local extras
+	if animsSkins then
+		local ok, r = pcall(animsSkins.offsets, vue, {
+			centre = S.centreBarillet, tir = S.dernierTir, sortie = vue.debut,
+			recharge = S.rechargeDebut, rechargeDuree = CFG.recharge,
+			inspect = S.inspectDebut, inspectDuree = GESTES.inspectionSheriff and GESTES.inspectionSheriff.duree,
+		}, t)
+		if ok then extras = r end
+	end
 	for _, piece in ipairs(vue.parts) do
 		local rel
 		if piece.role == "droite" then
@@ -3302,7 +3320,8 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		else
 			local a = W
 			if piece.chien and chienCF then a = a * chienCF end
-			if pivot and piece.barillet then a = a * pivot end
+			if pivot and piece.barillet and not (extras and extras.ignorerBarillet) then a = a * pivot end
+			if extras and extras[piece.nom] then a = a * extras[piece.nom] end
 			rel = a * piece.o
 		end
 		piece.dernier = rel
