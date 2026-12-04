@@ -1656,7 +1656,11 @@ end
 -- VERIF_MARGE studs de la partie annoncée, à un instant que le tireur a pu voir (historique), et aucun mur
 -- de la carte n'est entre les deux. Renvoie (cible, zone, point) ou nil (tir refusé).
 local VERIF_MARGE = 2.5
-local VERIF_ECARTS = { 0, -0.1, 0.1, -0.2, 0.2, -0.35, 0.35 }
+-- instants testés autour de « base » : TOUS les 1/60 s de -0,5 à +0,35 s (avant : 7 instants espacés de 0,1-0,15 s ;
+-- un bot qui glisse à 48 ou saute parcourt 5-7 studs entre deux, plus que la marge : un vrai headshot pouvait
+-- tomber dans le trou et être refusé -> « 667 » affiché mais personne ne meurt, clip du user 2026-12-04)
+local VERIF_ECARTS = {}
+for i = -30, 21 do table.insert(VERIF_ECARTS, i / 60) end
 local function verifierTir(fiche, origine, dir, partie, zone, base)
 	if typeof(partie) ~= "Instance" or not partie:IsA("BasePart") or not partie:IsDescendantOf(workspace) then return nil end
 	local cible = trouverFiche(partie)
@@ -1671,15 +1675,21 @@ local function verifierTir(fiche, origine, dir, partie, zone, base)
 	local test = (zone == "tete") and tete or partie
 	local maintenant = workspace:GetServerTimeNow()
 	local gonfle = test.Size + Vector3.one * (VERIF_MARGE * 2)
-	local meilleurD
+	local meilleurD, ecartMin
 	for _, e in ipairs(VERIF_ECARTS) do
 		local t = math.clamp(base + e, maintenant - HISTO_DUREE, maintenant)
-		local d = rayonBoite(origine, dir, CONFIG.SHERIFF.PORTEE, poseA(test, t), gonfle)
+		local cf = poseA(test, t)
+		local d = rayonBoite(origine, dir, CONFIG.SHERIFF.PORTEE, cf, gonfle)
 		if d and (not meilleurD or d < meilleurD) then meilleurD = d end
+		-- pour le diagnostic : à combien de studs la ligne de tir passe du centre de la partie
+		local v = cf.Position - origine
+		local ecart = (v - dir * math.max(0, v:Dot(dir))).Magnitude
+		if not ecartMin or ecart < ecartMin then ecartMin = ecart end
 	end
-	if not meilleurD then return nil end
+	if not meilleurD then return nil, string.format("ligne de tir à %.1f studs de la %s (marge %.1f)", ecartMin or -1, zone, VERIF_MARGE) end
 	-- mur entre le tireur et la cible ? (on teste jusqu'à l'entrée de la boîte élargie, donc avant la partie)
-	if meilleurD > 0.1 and workspace:Raycast(origine, dir * meilleurD, paramsCarte) then return nil end
+	local mur = meilleurD > 0.1 and workspace:Raycast(origine, dir * meilleurD, paramsCarte)
+	if mur then return nil, "mur : " .. mur.Instance:GetFullName() end
 	return cible, zone, origine + dir * (meilleurD + VERIF_MARGE)
 end
 
@@ -1991,7 +2001,8 @@ R.Tir.OnServerEvent:Connect(function(joueur, origine, direction, partie, zone, h
 		if cible then
 			infliger(fiche, cible, degatsZone(z), z, "Sheriff", point)
 		else
-			warn("[Tir] refusé pour", joueur.Name, "(trop loin de la cible ou mur)")
+			-- z = la raison (pour comprendre un refus dans la Sortie)
+			warn("[Tir] refusé pour", joueur.Name, "->", z or "cible invalide", string.format("(ping %d ms)", math.floor(joueur:GetNetworkPing() * 1000)))
 		end
 	end
 	lancerBalle(fiche, origine, direction, base, true)
