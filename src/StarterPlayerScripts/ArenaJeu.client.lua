@@ -1802,7 +1802,7 @@ local function couteau()
 	S.numCoup = (S.numCoup or 0) % 4 + 1 -- coups A, B, C, D à la suite (COUPS_COUTEAU)
 	S.inspectDebut = nil
 	jouerSon("couteau")
-	RE.Couteau:FireServer(camera.CFrame.LookVector)
+	RE.Couteau:FireServer(camera.CFrame.LookVector, workspace:GetServerTimeNow())
 end
 
 local function action()
@@ -2542,7 +2542,7 @@ local GESTES = {
 	-- pendant le vol la main redescend hors de l'écran puis remonte le cueillir. Vol ≈ 0,5 s.
 	sortieCouteau = {
 		duree = 0.8, bloque = 0.62,
-		source = "droite", dest = "droite", lacher = 0.14, attrape = 0.76, hauteur = 1.65, tours = 0, vrille = 2, -- vrille = tours sur lui-même (autour de la lame) pendant le vol
+		source = "droite", dest = "droite", lacher = 0.14, attrape = 0.76, hauteur = 1.65, tours = 0, vrille = 1, -- UNE seule vrille (demande du user) ; vrille = tours sur lui-même (autour de la lame) pendant le vol
 		droite = {
 			{ 0.00, 0.35, -1.90, 0.30, -0.60, 0.15, -0.90, "vif" },  -- sort du bas de l'écran, pointe en l'air
 			{ 0.09, -0.25, 0.45, 0.05, 0.10, 0.05, -1.15, "lent" },  -- monte le couteau
@@ -2561,33 +2561,34 @@ local GESTES = {
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
-	-- INSPECTION DU COUTEAU (T) : le même lancer, depuis la main au repos. Frapper le coupe net
-	-- (le couteau revient dans la main), mais bouger ne l'arrête pas.
+	-- INSPECTION DU COUTEAU (T), refaite le 2026-12-04 (le user n'aimait pas l'ancien lancer) : plus de lancer.
+	-- On amène le couteau vers le milieu de l'écran, lame tournée vers soi pour admirer un flanc, on tourne le
+	-- poignet pour montrer l'autre flanc, puis un tour rapide dans les doigts et retour en main.
+	-- Frapper le coupe net ; bouger ne l'arrête pas.
 	inspectionCouteau = {
-		duree = 0.8, bloque = 0, coupable = true,
-		source = "droite", dest = "droite", lacher = 0.14, attrape = 0.76, hauteur = 1.65, tours = 0,
-		droite = {
-			{ 0.00, 0, 0, 0, 0, 0, 0, "lent" },
-			{ 0.09, -0.25, 0.45, 0.05, 0.10, 0.05, -1.15, "lent" },
-			{ 0.14, -0.20, 0.85, 0.00, 0.20, 0.00, -1.35 },
-			{ 0.22, -0.15, 0.95, 0.05, 0.25, 0.00, -1.30, "lent" },
-			{ 0.42, 0.30, -1.70, 0.25, -0.50, 0.10, -0.40 },
-			{ 0.58, 0.10, -0.60, 0.10, -0.15, 0.00, 0.05 },
-			{ 0.76, 0.00, -0.05, 0.00, 0.00, 0.00, 0.05 },
-			{ 0.86, 0.02, -0.10, 0.02, -0.08, 0, 0.02 },
-			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		duree = 2.6, bloque = 0, coupable = true,
+		droite = { -- tangage = rotation autour de la lame : 0 = flanc face à l'écran, ~pi = l'autre flanc, 2 pi = tour complet
+			{ 0.00, 0, 0, 0, 0, 0, 0, "tenu" },
+			{ 0.16, -0.26, 0.12, -0.35, 0.15, 0.20, -0.35 },          -- vers le milieu, pointe un peu levée, flanc face à l'écran
+			{ 0.38, -0.28, 0.14, -0.35, 0.20, 0.25, -0.38, "tenu" },  -- tenu (dérive lente)
+			{ 0.52, -0.24, 0.12, -0.35, 2.95, -0.15, 0.30 },          -- coup de poignet : l'autre flanc
+			{ 0.70, -0.26, 0.14, -0.35, 3.05, -0.18, 0.33, "tenu" },
+			{ 0.88, -0.06, 0.03, 0.03, 6.10, 0, 0.02, "vif" },        -- finit le tour en revenant dans la main
+			{ 1.00, 0, 0, 0, 6.2832, 0, 0 },
 		},
 	},
-	-- SORTIE DU SHERIFF : la main sort du bas à droite avec le gun couché, canon vers le haut à gauche ;
-	-- il reste présenté une demi-seconde (dérive lente), puis se remet en joue d'un coup sec et le pouce arme le chien.
+	-- SORTIE DU SHERIFF, copiée du clip Medal du user (Arène des revolvers, 2026-12-04, 60 i/s) : la main monte du
+	-- bas à droite, le gun crosse en l'air / canon vers le bas, il TOURNE AUTOUR DE LA MAIN vers l'avant (tour autour
+	-- du doigt), passe couché canon vers la gauche, puis pivote d'un coup en joue. ~0,35 s visibles, comme le clip.
 	sortieSheriff = {
-		duree = 0.85, bloque = 0.62, cale = 0.76, chien = 0.82,
+		duree = 0.55, bloque = 0.4, cale = 0.6, chien = 0.7,
+		tour = { debut = 0.0, fin = 0.62, tours = 0.55 }, -- crosse en l'air au départ, couché à l'envers canon à gauche, puis en joue
 		droite = {
-			{ 0.00, 0.45, -1.50, 0.50, 0.20, 0.35, 1.30, "vif" },    -- sort du bas de l'écran
-			{ 0.13, -0.30, 0.20, -0.35, 0.75, 0.45, 1.15 },          -- présenté couché, canon vers le haut à gauche
-			{ 0.64, -0.36, 0.25, -0.40, 0.64, 0.40, 1.02, "lent" },   -- tenu (dérive lente)
-			{ 0.76, 0.02, -0.03, 0.00, -0.06, -0.02, -0.08 },        -- remis en joue d'un coup sec
-			{ 0.88, 0, 0.01, 0, 0.02, 0, 0.02 },
+			{ 0.00, 0.55, -1.55, 0.35, 0.30, 0.35, 0.25, "vif" },   -- caché sous le bas droit de l'écran
+			{ 0.22, 0.28, -0.48, 0.10, 0.12, 0.70, 0.15 },          -- monte en bas à droite, le gun roule vers l'avant
+			{ 0.45, -0.05, -0.14, 0.00, 0.00, 1.15, 0.10 },         -- couché, canon vers la gauche
+			{ 0.66, 0.02, -0.02, 0.00, -0.04, 0.05, -0.04, "vif" }, -- pivote en joue
+			{ 0.82, 0, 0.01, 0, 0.02, 0, 0.01 },
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
@@ -2819,15 +2820,17 @@ local GESTES = {
 		},
 	},
 	-- À L'ARRÊT (pour s'occuper les mains) ------------------------------------------------
+	-- tour de gun à l'arrêt (AFK), même style que la sortie du clip : la main se rapproche du milieu et se lève
+	-- un peu, le gun fait un tour complet autour du doigt, claque dans la paume et la main revient
 	attenteSheriffTour = {
-		duree = 1.1, bloque = 0, annulable = true,
-		tour = { debut = 0.22, fin = 0.78, tours = 1 }, cale = 0.78,
+		duree = 1.0, bloque = 0, annulable = true,
+		tour = { debut = 0.2, fin = 0.68, tours = 1 }, cale = 0.7,
 		droite = {
 			{ 0.00, 0, 0, 0, 0, 0, 0 },
-			{ 0.15, 0.02, -0.05, 0.02, -0.12, 0, 0.05, "lent" },   -- petit élan vers le bas
-			{ 0.25, -0.02, 0.06, 0, 0.18, 0, -0.05 },              -- coup de poignet : le gun part
-			{ 0.75, 0, 0.02, 0, 0.04, 0, 0 },
-			{ 0.85, 0, -0.03, 0, -0.03, 0, 0 },
+			{ 0.14, -0.16, 0.06, 0.04, -0.10, 0.10, 0.02, "lent" }, -- vers le milieu, petit élan vers le bas
+			{ 0.24, -0.22, 0.14, 0.04, 0.22, 0.12, -0.08 },         -- coup de poignet : le gun part
+			{ 0.66, -0.20, 0.10, 0.04, 0.05, 0.08, -0.04 },
+			{ 0.80, 0.00, -0.03, 0, -0.03, 0, 0 },
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
@@ -2981,11 +2984,13 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	S.vise = (S.viseMaintenu or S.viseMobile) and S.outil ~= nil and S.outil.Name == "Sheriff" and not S.mort and not S.uiOuverte and not S.glisse and not fige and not S.rechargeDebut
 	if S.vise then S.inspectDebut = nil end
 	S.adsAlpha += ((S.vise and 1 or 0) - S.adsAlpha) * math.min(1, dt * 14)
-	local enElan = S.glisse ~= nil or (S.elan ~= nil and S.elan.atterri == math.huge)
-	S.glisseAlpha = (S.glisseAlpha or 0) + (((enElan and 1) or 0) - (S.glisseAlpha or 0)) * math.min(1, dt * 12)
+	-- slide-jump : sauter COUPE l'animation de glissade (caméra penchée, arme baissée, lignes) ; la vitesse, elle,
+	-- est gardée par S.elan
+	local enElan = S.glisse ~= nil
+	S.glisseAlpha = (S.glisseAlpha or 0) + (((enElan and 1) or 0) - (S.glisseAlpha or 0)) * math.min(1, dt * (enElan and 12 or 18))
 	if S.poussiere and S.poussiere.Parent then S.poussiere.Enabled = S.glisse ~= nil end
 	-- lignes de vitesse sur les bords de l'écran pendant la glissade
-	UI.vitesseGroupe.GroupTransparency = 1 - 0.75 * S.glisseAlpha
+	UI.vitesseGroupe.GroupTransparency = 1 - 0.3 * S.glisseAlpha -- visible mais très léger
 	if S.glisseAlpha > 0.02 then
 		for _, l in ipairs(UI.lignesVitesse) do
 			l.r += dt * l.v
@@ -3237,6 +3242,9 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	if g then
 		local def = g.def
 		pG = (t - g.debut) / def.duree
+		-- (test) attribut GesteFige (0..1) sur workspace : le geste reste figé à ce moment, pour le vérifier en capture
+		local figeTest = workspace:GetAttribute("GesteFige")
+		if type(figeTest) == "number" then pG = math.clamp(figeTest, 0, 0.999) end
 		local poids = 1
 		if g.annuleA then poids = 1 - math.clamp((t - g.annuleA) / 0.15, 0, 1) end
 		if pG >= 1 or poids <= 0 then

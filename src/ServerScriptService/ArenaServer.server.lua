@@ -59,7 +59,7 @@ local CONFIG = {
 
 	-- Arène des revolvers (clips du 2026-12-04) : un tir au corps ou au bras = 100 = kill en UN tir, comme la tête
 	SHERIFF = { TETE = 667, CORPS = 100, MEMBRE = 100, BALLES = 6, CADENCE = 0.42, RECHARGE = 2.0, PORTEE = 600 },
-	COUTEAU = { DEGATS = 100, PORTEE = 7.5, CADENCE = 0.55 },
+	COUTEAU = { DEGATS = 100, PORTEE = 9.5, CADENCE = 0.55 }, -- PORTEE : distance à plat entre les deux persos
 	-- balles physiques (voir « BALLES PHYSIQUES ») : vitesse en studs/s, GRAVITE = part de workspace.Gravity, DUREE en s,
 	-- RICOCHET_ANGLE en degrés (angle rasant max), PENETRATION = épaisseur × dureté que la balle peut traverser,
 	-- FROLEMENT = distance (studs) à la tête sous laquelle une balle qui passe « frôle » un joueur
@@ -1878,19 +1878,38 @@ lancerRecharge = function(fiche)
 	end)
 end
 
-local function coupCouteau(fiche, direction)
+-- COUTEAU : hitbox généreuse (avant elle était si petite qu'on ne touchait presque jamais).
+--  * remontée dans le temps comme les tirs : on teste la cible là où le joueur la VOYAIT (base = heure du coup
+--    - ping) et là où elle est maintenant ;
+--  * distance À PLAT (regarder un peu vers le bas ou viser la tête ne fait plus rater), cône large devant soi,
+--    et tout près (< 3,5 studs) ça touche dans toutes les directions.
+local function coupCouteau(fiche, direction, base)
 	local hrp = fiche.modele:FindFirstChild("HumanoidRootPart")
 	if not hrp then return end
 	local look = (typeof(direction) == "Vector3" and direction.Magnitude > 0.1) and direction.Unit or hrp.CFrame.LookVector
+	local lookPlat = Vector3.new(look.X, 0, look.Z)
+	if lookPlat.Magnitude < 0.05 then lookPlat = Vector3.new(hrp.CFrame.LookVector.X, 0, hrp.CFrame.LookVector.Z) end
+	lookPlat = lookPlat.Unit
+	local maintenant = workspace:GetServerTimeNow()
 	local meilleur, md = nil, math.huge
 	for m, c in pairs(combattants) do
 		if c ~= fiche and not c.mort then
 			local t = m:FindFirstChild("HumanoidRootPart")
 			if t then
-				local d = t.Position - hrp.Position
-				local mag = d.Magnitude
-				if mag <= CONFIG.COUTEAU.PORTEE and mag < md and (mag < 2.5 or d.Unit:Dot(look) > 0.35) and ligneLibre(hrp.Position, t.Position) then
-					meilleur, md = c, mag
+				local positions = { t.Position }
+				if base then
+					for _, e in ipairs(VERIF_ECARTS) do
+						table.insert(positions, poseA(t, math.clamp(base + e, maintenant - HISTO_DUREE, maintenant)).Position)
+					end
+				end
+				for _, pos in ipairs(positions) do
+					local d = pos - hrp.Position
+					local plat = Vector3.new(d.X, 0, d.Z)
+					local mag = plat.Magnitude
+					if mag <= CONFIG.COUTEAU.PORTEE and mag < md and math.abs(d.Y) <= 6
+						and (mag < 3.5 or plat.Unit:Dot(lookPlat) > 0.2) and ligneLibre(hrp.Position, pos) then
+						meilleur, md = c, mag
+					end
 				end
 			end
 		end
@@ -1946,7 +1965,7 @@ R.Recharger.OnServerEvent:Connect(function(joueur)
 	if fiche and not fiche.mort and manche.etat == "Match" then lancerRecharge(fiche) end
 end)
 
-R.Couteau.OnServerEvent:Connect(function(joueur, direction)
+R.Couteau.OnServerEvent:Connect(function(joueur, direction, heureCoup)
 	if manche.etat ~= "Match" then return end
 	local perso = joueur.Character
 	local fiche = perso and combattants[perso]
@@ -1956,7 +1975,10 @@ R.Couteau.OnServerEvent:Connect(function(joueur, direction)
 	if not e or now - e.dernierCouteau < CONFIG.COUTEAU.CADENCE * 0.8 then return end
 	e.dernierCouteau = now
 	enleverProtection(fiche)
-	coupCouteau(fiche, direction)
+	-- heure du coup sur l'écran du joueur (même principe que les tirs) pour remonter les hitbox dans le temps
+	local maintenant = workspace:GetServerTimeNow()
+	local heure = (typeof(heureCoup) == "number" and heureCoup == heureCoup) and math.clamp(heureCoup, maintenant - 1, maintenant) or maintenant
+	coupCouteau(fiche, direction, heure - joueur:GetNetworkPing() - 0.08)
 end)
 
 local function recompenserKill(joueur, tete, serie)
@@ -1970,10 +1992,47 @@ local function recompenserKill(joueur, tete, serie)
 	return gain
 end
 
+-- À LA MORT, L'ARME RESTE FIGÉE EN L'AIR là où elle était dans la main (comme dans Arène des revolvers), puis
+-- disparaît en fondu. On en fait une copie ancrée et on retire la vraie (sinon elle tomberait avec le corps).
+local DUREE_ARME_FIGEE = 3
+local function figerArme(modele)
+	local outil = modele and modele:FindFirstChildOfClass("Tool")
+	if not outil then return end
+	outil.Archivable = true
+	local ok, copieOutil = pcall(function() return outil:Clone() end)
+	if not ok or not copieOutil then return end
+	local copie = Instance.new("Model")
+	copie.Name = "ArmeFigee"
+	local parties = {}
+	for _, d in ipairs(copieOutil:GetChildren()) do d.Parent = copie end
+	copieOutil:Destroy()
+	for _, d in ipairs(copie:GetDescendants()) do
+		if d:IsA("LuaSourceContainer") or d:IsA("Sound") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
+			table.insert(parties, { p = d, t = d.Transparency })
+		end
+	end
+	copie.Parent = workspace
+	outil:Destroy()
+	task.delay(DUREE_ARME_FIGEE, function()
+		for i = 1, 10 do
+			for _, x in ipairs(parties) do
+				if x.p.Parent then x.p.Transparency = x.t + (1 - x.t) * i / 10 end
+			end
+			task.wait(0.04)
+		end
+		copie:Destroy()
+	end)
+end
+
 surMort = function(fiche)
 	if fiche.mort then return end
 	fiche.mort = true
 	combattants[fiche.modele] = nil
+	pcall(figerArme, fiche.modele)
 	if fiche.mannequin then
 		-- MANNEQUIN (mode admin) : pas de score ni de kill feed, il réapparaît à la même place 2 s après
 		local cf = fiche.mannequin
