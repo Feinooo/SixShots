@@ -98,16 +98,13 @@ local SONS_INSPECT_GAIA = {
 	{ moment = 0.78, id = CLAC, volume = 0.65, vitesse = 0.95 },     -- les ailes claquent
 	{ moment = 0.80, id = CARILLON, volume = 0.35, vitesse = 1.5 },  -- éclat final
 }
--- KILL avec le Gaia (moment en SECONDES depuis le kill) : le cristal « chante » un accord (note, quinte, octave
--- = vitesses 1 / 1,5 / 2 du carillon) par-dessus un impact grave et un éclat de verre brisé (Pro Sound Effects)
-local BRISE = "rbxassetid://9114604477" -- Glass Drop 2 (Pro Sound Effects) : verre qui éclate
+-- KILL avec le Gaia (moment en SECONDES depuis le kill) : le VRAI son de kill du jeu reste la base (ClientJeu
+-- le joue toujours, pour qu'à l'oreille ce soit clairement un kill) ; le Gaia ajoute juste une touche cristal
+-- courte par-dessus : un petit coup sourd + deux notes aiguës (quinte puis octave)
 local SONS_KILL_GAIA = {
-	{ moment = 0, id = CLUNK, volume = 0.8, vitesse = 0.75 },              -- impact grave
-	{ moment = 0, id = BRISE, volume = 0.55, vitesse = 1.25, duree = 0.7 }, -- le cristal éclate
-	{ moment = 0, id = CARILLON, volume = 0.75, vitesse = 1.0 },           -- note
-	{ moment = 0.06, id = CARILLON, volume = 0.5, vitesse = 1.5 },         -- quinte
-	{ moment = 0.12, id = CARILLON, volume = 0.4, vitesse = 2.0 },         -- octave (éclat final)
-	{ moment = 0.02, id = WHOOSH, volume = 0.35, vitesse = 0.8 },          -- souffle d'énergie qui se libère
+	{ moment = 0, id = CLUNK, volume = 0.45, vitesse = 0.8 },          -- petit coup sourd
+	{ moment = 0.03, id = CARILLON, volume = 0.35, vitesse = 1.5 },    -- note cristal
+	{ moment = 0.09, id = CARILLON, volume = 0.22, vitesse = 2.0 },    -- éclat aigu
 }
 local SoundService = game:GetService("SoundService")
 local Debris = game:GetService("Debris")
@@ -160,7 +157,7 @@ end
 
 local function doux(x) return x * x * (3 - 2 * x) end
 
--- son du KILL propre au skin : renvoie true si le skin l'a joué (ClientJeu ne joue alors pas le son normal)
+-- touche sonore du KILL propre au skin (par-dessus le son de kill normal) : renvoie true si le skin en a une
 function M.kill(vue, volume)
 	if not vue or vue.type ~= "Sheriff" then return false end
 	vue._skin = vue._skin or analyser(vue)

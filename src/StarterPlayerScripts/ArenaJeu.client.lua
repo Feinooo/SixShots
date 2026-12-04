@@ -2306,10 +2306,9 @@ RE.Touche.OnClientEvent:Connect(function(tete, tue, degats, point, arme)
 		-- déjà affiché au moment du tir (afficherToucheLocal)
 		if tue then
 			hitmarker(tete, true)
-			-- son du kill propre au skin (ex. Gaia : cristal qui éclate), sinon le son normal
-			local ok, joue = false, false
-			if animsSkins and animsSkins.kill then ok, joue = pcall(animsSkins.kill, S.vue, REG.volEffets) end
-			if not (ok and joue) then jouerSon("kill") end
+			-- le son de kill normal TOUJOURS (c'est lui qu'on reconnaît à l'oreille) + la touche du skin par-dessus
+			jouerSon("kill")
+			if animsSkins and animsSkins.kill then pcall(animsSkins.kill, S.vue, REG.volEffets) end
 			S.killPunch = 1
 			S.killCote = (math.random() < 0.5) and -1 or 1
 			S.recul = math.max(S.recul, 1.5)
@@ -3186,6 +3185,14 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	local repos = (1 - math.clamp(m, 0, 1)) * (1 - ads * 0.85)
 	local respiration = CFrame.new(math.sin(t * 0.9) * 0.008 * repos, math.sin(t * 1.8) * 0.013 * repos, 0)
 		* CFrame.Angles(math.sin(t * 1.8 + 0.6) * 0.012 * repos, math.sin(t * 0.7) * 0.006 * repos, math.sin(t * 0.9) * 0.01 * repos)
+	-- BALANCIER EN VISÉE (demande du user) : très léger va-et-vient gauche-droite de l'arme (~3,5 s l'aller-retour),
+	-- en « 8 » très aplati. Purement visuel : la balle part toujours du centre de l'écran.
+	do
+		local f = t * 1.8
+		local x = math.sin(f)
+		respiration = respiration * CFrame.new(x * 0.012 * ads, math.sin(f * 2) * 0.003 * ads, 0)
+			* CFrame.Angles(0, -x * 0.006 * ads, -x * 0.008 * ads)
+	end
 	-- en l'air les bras flottent un peu (le choc du décollage / de l'atterrissage passe par les ressorts)
 	local air = S.enAirAlpha or 0
 	local saut = CFrame.new(0, 0.04 * air, 0) * CFrame.Angles(0.05 * air, 0, 0)
