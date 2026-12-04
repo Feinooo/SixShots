@@ -11,7 +11,7 @@
 	  - recharge  : ailes en pétales, le cristal sort à gauche et disparaît, un nouveau remonte par le bas,
 	                rentre et se verrouille (sursaut), les ailes claquent avec le « clac » du jeu (68-73 %)
 	  - inspection: ailes à 25°, le cristal monte et accélère, les éclats aussi, puis tout se reverrouille
-	Chaque geste a ses sons (listes SONS_*_GAIA plus bas, sous licence).
+	Chaque geste a ses sons (listes SONS_*_GAIA plus bas, sous licence), le kill aussi (M.kill, SONS_KILL_GAIA).
 	Les cotes viennent de blender/build_sheriff_gaia.py (mètres, X gauche, -Y avant, Z haut).
 ]]
 local M = {}
@@ -98,8 +98,20 @@ local SONS_INSPECT_GAIA = {
 	{ moment = 0.78, id = CLAC, volume = 0.65, vitesse = 0.95 },     -- les ailes claquent
 	{ moment = 0.80, id = CARILLON, volume = 0.35, vitesse = 1.5 },  -- éclat final
 }
+-- KILL avec le Gaia (moment en SECONDES depuis le kill) : le cristal « chante » un accord (note, quinte, octave
+-- = vitesses 1 / 1,5 / 2 du carillon) par-dessus un impact grave et un éclat de verre brisé (Pro Sound Effects)
+local BRISE = "rbxassetid://9114604477" -- Glass Drop 2 (Pro Sound Effects) : verre qui éclate
+local SONS_KILL_GAIA = {
+	{ moment = 0, id = CLUNK, volume = 0.8, vitesse = 0.75 },              -- impact grave
+	{ moment = 0, id = BRISE, volume = 0.55, vitesse = 1.25, duree = 0.7 }, -- le cristal éclate
+	{ moment = 0, id = CARILLON, volume = 0.75, vitesse = 1.0 },           -- note
+	{ moment = 0.06, id = CARILLON, volume = 0.5, vitesse = 1.5 },         -- quinte
+	{ moment = 0.12, id = CARILLON, volume = 0.4, vitesse = 2.0 },         -- octave (éclat final)
+	{ moment = 0.02, id = WHOOSH, volume = 0.35, vitesse = 0.8 },          -- souffle d'énergie qui se libère
+}
 local SoundService = game:GetService("SoundService")
 local Debris = game:GetService("Debris")
+local TweenService = game:GetService("TweenService")
 local function jouer(s, volume)
 	local son = Instance.new("Sound")
 	son.SoundId = s.id
@@ -108,13 +120,19 @@ local function jouer(s, volume)
 	son.Parent = SoundService
 	son:Play()
 	Debris:AddItem(son, 4)
+	-- duree = on coupe le son après ce temps (en fondu de 0,25 s)
+	if s.duree then
+		task.delay(s.duree, function()
+			if son.Parent then TweenService:Create(son, TweenInfo.new(0.25), { Volume = 0 }):Play() end
+		end)
+	end
 end
 
 -- précharge des sons (pour qu'ils partent tout de suite la première fois)
 task.spawn(function()
 	local liste = {}
 	local vus = {}
-	for _, l in ipairs({ SONS_RECHARGE_GAIA, SONS_SORTIE_GAIA, SONS_TIR_GAIA, SONS_INSPECT_GAIA }) do
+	for _, l in ipairs({ SONS_RECHARGE_GAIA, SONS_SORTIE_GAIA, SONS_TIR_GAIA, SONS_INSPECT_GAIA, SONS_KILL_GAIA }) do
 		for _, s in ipairs(l) do
 			if not vus[s.id] then
 				vus[s.id] = true
@@ -141,6 +159,17 @@ local function sequence(info, cle, debut, avance, liste, marge, volume)
 end
 
 local function doux(x) return x * x * (3 - 2 * x) end
+
+-- son du KILL propre au skin : renvoie true si le skin l'a joué (ClientJeu ne joue alors pas le son normal)
+function M.kill(vue, volume)
+	if not vue or vue.type ~= "Sheriff" then return false end
+	vue._skin = vue._skin or analyser(vue)
+	if not vue._skin.gaia then return false end
+	for _, s in ipairs(SONS_KILL_GAIA) do
+		if s.moment <= 0 then jouer(s, volume) else task.delay(s.moment, jouer, s, volume) end
+	end
+	return true
+end
 
 -- GESTE de toute l'arme pendant la recharge Gaia (remplace le coup de poignet du barillet classique) :
 -- l'arme se tourne pour montrer la chambre (flanc gauche vers la caméra), petit sursaut quand le cristal part,

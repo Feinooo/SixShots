@@ -2221,7 +2221,10 @@ RE.Touche.OnClientEvent:Connect(function(tete, tue, degats, point, arme)
 		-- déjà affiché au moment du tir (afficherToucheLocal)
 		if tue then
 			hitmarker(tete, true)
-			jouerSon("kill")
+			-- son du kill propre au skin (ex. Gaia : cristal qui éclate), sinon le son normal
+			local ok, joue = false, false
+			if animsSkins and animsSkins.kill then ok, joue = pcall(animsSkins.kill, S.vue, REG.volEffets) end
+			if not (ok and joue) then jouerSon("kill") end
 			S.killPunch = 1
 			S.killCote = (math.random() < 0.5) and -1 or 1
 			S.recul = math.max(S.recul, 1.5)
