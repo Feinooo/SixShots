@@ -520,15 +520,16 @@ end
 for _, p in ipairs(Players:GetPlayers()) do brancherSonsJoueur(p) end
 Players.PlayerAdded:Connect(brancherSonsJoueur)
 
-local function jouerSon(nom, position, volumeMult)
+-- vitesseMult (optionnel) = hauteur imposée (pas de variation au hasard, toujours le même fichier) : sert aux notes
+local function jouerSon(nom, position, volumeMult, vitesseMult)
 	local s = SONS[nom]
 	if not s then return end
-	local id = s.ids and s.ids[math.random(1, #s.ids)] or s.id
+	local id = s.ids and s.ids[vitesseMult and 1 or math.random(1, #s.ids)] or s.id
 	if not id or id == "" then return end
 	local son = modeleSon(id):Clone() -- copie d'un son déjà chargé : il part tout de suite
 	if s.debut and s.debut > 0 then son.TimePosition = s.debut end
 	son.Volume = (s.volume or 0.5) * (volumeMult or 1) * (REG.volEffets or 0.8)
-	son.PlaybackSpeed = (s.vitesse or 1) * (0.95 + math.random() * 0.1)
+	son.PlaybackSpeed = (s.vitesse or 1) * (vitesseMult or (0.95 + math.random() * 0.1))
 	local hote = son
 	if position then
 		hote = Instance.new("Part")
@@ -558,6 +559,49 @@ local function jouerSon(nom, position, volumeMult)
 				TweenService:Create(son, TweenInfo.new(s.fondu, Enum.EasingStyle.Sine, Enum.EasingDirection.In), { Volume = 0 }):Play()
 			end
 		end)
+	end
+end
+
+-- SÉRIE DE KILLS (demande du user) : chaque kill d'une même vie a son propre son, de plus en plus aigu,
+-- jusqu'au 4e ; au 5e (et à chaque kill suivant) : « tou-tou-tou-touuuu », le son « ACE ».
+-- On repart du 1er son dès qu'on meurt. Notes = carillon sous licence Roblox (déjà utilisé par le skin Gaia),
+-- joué à différentes hauteurs : do, mi, sol, do aigu (accord majeur qui monte).
+local NOTE_ID = "rbxassetid://97831431233822"
+local SERIE_HAUTEUR = { 1.0, 1.12, 1.26, 1.41 } -- hauteur du son de kill pour les kills 1 à 4
+task.spawn(function() pcall(function() game:GetService("ContentProvider"):PreloadAsync({ modeleSon(NOTE_ID) }) end) end)
+local function jouerNote(vitesse, volume, duree)
+	local son = modeleSon(NOTE_ID):Clone()
+	son.Volume = volume * (REG.volEffets or 0.8)
+	son.PlaybackSpeed = vitesse
+	son.Parent = SoundService
+	son:Play()
+	Debris:AddItem(son, duree + 1)
+	-- note coupée en douceur au bout de « duree » (courte = « tou », longue = « touuuu »)
+	task.delay(duree, function()
+		if son.Parent then
+			TweenService:Create(son, TweenInfo.new(math.min(0.25, duree), Enum.EasingStyle.Sine, Enum.EasingDirection.In), { Volume = 0 }):Play()
+		end
+	end)
+end
+local function jouerSonKill()
+	S.serieKills = (S.serieKills or 0) + 1
+	local n = S.serieKills
+	if n <= 4 then
+		jouerSon("kill", nil, 1, SERIE_HAUTEUR[n])
+		-- à partir du 2e kill, une note par-dessus, plus aiguë à chaque kill : on entend la série monter
+		if n >= 2 then jouerNote(0.85 + 0.17 * n, 0.35 + 0.05 * n, 0.35) end
+	else
+		-- ACE : le kill bien aigu + « tou-tou-tou-touuuu » (3 notes courtes qui montent, puis une longue en haut)
+		jouerSon("kill", nil, 1.05, 1.5)
+		local notes = {
+			{ 0.06, 1.00, 0.45, 0.09 },
+			{ 0.18, 1.26, 0.50, 0.09 },
+			{ 0.30, 1.50, 0.55, 0.09 },
+			{ 0.42, 2.00, 0.70, 0.90 }, -- touuuu
+		}
+		for _, nt in ipairs(notes) do
+			task.delay(nt[1], jouerNote, nt[2], nt[3], nt[4])
+		end
 	end
 end
 
@@ -2259,6 +2303,7 @@ local function surPerso(perso)
 	end)
 	hum.Died:Connect(function()
 		S.mort = true
+		S.serieKills = 0 -- mort : la série de sons de kill repart du 1er
 		UI.combat.Visible = false
 		detruireVue()
 	end)
@@ -2450,8 +2495,8 @@ RE.Touche.OnClientEvent:Connect(function(tete, tue, degats, point, arme)
 		-- déjà affiché au moment du tir (afficherToucheLocal)
 		if tue then
 			hitmarker(tete, true)
-			-- le son de kill normal TOUJOURS (c'est lui qu'on reconnaît à l'oreille) + la touche du skin par-dessus
-			jouerSon("kill")
+			-- le son de kill normal TOUJOURS (c'est lui qu'on reconnaît à l'oreille, selon la série) + la touche du skin par-dessus
+			jouerSonKill()
 			if animsSkins and animsSkins.kill then pcall(animsSkins.kill, S.vue, REG.volEffets) end
 			S.killPunch = 1
 			S.killCote = (math.random() < 0.5) and -1 or 1
@@ -2468,7 +2513,7 @@ RE.Touche.OnClientEvent:Connect(function(tete, tue, degats, point, arme)
 	-- headshot = « ding », sinon « tock » ; si ça tue, le carillon du kill s'ajoute par-dessus
 	jouerSon(tete and "tete" or "touche")
 	if tue then
-		jouerSon("kill")
+		jouerSonKill()
 		-- KILL : coup de recul satisfaisant (caméra qui claque vers le haut, petit zoom, l'arme rue)
 		S.killPunch = 1
 		S.killCote = (math.random() < 0.5) and -1 or 1
@@ -2507,6 +2552,7 @@ end)
 
 RE.Mort.OnClientEvent:Connect(function(tueur, delai, positionTueur, pvTueur, modeleTueur)
 	S.mort = true
+	S.serieKills = 0
 	S.tueurPos = positionTueur
 	S.specTueur = modeleTueur
 	UI.combat.Visible = false
