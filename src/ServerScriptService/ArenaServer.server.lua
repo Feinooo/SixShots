@@ -1569,6 +1569,7 @@ local VIE = {
 	PENTE = math.rad(24),         -- inclinaison des bouts
 	-- fond (vie perdue) gris un peu clair et transparent : le contour noir se voit tout autour
 	ROUGE = Color3.fromRGB(150, 8, 16), TRAINEE = Color3.fromRGB(255, 150, 150), FOND = Color3.fromRGB(72, 72, 78), FOND_TRANSP = 0.3,
+	TETE = Color3.fromRGB(255, 210, 90), -- traînée sur une tête au Sheriff : le jaune de l'ancienne barre
 }
 -- rectangle tourné dont les bords penchés coupent le MILIEU de la bande en x0 et x1 (studs depuis la gauche)
 local function propsParallelo(x0, x1)
@@ -1616,14 +1617,53 @@ local function barreVie(fiche)
 	local cos = math.cos(VIE.PENTE)
 	local x0, x1 = c0 + VIE.BORD / cos, VIE.L - c0 - VIE.BORD / cos
 	morceau(bandeIn, VIE.FOND, VIE.FOND_TRANSP, x0, x1)
-	local trainee = morceau(bandeIn, VIE.TRAINEE, 0, x0, x1) -- traînée claire quand on prend des dégâts
-	local plein = morceau(bandeIn, VIE.ROUGE, 0, x0, x1)
-	-- barre d'un seul tenant : à 50 PV sur 100 elle est pile à la moitié
+	-- vie et traînée : le parallélogramme ENTIER, montré à travers un masque droit (non tourné) qui part de la
+	-- gauche : à mi-vie la barre est COUPÉE DROIT (demande du user 2026-12-05), les bouts restent penchés.
+	-- Le masque va du coin le plus à gauche de l'intérieur (en bas) au plus à droite (en haut) : pleine vie = rien
+	-- de coupé, 50 PV = pile au milieu.
+	local cIn = (VIE.H - 2 * VIE.BORD) / 2 * math.tan(VIE.PENTE)
+	local gauche, droite = x0 - cIn, x1 + cIn
+	local base = propsParallelo(x0, x1)
+	local function remplissage(couleur)
+		local masque = nouveau("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true }, bandeIn)
+		local f = morceau(masque, couleur, 0, x0, x1)
+		local function regler(p) -- p = part de vie montrée (0 à 1)
+			local w = (gauche + (droite - gauche) * math.clamp(p, 0, 1)) / VIE.L
+			masque.Visible = p > 0.001
+			if not masque.Visible then return end
+			masque.Size = UDim2.fromScale(w, 1)
+			-- le masque rétrécit : on recale le parallélogramme pour qu'il reste au même endroit
+			f.Position = UDim2.fromScale(base.Position.X.Scale / w, 0.5)
+			f.Size = UDim2.fromScale(base.Size.X.Scale / w, base.Size.Y.Scale)
+		end
+		return regler, f
+	end
+	local reglerTrainee, trainee = remplissage(VIE.TRAINEE) -- traînée claire quand on prend des dégâts
+	local reglerPlein = remplissage(VIE.ROUGE)
+	reglerTrainee(1)
+	reglerPlein(1)
+	local pTrainee, anim = 1, 0
 	hum.HealthChanged:Connect(function(pv)
 		local p = math.clamp(pv / math.max(1, hum.MaxHealth), 0, 1)
-		local cible = propsParallelo(x0, x0 + (x1 - x0) * p)
-		for k, v in pairs(cible) do plein[k] = v end
-		TweenService:Create(trainee, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.25), cible):Play()
+		reglerPlein(p)
+		-- tête au Sheriff : la traînée est JAUNE (la couleur de l'ancienne barre), sinon rose clair
+		local a = fiche.derniereAttaque
+		local tete = a and a.tete and a.arme == "Sheriff" and os.clock() - a.t < 0.3
+		trainee.BackgroundColor3 = tete and VIE.TETE or VIE.TRAINEE
+		-- la traînée rejoint la vie après 0,25 s, en 0,45 s (ralentit à la fin)
+		anim += 1
+		local id = anim
+		task.spawn(function()
+			task.wait(0.25)
+			local depart, t0 = pTrainee, os.clock()
+			while id == anim and bb.Parent do
+				local k = math.min(1, (os.clock() - t0) / 0.45)
+				pTrainee = depart + (p - depart) * (1 - (1 - k) ^ 2)
+				reglerTrainee(pTrainee)
+				if k >= 1 then break end
+				RunService.Heartbeat:Wait()
+			end
+		end)
 	end)
 end
 

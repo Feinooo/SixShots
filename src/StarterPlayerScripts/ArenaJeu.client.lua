@@ -632,22 +632,30 @@ end
 
 -- ACE DU SHERIFF GAIA (5e kill et après) : après plusieurs essais (phrase de 4 notes, « rafale »), le user a choisi
 -- le 2026-12-05 de revenir à l'ANCIEN ACE propre au skin : ailes, arpège et accord cristal (AnimsSkins.ace),
--- avec la couche finale par-dessus. Ajout du user (même jour) : ça démarre sur le « tam » du 4e kill (au lieu du kill
--- plus aigu), et une montée d'orchestre part en même temps et finit sur un impact sec (~2,6 s après le kill)
+-- avec la couche finale par-dessus. Ajouts du user (même jour) :
+--  - TOUT le son du 4e kill par-dessus (le « tam » 1.41 + sa note cristal + la touche « cling » du skin)
+--  - une montée d'orchestre qui finit sur un arrêt SEC, et cet arrêt doit arriver TÔT : dans le fichier (3,45 s) la
+--    montée culmine à ~3,3 s et s'arrête net à 3,45 s -> on la démarre à 2,3 s, en 1,3x : l'arrêt tombe ~0,9 s après
+--    le kill, juste après le grand accord cristal de l'ACE (0,45 s)
 local ACE_MONTEE = "rbxassetid://9039693350" -- APM Music « Dramatic Whoosh » : montée d'orchestre qui finit par un stop
+local MONTEE = { DEBUT = 2.3, VITESSE = 1.3, VOLUME = 0.7 }
 task.spawn(function()
 	pcall(function() game:GetService("ContentProvider"):PreloadAsync({ modeleSon(ACE_MONTEE) }) end)
 end)
 local function jouerAceGaia()
 	if animsSkins and animsSkins.ace then pcall(animsSkins.ace, S.vue, REG.volEffets) end
+	-- le son du 4e kill, en entier (comme jouerSonKill pour n = 4, + la touche du skin)
 	jouerSon("kill", nil, 1, SERIE_HAUTEUR[4])
+	jouerNote(0.85 + 0.17 * 4, 0.35 + 0.05 * 4, 0.35)
+	if animsSkins and animsSkins.kill then pcall(animsSkins.kill, S.vue, REG.volEffets) end
 	jouerCoucheFinaleAce()
 	local son = modeleSon(ACE_MONTEE):Clone()
-	son.Volume = 0.6 * (REG.volEffets or 0.8)
-	son.PlaybackSpeed = 1.3 -- (3,4 s -> ~2,6 s : l'impact arrive juste après la fin de l'ACE)
+	son.Volume = MONTEE.VOLUME * (REG.volEffets or 0.8)
+	son.PlaybackSpeed = MONTEE.VITESSE
+	son.TimePosition = MONTEE.DEBUT
 	son.Parent = SoundService
 	son:Play()
-	Debris:AddItem(son, 4)
+	Debris:AddItem(son, 3)
 end
 
 -- Chaque N-ième kill d'une vie sonne TOUJOURS pareil (même fichier, même hauteur, aucun hasard) ; la série
