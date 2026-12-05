@@ -44,7 +44,7 @@ local CONFIG = {
 	NETTOYER = true,             -- supprime la Baseplate et la SpawnLocation du modèle de base
 
 	JOUEURS_MIN = 2,             -- joueurs prêts nécessaires SANS bots
-	REMPLIR_AVEC_BOTS = 6,       -- complète avec des bots jusqu'à ce nombre de combattants (0 = pas de bots)
+	REMPLIR_AVEC_BOTS = 8,       -- complète avec des bots jusqu'à ce nombre de combattants (0 = pas de bots) ; 8 par game depuis le 2026-12-05
 	DUREE_VOTE = 15,
 	DUREE_MATCH = 240,
 	DUREE_FIN = 10,
@@ -1566,9 +1566,9 @@ end
 -- (demande du user 2026-12-05). Roblox n'a pas de forme penchée : un grand rectangle TOURNÉ, coupé en haut et en
 -- bas par une bande (ClipsDescendants), donne un parallélogramme. Cotes en studs : même forme à toutes les distances.
 local VIE = {
-	BB = Vector2.new(4.8, 1.32), -- taille du BillboardGui (studs)
+	BB = Vector2.new(4.65, 1.32), -- taille du BillboardGui (studs)
 	MIN_PX = 70,                 -- + 70 px de large en plus : de loin la barre ne devient jamais minuscule
-	L = 4.1, H = 0.52,            -- barre, contour compris (2026-12-05 : agrandie 2 fois, puis « rapetisser un peu » avec un contour plus épais)
+	L = 3.95, H = 0.52,           -- barre, contour compris (2026-12-05 : agrandie 2 fois, puis « rapetisser un peu » avec un contour plus épais)
 	BORD = 0.12,                  -- épaisseur du contour noir (épaissi le 2026-12-05, demande du user)
 	PENTE = math.rad(24),         -- inclinaison des bouts
 	-- fond (vie perdue) gris un peu clair et transparent : le contour noir se voit tout autour
