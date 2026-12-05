@@ -64,7 +64,6 @@ do
 			.. "\nF3 DUMMY  -  F4 REMOVE DUMMIES  -  F5 BOTS " .. (ReplicatedStorage:GetAttribute("BotsEnPause") and "PAUSED" or "ACTIVE")
 			.. "\nF6 BULLET DEBUG " .. (joueur:GetAttribute("DebugBalles") and "ON" or "OFF")
 			.. "  -  F8 SLOW BULLETS " .. (((ReplicatedStorage:GetAttribute("TempsBalles") or 1) < 1) and "ON" or "OFF")
-			.. "\n7 / 8 / 9 : 5TH KILL SOUND A / B / C"
 		label.TextColor3 = on and Color3.fromRGB(255, 200, 60) or Color3.fromRGB(170, 170, 175)
 	end
 	joueur:GetAttributeChangedSignal("Admin"):Connect(majAdmin)
@@ -631,21 +630,16 @@ local function jouerCoucheFinaleAce()
 	end
 end
 
--- ACE DU SHERIFF GAIA (5e kill et après) : la phrase de 4 notes cristal (sol sol la DO) n'a pas plu au user
--- (2026-12-05, « essaye autre chose ») -> 3 versions VRAIMENT différentes, à écouter en jeu en mode admin avec les
--- touches 7 / 8 / 9 (la dernière écoutée devient celle du jeu, attribut joueur « AceChoix ») :
---  A « RAFALE » : 4 fois le MÊME « tam » que le 4e kill (le son de kill entier, pas coupé, pas de note par-dessus),
---    de plus en plus fort, rythme tammmm tammmm tammm tammmmm ; le dernier est porté par un gros BOOM grave
---  B « CINÉMA » : le « tam » du 4e kill, puis une montée d'orchestre qui finit par un impact sec (APM Music)
---  C « CRISTAL » : l'ancien ACE du skin (ailes, arpège et accord cristal) que le user aimait avant
+-- ACE DU SHERIFF GAIA (5e kill et après), version « RAFALE » choisie par le user le 2026-12-05 (parmi 3 essais) :
+-- 4 fois le MÊME « tam » que le 4e kill (le son de kill entier, pas de note par-dessus), de plus en plus fort,
+-- rythme tammmm tammmm tammm tammmmm ; le dernier est porté par un gros BOOM grave + petits éclats qui retombent
 local ACE_BOOM = "rbxassetid://9125484367"  -- Pro Sound Effects : coup grave, gros boom qui résonne
-local ACE_SWELL = "rbxassetid://9039693350" -- APM Music : montée d'orchestre qui finit par un stop
 task.spawn(function()
-	pcall(function() game:GetService("ContentProvider"):PreloadAsync({ modeleSon(ACE_BOOM), modeleSon(ACE_SWELL) }) end)
+	pcall(function() game:GetService("ContentProvider"):PreloadAsync({ modeleSon(ACE_BOOM) }) end)
 end)
-local ACES = {}
-ACES.A = function()
-	-- { moment (s), volume } : même hauteur que le 4e kill (1.41)
+local function jouerAceGaia()
+	if animsSkins and animsSkins.kill then pcall(animsSkins.kill, S.vue, REG.volEffets) end
+	-- { moment (s), volume } : même hauteur que le 4e kill
 	local tams = { { 0.00, 0.80 }, { 0.22, 0.88 }, { 0.44, 0.95 }, { 0.64, 1.10 } }
 	for i, t in ipairs(tams) do
 		task.delay(t[1], function()
@@ -657,34 +651,6 @@ ACES.A = function()
 		end)
 	end
 end
-ACES.B = function()
-	jouerSon("kill", nil, 1, SERIE_HAUTEUR[4])
-	local son = modeleSon(ACE_SWELL):Clone()
-	son.Volume = 0.7 * (REG.volEffets or 0.8)
-	son.PlaybackSpeed = 1.3 -- (3 s -> ~2,3 s : la montée arrive plus vite sur l'impact)
-	son.Parent = SoundService
-	son:Play()
-	Debris:AddItem(son, 4)
-end
-ACES.C = function()
-	if animsSkins and animsSkins.ace then pcall(animsSkins.ace, S.vue, REG.volEffets) end
-	jouerSon("kill", nil, 1.05, 1.5)
-	jouerCoucheFinaleAce()
-end
-local function jouerAceGaia()
-	local choix = joueur:GetAttribute("AceChoix")
-	local f = ACES[choix] or ACES.A
-	if f ~= ACES.C and animsSkins and animsSkins.kill then pcall(animsSkins.kill, S.vue, REG.volEffets) end
-	f()
-end
--- mode admin : 7 / 8 / 9 = écouter l'ACE A / B / C (et le garder pour les vrais kills)
-UserInputService.InputBegan:Connect(function(input, gpe)
-	if gpe or not joueur:GetAttribute("Admin") then return end
-	local choix = ({ [Enum.KeyCode.Seven] = "A", [Enum.KeyCode.Eight] = "B", [Enum.KeyCode.Nine] = "C" })[input.KeyCode]
-	if not choix then return end
-	joueur:SetAttribute("AceChoix", choix)
-	jouerAceGaia()
-end)
 
 -- Chaque N-ième kill d'une vie sonne TOUJOURS pareil (même fichier, même hauteur, aucun hasard) ; la série
 -- repart de 0 à la mort et à chaque nouveau perso (réapparition, retour au lobby).
@@ -697,7 +663,7 @@ local function jouerSonKill(auSheriff)
 		-- à partir du 2e kill, une note par-dessus, plus aiguë à chaque kill : on entend la série monter
 		if n >= 2 then jouerNote(0.85 + 0.17 * n, 0.35 + 0.05 * n, 0.35) end
 	elseif auSheriff and animsSkins and animsSkins.gaia and select(2, pcall(animsSkins.gaia, S.vue)) == true then
-		-- ACE du skin Gaia : version choisie (A / B / C, voir ACES)
+		-- ACE du skin Gaia : la « rafale » (voir jouerAceGaia)
 		jouerAceGaia()
 		return true
 	else
