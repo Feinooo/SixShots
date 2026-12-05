@@ -632,11 +632,22 @@ end
 
 -- ACE DU SHERIFF GAIA (5e kill et après) : après plusieurs essais (phrase de 4 notes, « rafale »), le user a choisi
 -- le 2026-12-05 de revenir à l'ANCIEN ACE propre au skin : ailes, arpège et accord cristal (AnimsSkins.ace),
--- avec le kill bien aigu et la couche finale par-dessus
+-- avec la couche finale par-dessus. Ajout du user (même jour) : ça démarre sur le « tam » du 4e kill (au lieu du kill
+-- plus aigu), et une montée d'orchestre part en même temps et finit sur un impact sec (~2,6 s après le kill)
+local ACE_MONTEE = "rbxassetid://9039693350" -- APM Music « Dramatic Whoosh » : montée d'orchestre qui finit par un stop
+task.spawn(function()
+	pcall(function() game:GetService("ContentProvider"):PreloadAsync({ modeleSon(ACE_MONTEE) }) end)
+end)
 local function jouerAceGaia()
 	if animsSkins and animsSkins.ace then pcall(animsSkins.ace, S.vue, REG.volEffets) end
-	jouerSon("kill", nil, 1.05, 1.5)
+	jouerSon("kill", nil, 1, SERIE_HAUTEUR[4])
 	jouerCoucheFinaleAce()
+	local son = modeleSon(ACE_MONTEE):Clone()
+	son.Volume = 0.6 * (REG.volEffets or 0.8)
+	son.PlaybackSpeed = 1.3 -- (3,4 s -> ~2,6 s : l'impact arrive juste après la fin de l'ACE)
+	son.Parent = SoundService
+	son:Play()
+	Debris:AddItem(son, 4)
 end
 
 -- Chaque N-ième kill d'une vie sonne TOUJOURS pareil (même fichier, même hauteur, aucun hasard) ; la série

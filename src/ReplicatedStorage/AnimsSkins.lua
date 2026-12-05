@@ -103,8 +103,8 @@ local SONS_INSPECT_GAIA = {
 -- courte par-dessus : un petit coup sourd + deux notes aiguës (quinte puis octave)
 local SONS_KILL_GAIA = {
 	{ moment = 0, id = CLUNK, volume = 0.45, vitesse = 0.8 },          -- petit coup sourd
-	{ moment = 0.03, id = CARILLON, volume = 0.35, vitesse = 1.5 },    -- note cristal
-	{ moment = 0.09, id = CARILLON, volume = 0.22, vitesse = 2.0 },    -- éclat aigu
+	{ moment = 0.03, id = CARILLON, volume = 0.48, vitesse = 1.5 },    -- note cristal (« cling », un peu plus fort le 2026-12-05)
+	{ moment = 0.09, id = CARILLON, volume = 0.30, vitesse = 2.0 },    -- éclat aigu
 }
 -- ACE avec le Gaia (à partir du 5e kill d'une même vie, demande du user : « un son comme si j'avais fait un ACE,
 -- en rapport avec le skin ») : moment en SECONDES. Plus long et plus grand qu'un kill (~1,6 s) :
