@@ -373,7 +373,9 @@ end
 -- travers les murs). Roblox limite à 31 Highlight par écran : on reste large (12 joueurs max).
 -- CONTOUR BLEU tant que le perso est PROTÉGÉ (bouclier d'apparition, demande du user 2026-12-05 : on voit qu'il est
 -- invulnérable), puis fondu vers le rouge dès qu'on peut le toucher.
-local CONTOUR = { ROUGE = Color3.fromRGB(255, 45, 45), BLEU = Color3.fromRGB(60, 160, 255), FONDU = 0.35 }
+-- 2026-12-05 (nuit) : bleu plus voyant au respawn (le user), sans exagérer : bleu plus vif, contour plein,
+-- remplissage 0,62 au lieu de 0,8 (le perso reste lisible dessous).
+local CONTOUR = { ROUGE = Color3.fromRGB(255, 45, 45), BLEU = Color3.fromRGB(40, 150, 255), FONDU = 0.35, REMPLI_BLEU = 0.62 }
 task.spawn(function()
 	while true do
 		for _, modele in ipairs(ciblesTir()) do
@@ -385,9 +387,9 @@ task.spawn(function()
 				h = Instance.new("Highlight")
 				h.Name = "ContourEnnemi"
 				h.FillColor = CONTOUR.BLEU
-				h.FillTransparency = protege and 0.8 or 1
+				h.FillTransparency = protege and CONTOUR.REMPLI_BLEU or 1
 				h.OutlineColor = protege and CONTOUR.BLEU or CONTOUR.ROUGE
-				h.OutlineTransparency = 0.1
+				h.OutlineTransparency = 0
 				h.DepthMode = Enum.HighlightDepthMode.Occluded
 				h:SetAttribute("Protege", protege)
 				h.Adornee = modele
@@ -397,7 +399,7 @@ task.spawn(function()
 			elseif h and h:GetAttribute("Protege") ~= protege then
 				h:SetAttribute("Protege", protege)
 				TweenService:Create(h, TweenInfo.new(CONTOUR.FONDU, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-					OutlineColor = protege and CONTOUR.BLEU or CONTOUR.ROUGE, FillTransparency = protege and 0.8 or 1,
+					OutlineColor = protege and CONTOUR.BLEU or CONTOUR.ROUGE, FillTransparency = protege and CONTOUR.REMPLI_BLEU or 1,
 				}):Play()
 			end
 		end

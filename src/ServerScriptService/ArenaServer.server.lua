@@ -1528,27 +1528,23 @@ local function enleverProtection(fiche)
 	end
 end
 
--- PROTECTION D'APPARITION : pas de bulle, l'icône de BOUCLIER (cartoon) COLLÉE SUR LE TORSE, devant ET dans le dos,
--- avec le contour bleu du client. 2026-12-05 (nuit) : le user la veut « figée sur le torse » (elle tourne avec le
--- perso, comme un autocollant) au lieu d'une icône qui fait toujours face à la caméra.
--- SurfaceGui sur les faces avant / arrière de UpperTorso (Torso en R6) ; LightInfluence 0 = couleurs mates franches.
+-- PROTECTION D'APPARITION : pas de bulle, l'icône de BOUCLIER (cartoon) AU-DESSUS DE L'AVATAR (au-dessus de la barre
+-- de vie), avec le contour bleu du client. Historique 2026-12-05 : au-dessus de la tête -> sur le torse -> collée sur
+-- le torse -> le user la veut finalement de nouveau AU-DESSUS de l'avatar.
 local function iconeBouclier(fiche, modele, permanent)
-	local corps = modele:FindFirstChild("UpperTorso") or modele:FindFirstChild("Torso")
-	if not corps then return end
-	for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
-		local sg = nouveau("SurfaceGui", {
-			Name = "ArenaBouclier", Face = face, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
-			PixelsPerStud = 100, LightInfluence = 0, AlwaysOnTop = false, MaxDistance = 250, ResetOnSpawn = false,
-			ClipsDescendants = false,
-		}, corps)
-		nouveau("ImageLabel", {
-			-- 85 % de la face, centré ; Fit garde la forme du bouclier quelle que soit la largeur du torse
-			Name = "Icone", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(0.85, 0.85), BackgroundTransparency = 1,
-			Image = CONFIG.IMAGE_BOUCLIER, ScaleType = Enum.ScaleType.Fit,
-		}, sg)
-		if not permanent then Debris:AddItem(sg, CONFIG.PROTECTION) end
-	end
+	local tete = modele:FindFirstChild("Head")
+	if not tete then return end
+	local bb = nouveau("BillboardGui", {
+		-- 1,3 stud + 18 px : grand de près, et jamais minuscule de loin. Pas AlwaysOnTop : invisible à travers les murs.
+		Name = "ArenaBouclier", Size = UDim2.new(1.3, 18, 1.3, 18), StudsOffsetWorldSpace = Vector3.new(0, 4, 0),
+		AlwaysOnTop = false, MaxDistance = 250, LightInfluence = 0, ResetOnSpawn = false,
+	}, tete)
+	if fiche.joueur then bb.PlayerToHideFrom = fiche.joueur end
+	nouveau("ImageLabel", {
+		Name = "Icone", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
+		Image = CONFIG.IMAGE_BOUCLIER, ScaleType = Enum.ScaleType.Fit,
+	}, bb)
+	if not permanent then Debris:AddItem(bb, CONFIG.PROTECTION) end
 end
 
 -- BARRE DE VIE au-dessus de la tête (cachée pour soi-même) : PARALLÉLOGRAMME à contour noir, vie rouge sang
