@@ -110,6 +110,9 @@ local MVT = { SAUT = 49, GRAVITE_EN_PLUS = -20, VISEE = 12, GLISSE_DEPART = 48, 
 --  FREIN = touches à l'opposé de l'élan (demi-tour) : la vitesse en trop retombe plus vite
 local ELAN = { GARDE = 0.85, BONUS = 1.12, BONUS_CHAINE = 1.12, MIN = 32, MAX = 46, PERTE_AIR = 0.05, ATTERRISSAGE = 7,
 	TOURNE_SOL = 7, TOURNE_AIR = 4, FREIN = 6 }
+-- PETIT BOOST de vitesse après un kill au couteau (demande du user 2026-12-05 : « vraiment petit, un court instant »,
+-- pour être avantagé dans le combat suivant) : +12 % pendant 1,5 s, qui s'efface en douceur sur la fin
+local BOOST_COUTEAU = { BONUS = 0.12, DUREE = 1.5 }
 local function lireConfig()
 	local ok, t = pcall(function() return HttpService:JSONDecode(ReplicatedStorage:GetAttribute("Config") or "") end)
 	if ok and type(t) == "table" then
@@ -364,26 +367,37 @@ end
 
 -- CONTOUR ROUGE sur les ennemis (joueurs + bots) : on les repère mieux. Seulement la partie visible (pas à
 -- travers les murs). Roblox limite à 31 Highlight par écran : on reste large (12 joueurs max).
+-- CONTOUR BLEU tant que le perso est PROTÉGÉ (bouclier d'apparition, demande du user 2026-12-05 : on voit qu'il est
+-- invulnérable), puis fondu vers le rouge dès qu'on peut le toucher.
+local CONTOUR = { ROUGE = Color3.fromRGB(255, 45, 45), BLEU = Color3.fromRGB(60, 160, 255), FONDU = 0.35 }
 task.spawn(function()
 	while true do
 		for _, modele in ipairs(ciblesTir()) do
 			local hum = modele:FindFirstChildOfClass("Humanoid")
 			local h = modele:FindFirstChild("ContourEnnemi")
 			local vivant = hum and hum.Health > 0
+			local protege = modele:FindFirstChild("ArenaProtection") ~= nil
 			if vivant and not h then
 				h = Instance.new("Highlight")
 				h.Name = "ContourEnnemi"
-				h.FillTransparency = 1
-				h.OutlineColor = Color3.fromRGB(255, 45, 45)
+				h.FillColor = CONTOUR.BLEU
+				h.FillTransparency = protege and 0.8 or 1
+				h.OutlineColor = protege and CONTOUR.BLEU or CONTOUR.ROUGE
 				h.OutlineTransparency = 0.1
 				h.DepthMode = Enum.HighlightDepthMode.Occluded
+				h:SetAttribute("Protege", protege)
 				h.Adornee = modele
 				h.Parent = modele
 			elseif h and not vivant then
 				h:Destroy()
+			elseif h and h:GetAttribute("Protege") ~= protege then
+				h:SetAttribute("Protege", protege)
+				TweenService:Create(h, TweenInfo.new(CONTOUR.FONDU, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+					OutlineColor = protege and CONTOUR.BLEU or CONTOUR.ROUGE, FillTransparency = protege and 0.8 or 1,
+				}):Play()
 			end
 		end
-		task.wait(0.5)
+		task.wait(0.1)
 	end
 end)
 
@@ -616,6 +630,34 @@ local function jouerCoucheFinaleAce()
 	end
 end
 
+-- ACE DU SHERIFF GAIA (demande du user 2026-12-05) : les kills 1 à 4 montent (tam, tamm, tammm, tammmm) ; au 5e et
+-- après, 4 « tam » à la suite avec le MÊME son que la série (kill + note cristal) : « tammmm tammmm tammm tammmmm »
+-- = long, long, court, très long. Mélodie sol - sol - la - DO qui se pose (ça sonne « fini »), sans rien qui se
+-- chevauche trop : c'est voulu doux et fluide. Sous le dernier tam : l'accord do-sol et le scintillement, très bas.
+-- { moment (s), hauteur du kill, hauteur de la note, duree (s) } ; notes pile sur celles de la touche du skin Gaia
+-- (1.5 et 2.0) : deux notes presque pareilles « frottent », ce ne serait plus fluide
+local KILL_ID = SONS.kill.ids[1]
+local PHRASE_ACE = {
+	{ 0.00, 1.41, 1.50, 0.42 }, -- tammmm  (sol)
+	{ 0.26, 1.41, 1.50, 0.42 }, -- tammmm  (sol)
+	{ 0.52, 1.50, 1.68, 0.24 }, -- tammm   (la, plus court)
+	{ 0.72, 1.59, 2.00, 1.10 }, -- tammmmm (DO, le plus long, tout en haut)
+}
+local function jouerPhraseAce()
+	for i, p in ipairs(PHRASE_ACE) do
+		local dernier = i == #PHRASE_ACE
+		task.delay(p[1], function()
+			jouerNote(p[2], SONS.kill.volume * (dernier and 1.05 or 0.95), p[4], KILL_ID)
+			jouerNote(p[3], dernier and 0.6 or 0.5, p[4])
+			if dernier then
+				jouerNote(1.0, 0.16, 1.2)               -- accord : do
+				jouerNote(1.5, 0.12, 1.2)               --          sol
+				jouerNote(1.6, 0.16, 0.9, FINAL_ESPRIT) -- scintillement d'éclats
+			end
+		end)
+	end
+end
+
 -- Chaque N-ième kill d'une vie sonne TOUJOURS pareil (même fichier, même hauteur, aucun hasard) ; la série
 -- repart de 0 à la mort et à chaque nouveau perso (réapparition, retour au lobby).
 -- renvoie true si c'est l'ACE PROPRE AU SKIN qui a été joué (alors on ne rejoue pas la petite touche de kill du skin)
@@ -626,10 +668,10 @@ local function jouerSonKill(auSheriff)
 		jouerSon("kill", nil, 1, SERIE_HAUTEUR[n])
 		-- à partir du 2e kill, une note par-dessus, plus aiguë à chaque kill : on entend la série monter
 		if n >= 2 then jouerNote(0.85 + 0.17 * n, 0.35 + 0.05 * n, 0.35) end
-	elseif auSheriff and animsSkins and animsSkins.ace and select(2, pcall(animsSkins.ace, S.vue, REG.volEffets)) == true then
-		-- ACE du SKIN (ex. Gaia : ailes, cristal, accord cristal) par-dessus le kill bien aigu + la couche finale
-		jouerSon("kill", nil, 1.05, 1.5)
-		jouerCoucheFinaleAce()
+	elseif auSheriff and animsSkins and animsSkins.gaia and select(2, pcall(animsSkins.gaia, S.vue)) == true then
+		-- ACE du skin Gaia : « tammmm tammmm tammm tammmmm » (jouerPhraseAce) + la petite touche du skin au début
+		if animsSkins.kill then pcall(animsSkins.kill, S.vue, REG.volEffets) end
+		jouerPhraseAce()
 		return true
 	else
 		jouerCoucheFinaleAce()
@@ -1943,7 +1985,9 @@ local function tirer()
 	-- c'est NOTRE écran qui décide du touché (hitbox Arène des revolvers, testerTir) ; le serveur vérifie avec
 	-- les hitbox replacées à l'heure du tir. Retour (hitmarker, son, chiffre) tout de suite, sans attendre.
 	local touche = testerTir(origine, dir, CFG.portee)
-	RE.Tir:FireServer(origine, dir, touche and touche.partie or nil, touche and touche.zone or nil, workspace:GetServerTimeNow())
+	-- (dernier argument : OÙ on voyait la partie touchée, pour la 2e chance du serveur si sa remontée dans le temps rate)
+	RE.Tir:FireServer(origine, dir, touche and touche.partie or nil, touche and touche.zone or nil, workspace:GetServerTimeNow(),
+		touche and touche.partie.Position or nil)
 	if touche and afficherToucheLocal then afficherToucheLocal(touche) end
 	local kick = S.vise and 0.03 or 0.045
 	S.pitch += kick
@@ -2053,20 +2097,89 @@ local function relacheGlisser() end
 ---------------------------------------------------------------------------
 -- TOUCHES
 ---------------------------------------------------------------------------
--- JUMP PADS : quand ton perso touche un pad, il est propulsé vers la plateforme visée
+-- JUMP PADS (refaits le 2026-12-05, clip du user : en arrivant de côté, en glissade ou en sautant, le pad le faisait
+-- à peine décoller puis l'envoyait dans un mur) : le perso est PILOTÉ à chaque image jusqu'au centre de la plateforme
+-- du haut (attribut « Cible » du pad, posé par le serveur), quelle que soit sa vitesse en arrivant. Même calcul que
+-- pour les bots (serveur) : parabole qui monte HAUT studs au-dessus de la cible, avance à plat qui ralentit en
+-- arrivant (on se pose pile au centre, sans glisser hors de la plateforme).
+local VOL_PAD = { HAUT = 9, GRAVITE = 150, RAPPEL = 10 }
+local function volPad(depart, cible)
+	local g = VOL_PAD.GRAVITE
+	local apex = math.max(depart.Y, cible.Y) + VOL_PAD.HAUT
+	local montee = math.sqrt(2 * (apex - depart.Y) / g)
+	local descente = math.sqrt(2 * (apex - cible.Y) / g)
+	return { depart = depart, cible = cible, duree = montee + descente, vy = g * montee, debut = os.clock() }
+end
+-- position et vitesse voulues t secondes après le départ
+local function posVol(v, t)
+	local g = VOL_PAD.GRAVITE
+	local u = math.clamp(t / v.duree, 0, 1)
+	local plat = Vector3.new(v.cible.X - v.depart.X, 0, v.cible.Z - v.depart.Z)
+	local y = v.depart.Y + v.vy * t - 0.5 * g * t * t
+	local pos = Vector3.new(v.depart.X, y, v.depart.Z) + plat * math.sin(u * math.pi / 2)
+	local vit = plat * (math.cos(u * math.pi / 2) * math.pi / 2 / v.duree) + Vector3.new(0, v.vy - g * t, 0)
+	return pos, vit
+end
+local padsListe = {}
+local function lancerVolPad(pad)
+	local perso = joueur.Character
+	local hrp = perso and perso:FindFirstChild("HumanoidRootPart")
+	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
+	local cible = pad:GetAttribute("Cible")
+	if not hrp or not hum or hrp.Anchored or S.mort or S.vol or typeof(cible) ~= "Vector3" then return end
+	if os.clock() < (S.padRecharge or 0) then return end
+	S.vol = volPad(hrp.Position, cible)
+	S.padFin = S.vol.debut + S.vol.duree
+	S.padRecharge = S.padFin + 0.5
+	S.glisse = nil
+	S.glisseTampon = nil
+	S.elan = nil
+	S.accroupi = false
+	hum:ChangeState(Enum.HumanoidStateType.Jumping)
+	local _, vit = posVol(S.vol, 0)
+	hrp.AssemblyLinearVelocity = vit
+end
+-- à chaque image : un pad sous les pieds (même pris de côté, en glissade ou en retombant d'un saut) -> décollage ;
+-- en vol -> le perso suit la trajectoire (on corrige l'écart, il ne peut pas en sortir)
+local function majPads(hum, hrp)
+	local v = S.vol
+	if v then
+		local t = os.clock() - v.debut
+		if t >= v.duree then
+			local vel = hrp.AssemblyLinearVelocity
+			hrp.AssemblyLinearVelocity = Vector3.new(0, math.min(vel.Y, 0), 0)
+			S.vol = nil
+			return
+		end
+		local pos, vit = posVol(v, t)
+		hrp.AssemblyLinearVelocity = vit + (pos - hrp.Position) * VOL_PAD.RAPPEL
+		local etat = hum:GetState()
+		if t < v.duree * 0.8 and etat ~= Enum.HumanoidStateType.Jumping and etat ~= Enum.HumanoidStateType.Freefall then
+			hum:ChangeState(Enum.HumanoidStateType.Freefall)
+		end
+		return
+	end
+	if S.mort or os.clock() < (S.padRecharge or 0) then return end
+	local p = hrp.Position
+	for i = #padsListe, 1, -1 do
+		local pad = padsListe[i]
+		if not pad.Parent then
+			table.remove(padsListe, i)
+		else
+			local d = p - pad.Position
+			local r = math.max(pad.Size.X, pad.Size.Z) / 2 + 1.2
+			if d.Y > -1 and d.Y < 4.5 and d.X * d.X + d.Z * d.Z <= r * r then
+				lancerVolPad(pad)
+				return
+			end
+		end
+	end
+end
 local function brancherPad(pad)
+	if not table.find(padsListe, pad) then table.insert(padsListe, pad) end
 	pad.Touched:Connect(function(touche)
 		local perso = joueur.Character
-		if not perso or not touche:IsDescendantOf(perso) or S.mort then return end
-		if os.clock() < (S.padRecharge or 0) then return end
-		local hrp = perso:FindFirstChild("HumanoidRootPart")
-		if not hrp then return end
-		S.padRecharge = os.clock() + 0.4
-		S.padPoussee = pad:GetAttribute("Poussee") or Vector3.zero
-		S.padFin = os.clock() + (pad:GetAttribute("Duree") or 0.8)
-		S.glisse = nil
-		S.elan = nil
-		hrp.AssemblyLinearVelocity = Vector3.new(S.padPoussee.X, pad:GetAttribute("Hauteur") or 80, S.padPoussee.Z)
+		if perso and touche:IsDescendantOf(perso) then lancerVolPad(pad) end
 	end)
 end
 for _, pad in ipairs(CollectionService:GetTagged("ArenaPad")) do brancherPad(pad) end
@@ -2289,6 +2402,7 @@ joueur:GetAttributeChangedSignal("EnArene"):Connect(appliquerMode)
 local function surPerso(perso)
 	S.mort = false
 	S.serieKills = 0 -- nouveau perso (réapparition, nouveau match) : la série de sons de kill repart du 1er
+	S.vol, S.padFin, S.boostCouteau = nil, nil, nil -- pas de vol de jump pad ni de boost hérités de l'ancien perso
 	S.glisse = nil
 	S.accroupi = false
 	S.accroupiMobile = false
@@ -2557,6 +2671,7 @@ RE.Touche.OnClientEvent:Connect(function(tete, tue, degats, point, arme)
 	jouerSon(tete and "tete" or "touche")
 	if tue then
 		jouerSonKill()
+		if arme == "Knife" then S.boostCouteau = os.clock() + BOOST_COUTEAU.DUREE end -- petit boost de vitesse
 		-- KILL : coup de recul satisfaisant (caméra qui claque vers le haut, petit zoom, l'arme rue)
 		S.killPunch = 1
 		S.killCote = (math.random() < 0.5) and -1 or 1
@@ -2715,6 +2830,11 @@ local function deplacer(dt, hum, hrp, fige)
 		end
 	end
 	if fige or S.uiOuverte then vitesse = fige and 0 or vitesse end
+	-- petit boost après un kill au couteau (BOOST_COUTEAU), qui s'efface sur les 40 derniers % (pas en glissade)
+	local boost = S.boostCouteau and S.boostCouteau - os.clock()
+	if boost and boost > 0 and not S.glisse and not fige then
+		vitesse *= 1 + BOOST_COUTEAU.BONUS * math.min(1, boost / (BOOST_COUTEAU.DUREE * 0.4))
+	end
 	hum.WalkSpeed = vitesse
 	if CLAVIER or S.glisse then
 		hum:Move(S.uiOuverte and Vector3.zero or dir, false)
@@ -3412,11 +3532,8 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			local enLAir = etat == Enum.HumanoidStateType.Jumping or etat == Enum.HumanoidStateType.Freefall
 			force.Enabled = ok and enLAir and os.clock() >= (S.padFin or 0)
 		end
-		-- en vol après un jump pad : on garde la poussée horizontale (sinon Roblox la freine en l'air)
-		if os.clock() < (S.padFin or 0) and S.padPoussee then
-			local v = hrp.AssemblyLinearVelocity
-			hrp.AssemblyLinearVelocity = Vector3.new(S.padPoussee.X, v.Y, S.padPoussee.Z)
-		end
+		-- JUMP PADS : pad sous les pieds -> décollage, puis vol piloté jusqu'à la plateforme du haut
+		majPads(hum, hrp)
 		if not S.attenteYaw then
 			hum.AutoRotate = false
 			hrp.CFrame = CFrame.new(hrp.Position) * CFrame.Angles(0, S.yaw, 0)

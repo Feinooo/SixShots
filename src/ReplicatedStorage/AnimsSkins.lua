@@ -190,8 +190,15 @@ function M.kill(vue, volume)
 	return true
 end
 
--- son d'ACE propre au skin (5e kill et suivants d'une même vie) : renvoie true si le skin en a un
--- (sinon ClientJeu joue l'ACE normal « tou-tou-tou-touuuu »)
+-- le Sheriff en main a-t-il le skin Gaia ? (ClientJeu s'en sert pour l'ACE « tammmm tammmm tammm tammmmm »)
+function M.gaia(vue)
+	if not vue or vue.type ~= "Sheriff" then return false end
+	vue._skin = vue._skin or analyser(vue)
+	return vue._skin.gaia == true
+end
+
+-- ancien son d'ACE propre au skin (ailes, arpège, accord) : plus appelé depuis le 2026-12-05 (remplacé par la
+-- phrase de 4 « tam » de ClientJeu, demande du user), gardé pour pouvoir y revenir
 function M.ace(vue, volume)
 	if not vue or vue.type ~= "Sheriff" then return false end
 	vue._skin = vue._skin or analyser(vue)

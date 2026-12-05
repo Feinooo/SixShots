@@ -59,7 +59,9 @@ local CONFIG = {
 
 	-- Arène des revolvers (clips du 2026-12-04) : un tir au corps ou au bras = 100 = kill en UN tir, comme la tête
 	SHERIFF = { TETE = 667, CORPS = 100, MEMBRE = 100, BALLES = 6, CADENCE = 0.42, RECHARGE = 2.0, PORTEE = 600 },
-	COUTEAU = { DEGATS = 100, PORTEE = 9.5, CADENCE = 0.55 }, -- PORTEE : distance à plat entre les deux persos
+	-- couteau (demande du user 2026-12-05) : 50 dégâts même à la tête (2 coups pour tuer), plus de portée.
+	-- PORTEE : distance à plat entre les deux persos ; PRES : en dessous, ça touche dans toutes les directions
+	COUTEAU = { DEGATS = 50, PORTEE = 12.5, PRES = 5, CADENCE = 0.55 },
 	-- balles physiques (voir « BALLES PHYSIQUES ») : vitesse en studs/s, GRAVITE = part de workspace.Gravity, DUREE en s,
 	-- RICOCHET_ANGLE en degrés (angle rasant max), PENETRATION = épaisseur × dureté que la balle peut traverser,
 	-- FROLEMENT = distance (studs) à la tête sous laquelle une balle qui passe « frôle » un joueur
@@ -640,6 +642,8 @@ local function couleurArcade(nom)
 		if string.sub(nom, 1, 3) == "Sol" then return THEME_ARCADE.sol end
 		if string.sub(nom, 1, 4) == "Mur_" then return THEME_ARCADE.mur end
 		if string.sub(nom, 1, 4) == "Pad_" then return THEME_ARCADE.pad end
+		-- jump pads : anneau + flèches en jaune (le socle « _Noir » = gris-noir de la plateforme centrale)
+		if string.find(nom, "PadAnneau", 1, true) or string.find(nom, "Fleche", 1, true) then return THEME_ARCADE.pad end
 		for _, mot in ipairs({ "_Niveau", "_Passerelle", "_Pente", "_Nid_", "_Rampe", "_Noir" }) do
 			if string.find(nom, mot, 1, true) then return THEME_ARCADE.plateforme end
 		end
@@ -681,6 +685,70 @@ local function quadriller(partie, sansDessous)
 	end
 end
 
+-- moitié de la hauteur RÉELLE (axe Y du monde) d'une pièce, même tournée
+local function demiHauteur(c)
+	local _, _, _, _, _, _, r10, r11, r12 = c.CFrame:GetComponents()
+	return 0.5 * (math.abs(r10) * c.Size.X + math.abs(r11) * c.Size.Y + math.abs(r12) * c.Size.Z)
+end
+
+-- JUMP PAD MODERNE (demande du user 2026-12-05 : jaune + gris-noir comme la plateforme centrale) : disque gris
+-- foncé mat, 2 anneaux néon jaunes (celui de la map + un plus petit), pastille jaune au centre, lumière jaune et
+-- petites particules qui montent (on voit de loin que ça propulse). Le socle et les flèches viennent de la map.
+local function decorerPad(pad, anneaux, dossier)
+	local jaune = THEME_ARCADE and THEME_ARCADE.pad or PALETTE_ARCADE.Jaune
+	pad.Material = Enum.Material.SmoothPlastic
+	pad.MaterialVariant = MATERIAU_MAT
+	pad.Color = Color3.fromRGB(58, 60, 68)
+	local centre = pad.Position
+	local dessus = centre.Y + demiHauteur(pad)
+	local function deco(p)
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Parent = dossier
+		return p
+	end
+	-- anneau de la map le plus proche -> copie 2 fois plus petite posée sur le disque
+	local proche, dmin = nil, math.huge
+	for _, a in ipairs(anneaux) do
+		local d = Vector2.new(a.Position.X - centre.X, a.Position.Z - centre.Z).Magnitude
+		if d < dmin then proche, dmin = a, d end
+	end
+	if proche and dmin < 3 then
+		local petit = proche:Clone()
+		petit.Name = "Neon_PadAnneauInterieur"
+		petit.Size = Vector3.new(proche.Size.X * 0.5, proche.Size.Y, proche.Size.Z * 0.5)
+		petit.CFrame = proche.CFrame.Rotation + Vector3.new(centre.X, dessus + 0.03, centre.Z)
+		petit.Color = jaune
+		deco(petit)
+	end
+	local pastille = Instance.new("Part")
+	pastille.Name = "Neon_PadCentre"
+	pastille.Shape = Enum.PartType.Cylinder
+	pastille.Size = Vector3.new(0.08, 1.2, 1.2)
+	pastille.CFrame = CFrame.new(centre.X, dessus + 0.04, centre.Z) * CFrame.Angles(0, 0, math.pi / 2)
+	pastille.Material = Enum.Material.Neon
+	pastille.Color = jaune
+	deco(pastille)
+	nouveau("PointLight", { Color = jaune, Range = 12, Brightness = 1.4, Shadows = false }, pastille)
+	-- particules : petits carrés jaunes qui montent du disque
+	local zone = Instance.new("Part")
+	zone.Name = "PadParticules"
+	zone.Size = Vector3.new(3.4, 0.05, 3.4)
+	zone.CFrame = CFrame.new(centre.X, dessus + 0.1, centre.Z)
+	zone.Transparency = 1
+	deco(zone)
+	nouveau("ParticleEmitter", {
+		Color = ColorSequence.new(jaune), LightEmission = 1, LightInfluence = 0,
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 0) }),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1) }),
+		Lifetime = NumberRange.new(0.5, 0.8), Rate = 14, Speed = NumberRange.new(6, 9),
+		EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(4, 4),
+	}, zone)
+end
+
 local function poserMapImportee(t, nomSource, demi)
 	local source = ServerStorage:FindFirstChild(nomSource)
 	if not source then error(nomSource .. " absente de ServerStorage (importe le .fbx et renomme-le " .. nomSource .. ")") end
@@ -710,7 +778,7 @@ local function poserMapImportee(t, nomSource, demi)
 		local lettre = string.match(p.Name, "^Cible_(%a+)")
 		if lettre then cibles[lettre] = versMonde(p.Position) end
 	end
-	local g = workspace.Gravity
+	local padsPoses, anneauxPoses, niveauxPoses = {}, {}, {}
 	for _, p in ipairs(pieces) do
 		local n = p.Name
 		if string.sub(n, 1, 9) ~= "Marqueur_" and string.sub(n, 1, 6) ~= "Cible_" then
@@ -733,22 +801,32 @@ local function poserMapImportee(t, nomSource, demi)
 			-- fluidité : seules les jump pads ont besoin des contacts (Touched) ; le tir passe par des raycasts (CanQuery)
 			c.CanTouch = string.sub(n, 1, 4) == "Pad_"
 			c.EnableFluidForces = false
-			local lettre = string.match(n, "^Pad_(%a+)")
-			if lettre and cibles[lettre] then
-				-- trajectoire : on monte jusqu'à 8 studs au-dessus du plus haut point, puis on retombe sur la cible
-				local depart = c.Position + Vector3.new(0, 3, 0)
-				local d = cibles[lettre] - depart
-				local apex = math.max(d.Y, 0) + 8
-				local vy = math.sqrt(2 * g * apex)
-				local duree = vy / g + math.sqrt(2 * (apex - d.Y) / g)
-				local plat = Vector3.new(d.X, 0, d.Z) / duree
-				c:SetAttribute("Hauteur", vy)
-				c:SetAttribute("Poussee", plat)
-				c:SetAttribute("Duree", duree)
-				CollectionService:AddTag(c, "ArenaPad")
-			end
+			if string.sub(n, 1, 4) == "Pad_" then table.insert(padsPoses, c) end
+			if string.find(n, "PadAnneau", 1, true) then table.insert(anneauxPoses, c) end
+			if string.find(n, "_Niveau", 1, true) then table.insert(niveauxPoses, c) end
 			c.Parent = t.dossier
 		end
+	end
+	-- JUMP PADS (demande du user 2026-12-05) : TOUS envoient au CENTRE de la plateforme la plus haute du milieu de
+	-- la map, quelle que soit la façon d'arriver dessus (de côté, en glissade, en sautant). Le vol lui-même est
+	-- piloté image par image (volPad / posVol : client pour les joueurs, serveur pour les bots).
+	local cibleCentre
+	for _, c in ipairs(niveauxPoses) do
+		local dessus = c.Position.Y + demiHauteur(c)
+		if Vector2.new(c.Position.X - t.O.X, c.Position.Z - t.O.Z).Magnitude < 30 and (not cibleCentre or dessus > cibleCentre.Y) then
+			cibleCentre = Vector3.new(c.Position.X, dessus, c.Position.Z)
+		end
+	end
+	if not cibleCentre then -- map sans étage au milieu : on garde la cible posée dans Blender
+		for _, l in pairs(cibles) do cibleCentre = l - Vector3.new(0, 0.6, 0) break end
+	end
+	for _, pad in ipairs(padsPoses) do
+		if cibleCentre then
+			pad:SetAttribute("Cible", cibleCentre + Vector3.new(0, 3, 0)) -- 3 = centre du perso au-dessus du sol
+			CollectionService:AddTag(pad, "ArenaPad")
+		end
+		local ok, err = pcall(decorerPad, pad, anneauxPoses, t.dossier)
+		if not ok then warn("[SIX SHOTS] décor du jump pad :", err) end
 	end
 	-- murs invisibles collés PILE contre la face intérieure des murs de la map (pas de décalage) :
 	-- leur face intérieure est à « demi », ils sont épais de 4 vers l'extérieur et montent très haut
@@ -1481,16 +1559,32 @@ local function iconeBouclier(fiche, modele)
 	Debris:AddItem(bb, CONFIG.PROTECTION)
 end
 
--- barre de vie moderne au-dessus de la tête (cachée pour soi-même)
+-- BARRE DE VIE au-dessus de la tête (cachée pour soi-même) : PARALLÉLOGRAMME à contour noir, vie rouge sang
+-- (demande du user 2026-12-05). Roblox n'a pas de forme penchée : un grand rectangle TOURNÉ, coupé en haut et en
+-- bas par une bande (ClipsDescendants), donne un parallélogramme. Cotes en studs : même forme à toutes les distances.
+local VIE = {
+	BB = Vector2.new(4.2, 1.15), -- taille du BillboardGui
+	L = 2.9, H = 0.3,             -- barre, contour compris
+	BORD = 0.05,                  -- épaisseur du contour noir
+	PENTE = math.rad(24),         -- inclinaison des bouts
+	-- fond (vie perdue) gris un peu clair et transparent : le contour noir se voit tout autour
+	ROUGE = Color3.fromRGB(150, 8, 16), TRAINEE = Color3.fromRGB(255, 150, 150), FOND = Color3.fromRGB(72, 72, 78), FOND_TRANSP = 0.3,
+}
+-- rectangle tourné dont les bords penchés coupent le MILIEU de la bande en x0 et x1 (studs depuis la gauche)
+local function propsParallelo(x0, x1)
+	return {
+		Position = UDim2.fromScale((x0 + x1) / 2 / VIE.L, 0.5),
+		Size = UDim2.fromScale(math.max(0, x1 - x0) * math.cos(VIE.PENTE) / VIE.L, 12),
+	}
+end
 local function barreVie(fiche)
 	local tete = fiche.modele:FindFirstChild("Head")
 	local hum = fiche.humanoid
 	if not tete or not hum then return end
 	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
-	-- taille en STUDS (pas en pixels) : le pseudo et la barre rapetissent avec la distance, comme un objet du monde
 	local bb = nouveau("BillboardGui", {
-		Name = "ArenaVie", Size = UDim2.fromScale(4.2, 1.15), StudsOffsetWorldSpace = Vector3.new(0, 2.3, 0),
+		Name = "ArenaVie", Size = UDim2.fromScale(VIE.BB.X, VIE.BB.Y), StudsOffsetWorldSpace = Vector3.new(0, 2.3, 0),
 		AlwaysOnTop = false, MaxDistance = 200, LightInfluence = 0, ResetOnSpawn = false,
 	}, tete)
 	if fiche.joueur then bb.PlayerToHideFrom = fiche.joueur end
@@ -1498,23 +1592,38 @@ local function barreVie(fiche)
 		BackgroundTransparency = 1, Size = UDim2.fromScale(1, 0.52), Text = fiche.nom, Font = Enum.Font.GothamBold,
 		TextScaled = true, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.45,
 	}, bb)
-	local fond = nouveau("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.64), Size = UDim2.fromScale(0.72, 0.22),
-		BackgroundColor3 = Color3.fromRGB(14, 14, 18), BackgroundTransparency = 0.2, BorderSizePixel = 0, ClipsDescendants = true,
+	local barre = nouveau("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.6),
+		Size = UDim2.fromScale(VIE.L / VIE.BB.X, VIE.H / VIE.BB.Y), BackgroundTransparency = 1,
 	}, bb)
-	nouveau("UICorner", { CornerRadius = UDim.new(0.5, 0) }, fond)
-	nouveau("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 1, Transparency = 0.3 }, fond)
-	local fantome = nouveau("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 210, 90), BorderSizePixel = 0 }, fond)
-	nouveau("UICorner", { CornerRadius = UDim.new(0.5, 0) }, fantome)
-	local plein = nouveau("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, fond)
-	nouveau("UICorner", { CornerRadius = UDim.new(0.5, 0) }, plein)
-	nouveau("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0, 0.25) }, plein)
+	local c0 = VIE.H / 2 * math.tan(VIE.PENTE) -- les bouts penchés coupent le milieu de la barre à c0 des bords
+	local function morceau(bande, couleur, transp, x0, x1)
+		local f = nouveau("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Rotation = math.deg(VIE.PENTE), BackgroundColor3 = couleur,
+			BackgroundTransparency = transp, BorderSizePixel = 0,
+		}, bande)
+		for k, v in pairs(propsParallelo(x0, x1)) do f[k] = v end
+		return f
+	end
+	-- contour noir : bande de toute la hauteur
+	local bandeContour = nouveau("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true }, barre)
+	morceau(bandeContour, Color3.new(0, 0, 0), 0, c0, VIE.L - c0)
+	-- intérieur : bande moins haute (le contour dépasse de BORD en haut et en bas), bouts rentrés de BORD
+	local bandeIn = nouveau("Frame", {
+		Position = UDim2.fromScale(0, VIE.BORD / VIE.H), Size = UDim2.fromScale(1, 1 - 2 * VIE.BORD / VIE.H),
+		BackgroundTransparency = 1, ClipsDescendants = true,
+	}, barre)
+	local cos = math.cos(VIE.PENTE)
+	local x0, x1 = c0 + VIE.BORD / cos, VIE.L - c0 - VIE.BORD / cos
+	morceau(bandeIn, VIE.FOND, VIE.FOND_TRANSP, x0, x1)
+	local trainee = morceau(bandeIn, VIE.TRAINEE, 0, x0, x1) -- traînée claire quand on prend des dégâts
+	local plein = morceau(bandeIn, VIE.ROUGE, 0, x0, x1)
 	-- barre d'un seul tenant : à 50 PV sur 100 elle est pile à la moitié
 	hum.HealthChanged:Connect(function(pv)
 		local p = math.clamp(pv / math.max(1, hum.MaxHealth), 0, 1)
-		plein.Size = UDim2.fromScale(p, 1)
-		plein.BackgroundColor3 = (p > 0.5 and Color3.new(1, 1, 1)) or (p > 0.25 and Color3.fromRGB(255, 176, 32)) or Color3.fromRGB(235, 60, 50)
-		TweenService:Create(fantome, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.25), { Size = UDim2.fromScale(p, 1) }):Play()
+		local cible = propsParallelo(x0, x0 + (x1 - x0) * p)
+		for k, v in pairs(cible) do plein[k] = v end
+		TweenService:Create(trainee, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.25), cible):Play()
 	end)
 end
 
@@ -1661,7 +1770,32 @@ local VERIF_MARGE = 2.5
 -- tomber dans le trou et être refusé -> « 667 » affiché mais personne ne meurt, clip du user 2026-12-04)
 local VERIF_ECARTS = {}
 for i = -30, 21 do table.insert(VERIF_ECARTS, i / 60) end
-local function verifierTir(fiche, origine, dir, partie, zone, base)
+-- 2e CHANCE (clip du user 2026-12-05 : « 667 » affiché sur un bot qui strafe, refusé à 6,5 studs alors qu'il
+-- était pile dans le viseur) : le client envoie aussi OÙ il voyait la partie touchée. On accepte si
+--  1. le tir part bien de la tête du tireur (pas d'un autre endroit de la map),
+--  2. sa ligne de tir passe bien sur cette position,
+--  3. cette position est à moins de VERIF_VUE studs d'un endroit où la partie était VRAIMENT dans la dernière seconde,
+--  4. aucun mur entre les deux.
+local VERIF_VUE = 8
+local function verifierParVue(fiche, origine, dir, partie, posVue)
+	if typeof(posVue) ~= "Vector3" or posVue ~= posVue then return nil, "pas de position vue" end
+	local teteTireur = fiche.modele:FindFirstChild("Head")
+	if teteTireur and (teteTireur.Position - origine).Magnitude > 12 then return nil, "départ du tir loin de la tête du tireur" end
+	local v = posVue - origine
+	local d = v:Dot(dir)
+	if d <= 0 or d > CONFIG.SHERIFF.PORTEE then return nil, "position vue derrière le tireur" end
+	if (v - dir * d).Magnitude > VERIF_MARGE + partie.Size.Magnitude / 2 then return nil, "ligne de tir loin de la position vue" end
+	local ecart = (partie.Position - posVue).Magnitude
+	for _, h in ipairs(histo) do
+		local cf = h.poses[partie]
+		if cf then ecart = math.min(ecart, (cf.Position - posVue).Magnitude) end
+	end
+	if ecart > VERIF_VUE then return nil, string.format("position vue à %.1f studs du serveur", ecart) end
+	local mur = d > 2 and workspace:Raycast(origine, dir * (d - 1.5), paramsCarte)
+	if mur then return nil, "mur : " .. mur.Instance:GetFullName() end
+	return d, ecart
+end
+local function verifierTir(fiche, origine, dir, partie, zone, base, posVue)
 	if typeof(partie) ~= "Instance" or not partie:IsA("BasePart") or not partie:IsDescendantOf(workspace) then return nil end
 	local cible = trouverFiche(partie)
 	if not cible or cible == fiche or cible.mort then return nil end
@@ -1686,7 +1820,13 @@ local function verifierTir(fiche, origine, dir, partie, zone, base)
 		local ecart = (v - dir * math.max(0, v:Dot(dir))).Magnitude
 		if not ecartMin or ecart < ecartMin then ecartMin = ecart end
 	end
-	if not meilleurD then return nil, string.format("ligne de tir à %.1f studs de la %s (marge %.1f)", ecartMin or -1, zone, VERIF_MARGE) end
+	if not meilleurD then
+		local raison = string.format("ligne de tir à %.1f studs de la %s (marge %.1f)", ecartMin or -1, zone, VERIF_MARGE)
+		local d, info = verifierParVue(fiche, origine, dir, partie, posVue)
+		if not d then return nil, raison .. " ; 2e chance refusée : " .. tostring(info) end
+		print(string.format("[Tir] %s ; accepté grâce à la position vue (à %.1f studs du serveur)", raison, info))
+		return cible, zone, origine + dir * d
+	end
 	-- mur entre le tireur et la cible ? (on teste jusqu'à l'entrée de la boîte élargie, donc avant la partie)
 	local mur = meilleurD > 0.1 and workspace:Raycast(origine, dir * meilleurD, paramsCarte)
 	if mur then return nil, "mur : " .. mur.Instance:GetFullName() end
@@ -1931,7 +2071,7 @@ end
 --  * remontée dans le temps comme les tirs : on teste la cible là où le joueur la VOYAIT (base = heure du coup
 --    - ping) et là où elle est maintenant ;
 --  * distance À PLAT (regarder un peu vers le bas ou viser la tête ne fait plus rater), cône large devant soi,
---    et tout près (< 3,5 studs) ça touche dans toutes les directions.
+--    et tout près (< CONFIG.COUTEAU.PRES studs) ça touche dans toutes les directions.
 local function coupCouteau(fiche, direction, base)
 	local hrp = fiche.modele:FindFirstChild("HumanoidRootPart")
 	if not hrp then return end
@@ -1956,7 +2096,7 @@ local function coupCouteau(fiche, direction, base)
 					local plat = Vector3.new(d.X, 0, d.Z)
 					local mag = plat.Magnitude
 					if mag <= CONFIG.COUTEAU.PORTEE and mag < md and math.abs(d.Y) <= 6
-						and (mag < 3.5 or plat.Unit:Dot(lookPlat) > 0.2) and ligneLibre(hrp.Position, pos) then
+						and (mag < CONFIG.COUTEAU.PRES or plat.Unit:Dot(lookPlat) > 0.2) and ligneLibre(hrp.Position, pos) then
 						meilleur, md = c, mag
 					end
 				end
@@ -1968,7 +2108,7 @@ local function coupCouteau(fiche, direction, base)
 	R.Effet:FireAllClients("Couteau", fiche.modele, touche)
 end
 
-R.Tir.OnServerEvent:Connect(function(joueur, origine, direction, partie, zone, heureTir)
+R.Tir.OnServerEvent:Connect(function(joueur, origine, direction, partie, zone, heureTir, posVue)
 	if manche.etat ~= "Match" then return end
 	if typeof(origine) ~= "Vector3" or typeof(direction) ~= "Vector3" or direction.Magnitude < 0.5 then return end
 	direction = direction.Unit
@@ -1997,7 +2137,7 @@ R.Tir.OnServerEvent:Connect(function(joueur, origine, direction, partie, zone, h
 	local heure = (typeof(heureTir) == "number" and heureTir == heureTir) and math.clamp(heureTir, maintenant - 1, maintenant) or maintenant
 	local base = heure - joueur:GetNetworkPing() - 0.08
 	if partie ~= nil then
-		local cible, z, point = verifierTir(fiche, origine, direction, partie, zone, base)
+		local cible, z, point = verifierTir(fiche, origine, direction, partie, zone, base, posVue)
 		if cible then
 			infliger(fiche, cible, degatsZone(z), z, "Sheriff", point)
 		else
@@ -2665,6 +2805,28 @@ local function ia(fiche)
 	end
 end
 
+-- VOL DE JUMP PAD (même calcul que dans ClientJeu) : parabole du point de départ jusqu'à la cible, qui monte
+-- VOL_PAD.HAUT studs au-dessus du plus haut des deux ; l'avance à plat RALENTIT en arrivant (on se pose pile au
+-- centre, sans glisser hors de la plateforme). Le perso est piloté à chaque image : peu importe d'où il arrive.
+local VOL_PAD = { HAUT = 9, GRAVITE = 150, RAPPEL = 10 }
+local function volPad(depart, cible)
+	local g = VOL_PAD.GRAVITE
+	local apex = math.max(depart.Y, cible.Y) + VOL_PAD.HAUT
+	local montee = math.sqrt(2 * (apex - depart.Y) / g)
+	local descente = math.sqrt(2 * (apex - cible.Y) / g)
+	return { depart = depart, cible = cible, duree = montee + descente, vy = g * montee, debut = os.clock() }
+end
+-- position et vitesse voulues t secondes après le départ
+local function posVol(v, t)
+	local g = VOL_PAD.GRAVITE
+	local u = math.clamp(t / v.duree, 0, 1)
+	local plat = Vector3.new(v.cible.X - v.depart.X, 0, v.cible.Z - v.depart.Z)
+	local y = v.depart.Y + v.vy * t - 0.5 * g * t * t
+	local pos = Vector3.new(v.depart.X, y, v.depart.Z) + plat * math.sin(u * math.pi / 2)
+	local vit = plat * (math.cos(u * math.pi / 2) * math.pi / 2 / v.duree) + Vector3.new(0, v.vy - g * t, 0)
+	return pos, vit
+end
+
 -- JUMP PADS pour les bots (les joueurs sont gérés par leur propre client)
 local function brancherPad(pad)
 	local recharge = {}
@@ -2673,16 +2835,30 @@ local function brancherPad(pad)
 		local f = modele and combattants[modele]
 		if not f or not f.bot or f.mort then return end
 		if recharge[modele] and os.clock() < recharge[modele] then return end
-		recharge[modele] = os.clock() + 0.5
 		local hrp = modele:FindFirstChild("HumanoidRootPart")
-		if not hrp then return end
-		local poussee = pad:GetAttribute("Poussee") or Vector3.zero
-		local fin = os.clock() + (pad:GetAttribute("Duree") or 0.8)
-		hrp.AssemblyLinearVelocity = Vector3.new(poussee.X, pad:GetAttribute("Hauteur") or 80, poussee.Z)
+		local cible = pad:GetAttribute("Cible")
+		if not hrp or typeof(cible) ~= "Vector3" then return end
+		local vol = volPad(hrp.Position, cible)
+		recharge[modele] = os.clock() + vol.duree + 0.5
+		-- glissade en cours : finie (sinon elle rebaisse le perso / le fait sauter en plein vol)
+		local g = f.ia and f.ia.glisse
+		if g then
+			f.ia.glisse = nil
+			f.humanoid.HipHeight = g.hip
+			f.humanoid.WalkSpeed = CONFIG.BOT.VITESSE
+			poseGlisseBot(f, false)
+		end
+		f.humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
 		task.spawn(function()
-			while os.clock() < fin and hrp.Parent do
-				local v = hrp.AssemblyLinearVelocity
-				hrp.AssemblyLinearVelocity = Vector3.new(poussee.X, v.Y, poussee.Z)
+			while hrp.Parent and not f.mort do
+				local t = os.clock() - vol.debut
+				if t >= vol.duree then
+					local v = hrp.AssemblyLinearVelocity
+					hrp.AssemblyLinearVelocity = Vector3.new(0, math.min(v.Y, 0), 0)
+					break
+				end
+				local pos, vit = posVol(vol, t)
+				hrp.AssemblyLinearVelocity = vit + (pos - hrp.Position) * VOL_PAD.RAPPEL
 				RunService.Heartbeat:Wait()
 			end
 		end)
