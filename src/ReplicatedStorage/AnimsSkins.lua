@@ -197,7 +197,7 @@ function M.gaia(vue)
 	return vue._skin.gaia == true
 end
 
--- ancien son d'ACE propre au skin (ailes, arpège, accord) : plus appelé (ACE « rafale » de ClientJeu choisie)
+-- son d'ACE propre au skin (ailes, arpège, accord) : joué au 5e kill et après (jouerAceGaia de ClientJeu)
 function M.ace(vue, volume)
 	if not vue or vue.type ~= "Sheriff" then return false end
 	vue._skin = vue._skin or analyser(vue)

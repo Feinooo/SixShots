@@ -630,35 +630,13 @@ local function jouerCoucheFinaleAce()
 	end
 end
 
--- ACE DU SHERIFF GAIA (5e kill et après), version « RAFALE » choisie par le user le 2026-12-05 (parmi 3 essais) :
--- 4 fois le MÊME « tam » que le 4e kill (le son de kill entier, pas de note par-dessus), de plus en plus fort,
--- rythme tammmm tammmm tammm tammmmm ; le dernier est porté par un gros BOOM grave + petits éclats qui retombent
-local ACE_BOOM = "rbxassetid://9125484367"  -- Pro Sound Effects : coup grave, gros boom qui résonne
-task.spawn(function()
-	pcall(function() game:GetService("ContentProvider"):PreloadAsync({ modeleSon(ACE_BOOM) }) end)
-end)
--- v2 (le user « je vois pas de diff ») : les 4 tam se fondaient en un seul (son de kill long, chevauché) et la
--- touche du skin masquait le 1er -> chaque tam est COUPÉ (bien séparé), sans la touche du skin, le dernier monte
--- plus haut, et le boom est bien plus fort (+ un 2e boom une octave en dessous) : impossible à confondre
-local KILL_ID = SONS.kill.ids[1]
--- { moment (s), hauteur, volume, durée (s) } : tammmm tammmm tammm tammmmm
-local TAMS_ACE = {
-	{ 0.00, 1.41, 0.85, 0.20 },
-	{ 0.26, 1.41, 0.95, 0.20 },
-	{ 0.52, 1.50, 1.00, 0.12 },
-	{ 0.70, 1.68, 1.20, 1.00 },
-}
+-- ACE DU SHERIFF GAIA (5e kill et après) : après plusieurs essais (phrase de 4 notes, « rafale »), le user a choisi
+-- le 2026-12-05 de revenir à l'ANCIEN ACE propre au skin : ailes, arpège et accord cristal (AnimsSkins.ace),
+-- avec le kill bien aigu et la couche finale par-dessus
 local function jouerAceGaia()
-	for i, t in ipairs(TAMS_ACE) do
-		task.delay(t[1], function()
-			jouerNote(t[2], SONS.kill.volume * t[3], t[4], KILL_ID)
-			if i == #TAMS_ACE then
-				jouerNote(1.0, 1.0, 1.8, ACE_BOOM)      -- gros boom sous le dernier tam
-				jouerNote(0.6, 0.7, 1.8, ACE_BOOM)      -- le même, plus grave : ça remplit
-				jouerNote(1.6, 0.25, 1.0, FINAL_ESPRIT) -- éclats qui retombent
-			end
-		end)
-	end
+	if animsSkins and animsSkins.ace then pcall(animsSkins.ace, S.vue, REG.volEffets) end
+	jouerSon("kill", nil, 1.05, 1.5)
+	jouerCoucheFinaleAce()
 end
 
 -- Chaque N-ième kill d'une vie sonne TOUJOURS pareil (même fichier, même hauteur, aucun hasard) ; la série
