@@ -1523,30 +1523,32 @@ local function enleverProtection(fiche)
 	fiche.protegeJusqua = 0
 	local ff = fiche.modele:FindFirstChild("ArenaProtection")
 	if ff then ff:Destroy() end
-	local bb = fiche.modele:FindFirstChild("ArenaBouclier", true)
-	if bb then bb:Destroy() end
+	for _, d in ipairs(fiche.modele:GetDescendants()) do
+		if d.Name == "ArenaBouclier" and d:IsA("LayerCollector") then d:Destroy() end
+	end
 end
 
--- PROTECTION D'APPARITION : pas de bulle, une icône de BOUCLIER posée SUR LE JOUEUR (au milieu du corps, devant lui)
--- = l'image du bouclier bleu à bord argenté choisie par le user (2026-12-05), avec le contour bleu du client.
--- 2026-12-05 (soir) : avant elle flottait au-dessus de la tête, le user la veut sur le joueur.
+-- PROTECTION D'APPARITION : pas de bulle, l'icône de BOUCLIER (cartoon) COLLÉE SUR LE TORSE, devant ET dans le dos,
+-- avec le contour bleu du client. 2026-12-05 (nuit) : le user la veut « figée sur le torse » (elle tourne avec le
+-- perso, comme un autocollant) au lieu d'une icône qui fait toujours face à la caméra.
+-- SurfaceGui sur les faces avant / arrière de UpperTorso (Torso en R6) ; LightInfluence 0 = couleurs mates franches.
 local function iconeBouclier(fiche, modele, permanent)
 	local corps = modele:FindFirstChild("UpperTorso") or modele:FindFirstChild("Torso")
-		or modele:FindFirstChild("HumanoidRootPart")
 	if not corps then return end
-	local bb = nouveau("BillboardGui", {
-		-- 1,6 stud + 12 px : signe bien visible sur le torse, et reste lisible de loin. StudsOffset est dans le repère de la
-		-- CAMÉRA : Z = +1,6 l'avance vers celui qui regarde, donc l'icône passe devant le corps sans AlwaysOnTop
-		-- (sinon on la verrait à travers les murs).
-		Name = "ArenaBouclier", Size = UDim2.new(1.6, 12, 1.6, 12), StudsOffset = Vector3.new(0, -0.45, 1.6), -- y -0,45 : milieu du torse (le user l'a trouvé trop bas à -1)
-		AlwaysOnTop = false, MaxDistance = 250, LightInfluence = 0, ResetOnSpawn = false,
-	}, corps)
-	if fiche.joueur then bb.PlayerToHideFrom = fiche.joueur end
-	nouveau("ImageLabel", {
-		Name = "Icone", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
-		Image = CONFIG.IMAGE_BOUCLIER, ScaleType = Enum.ScaleType.Fit,
-	}, bb)
-	if not permanent then Debris:AddItem(bb, CONFIG.PROTECTION) end
+	for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
+		local sg = nouveau("SurfaceGui", {
+			Name = "ArenaBouclier", Face = face, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
+			PixelsPerStud = 100, LightInfluence = 0, AlwaysOnTop = false, MaxDistance = 250, ResetOnSpawn = false,
+			ClipsDescendants = false,
+		}, corps)
+		nouveau("ImageLabel", {
+			-- 85 % de la face, centré ; Fit garde la forme du bouclier quelle que soit la largeur du torse
+			Name = "Icone", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.85, 0.85), BackgroundTransparency = 1,
+			Image = CONFIG.IMAGE_BOUCLIER, ScaleType = Enum.ScaleType.Fit,
+		}, sg)
+		if not permanent then Debris:AddItem(sg, CONFIG.PROTECTION) end
+	end
 end
 
 -- BARRE DE VIE au-dessus de la tête (cachée pour soi-même) : PARALLÉLOGRAMME à contour noir, vie rouge sang
