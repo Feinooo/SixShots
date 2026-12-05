@@ -2,3 +2,9 @@
 *.rbxl.lock
 *.rbxlx
 
+
+# Fichiers non libres (deplaces dans ..\SixShots_fichiers_prives)
+*.mp3
+*.mp4
+*.webp
+sons/*.wav
