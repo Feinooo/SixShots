@@ -1137,7 +1137,10 @@ local CARTES = {
 		demi = 124, -- demi-largeur intérieure = face intérieure des murs (map 248 x 248)
 		-- rendu CLAIR et NET, sans ombres (choix du user) : lumière uniforme et assez forte, pas de brume ni de halo,
 		-- couleurs franches sans exagérer le contraste ; ombrage léger (dessus clairs, côtés un peu plus foncés) grâce au soleil plus fort que l'ambiance
-		lumiere = { heure = 13.5, eclat = 2.6, ambiance = Color3.fromRGB(112, 112, 118), dehors = Color3.fromRGB(120, 120, 126), densite = 0, atm = Color3.fromRGB(240, 244, 255), decay = Color3.fromRGB(220, 228, 245), brume = 0, glare = 0, saturation = 0.25, contraste = 0.12, teinte = Color3.fromRGB(255, 255, 255), expo = 0, nuages = 0.3, bloom = { 0, 8, 3 }, rayons = 0, ombre = 0, ombres = false },
+		-- TOUJOURS en fin d'après-midi « coucher de soleil » mais encore en plein jour (demande du user 2026-12-05) :
+		-- soleil bas (17h33) et chaud, horizon orangé (brume orange forte), nuages rosés, teinte chaude ; réglé à l'œil en
+		-- Play : à 17h50 le ciel devient déjà nuit (étoiles), à 17h15 ça fait encore plein après-midi
+		lumiere = { heure = 17.55, eclat = 2.6, ambiance = Color3.fromRGB(139, 109, 102), dehors = Color3.fromRGB(155, 120, 108), densite = 0.46, atm = Color3.fromRGB(255, 185, 135), decay = Color3.fromRGB(235, 105, 85), brume = 3.2, glare = 0.8, saturation = 0.28, contraste = 0.12, teinte = Color3.fromRGB(255, 232, 210), expo = 0, nuages = 0.35, nuagesCouleur = Color3.fromRGB(255, 196, 175), bloom = { 0.15, 16, 2.2 }, rayons = 0.05, ombre = 0, ombres = false },
 		construire = function(t)
 			poserMapImportee(t, "MapArcade", 124)
 		end,
