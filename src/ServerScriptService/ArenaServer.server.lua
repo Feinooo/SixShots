@@ -55,7 +55,7 @@ local CONFIG = {
 	REAPPARITION = 10,           -- secondes de spectateur après la mort, Espace = réapparaître dans le match, sinon retour au lobby
 	REAPPARITION_BOT = 3,
 	PROTECTION = 2,              -- invincible à l'apparition (annulé dès qu'on tire)
-	IMAGE_BOUCLIER = "rbxassetid://79095728237509", -- icône du bouclier d'apparition : version CARTOON (couleurs mates, gros contour noir, étoile jaune) d'après l'image du user (decal 108426344928629)
+	IMAGE_BOUCLIER = "rbxassetid://121064928982436", -- icône du bouclier d'apparition : version CARTOON (couleurs mates, gros contour noir, sans étoile) d'après l'image du user (decal 128988665501697)
 	SOIN_KILL = 20,
 
 	-- Arène des revolvers (clips du 2026-12-04) : un tir au corps ou au bras = 100 = kill en UN tir, comme la tête
@@ -1538,7 +1538,7 @@ local function iconeBouclier(fiche, modele, permanent)
 		-- 1,6 stud + 12 px : signe bien visible sur le torse, et reste lisible de loin. StudsOffset est dans le repère de la
 		-- CAMÉRA : Z = +1,6 l'avance vers celui qui regarde, donc l'icône passe devant le corps sans AlwaysOnTop
 		-- (sinon on la verrait à travers les murs).
-		Name = "ArenaBouclier", Size = UDim2.new(1.6, 12, 1.6, 12), StudsOffset = Vector3.new(0, -1, 1.6), -- y -1 : bas du torse (demande du user)
+		Name = "ArenaBouclier", Size = UDim2.new(1.6, 12, 1.6, 12), StudsOffset = Vector3.new(0, -0.45, 1.6), -- y -0,45 : milieu du torse (le user l'a trouvé trop bas à -1)
 		AlwaysOnTop = false, MaxDistance = 250, LightInfluence = 0, ResetOnSpawn = false,
 	}, corps)
 	if fiche.joueur then bb.PlayerToHideFrom = fiche.joueur end
