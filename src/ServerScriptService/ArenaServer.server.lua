@@ -1523,21 +1523,24 @@ local function enleverProtection(fiche)
 	fiche.protegeJusqua = 0
 	local ff = fiche.modele:FindFirstChild("ArenaProtection")
 	if ff then ff:Destroy() end
-	local tete = fiche.modele:FindFirstChild("Head")
-	local bb = tete and tete:FindFirstChild("ArenaBouclier")
+	local bb = fiche.modele:FindFirstChild("ArenaBouclier", true)
 	if bb then bb:Destroy() end
 end
 
--- PROTECTION D'APPARITION : pas de bulle, une icône de BOUCLIER au-dessus de la tête (au-dessus de la barre de vie)
--- = l'image du bouclier bleu à bord argenté choisie par le user (2026-12-05), avec le contour bleu du client
+-- PROTECTION D'APPARITION : pas de bulle, une icône de BOUCLIER posée SUR LE JOUEUR (au milieu du corps, devant lui)
+-- = l'image du bouclier bleu à bord argenté choisie par le user (2026-12-05), avec le contour bleu du client.
+-- 2026-12-05 (soir) : avant elle flottait au-dessus de la tête, le user la veut sur le joueur.
 local function iconeBouclier(fiche, modele)
-	local tete = modele:FindFirstChild("Head")
-	if not tete then return end
+	local corps = modele:FindFirstChild("UpperTorso") or modele:FindFirstChild("Torso")
+		or modele:FindFirstChild("HumanoidRootPart")
+	if not corps then return end
 	local bb = nouveau("BillboardGui", {
-		-- 1,1 stud + 16 px : grand de près, et jamais minuscule de loin (≈ 24 px à 50 studs)
-		Name = "ArenaBouclier", Size = UDim2.new(1.1, 16, 1.1, 16), StudsOffsetWorldSpace = Vector3.new(0, 3.9, 0),
+		-- 1,3 stud + 10 px : petit signe sur le torse, et reste lisible de loin. StudsOffset est dans le repère de la
+		-- CAMÉRA : Z = +1,6 l'avance vers celui qui regarde, donc l'icône passe devant le corps sans AlwaysOnTop
+		-- (sinon on la verrait à travers les murs).
+		Name = "ArenaBouclier", Size = UDim2.new(1.3, 10, 1.3, 10), StudsOffset = Vector3.new(0, 0.2, 1.6),
 		AlwaysOnTop = false, MaxDistance = 250, LightInfluence = 0, ResetOnSpawn = false,
-	}, tete)
+	}, corps)
 	if fiche.joueur then bb.PlayerToHideFrom = fiche.joueur end
 	nouveau("ImageLabel", {
 		Name = "Icone", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
