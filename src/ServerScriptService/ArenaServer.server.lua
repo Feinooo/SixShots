@@ -1566,10 +1566,10 @@ end
 -- (demande du user 2026-12-05). Roblox n'a pas de forme penchée : un grand rectangle TOURNÉ, coupé en haut et en
 -- bas par une bande (ClipsDescendants), donne un parallélogramme. Cotes en studs : même forme à toutes les distances.
 local VIE = {
-	BB = Vector2.new(5.2, 1.42), -- taille du BillboardGui (studs)
+	BB = Vector2.new(4.8, 1.32), -- taille du BillboardGui (studs)
 	MIN_PX = 70,                 -- + 70 px de large en plus : de loin la barre ne devient jamais minuscule
-	L = 4.5, H = 0.56,            -- barre, contour compris (agrandie 2 fois le 2026-12-05, demande du user : « qu'on la voie plus »)
-	BORD = 0.08,                  -- épaisseur du contour noir
+	L = 4.1, H = 0.52,            -- barre, contour compris (2026-12-05 : agrandie 2 fois, puis « rapetisser un peu » avec un contour plus épais)
+	BORD = 0.12,                  -- épaisseur du contour noir (épaissi le 2026-12-05, demande du user)
 	PENTE = math.rad(24),         -- inclinaison des bouts
 	-- fond (vie perdue) gris un peu clair et transparent : le contour noir se voit tout autour
 	ROUGE = Color3.fromRGB(185, 10, 22), TRAINEE = Color3.fromRGB(255, 150, 150), FOND = Color3.fromRGB(72, 72, 78), FOND_TRANSP = 0.3,

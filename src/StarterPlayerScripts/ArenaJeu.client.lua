@@ -1678,7 +1678,15 @@ local function equiperNom(nom)
 	local perso = joueur.Character
 	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
 	if not hum or S.mort then return end
-	if S.outil and S.outil.Name == nom then return end
+	if S.outil and S.outil.Name == nom then
+		-- re-appui sur la touche de l'arme déjà en main : on REJOUE l'animation de sortie (et son son), autant de fois
+		-- qu'on veut (demande du user 2026-12-05 : « comme ça on peut spam »). L'arme reste équipée : seule la vue
+		-- est effacée tout de suite (pas de rangement) puis reconstruite
+		local outil = S.outil
+		desequiper(true)
+		equiper(outil)
+		return
+	end
 	local sac = joueur:FindFirstChildOfClass("Backpack")
 	local outil = sac and sac:FindFirstChild(nom)
 	if outil then hum:EquipTool(outil) end
