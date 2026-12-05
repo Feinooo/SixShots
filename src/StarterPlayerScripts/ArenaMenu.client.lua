@@ -1138,7 +1138,8 @@ task.spawn(function()
 		if etat == "Vote" then
 			U.statut.Text = pret and "You're in! Vote for the map below." or "Map vote in progress. Press PLAY to join."
 		elseif etat == "Match" then
-			U.statut.Text = "Match live on " .. carte .. "  -  " .. mmss .. (pret and "" or "\nPress PLAY to jump in.")
+			-- plus de chrono en match (Fin = 0) : la game finit au 1er à 40 kills
+			U.statut.Text = "Match live on " .. carte .. (fin > 0 and ("  -  " .. mmss) or "") .. (pret and "" or "\nPress PLAY to jump in.")
 		elseif etat == "Fin" then
 			U.statut.Text = "Match ending..."
 		else

@@ -46,15 +46,16 @@ local CONFIG = {
 	JOUEURS_MIN = 2,             -- joueurs prêts nécessaires SANS bots
 	REMPLIR_AVEC_BOTS = 8,       -- complète avec des bots jusqu'à ce nombre de combattants (0 = pas de bots) ; 8 par game depuis le 2026-12-05
 	DUREE_VOTE = 15,
-	DUREE_MATCH = 240,
+	DUREE_MATCH = 0,             -- 0 = pas de limite de temps : la game finit quand quelqu'un atteint KILLS_VICTOIRE (2026-12-05)
 	DUREE_FIN = 10,
-	KILLS_VICTOIRE = 25,
+	KILLS_VICTOIRE = 40,         -- le 1er à 40 kills gagne la game (demande du user 2026-12-05)
 
 	PV = 100,
 	VITESSE = 21,                -- vitesse de marche (19 -> 21 : plus nerveux, façon Arène des revolvers) (pas de course ; le client gère visée, accroupi, glissade)
 	REAPPARITION = 10,           -- secondes de spectateur après la mort, Espace = réapparaître dans le match, sinon retour au lobby
 	REAPPARITION_BOT = 3,
 	PROTECTION = 2,              -- invincible à l'apparition (annulé dès qu'on tire)
+	IMAGE_BOUCLIER = "rbxassetid://83165416361684", -- icône du bouclier d'apparition (image choisie par le user, fond transparent ; decal 139074090554746)
 	SOIN_KILL = 20,
 
 	-- Arène des revolvers (clips du 2026-12-04) : un tir au corps ou au bras = 100 = kill en UN tir, comme la tête
@@ -1527,38 +1528,21 @@ local function enleverProtection(fiche)
 	if bb then bb:Destroy() end
 end
 
--- dessine un BOUCLIER (haut arrondi + pointe en bas) avec des formes : contour sombre, intérieur bleu clair, reflet
-local function formeBouclier(parent, couleur, taille, z)
-	local boite = nouveau("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(taille, taille),
-		BackgroundTransparency = 1, ZIndex = z,
-	}, parent)
-	local haut = nouveau("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.05), Size = UDim2.fromScale(0.8, 0.5),
-		BackgroundColor3 = couleur, BorderSizePixel = 0, ZIndex = z,
-	}, boite)
-	nouveau("UICorner", { CornerRadius = UDim.new(0.22, 0) }, haut)
-	nouveau("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.566, 0.566),
-		Rotation = 45, BackgroundColor3 = couleur, BorderSizePixel = 0, ZIndex = z,
-	}, boite)
-end
-local function dessinerBouclier(parent)
-	formeBouclier(parent, Color3.fromRGB(10, 30, 50), 1, 1)
-	formeBouclier(parent, Color3.fromRGB(90, 200, 255), 0.8, 2)
-	formeBouclier(parent, Color3.fromRGB(200, 240, 255), 0.36, 3)
-end
-
 -- PROTECTION D'APPARITION : pas de bulle, une icône de BOUCLIER au-dessus de la tête (au-dessus de la barre de vie)
+-- = l'image du bouclier bleu à bord argenté choisie par le user (2026-12-05), avec le contour bleu du client
 local function iconeBouclier(fiche, modele)
 	local tete = modele:FindFirstChild("Head")
 	if not tete then return end
 	local bb = nouveau("BillboardGui", {
-		Name = "ArenaBouclier", Size = UDim2.fromScale(1.3, 1.3), StudsOffsetWorldSpace = Vector3.new(0, 3.9, 0),
+		-- 1,1 stud + 16 px : grand de près, et jamais minuscule de loin (≈ 24 px à 50 studs)
+		Name = "ArenaBouclier", Size = UDim2.new(1.1, 16, 1.1, 16), StudsOffsetWorldSpace = Vector3.new(0, 3.9, 0),
 		AlwaysOnTop = false, MaxDistance = 250, LightInfluence = 0, ResetOnSpawn = false,
 	}, tete)
 	if fiche.joueur then bb.PlayerToHideFrom = fiche.joueur end
-	dessinerBouclier(bb)
+	nouveau("ImageLabel", {
+		Name = "Icone", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
+		Image = CONFIG.IMAGE_BOUCLIER, ScaleType = Enum.ScaleType.Fit,
+	}, bb)
 	Debris:AddItem(bb, CONFIG.PROTECTION)
 end
 
@@ -3008,7 +2992,7 @@ local function demarrerMatch(carte)
 		local kv = ls and ls:FindFirstChild("Kills")
 		if kv then kv.Value = 0 end
 	end
-	definirEtat("Match", CONFIG.DUREE_MATCH)
+	definirEtat("Match", CONFIG.DUREE_MATCH > 0 and CONFIG.DUREE_MATCH or nil) -- Fin = 0 : pas de chrono
 	publierScores()
 	local prets = joueursPrets()
 	for _, j in ipairs(prets) do task.spawn(faireApparaitre, j) end
@@ -3138,7 +3122,7 @@ task.spawn(function()
 			local c = publierVotes()
 			local gagnante = (c[1] > c[2] and 1) or (c[2] > c[1] and 2) or math.random(1, 2)
 			demarrerMatch(choixVote[gagnante])
-			local finMatch = os.clock() + CONFIG.DUREE_MATCH
+			local finMatch = CONFIG.DUREE_MATCH > 0 and (os.clock() + CONFIG.DUREE_MATCH) or math.huge -- sinon : jusqu'au 1er à KILLS_VICTOIRE
 			while os.clock() < finMatch and manche.etat == "Match" do
 				task.wait(0.25)
 				-- le match CONTINUE même si tout le monde est au menu (les bots jouent) ; il s'arrête seulement si le serveur est vide

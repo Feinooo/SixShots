@@ -209,8 +209,12 @@ function M.ace(vue, volume)
 end
 
 -- GESTE de toute l'arme pendant la recharge Gaia (remplace le coup de poignet du barillet classique) :
--- l'arme se tourne pour montrer la chambre (flanc gauche vers la caméra), petit sursaut quand le cristal part,
--- à-coup « aimanté » au verrouillage, claquement quand les ailes se ferment, puis retour en main.
+-- l'arme se tourne pour montrer la chambre (flanc gauche vers la caméra), puis GROS COUPS DE BRAS sur le côté
+-- (demande du user 2026-12-05 : on « arrache » le cristal rouge puis on le remet) :
+--   0.10-0.16 petit armé vers la droite ; 0.14-0.22 le bras part loin à GAUCHE d'un coup sec (le cristal est
+--   éjecté par la gauche), tenu un instant, revient au centre ; 0.38-0.52 la main descend chercher le nouveau
+--   cristal (il remonte par le bas) ; 0.55-0.65 gros coup de bras vers la DROITE qui le remet en place, verrouillé
+--   avec l'à-coup « aimanté » (0.63-0.67), les ailes claquent (0.68-0.75), puis retour en main.
 function M.recharge(vue, p)
 	if not vue or vue.type ~= "Sheriff" then return nil end
 	local info = vue._skin
@@ -219,8 +223,18 @@ function M.recharge(vue, p)
 	local pouf = math.sin(math.pi * seg(p, 0.16, 0.25))           -- le cristal s'en va
 	local aimant = math.sin(math.pi * seg(p, 0.63, 0.67))         -- verrouillage
 	local clac = math.sin(math.pi * seg(p, 0.68, 0.75))           -- les ailes claquent
-	return CFrame.new(-0.15 * a, 0.10 * a + 0.03 * pouf - 0.035 * aimant, 0.05 * a)
-		* CFrame.Angles(0.20 * a + 0.10 * pouf - 0.05 * aimant + 0.08 * clac, 0.25 * a, -0.55 * a + 0.14 * clac)
+	local elan = math.sin(math.pi * seg(p, 0.10, 0.16))           -- petit armé à droite avant d'arracher
+	local arrache = outBack(seg(p, 0.14, 0.22), 1.2) * (1 - io3(seg(p, 0.27, 0.44)))
+	local cherche = io3(seg(p, 0.38, 0.50)) * (1 - io3(seg(p, 0.52, 0.60)))
+	local remet = outBack(seg(p, 0.55, 0.64), 1.4) * (1 - io3(seg(p, 0.70, 0.86)))
+	-- amplitudes : 1 stud ≈ 170 px de large sur un écran 1480 px (main à 2,6 studs de la caméra)
+	local x = -0.15 * a + 0.15 * elan - 1.20 * arrache + 0.70 * remet
+	local y = 0.10 * a + 0.03 * pouf - 0.035 * aimant + 0.26 * arrache - 0.34 * cherche + 0.08 * remet
+	local z = 0.05 * a + 0.20 * arrache - 0.08 * cherche
+	local rx = 0.20 * a + 0.10 * pouf - 0.05 * aimant + 0.08 * clac + 0.15 * arrache - 0.16 * cherche
+	local ry = 0.25 * a + 0.35 * arrache - 0.28 * remet
+	local rz = -0.55 * a + 0.14 * clac + 0.15 * elan - 0.60 * arrache + 0.50 * remet
+	return CFrame.new(x, y, z) * CFrame.Angles(rx, ry, rz)
 end
 
 function M.offsets(vue, etat, t)

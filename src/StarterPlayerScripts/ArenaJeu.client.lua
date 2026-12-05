@@ -91,7 +91,9 @@ do
 	end)
 end
 
-local CFG = { cadence = 0.42, recharge = 2, balles = 6, portee = 600, couteau = 0.55, killsVictoire = 25, reapparition = 3, vitesse = 16 }
+local CFG = { cadence = 0.42, recharge = 2, balles = 6, portee = 600, couteau = 0.55, killsVictoire = 40, reapparition = 3, vitesse = 16 }
+-- icône du bouclier d'apparition (image choisie par le user ; même ID que CONFIG.IMAGE_BOUCLIER du serveur)
+local IMAGE_BOUCLIER = "rbxassetid://83165416361684"
 -- MOUVEMENT NERVEUX (façon Arène des revolvers) : saut plus sec = même hauteur (~7 studs) mais montée et chute plus rapides,
 -- glissade plus rapide, vitesse en visée un peu plus haute
 -- (saut un peu long en l'air : gravité un peu plus faible que celle de Roblox, ~0,56 s en l'air pour ~7 studs de haut)
@@ -894,19 +896,15 @@ do
 	traitB.Thickness = 1.5
 	traitB.Parent = UI.bouclier
 	UI.bouclierTrait = traitB
-	do -- icône de bouclier dessinée avec des formes (haut arrondi + pointe en bas : contour sombre, bleu, reflet)
-		local icone = cadre(UI.bouclier, { Position = UDim2.fromOffset(8, 4), Size = UDim2.fromOffset(24, 24), BackgroundTransparency = 1 })
-		local function forme(couleur, taille, z)
-			local boite = cadre(icone, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(taille, taille), BackgroundTransparency = 1, ZIndex = z })
-			local haut = cadre(boite, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.05), Size = UDim2.fromScale(0.8, 0.5), BackgroundColor3 = couleur, ZIndex = z })
-			local coin = Instance.new("UICorner")
-			coin.CornerRadius = UDim.new(0.22, 0)
-			coin.Parent = haut
-			cadre(boite, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.566, 0.566), Rotation = 45, BackgroundColor3 = couleur, ZIndex = z })
-		end
-		forme(Color3.fromRGB(10, 30, 50), 1, 2)
-		forme(Color3.fromRGB(90, 200, 255), 0.8, 3)
-		forme(Color3.fromRGB(200, 240, 255), 0.36, 4)
+	do -- icône = l'image du bouclier choisie par le user (la même qu'au-dessus de la tête des persos protégés)
+		local icone = Instance.new("ImageLabel")
+		icone.Position = UDim2.fromOffset(7, 2)
+		icone.Size = UDim2.fromOffset(28, 28)
+		icone.BackgroundTransparency = 1
+		icone.Image = IMAGE_BOUCLIER
+		icone.ScaleType = Enum.ScaleType.Fit
+		icone.ZIndex = 2
+		icone.Parent = UI.bouclier
 	end
 	texte(UI.bouclier, { Position = UDim2.fromOffset(36, 0), Size = UDim2.fromOffset(80, 32), Text = "SHIELD", Font = F.titre, TextSize = 15, TextColor3 = Color3.fromRGB(150, 225, 255), TextXAlignment = Enum.TextXAlignment.Left })
 	UI.vieEchelle = Instance.new("UIScale")
@@ -965,16 +963,17 @@ end
 
 -- haut : classement en portraits (top 5 + toi) puis chrono
 do
-	UI.haut = cadre(gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(520, 100), BackgroundTransparency = 1, Visible = false })
-	UI.portraits = cadre(UI.haut, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(0, 56), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1 })
+	UI.haut = cadre(gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(520, 112), BackgroundTransparency = 1, Visible = false })
+	UI.portraits = cadre(UI.haut, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(0, 60), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1 })
 	local l = Instance.new("UIListLayout")
 	l.FillDirection = Enum.FillDirection.Horizontal
 	l.VerticalAlignment = Enum.VerticalAlignment.Center
 	l.SortOrder = Enum.SortOrder.LayoutOrder
 	l.Padding = UDim.new(0, 6)
 	l.Parent = UI.portraits
-	UI.chrono = texte(UI.haut, { Position = UDim2.fromOffset(0, 60), Size = UDim2.new(1, 0, 0, 20), Text = "", Font = F.titre, TextSize = 18 })
-	UI.carte = texte(UI.haut, { Position = UDim2.fromOffset(0, 80), Size = UDim2.new(1, 0, 0, 14), Text = "", Font = F.gras, TextSize = 11, TextColor3 = THEME.gris })
+	-- sous les portraits (leurs chiffres de kills dépassent de 13 px en bas)
+	UI.chrono = texte(UI.haut, { Position = UDim2.fromOffset(0, 76), Size = UDim2.new(1, 0, 0, 20), Text = "", Font = F.titre, TextSize = 18 })
+	UI.carte = texte(UI.haut, { Position = UDim2.fromOffset(0, 96), Size = UDim2.new(1, 0, 0, 14), Text = "", Font = F.gras, TextSize = 11, TextColor3 = THEME.gris })
 	for _, lab in ipairs({ UI.chrono, UI.carte }) do
 		lab.TextStrokeTransparency = 0.6
 	end
@@ -1335,17 +1334,86 @@ local function majTableau()
 	end
 end
 
--- portraits du haut
+-- portraits du haut : la TÊTE de l'avatar de chaque joueur (photo Roblox « HeadShot ») et, dessous, son nombre de
+-- kills en gros chiffres JAUNES à contour NOIR (demande du user 2026-12-05) ; petit rang en haut à gauche
 local photos = {}
+local JAUNE_KILLS = Color3.fromRGB(255, 214, 10)
+-- les BOTS n'ont pas de compte Roblox (donc pas de photo) : on copie leur vraie tête 3D (tête + visage + cheveux)
+-- depuis leur perso dans workspace.ArenaBots, cadrée de face ; gardée en cache (le bot peut être mort au moment du portrait)
+local tetesBots = {} -- [nom du bot] = Model, tête à l'origine (face vers -Z)
+local function copieTeteBot(nom)
+	if tetesBots[nom] then return tetesBots[nom] end
+	local dossier = workspace:FindFirstChild("ArenaBots")
+	local perso = dossier and dossier:FindFirstChild(nom)
+	local tete = perso and perso:FindFirstChild("Head")
+	if not (tete and tete:IsA("BasePart")) then return nil end
+	local m = Instance.new("Model")
+	m.Name = "TeteBot"
+	local inv = tete.CFrame:Inverse()
+	local function copier(p)
+		local ok, c = pcall(function() return p:Clone() end)
+		if not ok or not c then return end
+		for _, d in ipairs(c:GetDescendants()) do
+			if d:IsA("JointInstance") or d:IsA("Constraint") or d:IsA("WeldConstraint") or d:IsA("LayerCollector") or d:IsA("Highlight") then d:Destroy() end
+		end
+		c.Anchored = true
+		c.CanCollide = false
+		c.CFrame = inv * p.CFrame
+		c.Parent = m
+	end
+	copier(tete)
+	-- tête « dynamique » : sa texture est blanche (Roblox n'y met la couleur de peau que sous un vrai perso), donc
+	-- dans le portrait on enlève la texture (la couleur de peau revient) et on remet le visage classique par-dessus
+	local copie = m:FindFirstChild("Head")
+	if copie and copie:IsA("MeshPart") and copie.TextureID ~= "" then
+		copie.TextureID = ""
+		if not copie:FindFirstChildOfClass("Decal") then
+			local visage = Instance.new("Decal")
+			visage.Name = "face"
+			visage.Face = Enum.NormalId.Front
+			visage.Texture = "rbxasset://textures/face.png"
+			visage.Parent = copie
+		end
+	end
+	for _, acc in ipairs(perso:GetChildren()) do -- cheveux / chapeaux : les poignées d'accessoires près de la tête
+		local h = acc:IsA("Accessory") and acc:FindFirstChild("Handle")
+		if h and h:IsA("BasePart") and (h.Position - tete.Position).Magnitude < 3 then copier(h) end
+	end
+	m:SetAttribute("TailleTete", tete.Size.Y)
+	tetesBots[nom] = m
+	return m
+end
+ReplicatedStorage:GetAttributeChangedSignal("Carte"):Connect(function() table.clear(tetesBots) end) -- nouvelle game = nouveaux bots
+local function vueTeteBot(parent, modeleTete)
+	local vp = Instance.new("ViewportFrame")
+	vp.Size = UDim2.fromScale(1, 1)
+	vp.BackgroundTransparency = 1
+	vp.Ambient = Color3.fromRGB(170, 170, 175)
+	vp.LightColor = Color3.new(1, 1, 1)
+	vp.LightDirection = Vector3.new(0.35, -0.5, 1) -- lumière venant de devant, un peu d'en haut à gauche
+	vp.Parent = parent
+	arrondi(vp, 8)
+	local h = modeleTete:GetAttribute("TailleTete") or 1.2
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 40
+	local centre = Vector3.new(0, h * 0.12, 0)
+	local d = (h * 0.85) / math.tan(math.rad(20))
+	cam.CFrame = CFrame.lookAt(centre + Vector3.new(0, h * 0.08, -d), centre)
+	cam.Parent = vp
+	vp.CurrentCamera = cam
+	modeleTete:Clone().Parent = vp
+end
 local function tuilePortrait(rang, s, estMoi, ordre)
-	local f = arrondi(cadre(UI.portraits, { Size = UDim2.fromOffset(estMoi and 54 or 48, estMoi and 54 or 48), BackgroundColor3 = THEME.carte2, BackgroundTransparency = 0.1, LayoutOrder = ordre }), 6)
-	contour(f, estMoi and 2 or 1, estMoi and THEME.accent or Color3.new(1, 1, 1), estMoi and 0 or 0.75)
+	local taille = estMoi and 58 or 50
+	local f = arrondi(cadre(UI.portraits, { Size = UDim2.fromOffset(taille, taille), BackgroundColor3 = THEME.carte2, BackgroundTransparency = 0.1, LayoutOrder = ordre }), 8)
+	contour(f, estMoi and 2.5 or 1.5, estMoi and JAUNE_KILLS or Color3.new(0, 0, 0), estMoi and 0 or 0.2)
+	local lettre = false
 	if s.u then
 		local img = Instance.new("ImageLabel")
 		img.Size = UDim2.fromScale(1, 1)
 		img.BackgroundTransparency = 1
 		img.Parent = f
-		arrondi(img, 6)
+		arrondi(img, 8)
 		if photos[s.u] then
 			img.Image = photos[s.u]
 		else
@@ -1360,30 +1428,76 @@ local function tuilePortrait(rang, s, estMoi, ordre)
 			end)
 		end
 	else
-		texte(f, { Size = UDim2.fromScale(1, 1), Text = string.upper(string.sub(tostring(s.n), 1, 1)), Font = F.titre, TextSize = 22, TextColor3 = THEME.gris })
+		local modeleTete = copieTeteBot(tostring(s.n))
+		if modeleTete then
+			vueTeteBot(f, modeleTete)
+		else -- perso pas encore visible : initiale en attendant (la tuile sera refaite dès que sa tête est visible)
+			lettre = true
+			texte(f, { Size = UDim2.fromScale(1, 1), Text = string.upper(string.sub(tostring(s.n), 1, 1)), Font = F.titre, TextSize = 22, TextColor3 = THEME.gris })
+		end
 	end
-	local r = texte(f, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -2, 1, 0), Size = UDim2.fromOffset(40, 16), Text = "#" .. rang, Font = F.titre, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right })
-	r.TextStrokeTransparency = 0.2
-	local k = texte(f, { Position = UDim2.fromOffset(3, 1), Size = UDim2.fromOffset(30, 14), Text = tostring(s.k), Font = F.titre, TextSize = 12, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Left })
-	k.TextStrokeTransparency = 0.2
+	local r = texte(f, { Position = UDim2.fromOffset(4, 2), Size = UDim2.fromOffset(30, 14), Text = "#" .. rang, Font = F.titre, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 })
+	r.TextStrokeTransparency = 0.1
+	-- nombre de kills : à cheval sur le bas de la photo, jaune, gros contour noir
+	local k = texte(f, {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.fromOffset(taille + 20, 26),
+		Text = tostring(s.k), Font = F.titre, TextSize = estMoi and 26 or 22, TextColor3 = JAUNE_KILLS, ZIndex = 4,
+	})
+	local trait = Instance.new("UIStroke")
+	trait.Color = Color3.new(0, 0, 0)
+	trait.Thickness = estMoi and 3 or 2.5
+	trait.LineJoinMode = Enum.LineJoinMode.Round
+	trait.Parent = k
+	return { f = f, r = r, k = k, lettre = lettre }
 end
 
+-- les tuiles sont GARDÉES d'un score à l'autre (on ne change que le rang, les kills et l'ordre) : recréer les têtes
+-- 3D à chaque kill les faisait clignoter (un ViewportFrame neuf est vide pendant une image ou deux)
+local tuiles = {} -- [clé joueur/bot .. "*" si c'est moi] = { f, r, k, lettre }
+local separateur
 local function majPortraits()
-	for _, c in ipairs(UI.portraits:GetChildren()) do
-		if c:IsA("Frame") then c:Destroy() end
-	end
 	local monRang
 	for i, s in ipairs(S.scores) do
 		if s.u == joueur.UserId then monRang = i end
 	end
+	local voulues = {}
 	for i = 1, math.min(5, #S.scores) do
-		tuilePortrait(i, S.scores[i], i == monRang, i)
+		table.insert(voulues, { i, S.scores[i], i == monRang, i })
 	end
 	if monRang and monRang > 5 then
-		cadre(UI.portraits, { Size = UDim2.fromOffset(2, 36), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.6, LayoutOrder = 6 })
-		tuilePortrait(monRang, S.scores[monRang], true, 7)
+		table.insert(voulues, { monRang, S.scores[monRang], true, 7 })
+	end
+	local gardees = {}
+	for _, v in ipairs(voulues) do
+		local rang, s, estMoi, ordre = v[1], v[2], v[3], v[4]
+		local cle = (s.u and ("u" .. s.u) or ("n" .. tostring(s.n))) .. (estMoi and "*" or "")
+		local t = tuiles[cle]
+		if t and t.lettre and not s.u and copieTeteBot(tostring(s.n)) then -- la tête du bot est enfin visible
+			t.f:Destroy()
+			t = nil
+		end
+		if not t then t = tuilePortrait(rang, s, estMoi, ordre) end
+		t.f.LayoutOrder = ordre
+		t.r.Text = "#" .. rang
+		t.k.Text = tostring(s.k)
+		gardees[cle] = t
+	end
+	for cle, t in pairs(tuiles) do
+		if not gardees[cle] then t.f:Destroy() end
+	end
+	tuiles = gardees
+	local avecSep = monRang ~= nil and monRang > 5
+	if avecSep and not separateur then
+		separateur = cadre(UI.portraits, { Size = UDim2.fromOffset(2, 36), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.6, LayoutOrder = 6 })
+	elseif not avecSep and separateur then
+		separateur:Destroy()
+		separateur = nil
 	end
 end
+ReplicatedStorage:GetAttributeChangedSignal("Carte"):Connect(function() -- nouvelle game : on repart de tuiles neuves
+	for _, t in pairs(tuiles) do t.f:Destroy() end
+	tuiles = {}
+end)
 
 local function lireScores()
 	local ok, t = pcall(function() return HttpService:JSONDecode(ReplicatedStorage:GetAttribute("Scores") or "[]") end)
@@ -2774,9 +2888,15 @@ task.spawn(function()
 	while true do
 		if S.enArene then
 			local fin = ReplicatedStorage:GetAttribute("Fin") or 0
-			local reste = math.max(0, math.ceil(fin - workspace:GetServerTimeNow()))
-			UI.chrono.Text = string.format("%d:%02d", reste // 60, reste % 60)
-			UI.carte.Text = string.upper(ReplicatedStorage:GetAttribute("Carte") or "") .. "  -  FIRST TO " .. CFG.killsVictoire
+			local nomCarte = string.upper(ReplicatedStorage:GetAttribute("Carte") or "")
+			if fin > 0 then
+				local reste = math.max(0, math.ceil(fin - workspace:GetServerTimeNow()))
+				UI.chrono.Text = string.format("%d:%02d", reste // 60, reste % 60)
+				UI.carte.Text = nomCarte .. "  -  FIRST TO " .. CFG.killsVictoire
+			else -- pas de limite de temps : la game finit au 1er à killsVictoire kills
+				UI.chrono.Text = "FIRST TO " .. CFG.killsVictoire .. " KILLS"
+				UI.carte.Text = nomCarte
+			end
 		end
 		task.wait(0.2)
 	end
