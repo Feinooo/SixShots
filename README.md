@@ -57,7 +57,7 @@ Les armes et la map sont modélisées **par script** dans Blender, puis exporté
    - `blender/map_arcade.fbx` → `MapArcade` dans `ServerStorage`
 4. Lancer un test. Sans les modèles, le jeu utilise des blocs de remplacement.
 
-En Studio, un **mode admin** est actif (F2 invincible, F3 poser un mannequin, F4 retirer les mannequins, F5 mettre les bots en pause).
+En Studio, un **mode admin** est actif (F2 invincible, F3 poser un mannequin, Maj+F3 poser un mannequin invulnérable avec le bouclier, F4 retirer les mannequins, F5 mettre les bots en pause).
 
 ## Régénérer un modèle avec Blender
 

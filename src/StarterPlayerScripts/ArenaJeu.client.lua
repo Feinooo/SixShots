@@ -34,7 +34,7 @@ for _, nom in ipairs({ "Tir", "Recharger", "Couteau", "Effet", "Touche", "Degat"
 end
 local modeles = ReplicatedStorage:WaitForChild("ArenaModeles")
 
--- MODE ADMIN (tests) : F2 = invincible oui / non, F3 = poser un mannequin immobile là où on vise, F4 = retirer les
+-- MODE ADMIN (tests) : F2 = invincible oui / non, F3 = poser un mannequin immobile là où on vise (Maj+F3 = mannequin invulnérable), F4 = retirer les
 -- mannequins, F5 = bots en pause (immobiles, ne tirent plus), F6 = debug des balles (trajets client / serveur),
 -- F8 = balles au ralenti (F7 est pris par Roblox). Seulement si le serveur t'a donné l'attribut « Admin »
 -- (en Studio : toujours ; en jeu publié : CONFIG.ADMIN.IDS du serveur). Petit texte en haut à gauche.
@@ -48,7 +48,7 @@ do
 	gui.IgnoreGuiInset = true
 	local label = Instance.new("TextLabel")
 	label.Position = UDim2.fromOffset(14, 10)
-	label.Size = UDim2.fromOffset(420, 48)
+	label.Size = UDim2.fromOffset(600, 48)
 	label.TextYAlignment = Enum.TextYAlignment.Top
 	label.BackgroundTransparency = 1
 	label.Font = Enum.Font.GothamBold
@@ -61,7 +61,7 @@ do
 		label.Visible = joueur:GetAttribute("Admin") == true
 		local on = joueur:GetAttribute("Invincible") == true
 		label.Text = (on and "ADMIN - GOD MODE ON (F2)" or "ADMIN - GOD MODE OFF (F2)")
-			.. "\nF3 DUMMY  -  F4 REMOVE DUMMIES  -  F5 BOTS " .. (ReplicatedStorage:GetAttribute("BotsEnPause") and "PAUSED" or "ACTIVE")
+			.. "\nF3 DUMMY  -  SHIFT+F3 SHIELDED DUMMY  -  F4 REMOVE DUMMIES  -  F5 BOTS " .. (ReplicatedStorage:GetAttribute("BotsEnPause") and "PAUSED" or "ACTIVE")
 			.. "\nF6 BULLET DEBUG " .. (joueur:GetAttribute("DebugBalles") and "ON" or "OFF")
 			.. "  -  F8 SLOW BULLETS " .. (((ReplicatedStorage:GetAttribute("TempsBalles") or 1) < 1) and "ON" or "OFF")
 		label.TextColor3 = on and Color3.fromRGB(255, 200, 60) or Color3.fromRGB(170, 170, 175)
@@ -78,7 +78,9 @@ do
 		if k == Enum.KeyCode.F2 and remoteAdmin then
 			remoteAdmin:FireServer(not joueur:GetAttribute("Invincible"))
 		elseif remoteTest and k == Enum.KeyCode.F3 then
-			remoteTest:FireServer("mannequin", workspace.CurrentCamera.CFrame.LookVector)
+			-- Maj+F3 = mannequin INVULNÉRABLE (bouclier + contour bleu permanents, pour voir le rendu)
+			local maj = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
+			remoteTest:FireServer(maj and "mannequinProtege" or "mannequin", workspace.CurrentCamera.CFrame.LookVector)
 		elseif remoteTest and k == Enum.KeyCode.F4 then
 			remoteTest:FireServer("retirer")
 		elseif remoteTest and k == Enum.KeyCode.F5 then
@@ -93,7 +95,7 @@ end
 
 local CFG = { cadence = 0.42, recharge = 2, balles = 6, portee = 600, couteau = 0.55, killsVictoire = 40, reapparition = 3, vitesse = 16 }
 -- icône du bouclier d'apparition (image choisie par le user ; même ID que CONFIG.IMAGE_BOUCLIER du serveur)
-local IMAGE_BOUCLIER = "rbxassetid://83165416361684"
+local IMAGE_BOUCLIER = "rbxassetid://79095728237509"
 -- MOUVEMENT NERVEUX (façon Arène des revolvers) : saut plus sec = même hauteur (~7 studs) mais montée et chute plus rapides,
 -- glissade plus rapide, vitesse en visée un peu plus haute
 -- (saut un peu long en l'air : gravité un peu plus faible que celle de Roblox, ~0,56 s en l'air pour ~7 studs de haut)

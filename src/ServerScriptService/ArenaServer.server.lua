@@ -55,7 +55,7 @@ local CONFIG = {
 	REAPPARITION = 10,           -- secondes de spectateur après la mort, Espace = réapparaître dans le match, sinon retour au lobby
 	REAPPARITION_BOT = 3,
 	PROTECTION = 2,              -- invincible à l'apparition (annulé dès qu'on tire)
-	IMAGE_BOUCLIER = "rbxassetid://83165416361684", -- icône du bouclier d'apparition (image choisie par le user, fond transparent ; decal 139074090554746)
+	IMAGE_BOUCLIER = "rbxassetid://79095728237509", -- icône du bouclier d'apparition : version CARTOON (couleurs mates, gros contour noir, étoile jaune) d'après l'image du user (decal 108426344928629)
 	SOIN_KILL = 20,
 
 	-- Arène des revolvers (clips du 2026-12-04) : un tir au corps ou au bras = 100 = kill en UN tir, comme la tête
@@ -1530,15 +1530,15 @@ end
 -- PROTECTION D'APPARITION : pas de bulle, une icône de BOUCLIER posée SUR LE JOUEUR (au milieu du corps, devant lui)
 -- = l'image du bouclier bleu à bord argenté choisie par le user (2026-12-05), avec le contour bleu du client.
 -- 2026-12-05 (soir) : avant elle flottait au-dessus de la tête, le user la veut sur le joueur.
-local function iconeBouclier(fiche, modele)
+local function iconeBouclier(fiche, modele, permanent)
 	local corps = modele:FindFirstChild("UpperTorso") or modele:FindFirstChild("Torso")
 		or modele:FindFirstChild("HumanoidRootPart")
 	if not corps then return end
 	local bb = nouveau("BillboardGui", {
-		-- 1,3 stud + 10 px : petit signe sur le torse, et reste lisible de loin. StudsOffset est dans le repère de la
+		-- 1,6 stud + 12 px : signe bien visible sur le torse, et reste lisible de loin. StudsOffset est dans le repère de la
 		-- CAMÉRA : Z = +1,6 l'avance vers celui qui regarde, donc l'icône passe devant le corps sans AlwaysOnTop
 		-- (sinon on la verrait à travers les murs).
-		Name = "ArenaBouclier", Size = UDim2.new(1.3, 10, 1.3, 10), StudsOffset = Vector3.new(0, 0.2, 1.6),
+		Name = "ArenaBouclier", Size = UDim2.new(1.6, 12, 1.6, 12), StudsOffset = Vector3.new(0, -1, 1.6), -- y -1 : bas du torse (demande du user)
 		AlwaysOnTop = false, MaxDistance = 250, LightInfluence = 0, ResetOnSpawn = false,
 	}, corps)
 	if fiche.joueur then bb.PlayerToHideFrom = fiche.joueur end
@@ -1546,7 +1546,7 @@ local function iconeBouclier(fiche, modele)
 		Name = "Icone", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
 		Image = CONFIG.IMAGE_BOUCLIER, ScaleType = Enum.ScaleType.Fit,
 	}, bb)
-	Debris:AddItem(bb, CONFIG.PROTECTION)
+	if not permanent then Debris:AddItem(bb, CONFIG.PROTECTION) end
 end
 
 -- BARRE DE VIE au-dessus de la tête (cachée pour soi-même) : PARALLÉLOGRAMME à contour noir, vie rouge sang
@@ -1676,7 +1676,13 @@ local function enregistrer(modele, infos)
 		scores[infos.cle] = { nom = infos.nom, kills = 0, morts = 0, bot = infos.bot ~= nil, userId = infos.joueur and infos.joueur.UserId or nil }
 		publierScores()
 	end
-	if infos.mannequin then
+	if infos.mannequin and infos.protege then
+		-- mannequin admin INVULNÉRABLE (Maj+F3) : protégé pour toujours, pour voir le bouclier et le contour bleu
+		fiche.mannequin = infos.mannequin
+		fiche.protegeJusqua = math.huge
+		nouveau("ForceField", { Name = "ArenaProtection", Visible = false }, modele)
+		pcall(iconeBouclier, fiche, modele, true)
+	elseif infos.mannequin then
 		fiche.mannequin = infos.mannequin
 		fiche.protegeJusqua = 0 -- un mannequin d'entraînement se touche tout de suite
 	else
@@ -2551,7 +2557,7 @@ end
 -- comme un vrai joueur (mêmes hitbox, mêmes dégâts, barre de vie), sans compter dans les scores ; les bots les ignorent.
 local mannequins = {}
 local nbMannequins = 0
-creerMannequin = function(sol)
+creerMannequin = function(sol, protege)
 	local desc = Instance.new("HumanoidDescription")
 	local peau = Color3.fromRGB(205, 205, 210)
 	desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = peau, peau, peau
@@ -2564,7 +2570,7 @@ creerMannequin = function(sol)
 	modele:SetAttribute("Mannequin", true)
 	local hum = modele:FindFirstChildOfClass("Humanoid")
 	local hrp = modele:FindFirstChild("HumanoidRootPart")
-	hum.DisplayName = "DUMMY"
+	hum.DisplayName = protege and "SHIELDED DUMMY" or "DUMMY"
 	hum.MaxHealth = CONFIG.PV
 	hum.Health = CONFIG.PV
 	hum.WalkSpeed = 0
@@ -2574,7 +2580,7 @@ creerMannequin = function(sol)
 	modele:PivotTo(sol + Vector3.new(0, hum.HipHeight + hrp.Size.Y / 2, 0))
 	hrp.Anchored = true
 	modele.Parent = dossierBots
-	local fiche = enregistrer(modele, { mannequin = sol, nom = "Dummy", cle = "mannequin" .. nbMannequins })
+	local fiche = enregistrer(modele, { mannequin = sol, protege = protege, nom = protege and "Shielded Dummy" or "Dummy", cle = "mannequin" .. nbMannequins })
 	table.insert(mannequins, fiche)
 end
 
@@ -2593,7 +2599,7 @@ R.AdminTest.OnServerEvent:Connect(function(joueur, action, regard)
 			if f.modele then f.modele:Destroy() end
 		end
 		mannequins = {}
-	elseif action == "mannequin" and manche.etat == "Match" and typeof(regard) == "Vector3" and regard.Magnitude > 0.5 then
+	elseif (action == "mannequin" or action == "mannequinProtege") and manche.etat == "Match" and typeof(regard) == "Vector3" and regard.Magnitude > 0.5 then
 		local perso = joueur.Character
 		local tete = perso and perso:FindFirstChild("Head")
 		if not tete then return end
@@ -2604,7 +2610,7 @@ R.AdminTest.OnServerEvent:Connect(function(joueur, action, regard)
 		local sol = workspace:Raycast(pos + Vector3.new(0, 3, 0), Vector3.new(0, -80, 0), paramsCarte)
 		local p = sol and sol.Position or pos
 		local face = Vector3.new(tete.Position.X, p.Y, tete.Position.Z)
-		creerMannequin((face - p).Magnitude > 0.1 and CFrame.lookAt(p, face) or CFrame.new(p))
+		creerMannequin((face - p).Magnitude > 0.1 and CFrame.lookAt(p, face) or CFrame.new(p), action == "mannequinProtege")
 	end
 end)
 
