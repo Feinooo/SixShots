@@ -637,16 +637,25 @@ local ACE_BOOM = "rbxassetid://9125484367"  -- Pro Sound Effects : coup grave, g
 task.spawn(function()
 	pcall(function() game:GetService("ContentProvider"):PreloadAsync({ modeleSon(ACE_BOOM) }) end)
 end)
+-- v2 (le user « je vois pas de diff ») : les 4 tam se fondaient en un seul (son de kill long, chevauché) et la
+-- touche du skin masquait le 1er -> chaque tam est COUPÉ (bien séparé), sans la touche du skin, le dernier monte
+-- plus haut, et le boom est bien plus fort (+ un 2e boom une octave en dessous) : impossible à confondre
+local KILL_ID = SONS.kill.ids[1]
+-- { moment (s), hauteur, volume, durée (s) } : tammmm tammmm tammm tammmmm
+local TAMS_ACE = {
+	{ 0.00, 1.41, 0.85, 0.20 },
+	{ 0.26, 1.41, 0.95, 0.20 },
+	{ 0.52, 1.50, 1.00, 0.12 },
+	{ 0.70, 1.68, 1.20, 1.00 },
+}
 local function jouerAceGaia()
-	if animsSkins and animsSkins.kill then pcall(animsSkins.kill, S.vue, REG.volEffets) end
-	-- { moment (s), volume } : même hauteur que le 4e kill
-	local tams = { { 0.00, 0.80 }, { 0.22, 0.88 }, { 0.44, 0.95 }, { 0.64, 1.10 } }
-	for i, t in ipairs(tams) do
+	for i, t in ipairs(TAMS_ACE) do
 		task.delay(t[1], function()
-			jouerSon("kill", nil, t[2], SERIE_HAUTEUR[4])
-			if i == #tams then
-				jouerNote(1.0, 0.55, 1.6, ACE_BOOM)    -- le boom sous le dernier tam
-				jouerNote(1.6, 0.14, 1.0, FINAL_ESPRIT) -- petits éclats qui retombent
+			jouerNote(t[2], SONS.kill.volume * t[3], t[4], KILL_ID)
+			if i == #TAMS_ACE then
+				jouerNote(1.0, 1.0, 1.8, ACE_BOOM)      -- gros boom sous le dernier tam
+				jouerNote(0.6, 0.7, 1.8, ACE_BOOM)      -- le même, plus grave : ça remplit
+				jouerNote(1.6, 0.25, 1.0, FINAL_ESPRIT) -- éclats qui retombent
 			end
 		end)
 	end
