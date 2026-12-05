@@ -55,7 +55,7 @@ local CONFIG = {
 	REAPPARITION = 10,           -- secondes de spectateur après la mort, Espace = réapparaître dans le match, sinon retour au lobby
 	REAPPARITION_BOT = 3,
 	PROTECTION = 2,              -- invincible à l'apparition (annulé dès qu'on tire)
-	IMAGE_BOUCLIER = "rbxassetid://121064928982436", -- icône du bouclier d'apparition : version CARTOON (couleurs mates, gros contour noir, sans étoile) d'après l'image du user (decal 128988665501697)
+	IMAGE_BOUCLIER = "rbxassetid://132117145942717", -- icône du bouclier d'apparition : CARTOON bleu uni = même bleu que le contour d'apparition (40,150,255), gros contour noir, plus de rebord gris (decal 128482489229241)
 	SOIN_KILL = 20,
 
 	-- Arène des revolvers (clips du 2026-12-04) : un tir au corps ou au bras = 100 = kill en UN tir, comme la tête

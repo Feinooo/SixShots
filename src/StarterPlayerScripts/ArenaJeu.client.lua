@@ -95,7 +95,7 @@ end
 
 local CFG = { cadence = 0.42, recharge = 2, balles = 6, portee = 600, couteau = 0.55, killsVictoire = 40, reapparition = 3, vitesse = 16 }
 -- icône du bouclier d'apparition (image choisie par le user ; même ID que CONFIG.IMAGE_BOUCLIER du serveur)
-local IMAGE_BOUCLIER = "rbxassetid://121064928982436"
+local IMAGE_BOUCLIER = "rbxassetid://132117145942717"
 -- MOUVEMENT NERVEUX (façon Arène des revolvers) : saut plus sec = même hauteur (~7 studs) mais montée et chute plus rapides,
 -- glissade plus rapide, vitesse en visée un peu plus haute
 -- (saut un peu long en l'air : gravité un peu plus faible que celle de Roblox, ~0,56 s en l'air pour ~7 studs de haut)
