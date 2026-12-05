@@ -197,8 +197,7 @@ function M.gaia(vue)
 	return vue._skin.gaia == true
 end
 
--- ancien son d'ACE propre au skin (ailes, arpège, accord) : plus appelé depuis le 2026-12-05 (remplacé par la
--- phrase de 4 « tam » de ClientJeu, demande du user), gardé pour pouvoir y revenir
+-- son d'ACE propre au skin (ailes, arpège, accord) : c'est la version « C » des ACE de ClientJeu (ACES)
 function M.ace(vue, volume)
 	if not vue or vue.type ~= "Sheriff" then return false end
 	vue._skin = vue._skin or analyser(vue)

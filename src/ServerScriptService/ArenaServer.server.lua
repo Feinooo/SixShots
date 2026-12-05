@@ -1564,8 +1564,8 @@ end
 -- bas par une bande (ClipsDescendants), donne un parallélogramme. Cotes en studs : même forme à toutes les distances.
 local VIE = {
 	BB = Vector2.new(4.2, 1.15), -- taille du BillboardGui
-	L = 2.9, H = 0.3,             -- barre, contour compris
-	BORD = 0.05,                  -- épaisseur du contour noir
+	L = 3.6, H = 0.42,            -- barre, contour compris (agrandie le 2026-12-05, demande du user)
+	BORD = 0.065,                 -- épaisseur du contour noir
 	PENTE = math.rad(24),         -- inclinaison des bouts
 	-- fond (vie perdue) gris un peu clair et transparent : le contour noir se voit tout autour
 	ROUGE = Color3.fromRGB(150, 8, 16), TRAINEE = Color3.fromRGB(255, 150, 150), FOND = Color3.fromRGB(72, 72, 78), FOND_TRANSP = 0.3,

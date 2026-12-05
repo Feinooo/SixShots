@@ -64,6 +64,7 @@ do
 			.. "\nF3 DUMMY  -  F4 REMOVE DUMMIES  -  F5 BOTS " .. (ReplicatedStorage:GetAttribute("BotsEnPause") and "PAUSED" or "ACTIVE")
 			.. "\nF6 BULLET DEBUG " .. (joueur:GetAttribute("DebugBalles") and "ON" or "OFF")
 			.. "  -  F8 SLOW BULLETS " .. (((ReplicatedStorage:GetAttribute("TempsBalles") or 1) < 1) and "ON" or "OFF")
+			.. "\n7 / 8 / 9 : 5TH KILL SOUND A / B / C"
 		label.TextColor3 = on and Color3.fromRGB(255, 200, 60) or Color3.fromRGB(170, 170, 175)
 	end
 	joueur:GetAttributeChangedSignal("Admin"):Connect(majAdmin)
@@ -630,33 +631,60 @@ local function jouerCoucheFinaleAce()
 	end
 end
 
--- ACE DU SHERIFF GAIA (demande du user 2026-12-05) : les kills 1 à 4 montent (tam, tamm, tammm, tammmm) ; au 5e et
--- après, 4 « tam » à la suite avec le MÊME son que la série (kill + note cristal) : « tammmm tammmm tammm tammmmm »
--- = long, long, court, très long. Mélodie sol - sol - la - DO qui se pose (ça sonne « fini »), sans rien qui se
--- chevauche trop : c'est voulu doux et fluide. Sous le dernier tam : l'accord do-sol et le scintillement, très bas.
--- { moment (s), hauteur du kill, hauteur de la note, duree (s) } ; notes pile sur celles de la touche du skin Gaia
--- (1.5 et 2.0) : deux notes presque pareilles « frottent », ce ne serait plus fluide
-local KILL_ID = SONS.kill.ids[1]
-local PHRASE_ACE = {
-	{ 0.00, 1.41, 1.50, 0.42 }, -- tammmm  (sol)
-	{ 0.26, 1.41, 1.50, 0.42 }, -- tammmm  (sol)
-	{ 0.52, 1.50, 1.68, 0.24 }, -- tammm   (la, plus court)
-	{ 0.72, 1.59, 2.00, 1.10 }, -- tammmmm (DO, le plus long, tout en haut)
-}
-local function jouerPhraseAce()
-	for i, p in ipairs(PHRASE_ACE) do
-		local dernier = i == #PHRASE_ACE
-		task.delay(p[1], function()
-			jouerNote(p[2], SONS.kill.volume * (dernier and 1.05 or 0.95), p[4], KILL_ID)
-			jouerNote(p[3], dernier and 0.6 or 0.5, p[4])
-			if dernier then
-				jouerNote(1.0, 0.16, 1.2)               -- accord : do
-				jouerNote(1.5, 0.12, 1.2)               --          sol
-				jouerNote(1.6, 0.16, 0.9, FINAL_ESPRIT) -- scintillement d'éclats
+-- ACE DU SHERIFF GAIA (5e kill et après) : la phrase de 4 notes cristal (sol sol la DO) n'a pas plu au user
+-- (2026-12-05, « essaye autre chose ») -> 3 versions VRAIMENT différentes, à écouter en jeu en mode admin avec les
+-- touches 7 / 8 / 9 (la dernière écoutée devient celle du jeu, attribut joueur « AceChoix ») :
+--  A « RAFALE » : 4 fois le MÊME « tam » que le 4e kill (le son de kill entier, pas coupé, pas de note par-dessus),
+--    de plus en plus fort, rythme tammmm tammmm tammm tammmmm ; le dernier est porté par un gros BOOM grave
+--  B « CINÉMA » : le « tam » du 4e kill, puis une montée d'orchestre qui finit par un impact sec (APM Music)
+--  C « CRISTAL » : l'ancien ACE du skin (ailes, arpège et accord cristal) que le user aimait avant
+local ACE_BOOM = "rbxassetid://9125484367"  -- Pro Sound Effects : coup grave, gros boom qui résonne
+local ACE_SWELL = "rbxassetid://9039693350" -- APM Music : montée d'orchestre qui finit par un stop
+task.spawn(function()
+	pcall(function() game:GetService("ContentProvider"):PreloadAsync({ modeleSon(ACE_BOOM), modeleSon(ACE_SWELL) }) end)
+end)
+local ACES = {}
+ACES.A = function()
+	-- { moment (s), volume } : même hauteur que le 4e kill (1.41)
+	local tams = { { 0.00, 0.80 }, { 0.22, 0.88 }, { 0.44, 0.95 }, { 0.64, 1.10 } }
+	for i, t in ipairs(tams) do
+		task.delay(t[1], function()
+			jouerSon("kill", nil, t[2], SERIE_HAUTEUR[4])
+			if i == #tams then
+				jouerNote(1.0, 0.55, 1.6, ACE_BOOM)    -- le boom sous le dernier tam
+				jouerNote(1.6, 0.14, 1.0, FINAL_ESPRIT) -- petits éclats qui retombent
 			end
 		end)
 	end
 end
+ACES.B = function()
+	jouerSon("kill", nil, 1, SERIE_HAUTEUR[4])
+	local son = modeleSon(ACE_SWELL):Clone()
+	son.Volume = 0.7 * (REG.volEffets or 0.8)
+	son.PlaybackSpeed = 1.3 -- (3 s -> ~2,3 s : la montée arrive plus vite sur l'impact)
+	son.Parent = SoundService
+	son:Play()
+	Debris:AddItem(son, 4)
+end
+ACES.C = function()
+	if animsSkins and animsSkins.ace then pcall(animsSkins.ace, S.vue, REG.volEffets) end
+	jouerSon("kill", nil, 1.05, 1.5)
+	jouerCoucheFinaleAce()
+end
+local function jouerAceGaia()
+	local choix = joueur:GetAttribute("AceChoix")
+	local f = ACES[choix] or ACES.A
+	if f ~= ACES.C and animsSkins and animsSkins.kill then pcall(animsSkins.kill, S.vue, REG.volEffets) end
+	f()
+end
+-- mode admin : 7 / 8 / 9 = écouter l'ACE A / B / C (et le garder pour les vrais kills)
+UserInputService.InputBegan:Connect(function(input, gpe)
+	if gpe or not joueur:GetAttribute("Admin") then return end
+	local choix = ({ [Enum.KeyCode.Seven] = "A", [Enum.KeyCode.Eight] = "B", [Enum.KeyCode.Nine] = "C" })[input.KeyCode]
+	if not choix then return end
+	joueur:SetAttribute("AceChoix", choix)
+	jouerAceGaia()
+end)
 
 -- Chaque N-ième kill d'une vie sonne TOUJOURS pareil (même fichier, même hauteur, aucun hasard) ; la série
 -- repart de 0 à la mort et à chaque nouveau perso (réapparition, retour au lobby).
@@ -669,9 +697,8 @@ local function jouerSonKill(auSheriff)
 		-- à partir du 2e kill, une note par-dessus, plus aiguë à chaque kill : on entend la série monter
 		if n >= 2 then jouerNote(0.85 + 0.17 * n, 0.35 + 0.05 * n, 0.35) end
 	elseif auSheriff and animsSkins and animsSkins.gaia and select(2, pcall(animsSkins.gaia, S.vue)) == true then
-		-- ACE du skin Gaia : « tammmm tammmm tammm tammmmm » (jouerPhraseAce) + la petite touche du skin au début
-		if animsSkins.kill then pcall(animsSkins.kill, S.vue, REG.volEffets) end
-		jouerPhraseAce()
+		-- ACE du skin Gaia : version choisie (A / B / C, voir ACES)
+		jouerAceGaia()
 		return true
 	else
 		jouerCoucheFinaleAce()
