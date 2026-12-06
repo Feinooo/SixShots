@@ -625,7 +625,7 @@ end
 local SON_DISTANCE = {
 	VOLUME = 1.0,       -- force d'un tir tout proche (multiplie SONS.tirAdverse.volume) : tout près = aussi fort que ton tir
 	PUNCH = 2,          -- dB de graves en plus (le « boum » du tir du clip est un peu plus rond que le son brut)
-	DOUX = 0,           -- dB d'aigus en moins même de près (0 : le claquement du clip garde ses aigus)
+	DOUX = -4,          -- dB d'aigus en moins même de près (le user le trouvait un peu trop aigu)
 	PRES = 20,          -- studs : en dessous, plein volume
 	LOIN = 500,         -- studs : au-delà, on n'entend plus rien
 	SOURD_DEBUT = 25,   -- studs : à partir de là les aigus commencent à baisser
