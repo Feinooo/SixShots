@@ -151,6 +151,11 @@ local SONS = {
 	-- 2026-12-06 : la sortie du couteau a maintenant ses propres sons, comme la vidéo du user : mêmes moments que dans
 	-- son clip (mesurés à 5 ms près), avec des sons Pro Sound Effects choisis à l'AudioAnalyzer pour ressembler à
 	-- chaque temps (le son du clip lui-même n'est pas réutilisé). fin = on coupe le fichier là (s), en fondu très court.
+	-- COUP DE COUTEAU comme le 2e clip du user (2026-12-06) : son « swish » de lame qui fend l'air. Le son du clip
+	-- (un autre jeu) n'est pas réutilisé : son swish a été mesuré (enveloppe + timbre par bandes, image par image) et
+	-- comparé à ~50 swishs Pro Sound Effects à l'AudioAnalyzer. Le plus proche = « Sword Swish 102 », joué un peu
+	-- plus grave (vitesse 0.8) et coupé juste après le souffle (fin), comme le clip (~0,1 s, aigus brillants).
+	coupSwish = { id = "rbxassetid://9119749145", vitesse = 0.8, fin = 0.13, volume = 0.45, fondu = 0 },
 	sortieShing = { id = "rbxassetid://9119743543", volume = 1.2, fondu = 0.08 },                                         -- 0,35 s : « shing » net
 	sortieShingQueue = { id = "rbxassetid://9113450910", debut = 0.345, fin = 0.5, volume = 0.35, vitesse = 1.6, fondu = 0 }, -- 0,43 s : traîne brillante
 	sortieClic = { id = "rbxassetid://9114770858", fin = 0.07, volume = 0.15, fondu = 0 },                               -- 0,70 à 0,78 s : 4 petits clics
@@ -270,8 +275,12 @@ local SHERIFF_HANCHE = CFrame.new(1.05, -1.25, -2.6) * CFrame.Angles(0.12, 0.24,
 -- descend un peu, dents du dos en bas. Avant : COUTEAU_MAIN (1.62, -1.08, -2.35), COUTEAU_DIR (-0.96, 0.1, -0.26).
 local COUTEAU_MAIN = CFrame.new(1.415, -1.492, -4.041)
 local COUTEAU_DIR = Vector3.new(-0.9776, -0.2049, -0.0473) -- direction de la lame vue de la caméra (main droite au repos)
--- pendant un coup de couteau, l'avant-bras descend en diagonale raide vers le bas à droite (comme KILLSTREAK)
-local DIR_BRAS_COUP = Vector3.new(0.5, -1, 0.25).Unit
+-- pendant un coup de couteau, l'avant-bras part de la main vers une ÉPAULE fixe en bas à droite, hors de l'écran
+-- (relevé sur le 2e clip du user : angle de l'avant-bras mesuré sur chaque image du coup) ; POIGNET_COUP = part de
+-- la direction qui suit en plus la rotation de la main (0 = toujours vers l'épaule)
+local EPAULE_COUP = Vector3.new(2.520, -2.296, -1.757)
+local POIGNET_COUP = 0.00
+local ANGLE_MIN_BRAS_COUP = 35 -- degrés sous l'horizontale à l'écran, au minimum, pour l'avant-bras pendant un coup
 -- orientation du couteau au repos : X = normale du plat, Y = dos (dents), Z = -lame. Le plat n'est plus pile face à
 -- l'axe de la caméra : il est tourné vers l'œil (le couteau est en bas à droite), comme sur la vidéo
 local COUTEAU_ROT = CFrame.fromMatrix(Vector3.zero, Vector3.new(-0.1533, 0.5401, 0.8275), Vector3.new(0.144, -0.8163, 0.5594), -COUTEAU_DIR.Unit)
@@ -289,7 +298,10 @@ local POIDS = {
 
 -- MAIN GAUCHE (couteau) : au repos dans le coin en bas à gauche (même place que le bras gauche fixe)
 -- légèrement avancée (plus loin devant et un peu plus haut), comme le bras gauche dans KILLSTREAK
-local MAIN_GAUCHE = CFrame.new(-0.97, -1.34, -2.15) -- comme la vidéo du user (2026-12-06) : le poing gauche monte au tiers bas de l'écran (avant -1.55, -1.45)
+-- 2026-12-06 (demande du user : « le bras gauche de la même taille que le bras droit ») : la main gauche est aussi
+-- loin de la caméra que la droite (avant elle était 2x plus près, donc 2x plus grosse à l'écran). Place, direction
+-- et rotation du bras relevées sur le 2e clip du user. Avant : (-0.97, -1.34, -2.15).
+local MAIN_GAUCHE = CFrame.new(-2.415, -2.27, -3.87)
 -- couteau tenu dans la main GAUCHE (avant le lancer) : lame vers le haut et un peu vers la droite,
 -- plat face à la caméra ; exprimé comme un décalage à appliquer aux pièces du couteau (déjà tournées par COUTEAU_ROT)
 local PRISE_GAUCHE
@@ -1752,19 +1764,26 @@ local function construireVue(outil)
 			brasMesh = nil
 		end
 	end
-	local function bras(ref, grip, versCoude, nom, avecPoing)
-		local W, H, E, L = 0.96, 0.93, 0.02, 4.6 -- bloc carré façon bras Roblox
+	-- opts (facultatif) : ech = épaisseur (1 = normal), L = longueur, roulis = rotation du bras sur son axe (rad)
+	local function bras(ref, grip, versCoude, nom, avecPoing, opts)
+		opts = opts or {}
+		local ech = opts.ech or 1
+		local W, H, E, L = 0.96 * ech, 0.93 * ech, 0.02 * ech, opts.L or 4.6 -- bloc carré façon bras Roblox
 		local e = versCoude.Unit
 		if brasMesh then
 			-- le poing (marqueur Main) est sur la prise, l'avant-bras part vers le coude
 			local cadre = ref:Inverse() * CFrame.lookAt(grip, grip - e, Vector3.new(0, 1, 0))
+			if opts.roulis then cadre = cadre * CFrame.Angles(0, 0, opts.roulis) end
+			-- opts sur le modèle 3D : épaisseur (X, Y) et longueur (Z, vers le coude ; le bout côté main ne bouge pas)
+			local ez = (opts.L or 4.8) / 4.8
+			local echV = Vector3.new(ech, ech, ez)
 			for _, src in ipairs(brasMesh:GetDescendants()) do
 				if src:IsA("BasePart") and not string.find(src.Name, "Marqueur", 1, true)
 					and (avecPoing or not string.find(src.Name, "Poing", 1, true)) then
 					local p = src:Clone()
 					for _, ch in ipairs(p:GetChildren()) do ch:Destroy() end
 					local loc = brasRepere:ToObjectSpace(src.CFrame)
-					p.Size = src.Size * brasEchelle * ECHELLE_VUE
+					p.Size = src.Size * brasEchelle * ECHELLE_VUE * echV
 					p.Color = peau
 					p.Material = Enum.Material.SmoothPlastic
 					if p:IsA("MeshPart") then p.TextureID = "" end
@@ -1774,14 +1793,15 @@ local function construireVue(outil)
 					p.CanTouch = false
 					p.CastShadow = false
 					p.Parent = m
-					table.insert(parts, { p = p, o = cadre * CFrame.new(loc.Position * brasEchelle) * loc.Rotation, nom = nom })
+					table.insert(parts, { p = p, o = cadre * CFrame.new(loc.Position * brasEchelle * echV) * loc.Rotation, nom = nom })
 				end
 			end
 			return
 		end
-		local debut = grip + e * (avecPoing and 0.26 or 0)
+		local debut = grip + e * (avecPoing and 0.26 * ech or 0)
 		local centre = debut + e * (L / 2)
 		local o = ref:Inverse() * CFrame.lookAt(centre, centre - e, Vector3.new(0, 1, 0))
+		if opts.roulis then o = o * CFrame.Angles(0, 0, opts.roulis) end
 		piece("Part", Vector3.new(W, H, L), peau, o, nom)
 		-- 4 biseaux : rien côté main, de plus en plus épais vers le coude
 		piece("WedgePart", Vector3.new(W, E, L), peau, o * CFrame.new(0, H / 2 + E / 2, 0), nom)
@@ -1789,14 +1809,14 @@ local function construireVue(outil)
 		piece("WedgePart", Vector3.new(H, E, L), peau, o * CFrame.new(W / 2 + E / 2, 0, 0) * CFrame.Angles(0, 0, -math.pi / 2), nom)
 		piece("WedgePart", Vector3.new(H, E, L), peau, o * CFrame.new(-(W / 2 + E / 2), 0, 0) * CFrame.Angles(0, 0, math.pi / 2), nom)
 		if avecPoing then
-			piece("Part", Vector3.new(W * 0.92, H * 1.02, 0.5), couleurPoing, o * CFrame.new(0, 0, -L / 2 - 0.25), nom)
+			piece("Part", Vector3.new(W * 0.92, H * 1.02, 0.5 * ech), couleurPoing, o * CFrame.new(0, 0, -L / 2 - 0.25 * ech), nom)
 		end
 	end
 	-- chaque bras garde un COUDE FIXE hors de l'écran : quand la main tourne (coup, inspection...), seul le
 	-- poignet tourne et l'avant-bras se réoriente vers le coude, au lieu de balayer l'écran devant la caméra
-	local function brasAccroche(ref, grip, versCoude, nom, avecPoing)
+	local function brasAccroche(ref, grip, versCoude, nom, avecPoing, opts)
 		local avant = #parts
-		bras(ref, grip, versCoude, nom, avecPoing)
+		bras(ref, grip, versCoude, nom, avecPoing, opts)
 		local e = versCoude.Unit
 		local repos = ref:Inverse() * CFrame.lookAt(grip, grip - e, Vector3.new(0, 1, 0))
 		local info = { grip = ref:PointToObjectSpace(grip), coude = grip + e * 3.5, versCoude = e * 3.5, refRot = ref.Rotation }
@@ -1808,17 +1828,23 @@ local function construireVue(outil)
 			local s = parts[i].p.Size
 			info.longueur = math.max(info.longueur or 0, (c.Position - grip):Dot(e) + math.max(s.X, s.Y, s.Z) / 2)
 		end
+		-- bras rallongé : on garde la longueur d'avant pour le calcul « le bout du bras sort-il de l'écran ? »
+		if opts and opts.longueurTest then info.longueur = opts.longueurTest end
 	end
 	if outil.Name == "Sheriff" then
 		-- un seul bras (le droit), qui arrive d'en bas à droite et tient la crosse
-		brasAccroche(SHERIFF_HANCHE, SHERIFF_HANCHE * Vector3.new(0, -0.12, 0.14), Vector3.new(0.9, -1.05, 1.5), "Bras", true)
+		-- (2026-12-06, demande du user : même taille à l'écran que le bras droit qui tient le couteau ; le Sheriff est
+		-- plus près de la caméra que le couteau, donc son bras est moins épais)
+		brasAccroche(SHERIFF_HANCHE, SHERIFF_HANCHE * Vector3.new(0, -0.12, 0.14), Vector3.new(0.9, -1.05, 1.5), "Bras", true, { ech = 0.6 })
 	else
 		-- bras droit qui tient le manche + bout du bras gauche dans le coin en bas à gauche
 		-- (mêmes valeurs que blender/couteau.py, réglées sur la capture avec le rendu couteau_jeu.png)
 		-- (prise : même place sur le manche qu'avant, recalculée pour l'orientation de repos de la vidéo)
-		brasAccroche(COUTEAU_MAIN, COUTEAU_MAIN.Position + Vector3.new(0.202, 0.176, -0.089), Vector3.new(0.9, -0.75, 0.8), "Bras", true)
-		-- bras GAUCHE : exprimé dans le repère de SA main (MAIN_GAUCHE), pour qu'elle puisse bouger seule
-		brasAccroche(MAIN_GAUCHE, MAIN_GAUCHE.Position, Vector3.new(-0.55, -1.0, 0.9), "BrasFixe", true)
+		-- (bras long : pendant les coups la main part loin devant, le bras doit toujours sortir de l'écran comme dans le clip)
+		brasAccroche(COUTEAU_MAIN, COUTEAU_MAIN.Position + Vector3.new(0.202, 0.176, -0.089), Vector3.new(0.9, -0.75, 0.8), "Bras", true, { L = 12, longueurTest = 4.86 })
+		-- bras GAUCHE : exprimé dans le repère de SA main (MAIN_GAUCHE), pour qu'elle puisse bouger seule ; même
+		-- épaisseur que le droit, direction et rotation sur son axe relevées sur le 2e clip du user
+		brasAccroche(MAIN_GAUCHE, MAIN_GAUCHE.Position, Vector3.new(-0.54, -0.471, 0.698), "BrasFixe", true, { roulis = 0.133 })
 	end
 	S.ligneVisee = modele:GetAttribute("LigneVisee") or 0.87
 	S.centreBarillet = modele:GetAttribute("CentreBarillet") or Vector3.new(0, 0.5, -0.42)
@@ -2229,6 +2255,8 @@ local function couteau()
 	couperPetitLancer()
 	local t = os.clock()
 	if t - S.dernierCouteau < CFG.couteau then return end
+	-- comme le clip : le 1er coup part du repos ; si on enchaîne, le 2e suit, puis on recommence (1, 2, 1, 2...)
+	if t - S.dernierCouteau > 1.2 then S.numCoup = 0 end
 	S.dernierCouteau = t
 	S.coupDepart = S.coupDebut and S.coupActuel or nil -- l'ancien coup n'était pas fini : on part de sa pose
 	S.coupDebut = t
@@ -2237,9 +2265,9 @@ local function couteau()
 	S.coupVariation = 0.88 + math.random() * 0.12 -- jamais deux coups identiques
 	if S.geste and S.geste.def.annulable then S.geste.annuleA = t end
 	S.coteCoup = -S.coteCoup
-	S.numCoup = (S.numCoup or 0) % 4 + 1 -- coups A, B, C, D à la suite (COUPS_COUTEAU)
+	S.numCoup = (S.numCoup or 0) % 2 + 1 -- coups 1, 2, 1, 2... (COUPS_COUTEAU, déclarée plus bas dans le script)
+	S.coupSons = {} -- le son du coup part au bon moment du geste (voir le bloc COUP DE COUTEAU)
 	S.inspectDebut = nil
-	jouerSon("couteau")
 	RE.Couteau:FireServer(camera.CFrame.LookVector, workspace:GetServerTimeNow())
 end
 
@@ -3221,6 +3249,122 @@ local function lirePiste(piste, tau)
 	return a.main:Lerp(b.main, u), a.arme:Lerp(b.arme, u)
 end
 
+-- PISTES DES COUPS DE COUTEAU (2026-12-06), relevées image par image sur le 2e clip du user (60 i/s, FOV 80), même
+-- format que la sortie : { moment (s depuis le clic), x, y, z, qx, qy, qz, qw } = décalage de la main depuis le repos.
+-- Les moments où la main est hors de l'écran (sortie à gauche / en bas) sont complétés en douceur.
+-- PISTE_GAUCHE_COUP : la main gauche plonge hors de l'écran pendant le coup et remonte au retour (relevé aussi).
+local function construirePiste(brut)
+	local piste = {}
+	for _, l in ipairs(brut) do
+		local cf = CFrame.new(l[2], l[3], l[4], l[5], l[6], l[7], l[8])
+		table.insert(piste, { t = l[1], arme = cf, main = cf })
+	end
+	return piste
+end
+local PISTE_COUP_1 = construirePiste({
+	{ 0, 0.828, 1.154, 1.604, -0.3131, 0.9206, -0.229, 0.0455 },
+	{ 0.027, 1.091, 1.351, 0.736, -0.4427, 0.8691, -0.2081, 0.0735 },
+	{ 0.043, 1.646, 1.209, -3.091, -0.5587, 0.7379, -0.3292, 0.187 },
+	{ 0.06, 0.785, 0.713, -5.078, -0.5886, 0.7553, -0.2486, 0.1458 },
+	{ 0.077, -0.338, 0.11, -5.847, -0.6031, 0.7766, -0.1573, 0.0919 },
+	{ 0.093, -1.564, -0.519, -6.337, -0.6099, 0.7902, -0.0528, 0.0306 },
+	{ 0.11, -4.751, -2.368, -7.823, -0.5476, 0.8335, 0.0667, -0.0322 },
+	{ 0.143, -6.458, -2.959, -3.925, -0.4741, 0.8429, 0.2364, -0.0946 },
+	{ 0.16, -6.438, -2.905, -2.176, -0.4513, 0.8372, 0.2889, -0.1097 },
+	{ 0.177, -7.166, -3.665, -1.476, -0.4419, 0.8293, 0.3203, -0.1199 },
+	{ 0.215, -8.047, -4.988, -0.753, -0.4419, 0.8293, 0.3203, -0.1199 },
+	{ 0.33, -3.647, -5.388, -0.453, -0.2396, -0.0335, 0.0073, 0.9703 },
+	{ 0.45, -0.047, -3.788, -0.253, -0.2396, -0.0335, 0.0073, 0.9703 },
+	{ 0.505, 0.303, -2.338, -0.253, -0.2396, -0.0335, 0.0073, 0.9703 },
+	{ 0.56, 0.248, -0.964, -0.253, -0.2396, -0.0335, 0.0073, 0.9703 },
+	{ 0.57, 0.419, -0.92, -0.24, -0.133, -0.0222, 0.0336, 0.9903 },
+	{ 0.587, 0.282, -0.732, -0.24, 0.0086, 0.0014, 0.0339, 0.9994 },
+	{ 0.604, 0.228, -0.654, -0.164, 0.0086, 0.0015, 0.0371, 0.9993 },
+	{ 0.62, 0.04, -0.353, 0.152, 0.0214, 0.004, 0.0523, 0.9984 },
+	{ 0.654, -0.065, -0.108, 0.216, 0.0473, 0.008, 0.0361, 0.9982 },
+	{ 0.67, -0.052, -0.051, 0.109, 0.0604, 0.0092, 0.0195, 0.9979 },
+	{ 0.754, -0.014, 0.001, 0.015, -0.0173, -0.0023, 0.0018, 0.9998 },
+	{ 0.78, 0, 0, 0, 0, 0, 0, 1 },
+})
+local PISTE_COUP_2 = construirePiste({
+	{ 0, -2.847, -3.088, 0.147, -0.3055, -0.0464, 0.0185, 0.9509 },
+	{ 0.042, -3.947, -2.288, 0.147, -0.3055, -0.0464, 0.0185, 0.9509 },
+	{ 0.059, -4.055, -1.336, 0.127, -0.3055, -0.0464, 0.0185, 0.9509 },
+	{ 0.075, -4.872, -1.116, 0.118, 0.0213, 0.0045, 0.0745, 0.997 },
+	{ 0.092, -3.955, -0.163, -0.276, 0.0687, 0.012, 0.0417, 0.9967 },
+	{ 0.109, -3.196, -0.023, -1.581, 0.0262, 0.0003, -0.1179, 0.9927 },
+	{ 0.125, -1.855, 0.297, -2.836, -0.0608, 0.0051, -0.2127, 0.9752 },
+	{ 0.142, -0.129, 0.45, -3.958, -0.1247, 0.0192, -0.2779, 0.9523 },
+	{ 0.159, 1.175, 0.42, -4.085, -0.1498, 0.0267, -0.2996, 0.9419 },
+	{ 0.175, 1.779, 0.37, -4.026, -0.1581, 0.0291, -0.3047, 0.9388 },
+	{ 0.192, 2.66, 0.203, -3.397, -0.1918, 0.0357, -0.3042, 0.9324 },
+	{ 0.209, 3.529, -0.091, -2.419, -0.2378, 0.0443, -0.3012, 0.9224 },
+	{ 0.225, 3.726, -0.197, -2.077, -0.2502, 0.047, -0.3016, 0.9188 },
+	{ 0.242, 3.899, -0.309, -1.806, -0.2584, 0.0491, -0.3027, 0.9161 },
+	{ 0.259, 4.048, -0.466, -1.405, -0.2663, 0.0524, -0.3081, 0.9118 },
+	{ 0.275, 4.119, -0.535, -1.299, -0.2703, 0.0541, -0.3106, 0.9097 },
+	{ 0.292, 4.283, -0.756, -0.91, -0.2695, 0.0576, -0.3225, 0.9055 },
+	{ 0.325, 4.263, -0.833, -0.57, -0.2732, 0.0603, -0.3281, 0.9022 },
+	{ 0.342, 4.604, -1.148, -0.31, -0.2639, 0.0634, -0.3455, 0.8983 },
+	{ 0.359, 4.893, -1.331, -0.431, -0.2553, 0.0632, -0.3526, 0.898 },
+	{ 0.392, 5.116, -1.64, -0.304, -0.2462, 0.0649, -0.367, 0.8947 },
+	{ 0.409, 5.158, -1.84, -0.233, -0.2329, 0.0653, -0.3821, 0.8919 },
+	{ 0.425, 5.269, -2.195, -0.281, -0.1911, 0.057, -0.4008, 0.8942 },
+	{ 0.465, 5.253, -3.688, -0.253, -0.1911, 0.057, -0.4008, 0.8942 },
+	{ 0.505, 2.753, -3.188, -0.253, -0.1543, -0.0258, 0.0335, 0.9871 },
+	{ 0.542, 0.616, -1.124, -0.24, -0.1543, -0.0258, 0.0335, 0.9871 },
+	{ 0.559, 0.575, -1.066, -0.24, -0.1458, -0.0243, 0.0336, 0.9884 },
+	{ 0.575, 0.419, -0.92, -0.24, -0.133, -0.0222, 0.0336, 0.9903 },
+	{ 0.592, 0.282, -0.732, -0.24, 0.0086, 0.0014, 0.0339, 0.9994 },
+	{ 0.609, 0.228, -0.654, -0.164, 0.0086, 0.0015, 0.0371, 0.9993 },
+	{ 0.625, 0.04, -0.353, 0.152, 0.0214, 0.004, 0.0523, 0.9984 },
+	{ 0.659, -0.065, -0.108, 0.216, 0.0473, 0.008, 0.0361, 0.9982 },
+	{ 0.675, -0.052, -0.051, 0.109, 0.0604, 0.0092, 0.0195, 0.9979 },
+	{ 0.759, -0.014, 0.001, 0.015, -0.0173, -0.0023, 0.0018, 0.9998 },
+	{ 0.78, 0, 0, 0, 0, 0, 0, 1 },
+})
+local PISTE_GAUCHE_COUP_1 = construirePiste({
+	{ 0, 0, 0, 0, 0, 0, 0, 1 },
+	{ 0.01, 0, -0.27, 0, 0, 0, 0, 1 },
+	{ 0.027, 0, -0.974, 0, 0, 0, 0, 1 },
+	{ 0.06, 0, -2.35, 0, 0, 0, 0, 1 },
+	{ 0.35, 0, -2.35, 0, 0, 0, 0, 1 },
+	{ 0.377, 0, -1.227, 0, 0, 0, 0, 1 },
+	{ 0.393, 0, -0.974, 0, 0, 0, 0, 1 },
+	{ 0.427, 0, -0.74, 0, 0, 0, 0, 1 },
+	{ 0.443, 0, -0.65, 0, 0, 0, 0, 1 },
+	{ 0.46, 0, -0.613, 0, 0, 0, 0, 1 },
+	{ 0.477, 0, -0.433, 0, 0, 0, 0, 1 },
+	{ 0.51, 0, -0.307, 0, 0, 0, 0, 1 },
+	{ 0.527, 0, -0.289, 0, 0, 0, 0, 1 },
+	{ 0.543, 0, -0.235, 0, 0, 0, 0, 1 },
+	{ 0.56, 0, -0.216, 0, 0, 0, 0, 1 },
+	{ 0.62, 0, 0, 0, 0, 0, 0, 1 },
+	{ 0.65, 0, 0.045, 0, 0, 0, 0, 1 },
+	{ 0.72, 0, 0, 0, 0, 0, 0, 1 },
+	{ 0.78, 0, 0, 0, 0, 0, 0, 1 },
+})
+local PISTE_GAUCHE_COUP_2 = construirePiste({
+	{ 0, 0, 0, 0, 0, 0, 0, 1 },
+	{ 0.009, 0, -1.281, 0, 0, 0, 0, 1 },
+	{ 0.03, 0, -2.35, 0, 0, 0, 0, 1 },
+	{ 0.37, 0, -2.35, 0, 0, 0, 0, 1 },
+	{ 0.392, 0, -0.505, 0, 0, 0, 0, 1 },
+	{ 0.409, 0, -0.361, 0, 0, 0, 0, 1 },
+	{ 0.425, 0, -0.198, 0, 0, 0, 0, 1 },
+	{ 0.442, 0, -0.108, 0, 0, 0, 0, 1 },
+	{ 0.459, 0, -0.036, 0, 0, 0, 0, 1 },
+	{ 0.475, 0, -0.018, 0, 0, 0, 0, 1 },
+	{ 0.492, 0, 0.018, 0, 0, 0, 0, 1 },
+	{ 0.509, 0, 0.054, 0, 0, 0, 0, 1 },
+	{ 0.525, 0, 0.063, 0, 0, 0, 0, 1 },
+	{ 0.575, 0, 0.063, 0, 0, 0, 0, 1 },
+	{ 0.59, 0, 0.045, 0, 0, 0, 0, 1 },
+	{ 0.66, 0, 0.045, 0, 0, 0, 0, 1 },
+	{ 0.675, 0, 0, 0, 0, 0, 0, 1 },
+	{ 0.78, 0, 0, 0, 0, 0, 0, 1 },
+})
+
 -- Chaque geste : duree (s), bloque (s pendant lesquelles on ne peut pas attaquer), pistes droite / gauche,
 -- et des moments clés (0..1) : lacher / attrape (vol de l'arme), cale (gun calé dans la paume après un tour),
 -- chien (le pouce arme le chien). tour = tour du gun autour du doigt ; roule = couteau roulé dans les doigts ;
@@ -3246,8 +3390,8 @@ local GESTES = {
 			{ 0.772, "sortieClac" }, { 0.787, "sortieTup" },
 		},
 		gauche = { -- le bras gauche monte du bas à gauche (1,0 s -> 1,18 s)
-			{ 0.00, -0.35, -1.20, 0, 0.25, 0, 0.30 },
-			{ 0.63, -0.35, -1.20, 0, 0.25, 0, 0.30, "vif" },
+			{ 0.00, -0.63, -2.16, 0, 0.25, 0, 0.30 }, -- (x1,8 depuis que la main gauche est plus loin : même trajet à l'écran)
+			{ 0.63, -0.63, -2.16, 0, 0.25, 0, 0.30, "vif" },
 			{ 0.76, 0, 0, 0, 0, 0, 0 },
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
@@ -3304,258 +3448,11 @@ local GESTES = {
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
-	-- COUPS DE COUTEAU (clic gauche) : 4 coups joués à la suite (A, B, C, D, puis on recommence), COPIÉS de
-	-- l'animation du zip du user (knife-animated.zip, arms@knife.fbx, 30 i/s) : une clé par image, position et
-	-- rotation du couteau (droite) et de la main gauche (gauche) vues depuis la caméra, relatives au repos.
-	-- Extraites par le script Blender extraire_coups.py (caméra « tête » placée pour avoir la même prise au repos).
-	-- A = petit armé à gauche puis coup vers la droite ; B = coup de droite à gauche, finit en bas à gauche ;
-	-- C = couteau retourné planté vers le bas ; D = coup droit devant (estoc).
-	-- Le coup lui-même (la lame qui fend l air, 4-5 images du zip) est joué 2 fois plus lentement pour bien le voir ;
-	-- la pose tenue après est raccourcie d autant, la durée totale reste 0,70 s.
-	coupA = { -- coupA (zip knife-animated, images 40 à 61, 30 i/s)
-		duree = 0.70,
-		droite = { -- 22 clés (1 par image)
-			{0.0000,0.000,0.000,0.000,0.000,0.000,0.000},
-			{0.0476,-0.008,0.005,0.000,0.004,0.006,0.005},
-			{0.0952,-0.008,0.005,0.000,0.004,0.006,0.005},
-			{0.1905,-2.306,0.394,0.747,0.329,0.560,0.065},
-			{0.2857,-4.369,0.782,1.665,1.010,0.903,-0.419},
-			{0.3810,-2.106,0.576,-0.284,0.196,-0.032,0.180},
-			{0.4762,1.525,-0.022,0.069,0.067,-0.897,0.015},
-			{0.5048,1.464,-0.036,0.056,0.037,-0.855,-0.011},
-			{0.5333,1.403,-0.050,0.045,0.009,-0.813,-0.034},
-			{0.5619,1.341,-0.064,0.035,-0.016,-0.771,-0.053},
-			{0.5905,1.278,-0.078,0.026,-0.039,-0.728,-0.070},
-			{0.6190,1.214,-0.092,0.019,-0.061,-0.686,-0.084},
-			{0.6476,1.149,-0.106,0.014,-0.082,-0.643,-0.096},
-			{0.6762,1.084,-0.120,0.010,-0.101,-0.600,-0.106},
-			{0.7048,1.019,-0.134,0.007,-0.119,-0.558,-0.114},
-			{0.7333,0.953,-0.147,0.007,-0.137,-0.515,-0.120},
-			{0.7619,0.887,-0.161,0.007,-0.154,-0.473,-0.124},
-			{0.8095,0.709,-0.128,-0.010,-0.117,-0.378,-0.085},
-			{0.8571,0.530,-0.095,-0.019,-0.084,-0.283,-0.053},
-			{0.9048,0.350,-0.062,-0.021,-0.053,-0.187,-0.028},
-			{0.9524,0.170,-0.028,-0.014,-0.024,-0.091,-0.008},
-			{1.0000,0.000,0.000,0.000,0.000,0.000,0.000},
-		},
-		gauche = { -- 22 clés (1 par image)
-			{0.0000,0.000,0.000,0.000,0.000,0.000,0.000},
-			{0.0476,0.004,-0.005,0.003,-0.001,-0.004,0.002},
-			{0.0952,0.004,-0.005,0.003,-0.001,-0.004,0.002},
-			{0.1905,-1.372,-0.693,1.281,0.037,0.195,0.108},
-			{0.2857,-2.748,-1.381,2.560,0.083,0.392,0.195},
-			{0.3810,-2.623,-1.412,2.469,0.056,0.356,0.221},
-			{0.4762,-2.498,-1.444,2.378,0.031,0.319,0.245},
-			{0.5048,-2.373,-1.475,2.287,0.006,0.282,0.268},
-			{0.5333,-2.247,-1.507,2.196,-0.018,0.245,0.289},
-			{0.5619,-2.122,-1.538,2.105,-0.042,0.208,0.308},
-			{0.5905,-1.997,-1.570,2.014,-0.065,0.171,0.326},
-			{0.6190,-1.871,-1.601,1.924,-0.088,0.134,0.342},
-			{0.6476,-1.746,-1.632,1.833,-0.111,0.097,0.356},
-			{0.6762,-1.621,-1.664,1.742,-0.134,0.060,0.369},
-			{0.7048,-1.496,-1.695,1.651,-0.157,0.023,0.381},
-			{0.7333,-1.370,-1.727,1.560,-0.180,-0.014,0.391},
-			{0.7619,-1.245,-1.758,1.469,-0.203,-0.050,0.399},
-			{0.8095,-0.995,-1.407,1.176,-0.166,-0.040,0.318},
-			{0.8571,-0.745,-1.057,0.883,-0.127,-0.030,0.237},
-			{0.9048,-0.495,-0.706,0.589,-0.087,-0.021,0.158},
-			{0.9524,-0.246,-0.355,0.296,-0.045,-0.012,0.079},
-			{1.0000,0.000,0.000,0.000,0.000,0.000,0.000},
-		},
-	},
-	coupB = { -- coupB (zip knife-animated, images 61 à 82, 30 i/s)
-		duree = 0.70,
-		droite = { -- 22 clés (1 par image)
-			{0.0000,0.000,0.000,0.000,0.000,0.000,0.000},
-			{0.0476,-0.008,0.005,0.000,0.004,0.006,0.005},
-			{0.1429,1.189,0.734,0.599,0.192,0.012,-0.835},
-			{0.2381,2.365,1.483,1.368,0.603,0.125,-1.533},
-			{0.3333,0.547,0.910,0.115,0.358,0.337,-1.717},
-			{0.4286,-3.524,-0.482,0.551,-0.367,1.357,-1.623},
-			{0.4524,-3.518,-0.452,0.530,-0.329,1.351,-1.658},
-			{0.4762,-3.503,-0.416,0.504,-0.285,1.340,-1.694},
-			{0.5000,-3.479,-0.378,0.476,-0.246,1.325,-1.721},
-			{0.5238,-3.445,-0.340,0.446,-0.214,1.307,-1.737},
-			{0.5476,-3.399,-0.302,0.415,-0.190,1.283,-1.741},
-			{0.5714,-3.338,-0.265,0.382,-0.173,1.254,-1.731},
-			{0.5952,-3.256,-0.228,0.348,-0.165,1.217,-1.704},
-			{0.6190,-3.140,-0.193,0.311,-0.164,1.168,-1.657},
-			{0.6667,-2.962,-0.162,0.269,-0.172,1.097,-1.577},
-			{0.7143,-2.653,-0.141,0.215,-0.200,0.969,-1.407},
-			{0.7619,-2.224,-0.129,0.152,-0.217,0.786,-1.169},
-			{0.8095,-1.702,-0.114,0.088,-0.202,0.570,-0.899},
-			{0.8571,-1.112,-0.087,0.036,-0.155,0.344,-0.600},
-			{0.9048,-0.495,-0.042,0.006,-0.076,0.139,-0.274},
-			{0.9524,-0.008,0.005,0.000,0.004,0.006,0.005},
-			{1.0000,0.000,0.000,0.000,0.000,0.000,0.000},
-		},
-		gauche = { -- 22 clés (1 par image)
-			{0.0000,0.000,0.000,0.000,0.000,0.000,0.000},
-			{0.0476,0.004,-0.005,0.003,-0.001,-0.004,0.002},
-			{0.1429,-1.372,-0.693,1.281,0.037,0.195,0.108},
-			{0.2381,-2.748,-1.381,2.560,0.083,0.392,0.195},
-			{0.3333,-2.612,-1.415,2.461,0.054,0.353,0.223},
-			{0.4286,-2.475,-1.449,2.361,0.026,0.313,0.250},
-			{0.4524,-2.338,-1.484,2.262,-0.001,0.272,0.274},
-			{0.4762,-2.202,-1.518,2.163,-0.027,0.232,0.296},
-			{0.5000,-2.065,-1.552,2.064,-0.052,0.191,0.316},
-			{0.5238,-1.928,-1.587,1.965,-0.078,0.151,0.334},
-			{0.5476,-1.792,-1.621,1.866,-0.103,0.110,0.351},
-			{0.5714,-1.655,-1.655,1.767,-0.128,0.070,0.366},
-			{0.5952,-1.518,-1.690,1.667,-0.152,0.030,0.379},
-			{0.6190,-1.382,-1.724,1.568,-0.177,-0.010,0.390},
-			{0.6667,-1.245,-1.758,1.469,-0.203,-0.050,0.399},
-			{0.7143,-1.037,-1.466,1.225,-0.172,-0.042,0.331},
-			{0.7619,-0.829,-1.174,0.980,-0.141,-0.034,0.264},
-			{0.8095,-0.620,-0.881,0.736,-0.107,-0.026,0.197},
-			{0.8571,-0.412,-0.589,0.492,-0.073,-0.018,0.131},
-			{0.9048,-0.204,-0.297,0.247,-0.038,-0.011,0.066},
-			{0.9524,0.004,-0.005,0.003,-0.001,-0.004,0.002},
-			{1.0000,0.000,0.000,0.000,0.000,0.000,0.000},
-		},
-	},
-	coupC = { -- coupC (zip knife-animated, images 82 à 103, 30 i/s)
-		duree = 0.70,
-		droite = { -- 22 clés (1 par image)
-			{0.0000,0.000,0.000,0.000,0.000,0.000,0.000},
-			{0.0952,-0.043,0.359,0.136,0.219,0.039,-0.078},
-			{0.1905,0.110,1.347,0.565,0.776,0.015,1.687},
-			{0.2857,0.851,2.558,2.171,1.070,0.070,1.467},
-			{0.3810,-0.462,1.441,0.767,0.836,0.195,1.481},
-			{0.4762,-1.760,0.274,-0.615,0.586,0.297,1.522},
-			{0.5000,-1.750,0.303,-0.609,0.600,0.294,1.512},
-			{0.5238,-1.740,0.331,-0.602,0.614,0.290,1.502},
-			{0.5476,-1.730,0.360,-0.595,0.628,0.286,1.492},
-			{0.5714,-1.720,0.388,-0.588,0.642,0.282,1.483},
-			{0.5952,-1.710,0.416,-0.581,0.655,0.278,1.473},
-			{0.6190,-1.700,0.444,-0.574,0.669,0.273,1.463},
-			{0.6429,-1.689,0.471,-0.567,0.683,0.269,1.454},
-			{0.6667,-1.679,0.499,-0.560,0.697,0.265,1.445},
-			{0.6905,-1.668,0.526,-0.553,0.710,0.261,1.435},
-			{0.7143,-1.658,0.553,-0.545,0.724,0.256,1.426},
-			{0.7619,-1.451,0.564,-0.508,0.731,0.179,1.302},
-			{0.8095,-1.253,0.582,-0.461,0.738,0.106,1.180},
-			{0.8571,-1.063,0.610,-0.405,0.744,0.039,1.060},
-			{0.9048,-0.992,0.464,-0.161,0.515,0.356,-1.230},
-			{0.9524,-0.372,0.236,-0.180,0.151,0.191,-0.914},
-			{1.0000,0.000,0.000,0.000,0.000,0.000,0.000},
-		},
-		gauche = { -- 22 clés (1 par image)
-			{0.0000,0.000,0.000,0.000,0.000,0.000,0.000},
-			{0.0952,-0.913,-0.463,0.855,0.023,0.129,0.075},
-			{0.1905,-1.831,-0.922,1.707,0.051,0.261,0.140},
-			{0.2857,-2.748,-1.381,2.560,0.083,0.392,0.195},
-			{0.3810,-2.623,-1.412,2.469,0.056,0.356,0.221},
-			{0.4762,-2.498,-1.444,2.378,0.031,0.319,0.245},
-			{0.5000,-2.373,-1.475,2.287,0.006,0.282,0.268},
-			{0.5238,-2.247,-1.507,2.196,-0.018,0.245,0.289},
-			{0.5476,-2.122,-1.538,2.105,-0.042,0.208,0.308},
-			{0.5714,-1.997,-1.570,2.014,-0.065,0.171,0.326},
-			{0.5952,-1.871,-1.601,1.924,-0.088,0.134,0.342},
-			{0.6190,-1.746,-1.632,1.833,-0.111,0.097,0.356},
-			{0.6429,-1.621,-1.664,1.742,-0.134,0.060,0.369},
-			{0.6667,-1.496,-1.695,1.651,-0.157,0.023,0.381},
-			{0.6905,-1.370,-1.727,1.560,-0.180,-0.014,0.391},
-			{0.7143,-1.245,-1.758,1.469,-0.203,-0.050,0.399},
-			{0.7619,-1.037,-1.466,1.225,-0.172,-0.042,0.331},
-			{0.8095,-0.829,-1.174,0.980,-0.141,-0.034,0.264},
-			{0.8571,-0.620,-0.881,0.736,-0.107,-0.026,0.197},
-			{0.9048,-0.412,-0.589,0.492,-0.073,-0.018,0.131},
-			{0.9524,-0.204,-0.297,0.247,-0.038,-0.011,0.066},
-			{1.0000,0.000,0.000,0.000,0.000,0.000,0.000},
-		},
-	},
-	coupD = { -- coupD (zip knife-animated, images 103 à 124, 30 i/s)
-		duree = 0.70,
-		droite = { -- 22 clés (1 par image)
-			{0.0000,0.000,0.000,0.000,0.000,0.000,0.000},
-			{0.0476,-0.008,0.005,0.000,0.004,0.006,0.005},
-			{0.1429,-1.314,0.310,0.715,0.443,0.450,0.562},
-			{0.2381,-2.632,1.080,1.974,1.529,0.777,2.230},
-			{0.3333,-3.714,1.098,3.197,1.918,0.998,1.925},
-			{0.4286,-2.819,0.639,1.653,1.392,0.880,2.083},
-			{0.5238,-1.842,0.170,0.130,1.122,0.671,2.011},
-			{0.5476,-1.843,0.182,0.163,1.133,0.674,2.006},
-			{0.5714,-1.844,0.194,0.197,1.145,0.677,2.001},
-			{0.5952,-1.844,0.205,0.230,1.157,0.679,1.995},
-			{0.6190,-1.844,0.217,0.263,1.169,0.681,1.990},
-			{0.6429,-1.845,0.229,0.297,1.181,0.684,1.984},
-			{0.6667,-1.845,0.241,0.330,1.193,0.686,1.978},
-			{0.6905,-1.845,0.253,0.364,1.205,0.688,1.972},
-			{0.7143,-1.845,0.264,0.397,1.217,0.690,1.966},
-			{0.7381,-1.845,0.276,0.431,1.229,0.691,1.960},
-			{0.7619,-1.844,0.288,0.464,1.242,0.693,1.954},
-			{0.8095,-1.657,0.315,0.400,1.259,0.567,2.198},
-			{0.8571,-1.418,0.367,0.335,1.305,0.473,2.439},
-			{0.9048,-1.125,0.443,0.295,1.366,0.415,2.683},
-			{0.9524,-0.705,0.095,-0.034,0.550,-0.265,-0.027},
-			{1.0000,0.000,0.000,0.000,0.000,0.000,0.000},
-		},
-		gauche = { -- 22 clés (1 par image)
-			{0.0000,0.000,0.000,0.000,0.000,0.000,0.000},
-			{0.0476,0.004,-0.005,0.003,-0.001,-0.004,0.002},
-			{0.1429,-0.913,-0.463,0.855,0.023,0.129,0.075},
-			{0.2381,-1.831,-0.922,1.707,0.051,0.261,0.140},
-			{0.3333,-2.748,-1.381,2.560,0.083,0.392,0.195},
-			{0.4286,-2.623,-1.412,2.469,0.056,0.356,0.221},
-			{0.5238,-2.498,-1.444,2.378,0.031,0.319,0.245},
-			{0.5476,-2.373,-1.475,2.287,0.006,0.282,0.268},
-			{0.5714,-2.247,-1.507,2.196,-0.018,0.245,0.289},
-			{0.5952,-2.122,-1.538,2.105,-0.042,0.208,0.308},
-			{0.6190,-1.997,-1.570,2.014,-0.065,0.171,0.326},
-			{0.6429,-1.871,-1.601,1.924,-0.088,0.134,0.342},
-			{0.6667,-1.746,-1.632,1.833,-0.111,0.097,0.356},
-			{0.6905,-1.621,-1.664,1.742,-0.134,0.060,0.369},
-			{0.7143,-1.496,-1.695,1.651,-0.157,0.023,0.381},
-			{0.7381,-1.370,-1.727,1.560,-0.180,-0.014,0.391},
-			{0.7619,-1.245,-1.758,1.469,-0.203,-0.050,0.399},
-			{0.8095,-1.005,-1.540,1.213,-0.194,-0.059,0.334},
-			{0.8571,-0.765,-1.323,0.957,-0.184,-0.069,0.269},
-			{0.9048,-0.526,-1.105,0.701,-0.173,-0.078,0.205},
-			{0.9524,-0.286,-0.888,0.445,-0.161,-0.088,0.142},
-			{1.0000,0.000,0.000,0.000,0.000,0.000,0.000},
-		},
-	},
-	-- À L'ARRÊT (pour s'occuper les mains) ------------------------------------------------
-	-- à l'arrêt (AFK), geste SIMPLE (plus de salto) : on penche le gun sur le côté pour le regarder, puis il revient
-	attenteSheriffTour = {
-		duree = 1.6, bloque = 0, annulable = true,
-		droite = {
-			{ 0.00, 0, 0, 0, 0, 0, 0, "tenu" },
-			{ 0.28, -0.08, 0.05, 0.02, 0.06, 0.12, 0.45 },          -- poignet tourné : on voit le flanc du gun
-			{ 0.70, -0.09, 0.06, 0.02, 0.07, 0.14, 0.48, "tenu" },
-			{ 1.00, 0, 0, 0, 0, 0, 0 },
-		},
-	},
-	attenteSheriffBarillet = {
-		duree = 1.5, bloque = 0, annulable = true,
-		barillet = { debut = 0.25, fin = 0.75, tours = 1 },
-		droite = {
-			{ 0.00, 0, 0, 0, 0, 0, 0, "tenu" },
-			{ 0.22, -0.12, 0.08, 0.1, 0.05, -0.35, 0.25 },          -- on tourne le gun pour regarder le barillet
-			{ 0.78, -0.13, 0.09, 0.11, 0.04, -0.38, 0.28, "tenu" },
-			{ 1.00, 0, 0, 0, 0, 0, 0 },
-		},
-	},
-	attenteCouteauLancer = {
-		-- lancer HUMAIN : tout l'avant-bras bouge (brasSuit). Le bras descend et recule pour prendre l'élan, remonte
-		-- d'un coup en avant (le poignet claque, le couteau part), la main reste ouverte en l'air et suit le couteau,
-		-- redescend se placer dessous, le cueille un peu plus haut, puis tout le bras encaisse le poids et revient.
-		duree = 1.2, bloque = 0, annulable = true, brasSuit = true,
-		source = "droite", dest = "droite", lacher = 0.32, attrape = 0.72, hauteur = 0.6, tours = 1,
-		droite = {
-			{ 0.00, 0, 0, 0, 0, 0, 0 },
-			{ 0.20, 0.05, -0.22, 0.10, -0.35, 0.05, 0.24, "lent" },  -- élan : le bras descend et recule, poignet cassé
-			{ 0.32, -0.08, 0.24, -0.08, 0.40, -0.05, -0.32 },        -- le bras remonte d'un coup en avant : lâché
-			{ 0.42, -0.10, 0.30, -0.08, 0.30, -0.05, -0.24 },        -- la main suit le couteau vers le haut
-			{ 0.56, -0.06, 0.12, -0.02, 0.12, 0, -0.08 },            -- redescend un peu, attend dessous
-			{ 0.68, -0.08, 0.21, -0.03, 0.14, 0, -0.02 },            -- monte à sa rencontre
-			{ 0.72, -0.08, 0.20, -0.03, 0.12, 0, 0 },                -- attrapé
-			{ 0.82, 0.01, -0.15, 0.05, -0.20, 0, 0.14 },             -- tout le bras encaisse le poids
-			{ 0.92, 0, 0.02, 0, 0.03, 0, -0.02 },                    -- petit rebond
-			{ 1.00, 0, 0, 0, 0, 0, 0 },
-		},
-	},
+	-- COUPS DE COUTEAU (clic gauche), refaits le 2026-12-06 COMME LE 2e CLIP DU USER (« au pixel près ») : 2 coups qui
+	-- s'enchaînent (1, 2, 1, 2...), main rejouée image par image (PISTE_COUP_1 / 2), bras gauche qui plonge (PISTE_GAUCHE_COUP)
+	-- et swish de lame au même instant que dans le clip (SONS.coupSwish ; moments avancés de 13 ms comme la sortie)
+	coupClip1 = { duree = 0.78, piste = PISTE_COUP_1, pisteG = PISTE_GAUCHE_COUP_1, sons = { { 0.187, "coupSwish", 1, 1 } } },
+	coupClip2 = { duree = 0.78, piste = PISTE_COUP_2, pisteG = PISTE_GAUCHE_COUP_2, fondu = 0.05, sons = { { 0.189, "coupSwish", 1, 1 } } },
 	attenteCouteauRoule = {
 		duree = 1.2, bloque = 0, annulable = true,
 		roule = { debut = 0.2, fin = 0.8, tours = 1 },
@@ -3568,7 +3465,7 @@ local GESTES = {
 	},
 }
 -- les 4 coups de couteau joués à la suite au clic gauche (S.numCoup : 1 = A, 2 = B, 3 = C, 4 = D)
-local COUPS_COUTEAU = { GESTES.coupA, GESTES.coupB, GESTES.coupC, GESTES.coupD }
+local COUPS_COUTEAU = { GESTES.coupClip1, GESTES.coupClip2 }
 
 jouerGeste = function(nom, debut)
 	local def = GESTES[nom]
@@ -3602,7 +3499,31 @@ local function cadreBras(F, piece, poidsCoup, poidsRigide)
 	local main = F * b.grip
 	local coude = b.coude
 	if poidsCoup and poidsCoup > 0 then
-		coude = coude:Lerp(main + DIR_BRAS_COUP * 3.5, poidsCoup)
+		local d = (EPAULE_COUP - main).Unit
+		if POIGNET_COUP > 0 then
+			d = (d * (1 - POIGNET_COUP) + ((F.Rotation * b.refRot:Inverse()) * b.versCoude).Unit * POIGNET_COUP).Unit
+		end
+		-- sur le clip, l'avant-bras descend TOUJOURS d'au moins ~35° sous l'horizontale à l'écran (mesuré : 31° à 95°) ;
+		-- quand la main part loin à gauche, l'épaule fixe donnerait un bras presque à plat qui traverse l'écran :
+		-- on le redresse vers le bas (dichotomie continue, pas de saut d'une image à l'autre)
+		if main.Z < -0.2 then
+			local function angleEcran(v)
+				local a, c = main, main + v * 0.05
+				local ax, ay = a.X / -a.Z, a.Y / -a.Z
+				local cx, cy = c.X / -c.Z, c.Y / -c.Z
+				return math.deg(math.atan2(-(cy - ay), cx - ax))
+			end
+			if angleEcran(d) < ANGLE_MIN_BRAS_COUP then
+				local bas = Vector3.new(0.25, -1, 0.35).Unit
+				local lo, hi = 0, 1
+				for _ = 1, 14 do
+					local m = (lo + hi) / 2
+					if angleEcran(d:Lerp(bas, m).Unit) < ANGLE_MIN_BRAS_COUP then lo = m else hi = m end
+				end
+				d = d:Lerp(bas, hi).Unit
+			end
+		end
+		coude = coude:Lerp(main + d * 3.5, poidsCoup)
 	end
 	if poidsRigide and poidsRigide > 0 then
 		local tourne = F.Rotation * b.refRot:Inverse() -- rotation de la main depuis le repos
@@ -4141,22 +4062,45 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			end
 		end
 		local c = S.coteCoup
-		local defCoup = COUPS_COUTEAU[S.numCoup or 1]
+		local defCoup = COUPS_COUTEAU[S.numCoup or 1] or COUPS_COUTEAU[1]
+		-- (test) attribut CoupFige (s depuis le clic) sur workspace : le coup reste figé à ce moment, pour le vérifier en capture
+		local figeCoup = workspace:GetAttribute("CoupFige")
+		if type(figeCoup) == "number" then tc = figeCoup end
 		local p = tc / (defCoup.duree or DUREE_COUP)
 		if p < 1 then
-			-- copié tel quel de l'animation du zip (pas de variation, sinon le geste change)
-			coup = poseCles(defCoup.droite, p)
-			if defCoup.gauche then
+			if defCoup.piste then
+				-- trajectoire relevée image par image sur le clip du user, rejouée telle quelle
+				coup = (lirePiste(defCoup.piste, tc))
+			else
+				coup = poseCles(defCoup.droite, p)
+			end
+			-- son calé sur le geste (comme le clip), une seule fois par coup
+			if defCoup.sons and S.coupSons then
+				for i, s in ipairs(defCoup.sons) do
+					if not S.coupSons[i] and tc >= s[1] then
+						S.coupSons[i] = true
+						jouerSon(s[2], nil, s[3], s[4] or 1)
+					end
+				end
+			end
+			if defCoup.pisteG then
+				coupGauche = (lirePiste(defCoup.pisteG, tc))
+			elseif defCoup.gauche then
 				coupGauche = poseCles(defCoup.gauche, p)
 			else
 				-- le bras gauche part un peu à l'opposé (le corps tourne avec le coup)
 				local s = math.sin(p * math.pi)
 				coupGauche = CFrame.new(0.1 * s * c, -0.05 * s, 0.06 * s) * CFrame.Angles(0, -0.1 * s * c, 0.05 * s * c)
 			end
-			poidsBrasCoup = math.clamp(p / 0.12, 0, 1) * math.clamp((1 - p) / 0.15, 0, 1)
-			-- coup relancé avant la fin du précédent : fondu de 0,1 s depuis la pose où on en était
+			if defCoup.piste then
+				-- l'avant-bras rejoint vite la direction du clip (vers l'épaule) et revient au repos pendant le retour
+				poidsBrasCoup = math.clamp(tc / 0.03, 0, 1) * (1 - doux(seg(tc, 0.6, 0.75)))
+			else
+				poidsBrasCoup = math.clamp(p / 0.12, 0, 1) * math.clamp((1 - p) / 0.15, 0, 1)
+			end
+			-- coup relancé avant la fin du précédent : fondu (0,1 s par défaut) depuis la pose où on en était
 			if S.coupDepart then
-				local a = math.clamp(tc / 0.1, 0, 1)
+				local a = math.clamp(tc / (defCoup.fondu or 0.1), 0, 1)
 				if a >= 1 then
 					S.coupDepart = nil
 				else
