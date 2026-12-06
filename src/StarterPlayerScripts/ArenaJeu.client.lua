@@ -594,6 +594,57 @@ local function jouerSon(nom, position, volumeMult, vitesseMult)
 	end
 end
 
+-- TIRS DES AUTRES (joueurs et bots, demande du user 2026-12-06) : on entend leurs tirs, avec le même son que le
+-- sien, mais qui part de leur arme (son 3D : on entend aussi de quel côté ça tire). EFFET DE DISTANCE :
+--  - plus le tireur est loin, moins c'est fort (atténuation « InverseTapered » : naturelle de près, finit à 0 à LOIN)
+--  - de loin le son devient sourd (on enlève les aigus, comme un vrai coup de feu au loin)
+local SON_DISTANCE = {
+	VOLUME = 1.0,       -- force d'un tir tout proche (1 = aussi fort que ton propre tir)
+	PRES = 15,          -- studs : en dessous, plein volume
+	LOIN = 450,         -- studs : au-delà, on n'entend plus rien
+	SOURD_DEBUT = 25,   -- studs : à partir de là les aigus commencent à baisser
+	SOURD_FIN = 200,    -- studs : ici le son est le plus étouffé
+	AIGUS_MIN = -26,    -- dB d'aigus en moins tout au loin
+	MEDIUMS_MIN = -9,   -- dB de médiums en moins tout au loin (les graves restent : le « boum » s'entend de loin)
+}
+local function jouerTirDistant(position)
+	local cam = workspace.CurrentCamera
+	local dist = cam and (cam.CFrame.Position - position).Magnitude or 0
+	if dist > SON_DISTANCE.LOIN then return end
+	local hote = Instance.new("Part")
+	hote.Name = "SonTir"
+	hote.Anchored = true
+	hote.CanCollide = false
+	hote.CanQuery = false
+	hote.CanTouch = false
+	hote.Transparency = 1
+	hote.Size = Vector3.new(0.2, 0.2, 0.2)
+	hote.CFrame = CFrame.new(position)
+	hote.Parent = effetsLocaux
+	Debris:AddItem(hote, 4)
+	local sourd = math.clamp((dist - SON_DISTANCE.SOURD_DEBUT) / (SON_DISTANCE.SOURD_FIN - SON_DISTANCE.SOURD_DEBUT), 0, 1)
+	sourd = sourd * (2 - sourd) -- étouffe vite au début, puis de moins en moins
+	local function regler(son)
+		son.RollOffMode = Enum.RollOffMode.InverseTapered
+		son.RollOffMinDistance = SON_DISTANCE.PRES
+		son.RollOffMaxDistance = SON_DISTANCE.LOIN
+		if sourd > 0 then
+			local eq = Instance.new("EqualizerSoundEffect")
+			eq.LowGain = 0
+			eq.MidGain = SON_DISTANCE.MEDIUMS_MIN * sourd
+			eq.HighGain = SON_DISTANCE.AIGUS_MIN * sourd
+			eq.Parent = son
+		end
+	end
+	local volume = SON_DISTANCE.VOLUME * (REG.volEffets or 0.8)
+	if animsSkins and animsSkins.tir3D then
+		local ok, err = pcall(animsSkins.tir3D, hote, volume, regler)
+		if not ok then warn("[SIX SHOTS] son de tir 3D : ", err) end
+	else
+		jouerSon("tir", position) -- secours si le module des skins manque
+	end
+end
+
 -- SÉRIE DE KILLS (demande du user) : chaque kill d'une même vie a son propre son, de plus en plus aigu,
 -- jusqu'au 4e ; au 5e (et à chaque kill suivant) : « tou-tou-tou-touuuu », le son « ACE ».
 -- On repart du 1er son dès qu'on meurt. Notes = carillon sous licence Roblox (déjà utilisé par le skin Gaia),
@@ -2661,7 +2712,7 @@ RE.Effet.OnClientEvent:Connect(function(type, modele, a, b, c)
 		local depart = (bout and bout.WorldPosition) or a
 		if typeof(a) == "Vector3" and typeof(b) == "Vector3" then lancerBalleVisu(a, b, depart, modele) end
 		flash(depart)
-		jouerSon("tir", depart)
+		jouerTirDistant(depart) -- son 3D du tir : moins fort et plus sourd quand c'est loin
 	elseif type == "Frole" then
 		-- une balle vient de passer tout près de ta tête
 		S.secousse = math.max(S.secousse, 0.45)

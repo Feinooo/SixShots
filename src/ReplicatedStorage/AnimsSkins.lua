@@ -131,12 +131,15 @@ local SoundService = game:GetService("SoundService")
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 -- fixe = true : hauteur EXACTE à chaque fois (sons de kill / ACE : le N-ième kill sonne toujours pareil)
-local function jouer(s, volume, fixe)
+-- hote (optionnel) = Part ou Attachment dans le monde : le son part de là (son 3D), sinon il est joué « dans la tête »
+-- regler (optionnel) = fonction appelée sur le son avant qu'il parte (atténuation avec la distance, filtre...)
+local function jouer(s, volume, fixe, hote, regler)
 	local son = Instance.new("Sound")
 	son.SoundId = s.id
 	son.Volume = s.volume * (volume or 0.8)
 	son.PlaybackSpeed = s.vitesse * ((fixe or s.duree) and 1 or (0.97 + math.random() * 0.06)) -- notes (duree) : hauteur exacte, sinon l'accord sonne faux
-	son.Parent = SoundService
+	if regler then regler(son) end
+	son.Parent = hote or SoundService
 	son:Play()
 	Debris:AddItem(son, 4)
 	-- duree = on coupe le son après ce temps (en fondu de 0,25 s)
@@ -188,6 +191,17 @@ function M.kill(vue, volume)
 		if s.moment <= 0 then jouer(s, volume, true) else task.delay(s.moment, jouer, s, volume, true) end
 	end
 	return true
+end
+
+-- TIR D'UN AUTRE (joueur ou bot) : le même son de tir que le tien, mais qui part de son arme (son 3D).
+-- ClientJeu fournit l'hôte (posé au canon du tireur) et regler (atténuation avec la distance + son étouffé de loin).
+function M.tir3D(hote, volume, regler)
+	for _, s in ipairs(SONS_TIR_GAIA) do
+		local function partir()
+			if hote.Parent then jouer(s, volume, false, hote, regler) end
+		end
+		if s.moment <= 0 then partir() else task.delay(s.moment, partir) end
+	end
 end
 
 -- le Sheriff en main a-t-il le skin Gaia ? (ClientJeu s'en sert pour l'ACE « tammmm tammmm tammm tammmmm »)
