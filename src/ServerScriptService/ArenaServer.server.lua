@@ -2263,6 +2263,17 @@ end
 -- FINISHER DU SKIN (demande du user 2026-12-06) : quand un JOUEUR tue au Sheriff avec une arme qui a un finisher
 -- (Gaia = l'arme a des ailes « Wing_Left »), le corps est FIGÉ (toutes ses pièces ancrées : tout le monde voit la
 -- même pose, rien ne tombe) et chaque client dessine l'effet (LocalScript Finishers). Les kills des bots : rien.
+-- groupe « fantôme » : ne touche rien. Le Humanoid du corps remet CanCollide sur la tête et le torse chez les clients,
+-- mais il ne touche pas au groupe de collision : on traverse vraiment le corps pendant l'animation.
+local PhysicsService = game:GetService("PhysicsService")
+local GROUPE_FANTOME = "ArenaFantome"
+pcall(function()
+	PhysicsService:RegisterCollisionGroup(GROUPE_FANTOME)
+	for _, g in ipairs(PhysicsService:GetRegisteredCollisionGroups()) do
+		PhysicsService:CollisionGroupSetCollidable(GROUPE_FANTOME, g.name, false)
+	end
+end)
+
 local function lancerFinisher(fiche)
 	local att = fiche.derniereAttaque
 	local tueur = att and att.par
@@ -2276,7 +2287,14 @@ local function lancerFinisher(fiche)
 	local modele = fiche.modele
 	if not (modele and modele.Parent) then return end
 	for _, d in ipairs(modele:GetDescendants()) do
-		if d:IsA("BasePart") then d.Anchored = true end
+		-- figé ET fantôme : le corps ne bloque plus personne (ni les balles) pendant l'animation, purement visuelle
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			d.CollisionGroup = GROUPE_FANTOME
+		end
 	end
 	local hrpT = tueur.modele and tueur.modele:FindFirstChild("HumanoidRootPart")
 	R.Finisher:FireAllClients("Gaia", modele, att.point, hrpT and hrpT.Position or nil, att.tete == true)

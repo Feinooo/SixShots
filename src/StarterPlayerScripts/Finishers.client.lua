@@ -155,6 +155,7 @@ local function cacherCorps(modele)
 	for _, d in ipairs(modele:GetDescendants()) do
 		if d:IsA("BasePart") or d:IsA("Decal") then
 			d.Transparency = 1
+			if d:IsA("BasePart") then d.CanCollide = false; d.CanQuery = false; d.CanTouch = false end -- on peut traverser
 		elseif d:IsA("BillboardGui") then
 			d.Enabled = false
 		end
@@ -501,6 +502,7 @@ local function majGaia(f, t, dt)
 		for _, e in ipairs(f.pieces) do
 			if not e.fait and t >= e.t then
 				e.fait = true
+				e.p.CanCollide = false -- le corps n'a plus aucun effet physique (on le traverse)
 				e.cf = e.p.CFrame
 				e.c = copieCristal(e.p, f.statue)
 				e.tc = t
