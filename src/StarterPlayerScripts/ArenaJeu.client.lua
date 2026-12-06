@@ -151,6 +151,9 @@ local SONS = {
 	sortirCouteau = { id = "rbxassetid://9116190816", debut = 0.02, volume = 1.9, vitesse = 0.92, fondu = 0.3 }, -- 1. la lame sort (glissement feutré)
 	lancerCouteau = { id = "rbxassetid://9126014267", debut = 0.2, volume = 3.6, vitesse = 1.05, fondu = 0.25 }, -- 2. le couteau tourne en l'air (souffle doux)
 	attrape = { id = "rbxassetid://9113532802", volume = 2.5, vitesse = 1, fondu = 0.1 },                        -- 3. rattrapé : petit « tup » dans la paume
+	-- TIR DES ADVERSAIRES (bots ET joueurs) : un seul son, toujours le même, différent de ton skin (demande du user).
+	-- « Revolver Gunshot » du Creator Store, choisi à l'AudioAnalyzer : le moins d'aigus agressifs, attaque nette, queue douce.
+	tirAdverse = { id = "rbxassetid://120771468205926", volume = 1.3, vitesse = 1, fondu = 0.6 },
 	-- anciens sons de kill : 6729922069, kill_son 99714359500650
 }
 
@@ -594,12 +597,14 @@ local function jouerSon(nom, position, volumeMult, vitesseMult)
 	end
 end
 
--- TIRS DES AUTRES (joueurs et bots, demande du user 2026-12-06) : on entend leurs tirs, avec le même son que le
--- sien, mais qui part de leur arme (son 3D : on entend aussi de quel côté ça tire). EFFET DE DISTANCE :
+-- TIRS DES AUTRES (joueurs et bots, demande du user 2026-12-06) : on entend leurs tirs avec SONS.tirAdverse, un son
+-- de revolver doux, TOUJOURS le même (pas celui de ton skin, pas de variation de hauteur), qui part de leur arme
+-- (son 3D : on entend aussi de quel côté ça tire). EFFET DE DISTANCE :
 --  - plus le tireur est loin, moins c'est fort (atténuation « InverseTapered » : naturelle de près, finit à 0 à LOIN)
 --  - de loin le son devient sourd (on enlève les aigus, comme un vrai coup de feu au loin)
 local SON_DISTANCE = {
-	VOLUME = 1.0,       -- force d'un tir tout proche (1 = aussi fort que ton propre tir)
+	VOLUME = 1.0,       -- force d'un tir tout proche (multiplie SONS.tirAdverse.volume)
+	DOUX = -4,          -- dB d'aigus en moins même de près : le son reste rond, jamais agressif
 	PRES = 15,          -- studs : en dessous, plein volume
 	LOIN = 450,         -- studs : au-delà, on n'entend plus rien
 	SOURD_DEBUT = 25,   -- studs : à partir de là les aigus commencent à baisser
@@ -624,25 +629,28 @@ local function jouerTirDistant(position)
 	Debris:AddItem(hote, 4)
 	local sourd = math.clamp((dist - SON_DISTANCE.SOURD_DEBUT) / (SON_DISTANCE.SOURD_FIN - SON_DISTANCE.SOURD_DEBUT), 0, 1)
 	sourd = sourd * (2 - sourd) -- étouffe vite au début, puis de moins en moins
-	local function regler(son)
-		son.RollOffMode = Enum.RollOffMode.InverseTapered
-		son.RollOffMinDistance = SON_DISTANCE.PRES
-		son.RollOffMaxDistance = SON_DISTANCE.LOIN
-		if sourd > 0 then
-			local eq = Instance.new("EqualizerSoundEffect")
-			eq.LowGain = 0
-			eq.MidGain = SON_DISTANCE.MEDIUMS_MIN * sourd
-			eq.HighGain = SON_DISTANCE.AIGUS_MIN * sourd
-			eq.Parent = son
+	local s = SONS.tirAdverse
+	local son = modeleSon(s.id):Clone() -- copie d'un son déjà chargé : il part tout de suite
+	son.Volume = s.volume * SON_DISTANCE.VOLUME * (REG.volEffets or 0.8)
+	son.PlaybackSpeed = s.vitesse -- toujours la même hauteur
+	son.RollOffMode = Enum.RollOffMode.InverseTapered
+	son.RollOffMinDistance = SON_DISTANCE.PRES
+	son.RollOffMaxDistance = SON_DISTANCE.LOIN
+	local eq = Instance.new("EqualizerSoundEffect")
+	eq.LowGain = 0
+	eq.MidGain = SON_DISTANCE.MEDIUMS_MIN * sourd
+	eq.HighGain = SON_DISTANCE.DOUX + SON_DISTANCE.AIGUS_MIN * sourd
+	eq.Parent = son
+	son.Parent = hote
+	son:Play()
+	-- fin en fondu (la queue du coup de feu s'éteint doucement au lieu de couper net)
+	task.spawn(function()
+		if not son.IsLoaded then son.Loaded:Wait() end
+		task.wait(math.max(0, son.TimeLength / math.max(0.01, son.PlaybackSpeed) - s.fondu))
+		if son.Parent then
+			TweenService:Create(son, TweenInfo.new(s.fondu, Enum.EasingStyle.Sine, Enum.EasingDirection.In), { Volume = 0 }):Play()
 		end
-	end
-	local volume = SON_DISTANCE.VOLUME * (REG.volEffets or 0.8)
-	if animsSkins and animsSkins.tir3D then
-		local ok, err = pcall(animsSkins.tir3D, hote, volume, regler)
-		if not ok then warn("[SIX SHOTS] son de tir 3D : ", err) end
-	else
-		jouerSon("tir", position) -- secours si le module des skins manque
-	end
+	end)
 end
 
 -- SÉRIE DE KILLS (demande du user) : chaque kill d'une même vie a son propre son, de plus en plus aigu,
