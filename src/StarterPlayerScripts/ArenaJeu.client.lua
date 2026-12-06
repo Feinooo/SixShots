@@ -138,11 +138,19 @@ local SONS = {
 	kill = { ids = { "rbxassetid://126510074595652", "rbxassetid://92724668342418" }, volume = 0.8, vitesse = 1, fondu = 0.35, debut = 0 },
 	-- sons libres du Creator Store (Pro Sound Effects et whooshs gratuits)
 	glisse = { id = "rbxassetid://9114658416", volume = 0.45, vitesse = 1.15, fondu = 0.6 },            -- glissade (frottement au sol)
-	couteau = { ids = { "rbxassetid://74329390484473", "rbxassetid://87236828574594" }, volume = 0.7, vitesse = 1.1, fondu = 0.15 }, -- coup de couteau (la lame fend l'air)
+	-- COUTEAU PLUS DOUX (2026-12-06, demande du user : « plus smooth et plus doux ») : swishs feutrés de Pro Sound
+	-- Effects (« Swish Paddle Soft / Very Soft »), choisis à l'AudioAnalyzer : montée lente, presque pas d'aigus.
+	-- Une variante peut avoir son propre début (le fichier commence par un blanc) et son volume (même force pour toutes).
+	-- Avant : whoosh fort et sec 74329390484473 (15x plus fort), « shing » 9113450682 et « clac » 9125933744 (que des aigus métalliques), « fouit » 9119698849
+	couteau = { ids = { -- coup de couteau : la lame glisse dans l'air
+		{ id = "rbxassetid://9126014226", debut = 0.17, volume = 5.5 },
+		{ id = "rbxassetid://9126014600", debut = 0.47, volume = 4.6 },
+		{ id = "rbxassetid://9119702705", debut = 0.20, volume = 2.9 },
+	}, volume = 1, vitesse = 1, fondu = 0.2 },
 	-- SORTIE DU COUTEAU (2026-12-04, calée sur le rythme mesuré dans un clip du user) : 3 sons sur les 3 temps du geste
-	sortirCouteau = { id = "rbxassetid://9113450682", volume = 0.5, vitesse = 1.1, fondu = 0.35 },   -- 1. « shing » : la lame sort (début du geste)
-	lancerCouteau = { id = "rbxassetid://9119698849", volume = 0.55, vitesse = 1.15, fondu = 0.2 },  -- 2. « fouit » : le couteau part en l'air (au lâcher)
-	attrape = { id = "rbxassetid://9125933744", volume = 0.5, vitesse = 1.25, fondu = 0.3 },          -- 3. « clac » métallique : rattrapé dans la main
+	sortirCouteau = { id = "rbxassetid://9116190816", debut = 0.02, volume = 1.9, vitesse = 0.92, fondu = 0.3 }, -- 1. la lame sort (glissement feutré)
+	lancerCouteau = { id = "rbxassetid://9126014267", debut = 0.2, volume = 3.6, vitesse = 1.05, fondu = 0.25 }, -- 2. le couteau tourne en l'air (souffle doux)
+	attrape = { id = "rbxassetid://9113532802", volume = 2.5, vitesse = 1, fondu = 0.1 },                        -- 3. rattrapé : petit « tup » dans la paume
 	-- anciens sons de kill : 6729922069, kill_son 99714359500650
 }
 
@@ -521,7 +529,7 @@ end
 task.spawn(function()
 	local aCharger = {}
 	for _, s in pairs(SONS) do
-		for _, id in ipairs(s.ids or { s.id }) do table.insert(aCharger, modeleSon(id)) end
+		for _, id in ipairs(s.ids or { s.id }) do table.insert(aCharger, modeleSon(type(id) == "table" and id.id or id)) end
 	end
 	pcall(function() game:GetService("ContentProvider"):PreloadAsync(aCharger) end)
 end)
@@ -546,10 +554,13 @@ local function jouerSon(nom, position, volumeMult, vitesseMult)
 	local s = SONS[nom]
 	if not s then return end
 	local id = s.ids and s.ids[vitesseMult and 1 or math.random(1, #s.ids)] or s.id
+	local variante = type(id) == "table" and id or nil -- { id, debut, volume } : réglages propres à cette variante
+	if variante then id = variante.id end
 	if not id or id == "" then return end
 	local son = modeleSon(id):Clone() -- copie d'un son déjà chargé : il part tout de suite
-	if s.debut and s.debut > 0 then son.TimePosition = s.debut end
-	son.Volume = (s.volume or 0.5) * (volumeMult or 1) * (REG.volEffets or 0.8)
+	local debut = (variante and variante.debut) or s.debut or 0
+	if debut > 0 then son.TimePosition = debut end
+	son.Volume = (s.volume or 0.5) * (variante and variante.volume or 1) * (volumeMult or 1) * (REG.volEffets or 0.8)
 	son.PlaybackSpeed = (s.vitesse or 1) * (vitesseMult or (0.95 + math.random() * 0.1))
 	local hote = son
 	if position then
@@ -574,7 +585,7 @@ local function jouerSon(nom, position, volumeMult, vitesseMult)
 	if s.fondu and s.fondu > 0 then
 		task.spawn(function()
 			if not son.IsLoaded then son.Loaded:Wait() end
-			local duree = son.TimeLength / math.max(0.01, son.PlaybackSpeed)
+			local duree = math.max(0, son.TimeLength - debut) / math.max(0.01, son.PlaybackSpeed)
 			task.wait(math.max(0, duree - s.fondu))
 			if son.Parent then
 				TweenService:Create(son, TweenInfo.new(s.fondu, Enum.EasingStyle.Sine, Enum.EasingDirection.In), { Volume = 0 }):Play()
@@ -4080,7 +4091,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			local Wdest = cle and (RsansPiste * cle) or R
 			lancerArme(cadreArme(def.source or "droite"), def.dest or "droite", (def.attrape - def.lacher) * def.duree,
 				def.hauteur, def.tours, def.annulable or def.coupable, cle, Wdest, def.vrille, def.decaleVol)
-			jouerSon("lancerCouteau") -- « fouit » du couteau qui part en l'air
+			jouerSon("lancerCouteau") -- souffle doux du couteau qui part en l'air
 		end
 		if def.cale and not g.faits.cale and pG >= def.cale then
 			-- le gun claque dans la paume après le tour : la main encaisse, le gun dépasse un peu puis revient
@@ -4126,7 +4137,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			impulsion(vue.ressortD, Vector3.new(0, -0.7 * choc, 0.12 * choc), Vector3.new(-0.35 * choc, 0, 0.9 * choc), prof.masse)
 			impulsion(vue.ressortArme, Vector3.zero, Vector3.new(0, 0, 1.3 * choc), prof.masse) -- le couteau dépasse un peu dans la main
 			S.secousse = math.max(S.secousse, 0.35 * choc)
-			jouerSon("attrape", nil, 0.6 + 0.4 * choc) -- clac métallique dans la main
+			jouerSon("attrape", nil, 0.6 + 0.4 * choc) -- petit « tup » feutré dans la paume
 			W = cadreArme(vol.dest) * impA
 		else
 			-- vraie parabole (gravité constante) + rotation à vitesse constante autour du centre de masse

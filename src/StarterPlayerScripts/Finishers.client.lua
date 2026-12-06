@@ -1,0 +1,681 @@
+--[[
+	FINISHERS : effet de kill propre au skin du Sheriff, vu par TOUS les joueurs (demande du user 2026-12-06 :
+	« quand je fais un kill, un finisher en rapport avec ce skin de revolver »).
+
+	Le serveur envoie R.Finisher(nom, modele, impact, positionTueur, tete) quand un JOUEUR tue au Sheriff et que
+	son arme a un finisher (Gaia : l'arme a des ailes « Wing_Left »). Le serveur fige aussi le corps (toutes ses
+	pièces ancrées) : chaque client voit la même pose, puis dessine l'effet chez lui.
+
+	« GAIA » (revolver organique-cristallin, blanc nacré + rubis) = FLORAISON DE CRISTAL :
+	  0.00 s  le cristal part de l'impact et recouvre le corps (un front rouge qui laisse du blanc nacré)
+	  ~0.1 s  des cristaux rubis (les vrais cristaux du revolver) jaillissent du corps, contour rouge
+	  0.34 s  deux ailes de lames blanches (fil rubis) s'ouvrent dans le dos, le corps se soulève, la lumière monte
+	  0.88 s  ÉCLATEMENT : éclats de verre blancs et rubis qui rebondissent au sol, flash, onde, paillettes
+	  ensuite le cœur de cristal du revolver flotte, tourne, puis se dissout (tout a disparu à 3 s)
+	Tout est local (rien n'est répliqué) : le vrai corps est juste rendu invisible chez chaque client.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local HttpService = game:GetService("HttpService")
+local ContentProvider = game:GetService("ContentProvider")
+local SoundService = game:GetService("SoundService")
+
+local joueur = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+local remote = ReplicatedStorage:WaitForChild("ArenaRemotes"):WaitForChild("Finisher", 30)
+if not remote then
+	warn("[SIX SHOTS] Finishers : remote « Finisher » introuvable, pas de finisher.")
+	return
+end
+
+local DISTANCE_MAX = 400     -- plus loin : pas d'effet, le corps disparaît juste au moment de l'éclatement
+local MAX_EN_MEME_TEMPS = 4  -- au-delà (kills en rafale) : pareil
+
+local GAIA = {
+	BLANC = Color3.fromRGB(244, 244, 250), -- nacre du revolver
+	RUBIS = Color3.fromRGB(255, 26, 52),   -- cristaux et veines
+	ROSE = Color3.fromRGB(255, 120, 140),  -- lumière de l'éclatement
+	ONDE = 0.42,          -- s : le cristal a recouvert tout le corps
+	AILES = { 0.34, 0.74 }, -- s : les ailes s'ouvrent entre ces deux moments
+	ECLAT = 0.88,         -- s : éclatement
+	COEUR = 1.45,         -- s après l'éclatement : le cœur de cristal se dissout
+	FIN = 3.0,            -- s : tout a disparu
+	SOULEVE = 0.35,       -- studs : le corps monte pendant la charge
+	MAX_ECLATS = 70,
+	GRAVITE = 70,
+}
+-- ailes : 3 lames de chaque côté (longueur et largeur en studs, angle au-dessus de l'horizontale une fois ouvertes, recul)
+local PLUMES = {
+	{ long = 3.0, large = 0.62, angle = 55, recul = 0.28 },
+	{ long = 2.5, large = 0.55, angle = 30, recul = 0.38 },
+	{ long = 1.9, large = 0.48, angle = 8, recul = 0.48 },
+}
+-- sons sous licence déjà utilisés par le skin Gaia (Pro Sound Effects + carillon cristal) + glace et verre (Pro Sound Effects)
+local ID = {
+	CRISTAL = "rbxassetid://9125611419", -- glace qui se forme et craque
+	VERRE = "rbxassetid://9114604477",   -- verre qui éclate
+	CARILLON = "rbxassetid://97831431233822",
+	WHOOSH = "rbxassetid://9125517884",
+	CLUNK = "rbxassetid://9125626478",
+}
+-- t = secondes depuis le kill, vol, vit = hauteur, debut = secondes sautées au début, duree = coupé en douceur après
+local SONS_GAIA = {
+	{ t = 0.00, id = ID.CRISTAL, vol = 0.28, vit = 1.15, debut = 0.27, duree = 0.85 },  -- le cristal se forme
+	{ t = 0.02, id = ID.CARILLON, vol = 0.22, vit = 1.00, duree = 0.9 },               -- note douce
+	{ t = 0.36, id = ID.WHOOSH, vol = 0.22, vit = 0.80, duree = 0.7 },                 -- les ailes s'ouvrent
+	{ t = 0.42, id = ID.CARILLON, vol = 0.20, vit = 1.26, duree = 0.7 },               -- 2e note (ça monte)
+	{ t = 0.88, id = ID.CLUNK, vol = 0.35, vit = 0.70, duree = 1.0 },                  -- éclatement : coup sourd
+	{ t = 0.88, id = ID.VERRE, vol = 0.42, vit = 1.10, debut = 0.04, duree = 0.75 },   -- le verre éclate
+	{ t = 0.90, id = ID.CARILLON, vol = 0.30, vit = 1.00, duree = 1.4 },               -- accord cristal
+	{ t = 0.90, id = ID.CARILLON, vol = 0.20, vit = 1.50, duree = 1.4 },
+	{ t = 0.90, id = ID.CARILLON, vol = 0.24, vit = 2.00, duree = 1.4 },
+	{ t = 2.30, id = ID.CARILLON, vol = 0.12, vit = 3.00, duree = 0.6 },               -- le cœur se dissout
+}
+
+-- les vrais cristaux du revolver Gaia (ReplicatedStorage.SheriffMesh) ; sinon des cristaux en blocs
+local sourceArme = ReplicatedStorage:WaitForChild("SheriffMesh", 10)
+local CRISTAL_COEUR = sourceArme and sourceArme:FindFirstChild("Barillet_Neon_CrystalCore", true)
+local CRISTAL_GRAPPE = sourceArme and sourceArme:FindFirstChild("Barillet_Neon_CrystalShards", true)
+
+local dossierEffets = Instance.new("Folder")
+dossierEffets.Name = "ArenaFinishers"
+dossierEffets.Parent = workspace
+
+---------------------------------------------------------------------------
+-- OUTILS
+---------------------------------------------------------------------------
+local function seg(x, a, b) return math.clamp((x - a) / (b - a), 0, 1) end
+local function out3(x) return 1 - (1 - x) ^ 3 end
+local function in2(x) return x * x end
+local function io3(x) return x < 0.5 and 4 * x ^ 3 or 1 - (-2 * x + 2) ^ 3 / 2 end
+local function outBack(x, s) s = s or 1.7 return 1 + (s + 1) * (x - 1) ^ 3 + s * (x - 1) ^ 2 end
+local function hasard(a, b) return a + math.random() * (b - a) end
+local function directionHasard()
+	local z = hasard(-1, 1)
+	local a = hasard(0, math.pi * 2)
+	local r = math.sqrt(1 - z * z)
+	return Vector3.new(r * math.cos(a), z, r * math.sin(a))
+end
+
+local function volumeEffets()
+	local brut = joueur:GetAttribute("ReglagesActifs")
+	if type(brut) == "string" then
+		local ok, t = pcall(function() return HttpService:JSONDecode(brut) end)
+		if ok and type(t) == "table" and type(t.volEffets) == "number" then return t.volEffets end
+	end
+	return 0.8
+end
+
+local function nouvellePiece(classe, taille, cf, couleur, matiere, parent)
+	local p = Instance.new(classe)
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Size = taille
+	p.CFrame = cf
+	p.Color = couleur
+	p.Material = matiere
+	p.Parent = parent
+	return p
+end
+
+local function paramsSol(modele)
+	local p = RaycastParams.new()
+	local cartes = workspace:FindFirstChild("ArenaCartes")
+	if cartes then
+		p.FilterType = Enum.RaycastFilterType.Include
+		p.FilterDescendantsInstances = { cartes }
+	else
+		p.FilterType = Enum.RaycastFilterType.Exclude
+		p.FilterDescendantsInstances = { dossierEffets, modele }
+	end
+	return p
+end
+
+local function torseDe(modele)
+	return modele:FindFirstChild("UpperTorso") or modele:FindFirstChild("Torso") or modele:FindFirstChild("HumanoidRootPart")
+end
+
+-- le vrai corps disparaît (chez nous seulement)
+local function cacherPiece(p)
+	p.Transparency = 1
+	for _, d in ipairs(p:GetChildren()) do
+		if d:IsA("Decal") then d.Transparency = 1 end
+	end
+end
+local function cacherCorps(modele)
+	if not modele then return end
+	for _, d in ipairs(modele:GetDescendants()) do
+		if d:IsA("BasePart") or d:IsA("Decal") then
+			d.Transparency = 1
+		elseif d:IsA("BillboardGui") then
+			d.Enabled = false
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- SONS (3D, à l'endroit du kill)
+---------------------------------------------------------------------------
+local dossierSons = Instance.new("Folder")
+dossierSons.Name = "FinishersSons"
+dossierSons.Parent = SoundService
+local modelesSons = {}
+local function modeleSon(id)
+	local m = modelesSons[id]
+	if not m then
+		m = Instance.new("Sound")
+		m.SoundId = id
+		m.Parent = dossierSons
+		modelesSons[id] = m
+	end
+	return m
+end
+task.spawn(function()
+	local liste = {}
+	for _, id in pairs(ID) do table.insert(liste, modeleSon(id)) end
+	pcall(function() ContentProvider:PreloadAsync(liste) end)
+end)
+
+local function jouerSon(hote, s, volume)
+	local son = modeleSon(s.id):Clone()
+	son.Volume = s.vol * volume
+	son.PlaybackSpeed = s.vit or 1
+	son.RollOffMode = Enum.RollOffMode.InverseTapered
+	son.RollOffMinDistance = 14
+	son.RollOffMaxDistance = 280
+	son.Parent = hote
+	if s.debut then son.TimePosition = s.debut end
+	son:Play()
+	local duree = s.duree or 3
+	task.delay(math.max(0, duree - 0.3), function()
+		if son.Parent then
+			TweenService:Create(son, TweenInfo.new(0.3, Enum.EasingStyle.Sine, Enum.EasingDirection.In), { Volume = 0 }):Play()
+		end
+	end)
+	task.delay(duree + 0.05, function() son:Destroy() end)
+end
+
+---------------------------------------------------------------------------
+-- MORCEAUX DE L'EFFET
+---------------------------------------------------------------------------
+-- copie « cristal » d'une pièce du corps : même forme, blanc nacré (d'abord rouge vif : le front de l'onde)
+local function copieCristal(p, parent)
+	if p:FindFirstChildOfClass("WrapLayer") then return nil end -- vêtement 3D : sa forme ne suit plus le corps, on le cache juste
+	local ok, c = pcall(function()
+		local avant = p.Archivable
+		p.Archivable = true
+		local copie = p:Clone()
+		p.Archivable = avant
+		return copie
+	end)
+	if not ok or not c then return nil end
+	for _, e in ipairs(c:GetChildren()) do
+		if e:IsA("DataModelMesh") then
+			if e:IsA("FileMesh") then pcall(function() e.TextureId = "" end) end
+		else
+			e:Destroy()
+		end
+	end
+	if c:IsA("MeshPart") then pcall(function() c.TextureID = "" end) end
+	c.Anchored = true
+	c.CanCollide = false
+	c.CanQuery = false
+	c.CanTouch = false
+	c.CastShadow = true
+	c.Transparency = 0
+	c.Reflectance = 0.15
+	c.Material = Enum.Material.Neon
+	c.Color = GAIA.RUBIS
+	c.Parent = parent
+	return c
+end
+
+-- un cristal rubis : le vrai cristal du revolver (grappe ou cœur) agrandi, sinon un prisme carré
+local function nouveauCristal(source, longueur, cf, parent)
+	local c, taille
+	if source then
+		c = source:Clone()
+		for _, e in ipairs(c:GetChildren()) do e:Destroy() end
+		local s = source.Size
+		taille = s * (longueur / math.max(s.X, s.Y, s.Z))
+		c.Anchored = true
+		c.CanCollide = false
+		c.CanQuery = false
+		c.CanTouch = false
+		c.CastShadow = false
+		c.Material = Enum.Material.Neon
+		c.Color = GAIA.RUBIS
+		c.Transparency = 0
+		c.CFrame = cf
+		c.Parent = parent
+	else
+		taille = Vector3.new(longueur * 0.32, longueur * 0.32, longueur)
+		c = nouvellePiece("Part", taille, cf * CFrame.Angles(0, 0, math.pi / 4), GAIA.RUBIS, Enum.Material.Neon, parent)
+	end
+	c.Size = taille * 0.01
+	return c, taille
+end
+
+local function emetteur(parent, props)
+	local e = Instance.new("ParticleEmitter")
+	e.Enabled = false
+	e.LightInfluence = 0
+	for k, v in pairs(props) do e[k] = v end
+	e.Parent = parent
+	return e
+end
+
+---------------------------------------------------------------------------
+-- GAIA
+---------------------------------------------------------------------------
+local actifs = {}
+
+local function demarrerGaia(modele, impact, posTueur, tete)
+	local torse = torseDe(modele)
+	if not torse then return end
+	local centre = torse.Position
+	local f = {
+		t0 = os.clock(), modele = modele, pieces = {}, pics = {}, plumes = {}, eclats = {}, sons = 1,
+		centre = centre, cfTorse = torse.CFrame, tailleTorse = torse.Size, volume = volumeEffets(),
+		params = paramsSol(modele),
+		-- (tests) attribut « TestFinisherVitesse » sur le joueur local : 0.1 = 10 fois plus lent, pour voir chaque étape
+		vitesse = math.clamp(tonumber(joueur:GetAttribute("TestFinisherVitesse")) or 1, 0.02, 1),
+	}
+	f.dossier = Instance.new("Folder")
+	f.dossier.Name = "FinisherGaia"
+	f.dossier.Parent = dossierEffets
+	f.statue = Instance.new("Model") -- le corps en cristal + cristaux + ailes (le contour rouge les entoure tous)
+	f.statue.Name = "Statue"
+	f.statue.Parent = f.dossier
+
+	-- sens de la balle (les éclats partent un peu dans ce sens)
+	local dir = posTueur and (centre - posTueur) or -torse.CFrame.LookVector
+	dir = Vector3.new(dir.X, 0, dir.Z)
+	f.dirBalle = dir.Magnitude > 0.01 and dir.Unit or Vector3.zero
+
+	-- l'onde de cristal part de l'impact (sinon de la tête pour un headshot, sinon du torse)
+	local partTete = modele:FindFirstChild("Head")
+	local depart = centre
+	if typeof(impact) == "Vector3" and (impact - centre).Magnitude < 5 then
+		depart = impact
+	elseif tete and partTete then
+		depart = partTete.Position
+	end
+	local dmax = 0.5
+	for _, d in ipairs(modele:GetDescendants()) do
+		if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" and d.Transparency < 0.95 and not d:FindFirstAncestorOfClass("Tool") then
+			local dist = (d.Position - depart).Magnitude
+			dmax = math.max(dmax, dist)
+			table.insert(f.pieces, { p = d, dist = dist, vol = d.Size.X * d.Size.Y * d.Size.Z })
+		end
+	end
+	if #f.pieces == 0 then
+		f.dossier:Destroy()
+		return
+	end
+	for _, e in ipairs(f.pieces) do e.t = 0.02 + e.dist / dmax * GAIA.ONDE end
+
+	-- CRISTAUX RUBIS qui jaillissent : sur les plus grosses pièces (3 sur la plus grosse = le torse)
+	local tri = table.clone(f.pieces)
+	table.sort(tri, function(a, b) return a.vol > b.vol end)
+	for i = 1, math.min(8, #tri) do
+		local e = tri[i]
+		for _ = 1, (i == 1 and 3 or 1) do
+			local sortie = e.p.Position - centre
+			sortie = sortie.Magnitude > 0.3 and sortie.Unit or Vector3.zero
+			local d = (sortie * 0.75 + directionHasard() * 0.6 + Vector3.new(0, 0.25, 0))
+			d = d.Magnitude > 0.01 and d.Unit or Vector3.yAxis
+			local longueur = (i == 1) and hasard(1.1, 1.5) or hasard(0.7, 1.05)
+			local demiTaille = math.min(e.p.Size.X, e.p.Size.Y, e.p.Size.Z) * 0.5
+			local pos = e.p.Position + d * (demiTaille + longueur * 0.2)
+			table.insert(f.pics, {
+				t = e.t + hasard(0.03, 0.12), longueur = longueur,
+				source = (math.random() < 0.25 and CRISTAL_GRAPPE) or CRISTAL_COEUR,
+				cf = CFrame.lookAt(pos, pos + d) * CFrame.Angles(0, 0, hasard(0, math.pi * 2)),
+			})
+		end
+	end
+
+	-- ancre invisible : lumière, particules, sons
+	local ancre = nouvellePiece("Part", Vector3.new(2, 4.4, 2), CFrame.new(centre), GAIA.BLANC, Enum.Material.SmoothPlastic, f.dossier)
+	ancre.Transparency = 1
+	f.ancre = ancre
+	f.lumiere = Instance.new("PointLight")
+	f.lumiere.Color = GAIA.ROSE
+	f.lumiere.Range = 12
+	f.lumiere.Brightness = 0
+	f.lumiere.Shadows = false
+	f.lumiere.Parent = ancre
+	local front = Instance.new("Attachment")
+	front.Parent = ancre
+	f.front = front
+	f.crepite = emetteur(front, { -- petites étincelles au passage du front de cristal
+		Color = ColorSequence.new(GAIA.RUBIS, GAIA.ROSE), LightEmission = 1,
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 0) }),
+		Lifetime = NumberRange.new(0.25, 0.5), Speed = NumberRange.new(3, 7), SpreadAngle = Vector2.new(180, 180),
+		Drag = 4, Acceleration = Vector3.new(0, -6, 0),
+	})
+	f.etincelles = emetteur(ancre, { -- l'éclatement : étincelles rubis
+		Shape = Enum.ParticleEmitterShape.Sphere, ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward,
+		Color = ColorSequence.new(GAIA.RUBIS, GAIA.ROSE), LightEmission = 1,
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.38), NumberSequenceKeypoint.new(1, 0) }),
+		Lifetime = NumberRange.new(0.4, 0.9), Speed = NumberRange.new(10, 22), Drag = 4,
+		Acceleration = Vector3.new(0, -12, 0),
+	})
+	f.paillettes = emetteur(ancre, { -- paillettes blanches qui retombent doucement
+		Shape = Enum.ParticleEmitterShape.Sphere, ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward,
+		Color = ColorSequence.new(GAIA.BLANC), LightEmission = 0.6,
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 0) }),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.7, 0.2), NumberSequenceKeypoint.new(1, 1) }),
+		Lifetime = NumberRange.new(1.0, 1.8), Speed = NumberRange.new(4, 9), Drag = 2,
+		Acceleration = Vector3.new(0, -4, 0), RotSpeed = NumberRange.new(-200, 200), Rotation = NumberRange.new(0, 360),
+	})
+	f.brume = emetteur(ancre, { -- brume rubis légère
+		Texture = "rbxasset://textures/particles/smoke_main.dds",
+		Shape = Enum.ParticleEmitterShape.Sphere, ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward,
+		Color = ColorSequence.new(GAIA.RUBIS), LightEmission = 0.5,
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 4) }),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.65), NumberSequenceKeypoint.new(1, 1) }),
+		Lifetime = NumberRange.new(0.6, 1.0), Speed = NumberRange.new(2, 4), Drag = 3,
+	})
+
+	-- contour rouge (comme les liserés du revolver) + remplissage rouge qui monte pendant la charge
+	local contour = Instance.new("Highlight")
+	contour.Adornee = f.statue
+	contour.DepthMode = Enum.HighlightDepthMode.Occluded
+	contour.OutlineColor = GAIA.RUBIS
+	contour.FillColor = GAIA.RUBIS
+	contour.OutlineTransparency = 1
+	contour.FillTransparency = 1
+	contour.Parent = f.statue
+	f.contour = contour
+
+	-- sol sous le corps (pour l'onde de l'éclatement)
+	local sol = workspace:Raycast(centre, Vector3.new(0, -8, 0), f.params)
+	f.solY = sol and sol.Position.Y + 0.08 or centre.Y - 2.6
+
+	table.insert(actifs, f)
+end
+
+local function creerPlumes(f)
+	for _, cote in ipairs({ -1, 1 }) do
+		for i, def in ipairs(PLUMES) do
+			local lame = nouvellePiece("WedgePart", Vector3.new(0.08, def.large, 0.1), f.cfTorse, GAIA.BLANC, Enum.Material.Glass, f.statue)
+			lame.Reflectance = 0.2
+			local fil = nouvellePiece("Part", Vector3.new(0.09, 0.07, 0.1), f.cfTorse, GAIA.RUBIS, Enum.Material.Neon, f.statue)
+			table.insert(f.plumes, { cote = cote, def = def, lame = lame, fil = fil, decal = (i - 1) * 0.04 })
+		end
+	end
+end
+
+local function creerEclat(f, source, rouge)
+	local S = source.Size
+	local m = math.clamp(math.max(S.X, S.Y, S.Z) / 1.4, 0.55, 1.25)
+	local taille = Vector3.new(hasard(0.06, 0.14), hasard(0.22, 0.5), hasard(0.28, 0.62)) * m
+	local pos = source.CFrame * Vector3.new(hasard(-0.4, 0.4) * S.X, hasard(-0.4, 0.4) * S.Y, hasard(-0.4, 0.4) * S.Z)
+	rouge = rouge or math.random() < 0.18 -- quelques éclats rubis dans le blanc (les veines)
+	local p = nouvellePiece("WedgePart", taille, CFrame.new(pos), rouge and GAIA.RUBIS or GAIA.BLANC,
+		rouge and Enum.Material.Neon or Enum.Material.Glass, f.dossier)
+	p.Reflectance = rouge and 0 or 0.2
+	local horiz = (pos - f.centre) * Vector3.new(1, 0, 1)
+	if horiz.Magnitude < 0.05 then
+		local a = hasard(0, math.pi * 2)
+		horiz = Vector3.new(math.cos(a), 0, math.sin(a))
+	end
+	table.insert(f.eclats, {
+		p = p, pos = pos, taille = taille,
+		rot = CFrame.fromOrientation(hasard(0, 6.28), hasard(0, 6.28), hasard(0, 6.28)),
+		v = horiz.Unit * hasard(8, 17) + Vector3.new(0, hasard(6, 15), 0) + f.dirBalle * hasard(3, 8),
+		axe = directionHasard(), w = hasard(5, 14),
+		fin = GAIA.ECLAT + hasard(1.1, 1.6),
+	})
+end
+
+local function eclater(f)
+	f.eclate = true
+	local sources = {}
+	for _, e in ipairs(f.pieces) do
+		if e.c then table.insert(sources, { e.c, false }) end
+	end
+	for _, s in ipairs(f.pics) do
+		if s.c then table.insert(sources, { s.c, true }) end
+	end
+	for _, pl in ipairs(f.plumes) do
+		table.insert(sources, { pl.lame, false })
+		table.insert(sources, { pl.fil, true })
+	end
+	local total = 0
+	for _, src in ipairs(sources) do
+		local S = src[1].Size
+		local n = math.clamp(math.floor((S.X * S.Y * S.Z) ^ (1 / 3) * 2.4 + 0.5), 1, 4)
+		if src[2] then n = math.min(n, 2) end
+		for _ = 1, n do
+			if total >= GAIA.MAX_ECLATS then break end
+			total += 1
+			creerEclat(f, src[1], src[2])
+		end
+	end
+	f.statue:Destroy() -- corps en cristal, cristaux, ailes et contour
+	cacherCorps(f.modele)
+
+	-- flash : boule blanche qui gonfle, onde rubis au sol, lumière forte
+	f.boule = nouvellePiece("Part", Vector3.new(0.6, 0.6, 0.6), CFrame.new(f.centre), GAIA.BLANC, Enum.Material.Neon, f.dossier)
+	f.boule.Shape = Enum.PartType.Ball
+	f.boule.Transparency = 0.45
+	f.anneau = nouvellePiece("Part", Vector3.new(0.1, 1, 1), CFrame.new(f.centre.X, f.solY, f.centre.Z) * CFrame.Angles(0, 0, math.pi / 2),
+		GAIA.RUBIS, Enum.Material.Neon, f.dossier)
+	f.anneau.Shape = Enum.PartType.Cylinder
+	f.anneau.Transparency = 0.15
+	f.etincelles:Emit(45)
+	f.paillettes:Emit(35)
+	f.brume:Emit(7)
+
+	-- le cœur de cristal du revolver, qui flotte puis se dissout
+	local coeur, taille = nouveauCristal(CRISTAL_COEUR, 1.0, CFrame.new(f.centre), f.dossier)
+	f.coeur, f.tailleCoeur = coeur, taille
+	local l = Instance.new("PointLight")
+	l.Color = GAIA.RUBIS
+	l.Range = 7
+	l.Brightness = 1.6
+	l.Shadows = false
+	l.Parent = coeur
+end
+
+local function majGaia(f, t, dt)
+	-- sons
+	while SONS_GAIA[f.sons] and t >= SONS_GAIA[f.sons].t do
+		jouerSon(f.ancre, SONS_GAIA[f.sons], f.volume)
+		f.sons += 1
+	end
+
+	if not f.eclate then
+		-- 1. ONDE DE CRISTAL : chaque pièce touchée devient cristal (rouge vif puis blanc nacré)
+		for _, e in ipairs(f.pieces) do
+			if not e.fait and t >= e.t then
+				e.fait = true
+				e.cf = e.p.CFrame
+				e.c = copieCristal(e.p, f.statue)
+				e.tc = t
+				cacherPiece(e.p)
+				f.front.WorldPosition = e.cf.Position
+				f.crepite:Emit(3)
+			end
+			if e.c and e.tc then
+				local k = seg(t, e.tc, e.tc + 0.18)
+				e.c.Color = GAIA.RUBIS:Lerp(GAIA.BLANC, k)
+				if k >= 0.5 and e.c.Material ~= Enum.Material.Glass then e.c.Material = Enum.Material.Glass end
+				if k >= 1 then e.tc = nil end
+			end
+		end
+		-- 2. le corps se soulève pendant la charge, et tremble juste avant d'éclater
+		local monte = GAIA.SOULEVE * io3(seg(t, 0.4, GAIA.ECLAT))
+		local tremble = seg(t, GAIA.ECLAT - 0.2, GAIA.ECLAT) * 0.035
+		local decal = Vector3.new(hasard(-1, 1) * tremble, monte + hasard(-1, 1) * tremble, hasard(-1, 1) * tremble)
+		local parts, cfs = {}, {}
+		for _, e in ipairs(f.pieces) do
+			if e.c then
+				table.insert(parts, e.c)
+				table.insert(cfs, e.cf + decal)
+			end
+		end
+		-- 3. CRISTAUX RUBIS qui jaillissent
+		for _, s in ipairs(f.pics) do
+			if t >= s.t then
+				if not s.c then s.c, s.taille = nouveauCristal(s.source, s.longueur, s.cf, f.statue) end
+				s.c.Size = s.taille * math.max(0.01, outBack(seg(t, s.t, s.t + 0.22), 2.2))
+				table.insert(parts, s.c)
+				table.insert(cfs, s.cf + decal)
+			end
+		end
+		-- 4. AILES : 3 lames blanches à fil rubis de chaque côté, qui s'ouvrent dans le dos
+		if t >= GAIA.AILES[1] then
+			if #f.plumes == 0 then creerPlumes(f) end
+			local cfT = f.cfTorse + decal
+			local charniere = cfT * Vector3.new(0, f.tailleTorse.Y * 0.3, f.tailleTorse.Z * 0.5 + 0.15)
+			for _, pl in ipairs(f.plumes) do
+				local a0 = GAIA.AILES[1] + pl.decal
+				local ouvre = outBack(seg(t, a0, GAIA.AILES[2] + pl.decal), 1.4)
+				local pousse = out3(seg(t, a0, a0 + 0.18))
+				local ang = math.rad(-78 + (pl.def.angle + 78) * ouvre)
+				local r = pl.def.recul
+				local dl = Vector3.new(pl.cote * math.cos(ang) * math.cos(r), math.sin(ang), math.cos(ang) * math.sin(r) + 0.12)
+				local d = cfT:VectorToWorldSpace(dl.Unit)
+				local L = math.max(0.05, pl.def.long * pousse)
+				local milieu = charniere + d * (L / 2 + 0.05)
+				-- la pointe de la lame vers l'extérieur, le bord droit (avec le fil rubis) en haut
+				local cfLame = CFrame.lookAt(milieu, milieu + d, cfT.UpVector) * CFrame.Angles(0, 0, math.pi)
+				local largeur = pl.def.large * (0.6 + 0.4 * pousse)
+				pl.lame.Size = Vector3.new(0.08, largeur, L)
+				pl.fil.Size = Vector3.new(0.09, 0.07, L * 0.97)
+				table.insert(parts, pl.lame)
+				table.insert(cfs, cfLame)
+				table.insert(parts, pl.fil)
+				table.insert(cfs, cfLame * CFrame.new(0, -largeur / 2, 0))
+			end
+		end
+		if #parts > 0 then workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged) end
+		-- 5. lumière et contour rouge qui montent
+		f.lumiere.Brightness = 3.2 * io3(seg(t, 0.25, GAIA.ECLAT))
+		f.contour.OutlineTransparency = 1 - seg(t, 0, 0.12)
+		f.contour.FillTransparency = 1 - 0.35 * seg(t, GAIA.ECLAT - 0.18, GAIA.ECLAT) -- rougeoie juste avant d'éclater (avant : toute la statue rose et plate)
+		if t >= GAIA.ECLAT then eclater(f) end
+		return
+	end
+
+	-- 6. APRÈS L'ÉCLATEMENT
+	local tc = t - GAIA.ECLAT
+	f.lumiere.Brightness = 5 * (1 - out3(seg(tc, 0, 0.35)))
+	f.lumiere.Range = 14
+	if f.boule then
+		if tc > 0.2 then
+			f.boule:Destroy()
+			f.boule = nil
+		else
+			f.boule.Size = Vector3.one * (0.6 + 3.0 * out3(seg(tc, 0, 0.16)))
+			f.boule.Transparency = 0.45 + 0.55 * seg(tc, 0.02, 0.18)
+		end
+	end
+	if f.anneau then
+		if tc > 0.6 then
+			f.anneau:Destroy()
+			f.anneau = nil
+		else
+			local d = 1 + 12 * out3(seg(tc, 0, 0.55))
+			f.anneau.Size = Vector3.new(0.1, d, d)
+			f.anneau.Transparency = 0.15 + 0.85 * seg(tc, 0.1, 0.55)
+		end
+	end
+	-- éclats : vraie chute, rebonds au sol, puis ils rétrécissent
+	local parts, cfs = {}, {}
+	for i = #f.eclats, 1, -1 do
+		local e = f.eclats[i]
+		if not e.repos then
+			e.v = e.v * (1 - math.min(1, 0.5 * dt)) + Vector3.new(0, -GAIA.GRAVITE * dt, 0)
+			local pas = e.v * dt
+			local touche = workspace:Raycast(e.pos, pas, f.params)
+			if touche then
+				e.pos = touche.Position + touche.Normal * 0.05
+				e.v = (e.v - touche.Normal * e.v:Dot(touche.Normal) * 1.45) * 0.5
+				e.w *= 0.45
+				if e.v.Magnitude < 3 then e.repos = true end
+			else
+				e.pos += pas
+			end
+			e.rot = CFrame.fromAxisAngle(e.axe, e.w * dt) * e.rot
+		end
+		local k = 1 - seg(t, e.fin, e.fin + 0.35)
+		if k <= 0 then
+			e.p:Destroy()
+			table.remove(f.eclats, i)
+		else
+			if k < 1 then e.p.Size = e.taille * k end
+			table.insert(parts, e.p)
+			table.insert(cfs, CFrame.new(e.pos) * e.rot)
+		end
+	end
+	-- le cœur de cristal : apparaît, monte en tournant, puis se dissout en paillettes
+	if f.coeur then
+		local apparait = outBack(seg(tc, 0, 0.25), 2)
+		local disparait = 1 - in2(seg(tc, GAIA.COEUR, GAIA.COEUR + 0.28))
+		if disparait <= 0 then
+			f.coeur:Destroy()
+			f.coeur = nil
+		else
+			if tc >= GAIA.COEUR and not f.coeurDissous then
+				f.coeurDissous = true
+				f.front.WorldPosition = f.coeur.Position
+				f.crepite:Emit(14)
+			end
+			local pos = f.centre + Vector3.new(0, 0.2 + 1.5 * out3(seg(tc, 0, 1.6)) + 0.08 * math.sin(tc * 5), 0)
+			f.coeur.Size = f.tailleCoeur * math.max(0.01, apparait * disparait)
+			table.insert(parts, f.coeur)
+			table.insert(cfs, CFrame.new(pos) * CFrame.Angles(0, tc * 3.2, 0) * CFrame.Angles(math.pi / 2, 0, 0))
+		end
+	end
+	if #parts > 0 then workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged) end
+end
+
+---------------------------------------------------------------------------
+-- RÉCEPTION + BOUCLE
+---------------------------------------------------------------------------
+remote.OnClientEvent:Connect(function(nom, modele, impact, posTueur, tete)
+	if nom ~= "Gaia" or typeof(modele) ~= "Instance" or not modele.Parent then return end
+	local torse = torseDe(modele)
+	if not torse then return end
+	local loin = (camera.CFrame.Position - torse.Position).Magnitude > DISTANCE_MAX
+	if loin or #actifs >= MAX_EN_MEME_TEMPS then
+		task.delay(GAIA.ECLAT, function() cacherCorps(modele) end)
+		return
+	end
+	local ok, err = pcall(demarrerGaia, modele, impact, posTueur, tete)
+	if not ok then
+		warn("[SIX SHOTS] Finisher Gaia : " .. tostring(err))
+		task.delay(GAIA.ECLAT, function() cacherCorps(modele) end)
+	end
+end)
+
+RunService.RenderStepped:Connect(function(dt)
+	for i = #actifs, 1, -1 do
+		local f = actifs[i]
+		local t = (os.clock() - f.t0) * f.vitesse
+		local fige = joueur:GetAttribute("TestFinisherFige") -- (tests) fige l'effet à ce moment-là, pour les captures
+		if type(fige) == "number" then t = math.min(t, fige) end
+		local pas = math.clamp(t - (f.tPrec or 0), 0, 0.1)
+		f.tPrec = t
+		local ok, err = pcall(majGaia, f, t, pas)
+		if not ok or t >= GAIA.FIN then
+			if not ok then warn("[SIX SHOTS] Finisher Gaia : " .. tostring(err)) end
+			pcall(cacherCorps, f.modele)
+			f.dossier:Destroy()
+			table.remove(actifs, i)
+		end
+	end
+end)

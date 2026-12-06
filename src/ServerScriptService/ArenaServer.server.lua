@@ -174,6 +174,7 @@ local R = {
 	Boutique = remote("Boutique", true), Classements = remote("Classements", true),
 	Admin = remote("Admin"), AdminTest = remote("AdminTest"),
 	Glisse = remote("Glisse"), -- le client dit quand il glisse : les AUTRES clients dessinent sa pose de glissade
+	Finisher = remote("Finisher"), -- effet de kill du skin du Sheriff (Gaia) : chaque client le dessine (script Finishers)
 }
 
 -- MODE ADMIN : attributs joueur « Admin » et « Invincible » (le client affiche l'état et envoie F2)
@@ -1700,7 +1701,7 @@ local function infliger(attaquant, cible, degats, zone, arme, point)
 	if not hum or hum.Health <= 0 then return false end
 	if os.clock() < (cible.protegeJusqua or 0) then return false end
 	if cible.joueur and cible.joueur:GetAttribute("Invincible") then return false end -- mode admin
-	cible.derniereAttaque = { par = attaquant, tete = zone == "tete", arme = arme, t = os.clock() }
+	cible.derniereAttaque = { par = attaquant, tete = zone == "tete", arme = arme, t = os.clock(), point = point }
 	hum.Health = math.max(0, hum.Health - degats)
 	local tue = hum.Health <= 0
 	if attaquant.joueur then
@@ -2259,11 +2260,34 @@ local function ancienneArmeFigee(modele) -- (plus utilisé) ancienne version : c
 	end)
 end
 
+-- FINISHER DU SKIN (demande du user 2026-12-06) : quand un JOUEUR tue au Sheriff avec une arme qui a un finisher
+-- (Gaia = l'arme a des ailes « Wing_Left »), le corps est FIGÉ (toutes ses pièces ancrées : tout le monde voit la
+-- même pose, rien ne tombe) et chaque client dessine l'effet (LocalScript Finishers). Les kills des bots : rien.
+local function lancerFinisher(fiche)
+	local att = fiche.derniereAttaque
+	local tueur = att and att.par
+	if not tueur or tueur == fiche or not tueur.joueur or att.arme ~= "Sheriff" or os.clock() - att.t > 1 then return end
+	local outil = tueur.modele and tueur.modele:FindFirstChild("Sheriff")
+	if not outil then
+		local sac = tueur.joueur:FindFirstChildOfClass("Backpack")
+		outil = sac and sac:FindFirstChild("Sheriff")
+	end
+	if not (outil and outil:FindFirstChild("Wing_Left", true)) then return end
+	local modele = fiche.modele
+	if not (modele and modele.Parent) then return end
+	for _, d in ipairs(modele:GetDescendants()) do
+		if d:IsA("BasePart") then d.Anchored = true end
+	end
+	local hrpT = tueur.modele and tueur.modele:FindFirstChild("HumanoidRootPart")
+	R.Finisher:FireAllClients("Gaia", modele, att.point, hrpT and hrpT.Position or nil, att.tete == true)
+end
+
 surMort = function(fiche)
 	if fiche.mort then return end
 	fiche.mort = true
 	combattants[fiche.modele] = nil
 	pcall(figerArme, fiche.modele)
+	pcall(lancerFinisher, fiche)
 	if fiche.mannequin then
 		-- MANNEQUIN (mode admin) : pas de score ni de kill feed, il réapparaît à la même place 2 s après
 		local cf = fiche.mannequin
