@@ -1711,7 +1711,8 @@ local function construireVue(outil)
 				c.Transparency = 1
 				c.Material = Enum.Material.Neon
 				c.Color = Color3.new(1, 1, 1)
-				table.insert(reflets, { p = c, n = n })
+				-- 2026-12-06 nuit : le user ne veut plus les « petits traits blancs » quand il bouge = ces bandes qui
+				-- s'allumaient en travers de la lame. Elles restent invisibles (la lueur douce Eclat_Lame est gardée).
 			elseif string.find(p.Name, "Poli", 1, true) or string.find(p.Name, "Clair", 1, true) then
 				table.insert(brillants, { p = c, couleur = c.Color, reflet = c.Reflectance })
 			elseif string.find(p.Name, "Teinte", 1, true) then
