@@ -152,8 +152,12 @@ local SONS = {
 	lancerCouteau = { id = "rbxassetid://9126014267", debut = 0.2, volume = 3.6, vitesse = 1.05, fondu = 0.25 }, -- 2. le couteau tourne en l'air (souffle doux)
 	attrape = { id = "rbxassetid://9113532802", volume = 2.5, vitesse = 1, fondu = 0.1 },                        -- 3. rattrapé : petit « tup » dans la paume
 	-- TIR DES ADVERSAIRES (bots ET joueurs) : un seul son, toujours le même, différent de ton skin (demande du user).
-	-- « Revolver Gunshot » du Creator Store, choisi à l'AudioAnalyzer : le moins d'aigus agressifs, attaque nette, queue douce.
-	tirAdverse = { id = "rbxassetid://120771468205926", volume = 1.3, vitesse = 1, fondu = 0.6 },
+	-- 2026-12-06 : le user veut le son du gun de son clip Medal (un autre jeu). On ne reprend pas l'audio d'un autre jeu :
+	-- le tir du clip a été mesuré (timbre par bandes + enveloppe) et comparé à ~55 tirs libres du Creator Store à
+	-- l'AudioAnalyzer. Le plus proche = « AS_gun_shot-04 » (banque Audioscape) : coup plein et sec, -20 dB en ~0,15 s.
+	-- coupe = secondes : le son est fini là (fondu pendant les « fondu » s d'avant), tir court et claquant comme le clip.
+	-- (avant : « Revolver Gunshot » 120771468205926, volume 1.3)
+	tirAdverse = { id = "rbxassetid://124764074117990", volume = 0.55, vitesse = 1, fondu = 0.22, coupe = 0.32 },
 	-- anciens sons de kill : 6729922069, kill_son 99714359500650
 }
 
@@ -598,15 +602,17 @@ local function jouerSon(nom, position, volumeMult, vitesseMult)
 end
 
 -- TIRS DES AUTRES (joueurs et bots, demande du user 2026-12-06) : on entend leurs tirs avec SONS.tirAdverse, un son
--- de revolver doux, TOUJOURS le même (pas celui de ton skin, pas de variation de hauteur), qui part de leur arme
+-- de revolver sec et claquant (comme le clip Medal du user), TOUJOURS le même (pas celui de ton skin, pas de
+-- variation de hauteur), qui part de leur arme
 -- (son 3D : on entend aussi de quel côté ça tire). EFFET DE DISTANCE :
 --  - plus le tireur est loin, moins c'est fort (atténuation « InverseTapered » : naturelle de près, finit à 0 à LOIN)
 --  - de loin le son devient sourd (on enlève les aigus, comme un vrai coup de feu au loin)
 local SON_DISTANCE = {
-	VOLUME = 1.0,       -- force d'un tir tout proche (multiplie SONS.tirAdverse.volume)
-	DOUX = -4,          -- dB d'aigus en moins même de près : le son reste rond, jamais agressif
-	PRES = 15,          -- studs : en dessous, plein volume
-	LOIN = 450,         -- studs : au-delà, on n'entend plus rien
+	VOLUME = 1.0,       -- force d'un tir tout proche (multiplie SONS.tirAdverse.volume) : tout près = aussi fort que ton tir
+	PUNCH = 2,          -- dB de graves en plus (le « boum » du tir du clip est un peu plus rond que le son brut)
+	DOUX = 0,           -- dB d'aigus en moins même de près (0 : le claquement du clip garde ses aigus)
+	PRES = 20,          -- studs : en dessous, plein volume
+	LOIN = 500,         -- studs : au-delà, on n'entend plus rien
 	SOURD_DEBUT = 25,   -- studs : à partir de là les aigus commencent à baisser
 	SOURD_FIN = 200,    -- studs : ici le son est le plus étouffé
 	AIGUS_MIN = -26,    -- dB d'aigus en moins tout au loin
@@ -637,16 +643,17 @@ local function jouerTirDistant(position)
 	son.RollOffMinDistance = SON_DISTANCE.PRES
 	son.RollOffMaxDistance = SON_DISTANCE.LOIN
 	local eq = Instance.new("EqualizerSoundEffect")
-	eq.LowGain = 0
+	eq.LowGain = SON_DISTANCE.PUNCH
 	eq.MidGain = SON_DISTANCE.MEDIUMS_MIN * sourd
 	eq.HighGain = SON_DISTANCE.DOUX + SON_DISTANCE.AIGUS_MIN * sourd
 	eq.Parent = son
 	son.Parent = hote
 	son:Play()
-	-- fin en fondu (la queue du coup de feu s'éteint doucement au lieu de couper net)
+	-- fin en fondu (la queue du coup de feu s'éteint doucement au lieu de couper net) ; « coupe » = fin imposée
 	task.spawn(function()
 		if not son.IsLoaded then son.Loaded:Wait() end
-		task.wait(math.max(0, son.TimeLength / math.max(0.01, son.PlaybackSpeed) - s.fondu))
+		local fin = s.coupe or son.TimeLength
+		task.wait(math.max(0, fin / math.max(0.01, son.PlaybackSpeed) - s.fondu))
 		if son.Parent then
 			TweenService:Create(son, TweenInfo.new(s.fondu, Enum.EasingStyle.Sine, Enum.EasingDirection.In), { Volume = 0 }):Play()
 		end
