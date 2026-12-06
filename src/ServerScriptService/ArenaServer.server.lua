@@ -2751,16 +2751,38 @@ local function chercherCible(fiche, hrp)
 	return meilleur
 end
 
+-- CIBLE QUI BOUGE VITE = PLUS DURE À TOUCHER POUR UN BOT (demande du user 2026-12-06 : « quand je saute sur un
+-- bumper, je slide... le bot galère plus à me tuer »). Renvoie un multiplicateur de précision (1 = normal) :
+--  * vitesse au-dessus de la marche (21) : glissade (~44 au départ), slide-jump, vol de jump pad -> jusqu'à x0,35
+--  * en l'air (saut, bumper, chute) : x0,6
+--  * en glissade : x0,7 en plus
+-- Tout se cumule : en plein vol de bumper ou en slide-jump, le bot ne touche presque plus.
+local BOT_CIBLE_MOBILE = { VITESSE_NORMALE = 23, VITESSE_MAX = 45, MIN_VITESSE = 0.35, EN_L_AIR = 0.6, GLISSE = 0.7 }
+local function malusCibleMobile(cible)
+	local hrp = cible.modele and cible.modele:FindFirstChild("HumanoidRootPart")
+	if not hrp then return 1 end
+	local M = BOT_CIBLE_MOBILE
+	local v = hrp.AssemblyLinearVelocity
+	local vit = Vector3.new(v.X, 0, v.Z).Magnitude
+	local k = (vit - M.VITESSE_NORMALE) / (M.VITESSE_MAX - M.VITESSE_NORMALE)
+	local malus = 1 - (1 - M.MIN_VITESSE) * math.clamp(k, 0, 1)
+	local hum = cible.humanoid
+	if hum and hum.FloorMaterial == Enum.Material.Air and math.abs(v.Y) > 4 then malus *= M.EN_L_AIR end
+	if cible.modele:GetAttribute("Glisse") then malus *= M.GLISSE end
+	return malus
+end
+
 local function tirBot(fiche, cible, dist)
 	local e = etatArme[fiche.cle]
 	if not e or e.rechargeFin then return end
 	if e.balles <= 0 then lancerRecharge(fiche) return end
 	local tete = fiche.modele:FindFirstChild("Head")
-	local visee = (math.random() < CONFIG.BOT.TETE and cible.modele:FindFirstChild("Head"))
+	local malus = malusCibleMobile(cible)
+	local visee = (math.random() < CONFIG.BOT.TETE * malus and cible.modele:FindFirstChild("Head"))
 		or cible.modele:FindFirstChild("UpperTorso") or cible.modele:FindFirstChild("HumanoidRootPart")
 	if not tete or not visee then return end
 	local origine = tete.Position + (visee.Position - tete.Position).Unit * 1.5
-	local chance = math.clamp(CONFIG.BOT.PRECISION * (1.25 - dist / 140), 0.08, 0.85)
+	local chance = math.clamp(CONFIG.BOT.PRECISION * (1.25 - dist / 140), 0.08, 0.85) * malus
 	local point = visee.Position
 	if math.random() > chance then
 		local ecart = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5)
