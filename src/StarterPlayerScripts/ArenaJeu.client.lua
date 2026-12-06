@@ -33,6 +33,7 @@ for _, nom in ipairs({ "Tir", "Recharger", "Couteau", "Effet", "Touche", "Degat"
 	RE[nom] = dossierRemotes:WaitForChild(nom)
 end
 RE.Glisse = dossierRemotes:WaitForChild("Glisse", 10) -- (on prévient le serveur quand on glisse : pose vue par les autres)
+RE.Regard = dossierRemotes:WaitForChild("Regard", 10) -- (on envoie l'angle haut/bas de notre vue : nos spectateurs voient à la 1re personne)
 local modeles = ReplicatedStorage:WaitForChild("ArenaModeles")
 
 -- MODE ADMIN (tests) : F2 = invincible oui / non, F3 = poser un mannequin immobile là où on vise (Maj+F3 = mannequin invulnérable), F4 = retirer les
@@ -1809,6 +1810,7 @@ local function equiperNom(nom)
 	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
 	if not hum or S.mort then return end
 	if S.outil and S.outil.Name == nom then
+		if S.rechargeDebut then return end -- pas de ressortie de l'arme pendant une recharge (elle continue)
 		-- re-appui sur la touche de l'arme déjà en main : on REJOUE l'animation de sortie (et son son), autant de fois
 		-- qu'on veut (demande du user 2026-12-05 : « comme ça on peut spam »). L'arme reste équipée : seule la vue
 		-- est effacée tout de suite (pas de rangement) puis reconstruite
@@ -2351,7 +2353,28 @@ local function combattantsVivants()
 	return vivants
 end
 
+-- en spectateur à la 1re personne, le CORPS du joueur regardé (tête, bras, cheveux...) est caché sur TON écran : seule
+-- son arme reste visible, devant la caméra, comme ta propre arme quand tu joues
+local function montrerTeteSpec()
+	for _, p in ipairs(S.specCachees or {}) do
+		if p.Parent then p.LocalTransparencyModifier = 0 end
+	end
+	S.specCachees = nil
+end
+local function cacherTeteSpec(m)
+	if not S.specCachees then
+		S.specCachees = {}
+		for _, d in ipairs(m:GetDescendants()) do
+			if d:IsA("BasePart") and not d:FindFirstAncestorOfClass("Tool") then
+				table.insert(S.specCachees, d)
+			end
+		end
+	end
+	for _, p in ipairs(S.specCachees) do p.LocalTransparencyModifier = 1 end
+end
+
 local function regarder(m)
+	if m ~= S.spec then montrerTeteSpec() end
 	S.spec = m
 	S.specPerdu = nil
 	S.specSnap = true
@@ -2373,41 +2396,34 @@ local function specSuivant(sens)
 	regarder(l[i])
 end
 
--- caméra à la 3e personne derrière l'épaule du joueur regardé, sans passer à travers les murs
+-- SPECTATEUR À LA 1RE PERSONNE (demande du user 2026-12-06, avant : 3e personne derrière l'épaule) : la caméra est
+-- dans les yeux du joueur regardé, à la même hauteur que la tienne quand tu joues. Elle tourne avec son corps
+-- (gauche/droite) et suit l'angle haut/bas de SA vue (attribut « Tangage » de son perso, envoyé par le serveur ;
+-- pour un bot : vers la tête de sa cible). Son corps est caché sur ton écran (on voit son arme).
 local function cameraSpectateur(dt)
 	local m = S.spec
 	local h = m and m.Parent and m:FindFirstChildOfClass("Humanoid")
 	local r = m and m.Parent and m:FindFirstChild("HumanoidRootPart")
 	if not (h and r and h.Health > 0) then
 		-- il est mort / parti : on reste 1 seconde puis on passe au suivant
+		montrerTeteSpec()
 		S.specPerdu = S.specPerdu or os.clock()
 		if os.clock() - S.specPerdu > 1 then specSuivant(1) end
 		return
 	end
+	cacherTeteSpec(m)
 	local look = r.CFrame.LookVector
-	look = Vector3.new(look.X, 0, look.Z)
-	look = look.Magnitude > 0.01 and look.Unit or Vector3.new(0, 0, -1)
-	local droite = look:Cross(Vector3.yAxis)
-	-- la tête du joueur regardé peut être sous un mur en pente : on part de son centre (toujours hors des murs)
-	local tete = pointLibre(r.Position, r.Position + Vector3.new(0, 1.6, 0), 0.4)
-	local voulu = tete - look * 7.5 + droite * 1.8 + Vector3.new(0, 1.4, 0)
-	paramsTir.FilterDescendantsInstances = { m, joueur.Character, camera, effetsLocaux }
-	local res = workspace:Raycast(tete, voulu - tete, paramsTir)
-	if res then
-		local d = (res.Position - tete).Magnitude
-		voulu = tete + (voulu - tete).Unit * math.max(0.5, d - 0.6)
-	end
-	voulu = pointLibre(tete, voulu, 0.4)
-	local cfV = CFrame.lookAt(voulu, tete + look * 8)
-	if S.specSnap then
-		camera.CFrame = cfV
+	local yaw = math.atan2(-look.X, -look.Z)
+	local tangage = math.clamp(tonumber(m:GetAttribute("Tangage")) or 0, -1.45, 1.45)
+	if S.specSnap or not S.specTangage then
+		S.specTangage = tangage
 		S.specSnap = false
 	else
-		camera.CFrame = camera.CFrame:Lerp(cfV, math.min(1, dt * 10))
+		S.specTangage += (tangage - S.specTangage) * math.min(1, dt * 15) -- (arrive 15 fois par seconde : lissé)
 	end
-	-- le glissement en douceur peut couper un coin de mur : on revérifie la position finale
-	local c = camera.CFrame
-	camera.CFrame = c - c.Position + pointLibre(tete, c.Position, 0.4)
+	-- l'œil peut être sous un mur en pente : on part de son centre (toujours hors des murs)
+	local oeil = pointLibre(r.Position, r.Position + Vector3.new(0, 1.55, 0), 0.35)
+	camera.CFrame = CFrame.new(oeil) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(S.specTangage, 0, 0)
 end
 
 UserInputService.InputBegan:Connect(function(input, gpe)
@@ -2549,6 +2565,7 @@ local function surPerso(perso)
 	S.pvAffiche = nil
 	S.killPunch = 0
 	S.murAlpha = 0
+	montrerTeteSpec()
 	S.spec = nil
 	S.specTueur = nil
 	S.mortId = nil
@@ -2852,6 +2869,7 @@ RE.Mort.OnClientEvent:Connect(function(tueur, delai, positionTueur, pvTueur, mod
 	if modeleTueur and modeleTueur.Parent and modeleTueur ~= joueur.Character then
 		regarder(modeleTueur)
 	else
+		montrerTeteSpec()
 		S.spec = nil
 		specSuivant(1)
 	end
@@ -3586,6 +3604,13 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		local r = math.min(S.recup, dt * 0.3)
 		S.pitch -= r
 		S.recup -= r
+	end
+	-- notre angle haut/bas, pour ceux qui nous regardent en spectateur (1re personne) : 15 fois par seconde au plus,
+	-- et seulement s'il a changé
+	if RE.Regard and not S.mort and os.clock() - (S.regardEnvoi or 0) > 1 / 15 and math.abs(S.pitch - (S.regardEnvoye or 99)) > 0.01 then
+		S.regardEnvoi = os.clock()
+		S.regardEnvoye = S.pitch
+		RE.Regard:FireServer(S.pitch)
 	end
 
 	if hum and hrp and not S.mort then
