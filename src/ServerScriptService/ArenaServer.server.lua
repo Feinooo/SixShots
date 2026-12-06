@@ -52,7 +52,9 @@ local CONFIG = {
 
 	PV = 100,
 	VITESSE = 21,                -- vitesse de marche (19 -> 21 : plus nerveux, façon Arène des revolvers) (pas de course ; le client gère visée, accroupi, glissade)
-	REAPPARITION = 10,           -- secondes de spectateur après la mort, Espace = réapparaître dans le match, sinon retour au lobby
+	REAPPARITION = 10,           -- secondes de spectateur après la mort, puis on RÉAPPARAÎT dans le match (2026-12-07 ; avant : retour au lobby). Espace = tout de suite
+	AFK = 30,                    -- 30 s sans toucher une touche (clavier, souris, écran tactile, manette) en match = retour au lobby
+	SPAWN_LIBRE = 25,            -- un spawn est « libre » si aucun perso (joueur, bot, mort récent) n'est à moins de 25 studs
 	REAPPARITION_BOT = 3,
 	PROTECTION = 2,              -- invincible à l'apparition (annulé dès qu'on tire)
 	IMAGE_BOUCLIER = "rbxassetid://132117145942717", -- icône du bouclier d'apparition : CARTOON bleu uni = même bleu que le contour d'apparition (40,150,255), gros contour noir, plus de rebord gris (decal 128482489229241)
@@ -81,7 +83,7 @@ local CONFIG = {
 	XP_KILL = 20, XP_TETE = 10, XP_MATCH = 20, XP_VICTOIRE = 80,
 
 	-- bots un peu plus faciles (2026-12-04) : visent moins bien, tirent moins vite, temps de réaction avant le 1er tir
-	BOT = { VITESSE = 18, CADENCE = 2.0, PRECISION = 0.17, VUE = 160, TETE = 0.03, REACTION = 0.95, PORTEE = 75 }, -- 2026-12-07 (« trop abusé ») : bien plus faciles (avant 1.75 / 0.21 / 0.03 / 0.78) et PORTEE = au-delà de 75 studs le bot ne tire plus (il s'approche d'abord) ; 2026-12-06 nuit : avant 1.65 / 0.23 / 0.05 / 0.7 ; plus tôt le 2026-12-06 (avant 1.55 / 0.26 / 0.6) ; le 2026-12-05 (« trop de flicks ») : avant 0.3 / 0.07 / 0.45
+	BOT = { VITESSE = 18, CADENCE = 2.15, PRECISION = 0.155, VUE = 160, TETE = 0.03, REACTION = 1.0, PORTEE = 75 }, -- 2026-12-07 (2e fois, « encore un tout petit poil » : avant 2.0 / 0.17 / 0.95) ; 2026-12-07 (« trop abusé ») : bien plus faciles (avant 1.75 / 0.21 / 0.03 / 0.78) et PORTEE = au-delà de 75 studs le bot ne tire plus (il s'approche d'abord) ; 2026-12-06 nuit : avant 1.65 / 0.23 / 0.05 / 0.7 ; plus tôt le 2026-12-06 (avant 1.55 / 0.26 / 0.6) ; le 2026-12-05 (« trop de flicks ») : avant 0.3 / 0.07 / 0.45
 
 	PARC = Vector3.new(0, 400, -3000),   -- là où attendent les persos des joueurs qui sont dans le menu
 	ESPACEMENT_CARTES = 1200,
@@ -173,6 +175,7 @@ local R = {
 	Jouer = remote("Jouer"), Voter = remote("Voter"), Reglages = remote("Reglages"), Reapparaitre = remote("Reapparaitre"),
 	Boutique = remote("Boutique", true), Classements = remote("Classements", true),
 	Admin = remote("Admin"), AdminTest = remote("AdminTest"),
+	Actif = remote("Actif"), -- le client prévient quand on touche une touche / l'écran (détection AFK)
 	Glisse = remote("Glisse"), -- le client dit quand il glisse : les AUTRES clients dessinent sa pose de glissade
 	Finisher = remote("Finisher"), -- effet de kill du skin du Sheriff (Gaia) : chaque client le dessine (script Finishers)
 }
@@ -2436,20 +2439,41 @@ surMort = function(fiche)
 	end
 end
 
+-- dernier moment où chaque joueur a touché une touche (détection AFK, voir R.Actif)
+local dernierActif = {}
+-- spawns pris il y a moins de 3 s : deux persos qui réapparaissent en même temps ne prennent pas le même
+local spawnsRecents = {}
+
+-- 2026-12-07 (le user : « je ne veux pas spawn au même endroit qu'un bot ou qu'un joueur ») : on prend le spawn le
+-- plus loin de TOUS les persos (joueurs et bots, vivants ou au sol) et des spawns qui viennent d'être pris ;
+-- au hasard entre les 2 meilleurs seulement s'ils sont vraiment libres (> CONFIG.SPAWN_LIBRE)
 local function choisirSpawn()
 	local carte = manche.carte
 	if not carte then return CFrame.new(CONFIG.PARC + Vector3.new(0, 4, 0)) end
+	local now = os.clock()
+	local occupes = {}
+	for m in pairs(combattants) do
+		local r = m:FindFirstChild("HumanoidRootPart")
+		if r then table.insert(occupes, r.Position) end
+	end
+	for _, j in ipairs(Players:GetPlayers()) do
+		local r = j.Character and j.Character:FindFirstChild("HumanoidRootPart")
+		if r and j:GetAttribute("EnArene") then table.insert(occupes, r.Position) end
+	end
+	for i = #spawnsRecents, 1, -1 do
+		if now - spawnsRecents[i].t < 3 then table.insert(occupes, spawnsRecents[i].pos) else table.remove(spawnsRecents, i) end
+	end
 	local candidats = {}
 	for _, pos in ipairs(carte.spawns) do
 		local mini = math.huge
-		for m, f in pairs(combattants) do
-			local r = m:FindFirstChild("HumanoidRootPart")
-			if r and not f.mort then mini = math.min(mini, (r.Position - pos).Magnitude) end
-		end
+		for _, o in ipairs(occupes) do mini = math.min(mini, (o - pos).Magnitude) end
 		table.insert(candidats, { pos = pos, d = mini })
 	end
 	table.sort(candidats, function(a, b) return a.d > b.d end)
-	local c = candidats[math.random(1, math.min(3, #candidats))]
+	local libres = 0
+	for _, k in ipairs(candidats) do if k.d >= CONFIG.SPAWN_LIBRE then libres += 1 end end
+	local c = candidats[math.random(1, math.clamp(libres, 1, 2))]
+	table.insert(spawnsRecents, { pos = c.pos, t = now })
 	local centre = Vector3.new(carte.origine.X, c.pos.Y, carte.origine.Z)
 	if (centre - c.pos).Magnitude < 1 then return CFrame.new(c.pos) end
 	return CFrame.lookAt(c.pos, centre)
@@ -2479,6 +2503,7 @@ local function faireApparaitre(joueur)
 	if not joueur.Parent then return end
 	local enArene = manche.etat == "Match" and manche.carte ~= nil and joueur:GetAttribute("Pret") == true
 	joueur:SetAttribute("EnArene", enArene)
+	if enArene then dernierActif[joueur] = os.clock() end
 	local cf = enArene and choisirSpawn() or CFrame.new(CONFIG.PARC + Vector3.new(math.random(-30, 30), 4, math.random(-30, 30)))
 	if workspace.StreamingEnabled then
 		pcall(function() joueur:RequestStreamAroundAsync(cf.Position, 5) end)
@@ -3252,6 +3277,27 @@ R.Reapparaitre.OnServerEvent:Connect(function(joueur)
 	task.spawn(faireApparaitre, joueur) -- Pret reste vrai -> spawn dans l'arène (ou au lobby si le match est fini)
 end)
 
+-- AFK : le client envoie « Actif » quand on touche une touche, un bouton de souris, l'écran ou la manette.
+-- 30 s sans rien en match (vivant ou en spectateur) = retour au lobby, comme le bouton LOBBY.
+R.Actif.OnServerEvent:Connect(function(joueur)
+	dernierActif[joueur] = os.clock()
+end)
+Players.PlayerRemoving:Connect(function(joueur) dernierActif[joueur] = nil end)
+task.spawn(function()
+	while true do
+		task.wait(1)
+		local now = os.clock()
+		for _, j in ipairs(Players:GetPlayers()) do
+			if j:GetAttribute("EnArene") and j:GetAttribute("Pret") and now - (dernierActif[j] or now) > CONFIG.AFK then
+				dernierActif[j] = now
+				j:SetAttribute("Pret", false)
+				joueursPrets()
+				task.spawn(faireApparaitre, j)
+			end
+		end
+	end
+end)
+
 R.Jouer.OnServerEvent:Connect(function(joueur, pret)
 	pret = pret == true
 	if joueur:GetAttribute("Pret") == pret then return end
@@ -3447,7 +3493,10 @@ local function surJoueur(joueur)
 			task.delay(CONFIG.REAPPARITION, function()
 				if not joueur.Parent or joueur.Character ~= perso then return end
 				if joueur:GetAttribute("EnArene") then
-					retourLobby(joueur, perso)
+					-- 2026-12-07 : on RÉAPPARAÎT dans le match (le retour au lobby = seulement si AFK, ou bouton LOBBY)
+					if perso:GetAttribute("Reapparition") then return end
+					perso:SetAttribute("Reapparition", true)
+					faireApparaitre(joueur)
 				else
 					faireApparaitre(joueur)
 				end

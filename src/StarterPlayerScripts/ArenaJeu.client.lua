@@ -29,7 +29,7 @@ workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function() camera = 
 
 local dossierRemotes = ReplicatedStorage:WaitForChild("ArenaRemotes")
 local RE = {}
-for _, nom in ipairs({ "Tir", "Recharger", "Couteau", "Effet", "Touche", "Degat", "KillFeed", "Kill", "Mort", "Fin", "Message", "Niveau", "Reapparaitre" }) do
+for _, nom in ipairs({ "Tir", "Recharger", "Couteau", "Effet", "Touche", "Degat", "KillFeed", "Kill", "Mort", "Fin", "Message", "Niveau", "Reapparaitre", "Jouer", "Actif" }) do
 	RE[nom] = dossierRemotes:WaitForChild(nom)
 end
 RE.Glisse = dossierRemotes:WaitForChild("Glisse", 10) -- (on prévient le serveur quand on glisse : pose vue par les autres)
@@ -1153,6 +1153,8 @@ do
 	-- sur mobile : toucher l'écran = joueur suivant, bouton RESPAWN = réapparaître dans le match
 	UI.mortBouton = bouton(UI.mort, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Visible = TACTILE })
 	UI.mortLobby = arrondi(bouton(UI.mort, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -20, 1, -20), Size = UDim2.fromOffset(120, 44), Text = "RESPAWN", TextSize = 15, ZIndex = 2, Visible = TACTILE }), 10)
+	-- bouton LOBBY (PC et mobile, demande du user 2026-12-07) : quitter le match depuis le mode spectateur
+	UI.mortRetour = arrondi(bouton(UI.mort, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 20, 1, -20), Size = UDim2.fromOffset(150, 44), Text = "BACK TO LOBBY", TextSize = 15, ZIndex = 2 }), 10)
 end
 
 -- écran de fin de match
@@ -2605,6 +2607,24 @@ UI.mVise.Activated:Connect(function() if not S.rechargeDebut then S.viseMobile =
 UI.mAccroupi.Activated:Connect(appuiGlisser)
 UI.mortBouton.Activated:Connect(function() if S.mort then specSuivant(1) end end)
 UI.mortLobby.Activated:Connect(demanderReapparition)
+UI.mortRetour.Activated:Connect(function()
+	if not S.mort or S.reapDemandee then return end
+	S.reapDemandee = true
+	UI.mortChrono.Text = "BACK TO LOBBY..."
+	RE.Jouer:FireServer(false)
+end)
+-- AFK : on prévient le serveur (au plus toutes les 2 s) dès qu'on touche une touche, un bouton de souris,
+-- l'écran (mobile) ou la manette ; 30 s sans rien en match = retour au lobby (voir serveur, CONFIG.AFK)
+local dernierEnvoiActif = 0
+UserInputService.InputBegan:Connect(function(input)
+	local t = input.UserInputType
+	if t == Enum.UserInputType.MouseMovement or t == Enum.UserInputType.Focus then return end
+	local now = os.clock()
+	if now - dernierEnvoiActif > 2 then
+		dernierEnvoiActif = now
+		RE.Actif:FireServer()
+	end
+end)
 if UI.boutonSlot1 then UI.boutonSlot1.Activated:Connect(function() equiperNom("Sheriff") end) end
 if UI.boutonSlot2 then UI.boutonSlot2.Activated:Connect(function() equiperNom("Knife") end) end
 
@@ -2989,10 +3009,10 @@ RE.Mort.OnClientEvent:Connect(function(tueur, delai, positionTueur, pvTueur, mod
 	task.spawn(function()
 		for i = math.ceil(delai or CFG.reapparition), 1, -1 do
 			if not UI.mort.Visible or S.reapDemandee or S.mortId ~= id then return end
-			UI.mortChrono.Text = "BACK TO LOBBY IN " .. i
+			UI.mortChrono.Text = "RESPAWN IN " .. i
 			task.wait(1)
 		end
-		if UI.mort.Visible and S.mortId == id then UI.mortChrono.Text = "BACK TO LOBBY..." end
+		if UI.mort.Visible and S.mortId == id and not S.reapDemandee then UI.mortChrono.Text = "RESPAWNING..." end
 	end)
 end)
 
@@ -3607,7 +3627,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	local hrp = perso and perso:FindFirstChild("HumanoidRootPart")
 	local fige = ReplicatedStorage:GetAttribute("Etat") == "Fin"
 
-	if S.uiOuverte then
+	if S.uiOuverte or S.mort then -- (mort : souris libre pour cliquer sur BACK TO LOBBY)
 		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 		UserInputService.MouseIconEnabled = true
 	else
