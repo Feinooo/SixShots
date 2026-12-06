@@ -2052,7 +2052,9 @@ local function etapeBalle(b, dt, maintenant)
 			local degats = degatsZone(zone)
 			if facteur < 0.98 then degats = math.max(1, math.floor(degats * facteur + 0.5)) end
 			local point = pos + dir * h.d
-			if not b.sansDegats and infliger(b.fiche, h.cible, degats, zone, "Sheriff", point) then b.touche = true end
+			-- COLLATÉRAL (tir de joueur) : la cible visée est déjà tuée ; ceux qui sont DERRIÈRE elle sur le trajet prennent la balle aussi
+			local collat = b.collat and (b.dist + (pos - b.pos).Magnitude + h.d) >= b.collat.apres - 0.5
+			if (not b.sansDegats or collat) and infliger(b.fiche, h.cible, degats, zone, "Sheriff", point) then b.touche = true end
 			if b.debug then table.insert(b.debug.impacts, { p = point, g = "perso" }) end
 		end
 		-- frôlement : la balle passe près de la tête d'un joueur qu'elle n'a pas touché
@@ -2108,12 +2110,14 @@ end
 -- Les hitbox restent replacées à l'instant où la balle passe (base + temps de vol).
 -- sansDegats = true pour les tirs des joueurs : leurs dégâts viennent de verifierTir, la balle ne sert plus qu'à
 -- l'affichage chez les autres, au debug et au frôlement.
-local function lancerBalle(fiche, origine, direction, base, sansDegats)
+-- collat = { cible = fiche déjà tuée par ce tir, apres = sa distance } : la balle tue aussi ceux qui sont derrière
+local function lancerBalle(fiche, origine, direction, base, sansDegats, collat)
 	local b = {
 		fiche = fiche, pos = origine, vel = direction.Unit * BAL.VITESSE, base = base, t = 0, age = 0, dist = 0, sansDegats = sansDegats,
-		ricochets = 0, puissance = BAL.PENETRATION, touches = {}, frole = {},
+		ricochets = 0, puissance = BAL.PENETRATION, touches = {}, frole = {}, collat = collat,
 		debug = debugActif() and { chemin = { origine }, impacts = {} } or nil,
 	}
+	if collat then b.touches[collat.cible.modele] = true end -- la cible visée a déjà pris ses dégâts
 	if fiche.joueur then b.frole[fiche.joueur] = true end
 	R.Effet:FireAllClients("Tir", fiche.modele, origine, direction.Unit) -- chaque client affiche la même balle
 	local maintenant = workspace:GetServerTimeNow()
@@ -2231,16 +2235,23 @@ R.Tir.OnServerEvent:Connect(function(joueur, origine, direction, partie, zone, h
 	local maintenant = workspace:GetServerTimeNow()
 	local heure = (typeof(heureTir) == "number" and heureTir == heureTir) and math.clamp(heureTir, maintenant - 1, maintenant) or maintenant
 	local base = heure - joueur:GetNetworkPing() - 0.08
+	local collat
 	if partie ~= nil then
 		local cible, z, point = verifierTir(fiche, origine, direction, partie, zone, base, posVue)
 		if cible then
 			infliger(fiche, cible, degatsZone(z), z, "Sheriff", point)
+			-- COLLATÉRAL (demande du user 2026-12-06) : si ce tir TUE la cible, la balle continue et tue aussi ceux qui sont
+			-- alignés derrière elle (3 joueurs alignés = 3 kills avec une balle). Calculé par la balle du serveur (mêmes
+			-- murs traversés / ricochets que la balle visible, hitbox remontées dans le temps).
+			if cible.mort or (cible.humanoid and cible.humanoid.Health <= 0) then
+				collat = { cible = cible, apres = (point - origine).Magnitude }
+			end
 		else
 			-- z = la raison (pour comprendre un refus dans la Sortie)
 			warn("[Tir] refusé pour", joueur.Name, "->", z or "cible invalide", string.format("(ping %d ms)", math.floor(joueur:GetNetworkPing() * 1000)))
 		end
 	end
-	lancerBalle(fiche, origine, direction, base, true)
+	lancerBalle(fiche, origine, direction, base, true, collat)
 	if e.balles <= 0 then lancerRecharge(fiche) end
 end)
 
@@ -2580,7 +2591,7 @@ local function creerIdentiteBot(i, pris, avatarsPris)
 		peau = peaux[math.random(1, #peaux)],
 		haut = hauts[math.random(1, #hauts)],
 		bas = Color3.fromRGB(math.random(30, 70), math.random(30, 60), math.random(30, 60)),
-		skin = SKINS[math.random(1, 5)].id,
+		skin = SKINS[1].id, -- skin de BASE pour tous les bots (demande du user 2026-12-06 ; un skin de bot sera modélisé plus tard)
 	}
 end
 
