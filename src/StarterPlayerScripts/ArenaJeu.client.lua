@@ -32,6 +32,7 @@ local RE = {}
 for _, nom in ipairs({ "Tir", "Recharger", "Couteau", "Effet", "Touche", "Degat", "KillFeed", "Kill", "Mort", "Fin", "Message", "Niveau", "Reapparaitre" }) do
 	RE[nom] = dossierRemotes:WaitForChild(nom)
 end
+RE.Glisse = dossierRemotes:WaitForChild("Glisse", 10) -- (on prévient le serveur quand on glisse : pose vue par les autres)
 local modeles = ReplicatedStorage:WaitForChild("ArenaModeles")
 
 -- MODE ADMIN (tests) : F2 = invincible oui / non, F3 = poser un mannequin immobile là où on vise (Maj+F3 = mannequin invulnérable), F4 = retirer les
@@ -2555,24 +2556,9 @@ local function surPerso(perso)
 	if not hum then return end
 	hum.HealthChanged:Connect(majVie)
 	majVie()
-	-- POSE DE GLISSADE vue par les AUTRES joueurs : l'anim « assis » de Roblox (jambes devant) jouée par-dessus la
-	-- course pendant la glissade -> le perso ne court plus en glissant (l'anim jouée par notre client est répliquée)
-	S.animGlisse = nil
-	task.spawn(function()
-		local animator = hum:WaitForChild("Animator", 5)
-		if not animator then return end
-		local animate = perso:FindFirstChild("Animate")
-		local sit = animate and animate:FindFirstChild("sit")
-		local source = sit and sit:FindFirstChildOfClass("Animation")
-		local anim = Instance.new("Animation")
-		anim.AnimationId = (source and source.AnimationId ~= "" and source.AnimationId) or "rbxassetid://2506281703"
-		local ok, piste = pcall(function() return animator:LoadAnimation(anim) end)
-		if ok and piste and joueur.Character == perso then
-			piste.Priority = Enum.AnimationPriority.Action
-			piste.Looped = true
-			S.animGlisse = piste
-		end
-	end)
+	-- POSE DE GLISSADE vue par les AUTRES joueurs : plus d'anim « assis » ; on prévient le serveur (RE.Glisse, voir
+	-- la boucle principale) et chaque client dessine la vraie pose de glissade + ses effets (script PosesPersos)
+	S.glisseEnvoyee = nil
 	-- slide-jump aussi sur mobile (bouton saut de Roblox) : si on saute pendant une glissade, on garde l'élan
 	hum.StateChanged:Connect(function(_, etat)
 		if etat == Enum.HumanoidStateType.Jumping and S.glisse then
@@ -2586,6 +2572,10 @@ local function surPerso(perso)
 	hum.Died:Connect(function()
 		S.mort = true
 		S.serieKills = 0 -- mort : la série de sons de kill repart du 1er
+		-- le corps n'est plus tenu droit par notre rotation (il tombe librement)
+		local racine = perso:FindFirstChild("HumanoidRootPart")
+		local ao = racine and racine:FindFirstChild("ArenaRegard")
+		if ao then ao.Enabled = false end
 		UI.combat.Visible = false
 		detruireVue()
 	end)
@@ -3505,16 +3495,13 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	local enElan = S.glisse ~= nil
 	S.glisseAlpha = (S.glisseAlpha or 0) + (((enElan and 1) or 0) - (S.glisseAlpha or 0)) * math.min(1, dt * (enElan and 12 or 18))
 	if S.poussiere and S.poussiere.Parent then S.poussiere.Enabled = S.glisse ~= nil end
-	-- pose de glissade du perso (vue des autres) : jouée seulement pendant la glissade
+	-- GLISSADE vue par les AUTRES : on prévient le serveur au début et à la fin (attribut « Glisse » sur notre perso) ;
+	-- chaque client dessine alors la pose de glissade et ses effets (script PosesPersos)
 	do
-		local pg = S.animGlisse
-		if pg then
-			local veut = S.glisse ~= nil and not S.mort
-			if veut and not pg.IsPlaying then
-				pg:Play(0.12)
-			elseif not veut and pg.IsPlaying then
-				pg:Stop(0.15)
-			end
+		local veut = S.glisse ~= nil and not S.mort
+		if veut ~= (S.glisseEnvoyee == true) and RE.Glisse then
+			S.glisseEnvoyee = veut
+			RE.Glisse:FireServer(veut)
 		end
 	end
 	-- lignes de vitesse sur les bords de l'écran pendant la glissade
@@ -3665,9 +3652,27 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		end
 		-- JUMP PADS : pad sous les pieds -> décollage, puis vol piloté jusqu'à la plateforme du haut
 		majPads(hum, hrp)
-		if not S.attenteYaw then
-			hum.AutoRotate = false
-			hrp.CFrame = CFrame.new(hrp.Position) * CFrame.Angles(0, S.yaw, 0)
+		-- ROTATION DU CORPS par un AlignOrientation rigide (avant : hrp.CFrame réécrit à chaque image = une petite
+		-- « téléportation » par image). Chez les AUTRES joueurs, ton perso tourne maintenant en douceur (la vitesse de
+		-- rotation est répliquée avec le reste de la physique). Ta caméra, elle, suit toujours S.yaw directement.
+		do
+			local ao = hrp:FindFirstChild("ArenaRegard")
+			if not ao then
+				local att = Instance.new("Attachment")
+				att.Name = "ArenaRegardPoint"
+				att.Parent = hrp
+				ao = Instance.new("AlignOrientation")
+				ao.Name = "ArenaRegard"
+				ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
+				ao.Attachment0 = att
+				ao.RigidityEnabled = true
+				ao.Enabled = false
+				ao.Parent = hrp
+			end
+			ao.CFrame = CFrame.Angles(0, S.yaw, 0)
+			local actif = not S.attenteYaw and not hrp.Anchored
+			if ao.Enabled ~= actif then ao.Enabled = actif end
+			if not S.attenteYaw then hum.AutoRotate = false end
 		end
 		local pos = hrp.Position + Vector3.new(0, 1.55, 0)
 		-- COLLISION DE LA CAMÉRA (clip du user 2026-12-04 : contre un mur en pente qui surplombe, ou en glissade

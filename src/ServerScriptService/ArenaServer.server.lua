@@ -173,6 +173,7 @@ local R = {
 	Jouer = remote("Jouer"), Voter = remote("Voter"), Reglages = remote("Reglages"), Reapparaitre = remote("Reapparaitre"),
 	Boutique = remote("Boutique", true), Classements = remote("Classements", true),
 	Admin = remote("Admin"), AdminTest = remote("AdminTest"),
+	Glisse = remote("Glisse"), -- le client dit quand il glisse : les AUTRES clients dessinent sa pose de glissade
 }
 
 -- MODE ADMIN : attributs joueur « Admin » et « Invincible » (le client affiche l'état et envoie F2)
@@ -2389,8 +2390,8 @@ end
 ---------------------------------------------------------------------------
 -- BOTS
 ---------------------------------------------------------------------------
-local ANIMS_BOT = { idle = "rbxassetid://507766666", course = "rbxassetid://507767714", arme = "rbxassetid://507768375",
-	glisse = "rbxassetid://2506281703" } -- glisse = anim « assis » de Roblox (jambes devant), jouée pendant une glissade
+-- (plus d'anim « assis » pour la glissade : la pose de glissade est dessinée par chaque client, voir PosesPersos)
+local ANIMS_BOT = { idle = "rbxassetid://507766666", course = "rbxassetid://507767714", arme = "rbxassetid://507768375" }
 
 -- BOTS « COMME DE VRAIS JOUEURS » :
 --  * skin de DÉBUT de Roblox (cheveux bacon, coupes et vêtements de départ), tous de la même taille ;
@@ -2532,20 +2533,22 @@ apparaitreBot = function(id)
 	pcall(function() hrp:SetNetworkOwner(nil) end)
 	hum:EquipTool(cloneArme("Sheriff", id.skin))
 
+	-- le corps est tourné par cet AlignOrientation, vers un angle LISSÉ à chaque image (piloterBot)
 	local att = nouveau("Attachment", { Name = "ArenaVisee" }, hrp)
 	local ao = nouveau("AlignOrientation", {
 		Mode = Enum.OrientationAlignmentMode.OneAttachment, Attachment0 = att,
-		MaxTorque = math.huge, Responsiveness = 40, Enabled = false,
+		MaxTorque = math.huge, Responsiveness = 60, Enabled = false,
 	}, hrp)
+	hum.AutoRotate = false
 
 	local fiche = enregistrer(modele, { bot = id, nom = id.nom, cle = id.cle })
-	fiche.ia = { prochainChoix = 0, prochainTir = os.clock() + 1, prochainPas = 0, prochainCouteau = 0, finDestination = 0, bloque = 0, errance = 0, ao = ao }
+	fiche.ia = { prochainChoix = 0, prochainTir = os.clock() + 1, prochainPas = 0, prochainCouteau = 0, finDestination = 0, bloque = 0, errance = 0, ao = ao,
+		cote = math.random() < 0.5 and 1 or -1, finStrafe = 0, intention = Vector3.zero, dirLisse = Vector3.zero }
 	local animator = hum:FindFirstChildOfClass("Animator") or nouveau("Animator", {}, hum)
 	fiche.anims = {
 		idle = chargerAnim(animator, ANIMS_BOT.idle, Enum.AnimationPriority.Idle),
 		course = chargerAnim(animator, ANIMS_BOT.course, Enum.AnimationPriority.Movement),
 		arme = chargerAnim(animator, ANIMS_BOT.arme, Enum.AnimationPriority.Action),
-		glisse = chargerAnim(animator, ANIMS_BOT.glisse, Enum.AnimationPriority.Movement),
 	}
 	if fiche.anims.idle then fiche.anims.idle:Play() end
 	if fiche.anims.arme then fiche.anims.arme:Play() end
@@ -2667,52 +2670,163 @@ local function destinationAuHasard(etat, now)
 	etat.finDestination = now + 10
 end
 
--- GLISSADE DES BOTS (comme le joueur) : départ rapide qui ralentit, perso plus bas ; parfois un slide-jump
-local BOT_GLISSE = { DEPART = 44, FIN = 21, DUREE = 0.85, BAISSE = 1.1 }
+-- DÉPLACEMENT DES BOTS (refait le 2026-12-06, demande du user : « plus prévisibles et moins saccadés ») :
+--  * l'IA (toutes les 0,15 s) choisit seulement une INTENTION : la direction où il veut aller, et où il regarde ;
+--  * le déplacement est piloté à CHAQUE IMAGE (piloterBot) : la direction suit l'intention avec une accélération
+--    limitée (de gauche à droite, il freine puis repart en ~0,3 s, comme un joueur ; avant : demi-tour instantané
+--    à pleine vitesse) et le corps tourne à vitesse limitée vers la cible (avant : il pivotait d'un coup) ;
+--  * en combat, il se décale en RYTHME régulier (gauche ~1 s, droite ~1 s...) qu'on peut lire et anticiper ;
+--    une glissade part toujours dans le sens où il court déjà (plus de glissade à contresens).
+-- ACCEL = suivi de la direction (par seconde) ; TOURNE = rotation max du corps (radians/s) ;
+-- LISSAGE_TOURNE = douceur de la rotation ; STRAFE = durée d'un décalage d'un côté (min, max, secondes)
+local BOT_MVT = { ACCEL = 7, TOURNE = 9, LISSAGE_TOURNE = 12, STRAFE = { 0.85, 1.25 } }
+
+-- GLISSADE DES BOTS (comme le joueur) : départ rapide qui ralentit, perso plus bas ; parfois un slide-jump.
+-- La POSE de glissade et ses effets (poussière, étincelles, traînée, son) sont dessinés par CHAQUE client
+-- (script PosesPersos) : le serveur met juste l'attribut « Glisse » sur le perso -> fluide chez tout le monde.
+-- MONTEE = la vitesse monte en douceur jusqu'à DEPART sur ces secondes (plus de bond d'une image à l'autre)
+-- BAISSE = 1.3 comme le joueur (pose de glissade assise près du sol)
+local BOT_GLISSE = { DEPART = 44, FIN = 21, DUREE = 0.85, BAISSE = 1.3, MONTEE = 0.1 }
+local function finirGlisseBot(fiche)
+	local g = fiche.ia and fiche.ia.glisse
+	if not g then return end
+	fiche.ia.glisse = nil
+	if fiche.humanoid then fiche.humanoid.HipHeight = g.hip end
+	if fiche.modele then fiche.modele:SetAttribute("Glisse", nil) end
+end
 local function glisserBot(fiche, hrp, dir)
 	local etat, hum = fiche.ia, fiche.humanoid
 	if etat.glisse or hum.FloorMaterial == Enum.Material.Air then return end
-	etat.glisse = { debut = os.clock(), dir = dir, hip = hum.HipHeight, saut = math.random() < 0.3 }
-	-- (le perso descend en douceur dans majGlisseBot, plus d'un coup)
-	hum:MoveTo(hrp.Position + dir * 40)
+	local v = hrp.AssemblyLinearVelocity
+	etat.glisse = { debut = os.clock(), dir = dir, hip = hum.HipHeight, saut = math.random() < 0.3,
+		v0 = Vector3.new(v.X, 0, v.Z).Magnitude }
+	fiche.modele:SetAttribute("Glisse", true)
 end
--- pose de glissade (anim « assis » = jambes devant) : jouée pendant la glissade, coupée au saut et quand il se relève
-local function poseGlisseBot(fiche, veut)
-	local piste = fiche.anims and fiche.anims.glisse
-	if not piste then return end
-	if veut and not piste.IsPlaying then
-		piste:Play(0.12)
-	elseif not veut and piste.IsPlaying then
-		piste:Stop(0.15)
-	end
-end
--- appelé à chaque image : vitesse de la glissade qui retombe en douceur
-local function majGlisseBot(fiche)
-	local g = fiche.ia and fiche.ia.glisse
-	if not g then return end
-	local hum = fiche.humanoid
-	local p = (os.clock() - g.debut) / BOT_GLISSE.DUREE
-	if p >= 1 or fiche.mort or hum.Health <= 0 or ReplicatedStorage:GetAttribute("BotsEnPause") then
-		fiche.ia.glisse = nil
-		hum.HipHeight = g.hip
-		hum.WalkSpeed = CONFIG.BOT.VITESSE
-		poseGlisseBot(fiche, false)
+
+-- angle (lacet) qui fait regarder dans la direction v : CFrame.Angles(0, angleVers(v), 0).LookVector = v
+local function angleVers(v) return math.atan2(-v.X, -v.Z) end
+
+-- PILOTAGE À CHAQUE IMAGE (Heartbeat) : vitesse, direction lissée, rotation lissée, glissade
+local function piloterBot(f, dt)
+	local etat, hum = f.ia, f.humanoid
+	local hrp = f.modele and f.modele:FindFirstChild("HumanoidRootPart")
+	if not hrp or not hum then return end
+	if f.mort or hum.Health <= 0 or manche.etat ~= "Match" then
+		finirGlisseBot(f)
 		return
 	end
-	poseGlisseBot(fiche, not g.sauteA and p < 0.85)
-	hum.WalkSpeed = BOT_GLISSE.DEPART - (BOT_GLISSE.DEPART - BOT_GLISSE.FIN) * (1 - (1 - p) ^ 2)
-	-- FLUIDE : il se baisse en douceur au début et se relève en douceur à la fin (avant : d'un coup, ça sautait)
-	if not (g.saut == false and g.sauteA) then
-		local baisse = BOT_GLISSE.BAISSE * math.clamp((1 - p) / 0.18, 0, 1)
-		hum.HipHeight += ((g.hip - baisse) - hum.HipHeight) * 0.3
+	if ReplicatedStorage:GetAttribute("BotsEnPause") then -- mode admin : les bots restent plantés là
+		finirGlisseBot(f)
+		etat.dirLisse = Vector3.zero
+		hum:Move(Vector3.zero)
+		if etat.ao then etat.ao.Enabled = false end
+		return
 	end
-	if g.saut and p > 0.4 then -- slide-jump : il saute en gardant sa vitesse
-		g.saut = false
-		g.sauteA = os.clock()
-		hum.HipHeight = g.hip
-		hum.Jump = true
-		g.debut = os.clock() - BOT_GLISSE.DUREE * 0.55 -- finit la glissade en l'air, un peu plus court
+	local now = os.clock()
+
+	-- 1) direction et vitesse voulues (glissade en cours, sinon l'intention choisie par l'IA)
+	local g = etat.glisse
+	local voulu, vitesse = etat.intention or Vector3.zero, CONFIG.BOT.VITESSE
+	if g then
+		local t = now - g.debut
+		local p = t / BOT_GLISSE.DUREE
+		if p >= 1 then
+			finirGlisseBot(f)
+			g = nil
+		else
+			-- vitesse : monte en douceur jusqu'à DEPART (MONTEE), puis redescend vers FIN, doucement à la fin
+			local v = BOT_GLISSE.DEPART - (BOT_GLISSE.DEPART - BOT_GLISSE.FIN) * (1 - (1 - p) ^ 2)
+			if t < BOT_GLISSE.MONTEE then
+				local u = t / BOT_GLISSE.MONTEE
+				v = g.v0 + (v - g.v0) * (u * u * (3 - 2 * u))
+			end
+			voulu, vitesse = g.dir, v
+			-- il se baisse en douceur au début et se relève en douceur à la fin
+			if not (g.saut == false and g.sauteA) then
+				local baisse = BOT_GLISSE.BAISSE * math.clamp((1 - p) / 0.18, 0, 1)
+				local cible = g.hip - baisse
+				local h = hum.HipHeight + (cible - hum.HipHeight) * (1 - math.exp(-dt * 20))
+				if math.abs(h - hum.HipHeight) > 0.003 then hum.HipHeight = h end
+			end
+			if g.saut and p > 0.4 then -- slide-jump : il saute en gardant sa vitesse
+				g.saut = false
+				g.sauteA = now
+				hum.HipHeight = g.hip
+				hum.Jump = true
+				f.modele:SetAttribute("Glisse", nil) -- la pose de glissade se coupe au saut (comme le joueur)
+				g.debut = now - BOT_GLISSE.DUREE * 0.55 -- finit la glissade en l'air, un peu plus court
+			end
+		end
 	end
+
+	-- 2) direction LISSÉE : accélération limitée (pendant une glissade : droit devant, elle part déjà dans ce sens)
+	local d = etat.dirLisse or Vector3.zero
+	if g then
+		d = voulu
+	else
+		d += (voulu - d) * (1 - math.exp(-dt * BOT_MVT.ACCEL))
+	end
+	etat.dirLisse = d
+	local mag = d.Magnitude
+	local vitFinale = vitesse
+	if now < (etat.volFin or 0) then
+		-- vol de jump pad : le Humanoid vise la même vitesse que le vol (sinon il le freine)
+		local v = hrp.AssemblyLinearVelocity
+		local plat = Vector3.new(v.X, 0, v.Z)
+		if plat.Magnitude > 1 then
+			hum:Move(plat.Unit)
+			vitFinale = plat.Magnitude
+		end
+	elseif mag > 0.04 then
+		hum:Move(d / mag) -- (Move ne tient pas compte de la longueur : la vitesse passe par WalkSpeed)
+		vitFinale = vitesse * math.min(1, mag)
+	else
+		hum:Move(Vector3.zero)
+	end
+	if math.abs(hum.WalkSpeed - vitFinale) > 0.15 then hum.WalkSpeed = vitFinale end
+
+	-- 3) glissade demandée par l'IA : elle part quand il court déjà dans la bonne direction
+	if etat.glisseVoulue and not g then
+		if now > etat.glisseVoulue then
+			etat.glisseVoulue = nil -- trop tard (bloqué, en l'air...) : on oublie
+		elseif mag > 0.8 and voulu.Magnitude > 0.5 and d:Dot(voulu.Unit) > 0.92 * mag and hum.FloorMaterial ~= Enum.Material.Air then
+			etat.glisseVoulue = nil
+			glisserBot(f, hrp, d.Unit)
+		end
+	end
+
+	-- 4) ROTATION lissée : vers la cible en combat, sinon vers là où il court
+	local versCible
+	if etat.enCombat and etat.cible and etat.cible.modele then
+		local thrp = etat.cible.modele:FindFirstChild("HumanoidRootPart")
+		if thrp then
+			local plat = Vector3.new(thrp.Position.X - hrp.Position.X, 0, thrp.Position.Z - hrp.Position.Z)
+			if plat.Magnitude > 0.5 then versCible = plat end
+		end
+	end
+	if not versCible and mag > 0.25 then versCible = d end
+	if not etat.yaw then
+		local lv = hrp.CFrame.LookVector
+		etat.yaw = math.atan2(-lv.X, -lv.Z)
+	end
+	if versCible then
+		local ecart = (angleVers(versCible) - etat.yaw + math.pi) % (2 * math.pi) - math.pi
+		local pas = ecart * (1 - math.exp(-dt * BOT_MVT.LISSAGE_TOURNE))
+		etat.yaw += math.clamp(pas, -BOT_MVT.TOURNE * dt, BOT_MVT.TOURNE * dt)
+	end
+	-- (l'angle n'est renvoyé que s'il a bougé : moins de données réseau)
+	if not etat.yawEnvoye or math.abs(etat.yaw - etat.yawEnvoye) > 0.008 then
+		etat.yawEnvoye = etat.yaw
+		etat.ao.CFrame = CFrame.Angles(0, etat.yaw, 0)
+	end
+	if not etat.ao.Enabled then etat.ao.Enabled = true end
+	if hum.AutoRotate then hum.AutoRotate = false end
+end
+
+-- un mur juste devant dans cette direction ? (pour changer de côté au lieu de courir dans le mur)
+local function murDevant(hrp, dir)
+	if dir.Magnitude < 0.1 then return false end
+	return workspace:Raycast(hrp.Position, dir.Unit * 3.5, paramsCarte) ~= nil
 end
 
 local function ia(fiche)
@@ -2720,11 +2834,7 @@ local function ia(fiche)
 	local hum = fiche.humanoid
 	local hrp = m:FindFirstChild("HumanoidRootPart")
 	if fiche.mort or not hrp or hum.Health <= 0 or manche.etat ~= "Match" then return end
-	if ReplicatedStorage:GetAttribute("BotsEnPause") then -- mode admin : les bots restent plantés là, sans tirer
-		hum:MoveTo(hrp.Position)
-		if fiche.ia.ao then fiche.ia.ao.Enabled = false end
-		return
-	end
+	if ReplicatedStorage:GetAttribute("BotsEnPause") then return end -- (piloterBot les garde immobiles)
 	local now = os.clock()
 	local etat = fiche.ia
 	if now >= etat.prochainChoix then
@@ -2744,49 +2854,44 @@ local function ia(fiche)
 	end
 	etat.cibleVue = visible and cible or nil
 	local glisse = etat.glisse ~= nil
-	-- FLUIDE : s'il perd la cible de vue une fraction de seconde, il garde son comportement de combat (avant, il
-	-- basculait sans arrêt combat / promenade et se retournait d'un coup)
+	-- s'il perd la cible de vue une fraction de seconde, il garde son comportement de combat
 	if visible then etat.combatJusqua = now + 0.7 end
 	local enCombat = thrp ~= nil and now < (etat.combatJusqua or 0)
+	etat.enCombat = enCombat
 
 	if enCombat then
 		local versCible = thrp.Position - hrp.Position
 		local dist = versCible.Magnitude
 		local plat = Vector3.new(versCible.X, 0, versCible.Z)
-		hum.AutoRotate = false
-		if plat.Magnitude > 0.1 then
-			etat.ao.CFrame = CFrame.lookAt(Vector3.zero, plat.Unit)
-			etat.ao.Enabled = true
-		end
+		local devant = plat.Magnitude > 0.1 and plat.Unit or hrp.CFrame.LookVector
+		local cote = Vector3.new(-devant.Z, 0, devant.X) -- perpendiculaire à la cible (stable, pas le corps du bot)
 		if visible and dist <= 6 and now >= etat.prochainCouteau then
 			etat.prochainCouteau = now + 1.2
 			coupCouteau(fiche, versCible.Unit)
 		end
-		if now >= etat.prochainPas and not glisse then
-			-- se décale comme un joueur (A / D) : change souvent de côté et va assez loin pour ne pas s'arrêter
-			-- entre deux décisions (avant : petits pas de 5 à 12 studs, il s'arrêtait net puis repartait)
-			if math.random() < 0.75 then etat.cote = -(etat.cote or 1) end
-			local cote = hrp.CFrame.RightVector * (etat.cote or 1) * math.random(14, 22)
-			local avance = Vector3.zero
-			if plat.Magnitude > 0.1 then
-				if dist > 60 then avance = plat.Unit * 16 elseif dist < 12 then avance = plat.Unit * 6 end
-			end
+		-- RYTHME de décalage : gauche, droite, gauche... chaque côté ~1 s ; un mur de ce côté -> il repart de l'autre
+		local intention = cote * etat.cote
+		if not glisse and (now >= etat.finStrafe or (now > (etat.changeA or 0) + 0.4 and murDevant(hrp, intention))) then
+			etat.changeA = now
+			etat.cote = -etat.cote
+			etat.finStrafe = now + BOT_MVT.STRAFE[1] + math.random() * (BOT_MVT.STRAFE[2] - BOT_MVT.STRAFE[1])
 			local r = math.random()
-			if r < 0.22 and (cote + avance).Magnitude > 1 then
-				glisserBot(fiche, hrp, (cote + avance).Unit) -- glissade sur le côté, comme un joueur
-			else
-				hum:MoveTo(hrp.Position + cote + avance)
-				if r < 0.32 then hum.Jump = true end -- petit saut en se décalant (de temps en temps seulement)
+			if r < 0.22 then
+				etat.glisseVoulue = now + 0.7 -- glissade sur le côté, comme un joueur (part quand il a pris son élan)
+			elseif r < 0.3 then
+				etat.sautA = now + 0.2 -- petit saut en se décalant (de temps en temps seulement)
 			end
-			etat.prochainPas = now + math.random(7, 15) / 10
 		end
+		-- avance s'il est loin, recule s'il est trop près
+		local avance = 0
+		if dist > 60 then avance = 0.8 elseif dist > 35 then avance = 0.3 elseif dist < 12 then avance = -0.45 end
+		local i = cote * etat.cote + devant * avance
+		etat.intention = i.Magnitude > 1 and i.Unit or i
 		if visible and now >= etat.prochainTir then
 			etat.prochainTir = now + CONFIG.BOT.CADENCE * (0.8 + math.random() * 0.5)
 			tirBot(fiche, cible, dist)
 		end
 	else
-		hum.AutoRotate = true
-		etat.ao.Enabled = false
 		local but
 		if thrp and now >= etat.errance then
 			but = thrp.Position
@@ -2796,23 +2901,31 @@ local function ia(fiche)
 			end
 			but = etat.destination
 		end
-		if but and now >= etat.prochainPas and not glisse then
+		if but then
 			local vers = Vector3.new(but.X - hrp.Position.X, 0, but.Z - hrp.Position.Z)
-			local v = hrp.AssemblyLinearVelocity
-			-- en courant vers un endroit loin : parfois une glissade vers l'avant (et parfois un slide-jump)
-			if vers.Magnitude > 30 and Vector3.new(v.X, 0, v.Z).Magnitude > 12 and math.random() < 0.12 then
-				glisserBot(fiche, hrp, vers.Unit)
-			else
-				hum:MoveTo(but)
+			etat.intention = vers.Magnitude > 1 and vers.Unit or Vector3.zero
+			if now >= etat.prochainPas and not glisse then
+				local v = hrp.AssemblyLinearVelocity
+				-- en courant vers un endroit loin : parfois une glissade vers l'avant (et parfois un slide-jump)
+				if vers.Magnitude > 30 and Vector3.new(v.X, 0, v.Z).Magnitude > 12 and math.random() < 0.12 then
+					etat.glisseVoulue = now + 0.5
+				end
+				etat.prochainPas = now + 0.5
 			end
-			etat.prochainPas = now + 0.5
+		else
+			etat.intention = Vector3.zero
 		end
+	end
+	if etat.sautA and now >= etat.sautA then
+		etat.sautA = nil
+		if not glisse then hum.Jump = true end
 	end
 
 	local p = hrp.Position
 	if etat.dernierePos and (p - etat.dernierePos).Magnitude < 0.25 and hum.MoveDirection.Magnitude > 0.1 then
 		hum.Jump = true
 		etat.bloque += 0.15
+		if enCombat then etat.finStrafe = 0 end -- bloqué en combat : il repart de l'autre côté
 		if etat.bloque > 1.2 then
 			etat.bloque = 0
 			etat.errance = now + 3
@@ -2827,8 +2940,9 @@ local function ia(fiche)
 	if an and an.course and an.idle then
 		local v = hrp.AssemblyLinearVelocity
 		local vh = Vector3.new(v.X, 0, v.Z).Magnitude
-		-- pas d'anim de course pendant une glissade (les jambes ne courent pas en glissant)
-		local bouge = vh > 1.5 and not etat.glisse
+		-- pas d'anim de course pendant une glissade (les jambes ne courent pas en glissant) ; seuils différents pour
+		-- démarrer et s'arrêter (pas de clignotement course / repos quand il change de côté)
+		local bouge = not etat.glisse and vh > (an.course.IsPlaying and 1 or 3)
 		if bouge and not an.course.IsPlaying then
 			an.course:Play(0.2)
 			an.idle:Stop(0.2)
@@ -2877,12 +2991,10 @@ local function brancherPad(pad)
 		local vol = volPad(hrp.Position, cible)
 		recharge[modele] = os.clock() + vol.duree + 0.5
 		-- glissade en cours : finie (sinon elle rebaisse le perso / le fait sauter en plein vol)
-		local g = f.ia and f.ia.glisse
-		if g then
-			f.ia.glisse = nil
-			f.humanoid.HipHeight = g.hip
-			f.humanoid.WalkSpeed = CONFIG.BOT.VITESSE
-			poseGlisseBot(f, false)
+		finirGlisseBot(f)
+		if f.ia then
+			f.ia.volFin = vol.debut + vol.duree -- piloterBot suit le vol au lieu de le freiner
+			f.ia.glisseVoulue = nil
 		end
 		f.humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
 		task.spawn(function()
@@ -2904,9 +3016,17 @@ for _, pad in ipairs(CollectionService:GetTagged("ArenaPad")) do brancherPad(pad
 CollectionService:GetInstanceAddedSignal("ArenaPad"):Connect(brancherPad)
 
 local accIa = 0
+local dernierAvertPilote = 0
 RunService.Heartbeat:Connect(function(dt)
+	-- déplacement des bots à CHAQUE image (fluide) ; les décisions de l'IA, elles, toutes les 0,15 s
 	for _, f in pairs(combattants) do
-		if f.bot and f.ia and f.ia.glisse then pcall(majGlisseBot, f) end
+		if f.bot and f.ia then
+			local ok, err = pcall(piloterBot, f, dt)
+			if not ok and os.clock() > dernierAvertPilote + 2 then
+				dernierAvertPilote = os.clock()
+				warn("[SIX SHOTS] Pilotage bot : " .. tostring(err))
+			end
+		end
 	end
 	accIa += dt
 	if accIa < 0.15 then return end
@@ -2967,6 +3087,16 @@ end
 
 -- Espace pendant l'écran de mort : on RÉAPPARAÎT dans le match (seulement si on est vraiment mort).
 -- Les kills/morts du match restent gardés (scores par joueur), même après un passage au lobby.
+-- GLISSADE D'UN JOUEUR : son client prévient quand il commence / arrête de glisser -> attribut « Glisse » sur son
+-- perso, répliqué à tout le monde ; chaque client dessine alors la pose de glissade et ses effets (PosesPersos)
+R.Glisse.OnServerEvent:Connect(function(joueur, glisse)
+	local perso = joueur.Character
+	if not perso then return end
+	local hum = perso:FindFirstChildOfClass("Humanoid")
+	local vrai = glisse == true and hum ~= nil and hum.Health > 0
+	if (perso:GetAttribute("Glisse") == true) ~= vrai then perso:SetAttribute("Glisse", vrai or nil) end
+end)
+
 R.Reapparaitre.OnServerEvent:Connect(function(joueur)
 	local perso = joueur.Character
 	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
