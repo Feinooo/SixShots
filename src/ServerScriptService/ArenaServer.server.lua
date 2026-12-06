@@ -81,7 +81,7 @@ local CONFIG = {
 	XP_KILL = 20, XP_TETE = 10, XP_MATCH = 20, XP_VICTOIRE = 80,
 
 	-- bots un peu plus faciles (2026-12-04) : visent moins bien, tirent moins vite, temps de réaction avant le 1er tir
-	BOT = { VITESSE = 18, CADENCE = 1.75, PRECISION = 0.21, VUE = 160, TETE = 0.04, REACTION = 0.78 }, -- 2026-12-06 nuit : encore un peu plus faciles (avant 1.65 / 0.23 / 0.05 / 0.7) ; plus tôt le 2026-12-06 (avant 1.55 / 0.26 / 0.6) ; le 2026-12-05 (« trop de flicks ») : avant 0.3 / 0.07 / 0.45
+	BOT = { VITESSE = 18, CADENCE = 2.0, PRECISION = 0.17, VUE = 160, TETE = 0.03, REACTION = 0.95, PORTEE = 75 }, -- 2026-12-07 (« trop abusé ») : bien plus faciles (avant 1.75 / 0.21 / 0.03 / 0.78) et PORTEE = au-delà de 75 studs le bot ne tire plus (il s'approche d'abord) ; 2026-12-06 nuit : avant 1.65 / 0.23 / 0.05 / 0.7 ; plus tôt le 2026-12-06 (avant 1.55 / 0.26 / 0.6) ; le 2026-12-05 (« trop de flicks ») : avant 0.3 / 0.07 / 0.45
 
 	PARC = Vector3.new(0, 400, -3000),   -- là où attendent les persos des joueurs qui sont dans le menu
 	ESPACEMENT_CARTES = 1200,
@@ -2793,7 +2793,8 @@ local function tirBot(fiche, cible, dist)
 		or cible.modele:FindFirstChild("UpperTorso") or cible.modele:FindFirstChild("HumanoidRootPart")
 	if not tete or not visee then return end
 	local origine = tete.Position + (visee.Position - tete.Position).Unit * 1.5
-	local chance = math.clamp(CONFIG.BOT.PRECISION * (1.25 - dist / 140), 0.08, 0.85) * malus
+	-- la précision tombe avec la distance : presque nulle au bout de sa portée (CONFIG.BOT.PORTEE)
+	local chance = math.clamp(CONFIG.BOT.PRECISION * (1.25 - dist / CONFIG.BOT.PORTEE), 0.03, 0.7) * malus
 	local point = visee.Position
 	if math.random() > chance then
 		local ecart = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5)
@@ -3031,7 +3032,8 @@ local function ia(fiche)
 		if dist > 60 then avance = 0.8 elseif dist > 35 then avance = 0.3 elseif dist < 12 then avance = -0.45 end
 		local i = cote * etat.cote + devant * avance
 		etat.intention = i.Magnitude > 1 and i.Unit or i
-		if visible and now >= etat.prochainTir then
+		-- trop loin : il ne tire pas (il avance vers toi, voir « avance » au-dessus)
+		if visible and dist <= CONFIG.BOT.PORTEE and now >= etat.prochainTir then
 			etat.prochainTir = now + CONFIG.BOT.CADENCE * (0.8 + math.random() * 0.5)
 			tirBot(fiche, cible, dist)
 		end
