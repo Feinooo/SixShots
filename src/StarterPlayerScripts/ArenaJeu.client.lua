@@ -872,101 +872,36 @@ do
 	end
 end
 
--- HUD REFAIT LE 2026-12-06 (demande du user : « beaucoup plus moderne et plus beau au visuel ») : panneaux en VERRE
--- FUMÉ (fond sombre transparent, reflet plus clair en haut, fin contour blanc, coins arrondis), même style pour
--- l'arme, les emplacements d'armes et la vie.
-local HUD = {
-	verre = Color3.fromRGB(14, 15, 20), verreTransp = 0.28,
-	laiton = Color3.fromRGB(255, 206, 116), laitonFonce = Color3.fromRGB(170, 112, 40),
-	vide = Color3.fromRGB(24, 26, 32),
-}
-local function rond(o) -- cercle parfait, quelle que soit la taille
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(1, 0)
-	c.Parent = o
-	return o
-end
-local function panneauVerre(parent, props, coin)
-	local f = arrondi(cadre(parent, props), coin or 12)
-	f.BackgroundColor3 = HUD.verre
-	f.BackgroundTransparency = HUD.verreTransp
-	local g = Instance.new("UIGradient") -- reflet : un peu plus clair en haut
-	g.Rotation = 90
-	g.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 152, 160))
-	g.Parent = f
-	contour(f, 1, Color3.new(1, 1, 1), 0.86)
-	return f
-end
-
--- ARME (bas droite) : à gauche le BARILLET du revolver (6 chambres en cercle : pleine = balle en laiton, vide = trou
--- sombre). Il TOURNE d'un cran à chaque tir et refait le tour pendant la recharge ; la chambre du prochain tir est
--- toujours en haut, sous le petit repère orange. À droite : nom de l'arme, gros chiffre des balles, état (recharge...)
--- et la barre de recharge. Au couteau : le barillet laisse la place au mot KNIFE.
+-- munitions (bas droite)
 do
-	UI.mun = panneauVerre(UI.combat, {
+	UI.mun = cadre(UI.combat, {
 		AnchorPoint = TACTILE and Vector2.new(1, 0) or Vector2.new(1, 1),
-		Position = TACTILE and UDim2.new(1, -20, 0, 60) or UDim2.new(1, -32, 1, -68),
-		Size = UDim2.fromOffset(224, 84),
+		Position = TACTILE and UDim2.new(1, -20, 0, 60) or UDim2.new(1, -32, 1, -76),
+		Size = UDim2.fromOffset(210, 84), BackgroundTransparency = 1,
 	})
-	-- barillet
-	UI.barilletCadre = cadre(UI.mun, { Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(62, 62), BackgroundTransparency = 1 })
-	arrondi(cadre(UI.barilletCadre, { -- repère du prochain tir (fixe, ne tourne pas)
-		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -2), Size = UDim2.fromOffset(12, 3), BackgroundColor3 = THEME.accent,
-	}), 2)
-	UI.barillet = rond(cadre(UI.barilletCadre, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 255, 255) }))
-	do
-		local g = Instance.new("UIGradient") -- acier : clair en haut à gauche, sombre en bas à droite
-		g.Rotation = 45
-		g.Color = ColorSequence.new(Color3.fromRGB(92, 96, 108), Color3.fromRGB(28, 30, 36))
-		g.Parent = UI.barillet
-		contour(UI.barillet, 1.5, Color3.new(1, 1, 1), 0.72)
-	end
-	UI.pastilles, UI.amorces = {}, {}
-	for i = 1, 6 do
-		local a = math.rad((i - 1) * 60)
-		local ch = rond(cadre(UI.barillet, {
-			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, math.sin(a) * 19, 0.5, -math.cos(a) * 19),
-			Size = UDim2.fromOffset(16, 16), BackgroundColor3 = HUD.laiton,
-		}))
-		contour(ch, 1.5, Color3.new(0, 0, 0), 0.3)
-		local g = Instance.new("UIGradient") -- reflet sur la douille
-		g.Rotation = 45
-		g.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(170, 170, 170))
-		g.Parent = ch
-		UI.amorces[i] = rond(cadre(ch, { -- amorce au centre de la douille
-			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(6, 6), BackgroundColor3 = HUD.laitonFonce,
-		}))
-		UI.pastilles[i] = ch
-	end
-	rond(cadre(UI.barillet, { -- axe central
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(10, 10), BackgroundColor3 = Color3.fromRGB(16, 17, 21),
-	}))
-	-- textes
-	UI.nomArme = texte(UI.mun, { Position = UDim2.fromOffset(86, 10), Size = UDim2.fromOffset(126, 14), Text = "SHERIFF", Font = F.titre, TextSize = 12, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Left })
-	UI.balles = texte(UI.mun, { Position = UDim2.fromOffset(84, 20), Size = UDim2.fromOffset(40, 46), Text = "6", Font = F.titre, TextSize = 46, TextXAlignment = Enum.TextXAlignment.Left })
+	UI.nomArme = texte(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(200, 16), Text = "SHERIFF", Font = F.titre, TextSize = 13, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Right })
+	UI.balles = texte(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -46, 0, 14), Size = UDim2.fromOffset(100, 48), Text = "6", Font = F.titre, TextSize = 46, TextXAlignment = Enum.TextXAlignment.Right })
 	UI.ballesEchelle = Instance.new("UIScale")
 	UI.ballesEchelle.Parent = UI.balles
-	UI.ballesMax = texte(UI.mun, { Position = UDim2.fromOffset(118, 40), Size = UDim2.fromOffset(40, 20), Text = "/ 6", Font = F.titre, TextSize = 17, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Left })
-	UI.melee = texte(UI.mun, { Position = UDim2.fromOffset(14, 24), Size = UDim2.new(1, -28, 0, 40), Text = "KNIFE", Font = F.titre, TextSize = 34, TextXAlignment = Enum.TextXAlignment.Left, Visible = false })
-	UI.indice = texte(UI.mun, { Position = UDim2.fromOffset(86, 62), Size = UDim2.fromOffset(130, 12), Text = "", Font = F.titre, TextSize = 10, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Left })
-	-- barre de recharge (visible seulement pendant la recharge)
-	UI.rechargeFond = arrondi(cadre(UI.mun, { Position = UDim2.fromOffset(86, 75), Size = UDim2.new(1, -98, 0, 3), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.85, Visible = false }), 2)
-	UI.rechargeBarre = arrondi(cadre(UI.rechargeFond, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = THEME.accent }), 2)
+	UI.ballesMax = texte(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 34), Size = UDim2.fromOffset(42, 24), Text = "/ 6", Font = F.titre, TextSize = 18, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Right })
+	UI.pastilles = {}
+	for i = 1, 6 do
+		UI.pastilles[i] = arrondi(cadre(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -(i - 1) * 12, 0, 66), Size = UDim2.fromOffset(8, 4), BackgroundColor3 = THEME.texte }), 2)
+	end
+	UI.indice = texte(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 72), Size = UDim2.fromOffset(200, 14), Text = "", Font = F.titre, TextSize = 11, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Right })
 end
 
--- VIE (bas gauche) : même verre ; liseré à gauche de la couleur de l'état (blanc, orange, rouge), gros chiffre, barre
--- (dégâts = traînée blanche qui suit, soin = vert) + aides des touches au-dessus
+-- vie (bas gauche) : gros chiffre + barre moderne (dégâts = traînée blanche, soin = vert) + aides des touches au-dessus
 do
-	UI.vie = panneauVerre(UI.combat, {
+	UI.vie = cadre(UI.combat, {
 		AnchorPoint = TACTILE and Vector2.new(0, 0) or Vector2.new(0, 1),
-		Position = TACTILE and UDim2.new(0, 20, 0, 60) or UDim2.new(0, 32, 1, -24),
-		Size = UDim2.fromOffset(300, 58),
+		Position = TACTILE and UDim2.new(0, 20, 0, 60) or UDim2.new(0, 32, 1, -26),
+		Size = UDim2.fromOffset(300, 44), BackgroundTransparency = 1,
 	})
-	UI.vieLisere = arrondi(cadre(UI.vie, { Position = UDim2.fromOffset(0, 12), Size = UDim2.new(0, 3, 1, -24), BackgroundColor3 = THEME.texte }), 2)
-	UI.vieTexte = texte(UI.vie, { Position = UDim2.fromOffset(14, 8), Size = UDim2.fromOffset(72, 42), Text = "100", Font = F.titre, TextSize = 36, TextXAlignment = Enum.TextXAlignment.Left })
-	-- indicateur de BOUCLIER (protection d'apparition) à droite du panneau de vie
+	UI.vieTexte = texte(UI.vie, { Position = UDim2.fromOffset(0, 2), Size = UDim2.fromOffset(68, 40), Text = "100", Font = F.titre, TextSize = 38, TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.75 })
+	-- indicateur de BOUCLIER (protection d'apparition) à droite de la barre de vie
 	UI.bouclier = cadre(UI.vie, {
-		Position = UDim2.fromOffset(310, 13), Size = UDim2.fromOffset(120, 32),
+		Position = UDim2.fromOffset(312, 6), Size = UDim2.fromOffset(120, 32),
 		BackgroundColor3 = Color3.fromRGB(20, 60, 90), BackgroundTransparency = 0.25, Visible = false,
 	})
 	local coinB = Instance.new("UICorner")
@@ -990,30 +925,30 @@ do
 	texte(UI.bouclier, { Position = UDim2.fromOffset(36, 0), Size = UDim2.fromOffset(80, 32), Text = "SHIELD", Font = F.titre, TextSize = 15, TextColor3 = Color3.fromRGB(150, 225, 255), TextXAlignment = Enum.TextXAlignment.Left })
 	UI.vieEchelle = Instance.new("UIScale")
 	UI.vieEchelle.Parent = UI.vieTexte
-	texte(UI.vie, { Position = UDim2.fromOffset(92, 12), Size = UDim2.fromOffset(80, 12), Text = "HEALTH", Font = F.titre, TextSize = 10, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Left })
-	UI.vieGain = texte(UI.vie, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 10), Size = UDim2.fromOffset(90, 14), Text = "", Font = F.titre, TextSize = 12, TextColor3 = THEME.vert, TextXAlignment = Enum.TextXAlignment.Right, TextTransparency = 1, TextStrokeTransparency = 1 })
+	texte(UI.vie, { Position = UDim2.fromOffset(76, 6), Size = UDim2.fromOffset(80, 12), Text = "HEALTH", Font = F.titre, TextSize = 10, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Left })
+	UI.vieGain = texte(UI.vie, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 4), Size = UDim2.fromOffset(90, 16), Text = "", Font = F.titre, TextSize = 14, TextColor3 = THEME.vert, TextXAlignment = Enum.TextXAlignment.Right, TextTransparency = 1, TextStrokeTransparency = 1 })
 	-- la barre (CanvasGroup = les coins arrondis coupent aussi le remplissage)
 	UI.vieFond = Instance.new("CanvasGroup")
-	UI.vieFond.Position = UDim2.fromOffset(92, 29)
-	UI.vieFond.Size = UDim2.new(1, -106, 0, 14)
-	UI.vieFond.BackgroundColor3 = Color3.fromRGB(6, 6, 9)
+	UI.vieFond.Position = UDim2.fromOffset(76, 22)
+	UI.vieFond.Size = UDim2.new(1, -76, 0, 14)
+	UI.vieFond.BackgroundColor3 = Color3.fromRGB(12, 12, 16)
 	UI.vieFond.BackgroundTransparency = 0.35
 	UI.vieFond.BorderSizePixel = 0
 	UI.vieFond.Parent = UI.vie
-	arrondi(UI.vieFond, 5)
-	contour(UI.vieFond, 1, Color3.new(1, 1, 1), 0.85)
+	arrondi(UI.vieFond, 4)
+	contour(UI.vieFond, 1, Color3.new(1, 1, 1), 0.82)
 	UI.vieTrace = cadre(UI.vieFond, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.45, ZIndex = 1 })
 	UI.vieSoin = cadre(UI.vieFond, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = THEME.vert, BackgroundTransparency = 1, ZIndex = 2 })
 	UI.vieBarre = cadre(UI.vieFond, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = THEME.texte, ZIndex = 3 })
 	local g = Instance.new("UIGradient") -- reflet : haut clair, bas plus sombre
 	g.Rotation = 90
-	g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(165, 168, 176))
+	g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(175, 178, 185))
 	g.Parent = UI.vieBarre
 	-- crans tous les 25 PV
 	for i = 1, 3 do
-		cadre(UI.vieFond, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(i / 4, 0), Size = UDim2.new(0, 2, 1, 0), BackgroundColor3 = Color3.fromRGB(6, 6, 9), BackgroundTransparency = 0.2, ZIndex = 4 })
+		cadre(UI.vieFond, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(i / 4, 0), Size = UDim2.new(0, 2, 1, 0), BackgroundColor3 = Color3.fromRGB(12, 12, 16), BackgroundTransparency = 0.25, ZIndex = 4 })
 	end
-	UI.aides = cadre(UI.combat, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 32, 1, -92), Size = UDim2.fromOffset(220, 200), BackgroundTransparency = 1, Visible = not TACTILE })
+	UI.aides = cadre(UI.combat, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 32, 1, -84), Size = UDim2.fromOffset(220, 200), BackgroundTransparency = 1, Visible = not TACTILE })
 	local l = Instance.new("UIListLayout")
 	l.VerticalAlignment = Enum.VerticalAlignment.Bottom
 	l.SortOrder = Enum.SortOrder.LayoutOrder
@@ -1021,28 +956,24 @@ do
 	l.Parent = UI.aides
 end
 
--- EMPLACEMENTS DES ARMES (sous le panneau de l'arme) : touche dans un petit badge + nom ; l'arme en main est
--- éclairée, son badge passe en orange et un trait orange la souligne (transition douce, voir majMunitions)
+-- emplacements des armes (bas centre)
 do
 	UI.slots = cadre(UI.combat, {
 		AnchorPoint = TACTILE and Vector2.new(0.5, 1) or Vector2.new(1, 1),
 		Position = TACTILE and UDim2.new(0.5, 0, 1, -20) or UDim2.new(1, -32, 1, -24),
-		Size = UDim2.fromOffset(224, 36), BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(236, 42), BackgroundTransparency = 1,
 	})
 	UI.slot = {}
 	for i, info in ipairs({ { "Sheriff", "SHERIFF", "Arme1" }, { "Knife", "KNIFE", "Arme2" } }) do
-		local f = panneauVerre(UI.slots, { Position = UDim2.fromOffset((i - 1) * 116, 0), Size = UDim2.fromOffset(108, 36) }, 10)
-		f.BackgroundTransparency = 0.45
-		local trait = contour(f, 1.5, THEME.accent, 1)
-		local badge = arrondi(cadre(f, { Position = UDim2.fromOffset(8, 9), Size = UDim2.fromOffset(18, 18), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.85, Visible = not TACTILE }), 5)
-		local cle = texte(badge, { Size = UDim2.fromScale(1, 1), Text = "", Font = F.titre, TextSize = 11, TextColor3 = THEME.gris })
-		local nom = texte(f, { Position = UDim2.fromOffset(TACTILE and 10 or 33, 0), Size = UDim2.new(1, -40, 1, 0), Text = info[2], Font = F.titre, TextSize = 14, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Left })
-		local barre = arrondi(cadre(f, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.new(0, 0, 0, 3), BackgroundColor3 = THEME.accent }), 2)
+		local f = arrondi(cadre(UI.slots, { Position = UDim2.fromOffset((i - 1) * 124, 0), Size = UDim2.fromOffset(112, 42), BackgroundTransparency = 0.35 }), 8)
+		local trait = contour(f, 1, THEME.accent, 1)
+		local cle = texte(f, { Position = UDim2.fromOffset(8, 4), Size = UDim2.fromOffset(40, 12), Text = "", Font = F.titre, TextSize = 10, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Left })
+		local nom = texte(f, { Position = UDim2.fromOffset(8, 16), Size = UDim2.new(1, -16, 0, 20), Text = info[2], Font = F.titre, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left })
 		if TACTILE then
 			local b = bouton(f, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "" })
 			UI["boutonSlot" .. i] = b
 		end
-		UI.slot[info[1]] = { cadre = f, trait = trait, cle = cle, nom = nom, action = info[3], badge = badge, barre = barre }
+		UI.slot[info[1]] = { cadre = f, trait = trait, cle = cle, nom = nom, action = info[3] }
 	end
 end
 
@@ -1240,37 +1171,16 @@ end
 
 local function majMunitions()
 	local couteau = S.outil and S.outil.Name == "Knife"
-	UI.nomArme.Text = couteau and "MELEE" or "SHERIFF"
-	UI.nomArme.Position = UDim2.fromOffset(couteau and 14 or 86, 10)
+	UI.nomArme.Text = couteau and "KNIFE" or "SHERIFF"
 	-- pendant la recharge, on affiche les balles qui reviennent une par une
-	local n = math.clamp((S.rechargeDebut and S.ballesAffichees) or S.balles, 0, 6)
-	UI.melee.Visible = couteau
-	UI.barilletCadre.Visible = not couteau
-	UI.balles.Visible = not couteau
-	UI.balles.Text = tostring(n)
+	local n = (S.rechargeDebut and S.ballesAffichees) or S.balles
+	UI.balles.Text = couteau and "" or tostring(n)
 	UI.ballesMax.Visible = not couteau
-	local bas = not couteau and n <= 1
-	UI.balles.TextColor3 = bas and THEME.rouge or THEME.texte
-	-- BARILLET : chambres pleines = de 7-n à 6 ; le barillet est tourné pour que la prochaine soit en haut
+	UI.balles.TextColor3 = (not couteau and n <= 1) and THEME.rouge or THEME.texte
 	for i, f in ipairs(UI.pastilles) do
-		local pleine = i >= 7 - n
-		f.BackgroundColor3 = pleine and (bas and THEME.rouge or HUD.laiton) or HUD.vide
-		UI.amorces[i].Visible = pleine
+		f.Visible = not couteau
+		f.BackgroundTransparency = (i <= n) and 0 or 0.75
 	end
-	if not couteau then
-		local cible = -(6 - n) * 60
-		if S.barilletRot ~= cible then
-			if S.barilletN and n < S.barilletN then -- un tir : le chiffre « claque »
-				UI.ballesEchelle.Scale = 1.18
-				TweenService:Create(UI.ballesEchelle, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-			end
-			S.barilletRot = cible
-			TweenService:Create(UI.barillet, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Rotation = cible }):Play()
-		end
-		S.barilletN = n
-	end
-	UI.rechargeFond.Visible = S.rechargeDebut ~= nil and not couteau
-	if not S.rechargeDebut then UI.rechargeBarre.Size = UDim2.fromScale(0, 1) end
 	if couteau then
 		UI.indice.Text = ""
 	elseif S.rechargeDebut then
@@ -1281,17 +1191,10 @@ local function majMunitions()
 		UI.indice.Text = ""
 	end
 	for nom, s in pairs(UI.slot) do
-		local actif = S.outil ~= nil and S.outil.Name == nom
-		if s.actif ~= actif then
-			s.actif = actif
-			local info = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-			TweenService:Create(s.trait, info, { Transparency = actif and 0.45 or 1 }):Play()
-			TweenService:Create(s.cadre, info, { BackgroundTransparency = actif and 0.12 or 0.45 }):Play()
-			TweenService:Create(s.nom, info, { TextColor3 = actif and THEME.texte or THEME.gris }):Play()
-			TweenService:Create(s.barre, info, { Size = actif and UDim2.new(1, -24, 0, 3) or UDim2.new(0, 0, 0, 3) }):Play()
-			TweenService:Create(s.badge, info, { BackgroundColor3 = actif and THEME.accent or Color3.new(1, 1, 1), BackgroundTransparency = actif and 0 or 0.85 }):Play()
-			TweenService:Create(s.cle, info, { TextColor3 = actif and Color3.fromRGB(20, 20, 24) or THEME.gris }):Play()
-		end
+		local actif = S.outil and S.outil.Name == nom
+		s.trait.Transparency = actif and 0 or 1
+		s.cadre.BackgroundTransparency = actif and 0.15 or 0.5
+		s.nom.TextColor3 = actif and THEME.texte or THEME.gris
 	end
 end
 
@@ -1306,7 +1209,6 @@ local function majVie()
 	UI.vieTexte.Text = tostring(math.ceil(pv))
 	local couleur = p > 0.5 and THEME.texte or (p > 0.3 and THEME.accent or THEME.rouge)
 	UI.vieBarre.BackgroundColor3 = couleur
-	UI.vieLisere.BackgroundColor3 = couleur
 	for _, tw in ipairs(UI.vieTweens or {}) do tw:Cancel() end
 	local function tw(obj, info, props)
 		local t = TweenService:Create(obj, info, props)
@@ -1329,8 +1231,8 @@ local function majVie()
 		UI.vieGain.Text = "+" .. gain .. " HP"
 		UI.vieGain.TextTransparency = 0
 		UI.vieGain.TextStrokeTransparency = 0.6
-		UI.vieGain.Position = UDim2.new(1, -12, 0, 14)
-		tw(UI.vieGain, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(1, -12, 0, 9) })
+		UI.vieGain.Position = UDim2.new(1, 0, 0, 8)
+		tw(UI.vieGain, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(1, 0, 0, 2) })
 		tw(UI.vieGain, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.9), { TextTransparency = 1, TextStrokeTransparency = 1 })
 	else
 		-- DÉGÂTS : la barre tombe tout de suite, la traînée blanche suit un peu après
@@ -1347,14 +1249,13 @@ local function majVie()
 	end
 end
 
--- une balle revient dans le barillet pendant la recharge : sa chambre s'allume en blanc, grossit puis redevient
--- laiton, et le chiffre « saute » (la i-ème balle va dans la chambre 7-i, voir majMunitions)
+-- une balle revient dans le barillet pendant la recharge : la pastille s'allume et le chiffre « saute »
 local function popBalle(i)
-	local f = UI.pastilles[7 - i]
+	local f = UI.pastilles[i]
 	if f then
-		f.BackgroundColor3 = Color3.new(1, 1, 1)
-		f.Size = UDim2.fromOffset(21, 21)
-		TweenService:Create(f, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(16, 16), BackgroundColor3 = HUD.laiton }):Play()
+		f.BackgroundColor3 = THEME.accent
+		f.Size = UDim2.fromOffset(8, 9)
+		TweenService:Create(f, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(8, 4), BackgroundColor3 = THEME.texte }):Play()
 	end
 	UI.ballesEchelle.Scale = 1.28
 	TweenService:Create(UI.ballesEchelle, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
@@ -1456,10 +1357,11 @@ local JAUNE_KILLS = Color3.fromRGB(255, 214, 10)
 -- les BOTS n'ont pas de compte Roblox (donc pas de photo) : on copie leur vraie tête 3D (tête + visage + cheveux)
 -- depuis leur perso dans workspace.ArenaBots, cadrée de face ; gardée en cache (le bot peut être mort au moment du portrait)
 local tetesBots = {} -- [nom du bot] = Model, tête à l'origine (face vers -Z)
-local function copieTeteBot(nom)
+-- (2026-12-06) sert aussi aux VRAIS joueurs : on donne leur perso, clé "u<userId>" (le user ne voyait pas sa tête en haut)
+local function copieTeteBot(nom, persoJoueur)
 	if tetesBots[nom] then return tetesBots[nom] end
 	local dossier = workspace:FindFirstChild("ArenaBots")
-	local perso = dossier and dossier:FindFirstChild(nom)
+	local perso = persoJoueur or (dossier and dossier:FindFirstChild(nom))
 	local tete = perso and perso:FindFirstChild("Head")
 	if not (tete and tete:IsA("BasePart")) then return nil end
 	local m = Instance.new("Model")
@@ -1473,6 +1375,7 @@ local function copieTeteBot(nom)
 		end
 		c.Anchored = true
 		c.CanCollide = false
+		c.LocalTransparencyModifier = 0 -- notre propre perso est caché en 1re personne : la copie, elle, doit se voir
 		c.CFrame = inv * p.CFrame
 		c.Parent = m
 	end
@@ -1520,26 +1423,33 @@ local function vueTeteBot(parent, modeleTete)
 end
 local function tuilePortrait(rang, s, estMoi, ordre)
 	local taille = estMoi and 58 or 50
-	-- fond CLAIR en dégradé (2026-12-06 : sur l'ancien fond sombre, un avatar à la peau ou aux cheveux foncés ne se
-	-- voyait presque pas, le user ne reconnaissait pas son propre portrait)
-	local f = arrondi(cadre(UI.portraits, { Size = UDim2.fromOffset(taille, taille), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0, LayoutOrder = ordre }), 8)
-	do
-		local g = Instance.new("UIGradient")
-		g.Rotation = 90
-		g.Color = ColorSequence.new(Color3.fromRGB(176, 186, 208), Color3.fromRGB(86, 92, 110))
-		g.Parent = f
-	end
+	local f = arrondi(cadre(UI.portraits, { Size = UDim2.fromOffset(taille, taille), BackgroundColor3 = THEME.carte2, BackgroundTransparency = 0.1, LayoutOrder = ordre }), 8)
 	contour(f, estMoi and 2.5 or 1.5, estMoi and JAUNE_KILLS or Color3.new(0, 0, 0), estMoi and 0 or 0.2)
 	local lettre = false
-	if s.u then
-		-- photo de la tête de l'avatar : adresse « rbxthumb » directe (s'affiche toujours, sans appel qui peut rater)
+	local joueurU = s.u and Players:GetPlayerByUserId(s.u)
+	local teteJoueur = joueurU and joueurU.Character and copieTeteBot("u" .. s.u, joueurU.Character)
+	if teteJoueur then -- vrai joueur : sa tête en 3D, comme les bots
+		vueTeteBot(f, teteJoueur)
+	elseif s.u then -- perso pas encore là : photo en attendant (tuile refaite dès que son perso apparaît)
+		lettre = true
 		local img = Instance.new("ImageLabel")
 		img.Size = UDim2.fromScale(1, 1)
 		img.BackgroundTransparency = 1
-		img.Image = photos[s.u] or ("rbxthumb://type=AvatarHeadShot&id=" .. tostring(s.u) .. "&w=150&h=150")
-		photos[s.u] = img.Image
 		img.Parent = f
 		arrondi(img, 8)
+		if photos[s.u] then
+			img.Image = photos[s.u]
+		else
+			task.spawn(function()
+				local ok, image = pcall(function()
+					return Players:GetUserThumbnailAsync(s.u, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100)
+				end)
+				if ok then
+					photos[s.u] = image
+					if img.Parent then img.Image = image end
+				end
+			end)
+		end
 	else
 		local modeleTete = copieTeteBot(tostring(s.n))
 		if modeleTete then
@@ -1585,7 +1495,8 @@ local function majPortraits()
 		local rang, s, estMoi, ordre = v[1], v[2], v[3], v[4]
 		local cle = (s.u and ("u" .. s.u) or ("n" .. tostring(s.n))) .. (estMoi and "*" or "")
 		local t = tuiles[cle]
-		if t and t.lettre and not s.u and copieTeteBot(tostring(s.n)) then -- la tête du bot est enfin visible
+		local jU = t and t.lettre and s.u and Players:GetPlayerByUserId(s.u)
+		if t and t.lettre and ((not s.u and copieTeteBot(tostring(s.n))) or (jU and jU.Character and jU.Character:FindFirstChild("Head"))) then -- la tête est enfin visible
 			t.f:Destroy()
 			t = nil
 		end
@@ -3819,7 +3730,6 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	-- RECHARGE : les balles reviennent une par une à droite, la dernière tombe pile à la fin
 	if S.rechargeDebut and S.ballesAffichees and S.rechargeDepart then
 		local p = (os.clock() - S.rechargeDebut) / CFG.recharge
-		UI.rechargeBarre.Size = UDim2.fromScale(math.clamp(p, 0, 1), 1) -- barre de recharge du panneau de l'arme
 		local manque = CFG.balles - S.rechargeDepart
 		local n = S.rechargeDepart + math.floor(math.clamp((p - 0.25) / 0.75, 0, 1) * manque + 1e-6)
 		if n > S.ballesAffichees then
