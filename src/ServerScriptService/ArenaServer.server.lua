@@ -81,7 +81,7 @@ local CONFIG = {
 	XP_KILL = 20, XP_TETE = 10, XP_MATCH = 20, XP_VICTOIRE = 80,
 
 	-- bots un peu plus faciles (2026-12-04) : visent moins bien, tirent moins vite, temps de réaction avant le 1er tir
-	BOT = { VITESSE = 18, CADENCE = 1.55, PRECISION = 0.26, VUE = 160, TETE = 0.05, REACTION = 0.6 }, -- un peu adoucis le 2026-12-05 (« trop de flicks ») : avant 0.3 / 0.07 / 0.45
+	BOT = { VITESSE = 18, CADENCE = 1.65, PRECISION = 0.23, VUE = 160, TETE = 0.05, REACTION = 0.7 }, -- encore un tout petit peu plus faciles le 2026-12-06 (avant 1.55 / 0.26 / 0.6) ; le 2026-12-05 (« trop de flicks ») : avant 0.3 / 0.07 / 0.45
 
 	PARC = Vector3.new(0, 400, -3000),   -- là où attendent les persos des joueurs qui sont dans le menu
 	ESPACEMENT_CARTES = 1200,
