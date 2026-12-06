@@ -1659,7 +1659,28 @@ local function barreVie(fiche)
 	end)
 end
 
+-- FLUIDITÉ (2026-12-06) : les persos (joueurs, bots, mannequins) ne se BLOQUENT plus entre eux, ils se traversent.
+-- Se cogner à un perso venu du réseau (affiché avec un peu de retard) donnait des à-coups : on était poussé, on
+-- butait sur un bot qui n'était plus vraiment là. Les murs, le sol, les jump pads et les tirs ne changent pas
+-- (les persos touchent toujours le groupe « Default » : les raycasts les trouvent comme avant).
+-- Remettre les collisions entre persos : COLLISION_ENTRE_PERSOS = true.
+local COLLISION_ENTRE_PERSOS = false
+local GROUPE_PERSOS = "ArenaPersos"
+pcall(function()
+	local PS = game:GetService("PhysicsService")
+	PS:RegisterCollisionGroup(GROUPE_PERSOS)
+	PS:CollisionGroupSetCollidable(GROUPE_PERSOS, GROUPE_PERSOS, COLLISION_ENTRE_PERSOS)
+end)
+local function mettreGroupePerso(modele)
+	local function regler(d)
+		if d:IsA("BasePart") and d.CollisionGroup == "Default" then d.CollisionGroup = GROUPE_PERSOS end
+	end
+	for _, d in ipairs(modele:GetDescendants()) do regler(d) end
+	modele.DescendantAdded:Connect(regler)
+end
+
 local function enregistrer(modele, infos)
+	pcall(mettreGroupePerso, modele)
 	local hum = modele:FindFirstChildOfClass("Humanoid")
 	local fiche = {
 		modele = modele, humanoid = hum, joueur = infos.joueur, bot = infos.bot,
@@ -1725,13 +1746,29 @@ local RAYON_BALLE = 0.45 -- balle « épaisse » (comme l'aide à la visée du c
 local histo = {}         -- { t = heure serveur, poses = { [partie] = CFrame } }, de la plus ancienne à la plus récente
 local histoProchain = 0
 
+-- FLUIDITÉ (2026-12-06) : la liste est GARDÉE par perso et refaite seulement si une pièce est ajoutée ou enlevée
+-- (avant : GetDescendants de chaque perso 30 fois par seconde = la plus grosse dépense du serveur, ~26 ms par seconde).
+-- La liste rendue ne doit pas être modifiée par l'appelant.
+local cacheHitbox = setmetatable({}, { __mode = "k" })
 local function partiesHitbox(modele)
+	local c = cacheHitbox[modele]
+	if c then return c.liste end
 	local liste = {}
 	for _, p in ipairs(modele:GetDescendants()) do
 		if p:IsA("BasePart") and p.CanQuery and (p.Parent == modele or p.Parent:IsA("Accessory")) then
 			table.insert(liste, p)
 		end
 	end
+	c = { liste = liste }
+	local function invalider()
+		if cacheHitbox[modele] ~= c then return end
+		cacheHitbox[modele] = nil
+		c.a:Disconnect()
+		c.b:Disconnect()
+	end
+	c.a = modele.DescendantAdded:Connect(invalider)
+	c.b = modele.DescendantRemoving:Connect(invalider)
+	cacheHitbox[modele] = c
 	return liste
 end
 
@@ -1743,7 +1780,9 @@ RunService.Heartbeat:Connect(function()
 	local poses = {}
 	for modele, f in pairs(combattants) do
 		if not f.mort then
-			for _, p in ipairs(partiesHitbox(modele)) do poses[p] = p.CFrame end
+			for _, p in ipairs(partiesHitbox(modele)) do
+				if p.CanQuery then poses[p] = p.CFrame end
+			end
 		end
 	end
 	table.insert(histo, { t = now, poses = poses })
@@ -2539,26 +2578,38 @@ local function chargerAnim(animator, id, priorite)
 end
 
 apparaitreBot = function(id)
-	-- skin de départ : corps de base, échelles par défaut (tous la même taille), cheveux + tenue de départ
-	local desc = Instance.new("HumanoidDescription")
-	desc.HeightScale, desc.WidthScale, desc.DepthScale, desc.HeadScale = 1, 1, 1, 1
-	desc.BodyTypeScale, desc.ProportionScale = 0, 0
-	desc.HairAccessory = tostring(id.cheveux or 63690008)
-	local tenue = id.tenue or TENUES_DEPART[1]
-	desc.Shirt, desc.Pants = tenue[1], tenue[2]
-	if tenue[1] == 0 then -- sans vêtements : les couleurs « noob » d'origine
-		desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = Color3.fromRGB(245, 205, 48), Color3.fromRGB(245, 205, 48), Color3.fromRGB(245, 205, 48)
-		desc.TorsoColor = Color3.fromRGB(13, 105, 172)
-		desc.LeftLegColor, desc.RightLegColor = Color3.fromRGB(75, 151, 75), Color3.fromRGB(75, 151, 75)
+	-- FLUIDITÉ (2026-12-06) : l'avatar n'est construit qu'à la PREMIÈRE apparition de ce bot ; ensuite on COPIE ce modèle.
+	-- Construire un avatar (CreateHumanoidModelFromDescription) bloquait le serveur ~15 ms d'un coup à chaque
+	-- réapparition : tous les persos sautaient un peu chez tout le monde.
+	local modele
+	if id.modeleBase then
+		modele = id.modeleBase:Clone()
 	else
-		desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = id.peau, id.peau, id.peau
-		desc.TorsoColor = id.haut
-		desc.LeftLegColor, desc.RightLegColor = id.bas, id.bas
-	end
-	local ok, modele = pcall(function() return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15) end)
-	if not ok or not modele then
-		warn("[SIX SHOTS] Bot impossible à créer : " .. tostring(modele))
-		return
+		-- skin de départ : corps de base, échelles par défaut (tous la même taille), cheveux + tenue de départ
+		local desc = Instance.new("HumanoidDescription")
+		desc.HeightScale, desc.WidthScale, desc.DepthScale, desc.HeadScale = 1, 1, 1, 1
+		desc.BodyTypeScale, desc.ProportionScale = 0, 0
+		desc.HairAccessory = tostring(id.cheveux or 63690008)
+		local tenue = id.tenue or TENUES_DEPART[1]
+		desc.Shirt, desc.Pants = tenue[1], tenue[2]
+		if tenue[1] == 0 then -- sans vêtements : les couleurs « noob » d'origine
+			desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = Color3.fromRGB(245, 205, 48), Color3.fromRGB(245, 205, 48), Color3.fromRGB(245, 205, 48)
+			desc.TorsoColor = Color3.fromRGB(13, 105, 172)
+			desc.LeftLegColor, desc.RightLegColor = Color3.fromRGB(75, 151, 75), Color3.fromRGB(75, 151, 75)
+		else
+			desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = id.peau, id.peau, id.peau
+			desc.TorsoColor = id.haut
+			desc.LeftLegColor, desc.RightLegColor = id.bas, id.bas
+		end
+		local ok, m = pcall(function() return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15) end)
+		if not ok or not m then
+			warn("[SIX SHOTS] Bot impossible à créer : " .. tostring(m))
+			return
+		end
+		local animate = m:FindFirstChild("Animate")
+		if animate then animate:Destroy() end
+		id.modeleBase = m:Clone() -- modèle neuf gardé hors du jeu pour les réapparitions de ce bot
+		modele = m
 	end
 	if manche.etat ~= "Match" then modele:Destroy() return end
 	modele.Name = id.nom
