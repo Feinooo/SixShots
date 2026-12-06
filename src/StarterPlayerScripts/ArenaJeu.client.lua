@@ -148,7 +148,15 @@ local SONS = {
 		{ id = "rbxassetid://9119702705", debut = 0.20, volume = 2.9 },
 	}, volume = 1, vitesse = 1, fondu = 0.2 },
 	-- SORTIE DU COUTEAU (2026-12-04, calée sur le rythme mesuré dans un clip du user) : 3 sons sur les 3 temps du geste
-	sortirCouteau = { id = "rbxassetid://9116190816", debut = 0.02, volume = 1.9, vitesse = 0.92, fondu = 0.3 }, -- 1. la lame sort (glissement feutré)
+	-- 2026-12-06 : la sortie du couteau a maintenant ses propres sons, comme la vidéo du user : mêmes moments que dans
+	-- son clip (mesurés à 5 ms près), avec des sons Pro Sound Effects choisis à l'AudioAnalyzer pour ressembler à
+	-- chaque temps (le son du clip lui-même n'est pas réutilisé). fin = on coupe le fichier là (s), en fondu très court.
+	sortieShing = { id = "rbxassetid://9119743543", volume = 1.2, fondu = 0.08 },                                         -- 0,35 s : « shing » net
+	sortieShingQueue = { id = "rbxassetid://9113450910", debut = 0.345, fin = 0.5, volume = 0.35, vitesse = 1.6, fondu = 0 }, -- 0,43 s : traîne brillante
+	sortieClic = { id = "rbxassetid://9114770858", fin = 0.07, volume = 0.15, fondu = 0 },                               -- 0,70 à 0,78 s : 4 petits clics
+	sortieClac = { id = "rbxassetid://9125933744", debut = 0.075, fin = 0.32, volume = 0.8, fondu = 0 },                 -- 0,80 s : « clac », rattrapé
+	sortieTup = { id = "rbxassetid://9113532802", volume = 6, vitesse = 0.75, fondu = 0.1 },                              -- + bruit sourd de la paume
+	-- petit lancer d'attente (le couteau tourne en l'air) et sa réception :
 	lancerCouteau = { id = "rbxassetid://9126014267", debut = 0.2, volume = 3.6, vitesse = 1.05, fondu = 0.25 }, -- 2. le couteau tourne en l'air (souffle doux)
 	attrape = { id = "rbxassetid://9113532802", volume = 2.5, vitesse = 1, fondu = 0.1 },                        -- 3. rattrapé : petit « tup » dans la paume
 	-- TIR DES ADVERSAIRES (bots ET joueurs) : un seul son, toujours le même, différent de ton skin (demande du user).
@@ -257,18 +265,16 @@ local SHERIFF_HANCHE = CFrame.new(1.05, -1.25, -2.6) * CFrame.Angles(0.12, 0.24,
 -- (valeurs identiques à blender/couteau.py : COUTEAU_MAIN / COUTEAU_DIR)
 -- PRISE « APEX » (images.jpg) : main droite au bord droit, un peu sous le milieu ; lame presque à plat
 -- qui traverse l'écran vers la gauche en remontant légèrement et en s'éloignant (pointe sous le réticule)
-local COUTEAU_MAIN = CFrame.new(1.62, -1.08, -2.35)
-local COUTEAU_DIR = Vector3.new(-0.96, 0.1, -0.26) -- direction de la lame vue de la caméra (main droite au repos)
+-- REPOS COMME LA VIDÉO DU USER (2026-12-06, il a choisi « Repos comme la vidéo ») : relevé sur les dernières images
+-- de son clip (FOV 80). Le couteau est plus loin (donc plus petit) et plus bas qu'avant, lame vers la gauche qui
+-- descend un peu, dents du dos en bas. Avant : COUTEAU_MAIN (1.62, -1.08, -2.35), COUTEAU_DIR (-0.96, 0.1, -0.26).
+local COUTEAU_MAIN = CFrame.new(1.415, -1.492, -4.041)
+local COUTEAU_DIR = Vector3.new(-0.9776, -0.2049, -0.0473) -- direction de la lame vue de la caméra (main droite au repos)
 -- pendant un coup de couteau, l'avant-bras descend en diagonale raide vers le bas à droite (comme KILLSTREAK)
 local DIR_BRAS_COUP = Vector3.new(0.5, -1, 0.25).Unit
-local COUTEAU_ROT
-do
-	local d = COUTEAU_DIR.Unit
-	local z = -d
-	local face = Vector3.new(0, 0, 1)
-	local x = (face - d * face:Dot(d)).Unit
-	COUTEAU_ROT = CFrame.fromMatrix(Vector3.zero, x, z:Cross(x), z)
-end
+-- orientation du couteau au repos : X = normale du plat, Y = dos (dents), Z = -lame. Le plat n'est plus pile face à
+-- l'axe de la caméra : il est tourné vers l'œil (le couteau est en bas à droite), comme sur la vidéo
+local COUTEAU_ROT = CFrame.fromMatrix(Vector3.zero, Vector3.new(-0.1533, 0.5401, 0.8275), Vector3.new(0.144, -0.8163, 0.5594), -COUTEAU_DIR.Unit)
 
 -- GESTES -----------------------------------------------------------------
 local DUREE_COUP = 0.55       -- coup de couteau : armer, grand balayage, le bras revient par le bas
@@ -283,7 +289,7 @@ local POIDS = {
 
 -- MAIN GAUCHE (couteau) : au repos dans le coin en bas à gauche (même place que le bras gauche fixe)
 -- légèrement avancée (plus loin devant et un peu plus haut), comme le bras gauche dans KILLSTREAK
-local MAIN_GAUCHE = CFrame.new(-1.55, -1.45, -2.15) -- prise Apex : le poing gauche se voit en bas à gauche
+local MAIN_GAUCHE = CFrame.new(-1.25, -1.13, -2.15) -- comme la vidéo du user (2026-12-06) : le poing gauche monte au tiers bas de l'écran (avant -1.55, -1.45)
 -- couteau tenu dans la main GAUCHE (avant le lancer) : lame vers le haut et un peu vers la droite,
 -- plat face à la caméra ; exprimé comme un décalage à appliquer aux pièces du couteau (déjà tournées par COUTEAU_ROT)
 local PRISE_GAUCHE
@@ -588,6 +594,15 @@ local function jouerSon(nom, position, volumeMult, vitesseMult)
 	end
 	son:Play()
 	Debris:AddItem(hote, 6)
+	-- fin : on coupe le fichier à ce moment-là (fondu très court), pour n'en garder qu'un morceau
+	if s.fin then
+		task.delay(math.max(0, (s.fin - debut) / math.max(0.01, son.PlaybackSpeed) - 0.03), function()
+			if son.Parent then
+				TweenService:Create(son, TweenInfo.new(0.03), { Volume = 0 }):Play()
+				Debris:AddItem(son, 0.05)
+			end
+		end)
+	end
 	-- atténuation douce à la fin du son
 	if s.fondu and s.fondu > 0 then
 		task.spawn(function()
@@ -1628,7 +1643,8 @@ local function nouveauRessort()
 end
 
 local function construireVue(outil)
-	detruireVue(true)
+	-- le couteau sort TOUT DE SUITE (comme la vidéo du user) : l'arme d'avant disparaît d'un coup, sans descendre
+	detruireVue(outil.Name ~= "Knife")
 	if not S.enArene then return end
 	local modele = modeles:FindFirstChild(outil.Name .. "_" .. tostring(outil:GetAttribute("Skin"))) or outil
 	local handle = modele:FindFirstChild("Handle")
@@ -1800,7 +1816,8 @@ local function construireVue(outil)
 	else
 		-- bras droit qui tient le manche + bout du bras gauche dans le coin en bas à gauche
 		-- (mêmes valeurs que blender/couteau.py, réglées sur la capture avec le rendu couteau_jeu.png)
-		brasAccroche(COUTEAU_MAIN, COUTEAU_MAIN.Position + Vector3.new(0.24, 0.14, 0.05), Vector3.new(0.9, -0.75, 0.8), "Bras", true)
+		-- (prise : même place sur le manche qu'avant, recalculée pour l'orientation de repos de la vidéo)
+		brasAccroche(COUTEAU_MAIN, COUTEAU_MAIN.Position + Vector3.new(0.202, 0.176, -0.089), Vector3.new(0.9, -0.75, 0.8), "Bras", true)
 		-- bras GAUCHE : exprimé dans le repère de SA main (MAIN_GAUCHE), pour qu'elle puisse bouger seule
 		brasAccroche(MAIN_GAUCHE, MAIN_GAUCHE.Position, Vector3.new(-0.55, -1.0, 0.9), "BrasFixe", true)
 	end
@@ -1866,15 +1883,8 @@ local function equiper(outil)
 	S.outil = outil
 	S.coupDebut = nil
 	construireVue(outil)
-	if outil.Name == "Knife" then
-		-- le « shing » part quand le couteau APPARAÎT (après le rangement de l'autre arme), pas à l'appui sur la touche
-		local delai = S.vue and math.max(0, S.vue.debut - os.clock()) or 0
-		task.delay(delai, function()
-			if S.outil == outil then jouerSon("sortirCouteau") end
-		end)
-	else
-		jouerSon("sortir")
-	end
+	-- couteau : ses sons sont joués par le geste de sortie lui-même (GESTES.sortieCouteau.sons), aux moments de la vidéo
+	if outil.Name ~= "Knife" then jouerSon("sortir") end
 	majMunitions()
 end
 
@@ -3108,6 +3118,110 @@ local function valeurCles(cles, p)
 	return cles[#cles][2]
 end
 
+-- PISTE DE LA SORTIE DU COUTEAU (2026-12-06), relevée image par image sur la vidéo du user (60 i/s, FOV 80) :
+-- une ligne par image du clip = { moment (s depuis l'appui), couteau x, y, z, qx, qy, qz, qw [, main x, y, z, qx, qy, qz, qw] },
+-- décalage depuis la pose de repos (COUTEAU_MAIN / COUTEAU_ROT), repère caméra avant ECHELLE_VUE. Sans « main », la
+-- main tient le couteau ; avec, le couteau est EN L'AIR et la main fait son propre chemin (lâché 0,25 s, rattrapé 0,80 s).
+local PISTE_SORTIE_COUTEAU = {}
+do
+	local brut = {
+		{ 0, 0.2, -1.991, 1.34, -0.3619, -0.2811, 0.1449, 0.8769 },
+		{ 0.05, 0.145, -1.435, 1.322, -0.3619, -0.2811, 0.1449, 0.8769 },
+		{ 0.09, 0.101, -0.99, 1.309, -0.3619, -0.2811, 0.1449, 0.8769 },
+		{ 0.127, 0.061, -0.582, 1.296, -0.3619, -0.2811, 0.1449, 0.8769 },
+		{ 0.143, 0.025, -0.397, 1.284, -0.3835, -0.2464, 0.1015, 0.8843 },
+		{ 0.16, 0.056, -0.186, 1.286, -0.4016, -0.2071, 0.0254, 0.8917 },
+		{ 0.177, 0.104, -0.002, 1.284, -0.4142, -0.1433, -0.0984, 0.8934 },
+		{ 0.193, 0.014, 0.198, 1.294, -0.4001, -0.1137, -0.2145, 0.8838 },
+		{ 0.21, -0.255, 0.508, 1.331, -0.3692, -0.1656, -0.31, 0.8603 },
+		{ 0.227, -0.516, 0.774, 1.29, -0.3504, -0.1963, -0.4062, 0.8208 },
+		{ 0.243, -0.631, 0.978, 1.141, -0.3435, -0.1469, -0.5312, 0.7604 },
+		{ 0.26, -0.751, 1.307, 0.87, -0.3265, -0.035, -0.6899, 0.6451, -0.678, 1.182, 1.032, -0.3251, -0.0985, -0.5743, 0.7449 },
+		{ 0.277, -0.851, 1.816, 0.528, -0.3009, 0.068, -0.8035, 0.5092, -0.684, 1.391, 1.035, -0.3012, -0.0913, -0.5321, 0.7861 },
+		{ 0.293, -0.867, 2.3, 0.228, 0.2802, -0.1106, 0.8643, -0.4029, -0.623, 1.432, 1.009, -0.276, -0.0837, -0.4876, 0.824 },
+		{ 0.31, -0.866, 2.696, 0.002, 0.2623, -0.115, 0.9016, -0.3241, -0.5, 1.215, 0.959, -0.2497, -0.0757, -0.4412, 0.8586 },
+		{ 0.327, -0.888, 3.014, -0.15, 0.245, -0.1143, 0.9271, -0.2595, -0.362, 0.941, 0.908, -0.2224, -0.0674, -0.393, 0.8897 },
+		{ 0.36, -1.042, 3.771, -0.424, 0.1792, -0.2265, 0.9562, -0.0482, -0.005, 0.193, 0.777, -0.1652, -0.0501, -0.2919, 0.9407 },
+		{ 0.377, -1.074, 3.922, -0.513, 0.1256, -0.2848, 0.9503, 0.0065, 0.176, -0.216, 0.706, -0.1355, -0.0411, -0.2395, 0.9605 },
+		{ 0.393, -1.085, 4.029, -0.587, 0.0704, -0.3013, 0.9497, 0.0479, 0.333, -0.605, 0.637, -0.1053, -0.0319, -0.186, 0.9764 },
+		{ 0.41, -1.091, 4.118, -0.622, 0.0401, -0.2473, 0.9638, 0.091, 0.446, -0.944, 0.574, -0.0746, -0.0226, -0.1319, 0.9882 },
+		{ 0.427, -1.103, 4.205, -0.635, 0.0325, -0.152, 0.9779, 0.1398, 0.497, -1.181, 0.526, -0.0437, -0.0132, -0.0771, 0.996 },
+		{ 0.443, -1.118, 4.278, -0.655, 0.0329, -0.0872, 0.9776, 0.1889, 0.507, -1.354, 0.488, -0.0125, -0.0038, -0.0221, 0.9997 },
+		{ 0.46, -1.139, 4.336, -0.683, 0.0366, -0.0905, 0.9641, 0.2467, 0.496, -1.513, 0.451, -0.0009, -0.0003, -0.0008, 1 },
+		{ 0.477, -1.153, 4.381, -0.713, 0.0394, -0.1338, 0.9398, 0.3121, 0.467, -1.657, 0.416, -0.006, -0.0021, -0.0057, 1 },
+		{ 0.493, -1.158, 4.415, -0.743, 0.0341, -0.1822, 0.91, 0.3707, 0.422, -1.788, 0.383, -0.0154, -0.0054, -0.0145, 0.9998 },
+		{ 0.51, -1.164, 4.446, -0.767, 0.0202, -0.2264, 0.8767, 0.424, 0.366, -1.903, 0.351, -0.0285, -0.0099, -0.0269, 0.9992 },
+		{ 0.527, -1.167, 4.468, -0.775, 0.0038, -0.2676, 0.8354, 0.4801, 0.302, -2.002, 0.321, -0.0449, -0.0156, -0.0423, 0.998 },
+		{ 0.543, -1.156, 4.474, -0.764, -0.0141, -0.3044, 0.778, 0.5494, 0.234, -2.085, 0.293, -0.064, -0.0222, -0.0603, 0.9959 },
+		{ 0.56, -1.129, 4.462, -0.757, -0.0495, -0.328, 0.7067, 0.6249, 0.164, -2.152, 0.268, -0.0854, -0.0296, -0.0804, 0.9927 },
+		{ 0.577, -1.091, 4.42, -0.762, -0.0982, -0.3325, 0.6324, 0.6928, 0.098, -2.201, 0.245, -0.1085, -0.0377, -0.1022, 0.9881 },
+		{ 0.593, -1.052, 4.325, -0.76, -0.1342, -0.3272, 0.5554, 0.7526, 0.011, -2.232, 0.221, -0.1329, -0.0461, -0.1251, 0.9821 },
+		{ 0.61, -1.013, 4.148, -0.754, -0.158, -0.3136, 0.465, 0.8127, -0.099, -2.226, 0.2, -0.158, -0.0548, -0.1487, 0.9746 },
+		{ 0.627, -0.989, 3.905, -0.763, -0.1822, -0.2934, 0.3775, 0.8592, -0.221, -2.185, 0.183, -0.1833, -0.0636, -0.1725, 0.9657 },
+		{ 0.643, -0.983, 3.593, -0.781, -0.2034, -0.2727, 0.2969, 0.8922, -0.348, -2.118, 0.17, -0.2082, -0.0723, -0.196, 0.9555 },
+		{ 0.66, -0.989, 3.195, -0.805, -0.2242, -0.2502, 0.2144, 0.9172, -0.472, -2.034, 0.16, -0.2325, -0.0807, -0.2188, 0.9442 },
+		{ 0.677, -0.993, 2.785, -0.833, -0.2487, -0.2226, 0.1429, 0.9317, -0.586, -1.941, 0.151, -0.2554, -0.0886, -0.2404, 0.9322 },
+		{ 0.693, -0.993, 2.352, -0.836, -0.272, -0.196, 0.0718, 0.9394, -0.682, -1.845, 0.144, -0.2768, -0.096, -0.2605, 0.92 },
+		{ 0.71, -0.999, 1.819, -0.789, -0.2957, -0.17, -0.0214, 0.9398, -0.793, -1.688, 0.137, -0.296, -0.1027, -0.2786, 0.9078 },
+		{ 0.727, -1.026, 1.212, -0.69, -0.3225, -0.1405, -0.1321, 0.9267, -0.884, -1.444, 0.142, -0.3129, -0.1086, -0.2945, 0.8964 },
+		{ 0.743, -1.069, 0.73, -0.545, -0.3399, -0.1199, -0.2221, 0.9059, -0.943, -1.174, 0.148, -0.3269, -0.1135, -0.3077, 0.8863 },
+		{ 0.76, -1.1, 0.446, -0.364, -0.3458, -0.1179, -0.2778, 0.8884, -0.995, -0.908, 0.141, -0.3379, -0.1173, -0.318, 0.878 },
+		{ 0.777, -1.113, 0.262, -0.182, -0.3471, -0.1221, -0.31, 0.8766, -1.06, -0.48, 0.086, -0.3454, -0.1199, -0.3251, 0.8722 },
+		{ 0.793, -1.113, 0.084, -0.037, -0.3484, -0.1221, -0.3275, 0.8697, -1.1, -0.088, 0.018, -0.3491, -0.1212, -0.3286, 0.8692 },
+		{ 0.81, -1.106, -0.096, 0.059, -0.3509, -0.1201, -0.331, 0.8677 },
+		{ 0.843, -1.025, -0.509, 0.168, -0.3553, -0.1091, -0.2743, 0.8869 },
+		{ 0.877, -0.732, -0.888, 0.164, -0.3471, -0.0674, -0.1668, 0.9204 },
+		{ 0.893, -0.656, -0.949, 0.172, -0.3321, -0.0654, -0.1442, 0.9299 },
+		{ 0.91, -0.551, -1.008, 0.171, -0.3147, -0.0537, -0.1294, 0.9388 },
+		{ 0.927, -0.437, -1.037, 0.161, -0.2945, -0.038, -0.1121, 0.9483 },
+		{ 0.96, -0.327, -0.854, 0.178, -0.1859, -0.0692, -0.0121, 0.9801 },
+		{ 0.977, -0.284, -0.774, 0.17, -0.1326, -0.0599, 0.0112, 0.9893 },
+		{ 0.993, -0.212, -0.689, 0.151, -0.0701, -0.0364, 0.023, 0.9966 },
+		{ 1.01, -0.14, -0.62, 0.129, -0.0151, -0.0124, 0.0233, 0.9995 },
+		{ 1.043, -0.045, -0.496, 0.08, 0.0332, 0.0097, 0.0168, 0.9993 },
+		{ 1.06, -0.027, -0.439, 0.063, 0.027, 0.0108, 0.016, 0.9994 },
+		{ 1.077, -0.011, -0.355, 0.047, 0.014, 0.0084, 0.0158, 0.9997 },
+		{ 1.093, -0, -0.246, 0.036, 0.0122, 0.0033, 0.0166, 0.9998 },
+		{ 1.11, 0.001, -0.149, 0.031, 0.0316, -0.0005, 0.019, 0.9993 },
+		{ 1.127, -0.002, -0.087, 0.026, 0.0591, -0.0012, 0.022, 0.998 },
+		{ 1.16, -0.007, 0.003, 0.004, 0.0934, -0.0019, 0.0253, 0.9953 },
+		{ 1.177, -0.005, 0.01, -0.006, 0.0947, -0.0011, 0.0239, 0.9952 },
+		{ 1.21, 0.004, -0.006, -0.047, 0.0964, 0.0079, 0.0143, 0.9952 },
+		{ 1.227, 0.008, -0.016, -0.063, 0.0948, 0.0141, 0.0099, 0.9953 },
+		{ 1.243, 0.012, -0.028, -0.077, 0.0889, 0.0203, 0.0052, 0.9958 },
+		{ 1.26, 0.016, -0.035, -0.082, 0.0702, 0.0223, 0.0007, 0.9973 },
+		{ 1.277, 0.018, -0.035, -0.074, 0.0356, 0.0169, -0.0018, 0.9992 },
+		{ 1.293, 0.015, -0.026, -0.052, 0.0007, 0.0054, -0.0016, 1 },
+		{ 1.31, 0.008, -0.014, -0.019, -0.0202, -0.0077, 0.0001, 0.9998 },
+		{ 1.327, 0, -0.003, 0.015, -0.0267, -0.018, 0.0013, 0.9995 },
+		{ 1.343, -0.005, 0.005, 0.043, -0.0253, -0.0245, 0.0013, 0.9994 },
+		{ 1.36, -0.008, 0.007, 0.06, -0.0238, -0.0272, -0.0002, 0.9993 },
+		{ 1.393, -0.01, 0.012, 0.062, -0.0459, -0.0125, -0.0078, 0.9988 },
+		{ 1.41, -0.01, 0.015, 0.052, -0.0598, -0.0017, -0.0105, 0.9982 },
+		{ 1.427, -0.011, 0.02, 0.046, -0.0703, 0.0044, -0.011, 0.9975 },
+		{ 1.443, -0.011, 0.025, 0.045, -0.0737, 0.0046, -0.0093, 0.9972 },
+		{ 1.46, -0.011, 0.029, 0.047, -0.0722, 0.0029, -0.007, 0.9974 },
+		{ 1.493, -0.009, 0.04, 0.052, -0.0628, -0.0012, -0.0013, 0.998 },
+		{ 1.56, 0, 0, 0, 0, 0, 0, 1 },
+	}
+	for _, l in ipairs(brut) do
+		local arme = CFrame.new(l[2], l[3], l[4], l[5], l[6], l[7], l[8])
+		local main = l[9] and CFrame.new(l[9], l[10], l[11], l[12], l[13], l[14], l[15]) or arme
+		table.insert(PISTE_SORTIE_COUTEAU, { t = l[1], arme = arme, main = main })
+	end
+end
+-- place de la main et du couteau à ce moment de la piste (entre deux images du clip : interpolées)
+local function lirePiste(piste, tau)
+	local n = #piste
+	if tau <= piste[1].t then return piste[1].main, piste[1].arme end
+	if tau >= piste[n].t then return piste[n].main, piste[n].arme end
+	local i = 1
+	while piste[i + 1].t < tau do i += 1 end
+	local a, b = piste[i], piste[i + 1]
+	local u = (tau - a.t) / (b.t - a.t)
+	return a.main:Lerp(b.main, u), a.arme:Lerp(b.arme, u)
+end
+
 -- Chaque geste : duree (s), bloque (s pendant lesquelles on ne peut pas attaquer), pistes droite / gauche,
 -- et des moments clés (0..1) : lacher / attrape (vol de l'arme), cale (gun calé dans la paume après un tour),
 -- chien (le pouce arme le chien). tour = tour du gun autour du doigt ; roule = couteau roulé dans les doigts ;
@@ -3115,34 +3229,26 @@ end
 local GESTES = {
 	-- Gestes relevés image par image sur les clips Medal du user (60 i/s) : même rythme et mêmes trajectoires,
 	-- avec nos armes et nos bras.
-	-- SORTIE DU COUTEAU, refaite le 2026-12-04 (le user voulait BIEN VOIR le lancer, la vrille et la réception,
-	-- plus humain et plus lent) : la main sort du bas de l'écran, prend son ÉLAN (le poignet se casse vers le bas),
-	-- puis d'un coup de poignet lance le couteau vers le haut du milieu de l'écran (il passe un peu vers toi : on le
-	-- voit en grand). En l'air il fait ~0,8 tour dans le sens horaire + UNE vrille sur lui-même, à vitesse régulière.
-	-- La main ouverte suit le geste, se place dessous, monte à sa rencontre et l'ATTRAPE bien en vue, puis encaisse
-	-- le poids et le ramène en place. Rythme calé sur un clip du user : lâché à 0,24 s, vol 0,5 s, rattrapé à 0,74 s,
-	-- geste 1,0 s (sons : shing au début, fouit au lâcher, clac à la réception). On peut frapper pendant le vol : le couteau
-	-- revient alors aussitôt dans la main (rappel en 0,1 s), la sortie lente ne bloque pas le combat.
+	-- SORTIE DU COUTEAU, refaite le 2026-12-06 COMME LA VIDÉO DU USER (« au pixel près ») : trajectoire relevée
+	-- image par image sur son clip (60 i/s, FOV 80) et rejouée telle quelle (PISTE_SORTIE_COUTEAU) :
+	--  0,00 s : appui sur la touche, l'autre arme disparaît d'un coup ; la main monte du bas à droite avec le couteau
+	--  0,25 s : coup de poignet, le couteau part en l'air en faisant un tour complet dans le plan de l'écran ; il
+	--           monte jusqu'en haut de l'écran pendant que la main redescend hors de l'écran
+	--  0,80 s : il retombe, la main remonte d'en bas et l'ATTRAPE, puis le cale à sa place de repos (vers 1,2 s)
+	--  sons aux mêmes moments que le clip : shing à 0,35 s, petits clics puis « clac » à 0,80 s
+	-- Le bras gauche entre par le bas à gauche vers 1,0 s. On peut frapper dès 0,22 s : le couteau revient en main.
 	sortieCouteau = {
-		duree = 1.0, bloque = 0.22, coupable = true, brasSuit = true,
-		source = "droite", dest = "droite", lacher = 0.24, attrape = 0.74, hauteur = 0.9, tours = 0, vrille = 1, -- UNE seule vrille (demande du user) ; vrille = tours sur lui-même (autour de la lame) pendant le vol
-		decaleVol = Vector3.new(-0.4, 0, -0.2), -- au sommet du vol : un peu vers le milieu de l'écran (il reste en entier dans l'écran)
-		droite = {
-			{ 0.00, 0.35, -1.90, 0.30, -0.60, 0.15, -0.90, "vif" },  -- sort du bas de l'écran, pointe en l'air
-			{ 0.13, 0.02, -0.12, 0.06, -0.30, 0.05, -0.75, "lent" }, -- ÉLAN : le poignet se casse vers le bas
-			{ 0.24, -0.22, 0.40, -0.04, 0.25, 0.00, -1.25 },         -- coup de poignet vers le haut : LÂCHÉ
-			{ 0.31, -0.26, 0.55, -0.04, 0.32, 0.00, -1.28, "lent" }, -- la main ouverte finit le geste
-			{ 0.49, -0.20, 0.05, 0.02, 0.02, 0.00, -0.30 },          -- redescend un peu, se place sous le couteau
-			{ 0.65, -0.48, 0.38, -0.08, 0.06, 0.02, 0.02 },          -- monte à sa rencontre
-			{ 0.74, -0.55, 0.50, -0.12, 0.06, 0.02, 0.06 },          -- ATTRAPÉ, bien en vue
-			{ 0.81, -0.46, 0.26, -0.06, -0.14, 0.00, 0.16, "vif" },  -- le poids : la main plonge, le poignet encaisse
-			{ 0.91, -0.10, 0.04, 0.00, 0.03, 0, -0.03, "tenu" },     -- ramène le couteau en place (petit dépassement)
-			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		duree = 1.56, bloque = 0.22, coupable = true, brasSuit = true,
+		piste = PISTE_SORTIE_COUTEAU,
+		sons = { -- { moment (s depuis l'appui), son, volume, hauteur }
+			{ 0.334, "sortieShing" }, { 0.42, "sortieShingQueue" },
+			{ 0.697, "sortieClic", 1, 1 }, { 0.732, "sortieClic", 0.9, 1.07 }, { 0.752, "sortieClic", 1, 0.96 }, { 0.772, "sortieClic", 1.1, 1.03 },
+			{ 0.785, "sortieClac" }, { 0.8, "sortieTup" },
 		},
-		gauche = { -- le bras gauche arrive dans son coin pendant le vol
-			{ 0.00, 0, -1.30, 0.20, -0.40, 0, 0 },
-			{ 0.41, 0, -1.30, 0.20, -0.40, 0, 0, "vif" },
-			{ 0.74, 0, 0, 0, 0, 0, 0 },
+		gauche = { -- le bras gauche monte du bas à gauche (1,0 s -> 1,18 s)
+			{ 0.00, -0.35, -1.20, 0, 0.25, 0, 0.30 },
+			{ 0.63, -0.35, -1.20, 0, 0.25, 0, 0.30, "vif" },
+			{ 0.76, 0, 0, 0, 0, 0, 0 },
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
@@ -3908,6 +4014,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 
 	-- ================= GESTE EN COURS : pistes des deux mains + tours de l'arme ===================
 	local pisteD, pisteG = CFrame.new(), CFrame.new()
+	local pisteArme -- place du couteau quand une piste relevée le fait voler hors de la main (sortie du couteau)
 	local tourArme -- rotation de l'arme dans la main (tour autour du doigt, couteau roulé dans les doigts)
 	local spinGeste = 0
 	local DOIGT = Vector3.new(0, 0.24, -0.33) -- doigt sur la détente du Sheriff (axe du tour)
@@ -3926,7 +4033,12 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			g = nil
 		else
 			pG = math.max(pG, 0)
-			if def.droite then pisteD = CFrame.new():Lerp(poseCles(def.droite, pG), poids) end
+			if def.piste then
+				-- piste relevée image par image : la main et le couteau ont chacun leur place (il vole un moment)
+				local main, arme = lirePiste(def.piste, pG * def.duree)
+				pisteD = CFrame.new():Lerp(main, poids)
+				pisteArme = CFrame.new():Lerp(arme, poids)
+			elseif def.droite then pisteD = CFrame.new():Lerp(poseCles(def.droite, pG), poids) end
 			-- la main tourne AUTOUR DE LA LAME (= l'avant-bras qui pivote) : appliqué en dernier, la lame reste où
 			-- elle est et montre son autre flanc (avec le tangage des clés, elle balayait l'écran et piquait vers le bas)
 			if def.rotLame then
@@ -4168,6 +4280,16 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 				def.hauteur, def.tours, def.annulable or def.coupable, cle, Wdest, def.vrille, def.decaleVol)
 			jouerSon("lancerCouteau") -- souffle doux du couteau qui part en l'air
 		end
+		-- sons calés sur le geste (sortie du couteau) : chacun une seule fois, pas après une annulation
+		if def.sons and not g.annuleA then
+			local tau = pG * def.duree
+			for i, s in ipairs(def.sons) do
+				if not g.faits[i] and tau >= s[1] then
+					g.faits[i] = true
+					jouerSon(s[2], nil, s[3], s[4] or 1)
+				end
+			end
+		end
 		if def.cale and not g.faits.cale and pG >= def.cale then
 			-- le gun claque dans la paume après le tour : la main encaisse, le gun dépasse un peu puis revient
 			g.faits.cale = true
@@ -4233,6 +4355,10 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		end
 	else
 		W = cadreArme(vue.porteur) * impA
+		-- piste relevée (sortie du couteau) : le couteau suit sa propre place, la main la sienne
+		if pisteArme and vue.porteur == "droite" then
+			W = RsansPiste * pisteArme * rueKill * special * coup * impA
+		end
 		-- couteau rappelé en plein vol (on a frappé) : il rejoint la main en 0,1 s
 		local rp = vue.rappel
 		if rp then
