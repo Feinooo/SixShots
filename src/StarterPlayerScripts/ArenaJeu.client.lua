@@ -1684,7 +1684,23 @@ local function construireVue(outil)
 				if att:IsA("Attachment") then att.Position = att.Position * ECHELLE_VUE end
 			end
 			c.Parent = m
-			table.insert(parts, { p = c, o = rotModele * handle.CFrame:ToObjectSpace(p.CFrame), nom = p.Name })
+			local o = rotModele * handle.CFrame:ToObjectSpace(p.CFrame)
+			-- LAME SANS POINTS NOIRS (le user, 2026-12-06 : « les traits noirs sur la lame sont très bizarres ») :
+			-- la lame = Teinte_Lame + bandes Poli_Biseau / Clair_Fil / Poli_ContreTranchant collées bord à bord. Aux
+			-- jointures il reste des fentes plus fines qu'un pixel : on y voit le décor et le contour cartoon
+			-- (Highlight) dessine un petit rond noir autour de chacune -> pointillés qui clignotent le long de la lame.
+			-- On fait chevaucher les morceaux de < 1 pixel à l'écran : bandes un poil plus épaisses (devant la lame,
+			-- pas de scintillement), plus hautes, et allongées seulement côté garde (la pointe, en -Z, ne bouge pas).
+			if outil.Name == "Knife" then
+				if p.Name == "Teinte_Lame" then
+					c.Size = c.Size * Vector3.new(1, 1.05, 1.012)
+				elseif string.find(p.Name, "Poli", 1, true) or string.find(p.Name, "Clair", 1, true) then
+					local kz = (p.Name == "Clair_Fil" and 1.05) or (p.Name == "Poli_ContreTranchant" and 1.08) or 1.03
+					c.Size = c.Size * Vector3.new(1.04, 1.08, kz)
+					o = o * CFrame.new(0, 0, (kz - 1) * p.Size.Z / 2)
+				end
+			end
+			table.insert(parts, { p = c, o = o, nom = p.Name })
 			if p == handle then
 				bout = c:FindFirstChild("Bout")
 				poignee = c
