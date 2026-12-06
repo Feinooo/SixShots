@@ -175,7 +175,6 @@ local R = {
 	Admin = remote("Admin"), AdminTest = remote("AdminTest"),
 	Glisse = remote("Glisse"), -- le client dit quand il glisse : les AUTRES clients dessinent sa pose de glissade
 	Finisher = remote("Finisher"), -- effet de kill du skin du Sheriff (Gaia) : chaque client le dessine (script Finishers)
-	Regard = remote("Regard"), -- le client envoie l'angle haut/bas de sa vue : les spectateurs voient à la 1re personne
 }
 
 -- MODE ADMIN : attributs joueur « Admin » et « Invincible » (le client affiche l'état et envoie F2)
@@ -2933,19 +2932,6 @@ local function piloterBot(f, dt)
 	end
 	if not etat.ao.Enabled then etat.ao.Enabled = true end
 	if hum.AutoRotate then hum.AutoRotate = false end
-	-- angle haut/bas de sa vue (spectateur à la 1re personne) : vers la tête de sa cible en combat, sinon droit devant
-	local tangage = 0
-	if versCible and etat.enCombat and etat.cible and etat.cible.modele then
-		local tc = etat.cible.modele:FindFirstChild("Head")
-		local tb = f.modele:FindFirstChild("Head")
-		if tc and tb then
-			local ecart = tc.Position - tb.Position
-			tangage = math.atan2(ecart.Y, Vector3.new(ecart.X, 0, ecart.Z).Magnitude)
-		end
-	end
-	local avant = f.modele:GetAttribute("Tangage") or 0
-	local lisse = avant + (tangage - avant) * (1 - math.exp(-dt * 8))
-	if math.abs(lisse - avant) > 0.01 then f.modele:SetAttribute("Tangage", lisse) end
 end
 
 -- un mur juste devant dans cette direction ? (pour changer de côté au lieu de courir dans le mur)
@@ -3220,13 +3206,6 @@ R.Glisse.OnServerEvent:Connect(function(joueur, glisse)
 	local hum = perso:FindFirstChildOfClass("Humanoid")
 	local vrai = glisse == true and hum ~= nil and hum.Health > 0
 	if (perso:GetAttribute("Glisse") == true) ~= vrai then perso:SetAttribute("Glisse", vrai or nil) end
-end)
-
--- angle haut/bas de la vue du joueur (pour les spectateurs à la 1re personne) : attribut « Tangage » sur son perso
-R.Regard.OnServerEvent:Connect(function(joueur, tangage)
-	local perso = joueur.Character
-	if not perso or type(tangage) ~= "number" or tangage ~= tangage then return end
-	perso:SetAttribute("Tangage", math.clamp(tangage, -1.5, 1.5))
 end)
 
 R.Reapparaitre.OnServerEvent:Connect(function(joueur)
