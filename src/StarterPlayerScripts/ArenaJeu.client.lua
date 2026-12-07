@@ -2328,6 +2328,25 @@ local function murDevant(hrp, d, dist)
 	return workspace:Blockcast(CFrame.new(hrp.Position + Vector3.new(0, 0.4, 0)), Vector3.new(1.8, 3.2, 1.8), d * dist, paramsMur)
 end
 
+-- SLIDE-JUMP « ÉCLAIR » (2026-12-07, clip du user : en enchaînant très vite, la vitesse retombait à ~40) : quand
+-- glisser et sauter tombent presque en même temps à l'atterrissage (espace maintenu, ou les deux touches à la
+-- fois), le perso ressautait AVANT que la glissade ait pu partir -> pas de slide-jump, l'élan s'usait. Maintenant
+-- ce cas compte comme un vrai slide-jump : même vitesse qu'un slide-jump normal (voir vitesseElan).
+local function elanSlideJump(hrp)
+	if os.clock() - (S.elanSlide or 0) < 0.25 then return end -- déjà fait pour ce saut
+	local v = hrp.AssemblyLinearVelocity
+	local plat = Vector3.new(v.X, 0, v.Z)
+	local dir = (S.elan and S.elan.v.Magnitude > 1 and S.elan.v.Unit) or (plat.Magnitude > 1 and plat.Unit)
+	if not dir then return end
+	local avant = math.max(S.elan and S.elan.v.Magnitude or 0, plat.Magnitude, MVT.GLISSE_DEPART * ELAN.GARDE)
+	S.elan = { v = dir * math.clamp(avant * ELAN.BONUS_CHAINE, ELAN.MIN, ELAN.MAX), decolle = os.clock() }
+	S.elanSlide = os.clock()
+	S.glisseChaine = (S.glisseChaine or 0) + 1
+	S.glisseEnchaine = os.clock() + 1.6
+	S.glisseTampon = nil
+	jouerSon("glisse")
+end
+
 local function appuiGlisser()
 	local perso = joueur.Character
 	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
@@ -2339,6 +2358,11 @@ local function appuiGlisser()
 		return
 	end
 	local vitesse = S.vitesseH
+	-- glisser JUSTE APRÈS avoir sauté (0,15 s) : les deux touches presque en même temps = slide-jump quand même
+	if not S.vol and os.clock() - (S.sautDebut or 0) < 0.15 and vitesse > 10 then
+		elanSlideJump(hrp)
+		return
+	end
 	-- appui un peu AVANT d'atterrir (ou pendant le vol d'un bumper) : on garde la demande et on glisse dès qu'on
 	-- touche le sol
 	if not S.auSol or S.vol then
@@ -2748,7 +2772,12 @@ local function surPerso(perso)
 		if etat == Enum.HumanoidStateType.Jumping then S.sautDebut = os.clock() end
 		if etat == Enum.HumanoidStateType.Jumping and S.glisse then
 			S.elan = { v = S.glisse.dir * vitesseElan(S.glisse), decolle = os.clock() }
+			S.elanSlide = os.clock()
 			S.glisse = nil
+		elseif etat == Enum.HumanoidStateType.Jumping and not S.vol and S.glisseTampon and os.clock() - S.glisseTampon < 0.5 then
+			-- glissade demandée en l'air, mais on a ressauté dès l'atterrissage (espace maintenu) : slide-jump quand même
+			local r = perso:FindFirstChild("HumanoidRootPart")
+			if r then elanSlideJump(r) end
 		elseif etat == Enum.HumanoidStateType.Jumping and S.elan then
 			-- saut normal pendant qu'on a encore de l'élan : on garde la vitesse ACTUELLE (vecteur), rien de mémorisé
 			S.elan.decolle = os.clock()
@@ -3152,6 +3181,7 @@ local function deplacer(dt, hum, hrp, fige)
 		-- SLIDE-JUMP : sauter pendant une glissade garde sa vitesse en l'air (+15 %)
 		if S.glisse and (S.auSol or os.clock() - (S.dernierSol or 0) < 0.15) then
 			S.elan = { v = S.glisse.dir * vitesseElan(S.glisse), decolle = os.clock() }
+			S.elanSlide = os.clock()
 		end
 		S.accroupi = false
 		S.glisse = nil
@@ -3777,7 +3807,10 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		--  * fini dès qu'on est revenu à la vitesse normale : le Humanoid reprend la main
 		if S.elan then
 			local en = S.elan
-			local base = hum.WalkSpeed -- vitesse normale de cette image (marche 21, visée 12...), mise par deplacer
+			-- vitesse normale de cette image (marche 21, visée 12...), mise par deplacer. Bornée : si on saute dans les
+			-- tout premiers instants d'une glissade, deplacer a encore mis la vitesse de GLISSADE (48) -> l'élan (46)
+			-- paraissait « plus lent que la normale » et était coupé net (bug « si j'enchaîne trop vite », 2026-12-07)
+			local base = math.min(hum.WalkSpeed, 30) -- (marche + boost couteau < 30 ; élan toujours >= ELAN.MIN = 32)
 			if fige or S.glisse or os.clock() < (S.padFin or 0) then
 				S.elan = nil -- figé, nouvelle glissade, ou un jump pad reprend la main
 			else
