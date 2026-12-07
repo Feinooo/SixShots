@@ -134,6 +134,7 @@ local SONS = {
 	-- fondu = secondes d'atténuation à la fin du son (il ne se coupe pas net)
 	-- ids = plusieurs sons : un est tiré au hasard à chaque fois
 	-- debut = secondes à sauter au début du son (si le fichier commence par un silence)
+	-- aigus = baisse des aigus en dB (filtre), ex. -6 : un son moins perçant
 	-- frole = { id = "rbxassetid://...", volume = 0.6 } : son d'une balle qui passe tout près (vide pour l'instant)
 	kill = { ids = { "rbxassetid://126510074595652", "rbxassetid://92724668342418" }, volume = 0.8, vitesse = 1, fondu = 0.35, debut = 0 },
 	-- PIÈCES (2026-12-07, le user : « change le son des coins, je veux un son full dopamine ») : « Retro Coin Collect -
@@ -141,8 +142,8 @@ local SONS = {
 	--   piece    = le son entier (« ba-DING » 8-bit) : les 3 notes du passage de niveau
 	--   pieceTic = sa 2e note seule (on saute les 0,06 s du début) : un « ting » net pour CHAQUE pièce récoltée
 	piece = { id = "rbxassetid://138309872562566", volume = 0.55, vitesse = 1 },
-	pieceTic = { id = "rbxassetid://138309872562566", volume = 0.42, vitesse = 1, debut = 0.06, fin = 0.4 },
-	pieceDing = { id = "rbxassetid://132377870366381", volume = 0.32, vitesse = 1, fondu = 0.8 }, -- « Clear Bell Ding - Daily Sounds » : la dernière pièce
+	pieceTic = { id = "rbxassetid://138309872562566", volume = 0.34, vitesse = 1, debut = 0.06, fin = 0.4, aigus = -7 }, -- (2026-12-07 : un poil moins fort, moins d'aigus)
+	pieceDing = { id = "rbxassetid://132377870366381", volume = 0.28, vitesse = 1, fondu = 0.8, aigus = -4 }, -- « Clear Bell Ding - Daily Sounds » : la dernière pièce
 	piecePop = { id = "rbxassetid://106984966606682", volume = 0.5, vitesse = 1 },                 -- « Cartoon Pop - Daily Sounds » : les pièces jaillissent du corps
 	-- sons libres du Creator Store (Pro Sound Effects et whooshs gratuits)
 	glisse = { id = "rbxassetid://9114658416", volume = 0.45, vitesse = 1.15, fondu = 0.6 },            -- glissade (frottement au sol)
@@ -594,6 +595,13 @@ local function jouerSon(nom, position, volumeMult, vitesseMult)
 	if debut > 0 then son.TimePosition = debut end
 	son.Volume = (s.volume or 0.5) * (variante and variante.volume or 1) * (volumeMult or 1) * (REG.volEffets or 0.8)
 	son.PlaybackSpeed = (s.vitesse or 1) * (vitesseMult or (0.95 + math.random() * 0.1))
+	if s.aigus then -- moins d'aigus : filtre (la bande des aigus, au-dessus de ~4000 Hz, baissée de « aigus » dB)
+		local eq = Instance.new("EqualizerSoundEffect")
+		eq.LowGain = 0
+		eq.MidGain = 0
+		eq.HighGain = s.aigus
+		eq.Parent = son
+	end
 	local hote = son
 	if position then
 		hote = Instance.new("Part")
@@ -1141,6 +1149,28 @@ do
 		f.BackgroundColor3 = Color3.new(0, 0, 0)
 		f.BackgroundTransparency = 0.45
 		placer(f, marge + i * (largeurMoitie + ECART), largeurMoitie)
+	end
+	do -- CONTOUR NOIR autour des 2 parallélogrammes (2026-12-07, le user) : un 2e CanvasGroup un peu plus grand (E px
+		-- de chaque côté) avec, pour chaque moitié, ses 2 côtés penchés + un trait en haut et en bas, juste à l'extérieur
+		-- (l'intérieur vide reste sombre et transparent comme avant)
+		local E = 2
+		local c = Instance.new("CanvasGroup")
+		c.Position = UDim2.fromOffset(76 - E, 20 - E)
+		c.Size = UDim2.fromOffset(LARGEUR + 2 * E, H + 2 * E)
+		c.BackgroundTransparency = 1
+		c.BorderSizePixel = 0
+		c.Parent = UI.vie
+		local d = E / cosP -- épaisseur du trait mesurée à l'horizontale
+		local decal = (H / 2 + E / 2) * math.tan(math.rad(PENTE)) -- le haut part vers la droite, le bas vers la gauche
+		for i = 0, 1 do
+			local x0 = E + marge + i * (largeurMoitie + ECART) -- bord gauche de la moitié, à mi-hauteur
+			for _, cx in ipairs({ x0 - d / 2, x0 + largeurMoitie + d / 2 }) do -- les 2 côtés penchés
+				cadre(c, { AnchorPoint = Vector2.new(0.5, 0.5), Rotation = PENTE, Position = UDim2.new(0, cx, 0.5, 0), Size = UDim2.fromOffset(E, 80), BackgroundColor3 = Color3.new(0, 0, 0) })
+			end
+			for _, hy in ipairs({ { 0, decal }, { H + E, -decal } }) do -- le trait du haut et celui du bas
+				cadre(c, { Position = UDim2.fromOffset(x0 - d + hy[2], hy[1]), Size = UDim2.fromOffset(largeurMoitie + 2 * d, E), BackgroundColor3 = Color3.new(0, 0, 0) })
+			end
+		end
 	end
 	-- chaque couche (traînée, soin, barre) suit un TÉMOIN invisible : majVie anime le témoin (taille, couleur,
 	-- transparence) comme avant, et les 2 moitiés penchées se recalculent
@@ -2011,35 +2041,63 @@ local function formatPieces(n)
 	local r = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
 	return (r:gsub("^,", ""))
 end
+-- DESSIN DE LA PIÈCE (2026-12-07, d'après l'image du user) : pièce d'or « dessin animé » vue un peu de côté (la
+-- tranche orange foncé dépasse à droite), un cercle gravé, un ÉCLAIR jaune clair au milieu et des reflets blancs en
+-- haut à gauche. Tout est en proportions (f doit être carré) : le même dessin sert au compteur, aux « +N », aux
+-- pièces qui volent et aux faces des pièces 3D.
+local function facePiece(f, z)
+	local function rond(taille, couleur, zz, a, b)
+		local o = cadre(f, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(taille, taille), BackgroundColor3 = couleur, ZIndex = zz })
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0.5, 0)
+		c.Parent = o
+		if a then -- dégradé : clair en haut à gauche, plus orange en bas à droite
+			local g = Instance.new("UIGradient")
+			g.Rotation = 45
+			g.Color = ColorSequence.new(a, b)
+			g.Parent = o
+		end
+		return o
+	end
+	local blanc = Color3.new(1, 1, 1)
+	rond(1, blanc, z, Color3.fromRGB(255, 228, 100), Color3.fromRGB(242, 140, 22)) -- la face
+	rond(0.8, Color3.fromRGB(212, 106, 16), z + 1) -- le cercle gravé
+	rond(0.72, blanc, z + 1, Color3.fromRGB(255, 216, 72), Color3.fromRGB(248, 158, 30)) -- l'intérieur
+	-- l'éclair : 3 traits en zigzag, d'abord épais en orange foncé (son contour), puis fins en jaune clair par-dessus
+	local P = { Vector2.new(0.61, 0.24), Vector2.new(0.38, 0.5), Vector2.new(0.62, 0.5), Vector2.new(0.39, 0.77) }
+	for passe, reglage in ipairs({ { 0.15, Color3.fromRGB(194, 84, 12) }, { 0.075, Color3.fromRGB(255, 246, 170) } }) do
+		for k = 1, 3 do
+			local a, b = P[k], P[k + 1]
+			local m, d = (a + b) / 2, b - a
+			cadre(f, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(m.X, m.Y), Size = UDim2.fromScale(d.Magnitude + reglage[1] * 0.8, reglage[1]), Rotation = math.deg(math.atan2(d.Y, d.X)), BackgroundColor3 = reglage[2], ZIndex = z + 1 + passe })
+		end
+	end
+	-- reflet blanc en haut à gauche
+	local r = cadre(f, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.26, 0.31), Size = UDim2.fromScale(0.22, 0.07), Rotation = -50, BackgroundColor3 = blanc, BackgroundTransparency = 0.2, ZIndex = z + 4 })
+	local cr = Instance.new("UICorner")
+	cr.CornerRadius = UDim.new(0.5, 0)
+	cr.Parent = r
+end
+-- la pièce entière (tranche + face) dans un carré h de taille « taille » ; face = un CanvasGroup rond pour l'éclat
 local function dessinerPiece(parent, taille, z)
 	local h = cadre(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(taille, taille), BackgroundTransparency = 1, ZIndex = z })
-	arrondi(cadre(h, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = OR_FONCE, ZIndex = z }), math.ceil(taille / 2)) -- tranche
+	local tranche = cadre(h, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.55, 0.5), Size = UDim2.fromScale(0.9, 1), BackgroundColor3 = Color3.fromRGB(184, 78, 14), ZIndex = z })
+	local ct = Instance.new("UICorner")
+	ct.CornerRadius = UDim.new(0.5, 0)
+	ct.Parent = tranche
 	local face = Instance.new("CanvasGroup") -- découpe l'éclat en rond
 	face.AnchorPoint = Vector2.new(0.5, 0.5)
-	face.Position = UDim2.fromScale(0.5, 0.5)
-	face.Size = UDim2.new(1, -4, 1, -4)
+	face.Position = UDim2.fromScale(0.46, 0.5)
+	face.Size = UDim2.fromScale(0.9, 0.9)
 	face.BackgroundTransparency = 1
 	face.BorderSizePixel = 0
 	face.ZIndex = z + 1
 	face.Parent = h
-	arrondi(face, taille)
-	local fond = cadre(face, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = z + 1 })
-	arrondi(fond, taille)
-	local g = Instance.new("UIGradient")
-	g.Rotation = 90
-	g.Color = ColorSequence.new(OR_CLAIR, Color3.fromRGB(235, 150, 20))
-	g.Parent = fond
-	local d = math.floor(taille * 0.6 + 0.5) -- face intérieure (barillet)
-	local int = arrondi(cadre(face, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(d, d), BackgroundColor3 = Color3.fromRGB(246, 178, 34), ZIndex = z + 2 }), math.ceil(d / 2))
-	contour(int, 1, Color3.fromRGB(200, 118, 14), 0)
-	local trou = math.max(2, math.floor(taille * 0.11 + 0.5))
-	local rayon = taille * 0.17
-	for k = 0, 6 do
-		local a = math.rad(k * 60 - 90)
-		local px, py = (k == 0) and 0 or math.cos(a) * rayon, (k == 0) and 0 or math.sin(a) * rayon
-		arrondi(cadre(int, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, px, 0.5, py), Size = UDim2.fromOffset(trou, trou), BackgroundColor3 = Color3.fromRGB(176, 98, 10), ZIndex = z + 3 }), math.ceil(trou / 2))
-	end
-	local eclat = cadre(face, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(-0.4, 0, 0.5, 0), Size = UDim2.new(0, math.max(3, taille * 0.18), 2, 0), Rotation = 25, BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.25, ZIndex = z + 4 })
+	local cf = Instance.new("UICorner")
+	cf.CornerRadius = UDim.new(0.5, 0)
+	cf.Parent = face
+	facePiece(face, z + 1)
+	local eclat = cadre(face, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(-0.4, 0, 0.5, 0), Size = UDim2.new(0, math.max(3, taille * 0.18), 2, 0), Rotation = 25, BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.25, ZIndex = z + 6 })
 	return { h = h, eclat = eclat, taille = taille }
 end
 local function eclatPiece(p)
@@ -2166,24 +2224,30 @@ end
 -- (tout est rangé dans la table rec : le script est à la limite des 200 variables locales de Roblox)
 local rec = { vol3D = {}, vol2D = {}, prochainTic = 0 }
 function rec.piece3D()
-	-- 3 cylindres debout (leur axe X est horizontal), comme la pièce du compteur : la tranche or foncé, la face or
-	-- vif et le centre en relief un peu plus foncé (pas de Neon : il brillait trop, on ne voyait plus une pièce)
+	-- 2 cylindres debout (leur axe X est horizontal) : la tranche orange foncé et la face or, avec le dessin de la
+	-- pièce (cercle gravé + éclair) sur ses 2 côtés ; pas de Neon : il brillait trop, on ne voyait plus une pièce
 	local corps = Instance.new("Part")
 	corps.Name = "PieceKill"
 	corps.Shape = Enum.PartType.Cylinder
 	corps.Size = Vector3.new(0.3, 1.6, 1.6)
-	corps.Color = Color3.fromRGB(176, 98, 10)
+	corps.Color = Color3.fromRGB(206, 104, 24) -- (au soleil, 184/78/14 virait au rouge)
 	corps.Material = Enum.Material.SmoothPlastic
 	corps.Reflectance = 0.1
 	local face = corps:Clone()
-	face.Size = Vector3.new(0.34, 1.3, 1.3)
-	face.Color = Color3.fromRGB(255, 202, 56)
-	face.Reflectance = 0.2
-	local milieu = corps:Clone()
-	milieu.Size = Vector3.new(0.38, 0.66, 0.66)
-	milieu.Color = Color3.fromRGB(240, 162, 26)
-	milieu.Reflectance = 0.2
-	local parts = { corps, face, milieu }
+	face.Size = Vector3.new(0.34, 1.36, 1.36)
+	face.Color = Color3.fromRGB(255, 200, 56)
+	face.Reflectance = 0.15
+	for _, cote in ipairs({ Enum.NormalId.Right, Enum.NormalId.Left }) do
+		local sg = Instance.new("SurfaceGui")
+		sg.Face = cote
+		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		sg.PixelsPerStud = 50
+		sg.LightInfluence = 0 -- les couleurs du dessin telles quelles (éclairée, la pièce brillait trop dans les salles claires)
+		sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		sg.Parent = face
+		facePiece(cadre(sg, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }), 1)
+	end
+	local parts = { corps, face }
 	for _, p in ipairs(parts) do
 		p.Anchored = true
 		p.CanCollide = false
@@ -2194,37 +2258,18 @@ function rec.piece3D()
 	end
 	return parts
 end
-function rec.piece2D()
-	local h = Instance.new("Frame") -- la tranche (on écrase sa largeur pour la faire tourner)
+function rec.piece2D() -- même dessin que la pièce du compteur (sans l'éclat), dans un carré h qu'on écrase pour la faire tourner
+	local h = Instance.new("Frame")
 	h.AnchorPoint = Vector2.new(0.5, 0.5)
-	h.BackgroundColor3 = OR_FONCE
+	h.BackgroundTransparency = 1
 	h.BorderSizePixel = 0
 	h.ZIndex = 52
-	local face = Instance.new("Frame")
-	face.AnchorPoint = Vector2.new(0.5, 0.5)
-	face.Position = UDim2.fromScale(0.5, 0.5)
-	face.Size = UDim2.fromScale(0.8, 0.8)
-	face.BackgroundColor3 = Color3.new(1, 1, 1)
-	face.BorderSizePixel = 0
-	face.ZIndex = 53
-	face.Parent = h
-	local g = Instance.new("UIGradient")
-	g.Rotation = 90
-	g.Color = ColorSequence.new(OR_CLAIR, Color3.fromRGB(235, 150, 20))
-	g.Parent = face
-	local milieu = Instance.new("Frame")
-	milieu.AnchorPoint = Vector2.new(0.5, 0.5)
-	milieu.Position = UDim2.fromScale(0.5, 0.5)
-	milieu.Size = UDim2.fromScale(0.45, 0.45)
-	milieu.BackgroundColor3 = Color3.fromRGB(246, 178, 34)
-	milieu.BorderSizePixel = 0
-	milieu.ZIndex = 54
-	milieu.Parent = h
-	for _, o in ipairs({ h, face, milieu }) do
-		local c = Instance.new("UICorner")
-		c.CornerRadius = UDim.new(0.5, 0)
-		c.Parent = o
-	end
+	local tranche = cadre(h, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.55, 0.5), Size = UDim2.fromScale(0.9, 1), BackgroundColor3 = Color3.fromRGB(184, 78, 14), ZIndex = 52 })
+	local ct = Instance.new("UICorner")
+	ct.CornerRadius = UDim.new(0.5, 0)
+	ct.Parent = tranche
+	local face = cadre(h, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.46, 0.5), Size = UDim2.fromScale(0.9, 0.9), BackgroundTransparency = 1, ZIndex = 53 })
+	facePiece(face, 53)
 	h.Parent = gui
 	return h
 end
@@ -2269,9 +2314,10 @@ function rec.arrivee(c)
 		local g = c.groupe
 		g.arrivees += 1
 		local k, derniere = g.arrivees, g.arrivees >= g.n
-		-- de plus en plus aigu : 8 demi-tons de la 1re à la dernière pièce (+1 demi-ton par kill de la série, 3 max)
-		local demiTons = math.min(math.max((g.serie or 1) - 1, 0), 3) + 8 * (k - 1) / math.max(1, g.n - 1)
-		jouerSon("pieceTic", nil, 0.85 + 0.25 * k / g.n, 0.92 * 2 ^ (demiTons / 12))
+		-- de plus en plus aigu : 7 demi-tons de la 1re à la dernière pièce (+1 demi-ton par kill de la série, 2 max) ;
+		-- (2026-12-07, le user : « enlève un peu d'aigu ») on part plus grave qu'avant (0,8 au lieu de 0,92)
+		local demiTons = math.min(math.max((g.serie or 1) - 1, 0), 2) + 7 * (k - 1) / math.max(1, g.n - 1)
+		jouerSon("pieceTic", nil, 0.85 + 0.25 * k / g.n, 0.8 * 2 ^ (demiTons / 12))
 		piecesCible += c.valeur
 		piecesValeur.Value = piecesCible
 		rec.plus(c.valeur, derniere)
@@ -2283,7 +2329,7 @@ function rec.arrivee(c)
 		giclerPieces(place.AbsolutePosition - UI.combat.AbsolutePosition + place.AbsoluteSize / 2, derniere and 10 or 2, derniere and 38 or 20)
 		if derniere then
 			tournerPiece(UI.piecesIcone)
-			jouerSon("pieceDing", nil, 1, 1.2)
+			jouerSon("pieceDing", nil, 1, 1.05)
 			UI.piecesTrait.Transparency = 0
 			UI.piecesTrait.Thickness = 2.5
 			TweenService:Create(UI.piecesTrait, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 0.45, Thickness = 1.5 }):Play()
