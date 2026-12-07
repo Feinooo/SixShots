@@ -67,6 +67,10 @@ blender --background --factory-startup --python blender/sheriff.py -- <dossier_r
 
 Utiliser des chemins absolus. Même chose avec `map_arcade.py`. Pour `couteau.py`, le 2e argument est le **dossier** où écrire `Knife.fbx` et `Bras.fbx`.
 
+## Passation
+
+Pour reprendre le projet (autre développeur ou autre IA) : [docs/PASSATION_GEMINI.md](docs/PASSATION_GEMINI.md).
+
 ## Note
 
 Le code et les commentaires sont en français, le jeu est en anglais. Les sons et images qui n'appartiennent pas au projet ne sont pas inclus dans le dépôt.

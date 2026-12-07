@@ -1,0 +1,133 @@
+# Passation : Six Shots → Gemini NEON
+
+Ce document résume tout ce qui a été fait sur le projet depuis le 2026-11-30, comment on travaille, et les règles à respecter. Lis-le en entier avant de toucher à quoi que ce soit. Mis à jour le 2026-12-08.
+
+## 1. Le projet en 30 secondes
+
+**Six Shots** est un jeu Roblox de combat en arène à la première personne. Chaque joueur a un **revolver (le « Sheriff », 6 balles)** et un **couteau**. Match à mort jusqu'à 40 kills, 8 combattants (les places libres sont prises par des bots).
+
+Il est **inspiré des mécaniques** du jeu « Arène des revolvers », mais on garde **notre nom, nos maps, nos skins et nos sons**. On ne recopie ni les assets, ni les sons, ni les modèles d'un autre jeu. Les clips d'autres jeux servent de **référence de ressenti** (mouvement, hitbox, HUD, couleurs), jamais de matière à extraire.
+
+- Dépôt GitHub **public** : `Feinooo/SixShots` (branche `main`). Pousser après chaque commit.
+- Dossier local : `C:\Users\User\Documents\SixShots`.
+- Le code et les commentaires sont en **français**. Le texte affiché dans le jeu est en **anglais**. Pas d'emoji ni d'icônes dans les menus.
+
+## 2. Qui est le user et comment il travaille
+
+- Francophone, débutant en Roblox, ton familier : **réponds en français, simplement**.
+- Il veut qu'on **agisse sans demander** et qu'on **commite après chaque modif**.
+- Il envoie ses idées par **captures d'écran** (`C:\Users\User\Pictures\Screenshots`), par **clips Medal** (`C:\Medal\Clips\Roblox`), et par **schémas Excalidraw** (.svg). Un schéma se lit en le rendant avec `msedge --headless --screenshot`, puis en mesurant les positions en % de l'écran. Flèches orange = profondeur.
+- Il rejette vite ce qui « fait IA » ou trop chargé. Quand sa demande est ambiguë, propose 2-3 croquis ASCII au choix plutôt que de deviner.
+- Il fait tourner plusieurs IA en parallèle : **une session = une zone**. Ne sors pas de ta zone (scripts de jeu, modèles 3D, ou maps) sans qu'il le demande, sinon tu écrases le travail d'une autre session. Avant de modifier un fichier, regarde `git status` : s'il a des modifs non commitées, ne les mélange pas aux tiennes.
+- Après chaque changement, **rappelle-lui de sauvegarder/publier la place dans Studio**.
+- Vocabulaire : pour lui, **« bumpers » = les jump pads** (les ronds lumineux qui font rebondir), pas les murs.
+
+## 3. Architecture du code
+
+Dans le dépôt :
+
+| Fichier | Dans Studio | Rôle |
+|---|---|---|
+| `src/ServerScriptService/ArenaServer.server.lua` | `ServerScriptService.Script` | Serveur : matchs, maps, tirs, bots, scores, sauvegardes, lumière |
+| `src/StarterPlayerScripts/ArenaJeu.client.lua` | `StarterPlayerScripts.ClientJeu` | Client en jeu : caméra FPS, armes, gestes, HUD, sons |
+| `src/StarterPlayerScripts/ArenaMenu.client.lua` | `StarterPlayerScripts.ClientMenu` | Menu 3D, loadout, classements, réglages |
+| `src/ReplicatedStorage/AnimsSkins.lua` | `ReplicatedStorage.AnimsSkins` | Animations propres aux skins (Gaia) |
+| `blender/*.py` | — | Scripts qui modélisent armes, bras, maps (voir §8) |
+
+Notions clés :
+
+- **Remotes** dans `ReplicatedStorage.ArenaRemotes` : `Jouer`, `Tir`, `Touche`, `Kill`, `Niveau`, `Actif`, `Admin`, `AdminTest`, etc.
+- **CONFIG** en haut du serveur : réglages (vitesses, bots, balles, hitbox, surfaces…). Le client lit une copie via l'attribut `Config`.
+- **ClientJeu est à la limite des 200 variables locales** du chunk principal (erreur « Out of local registers »). Tout code neuf va dans un bloc `do ... end` ou dans une fonction.
+- Les maps sont construites par le serveur. L'**Arcade** vient d'un modèle Blender importé (`ServerStorage.MapArcade`), les 6 autres (DUNES, DOCKS, WAREHOUSE, ROOFTOP, OUTPOST, TEMPLE) sont générées par code.
+- `ServerStorage` garde les anciennes versions des modèles (`*_ancien`) : ne les supprime pas.
+
+## 4. Ce qui a été fait, dans l'ordre
+
+1. **2026-11-30 / 12-01 : base du jeu.** Match à mort, vote de maps, menu 3D (PLAY / LOADOUT / LEADERBOARDS / SETTINGS), top 100 en OrderedDataStore, réglages sauvegardés, caméra FPS faite main, touches modifiables. Vol de vie : +20 PV par kill, **pas de régénération**. Mort = 10 s de spectateur (3e personne), Espace pour réapparaître.
+2. **12-01 → 12-03 : armes et bras dans Blender.** Sheriff (plusieurs versions), couteau (baïonnette), bras bloc style Roblox R6. Gestes humains (sortie lancée du couteau, coups, inspections), copiés au pixel depuis des clips de référence ou depuis des schémas du user. 4 coups de couteau enchaînés, extraits d'une animation FBX qu'il a fournie.
+3. **12-01 → 12-03 : map Arcade** faite en Blender (v1 à v3e) : grille de 4 studs, rampes, jump pads, murs modernisés. Plusieurs allers-retours de DA (nuit annulée, ombres retirées).
+4. **12-03 : tirs et hitbox.** Lag compensation (historique 30 Hz), balles physiques (vitesse, gravité, ricochets, pénétration), mode admin (F2 invincible, F3 mannequin, F4 les retirer, F5 bots en pause, F6 debug balle, F8 ralenti).
+5. **12-04 : skins du Sheriff.** Neo-Cyber puis **Gaia** (principal, avec animations dans `AnimsSkins`). Hitbox finale = celle d'« Arène des revolvers » : le **client décide** du touché, le serveur vérifie. Tête = 667, corps = 100 (un kill en un tir au corps).
+6. **12-04 : mouvement nerveux.** Marche 21, saut, glissade (48 → 24), slide-jump enchaîné, bumpers.
+7. **12-06 / 12-07 : bots, sons, fluidité.** Bots déguisés en joueurs (pseudos et skins de départ Roblox), réglage de difficulté **validé par le user** (voir §6). Sons 3D des tirs adverses. Collision désactivée entre persos.
+8. **12-07 : HUD refait** d'après ses clips : barre de vie en 2 parallélogrammes (bleu / orange / rouge, **jamais de vert**), cartes d'armes avec le modèle 3D, fil des kills en couleur, flamme de série animée, compteur de pièces avec récolte 3D, touche Q (arme rapide), couteau en continu en restant appuyé.
+9. **12-07 soir / 12-08 : DA « full saturée »** (commits 6c46604, 8e1026e, a7d299e) :
+   - lumière plein jour, ciel cyan, ombres bleutées, saturation 0.45 sur toutes les maps (`saturer()` dans `appliquerLumiere`, `STYLE_SATURE`) ;
+   - LEVEL UP refait : un seul bandeau penché (style HUD), un son par geste, sons montés deux fois à sa demande ;
+   - **map Arcade façon Arène** : surfaces classiques de Roblox (studs sur les dessus, treillis en losanges sur les côtés) en calques `Texture` transparents (`CONFIG.SURFACES`, `poserSurfaces`), sol vert menthe, murs bleu lavande, plateformes crème ;
+   - sons des pièces baissés d'environ 25 %.
+
+L'historique complet est dans `git log` (plus de 200 commits). La mémoire détaillée de Claude (plus de 100 Ko, commit par commit) existe côté Claude : demande au user ou à Claude de t'en extraire un passage précis si tu en as besoin.
+
+## 5. Règles à ne JAMAIS enfreindre
+
+- **Ne touche pas à la difficulté des bots** (`CONFIG.BOT`) sauf demande explicite. Valeurs validées : `CADENCE 3.0, PRECISION 0.09, VUE 120, TETE 0.01, REACTION 1.5, PORTEE 60`. S'il demande de les changer, fais de **petits pas** : il les trouve souvent trop forts.
+- **Sons** : uniquement des sons **sous licence** du Creator Store / Toolbox. On n'extrait **jamais** un son d'un clip ou d'un autre jeu. Pour imiter un timbre, on mesure une empreinte et on cherche un son libre équivalent.
+- **Dépôt public** : ne commite jamais un fichier qui n'est pas à lui (photos du web, sons d'artistes, clips). Les `*.mp3 *.mp4 *.webp` sont ignorés. Pas d'adresse e-mail ni d'identifiant personnel dans le code ou les docs.
+- **Ne repropose pas** ce qu'il a refusé : spectateur à la 1re personne, HUD « verre fumé + barillet », vert sur la barre de vie, panneaux sombres derrière le HUD, mode nuit sur l'Arcade.
+- **Ne recrée pas** un jeu existant (noms, personnages, art, musique, niveaux). On s'inspire des mécaniques seulement.
+- **Ne supprime pas** ses fichiers (il dit « déplace, ne supprime pas »). Les médias non libres sont dans `C:\Users\User\Documents\SixShots_fichiers_prives`.
+- Commits : compte `Feinooo`, e-mail noreply `352295476+Feinooo@users.noreply.github.com`. Termine le message par la ligne de co-auteur demandée par ton outil.
+
+## 6. Réglages de référence à connaître
+
+- **Bots** : voir §5.
+- **Mouvement** : marche 21 ; visée 12 ; glissade 48 → 24 en ~0,85 s ; saut ~6,6 studs ; slide-jump 44-48 tenu sur plusieurs enchaînements.
+- **Dégâts** : Sheriff tête 667, corps/membre 100 ; couteau 50 par coup (la barre de vie = 2 moitiés).
+- **Pièces et niveau** : sons `piece` 0.4, `pieceTic` 0.2, `pieceDing` 0.18, `piecePop` 0.38 ; LEVEL UP : whoosh 0.65, impact 0.85, fanfare 0.78, tic 0.42, ding 0.5, pop 0.72, éclat 0.4 (table `SONS` dans ClientJeu).
+- **Arcade** (`THEME_ARCADE`) : sol 40,200,80 ; murs 105,118,235 ; pilastres 50,75,215 ; plateformes 240,235,215 ; structures orange 255,132,0 ; pads jaunes 255,214,0. Un vert plus bleu tourne au cyan sous la lumière bleutée.
+- **Retours en arrière faciles** : `STYLE_SATURE = false` (lumière), `CONFIG.SURFACES = nil` (retour au quadrillage), `THEME_ARCADE = nil` (couleurs par nom).
+
+## 7. Comment travailler concrètement
+
+### Avec Roblox Studio (via MCP)
+
+- Les scripts sont modifiés **directement dans Studio** (`multi_edit`, en mode **Edit**, jamais pendant un Play) **et** dans les fichiers du dépôt. Les deux doivent rester **identiques**. Vérifie avec une somme Adler-32 des deux côtés (en retirant les `\r` et le BOM) : même taille, même somme.
+- Studio **ne peut pas lire GitHub ni localhost** (liste d'autorisation HTTP) : on reporte les modifs par blocs de remplacement exacts.
+- Le script serveur s'appelle `game.ServerScriptService.Script`.
+- **Tester en Play** : côté client, `ReplicatedStorage.ArenaRemotes.Jouer:FireServer(true)` lance un match. Envoie `RE.Actif:FireServer()` toutes les 2 s dans un `task.spawn`, sinon l'anti-AFK (30 s) te renvoie au menu. Les attributs posés par le client ne remontent pas au serveur : lis-les côté client. Test du LEVEL UP : côté serveur, `ArenaRemotes.Niveau:FireClient(joueur, niveau, 25)`.
+- **Captures** : `screen_capture` marche si la fenêtre Studio est au premier plan. Hors focus, Studio tourne à ~15 i/s : inutile pour mesurer des fps ou un geste rapide.
+- Toujours lire la **Sortie** après un test. Une erreur de script serveur peut bloquer tout le menu.
+
+### Pièges Roblox rencontrés
+
+- Un script en jeu ne peut **pas** régler un `MaterialVariant` (capacité manquante, plante le serveur). `MaterialService.ArenaMat` est créé en mode Edit, le serveur vérifie juste qu'il existe.
+- `Lighting.Technology` est illisible depuis `execute_luau`.
+- Les `SurfaceType` ne marchent pas sur les MeshParts : d'où les `Texture` par face.
+- Les `BillboardGui` en `AlwaysOnTop` n'apparaissent pas dans les captures Studio.
+
+### Importer une image ou un modèle (Open Cloud)
+
+1. Copier le fichier dans `C:\Users\User\Documents\RobloxImports` (dossier approuvé).
+2. `open_cloud_invoke` : `POST /assets/v1/assets` (type `Decal` pour une image), avec le fichier ; scopes `asset:read` et `asset:write`.
+3. **Attendre la modération** (1 à 3 min) : l'opération renvoie d'abord un identifiant de *decal*, mais l'identifiant de l'**image** utilisable est dans les `childOperations` (`ModerationPending ids`). Vérifier avec `GET /assets/v1/assets/<id>?readMask=moderationResult,state`.
+4. Un modèle FBX : `insert_asset` dans `ReplicatedStorage`, puis renommer (`SheriffMesh`, `KnifeMesh`, `BrasMesh`, `MapArcade` dans `ServerStorage`). Après un réimport, remettre à la main les `SurfaceAppearance` (PBR) et la `CollisionFidelity`.
+
+### Outils sur la machine
+
+- Pas de Python ni de Node. Utiliser **PowerShell**, **Git Bash**, **ffmpeg** (celui de Medal : `C:\Users\User\AppData\Local\Medal\recorder-2649.4062.1\ffmpeg7.exe`) et le **Python de Blender**.
+- Extraire des images d'un clip : ffmpeg (`-ss <temps> -frames:v 1`), puis comparer côte à côte avec une capture du jeu (`vstack`/`hstack`). C'est la méthode qui marche le mieux pour coller à une référence.
+
+## 8. Blender
+
+- Blender 5.3 : `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`. Il y a un **MCP Blender** : travaille **dans le Blender ouvert du user** (en direct), pas en arrière-plan, sauf pour exporter.
+- Scripts : `sheriff.py`, `couteau.py` (couteau + bras), `map_arcade.py`, `build_sheriff.py` (Neo-Cyber), `build_sheriff_gaia.py` (Gaia). Les armes sont modélisées **par script** : modifie le script, ne bidouille pas le .blend à la main.
+- Lancer en headless : `blender --background --factory-startup --python <script> -- <dossier_rendus> <fichier.fbx>` avec des **chemins absolus**.
+- Une skill locale `blender-armes` existe côté Claude (studio de rendu, goûts du user). Si tu as accès à des règles équivalentes, utilise-les.
+- **Zone 3D** : modèles d'armes, bras et maps. Ne touche au serveur que pour brancher une map (palette, marqueurs), jamais au gameplay.
+
+## 9. Idées en attente / à vérifier
+
+- Le user doit tester la nouvelle DA et les sons (pièces, LEVEL UP) et donner son avis.
+- Les murs de bord de DOCKS (et peut-être d'autres maps) ne font que 7 studs : un slide-jump peut sortir de la map.
+- Les 6 autres maps sont encore générées par code ; la suite logique est de les refaire dans la même DA que l'Arcade (une couleur de map, 60 % neutre / 30 % couleur / 10 % accents).
+- Les skins des bots : il fera modéliser un skin dédié plus tard.
+
+## 10. Avant de commencer (checklist)
+
+1. `git pull` puis `git status` : y a-t-il des modifs non commitées d'une autre session ?
+2. Relis §5 (règles) et §6 (réglages).
+3. Demande-toi dans quelle zone tu es (scripts / 3D / maps) et reste dedans.
+4. Modifie Studio **et** le dépôt, compare les sommes, teste en Play, lis la Sortie.
+5. Commite, pousse, rappelle au user de **sauvegarder la place**.
