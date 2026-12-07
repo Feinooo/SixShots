@@ -1515,7 +1515,7 @@ end
 local function publierScores()
 	local liste = {}
 	for _, s in pairs(scores) do
-		table.insert(liste, { n = s.nom, k = s.kills, m = s.morts, u = s.userId })
+		table.insert(liste, { n = s.nom, k = s.kills, m = s.morts, u = s.userId, s = s.serie or 0 }) -- s = série de kills en cours (badge sur les portraits)
 	end
 	table.sort(liste, function(a, b)
 		if a.k ~= b.k then return a.k > b.k end
@@ -2392,6 +2392,7 @@ surMort = function(fiche)
 	local numero = manche.numero
 	local sv = scores[fiche.cle]
 	if sv and enCours then sv.morts += 1 end
+	if sv then sv.serie = 0 end -- mort : sa série de kills s'arrête
 	if fiche.joueur and donnees[fiche.joueur] then donnees[fiche.joueur].morts += 1 end
 
 	local att = fiche.derniereAttaque
@@ -2401,6 +2402,7 @@ surMort = function(fiche)
 		local sk = scores[tueur.cle]
 		if sk then sk.kills += 1 end
 		tueur.serie = (tueur.serie or 0) + 1
+		if sk then sk.serie = tueur.serie end
 		if tueur.joueur then
 			tueur.joueur:SetAttribute("Serie", tueur.serie)
 			local gain = recompenserKill(tueur.joueur, att.tete, tueur.serie)

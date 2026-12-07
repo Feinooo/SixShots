@@ -870,6 +870,31 @@ local function ombreCoin(parent, droite)
 	gh.Parent = f
 	return groupe
 end
+-- balles : jaune = chargée, sombre = vide (clip du user)
+local JAUNE_BALLE = Color3.fromRGB(255, 198, 45)
+local VIDE_BALLE = Color3.fromRGB(40, 42, 50)
+-- cartes d'armes : fond, et couleur de RARETÉ d'un skin d'après son prix (gris = de base ... orange = légendaire)
+local FOND_CARTE = Color3.fromRGB(34, 36, 44)
+local RARETES = {
+	{ 0, Color3.fromRGB(125, 132, 146) }, { 300, Color3.fromRGB(80, 195, 110) }, { 1000, Color3.fromRGB(70, 140, 255) },
+	{ 3000, Color3.fromRGB(165, 90, 245) }, { 8000, Color3.fromRGB(255, 165, 40) },
+}
+local function couleurRarete(prix)
+	local c = RARETES[1][2]
+	for _, r in ipairs(RARETES) do
+		if (prix or 0) >= r[1] then c = r[2] end
+	end
+	return c
+end
+local function infosSkin(id)
+	local ok, liste = pcall(function() return HttpService:JSONDecode(ReplicatedStorage:GetAttribute("Skins") or "[]") end)
+	if ok and type(liste) == "table" then
+		for _, s in ipairs(liste) do
+			if s.id == id then return s end
+		end
+	end
+	return nil
+end
 
 -- réticule (même dessin que l'aperçu du menu)
 local function construireViseur(parent, r)
@@ -991,26 +1016,40 @@ end
 
 -- munitions (bas droite)
 do
-	UI.mun = cadre(UI.combat, {
-		AnchorPoint = TACTILE and Vector2.new(1, 0) or Vector2.new(1, 1),
-		Position = TACTILE and UDim2.new(1, -20, 0, 60) or UDim2.new(1, -32, 1, -76),
-		Size = UDim2.fromOffset(210, 84), BackgroundTransparency = 1,
-	})
+	-- (2026-12-07, clip du user) : juste au-dessus des cartes d'armes, [capsules] [gros chiffre] [/6] ; c'est un
+	-- CanvasGroup pour que tout le bloc s'efface d'un coup quand on passe au couteau (et revienne avec le revolver)
+	UI.mun = Instance.new("CanvasGroup")
+	UI.mun.AnchorPoint = TACTILE and Vector2.new(1, 0) or Vector2.new(1, 1)
+	UI.mun.Position = TACTILE and UDim2.new(1, -20, 0, 60) or UDim2.new(1, -28, 1, -110)
+	UI.mun.Size = UDim2.fromOffset(240, 66)
+	UI.mun.BackgroundTransparency = 1
+	UI.mun.BorderSizePixel = 0
+	UI.mun.Parent = UI.combat
 	if not TACTILE then
 		ombreCoin(UI.combat, false)
 		ombreCoin(UI.combat, true)
 	end
-	UI.nomArme = texte(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(200, 16), Text = "SHERIFF", Font = F.titre, TextSize = 13, TextColor3 = THEME.accent, TextStrokeTransparency = 0.7, TextXAlignment = Enum.TextXAlignment.Right })
-	UI.balles = texte(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -46, 0, 12), Size = UDim2.fromOffset(100, 52), Text = "6", Font = F.titre, TextSize = 52, TextStrokeTransparency = 0.7, TextXAlignment = Enum.TextXAlignment.Right })
+	UI.nomArme = texte(UI.mun, { Visible = false, Text = "" }) -- (le nom est maintenant sur la carte de l'arme)
+	UI.balles = texte(UI.mun, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -32, 1, -2), Size = UDim2.fromOffset(80, 52), Text = "6", Font = F.titre, TextSize = 50, TextXAlignment = Enum.TextXAlignment.Right })
+	local tb = Instance.new("UIStroke")
+	tb.Thickness = 2.5
+	tb.LineJoinMode = Enum.LineJoinMode.Round
+	tb.Parent = UI.balles
 	UI.ballesEchelle = Instance.new("UIScale")
 	UI.ballesEchelle.Parent = UI.balles
-	UI.ballesMax = texte(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 34), Size = UDim2.fromOffset(42, 24), Text = "/ 6", Font = F.titre, TextSize = 18, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Right })
-	-- les 6 balles du barillet : des capsules verticales (style « munitions » des FPS récents)
+	UI.ballesMax = texte(UI.mun, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, -10), Size = UDim2.fromOffset(30, 22), Text = "/6", Font = F.titre, TextSize = 19, TextXAlignment = Enum.TextXAlignment.Left })
+	local tm = Instance.new("UIStroke")
+	tm.Thickness = 2
+	tm.LineJoinMode = Enum.LineJoinMode.Round
+	tm.Parent = UI.ballesMax
+	-- les 6 balles du barillet : capsules jaunes (chargées) / sombres (vides), la 1re à partir vers la gauche
 	UI.pastilles = {}
 	for i = 1, 6 do
-		UI.pastilles[i] = arrondi(cadre(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -(i - 1) * 10, 0, 64), Size = UDim2.fromOffset(5, 14), BackgroundColor3 = THEME.texte }), 3)
+		local p = arrondi(cadre(UI.mun, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -84 - (i - 1) * 11, 1, -28), Size = UDim2.fromOffset(7, 20), BackgroundColor3 = JAUNE_BALLE }), 4)
+		contour(p, 1, Color3.new(0, 0, 0), 0.55)
+		UI.pastilles[i] = p
 	end
-	UI.indice = texte(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 82), Size = UDim2.fromOffset(200, 14), Text = "", Font = F.titre, TextSize = 11, TextColor3 = THEME.accent, TextStrokeTransparency = 0.6, TextXAlignment = Enum.TextXAlignment.Right })
+	UI.indice = texte(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(240, 14), Text = "", Font = F.titre, TextSize = 11, TextColor3 = THEME.accent, TextStrokeTransparency = 0.5, TextXAlignment = Enum.TextXAlignment.Right })
 end
 
 -- vie (bas gauche) : gros chiffre + barre moderne (dégâts = traînée blanche, soin = vert) + aides des touches au-dessus
@@ -1070,33 +1109,57 @@ do
 	for i = 1, 3 do
 		cadre(UI.vieFond, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(i / 4, 0), Size = UDim2.new(0, 2, 1, 0), BackgroundColor3 = Color3.fromRGB(12, 12, 16), BackgroundTransparency = 0.25, ZIndex = 4 })
 	end
-	UI.aides = cadre(UI.combat, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 32, 1, -84), Size = UDim2.fromOffset(220, 200), BackgroundTransparency = 1, Visible = not TACTILE })
+	-- touches en COLONNE à gauche, au-dessus de la vie (2026-12-07 : une touche blanche + son action dans une pastille)
+	UI.aides = cadre(UI.combat, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 28, 1, -86), Size = UDim2.fromOffset(240, 300), BackgroundTransparency = 1, Visible = not TACTILE })
 	local l = Instance.new("UIListLayout")
 	l.VerticalAlignment = Enum.VerticalAlignment.Bottom
 	l.SortOrder = Enum.SortOrder.LayoutOrder
-	l.Padding = UDim.new(0, 2)
+	l.Padding = UDim.new(0, 4)
 	l.Parent = UI.aides
 end
 
--- emplacements des armes (bas centre)
+-- CARTES D'ARMES (bas droite, 2026-12-07, clip du user) : une carte par arme avec l'IMAGE 3D de ton skin (le même
+-- modèle que dans ta main), la touche dans un badge blanc, le nom du skin et une barre de la couleur de sa rareté.
+-- L'arme en main : carte allumée, contour blanc, taille normale ; l'autre s'assombrit et rétrécit (voir majMunitions)
 do
 	UI.slots = cadre(UI.combat, {
 		AnchorPoint = TACTILE and Vector2.new(0.5, 1) or Vector2.new(1, 1),
-		Position = TACTILE and UDim2.new(0.5, 0, 1, -20) or UDim2.new(1, -32, 1, -24),
-		Size = UDim2.fromOffset(236, 42), BackgroundTransparency = 1,
+		Position = TACTILE and UDim2.new(0.5, 0, 1, -16) or UDim2.new(1, -28, 1, -20),
+		Size = UDim2.fromOffset(262, 82), BackgroundTransparency = 1,
 	})
 	UI.slot = {}
 	for i, info in ipairs({ { "Sheriff", "SHERIFF", "Arme1" }, { "Knife", "KNIFE", "Arme2" } }) do
-		-- (2026-12-07, style récent : plus de boîte, juste la touche, le nom et un trait dessous - orange = en main)
-		local f = cadre(UI.slots, { Position = UDim2.fromOffset((i - 1) * 124, 0), Size = UDim2.fromOffset(112, 42), BackgroundTransparency = 1 })
-		local trait = arrondi(cadre(f, { Position = UDim2.new(0, 8, 1, -4), Size = UDim2.new(1, -16, 0, 3), BackgroundColor3 = THEME.accent }), 2)
-		local cle = texte(f, { Position = UDim2.fromOffset(8, 2), Size = UDim2.fromOffset(40, 12), Text = "", Font = F.titre, TextSize = 10, TextColor3 = THEME.gris, TextStrokeTransparency = 0.7, TextXAlignment = Enum.TextXAlignment.Left })
-		local nom = texte(f, { Position = UDim2.fromOffset(8, 14), Size = UDim2.new(1, -16, 0, 20), Text = info[2], Font = F.titre, TextSize = 16, TextStrokeTransparency = 0.6, TextXAlignment = Enum.TextXAlignment.Left })
+		local f = arrondi(cadre(UI.slots, {
+			AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0, 63 + (i - 1) * 136, 1, 0), Size = UDim2.fromOffset(126, 78),
+			BackgroundColor3 = FOND_CARTE, BackgroundTransparency = 0.35,
+		}), 10)
+		local echelle = Instance.new("UIScale")
+		echelle.Scale = 0.86
+		echelle.Parent = f
+		local degrade = Instance.new("UIGradient") -- plus sombre en haut, la couleur de la rareté remonte du bas
+		degrade.Rotation = 90
+		degrade.Color = ColorSequence.new(Color3.fromRGB(120, 120, 130), Color3.new(1, 1, 1))
+		degrade.Parent = f
+		local trait = contour(f, 2, Color3.new(1, 1, 1), 1)
+		local vp = Instance.new("ViewportFrame")
+		vp.Position = UDim2.fromOffset(4, 6)
+		vp.Size = UDim2.new(1, -8, 1, -26)
+		vp.BackgroundTransparency = 1
+		vp.Ambient = Color3.fromRGB(175, 175, 185)
+		vp.LightColor = Color3.new(1, 1, 1)
+		vp.LightDirection = Vector3.new(-0.4, -1, -0.6)
+		vp.ImageTransparency = 0.45
+		vp.ZIndex = 2
+		vp.Parent = f
+		local badge = arrondi(cadre(f, { Position = UDim2.fromOffset(7, 7), Size = UDim2.fromOffset(20, 17), BackgroundColor3 = Color3.fromRGB(245, 246, 250), ZIndex = 3, Visible = not TACTILE }), 5)
+		local cle = texte(badge, { Size = UDim2.fromScale(1, 1), Text = "", Font = F.titre, TextSize = 11, TextColor3 = Color3.fromRGB(28, 30, 38), ZIndex = 3 })
+		local nom = texte(f, { Position = UDim2.new(0, 9, 1, -25), Size = UDim2.new(1, -18, 0, 16), Text = info[2], Font = F.titre, TextSize = 13, TextStrokeTransparency = 0.5, TextTransparency = 0.4, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 })
+		local barre = arrondi(cadre(f, { Position = UDim2.new(0, 8, 1, -7), Size = UDim2.new(1, -16, 0, 3), BackgroundColor3 = couleurRarete(0), BackgroundTransparency = 0.6, ZIndex = 3 }), 2)
 		if TACTILE then
-			local b = bouton(f, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "" })
+			local b = bouton(f, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 5 })
 			UI["boutonSlot" .. i] = b
 		end
-		UI.slot[info[1]] = { cadre = f, trait = trait, cle = cle, nom = nom, action = info[3] }
+		UI.slot[info[1]] = { cadre = f, echelle = echelle, trait = trait, vp = vp, badge = badge, cle = cle, nom = nom, barre = barre, action = info[3], defaut = info[2], couleur = couleurRarete(0) }
 	end
 end
 
@@ -1294,18 +1357,84 @@ local function indicateurDegat(position)
 	Debris:AddItem(f, 1.3)
 end
 
+-- IMAGE 3D de l'arme dans sa carte (2026-12-07) : le modèle de ton skin (ArenaModeles, le même que dans ta main),
+-- vu de profil (canon à droite, crosse en bas), un peu incliné. Refaite seulement si l'outil ou son skin change.
+local function trouverOutil(nom)
+	local perso = joueur.Character
+	local sac = joueur:FindFirstChildOfClass("Backpack")
+	local o = (perso and perso:FindFirstChild(nom)) or (sac and sac:FindFirstChild(nom))
+	return (o and o:IsA("Tool")) and o or nil
+end
+local function majCarteArme(nomArme)
+	local s = UI.slot[nomArme]
+	local outil = trouverOutil(nomArme)
+	if not s or not outil then return end
+	local skin = tostring(outil:GetAttribute("Skin") or "")
+	if s.outilImage == outil and s.skinImage == skin then return end
+	s.outilImage, s.skinImage = outil, skin
+	local info = infosSkin(skin)
+	s.couleur = couleurRarete(info and info.prix)
+	s.barre.BackgroundColor3 = s.couleur
+	s.nom.Text = (info and skin ~= "Stock") and string.upper(tostring(info.nom)) or s.defaut
+	if s.actif then s.cadre.BackgroundColor3 = s.couleur:Lerp(Color3.fromRGB(16, 16, 22), 0.55) end
+	s.vp:ClearAllChildren()
+	local source = modeles:FindFirstChild(nomArme .. "_" .. skin) or outil
+	local m = Instance.new("Model")
+	local plusGrande, volMax = nil, 0
+	for _, p in ipairs(source:GetDescendants()) do
+		if p:IsA("BasePart") and p.Transparency < 0.95 then
+			local c = p:Clone()
+			for _, ch in ipairs(c:GetChildren()) do
+				if not (ch:IsA("SurfaceAppearance") or ch:IsA("DataModelMesh") or ch:IsA("Decal")) then ch:Destroy() end
+			end
+			c.Anchored = true
+			c.Parent = m
+			local vol = c.Size.X * c.Size.Y * c.Size.Z
+			if vol > volMax then plusGrande, volMax = c, vol end
+		end
+	end
+	if not plusGrande then return end
+	-- repère de l'arme = celui de sa poignée (Handle) : sur nos modèles le canon / la lame part vers l'AVANT de la
+	-- poignée (LookVector) et le dessus de l'arme est son UpVector (vérifié sur Sheriff et Knife)
+	local poignee = source:FindFirstChild("Handle")
+	m.WorldPivot = (poignee and poignee:IsA("BasePart")) and poignee.CFrame or plusGrande.CFrame
+	local cf, taille = m:GetBoundingBox()
+	local droite, haute = cf.LookVector, cf.UpVector -- canon / pointe à DROITE, dessus en HAUT
+	local regard = haute:Cross(droite)
+	local inc = math.rad(nomArme == "Knife" and 18 or 7) -- un peu incliné, canon vers le haut (le revolver moins, il est haut)
+	local camCF = CFrame.fromMatrix(cf.Position, droite, haute) * CFrame.Angles(0, 0, -inc)
+	local fov = 24
+	local aspect = 118 / 52
+	local largeur = taille.Z * math.cos(inc) + taille.Y * math.sin(inc)
+	local hauteur = taille.Z * math.sin(inc) + taille.Y * math.cos(inc)
+	local t = math.tan(math.rad(fov / 2))
+	local d = math.max((largeur * 0.54) / (t * aspect), (hauteur * 0.54) / t) + taille.X * 0.5
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = fov
+	cam.CFrame = camCF - regard * d
+	cam.Parent = s.vp
+	s.vp.CurrentCamera = cam
+	m.Parent = s.vp
+end
+
 local function majMunitions()
 	local couteau = S.outil and S.outil.Name == "Knife"
-	UI.nomArme.Text = couteau and "KNIFE" or "SHERIFF"
+	majCarteArme("Sheriff")
+	majCarteArme("Knife")
+	-- les MUNITIONS s'effacent quand on passe au couteau et reviennent avec le revolver (clip du user)
+	local visible = S.outil ~= nil and not couteau
+	if UI.munVisible ~= visible then
+		UI.munVisible = visible
+		TweenService:Create(UI.mun, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { GroupTransparency = visible and 0 or 1 }):Play()
+	end
 	-- pendant la recharge, on affiche les balles qui reviennent une par une
 	local n = (S.rechargeDebut and S.ballesAffichees) or S.balles
-	UI.balles.Text = couteau and "" or tostring(n)
-	UI.ballesMax.Visible = not couteau
-	UI.balles.TextColor3 = (not couteau and n <= 1) and THEME.rouge or THEME.texte
-	UI.nomArme.Visible = not couteau -- au couteau : la case KNIFE en bas est déjà allumée
-	for i, f in ipairs(UI.pastilles) do
-		f.Visible = not couteau
-		f.BackgroundTransparency = (i <= n) and 0 or 0.75
+	if not couteau then
+		UI.balles.Text = tostring(n)
+		UI.balles.TextColor3 = n <= 1 and THEME.rouge or THEME.texte
+		for i, f in ipairs(UI.pastilles) do
+			f.BackgroundColor3 = (i <= n) and JAUNE_BALLE or VIDE_BALLE
+		end
 	end
 	if couteau then
 		UI.indice.Text = ""
@@ -1316,11 +1445,23 @@ local function majMunitions()
 	else
 		UI.indice.Text = ""
 	end
+	-- cartes : celle de l'arme en main s'allume (couleur de sa rareté, contour blanc, taille normale), l'autre
+	-- s'assombrit et rétrécit
 	for nom, s in pairs(UI.slot) do
-		local actif = S.outil and S.outil.Name == nom
-		s.trait.BackgroundColor3 = actif and THEME.accent or THEME.texte
-		s.trait.BackgroundTransparency = actif and 0 or 0.8
-		s.nom.TextColor3 = actif and THEME.texte or THEME.gris
+		local actif = S.outil ~= nil and S.outil.Name == nom
+		if s.actif ~= actif then
+			s.actif = actif
+			local ti = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+			TweenService:Create(s.echelle, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = actif and 1 or 0.86 }):Play()
+			TweenService:Create(s.trait, ti, { Transparency = actif and 0 or 1 }):Play()
+			TweenService:Create(s.cadre, ti, {
+				BackgroundTransparency = actif and 0.08 or 0.35,
+				BackgroundColor3 = actif and s.couleur:Lerp(Color3.fromRGB(16, 16, 22), 0.55) or FOND_CARTE,
+			}):Play()
+			TweenService:Create(s.vp, ti, { ImageTransparency = actif and 0 or 0.45 }):Play()
+			TweenService:Create(s.nom, ti, { TextTransparency = actif and 0 or 0.4 }):Play()
+			TweenService:Create(s.barre, ti, { BackgroundTransparency = actif and 0 or 0.6 }):Play()
+		end
 	end
 end
 
@@ -1379,9 +1520,9 @@ end
 local function popBalle(i)
 	local f = UI.pastilles[i]
 	if f then
-		f.BackgroundColor3 = THEME.accent
-		f.Size = UDim2.fromOffset(5, 20)
-		TweenService:Create(f, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(5, 14), BackgroundColor3 = THEME.texte }):Play()
+		f.BackgroundColor3 = Color3.new(1, 1, 1)
+		f.Size = UDim2.fromOffset(7, 27)
+		TweenService:Create(f, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(7, 20), BackgroundColor3 = JAUNE_BALLE }):Play()
 	end
 	UI.ballesEchelle.Scale = 1.28
 	TweenService:Create(UI.ballesEchelle, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
@@ -1389,45 +1530,47 @@ end
 
 local function construireAides()
 	for _, c in ipairs(UI.aides:GetChildren()) do
-		if c:IsA("TextLabel") then c:Destroy() end
+		if c:IsA("GuiObject") then c:Destroy() end
 	end
 	local T = REG.touches
+	-- (2026-12-07, clip du user) : chaque ligne = une pastille sombre avec la TOUCHE (blanche, lettre sombre) puis
+	-- l'action, en colonne à gauche
 	for i, a in ipairs({
 		{ T.Tirer, "Shoot" }, { T.Viser, "Aim" }, { T.Recharger, "Reload" },
 		{ T.Glisser, "Slide" }, { T.Inspecter, "Inspect" }, { T.Arme1, "Sheriff" }, { T.Arme2, "Knife" },
 		{ T.Scores, "Scoreboard" }, { T.Menu, "Menu" },
 		}) do
-		texte(UI.aides, {
-			Size = UDim2.new(1, 0, 0, 15), LayoutOrder = i, RichText = true, TextSize = 12, Font = F.gras,
-			TextColor3 = Color3.fromRGB(215, 218, 225), TextTransparency = 0.15, TextStrokeTransparency = 0.7,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Text = '<font color="#FFB020">' .. echapper(nomTouche(a[1])) .. "</font>   " .. a[2],
-		})
+		local ligne = arrondi(cadre(UI.aides, { Size = UDim2.fromOffset(0, 27), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(14, 15, 20), BackgroundTransparency = 0.35, LayoutOrder = i }), 7)
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft = UDim.new(0, 4)
+		pad.PaddingRight = UDim.new(0, 10)
+		pad.Parent = ligne
+		local ll = Instance.new("UIListLayout")
+		ll.FillDirection = Enum.FillDirection.Horizontal
+		ll.VerticalAlignment = Enum.VerticalAlignment.Center
+		ll.SortOrder = Enum.SortOrder.LayoutOrder
+		ll.Padding = UDim.new(0, 7)
+		ll.Parent = ligne
+		local touche = arrondi(cadre(ligne, { Size = UDim2.fromOffset(21, 20), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(245, 246, 250), LayoutOrder = 1 }), 5)
+		local tp = Instance.new("UIPadding")
+		tp.PaddingLeft = UDim.new(0, 5)
+		tp.PaddingRight = UDim.new(0, 5)
+		tp.Parent = touche
+		local tl = Instance.new("UIListLayout")
+		tl.FillDirection = Enum.FillDirection.Horizontal
+		tl.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		tl.VerticalAlignment = Enum.VerticalAlignment.Center
+		tl.Parent = touche
+		texte(touche, { Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = nomTouche(a[1]), Font = F.titre, TextSize = 11, TextColor3 = Color3.fromRGB(28, 30, 38) })
+		texte(ligne, { Size = UDim2.fromOffset(0, 27), AutomaticSize = Enum.AutomaticSize.X, Text = a[2], Font = F.gras, TextSize = 13, TextStrokeTransparency = 0.8, LayoutOrder = 2 })
 	end
 	UI.aides.Visible = REG.aides and not TACTILE
 	for _, s in pairs(UI.slot) do s.cle.Text = TACTILE and "" or nomTouche(T[s.action]) end
 end
 
--- AIDES DES TOUCHES (2026-12-07) : visibles 12 s à chaque apparition, puis elles s'effacent en douceur (l'écran
--- reste propre pendant le combat ; elles reviennent à la réapparition suivante)
-local function montrerAides()
-	S.aidesJeton = (S.aidesJeton or 0) + 1
-	local jeton = S.aidesJeton
-	for _, c in ipairs(UI.aides:GetChildren()) do
-		if c:IsA("TextLabel") then
-			c.TextTransparency = 0.15
-			c.TextStrokeTransparency = 0.7
-		end
-	end
-	task.delay(12, function()
-		if S.aidesJeton ~= jeton then return end
-		for _, c in ipairs(UI.aides:GetChildren()) do
-			if c:IsA("TextLabel") then
-				TweenService:Create(c, TweenInfo.new(1.2, Enum.EasingStyle.Quad), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
-			end
-		end
-	end)
-end
+-- AIDES DES TOUCHES : toujours affichées (le user les aime comme dans son clip, 2026-12-07 ; avant elles
+-- s'effaçaient au bout de 12 s). Gardée pour l'appel à l'apparition.
+local function montrerAides() end
 
 local function lireReglages()
 	local brut = joueur:GetAttribute("ReglagesActifs")
@@ -1618,7 +1761,22 @@ local function tuilePortrait(rang, s, estMoi, ordre)
 	trait.Thickness = estMoi and 3 or 2.5
 	trait.LineJoinMode = Enum.LineJoinMode.Round
 	trait.Parent = k
-	return { f = f, r = r, k = k, lettre = lettre }
+	-- SÉRIE DE KILLS en cours (2026-12-07, clip du user) : badge « feu » (dégradé jaune -> rouge) « x3 » à cheval sur
+	-- le coin haut droit du portrait, visible dès 2 kills d'affilée ; il « saute » à chaque kill de plus (majPortraits)
+	local serie = arrondi(cadre(f, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(28, 19), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 5, Visible = false }), 9)
+	local feu = Instance.new("UIGradient")
+	feu.Rotation = 90
+	feu.Color = ColorSequence.new(Color3.fromRGB(255, 205, 60), Color3.fromRGB(235, 55, 35))
+	feu.Parent = serie
+	local bordFeu = Instance.new("UIStroke")
+	bordFeu.Color = Color3.new(0, 0, 0)
+	bordFeu.Thickness = 1.5
+	bordFeu.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	bordFeu.Parent = serie
+	local serieTxt = texte(serie, { Size = UDim2.fromScale(1, 1), Text = "", Font = F.titre, TextSize = 12, TextStrokeTransparency = 0.35, ZIndex = 6 })
+	local serieEchelle = Instance.new("UIScale")
+	serieEchelle.Parent = serie
+	return { f = f, r = r, k = k, lettre = lettre, serie = serie, serieTxt = serieTxt, serieEchelle = serieEchelle }
 end
 
 -- les tuiles sont GARDÉES d'un score à l'autre (on ne change que le rang, les kills et l'ordre) : recréer les têtes
@@ -1651,6 +1809,14 @@ local function majPortraits()
 		t.f.LayoutOrder = ordre
 		t.r.Text = "#" .. rang
 		t.k.Text = tostring(s.k)
+		local sv = tonumber(s.s) or 0 -- série de kills en cours (serveur, publierScores)
+		t.serie.Visible = sv >= 2
+		t.serieTxt.Text = "x" .. sv
+		if sv >= 2 and sv > (t.serieVal or 0) then
+			t.serieEchelle.Scale = 1.6
+			TweenService:Create(t.serieEchelle, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		end
+		t.serieVal = sv
 		gardees[cle] = t
 	end
 	for cle, t in pairs(tuiles) do
