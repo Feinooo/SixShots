@@ -136,6 +136,9 @@ local SONS = {
 	-- debut = secondes à sauter au début du son (si le fichier commence par un silence)
 	-- frole = { id = "rbxassetid://...", volume = 0.6 } : son d'une balle qui passe tout près (vide pour l'instant)
 	kill = { ids = { "rbxassetid://126510074595652", "rbxassetid://92724668342418" }, volume = 0.8, vitesse = 1, fondu = 0.35, debut = 0 },
+	-- PIÈCES GAGNÉES (2026-12-07) : « Coin Pickup - Daily Sounds », son libre du Creator Store fabriqué de zéro (pas
+	-- repris d'un autre jeu), 0,5 s ; joué quand le « +N » arrive dans le compteur en haut à droite
+	piece = { id = "rbxassetid://130378474223829", volume = 0.6, vitesse = 1 },
 	-- sons libres du Creator Store (Pro Sound Effects et whooshs gratuits)
 	glisse = { id = "rbxassetid://9114658416", volume = 0.45, vitesse = 1.15, fondu = 0.6 },            -- glissade (frottement au sol)
 	-- COUTEAU PLUS DOUX (2026-12-06, demande du user : « plus smooth et plus doux ») : swishs feutrés de Pro Sound
@@ -1062,7 +1065,14 @@ do
 		Position = TACTILE and UDim2.new(0, 20, 0, 60) or UDim2.new(0, 32, 1, -26),
 		Size = UDim2.fromOffset(300, 44), BackgroundTransparency = 1,
 	})
-	UI.vieTexte = texte(UI.vie, { Position = UDim2.fromOffset(0, 2), Size = UDim2.fromOffset(68, 40), Text = "100", Font = F.titre, TextSize = 38, TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.6 })
+	-- (2026-12-07, le user : même écriture que le chiffre des balles) : même police + même contour noir épais arrondi
+	UI.vieTexte = texte(UI.vie, { Position = UDim2.fromOffset(0, 2), Size = UDim2.fromOffset(68, 40), Text = "100", Font = F.titre, TextSize = 38, TextXAlignment = Enum.TextXAlignment.Left })
+	do
+		local tv = Instance.new("UIStroke")
+		tv.Thickness = 2.5
+		tv.LineJoinMode = Enum.LineJoinMode.Round
+		tv.Parent = UI.vieTexte
+	end
 	-- indicateur de BOUCLIER (protection d'apparition) à droite de la barre de vie
 	UI.bouclier = cadre(UI.vie, {
 		Position = UDim2.fromOffset(326, 6), Size = UDim2.fromOffset(120, 32),
@@ -1089,7 +1099,8 @@ do
 	texte(UI.bouclier, { Position = UDim2.fromOffset(36, 0), Size = UDim2.fromOffset(80, 32), Text = "SHIELD", Font = F.titre, TextSize = 15, TextColor3 = Color3.fromRGB(150, 225, 255), TextXAlignment = Enum.TextXAlignment.Left })
 	UI.vieEchelle = Instance.new("UIScale")
 	UI.vieEchelle.Parent = UI.vieTexte
-	texte(UI.vie, { Position = UDim2.fromOffset(76, 6), Size = UDim2.fromOffset(80, 12), Text = "HEALTH", Font = F.titre, TextSize = 10, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Left })
+	-- (2026-12-07, le user : même écriture que les noms des cartes d'armes, « SHERIFF » / « KNIFE ») : mêmes réglages
+	texte(UI.vie, { Position = UDim2.fromOffset(78, 2), Size = UDim2.fromOffset(120, 16), Text = "HEALTH", Font = F.titre, TextSize = 13, TextStrokeTransparency = 0.5, TextXAlignment = Enum.TextXAlignment.Left })
 	UI.vieGain = texte(UI.vie, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 4), Size = UDim2.fromOffset(90, 16), Text = "", Font = F.titre, TextSize = 14, TextColor3 = THEME.vert, TextXAlignment = Enum.TextXAlignment.Right, TextTransparency = 1, TextStrokeTransparency = 1 })
 	-- la barre (2026-12-07, le user : « coupe-la en deux, en PARALLÉLOGRAMME, change la couleur ») : 2 parallélogrammes
 	-- de 50 PV (= 1 coup de couteau chacun), bleu vif / orange / rouge selon la vie, relief, éclat qui balaie la barre
@@ -1227,7 +1238,8 @@ end
 -- kill feed
 do
 	-- (2026-12-07, clip du user) : lignes placées à la main (pas de UIListLayout) pour pouvoir les faire défiler
-	UI.feed = cadre(gui, { AnchorPoint = Vector2.new(1, 0), Position = TACTILE and UDim2.new(1, -20, 0, 160) or UDim2.new(1, -24, 0, 16), Size = UDim2.fromOffset(460, 200), BackgroundTransparency = 1 })
+	-- (2026-12-07 : descendu sous le compteur de pièces, qui est maintenant tout en haut à droite)
+	UI.feed = cadre(gui, { AnchorPoint = Vector2.new(1, 0), Position = TACTILE and UDim2.new(1, -20, 0, 176) or UDim2.new(1, -24, 0, 52), Size = UDim2.fromOffset(460, 200), BackgroundTransparency = 1 })
 	-- tes kills « Eliminated NOM », en bas au milieu (au-dessus des boutons sur mobile)
 	UI.elims = cadre(gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, TACTILE and -170 or -120), Size = UDim2.fromOffset(560, 4 * 24), BackgroundTransparency = 1 })
 end
@@ -1679,7 +1691,6 @@ construireAides()
 local FEED_H, FEED_PAS, FEED_MAX = 26, 30, 5
 local FEED_BLEU = Color3.fromRGB(110, 200, 255)
 local FEED_CORAIL = Color3.fromRGB(255, 120, 105)
-local FEED_ROUGE_TETE = Color3.fromRGB(255, 70, 70)
 local feedLignes = {}
 local function feedPlacer()
 	for i, l in ipairs(feedLignes) do
@@ -1696,42 +1707,65 @@ local function feedRetirer(l)
 	feedPlacer()
 end
 -- icônes blanches dessinées avec des cadres (pas d'images) : canon / lame vers la DROITE (vers la victime)
-local FEED_DORE = Color3.fromRGB(255, 200, 50)
--- icône de l'arme, dessinée avec des cadres (pas d'images), canon / lame vers la DROITE (vers la victime).
--- HEADSHOT (comme dans le jeu du clip du user, 2026-12-07) : l'icône passe en sombre sur une case DORÉE
-local function iconeArme(parent, arme, x, dore)
-	local w = dore and 40 or 30
-	local boite = cadre(parent, { Position = UDim2.new(0, x, 0.5, dore and -10 or -7), Size = UDim2.fromOffset(w, dore and 20 or 14), BackgroundColor3 = FEED_DORE, BackgroundTransparency = dore and 0 or 1, ZIndex = 3 })
-	if dore then
-		arrondi(boite, 4)
-		local g = Instance.new("UIGradient")
-		g.Rotation = 90
-		g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(230, 200, 150))
-		g.Parent = boite
-	end
-	local ic = cadre(boite, { Position = UDim2.new(0.5, -15, 0.5, -7), Size = UDim2.fromOffset(30, 14), BackgroundTransparency = 1, ZIndex = 4 })
-	local B = dore and Color3.fromRGB(40, 28, 16) or Color3.new(1, 1, 1)
-	local function bloc(px, py, bw, bh, rot, r)
-		local b = cadre(ic, { Position = UDim2.fromOffset(px, py), Size = UDim2.fromOffset(bw, bh), Rotation = rot or 0, BackgroundColor3 = B, ZIndex = 4 })
+-- (blocs do ... end ci-dessous : le script est à la limite des 200 variables locales de Roblox, chaque bloc n'en garde qu'une)
+local iconeArme, iconeCible
+do
+-- icône de l'arme, dessinée avec des cadres (pas d'images), canon / lame vers la DROITE (vers la victime)
+function iconeArme(parent, arme, x)
+	local ic = cadre(parent, { Position = UDim2.new(0, x, 0.5, -7), Size = UDim2.fromOffset(30, 14), BackgroundTransparency = 1, ZIndex = 3 })
+	local B = Color3.new(1, 1, 1)
+	local function bloc(p, px, py, w, h, rot, r)
+		local b = cadre(p, { Position = UDim2.fromOffset(px, py), Size = UDim2.fromOffset(w, h), Rotation = rot or 0, BackgroundColor3 = B, ZIndex = 3 })
 		if r then arrondi(b, r) end
 		return b
 	end
 	if arme == "Knife" then
-		bloc(0, 5, 9, 4, 0, 2)          -- manche
-		bloc(9, 1, 2, 12)               -- garde
-		bloc(11, 4, 15, 5)              -- lame
-		bloc(22, 3, 7, 4, -14, 1)       -- pointe relevée
+		-- COUTEAU REDESSINÉ (2026-12-07, le user : « petit mauvais affichage ») : pommeau, manche, garde, puis une
+		-- vraie LAME de couteau : dos droit qui redescend un peu vers la pointe, tranchant qui remonte vers elle.
+		-- Elle est faite de 2 bandes l'une sur l'autre, coupées à la hauteur de la pointe ; chaque bande est un
+		-- CanvasGroup (il découpe à ses bords) avec un grand cadre PENCHÉ dedans : en haut le dos, de (11, 0) à la
+		-- pointe (16, 3) ; en bas le tranchant, de (7, 7) à la pointe -> pointe nette, sans marche
+		bloc(ic, 0, 3, 3, 8, 0, 1)      -- pommeau
+		bloc(ic, 2, 4, 9, 6, 0, 2)      -- manche
+		bloc(ic, 11, 1, 3, 12, 0, 1)    -- garde
+		local function bande(y, h)
+			local c = Instance.new("CanvasGroup")
+			c.Position = UDim2.fromOffset(14, y)
+			c.Size = UDim2.fromOffset(16, h)
+			c.BackgroundTransparency = 1
+			c.BorderSizePixel = 0
+			c.ZIndex = 3
+			c.Parent = ic
+			return c
+		end
+		cadre(bande(3, 3), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(8.355, 10.075), Size = UDim2.fromOffset(40, 20), Rotation = 30.96, BackgroundColor3 = B, ZIndex = 3 })  -- dos
+		cadre(bande(6, 4), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(7.439, -7.138), Size = UDim2.fromOffset(40, 20), Rotation = -23.96, BackgroundColor3 = B, ZIndex = 3 }) -- tranchant
 	else
-		bloc(11, 3, 19, 3)              -- canon
-		bloc(7, 2, 9, 7, 0, 2)          -- barillet
-		bloc(3, 2, 6, 5, 0, 1)          -- carcasse / chien
-		bloc(2, 6, 5, 8, 18, 2)         -- crosse
+		bloc(ic, 11, 3, 19, 3)              -- canon
+		bloc(ic, 7, 2, 9, 7, 0, 2)          -- barillet
+		bloc(ic, 3, 2, 6, 5, 0, 1)          -- carcasse / chien
+		bloc(ic, 2, 6, 5, 8, 18, 2)         -- crosse
 	end
-	return w
+	return 30
+end
+-- CIBLE ROUGE = HEADSHOT (2026-12-07) : le même petit logo en bas au milieu (« HEADSHOT ») et dans le fil des kills
+-- en haut à droite (entre l'arme et la victime, à la place de l'ancienne case dorée sur l'arme)
+local ROUGE_CIBLE = Color3.fromRGB(235, 55, 80)
+function iconeCible(parent, x, taille, z)
+	local c = arrondi(cadre(parent, { Position = UDim2.new(0, x, 0.5, -taille / 2), Size = UDim2.fromOffset(taille, taille), BackgroundColor3 = ROUGE_CIBLE, ZIndex = z }), math.ceil(taille / 2))
+	contour(c, 1.5, Color3.new(0, 0, 0), 0.3)
+	local blanc = math.floor(taille * 0.57 + 0.5)
+	local coeur = math.max(2, math.floor(taille * 0.29 + 0.5))
+	arrondi(cadre(c, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(blanc, blanc), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = z + 1 }), math.ceil(blanc / 2))
+	arrondi(cadre(c, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(coeur, coeur), BackgroundColor3 = ROUGE_CIBLE, ZIndex = z + 2 }), math.ceil(coeur / 2))
+	return taille
+end
 end
 -- FLAMME DE SÉRIE (2026-12-07, le user l'adore dans le jeu de son clip) : une flamme en couches (contour sombre,
 -- orange, jaune, coeur clair) + une pastille rouge « xN » en bas à gauche. Une couche = une GOUTTE : un cercle en bas
 -- et un carré tourné au-dessus qui fait la pointe (un peu penchée). Cadre 24 x 30 (dépasse un peu de la ligne).
+local flamme
+do
 local function goutte(parent, cx, bas, d, couleur, z)
 	arrondi(cadre(parent, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromOffset(cx, bas), Size = UDim2.fromOffset(d, d), BackgroundColor3 = couleur, ZIndex = z }), math.ceil(d / 2))
 	local c = d * 0.57
@@ -1779,7 +1813,7 @@ RunService.Heartbeat:Connect(function()
 		end
 	end
 end)
-local function flamme(parent, x, dy, n, z)
+function flamme(parent, x, dy, n, z)
 	local fl = cadre(parent, { Position = UDim2.new(0, x, 0.5, dy), Size = UDim2.fromOffset(24, 30), BackgroundTransparency = 1, ZIndex = z })
 	local pointes = {
 		goutte(fl, 13, 30, 22, Color3.fromRGB(70, 16, 10), z),
@@ -1793,29 +1827,33 @@ local function flamme(parent, x, dy, n, z)
 	texte(b, { Size = UDim2.fromScale(1, 1), Text = "x" .. tostring(n), Font = F.titre, TextSize = 8, ZIndex = z + 5 })
 	return 22
 end
+end
 local function ajouterKillFeed(tueur, victime, arme, tete, serie)
 	local moi = joueur.DisplayName
 	local TS = game:GetService("TextService")
 	local function largeurTexte(t)
 		return TS:GetTextSize(t, 14, F.gras, Vector2.new(1000, 40)).X
 	end
-	-- les morceaux de la ligne, de gauche à droite : [flamme xN si série] tueur [arme (dorée si headshot)] victime
+	-- les morceaux de la ligne, de gauche à droite : [flamme xN si série] tueur [arme] [cible si headshot] victime
 	serie = tonumber(serie) or 0
 	local morceaux = {}
 	if tueur then
 		if serie >= 2 then table.insert(morceaux, { "flamme", serie }) end
 		table.insert(morceaux, { "texte", tueur, "tueur" })
 		table.insert(morceaux, { "arme", arme })
+		if tete then table.insert(morceaux, { "cible" }) end
 		table.insert(morceaux, { "texte", victime, "victime" })
 	else
 		table.insert(morceaux, { "texte", victime, "victime" })
 		table.insert(morceaux, { "gris", "died" })
 	end
 	local function largeurMorceau(m)
-		return (m[1] == "arme" and (tete and 40 or 30)) or (m[1] == "flamme" and 22) or largeurTexte(m[2])
+		return (m[1] == "arme" and 30) or (m[1] == "cible" and 14) or (m[1] == "flamme" and 22) or largeurTexte(m[2])
 	end
 	local function ecart(i)
-		return morceaux[i - 1][1] == "flamme" and 4 or 8
+		if morceaux[i - 1][1] == "flamme" then return 4 end
+		if morceaux[i][1] == "cible" or morceaux[i - 1][1] == "cible" then return 6 end
+		return 8
 	end
 	local largeur = 12
 	for i, m in ipairs(morceaux) do
@@ -1848,7 +1886,9 @@ local function ajouterKillFeed(tueur, victime, arme, tete, serie)
 	for i, m in ipairs(morceaux) do
 		if i > 1 then x += ecart(i) end
 		if m[1] == "arme" then
-			x += iconeArme(fond, m[2], x, tete)
+			x += iconeArme(fond, m[2], x)
+		elseif m[1] == "cible" then
+			x += iconeCible(fond, x, 14, 3)
 		elseif m[1] == "flamme" then
 			x += flamme(fond, x, -15, m[2], 3)
 		else
@@ -1866,11 +1906,16 @@ local function ajouterKillFeed(tueur, victime, arme, tete, serie)
 	task.delay(6, function() feedRetirer(l) end)
 end
 
--- TES KILLS en bas au milieu (2026-12-07, copié des clips du user) : « Eliminated NOM » ou, sur un headshot,
--- [cible rouge] « Headshotted NOM » (comme dans le jeu du clip), puis [pièce] +gain et la flamme xN de ta série.
+-- TES KILLS en bas au milieu (2026-12-07, demandes du user) : « Eliminated NOM » (Eliminated en rouge) ou, sur un
+-- headshot, [cible rouge] « HEADSHOT NOM » (HEADSHOT en rouge plus FONCÉ) ; le NOM est toujours BLANC avec un
+-- contour noir ; puis la flamme xN de ta série. (Plus de pièces ici : elles ont leur compteur en haut à droite.)
 -- Une ligne par kill ; la nouvelle arrive EN DESSOUS avec un « pop » (petite -> taille normale en ~0,15 s), les
 -- autres remontent, chaque ligne reste 2,5 s puis s'efface (4 lignes max)
+local ajouterElimination
+do
 local ELIM_PAS, ELIM_MAX = 28, 4
+local ROUGE_ELIM = Color3.fromRGB(255, 72, 72)   -- « Eliminated » : rouge vif
+local ROUGE_TETE = Color3.fromRGB(200, 18, 34)   -- « HEADSHOT » : rouge plus foncé
 local elimLignes = {}
 local function elimPlacer()
 	local n = #elimLignes
@@ -1885,28 +1930,23 @@ local function elimRetirer(l)
 	TweenService:Create(l, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { GroupTransparency = 1 }):Play()
 	Debris:AddItem(l, 0.35)
 end
-local function ajouterElimination(victime, tete, gain, serie)
+function ajouterElimination(victime, tete, serie)
 	local TS = game:GetService("TextService")
 	local morceaux = {}
 	if tete then
 		table.insert(morceaux, { "cible" })
-		table.insert(morceaux, { "txt", "Headshotted", Color3.fromRGB(255, 70, 80) })
-		table.insert(morceaux, { "txt", tostring(victime), Color3.new(1, 1, 1) })
+		table.insert(morceaux, { "txt", "HEADSHOT", ROUGE_TETE })
 	else
-		table.insert(morceaux, { "txt", "Eliminated", Color3.new(1, 1, 1) })
-		table.insert(morceaux, { "txt", tostring(victime), Color3.fromRGB(255, 210, 60) })
+		table.insert(morceaux, { "txt", "Eliminated", ROUGE_ELIM })
 	end
-	if gain and gain > 0 then
-		table.insert(morceaux, { "piece" })
-		table.insert(morceaux, { "txt", "+" .. tostring(gain), Color3.fromRGB(130, 235, 90) })
-	end
+	table.insert(morceaux, { "txt", tostring(victime), Color3.new(1, 1, 1) })
 	if serie and serie >= 2 then table.insert(morceaux, { "flamme", serie }) end
 	local function largeurMorceau(m)
 		if m[1] == "txt" then return TS:GetTextSize(m[2], 19, F.titre, Vector2.new(1000, 40)).X end
-		return (m[1] == "cible" and 16) or (m[1] == "piece" and 14) or 22
+		return (m[1] == "cible" and 16) or 22
 	end
 	local function ecart(i)
-		return (morceaux[i - 1][1] == "piece" or morceaux[i - 1][1] == "cible") and 4 or 7
+		return morceaux[i - 1][1] == "cible" and 5 or 7
 	end
 	local largeur = 8
 	for i, m in ipairs(morceaux) do
@@ -1927,20 +1967,13 @@ local function ajouterElimination(victime, tete, gain, serie)
 		local w = largeurMorceau(m)
 		if m[1] == "txt" then
 			local t = texte(l, { Position = UDim2.fromOffset(x, 0), Size = UDim2.new(0, w + 2, 1, 0), Text = m[2], Font = F.titre, TextSize = 19, TextColor3 = m[3], TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2 })
-			local trait = Instance.new("UIStroke")
+			local trait = Instance.new("UIStroke") -- contour NOIR net
 			trait.Thickness = 2
-			trait.Transparency = 0.25
+			trait.Transparency = 0
 			trait.LineJoinMode = Enum.LineJoinMode.Round
 			trait.Parent = t
-		elseif m[1] == "cible" then -- cible rouge (headshot)
-			local c = arrondi(cadre(l, { Position = UDim2.new(0, x + 1, 0.5, -7), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = Color3.fromRGB(235, 55, 80), ZIndex = 2 }), 7)
-			contour(c, 1.5, Color3.new(0, 0, 0), 0.3)
-			arrondi(cadre(c, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 3 }), 4)
-			arrondi(cadre(c, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(4, 4), BackgroundColor3 = Color3.fromRGB(235, 55, 80), ZIndex = 4 }), 2)
-		elseif m[1] == "piece" then -- pièce dorée
-			local p = arrondi(cadre(l, { Position = UDim2.new(0, x, 0.5, -7), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = Color3.fromRGB(255, 190, 40), ZIndex = 2 }), 7)
-			contour(p, 1.5, Color3.fromRGB(120, 70, 10), 0)
-			arrondi(cadre(p, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(6, 6), BackgroundColor3 = Color3.fromRGB(255, 228, 130), ZIndex = 3 }), 3)
+		elseif m[1] == "cible" then
+			iconeCible(l, x + 1, 15, 2)
 		else
 			flamme(l, x, -15, m[2], 2)
 		end
@@ -1954,6 +1987,236 @@ local function ajouterElimination(victime, tete, gain, serie)
 	if #elimLignes > ELIM_MAX then elimRetirer(elimLignes[1]) end
 	elimPlacer()
 	task.delay(2.5, function() elimRetirer(l) end)
+end
+end
+
+-- COMPTEUR DE PIÈCES (haut droite, 2026-12-07, le user : « un affichage full dopamine pour les petits ») :
+-- une pastille sombre bordée d'or avec une PIÈCE « barillet » dessinée (6 trous, comme le nom du jeu) et le total.
+-- À chaque kill : un « +10 » doré JAILLIT à gauche du compteur (gros pop), file dans la pièce ; à l'arrivée le
+-- son de pièce part (un peu plus aigu à chaque kill de la série), le total DÉFILE jusqu'au nouveau montant en
+-- passant en or, la pastille rebondit, la pièce tourne sur elle-même avec un éclat et des petites pièces giclent.
+-- Passage de niveau : « +25 » plus gros avec « LEVEL UP » devant et 3 notes qui montent.
+local gainPieces
+do
+local OR_CLAIR, OR, OR_FONCE = Color3.fromRGB(255, 236, 140), Color3.fromRGB(255, 196, 40), Color3.fromRGB(150, 85, 10)
+local function formatPieces(n)
+	local s = tostring(math.floor(n + 0.5))
+	local r = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	return (r:gsub("^,", ""))
+end
+local function dessinerPiece(parent, taille, z)
+	local h = cadre(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(taille, taille), BackgroundTransparency = 1, ZIndex = z })
+	arrondi(cadre(h, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = OR_FONCE, ZIndex = z }), math.ceil(taille / 2)) -- tranche
+	local face = Instance.new("CanvasGroup") -- découpe l'éclat en rond
+	face.AnchorPoint = Vector2.new(0.5, 0.5)
+	face.Position = UDim2.fromScale(0.5, 0.5)
+	face.Size = UDim2.new(1, -4, 1, -4)
+	face.BackgroundTransparency = 1
+	face.BorderSizePixel = 0
+	face.ZIndex = z + 1
+	face.Parent = h
+	arrondi(face, taille)
+	local fond = cadre(face, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = z + 1 })
+	arrondi(fond, taille)
+	local g = Instance.new("UIGradient")
+	g.Rotation = 90
+	g.Color = ColorSequence.new(OR_CLAIR, Color3.fromRGB(235, 150, 20))
+	g.Parent = fond
+	local d = math.floor(taille * 0.6 + 0.5) -- face intérieure (barillet)
+	local int = arrondi(cadre(face, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(d, d), BackgroundColor3 = Color3.fromRGB(246, 178, 34), ZIndex = z + 2 }), math.ceil(d / 2))
+	contour(int, 1, Color3.fromRGB(200, 118, 14), 0)
+	local trou = math.max(2, math.floor(taille * 0.11 + 0.5))
+	local rayon = taille * 0.17
+	for k = 0, 6 do
+		local a = math.rad(k * 60 - 90)
+		local px, py = (k == 0) and 0 or math.cos(a) * rayon, (k == 0) and 0 or math.sin(a) * rayon
+		arrondi(cadre(int, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, px, 0.5, py), Size = UDim2.fromOffset(trou, trou), BackgroundColor3 = Color3.fromRGB(176, 98, 10), ZIndex = z + 3 }), math.ceil(trou / 2))
+	end
+	local eclat = cadre(face, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(-0.4, 0, 0.5, 0), Size = UDim2.new(0, math.max(3, taille * 0.18), 2, 0), Rotation = 25, BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.25, ZIndex = z + 4 })
+	return { h = h, eclat = eclat, taille = taille }
+end
+local function eclatPiece(p)
+	p.eclat.Position = UDim2.new(-0.4, 0, 0.5, 0)
+	TweenService:Create(p.eclat, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.new(1.4, 0, 0.5, 0) }):Play()
+end
+local function tournerPiece(p) -- la pièce tourne sur elle-même (on l'écrase sur la largeur, 2 tours)
+	task.spawn(function()
+		for _ = 1, 2 do
+			local a = TweenService:Create(p.h, TweenInfo.new(0.07, Enum.EasingStyle.Sine, Enum.EasingDirection.In), { Size = UDim2.fromOffset(3, p.taille) })
+			a:Play()
+			a.Completed:Wait()
+			local b = TweenService:Create(p.h, TweenInfo.new(0.07, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(p.taille, p.taille) })
+			b:Play()
+			b.Completed:Wait()
+		end
+		eclatPiece(p)
+	end)
+end
+local function giclerPieces(centre, n, portee) -- petites pièces qui giclent autour d'un point (coordonnées écran)
+	for _ = 1, n do
+		local t = math.random(5, 8)
+		local c = arrondi(cadre(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(centre.X, centre.Y), Size = UDim2.fromOffset(t, t), BackgroundColor3 = (math.random() < 0.5) and OR or OR_CLAIR, ZIndex = 51 }), math.ceil(t / 2))
+		contour(c, 1, OR_FONCE, 0)
+		local a = math.random() * math.pi * 2
+		local dist = portee * (0.55 + math.random() * 0.45)
+		local fin = centre + Vector2.new(math.cos(a) * dist, math.sin(a) * dist * 0.8 + 6)
+		TweenService:Create(c, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(fin.X, fin.Y), Size = UDim2.fromOffset(2, 2), BackgroundTransparency = 1 }):Play()
+		local tr = c:FindFirstChildOfClass("UIStroke")
+		if tr then TweenService:Create(tr, TweenInfo.new(0.45), { Transparency = 1 }):Play() end
+		Debris:AddItem(c, 0.5)
+	end
+end
+do
+	UI.pieces = cadre(UI.combat, {
+		AnchorPoint = Vector2.new(1, 0), Position = TACTILE and UDim2.new(1, -20, 0, 134) or UDim2.new(1, -24, 0, 14),
+		Size = UDim2.fromOffset(0, 36), AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = Color3.fromRGB(14, 15, 20), BackgroundTransparency = 0.3, ZIndex = 2,
+	})
+	arrondi(UI.pieces, 18)
+	UI.piecesTrait = contour(UI.pieces, 1.5, OR, 0.45)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 5)
+	pad.PaddingRight = UDim.new(0, 14)
+	pad.Parent = UI.pieces
+	local ll = Instance.new("UIListLayout")
+	ll.FillDirection = Enum.FillDirection.Horizontal
+	ll.VerticalAlignment = Enum.VerticalAlignment.Center
+	ll.SortOrder = Enum.SortOrder.LayoutOrder
+	ll.Padding = UDim.new(0, 8)
+	ll.Parent = UI.pieces
+	local place = cadre(UI.pieces, { Size = UDim2.fromOffset(28, 28), BackgroundTransparency = 1, LayoutOrder = 1, ZIndex = 2 })
+	UI.piecesIcone = dessinerPiece(place, 26, 3)
+	UI.piecesTexte = texte(UI.pieces, { Size = UDim2.fromOffset(0, 30), AutomaticSize = Enum.AutomaticSize.X, Text = "0", Font = F.titre, TextSize = 22, LayoutOrder = 2, ZIndex = 3 })
+	local tp = Instance.new("UIStroke")
+	tp.Thickness = 2
+	tp.LineJoinMode = Enum.LineJoinMode.Round
+	tp.Parent = UI.piecesTexte
+	UI.piecesEchelle = Instance.new("UIScale")
+	UI.piecesEchelle.Parent = UI.pieces
+end
+local piecesValeur = Instance.new("NumberValue") -- montant affiché (il défile vers la cible)
+piecesValeur.Changed:Connect(function(v) UI.piecesTexte.Text = formatPieces(v) end)
+local piecesCible = joueur:GetAttribute("Pieces") or 0
+piecesValeur.Value = piecesCible
+UI.piecesTexte.Text = formatPieces(piecesCible)
+local piecesEnVol = 0          -- « +N » partis mais pas encore arrivés dans le compteur
+local piecesProchainDepart = 0 -- deux kills d'affilée : les « +N » partent l'un après l'autre
+local function piecesRouler(vers, duree)
+	TweenService:Create(piecesValeur, TweenInfo.new(duree, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Value = vers }):Play()
+end
+local function piecesRecaler() -- remet le compteur pile sur le vrai total (fin de match, achat, etc.)
+	local vrai = joueur:GetAttribute("Pieces") or 0
+	if piecesEnVol > 0 or vrai == piecesCible then return end
+	piecesCible = vrai
+	if UI.combat.Visible then piecesRouler(vrai, 0.4) else piecesValeur.Value = vrai end
+end
+joueur:GetAttributeChangedSignal("Pieces"):Connect(function()
+	local vrai = joueur:GetAttribute("Pieces") or 0
+	if vrai < piecesCible or not UI.combat.Visible then -- achat (ou HUD caché) : tout de suite, sans animation
+		if piecesEnVol == 0 then
+			piecesCible = vrai
+			piecesValeur.Value = vrai
+		end
+		return
+	end
+	task.delay(1.6, piecesRecaler) -- un kill : c'est le « +N » qui fera défiler le compteur, on recale juste après
+end)
+local function piecesArrivee(gain, serie, niveau)
+	piecesEnVol = math.max(0, piecesEnVol - 1)
+	piecesCible += gain
+	piecesRouler(piecesCible, 0.45)
+	-- son de pièce : un peu plus aigu à chaque kill de la série ; passage de niveau = 3 notes qui montent
+	if niveau then
+		jouerSon("piece", nil, 1, 1)
+		task.delay(0.09, function() jouerSon("piece", nil, 1, 1.26) end)
+		task.delay(0.18, function() jouerSon("piece", nil, 1.1, 1.5) end)
+	else
+		jouerSon("piece", nil, 1, 1 + math.min(math.max((serie or 1) - 1, 0), 6) * 0.06)
+	end
+	-- total en or qui redevient blanc, pastille qui rebondit, bord qui s'allume, pièce qui tourne, pièces qui giclent
+	UI.piecesTexte.TextColor3 = OR
+	TweenService:Create(UI.piecesTexte, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.25), { TextColor3 = THEME.texte }):Play()
+	UI.piecesEchelle.Scale = niveau and 1.28 or 1.18
+	TweenService:Create(UI.piecesEchelle, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	UI.piecesTrait.Transparency = 0
+	UI.piecesTrait.Thickness = 2.5
+	TweenService:Create(UI.piecesTrait, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 0.45, Thickness = 1.5 }):Play()
+	tournerPiece(UI.piecesIcone)
+	local h = UI.piecesIcone.h
+	local place = h.Parent -- (la case fixe de la pièce : son centre ne bouge pas pendant que la pièce tourne)
+	giclerPieces(place.AbsolutePosition - UI.combat.AbsolutePosition + place.AbsoluteSize / 2, niveau and 16 or 9, niveau and 46 or 34)
+	task.delay(1.6, piecesRecaler)
+end
+-- le « +N » qui jaillit à gauche du compteur puis file dans la pièce
+function gainPieces(gain, serie, niveau)
+	gain = tonumber(gain) or 0
+	if gain <= 0 then return end
+	piecesEnVol += 1
+	local maintenant = os.clock()
+	local attente = math.max(0, piecesProchainDepart - maintenant)
+	piecesProchainDepart = maintenant + attente + 0.55 -- (le suivant jaillit quand le précédent s'envole)
+	task.delay(attente, function()
+		-- (positions écran -> positions dans UI.combat : AbsolutePosition est compté SOUS la barre Roblox, alors que le
+		-- HUD l'ignore (IgnoreGuiInset) : on retire donc la position absolue de UI.combat)
+		local ap, as = UI.pieces.AbsolutePosition - UI.combat.AbsolutePosition, UI.pieces.AbsoluteSize
+		local cible = Vector2.new(ap.X + 19, ap.Y + as.Y / 2)
+		local depart = Vector2.new(ap.X - (niveau and 116 or 66), ap.Y + as.Y / 2) -- à GAUCHE du compteur, à sa hauteur
+		local p = Instance.new("CanvasGroup")
+		p.AnchorPoint = Vector2.new(0.5, 0.5)
+		p.Position = UDim2.fromOffset(depart.X, depart.Y)
+		p.Size = UDim2.fromOffset(niveau and 250 or 150, 48)
+		p.BackgroundTransparency = 1
+		p.BorderSizePixel = 0
+		p.ZIndex = 50
+		p.Parent = gui -- (par-dessus tout le HUD, fil des kills compris)
+		local ligne = cadre(p, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.new(1, 0, 0, 48), BackgroundTransparency = 1, ZIndex = 25 })
+		local ll = Instance.new("UIListLayout")
+		ll.FillDirection = Enum.FillDirection.Horizontal
+		ll.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		ll.VerticalAlignment = Enum.VerticalAlignment.Center
+		ll.SortOrder = Enum.SortOrder.LayoutOrder
+		ll.Padding = UDim.new(0, 6)
+		ll.Parent = ligne
+		local place = cadre(ligne, { Size = UDim2.fromOffset(32, 32), BackgroundTransparency = 1, LayoutOrder = 1, ZIndex = 25 })
+		local piece = dessinerPiece(place, 30, 26)
+		local t = texte(ligne, { Size = UDim2.fromOffset(0, 44), AutomaticSize = Enum.AutomaticSize.X, Text = "+" .. tostring(gain), Font = F.titre, TextSize = niveau and 40 or 34, TextColor3 = Color3.new(1, 1, 1), LayoutOrder = 2, ZIndex = 26 })
+		local dg = Instance.new("UIGradient")
+		dg.Rotation = 90
+		dg.Color = ColorSequence.new(OR_CLAIR, Color3.fromRGB(255, 160, 20))
+		dg.Parent = t
+		local tt = Instance.new("UIStroke")
+		tt.Thickness = 3
+		tt.LineJoinMode = Enum.LineJoinMode.Round
+		tt.Parent = t
+		if niveau then -- « LEVEL UP » sur la même ligne, devant la pièce
+			local lv = texte(ligne, { Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, Text = "LEVEL UP", Font = F.titre, TextSize = 18, TextColor3 = THEME.accent, LayoutOrder = 0, ZIndex = 26 })
+			local tl = Instance.new("UIStroke")
+			tl.Thickness = 2
+			tl.Parent = lv
+		end
+		-- 1. JAILLIT : tout petit -> plus gros que nature -> taille normale, en montant un peu, avec des pièces qui giclent
+		local ech = Instance.new("UIScale")
+		ech.Scale = 0.2
+		ech.Parent = p
+		TweenService:Create(ech, TweenInfo.new(0.13, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = niveau and 1.45 or 1.3 }):Play()
+		task.delay(0.13, function()
+			TweenService:Create(ech, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), { Scale = 1 }):Play()
+		end)
+		TweenService:Create(p, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(depart.X, depart.Y - 4) }):Play()
+		giclerPieces(depart, niveau and 10 or 6, 40)
+		task.delay(0.12, function() eclatPiece(piece) end)
+		-- 2. FILE dans la pièce du compteur en rapetissant, et disparaît dedans
+		task.delay(niveau and 0.75 or 0.55, function()
+			TweenService:Create(p, TweenInfo.new(0.26, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromOffset(cible.X, cible.Y) }):Play()
+			TweenService:Create(ech, TweenInfo.new(0.26, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.3 }):Play()
+			TweenService:Create(p, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.18), { GroupTransparency = 1 }):Play()
+			task.delay(0.26, function()
+				p:Destroy()
+				piecesArrivee(gain, serie, niveau)
+			end)
+		end)
+	end)
+end
 end
 
 local function majTableau()
@@ -3577,7 +3840,9 @@ end)
 
 RE.Kill.OnClientEvent:Connect(function(victime, tete, gain, serie)
 	-- (2026-12-07 : « Eliminated NOM » en bas au milieu comme sur le clip du user, au lieu du gros texte au centre)
-	ajouterElimination(victime, tete, tonumber(gain), tonumber(serie))
+	ajouterElimination(victime, tete, tonumber(serie))
+	-- les pièces gagnées : « +N » qui jaillit et file dans le compteur en haut à droite (avec le son de pièce)
+	gainPieces(gain, tonumber(serie))
 end)
 
 RE.KillFeed.OnClientEvent:Connect(ajouterKillFeed)
@@ -3590,6 +3855,7 @@ RE.Niveau.OnClientEvent:Connect(function(niveau, bonus)
 	apparaitre(UI.niveau, "LEVEL UP", 2, THEME.accent)
 	apparaitre(UI.niveauSous, "LEVEL " .. niveau .. "   +" .. tostring(bonus) .. " COINS", 2, THEME.texte)
 	jouerSon("niveau")
+	gainPieces(bonus, 0, true) -- « +25 » plus gros avec « LEVEL UP », 3 notes qui montent
 end)
 
 RE.Mort.OnClientEvent:Connect(function(tueur, delai, positionTueur, pvTueur, modeleTueur)
