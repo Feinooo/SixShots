@@ -2339,15 +2339,21 @@ local function appuiGlisser()
 		return
 	end
 	local vitesse = S.vitesseH
-	-- appui un peu AVANT d'atterrir : on garde la demande et on glisse dès qu'on touche le sol
-	if not S.auSol then
+	-- appui un peu AVANT d'atterrir (ou pendant le vol d'un bumper) : on garde la demande et on glisse dès qu'on
+	-- touche le sol
+	if not S.auSol or S.vol then
 		S.glisseTampon = os.clock()
 		return
 	end
-	if vitesse > 10 and S.auSol then -- (> 10 : on peut glisser en visant, vitesse de visée 12) pas de temps d'attente : on peut reglisser aussitôt
-		local v = hrp.AssemblyLinearVelocity
-		local plat = Vector3.new(v.X, 0, v.Z)
-		if plat.Magnitude > 1 then
+	-- direction de la glissade : là où on va ; si on est presque arrêté (ex. pile à la fin d'un bumper, qui pose le
+	-- perso à vitesse 0) mais qu'on appuie sur une direction, on glisse quand même vers là (2026-12-07)
+	local v = hrp.AssemblyLinearVelocity
+	local plat = Vector3.new(v.X, 0, v.Z)
+	local entree = S.dirEntree or Vector3.zero
+	entree = Vector3.new(entree.X, 0, entree.Z)
+	local dirGlisse = (vitesse > 10 and plat.Magnitude > 1 and plat.Unit) or (entree.Magnitude > 0.1 and entree.Unit) or nil
+	if dirGlisse then -- (> 10 : on peut glisser en visant, vitesse de visée 12) pas de temps d'attente : on peut reglisser aussitôt
+		do
 			-- vitesse de départ : 42, ou plus si on enchaîne juste après un slide-jump (on garde l'élan)
 			local depart = MVT.GLISSE_DEPART
 			local enchaine = os.clock() < (S.glisseEnchaine or 0)
@@ -2362,7 +2368,7 @@ local function appuiGlisser()
 				if S.elan then depart = math.max(depart, S.elan.v.Magnitude) end
 			end
 			S.glisseEnchaine = os.clock() + 1.6
-			S.glisse = { debut = os.clock(), dir = plat.Unit, vDepart = math.min(depart, 60) }
+			S.glisse = { debut = os.clock(), dir = dirGlisse, vDepart = math.min(depart, 60) }
 			S.elan = nil
 			S.glisseRecharge = os.clock() + 1.2
 			S.sprint = false
@@ -2429,6 +2435,12 @@ local function majPads(hum, hrp)
 			local vel = hrp.AssemblyLinearVelocity
 			hrp.AssemblyLinearVelocity = Vector3.new(0, math.min(vel.Y, 0), 0)
 			S.vol = nil
+			-- glissade demandée pendant le vol ou juste à l'atterrissage : elle part tout de suite (avant : souvent
+			-- perdue, l'atterrissage arrivait pendant le vol et le bumper remettait la vitesse à 0)
+			if S.glisseTampon and os.clock() - S.glisseTampon < 0.5 then
+				S.glisseTampon = nil
+				appuiGlisser()
+			end
 			return
 		end
 		local pos, vit = posVol(v, t)
@@ -2733,6 +2745,7 @@ local function surPerso(perso)
 	S.glisseEnvoyee = nil
 	-- slide-jump aussi sur mobile (bouton saut de Roblox) : si on saute pendant une glissade, on garde l'élan
 	hum.StateChanged:Connect(function(_, etat)
+		if etat == Enum.HumanoidStateType.Jumping then S.sautDebut = os.clock() end
 		if etat == Enum.HumanoidStateType.Jumping and S.glisse then
 			S.elan = { v = S.glisse.dir * vitesseElan(S.glisse), decolle = os.clock() }
 			S.glisse = nil
@@ -3102,7 +3115,10 @@ local function deplacer(dt, hum, hrp, fige)
 	local vitesse = CFG.vitesse
 	if S.glisse then
 		local p = (os.clock() - S.glisse.debut) / MVT.GLISSE_DUREE
-		if p >= 1 or (not S.auSol and p > 0.3) then
+		-- (2026-12-07 : quitter le sol moins de 0,15 s - petite bosse, joint entre deux dalles à pleine vitesse - ne
+		-- coupe plus la glissade : avant, l'élan du slide-jump suivant était perdu « quand on va trop vite »)
+		local quitteSol = not S.auSol and os.clock() - (S.dernierSol or 0) > 0.15
+		if p >= 1 or (quitteSol and p > 0.3) then
 			S.glisse = nil
 			S.accroupi = false
 		else
@@ -3134,7 +3150,7 @@ local function deplacer(dt, hum, hrp, fige)
 	end
 	if actif and CLAVIER and estEnfonce(T.Sauter) then
 		-- SLIDE-JUMP : sauter pendant une glissade garde sa vitesse en l'air (+15 %)
-		if S.glisse and S.auSol then
+		if S.glisse and (S.auSol or os.clock() - (S.dernierSol or 0) < 0.15) then
 			S.elan = { v = S.glisse.dir * vitesseElan(S.glisse), decolle = os.clock() }
 		end
 		S.accroupi = false
@@ -3701,19 +3717,30 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		S.avance += (math.clamp(av, -1.2, 1.2) - S.avance) * l
 	end
 	local etaitAuSol = S.auSol
-	S.auSol = hum ~= nil and hum.FloorMaterial ~= Enum.Material.Air
+	-- (2026-12-07 : juste après un saut, FloorMaterial dit encore « sol » quelques images -> une glissade demandée
+	-- tout de suite partait EN L'AIR et effaçait l'élan du slide-jump. Pendant 0,25 s après un saut = en l'air.
+	-- (Pas toute la chute : en retombant, le sol est vu juste avant de toucher et la glissade doit partir SANS attendre.)
+	local etatHum = hum and hum:GetState()
+	S.auSol = hum ~= nil and hum.FloorMaterial ~= Enum.Material.Air and etatHum ~= Enum.HumanoidStateType.Jumping
+		and os.clock() - (S.sautDebut or 0) > 0.25
+	if S.auSol then S.dernierSol = os.clock() end -- (marge « au sol » : à pleine vitesse le sol « clignote » sur les bosses)
 	-- atterrissage : plus on est resté longtemps en l'air, plus les bras encaissent
 	if not S.auSol and etaitAuSol then
 		S.decollage = os.clock()
 		S.decollageImpulsion = true -- les bras restent un instant en arrière quand on décolle
 	elseif S.auSol and not etaitAuSol and S.decollage then
 		local enAir = os.clock() - S.decollage
-		-- glissade demandée juste avant d'atterrir (0,3 s max) : elle part maintenant
-		if S.glisseTampon and os.clock() - S.glisseTampon < 0.3 and not S.glisse then
-			S.glisseTampon = nil
-			appuiGlisser()
+		-- glissade demandée avant d'atterrir (0,5 s max ; avant 0,3 s : à pleine vitesse on appuie plus tôt et la
+		-- demande était perdue) : elle part maintenant. Pendant un vol de bumper, c'est la fin du vol qui la lance.
+		if S.glisseTampon and os.clock() - S.glisseTampon < 0.5 and not S.glisse then
+			if S.vol then
+				-- (gardée pour la fin du vol, voir majPads)
+			else
+				S.glisseTampon = nil
+				appuiGlisser()
+			end
 		end
-		S.glisseTampon = nil
+		if not S.vol then S.glisseTampon = nil end
 		if enAir > 0.2 then
 			S.atterrissage = 1
 			S.atterrissageForce = math.clamp(enAir / 0.9, 0.35, 1)
