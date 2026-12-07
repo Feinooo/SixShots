@@ -1228,6 +1228,8 @@ end
 do
 	-- (2026-12-07, clip du user) : lignes placées à la main (pas de UIListLayout) pour pouvoir les faire défiler
 	UI.feed = cadre(gui, { AnchorPoint = Vector2.new(1, 0), Position = TACTILE and UDim2.new(1, -20, 0, 160) or UDim2.new(1, -24, 0, 16), Size = UDim2.fromOffset(460, 200), BackgroundTransparency = 1 })
+	-- tes kills « Eliminated NOM », en bas au milieu (au-dessus des boutons sur mobile)
+	UI.elims = cadre(gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, TACTILE and -170 or -120), Size = UDim2.fromOffset(560, 4 * 24), BackgroundTransparency = 1 })
 end
 
 -- annonces
@@ -1675,6 +1677,9 @@ construireAides()
 -- Le nouveau kill arrive par la DROITE en bas de la liste, la liste REMONTE en douceur, la ligne la plus ancienne
 -- sort par la droite en s'effaçant (5 lignes max, 6 s chacune). Ton kill = contour blanc, ta mort = fond rouge.
 local FEED_H, FEED_PAS, FEED_MAX = 26, 30, 5
+local FEED_BLEU = Color3.fromRGB(110, 200, 255)
+local FEED_CORAIL = Color3.fromRGB(255, 120, 105)
+local FEED_ROUGE_TETE = Color3.fromRGB(255, 70, 70)
 local feedLignes = {}
 local function feedPlacer()
 	for i, l in ipairs(feedLignes) do
@@ -1712,8 +1717,8 @@ local function iconeArme(parent, arme, x)
 	end
 	return 30
 end
-local function iconeTete(parent, x) -- petite tête blanche avec une croix de visée sombre = HEADSHOT
-	local t = arrondi(cadre(parent, { Position = UDim2.new(0, x, 0.5, -6), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 3 }), 6)
+local function iconeTete(parent, x) -- petite tête ROUGE avec une croix de visée sombre = HEADSHOT
+	local t = arrondi(cadre(parent, { Position = UDim2.new(0, x, 0.5, -6), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = FEED_ROUGE_TETE, ZIndex = 3 }), 6)
 	local S2 = Color3.fromRGB(20, 20, 26)
 	cadre(t, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(12, 2), BackgroundColor3 = S2, ZIndex = 4 })
 	cadre(t, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(2, 12), BackgroundColor3 = S2, ZIndex = 4 })
@@ -1729,12 +1734,12 @@ local function ajouterKillFeed(tueur, victime, arme, tete)
 	-- les morceaux de la ligne, de gauche à droite
 	local morceaux = {}
 	if tueur then
-		table.insert(morceaux, { "texte", tueur })
+		table.insert(morceaux, { "texte", tueur, "tueur" })
 		table.insert(morceaux, { "arme", arme })
 		if tete then table.insert(morceaux, { "tete" }) end
-		table.insert(morceaux, { "texte", victime })
+		table.insert(morceaux, { "texte", victime, "victime" })
 	else
-		table.insert(morceaux, { "texte", victime })
+		table.insert(morceaux, { "texte", victime, "victime" })
 		table.insert(morceaux, { "gris", "died" })
 	end
 	local largeur = 12
@@ -1758,6 +1763,12 @@ local function ajouterKillFeed(tueur, victime, arme, tete)
 		BackgroundTransparency = mort and 0.08 or 0.4,
 	}), 4)
 	if tue then contour(fond, 1.5, Color3.new(1, 1, 1), 0.15) end
+	-- (2026-12-07, « un peu de couleur ») : tueur en bleu clair (toi en orange), victime en corail, petit trait de
+	-- la couleur du tueur à gauche de la ligne
+	local couleurTueur = tue and THEME.accent or FEED_BLEU
+	if tueur and not mort then
+		arrondi(cadre(fond, { Position = UDim2.new(0, 3, 0.5, -7), Size = UDim2.fromOffset(3, 14), BackgroundColor3 = couleurTueur, ZIndex = 3 }), 2)
+	end
 	local x = 12
 	for i, m in ipairs(morceaux) do
 		if i > 1 then x += (m[1] == "tete" or morceaux[i - 1][1] == "tete") and 5 or 8 end
@@ -1767,7 +1778,7 @@ local function ajouterKillFeed(tueur, victime, arme, tete)
 			x += iconeTete(fond, x)
 		else
 			local w = largeurTexte(m[2])
-			texte(fond, { Position = UDim2.fromOffset(x, 0), Size = UDim2.new(0, w + 2, 1, 0), Text = m[2], TextSize = 14, Font = F.gras, TextColor3 = m[1] == "gris" and THEME.gris or Color3.new(1, 1, 1), TextStrokeTransparency = 0.75, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 })
+			texte(fond, { Position = UDim2.fromOffset(x, 0), Size = UDim2.new(0, w + 2, 1, 0), Text = m[2], TextSize = 14, Font = F.gras, TextColor3 = (m[1] == "gris" and THEME.gris) or (mort and Color3.new(1, 1, 1)) or (m[3] == "tueur" and couleurTueur) or FEED_CORAIL, TextStrokeTransparency = 0.6, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 })
 			x += w
 		end
 	end
@@ -1778,6 +1789,50 @@ local function ajouterKillFeed(tueur, victime, arme, tete)
 	TweenService:Create(l, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { GroupTransparency = 0 }):Play()
 	if #feedLignes > FEED_MAX then feedRetirer(feedLignes[1]) end
 	task.delay(6, function() feedRetirer(l) end)
+end
+
+-- TES KILLS en bas au milieu (2026-12-07, copié du clip du user) : « Eliminated NOM » (+ HEADSHOT, pièces, série),
+-- une ligne par kill ; la nouvelle arrive EN DESSOUS avec un « pop » (petite -> taille normale en ~0,15 s), les
+-- autres remontent, chaque ligne reste 2,5 s puis s'efface (4 lignes max)
+local ELIM_PAS, ELIM_MAX = 24, 4
+local elimLignes = {}
+local function elimPlacer()
+	local n = #elimLignes
+	for i, l in ipairs(elimLignes) do
+		TweenService:Create(l, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, 0, 1, -(n - i) * ELIM_PAS) }):Play()
+	end
+end
+local function elimRetirer(l)
+	local i = table.find(elimLignes, l)
+	if not i then return end
+	table.remove(elimLignes, i)
+	TweenService:Create(l, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { TextTransparency = 1 }):Play()
+	local trait = l:FindFirstChildOfClass("UIStroke")
+	if trait then TweenService:Create(trait, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { Transparency = 1 }):Play() end
+	Debris:AddItem(l, 0.35)
+end
+local function ajouterElimination(victime, tete, gain, serie)
+	local txt = 'Eliminated  <font color="#FFD23C">' .. echapper(tostring(victime)) .. "</font>"
+	if tete then txt ..= '  <font color="#FF4A4A">HEADSHOT</font>' end
+	if gain and gain > 0 then txt ..= '  <font color="#FFB020">+' .. tostring(gain) .. "</font>" end
+	if serie and serie >= 2 then txt ..= '  <font color="#FF7A30">x' .. tostring(serie) .. "</font>" end
+	local l = texte(UI.elims, {
+		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.new(1, 0, 0, ELIM_PAS),
+		RichText = true, Text = txt, Font = F.titre, TextSize = 19,
+	})
+	local trait = Instance.new("UIStroke")
+	trait.Thickness = 2
+	trait.Transparency = 0.25
+	trait.LineJoinMode = Enum.LineJoinMode.Round
+	trait.Parent = l
+	local ech = Instance.new("UIScale")
+	ech.Scale = 0.35
+	ech.Parent = l
+	TweenService:Create(ech, TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	table.insert(elimLignes, l)
+	if #elimLignes > ELIM_MAX then elimRetirer(elimLignes[1]) end
+	elimPlacer()
+	task.delay(2.5, function() elimRetirer(l) end)
 end
 
 local function majTableau()
@@ -3400,12 +3455,8 @@ RE.Degat.OnClientEvent:Connect(function(position, degats)
 end)
 
 RE.Kill.OnClientEvent:Connect(function(victime, tete, gain, serie)
-	local sous = (tete and "HEADSHOT   " or "") .. "+" .. tostring(gain) .. " COINS"
-	if serie and serie >= 2 then sous ..= "   STREAK " .. serie end
-	apparaitre(UI.annonce, "ELIMINATED " .. string.upper(tostring(victime)), 1.3, tete and THEME.accent or THEME.texte)
-	apparaitre(UI.sousAnnonce, sous, 1.3)
-	UI.annonceEchelle.Scale = 1.3
-	TweenService:Create(UI.annonceEchelle, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	-- (2026-12-07 : « Eliminated NOM » en bas au milieu comme sur le clip du user, au lieu du gros texte au centre)
+	ajouterElimination(victime, tete, tonumber(gain), tonumber(serie))
 end)
 
 RE.KillFeed.OnClientEvent:Connect(ajouterKillFeed)
