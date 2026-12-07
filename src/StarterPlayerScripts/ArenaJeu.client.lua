@@ -1226,12 +1226,8 @@ end
 
 -- kill feed
 do
-	UI.feed = cadre(gui, { AnchorPoint = Vector2.new(1, 0), Position = TACTILE and UDim2.new(1, -20, 0, 160) or UDim2.new(1, -24, 0, 16), Size = UDim2.fromOffset(420, 200), BackgroundTransparency = 1 })
-	local l = Instance.new("UIListLayout")
-	l.HorizontalAlignment = Enum.HorizontalAlignment.Right
-	l.SortOrder = Enum.SortOrder.LayoutOrder
-	l.Padding = UDim.new(0, 4)
-	l.Parent = UI.feed
+	-- (2026-12-07, clip du user) : lignes placées à la main (pas de UIListLayout) pour pouvoir les faire défiler
+	UI.feed = cadre(gui, { AnchorPoint = Vector2.new(1, 0), Position = TACTILE and UDim2.new(1, -20, 0, 160) or UDim2.new(1, -24, 0, 16), Size = UDim2.fromOffset(460, 200), BackgroundTransparency = 1 })
 end
 
 -- annonces
@@ -1675,37 +1671,113 @@ joueur:GetAttributeChangedSignal("ReglagesActifs"):Connect(lireReglages)
 lireReglages()
 construireAides()
 
-local ordreFeed = 0
-local function ajouterKillFeed(tueur, victime, arme, tete)
-	ordreFeed += 1
-	local moi = joueur.DisplayName
-	local function nomColore(n, defaut)
-		return string.format('<font color="%s">%s</font>', n == moi and "#FFB020" or defaut, echapper(n))
+-- FIL DES KILLS (2026-12-07, copié du clip du user) : [tueur] [icône de l'arme] [tête visée = HEADSHOT] [victime].
+-- Le nouveau kill arrive par la DROITE en bas de la liste, la liste REMONTE en douceur, la ligne la plus ancienne
+-- sort par la droite en s'effaçant (5 lignes max, 6 s chacune). Ton kill = contour blanc, ta mort = fond rouge.
+local FEED_H, FEED_PAS, FEED_MAX = 26, 30, 5
+local feedLignes = {}
+local function feedPlacer()
+	for i, l in ipairs(feedLignes) do
+		TweenService:Create(l, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.new(1, 0, 0, (i - 1) * FEED_PAS) }):Play()
 	end
-	local txt
-	if tueur then
-		txt = nomColore(tueur, "#FFFFFF") .. '  <font color="#8C92A0">' .. (arme == "Knife" and "KNIFE" or "SHERIFF") .. "</font>"
-			.. (tete and '  <font color="#FF5544">HEADSHOT</font>' or "") .. "  " .. nomColore(victime, "#FF8C78")
+end
+local function feedRetirer(l)
+	local i = table.find(feedLignes, l)
+	if not i then return end
+	table.remove(feedLignes, i)
+	TweenService:Create(l, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = l.Position + UDim2.fromOffset(80, 0) }):Play()
+	TweenService:Create(l, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { GroupTransparency = 1 }):Play()
+	Debris:AddItem(l, 0.25)
+	feedPlacer()
+end
+-- icônes blanches dessinées avec des cadres (pas d'images) : canon / lame vers la DROITE (vers la victime)
+local function iconeArme(parent, arme, x)
+	local ic = cadre(parent, { Position = UDim2.new(0, x, 0.5, -7), Size = UDim2.fromOffset(30, 14), BackgroundTransparency = 1, ZIndex = 3 })
+	local B = Color3.new(1, 1, 1)
+	local function bloc(px, py, w, h, rot, r)
+		local b = cadre(ic, { Position = UDim2.fromOffset(px, py), Size = UDim2.fromOffset(w, h), Rotation = rot or 0, BackgroundColor3 = B, ZIndex = 3 })
+		if r then arrondi(b, r) end
+		return b
+	end
+	if arme == "Knife" then
+		bloc(0, 5, 9, 4, 0, 2)          -- manche
+		bloc(9, 1, 2, 12)               -- garde
+		bloc(11, 4, 15, 5)              -- lame
+		bloc(22, 3, 7, 4, -14, 1)       -- pointe relevée
 	else
-		txt = nomColore(victime, "#FF8C78") .. '  <font color="#8C92A0">died</font>'
+		bloc(11, 3, 19, 3)              -- canon
+		bloc(7, 2, 9, 7, 0, 2)          -- barillet
+		bloc(3, 2, 6, 5, 0, 1)          -- carcasse / chien
+		bloc(2, 6, 5, 8, 18, 2)         -- crosse
 	end
-	local f = arrondi(cadre(UI.feed, { Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = THEME.fond, BackgroundTransparency = 0.35, LayoutOrder = -ordreFeed }), 6)
-	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft = UDim.new(0, 10)
-	pad.PaddingRight = UDim.new(0, 10)
-	pad.Parent = f
-	texte(f, { Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, RichText = true, Text = txt, TextSize = 13 })
-	local entrees = {}
-	for _, c in ipairs(UI.feed:GetChildren()) do
-		if c:IsA("Frame") then table.insert(entrees, c) end
+	return 30
+end
+local function iconeTete(parent, x) -- petite tête blanche avec une croix de visée sombre = HEADSHOT
+	local t = arrondi(cadre(parent, { Position = UDim2.new(0, x, 0.5, -6), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 3 }), 6)
+	local S2 = Color3.fromRGB(20, 20, 26)
+	cadre(t, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(12, 2), BackgroundColor3 = S2, ZIndex = 4 })
+	cadre(t, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(2, 12), BackgroundColor3 = S2, ZIndex = 4 })
+	arrondi(cadre(t, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(5, 5), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 5 }), 3)
+	return 12
+end
+local function ajouterKillFeed(tueur, victime, arme, tete)
+	local moi = joueur.DisplayName
+	local TS = game:GetService("TextService")
+	local function largeurTexte(t)
+		return TS:GetTextSize(t, 14, F.gras, Vector2.new(1000, 40)).X
 	end
-	if #entrees > 6 then
-		table.sort(entrees, function(a, b) return a.LayoutOrder < b.LayoutOrder end)
-		entrees[#entrees]:Destroy()
+	-- les morceaux de la ligne, de gauche à droite
+	local morceaux = {}
+	if tueur then
+		table.insert(morceaux, { "texte", tueur })
+		table.insert(morceaux, { "arme", arme })
+		if tete then table.insert(morceaux, { "tete" }) end
+		table.insert(morceaux, { "texte", victime })
+	else
+		table.insert(morceaux, { "texte", victime })
+		table.insert(morceaux, { "gris", "died" })
 	end
-	task.delay(6, function()
-		if f.Parent then f:Destroy() end
-	end)
+	local largeur = 12
+	for i, m in ipairs(morceaux) do
+		if i > 1 then largeur += (m[1] == "tete" or morceaux[i - 1][1] == "tete") and 5 or 8 end
+		largeur += (m[1] == "arme" and 30) or (m[1] == "tete" and 12) or largeurTexte(m[2])
+	end
+	largeur += 12
+	local l = Instance.new("CanvasGroup")
+	l.AnchorPoint = Vector2.new(1, 0)
+	l.Size = UDim2.fromOffset(largeur + 4, FEED_H + 4)
+	l.BackgroundTransparency = 1
+	l.BorderSizePixel = 0
+	l.GroupTransparency = 1
+	l.Position = UDim2.new(1, 70, 0, #feedLignes * FEED_PAS)
+	l.Parent = UI.feed
+	local tue, mort = tueur == moi, victime == moi
+	local fond = arrondi(cadre(l, {
+		Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, -4),
+		BackgroundColor3 = mort and Color3.fromRGB(215, 40, 60) or Color3.fromRGB(14, 15, 20),
+		BackgroundTransparency = mort and 0.08 or 0.4,
+	}), 4)
+	if tue then contour(fond, 1.5, Color3.new(1, 1, 1), 0.15) end
+	local x = 12
+	for i, m in ipairs(morceaux) do
+		if i > 1 then x += (m[1] == "tete" or morceaux[i - 1][1] == "tete") and 5 or 8 end
+		if m[1] == "arme" then
+			x += iconeArme(fond, m[2], x)
+		elseif m[1] == "tete" then
+			x += iconeTete(fond, x)
+		else
+			local w = largeurTexte(m[2])
+			texte(fond, { Position = UDim2.fromOffset(x, 0), Size = UDim2.new(0, w + 2, 1, 0), Text = m[2], TextSize = 14, Font = F.gras, TextColor3 = m[1] == "gris" and THEME.gris or Color3.new(1, 1, 1), TextStrokeTransparency = 0.75, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 })
+			x += w
+		end
+	end
+	table.insert(feedLignes, l)
+	-- arrivée par la droite à sa place en bas de la liste
+	-- (2 tweens séparés : si la liste remonte pendant l'arrivée, le fondu n'est pas coupé)
+	TweenService:Create(l, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.new(1, 0, 0, (#feedLignes - 1) * FEED_PAS) }):Play()
+	TweenService:Create(l, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { GroupTransparency = 0 }):Play()
+	if #feedLignes > FEED_MAX then feedRetirer(feedLignes[1]) end
+	task.delay(6, function() feedRetirer(l) end)
 end
 
 local function majTableau()
