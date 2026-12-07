@@ -1696,11 +1696,23 @@ local function feedRetirer(l)
 	feedPlacer()
 end
 -- icônes blanches dessinées avec des cadres (pas d'images) : canon / lame vers la DROITE (vers la victime)
-local function iconeArme(parent, arme, x)
-	local ic = cadre(parent, { Position = UDim2.new(0, x, 0.5, -7), Size = UDim2.fromOffset(30, 14), BackgroundTransparency = 1, ZIndex = 3 })
-	local B = Color3.new(1, 1, 1)
-	local function bloc(px, py, w, h, rot, r)
-		local b = cadre(ic, { Position = UDim2.fromOffset(px, py), Size = UDim2.fromOffset(w, h), Rotation = rot or 0, BackgroundColor3 = B, ZIndex = 3 })
+local FEED_DORE = Color3.fromRGB(255, 200, 50)
+-- icône de l'arme, dessinée avec des cadres (pas d'images), canon / lame vers la DROITE (vers la victime).
+-- HEADSHOT (comme dans le jeu du clip du user, 2026-12-07) : l'icône passe en sombre sur une case DORÉE
+local function iconeArme(parent, arme, x, dore)
+	local w = dore and 40 or 30
+	local boite = cadre(parent, { Position = UDim2.new(0, x, 0.5, dore and -10 or -7), Size = UDim2.fromOffset(w, dore and 20 or 14), BackgroundColor3 = FEED_DORE, BackgroundTransparency = dore and 0 or 1, ZIndex = 3 })
+	if dore then
+		arrondi(boite, 4)
+		local g = Instance.new("UIGradient")
+		g.Rotation = 90
+		g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(230, 200, 150))
+		g.Parent = boite
+	end
+	local ic = cadre(boite, { Position = UDim2.new(0.5, -15, 0.5, -7), Size = UDim2.fromOffset(30, 14), BackgroundTransparency = 1, ZIndex = 4 })
+	local B = dore and Color3.fromRGB(40, 28, 16) or Color3.new(1, 1, 1)
+	local function bloc(px, py, bw, bh, rot, r)
+		local b = cadre(ic, { Position = UDim2.fromOffset(px, py), Size = UDim2.fromOffset(bw, bh), Rotation = rot or 0, BackgroundColor3 = B, ZIndex = 4 })
 		if r then arrondi(b, r) end
 		return b
 	end
@@ -1715,42 +1727,60 @@ local function iconeArme(parent, arme, x)
 		bloc(3, 2, 6, 5, 0, 1)          -- carcasse / chien
 		bloc(2, 6, 5, 8, 18, 2)         -- crosse
 	end
-	return 30
+	return w
 end
-local function iconeTete(parent, x) -- petite tête ROUGE avec une croix de visée sombre = HEADSHOT
-	local t = arrondi(cadre(parent, { Position = UDim2.new(0, x, 0.5, -6), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = FEED_ROUGE_TETE, ZIndex = 3 }), 6)
-	local S2 = Color3.fromRGB(20, 20, 26)
-	cadre(t, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(12, 2), BackgroundColor3 = S2, ZIndex = 4 })
-	cadre(t, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(2, 12), BackgroundColor3 = S2, ZIndex = 4 })
-	arrondi(cadre(t, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(5, 5), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 5 }), 3)
-	return 12
+-- FLAMME DE SÉRIE (2026-12-07, le user l'adore dans le jeu de son clip) : une flamme en couches (contour sombre,
+-- orange, jaune, coeur clair) + une pastille rouge « xN » en bas à gauche. Une couche = une GOUTTE : un cercle en bas
+-- et un carré tourné au-dessus qui fait la pointe (un peu penchée). Cadre 24 x 30 (dépasse un peu de la ligne).
+local function goutte(parent, cx, bas, d, couleur, z)
+	arrondi(cadre(parent, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromOffset(cx, bas), Size = UDim2.fromOffset(d, d), BackgroundColor3 = couleur, ZIndex = z }), math.ceil(d / 2))
+	local c = d * 0.57
+	cadre(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(cx + d * 0.03, bas - d * 0.8), Size = UDim2.fromOffset(c, c), Rotation = 38, BackgroundColor3 = couleur, ZIndex = z })
 end
-local function ajouterKillFeed(tueur, victime, arme, tete)
+local function flamme(parent, x, dy, n, z)
+	local fl = cadre(parent, { Position = UDim2.new(0, x, 0.5, dy), Size = UDim2.fromOffset(24, 30), BackgroundTransparency = 1, ZIndex = z })
+	goutte(fl, 13, 30, 22, Color3.fromRGB(70, 16, 10), z)
+	goutte(fl, 13, 29, 19, Color3.fromRGB(255, 90, 30), z + 1)
+	goutte(fl, 13, 27.5, 13, Color3.fromRGB(255, 185, 45), z + 2)
+	goutte(fl, 13, 26, 7, Color3.fromRGB(255, 245, 200), z + 3)
+	local b = arrondi(cadre(fl, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(5, 24), Size = UDim2.fromOffset(14, 12), BackgroundColor3 = Color3.fromRGB(150, 18, 32), ZIndex = z + 4 }), 6)
+	contour(b, 1, Color3.new(1, 1, 1), 0)
+	texte(b, { Size = UDim2.fromScale(1, 1), Text = "x" .. tostring(n), Font = F.titre, TextSize = 8, ZIndex = z + 5 })
+	return 22
+end
+local function ajouterKillFeed(tueur, victime, arme, tete, serie)
 	local moi = joueur.DisplayName
 	local TS = game:GetService("TextService")
 	local function largeurTexte(t)
 		return TS:GetTextSize(t, 14, F.gras, Vector2.new(1000, 40)).X
 	end
-	-- les morceaux de la ligne, de gauche à droite
+	-- les morceaux de la ligne, de gauche à droite : [flamme xN si série] tueur [arme (dorée si headshot)] victime
+	serie = tonumber(serie) or 0
 	local morceaux = {}
 	if tueur then
+		if serie >= 2 then table.insert(morceaux, { "flamme", serie }) end
 		table.insert(morceaux, { "texte", tueur, "tueur" })
 		table.insert(morceaux, { "arme", arme })
-		if tete then table.insert(morceaux, { "tete" }) end
 		table.insert(morceaux, { "texte", victime, "victime" })
 	else
 		table.insert(morceaux, { "texte", victime, "victime" })
 		table.insert(morceaux, { "gris", "died" })
 	end
+	local function largeurMorceau(m)
+		return (m[1] == "arme" and (tete and 40 or 30)) or (m[1] == "flamme" and 22) or largeurTexte(m[2])
+	end
+	local function ecart(i)
+		return morceaux[i - 1][1] == "flamme" and 4 or 8
+	end
 	local largeur = 12
 	for i, m in ipairs(morceaux) do
-		if i > 1 then largeur += (m[1] == "tete" or morceaux[i - 1][1] == "tete") and 5 or 8 end
-		largeur += (m[1] == "arme" and 30) or (m[1] == "tete" and 12) or largeurTexte(m[2])
+		if i > 1 then largeur += ecart(i) end
+		largeur += largeurMorceau(m)
 	end
 	largeur += 12
 	local l = Instance.new("CanvasGroup")
 	l.AnchorPoint = Vector2.new(1, 0)
-	l.Size = UDim2.fromOffset(largeur + 4, FEED_H + 4)
+	l.Size = UDim2.fromOffset(largeur + 4, FEED_H + 12) -- (marge en haut / en bas : la flamme dépasse de la ligne)
 	l.BackgroundTransparency = 1
 	l.BorderSizePixel = 0
 	l.GroupTransparency = 1
@@ -1758,7 +1788,7 @@ local function ajouterKillFeed(tueur, victime, arme, tete)
 	l.Parent = UI.feed
 	local tue, mort = tueur == moi, victime == moi
 	local fond = arrondi(cadre(l, {
-		Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, -4),
+		Position = UDim2.fromOffset(2, 6), Size = UDim2.new(1, -4, 1, -12),
 		BackgroundColor3 = mort and Color3.fromRGB(215, 40, 60) or Color3.fromRGB(14, 15, 20),
 		BackgroundTransparency = mort and 0.08 or 0.4,
 	}), 4)
@@ -1771,11 +1801,11 @@ local function ajouterKillFeed(tueur, victime, arme, tete)
 	end
 	local x = 12
 	for i, m in ipairs(morceaux) do
-		if i > 1 then x += (m[1] == "tete" or morceaux[i - 1][1] == "tete") and 5 or 8 end
+		if i > 1 then x += ecart(i) end
 		if m[1] == "arme" then
-			x += iconeArme(fond, m[2], x)
-		elseif m[1] == "tete" then
-			x += iconeTete(fond, x)
+			x += iconeArme(fond, m[2], x, tete)
+		elseif m[1] == "flamme" then
+			x += flamme(fond, x, -15, m[2], 3)
 		else
 			local w = largeurTexte(m[2])
 			texte(fond, { Position = UDim2.fromOffset(x, 0), Size = UDim2.new(0, w + 2, 1, 0), Text = m[2], TextSize = 14, Font = F.gras, TextColor3 = (m[1] == "gris" and THEME.gris) or (mort and Color3.new(1, 1, 1)) or (m[3] == "tueur" and couleurTueur) or FEED_CORAIL, TextStrokeTransparency = 0.6, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 })
@@ -1791,10 +1821,11 @@ local function ajouterKillFeed(tueur, victime, arme, tete)
 	task.delay(6, function() feedRetirer(l) end)
 end
 
--- TES KILLS en bas au milieu (2026-12-07, copié du clip du user) : « Eliminated NOM » (+ HEADSHOT, pièces, série),
--- une ligne par kill ; la nouvelle arrive EN DESSOUS avec un « pop » (petite -> taille normale en ~0,15 s), les
+-- TES KILLS en bas au milieu (2026-12-07, copié des clips du user) : « Eliminated NOM » ou, sur un headshot,
+-- [cible rouge] « Headshotted NOM » (comme dans le jeu du clip), puis [pièce] +gain et la flamme xN de ta série.
+-- Une ligne par kill ; la nouvelle arrive EN DESSOUS avec un « pop » (petite -> taille normale en ~0,15 s), les
 -- autres remontent, chaque ligne reste 2,5 s puis s'efface (4 lignes max)
-local ELIM_PAS, ELIM_MAX = 24, 4
+local ELIM_PAS, ELIM_MAX = 28, 4
 local elimLignes = {}
 local function elimPlacer()
 	local n = #elimLignes
@@ -1806,25 +1837,70 @@ local function elimRetirer(l)
 	local i = table.find(elimLignes, l)
 	if not i then return end
 	table.remove(elimLignes, i)
-	TweenService:Create(l, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { TextTransparency = 1 }):Play()
-	local trait = l:FindFirstChildOfClass("UIStroke")
-	if trait then TweenService:Create(trait, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { Transparency = 1 }):Play() end
+	TweenService:Create(l, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { GroupTransparency = 1 }):Play()
 	Debris:AddItem(l, 0.35)
 end
 local function ajouterElimination(victime, tete, gain, serie)
-	local txt = 'Eliminated  <font color="#FFD23C">' .. echapper(tostring(victime)) .. "</font>"
-	if tete then txt ..= '  <font color="#FF4A4A">HEADSHOT</font>' end
-	if gain and gain > 0 then txt ..= '  <font color="#FFB020">+' .. tostring(gain) .. "</font>" end
-	if serie and serie >= 2 then txt ..= '  <font color="#FF7A30">x' .. tostring(serie) .. "</font>" end
-	local l = texte(UI.elims, {
-		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.new(1, 0, 0, ELIM_PAS),
-		RichText = true, Text = txt, Font = F.titre, TextSize = 19,
-	})
-	local trait = Instance.new("UIStroke")
-	trait.Thickness = 2
-	trait.Transparency = 0.25
-	trait.LineJoinMode = Enum.LineJoinMode.Round
-	trait.Parent = l
+	local TS = game:GetService("TextService")
+	local morceaux = {}
+	if tete then
+		table.insert(morceaux, { "cible" })
+		table.insert(morceaux, { "txt", "Headshotted", Color3.fromRGB(255, 70, 80) })
+		table.insert(morceaux, { "txt", tostring(victime), Color3.new(1, 1, 1) })
+	else
+		table.insert(morceaux, { "txt", "Eliminated", Color3.new(1, 1, 1) })
+		table.insert(morceaux, { "txt", tostring(victime), Color3.fromRGB(255, 210, 60) })
+	end
+	if gain and gain > 0 then
+		table.insert(morceaux, { "piece" })
+		table.insert(morceaux, { "txt", "+" .. tostring(gain), Color3.fromRGB(130, 235, 90) })
+	end
+	if serie and serie >= 2 then table.insert(morceaux, { "flamme", serie }) end
+	local function largeurMorceau(m)
+		if m[1] == "txt" then return TS:GetTextSize(m[2], 19, F.titre, Vector2.new(1000, 40)).X end
+		return (m[1] == "cible" and 16) or (m[1] == "piece" and 14) or 22
+	end
+	local function ecart(i)
+		return (morceaux[i - 1][1] == "piece" or morceaux[i - 1][1] == "cible") and 4 or 7
+	end
+	local largeur = 8
+	for i, m in ipairs(morceaux) do
+		if i > 1 then largeur += ecart(i) end
+		largeur += largeurMorceau(m)
+	end
+	largeur += 8
+	local l = Instance.new("CanvasGroup")
+	l.AnchorPoint = Vector2.new(0.5, 1)
+	l.Position = UDim2.new(0.5, 0, 1, 0)
+	l.Size = UDim2.fromOffset(largeur, 34)
+	l.BackgroundTransparency = 1
+	l.BorderSizePixel = 0
+	l.Parent = UI.elims
+	local x = 8
+	for i, m in ipairs(morceaux) do
+		if i > 1 then x += ecart(i) end
+		local w = largeurMorceau(m)
+		if m[1] == "txt" then
+			local t = texte(l, { Position = UDim2.fromOffset(x, 0), Size = UDim2.new(0, w + 2, 1, 0), Text = m[2], Font = F.titre, TextSize = 19, TextColor3 = m[3], TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2 })
+			local trait = Instance.new("UIStroke")
+			trait.Thickness = 2
+			trait.Transparency = 0.25
+			trait.LineJoinMode = Enum.LineJoinMode.Round
+			trait.Parent = t
+		elseif m[1] == "cible" then -- cible rouge (headshot)
+			local c = arrondi(cadre(l, { Position = UDim2.new(0, x + 1, 0.5, -7), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = Color3.fromRGB(235, 55, 80), ZIndex = 2 }), 7)
+			contour(c, 1.5, Color3.new(0, 0, 0), 0.3)
+			arrondi(cadre(c, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 3 }), 4)
+			arrondi(cadre(c, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(4, 4), BackgroundColor3 = Color3.fromRGB(235, 55, 80), ZIndex = 4 }), 2)
+		elseif m[1] == "piece" then -- pièce dorée
+			local p = arrondi(cadre(l, { Position = UDim2.new(0, x, 0.5, -7), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = Color3.fromRGB(255, 190, 40), ZIndex = 2 }), 7)
+			contour(p, 1.5, Color3.fromRGB(120, 70, 10), 0)
+			arrondi(cadre(p, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(6, 6), BackgroundColor3 = Color3.fromRGB(255, 228, 130), ZIndex = 3 }), 3)
+		else
+			flamme(l, x, -15, m[2], 2)
+		end
+		x += w
+	end
 	local ech = Instance.new("UIScale")
 	ech.Scale = 0.35
 	ech.Parent = l

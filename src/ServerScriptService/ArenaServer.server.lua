@@ -2423,7 +2423,8 @@ surMort = function(fiche)
 		end
 	end
 	if enCours then
-		R.KillFeed:FireAllClients(tueur and tueur.nom or nil, fiche.nom, att and att.arme or nil, (tueur and att.tete) or false)
+		-- 5e valeur = série du tueur (flamme « xN » à côté de son nom dans le fil des kills)
+		R.KillFeed:FireAllClients(tueur and tueur.nom or nil, fiche.nom, att and att.arme or nil, (tueur and att.tete) or false, tueur and tueur.serie or 0)
 	end
 	if fiche.joueur then
 		local hrpT = tueur and tueur.modele:FindFirstChild("HumanoidRootPart")
