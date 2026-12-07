@@ -2121,6 +2121,8 @@ local function lancerBalle(fiche, origine, direction, base, sansDegats, collat)
 		debug = debugActif() and { chemin = { origine }, impacts = {} } or nil,
 	}
 	if collat then b.touches[collat.cible.modele] = true end -- la cible visée a déjà pris ses dégâts
+	-- balle de BOT : s'arrête au premier mur (pas de traversée, pas de ricochet qui contourne une structure)
+	if not fiche.joueur then b.puissance, b.ricochets = 0, BAL.RICOCHETS_MAX end
 	if fiche.joueur then b.frole[fiche.joueur] = true end
 	R.Effet:FireAllClients("Tir", fiche.modele, origine, direction.Unit) -- chaque client affiche la même balle
 	local maintenant = workspace:GetServerTimeNow()
@@ -2817,7 +2819,11 @@ local function tirBot(fiche, cible, dist)
 	local visee = (math.random() < CONFIG.BOT.TETE * malus and cible.modele:FindFirstChild("Head"))
 		or cible.modele:FindFirstChild("UpperTorso") or cible.modele:FindFirstChild("HumanoidRootPart")
 	if not tete or not visee then return end
-	local origine = tete.Position + (visee.Position - tete.Position).Unit * 1.5
+	-- 2026-12-07 (le user : « les bots ne doivent pas me tuer à travers les structures ») : il faut une ligne LIBRE
+	-- entre SA tête et le point visé, et la balle part de sa tête (avant : 1,5 stud devant -> de l'autre côté du mur
+	-- quand le bot y était collé). Ses balles ne traversent pas et ne ricochent pas (voir lancerBalle).
+	if not ligneLibre(tete.Position, visee.Position) then return end
+	local origine = tete.Position
 	-- la précision tombe avec la distance : presque nulle au bout de sa portée (CONFIG.BOT.PORTEE)
 	local chance = math.clamp(CONFIG.BOT.PRECISION * (1.25 - dist / CONFIG.BOT.PORTEE), 0.03, 0.7) * malus
 	local point = visee.Position
