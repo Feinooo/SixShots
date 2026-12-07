@@ -145,14 +145,14 @@ local SONS = {
 	pieceTic = { id = "rbxassetid://138309872562566", volume = 0.28, vitesse = 1, debut = 0.06, fin = 0.4, aigus = -7 }, -- (2026-12-07 : un poil moins fort, moins d'aigus)
 	pieceDing = { id = "rbxassetid://132377870366381", volume = 0.24, vitesse = 1, fondu = 0.8, aigus = -4 }, -- « Clear Bell Ding - Daily Sounds » : la dernière pièce
 	-- PASSAGE DE NIVEAU (refait le 2026-12-07 au soir : un petit son par geste de l'animation, voir RE.Niveau ; enveloppes
-	-- mesurées à l'AudioAnalyzer pour tomber pile sur les images)
-	niveauWhoosh = { id = "rbxassetid://80984744279155", volume = 0.35, vitesse = 1, debut = 0.42, aigus = -4 }, -- « Fast Whoosh - Daily Sounds » : monte jusqu'à 0,6 s -> départ à 0,42 = sommet au choc
-	niveauImpact = { id = "rbxassetid://9126229267", volume = 0.45, vitesse = 1, fin = 0.45, aigus = -3 },  -- « Whoosh By Fast Airy Swooshing Whipping Thuds » (Pro Sound Effects) : coup sec à 0,05 s
-	niveauFanfare = { id = "rbxassetid://89481514209130", volume = 0.42, vitesse = 1, aigus = -3 }, -- « Level Up », EasyPlay Creations (Creator Store), plus bas : c'est le fond
-	niveauTic = { id = "rbxassetid://106984966606682", volume = 0.22, vitesse = 1 },                -- « Cartoon Pop » : les 3 tics qui montent
-	niveauDing = { id = "rbxassetid://132377870366381", volume = 0.26, vitesse = 1, fondu = 1, aigus = -4 },
-	niveauPop = { id = "rbxassetid://106984966606682", volume = 0.4, vitesse = 1 },
-	niveauEclat = { id = "rbxassetid://130378474223829", volume = 0.2, vitesse = 1, aigus = -5 },  -- « Coin Pickup - Daily Sounds » joué plus aigu : l'éclat du nouveau niveau
+	-- mesurées à l'AudioAnalyzer pour tomber pile sur les images ; 2026-12-08, le user : « un peu plus fort » -> tout x1,45, ~+3 dB)
+	niveauWhoosh = { id = "rbxassetid://80984744279155", volume = 0.5, vitesse = 1, debut = 0.42, aigus = -4 }, -- « Fast Whoosh - Daily Sounds » : monte jusqu'à 0,6 s -> départ à 0,42 = sommet au choc
+	niveauImpact = { id = "rbxassetid://9126229267", volume = 0.65, vitesse = 1, fin = 0.45, aigus = -3 },  -- « Whoosh By Fast Airy Swooshing Whipping Thuds » (Pro Sound Effects) : coup sec à 0,05 s
+	niveauFanfare = { id = "rbxassetid://89481514209130", volume = 0.6, vitesse = 1, aigus = -3 }, -- « Level Up », EasyPlay Creations (Creator Store), plus bas : c'est le fond
+	niveauTic = { id = "rbxassetid://106984966606682", volume = 0.32, vitesse = 1 },                -- « Cartoon Pop » : les 3 tics qui montent
+	niveauDing = { id = "rbxassetid://132377870366381", volume = 0.38, vitesse = 1, fondu = 1, aigus = -4 },
+	niveauPop = { id = "rbxassetid://106984966606682", volume = 0.55, vitesse = 1 },
+	niveauEclat = { id = "rbxassetid://130378474223829", volume = 0.3, vitesse = 1, aigus = -5 },  -- « Coin Pickup - Daily Sounds » joué plus aigu : l'éclat du nouveau niveau
 	piecePop = { id = "rbxassetid://106984966606682", volume = 0.5, vitesse = 1 },                 -- « Cartoon Pop - Daily Sounds » : les pièces jaillissent du corps
 	-- sons libres du Creator Store (Pro Sound Effects et whooshs gratuits)
 	glisse = { id = "rbxassetid://9114658416", volume = 0.45, vitesse = 1.15, fondu = 0.6 },            -- glissade (frottement au sol)

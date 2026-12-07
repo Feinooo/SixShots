@@ -89,6 +89,10 @@ local CONFIG = {
 	ESPACEMENT_CARTES = 1200,
 	TEXTURE_GRILLE = "rbxassetid://104218525823534", -- quadrillage des maps arcade, traits fins ("" = pas de quadrillage)
 	TAILLE_CARREAU = 4,                  -- taille d'un carré du quadrillage, en studs (traits ~0.16 stud)
+	-- SURFACES façon Arène des revolvers (2026-12-08) : à la place du quadrillage, calques transparents faits à partir des
+	-- vraies surfaces de Roblox (studs sur les dessus, treillis en losanges sur les côtés) ; voir quadriller.
+	-- (nil = retour au quadrillage TEXTURE_GRILLE)
+	SURFACES = { studs = "rbxassetid://90519024377885", losanges = "rbxassetid://90602027965186", transStuds = 0.45, transLosanges = 0.3 },
 	CARTE_TEST = "Arcade",               -- map toujours proposée au vote (pour la tester) ; nil = vote normal
 	MAJ_CLASSEMENTS = 120,               -- secondes entre deux mises à jour des top 100
 
@@ -637,14 +641,22 @@ local PALETTE_ARCADE = {
 	Bleu = Color3.fromRGB(28, 104, 255), Cyan = Color3.fromRGB(0, 214, 255), Violet = Color3.fromRGB(146, 64, 255),
 	Rose = Color3.fromRGB(255, 82, 176), Vert = Color3.fromRGB(36, 222, 112), Corail = Color3.fromRGB(255, 122, 122), Ciel = Color3.fromRGB(104, 186, 255),
 }
--- THÈME (demande du user) : sol + murs gris très foncé, toutes les structures orange, jump pads jaunes
+-- THÈME (demande du user) : toutes les structures orange, jump pads jaunes.
+-- 2026-12-08 (le user : « plus saturé sur la map, comme sur les vidéos d'Arène des revolvers ») : sol VERT MENTHE, murs
+-- BLEU LAVANDE, grandes surfaces planes CRÈME, comme sur ses clips (avant : sol 118,120,126, murs 84,86,94 et
+-- plateformes 46,48,56, tout en gris). Couleurs réglées à l'œil en Play sous la lumière saturée (un vert plus bleu
+-- tourne au cyan sous les ombres bleutées).
 local THEME_ARCADE = {
-	sol = Color3.fromRGB(118, 120, 126), mur = Color3.fromRGB(84, 86, 94), -- sol gris moyen-clair : les joueurs ressortent mieux
+	sol = Color3.fromRGB(40, 200, 80), mur = Color3.fromRGB(105, 118, 235),
 	structure = Color3.fromRGB(255, 132, 0), pad = Color3.fromRGB(255, 214, 0),
-	plateforme = Color3.fromRGB(46, 48, 56), -- grandes surfaces planes : étages, passerelles, pentes, nids, rampes
+	plateforme = Color3.fromRGB(240, 235, 215), -- grandes surfaces planes : étages, passerelles, pentes, nids, rampes
+	panneau = Color3.fromRGB(105, 118, 235), -- panneaux du haut des murs (Bloc_Noir_Panneau : sans ça ils seraient crème)
+	pilastre = Color3.fromRGB(50, 75, 215), -- piliers des murs, un bleu plus foncé pour garder du relief
 }
 local function couleurArcade(nom)
 	if THEME_ARCADE then
+		if THEME_ARCADE.panneau and string.find(nom, "Panneau", 1, true) then return THEME_ARCADE.panneau end
+		if THEME_ARCADE.pilastre and string.find(nom, "Pilastre", 1, true) then return THEME_ARCADE.pilastre end
 		if string.sub(nom, 1, 3) == "Sol" then return THEME_ARCADE.sol end
 		if string.sub(nom, 1, 4) == "Mur_" then return THEME_ARCADE.mur end
 		if string.sub(nom, 1, 4) == "Pad_" then return THEME_ARCADE.pad end
@@ -676,10 +688,34 @@ if not game:GetService("MaterialService"):FindFirstChild(MATERIAU_MAT) then
 	warn("[SIX SHOTS] MaterialService." .. MATERIAU_MAT .. " manquant : surfaces non mates")
 	MATERIAU_MAT = ""
 end
+-- SURFACES « CLASSIQUES » DE ROBLOX (2026-12-08, le user : « rajoute de la texture qualité, plus saturée, comme sur les
+-- vidéos d'Arène des revolvers ») : Arène utilise les vieilles surfaces de Roblox : des STUDS sur les dessus (de loin,
+-- des petits « L » foncés) et le treillis en LOSANGES (surface « Glue ») sur les côtés. Les pièces de la map importée
+-- sont des MeshParts, qui n'ont pas de surfaces : on pose donc des Textures faites à partir des vraies tuiles de Roblox
+-- (PlatformContent\pc\textures\studs.dds : tuile 0 = studs, tuile 4 = glue), converties en calque transparent qui marche
+-- sur n'importe quelle couleur : ombres en noir + reflets en blanc faibles (studs : AUCUN reflet, sinon on voit des
+-- carrés clairs ; sur Arène on ne voit que l'ombre en « L »). Fichiers : RobloxImports\surface_studs_v3.png /
+-- surface_losanges_v2.png (faits avec ffmpeg, filtre geq). Une tuile = 2 x 2 studs.
+-- Le dessus / les côtés sont choisis d'après la direction de la face DANS LE MONDE (les pièces importées sont tournées).
+local function poserSurfaces(partie, sansDessous)
+	local S = CONFIG.SURFACES
+	for _, face in ipairs(Enum.NormalId:GetEnumItems()) do
+		local ny = partie.CFrame:VectorToWorldSpace(Vector3.FromNormalId(face)).Y
+		if sansDessous and ny < -0.6 then continue end -- dessous d'une pièce posée au sol : jamais vu
+		local dessus = ny > 0.6 -- sols, dessus des blocs, rampes
+		nouveau("Texture", {
+			Name = "ArenaSurface", Face = face, Texture = dessus and S.studs or S.losanges,
+			StudsPerTileU = 2, StudsPerTileV = 2, Color3 = Color3.new(1, 1, 1),
+			Transparency = dessus and S.transStuds or S.transLosanges,
+		}, partie)
+	end
+end
+
 local function quadriller(partie, sansDessous)
 	local nom = partie.Name
 	if string.sub(nom, 1, 7) == "Bumper_" then return end -- coussins des murs : lisses (effet rembourré)
 	local bande = string.sub(nom, 1, 6) == "Bande_" -- bande des murs de limite : rayures de danger au lieu de la grille
+	if not bande and CONFIG.SURFACES then return poserSurfaces(partie, sansDessous) end
 	for _, face in ipairs(Enum.NormalId:GetEnumItems()) do
 		-- fluidité : pas de texture sur le dessous d'une pièce posée au sol (jamais visible)
 		if sansDessous and face == Enum.NormalId.Bottom then continue end
