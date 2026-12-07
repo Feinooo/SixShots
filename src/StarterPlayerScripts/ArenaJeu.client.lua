@@ -142,8 +142,8 @@ local SONS = {
 	--   piece    = le son entier (« ba-DING » 8-bit) : les 3 notes du passage de niveau
 	--   pieceTic = sa 2e note seule (on saute les 0,06 s du début) : un « ting » net pour CHAQUE pièce récoltée
 	piece = { id = "rbxassetid://138309872562566", volume = 0.55, vitesse = 1 },
-	pieceTic = { id = "rbxassetid://138309872562566", volume = 0.34, vitesse = 1, debut = 0.06, fin = 0.4, aigus = -7 }, -- (2026-12-07 : un poil moins fort, moins d'aigus)
-	pieceDing = { id = "rbxassetid://132377870366381", volume = 0.28, vitesse = 1, fondu = 0.8, aigus = -4 }, -- « Clear Bell Ding - Daily Sounds » : la dernière pièce
+	pieceTic = { id = "rbxassetid://138309872562566", volume = 0.28, vitesse = 1, debut = 0.06, fin = 0.4, aigus = -7 }, -- (2026-12-07 : un poil moins fort, moins d'aigus)
+	pieceDing = { id = "rbxassetid://132377870366381", volume = 0.24, vitesse = 1, fondu = 0.8, aigus = -4 }, -- « Clear Bell Ding - Daily Sounds » : la dernière pièce
 	piecePop = { id = "rbxassetid://106984966606682", volume = 0.5, vitesse = 1 },                 -- « Cartoon Pop - Daily Sounds » : les pièces jaillissent du corps
 	-- sons libres du Creator Store (Pro Sound Effects et whooshs gratuits)
 	glisse = { id = "rbxassetid://9114658416", volume = 0.45, vitesse = 1.15, fondu = 0.6 },            -- glissade (frottement au sol)
