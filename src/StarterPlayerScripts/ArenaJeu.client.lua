@@ -2316,6 +2316,18 @@ local function vitesseElan(g)
 	return math.clamp(math.max(v, garde) * bonus, ELAN.MIN, ELAN.MAX)
 end
 
+-- MUR DEVANT (2026-12-07, bug du user : « slide, saut, je tape le mur et je suis buggé dans le mur ») : l'élan
+-- du slide-jump imposait la vitesse à chaque image, même contre un mur -> le perso était plaqué dedans (collé en
+-- l'air par le frottement, ou coincé). On cherche le mur sur le chemin (boîte de la taille du corps, au-dessus
+-- des marches) pour retirer la part de la vitesse qui pousse dedans.
+local paramsMur = RaycastParams.new()
+paramsMur.FilterType = Enum.RaycastFilterType.Exclude
+paramsMur.RespectCanCollide = true
+local function murDevant(hrp, d, dist)
+	paramsMur.FilterDescendantsInstances = { hrp.Parent, camera }
+	return workspace:Blockcast(CFrame.new(hrp.Position + Vector3.new(0, 0.4, 0)), Vector3.new(1.8, 3.2, 1.8), d * dist, paramsMur)
+end
+
 local function appuiGlisser()
 	local perso = joueur.Character
 	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
@@ -3765,8 +3777,23 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 				else
 					vit *= math.exp(-dt * ELAN.PERTE_AIR)
 				end
-				if vit <= base + 0.5 and (auSol or entree.Magnitude > 0.1) then
-					S.elan = nil -- revenu à la vitesse normale
+				-- mur sur le chemin : on garde seulement la part de la vitesse qui LONGE le mur (voir murDevant)
+				local mur = vit > 0.5 and murDevant(hrp, d, vit * dt + 1.2)
+				if mur then
+					local n = Vector3.new(mur.Normal.X, 0, mur.Normal.Z)
+					if n.Magnitude > 0.3 then
+						n = n.Unit
+						local vplat = d * vit
+						local dedans = vplat:Dot(n)
+						if dedans < 0 then
+							vplat -= n * dedans
+							vit = vplat.Magnitude
+							if vit > 0.01 then d = vplat / vit end
+						end
+					end
+				end
+				if vit <= base + 0.5 and (auSol or entree.Magnitude > 0.1) or (mur and vit < 2) then
+					S.elan = nil -- revenu à la vitesse normale (ou arrêté net par un mur : le Humanoid reprend la main)
 				else
 					en.v = d * vit
 					local vy = hrp.AssemblyLinearVelocity.Y
