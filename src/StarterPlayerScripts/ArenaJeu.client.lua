@@ -1049,10 +1049,13 @@ do
 		contour(p, 1, Color3.new(0, 0, 0), 0.55)
 		UI.pastilles[i] = p
 	end
-	UI.indice = texte(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(240, 14), Text = "", Font = F.titre, TextSize = 11, TextColor3 = THEME.accent, TextStrokeTransparency = 0.5, TextXAlignment = Enum.TextXAlignment.Right })
+	UI.indice = texte(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(240, 14), Text = "", Font = F.titre, TextSize = 11, TextColor3 = JAUNE_BALLE, TextStrokeTransparency = 0.3, TextXAlignment = Enum.TextXAlignment.Right })
 end
 
 -- vie (bas gauche) : gros chiffre + barre moderne (dégâts = traînée blanche, soin = vert) + aides des touches au-dessus
+local VIE_VERT = Color3.fromRGB(70, 235, 120)
+local VIE_JAUNE = Color3.fromRGB(255, 196, 40)
+local VIE_ROUGE = Color3.fromRGB(255, 60, 60)
 do
 	UI.vie = cadre(UI.combat, {
 		AnchorPoint = TACTILE and Vector2.new(0, 0) or Vector2.new(0, 1),
@@ -1088,27 +1091,34 @@ do
 	UI.vieEchelle.Parent = UI.vieTexte
 	texte(UI.vie, { Position = UDim2.fromOffset(76, 6), Size = UDim2.fromOffset(80, 12), Text = "HEALTH", Font = F.titre, TextSize = 10, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Left })
 	UI.vieGain = texte(UI.vie, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 4), Size = UDim2.fromOffset(90, 16), Text = "", Font = F.titre, TextSize = 14, TextColor3 = THEME.vert, TextXAlignment = Enum.TextXAlignment.Right, TextTransparency = 1, TextStrokeTransparency = 1 })
-	-- la barre (CanvasGroup = les coins arrondis coupent aussi le remplissage)
-	UI.vieFond = Instance.new("CanvasGroup")
-	-- (2026-12-07 : barre plus fine et sans contour, style récent)
-	UI.vieFond.Position = UDim2.fromOffset(76, 24)
-	UI.vieFond.Size = UDim2.new(1, -76, 0, 9)
+	-- la barre (2026-12-07, le user : « coupe-la en deux, plus addictif ») : 2 moitiés de 50 PV (= 1 coup de couteau
+	-- chacune), plus épaisse, couleur vive selon la vie (vert / jaune / rouge) avec une lueur derrière, un reflet
+	-- brillant en haut, un éclat qui balaie la barre au soin et à l'apparition ; flash blanc + secousse aux dégâts
+	UI.viePos = UI.vie.Position
+	UI.vieLueur = arrondi(cadre(UI.vie, { Position = UDim2.fromOffset(72, 16), Size = UDim2.new(1, -68, 0, 22), BackgroundColor3 = VIE_VERT, BackgroundTransparency = 0.8 }), 9)
+	UI.vieFond = Instance.new("CanvasGroup") -- (CanvasGroup = les coins arrondis coupent aussi le remplissage)
+	UI.vieFond.Position = UDim2.fromOffset(76, 20)
+	UI.vieFond.Size = UDim2.new(1, -76, 0, 14)
 	UI.vieFond.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-	UI.vieFond.BackgroundTransparency = 0.45
+	UI.vieFond.BackgroundTransparency = 0.4
 	UI.vieFond.BorderSizePixel = 0
 	UI.vieFond.Parent = UI.vie
-	arrondi(UI.vieFond, 3)
+	arrondi(UI.vieFond, 5)
 	UI.vieTrace = cadre(UI.vieFond, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.45, ZIndex = 1 })
 	UI.vieSoin = cadre(UI.vieFond, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = THEME.vert, BackgroundTransparency = 1, ZIndex = 2 })
-	UI.vieBarre = cadre(UI.vieFond, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = THEME.texte, ZIndex = 3 })
-	local g = Instance.new("UIGradient") -- reflet : haut clair, bas plus sombre
+	UI.vieBarre = cadre(UI.vieFond, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = VIE_VERT, ZIndex = 3 })
+	local g = Instance.new("UIGradient") -- relief : haut clair, bas plus sombre
 	g.Rotation = 90
-	g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(175, 178, 185))
+	g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 160))
 	g.Parent = UI.vieBarre
-	-- crans tous les 25 PV
-	for i = 1, 3 do
-		cadre(UI.vieFond, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(i / 4, 0), Size = UDim2.new(0, 2, 1, 0), BackgroundColor3 = Color3.fromRGB(12, 12, 16), BackgroundTransparency = 0.25, ZIndex = 4 })
-	end
+	cadre(UI.vieBarre, { Position = UDim2.fromOffset(0, 2), Size = UDim2.new(1, 0, 0.32, 0), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.6, ZIndex = 3 })
+	UI.vieReflet = cadre(UI.vieFond, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(-0.2, 0), Size = UDim2.new(0, 50, 1, 0), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 4 })
+	local gr = Instance.new("UIGradient")
+	gr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.25), NumberSequenceKeypoint.new(1, 1) })
+	gr.Rotation = 15
+	gr.Parent = UI.vieReflet
+	-- la coupure au milieu (50 PV)
+	cadre(UI.vieFond, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0, 4, 1, 0), BackgroundColor3 = Color3.fromRGB(10, 10, 14), ZIndex = 5 })
 	-- touches en COLONNE à gauche, au-dessus de la vie (2026-12-07 : une touche blanche + son action dans une pastille)
 	UI.aides = cadre(UI.combat, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 28, 1, -86), Size = UDim2.fromOffset(240, 300), BackgroundTransparency = 1, Visible = not TACTILE })
 	local l = Instance.new("UIListLayout")
@@ -1423,9 +1433,19 @@ local function majMunitions()
 	majCarteArme("Knife")
 	-- les MUNITIONS s'effacent quand on passe au couteau et reviennent avec le revolver (clip du user)
 	local visible = S.outil ~= nil and not couteau
+	-- (relevé image par image sur le clip du user) : au couteau, le bloc glisse de ~30 px vers la DROITE en devenant
+	-- gris et s'efface en 0,15 s ; au revolver il revient de la droite en 0,2 s et le chiffre fait un petit « pop »
 	if UI.munVisible ~= visible then
 		UI.munVisible = visible
-		TweenService:Create(UI.mun, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { GroupTransparency = visible and 0 or 1 }):Play()
+		UI.munPos = UI.munPos or UI.mun.Position
+		if visible then
+			UI.mun.Position = UI.munPos + UDim2.fromOffset(28, 0)
+			TweenService:Create(UI.mun, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UI.munPos, GroupTransparency = 0, GroupColor3 = Color3.new(1, 1, 1) }):Play()
+			UI.ballesEchelle.Scale = 1.25
+			TweenService:Create(UI.ballesEchelle, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.1), { Scale = 1 }):Play()
+		else
+			TweenService:Create(UI.mun, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UI.munPos + UDim2.fromOffset(32, 0), GroupTransparency = 1, GroupColor3 = Color3.fromRGB(150, 150, 155) }):Play()
+		end
 	end
 	-- pendant la recharge, on affiche les balles qui reviennent une par une
 	local n = (S.rechargeDebut and S.ballesAffichees) or S.balles
@@ -1439,7 +1459,7 @@ local function majMunitions()
 	if couteau then
 		UI.indice.Text = ""
 	elseif S.rechargeDebut then
-		UI.indice.Text = "RELOADING"
+		UI.indice.Text = "RELOADING" -- (jaune, petit, au-dessus des balles comme sur le clip)
 	elseif S.balles == 0 then
 		UI.indice.Text = TACTILE and "TAP R TO RELOAD" or ("PRESS " .. nomTouche(REG.touches.Recharger) .. " TO RELOAD")
 	else
@@ -1474,8 +1494,8 @@ local function majVie()
 	local avant = S.pvAffiche
 	S.pvAffiche = pv
 	UI.vieTexte.Text = tostring(math.ceil(pv))
-	local couleur = p > 0.5 and THEME.texte or (p > 0.3 and THEME.accent or THEME.rouge)
-	UI.vieBarre.BackgroundColor3 = couleur
+	-- couleur vive selon la vie : vert (moitié pleine ou plus), jaune, rouge (25 PV ou moins)
+	local couleur = p > 0.5 and VIE_VERT or (p > 0.25 and VIE_JAUNE or VIE_ROUGE)
 	for _, tw in ipairs(UI.vieTweens or {}) do tw:Cancel() end
 	local function tw(obj, info, props)
 		local t = TweenService:Create(obj, info, props)
@@ -1483,6 +1503,36 @@ local function majVie()
 		t:Play()
 	end
 	UI.vieTweens = {}
+	tw(UI.vieLueur, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundColor3 = couleur })
+	if avant and pv < avant then
+		-- DÉGÂTS : flash blanc de la barre puis sa couleur, la lueur s'allume, le bloc vie tremble
+		UI.vieBarre.BackgroundColor3 = Color3.new(1, 1, 1)
+		tw(UI.vieBarre, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundColor3 = couleur })
+		UI.vieLueur.BackgroundTransparency = 0.45
+		tw(UI.vieLueur, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 0.8 })
+		S.vieSecousse = (S.vieSecousse or 0) + 1
+		local jeton = S.vieSecousse
+		task.spawn(function()
+			for i = 1, 7 do
+				if S.vieSecousse ~= jeton then return end
+				local f = (8 - i) / 7
+				UI.vie.Position = UI.viePos + UDim2.fromOffset(math.random(-5, 5) * f, math.random(-3, 3) * f)
+				task.wait(0.025)
+			end
+			UI.vie.Position = UI.viePos
+		end)
+	else
+		UI.vieBarre.BackgroundColor3 = couleur
+	end
+	if not avant or pv >= (avant or 0) + 5 then
+		-- éclat qui balaie la barre (apparition, soin)
+		UI.vieReflet.Position = UDim2.fromScale(-0.15, 0)
+		tw(UI.vieReflet, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.1), { Position = UDim2.fromScale(1.15, 0) })
+		if avant then
+			UI.vieLueur.BackgroundTransparency = 0.5
+			tw(UI.vieLueur, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.2), { BackgroundTransparency = 0.8 })
+		end
+	end
 	if avant and pv >= avant + 5 then
 		-- SOIN (vol de vie sur un kill) : la partie gagnée s'allume en vert, la barre monte la rejoindre
 		local gain = math.floor(pv - avant + 0.5)
