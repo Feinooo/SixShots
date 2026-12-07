@@ -2409,7 +2409,9 @@ surMort = function(fiche)
 			local ls = tueur.joueur:FindFirstChild("leaderstats")
 			local kv = ls and ls:FindFirstChild("Kills")
 			if kv and sk then kv.Value = sk.kills end
-			R.Kill:FireClient(tueur.joueur, fiche.nom, att.tete, gain, tueur.serie)
+			-- 6e valeur = position du corps de la victime : les pièces gagnées en jaillissent (côté client)
+			local hrpV = fiche.modele and fiche.modele:FindFirstChild("HumanoidRootPart")
+			R.Kill:FireClient(tueur.joueur, fiche.nom, att.tete, gain, tueur.serie, hrpV and hrpV.Position or nil)
 		end
 		if not tueur.mort and tueur.humanoid and tueur.humanoid.Health > 0 then
 			tueur.humanoid.Health = math.min(tueur.humanoid.MaxHealth, tueur.humanoid.Health + CONFIG.SOIN_KILL)

@@ -136,9 +136,14 @@ local SONS = {
 	-- debut = secondes à sauter au début du son (si le fichier commence par un silence)
 	-- frole = { id = "rbxassetid://...", volume = 0.6 } : son d'une balle qui passe tout près (vide pour l'instant)
 	kill = { ids = { "rbxassetid://126510074595652", "rbxassetid://92724668342418" }, volume = 0.8, vitesse = 1, fondu = 0.35, debut = 0 },
-	-- PIÈCES GAGNÉES (2026-12-07) : « Coin Pickup - Daily Sounds », son libre du Creator Store fabriqué de zéro (pas
-	-- repris d'un autre jeu), 0,5 s ; joué quand le « +N » arrive dans le compteur en haut à droite
-	piece = { id = "rbxassetid://130378474223829", volume = 0.6, vitesse = 1 },
+	-- PIÈCES (2026-12-07, le user : « change le son des coins, je veux un son full dopamine ») : « Retro Coin Collect -
+	-- Daily Sounds », son libre du Creator Store fabriqué de zéro (pas repris d'un autre jeu) :
+	--   piece    = le son entier (« ba-DING » 8-bit) : les 3 notes du passage de niveau
+	--   pieceTic = sa 2e note seule (on saute les 0,06 s du début) : un « ting » net pour CHAQUE pièce récoltée
+	piece = { id = "rbxassetid://138309872562566", volume = 0.55, vitesse = 1 },
+	pieceTic = { id = "rbxassetid://138309872562566", volume = 0.42, vitesse = 1, debut = 0.06, fin = 0.4 },
+	pieceDing = { id = "rbxassetid://132377870366381", volume = 0.32, vitesse = 1, fondu = 0.8 }, -- « Clear Bell Ding - Daily Sounds » : la dernière pièce
+	piecePop = { id = "rbxassetid://106984966606682", volume = 0.5, vitesse = 1 },                 -- « Cartoon Pop - Daily Sounds » : les pièces jaillissent du corps
 	-- sons libres du Creator Store (Pro Sound Effects et whooshs gratuits)
 	glisse = { id = "rbxassetid://9114658416", volume = 0.45, vitesse = 1.15, fondu = 0.6 },            -- glissade (frottement au sol)
 	-- COUTEAU PLUS DOUX (2026-12-06, demande du user : « plus smooth et plus doux ») : swishs feutrés de Pro Sound
@@ -1996,6 +2001,8 @@ end
 -- son de pièce part (un peu plus aigu à chaque kill de la série), le total DÉFILE jusqu'au nouveau montant en
 -- passant en or, la pastille rebondit, la pièce tourne sur elle-même avec un éclat et des petites pièces giclent.
 -- Passage de niveau : « +25 » plus gros avec « LEVEL UP » devant et 3 notes qui montent.
+-- (2026-12-07 soir : au KILL, les pièces tombent maintenant du corps de la victime : voir rec.recolter plus bas ;
+-- le « +N » qui file dans la pièce ne sert plus qu'au passage de niveau)
 local gainPieces
 do
 local OR_CLAIR, OR, OR_FONCE = Color3.fromRGB(255, 236, 140), Color3.fromRGB(255, 196, 40), Color3.fromRGB(150, 85, 10)
@@ -2147,10 +2154,281 @@ local function piecesArrivee(gain, serie, niveau)
 	giclerPieces(place.AbsolutePosition - UI.combat.AbsolutePosition + place.AbsoluteSize / 2, niveau and 16 or 9, niveau and 46 or 34)
 	task.delay(1.6, piecesRecaler)
 end
--- le « +N » qui jaillit à gauche du compteur puis file dans la pièce
-function gainPieces(gain, serie, niveau)
+-- PIÈCES QUI TOMBENT DU CORPS (2026-12-07, le user : « lorsque je tue quelqu'un je veux que les pièces tombent de
+-- son corps et ça me fait récolter auto toutes les pièces avec un bruit pour chaque pièce ... glic glic gliccc ») :
+-- 1. de vraies pièces 3D jaillissent du corps de la victime en tournant (étincelles dorées + petit « pop »), puis
+--    retombent et rebondissent au sol ;
+-- 2. une par une, de plus en plus vite, elles s'envolent vers le compteur en haut à droite : chacune devient une
+--    pièce 2D à l'endroit exact de l'écran où on la voyait et file en tournant sur elle-même (par le bas de l'écran
+--    si la victime est derrière nous) ;
+-- 3. chaque pièce qui arrive = un « ting » un peu plus aigu que le précédent + le total qui monte + un « +N » doré
+--    qui compte à côté + la pastille qui sursaute ; la dernière : la pièce du compteur tourne, éclat, « ding ».
+-- (tout est rangé dans la table rec : le script est à la limite des 200 variables locales de Roblox)
+local rec = { vol3D = {}, vol2D = {}, prochainTic = 0 }
+function rec.piece3D()
+	-- 3 cylindres debout (leur axe X est horizontal), comme la pièce du compteur : la tranche or foncé, la face or
+	-- vif et le centre en relief un peu plus foncé (pas de Neon : il brillait trop, on ne voyait plus une pièce)
+	local corps = Instance.new("Part")
+	corps.Name = "PieceKill"
+	corps.Shape = Enum.PartType.Cylinder
+	corps.Size = Vector3.new(0.3, 1.6, 1.6)
+	corps.Color = Color3.fromRGB(176, 98, 10)
+	corps.Material = Enum.Material.SmoothPlastic
+	corps.Reflectance = 0.1
+	local face = corps:Clone()
+	face.Size = Vector3.new(0.34, 1.3, 1.3)
+	face.Color = Color3.fromRGB(255, 202, 56)
+	face.Reflectance = 0.2
+	local milieu = corps:Clone()
+	milieu.Size = Vector3.new(0.38, 0.66, 0.66)
+	milieu.Color = Color3.fromRGB(240, 162, 26)
+	milieu.Reflectance = 0.2
+	local parts = { corps, face, milieu }
+	for _, p in ipairs(parts) do
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Parent = effetsLocaux
+	end
+	return parts
+end
+function rec.piece2D()
+	local h = Instance.new("Frame") -- la tranche (on écrase sa largeur pour la faire tourner)
+	h.AnchorPoint = Vector2.new(0.5, 0.5)
+	h.BackgroundColor3 = OR_FONCE
+	h.BorderSizePixel = 0
+	h.ZIndex = 52
+	local face = Instance.new("Frame")
+	face.AnchorPoint = Vector2.new(0.5, 0.5)
+	face.Position = UDim2.fromScale(0.5, 0.5)
+	face.Size = UDim2.fromScale(0.8, 0.8)
+	face.BackgroundColor3 = Color3.new(1, 1, 1)
+	face.BorderSizePixel = 0
+	face.ZIndex = 53
+	face.Parent = h
+	local g = Instance.new("UIGradient")
+	g.Rotation = 90
+	g.Color = ColorSequence.new(OR_CLAIR, Color3.fromRGB(235, 150, 20))
+	g.Parent = face
+	local milieu = Instance.new("Frame")
+	milieu.AnchorPoint = Vector2.new(0.5, 0.5)
+	milieu.Position = UDim2.fromScale(0.5, 0.5)
+	milieu.Size = UDim2.fromScale(0.45, 0.45)
+	milieu.BackgroundColor3 = Color3.fromRGB(246, 178, 34)
+	milieu.BorderSizePixel = 0
+	milieu.ZIndex = 54
+	milieu.Parent = h
+	for _, o in ipairs({ h, face, milieu }) do
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0.5, 0)
+		c.Parent = o
+	end
+	h.Parent = gui
+	return h
+end
+-- le « +N » doré à gauche du compteur : il compte les pièces une par une, puis monte un peu et s'efface
+function rec.plus(v, derniere)
+	local gv = rec.gainVisu
+	if not gv then
+		local ap, as = UI.pieces.AbsolutePosition - UI.combat.AbsolutePosition, UI.pieces.AbsoluteSize
+		local t = texte(gui, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromOffset(ap.X - 10, ap.Y + as.Y / 2), Size = UDim2.fromOffset(0, 44), AutomaticSize = Enum.AutomaticSize.X, Text = "+0", Font = F.titre, TextSize = 34, TextColor3 = Color3.new(1, 1, 1), ZIndex = 50 })
+		local dg = Instance.new("UIGradient")
+		dg.Rotation = 90
+		dg.Color = ColorSequence.new(OR_CLAIR, Color3.fromRGB(255, 160, 20))
+		dg.Parent = t
+		local tt = Instance.new("UIStroke")
+		tt.Thickness = 3
+		tt.LineJoinMode = Enum.LineJoinMode.Round
+		tt.Parent = t
+		local ech = Instance.new("UIScale")
+		ech.Parent = t
+		gv = { t = t, trait = tt, ech = ech, compte = 0 }
+		rec.gainVisu = gv
+	end
+	gv.compte += v
+	gv.t.Text = "+" .. tostring(gv.compte)
+	gv.ech.Scale = derniere and 1.45 or 1.2
+	TweenService:Create(gv.ech, TweenInfo.new(derniere and 0.3 or 0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	gv.dernier = os.clock()
+	task.delay(0.9, function()
+		if rec.gainVisu ~= gv or os.clock() - gv.dernier < 0.88 then return end
+		rec.gainVisu = nil
+		TweenService:Create(gv.t, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = gv.t.Position - UDim2.fromOffset(0, 14), TextTransparency = 1 }):Play()
+		TweenService:Create(gv.trait, TweenInfo.new(0.35), { Transparency = 1 }):Play()
+		Debris:AddItem(gv.t, 0.4)
+	end)
+end
+-- une pièce arrive dans le compteur : son « ting » (jamais deux en même temps : on les entend toutes), total +1
+function rec.arrivee(c)
+	local maintenant = os.clock()
+	local quand = math.max(maintenant, rec.prochainTic)
+	rec.prochainTic = quand + 0.045
+	task.delay(quand - maintenant, function()
+		local g = c.groupe
+		g.arrivees += 1
+		local k, derniere = g.arrivees, g.arrivees >= g.n
+		-- de plus en plus aigu : 8 demi-tons de la 1re à la dernière pièce (+1 demi-ton par kill de la série, 3 max)
+		local demiTons = math.min(math.max((g.serie or 1) - 1, 0), 3) + 8 * (k - 1) / math.max(1, g.n - 1)
+		jouerSon("pieceTic", nil, 0.85 + 0.25 * k / g.n, 0.92 * 2 ^ (demiTons / 12))
+		piecesCible += c.valeur
+		piecesValeur.Value = piecesCible
+		rec.plus(c.valeur, derniere)
+		UI.piecesEchelle.Scale = derniere and 1.24 or 1.1
+		TweenService:Create(UI.piecesEchelle, TweenInfo.new(derniere and 0.35 or 0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		UI.piecesTexte.TextColor3 = OR
+		TweenService:Create(UI.piecesTexte, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.25), { TextColor3 = THEME.texte }):Play()
+		local place = UI.piecesIcone.h.Parent
+		giclerPieces(place.AbsolutePosition - UI.combat.AbsolutePosition + place.AbsoluteSize / 2, derniere and 10 or 2, derniere and 38 or 20)
+		if derniere then
+			tournerPiece(UI.piecesIcone)
+			jouerSon("pieceDing", nil, 1, 1.2)
+			UI.piecesTrait.Transparency = 0
+			UI.piecesTrait.Thickness = 2.5
+			TweenService:Create(UI.piecesTrait, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 0.45, Thickness = 1.5 }):Play()
+			piecesEnVol = math.max(0, piecesEnVol - 1)
+			task.delay(1.2, piecesRecaler)
+		end
+	end)
+end
+-- la pièce 3D quitte le sol : elle devient une pièce 2D à sa place exacte sur l'écran et file vers le compteur
+function rec.versCompteur(c)
+	local vp = camera.ViewportSize
+	local sp, _ = camera:WorldToViewportPoint(c.pos)
+	local a, t1
+	if sp.Z > 0.5 and sp.X > -30 and sp.X < vp.X + 30 and sp.Y > -30 and sp.Y < vp.Y + 30 then
+		a = Vector2.new(sp.X, sp.Y)
+		t1 = math.clamp(1.6 * vp.Y / (2 * sp.Z * math.tan(math.rad(camera.FieldOfView) / 2)), 12, 64)
+	else
+		a = Vector2.new(vp.X / 2 + math.random(-80, 80), vp.Y + 16) -- victime derrière nous : la pièce arrive par le bas
+		t1 = 30
+	end
+	for _, p in ipairs(c.parts) do p:Destroy() end
+	local place = UI.piecesIcone.h.Parent
+	local b = place.AbsolutePosition - UI.combat.AbsolutePosition + place.AbsoluteSize / 2
+	local h = rec.piece2D()
+	h.Position = UDim2.fromOffset(a.X, a.Y)
+	h.Size = UDim2.fromOffset(t1, t1)
+	table.insert(rec.vol2D, {
+		h = h, a = a, b = b, k = Vector2.new(a.X + math.random(-90, 90), b.Y + math.random(10, 90)), -- courbe : monte puis part vers le compteur
+		t0 = os.clock(), duree = 0.36, -- (même durée pour toutes : les « ting » gardent le rythme des départs)
+		t1 = t1, phase = math.random() * 6.28, groupe = c.groupe, valeur = c.valeur,
+	})
+end
+function rec.pas(dt)
+	dt = math.min(dt, 1 / 20)
+	local maintenant = os.clock()
+	for i = #rec.vol3D, 1, -1 do
+		local c = rec.vol3D[i]
+		if maintenant >= c.depart then
+			table.remove(rec.vol3D, i)
+			rec.versCompteur(c)
+		else
+			c.vel += Vector3.new(0, -70 * dt, 0) -- gravité plus douce que la vraie : on les voit bien voler
+			local p = c.pos + c.vel * dt
+			if p.Y < c.sol + 0.8 then -- touche le sol : rebondit (de moins en moins), puis reste debout en tournant
+				p = Vector3.new(p.X, c.sol + 0.8, p.Z)
+				if c.vel.Y < -4 then
+					c.vel = Vector3.new(c.vel.X * 0.55, -c.vel.Y * 0.42, c.vel.Z * 0.55)
+				else
+					c.vel = Vector3.new(c.vel.X * 0.8, 0, c.vel.Z * 0.8)
+				end
+			end
+			c.pos = p
+			c.ang += c.vang * dt
+			local cf = CFrame.new(p) * CFrame.Angles(0, c.ang, 0)
+			for _, q in ipairs(c.parts) do q.CFrame = cf end
+		end
+	end
+	for i = #rec.vol2D, 1, -1 do
+		local c = rec.vol2D[i]
+		local u = math.min(1, (maintenant - c.t0) / c.duree)
+		local e = u * u -- elle accélère jusqu'au compteur
+		local pos = (1 - e) * (1 - e) * c.a + 2 * (1 - e) * e * c.k + e * e * c.b
+		local taille = c.t1 + (22 - c.t1) * e
+		c.h.Position = UDim2.fromOffset(pos.X, pos.Y)
+		c.h.Size = UDim2.fromOffset(math.max(2, taille * math.abs(math.cos(c.phase + maintenant * 14))), taille)
+		if u >= 1 then
+			table.remove(rec.vol2D, i)
+			c.h:Destroy()
+			rec.arrivee(c)
+		end
+	end
+	if #rec.vol3D == 0 and #rec.vol2D == 0 and rec.lien then
+		rec.lien:Disconnect()
+		rec.lien = nil
+	end
+end
+function rec.recolter(gain, serie, position)
+	gain = math.floor(gain + 0.5)
+	local n = math.min(gain, 20) -- 1 pièce = 1 coin (au-delà de 20, chaque pièce en vaut un peu plus)
+	piecesEnVol += 1
+	local groupe = { n = n, arrivees = 0, serie = serie }
+	-- le sol sous la victime (les pièces y rebondissent)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local exclus = { effetsLocaux, camera }
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p.Character then table.insert(exclus, p.Character) end
+	end
+	local bots = workspace:FindFirstChild("ArenaBots")
+	if bots then table.insert(exclus, bots) end
+	params.FilterDescendantsInstances = exclus
+	local touche = workspace:Raycast(position + Vector3.new(0, 1, 0), Vector3.new(0, -40, 0), params)
+	local sol = touche and touche.Position.Y or (position.Y - 3)
+	-- étincelles dorées qui éclatent du corps
+	local ancre = Instance.new("Part")
+	ancre.Anchored = true
+	ancre.CanCollide = false
+	ancre.CanQuery = false
+	ancre.CanTouch = false
+	ancre.Transparency = 1
+	ancre.Size = Vector3.new(0.2, 0.2, 0.2)
+	ancre.CFrame = CFrame.new(position + Vector3.new(0, 0.8, 0))
+	ancre.Parent = effetsLocaux
+	local et = Instance.new("ParticleEmitter")
+	et.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	et.Color = ColorSequence.new(Color3.fromRGB(255, 222, 90))
+	et.LightEmission = 1
+	et.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0) })
+	et.Lifetime = NumberRange.new(0.35, 0.7)
+	et.Speed = NumberRange.new(8, 16)
+	et.SpreadAngle = Vector2.new(180, 180)
+	et.Acceleration = Vector3.new(0, -25, 0)
+	et.Drag = 2
+	et.Rate = 0
+	et.Parent = ancre
+	et:Emit(18)
+	Debris:AddItem(ancre, 1.2)
+	jouerSon("piecePop", nil, 1, 1.05)
+	-- les pièces : elles jaillissent en gerbe, puis partent une par une vers le compteur, de plus en plus vite
+	local depart = os.clock() + 0.45
+	for i = 1, n do
+		local angle = math.random() * math.pi * 2
+		local vh = 4 + math.random() * 5
+		table.insert(rec.vol3D, {
+			parts = rec.piece3D(),
+			pos = position + Vector3.new(math.random() - 0.5, 0.6 + math.random() * 0.8, math.random() - 0.5),
+			vel = Vector3.new(math.cos(angle) * vh, 15 + math.random() * 8, math.sin(angle) * vh),
+			ang = math.random() * 6.28, vang = (math.random() < 0.5 and -1 or 1) * (7 + math.random() * 6),
+			sol = sol, depart = depart, groupe = groupe,
+			valeur = math.floor(gain * i / n) - math.floor(gain * (i - 1) / n),
+		})
+		depart += 0.095 - 0.05 * (i - 1) / math.max(1, n - 1)
+	end
+	-- un passage de niveau arrivé avec ce kill attend la fin de la récolte pour montrer son « +25 »
+	piecesProchainDepart = math.max(piecesProchainDepart, depart + 1.1)
+	if not rec.lien then rec.lien = RunService.RenderStepped:Connect(rec.pas) end
+end
+-- le « +N » qui jaillit à gauche du compteur puis file dans la pièce (avec la position du corps : la récolte ci-dessus)
+function gainPieces(gain, serie, niveau, position)
 	gain = tonumber(gain) or 0
 	if gain <= 0 then return end
+	if position and not niveau then
+		rec.recolter(gain, serie, position)
+		return
+	end
 	piecesEnVol += 1
 	local maintenant = os.clock()
 	local attente = math.max(0, piecesProchainDepart - maintenant)
@@ -3838,11 +4116,12 @@ RE.Degat.OnClientEvent:Connect(function(position, degats)
 	indicateurDegat(position)
 end)
 
-RE.Kill.OnClientEvent:Connect(function(victime, tete, gain, serie)
+RE.Kill.OnClientEvent:Connect(function(victime, tete, gain, serie, position)
 	-- (2026-12-07 : « Eliminated NOM » en bas au milieu comme sur le clip du user, au lieu du gros texte au centre)
 	ajouterElimination(victime, tete, tonumber(serie))
-	-- les pièces gagnées : « +N » qui jaillit et file dans le compteur en haut à droite (avec le son de pièce)
-	gainPieces(gain, tonumber(serie))
+	-- les pièces gagnées tombent du corps de la victime puis filent dans le compteur en haut à droite, un « ting » par
+	-- pièce (sans position du corps : l'ancien « +N » qui file dans le compteur)
+	gainPieces(gain, tonumber(serie), nil, typeof(position) == "Vector3" and position or nil)
 end)
 
 RE.KillFeed.OnClientEvent:Connect(ajouterKillFeed)
@@ -3855,7 +4134,9 @@ RE.Niveau.OnClientEvent:Connect(function(niveau, bonus)
 	apparaitre(UI.niveau, "LEVEL UP", 2, THEME.accent)
 	apparaitre(UI.niveauSous, "LEVEL " .. niveau .. "   +" .. tostring(bonus) .. " COINS", 2, THEME.texte)
 	jouerSon("niveau")
-	gainPieces(bonus, 0, true) -- « +25 » plus gros avec « LEVEL UP », 3 notes qui montent
+	-- « +25 » plus gros avec « LEVEL UP », 3 notes qui montent ; un peu plus tard : le serveur envoie le passage de niveau
+	-- JUSTE AVANT le kill, et le « +25 » doit attendre la fin de la récolte des pièces de ce kill
+	task.delay(0.1, function() gainPieces(bonus, 0, true) end)
 end)
 
 RE.Mort.OnClientEvent:Connect(function(tueur, delai, positionTueur, pvTueur, modeleTueur)
