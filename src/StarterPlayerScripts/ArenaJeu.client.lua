@@ -1053,8 +1053,8 @@ do
 end
 
 -- vie (bas gauche) : gros chiffre + barre moderne (dégâts = traînée blanche, soin = vert) + aides des touches au-dessus
-local VIE_VERT = Color3.fromRGB(70, 235, 120)
-local VIE_JAUNE = Color3.fromRGB(255, 196, 40)
+local VIE_PLEINE = Color3.fromRGB(60, 200, 255) -- bleu vif (le user ne voulait pas de vert, 2026-12-07)
+local VIE_JAUNE = Color3.fromRGB(255, 160, 35)
 local VIE_ROUGE = Color3.fromRGB(255, 60, 60)
 do
 	UI.vie = cadre(UI.combat, {
@@ -1091,34 +1091,67 @@ do
 	UI.vieEchelle.Parent = UI.vieTexte
 	texte(UI.vie, { Position = UDim2.fromOffset(76, 6), Size = UDim2.fromOffset(80, 12), Text = "HEALTH", Font = F.titre, TextSize = 10, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Left })
 	UI.vieGain = texte(UI.vie, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 4), Size = UDim2.fromOffset(90, 16), Text = "", Font = F.titre, TextSize = 14, TextColor3 = THEME.vert, TextXAlignment = Enum.TextXAlignment.Right, TextTransparency = 1, TextStrokeTransparency = 1 })
-	-- la barre (2026-12-07, le user : « coupe-la en deux, plus addictif ») : 2 moitiés de 50 PV (= 1 coup de couteau
-	-- chacune), plus épaisse, couleur vive selon la vie (vert / jaune / rouge) avec une lueur derrière, un reflet
-	-- brillant en haut, un éclat qui balaie la barre au soin et à l'apparition ; flash blanc + secousse aux dégâts
+	-- la barre (2026-12-07, le user : « coupe-la en deux, en PARALLÉLOGRAMME, change la couleur ») : 2 parallélogrammes
+	-- de 50 PV (= 1 coup de couteau chacun), bleu vif / orange / rouge selon la vie, relief, éclat qui balaie la barre
+	-- au soin et à l'apparition ; flash blanc + secousse aux dégâts.
+	-- Un parallélogramme = un rectangle PENCHÉ et très haut, coupé en haut et en bas par le CanvasGroup (qui découpe
+	-- tout ce qui dépasse) : bords nets, sans image.
 	UI.viePos = UI.vie.Position
-	UI.vieLueur = arrondi(cadre(UI.vie, { Position = UDim2.fromOffset(72, 16), Size = UDim2.new(1, -68, 0, 22), BackgroundColor3 = VIE_VERT, BackgroundTransparency = 0.8 }), 9)
-	UI.vieFond = Instance.new("CanvasGroup") -- (CanvasGroup = les coins arrondis coupent aussi le remplissage)
+	UI.vieLueur = cadre(UI.vie, { Visible = false }) -- (plus de lueur rectangulaire ; gardé pour majVie)
+	local PENTE, H, LARGEUR, ECART = 20, 14, 224, 7
+	local cosP = math.cos(math.rad(PENTE))
+	local marge = H * math.tan(math.rad(PENTE)) / 2 + 1
+	local largeurMoitie = (LARGEUR - 2 * marge - ECART) / 2
+	UI.vieFond = Instance.new("CanvasGroup")
 	UI.vieFond.Position = UDim2.fromOffset(76, 20)
-	UI.vieFond.Size = UDim2.new(1, -76, 0, 14)
-	UI.vieFond.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-	UI.vieFond.BackgroundTransparency = 0.4
+	UI.vieFond.Size = UDim2.fromOffset(LARGEUR, H)
+	UI.vieFond.BackgroundTransparency = 1
 	UI.vieFond.BorderSizePixel = 0
 	UI.vieFond.Parent = UI.vie
-	arrondi(UI.vieFond, 5)
-	UI.vieTrace = cadre(UI.vieFond, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.45, ZIndex = 1 })
-	UI.vieSoin = cadre(UI.vieFond, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = THEME.vert, BackgroundTransparency = 1, ZIndex = 2 })
-	UI.vieBarre = cadre(UI.vieFond, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = VIE_VERT, ZIndex = 3 })
-	local g = Instance.new("UIGradient") -- relief : haut clair, bas plus sombre
+	local g = Instance.new("UIGradient") -- relief sur toute la barre : haut clair, bas plus sombre
 	g.Rotation = 90
-	g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 160))
-	g.Parent = UI.vieBarre
-	cadre(UI.vieBarre, { Position = UDim2.fromOffset(0, 2), Size = UDim2.new(1, 0, 0.32, 0), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.6, ZIndex = 3 })
-	UI.vieReflet = cadre(UI.vieFond, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(-0.2, 0), Size = UDim2.new(0, 50, 1, 0), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 4 })
+	g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 165))
+	g.Parent = UI.vieFond
+	local function placer(f, x, w) -- x, w = début et largeur du parallélogramme mesurés à mi-hauteur
+		f.Visible = w > 0.5
+		f.Size = UDim2.fromOffset(w * cosP, 80)
+		f.Position = UDim2.new(0, x + w / 2, 0.5, 0)
+	end
+	local function bande(z)
+		return cadre(UI.vieFond, { AnchorPoint = Vector2.new(0.5, 0.5), Rotation = PENTE, ZIndex = z })
+	end
+	for i = 0, 1 do -- les 2 fonds sombres
+		local f = bande(0)
+		f.BackgroundColor3 = Color3.new(0, 0, 0)
+		f.BackgroundTransparency = 0.45
+		placer(f, marge + i * (largeurMoitie + ECART), largeurMoitie)
+	end
+	-- chaque couche (traînée, soin, barre) suit un TÉMOIN invisible : majVie anime le témoin (taille, couleur,
+	-- transparence) comme avant, et les 2 moitiés penchées se recalculent
+	local function couche(couleur, transp, z)
+		local temoin = cadre(UI.vie, { Visible = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = couleur, BackgroundTransparency = transp })
+		local moities = { [0] = bande(z), [1] = bande(z) }
+		local function maj()
+			local p = math.clamp(temoin.Size.X.Scale, 0, 1)
+			for i = 0, 1 do
+				placer(moities[i], marge + i * (largeurMoitie + ECART), math.clamp(p * 2 - i, 0, 1) * largeurMoitie)
+				moities[i].BackgroundColor3 = temoin.BackgroundColor3
+				moities[i].BackgroundTransparency = temoin.BackgroundTransparency
+			end
+		end
+		temoin:GetPropertyChangedSignal("Size"):Connect(maj)
+		temoin:GetPropertyChangedSignal("BackgroundColor3"):Connect(maj)
+		temoin:GetPropertyChangedSignal("BackgroundTransparency"):Connect(maj)
+		maj()
+		return temoin
+	end
+	UI.vieTrace = couche(Color3.new(1, 1, 1), 0.45, 1)
+	UI.vieSoin = couche(Color3.new(1, 1, 1), 1, 2)
+	UI.vieBarre = couche(VIE_PLEINE, 0, 3)
+	UI.vieReflet = cadre(UI.vieFond, { AnchorPoint = Vector2.new(0.5, 0.5), Rotation = PENTE, Position = UDim2.fromScale(-0.2, 0), Size = UDim2.fromOffset(24, 80), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 4 })
 	local gr = Instance.new("UIGradient")
-	gr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.25), NumberSequenceKeypoint.new(1, 1) })
-	gr.Rotation = 15
+	gr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.2), NumberSequenceKeypoint.new(1, 1) })
 	gr.Parent = UI.vieReflet
-	-- la coupure au milieu (50 PV)
-	cadre(UI.vieFond, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0, 4, 1, 0), BackgroundColor3 = Color3.fromRGB(10, 10, 14), ZIndex = 5 })
 	-- touches en COLONNE à gauche, au-dessus de la vie (2026-12-07 : une touche blanche + son action dans une pastille)
 	UI.aides = cadre(UI.combat, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 28, 1, -86), Size = UDim2.fromOffset(240, 300), BackgroundTransparency = 1, Visible = not TACTILE })
 	local l = Instance.new("UIListLayout")
@@ -1494,8 +1527,8 @@ local function majVie()
 	local avant = S.pvAffiche
 	S.pvAffiche = pv
 	UI.vieTexte.Text = tostring(math.ceil(pv))
-	-- couleur vive selon la vie : vert (moitié pleine ou plus), jaune, rouge (25 PV ou moins)
-	local couleur = p > 0.5 and VIE_VERT or (p > 0.25 and VIE_JAUNE or VIE_ROUGE)
+	-- couleur vive selon la vie : bleu (plus de la moitié), orange, rouge (25 PV ou moins)
+	local couleur = p > 0.5 and VIE_PLEINE or (p > 0.25 and VIE_JAUNE or VIE_ROUGE)
 	for _, tw in ipairs(UI.vieTweens or {}) do tw:Cancel() end
 	local function tw(obj, info, props)
 		local t = TweenService:Create(obj, info, props)
@@ -1541,7 +1574,7 @@ local function majVie()
 		UI.vieTrace.Size = UDim2.fromScale(p, 1)
 		tw(UI.vieBarre, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.08), { Size = UDim2.fromScale(p, 1) })
 		tw(UI.vieSoin, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.5), { BackgroundTransparency = 1 })
-		UI.vieTexte.TextColor3 = THEME.vert
+		UI.vieTexte.TextColor3 = VIE_PLEINE
 		tw(UI.vieTexte, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.3), { TextColor3 = (p <= 0.3) and THEME.rouge or THEME.texte })
 		UI.vieEchelle.Scale = 1.3
 		tw(UI.vieEchelle, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
