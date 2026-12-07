@@ -2420,9 +2420,7 @@ surMort = function(fiche)
 		if s == 3 or s == 5 or s == 8 or (s >= 10 and s % 5 == 0) then
 			R.Message:FireAllClients(string.upper(tueur.nom) .. " IS ON A " .. s .. " KILL STREAK")
 		end
-		if fiche.serie >= 3 then
-			R.Message:FireAllClients(string.upper(tueur.nom) .. " ENDED " .. string.upper(fiche.nom) .. "'S STREAK")
-		end
+		-- (2026-12-07, le user : plus de message « X ENDED Y'S STREAK » quand quelqu'un perd sa série)
 	end
 	if enCours then
 		-- 5e valeur = série du tueur (flamme « xN » à côté de son nom dans le fil des kills)

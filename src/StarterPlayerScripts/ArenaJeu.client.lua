@@ -144,6 +144,10 @@ local SONS = {
 	piece = { id = "rbxassetid://138309872562566", volume = 0.55, vitesse = 1 },
 	pieceTic = { id = "rbxassetid://138309872562566", volume = 0.28, vitesse = 1, debut = 0.06, fin = 0.4, aigus = -7 }, -- (2026-12-07 : un poil moins fort, moins d'aigus)
 	pieceDing = { id = "rbxassetid://132377870366381", volume = 0.24, vitesse = 1, fondu = 0.8, aigus = -4 }, -- « Clear Bell Ding - Daily Sounds » : la dernière pièce
+	-- PASSAGE DE NIVEAU (2026-12-07) : les mêmes sons libres Daily Sounds que les pièces, en arpège + cloche (voir RE.Niveau)
+	niveauNote = { id = "rbxassetid://138309872562566", volume = 0.3, vitesse = 1, aigus = -6 },
+	niveauDing = { id = "rbxassetid://132377870366381", volume = 0.26, vitesse = 1, fondu = 1, aigus = -4 },
+	niveauPop = { id = "rbxassetid://106984966606682", volume = 0.4, vitesse = 1 },
 	piecePop = { id = "rbxassetid://106984966606682", volume = 0.5, vitesse = 1 },                 -- « Cartoon Pop - Daily Sounds » : les pièces jaillissent du corps
 	-- sons libres du Creator Store (Pro Sound Effects et whooshs gratuits)
 	glisse = { id = "rbxassetid://9114658416", volume = 0.45, vitesse = 1.15, fondu = 0.6 },            -- glissade (frottement au sol)
@@ -204,7 +208,7 @@ local REG = {
 	viseurContour = true, viseurDynamique = true, volEffets = 0.8,
 	touches = {
 		Tirer = "MouseButton1", Viser = "MouseButton2", Recharger = "R", Glisser = "LeftControl",
-		Inspecter = "T", Arme1 = "One", Arme2 = "Two", Sauter = "Space",
+		Inspecter = "T", Arme1 = "One", Arme2 = "Two", ArmeRapide = "Q", Sauter = "Space",
 		Avancer = "W", Reculer = "S", Gauche = "A", Droite = "D", Scores = "Tab", Menu = "M",
 	},
 }
@@ -1263,10 +1267,16 @@ do
 	l.Padding = UDim.new(0, 6)
 	l.Parent = UI.portraits
 	-- sous les portraits (leurs chiffres de kills dépassent de 13 px en bas)
-	UI.chrono = texte(UI.haut, { Position = UDim2.fromOffset(0, 76), Size = UDim2.new(1, 0, 0, 20), Text = "", Font = F.titre, TextSize = 18 })
-	UI.carte = texte(UI.haut, { Position = UDim2.fromOffset(0, 96), Size = UDim2.new(1, 0, 0, 14), Text = "", Font = F.gras, TextSize = 11, TextColor3 = THEME.gris })
+	-- (2026-12-07, le user : « change la police et la couleur, adapte-le à ce qu'on a fait, enlève le nom de la map ») :
+	-- même écriture que le chiffre des balles et de la vie (gras + gros contour noir arrondi), le nombre de kills en
+	-- jaune comme les kills des portraits ; plus de nom de carte (UI.carte ne sert plus qu'au mode avec chrono)
+	UI.chrono = texte(UI.haut, { Position = UDim2.fromOffset(0, 74), Size = UDim2.new(1, 0, 0, 24), Text = "", Font = F.titre, TextSize = 21, RichText = true })
+	UI.carte = texte(UI.haut, { Position = UDim2.fromOffset(0, 98), Size = UDim2.new(1, 0, 0, 16), Text = "", Font = F.titre, TextSize = 13, RichText = true })
 	for _, lab in ipairs({ UI.chrono, UI.carte }) do
-		lab.TextStrokeTransparency = 0.4 -- (plus marqué : lisible sur un ciel clair)
+		local tr = Instance.new("UIStroke")
+		tr.Thickness = lab == UI.chrono and 2.5 or 1.8
+		tr.LineJoinMode = Enum.LineJoinMode.Round
+		tr.Parent = lab
 	end
 end
 
@@ -1384,6 +1394,7 @@ do
 	UI.mVise = rond("AIM", -40, -260, 64)
 	UI.mRecharge = rond("R", -120, -260, 56)
 	UI.mAccroupi = rond("SLIDE", -40, -40, 64)
+	UI.mSwap = rond("SWAP", -200, -260, 56) -- (2026-12-07) arme rapide : du Sheriff au couteau et inversement
 end
 
 ---------------------------------------------------------------------------
@@ -1665,7 +1676,7 @@ local function construireAides()
 	-- l'action, en colonne à gauche
 	for i, a in ipairs({
 		{ T.Tirer, "Shoot" }, { T.Viser, "Aim" }, { T.Recharger, "Reload" },
-		{ T.Glisser, "Slide" }, { T.Inspecter, "Inspect" }, { T.Arme1, "Sheriff" }, { T.Arme2, "Knife" },
+		{ T.Glisser, "Slide" }, { T.Inspecter, "Inspect" }, { T.Arme1, "Sheriff" }, { T.Arme2, "Knife" }, { T.ArmeRapide, "Quick switch" },
 		{ T.Scores, "Scoreboard" }, { T.Menu, "Menu" },
 		}) do
 		local ligne = arrondi(cadre(UI.aides, { Size = UDim2.fromOffset(0, 27), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(14, 15, 20), BackgroundTransparency = 0.35, LayoutOrder = i }), 7)
@@ -2191,10 +2202,8 @@ local function piecesArrivee(gain, serie, niveau)
 	piecesCible += gain
 	piecesRouler(piecesCible, 0.45)
 	-- son de pièce : un peu plus aigu à chaque kill de la série ; passage de niveau = 3 notes qui montent
-	if niveau then
-		jouerSon("piece", nil, 1, 1)
-		task.delay(0.09, function() jouerSon("piece", nil, 1, 1.26) end)
-		task.delay(0.18, function() jouerSon("piece", nil, 1.1, 1.5) end)
+	if niveau then -- (la grosse fanfare est jouée au passage de niveau lui-même : ici une seule note douce)
+		jouerSon("pieceTic", nil, 1.1, 1)
 	else
 		jouerSon("piece", nil, 1, 1 + math.min(math.max((serie or 1) - 1, 0), 6) * 0.06)
 	end
@@ -3757,13 +3766,18 @@ UserInputService.InputBegan:Connect(function(input, gpe)
 		return
 	end
 	if gpe or S.uiOuverte then return end
-	if correspond(input, T.Tirer) then action() end
+	if correspond(input, T.Tirer) then
+		S.tirMaintenu = true -- (couteau : rester appuyé = coups en continu, voir plus bas)
+		action()
+	end
 	if correspond(input, T.Viser) and not S.rechargeDebut then S.viseMaintenu = true end -- pas de visée pendant la recharge
 	if correspond(input, T.Recharger) then demanderRecharge() end
 	if correspond(input, T.Glisser) then appuiGlisser() end
 	if correspond(input, T.Inspecter) then inspecter() end
 	if correspond(input, T.Arme1) then equiperNom("Sheriff") end
 	if correspond(input, T.Arme2) then equiperNom("Knife") end
+	-- ARME RAPIDE (2026-12-07, le user : touche Q, réglable dans le menu) : du Sheriff au couteau et inversement
+	if correspond(input, T.ArmeRapide) then equiperNom((S.outil and S.outil.Name == "Sheriff") and "Knife" or "Sheriff") end
 end)
 
 UserInputService.InputEnded:Connect(function(input)
@@ -3771,6 +3785,20 @@ UserInputService.InputEnded:Connect(function(input)
 	if correspond(input, T.Scores) then UI.tableau.Visible = false end
 	if correspond(input, T.Viser) then S.viseMaintenu = false end
 	if correspond(input, T.Glisser) then relacheGlisser() end
+	if correspond(input, T.Tirer) then S.tirMaintenu = false end
+	if input == S.tirMobile then S.tirMobile = nil end
+end)
+
+-- COUPS DE COUTEAU EN CONTINU (2026-12-07, le user : « rester appuyé pour mettre des coups sans s'arrêter ») : tant
+-- que le tir est maintenu (souris, ou bouton FIRE sur mobile) avec le couteau en main, un nouveau coup part dès que
+-- le précédent le permet (la même cadence qu'en cliquant très vite : CFG.couteau)
+RunService.Heartbeat:Connect(function()
+	if S.tirMobile and S.tirMobile.UserInputState ~= Enum.UserInputState.Begin and S.tirMobile.UserInputState ~= Enum.UserInputState.Change then
+		S.tirMobile = nil -- (doigt levé, même hors du bouton)
+	end
+	if S.tirMaintenu and not estEnfonce(REG.touches.Tirer) then S.tirMaintenu = false end -- relâché hors du jeu (menu, alt-tab)
+	if not (S.tirMaintenu or S.tirMobile) or not S.enArene or S.mort or S.uiOuverte then return end
+	if S.outil and S.outil.Name == "Knife" and os.clock() - (S.dernierCouteau or 0) >= CFG.couteau then couteau() end
 end)
 
 UserInputService.InputChanged:Connect(function(input, gpe)
@@ -3794,7 +3822,14 @@ UserInputService.TouchEnded:Connect(function(touch)
 	if touch == S.toucheCamera then S.toucheCamera = nil end
 end)
 
-UI.mTir.Activated:Connect(action)
+-- bouton FIRE : le coup part dès qu'on appuie ; le garder appuyé avec le couteau = coups en continu (voir plus haut)
+UI.mTir.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		S.tirMobile = input
+		action()
+	end
+end)
+UI.mSwap.Activated:Connect(function() equiperNom((S.outil and S.outil.Name == "Sheriff") and "Knife" or "Sheriff") end)
 UI.mRecharge.Activated:Connect(demanderRecharge)
 UI.mVise.Activated:Connect(function() if not S.rechargeDebut then S.viseMobile = not S.viseMobile end end)
 UI.mAccroupi.Activated:Connect(appuiGlisser)
@@ -4176,10 +4211,104 @@ RE.Message.OnClientEvent:Connect(function(msg)
 	apparaitre(UI.bandeau, msg, 2.5, THEME.accent)
 end)
 
+-- PASSAGE DE NIVEAU (2026-12-07, le user : « un gros message qui prend tout l'écran, mais pas longtemps pour ne pas
+-- gêner, avec des sons full dopamine pas trop forts ») : ~1,4 s en tout, rien ne capte la souris. Éclair doré, bande
+-- sombre en travers de l'écran, rayons dorés qui tournent, « LEVEL UP! » qui s'écrase en rebondissant, le nouveau
+-- niveau dessous, confettis qui giclent ; puis tout grossit un peu et s'efface. Sons (libres, Daily Sounds) : pop,
+-- arpège qui monte (do-mi-sol-do, la pièce) puis cloche ; aigus filtrés, volume doux.
 RE.Niveau.OnClientEvent:Connect(function(niveau, bonus)
-	apparaitre(UI.niveau, "LEVEL UP", 2, THEME.accent)
-	apparaitre(UI.niveauSous, "LEVEL " .. niveau .. "   +" .. tostring(bonus) .. " COINS", 2, THEME.texte)
-	jouerSon("niveau")
+	if UI.niveauFete then UI.niveauFete:Destroy() end
+	local fete = cadre(gui, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 70 })
+	UI.niveauFete = fete
+	Debris:AddItem(fete, 1.6)
+	local function tw(o, t, props, style, dir, delai)
+		TweenService:Create(o, TweenInfo.new(t, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out, 0, false, delai or 0), props):Play()
+	end
+	local Y = 0.4 -- hauteur du titre à l'écran
+	local grand = TACTILE and 0.7 or 1
+	-- éclair doré sur tout l'écran
+	local flash = cadre(fete, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 210, 80), BackgroundTransparency = 0.5, ZIndex = 70 })
+	tw(flash, 0.4, { BackgroundTransparency = 1 })
+	-- bande sombre en travers (le texte se lit sur n'importe quelle carte), bords en fondu
+	local bande = cadre(fete, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, Y), Size = UDim2.new(1, 0, 0, 0), BackgroundColor3 = Color3.fromRGB(10, 8, 18), BackgroundTransparency = 0.35, ZIndex = 71 })
+	local gb = Instance.new("UIGradient")
+	gb.Rotation = 90
+	gb.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0), NumberSequenceKeypoint.new(0.7, 0), NumberSequenceKeypoint.new(1, 1) })
+	gb.Parent = bande
+	tw(bande, 0.22, { Size = UDim2.new(1, 0, 0, 230 * grand) }, Enum.EasingStyle.Back)
+	-- rayons dorés derrière le titre (8 barres = 16 rayons), qui grandissent puis tournent
+	local rayons = cadre(fete, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, Y), Size = UDim2.fromOffset(0, 0), BackgroundTransparency = 1, ZIndex = 72 })
+	local echR = Instance.new("UIScale")
+	echR.Scale = 0.1
+	echR.Parent = rayons
+	local barres = {}
+	for k = 0, 7 do
+		local r = cadre(rayons, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(40, 1400), Rotation = k * 22.5, BackgroundColor3 = Color3.fromRGB(255, 200, 60), ZIndex = 72 })
+		local g = Instance.new("UIGradient")
+		g.Rotation = 90
+		g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.72), NumberSequenceKeypoint.new(1, 1) })
+		g.Parent = r
+		table.insert(barres, r)
+	end
+	tw(echR, 0.35, { Scale = grand }, Enum.EasingStyle.Back)
+	tw(rayons, 1.4, { Rotation = 35 }, Enum.EasingStyle.Linear)
+	-- « LEVEL UP! » : arrive énorme et penché, puis s'écrase en rebondissant
+	local titre = texte(fete, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, Y), Size = UDim2.fromOffset(1000, 130), Text = "LEVEL UP!", Font = F.titre, TextSize = 104 * grand, TextColor3 = Color3.new(1, 1, 1), TextTransparency = 1, Rotation = -10, ZIndex = 75 })
+	local gt = Instance.new("UIGradient")
+	gt.Rotation = 90
+	gt.Color = ColorSequence.new(Color3.fromRGB(255, 246, 160), Color3.fromRGB(255, 150, 20))
+	gt.Parent = titre
+	local st = Instance.new("UIStroke")
+	st.Thickness = 6 * grand
+	st.LineJoinMode = Enum.LineJoinMode.Round
+	st.Transparency = 1
+	st.Parent = titre
+	local echT = Instance.new("UIScale")
+	echT.Scale = 2.6
+	echT.Parent = titre
+	tw(titre, 0.1, { TextTransparency = 0 })
+	tw(st, 0.1, { Transparency = 0 })
+	tw(echT, 0.32, { Scale = 1 }, Enum.EasingStyle.Back)
+	tw(titre, 0.32, { Rotation = 0 }, Enum.EasingStyle.Back)
+	-- le nouveau niveau, dessous
+	local sous = texte(fete, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, Y, 92 * grand), Size = UDim2.fromOffset(600, 40), Text = "LEVEL " .. tostring(niveau), Font = F.titre, TextSize = 32 * grand, TextTransparency = 1, ZIndex = 75 })
+	local ss = Instance.new("UIStroke")
+	ss.Thickness = 3
+	ss.LineJoinMode = Enum.LineJoinMode.Round
+	ss.Transparency = 1
+	ss.Parent = sous
+	tw(sous, 0.2, { TextTransparency = 0, Position = UDim2.new(0.5, 0, Y, 74 * grand) }, Enum.EasingStyle.Back, nil, 0.16)
+	tw(ss, 0.2, { Transparency = 0 }, nil, nil, 0.16)
+	-- confettis qui giclent du titre puis retombent
+	local couleurs = { Color3.fromRGB(255, 205, 50), Color3.fromRGB(255, 140, 30), Color3.new(1, 1, 1), Color3.fromRGB(80, 200, 255), Color3.fromRGB(255, 90, 170) }
+	for i = 1, 34 do
+		local a = math.random() * math.pi * 2
+		local d = (220 + math.random() * 380) * grand
+		local dx, dy = math.cos(a) * d, math.sin(a) * d * 0.6
+		local c = cadre(fete, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, Y), Size = UDim2.fromOffset(math.random(8, 14), math.random(5, 8)), Rotation = math.random(0, 180), BackgroundColor3 = couleurs[(i - 1) % #couleurs + 1], ZIndex = 74 })
+		local t1 = 0.45 + math.random() * 0.25
+		tw(c, t1, { Position = UDim2.new(0.5, dx, Y, dy), Rotation = c.Rotation + math.random(-360, 360) })
+		task.delay(t1, function()
+			if c.Parent then tw(c, 0.5, { Position = UDim2.new(0.5, dx * 1.08, Y, dy + 140), BackgroundTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In) end
+		end)
+	end
+	-- sortie : tout grossit un peu et s'efface
+	task.delay(1.1, function()
+		if not fete.Parent then return end
+		tw(echT, 0.28, { Scale = 1.25 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		tw(titre, 0.28, { TextTransparency = 1 })
+		tw(st, 0.28, { Transparency = 1 })
+		tw(sous, 0.25, { TextTransparency = 1 })
+		tw(ss, 0.25, { Transparency = 1 })
+		tw(bande, 0.3, { BackgroundTransparency = 1 })
+		for _, r in ipairs(barres) do tw(r, 0.3, { BackgroundTransparency = 1 }) end
+	end)
+	-- sons : pop quand le titre s'écrase, arpège qui monte, cloche
+	jouerSon("niveauPop", nil, 1, 0.9)
+	for i, h in ipairs({ 0.84, 1.06, 1.26, 1.68 }) do
+		task.delay((i - 1) * 0.075, function() jouerSon("niveauNote", nil, 0.85 + i * 0.05, h) end)
+	end
+	task.delay(0.3, function() jouerSon("niveauDing", nil, 1, 0.95) end)
 	-- « +25 » plus gros avec « LEVEL UP », 3 notes qui montent ; un peu plus tard : le serveur envoie le passage de niveau
 	-- JUSTE AVANT le kill, et le « +25 » doit attendre la fin de la récolte des pièces de ce kill
 	task.delay(0.1, function() gainPieces(bonus, 0, true) end)
@@ -4244,14 +4373,14 @@ task.spawn(function()
 	while true do
 		if S.enArene then
 			local fin = ReplicatedStorage:GetAttribute("Fin") or 0
-			local nomCarte = string.upper(ReplicatedStorage:GetAttribute("Carte") or "")
+			local premierA = "FIRST TO <font color=\"#FFC62D\">" .. tostring(CFG.killsVictoire) .. "</font> KILLS" -- (plus de nom de carte)
 			if fin > 0 then
 				local reste = math.max(0, math.ceil(fin - workspace:GetServerTimeNow()))
 				UI.chrono.Text = string.format("%d:%02d", reste // 60, reste % 60)
-				UI.carte.Text = nomCarte .. "  -  FIRST TO " .. CFG.killsVictoire
+				UI.carte.Text = premierA
 			else -- pas de limite de temps : la game finit au 1er à killsVictoire kills
-				UI.chrono.Text = "FIRST TO " .. CFG.killsVictoire .. " KILLS"
-				UI.carte.Text = nomCarte
+				UI.chrono.Text = premierA
+				UI.carte.Text = ""
 			end
 		end
 		task.wait(0.2)

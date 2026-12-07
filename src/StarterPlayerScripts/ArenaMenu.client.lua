@@ -45,14 +45,14 @@ local DEFAUTS = {
 	musique = true, volMusique = 0.4, volEffets = 0.8,
 	touches = {
 		Tirer = "MouseButton1", Viser = "MouseButton2", Recharger = "R", Glisser = "LeftControl",
-		Inspecter = "T", Arme1 = "One", Arme2 = "Two", Sauter = "Space",
+		Inspecter = "T", Arme1 = "One", Arme2 = "Two", ArmeRapide = "Q", Sauter = "Space",
 		Avancer = "W", Reculer = "S", Gauche = "A", Droite = "D", Scores = "Tab", Menu = "M",
 	},
 }
 local ACTIONS = {
 	{ "Avancer", "Move forward" }, { "Reculer", "Move backward" }, { "Gauche", "Move left" }, { "Droite", "Move right" },
 	{ "Sauter", "Jump" }, { "Glisser", "Slide" }, { "Tirer", "Shoot" }, { "Viser", "Aim" },
-	{ "Recharger", "Reload" }, { "Inspecter", "Inspect weapon" }, { "Arme1", "Sheriff" }, { "Arme2", "Knife" },
+	{ "Recharger", "Reload" }, { "Inspecter", "Inspect weapon" }, { "Arme1", "Sheriff" }, { "Arme2", "Knife" }, { "ArmeRapide", "Quick switch" },
 	{ "Scores", "Scoreboard" }, { "Menu", "Pause menu" },
 }
 local STYLES_VISEUR = { "Cross", "Cross + Dot", "Dot", "Circle", "T-Shape" }
