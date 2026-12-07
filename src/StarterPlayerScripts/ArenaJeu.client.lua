@@ -1735,14 +1735,59 @@ end
 local function goutte(parent, cx, bas, d, couleur, z)
 	arrondi(cadre(parent, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromOffset(cx, bas), Size = UDim2.fromOffset(d, d), BackgroundColor3 = couleur, ZIndex = z }), math.ceil(d / 2))
 	local c = d * 0.57
-	cadre(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(cx + d * 0.03, bas - d * 0.8), Size = UDim2.fromOffset(c, c), Rotation = 38, BackgroundColor3 = couleur, ZIndex = z })
+	local p = cadre(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(cx + d * 0.03, bas - d * 0.8), Size = UDim2.fromOffset(c, c), Rotation = 38, BackgroundColor3 = couleur, ZIndex = z })
+	return { p, p.Position, c }
 end
+-- ANIMATION DE LA FLAMME (2026-12-07, relevée image par image sur le clip du user) : le corps et la pastille ne
+-- bougent pas ; les POINTES ondulent (balancement gauche/droite ~0,55 s, chaque couche un peu en retard sur
+-- l'autre, elles s'étirent un peu) et des petites ÉTINCELLES partent de la pointe toutes les ~0,3-0,5 s, montent
+-- en dérivant de côté et s'éteignent
+local flammesVivantes = {}
+local function etincelle(f)
+	local chaud = math.random() < 0.5
+	local e = arrondi(cadre(f.fl, {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(13 + math.random(-3, 3), 5),
+		Size = UDim2.fromOffset(3, 3), BackgroundColor3 = chaud and Color3.fromRGB(255, 120, 40) or Color3.fromRGB(255, 205, 70), ZIndex = f.z + 3,
+	}), 2)
+	TweenService:Create(e, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Position = UDim2.fromOffset(13 + math.random(-7, 7), -5 - math.random(0, 4)),
+		Size = UDim2.fromOffset(1, 1), BackgroundTransparency = 1,
+	}):Play()
+	Debris:AddItem(e, 0.55)
+end
+RunService.Heartbeat:Connect(function()
+	if #flammesVivantes == 0 then return end
+	local now = os.clock()
+	for i = #flammesVivantes, 1, -1 do
+		local f = flammesVivantes[i]
+		if not f.fl:IsDescendantOf(joueur) then
+			table.remove(flammesVivantes, i)
+		else
+			local t = now + f.phase
+			for k, p in ipairs(f.pointes) do
+				local a = t * 11.5 - k * 0.6
+				local s = math.sin(a)
+				p[1].Rotation = 38 + s * 9
+				p[1].Position = p[2] + UDim2.fromOffset(s * 1.3, -math.abs(math.sin(a * 0.7 + 1)) * 1.2)
+				local e = p[3] * (1 + 0.1 * math.sin(t * 17 - k))
+				p[1].Size = UDim2.fromOffset(e, e)
+			end
+			if now >= f.prochaine then
+				f.prochaine = now + 0.3 + math.random() * 0.2
+				etincelle(f)
+			end
+		end
+	end
+end)
 local function flamme(parent, x, dy, n, z)
 	local fl = cadre(parent, { Position = UDim2.new(0, x, 0.5, dy), Size = UDim2.fromOffset(24, 30), BackgroundTransparency = 1, ZIndex = z })
-	goutte(fl, 13, 30, 22, Color3.fromRGB(70, 16, 10), z)
-	goutte(fl, 13, 29, 19, Color3.fromRGB(255, 90, 30), z + 1)
-	goutte(fl, 13, 27.5, 13, Color3.fromRGB(255, 185, 45), z + 2)
-	goutte(fl, 13, 26, 7, Color3.fromRGB(255, 245, 200), z + 3)
+	local pointes = {
+		goutte(fl, 13, 30, 22, Color3.fromRGB(70, 16, 10), z),
+		goutte(fl, 13, 29, 19, Color3.fromRGB(255, 90, 30), z + 1),
+		goutte(fl, 13, 27.5, 13, Color3.fromRGB(255, 185, 45), z + 2),
+		goutte(fl, 13, 26, 7, Color3.fromRGB(255, 245, 200), z + 3),
+	}
+	table.insert(flammesVivantes, { fl = fl, pointes = pointes, z = z, phase = math.random() * 10, prochaine = os.clock() + math.random() * 0.3 })
 	local b = arrondi(cadre(fl, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(5, 24), Size = UDim2.fromOffset(14, 12), BackgroundColor3 = Color3.fromRGB(150, 18, 32), ZIndex = z + 4 }), 6)
 	contour(b, 1, Color3.new(1, 1, 1), 0)
 	texte(b, { Size = UDim2.fromScale(1, 1), Text = "x" .. tostring(n), Font = F.titre, TextSize = 8, ZIndex = z + 5 })
@@ -1780,7 +1825,7 @@ local function ajouterKillFeed(tueur, victime, arme, tete, serie)
 	largeur += 12
 	local l = Instance.new("CanvasGroup")
 	l.AnchorPoint = Vector2.new(1, 0)
-	l.Size = UDim2.fromOffset(largeur + 4, FEED_H + 12) -- (marge en haut / en bas : la flamme dépasse de la ligne)
+	l.Size = UDim2.fromOffset(largeur + 4, FEED_H + 24) -- (marge en haut / en bas : la flamme et ses étincelles dépassent de la ligne)
 	l.BackgroundTransparency = 1
 	l.BorderSizePixel = 0
 	l.GroupTransparency = 1
@@ -1788,7 +1833,7 @@ local function ajouterKillFeed(tueur, victime, arme, tete, serie)
 	l.Parent = UI.feed
 	local tue, mort = tueur == moi, victime == moi
 	local fond = arrondi(cadre(l, {
-		Position = UDim2.fromOffset(2, 6), Size = UDim2.new(1, -4, 1, -12),
+		Position = UDim2.fromOffset(2, 12), Size = UDim2.new(1, -4, 1, -24),
 		BackgroundColor3 = mort and Color3.fromRGB(215, 40, 60) or Color3.fromRGB(14, 15, 20),
 		BackgroundTransparency = mort and 0.08 or 0.4,
 	}), 4)
@@ -1872,7 +1917,7 @@ local function ajouterElimination(victime, tete, gain, serie)
 	local l = Instance.new("CanvasGroup")
 	l.AnchorPoint = Vector2.new(0.5, 1)
 	l.Position = UDim2.new(0.5, 0, 1, 0)
-	l.Size = UDim2.fromOffset(largeur, 34)
+	l.Size = UDim2.fromOffset(largeur, 50)
 	l.BackgroundTransparency = 1
 	l.BorderSizePixel = 0
 	l.Parent = UI.elims
