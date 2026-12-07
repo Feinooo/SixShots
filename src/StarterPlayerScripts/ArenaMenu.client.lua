@@ -142,8 +142,9 @@ chargerSauves()
 ---------------------------------------------------------------------------
 local THEME = {
 	fond = Color3.fromRGB(14, 15, 18), carte = Color3.fromRGB(22, 24, 29), carte2 = Color3.fromRGB(32, 35, 42),
-	accent = Color3.fromRGB(255, 176, 32), texte = Color3.fromRGB(240, 242, 246), gris = Color3.fromRGB(150, 156, 168),
-	vert = Color3.fromRGB(90, 210, 120), rouge = Color3.fromRGB(235, 72, 62),
+	-- (2026-12-07 : couleurs plus pétantes pour la DA « full saturée »)
+	accent = Color3.fromRGB(255, 170, 0), texte = Color3.fromRGB(240, 242, 246), gris = Color3.fromRGB(150, 156, 168),
+	vert = Color3.fromRGB(40, 225, 105), rouge = Color3.fromRGB(255, 48, 64),
 }
 local F = { titre = Enum.Font.GothamBlack, gras = Enum.Font.GothamBold, normal = Enum.Font.GothamMedium }
 

@@ -1228,8 +1228,38 @@ local function eclaircir(c, k)
 	return c:Lerp(Color3.new(1, 1, 1), k)
 end
 
+-- DA « FULL SATURÉE » (2026-12-07, le user : « une DA full saturée pour la globalité du jeu, prends exemple sur Arène
+-- des revolvers, sur tous les clips que je t'ai faits ») : comme sur ses clips, PLEIN JOUR sur toutes les maps, ciel
+-- cyan et nuages blancs, ombres bleutées, couleurs très saturées, presque pas de brume (c'est elle qui délavait).
+-- Réglé à l'œil en Play sur l'Arcade, comparé à ses clips. Passe APRÈS le style doux et remplace l'ambiance de chaque
+-- map (l'Arcade était en coucher de soleil depuis le 2026-12-05 : pour revenir aux anciennes lumières, STYLE_SATURE = false).
+local STYLE_SATURE = true
+local function saturer(l)
+	l = table.clone(l)
+	l.heure = math.clamp(l.heure, 10, 14.5) -- toujours plein jour
+	l.eclat = math.max(l.eclat, 3)
+	l.ambiance = Color3.fromRGB(150, 165, 200):Lerp(l.ambiance, 0.2) -- ombres bleutées (le reflet du ciel)
+	l.dehors = Color3.fromRGB(150, 175, 225):Lerp(l.dehors, 0.2)
+	l.densite = 0.22
+	l.atm = Color3.fromRGB(190, 235, 255) -- horizon cyan clair
+	l.decay = Color3.fromRGB(70, 160, 255) -- ciel bleu vif
+	l.brume = 0.3
+	l.glare = 0
+	l.saturation = 0.45
+	l.contraste = 0.12
+	l.teinte = Color3.new(1, 1, 1)
+	l.expo = 0.25
+	if (l.nuages or 0.5) > 0 then l.nuages = 0.55 end -- (l'entrepôt, fermé, reste sans nuages)
+	l.nuagesCouleur = Color3.new(1, 1, 1)
+	l.bloom = { 0.2, 18, 2 }
+	l.rayons = 0.04
+	l.ombre = 0.6
+	return l
+end
+
 local function appliquerLumiere(l)
-	if STYLE_DOUX then
+	if STYLE_SATURE then l = saturer(l) end
+	if STYLE_DOUX and not STYLE_SATURE then
 		l = table.clone(l)
 		l.ambiance = eclaircir(l.ambiance, 0.18)
 		l.dehors = eclaircir(l.dehors, 0.15)
