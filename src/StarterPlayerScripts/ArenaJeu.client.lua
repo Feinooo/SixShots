@@ -845,6 +845,21 @@ end
 local function echapper(t)
 	return (tostring(t):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
 end
+-- FOND des blocs du HUD (2026-12-07, « améliore l'interface ») : un panneau sombre arrondi derrière la vie et les
+-- munitions, avec un trait orange à gauche (même accent que le menu) : lisible même sur une map claire (sable de
+-- Dunes) où le texte blanc disparaissait. ZIndex 0 = derrière les textes et barres du bloc.
+local function fondHud(parent, props)
+	local f = cadre(parent, { BackgroundColor3 = THEME.fond, BackgroundTransparency = 0.28, ZIndex = 0 })
+	for k, v in pairs(props) do f[k] = v end
+	arrondi(f, 10)
+	contour(f, 1, Color3.new(1, 1, 1), 0.88)
+	local g = Instance.new("UIGradient") -- un peu plus clair en haut : effet « verre fumé »
+	g.Rotation = 90
+	g.Color = ColorSequence.new(Color3.fromRGB(205, 208, 216), Color3.fromRGB(150, 152, 160))
+	g.Parent = f
+	arrondi(cadre(f, { Position = UDim2.fromOffset(0, 12), Size = UDim2.new(0, 3, 1, -24), BackgroundColor3 = THEME.accent, ZIndex = 0 }), 2)
+	return f
+end
 
 -- réticule (même dessin que l'aperçu du menu)
 local function construireViseur(parent, r)
@@ -971,7 +986,8 @@ do
 		Position = TACTILE and UDim2.new(1, -20, 0, 60) or UDim2.new(1, -32, 1, -76),
 		Size = UDim2.fromOffset(210, 84), BackgroundTransparency = 1,
 	})
-	UI.nomArme = texte(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(200, 16), Text = "SHERIFF", Font = F.titre, TextSize = 13, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Right })
+	UI.munFond = fondHud(UI.mun, { Position = UDim2.fromOffset(94, -10), Size = UDim2.fromOffset(128, 100) })
+	UI.nomArme = texte(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(200, 16), Text = "SHERIFF", Font = F.titre, TextSize = 13, TextColor3 = THEME.accent, TextStrokeTransparency = 0.7, TextXAlignment = Enum.TextXAlignment.Right })
 	UI.balles = texte(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -46, 0, 14), Size = UDim2.fromOffset(100, 48), Text = "6", Font = F.titre, TextSize = 46, TextXAlignment = Enum.TextXAlignment.Right })
 	UI.ballesEchelle = Instance.new("UIScale")
 	UI.ballesEchelle.Parent = UI.balles
@@ -990,10 +1006,11 @@ do
 		Position = TACTILE and UDim2.new(0, 20, 0, 60) or UDim2.new(0, 32, 1, -26),
 		Size = UDim2.fromOffset(300, 44), BackgroundTransparency = 1,
 	})
-	UI.vieTexte = texte(UI.vie, { Position = UDim2.fromOffset(0, 2), Size = UDim2.fromOffset(68, 40), Text = "100", Font = F.titre, TextSize = 38, TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.75 })
+	UI.vieFondHud = fondHud(UI.vie, { Position = UDim2.fromOffset(-14, -10), Size = UDim2.new(1, 28, 1, 20) })
+	UI.vieTexte = texte(UI.vie, { Position = UDim2.fromOffset(0, 2), Size = UDim2.fromOffset(68, 40), Text = "100", Font = F.titre, TextSize = 38, TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.6 })
 	-- indicateur de BOUCLIER (protection d'apparition) à droite de la barre de vie
 	UI.bouclier = cadre(UI.vie, {
-		Position = UDim2.fromOffset(312, 6), Size = UDim2.fromOffset(120, 32),
+		Position = UDim2.fromOffset(326, 6), Size = UDim2.fromOffset(120, 32),
 		BackgroundColor3 = Color3.fromRGB(20, 60, 90), BackgroundTransparency = 0.25, Visible = false,
 	})
 	local coinB = Instance.new("UICorner")
@@ -1083,7 +1100,7 @@ do
 	UI.chrono = texte(UI.haut, { Position = UDim2.fromOffset(0, 76), Size = UDim2.new(1, 0, 0, 20), Text = "", Font = F.titre, TextSize = 18 })
 	UI.carte = texte(UI.haut, { Position = UDim2.fromOffset(0, 96), Size = UDim2.new(1, 0, 0, 14), Text = "", Font = F.gras, TextSize = 11, TextColor3 = THEME.gris })
 	for _, lab in ipairs({ UI.chrono, UI.carte }) do
-		lab.TextStrokeTransparency = 0.6
+		lab.TextStrokeTransparency = 0.4 -- (plus marqué : lisible sur un ciel clair)
 	end
 end
 
@@ -1271,6 +1288,8 @@ local function majMunitions()
 	UI.balles.Text = couteau and "" or tostring(n)
 	UI.ballesMax.Visible = not couteau
 	UI.balles.TextColor3 = (not couteau and n <= 1) and THEME.rouge or THEME.texte
+	UI.munFond.Visible = not couteau -- au couteau : pas de panneau vide (la case KNIFE en bas est déjà allumée)
+	UI.nomArme.Visible = not couteau
 	for i, f in ipairs(UI.pastilles) do
 		f.Visible = not couteau
 		f.BackgroundTransparency = (i <= n) and 0 or 0.75
@@ -1287,7 +1306,7 @@ local function majMunitions()
 	for nom, s in pairs(UI.slot) do
 		local actif = S.outil and S.outil.Name == nom
 		s.trait.Transparency = actif and 0 or 1
-		s.cadre.BackgroundTransparency = actif and 0.15 or 0.5
+		s.cadre.BackgroundTransparency = actif and 0.1 or 0.35 -- (2026-12-07 : plus opaques, lisibles sur map claire)
 		s.nom.TextColor3 = actif and THEME.texte or THEME.gris
 	end
 end
@@ -1374,6 +1393,27 @@ local function construireAides()
 	end
 	UI.aides.Visible = REG.aides and not TACTILE
 	for _, s in pairs(UI.slot) do s.cle.Text = TACTILE and "" or nomTouche(T[s.action]) end
+end
+
+-- AIDES DES TOUCHES (2026-12-07) : visibles 12 s à chaque apparition, puis elles s'effacent en douceur (l'écran
+-- reste propre pendant le combat ; elles reviennent à la réapparition suivante)
+local function montrerAides()
+	S.aidesJeton = (S.aidesJeton or 0) + 1
+	local jeton = S.aidesJeton
+	for _, c in ipairs(UI.aides:GetChildren()) do
+		if c:IsA("TextLabel") then
+			c.TextTransparency = 0.15
+			c.TextStrokeTransparency = 0.7
+		end
+	end
+	task.delay(12, function()
+		if S.aidesJeton ~= jeton then return end
+		for _, c in ipairs(UI.aides:GetChildren()) do
+			if c:IsA("TextLabel") then
+				TweenService:Create(c, TweenInfo.new(1.2, Enum.EasingStyle.Quad), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+			end
+		end
+	end)
 end
 
 local function lireReglages()
@@ -2764,6 +2804,7 @@ local function surPerso(perso)
 	if not hum then return end
 	hum.HealthChanged:Connect(majVie)
 	majVie()
+	montrerAides()
 	-- POSE DE GLISSADE vue par les AUTRES joueurs : plus d'anim « assis » ; on prévient le serveur (RE.Glisse, voir
 	-- la boucle principale) et chaque client dessine la vraie pose de glissade + ses effets (script PosesPersos)
 	S.glisseEnvoyee = nil
