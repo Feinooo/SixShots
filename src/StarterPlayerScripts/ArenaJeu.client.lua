@@ -361,16 +361,26 @@ effetsLocaux.Name = "ArenaEffetsLocaux"
 effetsLocaux.Parent = workspace
 local paramsTir = RaycastParams.new()
 paramsTir.FilterType = Enum.RaycastFilterType.Exclude
--- HITBOX FAÇON ARÈNE DES REVOLVERS (relevée image par image sur leurs clips, 2026-12-04) :
---  * c'est NOTRE écran qui décide du touché (retour immédiat, pas de retard de ping) ; le serveur vérifie
---    seulement que c'est possible (verifierTir côté serveur)
---  * corps = silhouette exacte des parties (+ HITBOX.MARGE de chaque côté : un tir pile au bord compte)
---  * TÊTE GÉNÉREUSE VERS LE BAS : la zone de la tête descend de HITBOX.TETE_BAS sous le menton (cou, haut
---    du torse) ; si la ligne de tir passe dans cette zone, c'est un tir à la tête
---  * pas d'aide au tir autour du corps (l'ancienne sphère de 0,45 est supprimée)
---  * CHEVEUX / CHAPEAUX = TÊTE (clip du 2026-12-04 : point tout en haut des cheveux -> 999)
---  * un tir au corps ou au bras = 100 = kill en un tir (comme Arène des revolvers)
-local HITBOX = { MARGE = 0.1, TETE_BAS = 0.4, TETE_MARGE = 0.1, DEGATS_TETE = 667, DEGATS_CORPS = 100 }
+-- HITBOX COMPÉTITIVE « CE QUE TU VOIS = CE QUE TU TOUCHES » (facile à ajuster ici) :
+--  * c'est NOTRE écran qui décide du touché (retour immédiat, zéro retard de ping) ; le serveur vérifie (verifierTir)
+--  * MARGE          : tolérance sur les membres individuels (bras/jambes), comble les micro-ratés en strafe/saut
+--  * TETE_MARGE     : marge autour de la tête (headshots nets, jamais avalés par chapeau/cheveux)
+--  * TETE_BAS       : extension sous le menton (cou / haut des épaules)
+--  * TORSE_TAILLE   : enveloppe unifiée du buste/épaules ancrée sur UpperTorso (zéro trou R15, suit la glissade !)
+--  * BASSIN_TAILLE  : enveloppe unifiée des hanches ancrée sur LowerTorso (comble le creux taille/cuisses)
+--  * BORD_TOLERANCE : passe 2 si la passe exacte rate -> micro-tolérance bord de silhouette en mouvement rapide
+--  * MARGE_MUR      : tolérance quand la cible frôle un mur ou un coin de container
+local HITBOX = {
+	MARGE = 0.28,
+	TETE_BAS = 0.42,
+	TETE_MARGE = 0.34,
+	TORSE_TAILLE = Vector3.new(3.15, 2.55, 1.75),
+	BASSIN_TAILLE = Vector3.new(2.45, 1.65, 1.55),
+	BORD_TOLERANCE = 0.22,
+	MARGE_MUR = 0.25,
+	DEGATS_TETE = 667,
+	DEGATS_CORPS = 100,
+}
 local ACCESSOIRES_TETE = { [Enum.AccessoryType.Hat] = true, [Enum.AccessoryType.Hair] = true, [Enum.AccessoryType.Face] = true }
 local paramsMurs = RaycastParams.new()
 paramsMurs.FilterType = Enum.RaycastFilterType.Include
@@ -463,6 +473,8 @@ task.spawn(function()
 end)
 
 -- ce que touche un tir : { modele, partie, zone = "tete"/"membre"/"corps", point } ou nil
+-- Passe 1 (extra = 0) : précision directe sur tête, enveloppe torse/bassin sans trous et membres.
+-- Passe 2 (extra = BORD_TOLERANCE) : uniquement si Passe 1 ne touche personne -> élimine les no-regs à 1-2 px du bord.
 local function testerTir(origine, dir, portee)
 	local distMur = portee
 	local cartes = workspace:FindFirstChild("ArenaCartes")
@@ -472,52 +484,76 @@ local function testerTir(origine, dir, portee)
 		local mur = workspace:Raycast(origine, dir * portee, paramsMurs)
 		if mur then distMur = mur.Distance end
 	end
-	local meilleur
-	for _, modele in ipairs(ciblesTir()) do
-		local hum = modele:FindFirstChildOfClass("Humanoid")
-		if hum and hum.Health > 0 and not modele:FindFirstChild("ArenaProtection") then
-			local limite = meilleur and meilleur.d or distMur
-			local trouve
-			local tete = modele:FindFirstChild("Head")
-			if tete and tete:IsA("BasePart") then
-				local m = HITBOX.TETE_MARGE
-				local cf = tete.CFrame * CFrame.new(0, -HITBOX.TETE_BAS / 2, 0)
-				local taille = tete.Size + Vector3.new(m * 2, HITBOX.TETE_BAS + m * 2, m * 2)
-				local d = rayonBoite(origine, dir, limite, cf, taille)
-				if d then trouve = { modele = modele, partie = tete, zone = "tete", d = d } end
-			end
-			if not trouve then
-				for _, p in ipairs(modele:GetChildren()) do
-					if p:IsA("BasePart") and p ~= tete and p.Name ~= "HumanoidRootPart" and p.Transparency < 1 then
-						local d = rayonBoite(origine, dir, trouve and trouve.d or limite, p.CFrame, p.Size + Vector3.one * (HITBOX.MARGE * 2))
-						if d then
-							local n = p.Name
-							local membre = n:find("Arm") or n:find("Hand") or n:find("Leg") or n:find("Foot")
-							trouve = { modele = modele, partie = p, zone = membre and "membre" or "corps", d = d }
-						end
+	local cibles = ciblesTir()
+	for passe = 1, 2 do
+		local extra = (passe == 1) and 0 or HITBOX.BORD_TOLERANCE
+		local meilleur
+		for _, modele in ipairs(cibles) do
+			local hum = modele:FindFirstChildOfClass("Humanoid")
+			if hum and hum.Health > 0 and not modele:FindFirstChild("ArenaProtection") then
+				local limite = meilleur and meilleur.d or (distMur + HITBOX.MARGE_MUR)
+				local trouve
+				local tete = modele:FindFirstChild("Head")
+				-- 1) TÊTE (prioritaire : un tir propre dans la tête compte toujours en headshot)
+				if tete and tete:IsA("BasePart") then
+					local m = HITBOX.TETE_MARGE + extra
+					local cf = tete.CFrame * CFrame.new(0, -HITBOX.TETE_BAS / 2, 0)
+					local taille = tete.Size + Vector3.new(m * 2, HITBOX.TETE_BAS + m * 2, m * 2)
+					local d = rayonBoite(origine, dir, limite, cf, taille)
+					if d then
+						trouve = { modele = modele, partie = tete, zone = "tete", d = d }
 					end
 				end
-				-- cheveux, chapeaux, accessoires du visage : comptent comme la tête, mais seulement s'ils sont touchés
-				-- AVANT le corps et au niveau de la tête ou au-dessus (les cheveux longs qui pendent dans le dos ou sur
-				-- les épaules ne transforment pas un tir au corps en tir à la tête)
-				local basTete = tete and tete:IsA("BasePart") and (tete.Position.Y - tete.Size.Y / 2 - HITBOX.TETE_BAS) or nil
-				for _, acc in ipairs(modele:GetChildren()) do
-					if acc:IsA("Accessory") and ACCESSOIRES_TETE[acc.AccessoryType] then
-						local h = acc:FindFirstChild("Handle")
-						if h and h:IsA("BasePart") and h.Transparency < 1 then
-							local d = rayonBoite(origine, dir, trouve and trouve.d or limite, h.CFrame, h.Size + Vector3.one * (HITBOX.TETE_MARGE * 2))
-							if d and (not basTete or (origine + dir * d).Y >= basTete) then
-								trouve = { modele = modele, partie = h, zone = "tete", d = d }
+				-- Accessoires de tête (chapeau, cheveux, visage) : comptent en headshot SI au niveau de la tête ou au-dessus
+				-- On renvoie toujours `partie = tete` pour une validation serveur 100 % fiable dans l'historique !
+				if not trouve and tete and tete:IsA("BasePart") then
+					local basTete = tete.Position.Y - tete.Size.Y / 2 - HITBOX.TETE_BAS
+					local mAcc = HITBOX.TETE_MARGE * 0.6 + extra
+					for _, acc in ipairs(modele:GetChildren()) do
+						if acc:IsA("Accessory") and ACCESSOIRES_TETE[acc.AccessoryType] then
+							local h = acc:FindFirstChild("Handle")
+							if h and h:IsA("BasePart") and h.Transparency < 1 then
+								local d = rayonBoite(origine, dir, trouve and trouve.d or limite, h.CFrame, h.Size + Vector3.one * (mAcc * 2))
+								if d and (origine + dir * d).Y >= basTete then
+									trouve = { modele = modele, partie = tete, zone = "tete", d = d }
+								end
 							end
 						end
 					end
 				end
+				-- 2) CORPS & ENVELOPPE UNIFIÉE (zéro trou aux aisselles, épaules, taille, glissade)
+				if not trouve then
+					local upper = modele:FindFirstChild("UpperTorso")
+					if upper and upper:IsA("BasePart") then
+						local d = rayonBoite(origine, dir, limite, upper.CFrame, HITBOX.TORSE_TAILLE + Vector3.one * (extra * 2))
+						if d then trouve = { modele = modele, partie = upper, zone = "corps", d = d } end
+					end
+					local lower = modele:FindFirstChild("LowerTorso")
+					if lower and lower:IsA("BasePart") then
+						local d = rayonBoite(origine, dir, trouve and trouve.d or limite, lower.CFrame, HITBOX.BASSIN_TAILLE + Vector3.one * (extra * 2))
+						if d then trouve = { modele = modele, partie = lower, zone = "corps", d = d } end
+					end
+					local mCorps = HITBOX.MARGE + extra
+					for _, p in ipairs(modele:GetChildren()) do
+						if p:IsA("BasePart") and p ~= tete and p.Name ~= "HumanoidRootPart" and p.Transparency < 1 then
+							local d = rayonBoite(origine, dir, trouve and trouve.d or limite, p.CFrame, p.Size + Vector3.one * (mCorps * 2))
+							if d then
+								local n = p.Name
+								local membre = n:find("Arm") or n:find("Hand") or n:find("Leg") or n:find("Foot")
+								trouve = { modele = modele, partie = p, zone = membre and "membre" or "corps", d = d }
+							end
+						end
+					end
+				end
+				if trouve then meilleur = trouve end
 			end
-			if trouve then meilleur = trouve end
+		end
+		if meilleur then
+			meilleur.point = origine + dir * meilleur.d
+			return meilleur
 		end
 	end
-	if meilleur then meilleur.point = origine + dir * meilleur.d end
-	return meilleur
+	return nil
 end
 local paramsPersos = RaycastParams.new()
 paramsPersos.FilterType = Enum.RaycastFilterType.Include
@@ -3663,7 +3699,9 @@ local function couteau()
 	S.numCoup = (S.numCoup or 0) % 2 + 1 -- coups 1, 2, 1, 2... (COUPS_COUTEAU, déclarée plus bas dans le script)
 	S.coupSons = {} -- le son du coup part au bon moment du geste (voir le bloc COUP DE COUTEAU)
 	S.inspectDebut = nil
-	RE.Couteau:FireServer(camera.CFrame.LookVector, workspace:GetServerTimeNow())
+	local perso = joueur.Character
+	local hrp = perso and perso:FindFirstChild("HumanoidRootPart")
+	RE.Couteau:FireServer(camera.CFrame.LookVector, workspace:GetServerTimeNow(), hrp and hrp.Position or camera.CFrame.Position)
 end
 
 local function action()
@@ -3768,7 +3806,7 @@ local function appuiGlisser()
 				if S.elan then depart = math.max(depart, S.elan.v.Magnitude) end
 			end
 			S.glisseEnchaine = os.clock() + 1.6
-			S.glisse = { debut = os.clock(), dir = dirGlisse, vDepart = math.min(depart, 60) }
+			S.glisse = { debut = os.clock(), dir = dirGlisse, vDepart = math.min(depart, 78) }
 			S.elan = nil
 			S.glisseRecharge = os.clock() + 1.2
 			S.sprint = false
@@ -3829,6 +3867,7 @@ local function lancerVolPad(pad)
 		end
 		local vh = dir.Magnitude > 0 and math.clamp(math.max(velH.Magnitude, hum.WalkSpeed) * 1.25, 38, 54) or 0
 		S.vol = nil
+		S.padSource = "pad"
 		S.padVelH = dir * vh
 		S.padRebond = rebond
 		S.padMaxH = 54
@@ -3887,12 +3926,28 @@ local function majPads(hum, hrp)
 	end
 	if S.padAir then
 		local tVol = now - (S.padDebut or now)
-		if now >= S.padAir or (tVol >= 0.25 and hum.FloorMaterial ~= Enum.Material.Air) then
+		if now >= S.padAir or (tVol >= 0.22 and hum.FloorMaterial ~= Enum.Material.Air) then
+			local vFin = S.padVelH
+			local etaitBaril = (S.padSource == "baril")
 			S.padAir = nil
 			S.padVelH = nil
-			if hum.FloorMaterial ~= Enum.Material.Air and S.glisseTampon and now - S.glisseTampon < 0.5 then
-				S.glisseTampon = nil
-				appuiGlisser()
+			S.padSource = nil
+			S.padFin = nil -- libère immédiatement S.elan et GraviteEnPlus à l'atterrissage !
+			if hum.FloorMaterial ~= Enum.Material.Air then
+				-- Conservation d'élan à l'atterrissage d'un barrel-jump + fenêtre combo Double-Satchel (1,35 s)
+				if etaitBaril and vFin and vFin.Magnitude > 26 then
+					S.barilChainFin = now + 1.35
+					S.barilVelPrec = vFin
+				end
+				if S.glisseTampon and now - S.glisseTampon < 0.5 then
+					if etaitBaril and vFin and vFin.Magnitude > 26 then
+						S.elan = { v = vFin * 0.92, decolle = now }
+					end
+					S.glisseTampon = nil
+					appuiGlisser()
+				elseif etaitBaril and vFin and vFin.Magnitude > 26 then
+					S.elan = { v = vFin * 0.90, decolle = now }
+				end
 			end
 		else
 			local dt = math.clamp(now - (S.padAirT or now), 0, 0.05)
@@ -3903,14 +3958,37 @@ local function majPads(hum, hrp)
 			local md = (ent and ent.Magnitude > 0.05) and Vector3.new(ent.X, 0, ent.Z) or Vector3.new(hum.MoveDirection.X, 0, hum.MoveDirection.Z)
 			local maxH = S.padMaxH or 54
 			local steer = S.padSteer or 5.2
-			if md.Magnitude > 0.05 then
+			if S.padSource == "baril" then
+				-- Physique d'air-strafe fluide façon Raze (conserve le momentum stacké, courbe douce vers WASD, frein si sens opposé)
+				curH *= math.exp(-dt * 0.22)
+				local curMag = curH.Magnitude
+				if md.Magnitude > 0.05 then
+					local mdU = md.Unit
+					if curMag > 6 then
+						local align = (curH / curMag):Dot(mdU)
+						if align < -0.55 then
+							-- Appui opposé : freinage contrôlé pour viser précisément un rebord ou une passerelle
+							curH *= math.exp(-dt * 3.8)
+						else
+							-- Virage air-strafe qui garde toute la vitesse stackée
+							local a1 = math.atan2(curH.X, curH.Z)
+							local ecart = (math.atan2(mdU.X, mdU.Z) - a1 + math.pi) % (2 * math.pi) - math.pi
+							local a = a1 + math.clamp(ecart, -steer * dt, steer * dt)
+							local vitCible = math.clamp(math.max(curMag, 38), 26, maxH)
+							curH = Vector3.new(math.sin(a), 0, math.cos(a)) * vitCible
+						end
+					else
+						curH = curH:Lerp(mdU * 38, math.clamp(dt * 4.5, 0, 1))
+					end
+				end
+			elseif md.Magnitude > 0.05 then
 				local cibleV = math.max(46, math.min(maxH, curH.Magnitude))
 				curH = curH:Lerp(md.Unit * cibleV, math.clamp(dt * steer, 0, 1))
 			end
-			-- Sécurité anti-mur / anti-clipping en vol (trampoline & barrel-jump) : retire la composante rentrant dans le mur
+			-- Sécurité anti-mur / anti-clipping en vol (trampoline & double-satchel) : retire la composante rentrant dans le mur
 			local hMag = curH.Magnitude
 			if hMag > 1 then
-				local mur = murDevant(hrp, curH / hMag, hMag * dt + 1.35)
+				local mur = murDevant(hrp, curH / hMag, hMag * dt + 1.6)
 				if mur then
 					local n = Vector3.new(mur.Normal.X, 0, mur.Normal.Z)
 					if n.Magnitude > 0.3 then
@@ -3921,6 +3999,7 @@ local function majPads(hum, hrp)
 				end
 			end
 			S.padVelH = curH
+			if S.padSource == "baril" then S.barilVelPrec = curH end
 			local vy = vel.Y
 			if tVol < 0.07 then
 				paramsMur.FilterDescendantsInstances = { hrp.Parent, camera }
@@ -4375,12 +4454,16 @@ RE.Effet.OnClientEvent:Connect(function(type, modele, a, b, c)
 			end
 		end
 	elseif type == "PropulsionBaril" then
-		-- BARREL-JUMP DIRECTIONNEL : propulse le joueur selon son placement par rapport au baril + son intention WASD
+		-- BARREL-JUMP & DOUBLE-SATCHEL (façon Raze) : propulse dans la direction voulue ET stacke la vitesse si on
+		-- enchaîne un 2e/3e baril en plein vol ou à peine redescendu (double-jump aérien fluide + conservation d'élan)
 		local perso = joueur.Character
 		local hrp = perso and perso:FindFirstChild("HumanoidRootPart")
 		local hum = perso and perso:FindFirstChildOfClass("Humanoid")
 		if hrp and hum and not hrp.Anchored and not S.mort and typeof(a) == "Vector3" then
+			local now = os.clock()
 			local f = (typeof(b) == "number") and math.clamp(b, 0.25, 1.15) or 1
+			local vel = hrp.AssemblyLinearVelocity
+			local velH = Vector3.new(vel.X, 0, vel.Z)
 			local diff = hrp.Position - a
 			local awayH = Vector3.new(diff.X, 0, diff.Z)
 			local awayMag = awayH.Magnitude
@@ -4392,7 +4475,7 @@ RE.Effet.OnClientEvent:Connect(function(type, modele, a, b, c)
 				md = Vector3.new(hum.MoveDirection.X, 0, hum.MoveDirection.Z).Unit
 			end
 			local camH = Vector3.new(-math.sin(S.yaw), 0, -math.cos(S.yaw))
-			local surBaril = (diff.Y >= 2.0 and awayMag < 2.6)
+			local surBaril = (diff.Y >= 2.0 and awayMag < 2.8)
 			local dirH
 			local sauteDessus = false
 			if awayMag >= 1.2 then
@@ -4414,18 +4497,56 @@ RE.Effet.OnClientEvent:Connect(function(type, modele, a, b, c)
 			else
 				dirH = (md.Magnitude > 0.05) and md or camH
 			end
-			local vy = 54 + 42 * f
-			local vh = 26 + 38 * f
+			-- Détection enchaînement Double-Satchel (en plein vol OU dans la fenêtre 1,35 s après atterrissage)
+			local enVolBaril = (S.padAir ~= nil and now < S.padAir)
+			local justeAtterri = (now < (S.barilChainFin or 0))
+			local enElanRapide = (S.elan ~= nil and S.elan.v.Magnitude > 28) or (velH.Magnitude > 30)
+			local estChain = enVolBaril or justeAtterri or enElanRapide
+			local stack = (enVolBaril or justeAtterri) and math.min((S.barilStack or 1) + 1, 3) or 1
+			S.barilStack = stack
+
+			-- Récupère le meilleur momentum horizontal existant (en vol, en S.elan ou mémoire juste-atterri)
+			local vCur = velH
+			if enVolBaril and S.padVelH and S.padVelH.Magnitude > vCur.Magnitude then
+				vCur = S.padVelH
+			elseif S.elan and S.elan.v and S.elan.v.Magnitude > vCur.Magnitude then
+				vCur = S.elan.v
+			elseif justeAtterri and S.barilVelPrec and S.barilVelPrec.Magnitude > vCur.Magnitude then
+				vCur = S.barilVelPrec
+			end
+
+			local vy = 56 + 40 * f
+			local vh = 28 + 36 * f
 			if surBaril then
 				vy = math.min(104, vy + 6)
-				if md.Magnitude < 0.05 and awayMag < 1.2 then vh = math.min(vh, 30) end
+				if md.Magnitude < 0.05 and awayMag < 1.2 and not estChain then vh = math.min(vh, 30) end
 			elseif sauteDessus then
 				vy = math.min(102, vy + 6)
 			end
+
+			-- Stack de vitesse horizontal (Stack 1 = 68, Stack 2 Double Satchel = 96, Stack 3 Triple = 114)
+			local capH = (stack >= 3) and 114 or ((stack == 2) and 96 or 68)
 			local vH = dirH * vh
-			-- Sécurité anti-clipping au décollage : si un mur est collé dans dirH, on glisse le long du mur + on monte proprement
+			if estChain and vCur.Magnitude > 14 then
+				local dotChain = vCur.Unit:Dot(dirH)
+				if dotChain > -0.2 then
+					vH = vCur * 0.65 + (dirH * vh) * 0.90
+				else
+					-- Virage sec aérien façon Raze : conserve la vitesse stackée dans la nouvelle direction !
+					local magStack = math.max(vh, vCur.Magnitude * 0.52 + vh * 0.85)
+					vH = dirH * magStack
+				end
+				if vH.Magnitude > capH then vH = vH.Unit * capH end
+			end
+			-- Relance verticale Double-Jump (annule la chute + léger bonus vertical sur stack 2/3)
+			if stack >= 2 then
+				vy = math.clamp(vy + math.max(0, vel.Y) * 0.22 + (stack - 1) * 4, 68, 112)
+				jouerSon("glisse")
+			end
+
+			-- Sécurité anti-clipping au décollage : si un mur est collé dans vH, on glisse le long du mur + on monte proprement
 			if vH.Magnitude > 1 then
-				local mur = murDevant(hrp, vH.Unit, 3.2)
+				local mur = murDevant(hrp, vH.Unit, 3.4)
 				if mur then
 					local n = Vector3.new(mur.Normal.X, 0, mur.Normal.Z)
 					if n.Magnitude > 0.3 then
@@ -4434,7 +4555,7 @@ RE.Effet.OnClientEvent:Connect(function(type, modele, a, b, c)
 						if dedans < 0 then
 							vH -= n * dedans
 							if vH.Magnitude < 6 then vH = n * 16 end
-							vy = math.min(104, vy + 6)
+							vy = math.min(108, vy + 6)
 						end
 					end
 				end
@@ -4444,21 +4565,23 @@ RE.Effet.OnClientEvent:Connect(function(type, modele, a, b, c)
 			if workspace:Raycast(hrp.Position, Vector3.new(0, 4.5, 0), paramsMur) then
 				vy = math.min(vy, 28)
 			end
-			local now = os.clock()
 			S.vol = nil
 			S.glisse = nil
 			S.glisseTampon = nil
 			S.elan = nil
 			S.accroupi = false
+			S.padSource = "baril"
 			S.padVelH = vH
 			S.padRebond = vy
-			S.padMaxH = math.max(54, math.min(68, vH.Magnitude))
-			S.padSteer = 4.2
+			S.padMaxH = math.max(68, math.min(114, vH.Magnitude))
+			S.padSteer = 3.2
 			S.padDebut = now
-			S.padFin = now + 1.05
-			S.padAir = now + 1.20
+			S.padFin = now + 1.40
+			S.padAir = now + 1.65
 			S.padAirT = now
-			S.secousse = math.max(S.secousse, 0.95 * f)
+			S.barilChainFin = now + 2.60
+			S.barilVelPrec = vH
+			S.secousse = math.max(S.secousse, math.min(1.25, (0.9 + (stack - 1) * 0.18) * f))
 			hum:ChangeState(Enum.HumanoidStateType.Freefall)
 			hrp.AssemblyLinearVelocity = Vector3.new(vH.X, vy, vH.Z)
 		end
@@ -5807,7 +5930,8 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		cameraSpectateur(dt)
 	end
 	local enVol = os.clock() < (S.padFin or 0)
-	local fovCible = (REG.fov or 80) * (1 - 0.28 * S.adsAlpha) * (1 + 0.04 * (S.glisseAlpha or 0)) * (1 + 0.04 * math.clamp((S.vitesseH - 19) / 20, 0, 1)) * (enVol and 1.08 or 1)
+	local boostFov = enVol and ((S.padSource == "baril" and (S.barilStack or 1) >= 2) and 1.13 or 1.08) or 1
+	local fovCible = (REG.fov or 80) * (1 - 0.28 * S.adsAlpha) * (1 + 0.04 * (S.glisseAlpha or 0)) * (1 + 0.04 * math.clamp((S.vitesseH - 19) / 20, 0, 1)) * boostFov
 	S.fovBase = S.fovBase or camera.FieldOfView
 	S.fovBase += (fovCible - S.fovBase) * math.min(1, dt * 14)
 	-- petit zoom « punch » sur un kill (appliqué par-dessus, sans fausser le lissage)

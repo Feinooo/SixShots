@@ -62,9 +62,14 @@ local CONFIG = {
 
 	-- Arène des revolvers (clips du 2026-12-04) : un tir au corps ou au bras = 100 = kill en UN tir, comme la tête
 	SHERIFF = { TETE = 667, CORPS = 100, MEMBRE = 100, BALLES = 6, CADENCE = 0.42, RECHARGE = 2.0, PORTEE = 600 },
-	-- couteau (demande du user 2026-12-05) : 50 dégâts même à la tête (2 coups pour tuer), plus de portée.
-	-- PORTEE : distance à plat entre les deux persos ; PRES : en dessous, ça touche dans toutes les directions
-	COUTEAU = { DEGATS = 50, PORTEE = 12.5, PRES = 5, CADENCE = 0.55 },
+	-- couteau : portée confortable & vrai volume/arc de frappe 3D (facile à ajuster ici)
+	--  PORTEE         : portée maximale devant soi (studs)
+	--  PRES           : rayon corps-à-corps 360° (touche même si l'ennemi te croise / glisse à côté)
+	--  HAUTEUR        : tolérance verticale max (cible en glissade en dessous ou en saut au-dessus)
+	--  CONE_DOT       : largeur de l'arc frontal (0.08 ≈ 170° devant soi)
+	--  RAYON_BALAYAGE : rayon latéral du volume de lame 3D devant le viseur (studs)
+	--  CADENCE        : délai minimal entre deux coups (s)
+	COUTEAU = { DEGATS = 50, PORTEE = 17.5, PRES = 7.5, HAUTEUR = 9.5, CONE_DOT = 0.08, RAYON_BALAYAGE = 4.5, CADENCE = 0.48 },
 	-- balles physiques (voir « BALLES PHYSIQUES ») : vitesse en studs/s, GRAVITE = part de workspace.Gravity, DUREE en s,
 	-- RICOCHET_ANGLE en degrés (angle rasant max), PENETRATION = épaisseur × dureté que la balle peut traverser,
 	-- FROLEMENT = distance (studs) à la tête sous laquelle une balle qui passe « frôle » un joueur
@@ -2842,7 +2847,13 @@ pcall(function()
 end)
 local function mettreGroupePerso(modele)
 	local function regler(d)
-		if d:IsA("BasePart") and d.CollisionGroup == "Default" then d.CollisionGroup = GROUPE_PERSOS end
+		if not d:IsA("BasePart") then return end
+		if d.CollisionGroup == "Default" then d.CollisionGroup = GROUPE_PERSOS end
+		-- Zéro obstacle parasite : les armes équipées (Tool) et accessoires décoratifs ne bloquent jamais une balle
+		if d:FindFirstAncestorOfClass("Tool") or d:FindFirstAncestorOfClass("Accessory") then
+			d.CanQuery = false
+			d.CanTouch = false
+		end
 	end
 	for _, d in ipairs(modele:GetDescendants()) do regler(d) end
 	modele.DescendantAdded:Connect(regler)
@@ -2924,7 +2935,7 @@ local function partiesHitbox(modele)
 	if c then return c.liste end
 	local liste = {}
 	for _, p in ipairs(modele:GetDescendants()) do
-		if p:IsA("BasePart") and p.CanQuery and (p.Parent == modele or p.Parent:IsA("Accessory")) then
+		if p:IsA("BasePart") and p.Parent == modele then
 			table.insert(liste, p)
 		end
 	end
@@ -3006,27 +3017,23 @@ local function poseA(p, t)
 	return a:Lerp(b, alpha)
 end
 
--- VÉRIFICATION D'UN TIR DE JOUEUR (hitbox façon Arène des revolvers : c'est le CLIENT qui décide du touché, au
--- pixel, sans retard). Le serveur vérifie seulement que c'est POSSIBLE : la ligne de tir passe à moins de
--- VERIF_MARGE studs de la partie annoncée, à un instant que le tireur a pu voir (historique), et aucun mur
--- de la carte n'est entre les deux. Renvoie (cible, zone, point) ou nil (tir refusé).
-local VERIF_MARGE = 2.5
--- instants testés autour de « base » : TOUS les 1/60 s de -0,5 à +0,35 s (avant : 7 instants espacés de 0,1-0,15 s ;
--- un bot qui glisse à 48 ou saute parcourt 5-7 studs entre deux, plus que la marge : un vrai headshot pouvait
--- tomber dans le trou et être refusé -> « 667 » affiché mais personne ne meurt, clip du user 2026-12-04)
+-- VÉRIFICATION D'UN TIR DE JOUEUR (hitbox compétitive : c'est le CLIENT qui décide du touché, au pixel, sans retard).
+-- Le serveur vérifie que c'est POSSIBLE : ligne de tir à moins de VERIF_MARGE studs de la partie dans l'historique,
+-- aucun mur plein entre les deux (tolère la pose de glissade PosesPersos et les mouvements rapides double-satchel).
+local VERIF_MARGE = 3.2
+-- instants testés autour de « base » : TOUS les 1/60 s de -0,55 à +0,35 s
 local VERIF_ECARTS = {}
-for i = -30, 21 do table.insert(VERIF_ECARTS, i / 60) end
--- 2e CHANCE (clip du user 2026-12-05 : « 667 » affiché sur un bot qui strafe, refusé à 6,5 studs alors qu'il
--- était pile dans le viseur) : le client envoie aussi OÙ il voyait la partie touchée. On accepte si
---  1. le tir part bien de la tête du tireur (pas d'un autre endroit de la map),
---  2. sa ligne de tir passe bien sur cette position,
---  3. cette position est à moins de VERIF_VUE studs d'un endroit où la partie était VRAIMENT dans la dernière seconde,
---  4. aucun mur entre les deux.
-local VERIF_VUE = 8
+for i = -33, 21 do table.insert(VERIF_ECARTS, i / 60) end
+-- 2e CHANCE : le client envoie aussi OÙ il voyait la partie touchée. On accepte si :
+--  1. le tir part près de la tête du tireur (marge 24 studs pour couvrir slide-jump / double-satchel + ping),
+--  2. la ligne de tir passe sur cette position,
+--  3. cette position est à moins de VERIF_VUE studs d'un endroit où la partie était dans la dernière seconde,
+--  4. aucun mur plein entre les deux.
+local VERIF_VUE = 12
 local function verifierParVue(fiche, origine, dir, partie, posVue)
 	if typeof(posVue) ~= "Vector3" or posVue ~= posVue then return nil, "pas de position vue" end
 	local teteTireur = fiche.modele:FindFirstChild("Head")
-	if teteTireur and (teteTireur.Position - origine).Magnitude > 12 then return nil, "départ du tir loin de la tête du tireur" end
+	if teteTireur and (teteTireur.Position - origine).Magnitude > 24 then return nil, "départ du tir loin de la tête du tireur" end
 	local v = posVue - origine
 	local d = v:Dot(dir)
 	if d <= 0 or d > CONFIG.SHERIFF.PORTEE then return nil, "position vue derrière le tireur" end
@@ -3037,7 +3044,7 @@ local function verifierParVue(fiche, origine, dir, partie, posVue)
 		if cf then ecart = math.min(ecart, (cf.Position - posVue).Magnitude) end
 	end
 	if ecart > VERIF_VUE then return nil, string.format("position vue à %.1f studs du serveur", ecart) end
-	local mur = d > 2 and workspace:Raycast(origine, dir * (d - 1.5), paramsCarte)
+	local mur = d > 2 and workspace:Raycast(origine, dir * math.max(0.2, d - 1.5), paramsCarte)
 	if mur then return nil, "mur : " .. mur.Instance:GetFullName() end
 	return d, ecart
 end
@@ -3068,15 +3075,16 @@ local function verifierTir(fiche, origine, dir, partie, zone, base, posVue)
 	end
 	if not meilleurD then
 		local raison = string.format("ligne de tir à %.1f studs de la %s (marge %.1f)", ecartMin or -1, zone, VERIF_MARGE)
-		local d, info = verifierParVue(fiche, origine, dir, partie, posVue)
+		local d, info = verifierParVue(fiche, origine, dir, test, posVue)
 		if not d then return nil, raison .. " ; 2e chance refusée : " .. tostring(info) end
 		print(string.format("[Tir] %s ; accepté grâce à la position vue (à %.1f studs du serveur)", raison, info))
 		return cible, zone, origine + dir * d
 	end
-	-- mur entre le tireur et la cible ? (on teste jusqu'à l'entrée de la boîte élargie, donc avant la partie)
-	local mur = meilleurD > 0.1 and workspace:Raycast(origine, dir * meilleurD, paramsCarte)
+	-- mur plein entre le tireur et la cible ? (légère marge 0,8 stud avant la boîte pour les cibles collées contre un mur)
+	local distTestMur = math.max(0, meilleurD - 0.8)
+	local mur = distTestMur > 0.2 and workspace:Raycast(origine, dir * distTestMur, paramsCarte)
 	if mur then return nil, "mur : " .. mur.Instance:GetFullName() end
-	return cible, zone, origine + dir * (meilleurD + VERIF_MARGE)
+	return cible, zone, origine + dir * (meilleurD + VERIF_MARGE * 0.5)
 end
 
 -- où la balle entre dans ce perso à l'instant t : (partie, distance) ou nil. Rayon fin d'abord, balle épaisse sinon.
@@ -3193,7 +3201,7 @@ end
 --  * Propulsion directionnelle ("Barrel-Jump") fluide pour le joueur déclencheur et les survivants proches
 --  * Vraie zone de dégâts AoE sur les ennemis (zéro auto-one-shot pour le déclencheur)
 --  * VFX + son punchy, réaction en chaîne, réapparition propre anti-piège après 10 s
-local function exploserBaril(part, attaquant, arme)
+local function exploserBaril(part, attaquant, arme, posAttaquant)
 	if not part or not part.Parent then return end
 	local mdl = part:FindFirstAncestorOfClass("Model")
 	if not mdl or not mdl:GetAttribute("BarilExplosif") or mdl:GetAttribute("Explose") then return end
@@ -3333,24 +3341,30 @@ local function exploserBaril(part, attaquant, arme)
 	R.Effet:FireAllClients("ExplosionBaril", nil, centre)
 
 	-- Dégâts AoE (ennemis uniquement : 0 auto-dégât pour que le barrel-jump reste fun et jamais punitif)
-	-- + Propulsion directionnelle ("Barrel-Jump") fluide sur joueur déclencheur & survivants proches
+	-- + Propulsion directionnelle ("Barrel-Jump" & Double-Satchel façon Raze) fluide sur joueur déclencheur & survivants proches
 	for m, c in pairs(combattants) do
 		if not c.mort then
 			local hrp = m:FindFirstChild("HumanoidRootPart")
 			if hrp then
-				local diff = hrp.Position - centre
+				local posCible = hrp.Position
+				if c == attaquant and typeof(posAttaquant) == "Vector3" and (posAttaquant - centre).Magnitude < (posCible - centre).Magnitude then
+					posCible = posAttaquant
+				end
+				local diff = posCible - centre
 				local dist = diff.Magnitude
-				if dist <= 24 and ligneLibre(centre + Vector3.new(0, 0.8, 0), hrp.Position + Vector3.new(0, 0.6, 0)) then
+				local rayonMax = (c == attaquant) and 30 or 24
+				if dist <= rayonMax and ligneLibre(centre + Vector3.new(0, 0.8, 0), posCible + Vector3.new(0, 0.6, 0)) then
 					-- 1. Vraie zone de dégâts sur les ennemis (létale <= 14 studs, dégressive jusqu'à 24 studs)
-					if c ~= attaquant then
+					if c ~= attaquant and dist <= 24 then
 						local dmg = (dist <= 14) and 100 or math.floor(100 * math.clamp(1 - (dist - 14) / 12, 0.18, 1))
 						if dmg > 0 then
 							infliger(attaquant or c, c, dmg, "corps", arme or "Sheriff", centre)
 						end
 					end
-					-- 2. Propulsion directionnelle "Barrel-Jump" si encore vivant dans le rayon de souffle (<= 22 studs)
-					if dist <= 22 and not c.mort and c.humanoid and c.humanoid.Health > 0 then
-						local f = math.clamp(1 - math.max(0, dist - 10) / 14, 0.32, 1.0)
+					-- 2. Propulsion directionnelle "Barrel-Jump" si encore vivant dans le rayon de souffle (<= 30 pour le déclencheur en vol rapide, <= 22 pour les autres)
+					local rayonProp = (c == attaquant) and 30 or 22
+					if dist <= rayonProp and not c.mort and c.humanoid and c.humanoid.Health > 0 then
+						local f = math.clamp(1 - math.max(0, dist - 14) / 16, 0.42, 1.0)
 						if c.joueur then
 							R.Effet:FireClient(c.joueur, "PropulsionBaril", nil, centre, f)
 						else
@@ -3595,20 +3609,49 @@ lancerRecharge = function(fiche)
 	end)
 end
 
--- COUTEAU : hitbox généreuse (avant elle était si petite qu'on ne touchait presque jamais).
---  * remontée dans le temps comme les tirs : on teste la cible là où le joueur la VOYAIT (base = heure du coup
---    - ping) et là où elle est maintenant ;
---  * distance À PLAT (regarder un peu vers le bas ou viser la tête ne fait plus rater), cône large devant soi,
---    et tout près (< CONFIG.COUTEAU.PRES studs) ça touche dans toutes les directions.
-local function coupCouteau(fiche, direction, base)
+-- Ligne de vue couteau multi-hauteurs stricte : bloque même les parois fines de containers (marge 0,35 stud),
+-- mais ne rate jamais à cause d'une marche, d'une palette ou d'un perso en glissade basse.
+local function ligneLibreCouteau(a, b)
+	for _, off in ipairs({ Vector3.new(0, 1.6, 0), Vector3.new(0, 0.5, 0) }) do
+		local pA, pB = a + off, b + off
+		local d = pB - pA
+		if d.Magnitude < 0.4 then return true end
+		local res = workspace:Raycast(pA, d, paramsCarte)
+		if res == nil or (res.Position - pA).Magnitude >= d.Magnitude - 0.35 then
+			return true
+		end
+	end
+	return false
+end
+
+-- COUTEAU : vrai volume / arc de frappe 3D devant le joueur + compensation mouvement rapide (glissade / saut / double-satchel).
+--  * remonte les hitbox dans le temps (lag-comp) ET valide la position client de l'attaquant (évite les misses en glissade rapide) ;
+--  * zone corps-à-corps 360° (PRES), arc frontal large (CONE_DOT), et balayage cylindrique 3D devant le viseur (RAYON_BALAYAGE) ;
+--  * tolérance verticale généreuse (HAUTEUR) pour toucher en sautant ou contre un adversaire en glissade ;
+--  * bloque strictement les coups à travers les murs pleins tout en conservant le déclenchement sur les barils explosifs.
+local function coupCouteau(fiche, direction, base, posClient)
 	local hrp = fiche.modele:FindFirstChild("HumanoidRootPart")
 	if not hrp then return end
+	local C = CONFIG.COUTEAU
 	local look = (typeof(direction) == "Vector3" and direction.Magnitude > 0.1) and direction.Unit or hrp.CFrame.LookVector
 	local lookPlat = Vector3.new(look.X, 0, look.Z)
 	if lookPlat.Magnitude < 0.05 then lookPlat = Vector3.new(hrp.CFrame.LookVector.X, 0, hrp.CFrame.LookVector.Z) end
-	lookPlat = lookPlat.Unit
+	lookPlat = lookPlat.Magnitude > 0.01 and lookPlat.Unit or Vector3.new(0, 0, -1)
+
+	-- Position de frappe compensée : si le client a envoyé sa position exacte en mouvement rapide et qu'elle est valide
+	-- (<= 28 studs du serveur — couvre slide-jump et double-satchel à 95 studs/s — et sans traverser de mur), on teste depuis posClient (et hrp.Position en renfort)
+	local origines = { hrp.Position }
+	local posAtt = hrp.Position
+	if typeof(posClient) == "Vector3" and posClient == posClient then
+		local ecart = (posClient - hrp.Position).Magnitude
+		if ecart > 0.25 and ecart <= 28 and ligneLibreCouteau(hrp.Position, posClient) then
+			posAtt = posClient
+			table.insert(origines, 1, posClient)
+		end
+	end
+
 	local maintenant = workspace:GetServerTimeNow()
-	local meilleur, md = nil, math.huge
+	local meilleur, meilleurScore, meilleurPoint = nil, math.huge, nil
 	for m, c in pairs(combattants) do
 		if c ~= fiche and not c.mort then
 			local t = m:FindFirstChild("HumanoidRootPart")
@@ -3619,42 +3662,66 @@ local function coupCouteau(fiche, direction, base)
 						table.insert(positions, poseA(t, math.clamp(base + e, maintenant - HISTO_DUREE, maintenant)).Position)
 					end
 				end
-				for _, pos in ipairs(positions) do
-					local d = pos - hrp.Position
-					local plat = Vector3.new(d.X, 0, d.Z)
-					local mag = plat.Magnitude
-					if mag <= CONFIG.COUTEAU.PORTEE and mag < md and math.abs(d.Y) <= 6
-						and (mag < CONFIG.COUTEAU.PRES or plat.Unit:Dot(lookPlat) > 0.2) and ligneLibre(hrp.Position, pos) then
-						meilleur, md = c, mag
+				local trouveCible, scoreCible, pointCible = false, math.huge, nil
+				for _, orig in ipairs(origines) do
+					for _, pos in ipairs(positions) do
+						local d = pos - orig
+						local plat = Vector3.new(d.X, 0, d.Z)
+						local mag = plat.Magnitude
+						if mag <= C.PORTEE and math.abs(d.Y) <= C.HAUTEUR then
+							local dotPlat = (mag > 0.05) and plat.Unit:Dot(lookPlat) or 1
+							local proj = d:Dot(look)
+							local distLat = (d - look * math.max(0, proj)).Magnitude
+							local dansVolume = (mag <= C.PRES)
+								or (dotPlat >= C.CONE_DOT)
+								or (proj >= -1.0 and proj <= C.PORTEE + 1.0 and distLat <= C.RAYON_BALAYAGE)
+							if dansVolume and ligneLibreCouteau(orig, pos) then
+								local score = mag - math.max(0, dotPlat) * 4.0
+								if score < scoreCible then
+									trouveCible, scoreCible, pointCible = true, score, pos + Vector3.new(0, 1.0, 0)
+								end
+							end
+						end
 					end
+				end
+				if trouveCible and scoreCible < meilleurScore then
+					meilleur, meilleurScore, meilleurPoint = c, scoreCible, pointCible
 				end
 			end
 		end
 	end
 	local touche = false
-	if meilleur then touche = infliger(fiche, meilleur, CONFIG.COUTEAU.DEGATS, "corps", "Knife") end
-	-- Coup de couteau sur un baril explosif (vérifie la ligne de vue sans s'auto-bloquer ; fonctionne aussi en saut/glissade dessus)
+	if meilleur then touche = infliger(fiche, meilleur, C.DEGATS, "corps", "Knife", meilleurPoint) end
+
+	-- Coup de couteau sur un baril explosif (teste toutes les origines validées -> enchaînement Double-Satchel 100 % fiable même en plein vol rapide)
 	if manche.carte and manche.carte.dossier then
 		local meilleurBaril, mbDist = nil, math.huge
-		local dep = hrp.Position + Vector3.new(0, 1.0, 0)
 		for _, ch in ipairs(manche.carte.dossier:GetChildren()) do
 			if ch:IsA("Model") and ch:GetAttribute("BarilExplosif") and not ch:GetAttribute("Explose") and ch.PrimaryPart then
 				local posB = ch.PrimaryPart.Position
-				local d = posB - hrp.Position
-				local plat = Vector3.new(d.X, 0, d.Z)
-				local mag = plat.Magnitude
-				if mag <= CONFIG.COUTEAU.PORTEE and mag < mbDist and math.abs(d.Y) <= 7.5
-					and (mag < 5.5 or plat.Unit:Dot(lookPlat) > 0.22 or (d.Magnitude > 0.1 and d.Unit:Dot(look) > 0.45)) then
-					local vis = posB + Vector3.new(0, 0.8, 0)
-					local res = workspace:Raycast(dep, vis - dep, paramsCarte)
-					if res == nil or res.Instance:IsDescendantOf(ch) then
-						meilleurBaril, mbDist = ch, mag
+				local vis = posB + Vector3.new(0, 0.8, 0)
+				for _, orig in ipairs(origines) do
+					local d = posB - orig
+					local plat = Vector3.new(d.X, 0, d.Z)
+					local mag = plat.Magnitude
+					local proj = d:Dot(look)
+					local distLat = (d - look * math.max(0, proj)).Magnitude
+					-- tolérance verticale généreuse pour couper un 2e baril en plein vol au sommet d'un barrel-jump (double-satchel)
+					if mag <= C.PORTEE + 1.5 and mag < mbDist and math.abs(d.Y) <= C.HAUTEUR + 6.5
+						and (mag <= C.PRES or plat.Unit:Dot(lookPlat) >= C.CONE_DOT
+							or (d.Magnitude > 0.1 and d.Unit:Dot(look) > 0.35)
+							or (proj >= -1.0 and proj <= C.PORTEE + 1.5 and distLat <= C.RAYON_BALAYAGE)) then
+						local dep = orig + Vector3.new(0, 1.1, 0)
+						local res = workspace:Raycast(dep, vis - dep, paramsCarte)
+						if res == nil or res.Instance:IsDescendantOf(ch) then
+							meilleurBaril, mbDist = ch, mag
+						end
 					end
 				end
 			end
 		end
 		if meilleurBaril then
-			exploserBaril(meilleurBaril.PrimaryPart, fiche, "Knife")
+			exploserBaril(meilleurBaril.PrimaryPart, fiche, "Knife", posAtt)
 			touche = true
 		end
 	end
@@ -3669,7 +3736,8 @@ R.Tir.OnServerEvent:Connect(function(joueur, origine, direction, partie, zone, h
 	local fiche = perso and combattants[perso]
 	if not fiche or fiche.mort or not perso:FindFirstChild("Sheriff") then return end
 	local tete = perso:FindFirstChild("Head")
-	if not tete or (tete.Position - origine).Magnitude > 10 then return end
+	-- Tolérance 24 studs (avant 10) : évite les tirs jetés silencieusement pendant un slide-jump / double-satchel avec du ping
+	if not tete or (tete.Position - origine).Magnitude > 24 then return end
 	local e = etatArme[fiche.cle]
 	local now = os.clock()
 	if not e or e.rechargeFin or e.balles <= 0 then return end
@@ -3715,20 +3783,20 @@ R.Recharger.OnServerEvent:Connect(function(joueur)
 	if fiche and not fiche.mort and manche.etat == "Match" then lancerRecharge(fiche) end
 end)
 
-R.Couteau.OnServerEvent:Connect(function(joueur, direction, heureCoup)
+R.Couteau.OnServerEvent:Connect(function(joueur, direction, heureCoup, posClient)
 	if manche.etat ~= "Match" then return end
 	local perso = joueur.Character
 	local fiche = perso and combattants[perso]
 	if not fiche or fiche.mort or not perso:FindFirstChild("Knife") then return end
 	local e = etatArme[fiche.cle]
 	local now = os.clock()
-	if not e or now - e.dernierCouteau < CONFIG.COUTEAU.CADENCE * 0.8 then return end
+	if not e or now - e.dernierCouteau < CONFIG.COUTEAU.CADENCE * 0.78 then return end
 	e.dernierCouteau = now
 	enleverProtection(fiche)
 	-- heure du coup sur l'écran du joueur (même principe que les tirs) pour remonter les hitbox dans le temps
 	local maintenant = workspace:GetServerTimeNow()
 	local heure = (typeof(heureCoup) == "number" and heureCoup == heureCoup) and math.clamp(heureCoup, maintenant - 1, maintenant) or maintenant
-	coupCouteau(fiche, direction, heure - joueur:GetNetworkPing() - 0.08)
+	coupCouteau(fiche, direction, heure - joueur:GetNetworkPing() - 0.08, posClient)
 end)
 
 local function recompenserKill(joueur, tete, serie)
