@@ -2117,23 +2117,25 @@ local CARTES = {
 			forklift( 18, 0.08,  22, -32)
 			forklift(-18, 0.08, -22, 148)
 
-			-- 6 BARILS EXPLOSIFS INTERACTIFS — Fût métallique industriel stylisé (bourrelets, rebords sertis, bouchons & bande blanche nette)
+			-- 6 BARILS EXPLOSIFS INTERACTIFS — Fût métallique industriel stylisé (bourrelets en relief, rebords sertis, couvercle, bouchons métal & bande blanche nette)
 			local function barilExplosif(idx, x, z)
 				local mdl = nouveau("Model", { Name = "BarilExplosif_" .. idx }, dossier)
 				mdl:SetAttribute("BarilExplosif", true)
 				mdl:SetAttribute("Explose", false)
-				local cRougeBord = Color3.fromRGB(165, 26, 28)
-				local cRougeCercle = Color3.fromRGB(186, 34, 34)
-				local rBas  = cyl(2.86, 0.18, x, 0.08, z, cRougeBord,   { parent = mdl, nom = "BarilRebordBas" })
+				local cRougeBord = Color3.fromRGB(162, 24, 26)
+				local cRougeCercle = Color3.fromRGB(186, 30, 32)
+				local cCouvercle = Color3.fromRGB(190, 34, 36)
+				local rBas  = cyl(2.90, 0.18, x, 0.08, z, cRougeBord,   { parent = mdl, nom = "BarilRebordBas" })
 				local b1    = cyl(2.68, 1.16, x, 0.26, z, C.barilR,     { parent = mdl, nom = "BarilBas" })
-				local c1    = cyl(2.88, 0.16, x, 1.42, z, cRougeCercle, { parent = mdl, nom = "BarilCerclage1" })
-				local b2    = cyl(2.70, 1.16, x, 1.58, z, C.barilB,     { parent = mdl, nom = "BarilBande" })
-				local c2    = cyl(2.88, 0.16, x, 2.74, z, cRougeCercle, { parent = mdl, nom = "BarilCerclage2" })
-				local b3    = cyl(2.68, 1.16, x, 2.90, z, C.barilR,     { parent = mdl, nom = "BarilHaut" })
-				local rHaut = cyl(2.88, 0.20, x, 4.06, z, cRougeBord,   { parent = mdl, nom = "BarilRebordHaut" })
-				-- Bouchons industriels discrets sur le dessus (CanCollide=false, zéro Z-fighting)
-				cyl(0.52, 0.16, x + 0.62, 4.26, z,        C.acier,   { parent = mdl, col = false, query = false, ombre = false, nom = "BarilBouchon" })
-				cyl(0.28, 0.14, x - 0.64, 4.26, z + 0.24, C.cloture, { parent = mdl, col = false, query = false, ombre = false, nom = "BarilEvent" })
+				local c1    = cyl(2.92, 0.18, x, 1.42, z, cRougeCercle, { parent = mdl, nom = "BarilCerclage1" })
+				local b2    = cyl(2.70, 1.14, x, 1.60, z, C.barilB,     { parent = mdl, nom = "BarilBande" })
+				local c2    = cyl(2.92, 0.18, x, 2.74, z, cRougeCercle, { parent = mdl, nom = "BarilCerclage2" })
+				local b3    = cyl(2.68, 1.16, x, 2.92, z, C.barilR,     { parent = mdl, nom = "BarilHaut" })
+				local rHaut = cyl(2.90, 0.18, x, 4.08, z, cRougeBord,   { parent = mdl, nom = "BarilRebordHaut" })
+				-- Couvercle supérieur serti + bouchons métalliques discrets (CanCollide=false, zéro Z-fighting)
+				cyl(2.46, 0.04, x,        4.26, z,        cCouvercle, { parent = mdl, col = false, query = false, ombre = false, nom = "BarilCouvercle" })
+				cyl(0.50, 0.16, x + 0.62, 4.30, z,        C.acier,    { parent = mdl, mat = M.Metal, col = false, query = false, ombre = false, nom = "BarilBouchon" })
+				cyl(0.28, 0.13, x - 0.64, 4.30, z + 0.24, C.cloture,  { parent = mdl, mat = M.Metal, col = false, query = false, ombre = false, nom = "BarilEvent" })
 				for _, p in ipairs({ rBas, b1, c1, b2, c2, b3, rHaut }) do p:SetAttribute("BarilExplosif", true) end
 				mdl.PrimaryPart = b2
 				return mdl
@@ -3186,17 +3188,21 @@ local function presDuTrajet(modele, pos, dir, long)
 	return (r.Position - (pos + dir * le)).Magnitude < 16
 end
 
--- BARILS EXPLOSIFS INTERACTIFS (Port Cargo) : tir ou coup de couteau -> explosion stylisée + dégâts de zone + réaction en chaîne + respawn 12 s
+-- BARILS EXPLOSIFS INTERACTIFS (Port Cargo) :
+--  * Déclenchement double : tir (Sheriff) OU coup de couteau (Knife)
+--  * Propulsion directionnelle ("Barrel-Jump") fluide pour le joueur déclencheur et les survivants proches
+--  * Vraie zone de dégâts AoE sur les ennemis (zéro auto-one-shot pour le déclencheur)
+--  * VFX + son punchy, réaction en chaîne, réapparition propre anti-piège après 10 s
 local function exploserBaril(part, attaquant, arme)
 	if not part or not part.Parent then return end
 	local mdl = part:FindFirstAncestorOfClass("Model")
 	if not mdl or not mdl:GetAttribute("BarilExplosif") or mdl:GetAttribute("Explose") then return end
 	mdl:SetAttribute("Explose", true)
 	local ref = mdl.PrimaryPart or part
-	local centre = ref.Position + Vector3.new(0, 0.8, 0)
+	local centre = ref.Position + Vector3.new(0, 0.4, 0)
 	local dossierParent = mdl.Parent
 
-	-- Masquer toutes les pièces du baril pendant la recharge
+	-- Masquer immédiatement toutes les pièces du baril (et libérer les raycasts LOS)
 	local pieces = {}
 	for _, d in ipairs(mdl:GetDescendants()) do
 		if d:IsA("BasePart") then
@@ -3207,14 +3213,14 @@ local function exploserBaril(part, attaquant, arme)
 		end
 	end
 
-	-- VFX + Son d'explosion punchy (zéro fuite mémoire)
+	-- VFX + Son d'explosion punchy (zéro collision, zéro fuite mémoire)
 	local fx = Instance.new("Part")
 	fx.Name = "ExplosionBaril"
 	fx.Anchored = true
 	fx.Shape = Enum.PartType.Ball
-	fx.Size = Vector3.new(3, 3, 3)
+	fx.Size = Vector3.new(3.2, 3.2, 3.2)
 	fx.CFrame = CFrame.new(centre)
-	fx.Color = Color3.fromRGB(255, 132, 28)
+	fx.Color = Color3.fromRGB(255, 126, 24)
 	fx.Material = Enum.Material.Neon
 	fx.CanCollide = false
 	fx.CanQuery = false
@@ -3226,9 +3232,9 @@ local function exploserBaril(part, attaquant, arme)
 	core.Name = "ExplosionCoeur"
 	core.Anchored = true
 	core.Shape = Enum.PartType.Ball
-	core.Size = Vector3.new(2, 2, 2)
+	core.Size = Vector3.new(2.2, 2.2, 2.2)
 	core.CFrame = CFrame.new(centre)
-	core.Color = Color3.fromRGB(255, 240, 120)
+	core.Color = Color3.fromRGB(255, 244, 150)
 	core.Material = Enum.Material.Neon
 	core.CanCollide = false
 	core.CanQuery = false
@@ -3240,9 +3246,9 @@ local function exploserBaril(part, attaquant, arme)
 	onde.Name = "ExplosionOnde"
 	onde.Anchored = true
 	onde.Shape = Enum.PartType.Cylinder
-	onde.Size = Vector3.new(0.4, 3, 3)
-	onde.CFrame = CFrame.new(centre - Vector3.new(0, 1.4, 0)) * CFrame.Angles(0, 0, math.pi / 2)
-	onde.Color = Color3.fromRGB(255, 185, 50)
+	onde.Size = Vector3.new(0.42, 3.2, 3.2)
+	onde.CFrame = CFrame.new(centre - Vector3.new(0, 1.35, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	onde.Color = Color3.fromRGB(255, 195, 60)
 	onde.Material = Enum.Material.Neon
 	onde.CanCollide = false
 	onde.CanQuery = false
@@ -3250,38 +3256,123 @@ local function exploserBaril(part, attaquant, arme)
 	onde.CastShadow = false
 	onde.Parent = workspace
 
-	local lum = nouveau("PointLight", { Color = Color3.fromRGB(255, 155, 45), Range = 52, Brightness = 6, Shadows = false }, fx)
+	local lum = nouveau("PointLight", { Color = Color3.fromRGB(255, 158, 48), Range = 56, Brightness = 6.5, Shadows = false }, fx)
 	local son = nouveau("Sound", {
-		SoundId = "rbxassetid://138533090376585", Volume = 0.85, PlaybackSpeed = 1.0, RollOffMaxDistance = 140,
+		SoundId = "rbxassetid://138533090376585", Volume = 0.95,
+		PlaybackSpeed = 0.94 + math.random() * 0.12, RollOffMaxDistance = 160,
 	}, fx)
 	son:Play()
 
 	TweenService:Create(fx, TweenInfo.new(0.36, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Size = Vector3.new(28, 28, 28), Transparency = 1, Color = Color3.fromRGB(220, 48, 32),
+		Size = Vector3.new(29, 29, 29), Transparency = 1, Color = Color3.fromRGB(224, 46, 28),
 	}):Play()
-	TweenService:Create(core, TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Size = Vector3.new(16, 16, 16), Transparency = 1,
+	TweenService:Create(core, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = Vector3.new(17, 17, 17), Transparency = 1,
 	}):Play()
 	TweenService:Create(onde, TweenInfo.new(0.34, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Size = Vector3.new(0.15, 34, 34), Transparency = 1,
+		Size = Vector3.new(0.14, 36, 36), Transparency = 1,
 	}):Play()
 	TweenService:Create(lum, TweenInfo.new(0.32), { Brightness = 0 }):Play()
+
+	-- 2 panaches de fumée stylisée + 6 éclats métalliques/incandescents
+	for i = 1, 2 do
+		local fum = Instance.new("Part")
+		fum.Name = "ExplosionFumee"
+		fum.Anchored = true
+		fum.Shape = Enum.PartType.Ball
+		fum.Size = Vector3.new(3.5, 3.5, 3.5)
+		local off = Vector3.new((i == 1 and -1.2 or 1.2), 1.4 + i * 0.8, (i == 1 and 0.9 or -0.9))
+		fum.CFrame = CFrame.new(centre + off)
+		fum.Color = Color3.fromRGB(58, 56, 62)
+		fum.Material = Enum.Material.SmoothPlastic
+		fum.Transparency = 0.35
+		fum.CanCollide = false
+		fum.CanQuery = false
+		fum.CanTouch = false
+		fum.CastShadow = false
+		fum.Parent = workspace
+		TweenService:Create(fum, TweenInfo.new(0.58, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Size = Vector3.new(16, 16, 16),
+			CFrame = CFrame.new(centre + off + Vector3.new(off.X * 1.4, 5.2, off.Z * 1.4)),
+			Transparency = 1,
+		}):Play()
+		Debris:AddItem(fum, 0.65)
+	end
+	for k = 1, 6 do
+		local ang = (k / 6) * math.pi * 2 + (math.random() - 0.5) * 0.45
+		local distE = 11 + math.random() * 8
+		local hautE = 5 + math.random() * 6
+		local ec = Instance.new("Part")
+		ec.Name = "ExplosionEclat"
+		ec.Anchored = true
+		ec.Size = Vector3.new(0.75, 0.34, 0.95)
+		ec.CFrame = CFrame.new(centre) * CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6)
+		ec.Color = (k % 3 == 0) and Color3.fromRGB(255, 196, 60) or ((k % 2 == 0) and Color3.fromRGB(224, 42, 42) or Color3.fromRGB(64, 70, 82))
+		ec.Material = (k % 3 == 0) and Enum.Material.Neon or Enum.Material.SmoothPlastic
+		ec.CanCollide = false
+		ec.CanQuery = false
+		ec.CanTouch = false
+		ec.CastShadow = false
+		ec.Parent = workspace
+		local dest = centre + Vector3.new(math.cos(ang) * distE, hautE, math.sin(ang) * distE)
+		TweenService:Create(ec, TweenInfo.new(0.42, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			CFrame = CFrame.new(dest) * CFrame.Angles(math.random() * 9, math.random() * 9, math.random() * 9),
+			Size = Vector3.new(0.25, 0.14, 0.32),
+			Transparency = 1,
+		}):Play()
+		Debris:AddItem(ec, 0.50)
+	end
+
 	task.delay(2.2, function()
 		if fx.Parent then fx:Destroy() end
 		if core.Parent then core:Destroy() end
 		if onde.Parent then onde:Destroy() end
 	end)
 
-	-- Dégâts de zone (ligne de vue vérifiée : les murs protègent proprement)
+	-- Secousse caméra à proximité pour tous les clients
+	R.Effet:FireAllClients("ExplosionBaril", nil, centre)
+
+	-- Dégâts AoE (ennemis uniquement : 0 auto-dégât pour que le barrel-jump reste fun et jamais punitif)
+	-- + Propulsion directionnelle ("Barrel-Jump") fluide sur joueur déclencheur & survivants proches
 	for m, c in pairs(combattants) do
 		if not c.mort then
 			local hrp = m:FindFirstChild("HumanoidRootPart")
 			if hrp then
-				local dist = (hrp.Position - centre).Magnitude
-				if dist <= 24 and ligneLibre(centre + Vector3.new(0, 1.2, 0), hrp.Position + Vector3.new(0, 1.0, 0)) then
-					local dmg = (dist <= 15) and 100 or math.floor(100 * (1 - (dist - 15) / 14))
-					if dmg > 0 then
-						infliger(attaquant or c, c, dmg, "corps", arme or "Sheriff", centre)
+				local diff = hrp.Position - centre
+				local dist = diff.Magnitude
+				if dist <= 24 and ligneLibre(centre + Vector3.new(0, 0.8, 0), hrp.Position + Vector3.new(0, 0.6, 0)) then
+					-- 1. Vraie zone de dégâts sur les ennemis (létale <= 14 studs, dégressive jusqu'à 24 studs)
+					if c ~= attaquant then
+						local dmg = (dist <= 14) and 100 or math.floor(100 * math.clamp(1 - (dist - 14) / 12, 0.18, 1))
+						if dmg > 0 then
+							infliger(attaquant or c, c, dmg, "corps", arme or "Sheriff", centre)
+						end
+					end
+					-- 2. Propulsion directionnelle "Barrel-Jump" si encore vivant dans le rayon de souffle (<= 22 studs)
+					if dist <= 22 and not c.mort and c.humanoid and c.humanoid.Health > 0 then
+						local f = math.clamp(1 - math.max(0, dist - 10) / 14, 0.32, 1.0)
+						if c.joueur then
+							R.Effet:FireClient(c.joueur, "PropulsionBaril", nil, centre, f)
+						else
+							-- Bot (physique serveur) avec sécurité anti-mur
+							local awayH = Vector3.new(diff.X, 0, diff.Z)
+							local dirH = awayH.Magnitude > 0.5 and awayH.Unit or Vector3.new(0, 0, 1)
+							local vy = 54 + 42 * f
+							local vh = 26 + 38 * f
+							local vH = dirH * vh
+							local mur = workspace:Raycast(hrp.Position, dirH * 3.2, paramsCarte)
+							if mur then
+								local n = Vector3.new(mur.Normal.X, 0, mur.Normal.Z)
+								if n.Magnitude > 0.3 then
+									n = n.Unit
+									local dedans = vH:Dot(n)
+									if dedans < 0 then vH -= n * dedans end
+								end
+							end
+							c.humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+							hrp.AssemblyLinearVelocity = Vector3.new(vH.X, vy, vH.Z)
+							if c.ia then c.ia.volFin = os.clock() + 0.85 end
+						end
 					end
 				end
 			end
@@ -3302,18 +3393,52 @@ local function exploserBaril(part, attaquant, arme)
 		end
 	end
 
-	-- Réapparition propre du baril après 12 s
-	task.delay(12, function()
+	-- Réapparition propre du baril après 10 s (avec garde anti-piège si un joueur est pile dessus)
+	local function reapparaitreBaril()
 		if not mdl.Parent then return end
-		for _, item in ipairs(pieces) do
-			if item.p.Parent then
-				item.p.Transparency = 0
-				item.p.CanCollide = item.col
-				item.p.CanQuery = item.q
+		for m, c in pairs(combattants) do
+			if not c.mort then
+				local hrp = m:FindFirstChild("HumanoidRootPart")
+				if hrp then
+					local d = hrp.Position - ref.Position
+					if Vector3.new(d.X, 0, d.Z).Magnitude < 3.4 and math.abs(d.Y) < 5.5 then
+						task.delay(0.8, reapparaitreBaril)
+						return
+					end
+				end
 			end
 		end
+		for _, item in ipairs(pieces) do
+			if item.p.Parent then
+				item.p.CanCollide = item.col
+				item.p.CanQuery = item.q
+				item.p.Transparency = 0.85
+				TweenService:Create(item.p, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+					Transparency = 0,
+				}):Play()
+			end
+		end
+		local pop = Instance.new("Part")
+		pop.Name = "BarilRespawnPop"
+		pop.Anchored = true
+		pop.Shape = Enum.PartType.Cylinder
+		pop.Size = Vector3.new(0.16, 2.2, 2.2)
+		pop.CFrame = CFrame.new(ref.Position - Vector3.new(0, 1.4, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+		pop.Color = Color3.fromRGB(255, 255, 255)
+		pop.Material = Enum.Material.Neon
+		pop.Transparency = 0.35
+		pop.CanCollide = false
+		pop.CanQuery = false
+		pop.CanTouch = false
+		pop.CastShadow = false
+		pop.Parent = workspace
+		TweenService:Create(pop, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Size = Vector3.new(0.08, 5.4, 5.4), Transparency = 1,
+		}):Play()
+		Debris:AddItem(pop, 0.35)
 		mdl:SetAttribute("Explose", false)
-	end)
+	end
+	task.delay(10, reapparaitreBaril)
 end
 
 local function etapeBalle(b, dt, maintenant)
@@ -3508,17 +3633,29 @@ local function coupCouteau(fiche, direction, base)
 	end
 	local touche = false
 	if meilleur then touche = infliger(fiche, meilleur, CONFIG.COUTEAU.DEGATS, "corps", "Knife") end
-	-- Coup de couteau sur un baril explosif devant soi
+	-- Coup de couteau sur un baril explosif (vérifie la ligne de vue sans s'auto-bloquer ; fonctionne aussi en saut/glissade dessus)
 	if manche.carte and manche.carte.dossier then
+		local meilleurBaril, mbDist = nil, math.huge
+		local dep = hrp.Position + Vector3.new(0, 1.0, 0)
 		for _, ch in ipairs(manche.carte.dossier:GetChildren()) do
 			if ch:IsA("Model") and ch:GetAttribute("BarilExplosif") and not ch:GetAttribute("Explose") and ch.PrimaryPart then
-				local d = ch.PrimaryPart.Position - hrp.Position
+				local posB = ch.PrimaryPart.Position
+				local d = posB - hrp.Position
 				local plat = Vector3.new(d.X, 0, d.Z)
-				if plat.Magnitude <= CONFIG.COUTEAU.PORTEE + 1.5 and math.abs(d.Y) <= 6 and (plat.Magnitude < 3.5 or plat.Unit:Dot(lookPlat) > 0.2) then
-					exploserBaril(ch.PrimaryPart, fiche, "Knife")
-					touche = true
+				local mag = plat.Magnitude
+				if mag <= CONFIG.COUTEAU.PORTEE and mag < mbDist and math.abs(d.Y) <= 7.5
+					and (mag < 5.5 or plat.Unit:Dot(lookPlat) > 0.22 or (d.Magnitude > 0.1 and d.Unit:Dot(look) > 0.45)) then
+					local vis = posB + Vector3.new(0, 0.8, 0)
+					local res = workspace:Raycast(dep, vis - dep, paramsCarte)
+					if res == nil or res.Instance:IsDescendantOf(ch) then
+						meilleurBaril, mbDist = ch, mag
+					end
 				end
 			end
+		end
+		if meilleurBaril then
+			exploserBaril(meilleurBaril.PrimaryPart, fiche, "Knife")
+			touche = true
 		end
 	end
 	R.Effet:FireAllClients("Couteau", fiche.modele, touche)

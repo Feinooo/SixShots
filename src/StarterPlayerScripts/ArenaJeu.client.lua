@@ -3509,6 +3509,11 @@ local function etapeBalleVisu(b, dt)
 			table.insert(b.exclus, perso)
 			if b.chemin then bouleDebug(res.Position, "perso", 0.4, 0.1) end
 		else
+			if o:GetAttribute("BarilExplosif") then
+				impact(res.Position, res.Normal, o, false)
+				b.pos, b.fini = res.Position, true
+				return
+			end
 			local avant = b.vel.Magnitude
 			local genre, nv, np, puissance = resoudreBalle(res, b.vel, b.puissance)
 			if genre == "ricochet" and b.ricochets >= B.RICOCHETS_MAX then genre = "impact" end
@@ -3826,6 +3831,8 @@ local function lancerVolPad(pad)
 		S.vol = nil
 		S.padVelH = dir * vh
 		S.padRebond = rebond
+		S.padMaxH = 54
+		S.padSteer = 5.2
 		S.padDebut = now
 		S.padFin = now + 1.15
 		S.padAir = now + 1.35
@@ -3894,15 +3901,34 @@ local function majPads(hum, hrp)
 			local curH = S.padVelH or Vector3.new(vel.X, 0, vel.Z)
 			local ent = S.dirEntree
 			local md = (ent and ent.Magnitude > 0.05) and Vector3.new(ent.X, 0, ent.Z) or Vector3.new(hum.MoveDirection.X, 0, hum.MoveDirection.Z)
+			local maxH = S.padMaxH or 54
+			local steer = S.padSteer or 5.2
 			if md.Magnitude > 0.05 then
-				local cibleV = math.max(46, math.min(54, curH.Magnitude))
-				curH = curH:Lerp(md.Unit * cibleV, math.clamp(dt * 5.2, 0, 1))
+				local cibleV = math.max(46, math.min(maxH, curH.Magnitude))
+				curH = curH:Lerp(md.Unit * cibleV, math.clamp(dt * steer, 0, 1))
+			end
+			-- Sécurité anti-mur / anti-clipping en vol (trampoline & barrel-jump) : retire la composante rentrant dans le mur
+			local hMag = curH.Magnitude
+			if hMag > 1 then
+				local mur = murDevant(hrp, curH / hMag, hMag * dt + 1.35)
+				if mur then
+					local n = Vector3.new(mur.Normal.X, 0, mur.Normal.Z)
+					if n.Magnitude > 0.3 then
+						n = n.Unit
+						local dedans = curH:Dot(n)
+						if dedans < 0 then curH -= n * dedans end
+					end
+				end
 			end
 			S.padVelH = curH
 			local vy = vel.Y
 			if tVol < 0.07 then
-				local minVy = (S.padRebond or 108) - workspace.Gravity * tVol
-				if vy < minVy then vy = minVy end
+				paramsMur.FilterDescendantsInstances = { hrp.Parent, camera }
+				local plaf = workspace:Raycast(hrp.Position, Vector3.new(0, 4.5, 0), paramsMur)
+				if not plaf then
+					local minVy = (S.padRebond or 108) - workspace.Gravity * tVol
+					if vy < minVy then vy = minVy end
+				end
 				if hum:GetState() ~= Enum.HumanoidStateType.Freefall then
 					hum:ChangeState(Enum.HumanoidStateType.Freefall)
 				end
@@ -4338,6 +4364,104 @@ RE.Effet.OnClientEvent:Connect(function(type, modele, a, b, c)
 		-- admin F6 : trajet et impacts calculés par le SERVEUR (gros et pâles)
 		for k = 2, #(a or {}) do traitDebug(a[k - 1], a[k], Color3.fromRGB(255, 70, 70), 0.16, 0.65) end
 		for _, imp in ipairs(b or {}) do bouleDebug(imp.p, imp.g, 1.1, 0.7) end
+	elseif type == "ExplosionBaril" then
+		-- Secousse caméra punchy à proximité d'un baril explosif
+		local perso = joueur.Character
+		local hrp = perso and perso:FindFirstChild("HumanoidRootPart")
+		if hrp and typeof(a) == "Vector3" then
+			local d = (hrp.Position - a).Magnitude
+			if d < 55 then
+				S.secousse = math.max(S.secousse, math.clamp(1.25 * (1 - d / 55), 0.15, 1.25))
+			end
+		end
+	elseif type == "PropulsionBaril" then
+		-- BARREL-JUMP DIRECTIONNEL : propulse le joueur selon son placement par rapport au baril + son intention WASD
+		local perso = joueur.Character
+		local hrp = perso and perso:FindFirstChild("HumanoidRootPart")
+		local hum = perso and perso:FindFirstChildOfClass("Humanoid")
+		if hrp and hum and not hrp.Anchored and not S.mort and typeof(a) == "Vector3" then
+			local f = (typeof(b) == "number") and math.clamp(b, 0.25, 1.15) or 1
+			local diff = hrp.Position - a
+			local awayH = Vector3.new(diff.X, 0, diff.Z)
+			local awayMag = awayH.Magnitude
+			local ent = S.dirEntree
+			local md = Vector3.zero
+			if ent and ent.Magnitude > 0.05 then
+				md = Vector3.new(ent.X, 0, ent.Z).Unit
+			elseif hum.MoveDirection.Magnitude > 0.05 then
+				md = Vector3.new(hum.MoveDirection.X, 0, hum.MoveDirection.Z).Unit
+			end
+			local camH = Vector3.new(-math.sin(S.yaw), 0, -math.cos(S.yaw))
+			local surBaril = (diff.Y >= 2.0 and awayMag < 2.6)
+			local dirH
+			local sauteDessus = false
+			if awayMag >= 1.2 then
+				local aw = awayH / awayMag
+				if md.Magnitude > 0.05 then
+					local align = aw:Dot(md)
+					if surBaril then
+						dirH = md * 0.8 + aw * 0.2
+					elseif align >= -0.25 then
+						dirH = aw * 0.55 + md * 0.45
+					else
+						dirH = md * 0.68 + aw * 0.32
+						sauteDessus = true
+					end
+					dirH = (dirH.Magnitude > 0.05) and dirH.Unit or md
+				else
+					dirH = aw
+				end
+			else
+				dirH = (md.Magnitude > 0.05) and md or camH
+			end
+			local vy = 54 + 42 * f
+			local vh = 26 + 38 * f
+			if surBaril then
+				vy = math.min(104, vy + 6)
+				if md.Magnitude < 0.05 and awayMag < 1.2 then vh = math.min(vh, 30) end
+			elseif sauteDessus then
+				vy = math.min(102, vy + 6)
+			end
+			local vH = dirH * vh
+			-- Sécurité anti-clipping au décollage : si un mur est collé dans dirH, on glisse le long du mur + on monte proprement
+			if vH.Magnitude > 1 then
+				local mur = murDevant(hrp, vH.Unit, 3.2)
+				if mur then
+					local n = Vector3.new(mur.Normal.X, 0, mur.Normal.Z)
+					if n.Magnitude > 0.3 then
+						n = n.Unit
+						local dedans = vH:Dot(n)
+						if dedans < 0 then
+							vH -= n * dedans
+							if vH.Magnitude < 6 then vH = n * 16 end
+							vy = math.min(104, vy + 6)
+						end
+					end
+				end
+			end
+			-- Sécurité plafond bas (ex. sous un container ouvert)
+			paramsMur.FilterDescendantsInstances = { perso, camera }
+			if workspace:Raycast(hrp.Position, Vector3.new(0, 4.5, 0), paramsMur) then
+				vy = math.min(vy, 28)
+			end
+			local now = os.clock()
+			S.vol = nil
+			S.glisse = nil
+			S.glisseTampon = nil
+			S.elan = nil
+			S.accroupi = false
+			S.padVelH = vH
+			S.padRebond = vy
+			S.padMaxH = math.max(54, math.min(68, vH.Magnitude))
+			S.padSteer = 4.2
+			S.padDebut = now
+			S.padFin = now + 1.05
+			S.padAir = now + 1.20
+			S.padAirT = now
+			S.secousse = math.max(S.secousse, 0.95 * f)
+			hum:ChangeState(Enum.HumanoidStateType.Freefall)
+			hrp.AssemblyLinearVelocity = Vector3.new(vH.X, vy, vH.Z)
+		end
 	elseif type == "Recharge" or type == "Couteau" then
 		local r = modele and modele:FindFirstChild("HumanoidRootPart")
 		if r then jouerSon(type == "Recharge" and "recharge" or "couteau", r.Position, 0.7) end
