@@ -569,6 +569,13 @@ end
 local dossierCartes = nouveau("Folder", { Name = "ArenaCartes" }, workspace)
 local dossierBots = nouveau("Folder", { Name = "ArenaBots" }, workspace)
 local dossierParc = nouveau("Folder", { Name = "ArenaParc" }, workspace)
+pcall(function()
+	local PS = game:GetService("PhysicsService")
+	PS:RegisterCollisionGroup("ArenaGrillage")
+	PS:RegisterCollisionGroup("ArenaRayonTir")
+	PS:CollisionGroupSetCollidable("ArenaGrillage", "ArenaRayonTir", false)
+	PS:CollisionGroupSetCollidable("ArenaGrillage", "Default", true)
+end)
 local rng = Random.new(2026)
 local M = Enum.Material
 
@@ -1485,6 +1492,7 @@ local CARTES = {
 				p.CanTouch = opts.touch == true
 				p.CastShadow = opts.ombre ~= false
 				p.EnableFluidForces = false
+				if opts.grillage then p.CollisionGroup = "ArenaGrillage" end
 				if opts.caille then
 					ajouterTex(p, Enum.NormalId.Top, TEX_LOS, 0.42, 1.8)
 					ajouterTex(p, Enum.NormalId.Bottom, TEX_LOS, 0.52, 1.8)
@@ -1517,6 +1525,7 @@ local CARTES = {
 				p.CanTouch = false
 				p.CastShadow = opts.ombre ~= false
 				p.EnableFluidForces = false
+				if opts.grillage then p.CollisionGroup = "ArenaGrillage" end
 				p.Parent = opts.parent or dossier
 				return p
 			end
@@ -1594,7 +1603,7 @@ local CARTES = {
 			bandeSol(1.2, 6.4, 0, -3.8, C.blanc, "MarqueCentre")
 			bandeSol(1.2, 6.4, 0,  3.8, C.blanc, "MarqueCentre")
 
-			-- Murs périmétriques de quai soudés à ±100 (zéro mini-passage)
+			-- Murs périmétriques de quai soudés à ±100 (zéro mini-passage) + pilastres architecturaux sobres
 			for _, s in ipairs({ -1, 1 }) do
 				brique(208, 14, 4, 0, 0, s * 102, C.beton, { nom = "MurQuai" })
 				brique(208, 2.2, 4, 0, 14, s * 102, C.bandeB, { nom = "BandeMurQuai" })
@@ -1602,6 +1611,10 @@ local CARTES = {
 				brique(4, 14, 200, s * 102, 0, 0, C.beton, { nom = "MurQuai" })
 				brique(4, 2.2, 200, s * 102, 14, 0, C.bandeB, { nom = "BandeMurQuai" })
 				brique(4, 1.4, 200, s * 102, 16.2, 0, C.betonClair, { nom = "CornicheMurQuai" })
+				-- Pilastres sobres espacés sur les longs murs Nord/Sud (strictement en retrait dans ±100, zéro gêne)
+				for _, px in ipairs({ -64, -32, 0, 32, 64 }) do
+					brique(3.6, 14.0, 1.2, px, 0, s * 99.4, C.betonClair, { nom = "PilastreQuai" })
+				end
 			end
 			-- Murs invisibles jusqu'à Y = 400 (aucun plafond bas pour les sauts / pads !)
 			local demi, epM = 100, 4
@@ -1625,38 +1638,66 @@ local CARTES = {
 				local cBache = (s < 0) and C.rouge or C.bleu
 				local cBacheF = (s < 0) and C.rougeF or C.bleuF
 
+				-- Corbeau / gousset d'arche incliné (WedgePart inversé propre sous les poutres d'arches)
+				local function corbeauArche(cx, yTop, cz, dirVersZ)
+					local w = Instance.new("WedgePart")
+					w.Name = "CorbeauArche"
+					w.Anchored = true
+					w.Size = Vector3.new(4.6, 2.4, 2.8)
+					-- dirVersZ = +1 : dos vertical collé côté -Z (contre pilier), pointe vers +Z ; -1 : inverse
+					local rot = (dirVersZ > 0) and CFrame.Angles(math.pi, 0, 0) or CFrame.Angles(0, 0, math.pi)
+					w.CFrame = CFrame.new(O + Vector3.new(cx, yTop - 1.2, cz)) * rot
+					w.Color = C.betonClair
+					w.Material = M.SmoothPlastic
+					w.MaterialVariant = MATERIAU_MAT
+					w.CanCollide = false
+					w.CanQuery = false
+					w.CastShadow = true
+					w.EnableFluidForces = false
+					w.Parent = dossier
+				end
+
 				-- 5 piliers monumentaux côté Mid (X = ±59) + contreforts soudés au mur (±96..±100)
 				for _, pz in ipairs({ -56, -28, 0, 28, 56 }) do
 					local px = s * 59
 					brique(7.6, 2.2, 7.6, px, 0, pz, C.betonClair, { nom = "PilierBase" })
-					brique(5.8, 11.4, 5.8, px, 2.2, pz, C.beton, { nom = "PilierFut" })
+					brique(6.4, 0.5, 6.4, px, 2.2, pz, cBache, { nom = "PilierBande" })
+					brique(5.8, 10.9, 5.8, px, 2.7, pz, C.beton, { nom = "PilierFut" })
 					brique(7.6, 1.4, 7.6, px, 13.6, pz, C.betonClair, { nom = "PilierChap" })
 					brique(4.6, 14.0, 4.6, px, 16.0, pz, C.beton, { nom = "PilierHaut" })
 					brique(5.8, 1.2, 5.8, px, 31.2, pz, C.betonClair, { nom = "PilierCoiffe" })
 
+					-- Corbeaux d'arche géométriques sobres sous les poutres (zéro overlap avec PilierFut ni ArchePoutre)
+					if pz < 56 then corbeauArche(px, 13.0, pz + 4.3,  1) end
+					if pz > -56 then corbeauArche(px, 13.0, pz - 4.3, -1) end
+
 					-- Contrefort soudé au mur périmétrique (X = ±96..±100)
 					brique(4.0, 30.0, 5.8, s * 98, 0, pz, C.beton, { nom = "Contrefort" })
 
-					-- Poutres transversales strictement ENTRE pilier et contrefort (zéro overlap !)
-					brique(33.2, 1.2, 4.4, s * 79.4, 13.8, pz, C.beton, { nom = "PoutreTransBasse" })
+					-- Poutre transversale basse UNIQUEMENT sous la passerelle (pz = -28, 0, +28 : jamais au-dessus des rampes !)
+					if math.abs(pz) <= 28 then
+						brique(33.2, 1.2, 4.4, s * 79.4, 13.8, pz, C.beton, { nom = "PoutreTransBasse" })
+					end
 					brique(34.7, 2.2, 4.4, s * 78.65, 27.8, pz, C.beton, { nom = "PoutreTransHaute" })
 				end
 
-				-- Poutres longitudinales d'arches + 12 plafonniers orange chauds par aile (24 au total !)
+				-- Poutres longitudinales d'arches + plafonniers UNIQUEMENT sous les plafonds réels (ZÉRO lampe dans les rampes !)
 				for _, az in ipairs({ -42, -14, 14, 42 }) do
 					brique(5.2, 2.0, 20.4, s * 59, 13.0, az, C.beton, { nom = "ArchePoutre" })
 					brique(4.6, 2.2, 23.4, s * 59, 27.8, az, C.beton, { nom = "ArcheHaute" })
 
-					-- Plafonnier orange sous la passerelle (couloir bas : halo ambre doux sans jamais surexposer)
-					brique(5.4, 0.45, 7.6, s * 74, 14.55, az, C.acier, { col = false, query = false, ombre = false, nom = "CadreLampe" })
-					local lBas = brique(4.6, 0.55, 6.8, s * 74, 14.0, az, C.lampeO, { mat = M.Neon, col = false, query = false, ombre = false, nom = "LampeOrange" })
-					nouveau("PointLight", { Color = C.lumO, Range = 15, Brightness = 0.28, Shadows = false }, lBas)
+					-- Plafonnier orange sous la passerelle STRICTEMENT dans la zone couverte (az = ±14, jamais dans les rampes ±42 !)
+					if math.abs(az) <= 14 then
+						brique(5.4, 0.45, 7.6, s * 74, 14.55, az, C.acier, { col = false, query = false, ombre = false, nom = "CadreLampe" })
+						local lBas = brique(4.6, 0.55, 6.8, s * 74, 14.0, az, C.lampeO, { mat = M.Neon, col = false, query = false, ombre = false, nom = "LampeOrange" })
+						nouveau("PointLight", { Color = C.lumO, Range = 15, Brightness = 0.28, Shadows = false }, lBas)
+					end
 
-					-- Plafonnier d'arche côté Mid (visible depuis toute la cour !)
+					-- Plafonnier d'arche côté Mid (fixé sous ArchePoutre X = ±59, totalement hors trajectoire des rampes)
 					brique(3.8, 0.40, 7.2, s * 59, 12.60, az, C.acier, { col = false, query = false, ombre = false, nom = "CadreLampe" })
 					brique(3.0, 0.55, 6.4, s * 59, 12.05, az, C.lampeO, { mat = M.Neon, col = false, query = false, ombre = false, nom = "LampeOrangeMid" })
 
-					-- Plafonnier niveau supérieur sous la toiture d'entrepôt (Y = 28.8..30.0)
+					-- Plafonnier niveau supérieur tout en haut sous la toiture d'entrepôt (Y = 28.90, +13 studs au-dessus de la passerelle)
 					brique(4.8, 0.45, 8.2, s * 68, 29.55, az, C.acier, { col = false, query = false, ombre = false, nom = "CadreLampeHaut" })
 					local lHaut = brique(4.0, 0.65, 7.2, s * 68, 28.90, az, C.lampeO, { mat = M.Neon, col = false, query = false, ombre = false, nom = "LampeOrangeHaut" })
 					nouveau("PointLight", { Color = C.lumO, Range = 14, Brightness = 0.18, Shadows = false }, lHaut)
@@ -1666,20 +1707,52 @@ local CARTES = {
 				brique(34.0, 1.0, 68.0, s * 79, 15.0, 0, C.caille, { caille = true, nom = "PasserelleCaille" })
 				-- Balcon central surplombant Mid (X = ±54..±62, Z = -10..+10, bord à bord avec Passerelle)
 				brique(8.0, 1.0, 20.0, s * 58, 15.0, 0, C.caille, { caille = true, nom = "BalconMid" })
-				-- Murets de cover mi-hauteur côté Mid (X = ±62..±63.4, zéro overlap avec PilierHaut)
-				brique(1.4, 3.4, 18.0, s * 62.7, 16.0, -21, C.betonClair, { nom = "MuretPasserelle" })
-				brique(1.4, 3.4, 18.0, s * 62.7, 16.0,  21, C.betonClair, { nom = "MuretPasserelle" })
-				-- Garde-corps ouvert du balcon (barre haute + 3 poteaux)
-				brique(0.5, 0.5, 19.6, s * 54.3, 18.8, 0, C.cloture, { nom = "GardeCorpsBalcon" })
+				-- Murets de cover mi-hauteur côté Mid + chaperon sombre sobre
+				brique(1.4, 3.2, 18.0, s * 62.7, 16.0, -21, C.betonClair, { nom = "MuretPasserelle" })
+				brique(1.6, 0.35, 18.0, s * 62.7, 19.2, -21, C.acier, { nom = "MuretCap" })
+				brique(1.4, 3.2, 18.0, s * 62.7, 16.0,  21, C.betonClair, { nom = "MuretPasserelle" })
+				brique(1.6, 0.35, 18.0, s * 62.7, 19.2,  21, C.acier, { nom = "MuretCap" })
+				-- Garde-corps ouvert du balcon (double lisse + 3 poteaux, 100% traversable par balles)
+				brique(0.45, 0.40, 19.6, s * 54.3, 18.8, 0, C.cloture, { grillage = true, nom = "GardeCorpsBalcon" })
+				brique(0.32, 0.28, 19.6, s * 54.3, 17.4, 0, C.cloture, { grillage = true, nom = "GardeCorpsBalcon" })
 				for _, gz in ipairs({ -9.5, 0, 9.5 }) do
-					brique(0.5, 2.8, 0.5, s * 54.3, 16.0, gz, C.cloture, { nom = "PoteauBalcon" })
+					brique(0.45, 2.8, 0.45, s * 54.3, 16.0, gz, C.cloture, { grillage = true, nom = "PoteauBalcon" })
 				end
 
-				-- 2 larges rampes béton lisses (14 studs de large, Y = 0 -> 16, Z = ±62 -> ±34 : 100% slide-friendly !)
+				-- Garde-corps propres aux extrémités Nord/Sud de la passerelle (coupés pile autour de l'ouverture des rampes X = ±72..±86 !)
+				for _, ez in ipairs({ -33.7, 33.7 }) do
+					-- Segment côté Mid (X = ±63.4..±71.8)
+					brique(8.4, 0.38, 0.38, s * 67.6, 18.8, ez, C.cloture, { grillage = true, nom = "GardeCorpsPass" })
+					brique(8.4, 0.28, 0.28, s * 67.6, 17.4, ez, C.cloture, { grillage = true, nom = "GardeCorpsPass" })
+					brique(0.42, 2.8, 0.42, s * 71.7, 16.0, ez, C.cloture, { grillage = true, nom = "PoteauPass" })
+					-- Segment côté mur (X = ±86.2..±95.8)
+					brique(9.6, 0.38, 0.38, s * 91.0, 18.8, ez, C.cloture, { grillage = true, nom = "GardeCorpsPass" })
+					brique(9.6, 0.28, 0.28, s * 91.0, 17.4, ez, C.cloture, { grillage = true, nom = "GardeCorpsPass" })
+					brique(0.42, 2.8, 0.42, s * 86.3, 16.0, ez, C.cloture, { grillage = true, nom = "PoteauPass" })
+				end
+
+				-- 2 larges rampes béton lisses (14 studs de large, Y = 0 -> 16, Z = ±62 -> ±34) avec raccordement parfait haut & bas
 				rampeLisse(s * 79, 0, -48, 14.0, 16.0, 28.0,  1, C.betonClair, "RampeNord")
 				rampeLisse(s * 79, 0,  48, 14.0, 16.0, 28.0, -1, C.betonClair, "RampeSud")
-				brique(1.2, 2.0, 28.0, s * 71.4, 0, -48, C.beton, { nom = "BordRampe" })
-				brique(1.2, 2.0, 28.0, s * 71.4, 0,  48, C.beton, { nom = "BordRampe" })
+				-- Seuils peints au sol devant le bas de chaque rampe (CanCollide=false : glissades 100% fluides)
+				bandeSol(14.0, 1.6, s * 79, -63.0, C.bandeB, "SeuilRampe")
+				bandeSol(14.0, 1.6, s * 79,  63.0, C.bandeB, "SeuilRampe")
+				-- Garde-corps inclinés suivant EXACTEMENT la pente des rampes (zéro rebord plat qui dépasse !)
+				for _, rDir in ipairs({ { -62, -34 }, { 62, 34 } }) do
+					local zBas, zHaut = rDir[1], rDir[2]
+					for _, rxOff in ipairs({ 71.7, 86.3 }) do
+						local rx = s * rxOff
+						-- Main courante inclinée + lisse basse de Y=2.8 à Y=18.8 (traversable par balles)
+						poutreEntre(Vector3.new(rx, 2.8, zBas), Vector3.new(rx, 18.8, zHaut), 0.38, C.cloture, "RampeMainCourante", { col = true, grillage = true })
+						poutreEntre(Vector3.new(rx, 1.4, zBas), Vector3.new(rx, 17.4, zHaut), 0.28, C.cloture, "RampeLisse", { col = true, grillage = true })
+						-- Potelets verticaux posés proprement sur la pente (bas, 1/3, 2/3)
+						for _, frac in ipairs({ 0.0, 0.34, 0.67 }) do
+							local pzR = zBas + (zHaut - zBas) * frac
+							local pyR = 16.0 * frac
+							brique(0.40, 2.8, 0.40, rx, pyR, pzR, C.cloture, { grillage = true, nom = "RampePoteau" })
+						end
+					end
+				end
 
 				-- Toiture d'entrepôt soudée jusqu'au mur ±100 (Y = 30.0..31.2)
 				brique(43.0, 1.2, 118.0, s * 78.5, 30.0, 0, C.beton, { nom = "ToitEntrepot" })
@@ -1734,7 +1807,7 @@ local CARTES = {
 				else
 					pLoc(larg - 2 * post, 0.7, long - 2 * post, 0, 0.1, 0, cFrame, "Fond")
 				end
-				-- Parois latérales + vraies nervures 3D verticales sans Z-fighting
+				-- Parois latérales + vraies nervures 3D verticales + marquage cargo blanc discret
 				for _, sx in ipairs({ -1, 1 }) do
 					pLoc(0.5, haut - 1.8, long - 2 * post, sx * (hw - 0.75), 0.9, 0, cMain, "Paroi")
 					local nbRib = math.floor((long - 3.0) / 2.2)
@@ -1742,12 +1815,17 @@ local CARTES = {
 						local rz = -hl + 2.2 + i * ((long - 4.4) / math.max(1, nbRib - 1))
 						pLoc(0.42, haut - 2.0, 0.72, sx * (hw - 0.29), 1.0, rz, cMain, "Rib", { col = false, query = false })
 					end
+					-- Cartouche blanc sobre d'identification cargo en haut de flanc
+					pLoc(0.08, 1.1, 4.2, sx * (hw - 0.02), haut - 2.6, hl - 4.8, C.blanc, "Marque", { col = false, query = false, ombre = false })
 				end
 				if not ouvert then
 					for _, sz in ipairs({ -1, 1 }) do
 						pLoc(larg - 2 * post, haut - 1.8, 0.6, 0, 0.9, sz * (hl - 0.70), cMain, "Porte")
 						pLoc(0.38, haut - 2.2, 0.30, -1.6, 1.1, sz * (hl - 0.25), cFrame, "Barre", { col = false, query = false })
 						pLoc(0.38, haut - 2.2, 0.30,  1.6, 1.1, sz * (hl - 0.25), cFrame, "Barre", { col = false, query = false })
+						-- Poignées / loquets de fermeture métalliques sobres
+						pLoc(1.0, 0.34, 0.24, -1.0, 3.8, sz * (hl - 0.08), C.acier, "Loquet", { col = false, query = false, ombre = false })
+						pLoc(1.0, 0.34, 0.24,  1.0, 3.8, sz * (hl - 0.08), C.acier, "Loquet", { col = false, query = false, ombre = false })
 					end
 				end
 				return rootCF
@@ -1769,27 +1847,35 @@ local CARTES = {
 			container(-66, 0,     82, 90, C.rouge, C.rougeF, 24, 10.4, 10.4, false, 0, "ContSudR1")
 
 			-------------------------------------------------------------------
-			-- 4. LA GRUE TOUR GÉANTE JAUNE INDUSTRIEL (#F0B823) & CÂBLES NOIRS
+			-- 4. LA GRUE TOUR GÉANTE JAUNE INDUSTRIEL (#F0B823) — ESCALADABLE !
+			--    Rampe de socle + échelle industrielle TrussPart -> Poste jouable à Y = 38
 			-------------------------------------------------------------------
 			local gx, gz = 32, -76
-			brique(13.0, 3.0, 13.0, gx, 0, gz, C.beton, { nom = "GrueSocle" })
-			brique(11.2, 1.0, 11.2, gx, 3.0, gz, C.betonClair, { nom = "GrueSocleCap" })
+			brique(13.0, 3.2, 13.0, gx, 0, gz, C.beton, { nom = "GrueSocle" })
+			brique(13.0, 0.8, 13.0, gx, 3.2, gz, C.betonClair, { nom = "GrueSocleCap" })
+			-- Rampe béton lisse d'accès au socle côté Mid (Z = -63.5 -> -69.5, Y = 0 -> 4.0)
+			rampeLisse(gx, 0, gz + 9.5, 6.4, 4.0, 6.0, -1, C.betonClair, "RampeSocleGrue")
+			bandeSol(6.4, 1.2, gx, gz + 13.1, C.grueJ, "SeuilGrue")
 
-			local mh, hwm, nSeg = 81.8, 3.2, 12
-			local segH = mh / nSeg
+			-- Mât scindé proprement autour de la plateforme jouable Y = 37..38 (zéro Z-fighting !)
+			local hwm, nSeg = 3.2, 12
+			local segH = 81.8 / nSeg
 			for _, sx in ipairs({ -1, 1 }) do
 				for _, sz in ipairs({ -1, 1 }) do
-					brique(0.9, mh, 0.9, gx + sx * hwm, 4.0, gz + sz * hwm, C.grueJ, { nom = "GrueMontant" })
+					brique(0.9, 33.0, 0.9, gx + sx * hwm, 4.0, gz + sz * hwm, C.grueJ, { nom = "GrueMontant" })
+					brique(0.9, 47.8, 0.9, gx + sx * hwm, 38.0, gz + sz * hwm, C.grueJ, { nom = "GrueMontantHaut" })
 				end
 			end
 			for i = 0, nSeg - 1 do
 				local y = 4.0 + i * segH
-				-- Traverses strictement entre les 4 montants (zéro overlap !)
-				brique(2 * hwm - 0.9, 0.55, 0.55, gx, y, gz - hwm, C.grueJ, { col = false, query = false, nom = "GrueCadre" })
-				brique(2 * hwm - 0.9, 0.55, 0.55, gx, y, gz + hwm, C.grueJ, { col = false, query = false, nom = "GrueCadre" })
-				brique(0.55, 0.55, 2 * hwm - 0.9, gx - hwm, y, gz, C.grueJ, { col = false, query = false, nom = "GrueCadre" })
-				brique(0.55, 0.55, 2 * hwm - 0.9, gx + hwm, y, gz, C.grueJ, { col = false, query = false, nom = "GrueCadre" })
-				if i < nSeg then
+				if math.abs(y - 37.5) > 1.2 then
+					brique(2 * hwm - 0.9, 0.55, 0.55, gx, y, gz - hwm, C.grueJ, { col = false, query = false, nom = "GrueCadre" })
+					brique(2 * hwm - 0.9, 0.55, 0.55, gx, y, gz + hwm, C.grueJ, { col = false, query = false, nom = "GrueCadre" })
+					brique(0.55, 0.55, 2 * hwm - 0.9, gx - hwm, y, gz, C.grueJ, { col = false, query = false, nom = "GrueCadre" })
+					brique(0.55, 0.55, 2 * hwm - 0.9, gx + hwm, y, gz, C.grueJ, { col = false, query = false, nom = "GrueCadre" })
+				end
+				-- Ne pas mettre de croisillons diagonaux à hauteur des yeux sur la plateforme jouable de la grue (i == 5, Y = 38..45)
+				if i ~= 5 then
 					local y2, alt = y + segH, (i % 2 == 0) and 1 or -1
 					poutreEntre(Vector3.new(gx - alt * hwm, y + 0.3, gz - hwm), Vector3.new(gx + alt * hwm, y2, gz - hwm), 0.42, C.grueJ, "GrueDiag")
 					poutreEntre(Vector3.new(gx + alt * hwm, y + 0.3, gz + hwm), Vector3.new(gx - alt * hwm, y2, gz + hwm), 0.42, C.grueJ, "GrueDiag")
@@ -1798,6 +1884,50 @@ local CARTES = {
 				end
 			end
 			brique(8.6, 2.2, 8.6, gx, 85.8, gz, C.acier, { col = false, query = false, nom = "GrueCouronne" })
+
+			-- ÉCHELLE INDUSTRIELLE ESCALADABLE (TrussPart natif Roblox : montée fluide Y = 4 -> 38 !)
+			local ech = Instance.new("TrussPart")
+			ech.Name = "EchelleGrue"
+			ech.Anchored = true
+			ech.Size = Vector3.new(2.2, 34.0, 2.0)
+			ech.CFrame = CFrame.new(O + Vector3.new(gx, 21.0, gz + hwm + 1.4))
+			ech.Color = C.acier
+			ech.Material = M.SmoothPlastic
+			ech.MaterialVariant = MATERIAU_MAT
+			ech.CanCollide = true
+			ech.CanQuery = true
+			ech.CastShadow = true
+			ech.Parent = dossier
+			-- Arceaux de sécurité stylisés derrière l'échelle (CanCollide=false pour ne jamais gêner)
+			for hy = 10, 34, 6 do
+				brique(3.0, 0.28, 0.28, gx, hy, gz + hwm + 3.0, C.grueJ, { col = false, query = false, nom = "ArceauEchelle" })
+				brique(0.28, 0.28, 1.8, gx - 1.36, hy, gz + hwm + 2.0, C.grueJ, { col = false, query = false, nom = "ArceauEchelle" })
+				brique(0.28, 0.28, 1.8, gx + 1.36, hy, gz + hwm + 2.0, C.grueJ, { col = false, query = false, nom = "ArceauEchelle" })
+			end
+
+			-- PLATEFORME D'OBSERVATION JOUABLE SUR LA GRUE (Y = 37..38) avec trémie exacte pour l'échelle + garde-corps ouverts
+			-- Dalle principale (Z = -81.8..-72.6, X = 26.2..37.8) + ailes Ouest & Est encadrant l'échelle (Z = -72.6..-70.2)
+			brique(11.6, 1.0, 9.2, gx, 37.0, gz - 1.2, C.caille, { caille = true, nom = "PlateformeGrue" })
+			brique(4.4, 1.0, 2.4, gx - 3.6, 37.0, gz + 4.6, C.caille, { caille = true, nom = "PlateformeGrue" })
+			brique(4.4, 1.0, 2.4, gx + 3.6, 37.0, gz + 4.6, C.caille, { caille = true, nom = "PlateformeGrue" })
+			-- Liseré jaune industriel autour de la plateforme (Y = 37.0..38.0, strictement en bord extérieur)
+			brique(12.2, 1.0, 0.35, gx, 37.0, gz - 5.98, C.grueJ, { col = false, query = false, nom = "BordPlateformeGrue" })
+			brique(0.35, 1.0, 11.6, gx - 5.98, 37.0, gz, C.grueJ, { col = false, query = false, nom = "BordPlateformeGrue" })
+			brique(0.35, 1.0, 11.6, gx + 5.98, 37.0, gz, C.grueJ, { col = false, query = false, nom = "BordPlateformeGrue" })
+			-- Garde-corps bas sur 3 côtés (Y = 38..41.0, sans chevauchement d'angle et traversables par balles)
+			brique(11.4, 0.36, 0.36, gx, 40.7, gz - 5.6, C.grueJ, { grillage = true, nom = "GardeCorpsGrue" })
+			brique(11.4, 0.26, 0.26, gx, 39.4, gz - 5.6, C.grueJ, { grillage = true, nom = "GardeCorpsGrue" })
+			for _, sx in ipairs({ -1, 1 }) do
+				brique(0.36, 0.36, 10.8, gx + sx * 5.6, 40.7, gz + 0.18, C.grueJ, { grillage = true, nom = "GardeCorpsGrue" })
+				brique(0.26, 0.26, 10.8, gx + sx * 5.6, 39.4, gz + 0.18, C.grueJ, { grillage = true, nom = "GardeCorpsGrue" })
+				for _, pzG in ipairs({ -5.6, 0, 5.6 }) do
+					brique(0.38, 2.7, 0.38, gx + sx * 5.6, 38.0, gz + pzG, C.grueJ, { grillage = true, nom = "PoteauGruePlat" })
+				end
+			end
+			-- Petit coffret de commande industriel (dégagé des montants du mât) + collier d'arrêt haut à Y = 45
+			brique(1.6, 3.0, 2.2, gx - 4.5, 38.0, gz - 1.2, C.acier, { nom = "CoffretGrue" })
+			brique(0.14, 0.9, 1.5, gx - 3.63, 39.8, gz - 1.2, C.grueJ, { col = false, query = false, nom = "CoffretGruePanneau" })
+			brique(7.4, 0.6, 7.4, gx, 45.2, gz, C.acier, { col = true, query = false, nom = "ArretGrueHaut" })
 
 			-- Flèche orientée depuis (32, -76) droit au-dessus du container suspendu (0, -2)
 			local dMid = Vector3.new(0 - gx, 0, -2 - gz)
@@ -1987,17 +2117,24 @@ local CARTES = {
 			forklift( 18, 0.08,  22, -32)
 			forklift(-18, 0.08, -22, 148)
 
-			-- 6 BARILS EXPLOSIFS INTERACTIFS ROUGE VIF À BANDE BLANCHE (#DC2B2B / #F5F7FA)
+			-- 6 BARILS EXPLOSIFS INTERACTIFS — Fût métallique industriel stylisé (bourrelets, rebords sertis, bouchons & bande blanche nette)
 			local function barilExplosif(idx, x, z)
 				local mdl = nouveau("Model", { Name = "BarilExplosif_" .. idx }, dossier)
 				mdl:SetAttribute("BarilExplosif", true)
 				mdl:SetAttribute("Explose", false)
-				local b1 = cyl(2.70, 1.35, x, 0.08, z, C.barilR, { parent = mdl, nom = "BarilBas" })
-				local b2 = cyl(2.76, 1.40, x, 1.43, z, C.barilB, { parent = mdl, nom = "BarilBande" })
-				local b3 = cyl(2.70, 1.35, x, 2.83, z, C.barilR, { parent = mdl, nom = "BarilHaut" })
-				local r1 = cyl(2.88, 0.22, x, 0.16, z, C.acier,  { parent = mdl, col = false, query = false, nom = "BarilRebord" })
-				local r2 = cyl(2.88, 0.22, x, 3.88, z, C.acier,  { parent = mdl, col = false, query = false, nom = "BarilRebord" })
-				for _, p in ipairs({ b1, b2, b3 }) do p:SetAttribute("BarilExplosif", true) end
+				local cRougeBord = Color3.fromRGB(165, 26, 28)
+				local cRougeCercle = Color3.fromRGB(186, 34, 34)
+				local rBas  = cyl(2.86, 0.18, x, 0.08, z, cRougeBord,   { parent = mdl, nom = "BarilRebordBas" })
+				local b1    = cyl(2.68, 1.16, x, 0.26, z, C.barilR,     { parent = mdl, nom = "BarilBas" })
+				local c1    = cyl(2.88, 0.16, x, 1.42, z, cRougeCercle, { parent = mdl, nom = "BarilCerclage1" })
+				local b2    = cyl(2.70, 1.16, x, 1.58, z, C.barilB,     { parent = mdl, nom = "BarilBande" })
+				local c2    = cyl(2.88, 0.16, x, 2.74, z, cRougeCercle, { parent = mdl, nom = "BarilCerclage2" })
+				local b3    = cyl(2.68, 1.16, x, 2.90, z, C.barilR,     { parent = mdl, nom = "BarilHaut" })
+				local rHaut = cyl(2.88, 0.20, x, 4.06, z, cRougeBord,   { parent = mdl, nom = "BarilRebordHaut" })
+				-- Bouchons industriels discrets sur le dessus (CanCollide=false, zéro Z-fighting)
+				cyl(0.52, 0.16, x + 0.62, 4.26, z,        C.acier,   { parent = mdl, col = false, query = false, ombre = false, nom = "BarilBouchon" })
+				cyl(0.28, 0.14, x - 0.64, 4.26, z + 0.24, C.cloture, { parent = mdl, col = false, query = false, ombre = false, nom = "BarilEvent" })
+				for _, p in ipairs({ rBas, b1, c1, b2, c2, b3, rHaut }) do p:SetAttribute("BarilExplosif", true) end
 				mdl.PrimaryPart = b2
 				return mdl
 			end
@@ -2022,31 +2159,43 @@ local CARTES = {
 			benneVerte(-76, -86, 12)
 			benneVerte( 76,  86, 192)
 
-			-- 4 clôtures grillagées transparentes (coupent les déplacements tout en laissant lire les ennemis !)
+			-- 4 clôtures grillagées transparentes : BLOQUENT les joueurs (CollisionGroup ArenaGrillage), 100% TRAVERSABLES par les balles (ArenaRayonTir) !
 			local function cloture(x, z, long, haut, yawDeg)
 				local rootCF = CFrame.new(O + Vector3.new(x, 0.08, z)) * CFrame.Angles(0, math.rad(yawDeg or 0), 0)
 				local hl = long * 0.5
-				brique(0.45, haut, 0.45, 0, 0, 0, C.cloture, { cf = rootCF * CFrame.new(-hl, haut * 0.5, 0), nom = "CloturePoteau" })
-				brique(0.45, haut, 0.45, 0, 0, 0, C.cloture, { cf = rootCF * CFrame.new( hl, haut * 0.5, 0), nom = "CloturePoteau" })
-				brique(long - 0.45, 0.42, 0.42, 0, 0, 0, C.cloture, { cf = rootCF * CFrame.new(0, haut - 0.21, 0), nom = "ClotureHaut" })
-				brique(long - 0.45, 0.42, 0.42, 0, 0, 0, C.cloture, { cf = rootCF * CFrame.new(0, 0.46, 0), nom = "ClotureBas" })
+				-- Socles d'ancrage au sol discrets + poteaux posés PILE dessus (Y = 0.24..haut : zéro Z-fighting !)
+				brique(0.90, 0.24, 0.90, 0, 0, 0, C.acier, { cf = rootCF * CFrame.new(-hl, 0.12, 0), col = false, query = false, ombre = false, nom = "ClotureSocle" })
+				brique(0.90, 0.24, 0.90, 0, 0, 0, C.acier, { cf = rootCF * CFrame.new( hl, 0.12, 0), col = false, query = false, ombre = false, nom = "ClotureSocle" })
+				brique(0.45, haut - 0.24, 0.45, 0, 0, 0, C.cloture, { cf = rootCF * CFrame.new(-hl, 0.24 + (haut - 0.24) * 0.5, 0), grillage = true, nom = "CloturePoteau" })
+				brique(0.45, haut - 0.24, 0.45, 0, 0, 0, C.cloture, { cf = rootCF * CFrame.new( hl, 0.24 + (haut - 0.24) * 0.5, 0), grillage = true, nom = "CloturePoteau" })
+				brique(long - 0.45, 0.42, 0.42, 0, 0, 0, C.cloture, { cf = rootCF * CFrame.new(0, haut - 0.21, 0), grillage = true, nom = "ClotureHaut" })
+				brique(long - 0.45, 0.42, 0.42, 0, 0, 0, C.cloture, { cf = rootCF * CFrame.new(0, 0.46, 0), grillage = true, nom = "ClotureBas" })
 				brique(long - 0.50, haut - 1.1, 0.14, 0, 0, 0, C.cloture, {
 					cf = rootCF * CFrame.new(0, 0.67 + (haut - 1.1) * 0.5, 0),
-					trans = 0.72, grille = true, ombre = false, nom = "ClotureGrillage",
+					trans = 0.72, grille = true, grillage = true, ombre = false, nom = "ClotureGrillage",
 				})
 			end
-			cloture(-10,  22, 13.0, 7.6, 0)
-			cloture( 10, -22, 13.0, 7.6, 0)
-			cloture(-14, -64, 14.0, 7.6, 0)
-			cloture( 14,  64, 14.0, 7.6, 0)
+			cloture(-10.2,  22, 12.0, 7.6, 0)
+			cloture( 10.2, -22, 12.0, 7.6, 0)
+			cloture(-14,   -64, 14.0, 7.6, 0)
+			cloture( 14,    64, 14.0, 7.6, 0)
 
-			-- 2 plates-formes pneumatiques cargo (Jump Pads libres) pour contester le container suspendu & passerelles !
+			-- 2 bumpers / plates-formes pneumatiques portuaires SOBRES (zéro LED flashy, caillebotis bleu-acier mat + cadre jaune chantier)
 			for idx, pos in ipairs({ { -34, -34 }, { 34, 34 } }) do
 				local px, pz = pos[1], pos[2]
-				brique(10.0, 0.75, 10.0, px, 0.08, pz, C.acier, { col = false, query = true, nom = "PadCargoBase" })
-				brique(9.2, 0.45, 9.2,   px, 0.83, pz, C.grueJ, { col = false, query = true, nom = "PadCargoCadre" })
-				brique(7.4, 0.22, 7.4,   px, 1.28, pz, C.vitre, { mat = M.Neon, col = false, query = false, ombre = false, nom = "PadCargoGlow_" .. idx })
-				local pad = t.b(9.4, 0.8, 9.4, px, 1.5, pz, C.vitre, nil, 0, nil, "Pad_" .. idx)
+				brique(10.0, 0.48, 10.0, px, 0.08, pz, C.acier, { col = false, query = true, nom = "PadCargoBase" })
+				brique(9.0, 0.34, 9.0,   px, 0.56, pz, C.grueJ, { col = false, query = true, nom = "PadCargoCadre" })
+				brique(7.4, 0.24, 7.4,   px, 0.90, pz, Color3.fromRGB(54, 108, 186), { caille = true, col = false, query = true, nom = "PadCargoPlateau" })
+				-- 4 sabots d'angle industriels acier sombre + marquage flèche/chevron mat sobre au centre
+				for _, sx in ipairs({ -4.2, 4.2 }) do
+					for _, sz in ipairs({ -4.2, 4.2 }) do
+						brique(1.1, 0.14, 1.1, px + sx, 0.90, pz + sz, C.acier, { col = false, query = false, ombre = false, nom = "PadCargoSabot" })
+					end
+				end
+				brique(3.6, 0.06, 0.70, px, 1.14, pz, C.blanc, { col = false, query = false, ombre = false, nom = "PadCargoMarque" })
+				brique(0.70, 0.06, 1.45, px, 1.14, pz - 1.075, C.blanc, { col = false, query = false, ombre = false, nom = "PadCargoMarque" })
+				brique(0.70, 0.06, 1.45, px, 1.14, pz + 1.075, C.blanc, { col = false, query = false, ombre = false, nom = "PadCargoMarque" })
+				local pad = t.b(9.2, 0.8, 9.2, px, 1.35, pz, C.vitre, nil, 0, nil, "Pad_" .. idx)
 				pad.Transparency = 1
 				pad.CanCollide = false
 				pad.CanQuery = false
@@ -2484,6 +2633,7 @@ local surMort, finirMatch, lancerRecharge, apparaitreBot, creerMannequin
 local paramsCarte = RaycastParams.new()
 paramsCarte.FilterType = Enum.RaycastFilterType.Include
 paramsCarte.FilterDescendantsInstances = { dossierCartes }
+paramsCarte.CollisionGroup = "ArenaRayonTir"
 
 local function ligneLibre(a, b)
 	local d = b - a
@@ -2685,6 +2835,8 @@ pcall(function()
 	local PS = game:GetService("PhysicsService")
 	PS:RegisterCollisionGroup(GROUPE_PERSOS)
 	PS:CollisionGroupSetCollidable(GROUPE_PERSOS, GROUPE_PERSOS, COLLISION_ENTRE_PERSOS)
+	PS:CollisionGroupSetCollidable("ArenaGrillage", GROUPE_PERSOS, true)
+	PS:CollisionGroupSetCollidable("ArenaRayonTir", GROUPE_PERSOS, true)
 end)
 local function mettreGroupePerso(modele)
 	local function regler(d)

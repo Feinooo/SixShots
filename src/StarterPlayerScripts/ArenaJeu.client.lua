@@ -374,6 +374,7 @@ local HITBOX = { MARGE = 0.1, TETE_BAS = 0.4, TETE_MARGE = 0.1, DEGATS_TETE = 66
 local ACCESSOIRES_TETE = { [Enum.AccessoryType.Hat] = true, [Enum.AccessoryType.Hair] = true, [Enum.AccessoryType.Face] = true }
 local paramsMurs = RaycastParams.new()
 paramsMurs.FilterType = Enum.RaycastFilterType.Include
+pcall(function() paramsMurs.CollisionGroup = "ArenaRayonTir" end)
 
 -- CAMÉRA QUI NE RENTRE JAMAIS DANS LES MURS : une sphère de « rayon » part de « depuis » (un point sûr, hors des
 -- murs) vers « vers » ; si un mur de la carte est sur le chemin, on s'arrête juste devant. Utilisé par la
@@ -467,6 +468,7 @@ local function testerTir(origine, dir, portee)
 	local cartes = workspace:FindFirstChild("ArenaCartes")
 	if cartes then
 		paramsMurs.FilterDescendantsInstances = { cartes }
+		pcall(function() paramsMurs.CollisionGroup = "ArenaRayonTir" end)
 		local mur = workspace:Raycast(origine, dir * portee, paramsMurs)
 		if mur then distMur = mur.Distance end
 	end
@@ -3402,8 +3404,10 @@ local reserveTrainees = {}
 local ballesVisu = {}
 local paramsVisu = RaycastParams.new()
 paramsVisu.FilterType = Enum.RaycastFilterType.Exclude
+pcall(function() paramsVisu.CollisionGroup = "ArenaRayonTir" end)
 local paramsSortieVisu = RaycastParams.new()
 paramsSortieVisu.FilterType = Enum.RaycastFilterType.Include
+pcall(function() paramsSortieVisu.CollisionGroup = "ArenaRayonTir" end)
 
 local function prendreTrainee()
 	local p = table.remove(reserveTrainees)
