@@ -69,7 +69,7 @@ local CONFIG = {
 	--  CONE_DOT       : largeur de l'arc frontal (0.08 ≈ 170° devant soi)
 	--  RAYON_BALAYAGE : rayon latéral du volume de lame 3D devant le viseur (studs)
 	--  CADENCE        : délai minimal entre deux coups (s)
-	COUTEAU = { DEGATS = 50, PORTEE = 17.5, PRES = 7.5, HAUTEUR = 9.5, CONE_DOT = 0.08, RAYON_BALAYAGE = 4.5, CADENCE = 0.48 },
+	COUTEAU = { DEGATS = 50, PORTEE = 15.0, PRES = 6.5, HAUTEUR = 9.5, CONE_DOT = 0.08, RAYON_BALAYAGE = 4.0, CADENCE = 0.48 },
 	-- balles physiques (voir « BALLES PHYSIQUES ») : vitesse en studs/s, GRAVITE = part de workspace.Gravity, DUREE en s,
 	-- RICOCHET_ANGLE en degrés (angle rasant max), PENETRATION = épaisseur × dureté que la balle peut traverser,
 	-- FROLEMENT = distance (studs) à la tête sous laquelle une balle qui passe « frôle » un joueur
