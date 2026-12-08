@@ -92,7 +92,7 @@ local CONFIG = {
 	-- SURFACES façon Arène des revolvers (2026-12-08) : à la place du quadrillage, calques transparents faits à partir des
 	-- vraies surfaces de Roblox (studs sur les dessus, treillis en losanges sur les côtés) ; voir quadriller.
 	-- (nil = retour au quadrillage TEXTURE_GRILLE)
-	SURFACES = { studs = "rbxassetid://90519024377885", losanges = "rbxassetid://90602027965186", transStuds = 0.45, transLosanges = 0.3 },
+	SURFACES = { studs = "rbxassetid://90519024377885", losanges = "rbxassetid://90602027965186", transStuds = 0.50, transLosanges = 0.74 },
 	CARTE_TEST = "Arcade",               -- map toujours proposée au vote (pour la tester) ; nil = vote normal
 	MAJ_CLASSEMENTS = 120,               -- secondes entre deux mises à jour des top 100
 
@@ -633,26 +633,31 @@ local function outilsCarte(dossier, O)
 	return t
 end
 
--- MAPS FAITES DANS BLENDER : couleurs appliquées d'après le nom des pièces (Bloc_Rouge_3, Neon_Cyan_2, Sol_Clair...)
+-- MAPS FAITES DANS BLENDER : couleurs appliquées d'après le nom des pièces (Bloc_Chaud_3, Horizon_Horizon1_Tour, Sol_Sol...)
 local PALETTE_ARCADE = {
-	-- couleurs vives (cartoon) ; mêmes noms que dans blender/map_arcade.py
-	Clair = Color3.fromRGB(232, 235, 246), Blanc = Color3.fromRGB(248, 248, 255), Gris = Color3.fromRGB(120, 126, 150),
-	Rouge = Color3.fromRGB(255, 46, 76), Orange = Color3.fromRGB(255, 132, 0), Jaune = Color3.fromRGB(255, 214, 0),
-	Bleu = Color3.fromRGB(28, 104, 255), Cyan = Color3.fromRGB(0, 214, 255), Violet = Color3.fromRGB(146, 64, 255),
-	Rose = Color3.fromRGB(255, 82, 176), Vert = Color3.fromRGB(36, 222, 112), Corail = Color3.fromRGB(255, 122, 122), Ciel = Color3.fromRGB(104, 186, 255),
+	-- palette v4 saturée NON-ÉBLOUISSANTE (calibrée d'après les clips Medal : 60 % bases calmes, 30 % couleurs riches, 10 % accents)
+	Sol = Color3.fromRGB(164, 182, 206),       Herbe = Color3.fromRGB(60, 184, 108),
+	Pierre = Color3.fromRGB(206, 202, 192),    Rebord = Color3.fromRGB(206, 214, 228),
+	Mur = Color3.fromRGB(94, 124, 206),        Pilastre = Color3.fromRGB(58, 88, 178),
+	Panneau = Color3.fromRGB(74, 104, 190),    Sombre = Color3.fromRGB(44, 52, 74),
+	Ecran = Color3.fromRGB(28, 38, 60),        Chaud = Color3.fromRGB(224, 110, 48),
+	Brique = Color3.fromRGB(192, 62, 78),      Sable = Color3.fromRGB(224, 174, 104),
+	Froid = Color3.fromRGB(48, 118, 224),      Teal = Color3.fromRGB(38, 172, 168),
+	Menthe = Color3.fromRGB(64, 188, 124),     Or = Color3.fromRGB(242, 192, 42),
+	Horizon1 = Color3.fromRGB(32, 86, 196),    Horizon2 = Color3.fromRGB(68, 148, 234),
+	-- compatibilité avec les anciens modèles v3 (*_ancien)
+	Clair = Color3.fromRGB(206, 214, 228),     Blanc = Color3.fromRGB(206, 202, 192),
+	Gris = Color3.fromRGB(110, 120, 146),      Noir = Color3.fromRGB(44, 52, 74),
+	Rouge = Color3.fromRGB(192, 62, 78),       Orange = Color3.fromRGB(224, 110, 48),
+	Jaune = Color3.fromRGB(242, 192, 42),      Bleu = Color3.fromRGB(48, 118, 224),
+	Cyan = Color3.fromRGB(38, 172, 168),       Violet = Color3.fromRGB(108, 76, 196),
+	Rose = Color3.fromRGB(198, 82, 134),       Vert = Color3.fromRGB(60, 184, 108),
+	Corail = Color3.fromRGB(224, 110, 74),     Ciel = Color3.fromRGB(84, 146, 218),
 }
--- THÈME (demande du user) : toutes les structures orange, jump pads jaunes.
--- 2026-12-08 (le user : « plus saturé sur la map, comme sur les vidéos d'Arène des revolvers ») : sol VERT MENTHE, murs
--- BLEU LAVANDE, grandes surfaces planes CRÈME, comme sur ses clips (avant : sol 118,120,126, murs 84,86,94 et
--- plateformes 46,48,56, tout en gris). Couleurs réglées à l'œil en Play sous la lumière saturée (un vert plus bleu
--- tourne au cyan sous les ombres bleutées).
-local THEME_ARCADE = {
-	sol = Color3.fromRGB(40, 200, 80), mur = Color3.fromRGB(105, 118, 235),
-	structure = Color3.fromRGB(255, 132, 0), pad = Color3.fromRGB(255, 214, 0),
-	plateforme = Color3.fromRGB(240, 235, 215), -- grandes surfaces planes : étages, passerelles, pentes, nids, rampes
-	panneau = Color3.fromRGB(105, 118, 235), -- panneaux du haut des murs (Bloc_Noir_Panneau : sans ça ils seraient crème)
-	pilastre = Color3.fromRGB(50, 75, 215), -- piliers des murs, un bleu plus foncé pour garder du relief
-}
+-- THÈME ARCADE v4 (2026-12-08, le user : « très saturé, bien éclairé mais pas éblouissant ») :
+-- nil = chaque pièce lit sa propre couleur calibrée dans PALETTE_ARCADE (2 camps Chaud/Froid, sol gris-bleu doux,
+-- zones vert menthe, murs bleu ardoise, skyline bleu profond, zéro surface blanche cramée).
+local THEME_ARCADE = nil
 local function couleurArcade(nom)
 	if THEME_ARCADE then
 		if THEME_ARCADE.panneau and string.find(nom, "Panneau", 1, true) then return THEME_ARCADE.panneau end
@@ -660,19 +665,19 @@ local function couleurArcade(nom)
 		if string.sub(nom, 1, 3) == "Sol" then return THEME_ARCADE.sol end
 		if string.sub(nom, 1, 4) == "Mur_" then return THEME_ARCADE.mur end
 		if string.sub(nom, 1, 4) == "Pad_" then return THEME_ARCADE.pad end
-		-- jump pads : anneau + flèches en jaune (le socle « _Noir » = gris-noir de la plateforme centrale)
 		if string.find(nom, "PadAnneau", 1, true) or string.find(nom, "Fleche", 1, true) then return THEME_ARCADE.pad end
 		for _, mot in ipairs({ "_Niveau", "_Passerelle", "_Pente", "_Nid_", "_Rampe", "_Noir" }) do
 			if string.find(nom, mot, 1, true) then return THEME_ARCADE.plateforme end
 		end
 		return THEME_ARCADE.structure
 	end
+	if string.sub(nom, 1, 4) == "Pad_" then return PALETTE_ARCADE.Or end
 	for cle, c in pairs(PALETTE_ARCADE) do
 		if string.find(nom, "_" .. cle, 1, true) then return c end
 	end
-	if string.sub(nom, 1, 3) == "Sol" then return PALETTE_ARCADE.Clair end
-	if string.sub(nom, 1, 4) == "Pad_" then return PALETTE_ARCADE.Jaune end
-	return PALETTE_ARCADE.Gris
+	if string.sub(nom, 1, 3) == "Sol" then return PALETTE_ARCADE.Sol end
+	if string.sub(nom, 1, 4) == "Mur_" then return PALETTE_ARCADE.Mur end
+	return PALETTE_ARCADE.Pierre
 end
 
 -- Pose un modèle importé (ServerStorage.<nomSource>) comme map : remise à l'échelle grâce aux marqueurs,
@@ -834,14 +839,23 @@ local function poserMapImportee(t, nomSource, demi)
 			c.Anchored = true
 			if c:IsA("MeshPart") then c.TextureID = "" end
 			c.Color = couleurArcade(n)
+			local horizon = string.sub(n, 1, 8) == "Horizon_"
+			local decoSol = string.sub(n, 1, 8) == "DecoSol_"
 			local neon = string.sub(n, 1, 5) == "Neon_" or string.sub(n, 1, 4) == "Pad_"
 			c.Material = neon and Enum.Material.Neon or Enum.Material.SmoothPlastic
 			c.MaterialVariant = neon and "" or MATERIAU_MAT
 			c.CastShadow = false -- map sans ombres (rendu clair et net) : en plus c'est moins cher
+			if horizon or decoSol then
+				-- décor hors-arène / marquages au sol affleurants : zéro collision (aucune marche en glissade)
+				c.CanCollide = false
+				c.CanQuery = false
+				c.CanTouch = false
+			else
+				c.CanTouch = string.sub(n, 1, 4) == "Pad_"
+			end
 			local auSol = c.Position.Y - c.Size.Y / 2 <= t.O.Y + 0.2
-			if not neon and CONFIG.TEXTURE_GRILLE ~= "" then quadriller(c, auSol) end
-			-- fluidité : seules les jump pads ont besoin des contacts (Touched) ; le tir passe par des raycasts (CanQuery)
-			c.CanTouch = string.sub(n, 1, 4) == "Pad_"
+			local petitDeco = decoSol and (string.find(n, "Fleche", 1, true) or string.find(n, "Bande", 1, true))
+			if not neon and not horizon and not petitDeco and CONFIG.TEXTURE_GRILLE ~= "" then quadriller(c, auSol) end
 			c.EnableFluidForces = false
 			if string.sub(n, 1, 4) == "Pad_" then table.insert(padsPoses, c) end
 			if string.find(n, "PadAnneau", 1, true) then table.insert(anneauxPoses, c) end
@@ -1336,23 +1350,25 @@ end
 local STYLE_SATURE = true
 local function saturer(l)
 	l = table.clone(l)
-	l.heure = math.clamp(l.heure, 10, 14.5) -- toujours plein jour
-	l.eclat = math.max(l.eclat, 3)
-	l.ambiance = Color3.fromRGB(150, 165, 200):Lerp(l.ambiance, 0.2) -- ombres bleutées (le reflet du ciel)
-	l.dehors = Color3.fromRGB(150, 175, 225):Lerp(l.dehors, 0.2)
-	l.densite = 0.22
-	l.atm = Color3.fromRGB(190, 235, 255) -- horizon cyan clair
-	l.decay = Color3.fromRGB(70, 160, 255) -- ciel bleu vif
-	l.brume = 0.3
+	-- (2026-12-08, le user : « très saturé, bien éclairé mais PAS éblouissant » — calibré sur les clips Medal)
+	l.heure = math.clamp(l.heure, 11.5, 13.6) -- plein jour légèrement incliné : relief net entre faces éclairées et à l'ombre
+	l.eclat = 2.15                            -- bien éclairé sans cramer les surfaces claires (avant : 3.0)
+	l.ambiance = Color3.fromRGB(102, 130, 184):Lerp(l.ambiance, 0.15) -- ombres bleu saturé propres
+	l.dehors = Color3.fromRGB(118, 152, 214):Lerp(l.dehors, 0.15)
+	l.densite = 0.21
+	l.offset = 0.22
+	l.atm = Color3.fromRGB(132, 236, 255)     -- horizon turquoise-cyan vif
+	l.decay = Color3.fromRGB(18, 178, 255)    -- ciel bleu-turquoise saturé façon Arène des revolvers
+	l.brume = 0.42
 	l.glare = 0
-	l.saturation = 0.45
-	l.contraste = 0.12
+	l.saturation = 0.32                       -- très saturé sans effet fluo/agressif (avant : 0.45)
+	l.contraste = 0.06                        -- doux, ne crame pas les tons clairs (avant : 0.12)
 	l.teinte = Color3.new(1, 1, 1)
-	l.expo = 0.25
-	if (l.nuages or 0.5) > 0 then l.nuages = 0.55 end -- (l'entrepôt, fermé, reste sans nuages)
+	l.expo = -0.10                            -- supprime l'effet éblouissant tout en restant lumineux (avant : +0.25)
+	if (l.nuages or 0.5) > 0 then l.nuages = 0.52 end
 	l.nuagesCouleur = Color3.new(1, 1, 1)
-	l.bloom = { 0.2, 18, 2 }
-	l.rayons = 0.04
+	l.bloom = { 0.04, 10, 2.8 }               -- plus de halo aveuglant (avant : { 0.2, 18, 2 })
+	l.rayons = 0.015
 	l.ombre = 0.6
 	return l
 end
@@ -1382,7 +1398,7 @@ local function appliquerLumiere(l)
 	-- moins de brume : c'est elle qui « délavait » l'image
 	local atm = Lighting:FindFirstChildOfClass("Atmosphere") or nouveau("Atmosphere", {}, Lighting)
 	atm.Density = l.densite
-	atm.Offset = 0.2
+	atm.Offset = l.offset or 0.2
 	atm.Color = l.atm
 	atm.Decay = l.decay
 	atm.Glare = l.glare or 0.25
