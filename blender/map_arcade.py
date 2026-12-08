@@ -61,29 +61,29 @@ def montrer(pause=0.015):
         except Exception:
             pass
 
-# ------------------------------------------------------------------ palette saturée NON-ÉBLOUISSANTE (identique au serveur)
-# 60 % bases calmes (sol gris-bleu doux + plateformes pierre-crème maîtrisée),
-# 30 % couleurs architecturales riches (bleu ardoise/cobalt, terracotta, brique, menthe),
-# 10 % accents dorés / sombres — aucune surface > 215 en luminance, zéro blanc cramé.
+# ------------------------------------------------------------------ palette exacte façon Arène des revolvers
+# Échantillonnée directement sur les clips Medal : murs pervenche clair (#86A9F8), sol lavande glacé (#C4D6FE),
+# plateformes crème doux (#EFEBDE), herbe menthe vive (#18F496), orange pur (#F38E13), cobalt (#1863BE),
+# azur (#308DF9), lilas pastel (#9C80C6), or ensoleillé (#F2DC24), sombres bleu marine profond (#0B4799).
 PALETTE = {
-    "Sol":       (164, 182, 206),  # gris-bleu pierre doux (repose les yeux, les persos ressortent)
-    "Herbe":     (60, 184, 108),   # vert menthe soutenu (non-fluo)
-    "Pierre":    (206, 202, 192),  # plateformes / rampes / passerelles (lumineux sans cramer)
-    "Rebord":    (206, 214, 228),  # corniches & créneaux clairs doux
-    "Mur":       (94, 124, 206),   # murs d'enceinte bleu pervenche saturé
-    "Pilastre":  (58, 88, 178),    # piliers & soubassements bleu profond
-    "Panneau":   (74, 104, 190),   # renfoncements des murs (relief net sans noir pur)
-    "Sombre":    (44, 52, 74),     # socles, rails bumper, cadres d'écran
-    "Ecran":     (28, 38, 60),     # panneau géant de stade
-    "Chaud":     (224, 110, 48),   # terracotta / orange soutenu (camp nord + tour)
-    "Brique":    (192, 62, 78),    # rouge brique riche (couvertures fortes nord)
-    "Sable":     (224, 174, 104),  # ocre chaud doux (accents nord)
-    "Froid":     (48, 118, 224),   # bleu cobalt riche (camp sud)
-    "Teal":      (38, 172, 168),   # turquoise profond (couvertures sud)
-    "Menthe":    (64, 188, 124),   # vert menthe soutenu (accents sud)
-    "Or":        (242, 192, 42),   # jaune-or mat maîtrisé (liserés, jump pads, flèches)
-    "Horizon1":  (32, 86, 196),    # tours d'arrière-plan (plan proche)
-    "Horizon2":  (68, 148, 234),   # tours d'arrière-plan (plan lointain, fondus dans le ciel)
+    "Sol":       (184, 202, 240),  # sol gris-lavande glacé clair (#C4D6FE)
+    "Herbe":     (36, 224, 130),   # herbe vert menthe électrique (#18F496)
+    "Pierre":    (224, 218, 200),  # plateformes / rampes / passerelles crème doux (#EFEBDE)
+    "Rebord":    (190, 202, 236),  # créneaux & rebords lavande-pierre clair
+    "Mur":       (134, 154, 226),  # murs d'enceinte bleu pervenche clair (#86A9F8)
+    "Pilastre":  (96, 118, 198),   # pilastres pervenche soutenu
+    "Panneau":   (122, 142, 214),  # renfoncements des murs pervenche doux
+    "Sombre":    (20, 62, 148),    # socles & rails bleu marine profond (#0B4799, zéro gris terne)
+    "Ecran":     (12, 42, 98),     # panneaux géants bleu nuit profond (#0A285B)
+    "Chaud":     (246, 130, 22),   # orange vif pur (#F38E13)
+    "Brique":    (214, 102, 86),   # terracotta corail chaleureux (#BF836C / #D66656)
+    "Sable":     (244, 166, 62),   # ambre doré chaud (#E89D1F)
+    "Froid":     (24, 102, 212),   # bleu cobalt classique (#1863BE)
+    "Teal":      (42, 146, 248),   # bleu azur électrique (#308DF9)
+    "Menthe":    (162, 132, 212),  # lilas-lavande pastel signature (#9C80C6)
+    "Or":        (252, 206, 36),   # jaune-or ensoleillé pur (#F2DC24)
+    "Horizon1":  (12, 78, 178),    # tours d'horizon plan proche cobalt profond (#074DA7)
+    "Horizon2":  (28, 118, 226),   # tours d'horizon plan lointain azur (#0D66F3)
     "Marqueur":  (150, 70, 240),
 }
 

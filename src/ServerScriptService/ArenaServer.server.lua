@@ -92,7 +92,7 @@ local CONFIG = {
 	-- SURFACES façon Arène des revolvers (2026-12-08) : à la place du quadrillage, calques transparents faits à partir des
 	-- vraies surfaces de Roblox (studs sur les dessus, treillis en losanges sur les côtés) ; voir quadriller.
 	-- (nil = retour au quadrillage TEXTURE_GRILLE)
-	SURFACES = { studs = "rbxassetid://90519024377885", losanges = "rbxassetid://90602027965186", transStuds = 0.50, transLosanges = 0.74 },
+	SURFACES = { studs = "rbxassetid://90519024377885", losanges = "rbxassetid://90602027965186", transStuds = 0.50, transLosanges = 0.72 },
 	CARTE_TEST = "Arcade",               -- map toujours proposée au vote (pour la tester) ; nil = vote normal
 	MAJ_CLASSEMENTS = 120,               -- secondes entre deux mises à jour des top 100
 
@@ -635,24 +635,25 @@ end
 
 -- MAPS FAITES DANS BLENDER : couleurs appliquées d'après le nom des pièces (Bloc_Chaud_3, Horizon_Horizon1_Tour, Sol_Sol...)
 local PALETTE_ARCADE = {
-	-- palette v4 saturée NON-ÉBLOUISSANTE (calibrée d'après les clips Medal : 60 % bases calmes, 30 % couleurs riches, 10 % accents)
-	Sol = Color3.fromRGB(164, 182, 206),       Herbe = Color3.fromRGB(60, 184, 108),
-	Pierre = Color3.fromRGB(206, 202, 192),    Rebord = Color3.fromRGB(206, 214, 228),
-	Mur = Color3.fromRGB(94, 124, 206),        Pilastre = Color3.fromRGB(58, 88, 178),
-	Panneau = Color3.fromRGB(74, 104, 190),    Sombre = Color3.fromRGB(44, 52, 74),
-	Ecran = Color3.fromRGB(28, 38, 60),        Chaud = Color3.fromRGB(224, 110, 48),
-	Brique = Color3.fromRGB(192, 62, 78),      Sable = Color3.fromRGB(224, 174, 104),
-	Froid = Color3.fromRGB(48, 118, 224),      Teal = Color3.fromRGB(38, 172, 168),
-	Menthe = Color3.fromRGB(64, 188, 124),     Or = Color3.fromRGB(242, 192, 42),
-	Horizon1 = Color3.fromRGB(32, 86, 196),    Horizon2 = Color3.fromRGB(68, 148, 234),
+	-- palette exacte calibrée sur les clips Medal d'Arène des revolvers (murs pervenche clair, sol lavande glacé,
+	-- plateformes crème doux, herbe menthe vive, orange pur, cobalt, azur, lilas pastel, or ensoleillé, marine profond)
+	Sol = Color3.fromRGB(184, 202, 240),       Herbe = Color3.fromRGB(36, 224, 130),
+	Pierre = Color3.fromRGB(224, 218, 200),    Rebord = Color3.fromRGB(190, 202, 236),
+	Mur = Color3.fromRGB(134, 154, 226),       Pilastre = Color3.fromRGB(96, 118, 198),
+	Panneau = Color3.fromRGB(122, 142, 214),   Sombre = Color3.fromRGB(20, 62, 148),
+	Ecran = Color3.fromRGB(12, 42, 98),        Chaud = Color3.fromRGB(246, 130, 22),
+	Brique = Color3.fromRGB(214, 102, 86),     Sable = Color3.fromRGB(244, 166, 62),
+	Froid = Color3.fromRGB(24, 102, 212),      Teal = Color3.fromRGB(42, 146, 248),
+	Menthe = Color3.fromRGB(162, 132, 212),    Or = Color3.fromRGB(252, 206, 36),
+	Horizon1 = Color3.fromRGB(12, 78, 178),    Horizon2 = Color3.fromRGB(28, 118, 226),
 	-- compatibilité avec les anciens modèles v3 (*_ancien)
-	Clair = Color3.fromRGB(206, 214, 228),     Blanc = Color3.fromRGB(206, 202, 192),
-	Gris = Color3.fromRGB(110, 120, 146),      Noir = Color3.fromRGB(44, 52, 74),
-	Rouge = Color3.fromRGB(192, 62, 78),       Orange = Color3.fromRGB(224, 110, 48),
-	Jaune = Color3.fromRGB(242, 192, 42),      Bleu = Color3.fromRGB(48, 118, 224),
-	Cyan = Color3.fromRGB(38, 172, 168),       Violet = Color3.fromRGB(108, 76, 196),
-	Rose = Color3.fromRGB(198, 82, 134),       Vert = Color3.fromRGB(60, 184, 108),
-	Corail = Color3.fromRGB(224, 110, 74),     Ciel = Color3.fromRGB(84, 146, 218),
+	Clair = Color3.fromRGB(190, 202, 236),     Blanc = Color3.fromRGB(224, 218, 200),
+	Gris = Color3.fromRGB(118, 134, 196),      Noir = Color3.fromRGB(20, 62, 148),
+	Rouge = Color3.fromRGB(214, 102, 86),      Orange = Color3.fromRGB(246, 130, 22),
+	Jaune = Color3.fromRGB(252, 206, 36),      Bleu = Color3.fromRGB(24, 102, 212),
+	Cyan = Color3.fromRGB(42, 146, 248),       Violet = Color3.fromRGB(162, 132, 212),
+	Rose = Color3.fromRGB(214, 102, 86),       Vert = Color3.fromRGB(36, 224, 130),
+	Corail = Color3.fromRGB(246, 130, 22),     Ciel = Color3.fromRGB(84, 168, 248),
 }
 -- THÈME ARCADE v4 (2026-12-08, le user : « très saturé, bien éclairé mais pas éblouissant ») :
 -- nil = chaque pièce lit sa propre couleur calibrée dans PALETTE_ARCADE (2 camps Chaud/Froid, sol gris-bleu doux,
@@ -704,10 +705,15 @@ end
 -- Le dessus / les côtés sont choisis d'après la direction de la face DANS LE MONDE (les pièces importées sont tournées).
 local function poserSurfaces(partie, sansDessous)
 	local S = CONFIG.SURFACES
+	local nom = partie.Name
+	local losangesOk = string.sub(nom, 1, 4) == "Mur_" or string.find(nom, "_Mur", 1, true)
+		or string.find(nom, "_Panneau", 1, true) or string.find(nom, "_Pilastre", 1, true)
+		or string.find(nom, "_Rebord", 1, true) or string.find(nom, "_Pierre", 1, true)
 	for _, face in ipairs(Enum.NormalId:GetEnumItems()) do
 		local ny = partie.CFrame:VectorToWorldSpace(Vector3.FromNormalId(face)).Y
 		if sansDessous and ny < -0.6 then continue end -- dessous d'une pièce posée au sol : jamais vu
 		local dessus = ny > 0.6 -- sols, dessus des blocs, rampes
+		if not dessus and not losangesOk then continue end -- côtés propres et saturés sur les blocs colorés (façon Arène des revolvers)
 		nouveau("Texture", {
 			Name = "ArenaSurface", Face = face, Texture = dessus and S.studs or S.losanges,
 			StudsPerTileU = 2, StudsPerTileV = 2, Color3 = Color3.new(1, 1, 1),
@@ -1350,26 +1356,36 @@ end
 local STYLE_SATURE = true
 local function saturer(l)
 	l = table.clone(l)
-	-- (2026-12-08, le user : « très saturé, bien éclairé mais PAS éblouissant » — calibré sur les clips Medal)
-	l.heure = math.clamp(l.heure, 11.5, 13.6) -- plein jour légèrement incliné : relief net entre faces éclairées et à l'ombre
-	l.eclat = 2.15                            -- bien éclairé sans cramer les surfaces claires (avant : 3.0)
-	l.ambiance = Color3.fromRGB(102, 130, 184):Lerp(l.ambiance, 0.15) -- ombres bleu saturé propres
-	l.dehors = Color3.fromRGB(118, 152, 214):Lerp(l.dehors, 0.15)
-	l.densite = 0.21
-	l.offset = 0.22
-	l.atm = Color3.fromRGB(132, 236, 255)     -- horizon turquoise-cyan vif
-	l.decay = Color3.fromRGB(18, 178, 255)    -- ciel bleu-turquoise saturé façon Arène des revolvers
-	l.brume = 0.42
+	-- (2026-12-08, calibré pixel par pixel sur les clips Medal d'Arène des revolvers : ciel aqua-cyan #12F6FA,
+	-- fort contraste net entre faces éclairées chaudes et faces ombrées bleu saturé, zéro reflet blanc éblouissant)
+	l.heure = 14.3                            -- soleil incliné : séparation nette entre face éclairée et face à l'ombre
+	l.eclat = 2.65                            -- lumière franche et vibrante
+	l.ambiance = Color3.fromRGB(132, 134, 152):Lerp(l.ambiance, 0.08) -- neutre-lavande équilibré (les jaunes/oranges ne virent jamais au vert en ombre)
+	l.dehors = Color3.fromRGB(142, 144, 162):Lerp(l.dehors, 0.08)
+	l.shiftHaut = Color3.fromRGB(255, 248, 232) -- légère chaleur solaire sur les dessus éclairés
+	l.shiftBas = Color3.new(0, 0, 0)          -- aucune dominante bleue/verte sur les sous-faces
+	l.envDiff = 0                             -- zéro rebond cyan du ciel qui aplatit les faces ou verdit le jaune
+	l.envSpec = 0                             -- zéro reflet spéculaire blanc aveuglant sur les sols et blocs
+	l.densite = 0.16
+	l.offset = 0.25
+	l.atm = Color3.fromRGB(76, 246, 252)      -- horizon aqua-cyan pur
+	l.decay = Color3.fromRGB(16, 232, 250)    -- ciel turquoise électrique
+	l.brume = 0.18
 	l.glare = 0
-	l.saturation = 0.32                       -- très saturé sans effet fluo/agressif (avant : 0.45)
-	l.contraste = 0.06                        -- doux, ne crame pas les tons clairs (avant : 0.12)
+	l.saturation = 0.34                       -- saturation franche façon Arène des revolvers
+	l.contraste = 0.14                        -- vrai contraste net entre faces lumineuses et ombrées
 	l.teinte = Color3.new(1, 1, 1)
-	l.expo = -0.10                            -- supprime l'effet éblouissant tout en restant lumineux (avant : +0.25)
-	if (l.nuages or 0.5) > 0 then l.nuages = 0.52 end
-	l.nuagesCouleur = Color3.new(1, 1, 1)
-	l.bloom = { 0.04, 10, 2.8 }               -- plus de halo aveuglant (avant : { 0.2, 18, 2 })
-	l.rayons = 0.015
-	l.ombre = 0.6
+	l.expo = 0                                -- lumineux et propre sans jamais cramer les blancs
+	if (l.nuages or 0.5) > 0 then l.nuages = 0.48 end
+	l.nuagesCouleur = Color3.fromRGB(248, 254, 255)
+	l.bloom = { 0.03, 12, 2.5 }               -- quasi zéro halo : bords nets, jamais éblouissant
+	l.rayons = 0.01
+	l.ombre = 0.55
+	l.ciel = {
+		cote = "rbxassetid://85911128924353",
+		haut = "rbxassetid://83578194614529",
+		bas = "rbxassetid://79287996394018",
+	}
 	return l
 end
 
@@ -1389,10 +1405,12 @@ local function appliquerLumiere(l)
 	Lighting.Brightness = l.eclat
 	Lighting.Ambient = l.ambiance
 	Lighting.OutdoorAmbient = l.dehors
+	Lighting.ColorShift_Top = l.shiftHaut or Color3.new(0, 0, 0)
+	Lighting.ColorShift_Bottom = l.shiftBas or Color3.new(0, 0, 0)
 	Lighting.GlobalShadows = l.ombres ~= false -- false = aucune ombre (map Arcade)
 	Lighting.ShadowSoftness = l.ombre or 0.25
-	Lighting.EnvironmentDiffuseScale = 1
-	Lighting.EnvironmentSpecularScale = 1
+	Lighting.EnvironmentDiffuseScale = l.envDiff ~= nil and l.envDiff or 1
+	Lighting.EnvironmentSpecularScale = l.envSpec ~= nil and l.envSpec or 1
 	Lighting.ExposureCompensation = l.expo or 0.15
 
 	-- moins de brume : c'est elle qui « délavait » l'image
@@ -1423,6 +1441,14 @@ local function appliquerLumiere(l)
 
 	-- ciel + nuages
 	local ciel = Lighting:FindFirstChildOfClass("Sky") or nouveau("Sky", { Name = "ArenaCiel" }, Lighting)
+	if l.ciel then
+		ciel.SkyboxBk = l.ciel.cote
+		ciel.SkyboxFt = l.ciel.cote
+		ciel.SkyboxLf = l.ciel.cote
+		ciel.SkyboxRt = l.ciel.cote
+		ciel.SkyboxUp = l.ciel.haut
+		ciel.SkyboxDn = l.ciel.bas
+	end
 	ciel.SunAngularSize = 14
 	ciel.MoonAngularSize = 9
 	ciel.StarCount = 3000
