@@ -92,8 +92,8 @@ local CONFIG = {
 	-- SURFACES façon Arène des revolvers (2026-12-08) : à la place du quadrillage, calques transparents faits à partir des
 	-- vraies surfaces de Roblox (studs sur les dessus, treillis en losanges sur les côtés) ; voir quadriller.
 	-- (nil = retour au quadrillage TEXTURE_GRILLE)
-	SURFACES = { studs = "rbxassetid://90519024377885", losanges = "rbxassetid://90602027965186", transStuds = 0.50, transLosanges = 0.72 },
-	CARTE_TEST = "Arcade",               -- map toujours proposée au vote (pour la tester) ; nil = vote normal
+	SURFACES = { studs = "rbxassetid://90519024377885", losanges = "rbxassetid://90602027965186", transStuds = 0.42, transLosanges = 0.54 },
+	CARTE_TEST = "Toybox",               -- map toujours proposée au vote (pour la tester) ; nil = vote normal
 	MAJ_CLASSEMENTS = 120,               -- secondes entre deux mises à jour des top 100
 
 	-- MODE ADMIN (pour tester tranquillement) : en Studio tout le monde est admin, en jeu publié seulement ces UserId.
@@ -633,589 +633,761 @@ local function outilsCarte(dossier, O)
 	return t
 end
 
--- MAPS FAITES DANS BLENDER : couleurs appliquées d'après le nom des pièces (Bloc_Chaud_3, Horizon_Horizon1_Tour, Sol_Sol...)
-local PALETTE_ARCADE = {
-	-- palette exacte calibrée sur les clips Medal d'Arène des revolvers (murs pervenche clair, sol lavande glacé,
-	-- plateformes crème doux, herbe menthe vive, orange pur, cobalt, azur, lilas pastel, or ensoleillé, marine profond)
-	Sol = Color3.fromRGB(184, 202, 240),       Herbe = Color3.fromRGB(36, 224, 130),
-	Pierre = Color3.fromRGB(224, 218, 200),    Rebord = Color3.fromRGB(190, 202, 236),
-	Mur = Color3.fromRGB(134, 154, 226),       Pilastre = Color3.fromRGB(96, 118, 198),
-	Panneau = Color3.fromRGB(122, 142, 214),   Sombre = Color3.fromRGB(20, 62, 148),
-	Ecran = Color3.fromRGB(12, 42, 98),        Chaud = Color3.fromRGB(246, 130, 22),
-	Brique = Color3.fromRGB(214, 102, 86),     Sable = Color3.fromRGB(244, 166, 62),
-	Froid = Color3.fromRGB(24, 102, 212),      Teal = Color3.fromRGB(42, 146, 248),
-	Menthe = Color3.fromRGB(162, 132, 212),    Or = Color3.fromRGB(252, 206, 36),
-	Horizon1 = Color3.fromRGB(12, 78, 178),    Horizon2 = Color3.fromRGB(28, 118, 226),
-	-- compatibilité avec les anciens modèles v3 (*_ancien)
-	Clair = Color3.fromRGB(190, 202, 236),     Blanc = Color3.fromRGB(224, 218, 200),
-	Gris = Color3.fromRGB(118, 134, 196),      Noir = Color3.fromRGB(20, 62, 148),
-	Rouge = Color3.fromRGB(214, 102, 86),      Orange = Color3.fromRGB(246, 130, 22),
-	Jaune = Color3.fromRGB(252, 206, 36),      Bleu = Color3.fromRGB(24, 102, 212),
-	Cyan = Color3.fromRGB(42, 146, 248),       Violet = Color3.fromRGB(162, 132, 212),
-	Rose = Color3.fromRGB(214, 102, 86),       Vert = Color3.fromRGB(36, 224, 130),
-	Corail = Color3.fromRGB(246, 130, 22),     Ciel = Color3.fromRGB(84, 168, 248),
-}
--- THÈME ARCADE v4 (2026-12-08, le user : « très saturé, bien éclairé mais pas éblouissant ») :
--- nil = chaque pièce lit sa propre couleur calibrée dans PALETTE_ARCADE (2 camps Chaud/Froid, sol gris-bleu doux,
--- zones vert menthe, murs bleu ardoise, skyline bleu profond, zéro surface blanche cramée).
-local THEME_ARCADE = nil
-local function couleurArcade(nom)
-	if THEME_ARCADE then
-		if THEME_ARCADE.panneau and string.find(nom, "Panneau", 1, true) then return THEME_ARCADE.panneau end
-		if THEME_ARCADE.pilastre and string.find(nom, "Pilastre", 1, true) then return THEME_ARCADE.pilastre end
-		if string.sub(nom, 1, 3) == "Sol" then return THEME_ARCADE.sol end
-		if string.sub(nom, 1, 4) == "Mur_" then return THEME_ARCADE.mur end
-		if string.sub(nom, 1, 4) == "Pad_" then return THEME_ARCADE.pad end
-		if string.find(nom, "PadAnneau", 1, true) or string.find(nom, "Fleche", 1, true) then return THEME_ARCADE.pad end
-		for _, mot in ipairs({ "_Niveau", "_Passerelle", "_Pente", "_Nid_", "_Rampe", "_Noir" }) do
-			if string.find(nom, mot, 1, true) then return THEME_ARCADE.plateforme end
-		end
-		return THEME_ARCADE.structure
-	end
-	if string.sub(nom, 1, 4) == "Pad_" then return PALETTE_ARCADE.Or end
-	for cle, c in pairs(PALETTE_ARCADE) do
-		if string.find(nom, "_" .. cle, 1, true) then return c end
-	end
-	if string.sub(nom, 1, 3) == "Sol" then return PALETTE_ARCADE.Sol end
-	if string.sub(nom, 1, 4) == "Mur_" then return PALETTE_ARCADE.Mur end
-	return PALETTE_ARCADE.Pierre
-end
-
--- Pose un modèle importé (ServerStorage.<nomSource>) comme map : remise à l'échelle grâce aux marqueurs,
--- couleurs, jump pads (trajectoire calculée vers leur Cible_X), murs invisibles.
--- quadrillage posé sur toutes les faces (petits carrés) : texture de grille de la Baseplate de Roblox
-local TEXTURE_BANDE = "rbxassetid://80560910566335" -- rayures de danger noires (blender/textures/bande_danger.png)
--- surfaces mates : MaterialVariant avec une carte de rugosité blanche (blender/textures/rugosite_mat.png) -> plus de reflet flou du soleil
+-- surfaces mates : MaterialVariant avec une carte de rugosité blanche (MaterialService.ArenaMat)
 local MATERIAU_MAT = "ArenaMat"
--- ATTENTION : un script en jeu n'a PAS le droit de régler un MaterialVariant (« lacking capability Plugin ») :
--- ça faisait planter tout le serveur au lancement (plus de partie, plus d'avatar). Le MaterialVariant « ArenaMat »
--- est donc créé une fois pour toutes dans la place (MaterialService, en mode édition) ; ici on ne fait que vérifier.
 if not game:GetService("MaterialService"):FindFirstChild(MATERIAU_MAT) then
 	warn("[SIX SHOTS] MaterialService." .. MATERIAU_MAT .. " manquant : surfaces non mates")
 	MATERIAU_MAT = ""
-end
--- SURFACES « CLASSIQUES » DE ROBLOX (2026-12-08, le user : « rajoute de la texture qualité, plus saturée, comme sur les
--- vidéos d'Arène des revolvers ») : Arène utilise les vieilles surfaces de Roblox : des STUDS sur les dessus (de loin,
--- des petits « L » foncés) et le treillis en LOSANGES (surface « Glue ») sur les côtés. Les pièces de la map importée
--- sont des MeshParts, qui n'ont pas de surfaces : on pose donc des Textures faites à partir des vraies tuiles de Roblox
--- (PlatformContent\pc\textures\studs.dds : tuile 0 = studs, tuile 4 = glue), converties en calque transparent qui marche
--- sur n'importe quelle couleur : ombres en noir + reflets en blanc faibles (studs : AUCUN reflet, sinon on voit des
--- carrés clairs ; sur Arène on ne voit que l'ombre en « L »). Fichiers : RobloxImports\surface_studs_v3.png /
--- surface_losanges_v2.png (faits avec ffmpeg, filtre geq). Une tuile = 2 x 2 studs.
--- Le dessus / les côtés sont choisis d'après la direction de la face DANS LE MONDE (les pièces importées sont tournées).
-local function poserSurfaces(partie, sansDessous)
-	local S = CONFIG.SURFACES
-	local nom = partie.Name
-	local losangesOk = string.sub(nom, 1, 4) == "Mur_" or string.find(nom, "_Mur", 1, true)
-		or string.find(nom, "_Panneau", 1, true) or string.find(nom, "_Pilastre", 1, true)
-		or string.find(nom, "_Rebord", 1, true) or string.find(nom, "_Pierre", 1, true)
-	for _, face in ipairs(Enum.NormalId:GetEnumItems()) do
-		local ny = partie.CFrame:VectorToWorldSpace(Vector3.FromNormalId(face)).Y
-		if sansDessous and ny < -0.6 then continue end -- dessous d'une pièce posée au sol : jamais vu
-		local dessus = ny > 0.6 -- sols, dessus des blocs, rampes
-		if not dessus and not losangesOk then continue end -- côtés propres et saturés sur les blocs colorés (façon Arène des revolvers)
-		nouveau("Texture", {
-			Name = "ArenaSurface", Face = face, Texture = dessus and S.studs or S.losanges,
-			StudsPerTileU = 2, StudsPerTileV = 2, Color3 = Color3.new(1, 1, 1),
-			Transparency = dessus and S.transStuds or S.transLosanges,
-		}, partie)
-	end
-end
-
-local function quadriller(partie, sansDessous)
-	local nom = partie.Name
-	if string.sub(nom, 1, 7) == "Bumper_" then return end -- coussins des murs : lisses (effet rembourré)
-	local bande = string.sub(nom, 1, 6) == "Bande_" -- bande des murs de limite : rayures de danger au lieu de la grille
-	if not bande and CONFIG.SURFACES then return poserSurfaces(partie, sansDessous) end
-	for _, face in ipairs(Enum.NormalId:GetEnumItems()) do
-		-- fluidité : pas de texture sur le dessous d'une pièce posée au sol (jamais visible)
-		if sansDessous and face == Enum.NormalId.Bottom then continue end
-		nouveau("Texture", {
-			Name = "ArenaGrille", Face = face, Texture = bande and TEXTURE_BANDE or CONFIG.TEXTURE_GRILLE,
-			StudsPerTileU = CONFIG.TAILLE_CARREAU, StudsPerTileV = CONFIG.TAILLE_CARREAU,
-			Color3 = Color3.new(0, 0, 0), Transparency = bande and 0.05 or 0.75, -- traits = la couleur du bloc en plus foncé (style cartoon)
-		}, partie)
-	end
-end
-
--- moitié de la hauteur RÉELLE (axe Y du monde) d'une pièce, même tournée
-local function demiHauteur(c)
-	local _, _, _, _, _, _, r10, r11, r12 = c.CFrame:GetComponents()
-	return 0.5 * (math.abs(r10) * c.Size.X + math.abs(r11) * c.Size.Y + math.abs(r12) * c.Size.Z)
-end
-
--- JUMP PAD MODERNE (demande du user 2026-12-05 : jaune + gris-noir comme la plateforme centrale) : disque gris
--- foncé mat, 2 anneaux néon jaunes (celui de la map + un plus petit), pastille jaune au centre, lumière jaune et
--- petites particules qui montent (on voit de loin que ça propulse). Le socle et les flèches viennent de la map.
-local function decorerPad(pad, anneaux, dossier)
-	local jaune = THEME_ARCADE and THEME_ARCADE.pad or PALETTE_ARCADE.Jaune
-	pad.Material = Enum.Material.SmoothPlastic
-	pad.MaterialVariant = MATERIAU_MAT
-	pad.Color = Color3.fromRGB(58, 60, 68)
-	local centre = pad.Position
-	local dessus = centre.Y + demiHauteur(pad)
-	local function deco(p)
-		p.Anchored = true
-		p.CanCollide = false
-		p.CanQuery = false
-		p.CanTouch = false
-		p.CastShadow = false
-		p.Parent = dossier
-		return p
-	end
-	-- anneau de la map le plus proche -> copie 2 fois plus petite posée sur le disque
-	local proche, dmin = nil, math.huge
-	for _, a in ipairs(anneaux) do
-		local d = Vector2.new(a.Position.X - centre.X, a.Position.Z - centre.Z).Magnitude
-		if d < dmin then proche, dmin = a, d end
-	end
-	if proche and dmin < 3 then
-		local petit = proche:Clone()
-		petit.Name = "Neon_PadAnneauInterieur"
-		petit.Size = Vector3.new(proche.Size.X * 0.5, proche.Size.Y, proche.Size.Z * 0.5)
-		petit.CFrame = proche.CFrame.Rotation + Vector3.new(centre.X, dessus + 0.03, centre.Z)
-		petit.Color = jaune
-		deco(petit)
-	end
-	local pastille = Instance.new("Part")
-	pastille.Name = "Neon_PadCentre"
-	pastille.Shape = Enum.PartType.Cylinder
-	pastille.Size = Vector3.new(0.08, 1.2, 1.2)
-	pastille.CFrame = CFrame.new(centre.X, dessus + 0.04, centre.Z) * CFrame.Angles(0, 0, math.pi / 2)
-	pastille.Material = Enum.Material.Neon
-	pastille.Color = jaune
-	deco(pastille)
-	nouveau("PointLight", { Color = jaune, Range = 12, Brightness = 1.4, Shadows = false }, pastille)
-	-- particules : petits carrés jaunes qui montent du disque
-	local zone = Instance.new("Part")
-	zone.Name = "PadParticules"
-	zone.Size = Vector3.new(3.4, 0.05, 3.4)
-	zone.CFrame = CFrame.new(centre.X, dessus + 0.1, centre.Z)
-	zone.Transparency = 1
-	deco(zone)
-	nouveau("ParticleEmitter", {
-		Color = ColorSequence.new(jaune), LightEmission = 1, LightInfluence = 0,
-		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 0) }),
-		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1) }),
-		Lifetime = NumberRange.new(0.5, 0.8), Rate = 14, Speed = NumberRange.new(6, 9),
-		EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(4, 4),
-	}, zone)
-end
-
-local function poserMapImportee(t, nomSource, demi)
-	local source = ServerStorage:FindFirstChild(nomSource)
-	if not source then error(nomSource .. " absente de ServerStorage (importe le .fbx et renomme-le " .. nomSource .. ")") end
-	local pieces = {}
-	for _, o in ipairs(source:GetDescendants()) do
-		if o:IsA("BasePart") then table.insert(pieces, o) end
-	end
-	local function trouver(debut)
-		for _, p in ipairs(pieces) do
-			if string.sub(p.Name, 1, #debut) == debut then return p end
-		end
-		return nil
-	end
-	local mO, mE, mH = trouver("Marqueur_Origine"), trouver("Marqueur_Echelle"), trouver("Marqueur_Haut")
-	if not (mO and mE and mH) then error("marqueurs introuvables dans " .. nomSource) end
-	local origine = mO.Position
-	local versEchelle = mE.Position - origine
-	local k = 100 / versEchelle.Magnitude -- 100 unités Blender = 100 studs
-	local droite = versEchelle.Unit
-	local haut = mH.Position - origine
-	haut = (haut - droite * haut:Dot(droite)).Unit
-	local repere = CFrame.fromMatrix(origine, droite, haut)
-	local function versMonde(pos) return t.O + repere:PointToObjectSpace(pos) * k end
-
-	local cibles = {}
-	for _, p in ipairs(pieces) do
-		local lettre = string.match(p.Name, "^Cible_(%a+)")
-		if lettre then cibles[lettre] = versMonde(p.Position) end
-	end
-	local padsPoses, anneauxPoses, niveauxPoses = {}, {}, {}
-	for _, p in ipairs(pieces) do
-		local n = p.Name
-		if string.sub(n, 1, 9) ~= "Marqueur_" and string.sub(n, 1, 6) ~= "Cible_" then
-			local c = p:Clone()
-			for _, enfant in ipairs(c:GetChildren()) do
-				if not enfant:IsA("Attachment") then enfant:Destroy() end
-			end
-			local loc = repere:ToObjectSpace(p.CFrame)
-			c.Size = p.Size * k
-			c.CFrame = CFrame.new(t.O + loc.Position * k) * loc.Rotation
-			c.Anchored = true
-			if c:IsA("MeshPart") then c.TextureID = "" end
-			c.Color = couleurArcade(n)
-			local horizon = string.sub(n, 1, 8) == "Horizon_"
-			local decoSol = string.sub(n, 1, 8) == "DecoSol_"
-			local neon = string.sub(n, 1, 5) == "Neon_" or string.sub(n, 1, 4) == "Pad_"
-			c.Material = neon and Enum.Material.Neon or Enum.Material.SmoothPlastic
-			c.MaterialVariant = neon and "" or MATERIAU_MAT
-			c.CastShadow = false -- map sans ombres (rendu clair et net) : en plus c'est moins cher
-			if horizon or decoSol then
-				-- décor hors-arène / marquages au sol affleurants : zéro collision (aucune marche en glissade)
-				c.CanCollide = false
-				c.CanQuery = false
-				c.CanTouch = false
-			else
-				c.CanTouch = string.sub(n, 1, 4) == "Pad_"
-			end
-			local auSol = c.Position.Y - c.Size.Y / 2 <= t.O.Y + 0.2
-			local petitDeco = decoSol and (string.find(n, "Fleche", 1, true) or string.find(n, "Bande", 1, true))
-			if not neon and not horizon and not petitDeco and CONFIG.TEXTURE_GRILLE ~= "" then quadriller(c, auSol) end
-			c.EnableFluidForces = false
-			if string.sub(n, 1, 4) == "Pad_" then table.insert(padsPoses, c) end
-			if string.find(n, "PadAnneau", 1, true) then table.insert(anneauxPoses, c) end
-			if string.find(n, "_Niveau", 1, true) then table.insert(niveauxPoses, c) end
-			c.Parent = t.dossier
-		end
-	end
-	-- JUMP PADS (demande du user 2026-12-05) : TOUS envoient au CENTRE de la plateforme la plus haute du milieu de
-	-- la map, quelle que soit la façon d'arriver dessus (de côté, en glissade, en sautant). Le vol lui-même est
-	-- piloté image par image (volPad / posVol : client pour les joueurs, serveur pour les bots).
-	local cibleCentre
-	for _, c in ipairs(niveauxPoses) do
-		local dessus = c.Position.Y + demiHauteur(c)
-		if Vector2.new(c.Position.X - t.O.X, c.Position.Z - t.O.Z).Magnitude < 30 and (not cibleCentre or dessus > cibleCentre.Y) then
-			cibleCentre = Vector3.new(c.Position.X, dessus, c.Position.Z)
-		end
-	end
-	if not cibleCentre then -- map sans étage au milieu : on garde la cible posée dans Blender
-		for _, l in pairs(cibles) do cibleCentre = l - Vector3.new(0, 0.6, 0) break end
-	end
-	for _, pad in ipairs(padsPoses) do
-		if cibleCentre then
-			pad:SetAttribute("Cible", cibleCentre + Vector3.new(0, 3, 0)) -- 3 = centre du perso au-dessus du sol
-			CollectionService:AddTag(pad, "ArenaPad")
-		end
-		local ok, err = pcall(decorerPad, pad, anneauxPoses, t.dossier)
-		if not ok then warn("[SIX SHOTS] décor du jump pad :", err) end
-	end
-	-- murs invisibles collés PILE contre la face intérieure des murs de la map (pas de décalage) :
-	-- leur face intérieure est à « demi », ils sont épais de 4 vers l'extérieur et montent très haut
-	demi = demi or 56
-	local ep = 4
-	for _, m in ipairs({ { 0, -(demi + ep / 2), demi * 2 + ep * 2, ep }, { 0, demi + ep / 2, demi * 2 + ep * 2, ep },
-		{ -(demi + ep / 2), 0, ep, demi * 2 + ep * 2 }, { demi + ep / 2, 0, ep, demi * 2 + ep * 2 } }) do
-		local inv = t.b(m[3], 300, m[4], m[1], 150, m[2], Color3.new(1, 1, 1), nil, 0, nil, "MurInvisible")
-		inv.Transparency = 1
-		inv.CanQuery = false
-		inv.CastShadow = false
-	end
 end
 
 -- Chaque map : nom, petite description, couleur (pour les cartes du vote), lumière, et fonction qui la construit.
 local CARTES = {
 	{
-		id = "Dunes", nom = "DUNES", desc = "Desert village", couleur = "#E0A85A",
-		lumiere = { heure = 14.5, eclat = 3, ambiance = Color3.fromRGB(140, 115, 90), dehors = Color3.fromRGB(180, 155, 120), densite = 0.24, atm = Color3.fromRGB(245, 215, 170), decay = Color3.fromRGB(210, 150, 100), brume = 0.4, saturation = 0.3, contraste = 0.18, teinte = Color3.fromRGB(255, 244, 225), expo = 0.15, nuages = 0.4 },
+		id = "Toybox", nom = "TOYBOX", desc = "Retro brick fortress", couleur = "#26E85F",
+		demi = 120,
+		-- DA "Pixel / Classic LEGO / Retro Toybox modernisé" : ciel aqua-cyan lumineux, ombres bleu-lavande fraîches
+		-- et lumineuses (jamais noires ni grises), éclat discret sur les créneaux blancs, zéro reflet éblouissant.
+		lumiere = {
+			surMesure = true,
+			heure = 14.1, latitude = 34, eclat = 2.55,
+			ambiance = Color3.fromRGB(124, 148, 224),
+			dehors = Color3.fromRGB(138, 162, 234),
+			shiftHaut = Color3.fromRGB(255, 250, 236),
+			shiftBas = Color3.new(0, 0, 0),
+			envDiff = 0.08, envSpec = 0,
+			ombres = true, ombre = 0.22,
+			densite = 0.15, offset = 0.26,
+			atm = Color3.fromRGB(64, 244, 252),
+			decay = Color3.fromRGB(18, 226, 250),
+			brume = 0.22, glare = 0,
+			saturation = 0.24, contraste = 0.10, luminosite = 0.01,
+			teinte = Color3.new(1, 1, 1), expo = 0.02,
+			nuages = 0.50, nuagesCouleur = Color3.fromRGB(250, 254, 255),
+			bloom = { 0.08, 16, 1.85 }, rayons = 0.015,
+			ciel = {
+				cote = "rbxassetid://85911128924353",
+				haut = "rbxassetid://83578194614529",
+				bas = "rbxassetid://79287996394018",
+			},
+		},
+		-- 16 spawns équilibrés en périphérie à l'abri des lignes directes (tous orientés vers Mid par choisirSpawn)
+		spawnsPerso = {
+			-- Flancs & cour du Château Nord
+			Vector3.new(-86, 3.2, -96), Vector3.new(86, 3.2, -96),
+			Vector3.new(-78, 3.2, -62), Vector3.new(78, 3.2, -62),
+			Vector3.new(-22, 15.2, -98), Vector3.new(22, 15.2, -98),
+			-- Flancs Tour Squelette Est
+			Vector3.new(106, 3.2, -26), Vector3.new(106, 3.2, 24),
+			Vector3.new(104, 3.2, 54),
+			-- Sud-Est, Canyon Mesa & Pont Arqué
+			Vector3.new(64, 3.2, 100), Vector3.new(-2, 3.2, 100),
+			Vector3.new(44, 3.2, 102),
+			-- Flanc & terrasse Mesa Sud-Ouest
+			Vector3.new(-106, 3.2, 44), Vector3.new(-56, 21.2, 92),
+			-- Colline Voxel Verte & Ruine Ouest
+			Vector3.new(-91, 11.2, -26), Vector3.new(-91, 11.2, 22),
+		},
 		construire = function(t)
-			local sable, adobe, adobe2 = Color3.fromRGB(226, 196, 140), Color3.fromRGB(214, 172, 120), Color3.fromRGB(190, 148, 102)
-			local toiles = { Color3.fromRGB(190, 60, 50), Color3.fromRGB(40, 110, 150), Color3.fromRGB(230, 180, 60), Color3.fromRGB(70, 140, 90) }
-			t.sol(130, sable, M.Sand)
-			t.murs(56, 14, adobe2, M.Sandstone)
+			local dossier, O = t.dossier, t.O
+			local S = CONFIG.SURFACES
+			local TEX_STUDS = S and S.studs or "rbxassetid://90519024377885"
+			local TEX_LOS = S and S.losanges or "rbxassetid://90602027965186"
+			local TRANS_STUDS = S and S.transStuds or 0.42
+			local TRANS_LOS = S and S.transLosanges or 0.54
+
+			-- Palette codée par quartier (exactement celle de la DA LEGO / Pixel Retro Toybox)
+			local C = {
+				herbe     = Color3.fromRGB(38, 232, 95),   -- #26E85F pelouse électrique
+				herbe2    = Color3.fromRGB(48, 208, 88),   -- #30D058 strates colline verte
+				creme     = Color3.fromRGB(242, 233, 200), -- #F2E9C8 place centrale & chemins
+				lavande   = Color3.fromRGB(165, 175, 205), -- #A5AFCD bordures dalles & pieds trampolines
+				cobalt    = Color3.fromRGB(25, 85, 195),   -- #1955C3 sols & grands escaliers château
+				murCh     = Color3.fromRGB(152, 164, 208), -- #98A4D0 murs château & enceinte
+				blanc     = Color3.fromRGB(246, 249, 255), -- #F6F9FF créneaux blancs & cadres écrans
+				blancSoc  = Color3.fromRGB(220, 228, 246), -- #DCE4F6 socles écrans rétro
+				brique    = Color3.fromRGB(218, 112, 54),  -- #DA7036 chemins de ronde château
+				orange    = Color3.fromRGB(245, 128, 32),  -- #F58020 strate haute mesa
+				terre     = Color3.fromRGB(205, 88, 52),   -- #CD5834 strate moyenne mesa
+				ocre      = Color3.fromRGB(168, 102, 72),  -- #A86648 strate basse mesa
+				ruine     = Color3.fromRGB(198, 69, 58),   -- #C6453A ruine briques rouges ouest
+				bleuRoi   = Color3.fromRGB(18, 72, 180),   -- #1248B4 ossature tour squelette
+				bleuCiel  = Color3.fromRGB(45, 155, 235),  -- #2D9BEB piliers & poutres tour/passerelles
+				dalleTour = Color3.fromRGB(242, 242, 246), -- #F2F2F6 plateformes claires tour
+				jaune     = Color3.fromRGB(255, 210, 28),  -- #FFD21C rampes, escaliers, pont & passerelles
+				bandeJ    = Color3.fromRGB(250, 205, 30),  -- #FACD1E bande jaune continue mur périmétrique
+				tronc     = Color3.fromRGB(142, 87, 54),   -- #8E5736 tronc arbres LEGO
+				feuille   = Color3.fromRGB(88, 224, 60),   -- #58E03C feuillage vert pomme
+				feuille2  = Color3.fromRGB(62, 196, 56),   -- #3EC438 feuillage vert pomme haut
+				ecran     = Color3.fromRGB(20, 42, 82),    -- #142A52 écran bleu-nuit ardoise
+				trampOr   = Color3.fromRGB(255, 165, 20),  -- #FFA514 anneau extérieur trampoline
+				trampBleu = Color3.fromRGB(18, 78, 175),   -- #124EAF centre trampoline bleu nuit saturé
+				trampCyan = Color3.fromRGB(60, 210, 255),  -- #3CD2FF liseré cyan trampoline
+				skyline   = Color3.fromRGB(16, 70, 182),   -- #1046B6 méga-château & tours hors-map
+				skyline2  = Color3.fromRGB(24, 88, 204),   -- #1858CC second plan tours hors-map
+			}
+
+			local function ajouterTex(p, face, texId, trans, tile)
+				nouveau("Texture", {
+					Name = "ArenaSurface", Face = face, Texture = texId,
+					StudsPerTileU = tile or 2, StudsPerTileV = tile or 2,
+					Color3 = Color3.new(1, 1, 1), Transparency = trans,
+				}, p)
+			end
+
+			-- Brique LEGO générique : faces verticales lisses & mates, dessus à studs (ou losanges pour chemins de ronde)
+			-- opts : { motif = "studs"|"losanges"|"aucun", col = bool, query = bool, ombre = bool, nom = string, ry = rad, losFace = NormalId }
+			local function brique(sx, sy, sz, x, baseY, z, couleur, opts)
+				opts = opts or {}
+				local p = Instance.new("Part")
+				p.Name = opts.nom or "Brique"
+				p.Anchored = true
+				p.Size = Vector3.new(sx, sy, sz)
+				local cf = CFrame.new(O + Vector3.new(x, baseY + sy / 2, z))
+				if opts.ry and opts.ry ~= 0 then cf = cf * CFrame.Angles(0, opts.ry, 0) end
+				p.CFrame = cf
+				p.Color = couleur
+				p.Material = M.SmoothPlastic
+				p.MaterialVariant = MATERIAU_MAT
+				p.TopSurface = Enum.SurfaceType.Smooth
+				p.BottomSurface = Enum.SurfaceType.Smooth
+				p.CanCollide = opts.col ~= false
+				p.CanQuery = opts.query ~= false
+				p.CanTouch = opts.touch == true
+				p.CastShadow = opts.ombre ~= false
+				p.EnableFluidForces = false
+				local motif = opts.motif or "studs"
+				if motif == "studs" then
+					ajouterTex(p, Enum.NormalId.Top, TEX_STUDS, TRANS_STUDS, 2)
+				elseif motif == "losanges" then
+					ajouterTex(p, Enum.NormalId.Top, TEX_LOS, TRANS_LOS, 2)
+				end
+				if opts.losFace then
+					ajouterTex(p, opts.losFace, TEX_LOS, 0.68, 2)
+				end
+				p.Parent = dossier
+				return p
+			end
+
+			-- Rampe de collision invisible ultra-fluide pour glisser sur tous les escaliers sans jamais bloquer
+			-- dir = "-Z" | "+Z" | "+X" | "-X" (direction vers laquelle l'escalier MONTE)
+			local function coinGlisse(x, baseY, z, largeur, hauteur, longueur, dir)
+				local w = Instance.new("WedgePart")
+				w.Name = "RampeGlisse"
+				w.Anchored = true
+				w.Transparency = 1
+				w.CanCollide = true
+				w.CanQuery = false
+				w.CanTouch = false
+				w.CastShadow = false
+				w.EnableFluidForces = false
+				local ry = 0
+				if dir == "-Z" then ry = math.pi
+				elseif dir == "+X" then ry = math.pi / 2
+				elseif dir == "-X" then ry = -math.pi / 2 end
+				w.Size = Vector3.new(largeur, hauteur, longueur)
+				w.CFrame = CFrame.new(O + Vector3.new(x, baseY + hauteur / 2, z)) * CFrame.Angles(0, ry, 0)
+				w.Parent = dossier
+				return w
+			end
+
+			-- Escalier LEGO : marches discrètes à studs (CanCollide=false, CanQuery=true) + rampe invisible collée dessus
+			-- ouvert = true : marches aériennes (ép. 2.2) + dalle inclinée fine (on passe LIBREMENT dessous : pont arqué & tour !)
+			local function escalier(x0, baseY, z0, largeur, nb, hMarche, profMarche, dir, couleur, motif, ouvert)
+				local dx, dz = 0, 0
+				if dir == "-Z" then dz = -1
+				elseif dir == "+Z" then dz = 1
+				elseif dir == "+X" then dx = 1
+				elseif dir == "-X" then dx = -1 end
+				local longTot = nb * profMarche
+				local hautTot = nb * hMarche
+				for i = 1, nb do
+					local d = (i - 0.5) * profMarche
+					local cx = x0 + dx * d
+					local cz = z0 + dz * d
+					local sx = (dx ~= 0) and profMarche or largeur
+					local sz = (dz ~= 0) and profMarche or largeur
+					if ouvert then
+						local epM = hMarche + 0.6
+						local yBas = baseY + i * hMarche - epM
+						brique(sx, epM, sz, cx, yBas, cz, couleur, { col = false, query = true, motif = motif or "studs", nom = "Marche" })
+					else
+						brique(sx, i * hMarche, sz, cx, baseY, cz, couleur, { col = false, query = true, motif = motif or "studs", nom = "Marche" })
+					end
+				end
+				local mx = x0 + dx * (longTot / 2)
+				local mz = z0 + dz * (longTot / 2)
+				if ouvert then
+					local L = math.sqrt(longTot * longTot + hautTot * hautTot)
+					local a = math.atan2(hautTot, longTot)
+					local ry = 0
+					if dir == "-Z" then ry = math.pi
+					elseif dir == "+X" then ry = math.pi / 2
+					elseif dir == "-X" then ry = -math.pi / 2 end
+					local slab = Instance.new("Part")
+					slab.Name = "RampeGlisse"
+					slab.Anchored = true
+					slab.Transparency = 1
+					slab.CanCollide = true
+					slab.CanQuery = false
+					slab.CanTouch = false
+					slab.CastShadow = false
+					slab.EnableFluidForces = false
+					slab.Size = Vector3.new(largeur, 0.8, L)
+					slab.CFrame = CFrame.new(O + Vector3.new(mx, baseY + hautTot / 2 - 0.15, mz)) * CFrame.Angles(0, ry, 0) * CFrame.Angles(-a, 0, 0)
+					slab.Parent = dossier
+				else
+					coinGlisse(mx, baseY, mz, largeur, hautTot, longTot, dir)
+				end
+			end
+
+			-- Rangée de créneaux blancs purs sur un parapet (hauteur calibrée pour tirer proprement entre les merlons)
+			local function creneaux(x1, z1, x2, z2, baseY, ep, pas)
+				local lenX, lenZ = math.abs(x2 - x1), math.abs(z2 - z1)
+				local estX = lenX >= lenZ
+				local L = math.max(lenX, lenZ)
+				local mx, mz = (x1 + x2) / 2, (z1 + z2) / 2
+				-- Parapet blanc continu
+				brique(estX and L or ep, 1.6, estX and ep or L, mx, baseY, mz, C.blanc, { nom = "Parapet" })
+				-- Merlons blancs réguliers sur la grille
+				pas = pas or 8
+				local n = math.floor(L / pas)
+				for i = 0, n do
+					local u = -L / 2 + 2 + i * pas
+					if u <= L / 2 - 2 then
+						local px = estX and (mx + u) or mx
+						local pz = estX and mz or (mz + u)
+						brique(estX and 4 or ep, 2.4, estX and ep or 4, px, baseY + 1.6, pz, C.blanc, { nom = "Creneau" })
+					end
+				end
+			end
+
+			-------------------------------------------------------------------
+			-- 1. TERRAIN DE BASE (PELOUSE ÉLECTRIQUE) & PLACE CENTRALE CRÈME
+			-------------------------------------------------------------------
+			brique(240, 4, 240, 0, -4, 0, C.herbe, { nom = "SolPelouse", ombre = false })
+			-- Jupes de pelouse hors-arène (zéro vide autour du diorama, zéro chevauchement)
+			brique(560, 4, 160, 0, -4.1, -200, C.herbe2, { col = false, query = false, ombre = false, nom = "SolHorizon" })
+			brique(560, 4, 160, 0, -4.1, 200, C.herbe2, { col = false, query = false, ombre = false, nom = "SolHorizon" })
+			brique(160, 4, 240, -200, -4.1, 0, C.herbe2, { col = false, query = false, ombre = false, nom = "SolHorizon" })
+			brique(160, 4, 240, 200, -4.1, 0, C.herbe2, { col = false, query = false, ombre = false, nom = "SolHorizon" })
+
+			-- Place centrale crème (#F2E9C8) bordée de dalles gris-lavande (#A5AFCD), zéro collision (glissades 100% fluides)
+			brique(96, 0.14, 92, 0, 0, 0, C.creme, { col = false, query = false, ombre = false, nom = "PlaceCreme" })
+			brique(104, 0.10, 4, 0, 0, -48, C.lavande, { col = false, query = false, ombre = false, nom = "BordPlace" })
+			brique(104, 0.10, 4, 0, 0, 48, C.lavande, { col = false, query = false, ombre = false, nom = "BordPlace" })
+			brique(4, 0.10, 92, -50, 0, 0, C.lavande, { col = false, query = false, ombre = false, nom = "BordPlace" })
+			brique(4, 0.10, 92, 50, 0, 0, C.lavande, { col = false, query = false, ombre = false, nom = "BordPlace" })
+
+			-- 3 chemins crème rayonnants (Est vers Tour, Ouest vers Ruine/Colline, Sud vers Canyon Mesa)
+			brique(16, 0.14, 18, 56, 0, 2, C.creme, { col = false, query = false, ombre = false, nom = "CheminEst" })
+			brique(16, 0.10, 2, 56, 0, -8, C.lavande, { col = false, query = false, ombre = false, nom = "BordChemin" })
+			brique(16, 0.10, 2, 56, 0, 12, C.lavande, { col = false, query = false, ombre = false, nom = "BordChemin" })
+
+			brique(20, 0.14, 18, -58, 0, 2, C.creme, { col = false, query = false, ombre = false, nom = "CheminOuest" })
+			brique(20, 0.10, 2, -58, 0, -8, C.lavande, { col = false, query = false, ombre = false, nom = "BordChemin" })
+			brique(20, 0.10, 2, -58, 0, 12, C.lavande, { col = false, query = false, ombre = false, nom = "BordChemin" })
+
+			brique(20, 0.14, 62, -2, 0, 77, C.creme, { col = false, query = false, ombre = false, nom = "CheminSud" })
+			brique(2, 0.10, 58, -13, 0, 77, C.lavande, { col = false, query = false, ombre = false, nom = "BordChemin" })
+			brique(2, 0.10, 58, 9, 0, 77, C.lavande, { col = false, query = false, ombre = false, nom = "BordChemin" })
+
+			-- Micro-covers bas tactiques sur la place centrale (duels rapides, visibilité intacte)
+			brique(10, 1.5, 10, 0, 0, 2, C.lavande, { nom = "SocleMid" })
+			brique(6, 1.5, 6, 0, 1.5, 2, C.creme, { nom = "SocleMid2" })
+			brique(3, 1.5, 3, 0, 3.0, 2, C.jaune, { nom = "SocleMidCap" })
+			for _, mc in ipairs({
+				{ -18, -14, C.cobalt, C.blanc }, { 18, -14, C.cobalt, C.blanc },
+				{ -18, 18, C.orange, C.jaune },  { 18, 18, C.orange, C.jaune },
+			}) do
+				local sx = mc[1] > 0 and -1 or 1
+				brique(10, 3.6, 3, mc[1], 0, mc[2], C.creme, { nom = "MicroCover" })
+				brique(10, 0.9, 3, mc[1], 3.6, mc[2], mc[3], { nom = "MicroCoverCap" })
+				brique(4, 2.4, 4, mc[1] + sx * 4, 0, mc[2] + (mc[2] > 0 and -2.5 or 2.5), mc[4], { nom = "MicroCoverBloc" })
+			end
+
+			-- Plaques & briques LEGO décoratives éparpillées au sol (CanCollide=false : glissades 100% libres)
+			for _, pl in ipairs({
+				{ -10, -28, 6, 4, C.lavande }, { -16, -24, 4, 4, C.cobalt }, { 12, -30, 8, 4, C.lavande },
+				{ 18, -24, 4, 4, C.cobalt },   { -4, -36, 4, 6, C.cobalt },  { 8, -18, 4, 4, C.jaune },
+				{ -26, -6, 6, 4, C.lavande },  { -28, 4, 4, 4, C.orange },   { -24, 10, 4, 6, C.lavande },
+				{ 26, -6, 6, 4, C.lavande },   { 30, 6, 4, 4, C.bleuCiel },  { 24, 14, 6, 4, C.jaune },
+				{ -8, 28, 8, 4, C.lavande },   { -14, 34, 4, 4, C.orange },  { 6, 32, 6, 4, C.lavande },
+				{ 14, 28, 4, 4, C.jaune },     { -38, -8, 4, 4, C.cobalt },  { 38, -8, 4, 4, C.cobalt },
+				{ -42, 16, 6, 4, C.lavande },  { 42, 14, 4, 4, C.jaune },    { 0, -20, 4, 4, C.lavande },
+				{ -8, 12, 4, 4, C.cobalt },    { 10, 8, 4, 4, C.orange },    { -44, -38, 6, 4, C.cobalt },
+				{ 44, -38, 6, 4, C.cobalt },   { -6, 42, 6, 4, C.orange },
+			}) do
+				brique(pl[3], 0.34, pl[4], pl[1], 0.10, pl[2], pl[5], { col = false, query = false, ombre = false, nom = "PlaqueLego" })
+			end
+
+			-------------------------------------------------------------------
+			-- 2. TRAMPOLINES (4 JUMP PADS LEGO ICONIQUES AUX CARREFOURS DE MID)
+			-------------------------------------------------------------------
+			local function trampoline(x, z, cibleLocal, idx)
+				-- 4 petits pieds gris-lavande bien visibles sur le pourtour (non-bloquants en glissade)
+				for _, f in ipairs({ { -6.0, -6.0 }, { 6.0, -6.0 }, { -6.0, 6.0 }, { 6.0, 6.0 } }) do
+					brique(2.4, 2.0, 2.4, x + f[1], 0, z + f[2], C.lavande, { col = false, query = false, motif = "aucun", nom = "PiedTrampoline" })
+				end
+				-- Anneau extérieur orange-or en briques LEGO pixelisées (12 segments octogonaux/ronds à studs)
+				for i = 0, 11 do
+					local a = i * (math.pi * 2 / 12)
+					local rx = x + math.cos(a) * 7.8
+					local rz = z + math.sin(a) * 7.8
+					brique(4.6, 1.0, 2.6, rx, 1.6, rz, C.trampOr, {
+						ry = -a + math.pi / 2, col = false, query = true, nom = "AnneauTrampoline",
+					})
+				end
+				-- Toile centrale bleu nuit saturé (calibrée pile dans l'anneau orange, zéro débordement)
+				brique(12.6, 0.7, 8.6, x, 1.75, z, C.trampBleu, { col = false, query = true, motif = "aucun", nom = "CentreTrampoline" })
+				brique(8.6, 0.7, 12.6, x, 1.75, z, C.trampBleu, { col = false, query = true, motif = "aucun", nom = "CentreTrampoline" })
+				brique(10.8, 0.68, 10.8, x, 1.76, z, C.trampBleu, { ry = math.pi / 4, col = false, query = true, motif = "aucun", nom = "CentreTrampoline" })
+				-- Liseré intérieur cyan lumineux (#3CD2FF) parfaitement affleurant à l'anneau orange
+				local lisere = Instance.new("Part")
+				lisere.Name = "TrampolineCyan_" .. idx
+				lisere.Anchored = true
+				lisere.Shape = Enum.PartType.Cylinder
+				lisere.Size = Vector3.new(0.14, 13.0, 13.0)
+				lisere.CFrame = CFrame.new(O + Vector3.new(x, 2.48, z)) * CFrame.Angles(0, 0, math.pi / 2)
+				lisere.Color = C.trampCyan
+				lisere.Material = M.Neon
+				lisere.CanCollide = false
+				lisere.CanQuery = false
+				lisere.CanTouch = false
+				lisere.CastShadow = false
+				lisere.Parent = dossier
+				-- Disque bleu nuit interne au-dessus du cyan -> anneau cyan net de 0.7 stud !
+				local coeur = Instance.new("Part")
+				coeur.Name = "TrampolineCoeur_" .. idx
+				coeur.Anchored = true
+				coeur.Shape = Enum.PartType.Cylinder
+				coeur.Size = Vector3.new(0.18, 11.6, 11.6)
+				coeur.CFrame = CFrame.new(O + Vector3.new(x, 2.49, z)) * CFrame.Angles(0, 0, math.pi / 2)
+				coeur.Color = C.trampBleu
+				coeur.Material = M.SmoothPlastic
+				coeur.MaterialVariant = MATERIAU_MAT
+				coeur.CanCollide = false
+				coeur.CanQuery = false
+				coeur.CanTouch = false
+				coeur.CastShadow = false
+				coeur.Parent = dossier
+
+				-- Zone déclencheur ArenaPad (pilotée par ClientJeu + bots serveur)
+				local pad = Instance.new("Part")
+				pad.Name = "Pad_" .. idx
+				pad.Anchored = true
+				pad.Size = Vector3.new(14, 0.8, 14)
+				pad.CFrame = CFrame.new(O + Vector3.new(x, 2.15, z))
+				pad.Transparency = 1
+				pad.CanCollide = true
+				pad.CanQuery = false
+				pad.CanTouch = true
+				pad.CastShadow = false
+				pad.EnableFluidForces = false
+				pad:SetAttribute("Cible", O + cibleLocal)
+				pad.Parent = dossier
+				CollectionService:AddTag(pad, "ArenaPad")
+
+				-- Particules cyan/or discrètes qui montent pour signaler le rebond de loin
+				nouveau("ParticleEmitter", {
+					Color = ColorSequence.new(C.trampCyan, C.trampOr),
+					LightEmission = 0.85, LightInfluence = 0,
+					Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0) }),
+					Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) }),
+					Lifetime = NumberRange.new(0.55, 0.9), Rate = 10, Speed = NumberRange.new(7, 11),
+					EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(8, 8),
+				}, pad)
+				-- Son de rebond 3D propre (Creator Store gratuit : Cartoon Spring Bounce)
+				nouveau("Sound", {
+					Name = "SonRebond", SoundId = "rbxassetid://6075441854",
+					Volume = 0.55, PlaybackSpeed = 1.12, RollOffMaxDistance = 80,
+				}, pad)
+			end
+
+			trampoline(-34, -26, Vector3.new(-48, 23.2, -86), 1) -- -> Rempart Ouest Château
+			trampoline(34, -26,  Vector3.new(48, 23.2, -86),  2) -- -> Rempart Est Château
+			trampoline(34, 30,   Vector3.new(76, 23.2, 2),    3) -- -> Tour Squelette Niveau 2
+			trampoline(-34, 32,  Vector3.new(-44, 21.2, 88),  4) -- -> Crête Haute Mesa Sud
+
+			-------------------------------------------------------------------
+			-- 3. NORD : LA FORTERESSE LEGO (BLEU COBALT / LAVANDE / BLANC / BRIQUE)
+			-------------------------------------------------------------------
+			-- Grand escalier bleu cobalt (#1955C3) descendant vers Mid (Z = -46 -> -66, Y = 0 -> 8)
+			escalier(0, 0, -46, 108, 4, 2, 5, "-Z", C.cobalt)
+			brique(116, 8, 10, 0, 0, -71, C.cobalt, { nom = "EsplanadeChateau" })
+			-- Joues latérales cobalt encadrant le grand escalier
+			brique(4, 8, 20, -56, 0, -56, C.cobalt, { nom = "JoueEscalier" })
+			brique(4, 8, 20, 56, 0, -56, C.cobalt, { nom = "JoueEscalier" })
+
+			-- Escalier central gris-lavande montant dans la cour intérieure (Y = 8 -> 12)
+			escalier(0, 8, -66, 24, 4, 1, 2.5, "-Z", C.murCh)
+
+			-- Cour intérieure surélevée bleu cobalt (Y = 12)
+			brique(88, 12, 34, 0, 0, -93, C.cobalt, { nom = "CourChateau" })
+			-- Cover central de la cour + galerie arrière + banc en brique
+			brique(14, 3.6, 6, 0, 12, -92, C.murCh, { nom = "BastionCour" })
+			brique(14, 1.0, 6, 0, 15.6, -92, C.blanc, { nom = "BastionCourCap" })
+			brique(48, 2, 8, 0, 12, -106, C.cobalt, { nom = "GalerieArriere" })
+			brique(18, 2.4, 3, 0, 14, -108, C.brique, { nom = "BancBrique", motif = "losanges" })
+
+			-- 2 escaliers intérieurs de la cour vers les chemins de ronde (Y = 12 -> 20)
+			escalier(-34, 12, -94, 8, 4, 2, 3.5, "-Z", C.murCh)
+			escalier(34, 12, -94, 8, 4, 2, 3.5, "-Z", C.murCh)
+
+			-- Façade avant crénelée gauche & droite (Murs gris-lavande + Chemin de ronde brique losanges + Créneaux blancs)
 			for _, s in ipairs({ -1, 1 }) do
-				-- grande maison, toit accessible par une échelle côté centre
-				t.pose(22, 10, 16, s * 30, s * 30, adobe, M.Sandstone)
-				for _, w in ipairs({ { -7, -8, 8, 0.8 }, { 7, -8, 8, 0.8 }, { 0, 8, 22, 0.8 }, { -11, 0, 0.8, 16 }, { 11, 0, 0.8, 16 } }) do
-					t.pose(w[3], 2.4, w[4], s * 30 + w[1] * s, s * 30 + w[2] * s, adobe2, M.Sandstone, 0, 10)
+				local fx = s * 32 -- couvre X de ±12 à ±52 (largeur 40)
+				brique(40, 11, 8, fx, 8, -72, C.murCh, { nom = "MurFacadeChateau" })
+				-- Pilastres de relief verticaux sur la façade
+				for _, px in ipairs({ 14, 26, 38, 50 }) do
+					brique(2.5, 11, 1, s * px, 8, -67.5, C.blancSoc, { motif = "aucun", nom = "PilastreChateau" })
 				end
-				t.echelle(s * 30, s * 21, 11)
-				t.pose(3, 6, 0.3, s * 30 + 6 * s, s * 21.9, Color3.fromRGB(80, 55, 35), M.Wood)
-				-- petite maison
-				t.pose(14, 7, 14, s * 30, s * -32, adobe2, M.Sandstone)
-				t.pose(15, 0.6, 15, s * 30, s * -32, adobe, M.Sandstone, 0, 7)
-				-- murets
-				t.pose(14, 3.5, 1.2, 0, s * 24, adobe2, M.Sandstone)
-				t.pose(1.2, 3.5, 14, s * 24, 0, adobe2, M.Sandstone)
-				t.caisse(s * 44, s * 4, 4)
-				t.caisse(s * 44, s * 8.3, 4)
-				t.caisse(s * 12, s * 40, 4)
-				t.tonneau(s * 20, s * -12, Color3.fromRGB(120, 80, 50))
-				t.tonneau(s * 40, s * 14, Color3.fromRGB(120, 80, 50))
-				-- palmier
-				local px, pz = s * 46, s * -46
-				t.cyl(14, 1.4, px, 7, pz, Color3.fromRGB(120, 90, 60), M.Wood)
-				for i = 0, 4 do
-					local feuille = t.b(1.6, 0.3, 7, px, 13.6, pz, Color3.fromRGB(70, 140, 60), M.Grass, i * math.pi * 2 / 5)
-					feuille.CFrame = feuille.CFrame * CFrame.new(0, 0, -3) * CFrame.Angles(math.rad(-18), 0, 0)
+				-- Chemin de ronde en brique chaude (motif losanges contrasté sur le dessus !)
+				brique(40, 1, 8, fx, 19, -72, C.brique, { motif = "losanges", nom = "RempartBrique" })
+				creneaux(s * 12, -68.8, s * 51, -68.8, 20, 1.6, 8)
+				brique(38, 0.8, 1.2, s * 31, 20, -75.4, C.blanc, { nom = "RebordInterne" })
+
+				-- Murs latéraux Est & Ouest du château avec LARGE PORTE D'ARCHE OUVERTE (Z = -98..-86, Y = 12..19) -> zéro cul-de-sac !
+				local wx = s * 48
+				brique(8, 19, 10, wx, 0, -81, C.murCh, { nom = "MurLatChateau" })
+				brique(8, 19, 12, wx, 0, -104, C.murCh, { nom = "MurLatChateau" })
+				brique(8, 1.4, 12, wx, 17.6, -92, C.murCh, { nom = "LinteauPorte" })
+				-- Chemin de ronde latéral continu en brique (losanges)
+				brique(8, 1, 34, wx, 19, -93, C.brique, { motif = "losanges", nom = "RempartLatBrique" })
+				creneaux(s * 51.2, -76, s * 51.2, -110, 20, 1.6, 8)
+				brique(1.2, 0.8, 34, s * 44.6, 20, -93, C.blanc, { nom = "RebordInterne" })
+
+				-- Rampes latérales extérieures (sorties vers Colline Ouest & Tour Est, Y = 0 -> 12)
+				escalier(s * 70, 0, -92, 12, 6, 2, 3, s > 0 and "-X" or "+X", C.cobalt)
+
+				-- Tours d'angle avant accessibles (X = ±58, Z = -72, sommet Y = 24 accessible depuis le rempart)
+				local tx = s * 58
+				brique(14, 16, 14, tx, 0, -72, C.murCh, { nom = "TourAvant" })
+				brique(14.6, 2, 14.6, tx, 16, -72, C.cobalt, { motif = "aucun", nom = "BandeTour" })
+				brique(14, 5, 14, tx, 18, -72, C.murCh, { nom = "TourAvantHaut" })
+				brique(14, 1, 14, tx, 23, -72, C.brique, { motif = "losanges", nom = "SolTourAvant" })
+				creneaux(tx - 7, -65.8, tx + 7, -65.8, 24, 1.6, 7)
+				creneaux(tx - 7, -78.2, tx + 7, -78.2, 24, 1.6, 7)
+				creneaux(s > 0 and (tx + 6.2) or (tx - 6.2), -79, s > 0 and (tx + 6.2) or (tx - 6.2), -65, 24, 1.6, 7)
+				-- Petites marches reliant le rempart (Y=20) au sommet de la tour (Y=24)
+				escalier(s * 46, 20, -72, 6, 2, 2, 2.5, s > 0 and "+X" or "-X", C.brique, "losanges")
+
+				-- Tourelles d'angle arrière monumentales (X = ±56, Z = -114, Y = 28)
+				local bx = s * 56
+				brique(14, 18, 14, bx, 0, -114, C.murCh, { nom = "TourArriere" })
+				brique(14.6, 2.4, 14.6, bx, 18, -114, C.cobalt, { motif = "aucun", nom = "BandeTour" })
+				brique(14, 7.6, 14, bx, 20.4, -114, C.murCh, { nom = "TourArriereHaut" })
+				creneaux(bx - 7, -107.8, bx + 7, -107.8, 28, 1.6, 7)
+				creneaux(bx - 7, -120.2, bx + 7, -120.2, 28, 1.6, 7)
+				creneaux(bx - 6.2, -121, bx - 6.2, -107, 28, 1.6, 7)
+				creneaux(bx + 6.2, -121, bx + 6.2, -107, 28, 1.6, 7)
+			end
+
+			-- Rempart arrière continu (Z = -110..-118, Y = 20) + couronne de créneaux blancs
+			brique(104, 19, 8, 0, 0, -114, C.murCh, { nom = "MurArriereChateau" })
+			brique(104, 1, 8, 0, 19, -114, C.brique, { motif = "losanges", nom = "RempartArriereBrique" })
+			creneaux(-49, -117.2, 49, -117.2, 20, 1.6, 8)
+			brique(104, 0.8, 1.2, 0, 20, -110.6, C.blanc, { nom = "RebordInterne" })
+
+			-------------------------------------------------------------------
+			-- 4. SUD : LA MESA EN STRATES, PASSERELLES JAUNES & PONT ARQUÉ
+			-------------------------------------------------------------------
+			-- Massif Mesa Ouest / Centre-Sud en strates voxel (Ocre -> Terre cuite -> Orange vif)
+			-- Strate 1 : Ocre argile (#A86648, Y = 0..6)
+			brique(96, 6, 54, -64, 0, 91, C.ocre, { nom = "MesaOcre" })
+			brique(28, 6, 10, -98, 0, 59, C.ocre, { nom = "MesaOcreAvancee" })
+			-- Strate 2 : Terre cuite (#CD5834, Y = 6..12)
+			brique(90, 6, 46, -67, 6, 95, C.terre, { nom = "MesaTerre" })
+			brique(24, 6, 10, -100, 6, 67, C.terre, { nom = "MesaTerreAvancee" })
+			-- Strate 3 : Orange vif (#F58020, Y = 12..18) — plateau jouable supérieur (réception trampoline T4 !)
+			brique(84, 6, 38, -70, 12, 99, C.orange, { nom = "MesaOrange" })
+			-- Strate 4 : Sommets voxel crénelés au fond Sud (dégradé chaud sculptural)
+			brique(52, 5, 16, -86, 18, 110, C.terre, { nom = "MesaSommet1" })
+			brique(36, 5, 12, -94, 23, 112, C.orange, { nom = "MesaSommet2" })
+			brique(22, 6, 14, -44, 18, 111, C.orange, { nom = "MesaPicEst" })
+
+			-- Montées en gradins fluides sur la Mesa (Est du massif + face Nord-Ouest)
+			escalier(-20, 0, 54, 8, 3, 2, 3.3, "+Z", C.ocre)
+			escalier(-22, 6, 64, 8, 3, 2, 2.7, "+Z", C.terre)
+			escalier(-30, 12, 72, 8, 3, 2, 2.7, "+Z", C.orange)
+			escalier(-76, 0, 54, 10, 3, 2, 3.3, "+Z", C.ocre)
+			escalier(-78, 6, 64, 10, 3, 2, 2.7, "+Z", C.terre)
+			escalier(-78, 12, 72, 10, 3, 2, 2.7, "+Z", C.orange)
+
+			-- Contrefort Mesa Est (de l'autre côté du canyon de passage X = -16..+12)
+			brique(24, 6, 44, 24, 0, 94, C.ocre, { nom = "MesaEstOcre" })
+			brique(24, 6, 40, 24, 6, 92, C.terre, { nom = "MesaEstTerre" })
+			brique(20, 6, 26, 22, 12, 103, C.orange, { nom = "MesaEstOrange" })
+			-- Petits rochers voxel de cover dans le canyon Sud
+			brique(6, 4, 6, -8, 0, 82, C.ocre, { nom = "RocherCanyon" })
+			brique(4, 2, 4, -8, 4, 82, C.terre, { nom = "RocherCanyonCap" })
+			brique(6, 3.5, 5, 4, 0, 92, C.terre, { nom = "RocherCanyon2" })
+
+			-- Passerelle jaune canari (#FFD21C) sur piliers bleu ciel (#2D9BEB) longeant la Mesa & enjambant le canyon (Y = 12)
+			brique(92, 1.4, 8, -22, 10.6, 60, C.jaune, { nom = "PasserelleJauneMesa" })
+			brique(92, 0.8, 0.8, -22, 10.2, 56.2, C.bleuCiel, { motif = "aucun", nom = "PoutrePasserelle" })
+			brique(92, 0.8, 0.8, -22, 10.2, 63.8, C.bleuCiel, { motif = "aucun", nom = "PoutrePasserelle" })
+			for _, px in ipairs({ -64, -46, -28, -14, 10, 22 }) do
+				brique(3.6, 10.6, 3.6, px, 0, 60, C.bleuCiel, { motif = "aucun", nom = "PilierBleuCiel" })
+				brique(4.6, 2, 4.6, px, 0, 60, C.bleuRoi, { nom = "SoclePilier" })
+			end
+			-- Pont court reliant la passerelle (Z=60, Y=12) à la terrasse Mesa Strate 2 (Z=72, Y=12) & contrefort Est (Z=72, Y=12)
+			brique(12, 1.4, 10, -48, 10.6, 68, C.jaune, { nom = "JonctionMesa" })
+			brique(12, 1.4, 10, 18, 10.6, 68, C.jaune, { nom = "JonctionMesaEst" })
+
+			-- GRAND PONT ARQUÉ JAUNE EN ESCALIER AÉRIEN (X = +24 -> +92, Z = +60..+72, sommet Y = 20, passage libre DESSOUS !)
+			escalier(24, 12, 66, 12, 4, 2, 6, "+X", C.jaune, "studs", true)
+			brique(12, 2.2, 12, 54, 17.8, 66, C.jaune, { nom = "SommetPontJaune" })
+			escalier(92, 0, 66, 12, 10, 2, 3.2, "-X", C.jaune, "studs", true)
+			-- Liseré d'arche orange-or pixelisé sous la voûte (ouvert dessous : passage fluide !)
+			brique(10, 1.6, 11, 42, 14.5, 66, C.trampOr, { motif = "aucun", nom = "ArcheDessous" })
+			brique(14, 1.6, 11, 54, 16.2, 66, C.trampOr, { motif = "aucun", nom = "ArcheDessous" })
+			brique(10, 1.6, 11, 66, 14.5, 66, C.trampOr, { motif = "aucun", nom = "ArcheDessous" })
+			-- Piliers bleu ciel soutenant les extrémités du pont (centre 100 % dégagé sous l'arche)
+			brique(4, 12, 4, 26, 0, 61.5, C.bleuCiel, { motif = "aucun", nom = "PilierPont" })
+			brique(4, 12, 4, 26, 0, 70.5, C.bleuCiel, { motif = "aucun", nom = "PilierPont" })
+			brique(4, 8, 4, 78, 0, 61.5, C.bleuCiel, { motif = "aucun", nom = "PilierPont" })
+			brique(4, 8, 4, 78, 0, 70.5, C.bleuCiel, { motif = "aucun", nom = "PilierPont" })
+
+			-- Passerelle jaune reliant le Pont Arqué (X=76, Z=60, Y=10) au Niveau 1 de la Tour Squelette Est (Z=18, Y=10)
+			brique(8, 1.4, 44, 76, 8.6, 39, C.jaune, { nom = "PasserelleTourPont" })
+			for _, pz in ipairs({ 30, 48 }) do
+				brique(3.2, 8.6, 3.2, 76, 0, pz, C.bleuCiel, { motif = "aucun", nom = "PilierLiaison" })
+				brique(4.2, 1.8, 4.2, 76, 0, pz, C.bleuRoi, { nom = "SoclePilier" })
+			end
+
+			-------------------------------------------------------------------
+			-- 5. EST : LA TOUR SQUELETTE OUVERTE (3 NIVEAUX, BLEU / CRÈME / JAUNE)
+			-------------------------------------------------------------------
+			-- Socle propre au sol sous la tour (X = 64..96, Z = -14..+18)
+			brique(34, 0.14, 34, 80, 0, 2, C.creme, { col = false, query = false, ombre = false, nom = "SolTour" })
+			-- 8 piliers fins bleu roi (#1248B4) montant en continu Y = 0 -> 34 (100% ouvert sur les 4 côtés)
+			for _, p in ipairs({
+				{ 65.2, -12.8 }, { 80, -12.8 }, { 94.8, -12.8 },
+				{ 65.2, 2 },                    { 94.8, 2 },
+				{ 65.2, 16.8 },  { 80, 16.8 },  { 94.8, 16.8 },
+			}) do
+				brique(2.4, 34, 2.4, p[1], 0, p[2], C.bleuRoi, { motif = "aucun", nom = "PilierTour" })
+				brique(3.4, 1.6, 3.4, p[1], 0, p[2], C.bleuCiel, { nom = "PiedPilierTour" })
+				brique(3.0, 1.2, 3.0, p[1], 34, p[2], C.jaune, { nom = "ChapeauPilierTour" })
+			end
+			-- Poutres périphériques bleu ciel (#2D9BEB) à chaque étage
+			for _, hy in ipairs({ 8.8, 18.8, 28.8 }) do
+				brique(32, 1.4, 1.4, 80, hy, -12.8, C.bleuCiel, { motif = "aucun", nom = "PoutreTour" })
+				brique(32, 1.4, 1.4, 80, hy, 16.8, C.bleuCiel, { motif = "aucun", nom = "PoutreTour" })
+				brique(1.4, 1.4, 32, 65.2, hy, 2, C.bleuCiel, { motif = "aucun", nom = "PoutreTour" })
+				brique(1.4, 1.4, 32, 94.8, hy, 2, C.bleuCiel, { motif = "aucun", nom = "PoutreTour" })
+			end
+
+			-- Niveau 1 (Y = 10) : dalle crème ouverte avec trémie pour Volée 1 (X=66..82, Z=-12..-4)
+			brique(32, 1.2, 22, 80, 8.8, 7, C.dalleTour, { nom = "DalleTourN1" })
+			brique(14, 1.2, 10, 89, 8.8, -9, C.dalleTour, { nom = "DalleTourN1Palier" })
+			-- Volée 1 jaune aérienne en zigzag (Y = 0 -> 10, monte +X depuis Mid)
+			escalier(66, 0, -8, 7.6, 5, 2, 3.2, "+X", C.jaune, "studs", true)
+
+			-- Niveau 2 (Y = 20) : dalle crème + balcon face à Mid, trémie pour Volée 2 (X=86..94, Z=-12..+8)
+			brique(22, 1.2, 32, 75, 18.8, 2, C.dalleTour, { nom = "DalleTourN2" })
+			brique(10, 1.2, 10, 91, 18.8, 13, C.dalleTour, { nom = "DalleTourN2Palier" })
+			brique(10, 1.2, 16, 59, 18.8, 2, C.dalleTour, { nom = "BalconTourMid" })
+			brique(10, 0.8, 1.2, 59, 20, -5.4, C.jaune, { nom = "RebordBalcon" })
+			brique(10, 0.8, 1.2, 59, 20, 9.4, C.jaune, { nom = "RebordBalcon" })
+			-- Volée 2 jaune aérienne (Y = 10 -> 20, monte +Z le long du bord Est)
+			escalier(90, 10, -8, 7.6, 5, 2, 3.2, "+Z", C.jaune, "studs", true)
+
+			-- Niveau 3 / Sommet (Y = 30) : plateforme dominante 100% ouverte, trémie Volée 3 (X=66..86, Z=+8..+16)
+			brique(32, 1.2, 22, 80, 28.8, -3, C.dalleTour, { nom = "DalleTourN3" })
+			brique(10, 1.2, 10, 91, 28.8, 13, C.dalleTour, { nom = "DalleTourN3Palier" })
+			-- Rebords jaune canari bas au sommet (signature visuelle sans couper la lisibilité)
+			brique(32, 1.2, 1.4, 80, 30, -13.3, C.jaune, { nom = "BordSommetTour" })
+			brique(1.4, 1.2, 22, 64.7, 30, -3, C.jaune, { nom = "BordSommetTour" })
+			brique(1.4, 1.2, 32, 95.3, 30, 2, C.jaune, { nom = "BordSommetTour" })
+			-- Volée 3 jaune aérienne (Y = 20 -> 30, monte -X le long du bord Sud)
+			escalier(86, 20, 12, 7.6, 5, 2, 3.6, "-X", C.jaune, "studs", true)
+
+			-------------------------------------------------------------------
+			-- 6. OUEST : COLLINE VOXEL VERTE, RUINE BRIQUES ROUGES, ARBRES & ÉCRANS RÉTRO
+			-------------------------------------------------------------------
+			-- Colline voxel verte en 4 gradins LEGO (alternance #30D058 / #26E85F)
+			brique(42, 4, 76, -97, 0, -2, C.herbe2, { nom = "CollineN1" })
+			brique(32, 4, 60, -102, 4, -2, C.herbe, { nom = "CollineN2" })
+			brique(22, 4, 42, -107, 8, -2, C.herbe2, { nom = "CollineN3" })
+			brique(14, 4, 24, -111, 12, -2, C.herbe, { nom = "CollineSommet" })
+			-- Montées fluides sur la colline verte (Nord, Est et Sud)
+			escalier(-76, 0, -18, 10, 2, 2, 3.5, "-X", C.herbe2)
+			escalier(-86, 4, -18, 10, 2, 2, 3.5, "-X", C.herbe)
+			escalier(-96, 8, -14, 10, 2, 2, 3.5, "-X", C.herbe2)
+			escalier(-96, 0, -40, 12, 2, 2, 3.5, "+Z", C.herbe2)
+			escalier(-96, 0, 36, 12, 2, 2, 3.5, "-Z", C.herbe2)
+
+			-- Petite ruine / arche en briques rouges (#C6453A) à la transition Mid -> Colline Ouest
+			brique(6, 10, 6, -62, 0, -9, C.ruine, { nom = "PilierRuineN" })
+			brique(6, 10, 6, -62, 0, 13, C.ruine, { nom = "PilierRuineS" })
+			brique(6, 2.4, 28, -62, 10, 2, C.ruine, { nom = "LinteauRuine" })
+			-- Couronnement LEGO cassé façon ruine propre (briques décalées + clé de voûte lavande)
+			brique(6, 2, 8, -62, 12.4, -7, C.terre, { nom = "RuineCrete" })
+			brique(6.4, 2.2, 6, -62, 12.4, 2, C.lavande, { nom = "CleRuine" })
+			brique(6, 1.8, 6, -62, 12.4, 11, C.ruine, { nom = "RuineCrete2" })
+			-- Muret cassé attenant + briques tombées au sol (CanCollide=false)
+			brique(4, 5, 10, -64, 0, 21, C.ruine, { nom = "MuretRuine" })
+			brique(4, 3, 6, -64, 0, 29, C.terre, { nom = "MuretRuineBas" })
+			brique(4, 0.5, 2, -57, 0.1, 18, C.ruine, { col = false, query = false, ombre = false, nom = "BriqueRuine" })
+			brique(2, 0.5, 4, -55, 0.1, 22, C.terre, { col = false, query = false, ombre = false, nom = "BriqueRuine" })
+
+			-- Arbres LEGO minimalistes (tronc marron simple + feuillage vert pomme géométrique en 2 blocs)
+			local function arbreLego(x, baseY, z, hTronc)
+				hTronc = hTronc or 8
+				brique(2.4, hTronc, 2.4, x, baseY, z, C.tronc, { motif = "aucun", nom = "TroncLego" })
+				brique(8, 5, 8, x, baseY + hTronc, z, C.feuille, { nom = "FeuillageLego" })
+				brique(5, 3, 5, x, baseY + hTronc + 5, z, C.feuille2, { nom = "FeuillageLegoHaut" })
+			end
+			arbreLego(-98, 8, -28, 7)
+			arbreLego(-104, 8, 16, 8)
+			arbreLego(-84, 0, 38, 9)
+			arbreLego(-78, 0, -54, 9)
+			arbreLego(84, 0, -54, 9)
+			arbreLego(106, 0, 44, 8)
+
+			-- Écrans / moniteurs rétro géants inclinés (socle blanc + cadre blanc épais + écran bleu-nuit ardoise)
+			local function moniteurRetro(x, baseY, z, yawDeg, hSocle, larg, haut)
+				hSocle = hSocle or 14
+				larg = larg or 26
+				haut = haut or 15
+				local ry = math.rad(yawDeg)
+				local baseCF = CFrame.new(O + Vector3.new(x, baseY, z)) * CFrame.Angles(0, ry, 0)
+				local function pLoc(sx, sy, sz, lx, ly, lz, rxDeg, couleur, nom, avecStuds)
+					local p = Instance.new("Part")
+					p.Name = nom or "MoniteurRetro"
+					p.Anchored = true
+					p.Size = Vector3.new(sx, sy, sz)
+					p.CFrame = baseCF * CFrame.new(lx, ly, lz) * CFrame.Angles(math.rad(rxDeg or 0), 0, 0)
+					p.Color = couleur
+					p.Material = M.SmoothPlastic
+					p.MaterialVariant = MATERIAU_MAT
+					p.CanCollide = true
+					p.CanQuery = true
+					p.CastShadow = true
+					p.EnableFluidForces = false
+					if avecStuds then ajouterTex(p, Enum.NormalId.Top, TEX_STUDS, TRANS_STUDS, 2) end
+					p.Parent = dossier
+					return p
 				end
+				-- Socle blanc épais posé au sol / mur
+				pLoc(larg + 4, hSocle, 8, 0, hSocle / 2, 0, 0, C.blancSoc, "SocleMoniteur", true)
+				-- 2 pieds blancs sous le cadre
+				pLoc(3.2, 5, 3.2, -larg * 0.32, hSocle + 2, 0, 0, C.blanc, "PiedMoniteur", false)
+				pLoc(3.2, 5, 3.2, larg * 0.32, hSocle + 2, 0, 0, C.blanc, "PiedMoniteur", false)
+				-- Cadre blanc épais incliné vers l'arène (+12 deg vers l'avant +Z local)
+				local cy = hSocle + 4 + haut / 2
+				pLoc(larg, haut, 2.6, 0, cy, 0, 12, C.blanc, "CadreMoniteur", true)
+				-- Écran bleu-nuit ardoise encastré côté face avant (+Z local)
+				local ecranCF = baseCF * CFrame.new(0, cy, 0) * CFrame.Angles(math.rad(12), 0, 0) * CFrame.new(0, 0, 1.1)
+				local ec = Instance.new("Part")
+				ec.Name = "EcranMoniteur"
+				ec.Anchored = true
+				ec.Size = Vector3.new(larg - 3.6, haut - 3.2, 0.8)
+				ec.CFrame = ecranCF
+				ec.Color = C.ecran
+				ec.Material = M.SmoothPlastic
+				ec.MaterialVariant = MATERIAU_MAT
+				ec.CanCollide = false
+				ec.CanQuery = false
+				ec.CastShadow = false
+				ec.Parent = dossier
 			end
-			-- marché au centre
-			for i, pos in ipairs({ { -11, -11 }, { 11, 11 }, { 11, -11 }, { -11, 11 } }) do
-				local x, z = pos[1], pos[2]
-				t.pose(6, 3, 2, x, z, Color3.fromRGB(140, 100, 60), M.WoodPlanks)
-				for _, c in ipairs({ { -3, -2 }, { 3, -2 }, { -3, 2 }, { 3, 2 } }) do
-					t.pose(0.4, 6, 0.4, x + c[1], z + c[2], Color3.fromRGB(90, 65, 40), M.Wood)
-				end
-				t.b(7.2, 0.3, 5.2, x, 6.1, z, toiles[i], M.Fabric)
+
+			-- 3 moniteurs rétro géants inclinés (Ouest colline, Sud-Ouest près Mesa, Est entre Château et Tour)
+			moniteurRetro(-114, 16, -18, 90, 6, 26, 15)    -- face Est sur la colline verte
+			moniteurRetro(-84, 0, 48, 135, 14, 24, 14)     -- face Nord-Est au pied de la Mesa (exact clin d'œil DA !)
+			moniteurRetro(114, 0, -48, -110, 14, 26, 15)   -- face Ouest-Sud-Ouest entre Château et Tour
+
+			-------------------------------------------------------------------
+			-- 7. MUR PÉRIMÉTRIQUE GRIS-LAVANDE + BANDE JAUNE CONTINUE & LIMITES
+			-------------------------------------------------------------------
+			local function murPerimetre(sx, sz, x, z, faceInt)
+				brique(sx, 12, sz, x, 0, z, C.murCh, { motif = "aucun", losFace = faceInt, nom = "MurPerimetre" })
+				brique(sx, 4, sz, x, 12, z, C.bandeJ, { motif = "aucun", nom = "BandeJauneMur" })
+				brique(sx, 1, sz, x, 16, z, C.blanc, { nom = "RebordMur" })
 			end
-			t.cyl(2.6, 7, 0, 1.3, 0, Color3.fromRGB(160, 140, 115), M.Cobblestone)
-			t.cyl(0.3, 5.8, 0, 2.55, 0, Color3.fromRGB(60, 110, 140), M.Glass)
-		end,
-	},
-	{
-		id = "Docks", nom = "DOCKS", desc = "Shipping yard", couleur = "#3C8CC8",
-		lumiere = { heure = 17.6, eclat = 2.6, ambiance = Color3.fromRGB(120, 100, 105), dehors = Color3.fromRGB(175, 135, 120), densite = 0.28, atm = Color3.fromRGB(255, 185, 140), decay = Color3.fromRGB(200, 105, 85), brume = 0.6, saturation = 0.3, contraste = 0.2, teinte = Color3.fromRGB(255, 236, 215), expo = 0.2, nuages = 0.55 },
-		construire = function(t)
-			local beton = Color3.fromRGB(122, 124, 128)
-			t.sol(130, beton, M.Concrete)
-			t.b(400, 1, 400, 0, -5, 0, Color3.fromRGB(40, 90, 120), M.Glass, 0, nil, "Mer")
-			t.murs(56, 15, Color3.fromRGB(150, 152, 156), M.Concrete)
-			local function conteneur(x, z, ry, couleur, base)
-				t.pose(8, 8.6, 20, x, z, couleur, M.CorrodedMetal, ry, base, "Conteneur")
-				t.pose(8.2, 0.4, 20.2, x, z, couleur:Lerp(Color3.new(0, 0, 0), 0.3), M.Metal, ry, (base or 0) + 8.4, "Rebord")
+			-- Murs périmétriques entourant l'arène à ±122 (face intérieure à ±120)
+			murPerimetre(248, 4, 0, -122, Enum.NormalId.Back)
+			murPerimetre(248, 4, 0, 122, Enum.NormalId.Front)
+			murPerimetre(4, 240, -122, 0, Enum.NormalId.Right)
+			murPerimetre(4, 240, 122, 0, Enum.NormalId.Left)
+
+			-- Murs invisibles collés à ±120 montant jusqu'à Y = 400 (aucun plafond bas pour les trampolines !)
+			local demi, ep = 120, 4
+			for _, m in ipairs({
+				{ 0, -(demi + ep / 2), demi * 2 + ep * 2, ep },
+				{ 0, demi + ep / 2, demi * 2 + ep * 2, ep },
+				{ -(demi + ep / 2), 0, ep, demi * 2 + ep * 2 },
+				{ demi + ep / 2, 0, ep, demi * 2 + ep * 2 },
+			}) do
+				local inv = t.b(m[3], 400, m[4], m[1], 200, m[2], Color3.new(1, 1, 1), nil, 0, nil, "MurInvisible")
+				inv.Transparency = 1
+				inv.CanQuery = false
+				inv.CastShadow = false
 			end
-			conteneur(-30, -30, 0, Color3.fromRGB(170, 50, 40))
-			conteneur(-30, -30, 0, Color3.fromRGB(40, 90, 160), 8.6)
-			t.echelle(-25, -30, 17.2)
-			conteneur(30, 30, 0, Color3.fromRGB(50, 130, 70))
-			conteneur(30, 30, 0, Color3.fromRGB(220, 130, 40), 8.6)
-			t.echelle(25, 30, 17.2)
-			conteneur(0, -38, math.pi / 2, Color3.fromRGB(40, 90, 160))
-			conteneur(0, 38, math.pi / 2, Color3.fromRGB(170, 50, 40))
-			conteneur(-38, 20, 0, Color3.fromRGB(220, 180, 40))
-			conteneur(38, -20, 0, Color3.fromRGB(110, 110, 115))
-			conteneur(-14, 6, math.pi / 2, Color3.fromRGB(30, 130, 130))
-			conteneur(14, -6, math.pi / 2, Color3.fromRGB(120, 60, 140))
-			-- grue
-			for _, z in ipairs({ -22, 22 }) do t.pose(2, 30, 2, 46, z, Color3.fromRGB(230, 170, 30), M.Metal) end
-			t.b(2, 2, 46, 46, 31, 0, Color3.fromRGB(230, 170, 30), M.Metal)
-			-- bureau
-			t.pose(12, 8, 10, -44, -44, Color3.fromRGB(200, 200, 205), M.SmoothPlastic)
-			t.b(8, 2.5, 0.3, -44, 5, -38.9, Color3.fromRGB(80, 120, 150), M.Glass)
-			-- palettes et caisses
-			t.caisse(18, 18, 4)
-			t.caisse(-18, -18, 4)
-			t.caisse(-4, 22, 4, 0, 0.3)
-			t.caisse(4, -22, 4, 0, -0.3)
-			for _, b in ipairs({ { 48, -40 }, { 48, 40 }, { -48, 40 } }) do t.tonneau(b[1], b[2], Color3.fromRGB(200, 60, 40)) end
-			-- marquages au sol
-			for _, x in ipairs({ -20, 0, 20 }) do t.b(0.6, 0.05, 90, x, 0.03, 0, Color3.fromRGB(230, 190, 40), M.SmoothPlastic, 0, nil, "Ligne") end
-		end,
-	},
-	{
-		id = "Warehouse", nom = "WAREHOUSE", desc = "Indoor storage", couleur = "#5B7CE8",
-		lumiere = { heure = 12, eclat = 1.6, ambiance = Color3.fromRGB(150, 150, 160), dehors = Color3.fromRGB(150, 150, 160), densite = 0.15, atm = Color3.fromRGB(210, 210, 220), decay = Color3.fromRGB(160, 160, 170), brume = 0.1, saturation = 0.22, contraste = 0.15, teinte = Color3.fromRGB(250, 250, 255), expo = 0.3, nuages = 0 },
-		construire = function(t)
-			local metal = Color3.fromRGB(96, 102, 110)
-			t.sol(120, Color3.fromRGB(110, 110, 112), M.Concrete)
-			t.murs(56, 24, metal, M.DiamondPlate)
-			t.b(116, 1, 116, 0, 24.5, 0, Color3.fromRGB(70, 74, 80), M.Metal, 0, nil, "Toit")
-			for _, x in ipairs({ -36, 0, 36 }) do
-				for _, z in ipairs({ -36, 0, 36 }) do t.lumiere(x, 23.6, z, Color3.fromRGB(255, 244, 220), 50, 1.6) end
+
+			-------------------------------------------------------------------
+			-- 8. ARRIÈRE-PLAN HORS-MAP : MÉGA-CHÂTEAU & SKYLINE BLEU OUTREMER (#1046B6)
+			-------------------------------------------------------------------
+			local function blocSky(sx, sy, sz, x, baseY, z, c)
+				brique(sx, sy, sz, x, baseY, z, c or C.skyline, {
+					motif = "aucun", col = false, query = false, ombre = false, nom = "Horizon",
+				})
 			end
-			local function etagere(x, z)
-				local orange, bleu = Color3.fromRGB(230, 120, 30), Color3.fromRGB(40, 80, 160)
-				for _, dz in ipairs({ -10.75, 0, 10.75 }) do
-					for _, dx in ipairs({ -1.75, 1.75 }) do t.pose(0.5, 9, 0.5, x + dx, z + dz, bleu, M.Metal) end
-				end
-				for _, hy in ipairs({ 0.2, 3.2, 6.2 }) do t.b(4, 0.4, 22, x, hy, z, orange, M.Metal) end
-				for i = -2, 2 do
-					t.pose(3, 2.6, 3.6, x, z + i * 4.3, Color3.fromRGB(170, 130, 85), M.Cardboard, 0, 0.4)
-					if i % 2 == 0 then t.pose(3, 2.4, 3.4, x, z + i * 4.3, Color3.fromRGB(160, 120, 80), M.Cardboard, 0, 3.4) end
-				end
+			-- Méga-Château géant derrière le Château Nord (Z = -155..-225) : silhouette diorama iconique
+			blocSky(70, 128, 42, 0, 0, -195, C.skyline)        -- donjon central colossal
+			blocSky(46, 162, 34, -8, 0, -210, C.skyline)       -- flèche géante du donjon
+			blocSky(48, 96, 36, -68, 0, -178, C.skyline)       -- aile ouest méga-château
+			blocSky(48, 102, 36, 70, 0, -178, C.skyline)       -- aile est méga-château
+			blocSky(32, 124, 32, -108, 0, -168, C.skyline)     -- tour nord-ouest géante
+			blocSky(34, 132, 32, 112, 0, -172, C.skyline)      -- tour nord-est géante
+			blocSky(160, 58, 22, 0, 0, -158, C.skyline)        -- grande courtine outremer
+			-- Créneaux monumentaux sur le méga-château
+			for x = -72, 72, 16 do blocSky(8, 12, 10, x, 58, -158, C.skyline) end
+			for x = -30, 30, 14 do blocSky(7, 12, 10, x, 128, -195, C.skyline) end
+			for _, sx in ipairs({ -108, 112 }) do
+				for dx = -12, 12, 12 do blocSky(6, 10, 10, sx + dx, 124, -168, C.skyline) end
 			end
-			for _, x in ipairs({ -40, -27, 27, 40 }) do
-				etagere(x, -26)
-				etagere(x, 26)
+
+			-- Skyline monumentale sur les 3 autres horizons (Est, Sud, Ouest) — tours en escalier & ponts
+			for _, sk in ipairs({
+				-- Horizon Est
+				{ 38, 118, 44, 178, -90, C.skyline }, { 42, 142, 42, 192, -25, C.skyline },
+				{ 34, 92, 40, 174, 42, C.skyline2 },  { 44, 126, 44, 186, 108, C.skyline },
+				{ 28, 76, 36, 164, 156, C.skyline2 },
+				-- Horizon Sud
+				{ 46, 110, 36, 108, 184, C.skyline }, { 54, 134, 38, 36, 194, C.skyline },
+				{ 40, 88, 34, -34, 180, C.skyline2 }, { 52, 122, 40, -102, 188, C.skyline },
+				-- Horizon Ouest
+				{ 40, 132, 42, -184, 110, C.skyline }, { 36, 98, 42, -178, 38, C.skyline2 },
+				{ 44, 146, 44, -192, -32, C.skyline }, { 38, 112, 40, -176, -104, C.skyline },
+			}) do
+				blocSky(sk[1], sk[2], sk[3], sk[4], 0, sk[5], sk[6])
+				-- Second étage en retrait (style briques empilées)
+				blocSky(sk[1] * 0.65, sk[2] * 0.22, sk[3] * 0.65, sk[4], sk[2], sk[5], sk[6])
 			end
-			-- passerelle centrale avec deux rampes
-			t.pose(24, 1, 10, 0, 0, Color3.fromRGB(80, 84, 90), M.DiamondPlate, 0, 9)
-			for _, sx in ipairs({ -1, 1 }) do
-				for _, sz in ipairs({ -1, 1 }) do t.pose(0.8, 9, 0.8, sx * 11, sz * 4, metal, M.Metal) end
-				t.b(24, 2.4, 0.4, 0, 11.2, sx * 4.8, Color3.fromRGB(230, 190, 40), M.Metal, 0, nil, "Garde")
-			end
-			t.rampe(-20, 0, 6, 10, 16, -math.pi / 2, Color3.fromRGB(80, 84, 90), M.DiamondPlate)
-			t.rampe(20, 0, 6, 10, 16, math.pi / 2, Color3.fromRGB(80, 84, 90), M.DiamondPlate)
-			-- palettes, chariot élévateur, bureau
-			t.pose(4, 3, 7, 0, 30, Color3.fromRGB(240, 190, 30), M.Metal)
-			t.pose(3, 5, 2, 0, 33, Color3.fromRGB(40, 40, 40), M.Metal)
-			t.pose(4, 3, 7, 0, -30, Color3.fromRGB(240, 190, 30), M.Metal)
-			t.caisse(-12, 40, 4)
-			t.caisse(12, -40, 4)
-			t.caisse(-14, -14, 4)
-			t.caisse(14, 14, 4)
-			t.pose(12, 9, 10, -46, 46, Color3.fromRGB(190, 190, 195), M.SmoothPlastic)
-			t.b(9, 3, 0.3, -46, 5.5, 40.9, Color3.fromRGB(120, 160, 190), M.Glass)
-		end,
-	},
-	{
-		id = "Rooftop", nom = "ROOFTOP", desc = "City roof at dusk", couleur = "#A050DC",
-		lumiere = { heure = 18.2, eclat = 2, ambiance = Color3.fromRGB(115, 100, 145), dehors = Color3.fromRGB(150, 120, 175), densite = 0.28, atm = Color3.fromRGB(215, 155, 230), decay = Color3.fromRGB(140, 85, 180), brume = 0.5, saturation = 0.35, contraste = 0.22, teinte = Color3.fromRGB(250, 238, 255), expo = 0.2, nuages = 0.5 },
-		construire = function(t)
-			local toit = Color3.fromRGB(88, 90, 96)
-			t.sol(116, toit, M.Concrete)
-			t.b(116, 200, 116, 0, -104, 0, Color3.fromRGB(60, 62, 70), M.Concrete, 0, nil, "Immeuble")
-			t.murs(56, 3, Color3.fromRGB(120, 122, 128), M.Concrete)
-			-- skyline autour
-			local neons = { Color3.fromRGB(255, 60, 180), Color3.fromRGB(0, 220, 255), Color3.fromRGB(255, 190, 40), Color3.fromRGB(140, 90, 255) }
-			for i = 0, 15 do
-				local a = i / 16 * math.pi * 2
-				local dist = rng:NextNumber(110, 170)
-				local h = rng:NextNumber(150, 280)
-				local x, z = math.cos(a) * dist, math.sin(a) * dist
-				local l = rng:NextNumber(30, 50)
-				t.b(l, h, l, x, h / 2 - 210, z, Color3.fromRGB(40, 42, 52), M.Glass, -a)
-				t.b(l + 0.4, 1.2, l + 0.4, x, h - 214, z, neons[i % #neons + 1], M.Neon, -a)
-			end
-			-- cage d'escalier avec échelle
-			t.pose(12, 10, 10, -30, -30, Color3.fromRGB(150, 150, 156), M.Concrete)
-			t.pose(4, 7, 0.3, -30, -24.9, Color3.fromRGB(60, 60, 64), M.Metal)
-			t.echelle(-37, -30, 11)
-			-- château d'eau
-			for _, dx in ipairs({ -4, 4 }) do
-				for _, dz in ipairs({ -4, 4 }) do t.pose(1, 8, 1, 30 + dx, 30 + dz, Color3.fromRGB(60, 60, 64), M.Metal) end
-			end
-			t.pose(10, 1, 10, 30, 30, Color3.fromRGB(70, 72, 78), M.DiamondPlate, 0, 8)
-			t.cyl(8, 7, 30, 13, 30, Color3.fromRGB(140, 100, 70), M.WoodPlanks)
-			t.echelle(36, 30, 9)
-			-- climatiseurs
-			for _, c in ipairs({ { 10, -30 }, { -10, 30 }, { 40, -8 }, { -40, 8 }, { 20, 8 }, { -20, -8 } }) do
-				t.pose(6, 4, 4, c[1], c[2], Color3.fromRGB(190, 192, 196), M.Metal)
-				t.cyl(0.3, 3, c[1], 4.2, c[2], Color3.fromRGB(40, 40, 44), M.Metal)
-			end
-			-- verrière au centre
-			t.pose(16, 2.5, 10, 0, 0, Color3.fromRGB(120, 122, 128), M.Concrete)
-			t.pose(15, 0.4, 9, 0, 0, Color3.fromRGB(140, 200, 230), M.Glass, 0, 2.5)
-			-- héliport
-			t.pose(20, 2, 20, 34, -34, Color3.fromRGB(70, 72, 80), M.Concrete)
-			t.b(1.2, 0.05, 8, 31.5, 2.03, -34, Color3.new(1, 1, 1), M.SmoothPlastic)
-			t.b(1.2, 0.05, 8, 36.5, 2.03, -34, Color3.new(1, 1, 1), M.SmoothPlastic)
-			t.b(5, 0.05, 1.2, 34, 2.03, -34, Color3.new(1, 1, 1), M.SmoothPlastic)
-			-- panneau publicitaire
-			for _, dx in ipairs({ -8, 8 }) do t.pose(0.8, 9, 0.8, -44 + dx, 42, Color3.fromRGB(50, 50, 54), M.Metal) end
-			local pub = t.b(20, 7, 0.6, -44, 12.5, 42, Color3.fromRGB(20, 20, 26), M.SmoothPlastic, math.pi)
-			panneau(pub, CONFIG.NOM_JEU, Enum.NormalId.Front, Color3.fromRGB(0, 220, 255))
-			t.caisse(-46, -10, 4, 0, 0.2, Color3.fromRGB(110, 90, 70))
-			t.caisse(46, 12, 4, 0, -0.2, Color3.fromRGB(110, 90, 70))
-		end,
-	},
-	{
-		id = "Outpost", nom = "OUTPOST", desc = "Snowy mountain camp", couleur = "#B4DCF0",
-		lumiere = { heure = 10.5, eclat = 2.6, ambiance = Color3.fromRGB(150, 160, 180), dehors = Color3.fromRGB(180, 190, 210), densite = 0.3, atm = Color3.fromRGB(225, 235, 250), decay = Color3.fromRGB(175, 190, 215), brume = 0.6, saturation = 0.2, contraste = 0.18, teinte = Color3.fromRGB(240, 248, 255), expo = 0.1, nuages = 0.75 },
-		construire = function(t)
-			local neige, roche, bois = Color3.fromRGB(235, 240, 245), Color3.fromRGB(110, 115, 125), Color3.fromRGB(110, 75, 50)
-			t.sol(130, neige, M.Snow)
-			t.murs(56, 16, roche, M.Rock)
-			local function cabane(x, z, ry)
-				local base = CFrame.new(t.b(14, 8, 10, x, 4, z, bois, M.Wood, ry, nil, "Cabane").Position) * CFrame.Angles(0, ry, 0)
-				for _, sz in ipairs({ -1, 1 }) do
-					local p = t.b(15.5, 0.6, 7, x, 9.4, z, Color3.fromRGB(200, 210, 220), M.Snow)
-					p.CFrame = base * CFrame.new(0, 5.3, sz * 2.6) * CFrame.Angles(-sz * math.rad(30), 0, 0)
-				end
-				local porte = t.b(3, 6, 0.3, x, 3, z, Color3.fromRGB(70, 48, 30), M.Wood)
-				porte.CFrame = base * CFrame.new(0, -1, -5.1)
-			end
-			cabane(-32, -30, 0)
-			cabane(32, 30, math.pi)
-			cabane(34, -32, math.pi / 2)
-			cabane(-34, 32, -math.pi / 2)
-			-- tour de guet au centre
-			for _, dx in ipairs({ -3.5, 3.5 }) do
-				for _, dz in ipairs({ -3.5, 3.5 }) do t.pose(1, 12, 1, dx, dz, bois, M.Wood) end
-			end
-			t.pose(10, 1, 10, 0, 0, Color3.fromRGB(90, 62, 40), M.WoodPlanks, 0, 12)
-			t.pose(10, 2.6, 0.5, 0, -4.75, bois, M.Wood, 0, 13)
-			t.pose(10, 2.6, 0.5, 0, 4.75, bois, M.Wood, 0, 13)
-			t.pose(0.5, 2.6, 10, -4.75, 0, bois, M.Wood, 0, 13)
-			t.echelle(6, 0, 13)
-			-- sacs de sable autour
-			for i = 0, 3 do
-				local a = i * math.pi / 2 + math.pi / 4
-				t.pose(9, 3.2, 2.2, math.cos(a) * 16, math.sin(a) * 16, Color3.fromRGB(170, 150, 110), M.Fabric, -a + math.pi / 2)
-			end
-			-- sapins
-			local function sapin(x, z, h)
-				t.cyl(h * 0.35, 1.2, x, h * 0.175, z, Color3.fromRGB(90, 60, 40), M.Wood)
-				for i = 0, 2 do
-					local s = h * (0.5 - i * 0.13)
-					t.b(s, h * 0.28, s, x, h * (0.35 + i * 0.22), z, Color3.fromRGB(50, 95, 65), M.Grass, math.rad(45 * i))
-				end
-			end
-			for _, p in ipairs({ { -48, -10, 16 }, { -46, 12, 13 }, { 48, 8, 15 }, { 47, -14, 12 }, { -12, 48, 14 }, { 14, -48, 15 }, { 10, 47, 12 }, { -14, -47, 13 } }) do
-				sapin(p[1], p[2], p[3])
-			end
-			-- rochers, caisses, feu de camp
-			for _, r in ipairs({ { -20, 6 }, { 20, -6 }, { -6, -26 }, { 6, 26 } }) do
-				t.b(5, 3.5, 4, r[1], 1.2, r[2], roche, M.Slate, rng:NextNumber(0, 6))
-			end
-			t.caisse(-22, -44, 4, 0, 0.2, Color3.fromRGB(90, 100, 70))
-			t.caisse(22, 44, 4, 0, -0.2, Color3.fromRGB(90, 100, 70))
-			local feu = t.b(2, 0.6, 2, -14, 0.3, 20, Color3.fromRGB(255, 120, 30), M.Neon)
-			nouveau("Fire", { Size = 4, Heat = 6 }, feu)
-			nouveau("PointLight", { Color = Color3.fromRGB(255, 150, 60), Range = 20, Brightness = 2 }, feu)
-		end,
-	},
-	{
-		id = "Temple", nom = "TEMPLE", desc = "Garden courtyard", couleur = "#E05A6E",
-		lumiere = { heure = 16.8, eclat = 2.8, ambiance = Color3.fromRGB(140, 110, 95), dehors = Color3.fromRGB(185, 145, 120), densite = 0.24, atm = Color3.fromRGB(250, 205, 170), decay = Color3.fromRGB(215, 135, 105), brume = 0.4, saturation = 0.32, contraste = 0.2, teinte = Color3.fromRGB(255, 240, 215), expo = 0.15, nuages = 0.45 },
-		construire = function(t)
-			local pierre, mur, rouge = Color3.fromRGB(176, 170, 160), Color3.fromRGB(150, 140, 128), Color3.fromRGB(170, 45, 40)
-			t.sol(130, pierre, M.Slate)
-			t.murs(56, 12, mur, M.Granite)
-			-- pyramide de marches + sanctuaire
-			t.pose(30, 1, 30, 0, 0, mur, M.Granite)
-			t.pose(27, 1, 27, 0, 0, pierre, M.Granite, 0, 1)
-			t.pose(24, 1, 24, 0, 0, mur, M.Granite, 0, 2)
-			for _, dx in ipairs({ -9, 9 }) do
-				for _, dz in ipairs({ -9, 9 }) do t.pose(1.6, 8, 1.6, dx, dz, rouge, M.Wood, 0, 3) end
-			end
-			t.pose(22, 1, 22, 0, 0, rouge, M.Wood, 0, 11)
-			t.pose(24, 0.6, 24, 0, 0, Color3.fromRGB(50, 45, 45), M.Slate, 0, 12)
-			t.lumiere(0, 9, 0, Color3.fromRGB(255, 190, 120), 26, 1.5)
-			-- colonnades nord et sud
-			for _, z in ipairs({ -36, 36 }) do
-				for x = -40, 40, 10 do t.pose(2, 10, 2, x, z, rouge, M.Wood) end
-				t.b(84, 1.2, 3, 0, 10.6, z, Color3.fromRGB(60, 50, 50), M.Wood)
-			end
-			-- haies
-			for _, h in ipairs({ { -34, -14 }, { 34, 14 }, { -34, 14 }, { 34, -14 } }) do
-				t.pose(3, 4, 14, h[1], h[2], Color3.fromRGB(60, 120, 60), M.Grass)
-			end
-			for _, h in ipairs({ { -16, -46 }, { 16, 46 } }) do
-				t.pose(14, 4, 3, h[1], h[2], Color3.fromRGB(60, 120, 60), M.Grass)
-			end
-			-- bassins
-			for _, sx in ipairs({ -1, 1 }) do
-				t.cyl(1.6, 9, sx * 22, 0.8, sx * -24, mur, M.Granite)
-				t.cyl(0.2, 7.6, sx * 22, 1.55, sx * -24, Color3.fromRGB(60, 120, 150), M.Glass)
-			end
-			-- cerisiers
-			for _, a in ipairs({ { -46, -46 }, { 46, 46 }, { 46, -46 }, { -46, 46 } }) do
-				t.cyl(8, 1.4, a[1], 4, a[2], Color3.fromRGB(90, 60, 50), M.Wood)
-				t.boule(9, a[1], 10, a[2], Color3.fromRGB(255, 170, 200), M.Grass)
-				t.boule(6, a[1] + 2.5, 8.5, a[2] - 2, Color3.fromRGB(255, 185, 210), M.Grass)
-			end
-			-- lanternes
-			for _, l in ipairs({ { -20, 0 }, { 20, 0 }, { 0, -20 }, { 0, 20 } }) do
-				t.pose(1.2, 4, 1.2, l[1], l[2], mur, M.Granite)
-				t.lumiere(l[1], 4.4, l[2], Color3.fromRGB(255, 190, 120), 16, 1)
-			end
-		end,
-	},
-	{
-		-- map arcade modélisée dans Blender (blender/map_arcade.py -> map_arcade.fbx -> ServerStorage.MapArcade)
-		id = "Arcade", nom = "ARCADE PLAZA", desc = "Arcade arena", couleur = "#FF4FA0",
-		demi = 124, -- demi-largeur intérieure = face intérieure des murs (map 248 x 248)
-		-- rendu CLAIR et NET, sans ombres (choix du user) : lumière uniforme et assez forte, pas de brume ni de halo,
-		-- couleurs franches sans exagérer le contraste ; ombrage léger (dessus clairs, côtés un peu plus foncés) grâce au soleil plus fort que l'ambiance
-		-- TOUJOURS en fin d'après-midi « coucher de soleil » mais encore en plein jour (demande du user 2026-12-05) :
-		-- soleil bas (17h33) et chaud, horizon orangé (brume orange forte), nuages rosés, teinte chaude ; réglé à l'œil en
-		-- Play : à 17h50 le ciel devient déjà nuit (étoiles), à 17h15 ça fait encore plein après-midi
-		lumiere = { heure = 17.55, eclat = 2.6, ambiance = Color3.fromRGB(139, 109, 102), dehors = Color3.fromRGB(155, 120, 108), densite = 0.46, atm = Color3.fromRGB(255, 185, 135), decay = Color3.fromRGB(235, 105, 85), brume = 3.2, glare = 0.8, saturation = 0.28, contraste = 0.12, teinte = Color3.fromRGB(255, 232, 210), expo = 0, nuages = 0.35, nuagesCouleur = Color3.fromRGB(255, 196, 175), bloom = { 0.15, 16, 2.2 }, rayons = 0.05, ombre = 0, ombres = false },
-		construire = function(t)
-			poserMapImportee(t, "MapArcade", 124)
+			-- Ponts aériens lointains reliant deux tours d'horizon (Est et Ouest)
+			blocSky(16, 14, 72, 185, 68, -56, C.skyline)
+			blocSky(16, 14, 72, -185, 72, -66, C.skyline)
 		end,
 	},
 }
 local CARTE_PAR_ID = {}
 
 local function genererSpawns(carte)
+	if carte.spawnsPerso and #carte.spawnsPerso > 0 then
+		local liste = {}
+		for _, off in ipairs(carte.spawnsPerso) do
+			table.insert(liste, carte.origine + off)
+		end
+		return liste
+	end
 	local params = OverlapParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { carte.dossier }
 	local candidats = {}
-	local m = (carte.demi or 56) - 8 -- on cherche des spawns sur toute la surface de la map
+	local m = (carte.demi or 56) - 8
 	for x = -m, m, 8 do
 		for z = -m, m, 8 do
 			local pos = carte.origine + Vector3.new(x, 3.2, z)
@@ -1241,76 +1413,14 @@ local function genererSpawns(carte)
 	return choisis
 end
 
--- HARMONISATION DA DES 6 MAPS PROCÉDURALES (même rendu propre, mat, saturé et texturé studs/losanges que
--- l'Arcade ; THEME_MAPS_ARCADE = false pour revenir aux matériaux Roblox bruts d'origine).
 do
-	local THEME_MAPS_ARCADE = true
-	local PALETTES_MAPS = {
-		Dunes = { sol = Color3.fromRGB(242, 224, 172), mur = Color3.fromRGB(228, 166, 98), caisse = Color3.fromRGB(196, 114, 62), tonneau = Color3.fromRGB(255, 132, 0) },
-		Docks = { sol = Color3.fromRGB(224, 232, 242), mur = Color3.fromRGB(92, 134, 222), mer = Color3.fromRGB(28, 178, 234), caisse = Color3.fromRGB(245, 184, 72) },
-		Warehouse = { sol = Color3.fromRGB(228, 230, 238), mur = Color3.fromRGB(104, 124, 188), rampe = Color3.fromRGB(68, 108, 218), caisse = Color3.fromRGB(245, 174, 74) },
-		Rooftop = { sol = Color3.fromRGB(220, 225, 238), mur = Color3.fromRGB(116, 104, 216), caisse = Color3.fromRGB(245, 162, 68) },
-		Outpost = { sol = Color3.fromRGB(238, 246, 255), mur = Color3.fromRGB(118, 140, 206), cabane = Color3.fromRGB(204, 122, 64), caisse = Color3.fromRGB(82, 178, 112) },
-		Temple = { sol = Color3.fromRGB(238, 234, 220), mur = Color3.fromRGB(144, 148, 196) },
-	}
-	local function boosterCouleur(c)
-		local h, s, v = c:ToHSV()
-		if s > 0.14 then
-			s = math.clamp(s * 1.25 + 0.08, 0, 0.92)
-			v = math.clamp(v * 1.08 + 0.04, 0.25, 1)
-			return Color3.fromHSV(h, s, v)
-		end
-		return c
-	end
-	local function styliserMapArcade(carte)
-		if not THEME_MAPS_ARCADE or carte.id == "Arcade" then return end
-		local pal = PALETTES_MAPS[carte.id]
-		for _, p in ipairs(carte.dossier:GetDescendants()) do
-			if p:IsA("BasePart") and not p:IsA("TrussPart") and p.Name ~= "MurInvisible" and p.Transparency < 0.95 then
-				local mat = p.Material
-				local nom = p.Name
-				if nom == "Mer" and pal and pal.mer then
-					p.Color = pal.mer
-					p.Material = M.SmoothPlastic
-					p.CastShadow = false
-				elseif mat ~= M.Neon and mat ~= M.Glass and nom ~= "Immeuble" and nom ~= "Toit" and nom ~= "Ligne" then
-					if nom == "Sol" and pal and pal.sol then
-						p.Color = pal.sol
-					elseif nom == "Mur" and pal and pal.mur then
-						p.Color = pal.mur
-					elseif nom == "Cabane" and pal and pal.cabane then
-						p.Color = pal.cabane
-					elseif nom == "Rampe" and pal and pal.rampe then
-						p.Color = pal.rampe
-					elseif nom == "Caisse" and pal and pal.caisse then
-						p.Color = pal.caisse
-					elseif nom == "Tonneau" and pal and pal.tonneau then
-						p.Color = pal.tonneau
-					else
-						p.Color = boosterCouleur(p.Color)
-					end
-					p.Material = M.SmoothPlastic
-					p.MaterialVariant = MATERIAU_MAT
-					p.CastShadow = false
-					local grande = math.max(p.Size.X, p.Size.Y, p.Size.Z) >= 2.2
-					if grande and CONFIG.SURFACES and not p:FindFirstChild("ArenaSurface") then
-						local auSol = p.Position.Y - p.Size.Y / 2 <= carte.origine.Y + 0.2
-						poserSurfaces(p, auSol)
-					end
-				end
-			end
-		end
-	end
-
 	for i, carte in ipairs(CARTES) do
 		carte.origine = Vector3.new((i - 1) * CONFIG.ESPACEMENT_CARTES, 0, 0)
 		carte.dossier = nouveau("Folder", { Name = carte.id }, dossierCartes)
 		local ok, err = pcall(carte.construire, outilsCarte(carte.dossier, carte.origine))
 		if not ok then
 			warn("[SIX SHOTS] Map " .. carte.id .. " : " .. tostring(err))
-			carte.indisponible = true -- elle ne sera pas proposée au vote
-		else
-			pcall(styliserMapArcade, carte)
+			carte.indisponible = true
 		end
 		carte.spawns = genererSpawns(carte)
 		CARTE_PAR_ID[carte.id] = carte
@@ -1390,8 +1500,8 @@ local function saturer(l)
 end
 
 local function appliquerLumiere(l)
-	if STYLE_SATURE then l = saturer(l) end
-	if STYLE_DOUX and not STYLE_SATURE then
+	if STYLE_SATURE and not l.surMesure then l = saturer(l) end
+	if STYLE_DOUX and not STYLE_SATURE and not l.surMesure then
 		l = table.clone(l)
 		l.ambiance = eclaircir(l.ambiance, 0.18)
 		l.dehors = eclaircir(l.dehors, 0.15)
@@ -1402,12 +1512,13 @@ local function appliquerLumiere(l)
 		l.expo = (l.expo or 0.15) + 0.1
 	end
 	Lighting.ClockTime = l.heure
+	if l.latitude then Lighting.GeographicLatitude = l.latitude end
 	Lighting.Brightness = l.eclat
 	Lighting.Ambient = l.ambiance
 	Lighting.OutdoorAmbient = l.dehors
 	Lighting.ColorShift_Top = l.shiftHaut or Color3.new(0, 0, 0)
 	Lighting.ColorShift_Bottom = l.shiftBas or Color3.new(0, 0, 0)
-	Lighting.GlobalShadows = l.ombres ~= false -- false = aucune ombre (map Arcade)
+	Lighting.GlobalShadows = l.ombres ~= false
 	Lighting.ShadowSoftness = l.ombre or 0.25
 	Lighting.EnvironmentDiffuseScale = l.envDiff ~= nil and l.envDiff or 1
 	Lighting.EnvironmentSpecularScale = l.envSpec ~= nil and l.envSpec or 1
@@ -1425,7 +1536,7 @@ local function appliquerLumiere(l)
 	local cc = effet("ColorCorrectionEffect", "ArenaCouleurs")
 	cc.Saturation = l.saturation or 0.25
 	cc.Contrast = l.contraste or 0.18
-	cc.Brightness = 0
+	cc.Brightness = l.luminosite or 0
 	cc.TintColor = l.teinte or Color3.fromRGB(255, 250, 240)
 
 	-- lueur et rayons plus discrets (c'était trop « flashy »)
@@ -3329,19 +3440,38 @@ local function posVol(v, t)
 	return pos, vit
 end
 
--- JUMP PADS pour les bots (les joueurs sont gérés par leur propre client)
+-- JUMP PADS / TRAMPOLINES : retour sonore + impulsion visuelle pour joueurs & bots, vol guidé pour les bots
 local function brancherPad(pad)
 	local recharge = {}
+	local dernierSon = 0
+	local idx = string.match(pad.Name, "Pad_(%d+)")
+	local anneauCyan = idx and pad.Parent and pad.Parent:FindFirstChild("TrampolineCyan_" .. idx)
+	local son = pad:FindFirstChild("SonRebond")
 	pad.Touched:Connect(function(touche)
 		local modele = touche:FindFirstAncestorOfClass("Model")
 		local f = modele and combattants[modele]
-		if not f or not f.bot or f.mort then return end
+		if not f or f.mort then return end
 		if recharge[modele] and os.clock() < recharge[modele] then return end
+		local now = os.clock()
+		if now - dernierSon > 0.22 then
+			dernierSon = now
+			if son and son:IsA("Sound") then son:Play() end
+			if anneauCyan and anneauCyan:IsA("BasePart") then
+				anneauCyan.Size = Vector3.new(0.14, 14.4, 14.4)
+				TweenService:Create(anneauCyan, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+					Size = Vector3.new(0.14, 13.0, 13.0),
+				}):Play()
+			end
+		end
+		if not f.bot then
+			recharge[modele] = now + 0.9
+			return
+		end
 		local hrp = modele:FindFirstChild("HumanoidRootPart")
 		local cible = pad:GetAttribute("Cible")
 		if not hrp or typeof(cible) ~= "Vector3" then return end
 		local vol = volPad(hrp.Position, cible)
-		recharge[modele] = os.clock() + vol.duree + 0.5
+		recharge[modele] = now + vol.duree + 0.5
 		-- glissade en cours : finie (sinon elle rebaisse le perso / le fait sauter en plein vol)
 		finirGlisseBot(f)
 		if f.ia then
