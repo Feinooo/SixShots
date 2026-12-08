@@ -62,14 +62,15 @@ local CONFIG = {
 
 	-- Arène des revolvers (clips du 2026-12-04) : un tir au corps ou au bras = 100 = kill en UN tir, comme la tête
 	SHERIFF = { TETE = 667, CORPS = 100, MEMBRE = 100, BALLES = 6, CADENCE = 0.42, RECHARGE = 2.0, PORTEE = 600 },
-	-- couteau : portée confortable & vrai volume/arc de frappe 3D (facile à ajuster ici)
+	-- couteau : frappe STRICTEMENT devant soi (dans ton champ de vision, jamais sur les côtés hors écran ni dans le dos)
 	--  PORTEE         : portée maximale devant soi (studs)
-	--  PRES           : rayon corps-à-corps 360° (touche même si l'ennemi te croise / glisse à côté)
+	--  PRES           : distance très proche devant soi (corps collé, garde un cône frontal >= 0.25)
 	--  HAUTEUR        : tolérance verticale max (cible en glissade en dessous ou en saut au-dessus)
-	--  CONE_DOT       : largeur de l'arc frontal (0.08 ≈ 170° devant soi)
-	--  RAYON_BALAYAGE : rayon latéral du volume de lame 3D devant le viseur (studs)
+	--  CONE_DOT       : cône horizontal devant soi (0.55 ≈ ±56° = champ de vision frontal ; 0.70 = ±45°, plus serré)
+	--  VUE_3D_DOT     : cône 3D par rapport au regard caméra (0.45 ≈ ±63° : ne touche que ce que tu regardes devant toi)
+	--  RAYON_BALAYAGE : largeur latérale du volume devant le viseur (studs)
 	--  CADENCE        : délai minimal entre deux coups (s)
-	COUTEAU = { DEGATS = 50, PORTEE = 15.0, PRES = 6.5, HAUTEUR = 9.5, CONE_DOT = 0.08, RAYON_BALAYAGE = 4.0, CADENCE = 0.48 },
+	COUTEAU = { DEGATS = 50, PORTEE = 15.0, PRES = 2.6, HAUTEUR = 9.5, CONE_DOT = 0.55, VUE_3D_DOT = 0.45, RAYON_BALAYAGE = 3.2, CADENCE = 0.48 },
 	-- balles physiques (voir « BALLES PHYSIQUES ») : vitesse en studs/s, GRAVITE = part de workspace.Gravity, DUREE en s,
 	-- RICOCHET_ANGLE en degrés (angle rasant max), PENETRATION = épaisseur × dureté que la balle peut traverser,
 	-- FROLEMENT = distance (studs) à la tête sous laquelle une balle qui passe « frôle » un joueur
@@ -115,7 +116,13 @@ local SKINS = {
 	{ id = "Heritage", nom = "Heritage", prix = 1500, niveau = 8,  corps = Color3.fromRGB(64, 64, 70),    matCorps = "Metal",  crosse = Color3.fromRGB(122, 74, 40), matCrosse = "Wood", detail = Color3.fromRGB(205, 175, 95) },
 	{ id = "Gold",   nom = "Gold",       prix = 3000, niveau = 12, corps = Color3.fromRGB(255, 196, 70),  matCorps = "Foil",   crosse = Color3.fromRGB(24, 20, 18),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 232, 160) },
 	{ id = "Cyber",  nom = "Cyber",      prix = 5000, niveau = 16, corps = Color3.fromRGB(22, 24, 32),    matCorps = "Metal",  crosse = Color3.fromRGB(32, 32, 42),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(0, 225, 255), accent = Color3.fromRGB(0, 225, 255) },
-	{ id = "Void",   nom = "Void",       prix = 8000, niveau = 20, corps = Color3.fromRGB(46, 22, 78),    matCorps = "Glass",  crosse = Color3.fromRGB(16, 8, 26),   matCrosse = "SmoothPlastic", detail = Color3.fromRGB(190, 110, 255), accent = Color3.fromRGB(190, 110, 255) },
+	{ id = "Void",        nom = "Void",        prix = 8000,  niveau = 20, corps = Color3.fromRGB(46, 22, 78),    matCorps = "Glass",  crosse = Color3.fromRGB(16, 8, 26),   matCrosse = "SmoothPlastic", detail = Color3.fromRGB(190, 110, 255), accent = Color3.fromRGB(190, 110, 255) },
+	{ id = "Gaia",        nom = "Gaia",        prix = 10000, niveau = 1,  corps = Color3.fromRGB(235, 232, 224), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(28, 28, 32), matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 20, 40), accent = Color3.fromRGB(255, 8, 24), modele = "SheriffMesh_Gaia" },
+	{ id = "RGX_Green",   nom = "RGX Cyber",   prix = 12000, niveau = 1,  corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(43, 255, 110),  accent = Color3.fromRGB(43, 255, 110) },
+	{ id = "RGX_Crimson", nom = "RGX Crimson", prix = 14000, niveau = 1,  corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 36, 66),   accent = Color3.fromRGB(255, 36, 66) },
+	{ id = "RGX_Cobalt",  nom = "RGX Cobalt",  prix = 14000, niveau = 1,  corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(30, 144, 255),  accent = Color3.fromRGB(30, 144, 255) },
+	{ id = "RGX_Gold",    nom = "RGX Gold",    prix = 16000, niveau = 1,  corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 208, 38),  accent = Color3.fromRGB(255, 208, 38) },
+	{ id = "RGX_Violet",  nom = "RGX Violet",  prix = 16000, niveau = 1,  corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(184, 51, 255),  accent = Color3.fromRGB(184, 51, 255) },
 }
 
 
@@ -251,7 +258,7 @@ end
 local function souder(modele, racine)
 	for _, p in ipairs(modele:GetDescendants()) do
 		if p:IsA("BasePart") and p ~= racine then
-			nouveau("WeldConstraint", { Part0 = racine, Part1 = p }, p)
+			nouveau("Weld", { Part0 = racine, Part1 = p, C0 = racine.CFrame:ToObjectSpace(p.CFrame) }, p)
 		end
 	end
 end
@@ -493,9 +500,23 @@ local function construireArmeMesh(nomOutil, skin, source, longueur)
 				-- manche : caoutchouc noir, parties striées en relief
 				c.Color = Color3.fromRGB(24, 24, 27)
 				c.Material = string.find(n, "Strie", 1, true) and Enum.Material.DiamondPlate or Enum.Material.SmoothPlastic
+			elseif string.find(n, "Verre", 1, true) then
+				-- coque translucide fumée (polycarbonate / verre trempé RGX)
+				c.Color = Color3.fromRGB(16, 26, 32)
+				c.Material = Enum.Material.Glass
+				c.Transparency = 0.62
+				c.Reflectance = 0.25
 			elseif string.find(n, "Neon", 1, true) then
-				c.Color = skin.accent or b
-				c.Material = skin.accent and Enum.Material.Neon or Enum.Material.Metal
+				if skin.accent then
+					c.Color = skin.accent
+					c.Material = Enum.Material.Neon
+				elseif p.Material == Enum.Material.Neon then
+					c.Color = p.Color
+					c.Material = Enum.Material.Neon
+				else
+					c.Color = b
+					c.Material = Enum.Material.Metal
+				end
 			elseif string.find(n, "Reflet", 1, true) then
 				-- reflet du soleil sur la lame : invisible ici, allumé par le client selon l'angle du soleil
 				c.Color = Color3.fromRGB(255, 255, 255)
@@ -553,7 +574,8 @@ if sourceCouteau then
 end
 
 for _, s in ipairs(SKINS) do
-	local a = (sourceMesh and construireArmeMesh("Sheriff", s, sourceMesh, LONGUEUR_SHERIFF)) or construireSheriff(s)
+	local srcSheriff = (s.modele and ReplicatedStorage:FindFirstChild(s.modele)) or sourceMesh
+	local a = (srcSheriff and construireArmeMesh("Sheriff", s, srcSheriff, LONGUEUR_SHERIFF)) or construireSheriff(s)
 	a.Name = "Sheriff_" .. s.id
 	a.Parent = dossierModeles
 	local k = (sourceCouteau and construireArmeMesh("Knife", s, sourceCouteau, LONGUEUR_COUTEAU)) or construireCouteau(s)
@@ -3639,14 +3661,15 @@ local function coupCouteau(fiche, direction, base, posClient)
 	lookPlat = lookPlat.Magnitude > 0.01 and lookPlat.Unit or Vector3.new(0, 0, -1)
 
 	-- Position de frappe compensée : si le client a envoyé sa position exacte en mouvement rapide et qu'elle est valide
-	-- (<= 28 studs du serveur — couvre slide-jump et double-satchel à 95 studs/s — et sans traverser de mur), on teste depuis posClient (et hrp.Position en renfort)
-	local origines = { hrp.Position }
+	-- (<= 28 studs du serveur — couvre slide-jump et double-satchel — sans traverser de mur), on utilise UNIQUEMENT posClient
+	-- pour que le coup parte exactement d'où tu te vois (pas de double position fantôme en arrière).
 	local posAtt = hrp.Position
+	local originesBaril = { hrp.Position }
 	if typeof(posClient) == "Vector3" and posClient == posClient then
 		local ecart = (posClient - hrp.Position).Magnitude
 		if ecart > 0.25 and ecart <= 28 and ligneLibreCouteau(hrp.Position, posClient) then
 			posAtt = posClient
-			table.insert(origines, 1, posClient)
+			table.insert(originesBaril, 1, posClient)
 		end
 	end
 
@@ -3656,30 +3679,36 @@ local function coupCouteau(fiche, direction, base, posClient)
 		if c ~= fiche and not c.mort then
 			local t = m:FindFirstChild("HumanoidRootPart")
 			if t then
+				-- Fenêtre lag-comp courte et précise (±120 ms autour de l'instant du clic + position actuelle) :
+				-- évite de toucher un ennemi là où il était 0,5 s plus tôt alors qu'il est déjà hors de ton champ de vision !
 				local positions = { t.Position }
 				if base then
-					for _, e in ipairs(VERIF_ECARTS) do
+					for _, e in ipairs({ -0.12, -0.06, 0, 0.06 }) do
 						table.insert(positions, poseA(t, math.clamp(base + e, maintenant - HISTO_DUREE, maintenant)).Position)
 					end
 				end
 				local trouveCible, scoreCible, pointCible = false, math.huge, nil
-				for _, orig in ipairs(origines) do
-					for _, pos in ipairs(positions) do
-						local d = pos - orig
-						local plat = Vector3.new(d.X, 0, d.Z)
-						local mag = plat.Magnitude
-						if mag <= C.PORTEE and math.abs(d.Y) <= C.HAUTEUR then
-							local dotPlat = (mag > 0.05) and plat.Unit:Dot(lookPlat) or 1
-							local proj = d:Dot(look)
-							local distLat = (d - look * math.max(0, proj)).Magnitude
-							local dansVolume = (mag <= C.PRES)
-								or (dotPlat >= C.CONE_DOT)
-								or (proj >= -1.0 and proj <= C.PORTEE + 1.0 and distLat <= C.RAYON_BALAYAGE)
-							if dansVolume and ligneLibreCouteau(orig, pos) then
-								local score = mag - math.max(0, dotPlat) * 4.0
-								if score < scoreCible then
-									trouveCible, scoreCible, pointCible = true, score, pos + Vector3.new(0, 1.0, 0)
-								end
+				local orig = posAtt
+				for _, pos in ipairs(positions) do
+					local d = pos - orig
+					local plat = Vector3.new(d.X, 0, d.Z)
+					local mag = plat.Magnitude
+					if mag <= C.PORTEE and math.abs(d.Y) <= C.HAUTEUR then
+						local dotPlat = (mag > 0.05) and plat.Unit:Dot(lookPlat) or 1
+						local dVis = (pos + Vector3.new(0, 1.2, 0)) - (orig + Vector3.new(0, 1.4, 0))
+						local dVisMag = dVis.Magnitude
+						local dot3D = (dVisMag > 0.1) and (dVis / dVisMag):Dot(look) or 1
+						local proj = dVis:Dot(look)
+						local distLat = (dVis - look * math.max(0, proj)).Magnitude
+						-- Uniquement ce que tu vois DEVANT TOI (jamais dans le dos, jamais hors champ sur le côté)
+						local devant = proj > 0 and dot3D >= C.VUE_3D_DOT
+						local dansArc = (mag <= C.PRES and dotPlat >= 0.25)
+							or (dotPlat >= C.CONE_DOT)
+							or (proj >= 0.2 and proj <= C.PORTEE + 0.5 and distLat <= C.RAYON_BALAYAGE and dotPlat >= 0.45)
+						if devant and dansArc and ligneLibreCouteau(orig, pos) then
+							local score = mag - dot3D * 6.0
+							if score < scoreCible then
+								trouveCible, scoreCible, pointCible = true, score, pos + Vector3.new(0, 1.0, 0)
 							end
 						end
 					end
@@ -3693,24 +3722,25 @@ local function coupCouteau(fiche, direction, base, posClient)
 	local touche = false
 	if meilleur then touche = infliger(fiche, meilleur, C.DEGATS, "corps", "Knife", meilleurPoint) end
 
-	-- Coup de couteau sur un baril explosif (teste toutes les origines validées -> enchaînement Double-Satchel 100 % fiable même en plein vol rapide)
+	-- Coup de couteau sur un baril explosif (enchaînement Double-Satchel 100 % fiable même en plein vol rapide)
 	if manche.carte and manche.carte.dossier then
 		local meilleurBaril, mbDist = nil, math.huge
 		for _, ch in ipairs(manche.carte.dossier:GetChildren()) do
 			if ch:IsA("Model") and ch:GetAttribute("BarilExplosif") and not ch:GetAttribute("Explose") and ch.PrimaryPart then
 				local posB = ch.PrimaryPart.Position
 				local vis = posB + Vector3.new(0, 0.8, 0)
-				for _, orig in ipairs(origines) do
+				for _, orig in ipairs(originesBaril) do
 					local d = posB - orig
 					local plat = Vector3.new(d.X, 0, d.Z)
 					local mag = plat.Magnitude
 					local proj = d:Dot(look)
 					local distLat = (d - look * math.max(0, proj)).Magnitude
-					-- tolérance verticale généreuse pour couper un 2e baril en plein vol au sommet d'un barrel-jump (double-satchel)
-					if mag <= C.PORTEE + 1.5 and mag < mbDist and math.abs(d.Y) <= C.HAUTEUR + 6.5
-						and (mag <= C.PRES or plat.Unit:Dot(lookPlat) >= C.CONE_DOT
-							or (d.Magnitude > 0.1 and d.Unit:Dot(look) > 0.35)
-							or (proj >= -1.0 and proj <= C.PORTEE + 1.5 and distLat <= C.RAYON_BALAYAGE)) then
+					-- Barils : devant soi dans le champ de vision, ou juste sous ses pieds en saut/vol (barrel-jump / double-satchel)
+					local dotPlatB = (mag > 0.05) and plat.Unit:Dot(lookPlat) or 1
+					local dot3DB = (d.Magnitude > 0.1) and d.Unit:Dot(look) or 1
+					local devantB = (proj > 0 and (dot3DB >= 0.35 or dotPlatB >= 0.45 or (proj <= C.PORTEE + 1.5 and distLat <= C.RAYON_BALAYAGE and dotPlatB >= 0.35)))
+						or (mag <= 4.8 and (look.Y < -0.2 or dotPlatB >= 0.25))
+					if mag <= C.PORTEE + 1.5 and mag < mbDist and math.abs(d.Y) <= C.HAUTEUR + 6.5 and devantB then
 						local dep = orig + Vector3.new(0, 1.1, 0)
 						local res = workspace:Raycast(dep, vis - dep, paramsCarte)
 						if res == nil or res.Instance:IsDescendantOf(ch) then

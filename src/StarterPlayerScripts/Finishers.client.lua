@@ -75,8 +75,8 @@ local SONS_GAIA = {
 	{ t = 2.30, id = ID.CARILLON, vol = 0.12, vit = 3.00, duree = 0.6 },               -- le cœur se dissout
 }
 
--- les vrais cristaux du revolver Gaia (ReplicatedStorage.SheriffMesh) ; sinon des cristaux en blocs
-local sourceArme = ReplicatedStorage:WaitForChild("SheriffMesh", 10)
+-- les vrais cristaux du revolver Gaia (ReplicatedStorage.SheriffMesh_Gaia ou SheriffMesh) ; sinon des cristaux en blocs
+local sourceArme = ReplicatedStorage:FindFirstChild("SheriffMesh_Gaia") or ReplicatedStorage:WaitForChild("SheriffMesh", 10)
 local CRISTAL_COEUR = sourceArme and sourceArme:FindFirstChild("Barillet_Neon_CrystalCore", true)
 local CRISTAL_GRAPPE = sourceArme and sourceArme:FindFirstChild("Barillet_Neon_CrystalShards", true)
 

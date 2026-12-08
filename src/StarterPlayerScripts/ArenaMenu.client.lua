@@ -167,6 +167,7 @@ local RARETES = {
 	{ 1000, Color3.fromRGB(70, 140, 255), "RARE" },
 	{ 3000, Color3.fromRGB(165, 90, 245), "EPIC" },
 	{ 8000, Color3.fromRGB(255, 165, 40), "LEGENDARY" },
+	{ 12000, Color3.fromRGB(43, 255, 110), "MYTHIC" },
 }
 local function infosRarete(prix)
 	local res = RARETES[1]
