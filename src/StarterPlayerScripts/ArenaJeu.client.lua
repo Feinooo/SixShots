@@ -1038,7 +1038,7 @@ do
 		local cam = workspace.CurrentCamera
 		if not cam then return end
 		local vs = cam.ViewportSize
-		local s = math.clamp(math.min(vs.Y / 950, vs.X / 1550), 0.62, 1.08)
+		local s = math.clamp(math.min(vs.Y / 740, vs.X / 1240), 0.85, 1.28)
 		UI.echelle.Scale = s
 		UI.viseurEchelle.Scale = 1 / s
 	end

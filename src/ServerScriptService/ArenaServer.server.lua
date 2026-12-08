@@ -2550,10 +2550,7 @@ surMort = function(fiche)
 			tueur.humanoid.Health = math.min(tueur.humanoid.MaxHealth, tueur.humanoid.Health + CONFIG.SOIN_KILL)
 		end
 		local s = tueur.serie
-		if s == 3 or s == 5 or s == 8 or (s >= 10 and s % 5 == 0) then
-			R.Message:FireAllClients(string.upper(tueur.nom) .. " IS ON A " .. s .. " KILL STREAK")
-		end
-		-- (2026-12-07, le user : plus de message « X ENDED Y'S STREAK » quand quelqu'un perd sa série)
+		-- (2026-12-07 / 12-08, le user : plus de message de série en haut, ni de « X ENDED Y'S STREAK »)
 	end
 	if enCours then
 		-- 5e valeur = série du tueur (flamme « xN » à côté de son nom dans le fil des kills)
