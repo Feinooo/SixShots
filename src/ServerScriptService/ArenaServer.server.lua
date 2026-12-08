@@ -1377,6 +1377,727 @@ local CARTES = {
 			blocSky(16, 14, 72, -185, 72, -66, C.skyline)
 		end,
 	},
+	-- =========================================================================
+	-- MAP 2 : PORT CARGO — QUAI CARGO STYLISÉ ULTRA-CLEAN (8 JOUEURS FFA / 4v4)
+	-- DA inspirée d'Arène des Revolvers (Containers & Grue) : béton clair gris-bleu,
+	-- bandes bleu roi, arches couvertes à plafonniers orange chauds, grue jaune géante
+	-- tenant un container bleu suspendu, chariots élévateurs, barils explosifs interactifs.
+	-- =========================================================================
+	{
+		id = "Cargo", nom = "PORT CARGO", desc = "Stylized shipping port", couleur = "#1D63D8",
+		demi = 100,
+		lumiere = {
+			surMesure = true,
+			heure = 14.15, latitude = 34, eclat = 1.95,
+			ambiance = Color3.fromRGB(118, 142, 212),  -- ombres bleu-acier / lavande lumineuses (zéro noir !)
+			dehors = Color3.fromRGB(130, 154, 222),
+			shiftHaut = Color3.fromRGB(248, 246, 242),
+			shiftBas = Color3.fromRGB(110, 146, 220),
+			ombres = true, ombre = 0.40,
+			envDiff = 0.06, envSpec = 0,
+			densite = 0.16, offset = 0.24,
+			atm = Color3.fromRGB(72, 238, 252),
+			decay = Color3.fromRGB(16, 228, 248),
+			brume = 0.24, glare = 0,
+			saturation = 0.22, contraste = 0.10, teinte = Color3.new(1, 1, 1), expo = -0.18,
+			nuages = 0.48, nuagesCouleur = Color3.fromRGB(250, 254, 255),
+			bloom = { 0.03, 10, 2.40 }, rayons = 0.01,
+			ciel = {
+				cote = "rbxassetid://85911128924353",
+				haut = "rbxassetid://83578194614529",
+				bas = "rbxassetid://79287996394018",
+			},
+		},
+		-- 16 spawns équilibrés en périphérie et sous couvert (zéro clipping, zéro spawn-kill direct)
+		spawnsPerso = {
+			-- Quais Nord & Sud (derrière containers et socle grue)
+			Vector3.new(-84, 3.2, -72), Vector3.new(84, 3.2, -72),
+			Vector3.new(-84, 3.2,  72), Vector3.new(84, 3.2,  72),
+			Vector3.new(-42, 3.2, -92), Vector3.new(16, 3.2, -92),
+			Vector3.new( 42, 3.2,  92), Vector3.new(-16, 3.2, 92),
+			-- Couloirs couverts Ouest & Est (séparés par palette centrale)
+			Vector3.new(-82, 3.2, -18), Vector3.new(-82, 3.2, 18),
+			Vector3.new( 82, 3.2, -18), Vector3.new( 82, 3.2, 18),
+			-- Passerelles hautes en caillebotis (Est & Ouest)
+			Vector3.new(-74, 19.2, 0),  Vector3.new(74, 19.2, 0),
+			-- Flancs diagonaux Mid derrière pyramides de caisses
+			Vector3.new(-46, 3.2, 46),  Vector3.new(46, 3.2, -46),
+		},
+		construire = function(t)
+			local dossier, O = t.dossier, t.O
+			local S = CONFIG.SURFACES
+			local TEX_LOS = S and S.losanges or "rbxassetid://90602027965186"
+
+			-- Palette exacte "Port / Quai Cargo Stylisé Ultra-Clean" (calibrée anti-éblouissement en plein jour)
+			local C = {
+				sol        = Color3.fromRGB(190, 202, 220), -- béton quai gris-bleu clair, zéro éblouissement
+				bandeB     = Color3.fromRGB(45, 98, 196),   -- #2D62C4 bandes peintes bleu roi
+				blanc      = Color3.fromRGB(232, 238, 246), -- marquages blancs propres
+				beton      = Color3.fromRGB(152, 168, 200), -- béton architectural gris-bleu
+				betonClair = Color3.fromRGB(174, 188, 216), -- chanfreins & corniches
+				caille     = Color3.fromRGB(98, 115, 143),  -- #62738F caillebotis métallique passerelles
+				rouge      = Color3.fromRGB(163, 34, 52),   -- #A32234 containers & bâches rouge bordeaux
+				rougeF     = Color3.fromRGB(114, 21, 36),   -- #721524 cadre container rouge foncé
+				bleu       = Color3.fromRGB(29, 99, 216),   -- #1D63D8 containers & bâches bleu cobalt
+				bleuF      = Color3.fromRGB(19, 68, 156),   -- #13449C cadre container bleu foncé
+				grueJ      = Color3.fromRGB(240, 184, 35),  -- #F0B823 grue tour jaune industriel
+				forkJ      = Color3.fromRGB(245, 196, 40),  -- #F5C428 chariots élévateurs jaunes
+				acier      = Color3.fromRGB(42, 51, 66),    -- #2A3342 arceaux, câbles, roues, cadres lampes
+				bois       = Color3.fromRGB(150, 102, 68),  -- #966644 panneaux caisses bois
+				boisCadre  = Color3.fromRGB(176, 124, 84),  -- #B07C54 bordures & traverses diagonales
+				parpaing   = Color3.fromRGB(178, 192, 214), -- parpaings empilés
+				barilR     = Color3.fromRGB(220, 43, 43),   -- #DC2B2B barils explosifs rouge vif
+				barilB     = Color3.fromRGB(240, 244, 248), -- bande blanche barils
+				benneV     = Color3.fromRGB(31, 196, 75),   -- #1FC44B bennes à ordures vert vif
+				casier     = Color3.fromRGB(92, 117, 150),  -- #5C7596 casiers métalliques
+				cloture    = Color3.fromRGB(122, 139, 168), -- #7A8BA8 cadres grillages & garde-corps
+				lampeO     = Color3.fromRGB(240, 100, 14),  -- plafonniers industriels ambre-orange profond (rendu Néon #FF9B26)
+				lumO       = Color3.fromRGB(255, 138, 36),  -- lueur chaude douce sous les arches
+				vitre      = Color3.fromRGB(76, 175, 232),  -- #4CAFE8 vitre cabine grue & pad cargo
+				sky1       = Color3.fromRGB(78, 116, 184),  -- #4E74B8 skyline portuaire bleu-gris
+				sky2       = Color3.fromRGB(45, 88, 168),   -- #2D58A8 skyline second plan bleu cobalt
+				mer        = Color3.fromRGB(46, 178, 224),  -- #2EB2E0 mer cyan hors-map
+			}
+
+			local function ajouterTex(p, face, texId, trans, tile)
+				nouveau("Texture", {
+					Name = "CargoSurface", Face = face, Texture = texId,
+					StudsPerTileU = tile or 2, StudsPerTileV = tile or 2,
+					Color3 = Color3.new(1, 1, 1), Transparency = trans,
+				}, p)
+			end
+
+			-- Bloc propre (zéro grain sale : SmoothPlastic mat, sauf Neon / Metal demandés)
+			local function brique(sx, sy, sz, x, baseY, z, couleur, opts)
+				opts = opts or {}
+				local p = Instance.new("Part")
+				p.Name = opts.nom or "BlocCargo"
+				p.Anchored = true
+				p.Size = Vector3.new(sx, sy, sz)
+				local cf = opts.cf or (CFrame.new(O + Vector3.new(x, baseY + sy / 2, z)) * CFrame.Angles(math.rad(opts.rx or 0), math.rad(opts.ry or 0), math.rad(opts.rz or 0)))
+				p.CFrame = cf
+				p.Color = couleur
+				p.Material = opts.mat or M.SmoothPlastic
+				if p.Material == M.SmoothPlastic then p.MaterialVariant = MATERIAU_MAT end
+				p.Transparency = opts.trans or 0
+				p.CanCollide = opts.col ~= false
+				p.CanQuery = opts.query ~= false
+				p.CanTouch = opts.touch == true
+				p.CastShadow = opts.ombre ~= false
+				p.EnableFluidForces = false
+				if opts.caille then
+					ajouterTex(p, Enum.NormalId.Top, TEX_LOS, 0.42, 1.8)
+					ajouterTex(p, Enum.NormalId.Bottom, TEX_LOS, 0.52, 1.8)
+				end
+				if opts.grille then
+					ajouterTex(p, Enum.NormalId.Front, TEX_LOS, 0.18, 1.6)
+					ajouterTex(p, Enum.NormalId.Back, TEX_LOS, 0.18, 1.6)
+				end
+				p.Parent = opts.parent or dossier
+				return p
+			end
+
+			-- Poutre / câble 3D entre deux points locaux (repère map O)
+			local function poutreEntre(p1, p2, ep, couleur, nom, opts)
+				opts = opts or {}
+				local a, b = O + p1, O + p2
+				local d = b - a
+				local L = d.Magnitude
+				if L < 0.05 then return nil end
+				local p = Instance.new("Part")
+				p.Name = nom or "PoutreGrue"
+				p.Anchored = true
+				p.Size = Vector3.new(ep, ep, L)
+				p.CFrame = CFrame.lookAt((a + b) * 0.5, b)
+				p.Color = couleur
+				p.Material = M.SmoothPlastic
+				p.MaterialVariant = MATERIAU_MAT
+				p.CanCollide = opts.col == true
+				p.CanQuery = opts.query == true
+				p.CanTouch = false
+				p.CastShadow = opts.ombre ~= false
+				p.EnableFluidForces = false
+				p.Parent = opts.parent or dossier
+				return p
+			end
+
+			-- Cylindre vertical ou horizontal propre
+			local function cyl(diam, haut, x, baseY, z, couleur, opts)
+				opts = opts or {}
+				local p = Instance.new("Part")
+				p.Name = opts.nom or "CylCargo"
+				p.Anchored = true
+				p.Shape = Enum.PartType.Cylinder
+				p.Size = Vector3.new(haut, diam, diam)
+				local cf = opts.cf or (CFrame.new(O + Vector3.new(x, baseY + haut / 2, z)) * CFrame.Angles(0, 0, math.pi / 2))
+				p.CFrame = cf
+				p.Color = couleur
+				p.Material = opts.mat or M.SmoothPlastic
+				if p.Material == M.SmoothPlastic then p.MaterialVariant = MATERIAU_MAT end
+				p.CanCollide = opts.col ~= false
+				p.CanQuery = opts.query ~= false
+				p.CanTouch = opts.touch == true
+				p.CastShadow = opts.ombre ~= false
+				p.EnableFluidForces = false
+				p.Parent = opts.parent or dossier
+				return p
+			end
+
+			-- Rampe béton lisse WedgePart (100% slide-friendly, zéro marche !)
+			local function rampeLisse(x, baseY, z, largeur, haut, longueur, dirZ, couleur, nom)
+				local w = Instance.new("WedgePart")
+				w.Name = nom or "RampeBeton"
+				w.Anchored = true
+				w.Size = Vector3.new(largeur, haut, longueur)
+				-- WedgePart Roblox monte vers +Z local ; ry = 0 -> monte vers +Z, ry = pi -> monte vers -Z
+				local ry = (dirZ > 0) and 0 or math.pi
+				w.CFrame = CFrame.new(O + Vector3.new(x, baseY + haut / 2, z)) * CFrame.Angles(0, ry, 0)
+				w.Color = couleur
+				w.Material = M.SmoothPlastic
+				w.MaterialVariant = MATERIAU_MAT
+				w.CanCollide = true
+				w.CanQuery = true
+				w.CastShadow = true
+				w.EnableFluidForces = false
+				w.Parent = dossier
+				return w
+			end
+
+			-------------------------------------------------------------------
+			-- 1. SOL QUAI BÉTON CLAIR (200x200) + BANDES BLEU ROI & MARQUAGES BLANCS
+			-------------------------------------------------------------------
+			brique(200, 4, 200, 0, -4, 0, C.sol, { nom = "SolQuaiBeton", ombre = false })
+
+			-- Bandes peintes bleu roi strictement bord à bord (zéro overlap, Y = 0..0.08, CanCollide=false)
+			local optSol = { col = false, query = false, ombre = false }
+			local function bandeSol(sx, sz, x, z, c, nom)
+				brique(sx, 0.08, sz, x, 0, z, c, { col = false, query = false, ombre = false, nom = nom })
+			end
+			-- Cadre Mid (±50) : bandes Nord/Sud couvrent X=-52..+52 ; Est/Ouest entre Z=-48.5..+48.5
+			bandeSol(104, 3.0, 0, -50, C.bandeB, "BandeBleuMid")
+			bandeSol(104, 3.0, 0,  50, C.bandeB, "BandeBleuMid")
+			bandeSol(3.0, 97.0, -50.5, 0, C.bandeB, "BandeBleuMid")
+			bandeSol(3.0, 97.0,  50.5, 0, C.bandeB, "BandeBleuMid")
+			-- Sous-cadre intérieur Mid (±26)
+			bandeSol(52, 2.2, 0, -26, C.bandeB, "BandeBleuInt")
+			bandeSol(52, 2.2, 0,  26, C.bandeB, "BandeBleuInt")
+			bandeSol(2.2, 49.8, -24.9, 0, C.bandeB, "BandeBleuInt")
+			bandeSol(2.2, 49.8,  24.9, 0, C.bandeB, "BandeBleuInt")
+			-- Axes vers Quais Nord & Sud (strictement entre ±51.5 et ±97.5)
+			bandeSol(3.0, 46.0, 0, -74.5, C.bandeB, "BandeBleuQuai")
+			bandeSol(3.0, 46.0, 0,  74.5, C.bandeB, "BandeBleuQuai")
+			-- Marquages blancs de circulation (zéro croisement)
+			for _, z in ipairs({ -38, 38 }) do bandeSol(44, 1.0, 0, z, C.blanc, "MarqueBlanc") end
+			for _, x in ipairs({ -38, 38 }) do bandeSol(1.0, 44, x, 0, C.blanc, "MarqueBlanc") end
+			-- Croix centrale sous le container suspendu
+			bandeSol(14, 1.2, 0, 0, C.blanc, "MarqueCentre")
+			bandeSol(1.2, 6.4, 0, -3.8, C.blanc, "MarqueCentre")
+			bandeSol(1.2, 6.4, 0,  3.8, C.blanc, "MarqueCentre")
+
+			-- Murs périmétriques de quai soudés à ±100 (zéro mini-passage)
+			for _, s in ipairs({ -1, 1 }) do
+				brique(208, 14, 4, 0, 0, s * 102, C.beton, { nom = "MurQuai" })
+				brique(208, 2.2, 4, 0, 14, s * 102, C.bandeB, { nom = "BandeMurQuai" })
+				brique(208, 1.4, 4, 0, 16.2, s * 102, C.betonClair, { nom = "CornicheMurQuai" })
+				brique(4, 14, 200, s * 102, 0, 0, C.beton, { nom = "MurQuai" })
+				brique(4, 2.2, 200, s * 102, 14, 0, C.bandeB, { nom = "BandeMurQuai" })
+				brique(4, 1.4, 200, s * 102, 16.2, 0, C.betonClair, { nom = "CornicheMurQuai" })
+			end
+			-- Murs invisibles jusqu'à Y = 400 (aucun plafond bas pour les sauts / pads !)
+			local demi, epM = 100, 4
+			for _, m in ipairs({
+				{ 0, -(demi + epM / 2), demi * 2 + epM * 2, epM },
+				{ 0,  (demi + epM / 2), demi * 2 + epM * 2, epM },
+				{ -(demi + epM / 2), 0, epM, demi * 2 + epM * 2 },
+				{  (demi + epM / 2), 0, epM, demi * 2 + epM * 2 },
+			}) do
+				local inv = t.b(m[3], 400, m[4], m[1], 200, m[2], Color3.new(1, 1, 1), nil, 0, nil, "MurInvisible")
+				inv.Transparency = 1
+				inv.CanQuery = false
+				inv.CastShadow = false
+			end
+
+			-------------------------------------------------------------------
+			-- 2. FLANCS COUVERTS : ARCHES D'ENTREPÔT, PASSERELLES CAILLEBOTIS,
+			--    LARGES RAMPES LISSES & 24 PLAFONNIERS ORANGE-AMBRE LUMINEUX
+			-------------------------------------------------------------------
+			for _, s in ipairs({ -1, 1 }) do
+				local cBache = (s < 0) and C.rouge or C.bleu
+				local cBacheF = (s < 0) and C.rougeF or C.bleuF
+
+				-- 5 piliers monumentaux côté Mid (X = ±59) + contreforts soudés au mur (±96..±100)
+				for _, pz in ipairs({ -56, -28, 0, 28, 56 }) do
+					local px = s * 59
+					brique(7.6, 2.2, 7.6, px, 0, pz, C.betonClair, { nom = "PilierBase" })
+					brique(5.8, 11.4, 5.8, px, 2.2, pz, C.beton, { nom = "PilierFut" })
+					brique(7.6, 1.4, 7.6, px, 13.6, pz, C.betonClair, { nom = "PilierChap" })
+					brique(4.6, 14.0, 4.6, px, 16.0, pz, C.beton, { nom = "PilierHaut" })
+					brique(5.8, 1.2, 5.8, px, 31.2, pz, C.betonClair, { nom = "PilierCoiffe" })
+
+					-- Contrefort soudé au mur périmétrique (X = ±96..±100)
+					brique(4.0, 30.0, 5.8, s * 98, 0, pz, C.beton, { nom = "Contrefort" })
+
+					-- Poutres transversales strictement ENTRE pilier et contrefort (zéro overlap !)
+					brique(33.2, 1.2, 4.4, s * 79.4, 13.8, pz, C.beton, { nom = "PoutreTransBasse" })
+					brique(34.7, 2.2, 4.4, s * 78.65, 27.8, pz, C.beton, { nom = "PoutreTransHaute" })
+				end
+
+				-- Poutres longitudinales d'arches + 12 plafonniers orange chauds par aile (24 au total !)
+				for _, az in ipairs({ -42, -14, 14, 42 }) do
+					brique(5.2, 2.0, 20.4, s * 59, 13.0, az, C.beton, { nom = "ArchePoutre" })
+					brique(4.6, 2.2, 23.4, s * 59, 27.8, az, C.beton, { nom = "ArcheHaute" })
+
+					-- Plafonnier orange sous la passerelle (couloir bas : halo ambre doux sans jamais surexposer)
+					brique(5.4, 0.45, 7.6, s * 74, 14.55, az, C.acier, { col = false, query = false, ombre = false, nom = "CadreLampe" })
+					local lBas = brique(4.6, 0.55, 6.8, s * 74, 14.0, az, C.lampeO, { mat = M.Neon, col = false, query = false, ombre = false, nom = "LampeOrange" })
+					nouveau("PointLight", { Color = C.lumO, Range = 15, Brightness = 0.28, Shadows = false }, lBas)
+
+					-- Plafonnier d'arche côté Mid (visible depuis toute la cour !)
+					brique(3.8, 0.40, 7.2, s * 59, 12.60, az, C.acier, { col = false, query = false, ombre = false, nom = "CadreLampe" })
+					brique(3.0, 0.55, 6.4, s * 59, 12.05, az, C.lampeO, { mat = M.Neon, col = false, query = false, ombre = false, nom = "LampeOrangeMid" })
+
+					-- Plafonnier niveau supérieur sous la toiture d'entrepôt (Y = 28.8..30.0)
+					brique(4.8, 0.45, 8.2, s * 68, 29.55, az, C.acier, { col = false, query = false, ombre = false, nom = "CadreLampeHaut" })
+					local lHaut = brique(4.0, 0.65, 7.2, s * 68, 28.90, az, C.lampeO, { mat = M.Neon, col = false, query = false, ombre = false, nom = "LampeOrangeHaut" })
+					nouveau("PointLight", { Color = C.lumO, Range = 14, Brightness = 0.18, Shadows = false }, lHaut)
+				end
+
+				-- Passerelle supérieure en caillebotis métallique (Y = 15..16, X = ±62..±96, Z = -34..+34)
+				brique(34.0, 1.0, 68.0, s * 79, 15.0, 0, C.caille, { caille = true, nom = "PasserelleCaille" })
+				-- Balcon central surplombant Mid (X = ±54..±62, Z = -10..+10, bord à bord avec Passerelle)
+				brique(8.0, 1.0, 20.0, s * 58, 15.0, 0, C.caille, { caille = true, nom = "BalconMid" })
+				-- Murets de cover mi-hauteur côté Mid (X = ±62..±63.4, zéro overlap avec PilierHaut)
+				brique(1.4, 3.4, 18.0, s * 62.7, 16.0, -21, C.betonClair, { nom = "MuretPasserelle" })
+				brique(1.4, 3.4, 18.0, s * 62.7, 16.0,  21, C.betonClair, { nom = "MuretPasserelle" })
+				-- Garde-corps ouvert du balcon (barre haute + 3 poteaux)
+				brique(0.5, 0.5, 19.6, s * 54.3, 18.8, 0, C.cloture, { nom = "GardeCorpsBalcon" })
+				for _, gz in ipairs({ -9.5, 0, 9.5 }) do
+					brique(0.5, 2.8, 0.5, s * 54.3, 16.0, gz, C.cloture, { nom = "PoteauBalcon" })
+				end
+
+				-- 2 larges rampes béton lisses (14 studs de large, Y = 0 -> 16, Z = ±62 -> ±34 : 100% slide-friendly !)
+				rampeLisse(s * 79, 0, -48, 14.0, 16.0, 28.0,  1, C.betonClair, "RampeNord")
+				rampeLisse(s * 79, 0,  48, 14.0, 16.0, 28.0, -1, C.betonClair, "RampeSud")
+				brique(1.2, 2.0, 28.0, s * 71.4, 0, -48, C.beton, { nom = "BordRampe" })
+				brique(1.2, 2.0, 28.0, s * 71.4, 0,  48, C.beton, { nom = "BordRampe" })
+
+				-- Toiture d'entrepôt soudée jusqu'au mur ±100 (Y = 30.0..31.2)
+				brique(43.0, 1.2, 118.0, s * 78.5, 30.0, 0, C.beton, { nom = "ToitEntrepot" })
+
+				-- Bâches colorées tendues en hauteur (Rouge bordeaux Ouest / Bleu cobalt Est)
+				for _, bz in ipairs({ -42, 42 }) do
+					brique(0.8, 7.6, 18.0, s * 59, 20.0, bz, cBache, { nom = "BacheHaute" })
+					brique(1.2, 0.7, 19.0, s * 59, 19.3, bz, cBacheF, { nom = "BacheBarre" })
+				end
+
+				-- Casiers métalliques bleu-gris collés au mur intérieur sous la passerelle (X = ±96.8..±100)
+				for _, cz in ipairs({ -18, -10, 10, 18 }) do
+					brique(3.2, 7.2, 6.0, s * 98.4, 0, cz, C.casier, { nom = "CasierMetal" })
+					brique(3.2, 0.45, 6.0, s * 98.4, 7.2, cz, C.acier, { nom = "CasierTop" })
+				end
+			end
+
+			-------------------------------------------------------------------
+			-- 3. CONTAINERS MARITIMES NERVURÉS (2 OUVERTS TRAVERSABLES + 1 SUSPENDU + 6 QUAIS)
+			-------------------------------------------------------------------
+			local function container(x, baseY, z, yawDeg, cMain, cFrame, long, larg, haut, ouvert, pitchDeg, nomBase)
+				long, larg, haut = long or 24, larg or 10.4, haut or 10.4
+				local rootCF = CFrame.new(O + Vector3.new(x, baseY, z)) * CFrame.Angles(0, math.rad(yawDeg or 0), 0) * CFrame.Angles(math.rad(pitchDeg or 0), 0, 0)
+				local hw, hl, post = larg * 0.5, long * 0.5, 1.0
+				local function pLoc(sx, sy, sz, lx, lyBas, lz, col, n, extra)
+					local cf = rootCF * CFrame.new(lx, lyBas + sy * 0.5, lz)
+					local o = extra or {}
+					o.cf = cf
+					o.nom = (nomBase or "Container") .. "_" .. n
+					return brique(sx, sy, sz, 0, 0, 0, col, o)
+				end
+				-- 4 poteaux d'angle sombres
+				for _, sx in ipairs({ -1, 1 }) do
+					for _, sz in ipairs({ -1, 1 }) do
+						pLoc(post, haut, post, sx * (hw - post * 0.5), 0, sz * (hl - post * 0.5), cFrame, "Post")
+					end
+					-- Rails bas/haut strictement entre poteaux
+					pLoc(post, 0.9, long - 2 * post, sx * (hw - post * 0.5), 0, 0, cFrame, "RailB")
+					pLoc(post, 0.9, long - 2 * post, sx * (hw - post * 0.5), haut - 0.9, 0, cFrame, "RailH")
+				end
+				-- Traverses d'extrémités
+				for _, sz in ipairs({ -1, 1 }) do
+					if not ouvert then
+						pLoc(larg - 2 * post, 0.9, post, 0, 0, sz * (hl - post * 0.5), cFrame, "TravB")
+					end
+					pLoc(larg - 2 * post, 0.9, post, 0, haut - 0.9, sz * (hl - post * 0.5), cFrame, "TravH")
+				end
+				-- Toit + plancher (ras et CanCollide=false si ouvert : glissades 100% fluides sans seuil !)
+				pLoc(larg - 2 * post, 0.7, long - 2 * post, 0, haut - 0.85, 0, cMain, "Toit")
+				if ouvert then
+					pLoc(larg - 2 * post, 0.12, long, 0, 0.08, 0, cFrame, "SolRas", { col = false, query = false, ombre = false })
+				else
+					pLoc(larg - 2 * post, 0.7, long - 2 * post, 0, 0.1, 0, cFrame, "Fond")
+				end
+				-- Parois latérales + vraies nervures 3D verticales sans Z-fighting
+				for _, sx in ipairs({ -1, 1 }) do
+					pLoc(0.5, haut - 1.8, long - 2 * post, sx * (hw - 0.75), 0.9, 0, cMain, "Paroi")
+					local nbRib = math.floor((long - 3.0) / 2.2)
+					for i = 0, nbRib - 1 do
+						local rz = -hl + 2.2 + i * ((long - 4.4) / math.max(1, nbRib - 1))
+						pLoc(0.42, haut - 2.0, 0.72, sx * (hw - 0.29), 1.0, rz, cMain, "Rib", { col = false, query = false })
+					end
+				end
+				if not ouvert then
+					for _, sz in ipairs({ -1, 1 }) do
+						pLoc(larg - 2 * post, haut - 1.8, 0.6, 0, 0.9, sz * (hl - 0.70), cMain, "Porte")
+						pLoc(0.38, haut - 2.2, 0.30, -1.6, 1.1, sz * (hl - 0.25), cFrame, "Barre", { col = false, query = false })
+						pLoc(0.38, haut - 2.2, 0.30,  1.6, 1.1, sz * (hl - 0.25), cFrame, "Barre", { col = false, query = false })
+					end
+				end
+				return rootCF
+			end
+
+			-- 2 containers ouverts traversables en Mid (posés sur Y = 0.08 pour éviter les bandes bleues au sol)
+			container(-22, 0.08,  10, 0, C.rouge, C.rougeF, 24, 10.4, 10.4, true, 0, "ContMidRouge")
+			container( 22, 0.08, -10, 0, C.bleu,  C.bleuF,  24, 10.4, 10.4, true, 0, "ContMidBleu")
+
+			-- Container BLEU COBALT SUSPENDU en plein air au centre (incliné, point focal iconique !)
+			local contSuspCF = container(0, 18.5, -2, 16, C.bleu, C.bleuF, 24, 10.4, 10.4, false, 6, "ContSuspendu")
+
+			-- Containers fermés & empilés sur les quais Nord & Sud
+			container(-36, 0,    -80, 90, C.rouge, C.rougeF, 24, 10.4, 10.4, false, 0, "ContNordR1")
+			container(-38, 10.4, -82, 82, C.rouge, C.rougeF, 22, 10.4, 10.4, false, 0, "ContNordR2")
+			container( 66, 0,    -82, 90, C.bleu,  C.bleuF,  24, 10.4, 10.4, false, 0, "ContNordB1")
+			container( 36, 0,     80, 90, C.bleu,  C.bleuF,  24, 10.4, 10.4, false, 0, "ContSudB1")
+			container( 38, 10.4,  82, 98, C.bleu,  C.bleuF,  22, 10.4, 10.4, false, 0, "ContSudB2")
+			container(-66, 0,     82, 90, C.rouge, C.rougeF, 24, 10.4, 10.4, false, 0, "ContSudR1")
+
+			-------------------------------------------------------------------
+			-- 4. LA GRUE TOUR GÉANTE JAUNE INDUSTRIEL (#F0B823) & CÂBLES NOIRS
+			-------------------------------------------------------------------
+			local gx, gz = 32, -76
+			brique(13.0, 3.0, 13.0, gx, 0, gz, C.beton, { nom = "GrueSocle" })
+			brique(11.2, 1.0, 11.2, gx, 3.0, gz, C.betonClair, { nom = "GrueSocleCap" })
+
+			local mh, hwm, nSeg = 81.8, 3.2, 12
+			local segH = mh / nSeg
+			for _, sx in ipairs({ -1, 1 }) do
+				for _, sz in ipairs({ -1, 1 }) do
+					brique(0.9, mh, 0.9, gx + sx * hwm, 4.0, gz + sz * hwm, C.grueJ, { nom = "GrueMontant" })
+				end
+			end
+			for i = 0, nSeg - 1 do
+				local y = 4.0 + i * segH
+				-- Traverses strictement entre les 4 montants (zéro overlap !)
+				brique(2 * hwm - 0.9, 0.55, 0.55, gx, y, gz - hwm, C.grueJ, { col = false, query = false, nom = "GrueCadre" })
+				brique(2 * hwm - 0.9, 0.55, 0.55, gx, y, gz + hwm, C.grueJ, { col = false, query = false, nom = "GrueCadre" })
+				brique(0.55, 0.55, 2 * hwm - 0.9, gx - hwm, y, gz, C.grueJ, { col = false, query = false, nom = "GrueCadre" })
+				brique(0.55, 0.55, 2 * hwm - 0.9, gx + hwm, y, gz, C.grueJ, { col = false, query = false, nom = "GrueCadre" })
+				if i < nSeg then
+					local y2, alt = y + segH, (i % 2 == 0) and 1 or -1
+					poutreEntre(Vector3.new(gx - alt * hwm, y + 0.3, gz - hwm), Vector3.new(gx + alt * hwm, y2, gz - hwm), 0.42, C.grueJ, "GrueDiag")
+					poutreEntre(Vector3.new(gx + alt * hwm, y + 0.3, gz + hwm), Vector3.new(gx - alt * hwm, y2, gz + hwm), 0.42, C.grueJ, "GrueDiag")
+					poutreEntre(Vector3.new(gx - hwm, y + 0.3, gz - alt * hwm), Vector3.new(gx - hwm, y2, gz + alt * hwm), 0.42, C.grueJ, "GrueDiag")
+					poutreEntre(Vector3.new(gx + hwm, y + 0.3, gz + alt * hwm), Vector3.new(gx + hwm, y2, gz - alt * hwm), 0.42, C.grueJ, "GrueDiag")
+				end
+			end
+			brique(8.6, 2.2, 8.6, gx, 85.8, gz, C.acier, { col = false, query = false, nom = "GrueCouronne" })
+
+			-- Flèche orientée depuis (32, -76) droit au-dessus du container suspendu (0, -2)
+			local dMid = Vector3.new(0 - gx, 0, -2 - gz)
+			local distMid = dMid.Magnitude
+			local jibCF = CFrame.lookAt(O + Vector3.new(gx, 88.0, gz), O + Vector3.new(0, 88.0, -2))
+			local function pJib(sx, sy, sz, lx, lyBas, lz, col, n)
+				-- LookAt : -Z local pointe vers Mid -> avancer de u le long de la flèche = lz = -u
+				brique(sx, sy, sz, 0, 0, 0, col, {
+					cf = jibCF * CFrame.new(lx, lyBas + sy * 0.5, -lz),
+					col = false, query = false, nom = n or "GrueFleche",
+				})
+			end
+			local function ptJib(lx, ly, lz)
+				return (jibCF * Vector3.new(lx, ly, -lz)) - O
+			end
+			-- Cabine opérateur vitrée
+			pJib(5.4, 6.2, 6.5, 5.2, -7.2, 2.0, C.grueJ, "GrueCabine")
+			pJib(5.6, 3.6, 4.8, 5.2, -5.8, 2.8, C.vitre, "GrueCabineVitre")
+			-- 3 membrures triangulaires de flèche (L = 130 : de -34 arrière à +96 avant)
+			for _, sx in ipairs({ -2.4, 2.4 }) do pJib(0.85, 0.85, 130, sx, 0, 31, C.grueJ, "GrueFlecheBas") end
+			pJib(0.85, 0.85, 124, 0, 5.2, 29, C.grueJ, "GrueFlecheHaut")
+			for u = -32, 96, 8 do
+				pJib(4.8, 0.55, 0.55, 0, 0, u, C.grueJ, "GrueFTrav")
+				poutreEntre(ptJib(-2.4, 0.4, u), ptJib(0, 5.4, u), 0.42, C.grueJ, "GrueFMont")
+				poutreEntre(ptJib( 2.4, 0.4, u), ptJib(0, 5.4, u), 0.42, C.grueJ, "GrueFMont")
+			end
+			-- Pointe porte-flèche + haubans tendus noirs + contrepoids + chariot
+			poutreEntre(ptJib(-2.4, 0.4, -3), ptJib(0, 17, 0), 0.85, C.grueJ, "GruePic")
+			poutreEntre(ptJib( 2.4, 0.4, -3), ptJib(0, 17, 0), 0.85, C.grueJ, "GruePic")
+			poutreEntre(ptJib(0, 0.4, 3),     ptJib(0, 17, 0), 0.85, C.grueJ, "GruePic")
+			poutreEntre(ptJib(0, 16.6, 0), ptJib(0, 5.6, 62), 0.38, C.acier, "GrueHauban")
+			poutreEntre(ptJib(0, 16.6, 0), ptJib(0, 5.6, 92), 0.35, C.acier, "GrueHauban")
+			poutreEntre(ptJib(0, 16.6, 0), ptJib(0, 5.6, -30), 0.42, C.acier, "GrueHauban")
+			pJib(6.2, 6.0, 11.0, 0, -1.8, -26, C.beton, "GrueContrepoids")
+			pJib(6.4, 1.4, 11.2, 0,  1.8, -26, C.grueJ, "GrueContrepoidsBande")
+			pJib(5.6, 1.8, 5.6,  0, -1.8, distMid, C.acier, "GrueChariot")
+
+			-- Câbles verticaux + moufle/crochet + 4 élingues EXACTES aux 4 coins du container suspendu
+			poutreEntre(Vector3.new(-0.8, 86.2, -2), Vector3.new(-0.8, 37.0, -2), 0.34, C.acier, "GrueCable")
+			poutreEntre(Vector3.new( 0.8, 86.2, -2), Vector3.new( 0.8, 37.0, -2), 0.34, C.acier, "GrueCable")
+			brique(3.6, 3.6, 2.2, 0, 34.4, -2, C.grueJ, { col = false, query = false, nom = "GrueMoufle" })
+			brique(1.2, 2.2, 1.2, 0, 32.4, -2, C.acier, { col = false, query = false, nom = "GrueCrochet" })
+			local hookPt = Vector3.new(0, 33.2, -2)
+			for _, cLoc in ipairs({
+				Vector3.new(-4.7, 10.2, -11.5), Vector3.new(4.7, 10.2, -11.5),
+				Vector3.new(-4.7, 10.2,  11.5), Vector3.new(4.7, 10.2,  11.5),
+			}) do
+				local wPt = (contSuspCF * cLoc) - O
+				poutreEntre(hookPt, wPt, 0.28, C.acier, "GrueElingue")
+			end
+
+			-------------------------------------------------------------------
+			-- 5. PROPS DE FRET : CAISSES BOIS, PARPAINGS, FORKLIFTS, BARILS EXPLOSIFS,
+			--    BENNES VERTES, CLÔTURES GRILLAGÉES & 2 PADS CARGO LIBRES
+			-------------------------------------------------------------------
+			-- Caisse en bois stylisée (cœur mat + arêtes épaisses + traverses diagonales)
+			local function caisseBois(x, baseY, z, sz, yawDeg)
+				local rootCF = CFrame.new(O + Vector3.new(x, baseY, z)) * CFrame.Angles(0, math.rad(yawDeg or 0), 0)
+				local hs, th = sz * 0.5, 0.50
+				-- Cœur de collision solide
+				brique(sz - 0.24, sz - 0.24, sz - 0.24, 0, 0, 0, C.bois, {
+					cf = rootCF * CFrame.new(0, sz * 0.5, 0), nom = "CaisseBois",
+				})
+				-- 4 arêtes verticales + 4 horizontales haut/bas (non-overlapping, CanCollide=false)
+				for _, sx in ipairs({ -1, 1 }) do
+					for _, szi in ipairs({ -1, 1 }) do
+						brique(th, sz, th, 0, 0, 0, C.boisCadre, {
+							cf = rootCF * CFrame.new(sx * (hs - th * 0.5), sz * 0.5, szi * (hs - th * 0.5)),
+							col = false, query = false, nom = "CaisseCadre",
+						})
+					end
+				end
+				for _, yb in ipairs({ th * 0.5, sz - th * 0.5 }) do
+					for _, szi in ipairs({ -1, 1 }) do
+						brique(sz - 2 * th, th, th, 0, 0, 0, C.boisCadre, {
+							cf = rootCF * CFrame.new(0, yb, szi * (hs - th * 0.5)),
+							col = false, query = false, nom = "CaisseCadre",
+						})
+					end
+					for _, sx in ipairs({ -1, 1 }) do
+						brique(th, th, sz - 2 * th, 0, 0, 0, C.boisCadre, {
+							cf = rootCF * CFrame.new(sx * (hs - th * 0.5), yb, 0),
+							col = false, query = false, nom = "CaisseCadre",
+						})
+					end
+				end
+				-- Traverses diagonales propres en léger relief (zéro Z-fighting)
+				local dl = (sz - 1.0) * 1.28
+				for _, szi in ipairs({ -1, 1 }) do
+					brique(dl, 0.42, 0.18, 0, 0, 0, C.boisCadre, {
+						cf = rootCF * CFrame.new(0, sz * 0.5, szi * (hs - 0.08)) * CFrame.Angles(0, 0, math.rad(45)),
+						col = false, query = false, ombre = false, nom = "CaisseDiag",
+					})
+				end
+				for _, sx in ipairs({ -1, 1 }) do
+					brique(0.18, 0.42, dl, 0, 0, 0, C.boisCadre, {
+						cf = rootCF * CFrame.new(sx * (hs - 0.08), sz * 0.5, 0) * CFrame.Angles(math.rad(45), 0, 0),
+						col = false, query = false, ombre = false, nom = "CaisseDiag",
+					})
+				end
+			end
+
+			for _, c in ipairs({
+				{ -36, 0, 30, 4.8, 0 },   { -31.1, 0, 30, 4.8, 0 }, { -33.5, 4.8, 30, 4.6, 8 },
+				{  36, 0, -30, 4.8, 0 },  {  31.1, 0, -30, 4.8, 0 },{  33.5, 4.8, -30, 4.6, -8 },
+				{ 0, 0, 18, 4.4, 4 },     { 4.6, 0, 18.2, 4.4, -3 },
+				{ 0, 0, -18, 4.4, -4 },   { -4.6, 0, -18.2, 4.4, 3 },
+				{ 0, 0.08, -72, 4.8, 0 }, { 4.9, 0.08, -72, 4.8, 0 }, { 2.4, 4.88, -72, 4.4, 6 },
+				-- Caisses cover sur passerelles hautes + diviseurs couloirs bas (±82, 0)
+				{ -76, 16, -24, 4.2, 5 }, { -76, 16, 24, 4.2, -5 },
+				{  76, 16, -24, 4.2, -5 },{  76, 16, 24, 4.2, 5 },
+				{ -82, 0, 0, 4.8, 0 },    { -82, 4.8, 0, 4.2, 10 },
+				{  82, 0, 0, 4.8, 0 },    {  82, 4.8, 0, 4.2, -10 },
+			}) do
+				caisseBois(c[1], c[2], c[3], c[4], c[5])
+			end
+
+			-- Palettes en bois chargées de parpaings gris-bleu (#B8C4D8)
+			local function paletteParpaings(x, baseY, z, yawDeg)
+				local rootCF = CFrame.new(O + Vector3.new(x, baseY, z)) * CFrame.Angles(0, math.rad(yawDeg or 0), 0)
+				for _, sx in ipairs({ -3.6, 0, 3.6 }) do
+					brique(0.9, 0.75, 5.4, 0, 0, 0, C.bois, { cf = rootCF * CFrame.new(sx, 0.375, 0), col = false, query = false, nom = "PalettePlot" })
+				end
+				brique(8.4, 0.35, 5.6, 0, 0, 0, C.boisCadre, { cf = rootCF * CFrame.new(0, 0.925, 0), nom = "PalettePlateau" })
+				for _, cx in ipairs({ -2.0, 2.0 }) do
+					for r = 0, 2 do
+						local y = 1.10 + r * 1.55
+						brique(3.6, 1.45, 2.3, 0, 0, 0, C.parpaing, { cf = rootCF * CFrame.new(cx, y + 0.725, -1.25), nom = "Parpaing" })
+						brique(3.6, 1.45, 2.3, 0, 0, 0, C.parpaing, { cf = rootCF * CFrame.new(cx, y + 0.725,  1.25), nom = "Parpaing" })
+					end
+				end
+			end
+			paletteParpaings( 38, 0.08,  14, 0)
+			paletteParpaings(-38, 0.08, -14, 0)
+			paletteParpaings( -8, 0.08, -40, 90)
+			paletteParpaings(  8, 0.08,  40, 90)
+
+			-- Palettes bâchées rouge / bleu avec sangles noires
+			local function paletteBache(x, baseY, z, cBache, yawDeg)
+				local rootCF = CFrame.new(O + Vector3.new(x, baseY, z)) * CFrame.Angles(0, math.rad(yawDeg or 0), 0)
+				brique(7.6, 0.9, 5.4, 0, 0, 0, C.bois, { cf = rootCF * CFrame.new(0, 0.45, 0), nom = "PaletteBois" })
+				brique(7.2, 4.2, 5.0, 0, 0, 0, cBache, { cf = rootCF * CFrame.new(0, 3.0, 0), nom = "PaletteBache" })
+				for _, sx in ipairs({ -2.1, 2.1 }) do
+					brique(0.32, 4.26, 5.18, 0, 0, 0, C.acier, { cf = rootCF * CFrame.new(sx, 3.07, 0), col = false, query = false, nom = "SangleBache" })
+				end
+			end
+			paletteBache(-32, 0.08,  8, C.rouge, 90)
+			paletteBache( 32, 0.08, -8, C.bleu,  90)
+			paletteBache(  0, 0.08, 72, C.rouge, 0)
+
+			-- 2 chariots élévateurs jaunes détaillés (Forklifts)
+			local function forklift(x, baseY, z, yawDeg)
+				local rootCF = CFrame.new(O + Vector3.new(x, baseY, z)) * CFrame.Angles(0, math.rad(yawDeg or 0), 0)
+				local function pF(sx, sy, sz, lx, lyBas, lz, col, n, ccol)
+					brique(sx, sy, sz, 0, 0, 0, col, {
+						cf = rootCF * CFrame.new(lx, lyBas + sy * 0.5, lz),
+						col = ccol ~= false, nom = "Forklift_" .. n,
+					})
+				end
+				for _, sx in ipairs({ -2.4, 2.4 }) do
+					for _, sz in ipairs({ -2.4, 2.4 }) do
+						cyl(2.2, 0.85, 0, 0, 0, C.acier, {
+							cf = rootCF * CFrame.new(sx, 1.1, sz),
+							col = false, query = false, nom = "Forklift_Roue",
+						})
+					end
+				end
+				pF(4.4, 2.3, 4.4, 0, 0.9,  0.2, C.forkJ, "Chassis")
+				pF(4.4, 3.1, 2.4, 0, 0.9, -3.2, C.forkJ, "Contrepoids")
+				pF(4.56, 0.5, 2.56, 0, 1.8, -3.2, C.acier, "Bande", false)
+				pF(2.0, 1.6, 1.8, 0, 3.2, -1.0, C.acier, "Siege", false)
+				for _, sx in ipairs({ -1.9, 1.9 }) do
+					for _, sz in ipairs({ -2.2, 1.4 }) do
+						pF(0.38, 4.3, 0.38, sx, 3.2, sz, C.acier, "Arceau", false)
+					end
+				end
+				pF(4.2, 0.38, 4.0, 0, 7.5, -0.4, C.acier, "Toit")
+				for _, sx in ipairs({ -1.3, 1.3 }) do
+					pF(0.55, 8.4, 0.55, sx, 0.9, 3.0, C.acier, "Mat")
+					pF(0.45, 0.24, 3.8, sx, 1.1, 5.2, C.cloture, "Fourche", false)
+				end
+				pF(3.2, 0.55, 0.55, 0, 8.75, 3.0, C.acier, "MatTrav", false)
+				-- Charge sur fourches (parpaings sur palette)
+				pF(4.8, 0.5, 3.8, 0, 1.34, 5.3, C.bois, "LoadPal")
+				pF(4.4, 3.0, 3.4, 0, 1.84, 5.3, C.parpaing, "LoadBox")
+			end
+			forklift( 18, 0.08,  22, -32)
+			forklift(-18, 0.08, -22, 148)
+
+			-- 6 BARILS EXPLOSIFS INTERACTIFS ROUGE VIF À BANDE BLANCHE (#DC2B2B / #F5F7FA)
+			local function barilExplosif(idx, x, z)
+				local mdl = nouveau("Model", { Name = "BarilExplosif_" .. idx }, dossier)
+				mdl:SetAttribute("BarilExplosif", true)
+				mdl:SetAttribute("Explose", false)
+				local b1 = cyl(2.70, 1.35, x, 0.08, z, C.barilR, { parent = mdl, nom = "BarilBas" })
+				local b2 = cyl(2.76, 1.40, x, 1.43, z, C.barilB, { parent = mdl, nom = "BarilBande" })
+				local b3 = cyl(2.70, 1.35, x, 2.83, z, C.barilR, { parent = mdl, nom = "BarilHaut" })
+				local r1 = cyl(2.88, 0.22, x, 0.16, z, C.acier,  { parent = mdl, col = false, query = false, nom = "BarilRebord" })
+				local r2 = cyl(2.88, 0.22, x, 3.88, z, C.acier,  { parent = mdl, col = false, query = false, nom = "BarilRebord" })
+				for _, p in ipairs({ b1, b2, b3 }) do p:SetAttribute("BarilExplosif", true) end
+				mdl.PrimaryPart = b2
+				return mdl
+			end
+			for i, pos in ipairs({
+				{ -14, -4 }, { 14, 4 }, { -52, 0 }, { 52, 0 }, { -28, -44 }, { 28, 44 },
+			}) do
+				barilExplosif(i, pos[1], pos[2])
+			end
+
+			-- 2 bennes à ordures vert vif (#1FC44B)
+			local function benneVerte(x, z, yawDeg)
+				local rootCF = CFrame.new(O + Vector3.new(x, 0, z)) * CFrame.Angles(0, math.rad(yawDeg or 0), 0)
+				brique(8.0, 4.4, 4.8, 0, 0, 0, C.benneV, { cf = rootCF * CFrame.new(0, 2.8, 0), nom = "BenneCuve" })
+				brique(8.5, 0.55, 5.2, 0, 0, 0, C.benneV, { cf = rootCF * CFrame.new(0, 5.275, 0), nom = "BenneRebord" })
+				brique(7.8, 0.45, 4.6, 0, 0, 0, C.acier, { cf = rootCF * CFrame.new(0, 5.78, 0) * CFrame.Angles(math.rad(6), 0, 0), nom = "BenneCouvercle" })
+				for _, sx in ipairs({ -3.2, 3.2 }) do
+					for _, sz in ipairs({ -1.8, 1.8 }) do
+						cyl(0.9, 0.35, 0, 0, 0, C.acier, { cf = rootCF * CFrame.new(sx, 0.45, sz), col = false, query = false, nom = "BenneRoue" })
+					end
+				end
+			end
+			benneVerte(-76, -86, 12)
+			benneVerte( 76,  86, 192)
+
+			-- 4 clôtures grillagées transparentes (coupent les déplacements tout en laissant lire les ennemis !)
+			local function cloture(x, z, long, haut, yawDeg)
+				local rootCF = CFrame.new(O + Vector3.new(x, 0.08, z)) * CFrame.Angles(0, math.rad(yawDeg or 0), 0)
+				local hl = long * 0.5
+				brique(0.45, haut, 0.45, 0, 0, 0, C.cloture, { cf = rootCF * CFrame.new(-hl, haut * 0.5, 0), nom = "CloturePoteau" })
+				brique(0.45, haut, 0.45, 0, 0, 0, C.cloture, { cf = rootCF * CFrame.new( hl, haut * 0.5, 0), nom = "CloturePoteau" })
+				brique(long - 0.45, 0.42, 0.42, 0, 0, 0, C.cloture, { cf = rootCF * CFrame.new(0, haut - 0.21, 0), nom = "ClotureHaut" })
+				brique(long - 0.45, 0.42, 0.42, 0, 0, 0, C.cloture, { cf = rootCF * CFrame.new(0, 0.46, 0), nom = "ClotureBas" })
+				brique(long - 0.50, haut - 1.1, 0.14, 0, 0, 0, C.cloture, {
+					cf = rootCF * CFrame.new(0, 0.67 + (haut - 1.1) * 0.5, 0),
+					trans = 0.72, grille = true, ombre = false, nom = "ClotureGrillage",
+				})
+			end
+			cloture(-10,  22, 13.0, 7.6, 0)
+			cloture( 10, -22, 13.0, 7.6, 0)
+			cloture(-14, -64, 14.0, 7.6, 0)
+			cloture( 14,  64, 14.0, 7.6, 0)
+
+			-- 2 plates-formes pneumatiques cargo (Jump Pads libres) pour contester le container suspendu & passerelles !
+			for idx, pos in ipairs({ { -34, -34 }, { 34, 34 } }) do
+				local px, pz = pos[1], pos[2]
+				brique(10.0, 0.75, 10.0, px, 0.08, pz, C.acier, { col = false, query = true, nom = "PadCargoBase" })
+				brique(9.2, 0.45, 9.2,   px, 0.83, pz, C.grueJ, { col = false, query = true, nom = "PadCargoCadre" })
+				brique(7.4, 0.22, 7.4,   px, 1.28, pz, C.vitre, { mat = M.Neon, col = false, query = false, ombre = false, nom = "PadCargoGlow_" .. idx })
+				local pad = t.b(9.4, 0.8, 9.4, px, 1.5, pz, C.vitre, nil, 0, nil, "Pad_" .. idx)
+				pad.Transparency = 1
+				pad.CanCollide = false
+				pad.CanQuery = false
+				pad.CanTouch = true
+				pad.CastShadow = false
+				pad:SetAttribute("Rebond", 104)
+				CollectionService:AddTag(pad, "ArenaPad")
+				nouveau("Sound", {
+					Name = "SonRebond", SoundId = "rbxassetid://6075441854",
+					Volume = 0.55, PlaybackSpeed = 1.15, RollOffMaxDistance = 80,
+				}, pad)
+			end
+
+			-------------------------------------------------------------------
+			-- 6. SKYLINE PORTUAIRE HORS-MAP À 360° (ZERO PHYSIQUE, ZERO OMBRE)
+			-------------------------------------------------------------------
+			local function blocSky(sx, sy, sz, x, baseY, z, c)
+				brique(sx, sy, sz, x, baseY, z, c or C.sky1, {
+					col = false, query = false, ombre = false, nom = "Horizon",
+				})
+			end
+			-- Mer cyan plate + quais extérieurs
+			blocSky(1400, 4, 1400, 0, -10.5, 0, C.mer)
+			blocSky(340, 6, 70, 0, -6.5, -135, C.sky1)
+			blocSky(340, 6, 70, 0, -6.5,  135, C.sky1)
+			blocSky(70, 6, 200, -135, -6.5, 0, C.sky1)
+			blocSky(70, 6, 200,  135, -6.5, 0, C.sky1)
+
+			-- Silhouettes portuaires monumentales (hangars, containers géants, cheminées)
+			for _, sk in ipairs({
+				{ 82, 54, 44, -95, -180, C.sky1 }, { 64, 72, 40, -15, -195, C.sky2 },
+				{ 76, 48, 42,  80, -182, C.sky1 }, { 14, 112, 14, -56, -188, C.sky2 },
+				{ 12, 96, 12, -38, -188, C.sky2 }, { 44, 34, 34, 155, -155, C.sky2 },
+				{ 46, 62, 74,  185, -80, C.sky1 }, { 42, 86, 56, 196,   10, C.sky2 },
+				{ 48, 52, 68,  182,  95, C.sky1 }, { 12, 108, 12, 190, -30, C.sky2 },
+				{ 78, 58, 44,   90, 185, C.sky1 }, { 68, 76, 42, -10,  196, C.sky2 },
+				{ 72, 46, 42,  -98, 182, C.sky1 }, { 14, 104, 14, 48,  190, C.sky2 },
+				{ 46, 68, 72, -186,  78, C.sky1 }, { 42, 92, 54, -196, -16, C.sky2 },
+				{ 48, 50, 66, -184, -98, C.sky1 }, { 12, 102, 12, -190, 28, C.sky2 },
+			}) do
+				blocSky(sk[1], sk[2], sk[3], sk[4], -6, sk[5], sk[6])
+			end
+			-- 3 portiques / grues portuaires géantes à l'horizon
+			for _, sg in ipairs({ { -155, -155, true }, { 168, 145, true }, { -165, 140, false } }) do
+				blocSky(8, 118, 8, sg[1] - 12, -6, sg[2], C.sky2)
+				blocSky(8, 118, 8, sg[1] + 12, -6, sg[2], C.sky2)
+				blocSky(sg[3] and 86 or 10, 8, sg[3] and 10 or 86, sg[1], 94, sg[2], C.sky1)
+				blocSky(34, 6, 10, sg[1], 112, sg[2], C.sky2)
+			end
+		end,
+	},
 }
 local CARTE_PAR_ID = {}
 
@@ -2313,6 +3034,136 @@ local function presDuTrajet(modele, pos, dir, long)
 	return (r.Position - (pos + dir * le)).Magnitude < 16
 end
 
+-- BARILS EXPLOSIFS INTERACTIFS (Port Cargo) : tir ou coup de couteau -> explosion stylisée + dégâts de zone + réaction en chaîne + respawn 12 s
+local function exploserBaril(part, attaquant, arme)
+	if not part or not part.Parent then return end
+	local mdl = part:FindFirstAncestorOfClass("Model")
+	if not mdl or not mdl:GetAttribute("BarilExplosif") or mdl:GetAttribute("Explose") then return end
+	mdl:SetAttribute("Explose", true)
+	local ref = mdl.PrimaryPart or part
+	local centre = ref.Position + Vector3.new(0, 0.8, 0)
+	local dossierParent = mdl.Parent
+
+	-- Masquer toutes les pièces du baril pendant la recharge
+	local pieces = {}
+	for _, d in ipairs(mdl:GetDescendants()) do
+		if d:IsA("BasePart") then
+			table.insert(pieces, { p = d, col = d.CanCollide, q = d.CanQuery })
+			d.Transparency = 1
+			d.CanCollide = false
+			d.CanQuery = false
+		end
+	end
+
+	-- VFX + Son d'explosion punchy (zéro fuite mémoire)
+	local fx = Instance.new("Part")
+	fx.Name = "ExplosionBaril"
+	fx.Anchored = true
+	fx.Shape = Enum.PartType.Ball
+	fx.Size = Vector3.new(3, 3, 3)
+	fx.CFrame = CFrame.new(centre)
+	fx.Color = Color3.fromRGB(255, 132, 28)
+	fx.Material = Enum.Material.Neon
+	fx.CanCollide = false
+	fx.CanQuery = false
+	fx.CanTouch = false
+	fx.CastShadow = false
+	fx.Parent = workspace
+
+	local core = Instance.new("Part")
+	core.Name = "ExplosionCoeur"
+	core.Anchored = true
+	core.Shape = Enum.PartType.Ball
+	core.Size = Vector3.new(2, 2, 2)
+	core.CFrame = CFrame.new(centre)
+	core.Color = Color3.fromRGB(255, 240, 120)
+	core.Material = Enum.Material.Neon
+	core.CanCollide = false
+	core.CanQuery = false
+	core.CanTouch = false
+	core.CastShadow = false
+	core.Parent = workspace
+
+	local onde = Instance.new("Part")
+	onde.Name = "ExplosionOnde"
+	onde.Anchored = true
+	onde.Shape = Enum.PartType.Cylinder
+	onde.Size = Vector3.new(0.4, 3, 3)
+	onde.CFrame = CFrame.new(centre - Vector3.new(0, 1.4, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	onde.Color = Color3.fromRGB(255, 185, 50)
+	onde.Material = Enum.Material.Neon
+	onde.CanCollide = false
+	onde.CanQuery = false
+	onde.CanTouch = false
+	onde.CastShadow = false
+	onde.Parent = workspace
+
+	local lum = nouveau("PointLight", { Color = Color3.fromRGB(255, 155, 45), Range = 52, Brightness = 6, Shadows = false }, fx)
+	local son = nouveau("Sound", {
+		SoundId = "rbxassetid://138533090376585", Volume = 0.85, PlaybackSpeed = 1.0, RollOffMaxDistance = 140,
+	}, fx)
+	son:Play()
+
+	TweenService:Create(fx, TweenInfo.new(0.36, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = Vector3.new(28, 28, 28), Transparency = 1, Color = Color3.fromRGB(220, 48, 32),
+	}):Play()
+	TweenService:Create(core, TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = Vector3.new(16, 16, 16), Transparency = 1,
+	}):Play()
+	TweenService:Create(onde, TweenInfo.new(0.34, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = Vector3.new(0.15, 34, 34), Transparency = 1,
+	}):Play()
+	TweenService:Create(lum, TweenInfo.new(0.32), { Brightness = 0 }):Play()
+	task.delay(2.2, function()
+		if fx.Parent then fx:Destroy() end
+		if core.Parent then core:Destroy() end
+		if onde.Parent then onde:Destroy() end
+	end)
+
+	-- Dégâts de zone (ligne de vue vérifiée : les murs protègent proprement)
+	for m, c in pairs(combattants) do
+		if not c.mort then
+			local hrp = m:FindFirstChild("HumanoidRootPart")
+			if hrp then
+				local dist = (hrp.Position - centre).Magnitude
+				if dist <= 24 and ligneLibre(centre + Vector3.new(0, 1.2, 0), hrp.Position + Vector3.new(0, 1.0, 0)) then
+					local dmg = (dist <= 15) and 100 or math.floor(100 * (1 - (dist - 15) / 14))
+					if dmg > 0 then
+						infliger(attaquant or c, c, dmg, "corps", arme or "Sheriff", centre)
+					end
+				end
+			end
+		end
+	end
+
+	-- Réaction en chaîne sur les barils voisins (< 22 studs)
+	if dossierParent then
+		for _, autre in ipairs(dossierParent:GetChildren()) do
+			if autre ~= mdl and autre:IsA("Model") and autre:GetAttribute("BarilExplosif") and not autre:GetAttribute("Explose") then
+				local pAutre = autre.PrimaryPart
+				if pAutre and (pAutre.Position - centre).Magnitude <= 22 then
+					task.delay(0.16, function()
+						exploserBaril(pAutre, attaquant, arme)
+					end)
+				end
+			end
+		end
+	end
+
+	-- Réapparition propre du baril après 12 s
+	task.delay(12, function()
+		if not mdl.Parent then return end
+		for _, item in ipairs(pieces) do
+			if item.p.Parent then
+				item.p.Transparency = 0
+				item.p.CanCollide = item.col
+				item.p.CanQuery = item.q
+			end
+		end
+		mdl:SetAttribute("Explose", false)
+	end)
+end
+
 local function etapeBalle(b, dt, maintenant)
 	local g = graviteBalle()
 	local reste = b.vel * dt + g * (0.5 * dt * dt)
@@ -2367,6 +3218,11 @@ local function etapeBalle(b, dt, maintenant)
 		if not mur then
 			pos += reste
 			break
+		end
+		if mur.Instance and mur.Instance:GetAttribute("BarilExplosif") then
+			exploserBaril(mur.Instance, b.fiche, "Sheriff")
+			b.pos, b.fini = mur.Position, true
+			return
 		end
 		local avant = b.vel.Magnitude
 		local genre, nv, np, puissance = resoudre(mur, b.vel, b.puissance)
@@ -2500,6 +3356,19 @@ local function coupCouteau(fiche, direction, base)
 	end
 	local touche = false
 	if meilleur then touche = infliger(fiche, meilleur, CONFIG.COUTEAU.DEGATS, "corps", "Knife") end
+	-- Coup de couteau sur un baril explosif devant soi
+	if manche.carte and manche.carte.dossier then
+		for _, ch in ipairs(manche.carte.dossier:GetChildren()) do
+			if ch:IsA("Model") and ch:GetAttribute("BarilExplosif") and not ch:GetAttribute("Explose") and ch.PrimaryPart then
+				local d = ch.PrimaryPart.Position - hrp.Position
+				local plat = Vector3.new(d.X, 0, d.Z)
+				if plat.Magnitude <= CONFIG.COUTEAU.PORTEE + 1.5 and math.abs(d.Y) <= 6 and (plat.Magnitude < 3.5 or plat.Unit:Dot(lookPlat) > 0.2) then
+					exploserBaril(ch.PrimaryPart, fiche, "Knife")
+					touche = true
+				end
+			end
+		end
+	end
 	R.Effet:FireAllClients("Couteau", fiche.modele, touche)
 end
 
