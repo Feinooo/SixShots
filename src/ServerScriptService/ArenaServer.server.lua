@@ -670,22 +670,22 @@ local CARTES = {
 				bas = "rbxassetid://79287996394018",
 			},
 		},
-		-- 16 spawns équilibrés en périphérie à l'abri des lignes directes (tous orientés vers Mid par choisirSpawn)
+		-- 16 spawns équilibrés en périphérie à l'abri des lignes directes (zéro spawn-kill, zéro clipping)
 		spawnsPerso = {
 			-- Flancs & cour du Château Nord
-			Vector3.new(-86, 3.2, -96), Vector3.new(86, 3.2, -96),
-			Vector3.new(-78, 3.2, -62), Vector3.new(78, 3.2, -62),
-			Vector3.new(-22, 15.2, -98), Vector3.new(22, 15.2, -98),
-			-- Flancs Tour Squelette Est
-			Vector3.new(106, 3.2, -26), Vector3.new(106, 3.2, 24),
-			Vector3.new(104, 3.2, 54),
-			-- Sud-Est, Canyon Mesa & Pont Arqué
-			Vector3.new(64, 3.2, 100), Vector3.new(-2, 3.2, 100),
-			Vector3.new(44, 3.2, 102),
-			-- Flanc & terrasse Mesa Sud-Ouest
-			Vector3.new(-106, 3.2, 44), Vector3.new(-56, 21.2, 92),
-			-- Colline Voxel Verte & Ruine Ouest
-			Vector3.new(-91, 11.2, -26), Vector3.new(-91, 11.2, 22),
+			Vector3.new(-100, 3.2, -106), Vector3.new(100, 3.2, -106),
+			Vector3.new(-108, 3.2, -62),  Vector3.new(102, 3.2, -74),
+			Vector3.new(-32, 15.2, -84),  Vector3.new(32, 15.2, -84),
+			-- Flanc Est & Tour Squelette
+			Vector3.new(108, 3.2, 8),     Vector3.new(76, 13.2, 8),
+			-- Sud-Est, Pont Arqué & Canyon Mesa
+			Vector3.new(102, 3.2, 98),    Vector3.new(48, 3.2, 106),
+			Vector3.new(-8, 3.2, 106),
+			-- Flanc & plateaux Mesa Sud-Ouest
+			Vector3.new(-108, 3.2, 46),   Vector3.new(-98, 15.2, 76),
+			Vector3.new(-66, 21.2, 96),
+			-- Colline Voxel Verte & Ruine Rouge Ouest
+			Vector3.new(-101, 15.2, -18), Vector3.new(-72, 3.2, 26),
 		},
 		construire = function(t)
 			local dossier, O = t.dossier, t.O
@@ -735,7 +735,6 @@ local CARTES = {
 			end
 
 			-- Brique LEGO générique : faces verticales lisses & mates, dessus à studs (ou losanges pour chemins de ronde)
-			-- opts : { motif = "studs"|"losanges"|"aucun", col = bool, query = bool, ombre = bool, nom = string, ry = rad, losFace = NormalId }
 			local function brique(sx, sy, sz, x, baseY, z, couleur, opts)
 				opts = opts or {}
 				local p = Instance.new("Part")
@@ -769,7 +768,6 @@ local CARTES = {
 			end
 
 			-- Rampe de collision invisible ultra-fluide pour glisser sur tous les escaliers sans jamais bloquer
-			-- dir = "-Z" | "+Z" | "+X" | "-X" (direction vers laquelle l'escalier MONTE)
 			local function coinGlisse(x, baseY, z, largeur, hauteur, longueur, dir)
 				local w = Instance.new("WedgePart")
 				w.Name = "RampeGlisse"
@@ -790,8 +788,8 @@ local CARTES = {
 				return w
 			end
 
-			-- Escalier LEGO : marches discrètes à studs (CanCollide=false, CanQuery=true) + rampe invisible collée dessus
-			-- ouvert = true : marches aériennes (ép. 2.2) + dalle inclinée fine (on passe LIBREMENT dessous : pont arqué & tour !)
+			-- Escalier LEGO à marches FINES (1 stud de haut) : zéro accroc en glissade, zéro Z-fighting, zéro trou
+			-- ouvert = true : marches aériennes fines + dalle inclinée fine (passage libre dessous : pont arqué & tour)
 			local function escalier(x0, baseY, z0, largeur, nb, hMarche, profMarche, dir, couleur, motif, ouvert)
 				local dx, dz = 0, 0
 				if dir == "-Z" then dz = -1
@@ -807,7 +805,7 @@ local CARTES = {
 					local sx = (dx ~= 0) and profMarche or largeur
 					local sz = (dz ~= 0) and profMarche or largeur
 					if ouvert then
-						local epM = hMarche + 0.6
+						local epM = hMarche + 0.55
 						local yBas = baseY + i * hMarche - epM
 						brique(sx, epM, sz, cx, yBas, cz, couleur, { col = false, query = true, motif = motif or "studs", nom = "Marche" })
 					else
@@ -832,23 +830,22 @@ local CARTES = {
 					slab.CanTouch = false
 					slab.CastShadow = false
 					slab.EnableFluidForces = false
-					slab.Size = Vector3.new(largeur, 0.8, L)
-					slab.CFrame = CFrame.new(O + Vector3.new(mx, baseY + hautTot / 2 - 0.15, mz)) * CFrame.Angles(0, ry, 0) * CFrame.Angles(-a, 0, 0)
+					slab.Size = Vector3.new(largeur, 0.7, L)
+					slab.CFrame = CFrame.new(O + Vector3.new(mx, baseY + hautTot / 2 - 0.1, mz)) * CFrame.Angles(0, ry, 0) * CFrame.Angles(-a, 0, 0)
 					slab.Parent = dossier
 				else
 					coinGlisse(mx, baseY, mz, largeur, hautTot, longTot, dir)
 				end
 			end
 
-			-- Rangée de créneaux blancs purs sur un parapet (hauteur calibrée pour tirer proprement entre les merlons)
+			-- Rangée de créneaux blancs purs (jamais de chevauchement d'angle, hauteur calibrée pour tirer entre merlons)
 			local function creneaux(x1, z1, x2, z2, baseY, ep, pas)
 				local lenX, lenZ = math.abs(x2 - x1), math.abs(z2 - z1)
 				local estX = lenX >= lenZ
 				local L = math.max(lenX, lenZ)
+				if L < 1 then return end
 				local mx, mz = (x1 + x2) / 2, (z1 + z2) / 2
-				-- Parapet blanc continu
 				brique(estX and L or ep, 1.6, estX and ep or L, mx, baseY, mz, C.blanc, { nom = "Parapet" })
-				-- Merlons blancs réguliers sur la grille
 				pas = pas or 8
 				local n = math.floor(L / pas)
 				for i = 0, n do
@@ -862,50 +859,56 @@ local CARTES = {
 			end
 
 			-------------------------------------------------------------------
-			-- 1. TERRAIN DE BASE (PELOUSE ÉLECTRIQUE) & PLACE CENTRALE CRÈME
+			-- 1. TERRAIN DE BASE & PLACE CENTRALE CRÈME (ZÉRO Z-FIGHTING AU SOL)
 			-------------------------------------------------------------------
 			brique(240, 4, 240, 0, -4, 0, C.herbe, { nom = "SolPelouse", ombre = false })
-			-- Jupes de pelouse hors-arène (zéro vide autour du diorama, zéro chevauchement)
+			-- Jupes de pelouse hors-arène (aucun vide autour du diorama, zéro chevauchement)
 			brique(560, 4, 160, 0, -4.1, -200, C.herbe2, { col = false, query = false, ombre = false, nom = "SolHorizon" })
 			brique(560, 4, 160, 0, -4.1, 200, C.herbe2, { col = false, query = false, ombre = false, nom = "SolHorizon" })
 			brique(160, 4, 240, -200, -4.1, 0, C.herbe2, { col = false, query = false, ombre = false, nom = "SolHorizon" })
 			brique(160, 4, 240, 200, -4.1, 0, C.herbe2, { col = false, query = false, ombre = false, nom = "SolHorizon" })
 
-			-- Place centrale crème (#F2E9C8) bordée de dalles gris-lavande (#A5AFCD), zéro collision (glissades 100% fluides)
+			-- Place centrale crème (#F2E9C8) bordée de dalles gris-lavande (#A5AFCD) découpées proprement autour des 3 chemins
 			brique(96, 0.14, 92, 0, 0, 0, C.creme, { col = false, query = false, ombre = false, nom = "PlaceCreme" })
-			brique(104, 0.10, 4, 0, 0, -48, C.lavande, { col = false, query = false, ombre = false, nom = "BordPlace" })
-			brique(104, 0.10, 4, 0, 0, 48, C.lavande, { col = false, query = false, ombre = false, nom = "BordPlace" })
-			brique(4, 0.10, 92, -50, 0, 0, C.lavande, { col = false, query = false, ombre = false, nom = "BordPlace" })
-			brique(4, 0.10, 92, 50, 0, 0, C.lavande, { col = false, query = false, ombre = false, nom = "BordPlace" })
+			-- Bordures Sud (coupées autour de CheminSud X = -12..+8)
+			brique(40, 0.10, 4, -32, 0, 48, C.lavande, { col = false, query = false, ombre = false, nom = "BordPlace" })
+			brique(44, 0.10, 4, 30, 0, 48, C.lavande, { col = false, query = false, ombre = false, nom = "BordPlace" })
+			-- Bordures Ouest (coupées autour de CheminOuest Z = -7..+11)
+			brique(4, 0.10, 39, -50, 0, -26.5, C.lavande, { col = false, query = false, ombre = false, nom = "BordPlace" })
+			brique(4, 0.10, 35, -50, 0, 28.5, C.lavande, { col = false, query = false, ombre = false, nom = "BordPlace" })
+			-- Bordures Est (coupées autour de CheminEst Z = -7..+11)
+			brique(4, 0.10, 39, 50, 0, -26.5, C.lavande, { col = false, query = false, ombre = false, nom = "BordPlace" })
+			brique(4, 0.10, 35, 50, 0, 28.5, C.lavande, { col = false, query = false, ombre = false, nom = "BordPlace" })
 
-			-- 3 chemins crème rayonnants (Est vers Tour, Ouest vers Ruine/Colline, Sud vers Canyon Mesa)
+			-- 3 chemins crème rayonnants (bord à bord avec PlaceCreme, zéro chevauchement !)
 			brique(16, 0.14, 18, 56, 0, 2, C.creme, { col = false, query = false, ombre = false, nom = "CheminEst" })
-			brique(16, 0.10, 2, 56, 0, -8, C.lavande, { col = false, query = false, ombre = false, nom = "BordChemin" })
-			brique(16, 0.10, 2, 56, 0, 12, C.lavande, { col = false, query = false, ombre = false, nom = "BordChemin" })
+			brique(12, 0.10, 2, 58, 0, -8, C.lavande, { col = false, query = false, ombre = false, nom = "BordChemin" })
+			brique(12, 0.10, 2, 58, 0, 12, C.lavande, { col = false, query = false, ombre = false, nom = "BordChemin" })
 
-			brique(20, 0.14, 18, -58, 0, 2, C.creme, { col = false, query = false, ombre = false, nom = "CheminOuest" })
-			brique(20, 0.10, 2, -58, 0, -8, C.lavande, { col = false, query = false, ombre = false, nom = "BordChemin" })
-			brique(20, 0.10, 2, -58, 0, 12, C.lavande, { col = false, query = false, ombre = false, nom = "BordChemin" })
+			brique(28, 0.14, 18, -62, 0, 2, C.creme, { col = false, query = false, ombre = false, nom = "CheminOuest" })
+			brique(24, 0.10, 2, -64, 0, -8, C.lavande, { col = false, query = false, ombre = false, nom = "BordChemin" })
+			brique(24, 0.10, 2, -64, 0, 12, C.lavande, { col = false, query = false, ombre = false, nom = "BordChemin" })
 
-			brique(20, 0.14, 62, -2, 0, 77, C.creme, { col = false, query = false, ombre = false, nom = "CheminSud" })
-			brique(2, 0.10, 58, -13, 0, 77, C.lavande, { col = false, query = false, ombre = false, nom = "BordChemin" })
-			brique(2, 0.10, 58, 9, 0, 77, C.lavande, { col = false, query = false, ombre = false, nom = "BordChemin" })
+			brique(20, 0.14, 74, -2, 0, 83, C.creme, { col = false, query = false, ombre = false, nom = "CheminSud" })
+			brique(2, 0.10, 70, -13, 0, 85, C.lavande, { col = false, query = false, ombre = false, nom = "BordChemin" })
+			brique(2, 0.10, 70, 9, 0, 85, C.lavande, { col = false, query = false, ombre = false, nom = "BordChemin" })
 
-			-- Micro-covers bas tactiques sur la place centrale (duels rapides, visibilité intacte)
-			brique(10, 1.5, 10, 0, 0, 2, C.lavande, { nom = "SocleMid" })
-			brique(6, 1.5, 6, 0, 1.5, 2, C.creme, { nom = "SocleMid2" })
-			brique(3, 1.5, 3, 0, 3.0, 2, C.jaune, { nom = "SocleMidCap" })
+			-- Micro-covers bas tactiques posés PILE sur Y = 0.14 (zéro chevauchement avec PlaceCreme !)
+			brique(10, 1.4, 10, 0, 0.14, 2, C.lavande, { nom = "SocleMid" })
+			brique(6, 1.4, 6, 0, 1.54, 2, C.creme, { nom = "SocleMid2" })
+			brique(3, 1.4, 3, 0, 2.94, 2, C.jaune, { nom = "SocleMidCap" })
 			for _, mc in ipairs({
 				{ -18, -14, C.cobalt, C.blanc }, { 18, -14, C.cobalt, C.blanc },
 				{ -18, 18, C.orange, C.jaune },  { 18, 18, C.orange, C.jaune },
 			}) do
 				local sx = mc[1] > 0 and -1 or 1
-				brique(10, 3.6, 3, mc[1], 0, mc[2], C.creme, { nom = "MicroCover" })
-				brique(10, 0.9, 3, mc[1], 3.6, mc[2], mc[3], { nom = "MicroCoverCap" })
-				brique(4, 2.4, 4, mc[1] + sx * 4, 0, mc[2] + (mc[2] > 0 and -2.5 or 2.5), mc[4], { nom = "MicroCoverBloc" })
+				brique(10, 3.5, 3, mc[1], 0.14, mc[2], C.creme, { nom = "MicroCover" })
+				brique(10, 0.9, 3, mc[1], 3.64, mc[2], mc[3], { nom = "MicroCoverCap" })
+				-- Bloc d'angle accolé bord à bord (X = mc[1] + sx*7, zéro overlap avec MicroCover !)
+				brique(4, 2.4, 4, mc[1] + sx * 7, 0.14, mc[2] + (mc[2] > 0 and -0.5 or 0.5), mc[4], { nom = "MicroCoverBloc" })
 			end
 
-			-- Plaques & briques LEGO décoratives éparpillées au sol (CanCollide=false : glissades 100% libres)
+			-- Plaques & briques LEGO décoratives posées sur Y = 0.14 (CanCollide=false : glissades 100% libres)
 			for _, pl in ipairs({
 				{ -10, -28, 6, 4, C.lavande }, { -16, -24, 4, 4, C.cobalt }, { 12, -30, 8, 4, C.lavande },
 				{ 18, -24, 4, 4, C.cobalt },   { -4, -36, 4, 6, C.cobalt },  { 8, -18, 4, 4, C.jaune },
@@ -917,37 +920,48 @@ local CARTES = {
 				{ -8, 12, 4, 4, C.cobalt },    { 10, 8, 4, 4, C.orange },    { -44, -38, 6, 4, C.cobalt },
 				{ 44, -38, 6, 4, C.cobalt },   { -6, 42, 6, 4, C.orange },
 			}) do
-				brique(pl[3], 0.34, pl[4], pl[1], 0.10, pl[2], pl[5], { col = false, query = false, ombre = false, nom = "PlaqueLego" })
+				brique(pl[3], 0.34, pl[4], pl[1], 0.14, pl[2], pl[5], { col = false, query = false, ombre = false, nom = "PlaqueLego" })
 			end
 
 			-------------------------------------------------------------------
-			-- 2. TRAMPOLINES (4 JUMP PADS LEGO ICONIQUES AUX CARREFOURS DE MID)
+			-- 2. TRAMPOLINES LIBRES DIRECTIONNELS (ZÉRO Z-FIGHTING, VRAI CONTRÔLE EN VOL)
 			-------------------------------------------------------------------
-			local function trampoline(x, z, cibleLocal, idx)
-				-- 4 petits pieds gris-lavande bien visibles sur le pourtour (non-bloquants en glissade)
-				for _, f in ipairs({ { -6.0, -6.0 }, { 6.0, -6.0 }, { -6.0, 6.0 }, { 6.0, 6.0 } }) do
-					brique(2.4, 2.0, 2.4, x + f[1], 0, z + f[2], C.lavande, { col = false, query = false, motif = "aucun", nom = "PiedTrampoline" })
+			local function trampoline(x, z, rebond, idx)
+				-- 4 pieds gris-lavande posés pile entre Y = 0.14 et Y = 1.60 (zéro chevauchement !)
+				for _, f in ipairs({ { -5.6, -5.6 }, { 5.6, -5.6 }, { -5.6, 5.6 }, { 5.6, 5.6 } }) do
+					brique(2.2, 1.46, 2.2, x + f[1], 0.14, z + f[2], C.lavande, { col = false, query = false, motif = "aucun", nom = "PiedTrampoline" })
 				end
-				-- Anneau extérieur orange-or en briques LEGO pixelisées (12 segments octogonaux/ronds à studs)
+				-- Anneau extérieur orange-or en 12 briques LEGO pixelisées à studs (Y = 1.60..2.60)
 				for i = 0, 11 do
 					local a = i * (math.pi * 2 / 12)
 					local rx = x + math.cos(a) * 7.8
 					local rz = z + math.sin(a) * 7.8
-					brique(4.6, 1.0, 2.6, rx, 1.6, rz, C.trampOr, {
+					brique(3.5, 1.0, 2.2, rx, 1.60, rz, C.trampOr, {
 						ry = -a + math.pi / 2, col = false, query = true, nom = "AnneauTrampoline",
 					})
 				end
-				-- Toile centrale bleu nuit saturé (calibrée pile dans l'anneau orange, zéro débordement)
-				brique(12.6, 0.7, 8.6, x, 1.75, z, C.trampBleu, { col = false, query = true, motif = "aucun", nom = "CentreTrampoline" })
-				brique(8.6, 0.7, 12.6, x, 1.75, z, C.trampBleu, { col = false, query = true, motif = "aucun", nom = "CentreTrampoline" })
-				brique(10.8, 0.68, 10.8, x, 1.76, z, C.trampBleu, { ry = math.pi / 4, col = false, query = true, motif = "aucun", nom = "CentreTrampoline" })
-				-- Liseré intérieur cyan lumineux (#3CD2FF) parfaitement affleurant à l'anneau orange
+				-- Toile centrale bleu nuit saturé : un seul cylindre propre (Y = 1.60..2.40 -> zéro Z-fighting !)
+				local baseBleu = Instance.new("Part")
+				baseBleu.Name = "CentreTrampoline_" .. idx
+				baseBleu.Anchored = true
+				baseBleu.Shape = Enum.PartType.Cylinder
+				baseBleu.Size = Vector3.new(0.8, 13.4, 13.4)
+				baseBleu.CFrame = CFrame.new(O + Vector3.new(x, 2.00, z)) * CFrame.Angles(0, 0, math.pi / 2)
+				baseBleu.Color = C.trampBleu
+				baseBleu.Material = M.SmoothPlastic
+				baseBleu.MaterialVariant = MATERIAU_MAT
+				baseBleu.CanCollide = false
+				baseBleu.CanQuery = true
+				baseBleu.CanTouch = false
+				baseBleu.CastShadow = true
+				baseBleu.Parent = dossier
+				-- Liseré cyan lumineux strictement AU-DESSUS de la base bleue (Y = 2.40..2.54)
 				local lisere = Instance.new("Part")
 				lisere.Name = "TrampolineCyan_" .. idx
 				lisere.Anchored = true
 				lisere.Shape = Enum.PartType.Cylinder
 				lisere.Size = Vector3.new(0.14, 13.0, 13.0)
-				lisere.CFrame = CFrame.new(O + Vector3.new(x, 2.48, z)) * CFrame.Angles(0, 0, math.pi / 2)
+				lisere.CFrame = CFrame.new(O + Vector3.new(x, 2.47, z)) * CFrame.Angles(0, 0, math.pi / 2)
 				lisere.Color = C.trampCyan
 				lisere.Material = M.Neon
 				lisere.CanCollide = false
@@ -955,13 +969,13 @@ local CARTES = {
 				lisere.CanTouch = false
 				lisere.CastShadow = false
 				lisere.Parent = dossier
-				-- Disque bleu nuit interne au-dessus du cyan -> anneau cyan net de 0.7 stud !
+				-- Disque bleu nuit interne strictement AU-DESSUS du cyan (Y = 2.54..2.66 -> zéro Z-fighting !)
 				local coeur = Instance.new("Part")
 				coeur.Name = "TrampolineCoeur_" .. idx
 				coeur.Anchored = true
 				coeur.Shape = Enum.PartType.Cylinder
-				coeur.Size = Vector3.new(0.18, 11.6, 11.6)
-				coeur.CFrame = CFrame.new(O + Vector3.new(x, 2.49, z)) * CFrame.Angles(0, 0, math.pi / 2)
+				coeur.Size = Vector3.new(0.12, 11.4, 11.4)
+				coeur.CFrame = CFrame.new(O + Vector3.new(x, 2.60, z)) * CFrame.Angles(0, 0, math.pi / 2)
 				coeur.Color = C.trampBleu
 				coeur.Material = M.SmoothPlastic
 				coeur.MaterialVariant = MATERIAU_MAT
@@ -971,23 +985,22 @@ local CARTES = {
 				coeur.CastShadow = false
 				coeur.Parent = dossier
 
-				-- Zone déclencheur ArenaPad (pilotée par ClientJeu + bots serveur)
+				-- Zone déclencheur ArenaPad : propulsion libre directionnelle (attribut Rebond = vitesse verticale)
 				local pad = Instance.new("Part")
 				pad.Name = "Pad_" .. idx
 				pad.Anchored = true
 				pad.Size = Vector3.new(14, 0.8, 14)
-				pad.CFrame = CFrame.new(O + Vector3.new(x, 2.15, z))
+				pad.CFrame = CFrame.new(O + Vector3.new(x, 2.25, z))
 				pad.Transparency = 1
 				pad.CanCollide = true
 				pad.CanQuery = false
 				pad.CanTouch = true
 				pad.CastShadow = false
 				pad.EnableFluidForces = false
-				pad:SetAttribute("Cible", O + cibleLocal)
+				pad:SetAttribute("Rebond", rebond or 108)
 				pad.Parent = dossier
 				CollectionService:AddTag(pad, "ArenaPad")
 
-				-- Particules cyan/or discrètes qui montent pour signaler le rebond de loin
 				nouveau("ParticleEmitter", {
 					Color = ColorSequence.new(C.trampCyan, C.trampOr),
 					LightEmission = 0.85, LightInfluence = 0,
@@ -996,257 +1009,254 @@ local CARTES = {
 					Lifetime = NumberRange.new(0.55, 0.9), Rate = 10, Speed = NumberRange.new(7, 11),
 					EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(8, 8),
 				}, pad)
-				-- Son de rebond 3D propre (Creator Store gratuit : Cartoon Spring Bounce)
 				nouveau("Sound", {
 					Name = "SonRebond", SoundId = "rbxassetid://6075441854",
 					Volume = 0.55, PlaybackSpeed = 1.12, RollOffMaxDistance = 80,
 				}, pad)
 			end
 
-			trampoline(-34, -26, Vector3.new(-48, 23.2, -86), 1) -- -> Rempart Ouest Château
-			trampoline(34, -26,  Vector3.new(48, 23.2, -86),  2) -- -> Rempart Est Château
-			trampoline(34, 30,   Vector3.new(76, 23.2, 2),    3) -- -> Tour Squelette Niveau 2
-			trampoline(-34, 32,  Vector3.new(-44, 21.2, 88),  4) -- -> Crête Haute Mesa Sud
+			trampoline(-34, -26, 108, 1)
+			trampoline(34, -26,  108, 2)
+			trampoline(34, 30,   108, 3)
+			trampoline(-34, 32,  108, 4)
 
 			-------------------------------------------------------------------
-			-- 3. NORD : LA FORTERESSE LEGO (BLEU COBALT / LAVANDE / BLANC / BRIQUE)
+			-- 3. NORD : LA FORTERESSE LEGO (COLLÉE AU MUR NORD Z = -120, MARCHES FINES 1 STUD)
 			-------------------------------------------------------------------
-			-- Grand escalier bleu cobalt (#1955C3) descendant vers Mid (Z = -46 -> -66, Y = 0 -> 8)
-			escalier(0, 0, -46, 108, 4, 2, 5, "-Z", C.cobalt)
-			brique(116, 8, 10, 0, 0, -71, C.cobalt, { nom = "EsplanadeChateau" })
-			-- Joues latérales cobalt encadrant le grand escalier
-			brique(4, 8, 20, -56, 0, -56, C.cobalt, { nom = "JoueEscalier" })
-			brique(4, 8, 20, 56, 0, -56, C.cobalt, { nom = "JoueEscalier" })
+			-- Grand escalier bleu cobalt : 8 marches fines de 1 stud (Z = -46 -> -66, Y = 0 -> 8)
+			escalier(0, 0, -46, 104, 8, 1, 2.5, "-Z", C.cobalt)
+			brique(104, 8, 10, 0, 0, -71, C.cobalt, { nom = "EsplanadeChateau" })
+			brique(4, 8, 19, -54, 0, -55.5, C.cobalt, { nom = "JoueEscalier" })
+			brique(4, 8, 19, 54, 0, -55.5, C.cobalt, { nom = "JoueEscalier" })
 
-			-- Escalier central gris-lavande montant dans la cour intérieure (Y = 8 -> 12)
+			-- Escalier central gris-lavande (4 marches fines de 1 stud, Y = 8 -> 12, posé sur EsplanadeChateau)
 			escalier(0, 8, -66, 24, 4, 1, 2.5, "-Z", C.murCh)
 
-			-- Cour intérieure surélevée bleu cobalt (Y = 12)
+			-- Cour intérieure surélevée bleu cobalt (X = -44..+44, Z = -110..-76, Y = 0..12)
 			brique(88, 12, 34, 0, 0, -93, C.cobalt, { nom = "CourChateau" })
-			-- Cover central de la cour + galerie arrière + banc en brique
 			brique(14, 3.6, 6, 0, 12, -92, C.murCh, { nom = "BastionCour" })
 			brique(14, 1.0, 6, 0, 15.6, -92, C.blanc, { nom = "BastionCourCap" })
 			brique(48, 2, 8, 0, 12, -106, C.cobalt, { nom = "GalerieArriere" })
 			brique(18, 2.4, 3, 0, 14, -108, C.brique, { nom = "BancBrique", motif = "losanges" })
 
-			-- 2 escaliers intérieurs de la cour vers les chemins de ronde (Y = 12 -> 20)
-			escalier(-34, 12, -94, 8, 4, 2, 3.5, "-Z", C.murCh)
-			escalier(34, 12, -94, 8, 4, 2, 3.5, "-Z", C.murCh)
+			-- 2 escaliers intérieurs (8 marches fines de 1 stud, Z = -94 -> -110 : COLLÉS PILE AU REMPART ARRIÈRE, ZÉRO TROU !)
+			escalier(-34, 12, -94, 8, 8, 1, 2.0, "-Z", C.murCh)
+			escalier(34, 12, -94, 8, 8, 1, 2.0, "-Z", C.murCh)
 
-			-- Façade avant crénelée gauche & droite (Murs gris-lavande + Chemin de ronde brique losanges + Créneaux blancs)
 			for _, s in ipairs({ -1, 1 }) do
-				local fx = s * 32 -- couvre X de ±12 à ±52 (largeur 40)
+				local fx = s * 32 -- X de ±12 à ±52 (largeur 40)
 				brique(40, 11, 8, fx, 8, -72, C.murCh, { nom = "MurFacadeChateau" })
-				-- Pilastres de relief verticaux sur la façade
 				for _, px in ipairs({ 14, 26, 38, 50 }) do
 					brique(2.5, 11, 1, s * px, 8, -67.5, C.blancSoc, { motif = "aucun", nom = "PilastreChateau" })
 				end
-				-- Chemin de ronde en brique chaude (motif losanges contrasté sur le dessus !)
 				brique(40, 1, 8, fx, 19, -72, C.brique, { motif = "losanges", nom = "RempartBrique" })
-				creneaux(s * 12, -68.8, s * 51, -68.8, 20, 1.6, 8)
-				brique(38, 0.8, 1.2, s * 31, 20, -75.4, C.blanc, { nom = "RebordInterne" })
+				creneaux(s * 12, -68.8, s * 50.4, -68.8, 20, 1.6, 8)
+				brique(32, 0.8, 1.2, s * 28, 20, -75.4, C.blanc, { nom = "RebordInterne" })
 
-				-- Murs latéraux Est & Ouest du château avec LARGE PORTE D'ARCHE OUVERTE (Z = -98..-86, Y = 12..19) -> zéro cul-de-sac !
+				-- Murs latéraux (X = ±44..±52, Z = -110..-76) avec LARGE PORTE D'ARCHE OUVERTE (Z = -98..-86, Y = 12..17.6)
 				local wx = s * 48
 				brique(8, 19, 10, wx, 0, -81, C.murCh, { nom = "MurLatChateau" })
 				brique(8, 19, 12, wx, 0, -104, C.murCh, { nom = "MurLatChateau" })
+				brique(8, 12, 12, wx, 0, -92, C.cobalt, { nom = "SolPorteLat" })
 				brique(8, 1.4, 12, wx, 17.6, -92, C.murCh, { nom = "LinteauPorte" })
-				-- Chemin de ronde latéral continu en brique (losanges)
 				brique(8, 1, 34, wx, 19, -93, C.brique, { motif = "losanges", nom = "RempartLatBrique" })
-				creneaux(s * 51.2, -76, s * 51.2, -110, 20, 1.6, 8)
+				creneaux(s * 51.2, -76, s * 51.2, -108.4, 20, 1.6, 8)
 				brique(1.2, 0.8, 34, s * 44.6, 20, -93, C.blanc, { nom = "RebordInterne" })
 
-				-- Rampes latérales extérieures (sorties vers Colline Ouest & Tour Est, Y = 0 -> 12)
-				escalier(s * 70, 0, -92, 12, 6, 2, 3, s > 0 and "-X" or "+X", C.cobalt)
+				-- Rampes latérales extérieures (12 marches fines de 1 stud, X = ±70 -> ±52, collées pile à la porte !)
+				escalier(s * 70, 0, -92, 12, 12, 1, 1.5, s > 0 and "-X" or "+X", C.cobalt)
 
-				-- Tours d'angle avant accessibles (X = ±58, Z = -72, sommet Y = 24 accessible depuis le rempart)
-				local tx = s * 58
+				-- Tours d'angle avant accessibles (X = ±52..±66, Z = -79..-65 : bord à bord sans chevauchement !)
+				local tx = s * 59
 				brique(14, 16, 14, tx, 0, -72, C.murCh, { nom = "TourAvant" })
-				brique(14.6, 2, 14.6, tx, 16, -72, C.cobalt, { motif = "aucun", nom = "BandeTour" })
+				brique(14.4, 2, 14.4, tx, 16, -72, C.cobalt, { motif = "aucun", nom = "BandeTour" })
 				brique(14, 5, 14, tx, 18, -72, C.murCh, { nom = "TourAvantHaut" })
 				brique(14, 1, 14, tx, 23, -72, C.brique, { motif = "losanges", nom = "SolTourAvant" })
+				-- Créneaux de tour sans chevauchement aux coins
 				creneaux(tx - 7, -65.8, tx + 7, -65.8, 24, 1.6, 7)
 				creneaux(tx - 7, -78.2, tx + 7, -78.2, 24, 1.6, 7)
-				creneaux(s > 0 and (tx + 6.2) or (tx - 6.2), -79, s > 0 and (tx + 6.2) or (tx - 6.2), -65, 24, 1.6, 7)
-				-- Petites marches reliant le rempart (Y=20) au sommet de la tour (Y=24)
-				escalier(s * 46, 20, -72, 6, 2, 2, 2.5, s > 0 and "+X" or "-X", C.brique, "losanges")
+				local extX = s > 0 and (tx + 6.2) or (tx - 6.2)
+				creneaux(extX, -77.4, extX, -66.6, 24, 1.6, 6)
+				-- 4 marches fines de 1 stud reliant le rempart (Y=20) au sommet de la tour (Y=24), X = ±46 -> ±52
+				escalier(s * 46, 20, -72, 4.6, 4, 1, 1.5, s > 0 and "+X" or "-X", C.brique, "losanges")
 
-				-- Tourelles d'angle arrière monumentales (X = ±56, Z = -114, Y = 28)
-				local bx = s * 56
-				brique(14, 18, 14, bx, 0, -114, C.murCh, { nom = "TourArriere" })
-				brique(14.6, 2.4, 14.6, bx, 18, -114, C.cobalt, { motif = "aucun", nom = "BandeTour" })
-				brique(14, 7.6, 14, bx, 20.4, -114, C.murCh, { nom = "TourArriereHaut" })
-				creneaux(bx - 7, -107.8, bx + 7, -107.8, 28, 1.6, 7)
-				creneaux(bx - 7, -120.2, bx + 7, -120.2, 28, 1.6, 7)
-				creneaux(bx - 6.2, -121, bx - 6.2, -107, 28, 1.6, 7)
-				creneaux(bx + 6.2, -121, bx + 6.2, -107, 28, 1.6, 7)
+				-- Tourelles d'angle arrière monumentales (X = ±52..±66, Z = -120..-106 : COLLÉES AU MUR NORD Z = -120 !)
+				local bx = s * 59
+				brique(14, 18, 14, bx, 0, -113, C.murCh, { nom = "TourArriere" })
+				brique(14.4, 2.4, 14.4, bx, 18, -113, C.cobalt, { motif = "aucun", nom = "BandeTour" })
+				brique(14, 7.6, 14, bx, 20.4, -113, C.murCh, { nom = "TourArriereHaut" })
+				creneaux(bx - 7, -106.8, bx + 7, -106.8, 28, 1.6, 7)
+				creneaux(bx - 7, -119.2, bx + 7, -119.2, 28, 1.6, 7)
+				creneaux(bx - 6.2, -118.4, bx - 6.2, -107.6, 28, 1.6, 6)
+				creneaux(bx + 6.2, -118.4, bx + 6.2, -107.6, 28, 1.6, 6)
 			end
 
-			-- Rempart arrière continu (Z = -110..-118, Y = 20) + couronne de créneaux blancs
-			brique(104, 19, 8, 0, 0, -114, C.murCh, { nom = "MurArriereChateau" })
-			brique(104, 1, 8, 0, 19, -114, C.brique, { motif = "losanges", nom = "RempartArriereBrique" })
-			creneaux(-49, -117.2, 49, -117.2, 20, 1.6, 8)
-			brique(104, 0.8, 1.2, 0, 20, -110.6, C.blanc, { nom = "RebordInterne" })
+			-- Rempart arrière continu (Z = -120..-110 : COLLÉ PILE AU MUR NORD, ZÉRO MINI-PASSAGE !)
+			brique(104, 19, 10, 0, 0, -115, C.murCh, { nom = "MurArriereChateau" })
+			brique(104, 1, 10, 0, 19, -115, C.brique, { motif = "losanges", nom = "RempartArriereBrique" })
+			creneaux(-52, -119.2, 52, -119.2, 20, 1.6, 8)
+			-- Rebord interne coupé proprement autour des 2 escaliers intérieurs (X = ±30..±38)
+			brique(60, 0.8, 1.2, 0, 20, -110.6, C.blanc, { nom = "RebordInterne" })
+			brique(6, 0.8, 1.2, -41, 20, -110.6, C.blanc, { nom = "RebordInterne" })
+			brique(6, 0.8, 1.2, 41, 20, -110.6, C.blanc, { nom = "RebordInterne" })
 
 			-------------------------------------------------------------------
-			-- 4. SUD : LA MESA EN STRATES, PASSERELLES JAUNES & PONT ARQUÉ
+			-- 4. SUD : LA MESA COLLÉE AUX BORDS (X = -120, Z = +120), PASSERELLES & PONT ARQUÉ
 			-------------------------------------------------------------------
-			-- Massif Mesa Ouest / Centre-Sud en strates voxel (Ocre -> Terre cuite -> Orange vif)
-			-- Strate 1 : Ocre argile (#A86648, Y = 0..6)
-			brique(96, 6, 54, -64, 0, 91, C.ocre, { nom = "MesaOcre" })
-			brique(28, 6, 10, -98, 0, 59, C.ocre, { nom = "MesaOcreAvancee" })
-			-- Strate 2 : Terre cuite (#CD5834, Y = 6..12)
-			brique(90, 6, 46, -67, 6, 95, C.terre, { nom = "MesaTerre" })
-			brique(24, 6, 10, -100, 6, 67, C.terre, { nom = "MesaTerreAvancee" })
-			-- Strate 3 : Orange vif (#F58020, Y = 12..18) — plateau jouable supérieur (réception trampoline T4 !)
-			brique(84, 6, 38, -70, 12, 99, C.orange, { nom = "MesaOrange" })
-			-- Strate 4 : Sommets voxel crénelés au fond Sud (dégradé chaud sculptural)
-			brique(52, 5, 16, -86, 18, 110, C.terre, { nom = "MesaSommet1" })
-			brique(36, 5, 12, -94, 23, 112, C.orange, { nom = "MesaSommet2" })
-			brique(22, 6, 14, -44, 18, 111, C.orange, { nom = "MesaPicEst" })
+			-- Strate 1 : Ocre argile (Y = 0..6, collée au coin Sud-Ouest X=-120, Z=+120)
+			brique(104, 6, 56, -68, 0, 92, C.ocre, { nom = "MesaOcre" })
+			brique(30, 6, 10, -105, 0, 59, C.ocre, { nom = "MesaOcreAvancee" })
+			-- Strate 2 : Terre cuite (Y = 6..12)
+			brique(98, 6, 48, -71, 6, 96, C.terre, { nom = "MesaTerre" })
+			brique(26, 6, 8, -107, 6, 68, C.terre, { nom = "MesaTerreAvancee" })
+			-- Strate 3 : Orange vif (Y = 12..18)
+			brique(92, 6, 40, -74, 12, 100, C.orange, { nom = "MesaOrange" })
+			-- Strate 4 : Sommets voxel crénelés collés au bord Sud Z = +120
+			brique(56, 5, 16, -92, 18, 112, C.terre, { nom = "MesaSommet1" })
+			brique(38, 5, 12, -101, 23, 114, C.orange, { nom = "MesaSommet2" })
+			brique(22, 6, 14, -45, 18, 113, C.orange, { nom = "MesaPicEst" })
 
-			-- Montées en gradins fluides sur la Mesa (Est du massif + face Nord-Ouest)
-			escalier(-20, 0, 54, 8, 3, 2, 3.3, "+Z", C.ocre)
-			escalier(-22, 6, 64, 8, 3, 2, 2.7, "+Z", C.terre)
-			escalier(-30, 12, 72, 8, 3, 2, 2.7, "+Z", C.orange)
-			escalier(-76, 0, 54, 10, 3, 2, 3.3, "+Z", C.ocre)
-			escalier(-78, 6, 64, 10, 3, 2, 2.7, "+Z", C.terre)
-			escalier(-78, 12, 72, 10, 3, 2, 2.7, "+Z", C.orange)
+			-- Montées fines (6 marches de 1 stud) strictement à l'extérieur de chaque falaise, dégagement ciel libre !
+			escalier(-7, 0.14, 72, 10, 6, 5.86 / 6, 1.5, "-X", C.ocre)
+			escalier(-28, 6, 64, 8, 6, 1, 8 / 6, "+Z", C.terre)
+			escalier(-34, 12, 72, 8, 6, 1, 8 / 6, "+Z", C.orange)
+			escalier(-83, 0, 55, 10, 6, 1, 1.5, "+Z", C.ocre)
+			escalier(-83, 6, 64, 10, 6, 1, 8 / 6, "+Z", C.terre)
+			escalier(-83, 12, 72, 10, 6, 1, 8 / 6, "+Z", C.orange)
 
-			-- Contrefort Mesa Est (de l'autre côté du canyon de passage X = -16..+12)
-			brique(24, 6, 44, 24, 0, 94, C.ocre, { nom = "MesaEstOcre" })
-			brique(24, 6, 40, 24, 6, 92, C.terre, { nom = "MesaEstTerre" })
-			brique(20, 6, 26, 22, 12, 103, C.orange, { nom = "MesaEstOrange" })
-			-- Petits rochers voxel de cover dans le canyon Sud
-			brique(6, 4, 6, -8, 0, 82, C.ocre, { nom = "RocherCanyon" })
-			brique(4, 2, 4, -8, 4, 82, C.terre, { nom = "RocherCanyonCap" })
-			brique(6, 3.5, 5, 4, 0, 92, C.terre, { nom = "RocherCanyon2" })
+			-- Contrefort Mesa Est (X = 12..36, Z = 72..120 : COLLÉ AU MUR SUD Z = +120 !)
+			brique(24, 6, 48, 24, 0, 96, C.ocre, { nom = "MesaEstOcre" })
+			brique(24, 6, 48, 24, 6, 96, C.terre, { nom = "MesaEstTerre" })
+			brique(20, 6, 30, 22, 12, 105, C.orange, { nom = "MesaEstOrange" })
+			-- Rochers de cover dans le canyon Sud posés sur Y = 0.14 (zéro overlap, coupe la ligne directe Mid->Spawn)
+			brique(7, 4.36, 6, -8, 0.14, 84, C.ocre, { nom = "RocherCanyon" })
+			brique(5, 2.3, 4.5, -8, 4.5, 84, C.terre, { nom = "RocherCanyonCap" })
+			brique(6, 3.36, 5, 4, 0.14, 92, C.terre, { nom = "RocherCanyon2" })
 
-			-- Passerelle jaune canari (#FFD21C) sur piliers bleu ciel (#2D9BEB) longeant la Mesa & enjambant le canyon (Y = 12)
+			-- Passerelle jaune canari (X = -68..+24, Z = 56..64, Y = 10.6..12) + poutres STRICTEMENT dessous (Y = 9.8..10.6)
 			brique(92, 1.4, 8, -22, 10.6, 60, C.jaune, { nom = "PasserelleJauneMesa" })
-			brique(92, 0.8, 0.8, -22, 10.2, 56.2, C.bleuCiel, { motif = "aucun", nom = "PoutrePasserelle" })
-			brique(92, 0.8, 0.8, -22, 10.2, 63.8, C.bleuCiel, { motif = "aucun", nom = "PoutrePasserelle" })
-			for _, px in ipairs({ -64, -46, -28, -14, 10, 22 }) do
-				brique(3.6, 10.6, 3.6, px, 0, 60, C.bleuCiel, { motif = "aucun", nom = "PilierBleuCiel" })
-				brique(4.6, 2, 4.6, px, 0, 60, C.bleuRoi, { nom = "SoclePilier" })
+			brique(92, 0.8, 0.8, -22, 9.8, 56.4, C.bleuCiel, { motif = "aucun", nom = "PoutrePasserelle" })
+			brique(92, 0.8, 0.8, -22, 9.8, 63.6, C.bleuCiel, { motif = "aucun", nom = "PoutrePasserelle" })
+			for _, px in ipairs({ -64, -46, -24, 13, 22 }) do
+				brique(4.4, 2.0, 4.4, px, 0, 60, C.bleuRoi, { nom = "SoclePilier" })
+				brique(3.4, 8.6, 3.4, px, 2.0, 60, C.bleuCiel, { motif = "aucun", nom = "PilierBleuCiel" })
 			end
-			-- Pont court reliant la passerelle (Z=60, Y=12) à la terrasse Mesa Strate 2 (Z=72, Y=12) & contrefort Est (Z=72, Y=12)
-			brique(12, 1.4, 10, -48, 10.6, 68, C.jaune, { nom = "JonctionMesa" })
-			brique(12, 1.4, 10, 18, 10.6, 68, C.jaune, { nom = "JonctionMesaEst" })
+			-- Jonctions bord à bord (Z = 64..72, zéro overlap avec Passerelle Z=56..64 ni Mesa Z=72..120 !)
+			brique(12, 1.4, 8, -48, 10.6, 68, C.jaune, { nom = "JonctionMesa" })
+			brique(12, 1.4, 8, 18, 10.6, 68, C.jaune, { nom = "JonctionMesaEst" })
 
-			-- GRAND PONT ARQUÉ JAUNE EN ESCALIER AÉRIEN (X = +24 -> +92, Z = +60..+72, sommet Y = 20, passage libre DESSOUS !)
-			escalier(24, 12, 66, 12, 4, 2, 6, "+X", C.jaune, "studs", true)
-			brique(12, 2.2, 12, 54, 17.8, 66, C.jaune, { nom = "SommetPontJaune" })
-			escalier(92, 0, 66, 12, 10, 2, 3.2, "-X", C.jaune, "studs", true)
-			-- Liseré d'arche orange-or pixelisé sous la voûte (ouvert dessous : passage fluide !)
-			brique(10, 1.6, 11, 42, 14.5, 66, C.trampOr, { motif = "aucun", nom = "ArcheDessous" })
-			brique(14, 1.6, 11, 54, 16.2, 66, C.trampOr, { motif = "aucun", nom = "ArcheDessous" })
-			brique(10, 1.6, 11, 66, 14.5, 66, C.trampOr, { motif = "aucun", nom = "ArcheDessous" })
-			-- Piliers bleu ciel soutenant les extrémités du pont (centre 100 % dégagé sous l'arche)
-			brique(4, 12, 4, 26, 0, 61.5, C.bleuCiel, { motif = "aucun", nom = "PilierPont" })
-			brique(4, 12, 4, 26, 0, 70.5, C.bleuCiel, { motif = "aucun", nom = "PilierPont" })
-			brique(4, 8, 4, 78, 0, 61.5, C.bleuCiel, { motif = "aucun", nom = "PilierPont" })
-			brique(4, 8, 4, 78, 0, 70.5, C.bleuCiel, { motif = "aucun", nom = "PilierPont" })
+			-- GRAND PONT ARQUÉ JAUNE AÉRIEN À MARCHES FINES 1 STUD (X = +24 -> +92, Z = +60..+72, passage libre dessous)
+			escalier(24, 12, 66, 12, 8, 1, 3.0, "+X", C.jaune, "studs", true)
+			brique(12, 1.6, 12, 54, 18.4, 66, C.jaune, { nom = "SommetPontJaune" })
+			escalier(92, 0, 66, 12, 20, 1, 1.6, "-X", C.jaune, "studs", true)
+			-- Liseré d'arche orange-or proprement sous la voûte (zéro overlap avec les marches)
+			brique(12, 1.4, 10.6, 54, 17.0, 66, C.trampOr, { motif = "aucun", nom = "ArcheDessous" })
+			brique(4, 1.4, 10.6, 46, 15.6, 66, C.trampOr, { motif = "aucun", nom = "ArcheDessous" })
+			brique(4, 1.4, 10.6, 62, 15.0, 66, C.trampOr, { motif = "aucun", nom = "ArcheDessous" })
+			-- Piliers d'appui aux extrémités du pont (strictement hors MesaEstTerre Z>=72)
+			brique(3.6, 11.4, 3.6, 26, 0, 62, C.bleuCiel, { motif = "aucun", nom = "PilierPont" })
+			brique(3.6, 11.4, 3.6, 26, 0, 69.5, C.bleuCiel, { motif = "aucun", nom = "PilierPont" })
+			brique(3.6, 7.6, 3.6, 78, 0, 62, C.bleuCiel, { motif = "aucun", nom = "PilierPont" })
+			brique(3.6, 7.6, 3.6, 78, 0, 69.5, C.bleuCiel, { motif = "aucun", nom = "PilierPont" })
 
-			-- Passerelle jaune reliant le Pont Arqué (X=76, Z=60, Y=10) au Niveau 1 de la Tour Squelette Est (Z=18, Y=10)
-			brique(8, 1.4, 44, 76, 8.6, 39, C.jaune, { nom = "PasserelleTourPont" })
+			-- Passerelle jaune reliant le Pont Arqué (Z=60, Y=10) au Niveau 1 Tour Squelette (Z=18, Y=10) — X = 70..78
+			brique(8, 1.4, 42, 74, 8.6, 39, C.jaune, { nom = "PasserelleTourPont" })
 			for _, pz in ipairs({ 30, 48 }) do
-				brique(3.2, 8.6, 3.2, 76, 0, pz, C.bleuCiel, { motif = "aucun", nom = "PilierLiaison" })
-				brique(4.2, 1.8, 4.2, 76, 0, pz, C.bleuRoi, { nom = "SoclePilier" })
+				brique(4.2, 1.8, 4.2, 74, 0, pz, C.bleuRoi, { nom = "SoclePilier" })
+				brique(3.2, 6.8, 3.2, 74, 1.8, pz, C.bleuCiel, { motif = "aucun", nom = "PilierLiaison" })
 			end
 
 			-------------------------------------------------------------------
-			-- 5. EST : LA TOUR SQUELETTE OUVERTE (3 NIVEAUX, BLEU / CRÈME / JAUNE)
+			-- 5. EST : LA TOUR SQUELETTE OUVERTE (ZÉRO Z-FIGHTING, 3 VOLÉES FINES 1 STUD, ZÉRO TROU)
 			-------------------------------------------------------------------
-			-- Socle propre au sol sous la tour (X = 64..96, Z = -14..+18)
-			brique(34, 0.14, 34, 80, 0, 2, C.creme, { col = false, query = false, ombre = false, nom = "SolTour" })
-			-- 8 piliers fins bleu roi (#1248B4) montant en continu Y = 0 -> 34 (100% ouvert sur les 4 côtés)
+			brique(32, 0.14, 32, 80, 0, 2, C.creme, { col = false, query = false, ombre = false, nom = "SolTour" })
+			-- 8 piliers fins bleu roi strictement À L'EXTÉRIEUR des dalles [64..96] x [-14..+18] (zéro overlap !)
 			for _, p in ipairs({
-				{ 65.2, -12.8 }, { 80, -12.8 }, { 94.8, -12.8 },
-				{ 65.2, 2 },                    { 94.8, 2 },
-				{ 65.2, 16.8 },  { 80, 16.8 },  { 94.8, 16.8 },
+				{ 62.8, -15.2 }, { 80, -15.2 }, { 97.2, -15.2 },
+				{ 62.8, 2 },                    { 97.2, 2 },
+				{ 62.8, 19.2 },  { 80, 19.2 },  { 97.2, 19.2 },
 			}) do
-				brique(2.4, 34, 2.4, p[1], 0, p[2], C.bleuRoi, { motif = "aucun", nom = "PilierTour" })
-				brique(3.4, 1.6, 3.4, p[1], 0, p[2], C.bleuCiel, { nom = "PiedPilierTour" })
-				brique(3.0, 1.2, 3.0, p[1], 34, p[2], C.jaune, { nom = "ChapeauPilierTour" })
+				brique(3.2, 1.46, 3.2, p[1], 0.14, p[2], C.bleuCiel, { nom = "PiedPilierTour" })
+				brique(2.4, 32.4, 2.4, p[1], 1.6, p[2], C.bleuRoi, { motif = "aucun", nom = "PilierTour" })
+				brique(3.0, 1.2, 3.0, p[1], 34.0, p[2], C.jaune, { nom = "ChapeauPilierTour" })
 			end
-			-- Poutres périphériques bleu ciel (#2D9BEB) à chaque étage
-			for _, hy in ipairs({ 8.8, 18.8, 28.8 }) do
-				brique(32, 1.4, 1.4, 80, hy, -12.8, C.bleuCiel, { motif = "aucun", nom = "PoutreTour" })
-				brique(32, 1.4, 1.4, 80, hy, 16.8, C.bleuCiel, { motif = "aucun", nom = "PoutreTour" })
-				brique(1.4, 1.4, 32, 65.2, hy, 2, C.bleuCiel, { motif = "aucun", nom = "PoutreTour" })
-				brique(1.4, 1.4, 32, 94.8, hy, 2, C.bleuCiel, { motif = "aucun", nom = "PoutreTour" })
+			-- Poutres bleu ciel strictement ENTRE les piliers et SOUS les dalles (zéro Z-fighting !)
+			for _, hy in ipairs({ 7.6, 17.6, 27.6 }) do
+				for _, zB in ipairs({ -15.2, 19.2 }) do
+					brique(14.8, 1.2, 1.4, 71.4, hy, zB, C.bleuCiel, { motif = "aucun", nom = "PoutreTour" })
+					brique(14.8, 1.2, 1.4, 88.6, hy, zB, C.bleuCiel, { motif = "aucun", nom = "PoutreTour" })
+				end
+				for _, xB in ipairs({ 62.8, 97.2 }) do
+					brique(1.4, 1.2, 14.8, xB, hy, -6.6, C.bleuCiel, { motif = "aucun", nom = "PoutreTour" })
+					brique(1.4, 1.2, 14.8, xB, hy, 10.6, C.bleuCiel, { motif = "aucun", nom = "PoutreTour" })
+				end
 			end
 
-			-- Niveau 1 (Y = 10) : dalle crème ouverte avec trémie pour Volée 1 (X=66..82, Z=-12..-4)
-			brique(32, 1.2, 22, 80, 8.8, 7, C.dalleTour, { nom = "DalleTourN1" })
-			brique(14, 1.2, 10, 89, 8.8, -9, C.dalleTour, { nom = "DalleTourN1Palier" })
-			-- Volée 1 jaune aérienne en zigzag (Y = 0 -> 10, monte +X depuis Mid)
-			escalier(66, 0, -8, 7.6, 5, 2, 3.2, "+X", C.jaune, "studs", true)
+			-- Niveau 1 (Y = 8.8..10.0) : trémie exacte pour Volée 1 (X = 66..82, Z = -12..-4.4)
+			brique(32, 1.2, 22.4, 80, 8.8, 6.8, C.dalleTour, { nom = "DalleTourN1" })
+			brique(14, 1.2, 9.6, 89, 8.8, -9.2, C.dalleTour, { nom = "DalleTourN1Palier" })
+			escalier(66, 0.14, -8.2, 7.6, 10, 0.986, 1.6, "+X", C.jaune, "studs", true)
 
-			-- Niveau 2 (Y = 20) : dalle crème + balcon face à Mid, trémie pour Volée 2 (X=86..94, Z=-12..+8)
-			brique(22, 1.2, 32, 75, 18.8, 2, C.dalleTour, { nom = "DalleTourN2" })
-			brique(10, 1.2, 10, 91, 18.8, 13, C.dalleTour, { nom = "DalleTourN2Palier" })
-			brique(10, 1.2, 16, 59, 18.8, 2, C.dalleTour, { nom = "BalconTourMid" })
-			brique(10, 0.8, 1.2, 59, 20, -5.4, C.jaune, { nom = "RebordBalcon" })
-			brique(10, 0.8, 1.2, 59, 20, 9.4, C.jaune, { nom = "RebordBalcon" })
-			-- Volée 2 jaune aérienne (Y = 10 -> 20, monte +Z le long du bord Est)
-			escalier(90, 10, -8, 7.6, 5, 2, 3.2, "+Z", C.jaune, "studs", true)
+			-- Niveau 2 (Y = 18.8..20.0) : trémie exacte pour Volée 2 (X = 86.4..96, Z = -8..+8) + balcon Mid (Z = 3.5..16.5)
+			brique(22.4, 1.2, 32, 75.2, 18.8, 2, C.dalleTour, { nom = "DalleTourN2" })
+			brique(9.6, 1.2, 10, 91.2, 18.8, 13, C.dalleTour, { nom = "DalleTourN2Palier" })
+			brique(9.6, 1.2, 6, 91.2, 18.8, -11, C.dalleTour, { nom = "DalleTourN2Nord" })
+			brique(10, 1.2, 13, 59, 18.8, 10, C.dalleTour, { nom = "BalconTourMid" })
+			brique(10, 0.8, 1.2, 59, 20, 4.1, C.jaune, { nom = "RebordBalcon" })
+			brique(10, 0.8, 1.2, 59, 20, 15.9, C.jaune, { nom = "RebordBalcon" })
+			escalier(90.2, 10, -8, 7.6, 10, 1.0, 1.6, "+Z", C.jaune, "studs", true)
 
-			-- Niveau 3 / Sommet (Y = 30) : plateforme dominante 100% ouverte, trémie Volée 3 (X=66..86, Z=+8..+16)
-			brique(32, 1.2, 22, 80, 28.8, -3, C.dalleTour, { nom = "DalleTourN3" })
-			brique(10, 1.2, 10, 91, 28.8, 13, C.dalleTour, { nom = "DalleTourN3Palier" })
-			-- Rebords jaune canari bas au sommet (signature visuelle sans couper la lisibilité)
+			-- Niveau 3 / Sommet (Y = 28.8..30.0) : trémie exacte Volée 3 (X = 70..86, Z = 9..16.6) -> ZERO TROU À L'ARRIVÉE !
+			brique(32, 1.2, 23, 80, 28.8, -2.5, C.dalleTour, { nom = "DalleTourN3" })
+			brique(6, 1.2, 9, 67, 28.8, 13.5, C.dalleTour, { nom = "DalleTourN3Ouest" })
+			brique(10, 1.2, 9, 91, 28.8, 13.5, C.dalleTour, { nom = "DalleTourN3Est" })
+			-- Rebords jaune canari au sommet sans aucun chevauchement d'angle
 			brique(32, 1.2, 1.4, 80, 30, -13.3, C.jaune, { nom = "BordSommetTour" })
-			brique(1.4, 1.2, 22, 64.7, 30, -3, C.jaune, { nom = "BordSommetTour" })
-			brique(1.4, 1.2, 32, 95.3, 30, 2, C.jaune, { nom = "BordSommetTour" })
-			-- Volée 3 jaune aérienne (Y = 20 -> 30, monte -X le long du bord Sud)
-			escalier(86, 20, 12, 7.6, 5, 2, 3.6, "-X", C.jaune, "studs", true)
+			brique(1.4, 1.2, 30.6, 64.7, 30, 2.7, C.jaune, { nom = "BordSommetTour" })
+			brique(1.4, 1.2, 30.6, 95.3, 30, 2.7, C.jaune, { nom = "BordSommetTour" })
+			escalier(86, 20, 12.8, 7.6, 10, 1.0, 1.6, "-X", C.jaune, "studs", true)
 
 			-------------------------------------------------------------------
-			-- 6. OUEST : COLLINE VOXEL VERTE, RUINE BRIQUES ROUGES, ARBRES & ÉCRANS RÉTRO
+			-- 6. OUEST : COLLINE VOXEL VERTE (COLLÉE À X = -120), RUINE ROUGE, ARBRES & ÉCRANS
 			-------------------------------------------------------------------
-			-- Colline voxel verte en 4 gradins LEGO (alternance #30D058 / #26E85F)
-			brique(42, 4, 76, -97, 0, -2, C.herbe2, { nom = "CollineN1" })
-			brique(32, 4, 60, -102, 4, -2, C.herbe, { nom = "CollineN2" })
-			brique(22, 4, 42, -107, 8, -2, C.herbe2, { nom = "CollineN3" })
-			brique(14, 4, 24, -111, 12, -2, C.herbe, { nom = "CollineSommet" })
-			-- Montées fluides sur la colline verte (Nord, Est et Sud)
-			escalier(-76, 0, -18, 10, 2, 2, 3.5, "-X", C.herbe2)
-			escalier(-86, 4, -18, 10, 2, 2, 3.5, "-X", C.herbe)
-			escalier(-96, 8, -14, 10, 2, 2, 3.5, "-X", C.herbe2)
-			escalier(-96, 0, -40, 12, 2, 2, 3.5, "+Z", C.herbe2)
-			escalier(-96, 0, 36, 12, 2, 2, 3.5, "-Z", C.herbe2)
+			brique(44, 4, 76, -98, 0, -2, C.herbe2, { nom = "CollineN1" })
+			brique(34, 4, 60, -103, 4, -2, C.herbe, { nom = "CollineN2" })
+			brique(24, 4, 42, -108, 8, -2, C.herbe2, { nom = "CollineN3" })
+			brique(14, 4, 24, -113, 12, -2, C.herbe, { nom = "CollineSommet" })
+			-- Montées fines (4 marches de 1 stud) strictement à l'extérieur de chaque gradin (zéro chevauchement !)
+			escalier(-68.8, 0, -18, 10, 4, 1, 1.8, "-X", C.herbe2)
+			escalier(-78.8, 4, -18, 10, 4, 1, 1.8, "-X", C.herbe)
+			escalier(-88.8, 8, -14, 10, 4, 1, 1.8, "-X", C.herbe2)
+			escalier(-96, 0, -47.2, 12, 4, 1, 1.8, "+Z", C.herbe2)
+			escalier(-96, 0, 43.2, 12, 4, 1, 1.8, "-Z", C.herbe2)
 
-			-- Petite ruine / arche en briques rouges (#C6453A) à la transition Mid -> Colline Ouest
-			brique(6, 10, 6, -62, 0, -9, C.ruine, { nom = "PilierRuineN" })
-			brique(6, 10, 6, -62, 0, 13, C.ruine, { nom = "PilierRuineS" })
-			brique(6, 2.4, 28, -62, 10, 2, C.ruine, { nom = "LinteauRuine" })
-			-- Couronnement LEGO cassé façon ruine propre (briques décalées + clé de voûte lavande)
-			brique(6, 2, 8, -62, 12.4, -7, C.terre, { nom = "RuineCrete" })
+			-- Petite ruine / arche en briques rouges (strictement en dehors de BordCheminOuest Z = -9..+13)
+			brique(6, 10, 6, -62, 0, -12, C.ruine, { nom = "PilierRuineN" })
+			brique(6, 10, 6, -62, 0, 16, C.ruine, { nom = "PilierRuineS" })
+			brique(6, 2.4, 34, -62, 10, 2, C.ruine, { nom = "LinteauRuine" })
+			brique(6, 2, 8, -62, 12.4, -10, C.terre, { nom = "RuineCrete" })
 			brique(6.4, 2.2, 6, -62, 12.4, 2, C.lavande, { nom = "CleRuine" })
-			brique(6, 1.8, 6, -62, 12.4, 11, C.ruine, { nom = "RuineCrete2" })
-			-- Muret cassé attenant + briques tombées au sol (CanCollide=false)
-			brique(4, 5, 10, -64, 0, 21, C.ruine, { nom = "MuretRuine" })
-			brique(4, 3, 6, -64, 0, 29, C.terre, { nom = "MuretRuineBas" })
-			brique(4, 0.5, 2, -57, 0.1, 18, C.ruine, { col = false, query = false, ombre = false, nom = "BriqueRuine" })
-			brique(2, 0.5, 4, -55, 0.1, 22, C.terre, { col = false, query = false, ombre = false, nom = "BriqueRuine" })
+			brique(6, 1.8, 6, -62, 12.4, 14, C.ruine, { nom = "RuineCrete2" })
+			brique(4, 5, 10, -64, 0, 24, C.ruine, { nom = "MuretRuine" })
+			brique(4, 3, 6, -64, 0, 32, C.terre, { nom = "MuretRuineBas" })
+			brique(4, 0.5, 2, -57, 0.14, 20, C.ruine, { col = false, query = false, ombre = false, nom = "BriqueRuine" })
+			brique(2, 0.5, 4, -55, 0.14, 24, C.terre, { col = false, query = false, ombre = false, nom = "BriqueRuine" })
 
-			-- Arbres LEGO minimalistes (tronc marron simple + feuillage vert pomme géométrique en 2 blocs)
+			-- 6 arbres LEGO minimalistes dégagés de tout obstacle
 			local function arbreLego(x, baseY, z, hTronc)
 				hTronc = hTronc or 8
 				brique(2.4, hTronc, 2.4, x, baseY, z, C.tronc, { motif = "aucun", nom = "TroncLego" })
 				brique(8, 5, 8, x, baseY + hTronc, z, C.feuille, { nom = "FeuillageLego" })
 				brique(5, 3, 5, x, baseY + hTronc + 5, z, C.feuille2, { nom = "FeuillageLegoHaut" })
 			end
-			arbreLego(-98, 8, -28, 7)
-			arbreLego(-104, 8, 16, 8)
-			arbreLego(-84, 0, 38, 9)
+			arbreLego(-100, 8, -27, 7)
+			arbreLego(-104, 8, 23, 8)
+			arbreLego(-70, 0, 42, 9)
 			arbreLego(-78, 0, -54, 9)
 			arbreLego(84, 0, -54, 9)
 			arbreLego(106, 0, 44, 8)
 
-			-- Écrans / moniteurs rétro géants inclinés (socle blanc + cadre blanc épais + écran bleu-nuit ardoise)
+			-- Écrans / moniteurs rétro géants inclinés (collés aux murs ±120 sans mini-passage derrière !)
 			local function moniteurRetro(x, baseY, z, yawDeg, hSocle, larg, haut)
 				hSocle = hSocle or 14
 				larg = larg or 26
@@ -1270,20 +1280,16 @@ local CARTES = {
 					p.Parent = dossier
 					return p
 				end
-				-- Socle blanc épais posé au sol / mur
 				pLoc(larg + 4, hSocle, 8, 0, hSocle / 2, 0, 0, C.blancSoc, "SocleMoniteur", true)
-				-- 2 pieds blancs sous le cadre
-				pLoc(3.2, 5, 3.2, -larg * 0.32, hSocle + 2, 0, 0, C.blanc, "PiedMoniteur", false)
-				pLoc(3.2, 5, 3.2, larg * 0.32, hSocle + 2, 0, 0, C.blanc, "PiedMoniteur", false)
-				-- Cadre blanc épais incliné vers l'arène (+12 deg vers l'avant +Z local)
+				pLoc(3.2, 4, 3.2, -larg * 0.32, hSocle + 2, 0, 0, C.blanc, "PiedMoniteur", false)
+				pLoc(3.2, 4, 3.2, larg * 0.32, hSocle + 2, 0, 0, C.blanc, "PiedMoniteur", false)
 				local cy = hSocle + 4 + haut / 2
 				pLoc(larg, haut, 2.6, 0, cy, 0, 12, C.blanc, "CadreMoniteur", true)
-				-- Écran bleu-nuit ardoise encastré côté face avant (+Z local)
-				local ecranCF = baseCF * CFrame.new(0, cy, 0) * CFrame.Angles(math.rad(12), 0, 0) * CFrame.new(0, 0, 1.1)
+				local ecranCF = baseCF * CFrame.new(0, cy, 0) * CFrame.Angles(math.rad(12), 0, 0) * CFrame.new(0, 0, 1.35)
 				local ec = Instance.new("Part")
 				ec.Name = "EcranMoniteur"
 				ec.Anchored = true
-				ec.Size = Vector3.new(larg - 3.6, haut - 3.2, 0.8)
+				ec.Size = Vector3.new(larg - 3.6, haut - 3.2, 0.2)
 				ec.CFrame = ecranCF
 				ec.Color = C.ecran
 				ec.Material = M.SmoothPlastic
@@ -1294,10 +1300,9 @@ local CARTES = {
 				ec.Parent = dossier
 			end
 
-			-- 3 moniteurs rétro géants inclinés (Ouest colline, Sud-Ouest près Mesa, Est entre Château et Tour)
-			moniteurRetro(-114, 16, -18, 90, 6, 26, 15)    -- face Est sur la colline verte
-			moniteurRetro(-84, 0, 48, 135, 14, 24, 14)     -- face Nord-Est au pied de la Mesa (exact clin d'œil DA !)
-			moniteurRetro(114, 0, -48, -110, 14, 26, 15)   -- face Ouest-Sud-Ouest entre Château et Tour
+			moniteurRetro(-116, 16, -2, 90, 6, 22, 13)    -- collé au mur Ouest X=-120 sur CollineSommet
+			moniteurRetro(-101, 28, 116, 180, 5, 24, 14)  -- perché sur MesaSommet2 collé au mur Sud Z=+120 (escaliers 100% libres)
+			moniteurRetro(116, 0, -48, -90, 14, 26, 15)   -- collé au mur Est X=+120 entre Château et Tour
 
 			-------------------------------------------------------------------
 			-- 7. MUR PÉRIMÉTRIQUE GRIS-LAVANDE + BANDE JAUNE CONTINUE & LIMITES
@@ -3440,7 +3445,7 @@ local function posVol(v, t)
 	return pos, vit
 end
 
--- JUMP PADS / TRAMPOLINES : retour sonore + impulsion visuelle pour joueurs & bots, vol guidé pour les bots
+-- JUMP PADS / TRAMPOLINES : retour sonore + impulsion visuelle pour joueurs & bots ; propulsion libre (Rebond) ou guidée (Cible)
 local function brancherPad(pad)
 	local recharge = {}
 	local dernierSon = 0
@@ -3464,12 +3469,29 @@ local function brancherPad(pad)
 			end
 		end
 		if not f.bot then
-			recharge[modele] = now + 0.9
+			recharge[modele] = now + 0.45
 			return
 		end
 		local hrp = modele:FindFirstChild("HumanoidRootPart")
+		if not hrp then return end
+		local rebond = pad:GetAttribute("Rebond")
+		if type(rebond) == "number" then
+			recharge[modele] = now + 1.1
+			finirGlisseBot(f)
+			local v = hrp.AssemblyLinearVelocity
+			local h = Vector3.new(v.X, 0, v.Z)
+			local dir = h.Magnitude > 3 and h.Unit or Vector3.new(hrp.CFrame.LookVector.X, 0, hrp.CFrame.LookVector.Z)
+			dir = dir.Magnitude > 0.1 and dir.Unit or Vector3.new(0, 0, -1)
+			if f.ia then
+				f.ia.volFin = now + 0.85
+				f.ia.glisseVoulue = nil
+			end
+			f.humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+			hrp.AssemblyLinearVelocity = dir * 36 + Vector3.new(0, rebond, 0)
+			return
+		end
 		local cible = pad:GetAttribute("Cible")
-		if not hrp or typeof(cible) ~= "Vector3" then return end
+		if typeof(cible) ~= "Vector3" then return end
 		local vol = volPad(hrp.Position, cible)
 		recharge[modele] = now + vol.duree + 0.5
 		-- glissade en cours : finie (sinon elle rebaisse le perso / le fait sauter en plein vol)
@@ -3604,6 +3626,23 @@ task.spawn(function()
 				j:SetAttribute("Pret", false)
 				joueursPrets()
 				task.spawn(faireApparaitre, j)
+			end
+		end
+		-- Sécurité hors-limites / vide : élimine proprement tout combattant sorti de la map ou tombé dans le vide
+		local carte = manche.etat == "Match" and manche.carte
+		if carte then
+			local O = carte.origine
+			local lim = (carte.demi or 120) + 14
+			for m, f in pairs(combattants) do
+				if not f.mort and f.humanoid and f.humanoid.Health > 0 then
+					local hrp = m:FindFirstChild("HumanoidRootPart")
+					if hrp then
+						local p = hrp.Position
+						if p.Y < O.Y - 18 or math.abs(p.X - O.X) > lim or math.abs(p.Z - O.Z) > lim then
+							f.humanoid.Health = 0
+						end
+					end
+				end
 			end
 		end
 	end

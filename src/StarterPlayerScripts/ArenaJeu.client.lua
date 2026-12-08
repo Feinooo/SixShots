@@ -3802,9 +3802,42 @@ local function lancerVolPad(pad)
 	local perso = joueur.Character
 	local hrp = perso and perso:FindFirstChild("HumanoidRootPart")
 	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
+	if not hrp or not hum or hrp.Anchored or S.mort or S.vol then return end
+	local now = os.clock()
+	if now < (S.padRecharge or 0) then return end
+	local rebond = pad:GetAttribute("Rebond")
+	if type(rebond) == "number" then
+		-- Vrai trampoline libre : propulse vers le haut dans la direction choisie + contrôle aérien WASD fluide
+		local vel = hrp.AssemblyLinearVelocity
+		local velH = Vector3.new(vel.X, 0, vel.Z)
+		local ent = S.dirEntree
+		local md = (ent and ent.Magnitude > 0.05) and Vector3.new(ent.X, 0, ent.Z) or Vector3.new(hum.MoveDirection.X, 0, hum.MoveDirection.Z)
+		local dir = Vector3.zero
+		if md.Magnitude > 0.08 then
+			dir = md.Unit
+		elseif velH.Magnitude > 4 then
+			dir = velH.Unit
+		end
+		local vh = dir.Magnitude > 0 and math.clamp(math.max(velH.Magnitude, hum.WalkSpeed) * 1.25, 38, 54) or 0
+		S.vol = nil
+		S.padVelH = dir * vh
+		S.padRebond = rebond
+		S.padDebut = now
+		S.padFin = now + 1.15
+		S.padAir = now + 1.35
+		S.padAirT = now
+		S.padRecharge = now + 0.45
+		S.glisse = nil
+		S.glisseTampon = nil
+		S.elan = nil
+		S.accroupi = false
+		-- Freefall évite l'écrasement de AssemblyLinearVelocity.Y par JumpPower sur la frame suivante
+		hum:ChangeState(Enum.HumanoidStateType.Freefall)
+		hrp.AssemblyLinearVelocity = Vector3.new(S.padVelH.X, rebond, S.padVelH.Z)
+		return
+	end
 	local cible = pad:GetAttribute("Cible")
-	if not hrp or not hum or hrp.Anchored or S.mort or S.vol or typeof(cible) ~= "Vector3" then return end
-	if os.clock() < (S.padRecharge or 0) then return end
+	if typeof(cible) ~= "Vector3" then return end
 	S.vol = volPad(hrp.Position, cible)
 	S.padFin = S.vol.debut + S.vol.duree
 	S.padRecharge = S.padFin + 0.5
@@ -3817,18 +3850,17 @@ local function lancerVolPad(pad)
 	hrp.AssemblyLinearVelocity = vit
 end
 -- à chaque image : un pad sous les pieds (même pris de côté, en glissade ou en retombant d'un saut) -> décollage ;
--- en vol -> le perso suit la trajectoire (on corrige l'écart, il ne peut pas en sortir)
+-- en vol libre (trampoline) -> contrôle directionnel fluide en l'air ; en vol guidé -> suit la parabole
 local function majPads(hum, hrp)
+	local now = os.clock()
 	local v = S.vol
 	if v then
-		local t = os.clock() - v.debut
+		local t = now - v.debut
 		if t >= v.duree then
 			local vel = hrp.AssemblyLinearVelocity
 			hrp.AssemblyLinearVelocity = Vector3.new(0, math.min(vel.Y, 0), 0)
 			S.vol = nil
-			-- glissade demandée pendant le vol ou juste à l'atterrissage : elle part tout de suite (avant : souvent
-			-- perdue, l'atterrissage arrivait pendant le vol et le bumper remettait la vitesse à 0)
-			if S.glisseTampon and os.clock() - S.glisseTampon < 0.5 then
+			if S.glisseTampon and now - S.glisseTampon < 0.5 then
 				S.glisseTampon = nil
 				appuiGlisser()
 			end
@@ -3842,7 +3874,39 @@ local function majPads(hum, hrp)
 		end
 		return
 	end
-	if S.mort or os.clock() < (S.padRecharge or 0) then return end
+	if S.padAir then
+		local tVol = now - (S.padDebut or now)
+		if now >= S.padAir or (tVol >= 0.25 and hum.FloorMaterial ~= Enum.Material.Air) then
+			S.padAir = nil
+			S.padVelH = nil
+			if hum.FloorMaterial ~= Enum.Material.Air and S.glisseTampon and now - S.glisseTampon < 0.5 then
+				S.glisseTampon = nil
+				appuiGlisser()
+			end
+		else
+			local dt = math.clamp(now - (S.padAirT or now), 0, 0.05)
+			S.padAirT = now
+			local vel = hrp.AssemblyLinearVelocity
+			local curH = S.padVelH or Vector3.new(vel.X, 0, vel.Z)
+			local ent = S.dirEntree
+			local md = (ent and ent.Magnitude > 0.05) and Vector3.new(ent.X, 0, ent.Z) or Vector3.new(hum.MoveDirection.X, 0, hum.MoveDirection.Z)
+			if md.Magnitude > 0.05 then
+				local cibleV = math.max(46, math.min(54, curH.Magnitude))
+				curH = curH:Lerp(md.Unit * cibleV, math.clamp(dt * 5.2, 0, 1))
+			end
+			S.padVelH = curH
+			local vy = vel.Y
+			if tVol < 0.07 then
+				local minVy = (S.padRebond or 108) - workspace.Gravity * tVol
+				if vy < minVy then vy = minVy end
+				if hum:GetState() ~= Enum.HumanoidStateType.Freefall then
+					hum:ChangeState(Enum.HumanoidStateType.Freefall)
+				end
+			end
+			hrp.AssemblyLinearVelocity = Vector3.new(curH.X, vy, curH.Z)
+		end
+	end
+	if S.mort or now < (S.padRecharge or 0) then return end
 	local p = hrp.Position
 	for i = #padsListe, 1, -1 do
 		local pad = padsListe[i]
