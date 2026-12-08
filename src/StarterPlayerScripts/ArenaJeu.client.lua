@@ -48,7 +48,7 @@ do
 	gui.DisplayOrder = 50
 	gui.IgnoreGuiInset = true
 	local label = Instance.new("TextLabel")
-	label.Position = UDim2.fromOffset(14, 10)
+	label.Position = UDim2.fromOffset(14, 58)
 	label.Size = UDim2.fromOffset(600, 48)
 	label.TextYAlignment = Enum.TextYAlignment.Top
 	label.BackgroundTransparency = 1
@@ -245,10 +245,11 @@ local CLAVIER = UserInputService.KeyboardEnabled
 local TACTILE = UserInputService.TouchEnabled and not CLAVIER
 
 local THEME = {
-	fond = Color3.fromRGB(14, 15, 18), carte = Color3.fromRGB(22, 24, 29), carte2 = Color3.fromRGB(32, 35, 42),
-	-- (2026-12-07 : couleurs plus pétantes pour la DA « full saturée »)
-	accent = Color3.fromRGB(255, 170, 0), texte = Color3.fromRGB(240, 242, 246), gris = Color3.fromRGB(150, 156, 168),
-	vert = Color3.fromRGB(40, 225, 105), rouge = Color3.fromRGB(255, 48, 64),
+	fond = Color3.fromRGB(18, 22, 34), carte = Color3.fromRGB(27, 33, 50), carte2 = Color3.fromRGB(40, 48, 72),
+	-- (DA « full saturée », cohérente avec ArenaMenu et le HUD)
+	accent = Color3.fromRGB(255, 202, 24), cyan = Color3.fromRGB(56, 204, 255),
+	texte = Color3.fromRGB(248, 250, 255), gris = Color3.fromRGB(164, 176, 202),
+	vert = Color3.fromRGB(40, 225, 105), rouge = Color3.fromRGB(255, 56, 72),
 }
 local F = { titre = Enum.Font.GothamBlack, gras = Enum.Font.GothamBold, normal = Enum.Font.GothamMedium }
 
@@ -1000,9 +1001,55 @@ gui.DisplayOrder = 1
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = joueur:WaitForChild("PlayerGui")
 
+UI.echelle = Instance.new("UIScale")
+UI.echelle.Parent = gui
 UI.combat = cadre(gui, { Name = "Combat", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
-UI.flash = cadre(UI.combat, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(190, 20, 20), BackgroundTransparency = 1 })
+-- flash de dégâts sur les BORDS uniquement (laisse le centre / viseur limpide en duel)
+do
+	UI.flash = Instance.new("CanvasGroup")
+	UI.flash.Name = "FlashBords"
+	UI.flash.Size = UDim2.fromScale(1, 1)
+	UI.flash.BackgroundTransparency = 1
+	UI.flash.BorderSizePixel = 0
+	UI.flash.GroupTransparency = 1
+	UI.flash.ZIndex = 1
+	UI.flash.Parent = UI.combat
+	local rougeBords = Color3.fromRGB(235, 24, 42)
+	local bords = {
+		{ UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.16), 90 },
+		{ UDim2.fromScale(0, 0.84), UDim2.fromScale(1, 0.16), -90 },
+		{ UDim2.fromScale(0, 0), UDim2.fromScale(0.11, 1), 0 },
+		{ UDim2.fromScale(0.89, 0), UDim2.fromScale(0.11, 1), 180 },
+	}
+	for _, b in ipairs(bords) do
+		local f = cadre(UI.flash, { Position = b[1], Size = b[2], BackgroundColor3 = rougeBords })
+		local g = Instance.new("UIGradient")
+		g.Rotation = b[3]
+		g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(0.55, 0.65), NumberSequenceKeypoint.new(1, 1) })
+		g.Parent = f
+	end
+end
 UI.viseur = cadre(UI.combat, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(160, 160), BackgroundTransparency = 1 })
+-- réticule gardé en pixels réels 1:1 (traits nets même quand le HUD se met à l'échelle)
+UI.viseurEchelle = Instance.new("UIScale")
+UI.viseurEchelle.Parent = UI.viseur
+do
+	local function majEchelleHUD()
+		local cam = workspace.CurrentCamera
+		if not cam then return end
+		local vs = cam.ViewportSize
+		local s = math.clamp(math.min(vs.Y / 950, vs.X / 1550), 0.62, 1.08)
+		UI.echelle.Scale = s
+		UI.viseurEchelle.Scale = 1 / s
+	end
+	local function brancherCam(cam)
+		if not cam then return end
+		cam:GetPropertyChangedSignal("ViewportSize"):Connect(majEchelleHUD)
+		majEchelleHUD()
+	end
+	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function() brancherCam(workspace.CurrentCamera) end)
+	brancherCam(camera)
+end
 UI.viseurGroupe = Instance.new("CanvasGroup")
 UI.viseurGroupe.Size = UDim2.fromScale(1, 1)
 UI.viseurGroupe.BackgroundTransparency = 1
@@ -1075,7 +1122,13 @@ do
 		contour(p, 1, Color3.new(0, 0, 0), 0.55)
 		UI.pastilles[i] = p
 	end
-	UI.indice = texte(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(240, 14), Text = "", Font = F.titre, TextSize = 11, TextColor3 = JAUNE_BALLE, TextStrokeTransparency = 0.3, TextXAlignment = Enum.TextXAlignment.Right })
+	UI.indice = texte(UI.mun, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(240, 16), Text = "", Font = F.titre, TextSize = 11, TextColor3 = JAUNE_BALLE, TextXAlignment = Enum.TextXAlignment.Right })
+	do
+		local ti = Instance.new("UIStroke")
+		ti.Thickness = 1.8
+		ti.LineJoinMode = Enum.LineJoinMode.Round
+		ti.Parent = UI.indice
+	end
 end
 
 -- vie (bas gauche) : gros chiffre + barre moderne (dégâts = traînée blanche, soin = vert) + aides des touches au-dessus
@@ -1096,35 +1149,45 @@ do
 		tv.LineJoinMode = Enum.LineJoinMode.Round
 		tv.Parent = UI.vieTexte
 	end
-	-- indicateur de BOUCLIER (protection d'apparition) à droite de la barre de vie
+	-- indicateur de BOUCLIER (protection d'apparition) à droite de la barre de vie : sans panneau sombre, avec jauge de temps restant
 	UI.bouclier = cadre(UI.vie, {
-		Position = UDim2.fromOffset(326, 6), Size = UDim2.fromOffset(120, 32),
-		BackgroundColor3 = Color3.fromRGB(20, 60, 90), BackgroundTransparency = 0.25, Visible = false,
+		Position = UDim2.fromOffset(314, 4), Size = UDim2.fromOffset(124, 36),
+		BackgroundTransparency = 1, Visible = false,
 	})
-	local coinB = Instance.new("UICorner")
-	coinB.CornerRadius = UDim.new(0, 8)
-	coinB.Parent = UI.bouclier
-	local traitB = Instance.new("UIStroke")
-	traitB.Color = Color3.fromRGB(110, 210, 255)
-	traitB.Thickness = 1.5
-	traitB.Parent = UI.bouclier
-	UI.bouclierTrait = traitB
 	do -- icône = l'image du bouclier choisie par le user (la même qu'au-dessus de la tête des persos protégés)
 		local icone = Instance.new("ImageLabel")
-		icone.Position = UDim2.fromOffset(7, 2)
-		icone.Size = UDim2.fromOffset(28, 28)
+		icone.Position = UDim2.fromOffset(2, 2)
+		icone.Size = UDim2.fromOffset(30, 30)
 		icone.BackgroundTransparency = 1
 		icone.Image = IMAGE_BOUCLIER
 		icone.ScaleType = Enum.ScaleType.Fit
 		icone.ZIndex = 2
 		icone.Parent = UI.bouclier
+		UI.bouclierIcone = icone
 	end
-	texte(UI.bouclier, { Position = UDim2.fromOffset(36, 0), Size = UDim2.fromOffset(80, 32), Text = "SHIELD", Font = F.titre, TextSize = 15, TextColor3 = Color3.fromRGB(150, 225, 255), TextXAlignment = Enum.TextXAlignment.Left })
+	do
+		local lblB = texte(UI.bouclier, { Position = UDim2.fromOffset(36, 1), Size = UDim2.fromOffset(84, 18), Text = "SHIELD", Font = F.titre, TextSize = 14, TextColor3 = Color3.fromRGB(120, 220, 255), TextXAlignment = Enum.TextXAlignment.Left })
+		local sb = Instance.new("UIStroke")
+		sb.Thickness = 2
+		sb.LineJoinMode = Enum.LineJoinMode.Round
+		sb.Parent = lblB
+		local fondJauge = arrondi(cadre(UI.bouclier, { Position = UDim2.fromOffset(36, 22), Size = UDim2.fromOffset(80, 6), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35 }), 3)
+		UI.bouclierTrait = contour(fondJauge, 1.5, Color3.new(0, 0, 0), 0.1)
+		UI.bouclierBarre = arrondi(cadre(fondJauge, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(80, 210, 255) }), 3)
+	end
 	UI.vieEchelle = Instance.new("UIScale")
 	UI.vieEchelle.Parent = UI.vieTexte
 	-- (2026-12-07, le user : même écriture que les noms des cartes d'armes, « SHERIFF » / « KNIFE ») : mêmes réglages
 	texte(UI.vie, { Position = UDim2.fromOffset(78, 2), Size = UDim2.fromOffset(120, 16), Text = "HEALTH", Font = F.titre, TextSize = 13, TextStrokeTransparency = 0.5, TextXAlignment = Enum.TextXAlignment.Left })
-	UI.vieGain = texte(UI.vie, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 4), Size = UDim2.fromOffset(90, 16), Text = "", Font = F.titre, TextSize = 14, TextColor3 = THEME.vert, TextXAlignment = Enum.TextXAlignment.Right, TextTransparency = 1, TextStrokeTransparency = 1 })
+	UI.vieGain = texte(UI.vie, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 4), Size = UDim2.fromOffset(90, 16), Text = "", Font = F.titre, TextSize = 14, TextColor3 = VIE_PLEINE, TextXAlignment = Enum.TextXAlignment.Right, TextTransparency = 1 })
+	do
+		local tg = Instance.new("UIStroke")
+		tg.Thickness = 2
+		tg.Transparency = 1
+		tg.LineJoinMode = Enum.LineJoinMode.Round
+		tg.Parent = UI.vieGain
+		UI.vieGainStroke = tg
+	end
 	-- la barre (2026-12-07, le user : « coupe-la en deux, en PARALLÉLOGRAMME, change la couleur ») : 2 parallélogrammes
 	-- de 50 PV (= 1 coup de couteau chacun), bleu vif / orange / rouge selon la vie, relief, éclat qui balaie la barre
 	-- au soin et à l'apparition ; flash blanc + secousse aux dégâts.
@@ -1250,8 +1313,21 @@ do
 		vp.ImageTransparency = 0.45
 		vp.ZIndex = 2
 		vp.Parent = f
-		local badge = arrondi(cadre(f, { Position = UDim2.fromOffset(7, 7), Size = UDim2.fromOffset(20, 17), BackgroundColor3 = Color3.fromRGB(245, 246, 250), ZIndex = 3, Visible = not TACTILE }), 5)
-		local cle = texte(badge, { Size = UDim2.fromScale(1, 1), Text = "", Font = F.titre, TextSize = 11, TextColor3 = Color3.fromRGB(28, 30, 38), ZIndex = 3 })
+		local badge = arrondi(cadre(f, { Position = UDim2.fromOffset(7, 7), Size = UDim2.fromOffset(20, 17), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(245, 246, 250), ZIndex = 3, Visible = not TACTILE }), 5)
+		do
+			local minB = Instance.new("UISizeConstraint")
+			minB.MinSize = Vector2.new(20, 17)
+			minB.Parent = badge
+			local padB = Instance.new("UIPadding")
+			padB.PaddingLeft = UDim.new(0, 4)
+			padB.PaddingRight = UDim.new(0, 4)
+			padB.Parent = badge
+			local layB = Instance.new("UIListLayout")
+			layB.HorizontalAlignment = Enum.HorizontalAlignment.Center
+			layB.VerticalAlignment = Enum.VerticalAlignment.Center
+			layB.Parent = badge
+		end
+		local cle = texte(badge, { Size = UDim2.fromOffset(0, 17), AutomaticSize = Enum.AutomaticSize.X, Text = "", Font = F.titre, TextSize = 11, TextColor3 = Color3.fromRGB(28, 30, 38), ZIndex = 3 })
 		local nom = texte(f, { Position = UDim2.new(0, 9, 1, -25), Size = UDim2.new(1, -18, 0, 16), Text = info[2], Font = F.titre, TextSize = 13, TextStrokeTransparency = 0.5, TextTransparency = 0.4, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 })
 		local barre = arrondi(cadre(f, { Position = UDim2.new(0, 8, 1, -7), Size = UDim2.new(1, -16, 0, 3), BackgroundColor3 = couleurRarete(0), BackgroundTransparency = 0.6, ZIndex = 3 }), 2)
 		if TACTILE then
@@ -1306,69 +1382,155 @@ do
 	UI.annonceEchelle = Instance.new("UIScale")
 	UI.annonceEchelle.Parent = UI.annonce
 	UI.sousAnnonce = etiquette({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 114), Size = UDim2.fromOffset(600, 18), Text = "", Font = F.titre, TextSize = 14, TextColor3 = THEME.accent })
-	UI.bandeau = etiquette({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 96), Size = UDim2.fromOffset(800, 24), Text = "", Font = F.titre, TextSize = 18, TextColor3 = THEME.accent })
+	-- descendu sous UI.haut (qui finit à Y = 120) pour ne plus chevaucher « FIRST TO 40 KILLS »
+	UI.bandeau = etiquette({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 128), Size = UDim2.fromOffset(800, 28), Text = "", Font = F.titre, TextSize = 20, TextColor3 = THEME.accent })
+	do
+		local sb = Instance.new("UIStroke")
+		sb.Thickness = 2.4
+		sb.Transparency = 1
+		sb.LineJoinMode = Enum.LineJoinMode.Round
+		sb.Parent = UI.bandeau
+		UI.bandeauEchelle = Instance.new("UIScale")
+		UI.bandeauEchelle.Parent = UI.bandeau
+	end
 	UI.niveau = etiquette({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.28), Size = UDim2.fromOffset(600, 50), Text = "", Font = F.titre, TextSize = 42, TextColor3 = THEME.accent })
 	UI.niveauSous = etiquette({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.28, 38), Size = UDim2.fromOffset(600, 24), Text = "", Font = F.titre, TextSize = 18 })
 end
 
--- tableau des scores
+-- tableau des scores (style DA nette : K/D + série en cours + progression vers 40 kills)
 do
-	UI.tableau = cadre(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromOffset(500, 440), BackgroundColor3 = THEME.fond, BackgroundTransparency = 0.08, Visible = false })
+	UI.tableau = cadre(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromOffset(580, 466), BackgroundColor3 = THEME.fond, BackgroundTransparency = 0.04, Visible = false, ZIndex = 12 })
 	arrondi(UI.tableau, 14)
-	contour(UI.tableau, 1, Color3.new(1, 1, 1), 0.85)
-	texte(UI.tableau, { Position = UDim2.fromOffset(24, 16), Size = UDim2.new(1, -48, 0, 28), Text = "SCOREBOARD", Font = F.titre, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left })
-	UI.tableauCarte = texte(UI.tableau, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 20), Size = UDim2.fromOffset(200, 20), Text = "", Font = F.gras, TextSize = 13, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Right })
-	local entete = cadre(UI.tableau, { Position = UDim2.fromOffset(24, 56), Size = UDim2.new(1, -48, 0, 18), BackgroundTransparency = 1 })
-	texte(entete, { Size = UDim2.fromScale(0.6, 1), Text = "PLAYER", TextSize = 11, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Left })
-	texte(entete, { Position = UDim2.fromScale(0.6, 0), Size = UDim2.fromScale(0.2, 1), Text = "KILLS", TextSize = 11, TextColor3 = THEME.gris })
-	texte(entete, { Position = UDim2.fromScale(0.8, 0), Size = UDim2.fromScale(0.2, 1), Text = "DEATHS", TextSize = 11, TextColor3 = THEME.gris })
-	UI.lignes = cadre(UI.tableau, { Position = UDim2.fromOffset(24, 80), Size = UDim2.new(1, -48, 1, -96), BackgroundTransparency = 1 })
+	contour(UI.tableau, 2.5, Color3.new(0, 0, 0), 0.05)
+	arrondi(cadre(UI.tableau, { Position = UDim2.fromOffset(18, 0), Size = UDim2.new(1, -36, 0, 3), BackgroundColor3 = THEME.accent, ZIndex = 13 }), 2)
+	local titreTab = texte(UI.tableau, { Position = UDim2.fromOffset(24, 14), Size = UDim2.new(0.55, 0, 0, 28), Text = "SCOREBOARD", Font = F.titre, TextSize = 24, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 13 })
+	do
+		local st = Instance.new("UIStroke")
+		st.Thickness = 2
+		st.LineJoinMode = Enum.LineJoinMode.Round
+		st.Parent = titreTab
+	end
+	UI.tableauCarte = texte(UI.tableau, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 14), Size = UDim2.fromOffset(220, 18), Text = "", Font = F.titre, TextSize = 13, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 13 })
+	UI.tableauObj = texte(UI.tableau, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 32), Size = UDim2.fromOffset(220, 14), Text = "", Font = F.gras, TextSize = 11, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 13 })
+	-- barre de progression du leader vers les kills de victoire
+	local fondProg = arrondi(cadre(UI.tableau, { Position = UDim2.fromOffset(24, 52), Size = UDim2.new(1, -48, 0, 6), BackgroundColor3 = THEME.carte2, ZIndex = 13 }), 3)
+	UI.tableauProg = arrondi(cadre(fondProg, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = THEME.accent, ZIndex = 13 }), 3)
+
+	local entete = cadre(UI.tableau, { Position = UDim2.fromOffset(24, 68), Size = UDim2.new(1, -48, 0, 18), BackgroundTransparency = 1, ZIndex = 13 })
+	texte(entete, { Size = UDim2.fromScale(0.46, 1), Text = "PLAYER", TextSize = 11, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 13 })
+	texte(entete, { Position = UDim2.fromScale(0.46, 0), Size = UDim2.fromScale(0.14, 1), Text = "STREAK", TextSize = 11, TextColor3 = THEME.gris, ZIndex = 13 })
+	texte(entete, { Position = UDim2.fromScale(0.60, 0), Size = UDim2.fromScale(0.13, 1), Text = "KILLS", TextSize = 11, TextColor3 = THEME.gris, ZIndex = 13 })
+	texte(entete, { Position = UDim2.fromScale(0.73, 0), Size = UDim2.fromScale(0.13, 1), Text = "DEATHS", TextSize = 11, TextColor3 = THEME.gris, ZIndex = 13 })
+	texte(entete, { Position = UDim2.fromScale(0.86, 0), Size = UDim2.fromScale(0.14, 1), Text = "K/D", TextSize = 11, TextColor3 = THEME.gris, ZIndex = 13 })
+
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Position = UDim2.fromOffset(24, 92)
+	scroll.Size = UDim2.new(1, -48, 1, -108)
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.ScrollBarThickness = 4
+	scroll.ScrollBarImageColor3 = THEME.gris
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	scroll.CanvasSize = UDim2.new()
+	scroll.ZIndex = 13
+	scroll.Parent = UI.tableau
+	UI.lignes = scroll
 	local l = Instance.new("UIListLayout")
-	l.Padding = UDim.new(0, 4)
+	l.Padding = UDim.new(0, 5)
 	l.SortOrder = Enum.SortOrder.LayoutOrder
 	l.Parent = UI.lignes
 end
 
--- écran de mort
+-- écran de mort (spectateur 3e personne : contours noirs nets, PV en live du joueur regardé, barre de décompte)
 do
-	-- MODE SPECTATEUR : on voit le jeu (pas de voile rouge), infos en haut, joueur regardé en bas
+	local function strokeNet(o, ep)
+		local s = Instance.new("UIStroke")
+		s.Thickness = ep or 2
+		s.Color = Color3.new(0, 0, 0)
+		s.LineJoinMode = Enum.LineJoinMode.Round
+		s.Parent = o
+		return s
+	end
 	UI.mort = cadre(gui, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
-	-- bandeau sombre dégradé en bas pour lire les textes
-	local bas = cadre(UI.mort, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 190), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0 })
+	-- léger dégradé en bas pour détacher les textes spectateur sans boîte
+	local bas = cadre(UI.mort, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 210), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0 })
 	local g = Instance.new("UIGradient")
 	g.Rotation = -90
-	g.Transparency = NumberSequence.new(0.35, 1)
+	g.Transparency = NumberSequence.new(0.32, 1)
 	g.Parent = bas
-	UI.mortTitre = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 128), Size = UDim2.fromOffset(700, 40), Text = "ELIMINATED", Font = F.titre, TextSize = 36, TextColor3 = THEME.rouge, TextStrokeTransparency = 0.6 })
-	UI.mortPar = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 166), Size = UDim2.fromOffset(700, 22), Text = "", Font = F.titre, TextSize = 18, TextStrokeTransparency = 0.6 })
-	UI.mortPv = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 190), Size = UDim2.fromOffset(700, 16), Text = "", Font = F.gras, TextSize = 13, TextColor3 = THEME.gris, TextStrokeTransparency = 0.7 })
-	-- bas : qui on regarde
-	UI.specTag = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -134), Size = UDim2.fromOffset(700, 14), Text = "YOUR KILLER", Font = F.titre, TextSize = 12, TextColor3 = THEME.rouge, Visible = false })
-	UI.specNom = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -100), Size = UDim2.fromOffset(700, 34), Text = "", Font = F.titre, TextSize = 30 })
-	UI.specAide = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -80), Size = UDim2.fromOffset(700, 16), Text = "", Font = F.gras, TextSize = 13, TextColor3 = THEME.gris, RichText = true })
-	UI.mortChrono = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -48), Size = UDim2.fromOffset(700, 20), Text = "", Font = F.titre, TextSize = 16, TextColor3 = THEME.accent })
-	UI.mortAide = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -26), Size = UDim2.fromOffset(700, 16), Text = "", Font = F.gras, TextSize = 13, TextColor3 = THEME.texte, RichText = true })
+	UI.mortTitre = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 130), Size = UDim2.fromOffset(700, 44), Text = "ELIMINATED", Font = F.titre, TextSize = 40, TextColor3 = THEME.rouge })
+	strokeNet(UI.mortTitre, 3)
+	UI.mortTitreEchelle = Instance.new("UIScale")
+	UI.mortTitreEchelle.Parent = UI.mortTitre
+	UI.mortPar = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 174), Size = UDim2.fromOffset(700, 24), Text = "", Font = F.titre, TextSize = 19 })
+	strokeNet(UI.mortPar, 2)
+	UI.mortPv = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 200), Size = UDim2.fromOffset(700, 18), Text = "", Font = F.gras, TextSize = 13, TextColor3 = Color3.fromRGB(220, 226, 240) })
+	strokeNet(UI.mortPv, 1.5)
+	-- bas : joueur regardé + sa barre de vie en direct
+	UI.specTag = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -156), Size = UDim2.fromOffset(700, 16), Text = "YOUR KILLER", Font = F.titre, TextSize = 12, TextColor3 = THEME.rouge, Visible = false })
+	strokeNet(UI.specTag, 1.5)
+	UI.specNom = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -122), Size = UDim2.fromOffset(700, 34), Text = "", Font = F.titre, TextSize = 30 })
+	strokeNet(UI.specNom, 2.5)
+	-- mini-barre de vie en direct du joueur regardé
+	UI.specVieZone = cadre(UI.mort, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -104), Size = UDim2.fromOffset(180, 12), BackgroundTransparency = 1, Visible = false })
+	local specFond = arrondi(cadre(UI.specVieZone, { Position = UDim2.fromOffset(0, 2), Size = UDim2.fromOffset(132, 8), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35 }), 4)
+	contour(specFond, 1.5, Color3.new(0, 0, 0), 0.1)
+	UI.specVieBarre = arrondi(cadre(specFond, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = VIE_PLEINE }), 4)
+	UI.specVieTxt = texte(UI.specVieZone, { Position = UDim2.fromOffset(138, 0), Size = UDim2.fromOffset(42, 12), Text = "100", Font = F.titre, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left })
+	strokeNet(UI.specVieTxt, 1.5)
+
+	UI.specAide = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -82), Size = UDim2.fromOffset(700, 16), Text = "", Font = F.gras, TextSize = 12, TextColor3 = Color3.fromRGB(215, 222, 236), RichText = true })
+	strokeNet(UI.specAide, 1.4)
+	UI.mortChrono = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -54), Size = UDim2.fromOffset(700, 22), Text = "", Font = F.titre, TextSize = 17, TextColor3 = THEME.accent })
+	strokeNet(UI.mortChrono, 2)
+	local fondChrono = arrondi(cadre(UI.mort, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -44), Size = UDim2.fromOffset(210, 6), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.4 }), 3)
+	contour(fondChrono, 1.2, Color3.new(0, 0, 0), 0.15)
+	UI.mortBarre = arrondi(cadre(fondChrono, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = THEME.accent }), 3)
+	UI.mortAide = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -18), Size = UDim2.fromOffset(700, 18), Text = "", Font = F.titre, TextSize = 14, TextColor3 = THEME.texte, RichText = true })
+	strokeNet(UI.mortAide, 1.8)
 	-- sur mobile : toucher l'écran = joueur suivant, bouton RESPAWN = réapparaître dans le match
 	UI.mortBouton = bouton(UI.mort, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Visible = TACTILE })
-	UI.mortLobby = arrondi(bouton(UI.mort, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -20, 1, -20), Size = UDim2.fromOffset(120, 44), Text = "RESPAWN", TextSize = 15, ZIndex = 2, Visible = TACTILE }), 10)
-	-- bouton LOBBY (PC et mobile, demande du user 2026-12-07) : quitter le match depuis le mode spectateur
-	UI.mortRetour = arrondi(bouton(UI.mort, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 20, 1, -20), Size = UDim2.fromOffset(150, 44), Text = "BACK TO LOBBY", TextSize = 15, ZIndex = 2 }), 10)
+	UI.mortLobby = arrondi(bouton(UI.mort, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -20, 1, -20), Size = UDim2.fromOffset(132, 46), Text = "RESPAWN", TextSize = 15, BackgroundColor3 = THEME.accent, TextColor3 = Color3.fromRGB(12, 14, 20), ZIndex = 2, Visible = TACTILE }), 10)
+	contour(UI.mortLobby, 2, Color3.new(0, 0, 0), 0.1)
+	-- bouton LOBBY (PC et mobile) : quitter le match depuis le mode spectateur
+	UI.mortRetour = arrondi(bouton(UI.mort, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -22), Size = UDim2.fromOffset(162, 44), Text = "BACK TO LOBBY", TextSize = 14, BackgroundColor3 = THEME.carte, ZIndex = 2 }), 10)
+	contour(UI.mortRetour, 2, Color3.new(0, 0, 0), 0.1)
 end
 
--- écran de fin de match
+-- écran de fin de match (DA saturée : titre qui claque, top 5 avec K/D, barre XP + compte à rebours)
 do
-	UI.fin = cadre(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(480, 430), BackgroundColor3 = THEME.fond, BackgroundTransparency = 0.04, Visible = false })
+	local function strokeNet(o, ep)
+		local s = Instance.new("UIStroke")
+		s.Thickness = ep or 2
+		s.Color = Color3.new(0, 0, 0)
+		s.LineJoinMode = Enum.LineJoinMode.Round
+		s.Parent = o
+		return s
+	end
+	UI.fin = cadre(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(540, 488), BackgroundColor3 = THEME.fond, BackgroundTransparency = 0.03, Visible = false, ZIndex = 15 })
 	arrondi(UI.fin, 14)
-	contour(UI.fin, 1, Color3.new(1, 1, 1), 0.85)
-	UI.finTitre = texte(UI.fin, { Position = UDim2.fromOffset(0, 20), Size = UDim2.new(1, 0, 0, 40), Text = "MATCH OVER", Font = F.titre, TextSize = 36 })
-	UI.finGagnant = texte(UI.fin, { Position = UDim2.fromOffset(20, 64), Size = UDim2.new(1, -40, 0, 22), Text = "", Font = F.gras, TextSize = 15, TextColor3 = THEME.gris })
-	UI.finListe = cadre(UI.fin, { Position = UDim2.fromOffset(28, 100), Size = UDim2.new(1, -56, 0, 200), BackgroundTransparency = 1 })
+	contour(UI.fin, 2.5, Color3.new(0, 0, 0), 0.05)
+	UI.finEchelle = Instance.new("UIScale")
+	UI.finEchelle.Parent = UI.fin
+	UI.finBande = arrondi(cadre(UI.fin, { Position = UDim2.fromOffset(18, 0), Size = UDim2.new(1, -36, 0, 4), BackgroundColor3 = THEME.accent, ZIndex = 16 }), 2)
+	UI.finTitre = texte(UI.fin, { Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 44), Text = "MATCH OVER", Font = F.titre, TextSize = 40, ZIndex = 16 })
+	strokeNet(UI.finTitre, 3)
+	UI.finGagnant = texte(UI.fin, { Position = UDim2.fromOffset(20, 64), Size = UDim2.new(1, -40, 0, 22), Text = "", Font = F.gras, TextSize = 14, TextColor3 = THEME.gris, ZIndex = 16 })
+	UI.finListe = cadre(UI.fin, { Position = UDim2.fromOffset(26, 98), Size = UDim2.new(1, -52, 0, 212), BackgroundTransparency = 1, ZIndex = 16 })
 	local l = Instance.new("UIListLayout")
 	l.Padding = UDim.new(0, 6)
 	l.SortOrder = Enum.SortOrder.LayoutOrder
 	l.Parent = UI.finListe
-	UI.finGains = texte(UI.fin, { Position = UDim2.new(0, 20, 1, -86), Size = UDim2.new(1, -40, 0, 26), Text = "", Font = F.titre, TextSize = 20, TextColor3 = THEME.accent })
-	UI.finSuite = texte(UI.fin, { Position = UDim2.new(0, 20, 1, -54), Size = UDim2.new(1, -40, 0, 20), Text = "", Font = F.gras, TextSize = 13, TextColor3 = THEME.gris })
+	-- bloc récompenses + barre d'XP
+	local blocGains = arrondi(cadre(UI.fin, { Position = UDim2.new(0, 26, 1, -158), Size = UDim2.new(1, -52, 0, 102), BackgroundColor3 = THEME.carte, ZIndex = 16 }), 10)
+	contour(blocGains, 1.5, Color3.new(0, 0, 0), 0.25)
+	UI.finGains = texte(blocGains, { Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -28, 0, 26), Text = "", Font = F.titre, TextSize = 21, TextColor3 = THEME.accent, ZIndex = 17 })
+	strokeNet(UI.finGains, 2)
+	UI.finXpLabel = texte(blocGains, { Position = UDim2.fromOffset(16, 44), Size = UDim2.new(1, -32, 0, 16), Text = "", Font = F.gras, TextSize = 12, TextColor3 = THEME.cyan, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 17 })
+	local finXpFond = arrondi(cadre(blocGains, { Position = UDim2.fromOffset(16, 64), Size = UDim2.new(1, -32, 0, 9), BackgroundColor3 = THEME.carte2, ZIndex = 17 }), 5)
+	UI.finXpBarre = arrondi(cadre(finXpFond, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = THEME.cyan, ZIndex = 17 }), 5)
+	UI.finSuite = texte(blocGains, { Position = UDim2.fromOffset(16, 78), Size = UDim2.new(1, -32, 0, 18), Text = "", Font = F.gras, TextSize = 12, TextColor3 = THEME.gris, ZIndex = 17 })
+	UI.finChrono = texte(UI.fin, { Position = UDim2.new(0, 20, 1, -38), Size = UDim2.new(1, -40, 0, 22), Text = "", Font = F.titre, TextSize = 13, TextColor3 = THEME.gris, ZIndex = 16 })
 end
 
 -- lignes de vitesse (glissade) : traits blancs qui filent du centre vers les bords
@@ -1390,17 +1552,18 @@ do
 	end
 end
 
--- boutons tactiles
+-- boutons tactiles (SLIDE décalé pour laisser libre le bouton saut Roblox en bas à droite)
 do
 	local function rond(texteB, x, y, taille, couleur)
-		local b = arrondi(bouton(UI.combat, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, x, 1, y), Size = UDim2.fromOffset(taille, taille), Text = texteB, TextSize = 13, BackgroundColor3 = couleur or THEME.carte2, BackgroundTransparency = 0.25, Visible = TACTILE }), taille / 2)
+		local b = arrondi(bouton(UI.combat, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, x, 1, y), Size = UDim2.fromOffset(taille, taille), Text = texteB, TextSize = 13, BackgroundColor3 = couleur or THEME.carte2, BackgroundTransparency = 0.2, Visible = TACTILE }), taille / 2)
+		contour(b, 2, Color3.new(0, 0, 0), 0.2)
 		return b
 	end
-	UI.mTir = rond("FIRE", -150, -150, 90, THEME.rouge)
-	UI.mVise = rond("AIM", -40, -260, 64)
-	UI.mRecharge = rond("R", -120, -260, 56)
-	UI.mAccroupi = rond("SLIDE", -40, -40, 64)
-	UI.mSwap = rond("SWAP", -200, -260, 56) -- (2026-12-07) arme rapide : du Sheriff au couteau et inversement
+	UI.mTir = rond("FIRE", -148, -148, 88, THEME.rouge)
+	UI.mVise = rond("AIM", -40, -258, 62)
+	UI.mRecharge = rond("R", -120, -258, 56)
+	UI.mAccroupi = rond("SLIDE", -136, -34, 64)
+	UI.mSwap = rond("SWAP", -198, -258, 56) -- (2026-12-07) arme rapide : du Sheriff au couteau et inversement
 end
 
 ---------------------------------------------------------------------------
@@ -1412,7 +1575,18 @@ local function apparaitre(label, msg, duree, couleur)
 	if couleur then label.TextColor3 = couleur end
 	if tweens[label] then tweens[label]:Cancel() end
 	label.TextTransparency = 0
-	label.TextStrokeTransparency = 0.5
+	local st = label:FindFirstChildOfClass("UIStroke")
+	if st then
+		st.Transparency = 0
+		label.TextStrokeTransparency = 1
+		TweenService:Create(st, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, duree or 1.4), { Transparency = 1 }):Play()
+	else
+		label.TextStrokeTransparency = 0.5
+	end
+	if label == UI.bandeau and UI.bandeauEchelle then
+		UI.bandeauEchelle.Scale = 1.22
+		TweenService:Create(UI.bandeauEchelle, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	end
 	local tw = TweenService:Create(label, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, duree or 1.4), { TextTransparency = 1, TextStrokeTransparency = 1 })
 	tweens[label] = tw
 	tw:Play()
@@ -1446,20 +1620,28 @@ local function hitmarker(tete, tue)
 	end)
 end
 
+UI.degatsActifs = {}
 local function indicateurDegat(position)
 	if not position then return end
-	local versAtt = position - camera.CFrame.Position
-	versAtt = Vector3.new(versAtt.X, 0, versAtt.Z)
-	if versAtt.Magnitude < 0.1 then return end
-	local look = camera.CFrame.LookVector
-	local right = camera.CFrame.RightVector
-	local a = math.atan2(versAtt.Unit:Dot(Vector3.new(right.X, 0, right.Z).Unit), versAtt.Unit:Dot(Vector3.new(look.X, 0, look.Z).Unit))
-	local f = arrondi(cadre(UI.combat, {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, math.sin(a) * 120, 0.5, -math.cos(a) * 120),
-		Size = UDim2.fromOffset(46, 6), Rotation = math.deg(a), BackgroundColor3 = THEME.rouge,
-	}), 3)
-	TweenService:Create(f, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { BackgroundTransparency = 1 }):Play()
-	Debris:AddItem(f, 1.3)
+	local h = Instance.new("CanvasGroup")
+	h.AnchorPoint = Vector2.new(0.5, 0.5)
+	h.Size = UDim2.fromOffset(58, 18)
+	h.BackgroundTransparency = 1
+	h.BorderSizePixel = 0
+	h.ZIndex = 4
+	h.Parent = UI.combat
+	local barre = arrondi(cadre(h, {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 3),
+		Size = UDim2.fromOffset(48, 7), BackgroundColor3 = THEME.rouge,
+	}), 4)
+	contour(barre, 1.5, Color3.new(0, 0, 0), 0.15)
+	-- petite pointe vers l'extérieur (direction exacte du tireur)
+	local pointe = cadre(h, {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -2),
+		Size = UDim2.fromOffset(10, 10), Rotation = 45, BackgroundColor3 = THEME.rouge,
+	})
+	contour(pointe, 1.5, Color3.new(0, 0, 0), 0.15)
+	table.insert(UI.degatsActifs, { f = h, pos = position, t0 = os.clock(), duree = 1.15 })
 end
 
 -- IMAGE 3D de l'arme dans sa carte (2026-12-07) : le modèle de ton skin (ArenaModeles, le même que dans ta main),
@@ -1545,10 +1727,19 @@ local function majMunitions()
 	-- pendant la recharge, on affiche les balles qui reviennent une par une
 	local n = (S.rechargeDebut and S.ballesAffichees) or S.balles
 	if not couteau then
+		local prec = UI.ballesPrec
+		UI.ballesPrec = n
 		UI.balles.Text = tostring(n)
 		UI.balles.TextColor3 = n <= 1 and THEME.rouge or THEME.texte
 		for i, f in ipairs(UI.pastilles) do
-			f.BackgroundColor3 = (i <= n) and JAUNE_BALLE or VIDE_BALLE
+			if prec and n < prec and i > n and i <= prec and not S.rechargeDebut then
+				-- petit flash + recul de la balle qui vient de partir
+				f.BackgroundColor3 = Color3.new(1, 1, 1)
+				f.Size = UDim2.fromOffset(7, 12)
+				TweenService:Create(f, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(7, 20), BackgroundColor3 = VIDE_BALLE }):Play()
+			else
+				f.BackgroundColor3 = (i <= n) and JAUNE_BALLE or VIDE_BALLE
+			end
 		end
 	end
 	if couteau then
@@ -1642,10 +1833,11 @@ local function majVie()
 		tw(UI.vieEchelle, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
 		UI.vieGain.Text = "+" .. gain .. " HP"
 		UI.vieGain.TextTransparency = 0
-		UI.vieGain.TextStrokeTransparency = 0.6
+		if UI.vieGainStroke then UI.vieGainStroke.Transparency = 0 end
 		UI.vieGain.Position = UDim2.new(1, 0, 0, 8)
 		tw(UI.vieGain, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(1, 0, 0, 2) })
-		tw(UI.vieGain, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.9), { TextTransparency = 1, TextStrokeTransparency = 1 })
+		tw(UI.vieGain, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.9), { TextTransparency = 1 })
+		if UI.vieGainStroke then tw(UI.vieGainStroke, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.9), { Transparency = 1 }) end
 	else
 		-- DÉGÂTS : la barre tombe tout de suite, la traînée blanche suit un peu après
 		UI.vieBarre.Size = UDim2.fromScale(p, 1)
@@ -1678,36 +1870,35 @@ local function construireAides()
 		if c:IsA("GuiObject") then c:Destroy() end
 	end
 	local T = REG.touches
-	-- (2026-12-07, clip du user) : chaque ligne = une pastille sombre avec la TOUCHE (blanche, lettre sombre) puis
-	-- l'action, en colonne à gauche
+	-- colonne compacte à gauche (sans doublon avec 1/2 déjà affichés sur les cartes d'armes en bas à droite)
 	for i, a in ipairs({
 		{ T.Tirer, "Shoot" }, { T.Viser, "Aim" }, { T.Recharger, "Reload" },
-		{ T.Glisser, "Slide" }, { T.Inspecter, "Inspect" }, { T.Arme1, "Sheriff" }, { T.Arme2, "Knife" }, { T.ArmeRapide, "Quick switch" },
+		{ T.Glisser, "Slide" }, { T.Inspecter, "Inspect" }, { T.ArmeRapide, "Quick switch" },
 		{ T.Scores, "Scoreboard" }, { T.Menu, "Menu" },
 		}) do
-		local ligne = arrondi(cadre(UI.aides, { Size = UDim2.fromOffset(0, 27), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(14, 15, 20), BackgroundTransparency = 0.35, LayoutOrder = i }), 7)
+		local ligne = arrondi(cadre(UI.aides, { Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(14, 15, 20), BackgroundTransparency = 0.35, LayoutOrder = i }), 6)
 		local pad = Instance.new("UIPadding")
 		pad.PaddingLeft = UDim.new(0, 4)
-		pad.PaddingRight = UDim.new(0, 10)
+		pad.PaddingRight = UDim.new(0, 9)
 		pad.Parent = ligne
 		local ll = Instance.new("UIListLayout")
 		ll.FillDirection = Enum.FillDirection.Horizontal
 		ll.VerticalAlignment = Enum.VerticalAlignment.Center
 		ll.SortOrder = Enum.SortOrder.LayoutOrder
-		ll.Padding = UDim.new(0, 7)
+		ll.Padding = UDim.new(0, 6)
 		ll.Parent = ligne
-		local touche = arrondi(cadre(ligne, { Size = UDim2.fromOffset(21, 20), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(245, 246, 250), LayoutOrder = 1 }), 5)
+		local touche = arrondi(cadre(ligne, { Size = UDim2.fromOffset(19, 18), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(245, 246, 250), LayoutOrder = 1 }), 4)
 		local tp = Instance.new("UIPadding")
-		tp.PaddingLeft = UDim.new(0, 5)
-		tp.PaddingRight = UDim.new(0, 5)
+		tp.PaddingLeft = UDim.new(0, 4)
+		tp.PaddingRight = UDim.new(0, 4)
 		tp.Parent = touche
 		local tl = Instance.new("UIListLayout")
 		tl.FillDirection = Enum.FillDirection.Horizontal
 		tl.HorizontalAlignment = Enum.HorizontalAlignment.Center
 		tl.VerticalAlignment = Enum.VerticalAlignment.Center
 		tl.Parent = touche
-		texte(touche, { Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = nomTouche(a[1]), Font = F.titre, TextSize = 11, TextColor3 = Color3.fromRGB(28, 30, 38) })
-		texte(ligne, { Size = UDim2.fromOffset(0, 27), AutomaticSize = Enum.AutomaticSize.X, Text = a[2], Font = F.gras, TextSize = 13, TextStrokeTransparency = 0.8, LayoutOrder = 2 })
+		texte(touche, { Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, Text = nomTouche(a[1]), Font = F.titre, TextSize = 10, TextColor3 = Color3.fromRGB(28, 30, 38) })
+		texte(ligne, { Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, Text = a[2], Font = F.gras, TextSize = 12, TextStrokeTransparency = 0.7, LayoutOrder = 2 })
 	end
 	UI.aides.Visible = REG.aides and not TACTILE
 	for _, s in pairs(UI.slot) do s.cle.Text = TACTILE and "" or nomTouche(T[s.action]) end
@@ -2224,7 +2415,8 @@ local function piecesArrivee(gain, serie, niveau)
 	tournerPiece(UI.piecesIcone)
 	local h = UI.piecesIcone.h
 	local place = h.Parent -- (la case fixe de la pièce : son centre ne bouge pas pendant que la pièce tourne)
-	giclerPieces(place.AbsolutePosition - UI.combat.AbsolutePosition + place.AbsoluteSize / 2, niveau and 16 or 9, niveau and 46 or 34)
+	local s = (UI.echelle and UI.echelle.Scale) or 1
+	giclerPieces((place.AbsolutePosition - UI.combat.AbsolutePosition + place.AbsoluteSize / 2) / s, niveau and 16 or 9, niveau and 46 or 34)
 	task.delay(1.6, piecesRecaler)
 end
 -- PIÈCES QUI TOMBENT DU CORPS (2026-12-07, le user : « lorsque je tue quelqu'un je veux que les pièces tombent de
@@ -2292,7 +2484,8 @@ end
 function rec.plus(v, derniere)
 	local gv = rec.gainVisu
 	if not gv then
-		local ap, as = UI.pieces.AbsolutePosition - UI.combat.AbsolutePosition, UI.pieces.AbsoluteSize
+		local s = (UI.echelle and UI.echelle.Scale) or 1
+		local ap, as = (UI.pieces.AbsolutePosition - UI.combat.AbsolutePosition) / s, UI.pieces.AbsoluteSize / s
 		local t = texte(gui, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromOffset(ap.X - 10, ap.Y + as.Y / 2), Size = UDim2.fromOffset(0, 44), AutomaticSize = Enum.AutomaticSize.X, Text = "+0", Font = F.titre, TextSize = 34, TextColor3 = Color3.new(1, 1, 1), ZIndex = 50 })
 		local dg = Instance.new("UIGradient")
 		dg.Rotation = 90
@@ -2341,7 +2534,8 @@ function rec.arrivee(c)
 		UI.piecesTexte.TextColor3 = OR
 		TweenService:Create(UI.piecesTexte, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.25), { TextColor3 = THEME.texte }):Play()
 		local place = UI.piecesIcone.h.Parent
-		giclerPieces(place.AbsolutePosition - UI.combat.AbsolutePosition + place.AbsoluteSize / 2, derniere and 10 or 2, derniere and 38 or 20)
+		local sc = (UI.echelle and UI.echelle.Scale) or 1
+		giclerPieces((place.AbsolutePosition - UI.combat.AbsolutePosition + place.AbsoluteSize / 2) / sc, derniere and 10 or 2, derniere and 38 or 20)
 		if derniere then
 			tournerPiece(UI.piecesIcone)
 			jouerSon("pieceDing", nil, 1, 1.05)
@@ -2355,19 +2549,20 @@ function rec.arrivee(c)
 end
 -- la pièce 3D quitte le sol : elle devient une pièce 2D à sa place exacte sur l'écran et file vers le compteur
 function rec.versCompteur(c)
+	local sc = (UI.echelle and UI.echelle.Scale) or 1
 	local vp = camera.ViewportSize
 	local sp, _ = camera:WorldToViewportPoint(c.pos)
 	local a, t1
 	if sp.Z > 0.5 and sp.X > -30 and sp.X < vp.X + 30 and sp.Y > -30 and sp.Y < vp.Y + 30 then
-		a = Vector2.new(sp.X, sp.Y)
-		t1 = math.clamp(1.6 * vp.Y / (2 * sp.Z * math.tan(math.rad(camera.FieldOfView) / 2)), 12, 64)
+		a = Vector2.new(sp.X, sp.Y) / sc
+		t1 = math.clamp(1.6 * vp.Y / (2 * sp.Z * math.tan(math.rad(camera.FieldOfView) / 2)), 12, 64) / sc
 	else
-		a = Vector2.new(vp.X / 2 + math.random(-80, 80), vp.Y + 16) -- victime derrière nous : la pièce arrive par le bas
+		a = Vector2.new((vp.X / 2 + math.random(-80, 80)) / sc, (vp.Y + 16) / sc) -- victime derrière nous : la pièce arrive par le bas
 		t1 = 30
 	end
 	for _, p in ipairs(c.parts) do p:Destroy() end
 	local place = UI.piecesIcone.h.Parent
-	local b = place.AbsolutePosition - UI.combat.AbsolutePosition + place.AbsoluteSize / 2
+	local b = (place.AbsolutePosition - UI.combat.AbsolutePosition + place.AbsoluteSize / 2) / sc
 	local h = rec.piece2D()
 	h.Position = UDim2.fromOffset(a.X, a.Y)
 	h.Size = UDim2.fromOffset(t1, t1)
@@ -2495,9 +2690,9 @@ function gainPieces(gain, serie, niveau, position)
 	local attente = math.max(0, piecesProchainDepart - maintenant)
 	piecesProchainDepart = maintenant + attente + 0.55 -- (le suivant jaillit quand le précédent s'envole)
 	task.delay(attente, function()
-		-- (positions écran -> positions dans UI.combat : AbsolutePosition est compté SOUS la barre Roblox, alors que le
-		-- HUD l'ignore (IgnoreGuiInset) : on retire donc la position absolue de UI.combat)
-		local ap, as = UI.pieces.AbsolutePosition - UI.combat.AbsolutePosition, UI.pieces.AbsoluteSize
+		-- (positions écran -> positions dans UI.combat, divisées par UI.echelle pour rester exactes à toute résolution)
+		local sc = (UI.echelle and UI.echelle.Scale) or 1
+		local ap, as = (UI.pieces.AbsolutePosition - UI.combat.AbsolutePosition) / sc, UI.pieces.AbsoluteSize / sc
 		local cible = Vector2.new(ap.X + 19, ap.Y + as.Y / 2)
 		local depart = Vector2.new(ap.X - (niveau and 116 or 66), ap.Y + as.Y / 2) -- à GAUCHE du compteur, à sa hauteur
 		local p = Instance.new("CanvasGroup")
@@ -2563,13 +2758,25 @@ local function majTableau()
 		if c:IsA("Frame") then c:Destroy() end
 	end
 	UI.tableauCarte.Text = ReplicatedStorage:GetAttribute("Carte") or ""
+	local topKills = (S.scores[1] and tonumber(S.scores[1].k)) or 0
+	local obj = math.max(1, CFG.killsVictoire or 40)
+	UI.tableauObj.Text = "LEADER  " .. tostring(topKills) .. " / " .. tostring(obj) .. " KILLS"
+	UI.tableauProg.Size = UDim2.fromScale(math.clamp(topKills / obj, 0, 1), 1)
 	for i, s in ipairs(S.scores) do
-		if i > 12 then break end
 		local moi = (s.u == joueur.UserId)
-		local ligne = arrondi(cadre(UI.lignes, { Size = UDim2.new(1, 0, 0, 26), BackgroundColor3 = moi and Color3.fromRGB(70, 52, 20) or THEME.carte, LayoutOrder = i }), 6)
-		texte(ligne, { Position = UDim2.fromOffset(10, 0), Size = UDim2.new(0.6, -10, 1, 0), Text = i .. ".  " .. tostring(s.n), TextSize = 13, TextColor3 = moi and THEME.accent or THEME.texte, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd })
-		texte(ligne, { Position = UDim2.fromScale(0.6, 0), Size = UDim2.fromScale(0.2, 1), Text = tostring(s.k), Font = F.titre, TextSize = 14 })
-		texte(ligne, { Position = UDim2.fromScale(0.8, 0), Size = UDim2.fromScale(0.2, 1), Text = tostring(s.m), Font = F.titre, TextSize = 14, TextColor3 = THEME.gris })
+		local kd = (s.m or 0) > 0 and string.format("%.2f", (s.k or 0) / s.m) or string.format("%.2f", s.k or 0)
+		local sv = tonumber(s.s) or 0
+		local ligne = arrondi(cadre(UI.lignes, { Size = UDim2.new(1, -6, 0, 30), BackgroundColor3 = moi and Color3.fromRGB(68, 54, 24) or THEME.carte, LayoutOrder = i, ZIndex = 13 }), 7)
+		if moi then contour(ligne, 1.5, THEME.accent, 0.2) end
+		if i <= 3 then
+			local colR = (i == 1 and Color3.fromRGB(255, 210, 40)) or (i == 2 and Color3.fromRGB(210, 218, 232)) or Color3.fromRGB(220, 140, 74)
+			arrondi(cadre(ligne, { Position = UDim2.fromOffset(4, 6), Size = UDim2.new(0, 3, 1, -12), BackgroundColor3 = colR, ZIndex = 14 }), 2)
+		end
+		texte(ligne, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(0.46, -12, 1, 0), Text = "#" .. i .. "   " .. tostring(s.n), Font = moi and F.titre or F.gras, TextSize = 13, TextColor3 = moi and THEME.accent or (i == 1 and Color3.fromRGB(255, 224, 96) or THEME.texte), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14 })
+		texte(ligne, { Position = UDim2.fromScale(0.46, 0), Size = UDim2.fromScale(0.14, 1), Text = sv >= 2 and ("x" .. sv) or "-", Font = F.titre, TextSize = 13, TextColor3 = sv >= 2 and Color3.fromRGB(255, 132, 40) or THEME.gris, ZIndex = 14 })
+		texte(ligne, { Position = UDim2.fromScale(0.60, 0), Size = UDim2.fromScale(0.13, 1), Text = tostring(s.k), Font = F.titre, TextSize = 14, TextColor3 = i == 1 and THEME.accent or THEME.texte, ZIndex = 14 })
+		texte(ligne, { Position = UDim2.fromScale(0.73, 0), Size = UDim2.fromScale(0.13, 1), Text = tostring(s.m), Font = F.gras, TextSize = 13, TextColor3 = THEME.gris, ZIndex = 14 })
+		texte(ligne, { Position = UDim2.fromScale(0.86, 0), Size = UDim2.fromScale(0.14, 1), Text = kd, Font = F.gras, TextSize = 13, TextColor3 = THEME.cyan, ZIndex = 14 })
 	end
 end
 
@@ -3698,9 +3905,11 @@ local function regarder(m)
 		local p = Players:GetPlayerFromCharacter(m)
 		UI.specNom.Text = string.upper(p and p.DisplayName or m.Name)
 		UI.specTag.Visible = (m == S.specTueur)
+		UI.specVieZone.Visible = true
 	else
 		UI.specNom.Text = "NO ONE TO SPECTATE"
 		UI.specTag.Visible = false
+		UI.specVieZone.Visible = false
 	end
 end
 
@@ -3718,10 +3927,20 @@ local function cameraSpectateur(dt)
 	local h = m and m.Parent and m:FindFirstChildOfClass("Humanoid")
 	local r = m and m.Parent and m:FindFirstChild("HumanoidRootPart")
 	if not (h and r and h.Health > 0) then
+		UI.specVieZone.Visible = false
 		-- il est mort / parti : on reste 1 seconde puis on passe au suivant
 		S.specPerdu = S.specPerdu or os.clock()
 		if os.clock() - S.specPerdu > 1 then specSuivant(1) end
 		return
+	end
+	-- mise à jour en direct des PV du joueur regardé
+	do
+		local pv = math.max(0, h.Health)
+		local frac = math.clamp(pv / math.max(1, h.MaxHealth), 0, 1)
+		UI.specVieZone.Visible = true
+		UI.specVieBarre.Size = UDim2.fromScale(frac, 1)
+		UI.specVieBarre.BackgroundColor3 = frac > 0.5 and VIE_PLEINE or (frac > 0.25 and VIE_JAUNE or VIE_ROUGE)
+		UI.specVieTxt.Text = tostring(math.ceil(pv))
 	end
 	local look = r.CFrame.LookVector
 	look = Vector3.new(look.X, 0, look.Z)
@@ -4197,8 +4416,8 @@ RE.Touche.OnClientEvent:Connect(function(tete, tue, degats, point, arme)
 end)
 
 RE.Degat.OnClientEvent:Connect(function(position, degats)
-	UI.flash.BackgroundTransparency = math.clamp(0.8 - (degats or 0) / 300, 0.45, 0.85)
-	TweenService:Create(UI.flash, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
+	UI.flash.GroupTransparency = math.clamp(0.68 - (degats or 0) / 260, 0.2, 0.72)
+	TweenService:Create(UI.flash, TweenInfo.new(0.42, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { GroupTransparency = 1 }):Play()
 	S.secousse = math.max(S.secousse, 0.8)
 	indicateurDegat(position)
 end)
@@ -4430,13 +4649,17 @@ RE.Mort.OnClientEvent:Connect(function(tueur, delai, positionTueur, pvTueur, mod
 	S.specTueur = modeleTueur
 	UI.combat.Visible = false
 	UI.mort.Visible = true
+	if UI.mortTitreEchelle then
+		UI.mortTitreEchelle.Scale = 1.35
+		TweenService:Create(UI.mortTitreEchelle, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	end
 	UI.mortPar.Text = tueur and ("BY " .. string.upper(tueur)) or ""
 	UI.mortPv.Text = (tueur and pvTueur) and (string.upper(tueur) .. " HAD " .. pvTueur .. " HP LEFT") or ""
 	S.reapDemandee = false
-	local orange = '<font color="#FFB020">'
+	local jaune = '<font color="#FFCA18">'
 	UI.specAide.Text = TACTILE and "TAP THE SCREEN  -  NEXT PLAYER"
-		or (orange .. nomTouche(REG.touches.Tirer) .. "</font>  NEXT PLAYER     " .. orange .. nomTouche(REG.touches.Viser) .. "</font>  PREVIOUS")
-	UI.mortAide.Text = TACTILE and "" or (orange .. nomTouche(REG.touches.Sauter) .. "</font>  RESPAWN")
+		or (jaune .. nomTouche(REG.touches.Tirer) .. "</font>  NEXT PLAYER     " .. jaune .. nomTouche(REG.touches.Viser) .. "</font>  PREVIOUS")
+	UI.mortAide.Text = TACTILE and "" or ("PRESS  " .. jaune .. nomTouche(REG.touches.Sauter) .. "</font>  TO RESPAWN")
 	-- on commence par regarder celui qui t'a tué
 	if modeleTueur and modeleTueur.Parent and modeleTueur ~= joueur.Character then
 		regarder(modeleTueur)
@@ -4446,10 +4669,15 @@ RE.Mort.OnClientEvent:Connect(function(tueur, delai, positionTueur, pvTueur, mod
 	end
 	local id = {}
 	S.mortId = id
+	local dureeTotal = math.max(1, delai or CFG.reapparition)
+	UI.mortBarre.Size = UDim2.fromScale(1, 1)
+	if UI.mortBarreTween then UI.mortBarreTween:Cancel() end
+	UI.mortBarreTween = TweenService:Create(UI.mortBarre, TweenInfo.new(dureeTotal, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(0, 1) })
+	UI.mortBarreTween:Play()
 	task.spawn(function()
-		for i = math.ceil(delai or CFG.reapparition), 1, -1 do
+		for i = math.ceil(dureeTotal), 1, -1 do
 			if not UI.mort.Visible or S.reapDemandee or S.mortId ~= id then return end
-			UI.mortChrono.Text = "RESPAWN IN " .. i
+			UI.mortChrono.Text = "RESPAWN IN " .. i .. "s"
 			task.wait(1)
 		end
 		if UI.mort.Visible and S.mortId == id and not S.reapDemandee then UI.mortChrono.Text = "RESPAWNING..." end
@@ -4458,23 +4686,61 @@ end)
 
 RE.Fin.OnClientEvent:Connect(function(data)
 	UI.mort.Visible = false
+	UI.tableau.Visible = false
 	for _, c in ipairs(UI.finListe:GetChildren()) do
 		if c:IsA("Frame") then c:Destroy() end
 	end
 	local gagne = data.rang == 1 and data.gagnant ~= nil
 	UI.finTitre.Text = gagne and "VICTORY" or "MATCH OVER"
 	UI.finTitre.TextColor3 = gagne and THEME.accent or THEME.texte
+	UI.finBande.BackgroundColor3 = gagne and THEME.accent or THEME.cyan
 	UI.finGagnant.Text = data.gagnant and ("WINNER: " .. string.upper(data.gagnant) .. "  -  " .. tostring(data.killsGagnant) .. " KILLS  -  " .. tostring(data.carte)) or "NO WINNER"
 	for i, s in ipairs(data.top or {}) do
-		local ligne = arrondi(cadre(UI.finListe, { Size = UDim2.new(1, 0, 0, 32), BackgroundColor3 = THEME.carte, LayoutOrder = i }), 8)
-		texte(ligne, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(0.7, -12, 1, 0), Text = i .. ".  " .. tostring(s.n), Font = F.titre, TextSize = 15, TextColor3 = i == 1 and THEME.accent or THEME.texte, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd })
-		texte(ligne, { Position = UDim2.fromScale(0.7, 0), Size = UDim2.new(0.3, -12, 1, 0), Text = tostring(s.k) .. " / " .. tostring(s.m), Font = F.titre, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right })
+		local moi = (s.u ~= nil and s.u == joueur.UserId) or (s.u == nil and s.n == joueur.DisplayName)
+		local colR = (i == 1 and Color3.fromRGB(255, 210, 40)) or (i == 2 and Color3.fromRGB(210, 218, 232)) or (i == 3 and Color3.fromRGB(220, 140, 74)) or THEME.gris
+		local kd = (s.m or 0) > 0 and string.format("%.2f", (s.k or 0) / s.m) or string.format("%.2f", s.k or 0)
+		local ligne = arrondi(cadre(UI.finListe, { Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = moi and Color3.fromRGB(68, 54, 24) or THEME.carte, LayoutOrder = i, ZIndex = 16 }), 8)
+		if moi then contour(ligne, 1.5, THEME.accent, 0.2) end
+		if i <= 3 then
+			arrondi(cadre(ligne, { Position = UDim2.fromOffset(4, 7), Size = UDim2.new(0, 3, 1, -14), BackgroundColor3 = colR, ZIndex = 17 }), 2)
+		end
+		texte(ligne, { Position = UDim2.fromOffset(14, 0), Size = UDim2.fromOffset(32, 36), Text = "#" .. i, Font = F.titre, TextSize = 15, TextColor3 = colR, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 17 })
+		texte(ligne, { Position = UDim2.fromOffset(48, 0), Size = UDim2.new(0.56, -48, 1, 0), Text = tostring(s.n), Font = (moi or i == 1) and F.titre or F.gras, TextSize = 15, TextColor3 = moi and THEME.accent or (i == 1 and Color3.fromRGB(255, 224, 96) or THEME.texte), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 17 })
+		texte(ligne, { Position = UDim2.fromScale(0.56, 0), Size = UDim2.fromScale(0.24, 1), Text = tostring(s.k) .. " / " .. tostring(s.m), Font = F.titre, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 17 })
+		texte(ligne, { Position = UDim2.fromScale(0.80, 0), Size = UDim2.new(0.20, -12, 1, 0), Text = kd .. " KD", Font = F.gras, TextSize = 12, TextColor3 = THEME.cyan, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 17 })
 	end
-	UI.finGains.Text = (data.pieces or 0) > 0 and ("+" .. data.pieces .. " COINS     +" .. tostring(data.xp) .. " XP") or ""
+	UI.finGains.Text = (data.pieces or 0) > 0 and ("+" .. data.pieces .. " COINS     +" .. tostring(data.xp) .. " XP") or "MATCH COMPLETE"
+	-- barre d'XP animée jusqu'au niveau actuel
+	do
+		local niv = joueur:GetAttribute("Niveau") or 1
+		local xp, xpMax = joueur:GetAttribute("Xp") or 0, joueur:GetAttribute("XpMax") or 100
+		local frac = math.clamp(xp / math.max(1, xpMax), 0, 1)
+		UI.finXpLabel.Text = "LEVEL " .. tostring(niv) .. "   -   " .. tostring(xp) .. " / " .. tostring(xpMax) .. " XP"
+		UI.finXpBarre.Size = UDim2.fromScale(0, 1)
+		TweenService:Create(UI.finXpBarre, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.2), { Size = UDim2.fromScale(frac, 1) }):Play()
+	end
 	local suite = data.suite or 0
 	UI.finSuite.Text = (data.rang and ("You finished #" .. data.rang) or "") .. (suite > 0 and ("   -   WIN STREAK " .. suite) or "")
 	UI.fin.Visible = true
-	task.delay(data.duree or 10, function() UI.fin.Visible = false end)
+	if UI.finEchelle then
+		UI.finEchelle.Scale = 0.88
+		TweenService:Create(UI.finEchelle, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	end
+	if gagne then
+		jouerSon("niveauImpact", nil, 0.8, 1)
+		task.delay(0.08, function() jouerSon("niveauFanfare", nil, 0.75, 1) end)
+	end
+	local jeton = {}
+	S.finId = jeton
+	local duree = math.ceil(data.duree or 10)
+	task.spawn(function()
+		for i = duree, 1, -1 do
+			if S.finId ~= jeton or not UI.fin.Visible then return end
+			UI.finChrono.Text = "NEXT VOTE IN " .. i .. "s"
+			task.wait(1)
+		end
+		if S.finId == jeton then UI.fin.Visible = false end
+	end)
 end)
 
 -- chrono + score en haut
@@ -5100,12 +5366,47 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	end
 	-- lignes de vitesse sur les bords de l'écran pendant la glissade
 	UI.vitesseGroupe.GroupTransparency = 1 -- lignes de vitesse enlevées
-	-- BOUCLIER d'apparition : petit indicateur à côté de la vie tant qu'on est protégé
+	-- BOUCLIER d'apparition : indicateur sans panneau sombre + jauge qui se vide sur 2 s
 	do
 		local perso = joueur.Character
 		local protege = perso ~= nil and perso:FindFirstChild("ArenaProtection") ~= nil and not S.mort
+		if protege and not S.bouclierDebut then S.bouclierDebut = os.clock() end
+		if not protege then S.bouclierDebut = nil end
 		UI.bouclier.Visible = protege
-		if protege then UI.bouclierTrait.Transparency = 0.3 + 0.3 * math.sin(os.clock() * 9) end -- le contour pulse
+		if protege and UI.bouclierBarre then
+			local reste = math.clamp(1 - (os.clock() - S.bouclierDebut) / 2, 0, 1)
+			UI.bouclierBarre.Size = UDim2.fromScale(reste, 1)
+			if UI.bouclierIcone then UI.bouclierIcone.ImageTransparency = 0.12 - 0.12 * math.cos(os.clock() * 10) end
+		end
+	end
+	-- INDICATEURS DE DÉGÂTS directionnels : suivent la rotation de la caméra en direct
+	if #UI.degatsActifs > 0 then
+		local now = os.clock()
+		local camPos = camera.CFrame.Position
+		local look = camera.CFrame.LookVector
+		local right = camera.CFrame.RightVector
+		local lookH = Vector3.new(look.X, 0, look.Z)
+		local rightH = Vector3.new(right.X, 0, right.Z)
+		if lookH.Magnitude > 0.001 and rightH.Magnitude > 0.001 then
+			lookH, rightH = lookH.Unit, rightH.Unit
+			for i = #UI.degatsActifs, 1, -1 do
+				local d = UI.degatsActifs[i]
+				local u = (now - d.t0) / d.duree
+				if u >= 1 or not d.f.Parent then
+					if d.f.Parent then d.f:Destroy() end
+					table.remove(UI.degatsActifs, i)
+				else
+					local v = d.pos - camPos
+					v = Vector3.new(v.X, 0, v.Z)
+					if v.Magnitude > 0.1 then
+						local a = math.atan2(v.Unit:Dot(rightH), v.Unit:Dot(lookH))
+						d.f.Position = UDim2.new(0.5, math.sin(a) * 124, 0.5, -math.cos(a) * 124)
+						d.f.Rotation = math.deg(a)
+					end
+					d.f.GroupTransparency = u * u
+				end
+			end
+		end
 	end
 	if S.glisseAlpha > 0.02 then
 		for _, l in ipairs(UI.lignesVitesse) do

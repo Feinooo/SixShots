@@ -2,12 +2,12 @@
 	SIX SHOTS — MENU
 	LocalScript à mettre dans StarterPlayer > StarterPlayerScripts.
 
-	- Menu principal (petite scène 3D avec ton avatar + ton Sheriff) : JOUER, LOADOUT,
-	  LEADERBOARDS (top 100), SETTINGS.
-	- Vote de la map (2 maps au hasard parmi 6).
-	- Paramètres : sensibilité, FOV, réticule (style, couleur, taille...), musique,
-	  volumes, aide des touches, et toutes les touches modifiables.
-	- Menu pause en partie (touche Menu, M par défaut) : reprendre, paramètres, quitter le match.
+	- Menu principal (scène 3D lumineuse assortie à la DA saturée avec ton avatar + ton Sheriff) :
+	  PLAY, LOADOUT, LEADERBOARDS (top 100), SETTINGS.
+	- Vote de la map (2 maps au hasard, barres de votes en direct).
+	- Paramètres : sensibilité, FOV, réticule (style, couleur, taille, fond de test...), musique,
+	  volumes, aide des touches, preset QWERTY/AZERTY et toutes les touches modifiables.
+	- Menu pause en partie (touche Menu, M par défaut) : résumé du match, reprendre, paramètres, quitter.
 	Les réglages sont envoyés au script du jeu par l'attribut local « ReglagesActifs ».
 ]]
 
@@ -18,6 +18,8 @@ local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local HttpService = game:GetService("HttpService")
 local SoundService = game:GetService("SoundService")
+local Debris = game:GetService("Debris")
+local ContentProvider = game:GetService("ContentProvider")
 
 local joueur = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -55,6 +57,9 @@ local ACTIONS = {
 	{ "Recharger", "Reload" }, { "Inspecter", "Inspect weapon" }, { "Arme1", "Sheriff" }, { "Arme2", "Knife" }, { "ArmeRapide", "Quick switch" },
 	{ "Scores", "Scoreboard" }, { "Menu", "Pause menu" },
 }
+local LIBELLE_ACTION = {}
+for _, a in ipairs(ACTIONS) do LIBELLE_ACTION[a[1]] = a[2] end
+
 local STYLES_VISEUR = { "Cross", "Cross + Dot", "Dot", "Circle", "T-Shape" }
 local COULEURS_VISEUR = { "#FFFFFF", "#00FF7F", "#00E5FF", "#FFE600", "#FF3B3B", "#FF4FD8", "#FF9F1A", "#9B6BFF" }
 local NOMS_TOUCHES = {
@@ -138,15 +143,76 @@ joueur:GetAttributeChangedSignal("ReglagesSauves"):Connect(chargerSauves)
 chargerSauves()
 
 ---------------------------------------------------------------------------
--- STYLE + PETITS OUTILS D'INTERFACE
+-- STYLE + SONS DISCRETS + OUTILS D'INTERFACE (DA saturée, contours noirs nets)
 ---------------------------------------------------------------------------
 local THEME = {
-	fond = Color3.fromRGB(14, 15, 18), carte = Color3.fromRGB(22, 24, 29), carte2 = Color3.fromRGB(32, 35, 42),
-	-- (2026-12-07 : couleurs plus pétantes pour la DA « full saturée »)
-	accent = Color3.fromRGB(255, 170, 0), texte = Color3.fromRGB(240, 242, 246), gris = Color3.fromRGB(150, 156, 168),
-	vert = Color3.fromRGB(40, 225, 105), rouge = Color3.fromRGB(255, 48, 64),
+	fond = Color3.fromRGB(18, 22, 34),
+	carte = Color3.fromRGB(27, 33, 50),
+	carte2 = Color3.fromRGB(40, 48, 72),
+	accent = Color3.fromRGB(255, 202, 24),   -- jaune or vif (même esprit que les kills/balles du HUD)
+	cyan = Color3.fromRGB(56, 204, 255),     -- bleu vif (même famille que la barre de vie et le ciel)
+	orange = Color3.fromRGB(255, 132, 0),    -- orange des structures Arcade
+	texte = Color3.fromRGB(248, 250, 255),
+	gris = Color3.fromRGB(164, 176, 202),
+	vert = Color3.fromRGB(40, 225, 105),
+	rouge = Color3.fromRGB(255, 56, 72),
+	noir = Color3.fromRGB(10, 12, 18),
 }
 local F = { titre = Enum.Font.GothamBlack, gras = Enum.Font.GothamBold, normal = Enum.Font.GothamMedium }
+
+-- même échelle de rareté que sur les cartes d'armes en jeu (ArenaJeu)
+local RARETES = {
+	{ 0, Color3.fromRGB(125, 132, 146), "STANDARD" },
+	{ 300, Color3.fromRGB(80, 195, 110), "UNCOMMON" },
+	{ 1000, Color3.fromRGB(70, 140, 255), "RARE" },
+	{ 3000, Color3.fromRGB(165, 90, 245), "EPIC" },
+	{ 8000, Color3.fromRGB(255, 165, 40), "LEGENDARY" },
+}
+local function infosRarete(prix)
+	local res = RARETES[1]
+	for _, r in ipairs(RARETES) do
+		if (prix or 0) >= r[1] then res = r end
+	end
+	return res[2], res[3]
+end
+
+-- sons d'interface discrets (sons sous licence Creator Store déjà utilisés dans le projet)
+local ID_CLIC = "rbxassetid://9114770858"
+local ID_ACHAT = "rbxassetid://138309872562566"
+local modeleClic = Instance.new("Sound")
+modeleClic.SoundId = ID_CLIC
+modeleClic.Parent = SoundService
+local modeleAchat = Instance.new("Sound")
+modeleAchat.SoundId = ID_ACHAT
+modeleAchat.Parent = SoundService
+task.spawn(function()
+	pcall(function() ContentProvider:PreloadAsync({ modeleClic, modeleAchat }) end)
+end)
+
+local function sonClic(vitesse)
+	local vol = (REG.volEffets or 0.8) * 0.2
+	if vol <= 0.005 then return end
+	local s = modeleClic:Clone()
+	s.Volume = vol
+	s.PlaybackSpeed = vitesse or 1.25
+	s.Parent = SoundService
+	s:Play()
+	task.delay(0.06, function()
+		if s.Parent then s:Stop() end
+	end)
+	Debris:AddItem(s, 0.2)
+end
+
+local function sonAchat()
+	local vol = (REG.volEffets or 0.8) * 0.34
+	if vol <= 0.005 then return end
+	local s = modeleAchat:Clone()
+	s.Volume = vol
+	s.PlaybackSpeed = 1.05
+	s.Parent = SoundService
+	s:Play()
+	Debris:AddItem(s, 2)
+end
 
 local function cadre(parent, props)
 	local f = Instance.new("Frame")
@@ -186,12 +252,40 @@ local function arrondi(o, r)
 end
 local function contour(o, ep, couleur, transparence)
 	local s = Instance.new("UIStroke")
-	s.Thickness = ep or 1
-	s.Color = couleur or Color3.fromRGB(255, 255, 255)
-	s.Transparency = transparence or 0.9
+	s.Thickness = ep or 2
+	s.Color = couleur or Color3.new(0, 0, 0)
+	s.Transparency = transparence or 0.15
+	s.LineJoinMode = Enum.LineJoinMode.Round
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	s.Parent = o
 	return s
+end
+local function contourTexte(o, ep, couleur, transparence)
+	local s = Instance.new("UIStroke")
+	s.Thickness = ep or 2
+	s.Color = couleur or Color3.new(0, 0, 0)
+	s.Transparency = transparence or 0
+	s.LineJoinMode = Enum.LineJoinMode.Round
+	s.Parent = o
+	return s
+end
+local function animerHover(b, zoom)
+	local ech = Instance.new("UIScale")
+	ech.Parent = b
+	local ti = TweenInfo.new(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	b.MouseEnter:Connect(function()
+		TweenService:Create(ech, ti, { Scale = zoom or 1.03 }):Play()
+	end)
+	b.MouseLeave:Connect(function()
+		TweenService:Create(ech, ti, { Scale = 1 }):Play()
+	end)
+	b.MouseButton1Down:Connect(function()
+		TweenService:Create(ech, TweenInfo.new(0.06), { Scale = 0.97 }):Play()
+	end)
+	b.MouseButton1Up:Connect(function()
+		TweenService:Create(ech, ti, { Scale = zoom or 1.03 }):Play()
+	end)
+	return ech
 end
 local function liste(parent, padding, horizontal)
 	local l = Instance.new("UIListLayout")
@@ -201,22 +295,11 @@ local function liste(parent, padding, horizontal)
 	l.Parent = parent
 	return l
 end
-local function marges(parent, px)
-	local p = Instance.new("UIPadding")
-	p.PaddingLeft = UDim.new(0, px)
-	p.PaddingRight = UDim.new(0, px)
-	p.PaddingTop = UDim.new(0, px)
-	p.PaddingBottom = UDim.new(0, px)
-	p.Parent = parent
-end
 local function formater(n)
 	local s = tostring(math.floor(n or 0))
 	local r = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
 	if r:sub(1, 1) == "," then r = r:sub(2) end
 	return r
-end
-local function sonClic()
-	-- pas de son de clic pour l'instant (seul le son du kill est gardé dans le jeu)
 end
 
 -- réticule (même dessin que dans le jeu) — renvoie une fonction maj(ecart)
@@ -286,13 +369,14 @@ local function construireViseur(parent, r)
 end
 
 ---------------------------------------------------------------------------
--- SCÈNE 3D DU MENU (visible seulement par toi)
+-- SCÈNE 3D DU MENU (DA saturée assortie à l'Arcade : claire, nette, colorée)
 ---------------------------------------------------------------------------
 local SCENE = Vector3.new(0, 800, -6000)
 local scene = Instance.new("Model")
 scene.Name = "ArenaMenuScene"
 scene.Parent = workspace
 local avatarMenu
+local skinApercu = nil -- prévisualisation temporaire sur l'avatar quand on clique un skin dans le Loadout
 
 local function partieScene(taille, cf, couleur, mat, forme)
 	local p = Instance.new("Part")
@@ -300,6 +384,7 @@ local function partieScene(taille, cf, couleur, mat, forme)
 	p.CanCollide = false
 	p.CanQuery = false
 	p.CanTouch = false
+	p.CastShadow = false
 	if forme then p.Shape = forme end
 	p.Size = taille
 	p.CFrame = cf
@@ -313,32 +398,46 @@ end
 
 do
 	local O = CFrame.new(SCENE)
-	local sol = partieScene(Vector3.new(60, 1, 40), O * CFrame.new(0, -0.5, 0), Color3.fromRGB(20, 21, 25))
-	sol.Reflectance = 0.12
-	partieScene(Vector3.new(60, 26, 1), O * CFrame.new(0, 12.5, -9), Color3.fromRGB(16, 17, 21))
-	for _, x in ipairs({ -14, -7, 11, 18 }) do
-		partieScene(Vector3.new(0.25, 18, 0.25), O * CFrame.new(x, 9, -8.4), THEME.accent, Enum.Material.Neon)
+	-- sol clair bleu-lavande + tapis crème au centre + fond bleu saturé + accents orange/jaune façon Arcade
+	local sol = partieScene(Vector3.new(70, 1, 48), O * CFrame.new(0, -0.5, 0), Color3.fromRGB(68, 92, 198))
+	sol.Reflectance = 0.05
+	-- large plateforme crème au sol sous l'avatar
+	partieScene(Vector3.new(28, 0.16, 18), O * CFrame.new(3, 0.08, 0), Color3.fromRGB(240, 234, 214))
+	-- mur du fond bleu profond + piliers + bandes obliques orange/jaune
+	partieScene(Vector3.new(70, 28, 1), O * CFrame.new(0, 13.5, -10.5), Color3.fromRGB(88, 108, 224))
+	for _, x in ipairs({ -18, -9, 13, 22 }) do
+		partieScene(Vector3.new(2.2, 28, 1.4), O * CFrame.new(x, 13.5, -9.8), Color3.fromRGB(48, 68, 188))
 	end
-	partieScene(Vector3.new(60, 0.2, 0.2), O * CFrame.new(0, 0.1, -8.4), THEME.accent, Enum.Material.Neon)
-	-- socle
-	partieScene(Vector3.new(0.8, 7, 7), O * CFrame.new(3, 0.4, 0) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(32, 34, 40), Enum.Material.Metal, Enum.PartType.Cylinder)
-	partieScene(Vector3.new(0.2, 7.3, 7.3), O * CFrame.new(3, 0.75, 0) * CFrame.Angles(0, 0, math.pi / 2), THEME.accent, Enum.Material.Neon, Enum.PartType.Cylinder)
-	-- lumières
-	local spot = partieScene(Vector3.new(1, 1, 1), O * CFrame.new(1, 12, 8), Color3.new(1, 1, 1))
+	-- deux grandes bandes décoratives penchées (rappel des parallélogrammes du HUD)
+	partieScene(Vector3.new(2.6, 26, 0.4), O * CFrame.new(9.5, 11, -9.7) * CFrame.Angles(0, 0, math.rad(-20)), Color3.fromRGB(255, 132, 0))
+	partieScene(Vector3.new(1.1, 26, 0.4), O * CFrame.new(12.2, 11, -9.7) * CFrame.Angles(0, 0, math.rad(-20)), Color3.fromRGB(255, 214, 0), Enum.Material.Neon)
+	-- plinthe orange + ligne jaune
+	partieScene(Vector3.new(70, 0.8, 0.6), O * CFrame.new(0, 0.4, -9.8), Color3.fromRGB(255, 132, 0))
+	partieScene(Vector3.new(70, 0.16, 0.25), O * CFrame.new(0, 0.9, -9.6), Color3.fromRGB(255, 214, 0), Enum.Material.Neon)
+	-- petits blocs de décor Arcade sur les côtés (profondeur)
+	partieScene(Vector3.new(5, 3.5, 5), O * CFrame.new(13.5, 1.75, -4.5) * CFrame.Angles(0, math.rad(14), 0), Color3.fromRGB(255, 132, 0))
+	partieScene(Vector3.new(3.2, 2.2, 3.2), O * CFrame.new(10.5, 1.1, -6.5) * CFrame.Angles(0, math.rad(-10), 0), Color3.fromRGB(240, 234, 214))
+	-- socle style jump-pad modernisé sous l'avatar
+	partieScene(Vector3.new(0.75, 7.2, 7.2), O * CFrame.new(3, 0.45, 0) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(46, 52, 68), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+	partieScene(Vector3.new(0.18, 7.6, 7.6), O * CFrame.new(3, 0.78, 0) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(255, 214, 0), Enum.Material.Neon, Enum.PartType.Cylinder)
+	partieScene(Vector3.new(0.08, 5.2, 5.2), O * CFrame.new(3, 0.84, 0) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(56, 204, 255), Enum.Material.Neon, Enum.PartType.Cylinder)
+	-- éclairage clair (met bien en valeur les skins PBR comme Gaia et Neo-Cyber)
+	local spot = partieScene(Vector3.new(1, 1, 1), O * CFrame.new(1, 13, 9), Color3.new(1, 1, 1))
 	spot.Transparency = 1
 	local s = Instance.new("SpotLight")
 	s.Face = Enum.NormalId.Front
-	s.Range = 30
-	s.Angle = 50
-	s.Brightness = 4
-	spot.CFrame = CFrame.lookAt(spot.Position, (O * CFrame.new(3, 2, 0)).Position)
+	s.Range = 36
+	s.Angle = 55
+	s.Brightness = 3.2
+	s.Color = Color3.fromRGB(255, 252, 245)
+	spot.CFrame = CFrame.lookAt(spot.Position, (O * CFrame.new(3, 2.5, 0)).Position)
 	s.Parent = spot
-	local fondLum = partieScene(Vector3.new(1, 1, 1), O * CFrame.new(3, 6, -6), Color3.new(1, 1, 1))
+	local fondLum = partieScene(Vector3.new(1, 1, 1), O * CFrame.new(3, 6.5, -5.5), Color3.new(1, 1, 1))
 	fondLum.Transparency = 1
 	local pl = Instance.new("PointLight")
-	pl.Color = THEME.accent
-	pl.Range = 18
-	pl.Brightness = 2
+	pl.Color = Color3.fromRGB(140, 220, 255)
+	pl.Range = 22
+	pl.Brightness = 1.6
 	pl.Parent = fondLum
 end
 
@@ -368,25 +467,30 @@ local function construireAvatarMenu()
 	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	hrp.Anchored = true
 	local hauteur = hum.HipHeight + hrp.Size.Y / 2
-	local pos = SCENE + Vector3.new(3, 0.85 + hauteur, 0)
+	local pos = SCENE + Vector3.new(3, 0.88 + hauteur, 0)
 	clone:PivotTo(CFrame.lookAt(pos, pos + Vector3.new(-0.35, 0, 1)))
 	clone.Parent = scene
-	-- le Sheriff dans la main
+	-- le Sheriff dans la main (skin sélectionné en aperçu, sinon équipé)
 	local main = clone:FindFirstChild("RightHand")
 	local prise = main and main:FindFirstChild("RightGripAttachment")
-	local modele = modeles:FindFirstChild("Sheriff_" .. tostring(joueur:GetAttribute("Skin"))) or modeles:FindFirstChild("Sheriff_Stock")
+	local idSkin = skinApercu or joueur:GetAttribute("Skin")
+	local modele = modeles:FindFirstChild("Sheriff_" .. tostring(idSkin)) or modeles:FindFirstChild("Sheriff_Stock")
 	if main and prise and modele then
 		local arme = modele:Clone()
 		local handle = arme:FindFirstChild("Handle")
 		for _, p in ipairs(arme:GetDescendants()) do
 			if p:IsA("BasePart") then p.Anchored = false end
 		end
-		local soudure = Instance.new("Weld")
-		soudure.Part0 = main
-		soudure.Part1 = handle
-		soudure.C0 = prise.CFrame
-		soudure.Parent = handle
-		arme.Parent = clone
+		if handle then
+			local soudure = Instance.new("Weld")
+			soudure.Part0 = main
+			soudure.Part1 = handle
+			soudure.C0 = prise.CFrame
+			soudure.Parent = handle
+			arme.Parent = clone
+		else
+			arme:Destroy()
+		end
 	end
 	local animator = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator", hum)
 	for _, id in ipairs({ ANIM_IDLE, ANIM_ARME }) do
@@ -427,144 +531,232 @@ gui.Parent = joueur:WaitForChild("PlayerGui")
 local echelle = Instance.new("UIScale")
 echelle.Parent = gui
 local function majEchelle()
-	local h = camera.ViewportSize.Y
-	echelle.Scale = math.clamp(h / 900, 0.6, 1.1)
+	local vs = camera.ViewportSize
+	echelle.Scale = math.clamp(math.min(vs.Y / 900, vs.X / 1450), 0.6, 1.1)
 end
 camera:GetPropertyChangedSignal("ViewportSize"):Connect(majEchelle)
 majEchelle()
 
 local U = {}
 U.menu = cadre(gui, { Name = "Menu", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
--- dégradé sombre à gauche pour que le texte se lise bien
+-- léger dégradé bleu-nuit à gauche pour détacher la colonne sur la scène claire
 do
-	local voile = cadre(U.menu, { Size = UDim2.new(0, 520, 1, 0), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.2 })
+	local voile = cadre(U.menu, { Size = UDim2.new(0, 500, 1, 0), BackgroundColor3 = Color3.fromRGB(12, 18, 34), BackgroundTransparency = 0.15 })
 	local g = Instance.new("UIGradient")
-	g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+	g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.65, 0.68), NumberSequenceKeypoint.new(1, 1) })
 	g.Parent = voile
 end
 
--- colonne de gauche
+-- colonne de gauche (typo franche + contour noir façon HUD, aucune icône)
 do
-	U.colonne = cadre(U.menu, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 56, 0.5, 0), Size = UDim2.fromOffset(300, 470), BackgroundTransparency = 1 })
-	texte(U.colonne, { Size = UDim2.new(1, 0, 0, 52), Text = ReplicatedStorage:GetAttribute("NomJeu") or "SIX SHOTS", Font = F.titre, TextSize = 50, TextXAlignment = Enum.TextXAlignment.Left })
-	texte(U.colonne, { Position = UDim2.fromOffset(2, 52), Size = UDim2.new(1, 0, 0, 20), Text = "D E A T H M A T C H", Font = F.gras, TextSize = 13, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Left })
-	U.jouer = bouton(U.colonne, { Position = UDim2.fromOffset(0, 100), Size = UDim2.new(1, 0, 0, 62), Text = "PLAY", TextSize = 28, BackgroundColor3 = THEME.accent, TextColor3 = THEME.fond })
+	U.colonne = cadre(U.menu, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 56, 0.5, -10), Size = UDim2.fromOffset(312, 470), BackgroundTransparency = 1 })
+	local nomJeu = ReplicatedStorage:GetAttribute("NomJeu") or "SIX SHOTS"
+	-- légère épaisseur noire sous le titre (style autocollant du LEVEL UP)
+	texte(U.colonne, { Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 56), Text = nomJeu, Font = F.titre, TextSize = 52, TextColor3 = Color3.new(0, 0, 0), TextXAlignment = Enum.TextXAlignment.Left })
+	local titreLbl = texte(U.colonne, { Size = UDim2.new(1, 0, 0, 56), Text = nomJeu, Font = F.titre, TextSize = 52, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2 })
+	contourTexte(titreLbl, 3, Color3.new(0, 0, 0))
+	-- sous-titre sur petite barre d'accent cyan
+	arrondi(cadre(U.colonne, { Position = UDim2.fromOffset(2, 62), Size = UDim2.fromOffset(26, 4), BackgroundColor3 = THEME.cyan }), 2)
+	local sousTitre = texte(U.colonne, { Position = UDim2.fromOffset(36, 54), Size = UDim2.new(1, -36, 0, 20), Text = "D E A T H M A T C H", Font = F.titre, TextSize = 13, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Left })
+	contourTexte(sousTitre, 1.6, Color3.new(0, 0, 0))
+
+	U.jouer = bouton(U.colonne, { Position = UDim2.fromOffset(0, 98), Size = UDim2.new(1, 0, 0, 64), Text = "PLAY", TextSize = 28, BackgroundColor3 = THEME.accent, TextColor3 = THEME.noir, AutoButtonColor = false })
 	arrondi(U.jouer, 10)
-	U.statut = texte(U.colonne, { Position = UDim2.fromOffset(2, 168), Size = UDim2.new(1, 0, 0, 36), Text = "", Font = F.normal, TextSize = 14, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true })
+	U.jouerTrait = contour(U.jouer, 2.5, Color3.new(0, 0, 0), 0)
+	do
+		local g = Instance.new("UIGradient")
+		g.Rotation = 90
+		g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(220, 210, 195))
+		g.Parent = U.jouer
+	end
+	animerHover(U.jouer, 1.03)
+
+	U.statut = texte(U.colonne, { Position = UDim2.fromOffset(2, 170), Size = UDim2.new(1, 0, 0, 38), Text = "", Font = F.gras, TextSize = 13, TextColor3 = THEME.texte, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true })
+	contourTexte(U.statut, 1.4, Color3.new(0, 0, 0), 0.2)
+
 	U.boutonsMenu = {}
 	for i, info in ipairs({ { "loadout", "LOADOUT" }, { "classements", "LEADERBOARDS" }, { "reglages", "SETTINGS" } }) do
-		local b = bouton(U.colonne, { Position = UDim2.fromOffset(0, 214 + (i - 1) * 54), Size = UDim2.new(1, 0, 0, 46), Text = "", BackgroundColor3 = THEME.carte, BackgroundTransparency = 0.15 })
-		arrondi(b, 8)
-		contour(b)
-		texte(b, { Position = UDim2.fromOffset(20, 0), Size = UDim2.new(1, -20, 1, 0), Text = info[2], Font = F.titre, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left })
-		local barre = cadre(b, { Position = UDim2.fromOffset(0, 10), Size = UDim2.new(0, 3, 1, -20), BackgroundColor3 = THEME.accent, BackgroundTransparency = 1 })
-		b.MouseEnter:Connect(function() barre.BackgroundTransparency = 0 end)
-		b.MouseLeave:Connect(function() barre.BackgroundTransparency = 1 end)
+		local b = bouton(U.colonne, { Position = UDim2.fromOffset(0, 218 + (i - 1) * 56), Size = UDim2.new(1, 0, 0, 48), Text = "", BackgroundColor3 = THEME.carte, BackgroundTransparency = 0.08, AutoButtonColor = false })
+		arrondi(b, 9)
+		local tr = contour(b, 2, Color3.new(0, 0, 0), 0.15)
+		local lbl = texte(b, { Position = UDim2.fromOffset(20, 0), Size = UDim2.new(1, -24, 1, 0), Text = info[2], Font = F.titre, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left })
+		local barre = arrondi(cadre(b, { Position = UDim2.fromOffset(6, 10), Size = UDim2.new(0, 4, 1, -20), BackgroundColor3 = THEME.accent, BackgroundTransparency = 1 }), 2)
+		local ti = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		b.MouseEnter:Connect(function()
+			TweenService:Create(barre, ti, { BackgroundTransparency = 0 }):Play()
+			TweenService:Create(lbl, ti, { Position = UDim2.fromOffset(26, 0), TextColor3 = THEME.accent }):Play()
+			TweenService:Create(b, ti, { BackgroundColor3 = THEME.carte2 }):Play()
+			TweenService:Create(tr, ti, { Color = THEME.accent, Transparency = 0 }):Play()
+		end)
+		b.MouseLeave:Connect(function()
+			TweenService:Create(barre, ti, { BackgroundTransparency = 1 }):Play()
+			TweenService:Create(lbl, ti, { Position = UDim2.fromOffset(20, 0), TextColor3 = THEME.texte }):Play()
+			TweenService:Create(b, ti, { BackgroundColor3 = THEME.carte }):Play()
+			TweenService:Create(tr, ti, { Color = Color3.new(0, 0, 0), Transparency = 0.15 }):Play()
+		end)
 		U.boutonsMenu[info[1]] = b
 	end
 end
 
--- profil en haut à droite
+-- profil en haut à droite (barre XP chiffrée + 3 colonnes de stats propres)
 do
-	U.profil = cadre(U.menu, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -28, 0, 24), Size = UDim2.fromOffset(330, 112), BackgroundTransparency = 0.15 })
+	U.profil = cadre(U.menu, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -28, 0, 24), Size = UDim2.fromOffset(348, 128), BackgroundColor3 = THEME.fond, BackgroundTransparency = 0.08 })
 	arrondi(U.profil, 12)
-	contour(U.profil)
+	contour(U.profil, 2, Color3.new(0, 0, 0), 0.1)
+	-- liseré accent en haut
+	arrondi(cadre(U.profil, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -24, 0, 3), BackgroundColor3 = THEME.cyan }), 2)
+
 	local photo = Instance.new("ImageLabel")
-	photo.Position = UDim2.fromOffset(12, 12)
-	photo.Size = UDim2.fromOffset(52, 52)
+	photo.Position = UDim2.fromOffset(14, 14)
+	photo.Size = UDim2.fromOffset(50, 50)
 	photo.BackgroundColor3 = THEME.carte2
 	photo.Parent = U.profil
-	arrondi(photo, 26)
+	arrondi(photo, 25)
+	contour(photo, 2, THEME.accent, 0.2)
 	task.spawn(function()
 		local ok, img = pcall(function()
 			return Players:GetUserThumbnailAsync(joueur.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100)
 		end)
 		if ok then photo.Image = img end
 	end)
-	texte(U.profil, { Position = UDim2.fromOffset(76, 12), Size = UDim2.new(1, -170, 0, 20), Text = joueur.DisplayName, Font = F.titre, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd })
-	U.pNiveau = texte(U.profil, { Position = UDim2.fromOffset(76, 34), Size = UDim2.fromOffset(120, 16), Text = "LEVEL 1", TextSize = 13, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Left })
-	U.pPieces = texte(U.profil, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 12), Size = UDim2.fromOffset(100, 20), Text = "0", Font = F.titre, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Right })
-	texte(U.profil, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 32), Size = UDim2.fromOffset(100, 14), Text = "COINS", TextSize = 11, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Right })
-	local fondXp = arrondi(cadre(U.profil, { Position = UDim2.fromOffset(76, 54), Size = UDim2.new(1, -90, 0, 6), BackgroundColor3 = THEME.carte2 }), 3)
-	U.pXp = arrondi(cadre(fondXp, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = THEME.accent }), 3)
-	U.pStats = texte(U.profil, { Position = UDim2.fromOffset(14, 78), Size = UDim2.new(1, -28, 0, 22), Text = "", Font = F.normal, TextSize = 12, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Left })
+
+	texte(U.profil, { Position = UDim2.fromOffset(76, 12), Size = UDim2.new(1, -178, 0, 20), Text = joueur.DisplayName, Font = F.titre, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd })
+	U.pNiveau = texte(U.profil, { Position = UDim2.fromOffset(76, 33), Size = UDim2.fromOffset(82, 16), Text = "LEVEL 1", Font = F.titre, TextSize = 12, TextColor3 = THEME.cyan, TextXAlignment = Enum.TextXAlignment.Left })
+	U.pXpTexte = texte(U.profil, { Position = UDim2.fromOffset(156, 33), Size = UDim2.new(1, -264, 0, 16), Text = "0 / 100 XP", Font = F.normal, TextSize = 11, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Right })
+	U.pPieces = texte(U.profil, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 12), Size = UDim2.fromOffset(96, 20), Text = "0", Font = F.titre, TextSize = 18, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Right })
+	texte(U.profil, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 32), Size = UDim2.fromOffset(96, 14), Text = "COINS", Font = F.titre, TextSize = 10, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Right })
+
+	local fondXp = arrondi(cadre(U.profil, { Position = UDim2.fromOffset(76, 53), Size = UDim2.new(1, -90, 0, 8), BackgroundColor3 = THEME.carte2 }), 4)
+	contour(fondXp, 1, Color3.new(0, 0, 0), 0.35)
+	U.pXp = arrondi(cadre(fondXp, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = THEME.cyan }), 4)
+
+	-- 3 mini-colonnes propres pour les stats (au lieu d'une ligne serrée)
+	local ligneStats = cadre(U.profil, { Position = UDim2.fromOffset(14, 74), Size = UDim2.new(1, -28, 0, 42), BackgroundTransparency = 1 })
+	U.pStatVal = {}
+	for i, def in ipairs({ { "kills", "KILLS" }, { "serie", "BEST STREAK" }, { "victoires", "WINS" } }) do
+		local col = arrondi(cadre(ligneStats, { Position = UDim2.new((i - 1) / 3, i > 1 and 4 or 0, 0, 0), Size = UDim2.new(1 / 3, i == 2 and -8 or -4, 1, 0), BackgroundColor3 = THEME.carte }), 7)
+		texte(col, { Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 13), Text = def[2], Font = F.gras, TextSize = 9, TextColor3 = THEME.gris })
+		U.pStatVal[def[1]] = texte(col, { Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 20), Text = "0", Font = F.titre, TextSize = 15, TextColor3 = THEME.texte })
+	end
 end
 
--- vote de la map
+-- vote de la map (barres de répartition + badge VOTED + hover)
 do
-	U.vote = cadre(U.menu, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -28), Size = UDim2.fromOffset(540, 196), BackgroundTransparency = 0.1, Visible = false })
+	U.vote = cadre(U.menu, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(564, 208), BackgroundColor3 = THEME.fond, BackgroundTransparency = 0.08, Visible = false })
 	arrondi(U.vote, 12)
-	contour(U.vote)
-	U.voteTitre = texte(U.vote, { Position = UDim2.fromOffset(18, 10), Size = UDim2.new(1, -36, 0, 24), Text = "VOTE FOR THE NEXT MAP", Font = F.titre, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left })
-	U.voteChrono = texte(U.vote, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, 10), Size = UDim2.fromOffset(80, 24), Text = "", Font = F.titre, TextSize = 16, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Right })
+	contour(U.vote, 2.5, Color3.new(0, 0, 0), 0.05)
+	U.voteTitre = texte(U.vote, { Position = UDim2.fromOffset(18, 12), Size = UDim2.new(1, -110, 0, 24), Text = "VOTE FOR THE NEXT MAP", Font = F.titre, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left })
+	U.voteChrono = texte(U.vote, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, 12), Size = UDim2.fromOffset(80, 24), Text = "", Font = F.titre, TextSize = 18, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Right })
 	U.cartesVote = {}
 	for i = 1, 2 do
-		local b = bouton(U.vote, { Position = UDim2.new((i - 1) * 0.5, i == 1 and 18 or 6, 0, 44), Size = UDim2.new(0.5, -24, 0, 136), Text = "", BackgroundColor3 = Color3.new(1, 1, 1), AutoButtonColor = false })
+		local b = bouton(U.vote, { Position = UDim2.new((i - 1) * 0.5, i == 1 and 18 or 7, 0, 46), Size = UDim2.new(0.5, -25, 0, 144), Text = "", BackgroundColor3 = Color3.new(1, 1, 1), AutoButtonColor = false })
 		arrondi(b, 10)
 		local grad = Instance.new("UIGradient")
 		grad.Rotation = 90
 		grad.Parent = b
-		local trait = contour(b, 3, THEME.accent, 1)
-		local nom = texte(b, { Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -28, 0, 30), AnchorPoint = Vector2.new(0, 0), Text = "", Font = F.titre, TextSize = 24, TextXAlignment = Enum.TextXAlignment.Left })
-		nom.Position = UDim2.new(0, 14, 1, -62)
-		local desc = texte(b, { Position = UDim2.new(0, 14, 1, -34), Size = UDim2.new(1, -28, 0, 18), Text = "", Font = F.normal, TextSize = 13, TextColor3 = Color3.fromRGB(230, 230, 235), TextXAlignment = Enum.TextXAlignment.Left })
-		local nbVotes = texte(b, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 10), Size = UDim2.fromOffset(90, 22), Text = "0 VOTES", Font = F.titre, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right })
+		local trait = contour(b, 3, Color3.new(0, 0, 0), 0.25)
+		animerHover(b, 1.02)
+		local badge = arrondi(cadre(b, { Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(62, 20), BackgroundColor3 = THEME.accent, Visible = false }), 5)
+		contour(badge, 1.5, Color3.new(0, 0, 0), 0.1)
+		texte(badge, { Size = UDim2.fromScale(1, 1), Text = "VOTED", Font = F.titre, TextSize = 11, TextColor3 = THEME.noir })
+		local nom = texte(b, { Position = UDim2.new(0, 14, 1, -74), Size = UDim2.new(1, -28, 0, 30), Text = "", Font = F.titre, TextSize = 24, TextXAlignment = Enum.TextXAlignment.Left })
+		contourTexte(nom, 2, Color3.new(0, 0, 0), 0.1)
+		local desc = texte(b, { Position = UDim2.new(0, 14, 1, -44), Size = UDim2.new(1, -28, 0, 18), Text = "", Font = F.gras, TextSize = 12, TextColor3 = Color3.fromRGB(235, 240, 250), TextXAlignment = Enum.TextXAlignment.Left })
+		local nbVotes = texte(b, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 10), Size = UDim2.fromOffset(100, 22), Text = "0 VOTES", Font = F.titre, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right })
+		contourTexte(nbVotes, 1.5, Color3.new(0, 0, 0), 0.2)
+		local fondBarre = arrondi(cadre(b, { Position = UDim2.new(0, 14, 1, -18), Size = UDim2.new(1, -28, 0, 7), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45 }), 4)
+		local barre = arrondi(cadre(fondBarre, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = THEME.accent }), 4)
 		b.Activated:Connect(function()
-			sonClic()
+			sonClic(1.35)
 			RE.Voter:FireServer(i)
 			U.monVote = i
 		end)
-		U.cartesVote[i] = { bouton = b, grad = grad, trait = trait, nom = nom, desc = desc, votes = nbVotes }
+		U.cartesVote[i] = { bouton = b, grad = grad, trait = trait, badge = badge, nom = nom, desc = desc, votes = nbVotes, barre = barre }
 	end
 end
 
+-- voile derrière les panneaux modaux (bloque les clics accidentels derrière + clic pour fermer)
+U.voileModal = bouton(gui, {
+	Name = "VoileModal", Size = UDim2.fromScale(1, 1), Text = "", AutoButtonColor = false,
+	BackgroundColor3 = Color3.fromRGB(8, 10, 18), BackgroundTransparency = 0.42, Visible = false, ZIndex = 4,
+})
+
 -- message rapide en bas
-U.toast = texte(gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -240), Size = UDim2.fromOffset(500, 28), Text = "", Font = F.titre, TextSize = 18, TextTransparency = 1, TextStrokeTransparency = 1 })
-local tweenToast
+U.toast = texte(gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -244), Size = UDim2.fromOffset(540, 30), Text = "", Font = F.titre, TextSize = 18, TextTransparency = 1, ZIndex = 20 })
+local toastStroke = contourTexte(U.toast, 2, Color3.new(0, 0, 0), 1)
+local tweenToast, tweenToastStroke
 local function toast(msg, ok)
 	U.toast.Text = msg or ""
 	U.toast.TextColor3 = ok and THEME.vert or THEME.rouge
 	U.toast.TextTransparency = 0
-	U.toast.TextStrokeTransparency = 0.5
+	toastStroke.Transparency = 0
 	if tweenToast then tweenToast:Cancel() end
-	tweenToast = TweenService:Create(U.toast, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 1.4), { TextTransparency = 1, TextStrokeTransparency = 1 })
+	if tweenToastStroke then tweenToastStroke:Cancel() end
+	local ti = TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 1.5)
+	tweenToast = TweenService:Create(U.toast, ti, { TextTransparency = 1 })
+	tweenToastStroke = TweenService:Create(toastStroke, ti, { Transparency = 1 })
 	tweenToast:Play()
+	tweenToastStroke:Play()
 end
 
--- fabrique d'un panneau (fenêtre) avec titre et bouton fermer
+-- fabrique d'un panneau modal (style DA nette + animation d'ouverture)
+local echellesPanneaux = {}
 local function nouveauPanneau(titre, parent, largeur, hauteur)
-	local p = cadre(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0.94, 0, 0.86, 0), BackgroundColor3 = THEME.fond, BackgroundTransparency = 0.04, Visible = false })
+	local p = cadre(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0.94, 0, 0.86, 0), BackgroundColor3 = THEME.fond, BackgroundTransparency = 0.03, Visible = false, ZIndex = 10 })
 	local limite = Instance.new("UISizeConstraint")
 	limite.MaxSize = Vector2.new(largeur, hauteur)
 	limite.Parent = p
 	arrondi(p, 14)
-	contour(p, 1, Color3.new(1, 1, 1), 0.85)
-	texte(p, { Position = UDim2.fromOffset(24, 16), Size = UDim2.new(1, -100, 0, 30), Text = titre, Font = F.titre, TextSize = 24, TextXAlignment = Enum.TextXAlignment.Left })
-	local fermer = bouton(p, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 14), Size = UDim2.fromOffset(34, 34), Text = "X", TextSize = 16 })
+	contour(p, 2.5, Color3.new(0, 0, 0), 0.05)
+	arrondi(cadre(p, { Position = UDim2.fromOffset(18, 0), Size = UDim2.new(1, -36, 0, 3), BackgroundColor3 = THEME.accent, ZIndex = 11 }), 2)
+	local ech = Instance.new("UIScale")
+	ech.Parent = p
+	echellesPanneaux[p] = ech
+	local t = texte(p, { Position = UDim2.fromOffset(24, 16), Size = UDim2.new(1, -100, 0, 30), Text = titre, Font = F.titre, TextSize = 24, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 11 })
+	contourTexte(t, 2, Color3.new(0, 0, 0), 0.2)
+	local fermer = bouton(p, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 14), Size = UDim2.fromOffset(34, 34), Text = "X", TextSize = 15, BackgroundColor3 = THEME.carte2, AutoButtonColor = false, ZIndex = 11 })
 	arrondi(fermer, 8)
+	contour(fermer, 1.5, Color3.new(0, 0, 0), 0.25)
+	fermer.MouseEnter:Connect(function()
+		TweenService:Create(fermer, TweenInfo.new(0.1), { BackgroundColor3 = THEME.rouge }):Play()
+	end)
+	fermer.MouseLeave:Connect(function()
+		TweenService:Create(fermer, TweenInfo.new(0.1), { BackgroundColor3 = THEME.carte2 }):Play()
+	end)
 	return p, fermer
 end
 
+local function animerOuverture(p)
+	local ech = echellesPanneaux[p]
+	if not ech then return end
+	ech.Scale = 0.93
+	TweenService:Create(ech, TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+end
+
 local function onglets(parent, noms, y, surChoix)
-	local barre = cadre(parent, { Position = UDim2.fromOffset(24, y), Size = UDim2.new(1, -48, 0, 34), BackgroundTransparency = 1 })
+	local barre = cadre(parent, { Position = UDim2.fromOffset(24, y), Size = UDim2.new(1, -48, 0, 34), BackgroundTransparency = 1, ZIndex = 11 })
 	liste(barre, 8, true)
 	local boutons = {}
 	local function choisir(i)
 		for j, b in ipairs(boutons) do
-			b.BackgroundColor3 = (j == i) and THEME.accent or THEME.carte2
-			b.TextColor3 = (j == i) and THEME.fond or THEME.texte
+			local actif = (j == i)
+			TweenService:Create(b, TweenInfo.new(0.12), {
+				BackgroundColor3 = actif and THEME.accent or THEME.carte2,
+				TextColor3 = actif and THEME.noir or THEME.texte,
+			}):Play()
 		end
 		surChoix(i)
 	end
 	for i, nom in ipairs(noms) do
-		local b = bouton(barre, { Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, Text = nom, TextSize = 13, LayoutOrder = i })
+		local b = bouton(barre, { Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, Text = nom, TextSize = 13, AutoButtonColor = false, LayoutOrder = i, ZIndex = 11 })
 		arrondi(b, 8)
+		contour(b, 1.5, Color3.new(0, 0, 0), 0.3)
 		local p = Instance.new("UIPadding")
 		p.PaddingLeft = UDim.new(0, 14)
 		p.PaddingRight = UDim.new(0, 14)
 		p.Parent = b
 		b.Activated:Connect(function()
-			sonClic()
+			sonClic(1.4)
 			choisir(i)
 		end)
 		boutons[i] = b
@@ -572,58 +764,81 @@ local function onglets(parent, noms, y, surChoix)
 	return choisir
 end
 
-local function zoneDefilante(parent, y)
+local function zoneDefilante(parent, y, margeBas)
 	local s = Instance.new("ScrollingFrame")
 	s.Position = UDim2.fromOffset(24, y)
-	s.Size = UDim2.new(1, -48, 1, -y - 18)
+	s.Size = UDim2.new(1, -48, 1, -y - (margeBas or 18))
 	s.BackgroundTransparency = 1
 	s.BorderSizePixel = 0
 	s.ScrollBarThickness = 4
 	s.ScrollBarImageColor3 = THEME.gris
 	s.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	s.CanvasSize = UDim2.new()
+	s.ZIndex = 11
 	s.Parent = parent
 	return s
 end
 
 ---------------------------------------------------------------------------
--- PANNEAU LOADOUT (skins)
+-- PANNEAU LOADOUT (skins avec vrai rendu PBR + rareté + confirmation d'achat)
 ---------------------------------------------------------------------------
 local P = {}
 local fermerPanneaux
-P.loadout, U.fermerLoadout = nouveauPanneau("LOADOUT", gui, 720, 520)
-U.lPieces = texte(P.loadout, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -66, 0, 20), Size = UDim2.fromOffset(200, 24), Text = "", Font = F.titre, TextSize = 16, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Right })
-U.grilleSkins = zoneDefilante(P.loadout, 64)
+P.loadout, U.fermerLoadout = nouveauPanneau("LOADOUT", gui, 740, 560)
+U.lPieces = texte(P.loadout, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -66, 0, 20), Size = UDim2.fromOffset(220, 24), Text = "", Font = F.titre, TextSize = 16, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 11 })
+U.grilleSkins = zoneDefilante(P.loadout, 64, 54)
 do
 	local g = Instance.new("UIGridLayout")
-	g.CellSize = UDim2.fromOffset(152, 196)
+	g.CellSize = UDim2.fromOffset(162, 212)
 	g.CellPadding = UDim2.fromOffset(10, 10)
 	g.SortOrder = Enum.SortOrder.LayoutOrder
 	g.Parent = U.grilleSkins
 end
+U.loadoutAide = texte(P.loadout, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -14), Size = UDim2.new(1, -48, 0, 22), Text = "Select a skin to preview it on your avatar. Click twice to confirm a purchase.", Font = F.normal, TextSize = 12, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 11 })
 local cartesSkins = {}
+local confirmationAchat = nil -- { id = string, jusqua = number }
 
+-- aperçu 3D propre : garde SurfaceAppearance (PBR), DataModelMesh, Decal, et cadre sur la bounding box
 local function apercuArme(vp, id)
 	vp:ClearAllChildren()
-	local modele = modeles:FindFirstChild("Sheriff_" .. id)
+	local modele = modeles:FindFirstChild("Sheriff_" .. id) or modeles:FindFirstChild("Sheriff_Stock")
 	if not modele then return end
 	local m = Instance.new("Model")
+	local plusGrande, volMax = nil, 0
 	for _, p in ipairs(modele:GetDescendants()) do
-		if p:IsA("BasePart") then
+		if p:IsA("BasePart") and p.Transparency < 0.95 then
 			local c = p:Clone()
 			for _, ch in ipairs(c:GetChildren()) do
-				if not ch:IsA("Attachment") then ch:Destroy() end
+				if not (ch:IsA("SurfaceAppearance") or ch:IsA("DataModelMesh") or ch:IsA("Decal") or ch:IsA("Attachment")) then
+					ch:Destroy()
+				end
 			end
 			c.Anchored = true
 			c.Parent = m
+			local vol = c.Size.X * c.Size.Y * c.Size.Z
+			if vol > volMax then plusGrande, volMax = c, vol end
 		end
 	end
-	m.Parent = vp
+	if not plusGrande then return end
+	local poignee = modele:FindFirstChild("Handle")
+	m.WorldPivot = (poignee and poignee:IsA("BasePart")) and poignee.CFrame or plusGrande.CFrame
+	local cf, taille = m:GetBoundingBox()
+	local droite, haute = cf.LookVector, cf.UpVector
+	local regard = haute:Cross(droite)
+	local inc = math.rad(8)
+	local camCF = CFrame.fromMatrix(cf.Position, droite, haute) * CFrame.Angles(0, 0, -inc)
+	local fov = 26
+	local aspect = 146 / 96
+	local largeur = taille.Z * math.cos(inc) + taille.Y * math.sin(inc)
+	local hauteur = taille.Z * math.sin(inc) + taille.Y * math.cos(inc)
+	local t = math.tan(math.rad(fov / 2))
+	local d = math.max((largeur * 0.56) / (t * aspect), (hauteur * 0.56) / t) + taille.X * 0.5
 	local cam = Instance.new("Camera")
-	cam.FieldOfView = 30
-	cam.CFrame = CFrame.lookAt(Vector3.new(6, 1, -0.6), Vector3.new(0, 0.08, -0.9))
+	cam.FieldOfView = fov
+	cam.CFrame = camCF - regard * d
 	cam.Parent = vp
 	vp.CurrentCamera = cam
+	m.Parent = vp
 end
 
 local function majSkins()
@@ -632,34 +847,62 @@ local function majSkins()
 	local equipe = joueur:GetAttribute("Skin")
 	local niv = joueur:GetAttribute("Niveau") or 1
 	local pieces = joueur:GetAttribute("Pieces") or 0
+	local now = os.clock()
+	if confirmationAchat and now > confirmationAchat.jusqua then confirmationAchat = nil end
 	U.lPieces.Text = formater(pieces) .. " COINS"
 	for id, c in pairs(cartesSkins) do
 		local s = c.skin
+		local enApercu = (skinApercu == id)
+		local enConfirm = confirmationAchat ~= nil and confirmationAchat.id == id
 		c.bouton.AutoButtonColor = true
-		c.bouton.TextColor3 = THEME.fond
+		c.bouton.TextColor3 = THEME.noir
 		if id == equipe then
 			c.bouton.Text = "EQUIPPED"
-			c.bouton.BackgroundColor3 = THEME.vert
+			c.bouton.BackgroundColor3 = THEME.cyan
 			c.bouton.AutoButtonColor = false
-			c.info.Text = "In use"
+			c.info.Text = c.rareteNom .. "  -  In use"
+			c.info.TextColor3 = THEME.cyan
+			c.trait.Color = THEME.cyan
 			c.trait.Transparency = 0
 		elseif possedes[id] then
 			c.bouton.Text = "EQUIP"
 			c.bouton.BackgroundColor3 = THEME.texte
-			c.info.Text = "Owned"
-			c.trait.Transparency = 0.9
+			c.info.Text = c.rareteNom .. "  -  Owned"
+			c.info.TextColor3 = THEME.gris
+			c.trait.Color = enApercu and THEME.accent or Color3.new(0, 0, 0)
+			c.trait.Transparency = enApercu and 0 or 0.25
 		elseif niv < s.niveau then
 			c.bouton.Text = "LEVEL " .. s.niveau
 			c.bouton.BackgroundColor3 = THEME.carte2
 			c.bouton.TextColor3 = THEME.gris
 			c.bouton.AutoButtonColor = false
 			c.info.Text = formater(s.prix) .. " coins"
-			c.trait.Transparency = 0.9
+			c.info.TextColor3 = THEME.gris
+			c.trait.Color = enApercu and THEME.accent or Color3.new(0, 0, 0)
+			c.trait.Transparency = enApercu and 0 or 0.25
+		elseif pieces < s.prix then
+			c.bouton.Text = formater(s.prix)
+			c.bouton.BackgroundColor3 = Color3.fromRGB(92, 74, 52)
+			c.bouton.TextColor3 = Color3.fromRGB(220, 200, 175)
+			c.info.Text = "Need " .. formater(s.prix - pieces) .. " more"
+			c.info.TextColor3 = THEME.rouge
+			c.trait.Color = enApercu and THEME.accent or Color3.new(0, 0, 0)
+			c.trait.Transparency = enApercu and 0 or 0.25
+		elseif enConfirm then
+			c.bouton.Text = "CONFIRM BUY?"
+			c.bouton.BackgroundColor3 = THEME.orange
+			c.bouton.TextColor3 = Color3.new(1, 1, 1)
+			c.info.Text = "Click again (" .. formater(s.prix) .. ")"
+			c.info.TextColor3 = THEME.accent
+			c.trait.Color = THEME.orange
+			c.trait.Transparency = 0
 		else
 			c.bouton.Text = formater(s.prix)
-			c.bouton.BackgroundColor3 = pieces >= s.prix and THEME.accent or Color3.fromRGB(120, 90, 60)
-			c.info.Text = "Buy"
-			c.trait.Transparency = 0.9
+			c.bouton.BackgroundColor3 = THEME.accent
+			c.info.Text = c.rareteNom
+			c.info.TextColor3 = c.rareteCouleur
+			c.trait.Color = enApercu and THEME.accent or Color3.new(0, 0, 0)
+			c.trait.Transparency = enApercu and 0 or 0.25
 		end
 	end
 end
@@ -671,30 +914,88 @@ local function construireSkins()
 	local ok, skins = pcall(function() return HttpService:JSONDecode(brut or "[]") end)
 	if not ok then return end
 	for i, s in ipairs(skins) do
-		local carte = arrondi(cadre(U.grilleSkins, { LayoutOrder = i, BackgroundColor3 = THEME.carte }), 10)
-		local trait = contour(carte, 2, THEME.accent, 0.9)
+		local rareteCouleur, rareteNom = infosRarete(s.prix)
+		local carte = arrondi(cadre(U.grilleSkins, { LayoutOrder = i, BackgroundColor3 = THEME.carte, ZIndex = 11 }), 10)
+		local trait = contour(carte, 2, Color3.new(0, 0, 0), 0.25)
+		-- barre de rareté en bas (même code couleur que les cartes d'armes du HUD)
+		arrondi(cadre(carte, { Position = UDim2.new(0, 10, 1, -6), Size = UDim2.new(1, -20, 0, 3), BackgroundColor3 = rareteCouleur, ZIndex = 12 }), 2)
+
+		local vpFond = arrondi(bouton(carte, {
+			Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 96), Text = "", AutoButtonColor = false,
+			BackgroundColor3 = rareteCouleur:Lerp(THEME.carte2, 0.72), ZIndex = 12,
+		}), 8)
 		local vp = Instance.new("ViewportFrame")
-		vp.Position = UDim2.fromOffset(8, 8)
-		vp.Size = UDim2.new(1, -16, 0, 92)
-		vp.BackgroundColor3 = THEME.carte2
-		vp.Ambient = Color3.fromRGB(170, 170, 180)
-		vp.LightDirection = Vector3.new(-1, -1, -0.5)
-		vp.Parent = carte
-		arrondi(vp, 8)
+		vp.Size = UDim2.fromScale(1, 1)
+		vp.BackgroundTransparency = 1
+		vp.Ambient = Color3.fromRGB(185, 185, 195)
+		vp.LightColor = Color3.new(1, 1, 1)
+		vp.LightDirection = Vector3.new(-0.5, -1, -0.6)
+		vp.ZIndex = 12
+		vp.Parent = vpFond
 		apercuArme(vp, s.id)
-		texte(carte, { Position = UDim2.fromOffset(12, 104), Size = UDim2.new(1, -24, 0, 20), Text = string.upper(s.nom), Font = F.titre, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left })
-		local info = texte(carte, { Position = UDim2.fromOffset(12, 124), Size = UDim2.new(1, -24, 0, 16), Text = "", Font = F.normal, TextSize = 12, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Left })
-		local b = arrondi(bouton(carte, { Position = UDim2.new(0, 10, 1, -42), Size = UDim2.new(1, -20, 0, 32), Text = "", TextSize = 14 }), 8)
-		b.Activated:Connect(function()
-			if joueur:GetAttribute("Skin") == s.id then return end
-			local possedes = {}
-			pcall(function() possedes = HttpService:JSONDecode(joueur:GetAttribute("Skins") or "{}") end)
-			sonClic()
-			local okB, reussi, msg = pcall(function() return RE.Boutique:InvokeServer(possedes[s.id] and "Equiper" or "Acheter", s.id) end)
-			if okB then toast(msg, reussi) end
+		-- clic sur l'aperçu = prévisualise sur l'avatar 3D derrière sans acheter
+		vpFond.Activated:Connect(function()
+			sonClic(1.35)
+			skinApercu = s.id
+			construireAvatarMenu()
 			majSkins()
 		end)
-		cartesSkins[s.id] = { cadre = carte, info = info, bouton = b, skin = s, trait = trait }
+
+		texte(carte, { Position = UDim2.fromOffset(12, 110), Size = UDim2.new(1, -24, 0, 20), Text = string.upper(s.nom), Font = F.titre, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 12 })
+		local info = texte(carte, { Position = UDim2.fromOffset(12, 130), Size = UDim2.new(1, -24, 0, 16), Text = "", Font = F.gras, TextSize = 11, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 12 })
+		local b = arrondi(bouton(carte, { Position = UDim2.new(0, 10, 1, -48), Size = UDim2.new(1, -20, 0, 34), Text = "", TextSize = 13, ZIndex = 12 }), 8)
+		contour(b, 1.5, Color3.new(0, 0, 0), 0.3)
+		b.Activated:Connect(function()
+			skinApercu = s.id
+			construireAvatarMenu()
+			if joueur:GetAttribute("Skin") == s.id then majSkins() return end
+			local possedes = {}
+			pcall(function() possedes = HttpService:JSONDecode(joueur:GetAttribute("Skins") or "{}") end)
+			if possedes[s.id] then
+				confirmationAchat = nil
+				sonClic(1.3)
+				local okB, reussi, msg = pcall(function() return RE.Boutique:InvokeServer("Equiper", s.id) end)
+				if okB then toast(msg, reussi) end
+				majSkins()
+				return
+			end
+			-- pas encore possédé : vérification niveau / pièces + double clic de confirmation
+			local niv = joueur:GetAttribute("Niveau") or 1
+			local pieces = joueur:GetAttribute("Pieces") or 0
+			if niv < s.niveau then
+				sonClic(0.85)
+				toast("Level " .. s.niveau .. " required", false)
+				majSkins()
+				return
+			end
+			if pieces < s.prix then
+				sonClic(0.85)
+				toast("Need " .. formater(s.prix - pieces) .. " more coins", false)
+				majSkins()
+				return
+			end
+			local now = os.clock()
+			if not confirmationAchat or confirmationAchat.id ~= s.id or now > confirmationAchat.jusqua then
+				sonClic(1.1)
+				confirmationAchat = { id = s.id, jusqua = now + 3 }
+				majSkins()
+				task.delay(3.05, function()
+					if confirmationAchat and confirmationAchat.id == s.id and os.clock() >= confirmationAchat.jusqua then
+						confirmationAchat = nil
+						majSkins()
+					end
+				end)
+				return
+			end
+			confirmationAchat = nil
+			local okB, reussi, msg = pcall(function() return RE.Boutique:InvokeServer("Acheter", s.id) end)
+			if okB then
+				if reussi then sonAchat() else sonClic(0.85) end
+				toast(msg, reussi)
+			end
+			majSkins()
+		end)
+		cartesSkins[s.id] = { cadre = carte, info = info, bouton = b, skin = s, trait = trait, rareteCouleur = rareteCouleur, rareteNom = rareteNom }
 	end
 	majSkins()
 end
@@ -704,10 +1005,10 @@ construireSkins()
 ---------------------------------------------------------------------------
 -- PANNEAU LEADERBOARDS (top 100)
 ---------------------------------------------------------------------------
-P.classements, U.fermerClassements = nouveauPanneau("LEADERBOARDS", gui, 620, 560)
-U.cMoi = texte(P.classements, { Position = UDim2.fromOffset(24, 100), Size = UDim2.new(1, -48, 0, 20), Text = "", Font = F.normal, TextSize = 13, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Left })
+P.classements, U.fermerClassements = nouveauPanneau("LEADERBOARDS", gui, 640, 560)
+U.cMoi = texte(P.classements, { Position = UDim2.fromOffset(24, 100), Size = UDim2.new(1, -48, 0, 20), Text = "", Font = F.gras, TextSize = 13, TextColor3 = THEME.cyan, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 11 })
 U.cListe = zoneDefilante(P.classements, 128)
-liste(U.cListe, 4)
+liste(U.cListe, 5)
 local TYPES_CLASSEMENT = { { "kills", "KILLS", "KillsTotal" }, { "serie", "BEST KILL STREAK", "MeilleureSerie" }, { "victoires", "BEST WIN STREAK", "MeilleureSuite" } }
 local typeClassement = 1
 local cacheClient = {}
@@ -720,24 +1021,28 @@ local function afficherClassement()
 	U.cMoi.Text = "YOUR RECORD: " .. formater(joueur:GetAttribute(t[3]) or 0)
 	local data = cacheClient[t[1]]
 	if not data then
-		texte(U.cListe, { Size = UDim2.new(1, 0, 0, 30), Text = "Loading...", Font = F.normal, TextColor3 = THEME.gris })
+		texte(U.cListe, { Size = UDim2.new(1, 0, 0, 30), Text = "Loading...", Font = F.normal, TextColor3 = THEME.gris, ZIndex = 11 })
 		return
 	end
 	if not data.dispo then
-		texte(U.cListe, { Size = UDim2.new(1, 0, 0, 60), Text = "Leaderboards work once the game is published\n(and API access is turned on in Studio).", Font = F.normal, TextSize = 14, TextColor3 = THEME.gris, TextWrapped = true })
+		texte(U.cListe, { Size = UDim2.new(1, 0, 0, 60), Text = "Leaderboards work once the game is published\n(and API access is turned on in Studio).", Font = F.normal, TextSize = 14, TextColor3 = THEME.gris, TextWrapped = true, ZIndex = 11 })
 		return
 	end
 	if #data.liste == 0 then
-		texte(U.cListe, { Size = UDim2.new(1, 0, 0, 30), Text = "No one yet. Be the first!", Font = F.normal, TextColor3 = THEME.gris })
+		texte(U.cListe, { Size = UDim2.new(1, 0, 0, 30), Text = "No one yet. Be the first!", Font = F.normal, TextColor3 = THEME.gris, ZIndex = 11 })
 		return
 	end
 	for i, e in ipairs(data.liste) do
 		local moi = e.u == joueur.UserId
-		local ligne = arrondi(cadre(U.cListe, { Size = UDim2.new(1, -6, 0, 34), BackgroundColor3 = moi and Color3.fromRGB(70, 52, 20) or THEME.carte, LayoutOrder = i }), 6)
-		local couleurRang = (i == 1 and Color3.fromRGB(255, 200, 60)) or (i == 2 and Color3.fromRGB(200, 205, 215)) or (i == 3 and Color3.fromRGB(205, 130, 70)) or THEME.gris
-		texte(ligne, { Position = UDim2.fromOffset(12, 0), Size = UDim2.fromOffset(44, 34), Text = "#" .. e.r, Font = F.titre, TextSize = 15, TextColor3 = couleurRang, TextXAlignment = Enum.TextXAlignment.Left })
-		texte(ligne, { Position = UDim2.fromOffset(60, 0), Size = UDim2.new(1, -170, 1, 0), Text = tostring(e.n), TextSize = 15, TextColor3 = moi and THEME.accent or THEME.texte, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd })
-		texte(ligne, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 0), Size = UDim2.fromOffset(100, 34), Text = formater(e.v), Font = F.titre, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Right })
+		local ligne = arrondi(cadre(U.cListe, { Size = UDim2.new(1, -8, 0, 36), BackgroundColor3 = moi and Color3.fromRGB(68, 54, 24) or THEME.carte, LayoutOrder = i, ZIndex = 11 }), 7)
+		if moi then contour(ligne, 1.5, THEME.accent, 0.2) end
+		local couleurRang = (i == 1 and Color3.fromRGB(255, 210, 40)) or (i == 2 and Color3.fromRGB(210, 218, 232)) or (i == 3 and Color3.fromRGB(220, 140, 74)) or THEME.gris
+		if i <= 3 then
+			arrondi(cadre(ligne, { Position = UDim2.fromOffset(4, 7), Size = UDim2.new(0, 3, 1, -14), BackgroundColor3 = couleurRang, ZIndex = 12 }), 2)
+		end
+		texte(ligne, { Position = UDim2.fromOffset(14, 0), Size = UDim2.fromOffset(46, 36), Text = "#" .. e.r, Font = F.titre, TextSize = 15, TextColor3 = couleurRang, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 12 })
+		texte(ligne, { Position = UDim2.fromOffset(64, 0), Size = UDim2.new(1, -176, 1, 0), Text = tostring(e.n), TextSize = 15, TextColor3 = moi and THEME.accent or THEME.texte, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 12 })
+		texte(ligne, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 0), Size = UDim2.fromOffset(100, 36), Text = formater(e.v), Font = F.titre, TextSize = 15, TextColor3 = i == 1 and THEME.accent or THEME.texte, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 12 })
 	end
 end
 
@@ -758,9 +1063,9 @@ U.choisirClassement = onglets(P.classements, { "KILLS", "BEST KILL STREAK", "BES
 end)
 
 ---------------------------------------------------------------------------
--- PANNEAU SETTINGS
+-- PANNEAU SETTINGS (toggles animés, fonds de test crosshair, preset AZERTY/QWERTY)
 ---------------------------------------------------------------------------
-P.reglages, U.fermerReglages = nouveauPanneau("SETTINGS", gui, 680, 560)
+P.reglages, U.fermerReglages = nouveauPanneau("SETTINGS", gui, 700, 570)
 local pages = {}
 local rafraichir = {}
 local rafraichirTouches = {}
@@ -776,17 +1081,18 @@ end
 local ordreLigne = 0
 local function ligne(parent, libelle, hauteur)
 	ordreLigne += 1
-	local f = arrondi(cadre(parent, { Size = UDim2.new(1, -8, 0, hauteur or 46), BackgroundColor3 = THEME.carte, LayoutOrder = ordreLigne }), 8)
-	texte(f, { Position = UDim2.fromOffset(14, 0), Size = UDim2.new(0.45, -14, 1, 0), Text = libelle, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left })
+	local f = arrondi(cadre(parent, { Size = UDim2.new(1, -8, 0, hauteur or 46), BackgroundColor3 = THEME.carte, LayoutOrder = ordreLigne, ZIndex = 11 }), 8)
+	texte(f, { Position = UDim2.fromOffset(14, 0), Size = UDim2.new(0.45, -14, 1, 0), Text = libelle, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 12 })
 	return f
 end
 
 local function curseur(parent, libelle, cle, mini, maxi, pas, format)
 	local f = ligne(parent, libelle)
-	local valeur = texte(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(56, 20), Font = F.titre, TextSize = 14, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Right })
-	local piste = arrondi(cadre(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -84, 0.5, 0), Size = UDim2.new(0.42, 0, 0, 6), BackgroundColor3 = THEME.carte2 }), 3)
-	local plein = arrondi(cadre(piste, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = THEME.accent }), 3)
-	local poignee = arrondi(cadre(piste, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = Color3.new(1, 1, 1) }), 8)
+	local valeur = texte(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(56, 20), Font = F.titre, TextSize = 14, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 12 })
+	local piste = arrondi(cadre(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -84, 0.5, 0), Size = UDim2.new(0.42, 0, 0, 7), BackgroundColor3 = THEME.carte2, ZIndex = 12 }), 4)
+	local plein = arrondi(cadre(piste, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = THEME.accent, ZIndex = 12 }), 4)
+	local poignee = arrondi(cadre(piste, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 13 }), 8)
+	contour(poignee, 1.5, Color3.new(0, 0, 0), 0.25)
 	local function maj()
 		local a = math.clamp((REG[cle] - mini) / (maxi - mini), 0, 1)
 		plein.Size = UDim2.fromScale(a, 1)
@@ -810,6 +1116,7 @@ local function curseur(parent, libelle, cle, mini, maxi, pas, format)
 	zone.Size = UDim2.new(1, 16, 0, 30)
 	zone.BackgroundTransparency = 1
 	zone.Text = ""
+	zone.ZIndex = 14
 	zone.Parent = piste
 	zone.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
@@ -831,14 +1138,26 @@ end
 
 local function interrupteur(parent, libelle, cle)
 	local f = ligne(parent, libelle)
-	local b = arrondi(bouton(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(56, 28), Text = "", AutoButtonColor = false }), 14)
-	local rond = arrondi(cadre(b, { AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(22, 22), BackgroundColor3 = Color3.new(1, 1, 1) }), 11)
+	local b = arrondi(bouton(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(56, 28), Text = "", AutoButtonColor = false, ZIndex = 12 }), 14)
+	contour(b, 1.5, Color3.new(0, 0, 0), 0.3)
+	local rond = arrondi(cadre(b, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 3, 0.5, 0), Size = UDim2.fromOffset(22, 22), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 13 }), 11)
+	local init = true
 	local function maj()
-		b.BackgroundColor3 = REG[cle] and THEME.accent or THEME.carte2
-		rond.Position = REG[cle] and UDim2.new(1, -25, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
+		local actif = REG[cle] == true
+		local posCible = actif and UDim2.new(1, -25, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
+		local colCible = actif and THEME.accent or THEME.carte2
+		if init then
+			b.BackgroundColor3 = colCible
+			rond.Position = posCible
+			init = false
+		else
+			local ti = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+			TweenService:Create(b, ti, { BackgroundColor3 = colCible }):Play()
+			TweenService:Create(rond, ti, { Position = posCible }):Play()
+		end
 	end
 	b.Activated:Connect(function()
-		sonClic()
+		sonClic(REG[cle] and 1.05 or 1.4)
 		REG[cle] = not REG[cle]
 		changement()
 	end)
@@ -848,13 +1167,13 @@ end
 
 local function choix(parent, libelle, cle, options)
 	local f = ligne(parent, libelle)
-	local boite = cadre(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(200, 30), BackgroundTransparency = 1 })
-	local g = arrondi(bouton(boite, { Size = UDim2.fromOffset(30, 30), Text = "<", TextSize = 16 }), 6)
-	local d = arrondi(bouton(boite, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(30, 30), Text = ">", TextSize = 16 }), 6)
-	local etiquette = texte(boite, { Position = UDim2.fromOffset(34, 0), Size = UDim2.new(1, -68, 1, 0), Font = F.titre, TextSize = 13 })
+	local boite = cadre(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(210, 30), BackgroundTransparency = 1, ZIndex = 12 })
+	local g = arrondi(bouton(boite, { Size = UDim2.fromOffset(30, 30), Text = "<", TextSize = 16, ZIndex = 12 }), 6)
+	local d = arrondi(bouton(boite, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(30, 30), Text = ">", TextSize = 16, ZIndex = 12 }), 6)
+	local etiquette = texte(boite, { Position = UDim2.fromOffset(34, 0), Size = UDim2.new(1, -68, 1, 0), Font = F.titre, TextSize = 13, ZIndex = 12 })
 	local function maj() etiquette.Text = string.upper(tostring(REG[cle])) end
 	local function decaler(n)
-		sonClic()
+		sonClic(1.3)
 		local i = table.find(options, REG[cle]) or 1
 		REG[cle] = options[(i - 1 + n) % #options + 1]
 		changement()
@@ -867,14 +1186,14 @@ end
 
 local function couleurs(parent, libelle, cle, palette)
 	local f = ligne(parent, libelle)
-	local boite = cadre(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(#palette * 30, 24), BackgroundTransparency = 1 })
+	local boite = cadre(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(#palette * 30, 24), BackgroundTransparency = 1, ZIndex = 12 })
 	liste(boite, 6, true)
 	local pastilles = {}
 	for i, hex in ipairs(palette) do
-		local b = arrondi(bouton(boite, { Size = UDim2.fromOffset(24, 24), Text = "", BackgroundColor3 = Color3.fromHex(hex), LayoutOrder = i, AutoButtonColor = false }), 6)
+		local b = arrondi(bouton(boite, { Size = UDim2.fromOffset(24, 24), Text = "", BackgroundColor3 = Color3.fromHex(hex), LayoutOrder = i, AutoButtonColor = false, ZIndex = 12 }), 6)
 		local s = contour(b, 2, Color3.new(1, 1, 1), 1)
 		b.Activated:Connect(function()
-			sonClic()
+			sonClic(1.35)
 			REG[cle] = hex
 			changement()
 		end)
@@ -894,15 +1213,16 @@ end
 local function ligneTouche(parent, action, libelle, ordre)
 	local f = ligne(parent, libelle, 40)
 	f.LayoutOrder = ordre
-	local b = arrondi(bouton(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(140, 28), Font = F.gras, TextSize = 13 }), 6)
+	local b = arrondi(bouton(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(186, 28), Font = F.gras, TextSize = 12, ZIndex = 12 }), 6)
+	contour(b, 1.5, Color3.new(0, 0, 0), 0.3)
 	local function maj()
 		local enCapture = capture == action
-		b.Text = enCapture and "PRESS A KEY..." or nomTouche(REG.touches[action])
+		b.Text = enCapture and "PRESS A KEY (ESC CANCEL)" or nomTouche(REG.touches[action])
 		b.BackgroundColor3 = enCapture and THEME.accent or THEME.carte2
-		b.TextColor3 = enCapture and THEME.fond or THEME.texte
+		b.TextColor3 = enCapture and THEME.noir or THEME.texte
 	end
 	b.Activated:Connect(function()
-		sonClic()
+		sonClic(1.15)
 		capture = action
 		majTouches()
 	end)
@@ -911,29 +1231,38 @@ local function ligneTouche(parent, action, libelle, ordre)
 end
 
 UserInputService.InputBegan:Connect(function(input)
-	if not capture then return end
-	local nom
-	if input.UserInputType == Enum.UserInputType.Keyboard then
-		if input.KeyCode == Enum.KeyCode.Escape then
-			capture = nil
-			majTouches()
+	if capture then
+		local nom
+		if input.UserInputType == Enum.UserInputType.Keyboard then
+			if input.KeyCode == Enum.KeyCode.Escape then
+				sonClic(0.9)
+				capture = nil
+				majTouches()
+				return
+			end
+			nom = input.KeyCode.Name
+		elseif input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.MouseButton2 or input.UserInputType == Enum.UserInputType.MouseButton3 then
+			nom = input.UserInputType.Name
+		else
 			return
 		end
-		nom = input.KeyCode.Name
-	elseif input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.MouseButton2 or input.UserInputType == Enum.UserInputType.MouseButton3 then
-		nom = input.UserInputType.Name
-	else
+		local action = capture
+		local ancien = REG.touches[action]
+		local echangeAvec
+		for a, b in pairs(REG.touches) do
+			if b == nom and a ~= action then
+				REG.touches[a] = ancien
+				echangeAvec = LIBELLE_ACTION[a] or a
+			end
+		end
+		REG.touches[action] = nom
+		capture = nil
+		sonClic(1.4)
+		if echangeAvec then toast("Swapped with " .. echangeAvec, true) end
+		majTouches()
+		changement()
 		return
 	end
-	local action = capture
-	local ancien = REG.touches[action]
-	for a, b in pairs(REG.touches) do
-		if b == nom and a ~= action then REG.touches[a] = ancien end
-	end
-	REG.touches[action] = nom
-	capture = nil
-	majTouches()
-	changement()
 end)
 
 do
@@ -955,13 +1284,46 @@ do
 	curseur(pages[1], "Field of view", "fov", 70, 100, 1, function(v) return tostring(math.floor(v)) end)
 	interrupteur(pages[1], "Show key hints in game", "aides")
 
-	-- CROSSHAIR : aperçu en haut
-	local apercu = arrondi(cadre(pages[2], { Size = UDim2.new(1, -8, 0, 110), BackgroundColor3 = Color3.fromRGB(255, 255, 255), LayoutOrder = -1 }), 8)
+	-- CROSSHAIR : aperçu en haut avec choix du fond (vraies couleurs DA)
+	local FONDS_TEST = {
+		{ "SKY", Color3.fromRGB(95, 196, 255), Color3.fromRGB(65, 142, 235) },
+		{ "CREAM", Color3.fromRGB(242, 236, 214), Color3.fromRGB(205, 198, 174) },
+		{ "ORANGE", Color3.fromRGB(255, 140, 20), Color3.fromRGB(190, 82, 10) },
+		{ "DARK", Color3.fromRGB(48, 54, 72), Color3.fromRGB(24, 28, 38) },
+	}
+	local apercu = arrondi(cadre(pages[2], { Size = UDim2.new(1, -8, 0, 118), BackgroundColor3 = Color3.new(1, 1, 1), LayoutOrder = -1, ZIndex = 11 }), 8)
+	contour(apercu, 1.5, Color3.new(0, 0, 0), 0.3)
 	local grad = Instance.new("UIGradient")
-	grad.Color = ColorSequence.new(Color3.fromRGB(120, 140, 160), Color3.fromRGB(70, 66, 60))
+	grad.Color = ColorSequence.new(FONDS_TEST[1][2], FONDS_TEST[1][3])
 	grad.Rotation = 90
 	grad.Parent = apercu
-	local zoneViseur = cadre(apercu, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(100, 100), BackgroundTransparency = 1 })
+	local zoneViseur = cadre(apercu, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromOffset(100, 100), BackgroundTransparency = 1, ZIndex = 12 })
+	-- sélecteur de fond en bas à droite de l'aperçu
+	local barreFonds = cadre(apercu, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -8), Size = UDim2.fromOffset(230, 22), BackgroundTransparency = 1, ZIndex = 13 })
+	local lf = liste(barreFonds, 4, true)
+	lf.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	local btnsFond = {}
+	local function choisirFond(idx)
+		grad.Color = ColorSequence.new(FONDS_TEST[idx][2], FONDS_TEST[idx][3])
+		for j, b in ipairs(btnsFond) do
+			b.BackgroundColor3 = (j == idx) and THEME.accent or THEME.fond
+			b.TextColor3 = (j == idx) and THEME.noir or THEME.texte
+		end
+	end
+	for i, fd in ipairs(FONDS_TEST) do
+		local bf = arrondi(bouton(barreFonds, { Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, Text = fd[1], TextSize = 10, AutoButtonColor = false, LayoutOrder = i, ZIndex = 13 }), 5)
+		local p = Instance.new("UIPadding")
+		p.PaddingLeft = UDim.new(0, 7)
+		p.PaddingRight = UDim.new(0, 7)
+		p.Parent = bf
+		bf.Activated:Connect(function()
+			sonClic(1.4)
+			choisirFond(i)
+		end)
+		btnsFond[i] = bf
+	end
+	choisirFond(1)
+
 	majApercu = function()
 		local maj = construireViseur(zoneViseur, REG)
 		maj(REG.viseurEcart)
@@ -974,57 +1336,119 @@ do
 	curseur(pages[2], "Thickness", "viseurEpaisseur", 1, 5, 1, function(v) return tostring(math.floor(v)) end)
 	interrupteur(pages[2], "Outline", "viseurContour")
 	interrupteur(pages[2], "Dynamic (opens when moving / shooting)", "viseurDynamique")
+	local resetViseur = arrondi(bouton(pages[2], { Size = UDim2.new(1, -8, 0, 38), Text = "RESET CROSSHAIR", TextSize = 13, BackgroundColor3 = THEME.carte2, LayoutOrder = 1000, ZIndex = 11 }), 8)
+	resetViseur.Activated:Connect(function()
+		sonClic(1.1)
+		for _, cle in ipairs({ "viseurStyle", "viseurCouleur", "viseurTaille", "viseurEcart", "viseurEpaisseur", "viseurContour", "viseurDynamique" }) do
+			REG[cle] = DEFAUTS[cle]
+		end
+		changement()
+		toast("Crosshair reset", true)
+	end)
 
 	-- AUDIO
 	interrupteur(pages[3], "Music", "musique")
 	curseur(pages[3], "Music volume", "volMusique", 0, 1, 0.05, function(v) return math.floor(v * 100) .. "%" end)
 	curseur(pages[3], "Effects volume", "volEffets", 0, 1, 0.05, function(v) return math.floor(v * 100) .. "%" end)
 	if #MUSIQUES == 0 then
-		texte(pages[3], { Size = UDim2.new(1, -8, 0, 40), Text = "No music added yet (add sound IDs in the MUSIQUES list of ArenaMenu).", Font = F.normal, TextSize = 12, TextColor3 = THEME.gris, TextWrapped = true, LayoutOrder = 1000 })
+		texte(pages[3], { Size = UDim2.new(1, -8, 0, 30), Text = "Music tracks coming soon.", Font = F.normal, TextSize = 12, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 1000, ZIndex = 11 })
 	end
 
-	-- CONTROLS
+	-- CONTROLS : presets QWERTY / AZERTY + liste complète + reset
+	local barrePresets = cadre(pages[4], { Size = UDim2.new(1, -8, 0, 36), BackgroundTransparency = 1, LayoutOrder = 0, ZIndex = 11 })
+	local btnQwerty = arrondi(bouton(barrePresets, { Size = UDim2.new(0.5, -4, 1, 0), Text = "PRESET: QWERTY (WASD)", TextSize = 12, BackgroundColor3 = THEME.carte2, ZIndex = 11 }), 8)
+	local btnAzerty = arrondi(bouton(barrePresets, { Position = UDim2.new(0.5, 4, 0, 0), Size = UDim2.new(0.5, -4, 1, 0), Text = "PRESET: AZERTY (ZQSD)", TextSize = 12, BackgroundColor3 = THEME.carte2, ZIndex = 11 }), 8)
+	btnQwerty.Activated:Connect(function()
+		sonClic(1.3)
+		REG.touches.Avancer, REG.touches.Reculer, REG.touches.Gauche, REG.touches.Droite, REG.touches.ArmeRapide = "W", "S", "A", "D", "Q"
+		capture = nil
+		majTouches()
+		changement()
+		toast("QWERTY controls applied", true)
+	end)
+	btnAzerty.Activated:Connect(function()
+		sonClic(1.3)
+		REG.touches.Avancer, REG.touches.Reculer, REG.touches.Gauche, REG.touches.Droite, REG.touches.ArmeRapide = "Z", "S", "Q", "D", "A"
+		capture = nil
+		majTouches()
+		changement()
+		toast("AZERTY controls applied", true)
+	end)
+
 	for i, a in ipairs(ACTIONS) do ligneTouche(pages[4], a[1], a[2], i) end
-	local reset = arrondi(bouton(pages[4], { Size = UDim2.new(1, -8, 0, 40), Text = "RESET TO DEFAULT", TextSize = 14, BackgroundColor3 = THEME.carte2, LayoutOrder = 1000 }), 8)
+	local reset = arrondi(bouton(pages[4], { Size = UDim2.new(1, -8, 0, 40), Text = "RESET TO DEFAULT", TextSize = 14, BackgroundColor3 = THEME.carte2, LayoutOrder = 1000, ZIndex = 11 }), 8)
 	reset.Activated:Connect(function()
-		sonClic()
+		sonClic(1.1)
 		REG.touches = copie(DEFAUTS.touches)
 		capture = nil
 		majTouches()
 		changement()
+		toast("Controls reset", true)
 	end)
 	U.choisirPage(1)
 end
 
 ---------------------------------------------------------------------------
--- MENU PAUSE (en partie)
+-- MENU PAUSE (en partie) : résumé du match + boutons nets
 ---------------------------------------------------------------------------
-P.pause = cadre(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(320, 290), BackgroundColor3 = THEME.fond, BackgroundTransparency = 0.04, Visible = false })
+P.pause = cadre(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(344, 326), BackgroundColor3 = THEME.fond, BackgroundTransparency = 0.03, Visible = false, ZIndex = 10 })
 arrondi(P.pause, 14)
-contour(P.pause, 1, Color3.new(1, 1, 1), 0.85)
-texte(P.pause, { Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 30), Text = "PAUSED", Font = F.titre, TextSize = 26 })
-U.reprendre = arrondi(bouton(P.pause, { Position = UDim2.new(0, 24, 0, 70), Size = UDim2.new(1, -48, 0, 50), Text = "RESUME", BackgroundColor3 = THEME.accent, TextColor3 = THEME.fond }), 10)
-U.pauseReglages = arrondi(bouton(P.pause, { Position = UDim2.new(0, 24, 0, 130), Size = UDim2.new(1, -48, 0, 50), Text = "SETTINGS" }), 10)
-U.quitter = arrondi(bouton(P.pause, { Position = UDim2.new(0, 24, 0, 190), Size = UDim2.new(1, -48, 0, 50), Text = "LEAVE MATCH", TextColor3 = THEME.rouge }), 10)
-texte(P.pause, { Position = UDim2.new(0, 0, 1, -34), Size = UDim2.new(1, 0, 0, 20), Text = "", Font = F.normal, TextSize = 12, TextColor3 = THEME.gris, Name = "Aide" })
+contour(P.pause, 2.5, Color3.new(0, 0, 0), 0.05)
+arrondi(cadre(P.pause, { Position = UDim2.fromOffset(18, 0), Size = UDim2.new(1, -36, 0, 3), BackgroundColor3 = THEME.accent, ZIndex = 11 }), 2)
+echellesPanneaux[P.pause] = Instance.new("UIScale")
+echellesPanneaux[P.pause].Parent = P.pause
+local pauseTitre = texte(P.pause, { Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 30), Text = "PAUSED", Font = F.titre, TextSize = 28, ZIndex = 11 })
+contourTexte(pauseTitre, 2, Color3.new(0, 0, 0), 0.15)
+U.pauseStats = texte(P.pause, { Position = UDim2.fromOffset(16, 52), Size = UDim2.new(1, -32, 0, 20), Text = "", Font = F.gras, TextSize = 12, TextColor3 = THEME.cyan, ZIndex = 11 })
+U.reprendre = arrondi(bouton(P.pause, { Position = UDim2.new(0, 24, 0, 86), Size = UDim2.new(1, -48, 0, 50), Text = "RESUME", BackgroundColor3 = THEME.accent, TextColor3 = THEME.noir, AutoButtonColor = false, ZIndex = 11 }), 10)
+contour(U.reprendre, 2, Color3.new(0, 0, 0), 0.1)
+animerHover(U.reprendre, 1.02)
+U.pauseReglages = arrondi(bouton(P.pause, { Position = UDim2.new(0, 24, 0, 148), Size = UDim2.new(1, -48, 0, 50), Text = "SETTINGS", BackgroundColor3 = THEME.carte2, AutoButtonColor = false, ZIndex = 11 }), 10)
+contour(U.pauseReglages, 1.5, Color3.new(0, 0, 0), 0.25)
+animerHover(U.pauseReglages, 1.02)
+U.quitter = arrondi(bouton(P.pause, { Position = UDim2.new(0, 24, 0, 210), Size = UDim2.new(1, -48, 0, 50), Text = "LEAVE MATCH", BackgroundColor3 = THEME.carte, TextColor3 = THEME.rouge, AutoButtonColor = false, ZIndex = 11 }), 10)
+contour(U.quitter, 1.5, THEME.rouge, 0.45)
+animerHover(U.quitter, 1.02)
+texte(P.pause, { Position = UDim2.new(0, 0, 1, -34), Size = UDim2.new(1, 0, 0, 20), Text = "", Font = F.normal, TextSize = 12, TextColor3 = THEME.gris, Name = "Aide", ZIndex = 11 })
 
 ---------------------------------------------------------------------------
 -- LOGIQUE DU MENU
 ---------------------------------------------------------------------------
 local enArene = false
 
+local function majResumePause()
+	local carte = ReplicatedStorage:GetAttribute("Carte") or ""
+	local ok, scores = pcall(function() return HttpService:JSONDecode(ReplicatedStorage:GetAttribute("Scores") or "[]") end)
+	local rang, k, m
+	if ok and type(scores) == "table" then
+		for i, s in ipairs(scores) do
+			if s.u == joueur.UserId then rang, k, m = i, s.k, s.m break end
+		end
+	end
+	if rang then
+		U.pauseStats.Text = string.format("%s  -  #%d   %d K / %d D", carte, rang, k or 0, m or 0)
+	else
+		U.pauseStats.Text = carte
+	end
+end
+
 local function majUIOuverte()
 	local ouvert = P.pause.Visible or P.reglages.Visible or P.loadout.Visible or P.classements.Visible
+	U.voileModal.Visible = ouvert
 	joueur:SetAttribute("UIOuverte", enArene and ouvert)
 end
 
 fermerPanneaux = function()
+	local etaitApercu = skinApercu ~= nil
+	skinApercu = nil
+	confirmationAchat = nil
 	for nom, p in pairs(P) do
 		if nom ~= "pause" then p.Visible = false end
 	end
 	capture = nil
 	majTouches()
 	majUIOuverte()
+	if etaitApercu and not enArene then construireAvatarMenu() end
 end
 
 local function ouvrirPanneau(nom)
@@ -1032,6 +1456,7 @@ local function ouvrirPanneau(nom)
 	fermerPanneaux()
 	if dejaOuvert then return end
 	P[nom].Visible = true
+	animerOuverture(P[nom])
 	if nom == "classements" then U.choisirClassement(typeClassement) end
 	if nom == "loadout" then majSkins() end
 	majUIOuverte()
@@ -1039,33 +1464,59 @@ end
 
 for nom, b in pairs(U.boutonsMenu) do
 	b.Activated:Connect(function()
-		sonClic()
+		sonClic(1.25)
 		ouvrirPanneau(nom)
 	end)
 end
-U.fermerLoadout.Activated:Connect(fermerPanneaux)
-U.fermerClassements.Activated:Connect(fermerPanneaux)
+U.fermerLoadout.Activated:Connect(function() sonClic(0.95) fermerPanneaux() end)
+U.fermerClassements.Activated:Connect(function() sonClic(0.95) fermerPanneaux() end)
 U.fermerReglages.Activated:Connect(function()
+	sonClic(0.95)
 	fermerPanneaux()
-	if enArene then P.pause.Visible = true end
+	if enArene then
+		P.pause.Visible = true
+		majResumePause()
+		animerOuverture(P.pause)
+	end
 	majUIOuverte()
 end)
 
+-- clic sur le voile hors panneau = ferme le panneau ouvert (ou reprend le match en pause)
+U.voileModal.Activated:Connect(function()
+	if capture then return end
+	sonClic(0.95)
+	if enArene and P.reglages.Visible then
+		fermerPanneaux()
+		P.pause.Visible = true
+		majResumePause()
+		animerOuverture(P.pause)
+	elseif enArene and P.pause.Visible then
+		P.pause.Visible = false
+		majUIOuverte()
+	else
+		fermerPanneaux()
+	end
+end)
+
 U.jouer.Activated:Connect(function()
-	sonClic()
+	sonClic(joueur:GetAttribute("Pret") and 0.95 or 1.45)
 	RE.Jouer:FireServer(not joueur:GetAttribute("Pret"))
 end)
 
 U.reprendre.Activated:Connect(function()
+	sonClic(1.3)
 	P.pause.Visible = false
 	majUIOuverte()
 end)
 U.pauseReglages.Activated:Connect(function()
+	sonClic(1.25)
 	P.pause.Visible = false
 	P.reglages.Visible = true
+	animerOuverture(P.reglages)
 	majUIOuverte()
 end)
 U.quitter.Activated:Connect(function()
+	sonClic(0.9)
 	P.pause.Visible = false
 	fermerPanneaux()
 	RE.Jouer:FireServer(false)
@@ -1076,8 +1527,14 @@ joueur:GetAttributeChangedSignal("DemandePause"):Connect(function()
 	if P.reglages.Visible then
 		fermerPanneaux()
 		P.pause.Visible = true
+		majResumePause()
+		animerOuverture(P.pause)
 	else
 		P.pause.Visible = not P.pause.Visible
+		if P.pause.Visible then
+			majResumePause()
+			animerOuverture(P.pause)
+		end
 	end
 	local aide = P.pause:FindFirstChild("Aide")
 	if aide then aide.Text = "Press " .. nomTouche(REG.touches.Menu) .. " to resume" end
@@ -1088,10 +1545,11 @@ local function majProfil()
 	U.pNiveau.Text = "LEVEL " .. (joueur:GetAttribute("Niveau") or 1)
 	U.pPieces.Text = formater(joueur:GetAttribute("Pieces") or 0)
 	local xp, xpMax = joueur:GetAttribute("Xp") or 0, joueur:GetAttribute("XpMax") or 100
+	U.pXpTexte.Text = formater(xp) .. " / " .. formater(xpMax) .. " XP"
 	U.pXp.Size = UDim2.fromScale(math.clamp(xp / math.max(1, xpMax), 0, 1), 1)
-	U.pStats.Text = "KILLS " .. formater(joueur:GetAttribute("KillsTotal") or 0)
-		.. "    BEST STREAK " .. formater(joueur:GetAttribute("MeilleureSerie") or 0)
-		.. "    WINS " .. formater(joueur:GetAttribute("Victoires") or 0)
+	U.pStatVal.kills.Text = formater(joueur:GetAttribute("KillsTotal") or 0)
+	U.pStatVal.serie.Text = formater(joueur:GetAttribute("MeilleureSerie") or 0)
+	U.pStatVal.victoires.Text = formater(joueur:GetAttribute("Victoires") or 0)
 end
 for _, nom in ipairs({ "Pieces", "Niveau", "Xp", "XpMax", "Skins", "Skin", "Victoires", "KillsTotal", "MeilleureSerie", "MeilleureSuite" }) do
 	joueur:GetAttributeChangedSignal(nom):Connect(function()
@@ -1117,7 +1575,7 @@ end
 joueur:GetAttributeChangedSignal("EnArene"):Connect(appliquerMode)
 appliquerMode()
 
--- statut, vote, bouton JOUER
+-- statut, vote, bouton PLAY
 local function lireJSON(attribut, defaut)
 	local ok, t = pcall(function() return HttpService:JSONDecode(ReplicatedStorage:GetAttribute(attribut) or "") end)
 	return (ok and type(t) == "table") and t or defaut
@@ -1132,9 +1590,10 @@ task.spawn(function()
 		local pret = joueur:GetAttribute("Pret") == true
 		local carte = ReplicatedStorage:GetAttribute("Carte") or ""
 
-		U.jouer.Text = pret and "CANCEL" or "PLAY"
+		U.jouer.Text = pret and "CANCEL QUEUE" or "PLAY"
 		U.jouer.BackgroundColor3 = pret and THEME.carte2 or THEME.accent
-		U.jouer.TextColor3 = pret and THEME.texte or THEME.fond
+		U.jouer.TextColor3 = pret and THEME.texte or THEME.noir
+		U.jouerTrait.Color = pret and THEME.cyan or Color3.new(0, 0, 0)
 
 		if etat == "Vote" then
 			U.statut.Text = pret and "You're in! Vote for the map below." or "Map vote in progress. Press PLAY to join."
@@ -1152,6 +1611,7 @@ task.spawn(function()
 			U.voteChrono.Text = mmss
 			local choixMaps = lireJSON("VoteChoix", {})
 			local nb = lireJSON("Votes", { 0, 0 })
+			local totalVotes = math.max(1, (nb[1] or 0) + (nb[2] or 0))
 			for i, c in ipairs(U.cartesVote) do
 				local info = choixMaps[i]
 				if info then
@@ -1159,10 +1619,17 @@ task.spawn(function()
 					c.desc.Text = info.desc
 					local ok, couleur = pcall(Color3.fromHex, info.couleur)
 					if not ok then couleur = THEME.carte2 end
-					c.grad.Color = ColorSequence.new(couleur, couleur:Lerp(Color3.new(0, 0, 0), 0.65))
+					c.grad.Color = ColorSequence.new(couleur, couleur:Lerp(Color3.fromRGB(10, 12, 22), 0.62))
 				end
-				c.votes.Text = tostring(nb[i] or 0) .. ((nb[i] == 1) and " VOTE" or " VOTES")
-				c.trait.Transparency = (U.monVote == i) and 0 or 1
+				local v = nb[i] or 0
+				c.votes.Text = tostring(v) .. ((v == 1) and " VOTE" or " VOTES")
+				local frac = ((nb[1] or 0) + (nb[2] or 0) > 0) and (v / totalVotes) or 0
+				TweenService:Create(c.barre, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromScale(frac, 1) }):Play()
+				local choisi = (U.monVote == i)
+				local enTete = (reste <= 2) and (v > (nb[3 - i] or 0))
+				c.badge.Visible = choisi
+				c.trait.Color = (choisi or enTete) and THEME.accent or Color3.new(0, 0, 0)
+				c.trait.Transparency = (choisi or enTete) and 0 or 0.25
 			end
 		else
 			U.monVote = nil
@@ -1171,9 +1638,14 @@ task.spawn(function()
 	end
 end)
 
--- caméra du menu (petit mouvement avec la souris)
+-- caméra du menu (petit mouvement avec la souris + léger pouls du contour PLAY en file d'attente)
 RunService:BindToRenderStep("ArenaMenuCamera", Enum.RenderPriority.Camera.Value + 2, function()
 	if enArene then return end
+	if joueur:GetAttribute("Pret") == true then
+		U.jouerTrait.Transparency = 0.25 - 0.25 * math.cos(os.clock() * 6)
+	else
+		U.jouerTrait.Transparency = 0
+	end
 	camera.CameraType = Enum.CameraType.Scriptable
 	local vs = camera.ViewportSize
 	local m = UserInputService:GetMouseLocation()

@@ -940,7 +940,7 @@ local CARTES = {
 			local beton = Color3.fromRGB(122, 124, 128)
 			t.sol(130, beton, M.Concrete)
 			t.b(400, 1, 400, 0, -5, 0, Color3.fromRGB(40, 90, 120), M.Glass, 0, nil, "Mer")
-			t.murs(56, 7, Color3.fromRGB(150, 152, 156), M.Concrete)
+			t.murs(56, 15, Color3.fromRGB(150, 152, 156), M.Concrete)
 			local function conteneur(x, z, ry, couleur, base)
 				t.pose(8, 8.6, 20, x, z, couleur, M.CorrodedMetal, ry, base, "Conteneur")
 				t.pose(8.2, 0.4, 20.2, x, z, couleur:Lerp(Color3.new(0, 0, 0), 0.3), M.Metal, ry, (base or 0) + 8.4, "Rebord")
@@ -974,7 +974,7 @@ local CARTES = {
 		end,
 	},
 	{
-		id = "Warehouse", nom = "WAREHOUSE", desc = "Indoor storage", couleur = "#8C8C96",
+		id = "Warehouse", nom = "WAREHOUSE", desc = "Indoor storage", couleur = "#5B7CE8",
 		lumiere = { heure = 12, eclat = 1.6, ambiance = Color3.fromRGB(150, 150, 160), dehors = Color3.fromRGB(150, 150, 160), densite = 0.15, atm = Color3.fromRGB(210, 210, 220), decay = Color3.fromRGB(160, 160, 170), brume = 0.1, saturation = 0.22, contraste = 0.15, teinte = Color3.fromRGB(250, 250, 255), expo = 0.3, nuages = 0 },
 		construire = function(t)
 			local metal = Color3.fromRGB(96, 102, 110)
@@ -1221,16 +1221,80 @@ local function genererSpawns(carte)
 	return choisis
 end
 
-for i, carte in ipairs(CARTES) do
-	carte.origine = Vector3.new((i - 1) * CONFIG.ESPACEMENT_CARTES, 0, 0)
-	carte.dossier = nouveau("Folder", { Name = carte.id }, dossierCartes)
-	local ok, err = pcall(carte.construire, outilsCarte(carte.dossier, carte.origine))
-	if not ok then
-		warn("[SIX SHOTS] Map " .. carte.id .. " : " .. tostring(err))
-		carte.indisponible = true -- elle ne sera pas proposée au vote
+-- HARMONISATION DA DES 6 MAPS PROCÉDURALES (même rendu propre, mat, saturé et texturé studs/losanges que
+-- l'Arcade ; THEME_MAPS_ARCADE = false pour revenir aux matériaux Roblox bruts d'origine).
+do
+	local THEME_MAPS_ARCADE = true
+	local PALETTES_MAPS = {
+		Dunes = { sol = Color3.fromRGB(242, 224, 172), mur = Color3.fromRGB(228, 166, 98), caisse = Color3.fromRGB(196, 114, 62), tonneau = Color3.fromRGB(255, 132, 0) },
+		Docks = { sol = Color3.fromRGB(224, 232, 242), mur = Color3.fromRGB(92, 134, 222), mer = Color3.fromRGB(28, 178, 234), caisse = Color3.fromRGB(245, 184, 72) },
+		Warehouse = { sol = Color3.fromRGB(228, 230, 238), mur = Color3.fromRGB(104, 124, 188), rampe = Color3.fromRGB(68, 108, 218), caisse = Color3.fromRGB(245, 174, 74) },
+		Rooftop = { sol = Color3.fromRGB(220, 225, 238), mur = Color3.fromRGB(116, 104, 216), caisse = Color3.fromRGB(245, 162, 68) },
+		Outpost = { sol = Color3.fromRGB(238, 246, 255), mur = Color3.fromRGB(118, 140, 206), cabane = Color3.fromRGB(204, 122, 64), caisse = Color3.fromRGB(82, 178, 112) },
+		Temple = { sol = Color3.fromRGB(238, 234, 220), mur = Color3.fromRGB(144, 148, 196) },
+	}
+	local function boosterCouleur(c)
+		local h, s, v = c:ToHSV()
+		if s > 0.14 then
+			s = math.clamp(s * 1.25 + 0.08, 0, 0.92)
+			v = math.clamp(v * 1.08 + 0.04, 0.25, 1)
+			return Color3.fromHSV(h, s, v)
+		end
+		return c
 	end
-	carte.spawns = genererSpawns(carte)
-	CARTE_PAR_ID[carte.id] = carte
+	local function styliserMapArcade(carte)
+		if not THEME_MAPS_ARCADE or carte.id == "Arcade" then return end
+		local pal = PALETTES_MAPS[carte.id]
+		for _, p in ipairs(carte.dossier:GetDescendants()) do
+			if p:IsA("BasePart") and not p:IsA("TrussPart") and p.Name ~= "MurInvisible" and p.Transparency < 0.95 then
+				local mat = p.Material
+				local nom = p.Name
+				if nom == "Mer" and pal and pal.mer then
+					p.Color = pal.mer
+					p.Material = M.SmoothPlastic
+					p.CastShadow = false
+				elseif mat ~= M.Neon and mat ~= M.Glass and nom ~= "Immeuble" and nom ~= "Toit" and nom ~= "Ligne" then
+					if nom == "Sol" and pal and pal.sol then
+						p.Color = pal.sol
+					elseif nom == "Mur" and pal and pal.mur then
+						p.Color = pal.mur
+					elseif nom == "Cabane" and pal and pal.cabane then
+						p.Color = pal.cabane
+					elseif nom == "Rampe" and pal and pal.rampe then
+						p.Color = pal.rampe
+					elseif nom == "Caisse" and pal and pal.caisse then
+						p.Color = pal.caisse
+					elseif nom == "Tonneau" and pal and pal.tonneau then
+						p.Color = pal.tonneau
+					else
+						p.Color = boosterCouleur(p.Color)
+					end
+					p.Material = M.SmoothPlastic
+					p.MaterialVariant = MATERIAU_MAT
+					p.CastShadow = false
+					local grande = math.max(p.Size.X, p.Size.Y, p.Size.Z) >= 2.2
+					if grande and CONFIG.SURFACES and not p:FindFirstChild("ArenaSurface") then
+						local auSol = p.Position.Y - p.Size.Y / 2 <= carte.origine.Y + 0.2
+						poserSurfaces(p, auSol)
+					end
+				end
+			end
+		end
+	end
+
+	for i, carte in ipairs(CARTES) do
+		carte.origine = Vector3.new((i - 1) * CONFIG.ESPACEMENT_CARTES, 0, 0)
+		carte.dossier = nouveau("Folder", { Name = carte.id }, dossierCartes)
+		local ok, err = pcall(carte.construire, outilsCarte(carte.dossier, carte.origine))
+		if not ok then
+			warn("[SIX SHOTS] Map " .. carte.id .. " : " .. tostring(err))
+			carte.indisponible = true -- elle ne sera pas proposée au vote
+		else
+			pcall(styliserMapArcade, carte)
+		end
+		carte.spawns = genererSpawns(carte)
+		CARTE_PAR_ID[carte.id] = carte
+	end
 end
 
 -- zone d'attente des persos (invisible pour les joueurs : ils voient le menu)
@@ -1650,10 +1714,13 @@ local function barreVie(fiche)
 		AlwaysOnTop = false, MaxDistance = 300, LightInfluence = 0, ResetOnSpawn = false,
 	}, tete)
 	if fiche.joueur then bb.PlayerToHideFrom = fiche.joueur end
-	nouveau("TextLabel", {
-		BackgroundTransparency = 1, Size = UDim2.fromScale(1, 0.52), Text = fiche.nom, Font = Enum.Font.GothamBold,
-		TextScaled = true, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.45,
+	local nomLbl = nouveau("TextLabel", {
+		BackgroundTransparency = 1, Size = UDim2.fromScale(1, 0.52), Text = fiche.nom, Font = Enum.Font.GothamBlack,
+		TextScaled = true, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 1,
 	}, bb)
+	nouveau("UIStroke", {
+		Color = Color3.new(0, 0, 0), Thickness = 2, LineJoinMode = Enum.LineJoinMode.Round,
+	}, nomLbl)
 	local barre = nouveau("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.6),
 		Size = UDim2.fromScale(VIE.L / VIE.BB.X, VIE.H / VIE.BB.Y), BackgroundTransparency = 1,
@@ -3429,7 +3496,7 @@ finirMatch = function()
 	end
 	local liste = {}
 	for cle, s in pairs(scores) do
-		table.insert(liste, { cle = cle, nom = s.nom, kills = s.kills, morts = s.morts, bot = s.bot })
+		table.insert(liste, { cle = cle, nom = s.nom, kills = s.kills, morts = s.morts, bot = s.bot, userId = s.userId })
 	end
 	table.sort(liste, function(a, b)
 		if a.kills ~= b.kills then return a.kills > b.kills end
@@ -3439,7 +3506,7 @@ finirMatch = function()
 	if gagnant and gagnant.kills == 0 then gagnant = nil end
 	local top = {}
 	for i = 1, math.min(5, #liste) do
-		top[i] = { n = liste[i].nom, k = liste[i].kills, m = liste[i].morts }
+		top[i] = { n = liste[i].nom, k = liste[i].kills, m = liste[i].morts, u = liste[i].userId }
 	end
 	for _, j in ipairs(Players:GetPlayers()) do
 		local cle = "J" .. j.UserId
