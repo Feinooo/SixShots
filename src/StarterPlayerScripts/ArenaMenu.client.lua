@@ -482,6 +482,16 @@ local function construireAvatarMenu()
 		for _, p in ipairs(arme:GetDescendants()) do
 			if p:IsA("BasePart") then p.Anchored = false end
 		end
+		local ec = arme:FindFirstChild("Compteur_Ecran")
+		if ec then
+			local mSkins = ReplicatedStorage:FindFirstChild("AnimsSkins")
+			if mSkins then
+				local okS, as = pcall(require, mSkins)
+				if okS and as and as.construireCompteur then
+					pcall(as.construireCompteur, ec, arme:GetAttribute("AccentRGX"), joueur:GetAttribute("KillStreakPersistant") or 0)
+				end
+			end
+		end
 		if handle then
 			local soudure = Instance.new("Weld")
 			soudure.Part0 = main
@@ -516,6 +526,18 @@ joueur.CharacterAdded:Connect(function()
 	if not joueur:GetAttribute("EnArene") then construireAvatarMenu() end
 end)
 joueur:GetAttributeChangedSignal("Skin"):Connect(construireAvatarMenu)
+joueur:GetAttributeChangedSignal("KillStreakPersistant"):Connect(function()
+	if not avatarMenu then return end
+	local ec = avatarMenu:FindFirstChild("Compteur_Ecran", true)
+	if not ec then return end
+	local mSkins = ReplicatedStorage:FindFirstChild("AnimsSkins")
+	if mSkins then
+		local okS, as = pcall(require, mSkins)
+		if okS and as and as.majCompteur then
+			pcall(as.majCompteur, ec, joueur:GetAttribute("KillStreakPersistant") or 0, nil)
+		end
+	end
+end)
 if joueur.Character then task.delay(1, construireAvatarMenu) end
 
 ---------------------------------------------------------------------------

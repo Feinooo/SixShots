@@ -562,6 +562,26 @@ local function construireArmeMesh(nomOutil, skin, source, longueur)
 	bout.Name = "Bout"
 	bout.Position = repere:PointToObjectSpace(mBout.Position) * k
 	bout.Parent = h
+	-- Sheriff RGX : ajoute le module écran OLED (masque définitivement le « 06 » statique et porte le compteur de kill streak)
+	if nomOutil == "Sheriff" and source:FindFirstChild("Aile_Gauche", true) ~= nil and source:FindFirstChild("Shroud_Haut", true) ~= nil then
+		local accentRGX = skin.accent or Color3.fromRGB(43, 255, 110)
+		outil:SetAttribute("EstRGX", true)
+		outil:SetAttribute("AccentRGX", accentRGX)
+		local sr = k / 8.4192
+		local norm = Vector3.new(-0.9745, 0, -0.2243).Unit
+		local tang = Vector3.new(-0.2243, 0, 0.9745).Unit
+		local upV = Vector3.new(0, 1, 0)
+		local posEcran = (Vector3.new(-0.1680, 0.6761, -0.0258) + tang * (-0.004) + upV * (-0.002) + norm * 0.0165) * sr
+		local ecran = pieceArme(
+			outil,
+			"Compteur_Ecran",
+			Vector3.new(0.194, 0.126, 0.026) * sr,
+			CFrame.fromMatrix(posEcran, tang, upV, norm),
+			Color3.fromRGB(6, 10, 13),
+			Enum.Material.SmoothPlastic
+		)
+		ecran.Reflectance = 0.06
+	end
 	souder(outil, h)
 	return outil
 end
@@ -2516,9 +2536,10 @@ local function charger(joueur)
 		end
 	end
 	if type(d) ~= "table" then d = {} end
-	for _, champ in ipairs({ "pieces", "xp", "kills", "morts", "victoires", "meilleureSerie", "suiteVictoires", "meilleureSuite" }) do
+	for _, champ in ipairs({ "pieces", "xp", "kills", "morts", "victoires", "meilleureSerie", "suiteVictoires", "meilleureSuite", "seriePersistante" }) do
 		d[champ] = tonumber(d[champ]) or 0
 	end
+	d.seriePersistante = math.max(0, math.floor(d.seriePersistante))
 	d.niveau = math.max(1, tonumber(d.niveau) or 1)
 	if type(d.skins) ~= "table" then d.skins = {} end
 	d.skins.Stock = true
@@ -2538,6 +2559,27 @@ local function sauvegarder(joueur)
 		if store and v > 0 then
 			pcall(function() store:SetAsync(tostring(joueur.UserId), v) end)
 		end
+	end
+end
+
+local dernierSave, saveEnAttente = {}, {}
+local function sauvegarderAsync(joueur)
+	if not joueur or not joueur.Parent or not magasin or not chargeOk[joueur] then return end
+	local now = os.clock()
+	local ecoule = now - (dernierSave[joueur] or -999)
+	if ecoule >= 6.5 then
+		dernierSave[joueur] = now
+		saveEnAttente[joueur] = nil
+		task.spawn(sauvegarder, joueur)
+	elseif not saveEnAttente[joueur] then
+		saveEnAttente[joueur] = true
+		task.delay(6.6 - ecoule, function()
+			saveEnAttente[joueur] = nil
+			if joueur.Parent and donnees[joueur] then
+				dernierSave[joueur] = os.clock()
+				sauvegarder(joueur)
+			end
+		end)
 	end
 end
 
@@ -2599,6 +2641,7 @@ local function publier(joueur)
 	joueur:SetAttribute("MeilleureSerie", d.meilleureSerie)
 	joueur:SetAttribute("MeilleureSuite", d.meilleureSuite)
 	joueur:SetAttribute("SuiteVictoires", d.suiteVictoires)
+	joueur:SetAttribute("KillStreakPersistant", d.seriePersistante or 0)
 	local ls = joueur:FindFirstChild("leaderstats")
 	local lv = ls and ls:FindFirstChild("Level")
 	if lv then lv.Value = d.niveau end
@@ -3940,7 +3983,13 @@ surMort = function(fiche)
 	local sv = scores[fiche.cle]
 	if sv and enCours then sv.morts += 1 end
 	if sv then sv.serie = 0 end -- mort : sa série de kills s'arrête
-	if fiche.joueur and donnees[fiche.joueur] then donnees[fiche.joueur].morts += 1 end
+	if fiche.joueur and donnees[fiche.joueur] then
+		donnees[fiche.joueur].morts += 1
+		local etait = donnees[fiche.joueur].seriePersistante or 0
+		donnees[fiche.joueur].seriePersistante = 0
+		fiche.joueur:SetAttribute("KillStreakPersistant", 0)
+		if etait ~= 0 then sauvegarderAsync(fiche.joueur) end
+	end
 
 	local att = fiche.derniereAttaque
 	local tueur = att and att.par
@@ -3952,6 +4001,12 @@ surMort = function(fiche)
 		if sk then sk.serie = tueur.serie end
 		if tueur.joueur then
 			tueur.joueur:SetAttribute("Serie", tueur.serie)
+			local dt = donnees[tueur.joueur]
+			if dt then
+				dt.seriePersistante = (dt.seriePersistante or 0) + 1
+				tueur.joueur:SetAttribute("KillStreakPersistant", dt.seriePersistante)
+				sauvegarderAsync(tueur.joueur)
+			end
 			local gain = recompenserKill(tueur.joueur, att.tete, tueur.serie)
 			local ls = tueur.joueur:FindFirstChild("leaderstats")
 			local kv = ls and ls:FindFirstChild("Kills")
@@ -5096,6 +5151,13 @@ local function surJoueur(joueur)
 			if regen and regen:IsA("Script") then regen:Destroy() end
 		end)
 		hum.Died:Connect(function()
+			-- Sécurité : garantit le reset immédiat + sauvegarde du kill streak persistant sur TOUTE mort (même hors arène)
+			local dj = donnees[joueur]
+			if dj and (dj.seriePersistante or 0) ~= 0 then
+				dj.seriePersistante = 0
+				joueur:SetAttribute("KillStreakPersistant", 0)
+				sauvegarderAsync(joueur)
+			end
 			task.delay(CONFIG.REAPPARITION, function()
 				if not joueur.Parent or joueur.Character ~= perso then return end
 				if joueur:GetAttribute("EnArene") then
@@ -5124,6 +5186,8 @@ for _, j in ipairs(Players:GetPlayers()) do task.spawn(surJoueur, j) end
 
 Players.PlayerRemoving:Connect(function(joueur)
 	votes[joueur] = nil
+	dernierSave[joueur] = nil
+	saveEnAttente[joueur] = nil
 	sauvegarder(joueur)
 	donnees[joueur] = nil
 	chargeOk[joueur] = nil

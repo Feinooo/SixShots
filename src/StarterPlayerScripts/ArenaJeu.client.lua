@@ -839,6 +839,17 @@ end
 local function jouerSonKill(auSheriff)
 	S.serieKills = (S.serieKills or 0) + 1
 	local n = S.serieKills
+	-- Sheriff RGX : suite sonore dédiée crescendo 1 -> 2 -> 3 -> 4 -> 5+ (« ça pète ! »)
+	if auSheriff and S.vue and S.vue.estRGX and animsSkins and animsSkins.killRGX then
+		S.serieKillsRGX = (S.serieKillsRGX or 0) + 1
+		local rangRGX = S.serieKillsRGX
+		pcall(animsSkins.killRGX, S.vue, rangRGX, REG.volEffets)
+		-- Petit punch caméra supplémentaire à partir du 5e kill
+		if rangRGX >= 5 then
+			S.secousse = math.max(S.secousse or 0, 0.65)
+		end
+		return true
+	end
 	if n <= 4 then
 		jouerSon("kill", nil, 1, SERIE_HAUTEUR[n])
 		-- à partir du 2e kill, une note par-dessus, plus aiguë à chaque kill : on entend la série monter
@@ -1376,28 +1387,87 @@ do
 	end
 end
 
--- haut : classement en portraits (top 5 + toi) puis chrono
+-- haut : classement live "dopamine" en portraits (top 5 + toi), couronne #1, flammes vivantes, objectif / chrono
 do
-	UI.haut = cadre(gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(520, 112), BackgroundTransparency = 1, Visible = false })
-	UI.portraits = cadre(UI.haut, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(0, 60), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1 })
-	local l = Instance.new("UIListLayout")
-	l.FillDirection = Enum.FillDirection.Horizontal
-	l.VerticalAlignment = Enum.VerticalAlignment.Center
-	l.SortOrder = Enum.SortOrder.LayoutOrder
-	l.Padding = UDim.new(0, 6)
-	l.Parent = UI.portraits
-	-- sous les portraits (leurs chiffres de kills dépassent de 13 px en bas)
-	-- (2026-12-07, le user : « change la police et la couleur, adapte-le à ce qu'on a fait, enlève le nom de la map ») :
-	-- même écriture que le chiffre des balles et de la vie (gras + gros contour noir arrondi), le nombre de kills en
-	-- jaune comme les kills des portraits ; plus de nom de carte (UI.carte ne sert plus qu'au mode avec chrono)
-	UI.chrono = texte(UI.haut, { Position = UDim2.fromOffset(0, 74), Size = UDim2.new(1, 0, 0, 24), Text = "", Font = F.titre, TextSize = 21, RichText = true })
-	UI.carte = texte(UI.haut, { Position = UDim2.fromOffset(0, 98), Size = UDim2.new(1, 0, 0, 16), Text = "", Font = F.titre, TextSize = 13, RichText = true })
-	for _, lab in ipairs({ UI.chrono, UI.carte }) do
-		local tr = Instance.new("UIStroke")
-		tr.Thickness = lab == UI.chrono and 2.5 or 1.8
-		tr.LineJoinMode = Enum.LineJoinMode.Round
-		tr.Parent = lab
+	UI.haut = cadre(gui, {
+		Name = "TopLeaderboardHUD", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 9),
+		Size = UDim2.fromOffset(480, 114), BackgroundTransparency = 1, Visible = false, ZIndex = 4,
+	})
+	UI.hautEchelle = Instance.new("UIScale")
+	UI.hautEchelle.Parent = UI.haut
+	local function majEchelleHaut()
+		local cam = workspace.CurrentCamera
+		if not cam then return end
+		local vs = cam.ViewportSize
+		local hudScale = math.max(0.01, UI.echelle.Scale)
+		local effW, effH = vs.X / hudScale, vs.Y / hudScale
+		-- compacte automatiquement sur mobile / petits écrans pour zéro gêne en combat
+		local sW = math.clamp((effW - 32) / 450, 0.64, 1)
+		local sH = math.clamp(effH / 620, 0.64, 1)
+		UI.hautEchelle.Scale = math.min(1, sW, sH)
 	end
+	UI.echelle:GetPropertyChangedSignal("Scale"):Connect(majEchelleHaut)
+	local function brancherCamHaut(cam)
+		if not cam then return end
+		cam:GetPropertyChangedSignal("ViewportSize"):Connect(majEchelleHaut)
+		majEchelleHaut()
+	end
+	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function() brancherCamHaut(workspace.CurrentCamera) end)
+	brancherCamHaut(camera)
+
+	-- conteneur libre (sans UIListLayout) pour animer fluidement les dépassements entre cartes
+	UI.portraits = cadre(UI.haut, {
+		Name = "Portraits", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 16),
+		Size = UDim2.new(1, 0, 0, 60), BackgroundTransparency = 1, ZIndex = 2,
+	})
+
+	-- bandeau d'objectif / chrono dynamique avec jauge de progression du leader et tension Match Point
+	UI.objectifLueur = arrondi(cadre(UI.haut, {
+		Name = "ObjectifLueur", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 83),
+		Size = UDim2.fromOffset(258, 32), BackgroundColor3 = Color3.fromRGB(255, 140, 28), BackgroundTransparency = 1, ZIndex = 1,
+	}), 12)
+	UI.objectif = arrondi(cadre(UI.haut, {
+		Name = "Objectif", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 86),
+		Size = UDim2.fromOffset(248, 26), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.14, ZIndex = 2,
+	}), 9)
+	do
+		local gObj = Instance.new("UIGradient")
+		gObj.Rotation = 90
+		gObj.Color = ColorSequence.new(Color3.fromRGB(30, 38, 60), Color3.fromRGB(16, 20, 32))
+		gObj.Parent = UI.objectif
+	end
+	UI.objectifTrait = contour(UI.objectif, 1.8, Color3.new(0, 0, 0), 0.1)
+	UI.objectifTrait.LineJoinMode = Enum.LineJoinMode.Round
+	UI.objectifEchelle = Instance.new("UIScale")
+	UI.objectifEchelle.Parent = UI.objectif
+
+	UI.chrono = texte(UI.objectif, {
+		Position = UDim2.fromOffset(8, 1), Size = UDim2.new(1, -16, 0, 19),
+		Text = "", Font = F.titre, TextSize = 14, RichText = true, ZIndex = 3,
+	})
+	do
+		local tr = Instance.new("UIStroke")
+		tr.Thickness = 1.8
+		tr.LineJoinMode = Enum.LineJoinMode.Round
+		tr.Parent = UI.chrono
+	end
+	-- gardé discret (compatibilité) : le chrono et l'objectif sont unifiés sur la barre dynamique
+	UI.carte = texte(UI.haut, { Visible = false, Text = "", Font = F.titre, TextSize = 12, RichText = true })
+
+	UI.objectifPiste = arrondi(cadre(UI.objectif, {
+		Name = "Piste", Position = UDim2.new(0, 10, 1, -6), Size = UDim2.new(1, -20, 0, 4),
+		BackgroundColor3 = Color3.fromRGB(8, 10, 16), BackgroundTransparency = 0.12, ZIndex = 3,
+	}), 2)
+	UI.objectifBarre = arrondi(cadre(UI.objectifPiste, {
+		Name = "Barre", Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 4,
+	}), 2)
+	UI.objectifBarreGrad = Instance.new("UIGradient")
+	UI.objectifBarreGrad.Color = ColorSequence.new(Color3.fromRGB(255, 224, 72), Color3.fromRGB(255, 166, 20))
+	UI.objectifBarreGrad.Parent = UI.objectifBarre
+	UI.objectifEtincelle = arrondi(cadre(UI.objectifBarre, {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(1, 0.5), Size = UDim2.fromOffset(5, 5),
+		BackgroundColor3 = Color3.fromRGB(255, 250, 212), Visible = false, ZIndex = 5,
+	}), 3)
 end
 
 -- kill feed
@@ -2818,6 +2888,8 @@ local function majTableau()
 	end
 end
 
+local TOP_HUD = {}
+do
 -- portraits du haut : la TÊTE de l'avatar de chaque joueur (photo Roblox « HeadShot ») et, dessous, son nombre de
 -- kills en gros chiffres JAUNES à contour NOIR (demande du user 2026-12-05) ; petit rang en haut à gauche
 local photos = {}
@@ -2874,11 +2946,11 @@ local function vueTeteBot(parent, modeleTete)
 	local vp = Instance.new("ViewportFrame")
 	vp.Size = UDim2.fromScale(1, 1)
 	vp.BackgroundTransparency = 1
-	vp.Ambient = Color3.fromRGB(170, 170, 175)
+	vp.Ambient = Color3.fromRGB(185, 188, 196)
 	vp.LightColor = Color3.new(1, 1, 1)
 	vp.LightDirection = Vector3.new(0.35, -0.5, 1) -- lumière venant de devant, un peu d'en haut à gauche
 	vp.Parent = parent
-	arrondi(vp, 8)
+	arrondi(vp, 9)
 	local h = modeleTete:GetAttribute("TailleTete") or 1.2
 	local cam = Instance.new("Camera")
 	cam.FieldOfView = 40
@@ -2889,22 +2961,277 @@ local function vueTeteBot(parent, modeleTete)
 	vp.CurrentCamera = cam
 	modeleTete:Clone().Parent = vp
 end
-local function tuilePortrait(rang, s, estMoi, ordre)
-	local taille = estMoi and 58 or 50
-	local f = arrondi(cadre(UI.portraits, { Size = UDim2.fromOffset(taille, taille), BackgroundColor3 = THEME.carte2, BackgroundTransparency = 0.1, LayoutOrder = ordre }), 8)
-	contour(f, estMoi and 2.5 or 1.5, estMoi and JAUNE_KILLS or Color3.new(0, 0, 0), estMoi and 0 or 0.2)
-	local lettre = false
+
+-- Palette & constantes du classement live top-centre (100% DA Six Shots)
+local TOP_PAL = {
+	orClair = Color3.fromRGB(255, 242, 148),
+	orVif = Color3.fromRGB(255, 206, 24),
+	orChaud = Color3.fromRGB(240, 142, 16),
+	argent = Color3.fromRGB(218, 228, 244),
+	argentBord = Color3.fromRGB(154, 170, 198),
+	bronze = Color3.fromRGB(238, 152, 84),
+	bronzeBord = Color3.fromRGB(188, 108, 52),
+	cyanClair = Color3.fromRGB(145, 238, 255),
+	cyanVif = THEME.cyan,
+	matchRouge = Color3.fromRGB(255, 56, 72),
+	matchOrange = Color3.fromRGB(255, 134, 28),
+	encre = Color3.fromRGB(16, 20, 32),
+	fondNormHaut = Color3.fromRGB(45, 54, 80),
+	fondNormBas = Color3.fromRGB(22, 27, 42),
+	fondMoiHaut = Color3.fromRGB(26, 68, 96),
+	fondMoiBas = Color3.fromRGB(18, 34, 54),
+	fondOrHaut = Color3.fromRGB(82, 62, 18),
+	fondOrBas = Color3.fromRGB(34, 25, 10),
+}
+local GRAD_BORD_OR = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, TOP_PAL.orClair),
+	ColorSequenceKeypoint.new(0.35, TOP_PAL.orVif),
+	ColorSequenceKeypoint.new(0.7, TOP_PAL.orChaud),
+	ColorSequenceKeypoint.new(1, TOP_PAL.orClair),
+})
+local GRAD_BORD_CYAN = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, TOP_PAL.cyanClair),
+	ColorSequenceKeypoint.new(0.5, TOP_PAL.cyanVif),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(28, 148, 236)),
+})
+local GRAD_BORD_NEUTRE = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(1, 1, 1))
+local GRAD_FOND_NORM = ColorSequence.new(TOP_PAL.fondNormHaut, TOP_PAL.fondNormBas)
+local GRAD_FOND_MOI = ColorSequence.new(TOP_PAL.fondMoiHaut, TOP_PAL.fondMoiBas)
+local GRAD_FOND_OR = ColorSequence.new(TOP_PAL.fondOrHaut, TOP_PAL.fondOrBas)
+local GRAD_OBJ_OR = ColorSequence.new(Color3.fromRGB(255, 224, 72), Color3.fromRGB(255, 166, 20))
+local GRAD_OBJ_TENSION = ColorSequence.new(Color3.fromRGB(255, 152, 32), Color3.fromRGB(255, 56, 72))
+
+-- Couronne dorée procédurale posée en biais sur le coin haut-gauche du #1
+local function creerCouronne(parent)
+	local basePos = UDim2.new(0, 1, 0, 1)
+	local baseRot = -22
+	local c = cadre(parent, {
+		Name = "Couronne", AnchorPoint = Vector2.new(0.55, 0.88), Position = basePos,
+		Size = UDim2.fromOffset(28, 19), Rotation = baseRot, BackgroundTransparency = 1, Visible = false, ZIndex = 8,
+	})
+	local echelle = Instance.new("UIScale")
+	echelle.Parent = c
+	-- halo doré doux derrière la couronne
+	local lueur = arrondi(cadre(c, {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromOffset(32, 22),
+		BackgroundColor3 = TOP_PAL.orVif, BackgroundTransparency = 0.68, ZIndex = 1,
+	}), 11)
+	-- 3 pointes découpées proprement au-dessus du bandeau
+	local pointes = cadre(c, {
+		Position = UDim2.fromOffset(0, 2), Size = UDim2.fromOffset(28, 11),
+		BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 2,
+	})
+	local pics = {
+		{ x = 6.5, y = 11.5, t = 9, rot = 32 },
+		{ x = 14, y = 11, t = 11.5, rot = 45 },
+		{ x = 21.5, y = 11.5, t = 9, rot = 58 },
+	}
+	for _, pk in ipairs(pics) do
+		cadre(pointes, {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(pk.x, pk.y),
+			Size = UDim2.fromOffset(pk.t + 2.6, pk.t + 2.6), Rotation = pk.rot,
+			BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 2,
+		})
+	end
+	for _, pk in ipairs(pics) do
+		local d = cadre(pointes, {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(pk.x, pk.y),
+			Size = UDim2.fromOffset(pk.t, pk.t), Rotation = pk.rot,
+			BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 3,
+		})
+		local g = Instance.new("UIGradient")
+		g.Rotation = 90
+		g.Color = ColorSequence.new(TOP_PAL.orClair, TOP_PAL.orVif)
+		g.Parent = d
+	end
+	-- 3 perles dorées au sommet des pointes
+	for _, pb in ipairs({ { 4.5, 6.2, 4 }, { 14, 3.2, 4.6 }, { 23.5, 6.2, 4 } }) do
+		local b = arrondi(cadre(c, {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(pb[1], pb[2]),
+			Size = UDim2.fromOffset(pb[3], pb[3]), BackgroundColor3 = TOP_PAL.orClair, ZIndex = 4,
+		}), 4)
+		contour(b, 1.1, Color3.new(0, 0, 0), 0.05)
+	end
+	-- bandeau inférieur métallique doré + joyau central rubis
+	local bandeau = arrondi(cadre(c, {
+		Position = UDim2.fromOffset(3, 11), Size = UDim2.fromOffset(22, 7),
+		BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 4,
+	}), 3)
+	do
+		local gb = Instance.new("UIGradient")
+		gb.Rotation = 90
+		gb.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, TOP_PAL.orClair),
+			ColorSequenceKeypoint.new(0.45, TOP_PAL.orVif),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(214, 122, 10)),
+		})
+		gb.Parent = bandeau
+		local sb = contour(bandeau, 1.4, Color3.new(0, 0, 0), 0.05)
+		sb.LineJoinMode = Enum.LineJoinMode.Round
+	end
+	local gemme = cadre(bandeau, {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52),
+		Size = UDim2.fromOffset(4, 4), Rotation = 45, BackgroundColor3 = Color3.fromRGB(255, 52, 82), ZIndex = 5,
+	})
+	contour(gemme, 0.8, Color3.fromRGB(70, 12, 22), 0.1)
+	for _, sx in ipairs({ 0.22, 0.78 }) do
+		arrondi(cadre(bandeau, {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(sx, 0.52),
+			Size = UDim2.fromOffset(2.5, 2.5), BackgroundColor3 = TOP_PAL.orClair, ZIndex = 5,
+		}), 2)
+	end
+	-- petite étoile scintillante sur la pointe droite de la couronne
+	local etoile = cadre(c, {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(24, 3),
+		Size = UDim2.fromOffset(10, 10), BackgroundTransparency = 1, ZIndex = 6,
+	})
+	local etoileEchelle = Instance.new("UIScale")
+	etoileEchelle.Scale = 0
+	etoileEchelle.Parent = etoile
+	arrondi(cadre(etoile, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(9, 2), BackgroundColor3 = Color3.fromRGB(255, 252, 225), ZIndex = 6 }), 1)
+	arrondi(cadre(etoile, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(2, 9), BackgroundColor3 = Color3.fromRGB(255, 252, 225), ZIndex = 6 }), 1)
+	return {
+		cadre = c, echelle = echelle, lueur = lueur,
+		etoile = etoile, etoileEchelle = etoileEchelle,
+		basePos = basePos, baseRot = baseRot, animFin = 0, prochainScint = os.clock() + 0.9,
+	}
+end
+
+-- Flamme vivante de Kill Streak sur le coin haut-droit (gagne en intensité selon la série)
+local PALETTES_FLAMME = {
+	[1] = { -- série 2-3 : chaud & vif
+		echelle = 0.86, vitesse = 10.5, amp = 0.95, rythmeEtincelle = 0.44, auraTrans = 0.82,
+		couleurs = { Color3.fromRGB(68, 16, 10), Color3.fromRGB(255, 96, 26), Color3.fromRGB(255, 192, 44), Color3.fromRGB(255, 246, 196) },
+		pillFond = Color3.fromRGB(154, 20, 34), pillBord = Color3.new(0, 0, 0), pillTexte = Color3.new(1, 1, 1),
+	},
+	[2] = { -- série 4-5 : en feu !
+		echelle = 0.96, vitesse = 13.2, amp = 1.25, rythmeEtincelle = 0.25, auraTrans = 0.62,
+		couleurs = { Color3.fromRGB(82, 10, 12), Color3.fromRGB(255, 48, 24), Color3.fromRGB(255, 162, 28), Color3.fromRGB(255, 252, 224) },
+		pillFond = Color3.fromRGB(214, 26, 38), pillBord = TOP_PAL.orVif, pillTexte = Color3.fromRGB(255, 250, 220),
+	},
+	[3] = { -- série 6+ : infernal / inarrêtable
+		echelle = 1.07, vitesse = 16.5, amp = 1.55, rythmeEtincelle = 0.15, auraTrans = 0.44,
+		couleurs = { Color3.fromRGB(96, 8, 22), Color3.fromRGB(255, 24, 48), Color3.fromRGB(255, 214, 42), Color3.new(1, 1, 1) },
+		pillFond = Color3.fromRGB(255, 62, 24), pillBord = TOP_PAL.orClair, pillTexte = Color3.new(1, 1, 1),
+	},
+}
+local function creerFlammeCarte(parent)
+	local fl = cadre(parent, {
+		Name = "FlammeSerie", AnchorPoint = Vector2.new(0.56, 0.68), Position = UDim2.new(1, -3, 0, 2),
+		Size = UDim2.fromOffset(22, 24), BackgroundTransparency = 1, Visible = false, ZIndex = 7,
+	})
+	local echelle = Instance.new("UIScale")
+	echelle.Scale = 0.86
+	echelle.Parent = fl
+	local aura = arrondi(cadre(fl, {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(11, 14), Size = UDim2.fromOffset(22, 22),
+		BackgroundColor3 = Color3.fromRGB(255, 96, 24), BackgroundTransparency = 1, ZIndex = 1,
+	}), 11)
+	local couches = {}
+	local defs = { { 11, 22, 17, 2 }, { 11, 21, 14, 3 }, { 11, 19.8, 9.5, 4 }, { 11, 18.8, 5.2, 5 } }
+	for idx, df in ipairs(defs) do
+		local cx, bas, d, z = df[1], df[2], df[3], df[4]
+		local rond = arrondi(cadre(fl, {
+			AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromOffset(cx, bas),
+			Size = UDim2.fromOffset(d, d), BackgroundColor3 = PALETTES_FLAMME[1].couleurs[idx], ZIndex = z,
+		}), math.ceil(d / 2))
+		local c = d * 0.58
+		local pointe = cadre(fl, {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(cx + d * 0.03, bas - d * 0.78),
+			Size = UDim2.fromOffset(c, c), Rotation = 38, BackgroundColor3 = PALETTES_FLAMME[1].couleurs[idx], ZIndex = z,
+		})
+		table.insert(couches, { rond = rond, pointe = pointe, basePos = pointe.Position, taille = c })
+	end
+	local pill = arrondi(cadre(fl, {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(11, 20),
+		Size = UDim2.fromOffset(0, 13), AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = PALETTES_FLAMME[1].pillFond, ZIndex = 6,
+	}), 6)
+	do
+		local minP = Instance.new("UISizeConstraint")
+		minP.MinSize = Vector2.new(18, 13)
+		minP.Parent = pill
+		local padP = Instance.new("UIPadding")
+		padP.PaddingLeft = UDim.new(0, 4)
+		padP.PaddingRight = UDim.new(0, 4)
+		padP.Parent = pill
+		local layP = Instance.new("UIListLayout")
+		layP.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		layP.VerticalAlignment = Enum.VerticalAlignment.Center
+		layP.Parent = pill
+	end
+	local pillBord = contour(pill, 1.3, Color3.new(0, 0, 0), 0.05)
+	local txt = texte(pill, {
+		Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X,
+		Text = "", Font = F.titre, TextSize = 9, TextStrokeTransparency = 0.35, ZIndex = 7,
+	})
+	return {
+		cadre = fl, echelle = echelle, aura = aura, couches = couches,
+		pill = pill, pillBord = pillBord, txt = txt,
+		palier = 1, phase = math.random() * 10, prochaine = os.clock() + 0.2,
+	}
+end
+
+local function etincelleFlamme(fl, palier)
+	local chaud = math.random() < (palier >= 3 and 0.65 or 0.5)
+	local taille = palier >= 3 and math.random(3, 4) or 3
+	local e = arrondi(cadre(fl.cadre, {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(11 + math.random(-3, 3), 4),
+		Size = UDim2.fromOffset(taille, taille),
+		BackgroundColor3 = chaud and Color3.fromRGB(255, 224, 90) or Color3.fromRGB(255, 92, 32), ZIndex = 8,
+	}), 2)
+	TweenService:Create(e, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Position = UDim2.fromOffset(11 + math.random(-7, 7), -7 - math.random(0, 5)),
+		Size = UDim2.fromOffset(1, 1), BackgroundTransparency = 1,
+	}):Play()
+	Debris:AddItem(e, 0.5)
+end
+
+local function eclatCouronne(parent, intensite)
+	local n = intensite or 7
+	for i = 1, n do
+		local t = math.random(4, 6)
+		local sp = cadre(parent, {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 4, 0, -4),
+			Size = UDim2.fromOffset(t, t), Rotation = 45,
+			BackgroundColor3 = (i % 2 == 0) and TOP_PAL.orClair or TOP_PAL.orVif, ZIndex = 9,
+		})
+		contour(sp, 0.8, Color3.fromRGB(130, 68, 8), 0.15)
+		local a = math.rad(-165 + (i - 1) * (150 / math.max(1, n - 1)) + math.random(-10, 10))
+		local dist = math.random(14, 24)
+		TweenService:Create(sp, TweenInfo.new(0.42, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Position = UDim2.new(0, 4 + math.cos(a) * dist, 0, -4 + math.sin(a) * dist),
+			Size = UDim2.fromOffset(1, 1), Rotation = 135, BackgroundTransparency = 1,
+		}):Play()
+		local st = sp:FindFirstChildOfClass("UIStroke")
+		if st then TweenService:Create(st, TweenInfo.new(0.42), { Transparency = 1 }):Play() end
+		Debris:AddItem(sp, 0.46)
+	end
+end
+
+local function balayerEclat(t)
+	if not t.eclat or not t.eclat.Parent then return end
+	t.eclat.Position = UDim2.new(-0.45, 0, 0.5, 0)
+	t.eclat.BackgroundTransparency = 0.28
+	TweenService:Create(t.eclat, TweenInfo.new(0.46, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Position = UDim2.new(1.5, 0, 0.5, 0), BackgroundTransparency = 0.55,
+	}):Play()
+end
+
+local function remplirAvatar(t, s)
+	t.avatarBox:ClearAllChildren()
+	t.lettre = false
 	local joueurU = s.u and Players:GetPlayerByUserId(s.u)
 	local teteJoueur = joueurU and joueurU.Character and copieTeteBot("u" .. s.u, joueurU.Character)
-	if teteJoueur then -- vrai joueur : sa tête en 3D, comme les bots
-		vueTeteBot(f, teteJoueur)
-	elseif s.u then -- perso pas encore là : photo en attendant (tuile refaite dès que son perso apparaît)
-		lettre = true
+	if teteJoueur then
+		vueTeteBot(t.avatarBox, teteJoueur)
+	elseif s.u then
+		t.lettre = true
 		local img = Instance.new("ImageLabel")
 		img.Size = UDim2.fromScale(1, 1)
 		img.BackgroundTransparency = 1
-		img.Parent = f
-		arrondi(img, 8)
+		img.Parent = t.avatarBox
+		arrondi(img, 9)
 		if photos[s.u] then
 			img.Image = photos[s.u]
 		else
@@ -2921,46 +3248,397 @@ local function tuilePortrait(rang, s, estMoi, ordre)
 	else
 		local modeleTete = copieTeteBot(tostring(s.n))
 		if modeleTete then
-			vueTeteBot(f, modeleTete)
-		else -- perso pas encore visible : initiale en attendant (la tuile sera refaite dès que sa tête est visible)
-			lettre = true
-			texte(f, { Size = UDim2.fromScale(1, 1), Text = string.upper(string.sub(tostring(s.n), 1, 1)), Font = F.titre, TextSize = 22, TextColor3 = THEME.gris })
+			vueTeteBot(t.avatarBox, modeleTete)
+		else
+			t.lettre = true
+			texte(t.avatarBox, { Size = UDim2.fromScale(1, 1), Text = string.upper(string.sub(tostring(s.n), 1, 1)), Font = F.titre, TextSize = 22, TextColor3 = THEME.gris })
 		end
 	end
-	local r = texte(f, { Position = UDim2.fromOffset(4, 2), Size = UDim2.fromOffset(30, 14), Text = "#" .. rang, Font = F.titre, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 })
-	r.TextStrokeTransparency = 0.1
-	-- nombre de kills : à cheval sur le bas de la photo, jaune, gros contour noir
-	local k = texte(f, {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.fromOffset(taille + 20, 26),
-		Text = tostring(s.k), Font = F.titre, TextSize = estMoi and 26 or 22, TextColor3 = JAUNE_KILLS, ZIndex = 4,
-	})
-	local trait = Instance.new("UIStroke")
-	trait.Color = Color3.new(0, 0, 0)
-	trait.Thickness = estMoi and 3 or 2.5
-	trait.LineJoinMode = Enum.LineJoinMode.Round
-	trait.Parent = k
-	-- SÉRIE DE KILLS en cours (2026-12-07, clip du user) : badge « feu » (dégradé jaune -> rouge) « x3 » à cheval sur
-	-- le coin haut droit du portrait, visible dès 2 kills d'affilée ; il « saute » à chaque kill de plus (majPortraits)
-	local serie = arrondi(cadre(f, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(28, 19), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 5, Visible = false }), 9)
-	local feu = Instance.new("UIGradient")
-	feu.Rotation = 90
-	feu.Color = ColorSequence.new(Color3.fromRGB(255, 205, 60), Color3.fromRGB(235, 55, 35))
-	feu.Parent = serie
-	local bordFeu = Instance.new("UIStroke")
-	bordFeu.Color = Color3.new(0, 0, 0)
-	bordFeu.Thickness = 1.5
-	bordFeu.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	bordFeu.Parent = serie
-	local serieTxt = texte(serie, { Size = UDim2.fromScale(1, 1), Text = "", Font = F.titre, TextSize = 12, TextStrokeTransparency = 0.35, ZIndex = 6 })
-	local serieEchelle = Instance.new("UIScale")
-	serieEchelle.Parent = serie
-	return { f = f, r = r, k = k, lettre = lettre, serie = serie, serieTxt = serieTxt, serieEchelle = serieEchelle }
 end
 
--- les tuiles sont GARDÉES d'un score à l'autre (on ne change que le rang, les kills et l'ordre) : recréer les têtes
--- 3D à chaque kill les faisait clignoter (un ViewportFrame neuf est vide pendant une image ou deux)
-local tuiles = {} -- [clé joueur/bot .. "*" si c'est moi] = { f, r, k, lettre }
+local function tuilePortrait(s, estMoi)
+	local f = cadre(UI.portraits, {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(50, 50), BackgroundTransparency = 1, ZIndex = 5,
+	})
+	local cardScale = Instance.new("UIScale")
+	cardScale.Parent = f
+
+	local halo = arrondi(cadre(f, {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, 10, 1, 10), BackgroundColor3 = TOP_PAL.orVif, BackgroundTransparency = 1, ZIndex = 1,
+	}), 13)
+
+	local corps = arrondi(cadre(f, {
+		Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.06, ZIndex = 2,
+	}), 9)
+	local fondGrad = Instance.new("UIGradient")
+	fondGrad.Rotation = 90
+	fondGrad.Color = estMoi and GRAD_FOND_MOI or GRAD_FOND_NORM
+	fondGrad.Parent = corps
+
+	local trait = contour(corps, 2, Color3.new(0, 0, 0), 0.1)
+	trait.LineJoinMode = Enum.LineJoinMode.Round
+	local traitGrad = Instance.new("UIGradient")
+	traitGrad.Color = GRAD_BORD_NEUTRE
+	traitGrad.Parent = trait
+
+	local avatarClip = arrondi(cadre(corps, {
+		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 3,
+	}), 9)
+	local avatarBox = cadre(avatarClip, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 1 })
+	-- discret dégradé sombre en bas pour détacher les kills sur tous les avatars
+	local vignette = cadre(avatarClip, {
+		AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1),
+		Size = UDim2.fromScale(1, 0.44), BackgroundColor3 = Color3.fromRGB(10, 13, 22), ZIndex = 2,
+	})
+	do
+		local gv = Instance.new("UIGradient")
+		gv.Rotation = 90
+		gv.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.25) })
+		gv.Parent = vignette
+	end
+	local flashOverlay = cadre(avatarClip, {
+		Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, ZIndex = 3,
+	})
+	local eclat = cadre(avatarClip, {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(-0.5, 0, 0.5, 0),
+		Size = UDim2.new(0, 15, 1.9, 0), Rotation = 24,
+		BackgroundColor3 = TOP_PAL.orClair, BackgroundTransparency = 0.55, ZIndex = 4,
+	})
+
+	-- pastille de rang (#1 or, #2 argent, #3 bronze, #4+ ardoise)
+	local rangFond = arrondi(cadre(f, {
+		Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(0, 14), AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = THEME.fond, BackgroundTransparency = 0.08, ZIndex = 5,
+	}), 5)
+	do
+		local minR = Instance.new("UISizeConstraint")
+		minR.MinSize = Vector2.new(19, 14)
+		minR.Parent = rangFond
+		local padR = Instance.new("UIPadding")
+		padR.PaddingLeft = UDim.new(0, 4)
+		padR.PaddingRight = UDim.new(0, 4)
+		padR.Parent = rangFond
+		local layR = Instance.new("UIListLayout")
+		layR.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		layR.VerticalAlignment = Enum.VerticalAlignment.Center
+		layR.Parent = rangFond
+	end
+	local rangBord = contour(rangFond, 1.2, Color3.new(0, 0, 0), 0.12)
+	local rangScale = Instance.new("UIScale")
+	rangScale.Parent = rangFond
+	local r = texte(rangFond, {
+		Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X,
+		Text = "#1", Font = F.titre, TextSize = 10, ZIndex = 6,
+	})
+
+	-- repère instantané de ta propre carte ("YOU" cyan vif au-dessus de ton portrait)
+	local toiTag, toiTagScale
+	if estMoi then
+		toiTag = arrondi(cadre(f, {
+			Name = "YouTag", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -4),
+			Size = UDim2.fromOffset(28, 13), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 6,
+		}), 6)
+		local gYou = Instance.new("UIGradient")
+		gYou.Rotation = 90
+		gYou.Color = ColorSequence.new(Color3.fromRGB(124, 242, 255), Color3.fromRGB(24, 184, 255))
+		gYou.Parent = toiTag
+		local sYou = contour(toiTag, 1.8, Color3.new(0, 0, 0), 0.04)
+		sYou.LineJoinMode = Enum.LineJoinMode.Round
+		toiTagScale = Instance.new("UIScale")
+		toiTagScale.Parent = toiTag
+		texte(toiTag, {
+			Size = UDim2.fromScale(1, 1), Text = "YOU", Font = F.titre, TextSize = 8,
+			TextColor3 = TOP_PAL.encre, ZIndex = 7,
+		})
+	end
+
+	-- gros compteur de kills à cheval sur le bas de la carte
+	local k = texte(f, {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, 1), Size = UDim2.fromOffset(74, 28),
+		Text = tostring(s.k or 0), Font = F.titre, TextSize = estMoi and 24 or 22, TextColor3 = JAUNE_KILLS, ZIndex = 6,
+	})
+	local kStroke = Instance.new("UIStroke")
+	kStroke.Color = Color3.new(0, 0, 0)
+	kStroke.Thickness = estMoi and 3 or 2.6
+	kStroke.LineJoinMode = Enum.LineJoinMode.Round
+	kStroke.Parent = k
+	local kScale = Instance.new("UIScale")
+	kScale.Parent = k
+
+	local flammeCarte = creerFlammeCarte(f)
+	local couronne = creerCouronne(f)
+
+	local t = {
+		f = f, cardScale = cardScale, halo = halo, corps = corps, fondGrad = fondGrad,
+		trait = trait, traitGrad = traitGrad, avatarBox = avatarBox, flashOverlay = flashOverlay, eclat = eclat,
+		rangFond = rangFond, rangBord = rangBord, rangScale = rangScale, r = r,
+		toiTag = toiTag, toiTagScale = toiTagScale, k = k, kStroke = kStroke, kScale = kScale,
+		flamme = flammeCarte, couronne = couronne,
+		estMoi = estMoi, lettre = false, placee = false,
+		rang = nil, kills = nil, serieVal = 0, baseZ = estMoi and 6 or 5,
+		killPopFin = 0, haloAnimFin = 0, source = s,
+	}
+	remplirAvatar(t, s)
+	return t
+end
+
+-- État partagé entre majPortraits(), majBandeauObjectif() et la boucle d'animations Heartbeat
+local tuiles = {} -- [clé joueur/bot .. "*" si c'est moi] = tuile
 local separateur
+local dernierLeaderCle = nil
+local couronneClaimed = false
+local dernierEclatLeader = os.clock()
+local etatTension = { actif = false, restant = 99, ratio = 0, topKills = 0, obj = 40, leaderCle = nil, urgenceChrono = false }
+
+local function majBandeauObjectif()
+	if not UI.chrono then return end
+	local fin = ReplicatedStorage:GetAttribute("Fin") or 0
+	local obj = math.max(1, CFG.killsVictoire or 40)
+	local topKills = (S.scores[1] and tonumber(S.scores[1].k)) or 0
+	local restant = math.max(0, obj - topKills)
+	local seuil = math.min(5, math.max(2, math.floor(obj * 0.15)))
+	local matchPoint = (topKills > 0 and restant > 0 and restant <= seuil)
+	local ratio = math.clamp(topKills / obj, 0, 1)
+
+	etatTension.actif = matchPoint
+	etatTension.restant = restant
+	etatTension.ratio = ratio
+	etatTension.topKills = topKills
+	etatTension.obj = obj
+
+	local cibleLargeur = 248
+	local urgenceChrono = false
+	if fin > 0 then
+		local reste = math.max(0, math.ceil(fin - workspace:GetServerTimeNow()))
+		urgenceChrono = (reste > 0 and reste <= 30)
+		local chronoTxt = string.format("%d:%02d", reste // 60, reste % 60)
+		local colChrono = urgenceChrono and "#FF5666" or "#FFFFFF"
+		if matchPoint then
+			local mp = (restant == 1) and "MATCH POINT" or (tostring(restant) .. " LEFT")
+			UI.chrono.Text = string.format("<font color=\"%s\">%s</font>  <font color=\"#7888A8\">•</font>  <font color=\"#FFC824\">%s</font>", colChrono, chronoTxt, mp)
+			cibleLargeur = 266
+		else
+			UI.chrono.Text = string.format("<font color=\"%s\">%s</font>  <font color=\"#7888A8\">•</font>  FIRST TO <font color=\"#FFD60A\">%d</font>", colChrono, chronoTxt, obj)
+			cibleLargeur = 260
+		end
+	else
+		if matchPoint then
+			if restant == 1 then
+				UI.chrono.Text = "<font color=\"#FF5666\">MATCH POINT</font>  <font color=\"#8C9AB8\">•</font>  <font color=\"#FFD60A\">1 KILL LEFT</font>"
+			else
+				UI.chrono.Text = string.format("<font color=\"#FF9828\">FINAL STRETCH</font>  <font color=\"#8C9AB8\">•</font>  <font color=\"#FFD60A\">%d</font> TO WIN", restant)
+			end
+			cibleLargeur = 272
+		else
+			UI.chrono.Text = "FIRST TO <font color=\"#FFD60A\">" .. tostring(obj) .. "</font> KILLS"
+			cibleLargeur = 244
+		end
+	end
+	etatTension.urgenceChrono = urgenceChrono
+
+	UI.objectifBarreGrad.Color = (matchPoint or urgenceChrono) and GRAD_OBJ_TENSION or GRAD_OBJ_OR
+	UI.objectifEtincelle.Visible = ratio > 0.02
+	if math.abs(UI.objectif.Size.X.Offset - cibleLargeur) > 2 then
+		TweenService:Create(UI.objectif, TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Size = UDim2.fromOffset(cibleLargeur, 26),
+		}):Play()
+		UI.objectifLueur.Size = UDim2.fromOffset(cibleLargeur + 10, 32)
+	end
+	if math.abs(UI.objectifBarre.Size.X.Scale - ratio) > 0.002 then
+		TweenService:Create(UI.objectifBarre, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Size = UDim2.fromScale(ratio, 1),
+		}):Play()
+	end
+end
+
+local function appliquerStyleRang(t, rang, estMoi, anime)
+	local estLeader = (rang == 1)
+	local taille = estLeader and (estMoi and 60 or 58) or (estMoi and 54 or 50)
+	local kSize = estLeader and 26 or (estMoi and 24 or 22)
+	t.baseZ = estLeader and 7 or (estMoi and 6 or 5)
+	if t.f.ZIndex < 8 then t.f.ZIndex = t.baseZ end
+
+	-- taille de carte fluide (jamais de recréation)
+	local cibleTaille = UDim2.fromOffset(taille, taille)
+	if anime and t.placee and t.f.Size ~= cibleTaille then
+		TweenService:Create(t.f, TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = cibleTaille }):Play()
+	else
+		t.f.Size = cibleTaille
+	end
+	t.k.TextSize = kSize
+	t.kStroke.Thickness = (estLeader or estMoi) and 3 or 2.6
+
+	-- fond & bordure selon la hiérarchie (#1 Or royal, Toi Cyan vif, #2 Argent, #3 Bronze, autres Ardoise)
+	if estLeader then
+		t.fondGrad.Color = GRAD_FOND_OR
+		t.trait.Thickness = 2.8
+		t.trait.Color = Color3.new(1, 1, 1)
+		t.trait.Transparency = 0
+		t.traitGrad.Color = GRAD_BORD_OR
+		if os.clock() >= (t.haloAnimFin or 0) then
+			t.halo.BackgroundColor3 = TOP_PAL.orVif
+			t.halo.BackgroundTransparency = 0.64
+		end
+	elseif estMoi then
+		t.fondGrad.Color = GRAD_FOND_MOI
+		t.trait.Thickness = 2.6
+		t.trait.Color = Color3.new(1, 1, 1)
+		t.trait.Transparency = 0
+		t.traitGrad.Color = GRAD_BORD_CYAN
+		t.halo.BackgroundColor3 = TOP_PAL.cyanVif
+		t.halo.BackgroundTransparency = 0.72
+	elseif rang == 2 then
+		t.fondGrad.Color = GRAD_FOND_NORM
+		t.trait.Thickness = 1.9
+		t.trait.Color = TOP_PAL.argentBord
+		t.trait.Transparency = 0.1
+		t.traitGrad.Color = GRAD_BORD_NEUTRE
+		t.halo.BackgroundTransparency = 1
+	elseif rang == 3 then
+		t.fondGrad.Color = GRAD_FOND_NORM
+		t.trait.Thickness = 1.9
+		t.trait.Color = TOP_PAL.bronzeBord
+		t.trait.Transparency = 0.1
+		t.traitGrad.Color = GRAD_BORD_NEUTRE
+		t.halo.BackgroundTransparency = 1
+	else
+		t.fondGrad.Color = GRAD_FOND_NORM
+		t.trait.Thickness = 1.8
+		t.trait.Color = Color3.new(0, 0, 0)
+		t.trait.Transparency = 0.12
+		t.traitGrad.Color = GRAD_BORD_NEUTRE
+		t.halo.BackgroundTransparency = 1
+	end
+
+	-- pastille de rang (#1 / #2 / #3 / #4+)
+	t.r.Text = "#" .. tostring(rang)
+	if rang == 1 then
+		t.rangFond.BackgroundColor3 = TOP_PAL.orVif
+		t.rangFond.BackgroundTransparency = 0
+		t.r.TextColor3 = TOP_PAL.encre
+		t.rangBord.Color = Color3.fromRGB(120, 68, 8)
+	elseif rang == 2 then
+		t.rangFond.BackgroundColor3 = TOP_PAL.argent
+		t.rangFond.BackgroundTransparency = 0
+		t.r.TextColor3 = TOP_PAL.encre
+		t.rangBord.Color = Color3.fromRGB(52, 62, 82)
+	elseif rang == 3 then
+		t.rangFond.BackgroundColor3 = TOP_PAL.bronze
+		t.rangFond.BackgroundTransparency = 0
+		t.r.TextColor3 = TOP_PAL.encre
+		t.rangBord.Color = Color3.fromRGB(82, 42, 16)
+	else
+		t.rangFond.BackgroundColor3 = THEME.fond
+		t.rangFond.BackgroundTransparency = 0.1
+		t.r.TextColor3 = THEME.texte
+		t.rangBord.Color = Color3.new(0, 0, 0)
+	end
+
+	t.couronne.cadre.Visible = estLeader
+end
+
+local function animerPopKill(t, delta)
+	local estMoi = t.estMoi
+	t.killPopFin = os.clock() + (estMoi and 0.38 or 0.30)
+	t.kScale.Scale = estMoi and 1.75 or 1.48
+	TweenService:Create(t.kScale, TweenInfo.new(estMoi and 0.34 or 0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	t.k.TextColor3 = Color3.new(1, 1, 1)
+	TweenService:Create(t.k, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { TextColor3 = JAUNE_KILLS }):Play()
+	t.cardScale.Scale = estMoi and 1.13 or 1.07
+	TweenService:Create(t.cardScale, TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	t.flashOverlay.BackgroundColor3 = estMoi and TOP_PAL.cyanClair or TOP_PAL.orClair
+	t.flashOverlay.BackgroundTransparency = estMoi and 0.4 or 0.62
+	TweenService:Create(t.flashOverlay, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 }):Play()
+	if estMoi then
+		balayerEclat(t)
+		if t.toiTagScale then
+			t.toiTagScale.Scale = 1.32
+			TweenService:Create(t.toiTagScale, TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		end
+		local plus = texte(t.f, {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 18, 1, -2), Size = UDim2.fromOffset(30, 16),
+			Text = "+" .. tostring(math.max(1, delta or 1)), Font = F.titre, TextSize = 13, TextColor3 = TOP_PAL.cyanClair, ZIndex = 9,
+		})
+		local ps = Instance.new("UIStroke")
+		ps.Thickness = 1.6
+		ps.LineJoinMode = Enum.LineJoinMode.Round
+		ps.Parent = plus
+		TweenService:Create(plus, TweenInfo.new(0.42, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Position = UDim2.new(0.5, 22, 1, -20), TextTransparency = 1,
+		}):Play()
+		TweenService:Create(ps, TweenInfo.new(0.42), { Transparency = 1 }):Play()
+		Debris:AddItem(plus, 0.45)
+	elseif t.rang == 1 then
+		balayerEclat(t)
+	end
+end
+
+local function animerPriseCouronne(t)
+	local cr = t.couronne
+	cr.cadre.Visible = true
+	cr.animFin = os.clock() + 0.46
+	t.haloAnimFin = os.clock() + 0.52
+	cr.echelle.Scale = 0.15
+	cr.cadre.Rotation = cr.baseRot - 26
+	cr.cadre.Position = cr.basePos + UDim2.fromOffset(0, -16)
+	TweenService:Create(cr.echelle, TweenInfo.new(0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	TweenService:Create(cr.cadre, TweenInfo.new(0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		Rotation = cr.baseRot, Position = cr.basePos,
+	}):Play()
+	t.halo.BackgroundColor3 = TOP_PAL.orClair
+	t.halo.BackgroundTransparency = 0.22
+	TweenService:Create(t.halo, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		BackgroundColor3 = TOP_PAL.orVif, BackgroundTransparency = 0.64,
+	}):Play()
+	eclatCouronne(t.f, t.estMoi and 9 or 7)
+	balayerEclat(t)
+end
+
+local function majFlammeCarte(t, sv)
+	local fl = t.flamme
+	local actif = sv >= 2
+	fl.cadre.Visible = actif
+	if not actif then
+		t.serieVal = sv
+		return
+	end
+	local palier = (sv >= 6 and 3) or (sv >= 4 and 2) or 1
+	local p = PALETTES_FLAMME[palier]
+	fl.palier = palier
+	fl.txt.Text = "x" .. tostring(sv)
+	fl.txt.TextColor3 = p.pillTexte
+	fl.pill.BackgroundColor3 = p.pillFond
+	fl.pillBord.Color = p.pillBord
+	fl.aura.BackgroundTransparency = p.auraTrans
+	for idx, couche in ipairs(fl.couches) do
+		local col = p.couleurs[idx]
+		couche.rond.BackgroundColor3 = col
+		couche.pointe.BackgroundColor3 = col
+	end
+	if sv > (t.serieVal or 0) then
+		fl.echelle.Scale = p.echelle * 1.52
+		TweenService:Create(fl.echelle, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = p.echelle }):Play()
+		for _ = 1, (palier >= 2 and 4 or 2) do etincelleFlamme(fl, palier) end
+	else
+		fl.echelle.Scale = p.echelle
+	end
+	t.serieVal = sv
+end
+
+local function majAvatarsManquants()
+	for _, t in pairs(tuiles) do
+		if t.lettre and t.source then
+			local s = t.source
+			local jU = s.u and Players:GetPlayerByUserId(s.u)
+			if (not s.u and copieTeteBot(tostring(s.n))) or (jU and jU.Character and jU.Character:FindFirstChild("Head")) then
+				remplirAvatar(t, s)
+			end
+		end
+	end
+end
+
 local function majPortraits()
 	local monRang
 	for i, s in ipairs(S.scores) do
@@ -2968,50 +3646,266 @@ local function majPortraits()
 	end
 	local voulues = {}
 	for i = 1, math.min(5, #S.scores) do
-		table.insert(voulues, { i, S.scores[i], i == monRang, i })
+		table.insert(voulues, { i, S.scores[i], i == monRang })
 	end
-	if monRang and monRang > 5 then
-		table.insert(voulues, { monRang, S.scores[monRang], true, 7 })
+	local avecSep = (monRang ~= nil and monRang > 5)
+	if avecSep then
+		table.insert(voulues, { monRang, S.scores[monRang], true })
 	end
+
+	-- calcul précis des positions X centrées pour glissements fluides lors des dépassements
+	local GAP = 13
+	local SEP_ESPACE = 16
+	local largeurs = {}
+	local totalW = 0
+	for idx, v in ipairs(voulues) do
+		local rang, estMoi = v[1], v[3]
+		local w = (rang == 1) and (estMoi and 60 or 58) or (estMoi and 54 or 50)
+		largeurs[idx] = w
+		totalW += w
+		if idx > 1 then
+			totalW += (avecSep and idx == #voulues) and (GAP + SEP_ESPACE) or GAP
+		end
+	end
+
+	local curseurX = -totalW * 0.5
+	local sepX = nil
 	local gardees = {}
-	for _, v in ipairs(voulues) do
-		local rang, s, estMoi, ordre = v[1], v[2], v[3], v[4]
+	local leaderCleActuel = nil
+
+	for idx, v in ipairs(voulues) do
+		local rang, s, estMoi = v[1], v[2], v[3]
+		local w = largeurs[idx]
+		if idx > 1 then
+			if avecSep and idx == #voulues then
+				sepX = curseurX + (GAP + SEP_ESPACE) * 0.5
+				curseurX += GAP + SEP_ESPACE
+			else
+				curseurX += GAP
+			end
+		end
+		local centreX = curseurX + w * 0.5
+		curseurX += w
+		-- alignement bas commun : le #1 domine légèrement vers le haut
+		local centreY = (rang == 1) and -3 or (estMoi and -1 or 1)
+		local posCible = UDim2.new(0.5, centreX, 0.5, centreY)
+
 		local cle = (s.u and ("u" .. s.u) or ("n" .. tostring(s.n))) .. (estMoi and "*" or "")
+		if rang == 1 then leaderCleActuel = cle end
+
 		local t = tuiles[cle]
-		local jU = t and t.lettre and s.u and Players:GetPlayerByUserId(s.u)
-		if t and t.lettre and ((not s.u and copieTeteBot(tostring(s.n))) or (jU and jU.Character and jU.Character:FindFirstChild("Head"))) then -- la tête est enfin visible
-			t.f:Destroy()
-			t = nil
+		local nouvelle = false
+		if not t then
+			t = tuilePortrait(s, estMoi)
+			nouvelle = true
+		else
+			t.source = s
+			if t.lettre then
+				local jU = s.u and Players:GetPlayerByUserId(s.u)
+				if (not s.u and copieTeteBot(tostring(s.n))) or (jU and jU.Character and jU.Character:FindFirstChild("Head")) then
+					remplirAvatar(t, s)
+				end
+			end
 		end
-		if not t then t = tuilePortrait(rang, s, estMoi, ordre) end
-		t.f.LayoutOrder = ordre
-		t.r.Text = "#" .. rang
-		t.k.Text = tostring(s.k)
-		local sv = tonumber(s.s) or 0 -- série de kills en cours (serveur, publierScores)
-		t.serie.Visible = sv >= 2
-		t.serieTxt.Text = "x" .. sv
-		if sv >= 2 and sv > (t.serieVal or 0) then
-			t.serieEchelle.Scale = 1.6
-			TweenService:Create(t.serieEchelle, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+
+		local ancienRang = t.rang
+		local anciensKills = t.kills
+		local nvKills = tonumber(s.k) or 0
+		local depassement = (not nouvelle and ancienRang ~= nil and rang < ancienRang)
+		local chute = (not nouvelle and ancienRang ~= nil and rang > ancienRang)
+
+		t.rang = rang
+		t.kills = nvKills
+		t.k.Text = tostring(nvKills)
+		appliquerStyleRang(t, rang, estMoi, not nouvelle)
+
+		if nouvelle then
+			t.f.Position = posCible
+			t.placee = true
+			if next(tuiles) ~= nil then
+				t.cardScale.Scale = 0.45
+				TweenService:Create(t.cardScale, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+			end
+		elseif t.f.Position ~= posCible then
+			if depassement then
+				t.f.ZIndex = 9
+				t.rangScale.Scale = 1.5
+				TweenService:Create(t.rangScale, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+				TweenService:Create(t.f, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = posCible }):Play()
+				task.delay(0.35, function()
+					if t.f and t.f.Parent then t.f.ZIndex = t.baseZ end
+				end)
+			elseif chute then
+				TweenService:Create(t.f, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = posCible }):Play()
+			else
+				TweenService:Create(t.f, TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = posCible }):Play()
+			end
 		end
-		t.serieVal = sv
+
+		if not nouvelle and anciensKills ~= nil and nvKills > anciensKills then
+			animerPopKill(t, nvKills - anciensKills)
+		end
+
+		majFlammeCarte(t, tonumber(s.s) or 0)
+
+		-- prise de 1re place : pop de la couronne + éclat doré
+		if rang == 1 then
+			local priseTrone = (dernierLeaderCle ~= nil and cle ~= dernierLeaderCle)
+				or (not couronneClaimed and nvKills > 0)
+			if nvKills > 0 then couronneClaimed = true end
+			if priseTrone then
+				animerPriseCouronne(t)
+			end
+		end
+
 		gardees[cle] = t
 	end
+
 	for cle, t in pairs(tuiles) do
-		if not gardees[cle] then t.f:Destroy() end
+		if not gardees[cle] then
+			TweenService:Create(t.cardScale, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.2 }):Play()
+			Debris:AddItem(t.f, 0.18)
+		end
 	end
 	tuiles = gardees
-	local avecSep = monRang ~= nil and monRang > 5
-	if avecSep and not separateur then
-		separateur = cadre(UI.portraits, { Size = UDim2.fromOffset(2, 36), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.6, LayoutOrder = 6 })
+	dernierLeaderCle = leaderCleActuel
+	etatTension.leaderCle = leaderCleActuel
+
+	if avecSep and sepX then
+		if not separateur then
+			separateur = arrondi(cadre(UI.portraits, {
+				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, sepX, 0.5, 0),
+				Size = UDim2.fromOffset(3, 34), BackgroundColor3 = TOP_PAL.cyanClair, BackgroundTransparency = 0.45, ZIndex = 3,
+			}), 2)
+		else
+			TweenService:Create(separateur, TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Position = UDim2.new(0.5, sepX, 0.5, 0),
+			}):Play()
+		end
 	elseif not avecSep and separateur then
 		separateur:Destroy()
 		separateur = nil
 	end
+
+	majBandeauObjectif()
 end
+
+-- Boucle légère d'animations vivantes : couronne #1, reflet doré, flammes de série, tension Match Point
+RunService.Heartbeat:Connect(function()
+	if not UI.haut.Visible then return end
+	local now = os.clock()
+	local tension = etatTension.actif
+	local restant = etatTension.restant
+	local pulsRapide = (restant <= 1 and 7.5) or (restant <= 3 and 5.4) or 3.8
+
+	for _, t in pairs(tuiles) do
+		if t.f and t.f.Parent then
+			-- 1. Mise en valeur vivante du #1 (couronne en biais, reflet doré, aura Match Point)
+			if t.rang == 1 then
+				t.traitGrad.Rotation = (now * 78) % 360
+				local cr = t.couronne
+				if cr.cadre.Visible and now >= cr.animFin then
+					local osc = math.sin(now * 2.7)
+					local bob = math.sin(now * 3.4) * 1.4
+					cr.cadre.Rotation = cr.baseRot + osc * 3.4
+					cr.cadre.Position = cr.basePos + UDim2.fromOffset(0, bob)
+					cr.lueur.BackgroundTransparency = 0.62 + 0.14 * math.sin(now * 4.2)
+				end
+				if now >= cr.prochainScint then
+					cr.prochainScint = now + 1.55 + math.random() * 1.1
+					cr.etoile.Rotation = math.random(-25, 25)
+					cr.etoileEchelle.Scale = 0
+					TweenService:Create(cr.etoileEchelle, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1.15 }):Play()
+					task.delay(0.2, function()
+						if cr.etoileEchelle and cr.etoileEchelle.Parent then
+							TweenService:Create(cr.etoileEchelle, TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0 }):Play()
+						end
+					end)
+				end
+				if now - dernierEclatLeader >= 2.8 then
+					dernierEclatLeader = now
+					balayerEclat(t)
+				end
+				if now >= (t.haloAnimFin or 0) then
+					if tension then
+						local p = 0.5 + 0.5 * math.sin(now * pulsRapide)
+						t.halo.BackgroundColor3 = TOP_PAL.orVif:Lerp(TOP_PAL.matchRouge, restant <= 1 and (0.35 + 0.55 * p) or (0.15 + 0.35 * p))
+						t.halo.BackgroundTransparency = (restant <= 1 and 0.24 or 0.38) + (1 - p) * 0.32
+						if restant <= 3 and now >= (t.killPopFin or 0) then
+							t.kScale.Scale = 1 + p * (restant <= 1 and 0.085 or 0.05)
+						end
+					else
+						t.halo.BackgroundColor3 = TOP_PAL.orVif
+						t.halo.BackgroundTransparency = 0.62 + 0.1 * math.sin(now * 2.8)
+						if now >= (t.killPopFin or 0) and t.kScale.Scale ~= 1 then
+							t.kScale.Scale = 1
+						end
+					end
+				end
+			elseif t.estMoi then
+				t.traitGrad.Rotation = (now * 48) % 360
+				if now >= (t.killPopFin or 0) and t.kScale.Scale ~= 1 then t.kScale.Scale = 1 end
+			else
+				if now >= (t.killPopFin or 0) and t.kScale.Scale ~= 1 then t.kScale.Scale = 1 end
+			end
+
+			-- 2. Flammes vivantes de Kill Streak (ondulation + étincelles selon le palier)
+			local fl = t.flamme
+			if fl.cadre.Visible then
+				local p = PALETTES_FLAMME[fl.palier] or PALETTES_FLAMME[1]
+				local temps = now + fl.phase
+				for kIdx, couche in ipairs(fl.couches) do
+					local ang = temps * p.vitesse - kIdx * 0.58
+					local s = math.sin(ang)
+					couche.pointe.Rotation = 38 + s * (8 * p.amp)
+					couche.pointe.Position = couche.basePos + UDim2.fromOffset(s * 1.1 * p.amp, -math.abs(math.sin(ang * 0.72 + 1)) * 1.1 * p.amp)
+					local dim = couche.taille * (1 + 0.09 * p.amp * math.sin(temps * (p.vitesse * 1.45) - kIdx))
+					couche.pointe.Size = UDim2.fromOffset(dim, dim)
+				end
+				if fl.palier >= 2 then
+					fl.aura.BackgroundTransparency = p.auraTrans + 0.12 * math.sin(now * (fl.palier >= 3 and 9 or 5.5))
+				end
+				if now >= fl.prochaine then
+					fl.prochaine = now + p.rythmeEtincelle * (0.75 + math.random() * 0.5)
+					etincelleFlamme(fl, fl.palier)
+				end
+			end
+		end
+	end
+
+	-- 3. Pulsation de tension sur le bandeau d'objectif / Match Point
+	if tension or etatTension.urgenceChrono then
+		local p = 0.5 + 0.5 * math.sin(now * pulsRapide)
+		local critique = (restant <= 1) or etatTension.urgenceChrono
+		UI.objectifTrait.Color = TOP_PAL.matchOrange:Lerp(TOP_PAL.matchRouge, critique and (0.4 + 0.6 * p) or (0.1 + 0.4 * p))
+		UI.objectifTrait.Transparency = 0.04
+		UI.objectifLueur.BackgroundColor3 = critique and TOP_PAL.matchRouge or TOP_PAL.matchOrange
+		UI.objectifLueur.BackgroundTransparency = (critique and 0.45 or 0.62) + (1 - p) * 0.32
+		UI.objectifEchelle.Scale = critique and (1 + p * 0.032) or (1 + p * 0.014)
+	else
+		if UI.objectifTrait.Color ~= Color3.new(0, 0, 0) then
+			UI.objectifTrait.Color = Color3.new(0, 0, 0)
+			UI.objectifTrait.Transparency = 0.1
+		end
+		if UI.objectifLueur.BackgroundTransparency < 1 then UI.objectifLueur.BackgroundTransparency = 1 end
+		if UI.objectifEchelle.Scale ~= 1 then UI.objectifEchelle.Scale = 1 end
+	end
+end)
+
 ReplicatedStorage:GetAttributeChangedSignal("Carte"):Connect(function() -- nouvelle game : on repart de tuiles neuves
 	for _, t in pairs(tuiles) do t.f:Destroy() end
 	tuiles = {}
+	if separateur then
+		separateur:Destroy()
+		separateur = nil
+	end
+	dernierLeaderCle = nil
+	couronneClaimed = false
+	etatTension.actif = false
+	etatTension.restant = 99
+	etatTension.ratio = 0
+	UI.objectifBarre.Size = UDim2.fromScale(0, 1)
+	UI.objectifEtincelle.Visible = false
 end)
 
 local function lireScores()
@@ -3022,6 +3916,9 @@ local function lireScores()
 end
 ReplicatedStorage:GetAttributeChangedSignal("Scores"):Connect(lireScores)
 lireScores()
+TOP_HUD.majBandeau = majBandeauObjectif
+TOP_HUD.majAvatars = majAvatarsManquants
+end
 
 ---------------------------------------------------------------------------
 -- VUE FPS (arme + bras)
@@ -3030,12 +3927,14 @@ lireScores()
 local function detruireVue(ranger)
 	local function effacerSortante()
 		if S.vueSortante then
+			if animsSkins and animsSkins.nettoyer then pcall(animsSkins.nettoyer, S.vueSortante) end
 			S.vueSortante.modele:Destroy()
 			S.vueSortante = nil
 		end
 	end
 	if not ranger then effacerSortante() end
 	if S.vue then
+		if animsSkins and animsSkins.nettoyer then pcall(animsSkins.nettoyer, S.vue) end
 		if ranger and S.vue.aDejaBouge then
 			effacerSortante()
 			S.vue.sortieDebut = os.clock()
@@ -3062,7 +3961,9 @@ local function construireVue(outil)
 	local m = Instance.new("Model")
 	m.Name = "ArenaVueArme"
 	local parts = {}
-	local bout, poignee
+	local bout, poignee, compteurEcran
+	local estRGX = (outil.Name == "Sheriff") and (modele:GetAttribute("EstRGX") == true or (modele:FindFirstChild("Aile_Gauche", true) ~= nil and modele:FindFirstChild("Shroud_Haut", true) ~= nil))
+	local accentRGX = modele:GetAttribute("AccentRGX") or Color3.fromRGB(43, 255, 110)
 	local reflets, brillants, eclats = {}, {}, {}
 	-- le couteau est tourné dans la main (voir COUTEAU_ROT) ; le Sheriff garde son orientation
 	local rotModele = (outil.Name == "Knife") and COUTEAU_ROT or CFrame.new()
@@ -3100,6 +4001,12 @@ local function construireVue(outil)
 				end
 			end
 			table.insert(parts, { p = c, o = o, nom = p.Name })
+			if p.Name == "Compteur_Ecran" then
+				compteurEcran = c
+				if animsSkins and animsSkins.construireCompteur then
+					pcall(animsSkins.construireCompteur, c, accentRGX, joueur:GetAttribute("KillStreakPersistant") or 0)
+				end
+			end
 			if p == handle then
 				bout = c:FindFirstChild("Bout")
 				poignee = c
@@ -3298,6 +4205,7 @@ local function construireVue(outil)
 	S.vue = {
 		modele = m, parts = parts, type = outil.Name, bout = bout, debut = debut,
 		poignee = poignee, reflets = reflets, brillants = brillants, eclats = eclats, pivot = pivot,
+		estRGX = estRGX, accentRGX = accentRGX, compteurEcran = compteurEcran,
 		-- les deux armes sortent dans la main DROITE (c'est elle qui lance le couteau en l'air) ;
 		-- avant, le couteau partait de la main gauche : sa lame apparaissait en bas à gauche à la sortie
 		porteur = "droite",
@@ -3307,7 +4215,8 @@ local function construireVue(outil)
 	-- cache tout jusqu'au premier calcul de position (évite un flash à l'origine)
 	for _, piece in ipairs(parts) do piece.p.CFrame = camera.CFrame * CFrame.new(0, -50, 0) end
 	if jouerGeste then
-		jouerGeste((outil.Name == "Knife") and "sortieCouteau" or "sortieSheriff", debut)
+		local nomSortie = (outil.Name == "Knife") and "sortieCouteau" or (estRGX and "sortieSheriffRGX" or "sortieSheriff")
+		jouerGeste(nomSortie, debut)
 	end
 end
 
@@ -3325,8 +4234,8 @@ local function equiper(outil)
 	S.outil = outil
 	S.coupDebut = nil
 	construireVue(outil)
-	-- couteau : ses sons sont joués par le geste de sortie lui-même (GESTES.sortieCouteau.sons), aux moments de la vidéo
-	if outil.Name ~= "Knife" then jouerSon("sortir") end
+	-- couteau : ses sons sont joués par le geste de sortie lui-même ; RGX : son dédié joué par AnimsSkins
+	if outil.Name ~= "Knife" and not (S.vue and S.vue.estRGX) then jouerSon("sortir") end
 	majMunitions()
 	-- RECHARGE AUTO (demande du user 2026-12-07) : on ressort le revolver à 0 balle (ex. vidé, couteau, retour) ->
 	-- il se recharge tout seul, juste après l'animation de sortie
@@ -3400,6 +4309,75 @@ local function flash(position, petit, echelle)
 	Debris:AddItem(fumee, 0.55)
 end
 
+local function flashRGX(position, couleur, echelle)
+	local col = (typeof(couleur) == "Color3") and couleur or Color3.fromRGB(43, 255, 110)
+	local k = echelle or 1
+	local core = partieEffet(Vector3.one * (0.20 * k), CFrame.new(position), col:Lerp(Color3.new(1, 1, 1), 0.72), Enum.Material.Neon, Enum.PartType.Ball)
+	local l = Instance.new("PointLight")
+	l.Range = 13
+	l.Brightness = 3.2
+	l.Color = col
+	l.Parent = core
+	TweenService:Create(core, TweenInfo.new(0.065, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Transparency = 1, Size = Vector3.one * (0.48 * k),
+	}):Play()
+	Debris:AddItem(core, 0.08)
+
+	-- 2 lames en croix cyber stylisées (orientées face caméra, courtes pour ne jamais gêner le viseur)
+	local camRot = camera.CFrame.Rotation
+	local baseRot = math.random() * math.pi
+	for i = 0, 1 do
+		local blade = partieEffet(
+			Vector3.new(0.62 * k, 0.055 * k, 0.055 * k),
+			CFrame.new(position) * camRot * CFrame.Angles(0, 0, baseRot + i * math.pi * 0.5),
+			col,
+			Enum.Material.Neon
+		)
+		TweenService:Create(blade, TweenInfo.new(0.06, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Transparency = 1, Size = Vector3.new(0.95 * k, 0.015 * k, 0.015 * k),
+		}):Play()
+		Debris:AddItem(blade, 0.075)
+	end
+
+	-- Anneau énergétique cyber fin
+	local anneau = partieEffet(
+		Vector3.new(0.03 * k, 0.24 * k, 0.24 * k),
+		CFrame.new(position) * camRot * CFrame.Angles(0, math.pi * 0.5, 0),
+		col,
+		Enum.Material.Neon,
+		Enum.PartType.Cylinder
+	)
+	anneau.Transparency = 0.2
+	TweenService:Create(anneau, TweenInfo.new(0.085, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Transparency = 1, Size = Vector3.new(0.015 * k, 0.72 * k, 0.72 * k),
+	}):Play()
+	Debris:AddItem(anneau, 0.1)
+end
+
+local function ejecterEtincellesRGX(cfBarillet, couleur)
+	local col = (typeof(couleur) == "Color3") and couleur or Color3.fromRGB(43, 255, 110)
+	local basePos = cfBarillet.Position
+	for i = 1, 7 do
+		local p = Instance.new("Part")
+		p.Size = Vector3.new(0.035, 0.035, 0.11)
+		p.CFrame = CFrame.new(basePos) * CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6)
+		p.Color = (i % 2 == 0) and col:Lerp(Color3.new(1, 1, 1), 0.45) or col
+		p.Material = Enum.Material.Neon
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Massless = true
+		p.Parent = effetsLocaux
+		p.AssemblyLinearVelocity = camera.CFrame.RightVector * (-1.8 - math.random() * 1.4)
+			+ camera.CFrame.LookVector * (-0.8 + math.random() * 0.9)
+			+ Vector3.new(0, 0.8 - math.random() * 2.2, 0)
+		p.AssemblyAngularVelocity = Vector3.new(math.random(-18, 18), math.random(-18, 18), math.random(-18, 18))
+		TweenService:Create(p, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Transparency = 1 }):Play()
+		Debris:AddItem(p, 0.5)
+	end
+end
+
 local function impact(point, normale, inst, chair)
 	if chair then
 		local p = partieEffet(Vector3.new(0.4, 0.4, 0.4), CFrame.new(point), Color3.fromRGB(170, 20, 20), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
@@ -3445,10 +4423,12 @@ local paramsSortieVisu = RaycastParams.new()
 paramsSortieVisu.FilterType = Enum.RaycastFilterType.Include
 pcall(function() paramsSortieVisu.CollisionGroup = "ArenaRayonTir" end)
 
-local function prendreTrainee()
+local function prendreTrainee(couleur)
 	local p = table.remove(reserveTrainees)
 	if not p or not p.Parent then
-		p = partieEffet(Vector3.new(0.07, 0.07, 1), LOIN, Color3.fromRGB(255, 225, 160))
+		p = partieEffet(Vector3.new(0.07, 0.07, 1), LOIN, couleur or Color3.fromRGB(255, 225, 160))
+	else
+		p.Color = couleur or Color3.fromRGB(255, 225, 160)
 	end
 	return p
 end
@@ -3510,12 +4490,12 @@ local function resoudreBalle(res, vel, puissance)
 end
 
 -- origine/dir = le vrai départ de la balle (caméra du tireur) ; depart = bout du canon (pour dessiner la traînée)
-local function lancerBalleVisu(origine, dir, depart, tireur)
+local function lancerBalleVisu(origine, dir, depart, tireur, couleurTrainee)
 	local B = reglagesBalle()
 	local debug = joueur:GetAttribute("DebugBalles") == true
 	table.insert(ballesVisu, {
 		pos = origine, vel = dir.Unit * B.VITESSE, t = 0, dist = 0, ricochets = 0, puissance = B.PENETRATION,
-		exclus = { camera, effetsLocaux, tireur }, trainee = prendreTrainee(), avant = depart or origine,
+		exclus = { camera, effetsLocaux, tireur }, trainee = prendreTrainee(couleurTrainee), avant = depart or origine,
 		chemin = debug and { origine } or nil,
 	})
 end
@@ -3652,7 +4632,8 @@ local function tirer()
 	S.inspectDebut = nil
 	if S.vue then
 		S.vue.tirImpulsion = true -- recul en ressort (poids de l'arme), voir le render
-		S.vue.chien = 0           -- le chien s'abat
+		S.vue.chien = S.vue.estRGX and -0.24 or 0 -- le chien percute net avant de se réarmer
+		if S.vue.estRGX then S.vue.chienCible = 0.44 end
 	end
 	if S.geste and S.geste.def.annulable then S.geste.annuleA = os.clock() end
 	S.sprintBloque = t + 0.45
@@ -3674,10 +4655,16 @@ local function tirer()
 	S.recul = 1
 	S.bloom = math.min(S.bloom + 0.02, 0.06)
 	S.secousse = 0.5
-	jouerSon("tir")
+	if not (S.vue and S.vue.estRGX) then jouerSon("tir") end
 	local depart = (S.vue and S.vue.bout) and S.vue.bout.WorldPosition or origine
-	lancerBalleVisu(origine, dir, depart, joueur.Character)
-	flash(depart, true, (S.vue and S.vue.bout) and ECHELLE_VUE or 1) -- flamme à l'échelle de l'arme FPS
+	if S.vue and S.vue.estRGX then
+		local colRGX = S.vue.accentRGX or Color3.fromRGB(43, 255, 110)
+		lancerBalleVisu(origine, dir, depart, joueur.Character, colRGX:Lerp(Color3.new(1, 1, 1), 0.35))
+		flashRGX(depart, colRGX, (S.vue and S.vue.bout) and ECHELLE_VUE or 1)
+	else
+		lancerBalleVisu(origine, dir, depart, joueur.Character)
+		flash(depart, true, (S.vue and S.vue.bout) and ECHELLE_VUE or 1) -- flamme à l'échelle de l'arme FPS
+	end
 end
 
 local function couteau()
@@ -4254,6 +5241,54 @@ end)
 if UI.boutonSlot1 then UI.boutonSlot1.Activated:Connect(function() equiperNom("Sheriff") end) end
 if UI.boutonSlot2 then UI.boutonSlot2.Activated:Connect(function() equiperNom("Knife") end) end
 
+-- Synchronisation temps réel du COMPTEUR DE KILL STREAK PERSISTANT RGX (vue FPS + modèles 3e personne)
+S.killStreakPersistant = tonumber(joueur:GetAttribute("KillStreakPersistant")) or 0
+S.serieKillsRGX = S.killStreakPersistant
+local function syncCompteurMonde(pl)
+	if not (pl and animsSkins and animsSkins.majCompteur) then return end
+	local ch = pl.Character
+	local tool = ch and ch:FindFirstChild("Sheriff")
+	local ec = tool and tool:FindFirstChild("Compteur_Ecran")
+	if ec then
+		pcall(animsSkins.majCompteur, ec, tonumber(pl:GetAttribute("KillStreakPersistant")) or 0, nil, tool:GetAttribute("AccentRGX"))
+	end
+end
+local function brancherCompteurJoueur(pl)
+	-- Ne jamais afficher le SurfaceGui 3e personne sur notre propre personnage (invisible en FPS : sinon il flotte dans le vide)
+	if pl == joueur then return end
+	local function surPersoPl(ch)
+		ch.ChildAdded:Connect(function(o)
+			if o:IsA("Tool") and o.Name == "Sheriff" then
+				task.defer(syncCompteurMonde, pl)
+			end
+		end)
+		task.defer(syncCompteurMonde, pl)
+	end
+	if pl.Character then surPersoPl(pl.Character) end
+	pl.CharacterAdded:Connect(surPersoPl)
+	pl:GetAttributeChangedSignal("KillStreakPersistant"):Connect(function()
+		syncCompteurMonde(pl)
+	end)
+end
+for _, pl in ipairs(Players:GetPlayers()) do brancherCompteurJoueur(pl) end
+Players.PlayerAdded:Connect(brancherCompteurJoueur)
+
+joueur:GetAttributeChangedSignal("KillStreakPersistant"):Connect(function()
+	local nv = tonumber(joueur:GetAttribute("KillStreakPersistant")) or 0
+	local anc = S.killStreakPersistant or 0
+	S.killStreakPersistant = nv
+	-- Resynchronise sans jamais provoquer de double-incrément si l'attribut arrive avant RE.Touche
+	if nv == 0 or not (S.vue and S.vue.estRGX) then
+		S.serieKillsRGX = nv
+	elseif nv > (S.serieKillsRGX or 0) + 1 then
+		S.serieKillsRGX = nv
+	end
+	local mode = (nv > anc and "kill") or (nv == 0 and anc > 0 and "reset") or nil
+	if animsSkins and animsSkins.notifierKillStreak and S.vue then
+		pcall(animsSkins.notifierKillStreak, S.vue, nv, mode, REG.volEffets)
+	end
+end)
+
 joueur:GetAttributeChangedSignal("Balles"):Connect(function()
 	S.balles = joueur:GetAttribute("Balles") or S.balles
 	majMunitions()
@@ -4269,10 +5304,12 @@ joueur:GetAttributeChangedSignal("Recharge"):Connect(function()
 		S.douillesEjectees = false
 		S.ejecterMaintenant = false
 		S.inspectDebut = nil
-		jouerSon("recharge")
-		task.delay(CFG.recharge * 0.75, function()
-			if S.rechargeDebut then jouerSon("recharge") end
-		end)
+		if not (S.vue and S.vue.estRGX) then
+			jouerSon("recharge")
+			task.delay(CFG.recharge * 0.75, function()
+				if S.rechargeDebut then jouerSon("recharge") end
+			end)
+		end
 	else
 		S.rechargeDebut = nil
 		local avant = S.ballesAffichees
@@ -5058,20 +6095,12 @@ RE.Fin.OnClientEvent:Connect(function(data)
 	end)
 end)
 
--- chrono + score en haut
+-- chrono + objectif dynamique + rattrapage têtes 3D en haut
 task.spawn(function()
 	while true do
 		if S.enArene then
-			local fin = ReplicatedStorage:GetAttribute("Fin") or 0
-			local premierA = "FIRST TO <font color=\"#FFC62D\">" .. tostring(CFG.killsVictoire) .. "</font> KILLS" -- (plus de nom de carte)
-			if fin > 0 then
-				local reste = math.max(0, math.ceil(fin - workspace:GetServerTimeNow()))
-				UI.chrono.Text = string.format("%d:%02d", reste // 60, reste % 60)
-				UI.carte.Text = premierA
-			else -- pas de limite de temps : la game finit au 1er à killsVictoire kills
-				UI.chrono.Text = premierA
-				UI.carte.Text = ""
-			end
+			if TOP_HUD.majBandeau then TOP_HUD.majBandeau() end
+			if TOP_HUD.majAvatars then TOP_HUD.majAvatars() end
 		end
 		task.wait(0.2)
 	end
@@ -5492,6 +6521,39 @@ local GESTES = {
 			{ 0.45, -0.05, -0.14, 0.00, 0.00, 1.15, 0.10 },         -- couché, canon vers la gauche
 			{ 0.66, 0.02, -0.02, 0.00, -0.04, 0.05, -0.04, "vif" }, -- pivote en joue
 			{ 0.82, 0, 0.01, 0, 0.02, 0, 0.01 },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+	},
+	-- SORTIE DU SHERIFF RGX (skin Mythique) : GRAND geste ample de la main au dégainé (arme totalement ÉTEINTE
+	-- pendant toute la montée), puis verrouillage net en main (0.37 s) où les LEDs et le compteur S'ALLUMENT en vague !
+	sortieSheriffRGX = {
+		duree = 0.72, bloque = 0.38, cale = 0.51, chien = 0.54,
+		droite = {
+			{ 0.00,  0.96, -1.85,  0.55, -0.95,  0.90,  0.65, "vif" }, -- grand départ bas-droite, poignet cassé vers le bas (éteint)
+			{ 0.18,  0.38, -0.78,  0.12, -0.28,  1.18, -0.22 },        -- LARGE balayage de la main vers le centre-gauche (silhouettes sombres)
+			{ 0.38, -0.34,  0.24, -0.28,  0.22,  0.62, -0.44, "vif" }, -- grand arc haut-gauche : présente le flanc & le compteur éteint
+			{ 0.52, -0.05, -0.06,  0.05, -0.09, -0.08,  0.10, "vif" }, -- PRISE BIEN EN MAIN (verrouillage net -> ALLUMAGE LEDs !)
+			{ 0.70,  0.03,  0.025, -0.02, 0.035, 0.025, -0.035 },      -- calage ferme dans la paume pendant la vague lumineuse
+			{ 0.88,  0.00,  0.005,  0.00, 0.008, 0.00,   0.00 },
+			{ 1.00,  0, 0, 0, 0, 0, 0 },
+		},
+	},
+	-- INSPECTION DU SHERIFF RGX (T — moment "flex" Mythique) :
+	--  1. Lève et présente le FLANC GAUCHE face caméra (compteur digital kill streak, rouages internes, barillet qui tourne)
+	--  2. Pivote en souplesse par-dessus pour admirer le rail, la coque fumée translucide et le FLANC DROIT + vague LED
+	--  3. Petit coup sec de verrouillage Overclock, puis retour fluide en main (zéro clipping avec le bras/caméra)
+	inspectionSheriffRGX = {
+		duree = 4.4,
+		barillet = { debut = 0.16, fin = 0.78, tours = 3 },
+		droite = {
+			{ 0.00, 0, 0, 0, 0, 0, 0, "tenu" },
+			{ 0.11, -0.04, 0.22, -0.44, 0.08, 0.88, -0.22 },          -- flanc GAUCHE face caméra : compteur kill streak + rouages + barillet
+			{ 0.40, -0.07, 0.25, -0.46, 0.13, 0.86, -0.26, "tenu" },  -- on admire le flanc gauche + turbine Overclock
+			{ 0.52, -0.26, 0.30, -0.34, 0.58, 0.32, 0.52 },           -- bascule fluide : coque translucide + 7 bobines cuivre + vague LED
+			{ 0.64, -0.40, 0.22, -0.28, 0.22, -0.58, 0.72 },          -- flanc DROIT + aile droite + lueur interne RGX
+			{ 0.78, -0.36, 0.24, -0.30, 0.25, -0.52, 0.66, "tenu" },  -- tenue sur le flanc droit
+			{ 0.86, -0.10, 0.08, -0.08, 0.08, 0.10, -0.08, "vif" },   -- claquement sec de verrouillage Overclock
+			{ 0.96, 0, 0, 0, 0, 0, 0 },
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
@@ -5988,6 +7050,9 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 						piece.p.CFrame = camCF * CFrame.new(rel.Position * ECHELLE_VUE) * rel.Rotation
 					end
 				end
+				if vs.compteurEcran and animsSkins and animsSkins.syncCompteur then
+					animsSkins.syncCompteur(vs.compteurEcran, t)
+				end
 			end
 		end
 	end
@@ -6141,7 +7206,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			* CFrame.Angles(0.25 * penche + 0.75 * leve + 0.15 * coupFerme, 0.15 * penche, 0.95 * penche - 0.55 * coupFerme)
 		sortieBarillet = math.max(0, sortieDos(seg(p, 0.04, 0.13))) * (1 - seg(p, 0.68, 0.73))
 		spin = seg(p, 0.68, 0.9) * math.pi * 3
-		-- skin avec sa propre recharge (ex. Gaia : ailes + cristal) : son geste remplace celui du barillet classique
+		-- skin avec sa propre recharge (ex. Gaia / RGX : ailes + cœur énergétique) : son geste remplace celui du barillet classique
 		local geste = animsSkins and animsSkins.recharge and animsSkins.recharge(vue, p)
 		if geste then
 			special = geste
@@ -6150,10 +7215,14 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		end
 		if p >= 0.18 and not S.douillesEjectees then
 			S.douillesEjectees = true
-			S.ejecterMaintenant = true
+			if vue.estRGX then
+				S.ejecterEtincellesRGX = true
+			else
+				S.ejecterMaintenant = true
+			end
 		end
 	elseif S.inspectDebut then
-		local defI = GESTES.inspectionSheriff
+		local defI = (vue.estRGX and GESTES.inspectionSheriffRGX) or GESTES.inspectionSheriff
 		local duree = defI.duree
 		local p = (t - S.inspectDebut) / duree
 		if p >= 1 then
@@ -6288,8 +7357,14 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	-- ================= RESSORTS : tir, décollage, atterrissage (le poids de l'arme) =================
 	if vue.tirImpulsion then
 		vue.tirImpulsion = false
-		local f = 1 - 0.5 * ads
-		impulsion(vue.ressortD, Vector3.new(0, 0.5, 3.2) * f, Vector3.new(2.6 * f, 0, (math.random() - 0.5) * 0.5), prof.masse)
+		local f = 1 - 0.52 * ads
+		if vue.estRGX then
+			-- Recul sec, lourd et percutant façon Sheriff RGX (kick net puis retour rapide sur la cible)
+			impulsion(vue.ressortD, Vector3.new(0, 0.64, 3.70) * f, Vector3.new(3.15 * f, 0, (math.random() - 0.5) * 0.42), prof.masse)
+			impulsion(vue.ressortArme, Vector3.new(0, 0.08, 0.35) * f, Vector3.new(1.25 * f, 0, 0), prof.masse)
+		else
+			impulsion(vue.ressortD, Vector3.new(0, 0.5, 3.2) * f, Vector3.new(2.6 * f, 0, (math.random() - 0.5) * 0.5), prof.masse)
+		end
 	end
 	if S.decollageImpulsion then
 		S.decollageImpulsion = nil
@@ -6302,7 +7377,9 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		impulsion(vue.ressortD, Vector3.new(0, -1.6 * f, 0.3 * f), Vector3.new(-1.2 * f, 0, 0.3 * f), prof.masse)
 		impulsion(vue.ressortG, Vector3.new(0, -1.4 * f, 0.2 * f), Vector3.new(-0.8 * f, 0, -0.3 * f), 0.6)
 	end
-	local impD = majRessort(vue.ressortD, prof.raideur, prof.amorti, dt)
+	local raideurD = vue.estRGX and 154 or prof.raideur
+	local amortiD = vue.estRGX and 16.5 or prof.amorti
+	local impD = majRessort(vue.ressortD, raideurD, amortiD, dt)
 	local impG = majRessort(vue.ressortG, 150, 15, dt)
 	local impA = majRessort(vue.ressortArme, 260, 18, dt)
 
@@ -6370,7 +7447,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		if def.chien and not g.faits.chien and pG >= def.chien then
 			g.faits.chien = true
 			vue.chienCible = 0.42 -- le pouce arme le chien
-			jouerSon("sortir", nil, 0.45)
+			if not vue.estRGX then jouerSon("sortir", nil, 0.45) end
 		end
 	end
 	if inspectLancer then
@@ -6468,13 +7545,22 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			ejecterDouilles(cf * bascule * CFrame.new(centre))
 		end
 	end
+	if S.ejecterEtincellesRGX then
+		S.ejecterEtincellesRGX = false
+		local cfB = camCF * CFrame.new((W * centre) * ECHELLE_VUE) * W.Rotation
+		ejecterEtincellesRGX(cfB, vue.accentRGX)
+	end
 	local extras
 	if animsSkins then
+		local defInspectAct = (vue.estRGX and GESTES.inspectionSheriffRGX) or GESTES.inspectionSheriff
 		local ok, r = pcall(animsSkins.offsets, vue, {
 			centre = S.centreBarillet, tir = S.dernierTir, sortie = vue.debut,
-			volume = REG.volEffets,
+			volume = REG.volEffets, ads = ads,
+			glisse = S.glisseAlpha or 0, vitesseH = S.vitesseH or 0,
+			enAir = S.enAirAlpha or 0, atterrissage = S.atterrissage or 0,
+			balles = S.balles,
 			recharge = S.rechargeDebut, rechargeDuree = CFG.recharge,
-			inspect = S.inspectDebut, inspectDuree = GESTES.inspectionSheriff and GESTES.inspectionSheriff.duree,
+			inspect = S.inspectDebut, inspectDuree = defInspectAct and defInspectAct.duree,
 		}, t)
 		if ok then extras = r end
 	end
@@ -6494,6 +7580,9 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		piece.dernier = rel
 		-- même place à l'écran, mais réduite et rapprochée (voir ECHELLE_VUE)
 		piece.p.CFrame = camCF * CFrame.new(rel.Position * ECHELLE_VUE) * rel.Rotation
+	end
+	if vue.compteurEcran and animsSkins and animsSkins.syncCompteur then
+		animsSkins.syncCompteur(vue.compteurEcran, t)
 	end
 	vue.aDejaBouge = true
 

@@ -1,37 +1,46 @@
 --[[
-	SIX SHOTS — animations propres aux skins 3D (ModuleScript dans ReplicatedStorage, nommé « AnimsSkins »).
-	Appelé chaque image par ClientJeu (vue de l'arme) : renvoie, pour certaines pièces (par leur nom),
-	une transformation à ajouter, exprimée dans le repère de l'outil (prise = origine, X droite, Y haut, Z arrière).
-	ClientJeu fait :  a = W [* chien] [* barillet] * extras[nom]  puis  rel = a * piece.o
+	SIX SHOTS — animations, sons & compteur digital propres aux skins 3D (ModuleScript dans ReplicatedStorage, « AnimsSkins »).
+	Appelé chaque image par ClientJeu (vue FPS) et par ClientMenu (aperçu lobby).
 
 	Skins supportés :
 	  1. Sheriff GAIA (Wing_Left / Wing_Right, Barillet_Neon_CrystalCore / Shards, Trigger)
 	  2. Sheriff RGX HYPERCORE PRIME (Aile_Gauche / Aile_Droite gullwing vitrées, Shroud_Haut / Shroud_Bas
-	     cinétiques, Barillet_Cylinder / Barillet_Cartouches / Barillet_Neon_Core turbine, Trigger) :
-	     - repos     : micro-rotation turbine lente + respiration subtile des évents supérieurs
-	     - sortie    : ailes gullwing s'ouvrent 28° puis claquent, lames railgun se déploient et verrouillent, turbine 120°
-	     - tir       : recul cinétique de Shroud_Haut (+4.8 mm) et Shroud_Bas (-2.8 mm), vibration des ailes gullwing, turbine 60°
-	     - recharge  : ailes gullwing grand ouvertes (72°), lames ventilées, éjection latérale du cœur turbine puis claquement magnétique
-	     - inspection: mode Overclock déployé (ailes 48°, lames ouvertes sur les 7 bobines cuivre, turbine 1080° haute vitesse)
+	     cinétiques, Barillet_Cylinder / Barillet_Cartouches / Barillet_Neon_Core, Crane, Trigger, Compteur_Ecran) :
+	     - compteur  : vrai compteur LED 7-segments de kill streak persistant (1, 2, 3+ chiffres), flash kill & reset 0
+	     - repos     : respiration mécanique subtile + onde lumineuse LED vivante (atténuée en ADS)
+	     - sortie    : déploiement nerveux (ailes 32° + lames railgun + turbine 180° + allumage progressif des LEDs)
+	     - tir       : indexation CUMULATIVE réelle du barillet de 60° (1/6 tour) à chaque tir, détente, chien, recul
+	                   cinétique Shroud_Haut/Bas, vibration gullwing et flash interne des LEDs
+	     - recharge  : inclinaison tactique, ouverture gullwing 72°, bascule du Crane, éjection/insertion des cellules
+	                   énergétiques, claquement sec magnétique (68-73 %) et vague de remise sous tension des LEDs
+	     - inspection: mode Overclock Mythique (ailes 52°, lames ouvertes, turbine 1080° haute précision, vague LED)
+	     - sons      : suite sonore dédiée RGX style Valorant, synchro milliseconde + annulation propre si interrompu
 	     - chromas   : respecte automatiquement la couleur néon du chroma équipé (Vert Cyber #2BFF6E par défaut).
-	Chaque geste utilise uniquement des sons sous licence Creator Store / Roblox.
 ]]
 local M = {}
+
+local SoundService = game:GetService("SoundService")
+local Debris = game:GetService("Debris")
+local TweenService = game:GetService("TweenService")
+local ContentProvider = game:GetService("ContentProvider")
+
+local COMPTEURS = setmetatable({}, { __mode = "k" })
 
 local GAIA = {
 	prise = Vector3.new(0, 0.028, -0.014),
 	centre = Vector3.new(0, -0.019, 0.052),
-	charniere = Vector3.new(0.0165, 0, 0.0775), -- axe des ailes (parallèle au canon)
+	charniere = Vector3.new(0.0165, 0, 0.0775),
 	detente = Vector3.new(0, -0.0075, 0.0115),
 }
 
 local RGX = {
 	prise = Vector3.new(0, 0.028, -0.014),
 	centre = Vector3.new(0, -0.0185, 0.0465),
-	charniere = Vector3.new(0.0178, -0.0185, 0.0775), -- charnière haute gullwing
+	charniere = Vector3.new(0.0178, -0.0185, 0.0775),
 	shroudH = Vector3.new(0, -0.065, 0.076),
 	shroudB = Vector3.new(0, -0.065, 0.032),
 	detente = Vector3.new(0, -0.0075, 0.0115),
+	cranePivot = Vector3.new(0.012, -0.048, 0.022),
 }
 
 local function seg(x, a, b)
@@ -42,8 +51,8 @@ local function out3(x) return 1 - (1 - x) ^ 3 end
 local function in2(x) return x * x end
 local function io3(x) return x < 0.5 and 4 * x ^ 3 or 1 - (-2 * x + 2) ^ 3 / 2 end
 local function outBack(x, s) s = s or 1.7 return 1 + (s + 1) * (x - 1) ^ 3 + s * (x - 1) ^ 2 end
+local function doux(x) return x * x * (3 - 2 * x) end
 
--- point Blender -> repère de l'outil (k = mise à l'échelle faite par le serveur)
 local function versOutil(v, k, prise)
 	local d = v - (prise or GAIA.prise)
 	return Vector3.new(-d.X, d.Z, d.Y) * k
@@ -54,15 +63,401 @@ end
 
 local ROUGE_GAIA = Color3.fromRGB(255, 8, 24)
 local VERT_RGX = Color3.fromRGB(43, 255, 110)
+local NOIR_LED = Color3.fromRGB(10, 15, 19)
+local BLANC = Color3.new(1, 1, 1)
+
+---------------------------------------------------------------------------
+-- COMPTEUR DIGITAL LED 7-SEGMENTS (SHERIFF RGX — KILL STREAK PERSISTANT)
+---------------------------------------------------------------------------
+local SEGMENTS_7 = {
+	["0"] = { 1, 1, 1, 1, 1, 1, 0 },
+	["1"] = { 0, 1, 1, 0, 0, 0, 0 },
+	["2"] = { 1, 1, 0, 1, 1, 0, 1 },
+	["3"] = { 1, 1, 1, 1, 0, 0, 1 },
+	["4"] = { 0, 1, 1, 0, 0, 1, 1 },
+	["5"] = { 1, 0, 1, 1, 0, 1, 1 },
+	["6"] = { 1, 0, 1, 1, 1, 1, 1 },
+	["7"] = { 1, 1, 1, 0, 0, 0, 0 },
+	["8"] = { 1, 1, 1, 1, 1, 1, 1 },
+	["9"] = { 1, 1, 1, 1, 0, 1, 1 },
+}
+
+local ROUGE_RESET = Color3.fromRGB(255, 52, 64)
+
+local function creerBarreNeon(dossier, ecranPart, cx, cy, zOff, w, h, prof, couleur, ancre)
+	local p = Instance.new("Part")
+	p.Name = "Seg"
+	p.Material = Enum.Material.Neon
+	p.Color = couleur
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Massless = true
+	p.Anchored = ancre
+	p.Size = Vector3.new(w, h, prof)
+	local rel = CFrame.new(cx, cy, zOff)
+	p.CFrame = ecranPart.CFrame * rel
+	p.Parent = dossier
+	if not ancre then
+		local weld = Instance.new("Weld")
+		weld.Part0 = ecranPart
+		weld.Part1 = p
+		weld.C0 = rel
+		weld.Parent = p
+	end
+	return { p = p, cx = cx, cy = cy, z = zOff, w = w, h = h, prof = prof }
+end
+
+local function reconstruireChiffres3D(st, valeur, couleur)
+	for _, item in ipairs(st.chiffres) do
+		if item.p and item.p.Parent then item.p:Destroy() end
+	end
+	st.chiffres = {}
+	local ecranPart = st.ecran
+	if not (ecranPart and ecranPart.Parent and st.dossier and st.dossier.Parent) then return end
+
+	local sz = ecranPart.Size
+	local W, H, D = sz.X, sz.Y, sz.Z
+	local aspect = W / math.max(0.0001, H)
+	local barDepth = math.max(0.0008, D * 0.18)
+	local zOff = D * 0.5 + barDepth * 0.35
+
+	local nVal = math.max(0, math.floor(tonumber(valeur) or 0))
+	local txt = tostring(nVal)
+	local len = #txt
+
+	-- Proportions 7-segments adaptatives (1, 2, 3 ou 4+ chiffres : zéro débordement, épaisseur uniforme en 3D)
+	local dw, dh, gap, strokeY, topY
+	if len <= 1 then
+		dw, dh, gap, strokeY, topY = 0.33, 0.58, 0, 0.094, 0.12
+	elseif len == 2 then
+		dw, dh, gap, strokeY, topY = 0.295, 0.58, 0.09, 0.086, 0.12
+	elseif len == 3 then
+		dw, dh, gap, strokeY, topY = 0.235, 0.54, 0.052, 0.074, 0.14
+	else
+		dw, dh, gap, strokeY, topY = 0.18, 0.48, 0.034, 0.060, 0.17
+	end
+	local thY = strokeY
+	local thX = strokeY / aspect
+	local gY = thY * 0.24
+	local gX = thX * 0.24
+
+	local totalW = len * dw + (len - 1) * gap
+	local startX = (1 - totalW) * 0.5
+	local coreCol = couleur:Lerp(BLANC, 0.22)
+
+	for idx = 1, len do
+		local ch = string.sub(txt, idx, idx)
+		local mask = SEGMENTS_7[ch] or SEGMENTS_7["0"]
+		local x0 = startX + (idx - 1) * (dw + gap)
+		local y0 = topY
+		local hW = math.max(0.01, dw - thX - gX * 2)
+		local vH = math.max(0.01, dh * 0.5 - thY * 0.5 - gY * 1.5)
+		local defs = {
+			{ x0 + dw * 0.5,       y0 + thY * 0.5,             hW,  thY }, -- a (haut)
+			{ x0 + dw - thX * 0.5, y0 + dh * 0.25 + thY * 0.1, thX, vH  }, -- b (haut-droite)
+			{ x0 + dw - thX * 0.5, y0 + dh * 0.75 - thY * 0.1, thX, vH  }, -- c (bas-droite)
+			{ x0 + dw * 0.5,       y0 + dh - thY * 0.5,        hW,  thY }, -- d (bas)
+			{ x0 + thX * 0.5,      y0 + dh * 0.75 - thY * 0.1, thX, vH  }, -- e (bas-gauche)
+			{ x0 + thX * 0.5,      y0 + dh * 0.25 + thY * 0.1, thX, vH  }, -- f (haut-gauche)
+			{ x0 + dw * 0.5,       y0 + dh * 0.5,              hW,  thY }, -- g (milieu)
+		}
+		for i, d in ipairs(defs) do
+			if mask[i] == 1 then
+				local cx = (d[1] - 0.5) * W
+				local cy = (0.5 - d[2]) * H
+				local segItem = creerBarreNeon(st.dossier, ecranPart, cx, cy, zOff, d[3] * W, d[4] * H, barDepth, coreCol, st.ancre)
+				table.insert(st.chiffres, segItem)
+			end
+		end
+	end
+end
+
+function M.construireCompteur(ecranPart, couleur, valeurInitiale)
+	if not (ecranPart and ecranPart:IsA("BasePart")) then return nil end
+	local col = (typeof(couleur) == "Color3") and couleur or VERT_RGX
+	ecranPart.Color = Color3.fromRGB(4, 7, 10)
+	local existant = ecranPart:FindFirstChild("RGXSegments")
+	if existant then existant:Destroy() end
+	local oldSg = ecranPart:FindFirstChild("RGXCompteur")
+	if oldSg then oldSg:Destroy() end
+
+	local dossier = Instance.new("Folder")
+	dossier.Name = "RGXSegments"
+	dossier.Parent = ecranPart
+
+	local sz = ecranPart.Size
+	local W, H, D = sz.X, sz.Y, sz.Z
+	local barDepth = math.max(0.0008, D * 0.16)
+	local zOff = D * 0.5 + barDepth * 0.30
+	local ancre = ecranPart.Anchored
+	local vInit = math.max(0, math.floor(tonumber(valeurInitiale) or 0))
+
+	local st = {
+		ecran = ecranPart,
+		dossier = dossier,
+		ancre = ancre,
+		couleur = col,
+		valeur = vInit,
+		chiffres = {},
+		pips = {},
+		cadres = {},
+		mode = nil,
+		animT = 0,
+	}
+
+	-- 2 fins filets OLED haut/bas qui encadrent l'afficheur dans la DA RGX
+	local colCadre = col:Lerp(NOIR_LED, 0.35)
+	for _, yNorm in ipairs({ 0.045, 0.955 }) do
+		local cy = (0.5 - yNorm) * H
+		table.insert(st.cadres, creerBarreNeon(dossier, ecranPart, 0, cy, zOff * 0.98, W * 0.86, H * 0.022, barDepth * 0.85, colCadre, ancre))
+	end
+
+	-- 6 micro-barres LED signature RGX sous les chiffres
+	local pipW = 0.108
+	local pipGap = 0.036
+	local totalPipW = 6 * pipW + 5 * pipGap
+	local startPipX = (1 - totalPipW) * 0.5
+	local cyPip = (0.5 - 0.845) * H
+	for i = 1, 6 do
+		local xNorm = startPipX + (i - 1) * (pipW + pipGap) + pipW * 0.5
+		local cx = (xNorm - 0.5) * W
+		local item = creerBarreNeon(dossier, ecranPart, cx, cyPip, zOff, pipW * W, 0.072 * H, barDepth, col, ancre)
+		item.idx = i
+		table.insert(st.pips, item)
+	end
+
+	ecranPart:SetAttribute("RGXCouleur", col)
+	ecranPart:SetAttribute("RGXValeur", vInit)
+	reconstruireChiffres3D(st, vInit, col)
+	-- En vue FPS (ancrée), le compteur démarre ÉTEINT pour s'allumer au moment de la prise bien en main
+	if ancre then
+		st.mode = "boot"
+		st.animT = os.clock()
+		local eteintCol = Color3.fromRGB(10, 14, 18)
+		for _, grp in ipairs({ st.chiffres, st.cadres, st.pips }) do
+			for _, item in ipairs(grp) do
+				if item.p and item.p.Parent then
+					item.p.Material = Enum.Material.SmoothPlastic
+					item.p.Color = eteintCol
+				end
+			end
+		end
+	end
+	COMPTEURS[ecranPart] = st
+	return dossier
+end
+
+function M.syncCompteur(ecranPart, t)
+	if not ecranPart then return end
+	local st = COMPTEURS[ecranPart]
+	if not (st and st.ancre and st.dossier and st.dossier.Parent) then return end
+	local now = t or os.clock()
+	local baseCF = ecranPart.CFrame
+	local col = st.couleur or VERT_RGX
+	local coreCol = col:Lerp(BLANC, 0.22)
+	local cadreCol = col:Lerp(NOIR_LED, 0.35)
+	local eteintCol = Color3.fromRGB(10, 14, 18)
+
+	local scale = 1
+	local zPop = 0
+	local colChiffres = coreCol
+	local colCadres = cadreCol
+	local matChiffres = Enum.Material.Neon
+	local matCadres = Enum.Material.Neon
+	local mode = st.mode
+	local dt = now - (st.animT or 0)
+
+	if mode == "kill" or mode == "overdrive" then
+		local estOverdrive = (mode == "overdrive")
+		local dureeK = estOverdrive and 0.85 or 0.38
+		if dt < dureeK then
+			local uPop = outBack(seg(dt, 0, 0.22), estOverdrive and 1.75 or 1.45)
+			local popAmp = (#tostring(st.valeur or 0) >= 3) and (estOverdrive and 0.14 or 0.11) or (estOverdrive and 0.24 or 0.18)
+			scale = (1 + popAmp) - popAmp * uPop
+			local flashK = 1 - out3(seg(dt, 0, estOverdrive and 0.48 or 0.34))
+			-- Double pulsation explosive au drop du 5e+ kill (0.34 s)
+			if estOverdrive and dt >= 0.31 and dt < 0.86 then
+				local dropPulse = math.sin(math.pi * seg(dt, 0.31, 0.80))
+				flashK = math.max(flashK, dropPulse * 0.96)
+				scale = math.max(scale, 1 + 0.14 * dropPulse)
+			end
+			zPop = ecranPart.Size.Z * (estOverdrive and 0.20 or 0.14) * flashK
+			colChiffres = coreCol:Lerp(BLANC, (estOverdrive and 0.95 or 0.85) * flashK)
+			colCadres = cadreCol:Lerp(BLANC, (estOverdrive and 0.88 or 0.72) * flashK)
+		else
+			st.mode = nil
+		end
+	elseif mode == "reset" then
+		if dt < 0.46 then
+			local u = seg(dt, 0, 0.46)
+			scale = 0.82 + 0.18 * out3(seg(dt, 0, 0.26))
+			local rougeK = 1 - out3(seg(dt, 0.22, 0.46))
+			colChiffres = coreCol:Lerp(ROUGE_RESET, rougeK)
+			colCadres = cadreCol:Lerp(ROUGE_RESET, rougeK)
+			if u < 0.12 then
+				colChiffres = ROUGE_RESET:Lerp(BLANC, 0.35)
+			end
+		else
+			st.mode = nil
+		end
+	elseif mode == "boot" then
+		-- ÉTEINT tant que l'arme balaie vers la main (0..0.37 s), puis ALLUMAGE NET à la prise bien en main (0.37..0.72 s) !
+		if dt < 0.37 then
+			matChiffres = Enum.Material.SmoothPlastic
+			matCadres = Enum.Material.SmoothPlastic
+			colChiffres = eteintCol
+			colCadres = eteintCol
+			scale = 0.88
+		elseif dt < 0.72 then
+			local allume = out3(seg(dt, 0.38, 0.56))
+			local pic = math.sin(math.pi * seg(dt, 0.40, 0.62)) * 0.68
+			colChiffres = NOIR_LED:Lerp(coreCol, allume):Lerp(BLANC, pic)
+			colCadres = NOIR_LED:Lerp(cadreCol, allume):Lerp(BLANC, pic * 0.5)
+			scale = 0.88 + 0.12 * outBack(seg(dt, 0.38, 0.58), 1.35)
+		else
+			st.mode = nil
+		end
+	else
+		-- Subtile vie lumineuse sur l'afficheur OLED
+		local vie = 0.5 + 0.5 * math.sin(now * 2.8)
+		colChiffres = coreCol:Lerp(BLANC, 0.08 * vie)
+	end
+
+	-- Position + matériau + couleur des chiffres 7-segments (collés au millimètre, zéro latence)
+	for _, item in ipairs(st.chiffres) do
+		local p = item.p
+		if p and p.Parent then
+			if p.Material ~= matChiffres then p.Material = matChiffres end
+			p.Color = colChiffres
+			p.Size = Vector3.new(item.w * scale, item.h * scale, item.prof)
+			p.CFrame = baseCF * CFrame.new(item.cx * scale, item.cy * scale, item.z + zPop)
+		end
+	end
+	for _, item in ipairs(st.cadres) do
+		local p = item.p
+		if p and p.Parent then
+			if p.Material ~= matCadres then p.Material = matCadres end
+			p.Color = colCadres
+			p.CFrame = baseCF * CFrame.new(item.cx, item.cy, item.z)
+		end
+	end
+	-- 6 micro-barres LED en bas (éteintes pendant la montée, balayage boot à la prise en main, vague blanche au kill/overdrive)
+	for _, item in ipairs(st.pips) do
+		local p = item.p
+		if p and p.Parent then
+			local colPip = col
+			local matPip = Enum.Material.Neon
+			local py = 0
+			if mode == "kill" or mode == "overdrive" then
+				local step = (mode == "overdrive") and 0.024 or 0.028
+				local dPip = dt - (item.idx - 1) * step
+				if dPip >= 0 and dPip < 0.24 then
+					local pk = math.sin(math.pi * seg(dPip, 0, 0.24))
+					colPip = col:Lerp(BLANC, 0.92 * pk)
+					py = ecranPart.Size.Y * 0.018 * pk
+				end
+				if mode == "overdrive" then
+					local dPip2 = dt - (0.335 + (item.idx - 1) * 0.022)
+					if dPip2 >= 0 and dPip2 < 0.28 then
+						local pk2 = math.sin(math.pi * seg(dPip2, 0, 0.28))
+						colPip = col:Lerp(BLANC, 0.98 * pk2)
+						py = math.max(py, ecranPart.Size.Y * 0.024 * pk2)
+					end
+				end
+			elseif mode == "reset" then
+				local rougeK = 1 - out3(seg(dt, 0.22, 0.46))
+				colPip = col:Lerp(ROUGE_RESET, rougeK)
+			elseif mode == "boot" then
+				local tPip = 0.365 + (item.idx - 1) * 0.028
+				if dt < tPip then
+					matPip = Enum.Material.SmoothPlastic
+					colPip = eteintCol
+				else
+					local allume = out3(seg(dt - tPip, 0, 0.11))
+					local spark = math.sin(math.pi * seg(dt - tPip, 0, 0.16)) * 0.72
+					colPip = NOIR_LED:Lerp(col, allume):Lerp(BLANC, spark)
+				end
+			end
+			if p.Material ~= matPip then p.Material = matPip end
+			p.Color = colPip
+			p.CFrame = baseCF * CFrame.new(item.cx, item.cy + py, item.z)
+		end
+	end
+end
+
+function M.majCompteur(ecranPart, valeur, mode, couleur)
+	if not (ecranPart and ecranPart:IsA("BasePart")) then return end
+	local col = (typeof(couleur) == "Color3") and couleur or ecranPart:GetAttribute("RGXCouleur") or VERT_RGX
+	local st = COMPTEURS[ecranPart]
+	if not (st and st.dossier and st.dossier.Parent) then
+		M.construireCompteur(ecranPart, col, valeur)
+		st = COMPTEURS[ecranPart]
+		if not st then return end
+	end
+	local v = math.max(0, math.floor(tonumber(valeur) or 0))
+	local aChange = (st.valeur ~= v) or (st.couleur ~= col)
+	st.valeur = v
+	st.couleur = col
+	ecranPart:SetAttribute("RGXCouleur", col)
+	ecranPart:SetAttribute("RGXValeur", v)
+	if aChange then
+		reconstruireChiffres3D(st, v, col)
+		local colCadre = col:Lerp(NOIR_LED, 0.35)
+		for _, item in ipairs(st.cadres) do
+			if item.p and item.p.Parent then item.p.Color = colCadre end
+		end
+		for _, item in ipairs(st.pips) do
+			if item.p and item.p.Parent then item.p.Color = col end
+		end
+	end
+	if mode == "kill" or mode == "overdrive" or mode == "reset" or mode == "boot" then
+		st.mode = mode
+		st.animT = (mode == "boot" and type(couleur) == "number") and couleur or os.clock()
+		if st.ancre then
+			M.syncCompteur(ecranPart, os.clock())
+		else
+			-- Flash léger sur les modèles 3e personne (non-ancrés / soudés)
+			local colFlash = (mode == "reset") and ROUGE_RESET or BLANC
+			for _, item in ipairs(st.chiffres) do
+				if item.p and item.p.Parent then item.p.Color = colFlash end
+			end
+			task.delay(0.28, function()
+				if not (st.dossier and st.dossier.Parent) then return end
+				local cFin = (st.couleur or col):Lerp(BLANC, 0.22)
+				for _, item in ipairs(st.chiffres) do
+					if item.p and item.p.Parent then item.p.Color = cFin end
+				end
+			end)
+		end
+	elseif st.ancre then
+		M.syncCompteur(ecranPart, os.clock())
+	end
+end
+
+---------------------------------------------------------------------------
+-- ANALYSE DES PIÈCES DU SKIN
+---------------------------------------------------------------------------
+local ZONES_LED_RGX = {
+	Chien_Neon = 0,
+	Neon_Lueurs = 0,
+	Barillet_Neon_Core = 1,
+	Aile_Gauche_Neon = 1,
+	Aile_Droite_Neon = 1,
+	Shroud_Bas_Neon = 2,
+	Shroud_Haut_Neon = 2,
+}
 
 local function analyser(vue)
-	local info = { pieces = {} }
+	local info = { pieces = {}, ledsRGX = {}, angleBarillet = 0, angleBarilletPrec = 0, dernierTirIndex = -99 }
 	for _, piece in ipairs(vue.parts) do
 		info.pieces[piece.nom] = piece
 	end
 	info.gaia = info.pieces.Wing_Left ~= nil and info.pieces.Barillet_Neon_CrystalCore ~= nil
 	info.rgx = info.pieces.Aile_Gauche ~= nil and info.pieces.Shroud_Haut ~= nil
-	-- Gaia : cristaux et veines toujours en néon rouge rubis (quel que soit le skin choisi)
 	if info.gaia then
 		for nom, piece in pairs(info.pieces) do
 			if nom:find("Neon") and piece.p then
@@ -71,14 +466,22 @@ local function analyser(vue)
 			end
 		end
 	elseif info.rgx then
-		-- RGX : garantit le verre fumé translucide et le matériau Neon (en respectant la couleur du chroma équipé !)
+		local baseCol = vue.accentRGX
+		if typeof(baseCol) ~= "Color3" then
+			local core = info.pieces.Barillet_Neon_Core
+			if core and core.p and core.p.Color ~= Color3.fromRGB(196, 198, 204) then
+				baseCol = core.p.Color
+			else
+				baseCol = VERT_RGX
+			end
+		end
+		info.accentRGX = baseCol
 		for nom, piece in pairs(info.pieces) do
 			if piece.p then
 				if nom:find("Neon") then
 					piece.p.Material = Enum.Material.Neon
-					if piece.p.Color == Color3.fromRGB(196, 198, 204) then
-						piece.p.Color = VERT_RGX
-					end
+					piece.p.Color = baseCol
+					table.insert(info.ledsRGX, { p = piece.p, zone = ZONES_LED_RGX[nom] or 1 })
 				elseif nom:find("Verre") then
 					piece.p.Material = Enum.Material.Glass
 					piece.p.Color = Color3.fromRGB(16, 26, 32)
@@ -91,10 +494,30 @@ local function analyser(vue)
 	return info
 end
 
--- SONS sous licence (Pro Sound Effects / Roblox Creator Store)
+---------------------------------------------------------------------------
+-- SONS — GAIA (INCHANGÉ) + SUITE SONORE DÉDIÉE SHERIFF RGX (STYLE VALORANT)
+---------------------------------------------------------------------------
 local WHOOSH, ESPRIT, CARILLON, CLIC, CLAC, CLUNK =
 	"rbxassetid://9125517884", "rbxassetid://9119467553", "rbxassetid://97831431233822",
 	"rbxassetid://9116785204", "rbxassetid://16480551554", "rbxassetid://9125626478"
+local TIR_BALISTIQUE = "rbxassetid://124764074117990" -- coup sec de gros calibre (couche de secours)
+
+-- Sons RGX sur mesure (WAV synthétisés style Valorant RGX — uploadés sur le compte du créateur)
+local RGX_CUSTOM = {
+	tir = "rbxassetid://130651228916674",      -- RGX_Sheriff_Fire.wav (0.64 s)
+	sortie = "rbxassetid://103902013545534",   -- RGX_Sheriff_Equip_V2.wav (0.72 s : sweep éteint -> verrouillage -> allumage!)
+	recharge = "rbxassetid://71376850879246",  -- RGX_Sheriff_Reload.wav (2.00 s)
+	inspect = "rbxassetid://74043977768115",   -- RGX_Sheriff_Inspect.wav (4.35 s)
+	killTick = "rbxassetid://99779642647996",  -- RGX_Sheriff_KillTick.wav (0.34 s — reset/secours)
+	-- Crescendo de kills style Valorant RGX V2 (carillon digital cyber propre 1 -> 2 -> 3 -> 4 -> 5+ drop net !)
+	kills = {
+		"rbxassetid://102338666939344",        -- Kill 1 V2 (0.56 s)
+		"rbxassetid://96796220644409",         -- Kill 2 V2 (0.64 s)
+		"rbxassetid://93629113371660",         -- Kill 3 V2 (0.76 s)
+		"rbxassetid://127424034048635",        -- Kill 4 V2 (0.96 s — tension cyber)
+		"rbxassetid://100374687109257",        -- Kill 5+ V2 Final (1.90 s — séquence digitale + gros drop net + accord cristallin !)
+	},
+}
 
 -- ---- SONS GAIA ----
 local SONS_RECHARGE_GAIA = {
@@ -148,110 +571,230 @@ local SONS_ACE_GAIA = {
 	{ moment = 0.60, id = CARILLON, volume = 0.25, vitesse = 3.00, duree = 0.8 },
 }
 
--- ---- SONS RGX HYPERCORE PRIME (signature mécanique / cyber-railgun / turbine haute précision) ----
-local SONS_SORTIE_RGX = {
-	{ moment = 0.03, id = WHOOSH, volume = 0.36, vitesse = 1.85 },   -- déploiement électrique des ailes & lames
-	{ moment = 0.14, id = CLIC, volume = 0.52, vitesse = 1.55 },     -- rotation rapide de la turbine
-	{ moment = 0.24, id = CLAC, volume = 0.70, vitesse = 1.20 },     -- claquement net des portes gullwing
-	{ moment = 0.26, id = CLUNK, volume = 0.35, vitesse = 1.80 },    -- verrouillage magnétique des lames railgun
+-- ---- SONS RGX FALLBACK SCULPTÉS DSP (utilisés si RGX_CUSTOM[cle] == nil) ----
+local SONS_TIR_RGX_FB = {
+	{ moment = 0, id = TIR_BALISTIQUE, volume = 0.82, vitesse = 1.04, duree = 0.28, eq = { low = 4, mid = -2, high = 5 } },
+	{ moment = 0, id = CLUNK, volume = 0.78, vitesse = 1.85, duree = 0.14, eq = { low = 5, mid = 0, high = -4 } },
+	{ moment = 0.004, id = CARILLON, volume = 0.28, vitesse = 2.65, duree = 0.075, eq = { low = -20, mid = -4, high = 6 }, fixe = true },
+	{ moment = 0.004, id = CARILLON, volume = 0.22, vitesse = 3.95, duree = 0.055, eq = { low = -20, mid = -6, high = 8 }, fixe = true },
+	{ moment = 0.075, id = CLIC, volume = 0.28, vitesse = 2.35, duree = 0.06, eq = { low = -14, mid = 2, high = 5 } },
 }
-local SONS_TIR_RGX = {
-	{ moment = 0, id = CLUNK, volume = 0.95, vitesse = 2.15 },       -- impulsion électromagnétique lourde
-	{ moment = 0, id = CLAC, volume = 0.85, vitesse = 0.88 },        -- recul cinétique de Shroud_Haut
-	{ moment = 0, id = WHOOSH, volume = 0.62, vitesse = 3.00 },      -- décharge plasma dans les 7 bobines
-	{ moment = 0.04, id = CLIC, volume = 0.32, vitesse = 1.95 },     -- indexation 1/6 de tour de la turbine
+local SONS_SORTIE_RGX_FB = {
+	{ moment = 0.02, id = CLIC, volume = 0.42, vitesse = 2.1, duree = 0.08 },
+	{ moment = 0.07, id = WHOOSH, volume = 0.28, vitesse = 2.15, duree = 0.16, eq = { low = -12, mid = 2, high = 4 } },
+	{ moment = 0.25, id = CLIC, volume = 0.48, vitesse = 1.75, duree = 0.08 },
+	{ moment = 0.29, id = CLAC, volume = 0.65, vitesse = 1.32, duree = 0.16 },
+	{ moment = 0.31, id = CARILLON, volume = 0.22, vitesse = 2.25, duree = 0.14, fixe = true },
 }
-local SONS_RECHARGE_RGX = {
-	{ moment = 0.04, id = WHOOSH, volume = 0.48, vitesse = 1.35 },   -- ouverture gullwing 72° + ventilation lames
-	{ moment = 0.08, id = CLIC, volume = 0.42, vitesse = 1.65 },     -- déverrouillage mécanique
-	{ moment = 0.18, id = ESPRIT, volume = 0.34, vitesse = 1.70 },   -- éjection du cœur turbine
-	{ moment = 0.44, id = WHOOSH, volume = 0.40, vitesse = 1.60 },   -- insertion du nouveau cœur plasma
-	{ moment = 0.62, id = CLIC, volume = 0.60, vitesse = 1.40 },     -- accélération / blocage magnétique
-	{ moment = 0.68, id = CLAC, volume = 0.86, vitesse = 1.05 },     -- claquement sec des ailes gullwing
-	{ moment = 0.70, id = CLUNK, volume = 0.46, vitesse = 1.65 },    -- verrouillage des lames railgun
+local SONS_RECHARGE_RGX_FB = {
+	{ moment = 0.035, id = CLIC, volume = 0.48, vitesse = 2.05, duree = 0.09 },
+	{ moment = 0.055, id = WHOOSH, volume = 0.34, vitesse = 1.75, duree = 0.18, eq = { low = -10, mid = 2, high = 4 } },
+	{ moment = 0.16, id = CLIC, volume = 0.44, vitesse = 1.45, duree = 0.10 },
+	{ moment = 0.18, id = ESPRIT, volume = 0.22, vitesse = 1.85, duree = 0.22, eq = { low = -12, mid = 0, high = 4 } },
+	{ moment = 0.46, id = WHOOSH, volume = 0.32, vitesse = 1.95, duree = 0.20 },
+	{ moment = 0.56, id = CLIC, volume = 0.56, vitesse = 1.65, duree = 0.10 },
+	{ moment = 0.68, id = CLAC, volume = 0.82, vitesse = 1.18, duree = 0.18 },
+	{ moment = 0.69, id = CLUNK, volume = 0.52, vitesse = 1.55, duree = 0.16 },
+	{ moment = 0.72, id = CARILLON, volume = 0.24, vitesse = 1.78, duree = 0.14, fixe = true },
+	{ moment = 0.76, id = CARILLON, volume = 0.26, vitesse = 2.67, duree = 0.22, fixe = true },
 }
-local SONS_INSPECT_RGX = {
-	{ moment = 0.13, id = WHOOSH, volume = 0.46, vitesse = 1.25 },   -- passage en mode Overclock (ailes + lames)
-	{ moment = 0.16, id = CLIC, volume = 0.48, vitesse = 1.50 },     -- déverrouillage turbine
-	{ moment = 0.25, id = ESPRIT, volume = 0.28, vitesse = 1.35 },   -- montée en régime 1080°
-	{ moment = 0.48, id = ESPRIT, volume = 0.34, vitesse = 1.85 },   -- régime max haute vitesse
-	{ moment = 0.73, id = CLIC, volume = 0.56, vitesse = 1.30 },     -- rétraction des lames
-	{ moment = 0.77, id = CLAC, volume = 0.72, vitesse = 1.12 },     -- fermeture gullwing
-	{ moment = 0.80, id = CLUNK, volume = 0.40, vitesse = 1.75 },    -- armement final
+local SONS_INSPECT_RGX_FB = {
+	{ moment = 0.12, id = CLIC, volume = 0.46, vitesse = 1.95, duree = 0.09 },
+	{ moment = 0.14, id = WHOOSH, volume = 0.30, vitesse = 1.55, duree = 0.22 },
+	{ moment = 0.24, id = CLIC, volume = 0.26, vitesse = 2.40, duree = 0.07 },
+	{ moment = 0.34, id = CLIC, volume = 0.26, vitesse = 2.55, duree = 0.07 },
+	{ moment = 0.49, id = CARILLON, volume = 0.24, vitesse = 1.50, duree = 0.36, fixe = true },
+	{ moment = 0.51, id = CARILLON, volume = 0.26, vitesse = 2.25, duree = 0.40, fixe = true },
+	{ moment = 0.76, id = CLIC, volume = 0.48, vitesse = 1.65, duree = 0.10 },
+	{ moment = 0.79, id = CLAC, volume = 0.68, vitesse = 1.22, duree = 0.18 },
+	{ moment = 0.81, id = CARILLON, volume = 0.20, vitesse = 2.50, duree = 0.16, fixe = true },
 }
 local SONS_KILL_RGX = {
-	{ moment = 0, id = CLUNK, volume = 0.48, vitesse = 1.15 },
-	{ moment = 0.025, id = CLIC, volume = 0.45, vitesse = 1.80 },
-	{ moment = 0.05, id = CARILLON, volume = 0.40, vitesse = 1.85, duree = 0.14 },
+	{ moment = 0, id = CLIC, volume = 0.36, vitesse = 2.45, duree = 0.06, fixe = true },
+	{ moment = 0.025, id = CARILLON, volume = 0.28, vitesse = 2.24, duree = 0.16, fixe = true },
+	{ moment = 0.065, id = CARILLON, volume = 0.26, vitesse = 3.36, duree = 0.22, fixe = true },
 }
 local SONS_ACE_RGX = {
-	{ moment = 0, id = CLUNK, volume = 0.80, vitesse = 0.85 },
-	{ moment = 0, id = CLAC, volume = 0.72, vitesse = 1.10 },
-	{ moment = 0, id = WHOOSH, volume = 0.52, vitesse = 1.15 },
-	{ moment = 0.07, id = CLIC, volume = 0.48, vitesse = 1.40 },
-	{ moment = 0.14, id = CARILLON, volume = 0.42, vitesse = 1.26, duree = 0.11 },
-	{ moment = 0.22, id = CARILLON, volume = 0.45, vitesse = 1.50, duree = 0.11 },
-	{ moment = 0.30, id = CARILLON, volume = 0.48, vitesse = 2.00, duree = 0.11 },
-	{ moment = 0.42, id = CLUNK, volume = 0.68, vitesse = 1.25 },
-	{ moment = 0.42, id = CLAC, volume = 0.72, vitesse = 1.18 },
-	{ moment = 0.44, id = CARILLON, volume = 0.52, vitesse = 1.50, duree = 0.95 },
-	{ moment = 0.44, id = CARILLON, volume = 0.50, vitesse = 2.00, duree = 0.95 },
-	{ moment = 0.46, id = ESPRIT, volume = 0.38, vitesse = 1.65 },
+	{ moment = 0, id = CLUNK, volume = 0.72, vitesse = 0.90 },
+	{ moment = 0, id = CLAC, volume = 0.68, vitesse = 1.15 },
+	{ moment = 0.06, id = CLIC, volume = 0.44, vitesse = 1.75 },
+	{ moment = 0.12, id = CARILLON, volume = 0.36, vitesse = 1.50, duree = 0.12 },
+	{ moment = 0.20, id = CARILLON, volume = 0.38, vitesse = 1.78, duree = 0.12 },
+	{ moment = 0.28, id = CARILLON, volume = 0.42, vitesse = 2.25, duree = 0.12 },
+	{ moment = 0.40, id = CLUNK, volume = 0.62, vitesse = 1.30 },
+	{ moment = 0.40, id = CLAC, volume = 0.66, vitesse = 1.22 },
+	{ moment = 0.42, id = CARILLON, volume = 0.44, vitesse = 1.50, duree = 0.90 },
+	{ moment = 0.42, id = CARILLON, volume = 0.42, vitesse = 2.25, duree = 0.90 },
+	{ moment = 0.44, id = ESPRIT, volume = 0.30, vitesse = 1.75 },
 }
 
-local SoundService = game:GetService("SoundService")
-local Debris = game:GetService("Debris")
-local TweenService = game:GetService("TweenService")
+local CACHE_SONS = {}
+local dossierCacheSons = SoundService:FindFirstChild("AnimsSkinsCache")
+if not dossierCacheSons then
+	dossierCacheSons = Instance.new("Folder")
+	dossierCacheSons.Name = "AnimsSkinsCache"
+	dossierCacheSons.Parent = SoundService
+end
 
-local function jouer(s, volume, fixe)
-	local son = Instance.new("Sound")
-	son.SoundId = s.id
+local function modeleSonCache(id)
+	local m = CACHE_SONS[id]
+	if not (m and m.Parent) then
+		m = Instance.new("Sound")
+		m.SoundId = id
+		m.Volume = 0
+		m.Parent = dossierCacheSons
+		CACHE_SONS[id] = m
+	end
+	return m
+end
+
+local function couperSonActif(son, fondu)
+	if not (son and son.Parent) then return end
+	if fondu and fondu > 0 then
+		local tw = TweenService:Create(son, TweenInfo.new(fondu, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Volume = 0 })
+		tw:Play()
+		Debris:AddItem(son, fondu + 0.05)
+	else
+		son:Stop()
+		son:Destroy()
+	end
+end
+
+local function jouer(s, volume, fixe, pisteStock, clePiste)
+	local son = modeleSonCache(s.id):Clone()
 	son.Volume = s.volume * (volume or 0.8)
-	son.PlaybackSpeed = s.vitesse * ((fixe or s.duree) and 1 or (0.97 + math.random() * 0.06))
+	son.PlaybackSpeed = (s.vitesse or 1) * ((fixe or s.fixe or s.duree) and 1 or (0.975 + math.random() * 0.05))
+	if s.eq then
+		local eq = Instance.new("EqualizerSoundEffect")
+		eq.LowGain = s.eq.low or 0
+		eq.MidGain = s.eq.mid or 0
+		eq.HighGain = s.eq.high or 0
+		eq.Parent = son
+	end
 	son.Parent = SoundService
 	son:Play()
-	Debris:AddItem(son, 4)
+	local vie = (s.duree and (s.duree + 0.35)) or s.vie or 4.6
+	Debris:AddItem(son, vie)
 	if s.duree then
 		task.delay(s.duree, function()
-			if son.Parent then TweenService:Create(son, TweenInfo.new(0.25), { Volume = 0 }):Play() end
+			if son.Parent then
+				TweenService:Create(son, TweenInfo.new(0.18), { Volume = 0 }):Play()
+			end
 		end)
 	end
+	if pisteStock and clePiste then
+		pisteStock[clePiste] = pisteStock[clePiste] or {}
+		table.insert(pisteStock[clePiste], son)
+	end
+	return son
 end
 
--- précharge des sons
+local function jouerPisteRGX(info, cle, idCustom, volume, vitesse, dureeMax, variation)
+	info.pistes = info.pistes or {}
+	-- Coupe proprement l'ancienne instance sur la même piste (ex. spam Equip ou ré-inspection)
+	if info.pistes[cle] then
+		for _, old in ipairs(info.pistes[cle]) do couperSonActif(old, 0.04) end
+		info.pistes[cle] = nil
+	end
+	local son = modeleSonCache(idCustom):Clone()
+	son.Name = "RGX_" .. cle
+	son.Volume = volume
+	son.PlaybackSpeed = (vitesse or 1) * (variation and (0.978 + math.random() * 0.044) or 1)
+	son.Parent = SoundService
+	son:Play()
+	Debris:AddItem(son, dureeMax or 5)
+	info.pistes[cle] = { son }
+	return son
+end
+
+local function arreterPiste(info, cle)
+	if not (info and info.pistes and info.pistes[cle]) then return end
+	for _, s in ipairs(info.pistes[cle]) do
+		couperSonActif(s, 0.045)
+	end
+	info.pistes[cle] = nil
+end
+
+-- Préchargement immédiat des modèles Sound persistants (lecture à latence 0 ms dès le 1er tir/equip)
 task.spawn(function()
 	local liste, vus = {}, {}
-	for _, l in ipairs({ SONS_RECHARGE_GAIA, SONS_SORTIE_GAIA, SONS_TIR_GAIA, SONS_INSPECT_GAIA, SONS_KILL_GAIA, SONS_ACE_GAIA }) do
-		for _, s in ipairs(l) do
-			if not vus[s.id] then
-				vus[s.id] = true
-				local son = Instance.new("Sound")
-				son.SoundId = s.id
-				table.insert(liste, son)
-			end
+	local function ajouterId(id)
+		if type(id) == "string" and id ~= "" and not vus[id] then
+			vus[id] = true
+			table.insert(liste, modeleSonCache(id))
 		end
 	end
-	pcall(function() game:GetService("ContentProvider"):PreloadAsync(liste) end)
+	for _, id in pairs(RGX_CUSTOM) do
+		if type(id) == "table" then
+			for _, subId in ipairs(id) do ajouterId(subId) end
+		else
+			ajouterId(id)
+		end
+	end
+	for _, l in ipairs({
+		SONS_RECHARGE_GAIA, SONS_SORTIE_GAIA, SONS_TIR_GAIA, SONS_INSPECT_GAIA, SONS_KILL_GAIA, SONS_ACE_GAIA,
+		SONS_TIR_RGX_FB, SONS_SORTIE_RGX_FB, SONS_RECHARGE_RGX_FB, SONS_INSPECT_RGX_FB, SONS_KILL_RGX, SONS_ACE_RGX,
+	}) do
+		for _, s in ipairs(l) do ajouterId(s.id) end
+	end
+	if #liste > 0 then
+		pcall(function() ContentProvider:PreloadAsync(liste) end)
+	end
 end)
 
-local function sequence(info, cle, debut, avance, liste, marge, volume)
+local function sequence(info, cle, debut, avance, liste, marge, volume, suivrePiste)
 	info.sons = info.sons or {}
-	if not debut then info.sons[cle] = nil return end
+	if not debut then
+		info.sons[cle] = nil
+		if suivrePiste then arreterPiste(info, cle) end
+		return
+	end
 	local st = info.sons[cle]
-	if not st or st.debut ~= debut then st = { debut = debut, n = 0 } info.sons[cle] = st end
+	if not st or st.debut ~= debut then
+		if suivrePiste then arreterPiste(info, cle) end
+		st = { debut = debut, n = 0 }
+		info.sons[cle] = st
+	end
 	while st.n < #liste and avance >= liste[st.n + 1].moment do
 		st.n += 1
-		if avance < liste[st.n].moment + marge then jouer(liste[st.n], volume) end
+		if avance < liste[st.n].moment + marge then
+			jouer(liste[st.n], volume, nil, suivrePiste and (info.pistes or (function() info.pistes = {}; return info.pistes end)()) or nil, suivrePiste and cle or nil)
+		end
 	end
 end
 
-local function doux(x) return x * x * (3 - 2 * x) end
+local function declencherCustom(info, cle, debut, idCustom, volume, vitesse, dureeMax, variation)
+	info.sons = info.sons or {}
+	if not debut then
+		info.sons[cle] = nil
+		arreterPiste(info, cle)
+		return
+	end
+	local st = info.sons[cle]
+	if not st or st.debut ~= debut then
+		info.sons[cle] = { debut = debut }
+		jouerPisteRGX(info, cle, idCustom, volume, vitesse, dureeMax, variation)
+	end
+end
 
--- touche sonore du KILL propre au skin (Gaia ou RGX)
+---------------------------------------------------------------------------
+-- API PUBLIQUE (COMPATIBLE GAIA + NOUVELLES FONCTIONS RGX)
+---------------------------------------------------------------------------
+function M.nettoyer(vue)
+	if not (vue and vue._skin) then return end
+	arreterPiste(vue._skin, "recharge")
+	arreterPiste(vue._skin, "inspect")
+	arreterPiste(vue._skin, "sortie")
+end
+
 function M.kill(vue, volume)
 	if not vue or vue.type ~= "Sheriff" then return false end
 	vue._skin = vue._skin or analyser(vue)
-	local liste = vue._skin.gaia and SONS_KILL_GAIA or (vue._skin.rgx and SONS_KILL_RGX) or nil
+	if vue._skin.rgx then
+		-- Pour RGX, le son digital de kill streak est déjà joué par notifierKillStreak afin de ne jamais doubler ni saturer
+		return true
+	end
+	local liste = vue._skin.gaia and SONS_KILL_GAIA or nil
 	if not liste then return false end
 	for _, s in ipairs(liste) do
 		if s.moment <= 0 then jouer(s, volume, true) else task.delay(s.moment, jouer, s, volume, true) end
@@ -259,7 +802,57 @@ function M.kill(vue, volume)
 	return true
 end
 
--- le Sheriff en main a-t-il un skin Mythique avec ACE propre (Gaia ou RGX) ?
+local VOLUMES_KILL_RGX = { 0.78, 0.84, 0.90, 0.96, 1.00 }
+
+function M.killRGX(vue, rang, volume)
+	if not (vue and vue.type == "Sheriff") then return false end
+	vue._skin = vue._skin or analyser(vue)
+	local info = vue._skin
+	if not info.rgx then return false end
+	local n = math.clamp(math.floor(tonumber(rang) or 1), 1, 5)
+	local id = RGX_CUSTOM.kills and RGX_CUSTOM.kills[n]
+	local vol = (volume or 0.8) * (VOLUMES_KILL_RGX[n] or 0.9)
+	info.killFlashT = os.clock()
+	info.killTier = n
+	if id then
+		jouerPisteRGX(info, "killBanner", id, vol, 1, 2.5, false)
+	elseif RGX_CUSTOM.killTick then
+		jouer({ id = RGX_CUSTOM.killTick, volume = 0.56, vitesse = 1 + (n - 1) * 0.12, vie = 1.0 }, volume or 0.8, true)
+	end
+	return true
+end
+
+function M.notifierKillStreak(vue, valeur, mode, volume)
+	if not (vue and vue.type == "Sheriff") then return end
+	vue._skin = vue._skin or analyser(vue)
+	local info = vue._skin
+	if not info.rgx then return end
+	local v = math.max(0, math.floor(tonumber(valeur) or 0))
+	local ec = vue.compteurEcran or (info.pieces.Compteur_Ecran and info.pieces.Compteur_Ecran.p)
+	if ec then
+		local modeAff = (mode == "kill" and v >= 5) and "overdrive" or mode
+		M.majCompteur(ec, v, modeAff, info.accentRGX)
+	end
+	local vol = (volume or 0.8)
+	if mode == "kill" then
+		info.killFlashT = os.clock()
+		info.killTier = math.clamp(v, 1, 5)
+	elseif mode == "reset" then
+		info.resetFlashT = os.clock()
+		info.killTier = 0
+		if RGX_CUSTOM.killTick then
+			jouer({ id = RGX_CUSTOM.killTick, volume = 0.24, vitesse = 0.56, vie = 1.0 }, vol, true)
+		end
+	end
+end
+
+function M.accentRGX(vue)
+	if not vue then return VERT_RGX end
+	if typeof(vue.accentRGX) == "Color3" then return vue.accentRGX end
+	vue._skin = vue._skin or analyser(vue)
+	return (vue._skin and vue._skin.accentRGX) or VERT_RGX
+end
+
 function M.gaia(vue)
 	if not vue or vue.type ~= "Sheriff" then return false end
 	vue._skin = vue._skin or analyser(vue)
@@ -272,7 +865,6 @@ function M.rgx(vue)
 	return vue._skin.rgx == true
 end
 
--- son d'ACE propre au skin (Gaia ou RGX)
 function M.ace(vue, volume)
 	if not vue or vue.type ~= "Sheriff" then return false end
 	vue._skin = vue._skin or analyser(vue)
@@ -284,12 +876,34 @@ function M.ace(vue, volume)
 	return true
 end
 
--- GESTE de toute l'arme pendant la recharge (Gaia ou RGX Overclock)
+-- GESTE de toute l'arme pendant la recharge (Gaia inchangé + RGX tactique sec & précis)
 function M.recharge(vue, p)
 	if not vue or vue.type ~= "Sheriff" then return nil end
 	vue._skin = vue._skin or analyser(vue)
 	local info = vue._skin
 	if not (info and (info.gaia or info.rgx)) then return nil end
+	if info.rgx then
+		-- Chorégraphie RGX fluide, mécanique, zéro clipping bras/caméra :
+		--   0.00..0.14 : inclinaison tactique propre vers le centre (montre gullwing + compteur LED + barillet)
+		--   0.15..0.32 : coup sec d'éjection latérale des cellules énergétiques
+		--   0.38..0.64 : descente légère et insertion magnétique des nouvelles cellules
+		--   0.67..0.76 : CLAQUEMENT SEC DU POIGNET pour refermer le barillet & les ailes !
+		--   0.78..1.00 : retour tendu et net en joue
+		local a = outBack(seg(p, 0, 0.13), 1.35) * (1 - doux(seg(p, 0.80, 1)))
+		local elan = math.sin(math.pi * seg(p, 0.08, 0.15))
+		local eject = outBack(seg(p, 0.14, 0.23), 1.1) * (1 - io3(seg(p, 0.27, 0.42)))
+		local charge = io3(seg(p, 0.36, 0.50)) * (1 - io3(seg(p, 0.54, 0.65)))
+		local snap = math.sin(math.pi * seg(p, 0.67, 0.745))
+		local rebond = math.sin(math.pi * seg(p, 0.745, 0.83)) * 0.28
+
+		local x = -0.16 * a + 0.08 * elan - 0.36 * eject + 0.26 * snap - 0.05 * rebond
+		local y = 0.10 * a + 0.10 * eject - 0.16 * charge + 0.09 * snap - 0.02 * rebond
+		local z = 0.06 * a + 0.08 * eject - 0.04 * charge + 0.05 * snap
+		local rx = 0.14 * a + 0.12 * eject - 0.14 * charge + 0.14 * snap - 0.04 * rebond
+		local ry = 0.38 * a + 0.20 * eject - 0.18 * snap
+		local rz = -0.44 * a + 0.10 * elan - 0.34 * eject + 0.46 * snap - 0.10 * rebond
+		return CFrame.new(x, y, z) * CFrame.Angles(rx, ry, rz)
+	end
 	local a = outBack(seg(p, 0, 0.12), 1.6) * (1 - doux(seg(p, 0.80, 1)))
 	local pouf = math.sin(math.pi * seg(p, 0.16, 0.25))
 	local aimant = math.sin(math.pi * seg(p, 0.63, 0.67))
@@ -298,16 +912,6 @@ function M.recharge(vue, p)
 	local arrache = outBack(seg(p, 0.14, 0.22), 1.2) * (1 - io3(seg(p, 0.27, 0.44)))
 	local cherche = io3(seg(p, 0.38, 0.50)) * (1 - io3(seg(p, 0.52, 0.60)))
 	local remet = outBack(seg(p, 0.55, 0.64), 1.4) * (1 - io3(seg(p, 0.70, 0.86)))
-	if info.rgx then
-		-- Geste tactique sec et mécanique (un peu plus tendu/précis que Gaia, montre bien les ailes gullwing + HUD 06)
-		local x = -0.18 * a + 0.10 * elan - 0.78 * arrache + 0.52 * remet
-		local y = 0.12 * a + 0.03 * pouf - 0.03 * aimant + 0.18 * arrache - 0.26 * cherche + 0.08 * remet
-		local z = 0.08 * a + 0.14 * arrache - 0.06 * cherche
-		local rx = 0.18 * a + 0.08 * pouf - 0.05 * aimant + 0.09 * clac + 0.12 * arrache - 0.14 * cherche
-		local ry = 0.34 * a + 0.28 * arrache - 0.22 * remet
-		local rz = -0.48 * a + 0.16 * clac + 0.10 * elan - 0.42 * arrache + 0.38 * remet
-		return CFrame.new(x, y, z) * CFrame.Angles(rx, ry, rz)
-	end
 	local x = -0.15 * a + 0.15 * elan - 1.20 * arrache + 0.70 * remet
 	local y = 0.10 * a + 0.03 * pouf - 0.035 * aimant + 0.26 * arrache - 0.34 * cherche + 0.08 * remet
 	local z = 0.05 * a + 0.20 * arrache - 0.08 * cherche
@@ -317,8 +921,34 @@ function M.recharge(vue, p)
 	return CFrame.new(x, y, z) * CFrame.Angles(rx, ry, rz)
 end
 
--- OFFSETS ANIMÉS PAR IMAGE (GAIA + RGX HYPERCORE PRIME)
-local function offsetsRGX(info, etat, t)
+---------------------------------------------------------------------------
+-- ANIMATION LEDS VIVANTES & OFFSETS RGX HYPERCORE PRIME (NIVEAU MYTHIQUE)
+---------------------------------------------------------------------------
+local COULEUR_LED_ETEINTE = Color3.fromRGB(12, 16, 20)
+
+local function appliquerLedsRGX(info, b0, b1, b2, teinteAlerte)
+	local base = info.accentRGX or VERT_RGX
+	local vals = { [0] = b0, [1] = b1, [2] = b2 }
+	for _, led in ipairs(info.ledsRGX) do
+		local b = vals[led.zone] or b1
+		if teinteAlerte and teinteAlerte > 0.01 then
+			if led.p.Material ~= Enum.Material.Neon then led.p.Material = Enum.Material.Neon end
+			led.p.Color = base:Lerp(Color3.fromRGB(255, 58, 68), math.clamp(teinteAlerte, 0, 1))
+		elseif b <= 0.02 then
+			-- Véritable état ÉTEINT (SmoothPlastic sombre, zéro bloom néon pendant le geste de dégainé !)
+			if led.p.Material ~= Enum.Material.SmoothPlastic then led.p.Material = Enum.Material.SmoothPlastic end
+			led.p.Color = COULEUR_LED_ETEINTE
+		elseif b < 1 then
+			if led.p.Material ~= Enum.Material.Neon then led.p.Material = Enum.Material.Neon end
+			led.p.Color = NOIR_LED:Lerp(base, math.clamp(b, 0.06, 1))
+		else
+			if led.p.Material ~= Enum.Material.Neon then led.p.Material = Enum.Material.Neon end
+			led.p.Color = base:Lerp(BLANC, math.clamp((b - 1) * 0.68, 0, 0.78))
+		end
+	end
+end
+
+local function offsetsRGX(info, vue, etat, t)
 	local k = etat.centre.Y / (RGX.centre.Z - RGX.prise.Z)
 	local C = etat.centre
 	local hG = versOutil(RGX.charniere, k, RGX.prise)
@@ -326,96 +956,278 @@ local function offsetsRGX(info, etat, t)
 	local pSH = versOutil(RGX.shroudH, k, RGX.prise)
 	local pSB = versOutil(RGX.shroudB, k, RGX.prise)
 	local pD = versOutil(RGX.detente, k, RGX.prise)
+	local pCr = versOutil(RGX.cranePivot, k, RGX.prise)
 
-	local aile, tour, dx, dy, detente = 0, 0, 0, 0, 0
+	local ads = etat.ads or 0
+	local dampAds = 1 - ads * 0.92
+	local glisse = etat.glisse or 0
+	local vitesseH = etat.vitesseH or 0
+	local atterri = etat.atterrissage or 0
+	local vol = etat.volume or 0.8
+
+	local aile, detente = 0, 0
+	local dx, dy = 0, 0
 	local shH_y, shH_z, shH_p = 0, 0, 0
-	local shB_y, shB_p = 0, 0
+	local shB_y, shB_z, shB_p = 0, 0, 0
+	local craneAng = 0
 	local cache, ignorerBarillet = false, false
 
-	-- 1) REPOS (Idle) : micro-rotation continue de la turbine + respiration subtile des lames & ailes
-	local pulse = 0.5 + 0.5 * math.sin(t * math.pi * 1.1)
-	tour = t * math.rad(28)
-	shH_y += 0.00045 * k * pulse
-	aile += 1.2 * pulse
+	-- 1) REPOS (Idle) : micro-vie interne discrète (LEDs vivantes + respiration micro-évents + cœur plasma)
+	local pulse = 0.5 + 0.5 * math.sin(t * math.pi * 1.05)
+	local mvBoost = math.clamp(vitesseH / 26, 0, 1) * 0.10 + glisse * 0.16
+	shH_y += 0.00042 * k * pulse * dampAds
+	aile += (1.15 * pulse + 2.4 * atterri) * dampAds
 
-	-- 2) SORTIE DE L'ARME (Equip)
+	-- Luminosité vivante des 3 zones LED (0 = crosse/arrière, 1 = cœur/barillet/ailes, 2 = railgun avant)
+	local l0 = 0.86 + 0.16 * (0.5 + 0.5 * math.sin(t * 2.6)) + mvBoost
+	local l1 = 0.88 + 0.18 * (0.5 + 0.5 * math.sin(t * 2.6 - 0.8)) + mvBoost
+	local l2 = 0.86 + 0.16 * (0.5 + 0.5 * math.sin(t * 2.6 - 1.6)) + mvBoost
+
+	-- Indexation cumulative RÉELLE du barillet (1/6 de tour = 60° conservé à chaque tir !)
+	if etat.tir and etat.tir > 0 and etat.tir ~= info.dernierTirIndex then
+		info.dernierTirIndex = etat.tir
+		info.angleBarilletPrec = info.angleBarillet
+		info.angleBarillet += math.rad(60)
+		info.tirIndexDebut = etat.tir
+	end
+	local tourBarillet = info.angleBarillet
+	if info.tirIndexDebut then
+		local dtIdx = t - info.tirIndexDebut
+		if dtIdx >= 0 and dtIdx < 0.16 then
+			local u = outBack(seg(dtIdx, 0.015, 0.135), 1.15)
+			tourBarillet = info.angleBarilletPrec + (info.angleBarillet - info.angleBarilletPrec) * u
+		end
+	end
+	local tourExtra = 0
+	-- Le cœur plasma interne garde une micro-rotation subtile et continue (donne la sensation d'énergie vivante)
+	local tourCoreExtra = t * math.rad(22 + vitesseH * 0.8 + glisse * 36)
+
+	-- 2) SORTIE DE L'ARME (Equip V2 — 0.72 s) :
+	--    s < 0..0.355 s : GRAND geste de la main -> ARME COMPLÈTEMENT ÉTEINTE (LEDs + compteur off, déploiement mécanique)
+	--    0.355..0.72 s  : PRISE BIEN EN MAIN -> verrouillage net + ALLUMAGE EN VAGUE (crosse -> cœur/compteur -> canon) !
 	local s = etat.sortie and (t - etat.sortie) or 99
-	if s >= 0 and s < 0.48 then
-		local f = s * 60
-		sequence(info, "sortie", etat.sortie, s, SONS_SORTIE_RGX, 0.15, etat.volume)
-		local w = 28 * out3(seg(f, 4, 12)) * (1 - in2(seg(f, 14, 19)))
-		w += 2.5 * math.sin(math.pi * seg(f, 19, 23))
+	if s < 0 then
+		-- Déjà totalement éteint pendant le court délai de transition (RETARD_SORTIE) avant la montée
+		l0, l1, l2 = 0, 0, 0
+		tourCoreExtra = 0
+	elseif s < 0.74 then
+		if RGX_CUSTOM.sortie then
+			declencherCustom(info, "sortie", etat.sortie, RGX_CUSTOM.sortie, 0.88 * vol, 1, 1.3, false)
+		else
+			sequence(info, "sortie", etat.sortie, s, SONS_SORTIE_RGX_FB, 0.15, vol, true)
+		end
+		-- Démarre la séquence éteint -> allumage de l'écran compteur exactement calée sur etat.sortie
+		if info.bootSortie ~= etat.sortie then
+			info.bootSortie = etat.sortie
+			local ec = vue.compteurEcran or (info.pieces.Compteur_Ecran and info.pieces.Compteur_Ecran.p)
+			if ec then
+				M.majCompteur(ec, ec:GetAttribute("RGXValeur") or 0, "boot", info.accentRGX)
+				local stEc = COMPTEURS[ec]
+				if stEc then stEc.animT = etat.sortie end
+			end
+		end
+		-- Déploiement mécanique ample pendant la montée (0.04..0.34 s) puis claquement net au verrouillage (0.35..0.41 s)
+		local w = 36 * out3(seg(s, 0.04, 0.24)) * (1 - in2(seg(s, 0.34, 0.40)))
+		w += 3.6 * math.sin(math.pi * seg(s, 0.40, 0.49))
 		aile += w
-		local sh = out3(seg(f, 5, 13)) * (1 - in2(seg(f, 14, 19)))
-		shH_y += 0.0042 * k * sh
-		shH_p += 2.5 * sh
-		shB_y += 0.0028 * k * sh
-		shB_p += 2.0 * sh
-		tour += math.rad(120) * out3(seg(f, 6, 20))
+		local sh = out3(seg(s, 0.05, 0.25)) * (1 - in2(seg(s, 0.34, 0.41)))
+		shH_y += 0.0052 * k * sh
+		shH_z += 0.0020 * k * sh
+		shH_p += 3.0 * sh
+		shB_y += 0.0036 * k * sh
+		shB_p += 2.4 * sh
+		tourExtra += math.rad(240) * out3(seg(s, 0.05, 0.38))
+
+		if s < 0.355 then
+			-- COMPLÈTEMENT ÉTEINT pendant la montée / prise en main initiale
+			l0, l1, l2 = 0, 0, 0
+			tourCoreExtra = 0
+		else
+			-- PRISE BIEN EN MAIN -> ALLUMAGE PROGRESSIF EN VAGUE (crosse -> cœur/ailes -> railgun avant) !
+			local u0 = out3(seg(s, 0.355, 0.465))
+			local u1 = out3(seg(s, 0.405, 0.535))
+			local u2 = out3(seg(s, 0.455, 0.605))
+			local p0 = 0.68 * math.sin(math.pi * seg(s, 0.355, 0.52))
+			local p1 = 0.84 * math.sin(math.pi * seg(s, 0.405, 0.58))
+			local p2 = 0.96 * math.sin(math.pi * seg(s, 0.455, 0.66))
+			l0 = (u0 > 0.01) and (u0 * 0.94 + p0) or 0
+			l1 = (u1 > 0.01) and (u1 * 0.96 + p1) or 0
+			l2 = (u2 > 0.01) and (u2 * 0.96 + p2) or 0
+			tourCoreExtra *= u1
+		end
 	end
 
-	-- 3) TIR (Fire) : recul cinétique de Shroud_Haut / Shroud_Bas + vibration gullwing + indexation turbine 60°
-	local ft = (t - (etat.tir or -99)) * 60
-	if ft >= 0 and ft < 18 then
-		sequence(info, "tir", etat.tir, ft / 60, SONS_TIR_RGX, 0.1, etat.volume)
-		local kick = out3(seg(ft, 0, 2)) * (1 - out3(seg(ft, 2, 15)))
-		shH_y += 0.0048 * k * kick
-		shH_z += 0.0030 * k * kick
-		shH_p += 3.0 * kick
-		shB_y += 0.0028 * k * kick
-		shB_p += 2.0 * kick
-		local vib = { 0, 5, 16, 8, 11, 4, 6, 2, 3, 0.5, 1.0, 0, 0, 0, 0, 0, 0, 0, 0 }
-		local i = math.floor(ft)
-		aile += vib[i + 1] + (vib[i + 2] - vib[i + 1]) * (ft - i)
-		tour += math.rad(60) * out3(seg(ft, 1, 9))
-		detente = 22 * seg(ft, 0, 1.2) * (1 - out3(seg(ft, 3, 10)))
+	-- 3) TIR (Fire) : gros kick mécanique Shroud_Haut/Bas, vibration gullwing, gâchette, flash LEDs interne
+	local dtTir = t - (etat.tir or -99)
+	local ft = dtTir * 60
+	if dtTir >= 0 and ft < 20 then
+		if RGX_CUSTOM.tir then
+			declencherCustom(info, "tir", etat.tir, RGX_CUSTOM.tir, 0.94 * vol, 1, 1.2, true)
+		else
+			sequence(info, "tir", etat.tir, dtTir, SONS_TIR_RGX_FB, 0.10, vol, false)
+		end
+		local kick = out3(seg(ft, 0, 1.8)) * (1 - out3(seg(ft, 1.8, 16)))
+		shH_y += 0.0056 * k * kick
+		shH_z += 0.0042 * k * kick
+		shH_p += 3.6 * kick
+		shB_y += 0.0034 * k * kick
+		shB_z += 0.0022 * k * kick
+		shB_p += 2.5 * kick
+		local vib = { 0, 7, 19, 9, 13, 5, 7, 2.5, 3.5, 1, 1.4, 0.3, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
+		local i = math.clamp(math.floor(ft), 0, #vib - 2)
+		aile += (vib[i + 1] + (vib[i + 2] - vib[i + 1]) * (ft - i)) * (1 - ads * 0.45)
+		detente = 26 * seg(ft, 0, 1.2) * (1 - out3(seg(ft, 2.8, 10)))
+
+		-- Impulsion lumineuse blanche/néon au tir qui file du cœur vers la bouche du canon
+		local fCore = (1 - out3(seg(dtTir, 0, 0.14))) * 0.72
+		local fCanon = (1 - out3(seg(dtTir, 0.015, 0.19))) * 0.85
+		l0 += fCore * 0.45
+		l1 += fCore
+		l2 += fCanon
 	end
 
-	-- 4) RECHARGE (Reload) : portes gullwing 72°, lames ouvertes, swap latéral du cœur turbine + claquement 68-73 %
+	-- 4) RECHARGE (Reload — 2.00 s) : ouverture gullwing 72°, bascule Crane, échange cellules, claquement + power-up LEDs
 	if etat.recharge then
 		ignorerBarillet = true
-		local p = math.clamp((t - etat.recharge) / (etat.rechargeDuree or 2), 0, 1)
-		sequence(info, "recharge", etat.recharge, p, SONS_RECHARGE_RGX, 0.08, etat.volume)
-		aile += 72 * outBack(seg(p, 0.05, 0.16), 1.3) * (1 - in2(seg(p, 0.67, 0.72)))
-		aile += 4 * math.sin(math.pi * seg(p, 0.72, 0.78))
-		local sh = out3(seg(p, 0.05, 0.16)) * (1 - in2(seg(p, 0.68, 0.73)))
-		shH_y += 0.0052 * k * sh
-		shH_p += 3.2 * sh
-		shB_y += 0.0038 * k * sh
-		shB_p += 2.4 * sh
-		if p < 0.30 then
-			local so = in2(seg(p, 0.16, 0.29))
-			dx = -0.056 * k * so
-			tour += math.rad(240) * so
-			cache = p > 0.275
+		local dureeR = etat.rechargeDuree or 2.0
+		local p = math.clamp((t - etat.recharge) / dureeR, 0, 1)
+		if RGX_CUSTOM.recharge then
+			declencherCustom(info, "recharge", etat.recharge, RGX_CUSTOM.recharge, 0.86 * vol, 2.0 / dureeR, dureeR + 0.5, false)
+		else
+			sequence(info, "recharge", etat.recharge, p, SONS_RECHARGE_RGX_FB, 0.08, vol, true)
+		end
+		aile += 74 * outBack(seg(p, 0.04, 0.15), 1.3) * (1 - in2(seg(p, 0.675, 0.715)))
+		aile += 4.5 * math.sin(math.pi * seg(p, 0.715, 0.785))
+		local sh = out3(seg(p, 0.04, 0.15)) * (1 - in2(seg(p, 0.68, 0.725)))
+		shH_y += 0.0058 * k * sh
+		shH_z += 0.0020 * k * sh
+		shH_p += 3.5 * sh
+		shB_y += 0.0042 * k * sh
+		shB_p += 2.6 * sh
+		-- Le Crane bascule proprement vers la gauche avec la cellule énergétique
+		craneAng = 56 * out3(seg(p, 0.05, 0.16)) * (1 - in2(seg(p, 0.65, 0.71)))
+
+		if p < 0.31 then
+			local so = in2(seg(p, 0.155, 0.295))
+			dx = -0.058 * k * so
+			tourExtra += math.rad(260) * so
+			cache = p > 0.28
 		elseif p < 0.39 then
 			cache = true
 		else
 			local monte = out3(seg(p, 0.39, 0.53))
-			local rentre = io3(seg(p, 0.50, 0.63))
-			local saut = math.sin(math.pi * seg(p, 0.63, 0.68))
-			dx = -0.048 * k * (1 - rentre) + 0.0015 * k * saut
-			dy = (-0.036 + 0.036 * monte) * k + 0.0020 * k * saut
-			tour += math.rad(-360) * (1 - out3(seg(p, 0.39, 0.68)))
+			local rentre = io3(seg(p, 0.50, 0.64))
+			local saut = math.sin(math.pi * seg(p, 0.635, 0.685))
+			dx = -0.050 * k * (1 - rentre) + 0.0018 * k * saut
+			dy = (-0.038 + 0.038 * monte) * k + 0.0022 * k * saut
+			tourExtra += math.rad(-360) * (1 - out3(seg(p, 0.39, 0.68)))
+		end
+
+		-- Séquence lumineuse LEDs de recharge : décharge -> recharge -> explosion power-up au claquement (70-96 %)
+		if p < 0.42 then
+			local dim = 1 - 0.76 * out3(seg(p, 0.14, 0.30))
+			l0, l1, l2 = dim, dim * 0.9, dim * 0.85
+		elseif p < 0.70 then
+			local remonte = 0.24 + 0.58 * io3(seg(p, 0.42, 0.67))
+			l0, l1, l2 = remonte, remonte * 1.08, remonte * 0.92
+		else
+			local w0 = math.sin(math.pi * seg(p, 0.70, 0.88)) * 0.65
+			local w1 = math.sin(math.pi * seg(p, 0.72, 0.92)) * 0.78
+			local w2 = math.sin(math.pi * seg(p, 0.76, 0.96)) * 0.88
+			l0 = 0.92 + w0
+			l1 = 0.95 + w1
+			l2 = 0.95 + w2
+		end
+	else
+		-- Annulation propre immédiate si la recharge est interrompue (ex. passage au couteau)
+		if info.sons and info.sons.recharge then
+			info.sons.recharge = nil
+			arreterPiste(info, "recharge")
 		end
 	end
 
-	-- 5) INSPECTION (Inspect) : mode Overclock complet (ailes 48°, lames +6/-4.5 mm, turbine 1080° !)
+	-- 5) INSPECTION (Inspect — 4.40 s) : mode Overclock complet + vague d'illumination RGX
 	if etat.inspect and etat.inspectDuree then
 		ignorerBarillet = true
-		local p = math.clamp((t - etat.inspect) / etat.inspectDuree, 0, 1)
-		sequence(info, "inspect", etat.inspect, p, SONS_INSPECT_RGX, 0.08, etat.volume)
-		local ov = outBack(seg(p, 0.13, 0.24), 1.4) * (1 - in2(seg(p, 0.74, 0.79)))
-		local snap = math.sin(math.pi * seg(p, 0.79, 0.84))
-		aile += 48 * ov + 3 * snap
-		shH_y += 0.0060 * k * ov
-		shH_p += 3.5 * ov
-		shB_y += 0.0045 * k * ov
-		shB_p += 2.8 * ov
-		tour += math.rad(1080) * io3(seg(p, 0.16, 0.78))
+		local dureeI = etat.inspectDuree
+		local p = math.clamp((t - etat.inspect) / dureeI, 0, 1)
+		if RGX_CUSTOM.inspect then
+			declencherCustom(info, "inspect", etat.inspect, RGX_CUSTOM.inspect, 0.80 * vol, 4.35 / dureeI, dureeI + 0.6, false)
+		else
+			sequence(info, "inspect", etat.inspect, p, SONS_INSPECT_RGX_FB, 0.08, vol, true)
+		end
+		local ov = outBack(seg(p, 0.12, 0.23), 1.4) * (1 - in2(seg(p, 0.76, 0.81)))
+		local snap = math.sin(math.pi * seg(p, 0.80, 0.85))
+		aile += 52 * ov + 3.5 * snap
+		shH_y += 0.0064 * k * ov
+		shH_z += 0.0022 * k * ov
+		shH_p += 3.8 * ov
+		shB_y += 0.0048 * k * ov
+		shB_p += 3.0 * ov
+		-- Rotation mécanique fluide à haute vitesse des rouages / barillet (3 tours complets = 1080°)
+		tourExtra += math.rad(1080) * io3(seg(p, 0.16, 0.79))
+
+		-- Grande vague lumineuse RGX au moment où l'arme bascule pour montrer les deux flancs (48-68 %)
+		local glowWave0 = math.sin(math.pi * seg(p, 0.46, 0.64)) * 0.68
+		local glowWave1 = math.sin(math.pi * seg(p, 0.49, 0.67)) * 0.82
+		local glowWave2 = math.sin(math.pi * seg(p, 0.52, 0.71)) * 0.88
+		local lockPop = math.sin(math.pi * seg(p, 0.79, 0.88)) * 0.42
+		l0 += 0.14 * ov + glowWave0 + lockPop * 0.7
+		l1 += 0.22 * ov + glowWave1 + lockPop
+		l2 += 0.22 * ov + glowWave2 + lockPop
+	else
+		if info.sons and info.sons.inspect then
+			info.sons.inspect = nil
+			arreterPiste(info, "inspect")
+		end
 	end
 
-	-- Visibilité du cœur turbine pendant le swap de recharge
+	-- Impulsion lumineuse sur tout le gun lors d'un kill (crescendo 1..4 -> Overdrive explosif à partir du 5e !)
+	if info.killFlashT then
+		local dtk = t - info.killFlashT
+		local tier = info.killTier or 1
+		if tier >= 5 then
+			if dtk >= 0 and dtk < 1.25 then
+				-- Impact initial + EXPLOSION OVERDRIVE au drop de 0.34 s (ailes & shrouds vibrent de puissance !)
+				local pk1 = (1 - out3(seg(dtk, 0, 0.30))) * 0.85
+				local dropWave = math.sin(math.pi * seg(dtk, 0.32, 1.08)) * 1.15
+				local pk = math.max(pk1, dropWave)
+				l0 += pk * 0.90
+				l1 += pk * 1.05
+				l2 += pk * 1.15
+				-- Micro-flex mécanique Overdrive au drop (atténué en ADS pour garder une visée impeccable)
+				local flex = math.sin(math.pi * seg(dtk, 0.33, 0.70)) * (1 - ads * 0.88)
+				aile += 14 * flex
+				shH_y += 0.0032 * k * flex
+				shB_y += 0.0022 * k * flex
+			else
+				info.killFlashT = nil
+			end
+		else
+			if dtk >= 0 and dtk < 0.38 then
+				local ampK = 0.44 + (tier - 1) * 0.13
+				local pk = (1 - out3(seg(dtk, 0, 0.38))) * ampK
+				l0 += pk * 0.85
+				l1 += pk
+				l2 += pk * 1.1
+			else
+				info.killFlashT = nil
+			end
+		end
+	end
+	local alerteReset = 0
+	if info.resetFlashT then
+		local dtr = t - info.resetFlashT
+		if dtr >= 0 and dtr < 0.38 then
+			alerteReset = 1 - out3(seg(dtr, 0, 0.38))
+		else
+			info.resetFlashT = nil
+		end
+	end
+
+	appliquerLedsRGX(info, l0, l1, l2, alerteReset)
+
+	-- Visibilité du cœur turbine pendant l'échange de cellules en recharge
 	for _, nomB in ipairs({ "Barillet_Cylinder", "Barillet_Cartouches", "Barillet_Neon_Core" }) do
 		local pc = info.pieces[nomB]
 		if pc and pc.p then pc.p.Transparency = cache and 1 or 0 end
@@ -425,15 +1237,18 @@ local function offsetsRGX(info, etat, t)
 	local cfAG = autour(hG, CFrame.Angles(0, 0, -r))
 	local cfAD = autour(hD, CFrame.Angles(0, 0, r))
 	local cfSH = CFrame.new(0, shH_y, shH_z) * autour(pSH, CFrame.Angles(math.rad(shH_p), 0, 0))
-	local cfSB = CFrame.new(0, -shB_y, 0) * autour(pSB, CFrame.Angles(-math.rad(shB_p), 0, 0))
-	local cfBar = CFrame.new(dx, dy, 0) * autour(C, CFrame.Angles(0, 0, tour))
+	local cfSB = CFrame.new(0, -shB_y, shB_z) * autour(pSB, CFrame.Angles(-math.rad(shB_p), 0, 0))
+	local cfBar = CFrame.new(dx, dy, 0) * autour(C, CFrame.Angles(0, 0, tourBarillet + tourExtra))
+	local cfBarCore = CFrame.new(dx, dy, 0) * autour(C, CFrame.Angles(0, 0, tourBarillet + tourExtra + tourCoreExtra))
+	local cfCrane = (craneAng > 0.01) and autour(pCr, CFrame.Angles(0, 0, math.rad(craneAng))) or CFrame.new()
 
 	return {
 		Aile_Gauche = cfAG, Aile_Gauche_Verre = cfAG, Aile_Gauche_Neon = cfAG,
 		Aile_Droite = cfAD, Aile_Droite_Verre = cfAD, Aile_Droite_Neon = cfAD,
 		Shroud_Haut = cfSH, Shroud_Haut_Verre = cfSH, Shroud_Haut_Neon = cfSH,
-		Shroud_Bas = cfSB,  Shroud_Bas_Verre = cfSB,  Shroud_Bas_Neon = cfSB,
-		Barillet_Cylinder = cfBar, Barillet_Cartouches = cfBar, Barillet_Neon_Core = cfBar,
+		Shroud_Bas = cfSB, Shroud_Bas_Verre = cfSB, Shroud_Bas_Neon = cfSB,
+		Barillet_Cylinder = cfBar, Barillet_Cartouches = cfBar, Barillet_Neon_Core = cfBarCore,
+		Crane = cfCrane,
 		Trigger = autour(pD, CFrame.Angles(-math.rad(detente), 0, 0)),
 		ignorerBarillet = ignorerBarillet,
 	}
@@ -444,7 +1259,7 @@ function M.offsets(vue, etat, t)
 	vue._skin = vue._skin or analyser(vue)
 	local info = vue._skin
 	if info.rgx then
-		return offsetsRGX(info, etat, t)
+		return offsetsRGX(info, vue, etat, t)
 	end
 	if not info.gaia then return nil end
 
@@ -534,3 +1349,4 @@ function M.offsets(vue, etat, t)
 end
 
 return M
+
