@@ -4,11 +4,11 @@
 #   - règle chaque MeshPart (pas de collision ni de requête : décor) + SurfaceAppearance de sa famille ;
 #   - crée les collisions invisibles exactes (boîtes + coins) depuis gridlock_donnees.json ;
 #   - range le tout dans ServerStorage.MapGridlock (dossiers Visuel / Collisions), pivot = centre de la map.
-# usage : python -I gridlock_installer_gen.py <gridlock_donnees.json> <sortie.lua> <ids : sol bleu orange mur>
+# usage : python -I gridlock_installer_gen.py <gridlock_donnees.json> <sortie.lua> <ids : sol bleu orange mur caisse caisse_normale>
 import sys, json
 
 src, dst = sys.argv[1], sys.argv[2]
-ids = dict(zip(("sol", "bleu", "orange", "mur"), sys.argv[3:7]))
+ids = dict(zip(("sol", "bleu", "orange", "mur", "caisse", "caisse_n"), sys.argv[3:9]))
 d = json.load(open(src, encoding="utf-8"))
 
 def v3(t):
@@ -25,15 +25,21 @@ lua = r'''-- INSTALLEUR MAP GRIDLOCK (généré par gridlock_installer_gen.py) :
 local SS = game:GetService("ServerStorage")
 local src = SS:FindFirstChild("Map_Gridlock")
 assert(src, "insérer d'abord le modèle dans ServerStorage sous le nom Map_Gridlock")
-local TEX = { sol = "rbxassetid://%(sol)s", bleu = "rbxassetid://%(bleu)s", orange = "rbxassetid://%(orange)s", mur = "rbxassetid://%(mur)s" }
+local TEX = { sol = "rbxassetid://%(sol)s", bleu = "rbxassetid://%(bleu)s", orange = "rbxassetid://%(orange)s", mur = "rbxassetid://%(mur)s", caisse = "rbxassetid://%(caisse)s" }
+-- relief (normal map OpenGL) : seulement les caisses en bois
+local RELIEF = { caisse = "rbxassetid://%(caisse_n)s" }
 -- teinte de chaque famille (SurfaceAppearance.Color) : réglée en jeu sur les couleurs mesurées des clips
 local TEINTE = {
 	-- réglées en Play (2026-12-09) pour retrouver à l'écran les couleurs des clips : sol (198,216,252),
 	-- bleu (50,150,249), orange (243,133,24), enceinte (172,197,252), avec la lumière « Gridlock » d'ArenaServer
 	sol = Color3.fromRGB(165, 190, 255), mur = Color3.fromRGB(156, 180, 255),
 	bleu = Color3.fromRGB(62, 130, 255), orange = Color3.fromRGB(255, 121, 38),
+	-- caisses : couleurs RÉELLES dans la texture (bois peint orange + clous acier) => teinte blanche
+	caisse = Color3.new(1, 1, 1),
 }
-local FAM = { Sol = "sol", Mur = "mur", Bleu = "bleu", Orange = "orange" }
+-- couleur des pièces de collision (éclats d'impact) : celle qu'on voit à l'écran
+local COULEUR_COL = { caisse = Color3.fromRGB(248, 124, 40) }
+local FAM = { Sol = "sol", Mur = "mur", Bleu = "bleu", Orange = "orange", Caisse = "caisse" }
 
 for _, d in src:GetDescendants() do
 	if d:IsA("PackageLink") then d:Destroy() end
@@ -78,13 +84,14 @@ for _, p in src:GetDescendants() do
 		p.CanTouch = false
 		p.CastShadow = fam ~= "sol"
 		p.Material = Enum.Material.SmoothPlastic
-		p.Color = TEINTE[fam]
+		p.Color = COULEUR_COL[fam] or TEINTE[fam]
 		p.DoubleSided = false
 		p:SetAttribute("Famille", fam)
 		for _, s in p:GetChildren() do if s:IsA("SurfaceAppearance") then s:Destroy() end end
 		local sa = Instance.new("SurfaceAppearance")
 		sa.ColorMap = TEX[fam]
 		sa.Color = TEINTE[fam]
+		if RELIEF[fam] then sa.NormalMap = RELIEF[fam] end
 		sa.Parent = p
 		p.Parent = visuel
 		n += 1
@@ -124,13 +131,13 @@ for _, e in DONNEES do
 	p.CastShadow = false
 	p.Transparency = 1
 	p.Material = Enum.Material.SmoothPlastic
-	p.Color = TEINTE[fam]          -- couleur des éclats d'impact éventuels
+	p.Color = COULEUR_COL[fam] or TEINTE[fam]          -- couleur des éclats d'impact éventuels
 	p:SetAttribute("Famille", fam)
 	p.Parent = col
 end
 map.WorldPivot = CFrame.new(O)
 local ancien = SS:FindFirstChild("MapGridlock")
-if ancien then ancien.Name = "MapGridlock_ancien" end
+if ancien then ancien.Name = "MapGridlock_v1_ancien" end
 map.Parent = SS
 return string.format("MapGridlock : %%d MeshParts, %%d boîtes, %%d rampes ; %%s ; origine %%s", n, nb, nr, rapport, tostring(O))
 ''' % {"lignes": ",\n".join(lignes), **ids}

@@ -1,16 +1,22 @@
 # MAP « GRIDLOCK » — Six Shots
-# Famille visuelle des clips de référence (sol blanc-lavande quadrillé, structures bleues, caisses orange,
+# Famille visuelle des clips de référence (sol blanc-lavande quadrillé, structures bleues, blocs orange,
 # croix à chaque intersection du quadrillage, plein jour très saturé), avec une architecture NOUVELLE :
-#   - au centre « le Carrefour » : plateforme en croix sur piliers (on passe dessous), 2 rampes, parapets orange ;
-#   - au nord et au sud deux pavillons bleus ouverts (portes, fenêtre, corniche orange), combat rapproché ;
+#   - au centre « le Carrefour » : plateforme en croix sur piliers (on passe dessous), 2 rampes, garde-corps orange ;
+#   - au nord et au sud deux pavillons bleus ouverts (portes et fenêtre encadrées, corniche orange), combat rapproché ;
 #   - à l'est et à l'ouest deux remparts surélevés le long du mur d'enceinte (rampe à un bout) ;
-#   - quartiers : bloc-tour à toit accessible, arche, enclos de murets, grands murs qui coupent les lignes de vue,
-#     caisses à panneaux (simples, doubles, empilées en escalier).
+#   - quartiers : bloc-tour à toit accessible, arche, coins de murets, grands murs qui coupent les lignes de vue,
+#     îlots de caisses en bois peint (simples, empilées en escalier).
 # Symétrie : rotation de 180° autour du centre (partie équitable en match à mort).
 #
+# v2 (2026-12-09, retours du user) : moins d'obstacles (îlots voulus au lieu de caisses éparpillées), enceinte d'un
+# seul bloc lavande du sol au sommet (plus de plinthe ni de couronnement bleus), arêtes NETTES comme la référence
+# (les biseaux étalaient les croix du quadrillage sur les arêtes), aucune face superposée (cadres, garde-corps,
+# corniche et tablier d'un seul tenant), caisses = famille à part avec texture bois peint + relief.
+#
 # Unités : 1 unité Blender = 1 stud. Tout est posé sur une grille de 4 studs pour que les croix du quadrillage
-# tombent sur les arêtes et les coins des blocs (comme dans la référence).
-# Visuel : blocs biseautés (0,15 stud) fusionnés par famille et par zone, UV alignés sur le monde (texture de 8 studs).
+# tombent sur les arêtes et les coins des blocs (comme dans la référence : croix coupées en T sur les bords).
+# Visuel : blocs fusionnés par famille et par zone, UV alignés sur le monde (texture de 8 studs) ; caisses : une
+# face = une variante de l'atlas bois (4 variantes, tournées au hasard), petit biseau de 0,06.
 # Collisions : liste exacte de boîtes / coins (JSON) -> pièces invisibles côté Roblox (les creux décoratifs n'y sont pas).
 #
 # Dans le Blender du user :  G = {"__name__": "gridlock"}; exec(compile(open(P, encoding="utf-8").read(), P, "exec"), G)
@@ -22,15 +28,19 @@ SCENE = "Map_Gridlock"
 COLL = "Gridlock"
 DOSSIER = r"C:\Users\User\Documents\SixShots\blender\gridlock"
 TEX = os.path.join(DOSSIER, "textures")
-BISEAU = 0.15
-TUILE_TEX = 8.0   # une texture = 2 x 2 carreaux de 4 studs
+BISEAU_CAISSE = 0.06
+ENTERRE = 1.0     # profondeur du pied enterré des pièces posées au sol (visuel seulement)
+TUILE_TEX = 8.0   # une texture quadrillée = 2 x 2 carreaux de 4 studs
+TUILE_CAISSE = 4.0
 
-# couleurs d'aperçu (Blender) = couleurs mesurées sur les clips ; dans Roblox elles sont réglées sur l'écran du jeu
+# couleurs d'aperçu (Blender) = couleurs mesurées sur les clips ; dans Roblox elles sont réglées sur l'écran du jeu.
+# caisse : blanc, la couleur est dans la texture (bois peint orange + clous acier).
 COULEURS = {
     "sol":    (198, 216, 252),
     "mur":    (182, 202, 252),
     "bleu":   (50, 150, 249),
     "orange": (243, 133, 24),
+    "caisse": (255, 255, 255),
 }
 
 # ---------------------------------------------------------------------------------------------------------
@@ -51,14 +61,16 @@ def rampe(fam, zone, x0, x1, y0, y1, zb, zh, haut, sym=True):
 CADRE, RETRAIT = 0.6, 0.14
 
 def caisse(zone, x0, x1, y0, y1, z0, z1, sym=True):
-    # caisse orange à panneaux : cadre de 0,6 stud, panneaux en retrait de 0,14 (4 côtés + dessus)
+    # caisse en bois (4 x 4 x 4) : cadre de 0,6 stud, panneaux en retrait de 0,14 (4 côtés + dessus) ;
+    # la texture bois a son cadre exactement à 0,6 / 4 = 0,15 de la face
+    assert (x1 - x0, y1 - y0, z1 - z0) == (4, 4, 4) and x0 % 4 == 0 and y0 % 4 == 0 and z0 % 4 == 0, "caisse hors grille"
     c, r = CADRE, RETRAIT
     creux = [
         (x0 - 1, x0 + r, y0 + c, y1 - c, z0 + c, z1 - c), (x1 - r, x1 + 1, y0 + c, y1 - c, z0 + c, z1 - c),
         (x0 + c, x1 - c, y0 - 1, y0 + r, z0 + c, z1 - c), (x0 + c, x1 - c, y1 - r, y1 + 1, z0 + c, z1 - c),
         (x0 + c, x1 - c, y0 + c, y1 - c, z1 - r, z1 + 1),
     ]
-    box("orange", zone, x0, x1, y0, y1, z0, z1, creux=creux, sym=sym)
+    box("caisse", zone, x0, x1, y0, y1, z0, z1, creux=creux, sym=sym)
 
 def pile(zone, x0, x1, y0, y1, n=2, sym=True):
     for i in range(n):
@@ -73,129 +85,120 @@ def muret(zone, x0, x1, y0, y1, h=4, sym=True):
     box("bleu", zone, x0, x1, y0, y1, 0, h, sym=sym)
 
 D = 100      # face intérieure du mur d'enceinte (arène 200 x 200)
-H_MUR = 28
+H_MUR = 28   # multiple de 4 : les croix du haut du mur tombent pile sur l'arête (coupées en T, comme la référence)
 
 # --- sol et enceinte (déjà complets : sym=False) ---
 box("sol", "Sol", -D, D, -D, D, -2, 0, sym=False)
-box("mur", "Enceinte", -D - 4, D + 4, D, D + 4, 0, H_MUR, sym=False)
-box("mur", "Enceinte", -D - 4, D + 4, -D - 4, -D, 0, H_MUR, sym=False)
-box("mur", "Enceinte", D, D + 4, -D, D, 0, H_MUR, sym=False)
-box("mur", "Enceinte", -D - 4, -D, -D, D, 0, H_MUR, sym=False)
-# couronnement bleu (déborde de 0,6 côté arène)
-box("bleu", "Enceinte", -D - 4.5, D + 4.5, D - 0.6, D + 4.5, H_MUR, H_MUR + 1.2, sym=False)
-box("bleu", "Enceinte", -D - 4.5, D + 4.5, -D - 4.5, -D + 0.6, H_MUR, H_MUR + 1.2, sym=False)
-box("bleu", "Enceinte", D - 0.6, D + 4.5, -D + 0.6, D - 0.6, H_MUR, H_MUR + 1.2, sym=False)
-box("bleu", "Enceinte", -D - 4.5, -D + 0.6, -D + 0.6, D - 0.6, H_MUR, H_MUR + 1.2, sym=False)
-# plinthe bleue au pied de l'enceinte (1 stud)
-box("bleu", "Enceinte", -D, D, D - 0.5, D, 0, 1, sym=False)
-box("bleu", "Enceinte", -D, D, -D, -D + 0.5, 0, 1, sym=False)
-box("bleu", "Enceinte", D - 0.5, D, -D + 0.5, D - 0.5, 0, 1, sym=False)
-box("bleu", "Enceinte", -D, -D + 0.5, -D + 0.5, D - 0.5, 0, 1, sym=False)
+# ENCEINTE = UN SEUL bloc lavande (anneau) du sol jusqu'en haut : même matière, même texture, même finition sur
+# tout le périmètre, coins compris (plus de plinthe ni de couronnement bleus).
+box("mur", "Enceinte", -D - 4, D + 4, -D - 4, D + 4, 0, H_MUR, trous=[(-D, D, -D, D, -3, H_MUR + 1)], sym=False)
 
 # --- LE CARREFOUR (centre, déjà symétrique) ---
 PONT_B, PONT_H = 6.5, 8.0
-box("bleu", "Centre", -12, 12, -12, 12, PONT_B, PONT_H, sym=False)
+# tablier en croix d'un seul tenant (plateforme 24 x 24 + 2 bras) : pas de joint entre plateforme et bras
+box("bleu", "Centre", -12, 12, -28, 28, PONT_B, PONT_H, sym=False,
+    trous=[(-13, -4, 12, 29, 0, 9), (4, 13, 12, 29, 0, 9), (-13, -4, -29, -12, 0, 9), (4, 13, -29, -12, 0, 9)])
 for sx in (-1, 1):
     for sy in (-1, 1):
         box("bleu", "Centre", *sorted((sx * 8, sx * 12)), *sorted((sy * 8, sy * 12)), 0, PONT_B, sym=False)
 for sy in (-1, 1):
-    box("bleu", "Centre", -4, 4, *sorted((sy * 12, sy * 28)), PONT_B, PONT_H, sym=False)
     for sx in (-1, 1):
         box("bleu", "Centre", *sorted((sx * 2, sx * 4)), *sorted((sy * 26, sy * 28)), 0, PONT_B, sym=False)
-    box("orange", "Centre", -4, -3, *sorted((sy * 12, sy * 27)), PONT_H, PONT_H + 2.5, sym=False)
-    box("orange", "Centre", 3, 4, *sorted((sy * 12, sy * 27)), PONT_H, PONT_H + 2.5, sym=False)
-    box("orange", "Centre", -4, 4, *sorted((sy * 27, sy * 28)), PONT_H, PONT_H + 2.5, sym=False)
+    # garde-corps du bras : un seul « U » (2 côtés + bout), sans chevauchement
+    box("orange", "Centre", -4, 4, *sorted((sy * 11, sy * 28)), PONT_H, PONT_H + 2.5, sym=False,
+        trous=[(-3, 3, *sorted((sy * 10, sy * 27)), PONT_H - 1, PONT_H + 3.5)])
 for sx in (-1, 1):
     rampe("bleu", "Centre", *sorted((sx * 12, sx * 36)), -4, 4, 0, PONT_H, "-x" if sx > 0 else "+x", sym=False)
-for s in (-1, 1):
-    for a0, a1 in ((-12, -4), (4, 12)):
-        box("orange", "Centre", a0, a1, *sorted((s * 11, s * 12)), PONT_H, PONT_H + 2.5, sym=False)
-        box("orange", "Centre", *sorted((s * 11, s * 12)), *sorted((a0 * 1.0, a1 * 1.0)), PONT_H, PONT_H + 2.5, sym=False)
+# garde-corps des 4 coins de la plateforme : un « L » chacun (avant : 2 boîtes qui se chevauchaient au coin)
+for sx in (-1, 1):
+    for sy in (-1, 1):
+        box("orange", "Centre", *sorted((sx * 4, sx * 12)), *sorted((sy * 4, sy * 12)), PONT_H, PONT_H + 2.5, sym=False,
+            trous=[(*sorted((sx * 3, sx * 11)), *sorted((sy * 3, sy * 11)), PONT_H - 1, PONT_H + 3.5)])
 box("orange", "Centre", -2, 2, -2, 2, PONT_H, PONT_H + 4, sym=False)       # borne centrale (couvert)
+
+# --- ouvertures encadrées : le trou du mur = l'extérieur du cadre, le cadre orange le remplit et dépasse de 0,4
+# de chaque côté du mur => aucune face du cadre n'est dans le même plan qu'une face visible du mur.
+# Le trou est 0,1 plus petit que le cadre : le cadre s'enfonce dans le mur, aucune fente pour la lumière du soleil.
+INCRUSTE = 0.1
+def ouverture(axe, a0, a1, p0, p1, z0, z1, c=0.8, s=0.4):
+    # axe "y" : mur perpendiculaire à Y (épaisseur p0..p1 en Y, ouverture a0..a1 en X) ; axe "x" : l'inverse.
+    # Porte (z0 <= 0) : le cadre part du sol, pas d'appui. Fenêtre : appui sous l'ouverture.
+    porte = z0 <= 0
+    e = INCRUSTE
+    zb = -3 if porte else z0 - c + e      # bas du trou dans le mur (sous le pied enterré du mur)
+    zc = 0 if porte else z0 - c           # bas du cadre
+    zv = -3 if porte else z0              # bas du vide du cadre
+    if axe == "y":
+        return ((a0 - c + e, a1 + c - e, p0 - 1, p1 + 1, zb, z1 + c - e),
+                (a0 - c, a1 + c, p0 - s, p1 + s, zc, z1 + c),
+                (a0, a1, p0 - s - 1, p1 + s + 1, zv, z1))
+    return ((p0 - 1, p1 + 1, a0 - c + e, a1 + c - e, zb, z1 + c - e),
+            (p0 - s, p1 + s, a0 - c, a1 + c, zc, z1 + c),
+            (p0 - s - 1, p1 + s + 1, a0, a1, zv, z1))
+
+def mur_ouvert(fam, zone, x0, x1, y0, y1, z0, z1, ouvertures, autres_trous=()):
+    trous = list(autres_trous)
+    for (tm, cadre, vide) in ouvertures:
+        trous.append(tm)
+        box("orange", zone, *cadre, trous=[vide])
+    box(fam, zone, x0, x1, y0, y1, z0, z1, trous=trous)
 
 # --- PAVILLON NORD (le sud = rotation 180°) ---
 YP0, YP1, XP, HP = 64, 84, 20, 12
-box("bleu", "Pavillon", -XP, XP, YP0, YP0 + 2, 0, HP,
-    trous=[(-14, -6, YP0 - 1, YP0 + 3, 0, 8), (6, 14, YP0 - 1, YP0 + 3, 0, 8), (-2, 2, YP0 - 1, YP0 + 3, 5, 8)])
-box("bleu", "Pavillon", -XP, XP, YP1 - 2, YP1, 0, HP, trous=[(-4, 4, YP1 - 3, YP1 + 1, 0, 8)])
-for sx in (-1, 1):
-    x0, x1 = sorted((sx * (XP - 2), sx * XP))
-    box("bleu", "Pavillon", x0, x1, YP0 + 2, YP1 - 2, 0, HP, trous=[(x0 - 1, x1 + 1, 70, 78, 0, 8)])
-box("bleu", "Pavillon", -XP - 1, XP + 1, YP0 - 1, YP1 + 1, HP, HP + 1.5)
-box("orange", "Pavillon", -XP - 1.5, XP + 1.5, YP0 - 1.5, YP0 - 0.5, HP + 1.5, HP + 2.3)
-box("orange", "Pavillon", -XP - 1.5, XP + 1.5, YP1 + 0.5, YP1 + 1.5, HP + 1.5, HP + 2.3)
-box("orange", "Pavillon", -XP - 1.5, -XP - 0.5, YP0 - 0.5, YP1 + 0.5, HP + 1.5, HP + 2.3)
-box("orange", "Pavillon", XP + 0.5, XP + 1.5, YP0 - 0.5, YP1 + 0.5, HP + 1.5, HP + 2.3)
-for d0, d1 in ((-14, -6), (6, 14)):
-    box("orange", "Pavillon", d0 - 0.8, d0, YP0 - 0.4, YP0 + 2.4, 0, 8.8)
-    box("orange", "Pavillon", d1, d1 + 0.8, YP0 - 0.4, YP0 + 2.4, 0, 8.8)
-    box("orange", "Pavillon", d0, d1, YP0 - 0.4, YP0 + 2.4, 8, 8.8)
-box("orange", "Pavillon", -2.6, 2.6, YP0 - 0.4, YP0 + 2.4, 4.4, 5.0)      # appui de fenêtre
-caisse("Pavillon", -14, -10, 72, 76, 0, 4)
-caisse("Pavillon", 8, 16, 74, 78, 0, 4)
+# les 4 murs = UN seul anneau (aucun joint d'angle) : 2 portes + fenêtre devant, 1 porte derrière, 1 ouverture par côté
+mur_ouvert("bleu", "Pavillon", -XP, XP, YP0, YP1, 0, HP, [
+    ouverture("y", -14, -6, YP0, YP0 + 2, 0, 8), ouverture("y", 6, 14, YP0, YP0 + 2, 0, 8),
+    ouverture("y", -2, 2, YP0, YP0 + 2, 5, 8), ouverture("y", -4, 4, YP1 - 2, YP1, 0, 8),
+    ouverture("x", 70, 78, -XP, -XP + 2, 0, 8), ouverture("x", 70, 78, XP - 2, XP, 0, 8)],
+    autres_trous=[(-XP + 2, XP - 2, YP0 + 2, YP1 - 2, -3, HP + 1)])
+box("bleu", "Pavillon", -XP - 1, XP + 1, YP0 - 1, YP1 + 1, HP, HP + 1.5)          # toit
+# corniche orange : un seul anneau (avant : 4 boîtes bout à bout)
+box("orange", "Pavillon", -XP - 1.5, XP + 1.5, YP0 - 1.5, YP1 + 1.5, HP + 1.5, HP + 2.3,
+    trous=[(-XP - 0.5, XP + 0.5, YP0 - 0.5, YP1 + 0.5, HP, HP + 3)])
 muret("Pavillon", -4, 4, 73, 75)
-caisse("Pavillon", 26, 30, 88, 92, 0, 4)                                    # ruelle derrière le pavillon
-caisse("Pavillon", 30, 34, 88, 92, 0, 4)
+caisse("Pavillon", -12, -8, 72, 76, 0, 4)
+caisse("Pavillon", 24, 28, 88, 92, 0, 4)                                    # ruelle derrière le pavillon
+caisse("Pavillon", 28, 32, 88, 92, 0, 4)
 
 # --- REMPART EST (l'ouest = rotation 180°) ---
 box("bleu", "Rempart", 88, D, -36, 36, 0, 8)
 rampe("bleu", "Rempart", 88, D, 36, 60, 0, 8, "-y")
-box("orange", "Rempart", 88, 89, -36, -6, 8, 10.5)
+box("orange", "Rempart", 88, D, -36, -6, 8, 10.5, trous=[(89, D + 1, -35, -5, 7, 11.5)])   # L d'un seul tenant
 box("orange", "Rempart", 88, 89, 6, 36, 8, 10.5)
-box("orange", "Rempart", 89, D, -36, -35, 8, 10.5)
 grand_mur("Est", 70, 74, 10, 26)
 grand_mur("Est", 70, 74, -26, -10)
-muret("Est", 44, 48, 12, 24)
-caisse("Est", 52, 56, -16, -12, 0, 4)
-caisse("Est", 78, 82, -2, 2, 0, 4)
-caisse("Est", 56, 60, 4, 8, 0, 4)
+# place Est : un seul îlot de couvert (caisse + pile en escalier) au lieu de 3 caisses isolées et d'un muret
+caisse("Est", 52, 56, -4, 0, 0, 4)
+pile("Est", 56, 60, -4, 0)
 
-# --- QUARTIER NORD-EST (sud-ouest = rotation 180°) : bloc-tour à toit accessible + enclos ---
+# --- QUARTIER NORD-EST (sud-ouest = rotation 180°) : bloc-tour à toit accessible ---
 box("bleu", "NE", 52, 68, 68, 80, 0, 8)                                     # bloc-tour
-box("orange", "NE", 52, 68, 79, 80, 8, 10.5)
-box("orange", "NE", 67, 68, 68, 79, 8, 10.5)
-box("orange", "NE", 52, 53, 68, 79, 8, 10.5)
-box("orange", "NE", 53, 56, 68, 69, 8, 10.5)
-caisse("NE", 56, 60, 64, 68, 0, 4)                                          # marche vers le toit
+box("orange", "NE", 52, 68, 68, 80, 8, 10.5,                                # garde-corps d'un seul tenant
+    trous=[(53, 67, 69, 79, 7, 11.5), (56, 67, 67, 70, 7, 11.5)])
+caisse("NE", 56, 60, 64, 68, 0, 4)                                          # marches vers le toit
 caisse("NE", 60, 64, 60, 64, 0, 4)
-muret("NE", 32, 48, 36, 40)                                                 # enclos en U
-muret("NE", 32, 36, 40, 52)
-muret("NE", 44, 48, 40, 46)
-grand_mur("NE", 78, 82, 28, 48)
-muret("NE", 58, 76, 48, 52)
-muret("NE", 58, 62, 30, 40)
-caisse("NE", 38, 42, 44, 48, 0, 4)
-caisse("NE", 50, 54, 40, 44, 0, 4)
-caisse("NE", 54, 58, 40, 44, 0, 4)
-pile("NE", 68, 72, 34, 38)
-caisse("NE", 72, 76, 34, 38, 0, 4)
-caisse("NE", 84, 88, 64, 68, 0, 4)
+box("bleu", "NE", 32, 48, 36, 48, 0, 4, trous=[(36, 49, 40, 49, -3, 5)])  # coin en L d'un seul tenant (l'enclos en U était fermé)
+muret("NE", 60, 72, 48, 52)
+pile("NE", 68, 72, 32, 36)                                                  # escalier de caisses
+caisse("NE", 72, 76, 32, 36, 0, 4)
 box("bleu", "NE", 24, 32, 54, 60, 0, 6)                                     # bloc mi-hauteur
 
 # --- QUARTIER NORD-OUEST (sud-est = rotation 180°) : arche + murets ---
 box("bleu", "NO", -64, -60, 40, 44, 0, 10)                                  # arche : 2 piliers + linteau orange
 box("bleu", "NO", -48, -44, 40, 44, 0, 10)
 box("orange", "NO", -64.4, -43.6, 39.6, 44.4, 10, 12)
-muret("NO", -80, -64, 52, 56)
-muret("NO", -68, -64, 56, 68)
-muret("NO", -44, -28, 28, 32)
-muret("NO", -32, -28, 32, 40)
+box("bleu", "NO", -80, -64, 52, 68, 0, 4, trous=[(-81, -68, 56, 69, -3, 5)])  # coins en L d'un seul tenant
+box("bleu", "NO", -44, -28, 28, 40, 0, 4, trous=[(-45, -32, 32, 41, -3, 5)])
 grand_mur("NO", -40, -36, 52, 70)
-caisse("NO", -54, -50, 48, 52, 0, 4)
-caisse("NO", -76, -72, 72, 76, 0, 4)
-caisse("NO", -72, -68, 72, 76, 0, 4)
 pile("NO", -84, -80, 84, 88)
 caisse("NO", -80, -76, 84, 88, 0, 4)
-caisse("NO", -30, -26, 76, 80, 0, 4)
-box("bleu", "NO", -96, -88, 60, 68, 0, 6)
-caisse("NO", -58, -54, 24, 28, 0, 4)
+caisse("NO", -32, -28, 76, 80, 0, 4)
+box("bleu", "NO", -100, -92, 60, 68, 0, 6)                                  # contre le mur (plus de fente de 4 studs)
 
 # --- NORD CENTRAL (entre le bras nord et le pavillon) ---
-caisse("Nord", -10, -6, 40, 44, 0, 4)
-caisse("Nord", 6, 10, 48, 52, 0, 4)
-caisse("Nord", 10, 14, 48, 52, 0, 4)
+caisse("Nord", 4, 8, 48, 52, 0, 4)
+caisse("Nord", 8, 12, 48, 52, 0, 4)
 muret("Nord", -24, -8, 54, 58)
-box("bleu", "Nord", 20, 24, 32, 40, 0, 8)
 
 # rotation de 180° : (x, y) -> (-x, -y)
 def tourner(p):
@@ -306,6 +309,15 @@ def materiau(fam):
     nt.links.new(img.outputs["Color"], mix.inputs[6])
     nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 0.85
+    chemin_n = os.path.join(TEX, "Gridlock_%s_normal.png" % fam)
+    if os.path.exists(chemin_n):
+        imn = nt.nodes.new("ShaderNodeTexImage")
+        imn.image = bpy.data.images.load(chemin_n, check_existing=True)
+        imn.image.reload()
+        imn.image.colorspace_settings.is_data = True
+        nmap = nt.nodes.new("ShaderNodeNormalMap")
+        nt.links.new(imn.outputs["Color"], nmap.inputs["Color"])
+        nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return m
 
@@ -338,7 +350,13 @@ def objet_piece(p, col):
     bm = bmesh.new()
     if p[0] == "box":
         _, fam, zone, x0, x1, y0, y1, z0, z1, trous, creux, _s = p
-        bm_boite(bm, x0, x1, y0, y1, z0, z1)
+        # visuel seulement : tout ce qui est posé au sol descend de 1 stud SOUS le sol (le sol fait 2 d'épaisseur).
+        # Sinon la lumière passe sous le pied des murs (fente plus fine qu'un pixel) : liseré clair au pied des
+        # murs à l'ombre et entre le sol et l'enceinte. Les collisions restent à z = 0.
+        # Sauf les caisses : leur texture est calée sur la caisse de 4 x 4 x 4 (planche du bas entière).
+        # et une pièce entièrement couverte par une dalle (mur sous le toit, piliers sous le tablier ou le linteau,
+        # corps d'un grand mur sous son chapeau) monte de 0,5 DANS la dalle : même raison (fente de lumière).
+        bm_boite(bm, x0, x1, y0, y1, -ENTERRE if (z0 == 0 and fam not in ("sol", "caisse")) else z0, z1 + couvert(p))
         coupes = trous + creux
     else:
         _, fam, zone, x0, x1, y0, y1, zb, zh, haut, _s = p
@@ -364,9 +382,10 @@ def objet_piece(p, col):
         mod.operation = "DIFFERENCE"
         mod.solver = "EXACT"
         mod.object = oc
-    if fam != "sol":
+    if fam == "caisse":
+        # seules les caisses gardent un petit biseau (planches) ; le quadrillage reste à arêtes nettes
         bev = ob.modifiers.new("biseau", "BEVEL")
-        bev.width = BISEAU if not creux_seul(p) else 0.08
+        bev.width = BISEAU_CAISSE
         bev.segments = 2
         bev.limit_method = "ANGLE"
         bev.angle_limit = math.radians(30)
@@ -374,8 +393,65 @@ def objet_piece(p, col):
         bev.harden_normals = True
     return ob, temps
 
-def creux_seul(p):
-    return p[0] == "box" and bool(p[10]) and not p[9]
+def couvert(p):
+    # 0,5 si une autre boîte est posée pile sur le dessus de p et recouvre toute sa surface (sans trou au-dessus)
+    _, fam, zone, x0, x1, y0, y1, z0, z1, trous, creux, _s = p
+    if fam in ("sol", "caisse"):
+        return 0.0
+    for q in PIECES:
+        if q is p or q[0] != "box" or q[1] == "caisse" or abs(q[7] - z1) > 1e-6:
+            continue
+        if not (q[3] <= x0 and q[4] >= x1 and q[5] <= y0 and q[6] >= y1):
+            continue
+        if any(t[0] < x1 and t[1] > x0 and t[2] < y1 and t[3] > y0 and t[4] < z1 + 0.5 and t[5] > z1 for t in q[9]):
+            continue
+        return min(0.5, (q[8] - q[7]) * 0.5)
+    return 0.0
+
+def uv_caisse(me):
+    # chaque face de caisse reçoit UNE variante entière de l'atlas bois (2 x 2), tournée de 0 ou 90° :
+    # la caisse est retrouvée en reculant de 0,5 stud depuis le centre de la face (caisses sur la grille de 4)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    uv = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        n = f.normal
+        ax = max(range(3), key=lambda i: abs(n[i]))
+        c = f.calc_center_median() - n * 0.5
+        cell = [math.floor(c[i] / TUILE_CAISSE) * TUILE_CAISSE for i in range(3)]
+        h = (int(cell[0]) * 73856093) ^ (int(cell[1]) * 19349663) ^ (int(cell[2]) * 83492791) ^ (ax * 2654435761) ^ (int(n[ax] > 0) * 40503)
+        h = abs(h) // 7
+        k, rot = h % 4, (h // 4) % 2
+        for l in f.loops:
+            co = l.vert.co
+            loc = [min(max((co[i] - cell[i]) / TUILE_CAISSE, 0.0), 1.0) for i in range(3)]
+            a, b = {2: (loc[0], loc[1]), 0: (loc[1], loc[2]), 1: (loc[0], loc[2])}[ax]
+            if rot:
+                a, b = b, 1 - a
+            # marge de 0,4 % pour que les mipmaps ne bavent pas sur la variante voisine
+            l[uv].uv = (((k % 2) + 0.004 + a * 0.992) * 0.5, ((k // 2) + 0.004 + b * 0.992) * 0.5)
+    bm.to_mesh(me)
+    bm.free()
+
+def verifier_chevauchements():
+    # deux pièces qui se chevauchent en volume = faces superposées (scintillement en jeu) : la liste doit être vide
+    solides = []
+    for i, p in enumerate(PIECES):
+        if p[0] == "box":
+            solides += [(i, p[1], p[2], b) for b in decouper(*p[3:9], p[9])]
+        else:
+            solides.append((i, p[1], p[2], tuple(p[3:9])))
+    soucis = []
+    E = 0.15        # les incrustations voulues (cadres de 0,1 dans les murs) ne comptent pas
+    for a in range(len(solides)):
+        ia, fa, za, A = solides[a]
+        for b in range(a + 1, len(solides)):
+            ib, fb, zb, B = solides[b]
+            if ia == ib:
+                continue
+            if all(min(A[k + 1], B[k + 1]) - max(A[k], B[k]) > E for k in (0, 2, 4)):
+                soucis.append((fa, za, A, fb, zb, B))
+    return soucis
 
 def uv_monde(me):
     bm = bmesh.new()
@@ -422,7 +498,10 @@ def construire():
         me = bpy.data.meshes.new(cle)
         bm.to_mesh(me)
         bm.free()
-        uv_monde(me)
+        if lst[0][0] == "caisse":
+            uv_caisse(me)
+        else:
+            uv_monde(me)
         me.materials.append(mats[lst[0][0]])
         ob = bpy.data.objects.new(cle, me)
         col.objects.link(ob)
@@ -439,6 +518,7 @@ def construire():
         col.objects.link(ob)
         ob.hide_render = True
     print("TOTAL", total, "triangles,", len(PIECES), "pièces,", len(collisions()), "boîtes de collision")
+    print("chevauchements :", verifier_chevauchements() or "aucun", "| places :", verifier_places() or "OK")
     return sc
 
 def verifier_places():
