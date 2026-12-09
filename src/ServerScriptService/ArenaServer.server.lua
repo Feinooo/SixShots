@@ -68,19 +68,28 @@ local CONFIG = {
 	-- 2,6, arc ±56° jusqu'à 7, bande de 2,8 jusqu'à 12,5), 9,5 studs de tolérance en hauteur et la MEILLEURE de 5
 	-- positions de la cible (dont sa position serveur, en avance sur ce qu'on voit) : on tuait des gens trop loin et on
 	-- en ratait d'autres que la lame traversait à l'écran (elle passe ~0,1 s APRÈS le clic).
-	-- Maintenant (comme le Sheriff) : c'est le CLIENT qui décide, pendant que la lame traverse l'écran (FENETRE), contre
+	-- Maintenant (comme le Sheriff) : c'est le CLIENT qui décide, pendant que la lame traverse l'écran (FENETRES), contre
 	-- la silhouette qu'il voit ; le serveur vérifie (R.CouteauTouche). UNE seule zone, mesurée de l'ŒIL jusqu'au
 	-- point le plus proche du CORPS (pas d'un centre à l'autre) :
 	--  PORTEE     : distance max œil -> corps (studs). 8 = ~9 studs d'un centre à l'autre (Arène des revolvers : 9,5)
-	--  RAYON      : demi-largeur de la bande balayée par la lame autour du viseur (studs)
+	--  RAYON      : bots : demi-largeur de la bande autour de leur regard ; joueurs : tolérance de la vérification
 	--  PRES / ANGLE_PRES : corps collé (moins de PRES studs) : touché dans un cône de ±ANGLE_PRES° autour du regard
-	--  FENETRE    : moments du coup (s après le clic) où la lame traverse l'écran : le touché se décide là
+	--  LAME / FENETRES : (2026-12-10, clips du user : « la range du couteau est bizarre ») le touché suit la LAME À
+	--               L'ÉCRAN : chaque image, des rayons partent de l'œil à travers la lame (pointe, milieu, garde, et
+	--               entre deux images), épaisseur LAME studs, jusqu'à PORTEE. Avant : un couloir de 1,5 stud autour du
+	--               viseur, testé de 0,04 à 0,17 s : le 2e coup balaie la moitié DROITE de l'écran de 0,17 à 0,44 s
+	--               (mesuré en jeu) et ne touchait jamais là, ni sur les côtés, même quand la lame traversait le perso.
+	--               FENETRES[n] = moments du coup n (s après le clic) où la lame balaie l'écran (mesurés en jeu,
+	--               coup figé pas à pas) : coup 1 haut-droite -> bas-gauche, coup 2 bas-gauche -> bas-droite.
 	--  VERIF_VUE  : (serveur) écart max entre la position vue par l'attaquant et l'historique de la cible (studs)
+	--  VERIF_ANGLE: (serveur) écart max entre le rayon du touché et le regard au clic (degrés : la lame va jusqu'à ~55°
+	--               du viseur, plus ce qu'on tourne pendant le coup)
 	--  BARIL_*    : coup de couteau sur un baril (barrel-jump) : réglages d'avant, inchangés
 	--  CADENCE    : délai minimal entre deux coups (s)
 	COUTEAU = {
 		DEGATS = 50, CADENCE = 0.48,
-		PORTEE = 8.0, RAYON = 1.5, PRES = 3.5, ANGLE_PRES = 40, FENETRE = { 0.04, 0.17 }, VERIF_VUE = 5,
+		PORTEE = 8.0, RAYON = 1.5, PRES = 3.5, ANGLE_PRES = 40,
+		LAME = 0.6, FENETRES = { { 0.00, 0.19 }, { 0.06, 0.45 } }, VERIF_VUE = 5, VERIF_ANGLE = 110,
 		BARIL_PORTEE = 13.5, BARIL_HAUTEUR = 16, BARIL_LARGEUR = 2.8,
 	},
 	-- balles physiques (voir « BALLES PHYSIQUES ») : vitesse en studs/s, GRAVITE = part de workspace.Gravity, DUREE en s,
@@ -244,8 +253,8 @@ ReplicatedStorage:SetAttribute("Config", HttpService:JSONEncode({
 	cadence = CONFIG.SHERIFF.CADENCE, recharge = CONFIG.SHERIFF.RECHARGE, balles = CONFIG.SHERIFF.BALLES,
 	portee = CONFIG.SHERIFF.PORTEE, couteau = CONFIG.COUTEAU.CADENCE, killsVictoire = CONFIG.KILLS_VICTOIRE,
 	-- (2026-12-09 soir) zone du couteau : le client décide du touché avec les mêmes valeurs que la vérification serveur
-	couteauZone = { portee = CONFIG.COUTEAU.PORTEE, rayon = CONFIG.COUTEAU.RAYON, pres = CONFIG.COUTEAU.PRES,
-		anglePres = CONFIG.COUTEAU.ANGLE_PRES, fenetre = CONFIG.COUTEAU.FENETRE },
+	couteauZone = { portee = CONFIG.COUTEAU.PORTEE, lame = CONFIG.COUTEAU.LAME, pres = CONFIG.COUTEAU.PRES,
+		anglePres = CONFIG.COUTEAU.ANGLE_PRES, fenetres = CONFIG.COUTEAU.FENETRES },
 	dureeMatch = CONFIG.DUREE_MATCH, -- (2026-12-09) jauge du chrono en haut de l'écran
 	reapparition = CONFIG.REAPPARITION, vitesse = CONFIG.VITESSE,
 	balle = CONFIG.BALLE,
@@ -3821,8 +3830,10 @@ end
 --   * bande balayée par la lame : la pièce passe à moins de RAYON studs du regard, à moins de PORTEE studs de l'œil ;
 --   * corps collé : à moins de PRES studs de l'œil, dans un cône de ±ANGLE_PRES° autour du regard ;
 --   * jamais dans le dos, jamais à travers un mur.
--- Les joueurs : leur client décide pendant que la lame traverse l'écran (R.CouteauTouche) et le serveur vérifie.
--- Les bots : le serveur décide au moment du coup, avec la même zone.
+-- Les joueurs : leur client décide pendant que la lame traverse l'écran (R.CouteauTouche) avec des rayons qui
+-- passent par la LAME (2026-12-10) ; il envoie le rayon qui a touché comme « regard » et le serveur vérifie la pièce
+-- dans la bande de RAYON studs autour de ce rayon (le rayon du client fait LAME studs : marge réseau incluse).
+-- Les bots : le serveur décide au moment du coup, avec la bande autour de leur regard.
 local ZONE_COUTEAU = {}
 do
 	-- point de la boîte (cf, demi-tailles) le plus proche du segment [a, b], et point du segment le plus proche de lui
@@ -4019,7 +4030,8 @@ R.Couteau.OnServerEvent:Connect(function(joueur, direction, heureCoup, posClient
 	local now = os.clock()
 	if not e or now - e.dernierCouteau < CONFIG.COUTEAU.CADENCE * 0.78 then return end
 	e.dernierCouteau = now
-	e.coupCouteau = { t = now, touche = false } -- le touché d'un adversaire peut arriver (R.CouteauTouche) pendant ce coup
+	-- le touché d'un adversaire peut arriver (R.CouteauTouche) pendant ce coup ; look = regard au clic (VERIF_ANGLE)
+	e.coupCouteau = { t = now, touche = false, look = (typeof(direction) == "Vector3" and direction.Magnitude > 0.1) and direction.Unit or nil }
 	enleverProtection(fiche)
 	-- heure du coup sur l'écran du joueur (même principe que les tirs) pour remonter les hitbox dans le temps
 	local maintenant = workspace:GetServerTimeNow()
@@ -4042,9 +4054,16 @@ R.CouteauTouche.OnServerEvent:Connect(function(joueur, partie, posVue, oeil, loo
 	local C = CONFIG.COUTEAU
 	local e = etatArme[fiche.cle]
 	local coup = e and e.coupCouteau
-	if not coup or coup.touche or os.clock() - coup.t > C.FENETRE[2] + 0.6 then return end
+	local finFenetres = 0
+	for _, f in ipairs(C.FENETRES) do finFenetres = math.max(finFenetres, f[2]) end
+	if not coup or coup.touche or os.clock() - coup.t > finFenetres + 0.6 then return end
 	local cible = trouverFiche(partie)
 	if not cible or cible == fiche or cible.mort then return end
+	-- le rayon qui a touché passe par la lame : jamais loin du regard qu'on avait au clic (+ ce qu'on a tourné depuis)
+	if coup.look and math.deg(math.acos(math.clamp(look:Dot(coup.look), -1, 1))) > C.VERIF_ANGLE then
+		warn("[Couteau] refusé pour", joueur.Name, "-> rayon trop loin du regard du clic")
+		return
+	end
 	-- l'œil : près de la tête serveur (24 studs comme les tirs : slide-jump / double-satchel avec du ping), sans mur
 	local tete = perso:FindFirstChild("Head")
 	if not tete or (tete.Position - oeil).Magnitude > 24 or not ZONE_COUTEAU.libre(tete.Position, oeil) then

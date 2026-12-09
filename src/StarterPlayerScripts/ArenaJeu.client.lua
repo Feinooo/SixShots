@@ -4717,16 +4717,22 @@ local function tirer()
 	end
 end
 
--- COUTEAU : LE TOUCHÉ SE DÉCIDE PENDANT QUE LA LAME TRAVERSE L'ÉCRAN (2026-12-09 soir, le user : « portée un peu
--- bizarre », « toucher exactement à la distance où il devrait toucher » ; voir CONFIG.COUTEAU du serveur).
--- À chaque image de la FENETRE du coup (la lame passe au milieu de l'écran ~0,06-0,16 s après le clic), on cherche
--- un adversaire dont la silhouette (tête, enveloppes torse / bassin du Sheriff, membres) est dans la zone de frappe,
--- mesurée de NOTRE œil (la caméra) jusqu'au point le plus proche du corps : bande de RAYON studs autour du regard
--- jusqu'à PORTEE studs, ou cône de ±ANGLE_PRES° à moins de PRES studs (corps collé). Jamais à travers un mur.
--- Le 1er trouvé part au serveur (RE.CouteauTouche), qui vérifie ; rien trouvé à la fin de la fenêtre = coup dans le vide.
--- (Les barils restent décidés au clic par le serveur : timing du barrel-jump inchangé.)
+-- COUTEAU : LE TOUCHÉ SUIT LA LAME À L'ÉCRAN (2026-12-10, clips du user : « la range du couteau est bizarre » ;
+-- voir CONFIG.COUTEAU du serveur). Avant (2026-12-09 soir) : un couloir de 1,5 stud autour du viseur, testé de 0,04
+-- à 0,17 s après le clic. Mesuré en jeu (coup figé pas à pas) : le coup 1 balaie l'écran de haut-droite à bas-gauche
+-- entre 0 et 0,18 s, le coup 2 de bas-gauche à bas-droite entre 0,06 et 0,44 s -> toute la moitié droite du coup 2
+-- et les côtés des deux coups ne touchaient jamais, même quand la lame traversait le perso à l'écran.
+-- Maintenant, à chaque image de la fenêtre du coup (fenetres[numCoup]) : des rayons partent de NOTRE œil à travers
+-- la lame (pointe, milieu, garde) et à travers ses positions entre l'image d'avant et celle-ci (repère caméra : le
+-- balayage reste juste si on tourne vite ou si les images sont lentes). Seule la lame VISIBLE compte (dans l'écran).
+-- Un rayon touche une pièce du corps (tête, enveloppes torse / bassin du Sheriff, membres) s'il passe à moins de
+-- LAME studs d'elle, à moins de PORTEE studs de l'œil. Corps collé (moins de PRES studs, ±ANGLE_PRES° du regard) :
+-- touché quoi qu'il arrive. Jamais à travers un mur.
+-- Le 1er trouvé part au serveur (RE.CouteauTouche, avec le rayon qui a touché), qui vérifie ; rien trouvé à la fin
+-- de la fenêtre = coup dans le vide. (Les barils restent décidés au clic par le serveur : barrel-jump inchangé.)
 do
-	local DEFAUT = { portee = 8, rayon = 1.5, pres = 3.5, anglePres = 40, fenetre = { 0.04, 0.17 } }
+	local DEFAUT = { portee = 8, lame = 0.6, pres = 3.5, anglePres = 40, fenetres = { { 0.00, 0.19 }, { 0.06, 0.45 } } }
+	local PAS_BALAYAGE = math.rad(1.2) -- entre deux images, un rayon tous les ~1,2° du balayage de la lame
 	-- point de la boîte le plus proche du segment [a, b] (q) et point du segment le plus proche de q (s)
 	local function proche(a, b, cf, demi)
 		local ab = b - a
@@ -4744,17 +4750,46 @@ do
 		end
 		return q, s
 	end
-	local function dansZone(Z, oeil, look, cf, taille)
-		local q, s = proche(oeil, oeil + look * Z.portee, cf, taille * 0.5)
+	-- rayon (œil, dir unitaire) épais de LAME studs contre la pièce : (ok, score, point de la pièce) ; score bas = meilleur
+	local function toucheRayon(Z, oeil, dir, cf, taille)
+		local q, s = proche(oeil, oeil + dir * Z.portee, cf, taille * 0.5)
 		local v = q - oeil
 		local dist = v.Magnitude
-		if dist > Z.portee then return false end
-		local avant = v:Dot(look)
-		if avant < -0.3 then return false end
+		if dist > Z.portee or v:Dot(dir) < -0.3 then return false end
 		local lateral = (q - s).Magnitude
-		local colle = dist <= Z.pres and (dist < 0.05 or math.deg(math.acos(math.clamp(avant / dist, -1, 1))) <= Z.anglePres)
-		if lateral > Z.rayon and not colle then return false end
+		if lateral > Z.lame then return false end
 		return true, dist + lateral * 2, q
+	end
+	-- corps collé : à moins de PRES studs de l'œil, à ±ANGLE_PRES° du regard
+	local function toucheColle(Z, oeil, look, cf, taille)
+		local q = proche(oeil, oeil + look * Z.pres, cf, taille * 0.5)
+		local v = q - oeil
+		local dist = v.Magnitude
+		if dist > Z.pres then return false end
+		if dist >= 0.05 and math.deg(math.acos(math.clamp(v:Dot(look) / dist, -1, 1))) > Z.anglePres then return false end
+		return true, dist, q
+	end
+	-- directions (repère caméra) de la pointe, du milieu et de la garde de la lame du couteau tenu
+	local function dirsLame(cf)
+		local vueM = camera:FindFirstChild("ArenaVueArme")
+		local lame = vueM and vueM:FindFirstChild("Teinte_Lame")
+		if not lame then return nil end
+		local L = lame.Size.Z * 0.5 -- la pointe est en -Z de la pièce
+		local dirs = {}
+		for i, z in ipairs({ -L, 0, L }) do
+			dirs[i] = cf:PointToObjectSpace(lame.CFrame * Vector3.new(0, 0, z)).Unit
+		end
+		return dirs
+	end
+	-- cette direction (repère caméra) tombe-t-elle dans l'écran ?
+	local function aLEcran(d, tanV, tanH)
+		if d.Z > -0.02 then return false end
+		return math.abs(d.X / -d.Z) <= tanH * 1.02 and math.abs(d.Y / -d.Z) <= tanV * 1.02
+	end
+	-- distance d'un point au segment [a, a + dir * L]
+	local function distSegment(p, a, dir, L)
+		local u = math.clamp((p - a):Dot(dir), 0, L)
+		return (a + dir * u - p).Magnitude
 	end
 	local function visible(oeil, q, centre)
 		local cartes = workspace:FindFirstChild("ArenaCartes")
@@ -4768,17 +4803,36 @@ do
 		end
 		return false
 	end
-	local function chercher(Z, oeil, look)
+	-- meilleure pièce touchée : corps collé, ou un des rayons de la lame. Rend { partie, score, dir } (dir = le rayon
+	-- qui a touché, envoyé au serveur comme « regard »)
+	local function chercher(Z, oeil, look, rayons)
 		local meilleur
 		for _, modele in ipairs(ciblesTir()) do
 			local hum = modele:FindFirstChildOfClass("Humanoid")
-			if hum and hum.Health > 0 and not modele:FindFirstChild("ArenaProtection") then
-				for _, p in ipairs(modele:GetChildren()) do
-					if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" and p.Transparency < 1 and p.LocalTransparencyModifier < 1 then
-						local taille = (p.Name == "UpperTorso" and HITBOX.TORSE_TAILLE) or (p.Name == "LowerTorso" and HITBOX.BASSIN_TAILLE) or p.Size
-						local ok, score, q = dansZone(Z, oeil, look, p.CFrame, taille)
-						if ok and (not meilleur or score < meilleur.score) and visible(oeil, q, p.Position) then
-							meilleur = { partie = p, score = score, point = q }
+			local hrp = modele:FindFirstChild("HumanoidRootPart")
+			if hum and hum.Health > 0 and hrp and not modele:FindFirstChild("ArenaProtection") then
+				-- tri rapide : seulement les rayons qui passent près du perso (rayon de ~4,5 studs autour du bassin)
+				local centre = hrp.Position
+				local proches = {}
+				for _, dirW in ipairs(rayons) do
+					if distSegment(centre, oeil, dirW, Z.portee) <= 4.5 then table.insert(proches, dirW) end
+				end
+				local peutColler = (centre - oeil).Magnitude <= Z.pres + 3.5
+				if #proches > 0 or peutColler then
+					for _, p in ipairs(modele:GetChildren()) do
+						if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" and p.Transparency < 1 and p.LocalTransparencyModifier < 1 then
+							local taille = (p.Name == "UpperTorso" and HITBOX.TORSE_TAILLE) or (p.Name == "LowerTorso" and HITBOX.BASSIN_TAILLE) or p.Size
+							local ok, score, q, dir = false, nil, nil, look
+							if peutColler then ok, score, q = toucheColle(Z, oeil, look, p.CFrame, taille) end
+							if not ok then
+								for _, dirW in ipairs(proches) do
+									local ok2, s2, q2 = toucheRayon(Z, oeil, dirW, p.CFrame, taille)
+									if ok2 and (not ok or s2 < score) then ok, score, q, dir = true, s2, q2, dirW end
+								end
+							end
+							if ok and (not meilleur or score < meilleur.score) and visible(oeil, q, p.Position) then
+								meilleur = { partie = p, score = score, dir = dir }
+							end
 						end
 					end
 				end
@@ -4789,25 +4843,44 @@ do
 	RunService:BindToRenderStep("ArenaCouteauTouche", Enum.RenderPriority.Last.Value + 10, function()
 		local c = S.coupTest
 		if not c then return end
-		local Z = CFG.couteauZone or DEFAUT
-		local f = Z.fenetre or DEFAUT.fenetre
+		local Z = CFG.couteauZone
+		if not (Z and Z.lame and Z.fenetres) then Z = DEFAUT end
+		local f = Z.fenetres[c.num or 1] or Z.fenetres[#Z.fenetres]
 		local t = os.clock() - c.debut
-		if t < f[1] then return end
 		if t > f[2] + 0.02 or S.mort or not S.outil or S.outil.Name ~= "Knife" then
 			S.coupTest = nil
 			return
 		end
 		local cf = camera.CFrame
+		local dirs = dirsLame(cf)
+		if t < f[1] then c.prec = dirs return end -- la lame n'est pas encore dans l'écran : on note juste où elle est
 		-- l'œil = la caméra (vue FPS) ; si la caméra est loin de la tête (vue reculée), on mesure depuis la tête
 		local oeil = cf.Position
 		local perso = joueur.Character
 		local tete = perso and perso:FindFirstChild("Head")
 		if tete and (oeil - tete.Position).Magnitude > 2.5 then oeil = tete.Position end
-		local trouve = chercher(Z, oeil, cf.LookVector)
+		-- rayons à travers la lame visible : pointe / milieu / garde, + le balayage depuis l'image d'avant
+		local rayons = {}
+		if dirs then
+			local tanV = math.tan(math.rad(camera.FieldOfView) / 2)
+			local vp = camera.ViewportSize
+			local tanH = tanV * vp.X / math.max(vp.Y, 1)
+			for i, d in ipairs(dirs) do
+				local avant = c.prec and c.prec[i]
+				local n = 1
+				if avant then n = math.clamp(math.ceil(math.acos(math.clamp(avant:Dot(d), -1, 1)) / PAS_BALAYAGE), 1, 16) end
+				for k = 1, n do
+					local dk = avant and avant:Lerp(d, k / n).Unit or d
+					if aLEcran(dk, tanV, tanH) then table.insert(rayons, cf:VectorToWorldSpace(dk)) end
+				end
+			end
+		end
+		c.prec = dirs
+		local trouve = chercher(Z, oeil, cf.LookVector, rayons)
 		if trouve then
 			S.coupTest = nil
 			if RE.CouteauTouche then
-				RE.CouteauTouche:FireServer(trouve.partie, trouve.partie.Position, oeil, cf.LookVector, workspace:GetServerTimeNow())
+				RE.CouteauTouche:FireServer(trouve.partie, trouve.partie.Position, oeil, trouve.dir, workspace:GetServerTimeNow())
 			end
 		end
 	end)
@@ -4822,7 +4895,6 @@ local function couteau()
 	-- comme le clip : le 1er coup part du repos ; si on enchaîne, le 2e suit, puis on recommence (1, 2, 1, 2...)
 	if t - S.dernierCouteau > 1.2 then S.numCoup = 0 end
 	S.dernierCouteau = t
-	S.coupTest = { debut = t } -- le touché d'un adversaire se décide pendant que la lame traverse l'écran (bloc plus haut)
 	S.coupDepart = S.coupDebut and S.coupActuel or nil -- l'ancien coup n'était pas fini : on part de sa pose
 	S.coupDebut = t
 	S.coupGel = nil
@@ -4831,6 +4903,8 @@ local function couteau()
 	if S.geste and S.geste.def.annulable then S.geste.annuleA = t end
 	S.coteCoup = -S.coteCoup
 	S.numCoup = (S.numCoup or 0) % 2 + 1 -- coups 1, 2, 1, 2... (COUPS_COUTEAU, déclarée plus bas dans le script)
+	-- le touché d'un adversaire se décide pendant que la lame de CE coup balaie l'écran (bloc « LE TOUCHÉ SUIT LA LAME »)
+	S.coupTest = { debut = t, num = S.numCoup }
 	S.coupSons = {} -- le son du coup part au bon moment du geste (voir le bloc COUP DE COUTEAU)
 	S.inspectDebut = nil
 	local perso = joueur.Character
