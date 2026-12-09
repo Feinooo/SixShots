@@ -78,6 +78,10 @@ local CONFIG = {
 		VITESSE = 2500, GRAVITE = 0.15, DUREE = 0.5,
 		RICOCHET_ANGLE = 12, RICOCHET_DURETE = 5, RICOCHETS_MAX = 2, PERTE_RICOCHET = 0.25,
 		PENETRATION = 3, FROLEMENT = 5,
+		-- BARILS (2026-12-09, synchro du son) : le baril saute BARIL_MECHE s après l'arrivée de la balle (« ting… BOUM » :
+		-- l'impact et l'explosion s'entendent séparément, sans retard perçu) ; BARIL_CHAINE = délai entre deux barils
+		-- voisins. Envoyés aux clients (CFG.balle) : la prédiction du tireur (ReplicatedStorage.ExplosionBaril) suit les mêmes.
+		BARIL_MECHE = 0.07, BARIL_CHAINE = 0.16,
 		DURETES = {
 			Default = 5, Glass = 1, Fabric = 1, Cardboard = 1, Wood = 2, WoodPlanks = 2, Plywood = 2, Ice = 3,
 			Plastic = 5, SmoothPlastic = 5, Neon = 5, Foil = 6, Concrete = 8, Brick = 8, Cobblestone = 8, Pavement = 8,
@@ -3368,7 +3372,8 @@ end
 --  * Déclenchement double : tir (Sheriff) OU coup de couteau (Knife)
 --  * Propulsion directionnelle ("Barrel-Jump") fluide pour le joueur déclencheur et les survivants proches
 --  * Vraie zone de dégâts AoE sur les ennemis (zéro auto-one-shot pour le déclencheur)
---  * VFX + son punchy, réaction en chaîne, réapparition propre anti-piège après 10 s
+--  * son + effets joués par chaque client au bon moment (ReplicatedStorage.ExplosionBaril), réaction en chaîne,
+--    réapparition propre anti-piège après 10 s
 local function exploserBaril(part, attaquant, arme, posAttaquant)
 	if not part or not part.Parent then return end
 	local mdl = part:FindFirstAncestorOfClass("Model")
@@ -3389,124 +3394,10 @@ local function exploserBaril(part, attaquant, arme, posAttaquant)
 		end
 	end
 
-	-- VFX + Son d'explosion punchy (zéro collision, zéro fuite mémoire)
-	local fx = Instance.new("Part")
-	fx.Name = "ExplosionBaril"
-	fx.Anchored = true
-	fx.Shape = Enum.PartType.Ball
-	fx.Size = Vector3.new(3.2, 3.2, 3.2)
-	fx.CFrame = CFrame.new(centre)
-	fx.Color = Color3.fromRGB(255, 126, 24)
-	fx.Material = Enum.Material.Neon
-	fx.CanCollide = false
-	fx.CanQuery = false
-	fx.CanTouch = false
-	fx.CastShadow = false
-	fx.Parent = workspace
-
-	local core = Instance.new("Part")
-	core.Name = "ExplosionCoeur"
-	core.Anchored = true
-	core.Shape = Enum.PartType.Ball
-	core.Size = Vector3.new(2.2, 2.2, 2.2)
-	core.CFrame = CFrame.new(centre)
-	core.Color = Color3.fromRGB(255, 244, 150)
-	core.Material = Enum.Material.Neon
-	core.CanCollide = false
-	core.CanQuery = false
-	core.CanTouch = false
-	core.CastShadow = false
-	core.Parent = workspace
-
-	local onde = Instance.new("Part")
-	onde.Name = "ExplosionOnde"
-	onde.Anchored = true
-	onde.Shape = Enum.PartType.Cylinder
-	onde.Size = Vector3.new(0.42, 3.2, 3.2)
-	onde.CFrame = CFrame.new(centre - Vector3.new(0, 1.35, 0)) * CFrame.Angles(0, 0, math.pi / 2)
-	onde.Color = Color3.fromRGB(255, 195, 60)
-	onde.Material = Enum.Material.Neon
-	onde.CanCollide = false
-	onde.CanQuery = false
-	onde.CanTouch = false
-	onde.CastShadow = false
-	onde.Parent = workspace
-
-	local lum = nouveau("PointLight", { Color = Color3.fromRGB(255, 158, 48), Range = 56, Brightness = 6.5, Shadows = false }, fx)
-	local son = nouveau("Sound", {
-		SoundId = "rbxassetid://138533090376585", Volume = 0.95,
-		PlaybackSpeed = 0.94 + math.random() * 0.12, RollOffMaxDistance = 160,
-	}, fx)
-	son:Play()
-
-	TweenService:Create(fx, TweenInfo.new(0.36, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Size = Vector3.new(29, 29, 29), Transparency = 1, Color = Color3.fromRGB(224, 46, 28),
-	}):Play()
-	TweenService:Create(core, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Size = Vector3.new(17, 17, 17), Transparency = 1,
-	}):Play()
-	TweenService:Create(onde, TweenInfo.new(0.34, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Size = Vector3.new(0.14, 36, 36), Transparency = 1,
-	}):Play()
-	TweenService:Create(lum, TweenInfo.new(0.32), { Brightness = 0 }):Play()
-
-	-- 2 panaches de fumée stylisée + 6 éclats métalliques/incandescents
-	for i = 1, 2 do
-		local fum = Instance.new("Part")
-		fum.Name = "ExplosionFumee"
-		fum.Anchored = true
-		fum.Shape = Enum.PartType.Ball
-		fum.Size = Vector3.new(3.5, 3.5, 3.5)
-		local off = Vector3.new((i == 1 and -1.2 or 1.2), 1.4 + i * 0.8, (i == 1 and 0.9 or -0.9))
-		fum.CFrame = CFrame.new(centre + off)
-		fum.Color = Color3.fromRGB(58, 56, 62)
-		fum.Material = Enum.Material.SmoothPlastic
-		fum.Transparency = 0.35
-		fum.CanCollide = false
-		fum.CanQuery = false
-		fum.CanTouch = false
-		fum.CastShadow = false
-		fum.Parent = workspace
-		TweenService:Create(fum, TweenInfo.new(0.58, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Size = Vector3.new(16, 16, 16),
-			CFrame = CFrame.new(centre + off + Vector3.new(off.X * 1.4, 5.2, off.Z * 1.4)),
-			Transparency = 1,
-		}):Play()
-		Debris:AddItem(fum, 0.65)
-	end
-	for k = 1, 6 do
-		local ang = (k / 6) * math.pi * 2 + (math.random() - 0.5) * 0.45
-		local distE = 11 + math.random() * 8
-		local hautE = 5 + math.random() * 6
-		local ec = Instance.new("Part")
-		ec.Name = "ExplosionEclat"
-		ec.Anchored = true
-		ec.Size = Vector3.new(0.75, 0.34, 0.95)
-		ec.CFrame = CFrame.new(centre) * CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6)
-		ec.Color = (k % 3 == 0) and Color3.fromRGB(255, 196, 60) or ((k % 2 == 0) and Color3.fromRGB(224, 42, 42) or Color3.fromRGB(64, 70, 82))
-		ec.Material = (k % 3 == 0) and Enum.Material.Neon or Enum.Material.SmoothPlastic
-		ec.CanCollide = false
-		ec.CanQuery = false
-		ec.CanTouch = false
-		ec.CastShadow = false
-		ec.Parent = workspace
-		local dest = centre + Vector3.new(math.cos(ang) * distE, hautE, math.sin(ang) * distE)
-		TweenService:Create(ec, TweenInfo.new(0.42, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			CFrame = CFrame.new(dest) * CFrame.Angles(math.random() * 9, math.random() * 9, math.random() * 9),
-			Size = Vector3.new(0.25, 0.14, 0.32),
-			Transparency = 1,
-		}):Play()
-		Debris:AddItem(ec, 0.50)
-	end
-
-	task.delay(2.2, function()
-		if fx.Parent then fx:Destroy() end
-		if core.Parent then core:Destroy() end
-		if onde.Parent then onde:Destroy() end
-	end)
-
-	-- Secousse caméra à proximité pour tous les clients
-	R.Effet:FireAllClients("ExplosionBaril", nil, centre)
+	-- SON ET EFFETS (2026-12-09) : plus créés ici. Chaque client les joue lui-même à la réception de « ExplosionBaril »
+	-- (ReplicatedStorage.ExplosionBaril : sons préchargés, effets locaux, dans la même image). Avant, ce son répliqué
+	-- arrivait en retard (ping + téléchargement, pic du son à ~150 ms).
+	R.Effet:FireAllClients("ExplosionBaril", mdl, centre)
 
 	-- Dégâts AoE (ennemis uniquement : 0 auto-dégât pour que le barrel-jump reste fun et jamais punitif)
 	-- + Propulsion directionnelle ("Barrel-Jump" & Double-Satchel façon Raze) fluide sur joueur déclencheur & survivants proches
@@ -3569,7 +3460,7 @@ local function exploserBaril(part, attaquant, arme, posAttaquant)
 			if autre ~= mdl and autre:IsA("Model") and autre:GetAttribute("BarilExplosif") and not autre:GetAttribute("Explose") then
 				local pAutre = autre.PrimaryPart
 				if pAutre and (pAutre.Position - centre).Magnitude <= 22 then
-					task.delay(0.16, function()
+					task.delay(BAL.BARIL_CHAINE or 0.16, function()
 						exploserBaril(pAutre, attaquant, arme)
 					end)
 				end
@@ -3631,6 +3522,7 @@ local function etapeBalle(b, dt, maintenant)
 	b.vel += g * dt
 	local pos = b.pos
 	local temps = tempsTest(b, maintenant)
+	local totalPas, parcouruPas = reste.Magnitude, 0 -- pour situer un impact DANS ce pas (temps de vol exact)
 	for _ = 1, 6 do -- un même pas peut contenir un ricochet ou une traversée
 		local long = reste.Magnitude
 		if long < 1e-4 then break end
@@ -3683,7 +3575,14 @@ local function etapeBalle(b, dt, maintenant)
 			break
 		end
 		if mur.Instance and mur.Instance:GetAttribute("BarilExplosif") then
-			exploserBaril(mur.Instance, b.fiche, "Sheriff")
+			-- SYNCHRO (2026-12-09) : le trajet est calculé d'un coup à la réception du tir, mais le baril ne saute qu'à
+			-- l'heure où la balle l'atteint vraiment (temps de vol) + BARIL_MECHE. Chez les autres joueurs, la balle
+			-- visible part à la réception du « Tir » : elle touche le baril, « ting », puis l'annonce de l'explosion
+			-- arrive pile MECHE après. Le tireur, lui, la prédit tout seul (ReplicatedStorage.ExplosionBaril).
+			-- (avant : explosion immédiate, avant même que la balle visible arrive)
+			local frac = math.clamp((parcouruPas + distMur) / math.max(totalPas, 1e-6), 0, 1)
+			local vol = math.max(0, b.t - dt + frac * dt)
+			task.delay(vol + (BAL.BARIL_MECHE or 0.07), exploserBaril, mur.Instance, b.fiche, "Sheriff")
 			b.pos, b.fini = mur.Position, true
 			return
 		end
@@ -3703,6 +3602,7 @@ local function etapeBalle(b, dt, maintenant)
 		b.vel, b.puissance = nv, puissance
 		reste = nv.Unit * math.max(long - distMur, 0) * (nv.Magnitude / math.max(avant, 1e-6))
 		pos = np
+		parcouruPas += distMur
 	end
 	b.dist += (pos - b.pos).Magnitude
 	b.pos = pos

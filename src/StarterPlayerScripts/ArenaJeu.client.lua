@@ -361,6 +361,31 @@ end
 local effetsLocaux = Instance.new("Folder")
 effetsLocaux.Name = "ArenaEffetsLocaux"
 effetsLocaux.Parent = workspace
+-- EXPLOSION DES BARILS (2026-12-09) : son et effets joués ICI, au bon moment (voir ReplicatedStorage.ExplosionBaril).
+-- Rangé dans S (ce script est à la limite de 200 variables locales).
+do
+	local m = ReplicatedStorage:FindFirstChild("ExplosionBaril")
+	local ok, r = false, nil
+	if m then ok, r = pcall(require, m) end
+	if ok and r then
+		S.fxBaril = r
+		r.init({
+			dossier = effetsLocaux,
+			volume = function() return REG.volEffets or 0.8 end,
+			reglages = function() return CFG.balle end,
+			-- secousse caméra punchy à proximité (même réglage qu'avant)
+			secousse = function(centre, rayon)
+				local perso = joueur.Character
+				local hrp = perso and perso:FindFirstChild("HumanoidRootPart")
+				if not hrp then return end
+				local d = (hrp.Position - centre).Magnitude
+				if d < rayon then S.secousse = math.max(S.secousse, math.clamp(1.25 * (1 - d / rayon), 0.15, 1.25)) end
+			end,
+		})
+	elseif m then
+		warn("[SIX SHOTS] ExplosionBaril : ", r)
+	end
+end
 local paramsTir = RaycastParams.new()
 paramsTir.FilterType = Enum.RaycastFilterType.Exclude
 -- HITBOX COMPÉTITIVE « CE QUE TU VOIS = CE QUE TU TOUCHES » (facile à ajuster ici) :
@@ -4583,6 +4608,7 @@ local function lancerBalleVisu(origine, dir, depart, tireur, couleurTrainee)
 		pos = origine, vel = dir.Unit * B.VITESSE, t = 0, dist = 0, ricochets = 0, puissance = B.PENETRATION,
 		exclus = { camera, effetsLocaux, tireur }, trainee = prendreTrainee(couleurTrainee), avant = depart or origine,
 		chemin = debug and { origine } or nil,
+		locale = (tireur ~= nil and tireur == joueur.Character), -- notre propre balle : elle prédit l'explosion d'un baril
 	})
 end
 
@@ -4610,9 +4636,15 @@ local function etapeBalleVisu(b, dt)
 			impact(res.Position, res.Normal, o, true)
 			table.insert(b.exclus, perso)
 			if b.chemin then bouleDebug(res.Position, "perso", 0.4, 0.1) end
+		elseif o:GetAttribute("BarilExplosif") and S.fxBaril and S.fxBaril.dejaExplose(o) then
+			-- baril déjà sauté chez nous (prédiction) mais pas encore côté serveur : la balle passe à travers
+			table.insert(b.exclus, o:FindFirstAncestorOfClass("Model") or o)
 		else
 			if o:GetAttribute("BarilExplosif") then
-				impact(res.Position, res.Normal, o, false)
+				-- BARIL (2026-12-09) : « ting » d'impact tout de suite ; si c'est NOTRE balle, l'explosion suit MECHE s
+				-- après, sans attendre le serveur (ReplicatedStorage.ExplosionBaril)
+				impact(res.Position, nil, o, false) -- (sans normale : pas de trou de balle qui flotterait après l'explosion)
+				if S.fxBaril then S.fxBaril.impact(res.Position, res.Normal, o, b.locale) end
 				b.pos, b.fini = res.Position, true
 				return
 			end
@@ -5598,15 +5630,9 @@ RE.Effet.OnClientEvent:Connect(function(type, modele, a, b, c)
 		for k = 2, #(a or {}) do traitDebug(a[k - 1], a[k], Color3.fromRGB(255, 70, 70), 0.16, 0.65) end
 		for _, imp in ipairs(b or {}) do bouleDebug(imp.p, imp.g, 1.1, 0.7) end
 	elseif type == "ExplosionBaril" then
-		-- Secousse caméra punchy à proximité d'un baril explosif
-		local perso = joueur.Character
-		local hrp = perso and perso:FindFirstChild("HumanoidRootPart")
-		if hrp and typeof(a) == "Vector3" then
-			local d = (hrp.Position - a).Magnitude
-			if d < 55 then
-				S.secousse = math.max(S.secousse, math.clamp(1.25 * (1 - d / 55), 0.15, 1.25))
-			end
-		end
+		-- modele = le baril, a = centre : le serveur annonce l'explosion au moment où elle a lieu ; son, effets et
+		-- secousse sont joués tout de suite (rien si on l'a déjà prédite avec notre propre balle)
+		if S.fxBaril then S.fxBaril.serveur(modele, a) end
 	elseif type == "PropulsionBaril" then
 		-- BARREL-JUMP & DOUBLE-SATCHEL (façon Raze) : propulse dans la direction voulue ET stacke la vitesse si on
 		-- enchaîne un 2e/3e baril en plein vol ou à peine redescendu (double-jump aérien fluide + conservation d'élan)
