@@ -4336,6 +4336,7 @@ local function construireVue(outil)
 		modele = m, parts = parts, type = outil.Name, bout = bout, debut = debut,
 		poignee = poignee, reflets = reflets, brillants = brillants, eclats = eclats, pivot = pivot,
 		estRGX = estRGX, accentRGX = accentRGX, compteurEcran = compteurEcran,
+		estEau = modele:FindFirstChild("Reservoir_Verre_G", true) ~= nil, -- Sheriff « Water Gun » (voir AnimsWaterGun)
 		-- les deux armes sortent dans la main DROITE (c'est elle qui lance le couteau en l'air) ;
 		-- avant, le couteau partait de la main gauche : sa lame apparaissait en bas à gauche à la sortie
 		porteur = "droite",
@@ -4788,12 +4789,20 @@ local function tirer()
 	S.recul = 1
 	S.bloom = math.min(S.bloom + 0.02, 0.06)
 	S.secousse = 0.5
-	if not (S.vue and S.vue.estRGX) then jouerSon("tir") end
+	if S.vue and S.vue.estEau then
+		jouerSon("tir", nil, 0.5, 1.2) -- Water Gun : la détonation du jeu en plus léger ; le coup de pression et l'eau viennent d'AnimsWaterGun
+	elseif not (S.vue and S.vue.estRGX) then
+		jouerSon("tir")
+	end
 	local depart = (S.vue and S.vue.bout) and S.vue.bout.WorldPosition or origine
 	if S.vue and S.vue.estRGX then
 		local colRGX = S.vue.accentRGX or Color3.fromRGB(43, 255, 110)
 		lancerBalleVisu(origine, dir, depart, joueur.Character, colRGX:Lerp(Color3.new(1, 1, 1), 0.35))
 		flashRGX(depart, colRGX, (S.vue and S.vue.bout) and ECHELLE_VUE or 1)
+	elseif S.vue and S.vue.estEau and animsSkins and animsSkins.tirEau then
+		-- Water Gun : traînée bleu clair + giclée d'eau sous pression au bout du canon (pas de flamme)
+		lancerBalleVisu(origine, dir, depart, joueur.Character, Color3.fromRGB(150, 232, 255))
+		pcall(animsSkins.tirEau, depart, dir, (S.vue and S.vue.bout) and ECHELLE_VUE or 1, effetsLocaux)
 	else
 		lancerBalleVisu(origine, dir, depart, joueur.Character)
 		flash(depart, true, (S.vue and S.vue.bout) and ECHELLE_VUE or 1) -- flamme à l'échelle de l'arme FPS
@@ -5615,8 +5624,14 @@ RE.Effet.OnClientEvent:Connect(function(type, modele, a, b, c)
 		local h = outil and outil:FindFirstChild("Handle")
 		local bout = h and h:FindFirstChild("Bout")
 		local depart = (bout and bout.WorldPosition) or a
-		if typeof(a) == "Vector3" and typeof(b) == "Vector3" then lancerBalleVisu(a, b, depart, modele) end
-		flash(depart)
+		if typeof(b) == "Vector3" and animsSkins and animsSkins.tirEau and outil and outil:FindFirstChild("Reservoir_Verre_G", true) then
+			-- le tireur a un Water Gun : traînée bleu clair + giclée d'eau au lieu de la flamme
+			if typeof(a) == "Vector3" then lancerBalleVisu(a, b, depart, modele, Color3.fromRGB(150, 232, 255)) end
+			pcall(animsSkins.tirEau, depart, b, 1, effetsLocaux)
+		else
+			if typeof(a) == "Vector3" and typeof(b) == "Vector3" then lancerBalleVisu(a, b, depart, modele) end
+			flash(depart)
+		end
 		jouerTirDistant(depart) -- son 3D du tir : moins fort et plus sourd quand c'est loin
 	elseif type == "Frole" then
 		-- une balle vient de passer tout près de ta tête
@@ -6711,6 +6726,28 @@ local GESTES = {
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
+	-- INSPECTION DU SHERIFF « WATER GUN » (T), 3,4 s : on présente le flanc GAUCHE (réservoir d'eau face caméra), on
+	-- SECOUE doucement l'arme (deux coups de poignet : l'eau clapote pour de vrai, voir AnimsWaterGun), on bascule
+	-- par-dessus pour montrer le réservoir DROIT, puis retour sec en main. Mêmes poses de base que l'inspection RGX
+	-- (déjà réglées : aucun passage dans la caméra ni dans le bras).
+	inspectionSheriffEau = {
+		duree = 3.4,
+		barillet = { debut = 0.1, fin = 0.8, tours = 0 },
+		droite = {
+			{ 0.00, 0, 0, 0, 0, 0, 0, "tenu" },
+			{ 0.11, -0.04, 0.22, -0.44, 0.08, 0.88, -0.22 },          -- flanc GAUCHE face caméra : le réservoir au milieu de l'écran
+			{ 0.18, 0.07, 0.25, -0.45, 0.10, 0.86, -0.02, "vif" },    -- coup de poignet : l'eau part d'un côté...
+			{ 0.25, -0.16, 0.22, -0.45, 0.10, 0.88, -0.42, "vif" },   -- ...puis de l'autre
+			{ 0.32, -0.05, 0.24, -0.46, 0.12, 0.87, -0.24 },
+			{ 0.44, -0.07, 0.25, -0.46, 0.13, 0.86, -0.26, "tenu" },  -- on regarde l'eau se calmer et les bulles monter
+			{ 0.56, -0.26, 0.30, -0.34, 0.58, 0.32, 0.52 },           -- bascule par-dessus
+			{ 0.66, -0.40, 0.22, -0.28, 0.22, -0.58, 0.72 },          -- flanc DROIT : l'autre réservoir
+			{ 0.80, -0.36, 0.24, -0.30, 0.25, -0.52, 0.66, "tenu" },
+			{ 0.90, -0.10, 0.08, -0.08, 0.08, 0.10, -0.08, "vif" },   -- retour sec en main
+			{ 0.97, 0, 0, 0, 0, 0, 0 },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+	},
 	-- INSPECTION DU SHERIFF (T) : deux poses lentes pour admirer l'arme (de profil, tout le flanc à plat face
 	-- à l'écran, canon horizontal vers la gauche, le pouce fait rouler le barillet ; puis le dessus, canon vers le haut à gauche), puis retour.
 	inspectionSheriff = {
@@ -7379,12 +7416,12 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			S.douillesEjectees = true
 			if vue.estRGX then
 				S.ejecterEtincellesRGX = true
-			else
+			elseif not vue.estEau then -- (Water Gun : pas de douilles, il se recharge à la pompe)
 				S.ejecterMaintenant = true
 			end
 		end
 	elseif S.inspectDebut then
-		local defI = (vue.estRGX and GESTES.inspectionSheriffRGX) or GESTES.inspectionSheriff
+		local defI = (vue.estRGX and GESTES.inspectionSheriffRGX) or (vue.estEau and GESTES.inspectionSheriffEau) or GESTES.inspectionSheriff
 		local duree = defI.duree
 		local p = (t - S.inspectDebut) / duree
 		if p >= 1 then
@@ -7714,7 +7751,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	end
 	local extras
 	if animsSkins then
-		local defInspectAct = (vue.estRGX and GESTES.inspectionSheriffRGX) or GESTES.inspectionSheriff
+		local defInspectAct = (vue.estRGX and GESTES.inspectionSheriffRGX) or (vue.estEau and GESTES.inspectionSheriffEau) or GESTES.inspectionSheriff
 		local ok, r = pcall(animsSkins.offsets, vue, {
 			centre = S.centreBarillet, tir = S.dernierTir, sortie = vue.debut,
 			volume = REG.volEffets, ads = ads,

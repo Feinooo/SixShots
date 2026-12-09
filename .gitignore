@@ -8,3 +8,11 @@
 *.mp4
 *.webp
 sons/*.wav
+
+# Water Gun : le pistolet de depart vient d'un tiers -> ses fichiers 3D (et ceux qui contiennent sa forme) ne sont pas publies,
+# seulement nos scripts, la fiche de mesures et les textures cuites
+blender/watergun/original/
+blender/watergun/*.blend
+blender/watergun/*.blend1
+blender/watergun/*.fbx
+blender/watergun/rendus/

@@ -26,6 +26,19 @@ local ContentProvider = game:GetService("ContentProvider")
 
 local COMPTEURS = setmetatable({}, { __mode = "k" })
 
+-- Sheriff « Water Gun » : ses animations sont dans un module à part (AnimsWaterGun). Absent ou en erreur : le skin
+-- reste simplement fixe, les autres skins ne sont pas touchés.
+local Eau
+do
+	local m = script.Parent:WaitForChild("AnimsWaterGun", 5)
+	local ok, r = pcall(function() return m and require(m) end)
+	if ok and type(r) == "table" then
+		Eau = r
+	elseif m then
+		warn("[SIX SHOTS] AnimsWaterGun : " .. tostring(r))
+	end
+end
+
 local GAIA = {
 	prise = Vector3.new(0, 0.028, -0.014),
 	centre = Vector3.new(0, -0.019, 0.052),
@@ -458,6 +471,7 @@ local function analyser(vue)
 	end
 	info.gaia = info.pieces.Wing_Left ~= nil and info.pieces.Barillet_Neon_CrystalCore ~= nil
 	info.rgx = info.pieces.Aile_Gauche ~= nil and info.pieces.Shroud_Haut ~= nil
+	info.eau = Eau ~= nil and info.pieces.Reservoir_Verre_G ~= nil and info.pieces.Eau_G_0 ~= nil
 	if info.gaia then
 		for nom, piece in pairs(info.pieces) do
 			if nom:find("Neon") and piece.p then
@@ -784,6 +798,7 @@ end
 ---------------------------------------------------------------------------
 function M.nettoyer(vue)
 	if not (vue and vue._skin) then return end
+	if vue._skin.eau then pcall(Eau.nettoyer, vue._skin) end
 	arreterPiste(vue._skin, "recharge")
 	arreterPiste(vue._skin, "inspect")
 	arreterPiste(vue._skin, "sortie")
@@ -792,6 +807,10 @@ end
 function M.kill(vue, volume)
 	if not vue or vue.type ~= "Sheriff" then return false end
 	vue._skin = vue._skin or analyser(vue)
+	if vue._skin.eau then
+		pcall(Eau.kill, vue._skin) -- bouillonnement des réservoirs + flash ; le son de kill reste celui du jeu
+		return false
+	end
 	if vue._skin.rgx then
 		-- Pour RGX, le son digital de kill streak est déjà joué par notifierKillStreak afin de ne jamais doubler ni saturer
 		return true
@@ -887,6 +906,11 @@ function M.rgx(vue)
 	return vue._skin.rgx == true
 end
 
+-- Sheriff « Water Gun » : giclée d'eau au bout du canon à chaque tir (ClientJeu, à la place de la flamme)
+function M.tirEau(position, direction, echelle, parent)
+	if Eau then Eau.tir(position, direction, echelle, parent) end
+end
+
 function M.ace(vue, volume)
 	if not vue or vue.type ~= "Sheriff" then return false end
 	vue._skin = vue._skin or analyser(vue)
@@ -903,6 +927,7 @@ function M.recharge(vue, p)
 	if not vue or vue.type ~= "Sheriff" then return nil end
 	vue._skin = vue._skin or analyser(vue)
 	local info = vue._skin
+	if info and info.eau then return Eau.recharge(p) end
 	if not (info and (info.gaia or info.rgx)) then return nil end
 	if info.rgx then
 		-- Chorégraphie RGX fluide, mécanique, zéro clipping bras/caméra :
@@ -1282,6 +1307,9 @@ function M.offsets(vue, etat, t)
 	local info = vue._skin
 	if info.rgx then
 		return offsetsRGX(info, vue, etat, t)
+	end
+	if info.eau then
+		return Eau.offsets(info, vue, etat, t)
 	end
 	if not info.gaia then return nil end
 

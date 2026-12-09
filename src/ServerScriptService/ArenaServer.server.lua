@@ -123,6 +123,9 @@ local SKINS = {
 	{ id = "RGX_Cobalt",  nom = "RGX Cobalt",  prix = 14000, niveau = 1,  corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(30, 144, 255),  accent = Color3.fromRGB(30, 144, 255) },
 	{ id = "RGX_Gold",    nom = "RGX Gold",    prix = 16000, niveau = 1,  corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 208, 38),  accent = Color3.fromRGB(255, 208, 38) },
 	{ id = "RGX_Violet",  nom = "RGX Violet",  prix = 16000, niveau = 1,  corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(184, 51, 255),  accent = Color3.fromRGB(184, 51, 255) },
+	-- Water Gun : pistolet à eau (modèle SheriffMesh_WaterGun, attribut « CouleursFixes » : ses pièces gardent leurs matières).
+	-- Les couleurs ci-dessous ne servent qu'au couteau du même skin et à l'interface.
+	{ id = "WaterGun",    nom = "Water Gun",   prix = 12000, niveau = 1,  corps = Color3.fromRGB(238, 242, 247), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(20, 32, 66), matCrosse = "SmoothPlastic", detail = Color3.fromRGB(40, 224, 255), accent = Color3.fromRGB(40, 224, 255), modele = "SheriffMesh_WaterGun" },
 }
 
 
@@ -488,7 +491,10 @@ local function construireArmeMesh(nomOutil, skin, source, longueur)
 			local n = c.Name
 			-- la lame « Teinte » garde sa texture (dégradé rose / violet importé avec le .fbx)
 			if c:IsA("MeshPart") and not string.find(n, "Teinte", 1, true) then c.TextureID = "" end
-			if string.find(n, "Teinte", 1, true) then
+			if source:GetAttribute("CouleursFixes") == true then
+				-- modèle « tout fait » (Water Gun) : couleurs, matières, transparences et textures viennent du modèle
+				-- (verre du réservoir, eau peinte dans les sommets, néons, SurfaceAppearance) : on ne touche à rien
+			elseif string.find(n, "Teinte", 1, true) then
 				c.Color = Color3.fromRGB(205, 45, 135) -- couleur de secours si la texture n'a pas été importée
 				c.Material = Enum.Material.Metal
 				c.Reflectance = 0.3 -- acier poli : renvoie le ciel et le soleil
@@ -4023,7 +4029,8 @@ local function lancerFinisher(fiche)
 		outil = sac and sac:FindFirstChild("Sheriff")
 	end
 	if not outil then return end
-	local nom = outil:FindFirstChild("Wing_Left", true) and "Gaia" or "RGX"
+	-- (Water Gun = l'arme a un réservoir « Reservoir_Verre_G » : finisher « Eau », bulle d'eau qui éclate)
+	local nom = outil:FindFirstChild("Wing_Left", true) and "Gaia" or (outil:FindFirstChild("Reservoir_Verre_G", true) and "Eau") or "RGX"
 	local couleur = outil:GetAttribute("AccentRGX")
 	local modele = fiche.modele
 	if not (modele and modele.Parent) then return end

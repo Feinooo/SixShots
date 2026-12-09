@@ -31,7 +31,8 @@ Dans le dépôt :
 | `src/ServerScriptService/ArenaServer.server.lua` | `ServerScriptService.Script` | Serveur : matchs, maps, tirs, bots, scores, sauvegardes, lumière |
 | `src/StarterPlayerScripts/ArenaJeu.client.lua` | `StarterPlayerScripts.ClientJeu` | Client en jeu : caméra FPS, armes, gestes, HUD, sons |
 | `src/StarterPlayerScripts/ArenaMenu.client.lua` | `StarterPlayerScripts.ClientMenu` | Menu 3D, loadout, classements, réglages |
-| `src/ReplicatedStorage/AnimsSkins.lua` | `ReplicatedStorage.AnimsSkins` | Animations propres aux skins (Gaia) |
+| `src/ReplicatedStorage/AnimsSkins.lua` | `ReplicatedStorage.AnimsSkins` | Animations propres aux skins (Gaia, RGX) ; passe la main à `AnimsWaterGun` pour le Water Gun |
+| `src/ReplicatedStorage/AnimsWaterGun.lua` | `ReplicatedStorage.AnimsWaterGun` | Tout ce qui bouge sur le Sheriff « Water Gun » : eau des réservoirs, bulles, tambour, pompe, sons, giclée de tir |
 | `blender/*.py` | — | Scripts qui modélisent armes, bras, maps (voir §8) |
 
 Notions clés :
@@ -66,6 +67,12 @@ Notions clés :
    - **finisher « RGX » à chaque kill** (Sheriff non Gaia et couteau) : désintégration en voxels néon à la couleur du skin du tueur, 0,85 s, purement visuel, ne bloque rien (`demarrerRGX` / `majRGX` dans `Finishers`). Le Gaia garde son finisher. Le tueur n'entend pas les petits sons du finisher (il a déjà le son de kill) ;
    - **prise en main du Gaia** (`sortieSheriff`) inchangée, et **reprise par tous les Sheriff RGX** (à sa demande). `sortieSheriffRGX` reste dans `GESTES` pour revenir en arrière ;
    - **couteau plus rapide** : sortie ×1,4 (`vitessePiste`), utilisable après 0,16 s ; rangement 0,10 s et départ 0,05 s (le Sheriff garde 0,15 s et 0,08 s) ; inspection (T) 3,2 s → 2,0 s ; T pendant la sortie enchaîne l'inspection à 0,75 s au lieu d'être ignoré ; T en pleine inspection ne la relance plus (pas de saut).
+13. **12-09 : Sheriff « Water Gun »** (pistolet à eau, skin `WaterGun`, 12 000 pièces) :
+   - **modèle** : `blender/build_watergun.py` part du pistolet d'un tiers (fichiers dans `blender/watergun/original/`, **non publiés** : voir `.gitignore`) et le transforme ; `blender/export_watergun.py` produit le FBX du jeu + 3 textures cuites ; `blender/watergun_installer.lua` (barre de commande de Studio) pose les matières sur `ReplicatedStorage.SheriffMesh_WaterGun`. Le modèle a l'attribut **`CouleursFixes`** : `construireArmeMesh` garde alors couleurs, matières et transparences telles quelles ;
+   - **réservoirs d'eau dans Roblox** (ce qui marche, vérifié par captures) : coque `Glass` (transparence 0,74) + volume d'eau **opaque** (`SmoothPlastic` blanc, dégradé peint dans les **couleurs de sommet**) + bulles `Neon` posées **entre** l'eau et le verre (noyées dans l'eau, elles sont invisibles) + fond bleu profond décollé du flanc (sinon les deux faces se battent). 7 calottes d'eau par réservoir (`Eau_G_0..6`), une seule visible = le nombre de balles ;
+   - **animations** (`AnimsWaterGun.offsets`) : la calotte d'eau tourne autour du centre de la boule pour rester à l'horizontale du monde, avec un ressort (elle clapote au tir, à la pompe, quand on court) ; le niveau baisse à chaque tir et remonte en 3 coups de pompe à la recharge ; tambour à 6 capsules (+60° par tir, les vides s'éteignent) ; inspection propre (`GESTES.inspectionSheriffEau`) ; prise en main = `sortieSheriff` (celle du Gaia) ;
+   - **tir** : giclée d'eau au lieu de la flamme (`AnimsSkins.tirEau`), traînée bleu clair, pas de douilles à la recharge ; **finisher « Eau »** (`demarrerEau` / `majEau` dans `Finishers`) : bulle d'eau qui enveloppe le corps puis éclate, 1,05 s, purement visuel ;
+   - test sans acheter le skin : en Play, côté serveur, remplacer les outils du joueur par des clones de `ArenaModeles.Sheriff_WaterGun` / `Knife_WaterGun` renommés `Sheriff` / `Knife`. L'anti-AFK (30 s) renvoie au menu pendant les captures : envoyer `ArenaRemotes.Actif` en boucle. Ralenti de l'effet de tir : attribut `TestRalenti` sur le ModuleScript `AnimsWaterGun`.
 
 L'historique complet est dans `git log` (plus de 200 commits). La mémoire détaillée de Claude (plus de 100 Ko, commit par commit) existe côté Claude : demande au user ou à Claude de t'en extraire un passage précis si tu en as besoin.
 

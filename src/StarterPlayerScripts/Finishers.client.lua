@@ -13,6 +13,8 @@
 	  0.88 s  ÉCLATEMENT : éclats de verre blancs et rubis qui rebondissent au sol, flash, onde, paillettes
 	  ensuite le cœur de cristal du revolver flotte, tourne, puis se dissout (tout a disparu à 3 s)
 	Tout est local (rien n'est répliqué) : le vrai corps est juste rendu invisible chez chaque client.
+
+	« EAU » (Sheriff Water Gun) = BULLE D'EAU QUI ÉCLATE, ~1 s : voir la section « EAU » plus bas.
 ]]
 
 local Players = game:GetService("Players")
@@ -61,6 +63,11 @@ local ID = {
 	WHOOSH = "rbxassetid://9125517884",
 	CLUNK = "rbxassetid://9125626478",
 	RGX_TIC = "rbxassetid://99779642647996", -- RGX_Sheriff_KillTick (son RGX du jeu, compte du créateur)
+	-- finisher « Eau » (Pro Sound Effects) : bulles sous l'eau, deux gerbes d'eau, coup de pression
+	EAU_BULLES = "rbxassetid://9120310416",
+	EAU_PLOUF = "rbxassetid://9125703162",
+	EAU_GERBE = "rbxassetid://9125702803",
+	EAU_PRESSION = "rbxassetid://9113044832",
 }
 -- t = secondes depuis le kill, vol, vit = hauteur, debut = secondes sautées au début, duree = coupé en douceur après
 local SONS_GAIA = {
@@ -808,19 +815,216 @@ local function demarrerRGX(modele, impact, posTueur, tete, couleur, tueur)
 end
 
 ---------------------------------------------------------------------------
+-- « EAU » (Sheriff Water Gun, 2026-12-09) = BULLE D'EAU QUI ÉCLATE. Court (~1 s), purement visuel et local : rien ne
+-- bloque les tirs ni le joueur.
+--   0.00 s  une bulle d'eau gonfle depuis l'impact et englobe le corps (corps « mouillé » : teinte bleu clair),
+--           de petites bulles montent dedans
+--   0.22 s  la bulle est pleine : elle tremble et se tend
+--   0.40 s  PLOUF : elle éclate — flash clair, gouttes qui giclent en cloche et en couronne puis retombent, onde et
+--           flaque au sol, brume ; le corps a disparu
+--   1.05 s  tout a disparu
+---------------------------------------------------------------------------
+local EAU = {
+	CLAIR = Color3.fromRGB(205, 245, 255), AQUA = Color3.fromRGB(40, 210, 255), BLEU = Color3.fromRGB(22, 118, 222),
+	GONFLE = 0.22, ECLAT = 0.40, FIN = 1.05, MAX_GOUTTES = 34, GRAVITE = 62,
+}
+local SONS_EAU = {
+	{ t = 0.00, id = ID.EAU_BULLES, vol = 0.34, vit = 0.9, duree = 0.5 },
+	{ t = 0.40, id = ID.EAU_PLOUF, vol = 0.50, vit = 1.0, duree = 1.0 },
+	{ t = 0.40, id = ID.EAU_PRESSION, vol = 0.28, vit = 0.8, duree = 0.4 },
+	{ t = 0.46, id = ID.EAU_GERBE, vol = 0.30, vit = 1.25, duree = 0.8 },
+}
+
+local function majEau(f, t, dt)
+	while SONS_EAU[f.sons] and t >= SONS_EAU[f.sons].t do
+		jouerSon(f.hoteSon, SONS_EAU[f.sons], f.volume)
+		f.sons += 1
+	end
+	local parts, cfs = {}, {}
+	if t < EAU.ECLAT then
+		-- la bulle gonfle depuis l'impact jusqu'à englober le corps, puis tremble et se tend
+		local g = outBack(seg(t, 0, EAU.GONFLE), 1.4)
+		local tremble = 1 + 0.035 * math.sin(t * 60) * seg(t, EAU.GONFLE, EAU.ECLAT) + 0.10 * in2(seg(t, EAU.ECLAT - 0.07, EAU.ECLAT))
+		local dia = math.max(0.3, 2 * f.rayon * g * tremble)
+		local pos = f.depart:Lerp(f.milieu, out3(seg(t, 0, EAU.GONFLE * 0.8)))
+		f.peau.Size = Vector3.one * dia
+		f.coeur.Size = Vector3.one * (dia * 0.94)
+		table.insert(parts, f.peau)
+		table.insert(cfs, CFrame.new(pos))
+		table.insert(parts, f.coeur)
+		table.insert(cfs, CFrame.new(pos))
+		f.contour.FillTransparency = 1 - 0.5 * seg(t, 0, 0.12)
+		f.lumiere.Brightness = 1.6 * seg(t, 0, 0.15)
+		for _, b in ipairs(f.petites) do
+			local tb = t - b.t0
+			local y = (b.y0 + b.v * math.max(0, tb) * 0.6) * f.rayon
+			local visible = tb > 0 and y < f.rayon * 0.7 and g > 0.8
+			b.p.Transparency = visible and 0.1 or 1
+			if visible then
+				local rr = b.r * f.rayon
+				table.insert(parts, b.p)
+				table.insert(cfs, CFrame.new(f.milieu + Vector3.new(math.cos(b.a + tb * 3) * rr, y, math.sin(b.a + tb * 3) * rr)))
+			end
+		end
+	elseif not f.eclate then
+		f.eclate = true
+		cacherCorps(f.modele)
+		f.contour.Enabled = false
+		f.peau:Destroy()
+		f.coeur:Destroy()
+		for _, b in ipairs(f.petites) do b.p:Destroy() end
+		f.petites = {}
+		f.flash = nouvellePiece("Part", Vector3.one * (f.rayon * 1.2), CFrame.new(f.milieu), EAU.CLAIR, Enum.Material.Neon, f.dossier)
+		f.flash.Shape = Enum.PartType.Ball
+		f.onde = nouvellePiece("Part", Vector3.new(0.08, 2, 2), CFrame.new(f.centre.X, f.ySol, f.centre.Z) * VERTICAL, EAU.AQUA, Enum.Material.Neon, f.dossier)
+		f.onde.Shape = Enum.PartType.Cylinder
+		f.flaque = nouvellePiece("Part", Vector3.new(0.05, 1.5, 1.5), CFrame.new(f.centre.X, f.ySol - 0.01, f.centre.Z) * VERTICAL, EAU.BLEU, Enum.Material.Glass, f.dossier)
+		f.flaque.Shape = Enum.PartType.Cylinder
+		f.flaque.Transparency = 0.35
+		f.brume:Emit(16)
+		-- gouttes : 2 sur 3 montent en cloche, 1 sur 3 part à plat (la couronne) ; toutes retombent
+		for i = 1, EAU.MAX_GOUTTES do
+			local a = (i + hasard(0, 1)) / EAU.MAX_GOUTTES * math.pi * 2
+			local h = Vector3.new(math.cos(a), 0, math.sin(a))
+			local v
+			if i % 3 == 0 then
+				v = h * hasard(13, 20) + Vector3.new(0, hasard(5, 9), 0)
+			else
+				v = h * hasard(4, 11) + Vector3.new(0, hasard(13, 26), 0)
+			end
+			v += f.dirBalle * hasard(1, 5)
+			local taille = hasard(0.22, 0.5)
+			local verre = i % 2 == 0
+			local p = nouvellePiece("Part", Vector3.new(taille, taille, taille * 2.2), CFrame.new(f.milieu),
+				(i % 4 == 2) and EAU.CLAIR or EAU.AQUA, verre and Enum.Material.Glass or Enum.Material.Neon, f.dossier)
+			if verre then p.Transparency = 0.25 end
+			local m = Instance.new("SpecialMesh")
+			m.MeshType = Enum.MeshType.Sphere
+			m.Parent = p
+			table.insert(f.gouttes, {
+				p = p, taille = p.Size, v = v, vie = hasard(0.42, 0.62),
+				pos = f.milieu + h * hasard(0.2, f.rayon * 0.6) + Vector3.new(0, hasard(-1, 1), 0),
+			})
+		end
+	end
+	if f.eclate then
+		local tc = t - EAU.ECLAT
+		f.lumiere.Brightness = 5 * (1 - out3(seg(tc, 0, 0.35)))
+		-- (flash court et translucide, onde légère : l'effet ne doit jamais masquer ce qu'il y a derrière)
+		f.flash.Size = Vector3.one * (f.rayon * (0.9 + 1.0 * out3(seg(tc, 0, 0.10))))
+		f.flash.Transparency = 0.5 + 0.5 * seg(tc, 0, 0.11)
+		local dOnde = 2 + 8 * out3(seg(tc, 0, 0.4))
+		f.onde.Size = Vector3.new(0.06, dOnde, dOnde)
+		f.onde.Transparency = 0.55 + 0.45 * seg(tc, 0.05, 0.38)
+		local dFlaque = 1.5 + 5.5 * out3(seg(tc, 0, 0.3))
+		f.flaque.Size = Vector3.new(0.05, dFlaque, dFlaque)
+		f.flaque.Transparency = 0.35 + 0.65 * seg(tc, 0.3, 0.62)
+		for i = #f.gouttes, 1, -1 do
+			local e = f.gouttes[i]
+			local kv = 1 - seg(tc, e.vie * 0.55, e.vie)
+			e.v += Vector3.new(0, -EAU.GRAVITE * dt, 0)
+			e.pos += e.v * dt
+			if kv <= 0 or e.pos.Y < f.ySol then
+				e.p:Destroy()
+				table.remove(f.gouttes, i)
+			else
+				e.p.Size = e.taille * math.max(0.08, kv)
+				table.insert(parts, e.p)
+				table.insert(cfs, CFrame.lookAt(e.pos, e.pos + e.v + Vector3.new(0.001, 0, 0.0013)))
+			end
+		end
+	end
+	if #parts > 0 then workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged) end
+end
+
+local function demarrerEau(modele, impact, posTueur)
+	local torse = torseDe(modele)
+	if not torse then return end
+	local centre = torse.Position
+	local f = {
+		t0 = os.clock(), modele = modele, gouttes = {}, petites = {}, sons = 1, volume = volumeEffets(),
+		centre = centre, maj = majEau, fin = EAU.FIN,
+		vitesse = math.clamp(tonumber(joueur:GetAttribute("TestFinisherVitesse")) or 1, 0.02, 1),
+	}
+	local bas, haut = math.huge, -math.huge
+	for _, d in ipairs(modele:GetDescendants()) do
+		if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" and d.Transparency < 0.95 then
+			bas = math.min(bas, d.Position.Y - d.Size.Y / 2)
+			haut = math.max(haut, d.Position.Y + d.Size.Y / 2)
+		end
+	end
+	if bas == math.huge then return end
+	f.milieu = Vector3.new(centre.X, (bas + haut) / 2, centre.Z)
+	f.rayon = math.clamp((haut - bas) / 2 + 0.5, 2.4, 4.2)
+	f.depart = typeof(impact) == "Vector3" and impact or f.milieu
+	local sol = workspace:Raycast(centre, Vector3.new(0, -8, 0), paramsSol(modele))
+	f.ySol = sol and (sol.Position.Y + 0.05) or bas
+	local dir = posTueur and (centre - posTueur) or -torse.CFrame.LookVector
+	dir = Vector3.new(dir.X, 0, dir.Z)
+	f.dirBalle = dir.Magnitude > 0.01 and dir.Unit or Vector3.zero
+	f.dossier = Instance.new("Folder")
+	f.dossier.Name = "FinisherEau"
+	f.dossier.Parent = dossierEffets
+	-- corps « mouillé » : teinte bleu clair (cachée derrière les murs, comme le reste du jeu)
+	local hl = Instance.new("Highlight")
+	hl.Adornee = modele
+	hl.FillColor = EAU.AQUA
+	hl.OutlineColor = EAU.CLAIR
+	hl.FillTransparency = 1
+	hl.OutlineTransparency = 0.2
+	hl.DepthMode = Enum.HighlightDepthMode.Occluded
+	hl.Parent = f.dossier
+	f.contour = hl
+	-- la bulle : une peau qui brille sur les bords + un cœur d'eau translucide
+	f.peau = nouvellePiece("Part", Vector3.one * 0.4, CFrame.new(f.depart), EAU.AQUA, Enum.Material.ForceField, f.dossier)
+	f.peau.Shape = Enum.PartType.Ball
+	f.coeur = nouvellePiece("Part", Vector3.one * 0.3, CFrame.new(f.depart), EAU.CLAIR, Enum.Material.Glass, f.dossier)
+	f.coeur.Shape = Enum.PartType.Ball
+	f.coeur.Transparency = 0.55
+	for _ = 1, 7 do
+		local b = nouvellePiece("Part", Vector3.one * hasard(0.16, 0.34), CFrame.new(f.milieu), EAU.CLAIR, Enum.Material.Neon, f.dossier)
+		b.Shape = Enum.PartType.Ball
+		b.Transparency = 1
+		table.insert(f.petites, { p = b, a = hasard(0, math.pi * 2), r = hasard(0.3, 0.75), y0 = hasard(-0.7, 0.1), v = hasard(1.6, 3.2), t0 = hasard(0, 0.12) })
+	end
+	f.hote = nouvellePiece("Part", Vector3.one * 0.2, CFrame.new(f.milieu), EAU.AQUA, Enum.Material.Neon, f.dossier)
+	f.hote.Transparency = 1
+	-- les sons ont leur propre support, hors du dossier de l'effet : la gerbe d'eau finit de sonner après la fin du visuel
+	local hoteSon = nouvellePiece("Part", Vector3.one * 0.2, CFrame.new(f.milieu), EAU.AQUA, Enum.Material.Neon, dossierEffets)
+	hoteSon.Transparency = 1
+	f.hoteSon = hoteSon
+	task.delay(EAU.FIN / f.vitesse + 1.5, function() hoteSon:Destroy() end)
+	f.lumiere = Instance.new("PointLight")
+	f.lumiere.Color = EAU.AQUA
+	f.lumiere.Range = 14
+	f.lumiere.Brightness = 0
+	f.lumiere.Shadows = false
+	f.lumiere.Parent = f.hote
+	f.brume = emetteur(f.hote, {
+		Texture = "rbxasset://textures/particles/smoke_main.dds",
+		Color = ColorSequence.new(EAU.CLAIR), LightEmission = 0.6,
+		Lifetime = NumberRange.new(0.35, 0.6), Speed = NumberRange.new(6, 13), SpreadAngle = Vector2.new(180, 180),
+		Rate = 0, Drag = 4, Acceleration = Vector3.new(0, -8, 0), Rotation = NumberRange.new(0, 360),
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 2.6) }),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) }),
+	})
+	table.insert(actifs, f)
+end
+
+---------------------------------------------------------------------------
 -- RÉCEPTION + BOUCLE
 ---------------------------------------------------------------------------
 remote.OnClientEvent:Connect(function(nom, modele, impact, posTueur, tete, couleur, tueur)
-	if (nom ~= "Gaia" and nom ~= "RGX") or typeof(modele) ~= "Instance" or not modele.Parent then return end
+	if (nom ~= "Gaia" and nom ~= "RGX" and nom ~= "Eau") or typeof(modele) ~= "Instance" or not modele.Parent then return end
 	local torse = torseDe(modele)
 	if not torse then return end
-	local tCache = (nom == "RGX") and RGX.CONFIRME or GAIA.ECLAT
+	local tCache = (nom == "RGX" and RGX.CONFIRME) or (nom == "Eau" and EAU.ECLAT) or GAIA.ECLAT
 	local loin = (camera.CFrame.Position - torse.Position).Magnitude > DISTANCE_MAX
 	if loin or #actifs >= MAX_EN_MEME_TEMPS then
 		task.delay(tCache, function() cacherCorps(modele) end)
 		return
 	end
-	local ok, err = pcall(nom == "RGX" and demarrerRGX or demarrerGaia, modele, impact, posTueur, tete, couleur, tueur)
+	local ok, err = pcall((nom == "RGX" and demarrerRGX) or (nom == "Eau" and demarrerEau) or demarrerGaia, modele, impact, posTueur, tete, couleur, tueur)
 	if not ok then
 		warn("[SIX SHOTS] Finisher " .. nom .. " : " .. tostring(err))
 		task.delay(tCache, function() cacherCorps(modele) end)
