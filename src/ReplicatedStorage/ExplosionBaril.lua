@@ -48,13 +48,22 @@ local SONS = {
 	impact = {
 		{ id = "rbxassetid://128011660259250", vol = 2.0, vit = 1.0, var = 0.05 },
 	},
+	-- EXPLOSION = LE TOUT PREMIER BRUITAGE DES BARILS, remis à la demande du user (2026-12-09 soir : « je préfère le tout
+	-- premier bruitage », « exactement ce premier bruitage, pas une approximation »). Retrouvé dans l'historique : posé
+	-- par la session qui a créé les barils (commit dccd494, 2026-12-08 06:54, map Port Cargo) : « Explosion Blast Impact
+	-- Boom » (Creator Store, 0FFZ3TI), asset 138533090376585, Volume 0.85 puis 0.95, PlaybackSpeed 1.0, joué par le
+	-- serveur. Ici : MÊME fichier, MÊME hauteur (pas de variation au hasard), sans égaliseur de près (seul l'étouffement
+	-- naturel de loin reste). Mesuré à l'AudioAnalyzer : son audible dès la 1re image (aucun blanc), pic à ~0,17 s,
+	-- queue jusqu'à ~2,5 s -> il part à l'image du flash, sans rien couper. vol 2.9 : même présence en jeu que le
+	-- réglage précédent (mesuré en jeu, PlaybackLoudness moyen sur 1,6 s : 93 à vol 2.6 contre 105 pour le son
+	-- remplacé à vol 2.0 -> 2.9 ; vérifié en Play le 2026-12-09 : son et disparition du baril dans la même image).
 	explosion = {
-		{ id = "rbxassetid://86869356196180", vol = 2.0, vit = 1.0, var = 0.03 },
+		{ id = "rbxassetid://138533090376585", vol = 2.9, vit = 1.0, var = 0, exact = true },
 	},
 }
--- (avant le 2026-12-09 : impact « ting » 93157546246483 + fût creux 9118269934 ; explosion en 3 couches
--- 120262852749960 / 134825578212679 / 120212342534790 ; encore avant, « Explosion Blast Impact Boom »
--- 138533090376585 joué par le serveur)
+-- (historique de l'explosion : 2026-12-08 « Explosion Blast Impact Boom » 138533090376585 joué par le serveur ;
+-- 2026-12-09 matin 3 couches 120262852749960 / 134825578212679 / 120212342534790 (impact « ting » 93157546246483 +
+-- fût creux 9118269934) ; 2026-12-09 après-midi synthèse maison 86869356196180 ; 2026-12-09 soir retour au 1er)
 
 M.REGLAGES = R
 
@@ -145,8 +154,13 @@ local function sonExplosion(centre)
 	local h = hote(centre, 6)
 	for _, c in ipairs(SONS.explosion) do
 		if not (c.debris and n >= 1) then
-			-- (le son du 2026-12-09 est déjà riche en graves : +1 à +3 dB de près suffisent)
-			jouer(c, h, gain, 32, 900, 1 + 2 * proche, -7 * sourd, -2 - 20 * sourd)
+			if c.exact then
+				-- son d'origine : intact de près ; de loin seulement, les aigus partent (étouffement naturel)
+				jouer(c, h, gain, 32, 900, 0, -7 * sourd, -20 * sourd)
+			else
+				-- (son de synthèse déjà riche en graves : +1 à +3 dB de près suffisent)
+				jouer(c, h, gain, 32, 900, 1 + 2 * proche, -7 * sourd, -2 - 20 * sourd)
+			end
 		end
 	end
 end

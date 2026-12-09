@@ -62,19 +62,27 @@ local CONFIG = {
 
 	-- Arène des revolvers (clips du 2026-12-04) : un tir au corps ou au bras = 100 = kill en UN tir, comme la tête
 	SHERIFF = { TETE = 667, CORPS = 100, MEMBRE = 100, BALLES = 6, CADENCE = 0.42, RECHARGE = 2.0, PORTEE = 600 },
-	-- couteau : frappe STRICTEMENT devant soi (dans ton champ de vision, jamais sur les côtés hors écran ni dans le dos)
-	--  PORTEE         : portée maximale devant soi (studs)
-	--  PRES           : distance très proche devant soi (corps collé, garde un cône frontal >= 0.25)
-	--  HAUTEUR        : tolérance verticale max (cible en glissade en dessous ou en saut au-dessus)
-	--  CONE_DOT       : cône horizontal devant soi (0.55 ≈ ±56° = champ de vision frontal ; 0.70 = ±45°, plus serré)
-	--  VUE_3D_DOT     : cône 3D par rapport au regard caméra (0.45 ≈ ±63° : ne touche que ce que tu regardes devant toi)
-	--  RAYON_BALAYAGE : largeur latérale du volume devant le viseur (studs)
-	--  CADENCE        : délai minimal entre deux coups (s)
-	--  LARGE          : distance max (studs) où l'arc frontal large (CONE_DOT) touche ; plus loin, seul le volume
-	--                   étroit devant le viseur (RAYON_BALAYAGE) touche
-	-- (2026-12-09, le user : « portée un peu trop importante, la réduire légèrement », « aucun coup qui touche un
-	-- joueur situé trop loin ») : PORTEE 15 -> 12, RAYON_BALAYAGE 3.2 -> 2.8, arc large limité à 7 studs
-	COUTEAU = { DEGATS = 50, PORTEE = 12.0, PRES = 2.6, HAUTEUR = 9.5, CONE_DOT = 0.55, LARGE = 7.0, VUE_3D_DOT = 0.45, RAYON_BALAYAGE = 2.8, CADENCE = 0.48 },
+	-- COUTEAU (refait le 2026-12-09 soir, le user : « la portée est un peu bizarre », « toucher exactement à la distance
+	-- où il devrait toucher », « ne pas manquer un coup alors que la lame traverse son personnage »).
+	-- Avant : le serveur jugeait au CLIC, d'un centre de perso à l'autre, avec 3 zones de formes différentes (360° à
+	-- 2,6, arc ±56° jusqu'à 7, bande de 2,8 jusqu'à 12,5), 9,5 studs de tolérance en hauteur et la MEILLEURE de 5
+	-- positions de la cible (dont sa position serveur, en avance sur ce qu'on voit) : on tuait des gens trop loin et on
+	-- en ratait d'autres que la lame traversait à l'écran (elle passe ~0,1 s APRÈS le clic).
+	-- Maintenant (comme le Sheriff) : c'est le CLIENT qui décide, pendant que la lame traverse l'écran (FENETRE), contre
+	-- la silhouette qu'il voit ; le serveur vérifie (R.CouteauTouche). UNE seule zone, mesurée de l'ŒIL jusqu'au
+	-- point le plus proche du CORPS (pas d'un centre à l'autre) :
+	--  PORTEE     : distance max œil -> corps (studs). 8 = ~9 studs d'un centre à l'autre (Arène des revolvers : 9,5)
+	--  RAYON      : demi-largeur de la bande balayée par la lame autour du viseur (studs)
+	--  PRES / ANGLE_PRES : corps collé (moins de PRES studs) : touché dans un cône de ±ANGLE_PRES° autour du regard
+	--  FENETRE    : moments du coup (s après le clic) où la lame traverse l'écran : le touché se décide là
+	--  VERIF_VUE  : (serveur) écart max entre la position vue par l'attaquant et l'historique de la cible (studs)
+	--  BARIL_*    : coup de couteau sur un baril (barrel-jump) : réglages d'avant, inchangés
+	--  CADENCE    : délai minimal entre deux coups (s)
+	COUTEAU = {
+		DEGATS = 50, CADENCE = 0.48,
+		PORTEE = 8.0, RAYON = 1.5, PRES = 3.5, ANGLE_PRES = 40, FENETRE = { 0.04, 0.17 }, VERIF_VUE = 5,
+		BARIL_PORTEE = 13.5, BARIL_HAUTEUR = 16, BARIL_LARGEUR = 2.8,
+	},
 	-- balles physiques (voir « BALLES PHYSIQUES ») : vitesse en studs/s, GRAVITE = part de workspace.Gravity, DUREE en s,
 	-- RICOCHET_ANGLE en degrés (angle rasant max), PENETRATION = épaisseur × dureté que la balle peut traverser,
 	-- FROLEMENT = distance (studs) à la tête sous laquelle une balle qui passe « frôle » un joueur
@@ -212,6 +220,7 @@ local R = {
 	Actif = remote("Actif"), -- le client prévient quand on touche une touche / l'écran (détection AFK)
 	Glisse = remote("Glisse"), -- le client dit quand il glisse : les AUTRES clients dessinent sa pose de glissade
 	Finisher = remote("Finisher"), -- effet de kill du skin du Sheriff (Gaia) : chaque client le dessine (script Finishers)
+	CouteauTouche = remote("CouteauTouche"), -- (2026-12-09 soir) le client a vu sa lame traverser un adversaire : le serveur vérifie
 }
 
 -- MODE ADMIN : attributs joueur « Admin » et « Invincible » (le client affiche l'état et envoie F2)
@@ -234,6 +243,9 @@ ReplicatedStorage:SetAttribute("NomJeu", CONFIG.NOM_JEU)
 ReplicatedStorage:SetAttribute("Config", HttpService:JSONEncode({
 	cadence = CONFIG.SHERIFF.CADENCE, recharge = CONFIG.SHERIFF.RECHARGE, balles = CONFIG.SHERIFF.BALLES,
 	portee = CONFIG.SHERIFF.PORTEE, couteau = CONFIG.COUTEAU.CADENCE, killsVictoire = CONFIG.KILLS_VICTOIRE,
+	-- (2026-12-09 soir) zone du couteau : le client décide du touché avec les mêmes valeurs que la vérification serveur
+	couteauZone = { portee = CONFIG.COUTEAU.PORTEE, rayon = CONFIG.COUTEAU.RAYON, pres = CONFIG.COUTEAU.PRES,
+		anglePres = CONFIG.COUTEAU.ANGLE_PRES, fenetre = CONFIG.COUTEAU.FENETRE },
 	dureeMatch = CONFIG.DUREE_MATCH, -- (2026-12-09) jauge du chrono en haut de l'écran
 	reapparition = CONFIG.REAPPARITION, vitesse = CONFIG.VITESSE,
 	balle = CONFIG.BALLE,
@@ -3804,23 +3816,110 @@ local function ligneLibreCouteau(a, b)
 	return false
 end
 
--- COUTEAU : vrai volume / arc de frappe 3D devant le joueur + compensation mouvement rapide (glissade / saut / double-satchel).
---  * remonte les hitbox dans le temps (lag-comp) ET valide la position client de l'attaquant (évite les misses en glissade rapide) ;
---  * zone corps-à-corps 360° (PRES), arc frontal large (CONE_DOT), et balayage cylindrique 3D devant le viseur (RAYON_BALAYAGE) ;
---  * tolérance verticale généreuse (HAUTEUR) pour toucher en sautant ou contre un adversaire en glissade ;
---  * bloque strictement les coups à travers les murs pleins tout en conservant le déclenchement sur les barils explosifs.
+-- COUTEAU (refait le 2026-12-09 soir, voir CONFIG.COUTEAU) : UNE seule zone de frappe, mesurée de l'ŒIL de
+-- l'attaquant jusqu'au point le plus proche de chaque pièce du corps visé :
+--   * bande balayée par la lame : la pièce passe à moins de RAYON studs du regard, à moins de PORTEE studs de l'œil ;
+--   * corps collé : à moins de PRES studs de l'œil, dans un cône de ±ANGLE_PRES° autour du regard ;
+--   * jamais dans le dos, jamais à travers un mur.
+-- Les joueurs : leur client décide pendant que la lame traverse l'écran (R.CouteauTouche) et le serveur vérifie.
+-- Les bots : le serveur décide au moment du coup, avec la même zone.
+local ZONE_COUTEAU = {}
+do
+	-- point de la boîte (cf, demi-tailles) le plus proche du segment [a, b], et point du segment le plus proche de lui
+	-- (projections alternées entre deux formes convexes : 6 passes suffisent à quelques centièmes de stud)
+	function ZONE_COUTEAU.proche(a, b, cf, demi)
+		local ab = b - a
+		local L2 = ab:Dot(ab)
+		local function surSegment(p)
+			local u = L2 > 1e-9 and math.clamp((p - a):Dot(ab) / L2, 0, 1) or 0
+			return a + ab * u
+		end
+		local s = surSegment(cf.Position)
+		local q = s
+		for _ = 1, 6 do
+			local o = cf:PointToObjectSpace(s)
+			q = cf * Vector3.new(math.clamp(o.X, -demi.X, demi.X), math.clamp(o.Y, -demi.Y, demi.Y), math.clamp(o.Z, -demi.Z, demi.Z))
+			s = surSegment(q)
+		end
+		return q, s
+	end
+	-- la pièce (cf, taille) est-elle dans la zone de frappe ? renvoie (true, score, point) ; score bas = meilleur
+	function ZONE_COUTEAU.tester(oeil, look, cf, taille, marge)
+		local C = CONFIG.COUTEAU
+		marge = marge or 0
+		local portee = C.PORTEE + marge
+		local q, s = ZONE_COUTEAU.proche(oeil, oeil + look * portee, cf, taille * 0.5)
+		local v = q - oeil
+		local dist = v.Magnitude
+		if dist > portee then return false end
+		local lateral = (q - s).Magnitude
+		local avant = v:Dot(look)
+		if avant < -0.3 then return false end -- dans le dos
+		local dansBande = lateral <= C.RAYON + marge
+		local colle = dist <= C.PRES + marge and (dist < 0.05 or math.deg(math.acos(math.clamp(avant / dist, -1, 1))) <= C.ANGLE_PRES)
+		if not (dansBande or colle) then return false end
+		return true, dist + lateral * 2, q
+	end
+	-- rien de la carte entre l'œil et le point visé (on tolère 0,35 stud : point posé sur la surface d'un perso
+	-- collé contre un mur)
+	function ZONE_COUTEAU.libre(oeil, point)
+		local d = point - oeil
+		if d.Magnitude < 0.4 then return true end
+		local res = workspace:Raycast(oeil, d, paramsCarte)
+		return res == nil or res.Distance >= d.Magnitude - 0.35
+	end
+end
+
+-- COUTEAU SUR LES BARILS (barrel-jump / double-satchel) : réglages d'avant, inchangés (BARIL_PORTEE 13,5,
+-- BARIL_HAUTEUR 16, BARIL_LARGEUR 2,8) ; décidé au CLIC par le serveur, pour garder le timing du saut.
+local function couteauBarils(fiche, look, originesBaril, posAtt)
+	local C = CONFIG.COUTEAU
+	if not (manche.carte and manche.carte.dossier) then return false end
+	local lookPlat = Vector3.new(look.X, 0, look.Z)
+	lookPlat = lookPlat.Magnitude > 0.01 and lookPlat.Unit or Vector3.new(0, 0, -1)
+	local meilleurBaril, mbDist = nil, math.huge
+	for _, ch in ipairs(manche.carte.dossier:GetChildren()) do
+		if ch:IsA("Model") and ch:GetAttribute("BarilExplosif") and not ch:GetAttribute("Explose") and ch.PrimaryPart then
+			local posB = ch.PrimaryPart.Position
+			local vis = posB + Vector3.new(0, 0.8, 0)
+			for _, orig in ipairs(originesBaril) do
+				local d = posB - orig
+				local plat = Vector3.new(d.X, 0, d.Z)
+				local mag = plat.Magnitude
+				local proj = d:Dot(look)
+				local distLat = (d - look * math.max(0, proj)).Magnitude
+				-- Barils : devant soi dans le champ de vision, ou juste sous ses pieds en saut/vol (barrel-jump / double-satchel)
+				local dotPlatB = (mag > 0.05) and plat.Unit:Dot(lookPlat) or 1
+				local dot3DB = (d.Magnitude > 0.1) and d.Unit:Dot(look) or 1
+				local devantB = (proj > 0 and (dot3DB >= 0.35 or dotPlatB >= 0.45 or (proj <= C.BARIL_PORTEE and distLat <= C.BARIL_LARGEUR and dotPlatB >= 0.35)))
+					or (mag <= 4.8 and (look.Y < -0.2 or dotPlatB >= 0.25))
+				if mag <= C.BARIL_PORTEE and mag < mbDist and math.abs(d.Y) <= C.BARIL_HAUTEUR and devantB then
+					local dep = orig + Vector3.new(0, 1.1, 0)
+					local res = workspace:Raycast(dep, vis - dep, paramsCarte)
+					if res == nil or res.Instance:IsDescendantOf(ch) then
+						meilleurBaril, mbDist = ch, mag
+					end
+				end
+			end
+		end
+	end
+	if meilleurBaril then
+		exploserBaril(meilleurBaril.PrimaryPart, fiche, "Knife", posAtt)
+		return true
+	end
+	return false
+end
+
+-- COUP DE COUTEAU (au clic). Joueur : barils seulement (le touché d'un adversaire arrive ensuite par
+-- R.CouteauTouche, décidé par son client). Bot : le serveur cherche aussi la cible dans la zone de frappe.
 local function coupCouteau(fiche, direction, base, posClient)
 	local hrp = fiche.modele:FindFirstChild("HumanoidRootPart")
 	if not hrp then return end
 	local C = CONFIG.COUTEAU
 	local look = (typeof(direction) == "Vector3" and direction.Magnitude > 0.1) and direction.Unit or hrp.CFrame.LookVector
-	local lookPlat = Vector3.new(look.X, 0, look.Z)
-	if lookPlat.Magnitude < 0.05 then lookPlat = Vector3.new(hrp.CFrame.LookVector.X, 0, hrp.CFrame.LookVector.Z) end
-	lookPlat = lookPlat.Magnitude > 0.01 and lookPlat.Unit or Vector3.new(0, 0, -1)
 
-	-- Position de frappe compensée : si le client a envoyé sa position exacte en mouvement rapide et qu'elle est valide
-	-- (<= 28 studs du serveur — couvre slide-jump et double-satchel — sans traverser de mur), on utilise UNIQUEMENT posClient
-	-- pour que le coup parte exactement d'où tu te vois (pas de double position fantôme en arrière).
+	-- position de l'attaquant : celle de son écran si elle est crédible (<= 28 studs du serveur, sans mur entre les
+	-- deux : slide-jump / double-satchel avec du ping), sinon celle du serveur
 	local posAtt = hrp.Position
 	local originesBaril = { hrp.Position }
 	if typeof(posClient) == "Vector3" and posClient == posClient then
@@ -3831,88 +3930,28 @@ local function coupCouteau(fiche, direction, base, posClient)
 		end
 	end
 
-	local maintenant = workspace:GetServerTimeNow()
-	local meilleur, meilleurScore, meilleurPoint = nil, math.huge, nil
-	for m, c in pairs(combattants) do
-		if c ~= fiche and not c.mort then
-			local t = m:FindFirstChild("HumanoidRootPart")
-			if t then
-				-- Fenêtre lag-comp courte et précise (±120 ms autour de l'instant du clic + position actuelle) :
-				-- évite de toucher un ennemi là où il était 0,5 s plus tôt alors qu'il est déjà hors de ton champ de vision !
-				local positions = { t.Position }
-				if base then
-					for _, e in ipairs({ -0.12, -0.06, 0, 0.06 }) do
-						table.insert(positions, poseA(t, math.clamp(base + e, maintenant - HISTO_DUREE, maintenant)).Position)
-					end
-				end
-				local trouveCible, scoreCible, pointCible = false, math.huge, nil
-				local orig = posAtt
-				for _, pos in ipairs(positions) do
-					local d = pos - orig
-					local plat = Vector3.new(d.X, 0, d.Z)
-					local mag = plat.Magnitude
-					if mag <= C.PORTEE and math.abs(d.Y) <= C.HAUTEUR then
-						local dotPlat = (mag > 0.05) and plat.Unit:Dot(lookPlat) or 1
-						local dVis = (pos + Vector3.new(0, 1.2, 0)) - (orig + Vector3.new(0, 1.4, 0))
-						local dVisMag = dVis.Magnitude
-						local dot3D = (dVisMag > 0.1) and (dVis / dVisMag):Dot(look) or 1
-						local proj = dVis:Dot(look)
-						local distLat = (dVis - look * math.max(0, proj)).Magnitude
-						-- Uniquement ce que tu vois DEVANT TOI (jamais dans le dos, jamais hors champ sur le côté)
-						local devant = proj > 0 and dot3D >= C.VUE_3D_DOT
-						local dansArc = (mag <= C.PRES and dotPlat >= 0.25)
-							or (dotPlat >= C.CONE_DOT and mag <= C.LARGE)
-							or (proj >= 0.2 and proj <= C.PORTEE + 0.5 and distLat <= C.RAYON_BALAYAGE and dotPlat >= 0.45)
-						if devant and dansArc and ligneLibreCouteau(orig, pos) then
-							local score = mag - dot3D * 6.0
-							if score < scoreCible then
-								trouveCible, scoreCible, pointCible = true, score, pos + Vector3.new(0, 1.0, 0)
-							end
-						end
-					end
-				end
-				if trouveCible and scoreCible < meilleurScore then
-					meilleur, meilleurScore, meilleurPoint = c, scoreCible, pointCible
-				end
-			end
-		end
-	end
 	local touche = false
-	if meilleur then touche = infliger(fiche, meilleur, C.DEGATS, "corps", "Knife", meilleurPoint) end
-
-	-- Coup de couteau sur un baril explosif (enchaînement Double-Satchel 100 % fiable même en plein vol rapide)
-	if manche.carte and manche.carte.dossier then
-		local meilleurBaril, mbDist = nil, math.huge
-		for _, ch in ipairs(manche.carte.dossier:GetChildren()) do
-			if ch:IsA("Model") and ch:GetAttribute("BarilExplosif") and not ch:GetAttribute("Explose") and ch.PrimaryPart then
-				local posB = ch.PrimaryPart.Position
-				local vis = posB + Vector3.new(0, 0.8, 0)
-				for _, orig in ipairs(originesBaril) do
-					local d = posB - orig
-					local plat = Vector3.new(d.X, 0, d.Z)
-					local mag = plat.Magnitude
-					local proj = d:Dot(look)
-					local distLat = (d - look * math.max(0, proj)).Magnitude
-					-- Barils : devant soi dans le champ de vision, ou juste sous ses pieds en saut/vol (barrel-jump / double-satchel)
-					local dotPlatB = (mag > 0.05) and plat.Unit:Dot(lookPlat) or 1
-					local dot3DB = (d.Magnitude > 0.1) and d.Unit:Dot(look) or 1
-					local devantB = (proj > 0 and (dot3DB >= 0.35 or dotPlatB >= 0.45 or (proj <= C.PORTEE + 1.5 and distLat <= C.RAYON_BALAYAGE and dotPlatB >= 0.35)))
-						or (mag <= 4.8 and (look.Y < -0.2 or dotPlatB >= 0.25))
-					if mag <= C.PORTEE + 1.5 and mag < mbDist and math.abs(d.Y) <= C.HAUTEUR + 6.5 and devantB then
-						local dep = orig + Vector3.new(0, 1.1, 0)
-						local res = workspace:Raycast(dep, vis - dep, paramsCarte)
-						if res == nil or res.Instance:IsDescendantOf(ch) then
-							meilleurBaril, mbDist = ch, mag
+	if not fiche.joueur then
+		-- BOT : même zone que les joueurs, depuis sa tête, cibles à leur position actuelle
+		local tete = fiche.modele:FindFirstChild("Head")
+		local oeil = (tete and tete.Position) or (hrp.Position + Vector3.new(0, 1.5, 0))
+		local meilleur, meilleurScore, meilleurPoint = nil, math.huge, nil
+		for m, c in pairs(combattants) do
+			if c ~= fiche and not c.mort then
+				for _, p in ipairs(partiesHitbox(m)) do
+					if p.Name ~= "HumanoidRootPart" and p.Transparency < 1 then
+						local ok, score, q = ZONE_COUTEAU.tester(oeil, look, p.CFrame, p.Size)
+						if ok and score < meilleurScore and ZONE_COUTEAU.libre(oeil, q) then
+							meilleur, meilleurScore, meilleurPoint = c, score, q
 						end
 					end
 				end
 			end
 		end
-		if meilleurBaril then
-			exploserBaril(meilleurBaril.PrimaryPart, fiche, "Knife", posAtt)
-			touche = true
-		end
+		if meilleur then touche = infliger(fiche, meilleur, C.DEGATS, "corps", "Knife", meilleurPoint) end
 	end
+
+	if couteauBarils(fiche, look, originesBaril, posAtt) then touche = true end
 	R.Effet:FireAllClients("Couteau", fiche.modele, touche)
 end
 
@@ -3980,11 +4019,64 @@ R.Couteau.OnServerEvent:Connect(function(joueur, direction, heureCoup, posClient
 	local now = os.clock()
 	if not e or now - e.dernierCouteau < CONFIG.COUTEAU.CADENCE * 0.78 then return end
 	e.dernierCouteau = now
+	e.coupCouteau = { t = now, touche = false } -- le touché d'un adversaire peut arriver (R.CouteauTouche) pendant ce coup
 	enleverProtection(fiche)
 	-- heure du coup sur l'écran du joueur (même principe que les tirs) pour remonter les hitbox dans le temps
 	local maintenant = workspace:GetServerTimeNow()
 	local heure = (typeof(heureCoup) == "number" and heureCoup == heureCoup) and math.clamp(heureCoup, maintenant - 1, maintenant) or maintenant
 	coupCouteau(fiche, direction, heure - joueur:GetNetworkPing() - 0.08, posClient)
+end)
+
+-- TOUCHÉ AU COUTEAU décidé par le client (2026-12-09 soir) : sa lame a traversé un adversaire pendant la FENETRE du
+-- coup, contre la silhouette qu'il voyait. Le serveur vérifie : un coup vient d'être donné et n'a encore touché
+-- personne, l'œil envoyé est crédible, la cible était bien là (historique, VERIF_VUE), elle est dans la zone de
+-- frappe (petite marge réseau) et rien de la carte n'est entre les deux.
+R.CouteauTouche.OnServerEvent:Connect(function(joueur, partie, posVue, oeil, look, heureTouche)
+	if manche.etat ~= "Match" then return end
+	if typeof(partie) ~= "Instance" or not partie:IsA("BasePart") or typeof(posVue) ~= "Vector3" or posVue ~= posVue
+		or typeof(oeil) ~= "Vector3" or oeil ~= oeil or typeof(look) ~= "Vector3" or look.Magnitude < 0.5 then return end
+	look = look.Unit
+	local perso = joueur.Character
+	local fiche = perso and combattants[perso]
+	if not fiche or fiche.mort or not perso:FindFirstChild("Knife") then return end
+	local C = CONFIG.COUTEAU
+	local e = etatArme[fiche.cle]
+	local coup = e and e.coupCouteau
+	if not coup or coup.touche or os.clock() - coup.t > C.FENETRE[2] + 0.6 then return end
+	local cible = trouverFiche(partie)
+	if not cible or cible == fiche or cible.mort then return end
+	-- l'œil : près de la tête serveur (24 studs comme les tirs : slide-jump / double-satchel avec du ping), sans mur
+	local tete = perso:FindFirstChild("Head")
+	if not tete or (tete.Position - oeil).Magnitude > 24 or not ZONE_COUTEAU.libre(tete.Position, oeil) then
+		warn("[Couteau] refusé pour", joueur.Name, "-> œil loin de la tête serveur")
+		return
+	end
+	-- la cible était bien là où le joueur la voyait (historique autour de l'instant du touché)
+	local maintenant = workspace:GetServerTimeNow()
+	local heure = (typeof(heureTouche) == "number" and heureTouche == heureTouche) and math.clamp(heureTouche, maintenant - 1, maintenant) or maintenant
+	local base = heure - joueur:GetNetworkPing() - 0.08
+	local ecart = (partie.Position - posVue).Magnitude
+	for _, d in ipairs(VERIF_ECARTS) do
+		local t = math.clamp(base + d, maintenant - HISTO_DUREE, maintenant)
+		ecart = math.min(ecart, (poseA(partie, t).Position - posVue).Magnitude)
+	end
+	if ecart > C.VERIF_VUE then
+		warn(string.format("[Couteau] refusé pour %s -> cible vue à %.1f studs de sa position serveur", joueur.Name, ecart))
+		return
+	end
+	-- dans la zone de frappe : la pièce là où il la voyait, grossie de 0,6 stud par côté (le client teste les
+	-- enveloppes torse / bassin du Sheriff) + 0,6 stud de marge (arrondis réseau)
+	local ok, _, q = ZONE_COUTEAU.tester(oeil, look, partie.CFrame.Rotation + posVue, partie.Size + Vector3.one * 1.2, 0.6)
+	if not ok then
+		warn(string.format("[Couteau] refusé pour %s -> hors de la zone (%.1f studs de l'œil)", joueur.Name, (posVue - oeil).Magnitude))
+		return
+	end
+	if not ZONE_COUTEAU.libre(oeil, q) then
+		warn("[Couteau] refusé pour", joueur.Name, "-> mur entre les deux")
+		return
+	end
+	coup.touche = true
+	infliger(fiche, cible, C.DEGATS, "corps", "Knife", q)
 end)
 
 local function recompenserKill(joueur, tete, serie)
