@@ -488,7 +488,8 @@ local function construireAvatarMenu()
 			if mSkins then
 				local okS, as = pcall(require, mSkins)
 				if okS and as and as.construireCompteur then
-					pcall(as.construireCompteur, ec, arme:GetAttribute("AccentRGX"), joueur:GetAttribute("KillStreakPersistant") or 0)
+					-- (2026-12-09) l'écran du RGX = les KILLS À VIE du skin montré (plus la série persistante)
+					pcall(as.construireCompteur, ec, arme:GetAttribute("AccentRGX"), as.killsArme and as.killsArme(joueur, idSkin) or 0)
 				end
 			end
 		end
@@ -526,15 +527,15 @@ joueur.CharacterAdded:Connect(function()
 	if not joueur:GetAttribute("EnArene") then construireAvatarMenu() end
 end)
 joueur:GetAttributeChangedSignal("Skin"):Connect(construireAvatarMenu)
-joueur:GetAttributeChangedSignal("KillStreakPersistant"):Connect(function()
+joueur:GetAttributeChangedSignal("KillsArmes"):Connect(function()
 	if not avatarMenu then return end
 	local ec = avatarMenu:FindFirstChild("Compteur_Ecran", true)
 	if not ec then return end
 	local mSkins = ReplicatedStorage:FindFirstChild("AnimsSkins")
 	if mSkins then
 		local okS, as = pcall(require, mSkins)
-		if okS and as and as.majCompteur then
-			pcall(as.majCompteur, ec, joueur:GetAttribute("KillStreakPersistant") or 0, nil)
+		if okS and as and as.majCompteur and as.killsArme then
+			pcall(as.majCompteur, ec, as.killsArme(joueur, skinApercu or joueur:GetAttribute("Skin")), nil)
 		end
 	end
 end)
@@ -1621,7 +1622,7 @@ task.spawn(function()
 		if etat == "Vote" then
 			U.statut.Text = pret and "You're in! Vote for the map below." or "Map vote in progress. Press PLAY to join."
 		elseif etat == "Match" then
-			-- plus de chrono en match (Fin = 0) : la game finit au 1er à 40 kills
+			-- (2026-12-09) parties de 4 min : le chrono de la partie en cours (Fin = 0 : sans chrono)
 			U.statut.Text = "Match live on " .. carte .. (fin > 0 and ("  -  " .. mmss) or "") .. (pret and "" or "\nPress PLAY to jump in.")
 		elseif etat == "Fin" then
 			U.statut.Text = "Match ending..."

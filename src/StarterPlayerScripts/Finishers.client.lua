@@ -15,6 +15,8 @@
 	Tout est local (rien n'est répliqué) : le vrai corps est juste rendu invisible chez chaque client.
 
 	« EAU » (Sheriff Water Gun) = BULLE D'EAU QUI ÉCLATE, ~1 s : voir la section « EAU » plus bas.
+	« RGX » (tous les autres Sheriff) = DÉSINTÉGRATION NUMÉRIQUE « prestige », ~1 s : voir la section « RGX ».
+	(2026-12-09 : un finisher à CHAQUE kill d'un joueur, au Sheriff, au couteau ou au baril.)
 ]]
 
 local Players = game:GetService("Players")
@@ -654,38 +656,60 @@ local function majGaia(f, t, dt)
 end
 
 ---------------------------------------------------------------------------
--- « RGX » (2026-12-09, demande du user : un finisher à CHAQUE kill, court, futuriste, qui ne bloque jamais le jeu)
--- = DÉSINTÉGRATION NUMÉRIQUE, à la couleur du skin du tueur (vert par défaut) :
---   0.00 s  le corps s'allume : remplissage néon + contour blanc qui scintille (glitch), petit flash de lumière
---   0.04 s  une ligne de balayage néon monte des pieds à la tête (0,28 s) : chaque pièce qu'elle passe se défait en
---           voxels néon (couleur du skin + quelques blancs) qui s'envolent en tournant et rétrécissent
---   0.34 s  CONFIRMATION : flash blanc au torse, onde au sol, colonne de lumière fine
---   0.85 s  tout a disparu
--- Purement visuel et local (rien ne bloque les tirs ni le joueur). Le TUEUR entend déjà le son de kill RGX de son
--- skin : les petits sons 3D du finisher ne sont joués que chez les autres (jamais deux sons de kill superposés).
+-- « RGX » = DÉSINTÉGRATION NUMÉRIQUE, à la couleur du skin du tueur (vert par défaut). 2026-12-09 : un finisher à
+-- CHAQUE kill ; puis le même jour, le user : « beaucoup plus de dopamine, le RGX va devenir rare et prestigieux » ->
+-- version PRESTIGE (~1 s, ne bloque jamais le jeu) :
+--   0.00 s  VERROUILLAGE : 4 crochets de visée néon se referment sur le corps, losange RGX au-dessus de la tête,
+--           flash blanc puis couleur du skin sur tout le corps (contour qui scintille), la lumière s'allume
+--   0.05 s  SCAN : un double anneau néon monte des pieds à la tête ; chaque pièce qu'il passe devient un HOLOGRAMME
+--   0.28 s  DÉSINTÉGRATION : le corps éclate d'un coup en voxels néon (tourbillon), flash blanc au torse, 2 ondes
+--           au sol, rayon vertical, gerbe d'étincelles ; les crochets claquent puis s'ouvrent et s'effacent
+--   0.38 s  FLUX : une partie des voxels file vers le tueur en s'étirant (la « récompense »), le reste monte et
+--           s'éteint ; le losange monte et s'efface
+--   1.05 s  tout a disparu
+-- Purement visuel et local (rien ne bloque les tirs ni le joueur) ; tout est caché derrière les murs (contour
+-- « Occluded », crochets et losange non prioritaires). Le TUEUR entend déjà le son de kill RGX de son skin, qui part
+-- avec le verrouillage (0 s) : les petits sons 3D du finisher ne sont joués que chez les autres.
 ---------------------------------------------------------------------------
-local RGX = { BALAYAGE = { 0.04, 0.32 }, CONFIRME = 0.34, FIN = 0.85, MAX_VOXELS = 44, VERT = Color3.fromRGB(43, 255, 110) }
+local RGX = { BALAYAGE = { 0.05, 0.27 }, CONFIRME = 0.28, FIN = 1.05, MAX_VOXELS = 56, VERT = Color3.fromRGB(43, 255, 110) }
 local SONS_RGX = {
-	{ t = 0.00, id = ID.RGX_TIC, vol = 0.34, vit = 0.85, duree = 0.4 },
-	{ t = 0.04, id = ID.WHOOSH, vol = 0.16, vit = 1.7, duree = 0.35 },
-	{ t = 0.34, id = ID.CLUNK, vol = 0.20, vit = 1.35, duree = 0.45 },
+	{ t = 0.00, id = ID.RGX_TIC, vol = 0.34, vit = 0.85, duree = 0.4 },  -- verrouillage
+	{ t = 0.05, id = ID.WHOOSH, vol = 0.16, vit = 1.7, duree = 0.35 },   -- scan
+	{ t = 0.28, id = ID.CLUNK, vol = 0.24, vit = 1.35, duree = 0.45 },   -- désintégration : coup sec
+	{ t = 0.29, id = ID.RGX_TIC, vol = 0.2, vit = 1.45, duree = 0.35 },  -- + petit tic aigu numérique
 }
 local VERTICAL = CFrame.Angles(0, 0, math.pi / 2) -- un cylindre Roblox est couché sur X : on le met debout sur Y
+
+-- pièce passée par le scan : HOLOGRAMME néon translucide à la couleur du skin (chez nous seulement). (Au test, la
+-- matière « champ de force » laissait juste voir le décor au travers : un fantôme terne, pas un hologramme.)
+local function hologramme(p, acc)
+	pcall(function()
+		p.Material = Enum.Material.Neon
+		p.Color = acc:Lerp(Color3.new(1, 1, 1), 0.12)
+		p.Transparency = math.max(p.Transparency, 0.22)
+		if p:IsA("MeshPart") then p.TextureID = "" end
+	end)
+	for _, d in ipairs(p:GetChildren()) do
+		if d:IsA("Decal") then d.Transparency = 1 end
+	end
+end
 
 local function voxelRGX(f, e, t)
 	if #f.voxels >= RGX.MAX_VOXELS then return end
 	local p = e.p
 	local h = p.Size * 0.5
 	local pos = p.CFrame * Vector3.new(hasard(-h.X, h.X), hasard(-h.Y, h.Y), hasard(-h.Z, h.Z))
-	local blanc = math.random() < 0.22
-	local c = nouvellePiece("Part", Vector3.one * hasard(0.16, 0.34), CFrame.new(pos), blanc and Color3.new(1, 1, 1) or f.acc, Enum.Material.Neon, f.dossier)
-	local dir = pos - f.centre
-	dir = Vector3.new(dir.X, 0, dir.Z)
-	dir = dir.Magnitude > 0.05 and dir.Unit or directionHasard()
+	local blanc = math.random() < 0.2
+	local c = nouvellePiece("Part", Vector3.one * hasard(0.14, 0.32), CFrame.new(pos), blanc and Color3.new(1, 1, 1) or f.acc, Enum.Material.Neon, f.dossier)
+	local plat = pos - f.centre
+	plat = Vector3.new(plat.X, 0, plat.Z)
+	local dir = plat.Magnitude > 0.05 and plat.Unit or directionHasard()
+	local tangente = Vector3.new(-dir.Z, 0, dir.X) * f.sensTourbillon -- tourbillon autour du corps
 	table.insert(f.voxels, {
-		p = c, pos = pos, taille = c.Size, t0 = t, vie = hasard(0.28, 0.46),
-		v = dir * hasard(3, 7.5) + f.dirBalle * hasard(1, 3) + Vector3.new(0, hasard(3.5, 8.5), 0),
-		axe = directionHasard(), w = hasard(6, 15), rot = CFrame.Angles(hasard(0, 3), hasard(0, 3), hasard(0, 3)),
+		p = c, pos = pos, taille = c.Size, t0 = t, vie = hasard(0.4, 0.62),
+		v = dir * hasard(5, 11) + tangente * hasard(4, 9) + f.dirBalle * hasard(1, 3) + Vector3.new(0, hasard(2, 7), 0),
+		axe = directionHasard(), w = hasard(8, 18), rot = CFrame.Angles(hasard(0, 3), hasard(0, 3), hasard(0, 3)),
+		flux = f.cible ~= nil and math.random() < 0.38, -- part ensuite vers le tueur
 	})
 end
 
@@ -696,64 +720,130 @@ local function majRGX(f, t, dt)
 			f.sons += 1
 		end
 	end
-	-- contour : flash plein puis scintillement numérique (1 image sur 2 plus transparente)
-	local clignote = (math.floor(t * 34) % 2 == 0) and 0 or 0.3
-	f.contour.FillTransparency = math.clamp(0.08 + 0.5 * seg(t, 0, 0.1) + clignote * seg(t, 0.08, 0.2), 0, 1)
-	f.contour.OutlineTransparency = seg(t, RGX.CONFIRME - 0.06, RGX.CONFIRME + 0.06)
-	-- ligne de balayage qui monte
+	local BLANC = Color3.new(1, 1, 1)
+	-- VERROUILLAGE : flash blanc puis couleur du skin sur tout le corps, contour qui scintille (glitch)
+	if not f.confirme then
+		local clignote = (math.floor(t * 34) % 2 == 0) and 0 or 0.3
+		f.contour.FillColor = (t < 0.05) and BLANC or f.acc
+		f.contour.FillTransparency = math.clamp(0.05 + 0.45 * seg(t, 0.03, 0.12) + clignote * seg(t, 0.1, 0.2), 0, 1)
+	end
+	-- crochets de visée : se referment avec un petit rebond, claquent à la désintégration, puis s'ouvrent et s'effacent
+	local ferme = outBack(seg(t, 0, 0.12), 2)
+	local ouvre = out3(seg(t, RGX.CONFIRME + 0.03, RGX.CONFIRME + 0.32))
+	local claque = 1 - 0.1 * math.sin(math.pi * seg(t, RGX.CONFIRME - 0.02, RGX.CONFIRME + 0.06))
+	local k = (1.7 - 0.62 * ferme) * claque + 0.7 * ouvre
+	f.crochets.Size = UDim2.fromScale(f.tailleCrochets.X * k, f.tailleCrochets.Y * k)
+	local flashC = t < 0.05 or (t >= RGX.CONFIRME and t < RGX.CONFIRME + 0.05)
+	for _, c in ipairs(f.coinsCrochets) do
+		c.BackgroundColor3 = flashC and BLANC or f.acc
+		c.BackgroundTransparency = ouvre
+	end
+	for _, s in ipairs(f.traitsCrochets) do s.Transparency = 0.3 + 0.7 * ouvre end
+	-- losange RGX au-dessus de la tête : apparaît en tournant, pulse à la désintégration, puis monte et s'efface
+	local apparait = outBack(seg(t, 0.02, 0.14), 2.4)
+	local pulse = 1 + 0.45 * math.sin(math.pi * seg(t, RGX.CONFIRME, RGX.CONFIRME + 0.16))
+	local part = seg(t, 0.55, RGX.FIN - 0.1)
+	f.losangeEch.Scale = math.max(0.01, apparait * pulse * (1 - 0.4 * part))
+	f.losangeCadre.Rotation = 45 + 180 * out3(seg(t, 0, 0.3))
+	f.losange.StudsOffsetWorldSpace = f.losangeBase + Vector3.new(0, 1.2 * out3(part), 0)
+	f.losangeGroupe.GroupTransparency = part
+	-- SCAN : double anneau qui monte ; chaque pièce passée devient un hologramme
 	local u = seg(t, RGX.BALAYAGE[1], RGX.BALAYAGE[2])
-	local y = f.bas + (f.haut - f.bas) * out3(u)
-	f.scan.CFrame = CFrame.new(f.centre.X, y, f.centre.Z) * VERTICAL
-	f.scan.Transparency = (t < RGX.BALAYAGE[1] or t > RGX.BALAYAGE[2] + 0.04) and 1 or 0.25
-	-- chaque pièce passée par le balayage se défait en voxels
-	for _, e in ipairs(f.pieces) do
-		if not e.fait and t >= e.tCache then
-			e.fait = true
+	local u2 = seg(t, RGX.BALAYAGE[1] + 0.035, RGX.BALAYAGE[2] + 0.035)
+	f.scan.CFrame = CFrame.new(f.centre.X, f.bas + (f.haut - f.bas) * out3(u), f.centre.Z) * VERTICAL
+	f.scan2.CFrame = CFrame.new(f.centre.X, f.bas + (f.haut - f.bas) * out3(u2), f.centre.Z) * VERTICAL
+	local scanVisible = t >= RGX.BALAYAGE[1] and t < RGX.CONFIRME
+	f.scan.Transparency = scanVisible and 0.2 or 1
+	f.scan2.Transparency = scanVisible and 0.55 or 1
+	if not f.confirme then
+		for _, e in ipairs(f.pieces) do
+			if not e.holo and t >= e.tCache then
+				e.holo = true
+				hologramme(e.p, f.acc)
+			end
+		end
+	end
+	-- DÉSINTÉGRATION : tout le corps éclate d'un coup
+	if t >= RGX.CONFIRME and not f.confirme then
+		f.confirme = true
+		f.contour.Enabled = false
+		for _, e in ipairs(f.pieces) do
 			for _ = 1, e.nVox do voxelRGX(f, e, t) end
 			cacherPiece(e.p)
 		end
-	end
-	-- confirmation
-	if t >= RGX.CONFIRME and not f.confirme then
-		f.confirme = true
-		f.boule = nouvellePiece("Part", Vector3.one * 0.6, CFrame.new(f.centre), Color3.new(1, 1, 1), Enum.Material.Neon, f.dossier)
+		f.boule = nouvellePiece("Part", Vector3.one * 0.6, CFrame.new(f.centre), BLANC, Enum.Material.Neon, f.dossier)
 		f.boule.Shape = Enum.PartType.Ball
 		f.anneau = nouvellePiece("Part", Vector3.new(0.06, 1, 1), CFrame.new(f.centre.X, f.ySol, f.centre.Z) * VERTICAL, f.acc, Enum.Material.Neon, f.dossier)
 		f.anneau.Shape = Enum.PartType.Cylinder
-		f.colonne = nouvellePiece("Part", Vector3.new(7, 0.32, 0.32), CFrame.new(f.centre.X, f.ySol + 3.5, f.centre.Z) * VERTICAL, f.acc, Enum.Material.Neon, f.dossier)
+		f.anneau2 = nouvellePiece("Part", Vector3.new(0.05, 1, 1), CFrame.new(f.centre.X, f.ySol + 0.02, f.centre.Z) * VERTICAL, BLANC, Enum.Material.Neon, f.dossier)
+		f.anneau2.Shape = Enum.PartType.Cylinder
+		f.anneau2.Transparency = 1
+		f.colonne = nouvellePiece("Part", Vector3.new(9, 0.4, 0.4), CFrame.new(f.centre.X, f.ySol + 4.5, f.centre.Z) * VERTICAL, f.acc, Enum.Material.Neon, f.dossier)
 		f.colonne.Shape = Enum.PartType.Cylinder
+		f.etincelles:Emit(30)
 	end
 	if f.confirme then
 		local tc = t - RGX.CONFIRME
-		f.lumiere.Brightness = 4 * (1 - out3(seg(tc, 0, 0.4)))
-		if f.boule then
-			f.boule.Size = Vector3.one * (0.6 + 2.6 * out3(seg(tc, 0, 0.14)))
-			f.boule.Transparency = 0.15 + 0.85 * seg(tc, 0.03, 0.18)
-		end
-		local d = 1 + 8 * out3(seg(tc, 0, 0.42))
+		f.lumiere.Brightness = 6 * (1 - out3(seg(tc, 0, 0.45)))
+		f.boule.Size = Vector3.one * (0.6 + 3 * out3(seg(tc, 0, 0.12)))
+		f.boule.Transparency = 0.1 + 0.9 * seg(tc, 0.03, 0.17)
+		local d = 1 + 9 * out3(seg(tc, 0, 0.42))
 		f.anneau.Size = Vector3.new(0.06, d, d)
-		f.anneau.Transparency = 0.2 + 0.8 * seg(tc, 0.08, 0.45)
-		local w = math.max(0.02, 0.32 * (1 - seg(tc, 0, 0.32)))
-		f.colonne.Size = Vector3.new(7, w, w)
-		f.colonne.Transparency = 0.1 + 0.9 * seg(tc, 0.1, 0.32)
+		f.anneau.Transparency = 0.4 + 0.6 * seg(tc, 0.06, 0.45) -- onde légère (au test, un disque plein trop lourd)
+		local d2 = 1 + 6 * out3(seg(tc, 0.06, 0.4))
+		f.anneau2.Size = Vector3.new(0.05, d2, d2)
+		f.anneau2.Transparency = (tc < 0.06) and 1 or (0.55 + 0.45 * seg(tc, 0.1, 0.4))
+		local w = math.max(0.02, 0.4 * (1 - seg(tc, 0, 0.34)))
+		f.colonne.Size = Vector3.new(9, w, w)
+		f.colonne.Transparency = 0.05 + 0.95 * seg(tc, 0.1, 0.34)
 	else
-		f.lumiere.Brightness = 2.2 * seg(t, 0, 0.08)
+		f.lumiere.Brightness = 2.4 * seg(t, 0, 0.08)
 	end
-	-- voxels : freinés par l'air, ils flottent vers le haut en tournant et rétrécissent
+	-- voxels : les « flux » filent vers le tueur (courbe, ils s'étirent et s'éteignent AVANT de l'atteindre), les autres
+	-- sont freinés par l'air, montent en tournant et rétrécissent
+	local cible = f.cible
+	if cible and f.persoTueur then
+		local hrp = f.persoTueur:FindFirstChild("HumanoidRootPart")
+		if hrp then cible = hrp.Position + f.decalCible end
+	end
 	local parts, cfs = {}, {}
 	for i = #f.voxels, 1, -1 do
 		local e = f.voxels[i]
-		local k = 1 - seg(t - e.t0, e.vie * 0.4, e.vie)
-		if k <= 0 then
+		local age = t - e.t0
+		local fini, cf = false, nil
+		if e.flux and cible and age >= 0.1 then
+			if not e.depart then
+				e.depart = e.pos
+				e.ctrl = e.pos + e.v * 0.12 + Vector3.new(0, hasard(1.5, 3.2), 0)
+				e.duree = hasard(0.38, 0.52)
+			end
+			local uf = seg(age, 0.1, 0.1 + e.duree)
+			local ue = in2(uf)
+			local pos = e.depart:Lerp(e.ctrl, ue):Lerp(e.ctrl:Lerp(cible, ue), ue)
+			local vit = pos - e.pos
+			e.pos = pos
+			local s = e.taille.X * (1 - 0.85 * uf)
+			e.p.Size = Vector3.new(s * 0.7, s * 0.7, s * (1 + 3 * uf))
+			cf = (vit.Magnitude > 1e-3) and CFrame.lookAt(pos, pos + vit) or CFrame.new(pos)
+			fini = uf >= 0.82
+		else
+			local kv = 1 - seg(age, e.vie * 0.45, e.vie)
+			if kv <= 0 then
+				fini = true
+			else
+				e.v = e.v * (1 - math.min(1, 3.4 * dt)) + Vector3.new(0, 2.2 * dt, 0)
+				e.pos += e.v * dt
+				e.rot = CFrame.fromAxisAngle(e.axe, e.w * dt) * e.rot
+				e.p.Size = e.taille * math.max(0.05, kv)
+				cf = CFrame.new(e.pos) * e.rot
+			end
+		end
+		if fini then
 			e.p:Destroy()
 			table.remove(f.voxels, i)
 		else
-			e.v = e.v * (1 - math.min(1, 3.2 * dt)) + Vector3.new(0, 2 * dt, 0)
-			e.pos += e.v * dt
-			e.rot = CFrame.fromAxisAngle(e.axe, e.w * dt) * e.rot
-			e.p.Size = e.taille * math.max(0.05, k)
 			table.insert(parts, e.p)
-			table.insert(cfs, CFrame.new(e.pos) * e.rot)
+			table.insert(cfs, cf)
 		end
 	end
 	if #parts > 0 then workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged) end
@@ -766,18 +856,26 @@ local function demarrerRGX(modele, impact, posTueur, tete, couleur, tueur)
 	local f = {
 		t0 = os.clock(), modele = modele, pieces = {}, voxels = {}, sons = 1, volume = volumeEffets(),
 		centre = centre, acc = typeof(couleur) == "Color3" and couleur or RGX.VERT, maj = majRGX, fin = RGX.FIN,
-		entendu = tueur ~= joueur,
+		entendu = tueur ~= joueur, sensTourbillon = (math.random() < 0.5) and -1 or 1,
 		vitesse = math.clamp(tonumber(joueur:GetAttribute("TestFinisherVitesse")) or 1, 0.02, 1),
 	}
 	local dir = posTueur and (centre - posTueur) or -torse.CFrame.LookVector
 	dir = Vector3.new(dir.X, 0, dir.Z)
 	f.dirBalle = dir.Magnitude > 0.01 and dir.Unit or Vector3.zero
+	-- FLUX vers le tueur : seulement s'il n'est ni collé (les voxels lui passeraient devant les yeux) ni trop loin ;
+	-- chez le tueur lui-même, ils arrivent sous le viseur (à la taille), jamais devant
+	local distTueur = posTueur and (posTueur - centre).Magnitude or 0
+	if posTueur and distTueur > 9 and distTueur < 150 then
+		f.decalCible = (tueur == joueur) and Vector3.new(0, -0.9, 0) or Vector3.new(0, 0.4, 0)
+		f.cible = posTueur + f.decalCible
+		f.persoTueur = (typeof(tueur) == "Instance" and tueur:IsA("Player")) and tueur.Character or nil
+	end
 	local bas, haut = math.huge, -math.huge
 	for _, d in ipairs(modele:GetDescendants()) do
 		if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" and d.Transparency < 0.95 then
 			bas = math.min(bas, d.Position.Y - d.Size.Y / 2)
 			haut = math.max(haut, d.Position.Y + d.Size.Y / 2)
-			table.insert(f.pieces, { p = d, y = d.Position.Y, nVox = math.clamp(math.floor(d.Size.Magnitude * 1.4), 1, 4) })
+			table.insert(f.pieces, { p = d, y = d.Position.Y, nVox = math.clamp(math.floor(d.Size.Magnitude * 1.6), 1, 5) })
 		end
 	end
 	if #f.pieces == 0 then return end
@@ -793,9 +891,9 @@ local function demarrerRGX(modele, impact, posTueur, tete, couleur, tueur)
 	-- contour néon (caché derrière les murs, comme le reste du jeu)
 	local hl = Instance.new("Highlight")
 	hl.Adornee = modele
-	hl.FillColor = f.acc
+	hl.FillColor = Color3.new(1, 1, 1)
 	hl.OutlineColor = Color3.new(1, 1, 1)
-	hl.FillTransparency = 0.08
+	hl.FillTransparency = 0.05
 	hl.OutlineTransparency = 0
 	hl.DepthMode = Enum.HighlightDepthMode.Occluded
 	hl.Parent = f.dossier
@@ -803,14 +901,89 @@ local function demarrerRGX(modele, impact, posTueur, tete, couleur, tueur)
 	f.scan = nouvellePiece("Part", Vector3.new(0.06, 5, 5), CFrame.new(centre.X, bas, centre.Z) * VERTICAL, f.acc, Enum.Material.Neon, f.dossier)
 	f.scan.Shape = Enum.PartType.Cylinder
 	f.scan.Transparency = 1
+	f.scan2 = nouvellePiece("Part", Vector3.new(0.04, 4.2, 4.2), CFrame.new(centre.X, bas, centre.Z) * VERTICAL, Color3.new(1, 1, 1), Enum.Material.Neon, f.dossier)
+	f.scan2.Shape = Enum.PartType.Cylinder
+	f.scan2.Transparency = 1
 	f.hote = nouvellePiece("Part", Vector3.one * 0.2, CFrame.new(centre), f.acc, Enum.Material.Neon, f.dossier)
 	f.hote.Transparency = 1
 	f.lumiere = Instance.new("PointLight")
 	f.lumiere.Color = f.acc
-	f.lumiere.Range = 12
+	f.lumiere.Range = 14
 	f.lumiere.Brightness = 0
 	f.lumiere.Shadows = false
 	f.lumiere.Parent = f.hote
+	f.etincelles = emetteur(f.hote, { -- gerbe d'étincelles de la désintégration
+		Shape = Enum.ParticleEmitterShape.Sphere, ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward,
+		Color = ColorSequence.new(Color3.new(1, 1, 1), f.acc), LightEmission = 1,
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.32), NumberSequenceKeypoint.new(1, 0) }),
+		Lifetime = NumberRange.new(0.3, 0.6), Speed = NumberRange.new(12, 24), Drag = 5,
+		Acceleration = Vector3.new(0, -6, 0),
+	})
+	-- CROCHETS DE VISÉE : 4 coins en L autour du corps (BillboardGui en studs, non prioritaire : caché par les murs)
+	local largeur, hauteur = 3.4, (haut - bas) + 0.7
+	local bb = Instance.new("BillboardGui")
+	bb.Adornee = f.hote
+	bb.AlwaysOnTop = false
+	bb.LightInfluence = 0
+	bb.MaxDistance = DISTANCE_MAX
+	bb.StudsOffsetWorldSpace = Vector3.new(0, (bas + haut) / 2 - centre.Y, 0)
+	bb.Size = UDim2.fromScale(largeur * 1.7, hauteur * 1.7)
+	bb.Parent = f.dossier
+	f.crochets, f.tailleCrochets, f.coinsCrochets, f.traitsCrochets = bb, Vector2.new(largeur, hauteur), {}, {}
+	for _, coin in ipairs({ { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } }) do
+		for _, taille in ipairs({ UDim2.new(0.26, 0, 0, 4), UDim2.new(0, 4, 0.2, 0) }) do
+			local fr = Instance.new("Frame")
+			fr.AnchorPoint = Vector2.new(coin[1], coin[2])
+			fr.Position = UDim2.fromScale(coin[1], coin[2])
+			fr.Size = taille
+			fr.BackgroundColor3 = Color3.new(1, 1, 1)
+			fr.BorderSizePixel = 0
+			fr.Parent = bb
+			local st = Instance.new("UIStroke")
+			st.Thickness = 1
+			st.Transparency = 0.3
+			st.Parent = fr
+			table.insert(f.coinsCrochets, fr)
+			table.insert(f.traitsCrochets, st)
+		end
+	end
+	-- LOSANGE RGX au-dessus de la tête (couleur du skin, contour blanc, cœur blanc)
+	local lo = Instance.new("BillboardGui")
+	lo.Adornee = f.hote
+	lo.AlwaysOnTop = false
+	lo.LightInfluence = 0
+	lo.MaxDistance = DISTANCE_MAX
+	lo.Size = UDim2.fromScale(0.9, 0.9)
+	f.losangeBase = Vector3.new(0, haut - centre.Y + 1.0, 0)
+	lo.StudsOffsetWorldSpace = f.losangeBase
+	lo.Parent = f.dossier
+	local groupe = Instance.new("CanvasGroup")
+	groupe.Size = UDim2.fromScale(1, 1)
+	groupe.BackgroundTransparency = 1
+	groupe.Parent = lo
+	local ech = Instance.new("UIScale")
+	ech.Scale = 0.01
+	ech.Parent = groupe
+	local cadreL = Instance.new("Frame")
+	cadreL.AnchorPoint = Vector2.new(0.5, 0.5)
+	cadreL.Position = UDim2.fromScale(0.5, 0.5)
+	cadreL.Size = UDim2.fromScale(0.62, 0.62)
+	cadreL.Rotation = 45
+	cadreL.BackgroundColor3 = f.acc
+	cadreL.BorderSizePixel = 0
+	cadreL.Parent = groupe
+	local stL = Instance.new("UIStroke")
+	stL.Thickness = 2
+	stL.Color = Color3.new(1, 1, 1)
+	stL.Parent = cadreL
+	local coeur = Instance.new("Frame")
+	coeur.AnchorPoint = Vector2.new(0.5, 0.5)
+	coeur.Position = UDim2.fromScale(0.5, 0.5)
+	coeur.Size = UDim2.fromScale(0.38, 0.38)
+	coeur.BackgroundColor3 = Color3.new(1, 1, 1)
+	coeur.BorderSizePixel = 0
+	coeur.Parent = cadreL
+	f.losange, f.losangeGroupe, f.losangeEch, f.losangeCadre = lo, groupe, ech, cadreL
 	table.insert(actifs, f)
 end
 

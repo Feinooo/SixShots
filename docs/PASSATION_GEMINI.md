@@ -73,6 +73,13 @@ Notions clés :
    - **animations** (`AnimsWaterGun.offsets`) : la calotte d'eau tourne autour du centre de la boule pour rester à l'horizontale du monde, avec un ressort (elle clapote au tir, à la pompe, quand on court) ; le niveau baisse à chaque tir et remonte en 3 coups de pompe à la recharge ; tambour à 6 capsules (+60° par tir, les vides s'éteignent) ; inspection propre (`GESTES.inspectionSheriffEau`) ; prise en main = `sortieSheriff` (celle du Gaia) ;
    - **tir** : giclée d'eau au lieu de la flamme (`AnimsSkins.tirEau`), traînée bleu clair, pas de douilles à la recharge ; **finisher « Eau »** (`demarrerEau` / `majEau` dans `Finishers`) : bulle d'eau qui enveloppe le corps puis éclate, 1,05 s, purement visuel ;
    - test sans acheter le skin : en Play, côté serveur, remplacer les outils du joueur par des clones de `ArenaModeles.Sheriff_WaterGun` / `Knife_WaterGun` renommés `Sheriff` / `Knife`. L'anti-AFK (30 s) renvoie au menu pendant les captures : envoyer `ArenaRemotes.Actif` en boucle. Ralenti de l'effet de tir : attribut `TestRalenti` sur le ModuleScript `AnimsWaterGun`.
+14. **12-09 (soir) : parties de 4 min, classement du haut, compteur à vie, finisher « prestige »** :
+   - **parties de 4 minutes** (`CONFIG.DUREE_MATCH = 240`, `KILLS_VICTOIRE = 0` = plus de fin à 40 kills). Le chrono part au vrai début du match (attribut `Fin`, heure serveur, la même pour tous). À la fin : `manche.verrou` (plus aucun dégât) + 0,15 s de grâce pour que les morts déjà en route comptent. Gagnant = le plus de kills, puis **le moins de morts**, puis **le premier arrivé à ce score** (`tKill`). L'écran de fin l'écrit (`TIE-BREAK: FEWER DEATHS` / `TIE-BREAK: REACHED IT FIRST`) ;
+   - **fil des kills** : un kill au baril affiche l'icône **baril**. Avant, il affichait le couteau quand le baril avait été déclenché au couteau. La cause réelle est retenue au moment du coup mortel (`derniereAttaque.tue`) ; une mort dans le vide après un coup = icône « Vide » ;
+   - **sons de kill RGX** : la série (1 → 5+) repart de 1 à chaque partie (`S.serieKillsRGX`, remise à 0 à l'apparition, à la mort et à `R.Fin`). Elle n'est plus liée à `KillStreakPersistant` ;
+   - **compteur de l'arme = kills À VIE** : `donnees.killsArmes[famille]` (sauvegardé), attribut joueur `KillsArmes` (JSON). Famille = id du skin, sauf les chromas RGX qui partagent « RGX » (`familleSkin`, côté serveur et `AnimsSkins`). Seuls les kills **à la balle du Sheriff** comptent (ni couteau ni baril). Les joueurs existants partent de 0. Affichage `formaterCompteur` (`AnimsSkins`) : 0-999 en entier, puis 1k, 1k1, 1k6, 25k, 100k, 1M, 2.5M, 1B… arrondi vers le bas. Les lettres sont en traits néon ; tout rétrécit ensemble pour ne jamais sortir du cadre, toujours centré (le « 1 » a une case étroite) ;
+   - **bandeau du haut refait** (bloc `TOP_HUD` de ClientJeu, état dans la table `H`) : chrono au centre (rouge et pulsé les 30 dernières secondes, « tic » les 10 dernières) ; carte du **1er** à gauche (or, couronne, « +N » d'avance) ; à droite **toi** (cyan, « -N » de retard ou « TIED »), ou ton poursuivant si tu es 1er ; les suivants en petites tuiles. Rang affiché : mêmes kills et mêmes morts = même rang. Rubans : « YOU TOOK THE LEAD » (+ son), « LEAD LOST », « NEW LEADER », « FIRST BLOOD », « 1 MINUTE LEFT », « 30 SECONDS LEFT ». **ClientJeu est à la limite de 200 variables locales** de son bloc principal : n'y ajoute aucune `local` de premier niveau (range l'état dans une table) ;
+   - **finisher RGX « prestige »** (1,05 s, `demarrerRGX` / `majRGX`) : verrouillage (crochets de visée, losange RGX au-dessus de la tête, flash) ; scan à double anneau qui passe le corps en hologramme néon ; désintégration en voxels en tourbillon (flash, 2 ondes au sol, rayon vertical, étincelles) ; une partie des voxels file ensuite vers le tueur. Tout est caché derrière les murs. 56 voxels au plus, 4 finishers en même temps au plus.
 
 L'historique complet est dans `git log` (plus de 200 commits). La mémoire détaillée de Claude (plus de 100 Ko, commit par commit) existe côté Claude : demande au user ou à Claude de t'en extraire un passage précis si tu en as besoin.
 
@@ -90,6 +97,7 @@ L'historique complet est dans `git log` (plus de 200 commits). La mémoire déta
 ## 6. Réglages de référence à connaître
 
 - **Bots** : voir §5.
+- **Partie** : 4 minutes (`CONFIG.DUREE_MATCH = 240`), plus d'objectif de kills (`KILLS_VICTOIRE = 0`).
 - **Mouvement** : marche 21 ; visée 12 ; glissade 48 → 24 en ~0,85 s ; saut ~6,6 studs ; slide-jump 44-48 tenu sur plusieurs enchaînements.
 - **Dégâts** : Sheriff tête 667, corps/membre 100 ; couteau 50 par coup (la barre de vie = 2 moitiés).
 - **Pièces et niveau** : sons `piece` 0.4, `pieceTic` 0.2, `pieceDing` 0.18, `piecePop` 0.38 ; LEVEL UP : whoosh 0.65, impact 0.85, fanfare 0.78, tic 0.42, ding 0.5, pop 0.72, éclat 0.4 (table `SONS` dans ClientJeu).
@@ -113,6 +121,9 @@ L'historique complet est dans `git log` (plus de 200 commits). La mémoire déta
 - `Lighting.Technology` est illisible depuis `execute_luau`.
 - Les `SurfaceType` ne marchent pas sur les MeshParts : d'où les `Texture` par face.
 - Les `BillboardGui` en `AlwaysOnTop` n'apparaissent pas dans les captures Studio.
+- En Play, la caméra du jeu reprend la main : les paramètres de caméra de `screen_capture` ne servent à rien. Pour photographier un objet, pose-le devant la caméra du joueur.
+- Un bot mort est supprimé au bout de 3 s (`REAPPARITION_BOT`), un mannequin au bout de 2 s : un finisher figé plus longtemps (`TestFinisherFige`) perd son corps. C'est un artefact de test, pas un bug.
+- Les captures arrivent avec plusieurs secondes de retard : pour vérifier un ruban ou un effet bref, lis l'état de l'interface par code au bon moment.
 
 ### Importer une image ou un modèle (Open Cloud)
 
@@ -143,6 +154,9 @@ L'historique complet est dans `git log` (plus de 200 commits). La mémoire déta
 - Le user doit écouter le retour aux sons de kill RGX V1 et tester les murs en vraie partie (Port Cargo surtout).
 - Le user doit tester en vraie partie le finisher RGX, la série de kills 1 → 5+ et le couteau plus rapide (12-09).
 - Mode admin : tuer un mannequin fait monter la série RGX côté client sans la compter côté serveur (sans gravité, remis à 0 à la mort).
+- Le user doit jouer une vraie partie de 4 min (chrono, rubans, classement du haut, finisher « prestige ») et dire si le finisher est assez « dopamine ».
+- À confirmer avec le user : le compteur à vie ne compte que les kills à la balle du Sheriff (pas le couteau ni le baril).
+- Question encore ouverte : depuis les sessions Antigravity, les skins de base (Stock → Void) utilisent le modèle RGX (donc ses sons, son écran et son finisher). Est-ce voulu, alors que le RGX doit devenir rare ?
 - `ClientJeu` est à la limite de **200 variables locales** du chunk principal : n'ajoute plus de `local` au niveau du fichier, utilise un bloc `do ... end` ou des locales dans une fonction.
 
 ## 10. Avant de commencer (checklist)

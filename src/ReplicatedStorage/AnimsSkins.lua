@@ -6,7 +6,8 @@
 	  1. Sheriff GAIA (Wing_Left / Wing_Right, Barillet_Neon_CrystalCore / Shards, Trigger)
 	  2. Sheriff RGX HYPERCORE PRIME (Aile_Gauche / Aile_Droite gullwing vitrées, Shroud_Haut / Shroud_Bas
 	     cinétiques, Barillet_Cylinder / Barillet_Cartouches / Barillet_Neon_Core, Crane, Trigger, Compteur_Ecran) :
-	     - compteur  : vrai compteur LED 7-segments de kill streak persistant (1, 2, 3+ chiffres), flash kill & reset 0
+	     - compteur  : vrai compteur LED 7-segments des KILLS À VIE de l'arme (2026-12-09 ; avant : kill streak) :
+	                   0-999 en entier, puis 1k, 1k1, 2k5, 10k, 1M, 2.5M, 1B... (lettres tracées en traits néon), flash au kill
 	     - repos     : respiration mécanique subtile + onde lumineuse LED vivante (atténuée en ADS)
 	     - sortie    : déploiement nerveux (ailes 32° + lames railgun + turbine 180° + allumage progressif des LEDs)
 	     - tir       : indexation CUMULATIVE réelle du barillet de 60° (1/6 tour) à chaque tir, détente, chien, recul
@@ -23,6 +24,7 @@ local SoundService = game:GetService("SoundService")
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 local ContentProvider = game:GetService("ContentProvider")
+local HttpService = game:GetService("HttpService")
 
 local COMPTEURS = setmetatable({}, { __mode = "k" })
 
@@ -80,7 +82,7 @@ local NOIR_LED = Color3.fromRGB(10, 15, 19)
 local BLANC = Color3.new(1, 1, 1)
 
 ---------------------------------------------------------------------------
--- COMPTEUR DIGITAL LED 7-SEGMENTS (SHERIFF RGX — KILL STREAK PERSISTANT)
+-- COMPTEUR DIGITAL LED 7-SEGMENTS (SHERIFF RGX — KILLS À VIE DE L'ARME depuis le 2026-12-09)
 ---------------------------------------------------------------------------
 local SEGMENTS_7 = {
 	["0"] = { 1, 1, 1, 1, 1, 1, 0 },
@@ -97,7 +99,8 @@ local SEGMENTS_7 = {
 
 local ROUGE_RESET = Color3.fromRGB(255, 52, 64)
 
-local function creerBarreNeon(dossier, ecranPart, cx, cy, zOff, w, h, prof, couleur, ancre)
+-- rot (facultatif) = angle du trait dans le plan de l'écran (traits penchés des lettres k, M, B)
+local function creerBarreNeon(dossier, ecranPart, cx, cy, zOff, w, h, prof, couleur, ancre, rot)
 	local p = Instance.new("Part")
 	p.Name = "Seg"
 	p.Material = Enum.Material.Neon
@@ -111,7 +114,7 @@ local function creerBarreNeon(dossier, ecranPart, cx, cy, zOff, w, h, prof, coul
 	p.Massless = true
 	p.Anchored = ancre
 	p.Size = Vector3.new(w, h, prof)
-	local rel = CFrame.new(cx, cy, zOff)
+	local rel = CFrame.new(cx, cy, zOff) * CFrame.Angles(0, 0, rot or 0)
 	p.CFrame = ecranPart.CFrame * rel
 	p.Parent = dossier
 	if not ancre then
@@ -121,7 +124,58 @@ local function creerBarreNeon(dossier, ecranPart, cx, cy, zOff, w, h, prof, coul
 		weld.C0 = rel
 		weld.Parent = p
 	end
-	return { p = p, cx = cx, cy = cy, z = zOff, w = w, h = h, prof = prof }
+	return { p = p, cx = cx, cy = cy, z = zOff, w = w, h = h, prof = prof, rot = rot }
+end
+
+-- (2026-12-09) AFFICHAGE COMPACT des kills à vie (demande du user) : 0-999 en entier ; puis 1k, 1k1, 1k6, 2k5, 10k,
+-- 25k, 100k, 1M, 2.5M, 1B, 1T... Arrondi VERS LE BAS (on n'affiche jamais plus que le vrai nombre, qui reste intact
+-- dans les stats : seul l'affichage est abrégé). 4 caractères au plus jusqu'à 999T.
+local UNITES_COMPTEUR = { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "k" } }
+local function formaterCompteur(n)
+	n = math.max(0, math.floor(tonumber(n) or 0))
+	if n < 1000 then return tostring(n) end
+	for _, u in ipairs(UNITES_COMPTEUR) do
+		local base, lettre = u[1], u[2]
+		if n >= base then
+			local entier = n // base
+			if entier >= 10 then return string.format("%d%s", entier, lettre) end
+			local dixieme = (n % base) * 10 // base
+			if dixieme == 0 then return string.format("%d%s", entier, lettre) end
+			if lettre == "k" then return string.format("%dk%d", entier, dixieme) end
+			return string.format("%d.%d%s", entier, dixieme, lettre)
+		end
+	end
+	return tostring(n)
+end
+
+-- largeur de chaque caractère, en largeurs de chiffre
+local LARGEUR_GLYPHE = { k = 0.92, M = 1.18, B = 1.0, T = 0.95, ["."] = 0.32 }
+-- lettres en TRAITS NÉON (même épaisseur que les segments) : { x1, y1, x2, y2 } dans la case du caractère,
+-- x de 0 (gauche) à 1 (droite), y de 0 (haut) à 1 (bas)
+local TRAITS_LETTRES = {
+	k = { { 0, 0, 0, 1 }, { 0.06, 0.72, 1, 0.36 }, { 0.44, 0.55, 1, 1 } },
+	M = { { 0, 0, 0, 1 }, { 1, 0, 1, 1 }, { 0, 0, 0.5, 0.56 }, { 1, 0, 0.5, 0.56 } },
+	B = {
+		{ 0, 0, 0, 1 }, { 0, 0, 0.72, 0 }, { 0.72, 0, 1, 0.14 }, { 1, 0.14, 1, 0.38 }, { 1, 0.38, 0.78, 0.5 },
+		{ 0, 0.5, 0.82, 0.5 }, { 0.78, 0.5, 1, 0.62 }, { 1, 0.62, 1, 0.86 }, { 1, 0.86, 0.72, 1 }, { 0, 1, 0.72, 1 },
+	},
+	T = { { 0, 0, 1, 0 }, { 0.5, 0, 0.5, 1 } },
+	["."] = { { 0.5, 1, 0.5, 1 } },
+}
+-- proportions selon la largeur du texte (en chiffres) : les mêmes qu'avant pour 1, 2, 3 et 4 chiffres, et entre deux
+-- (texte avec lettres) une transition douce, sans saut de taille
+local PROPORTIONS_COMPTEUR = { -- largeur, dw, dh, gap, strokeY, topY
+	{ 1, 0.33, 0.58, 0, 0.094, 0.12 },
+	{ 2, 0.295, 0.58, 0.09, 0.086, 0.12 },
+	{ 3, 0.235, 0.54, 0.052, 0.074, 0.14 },
+	{ 4, 0.18, 0.48, 0.034, 0.060, 0.17 },
+}
+local function proportionsCompteur(u)
+	u = math.clamp(u, 1, 4)
+	local i = math.min(3, math.floor(u))
+	local a, b = PROPORTIONS_COMPTEUR[i], PROPORTIONS_COMPTEUR[i + 1]
+	local k = u - a[1]
+	return a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k, a[4] + (b[4] - a[4]) * k, a[5] + (b[5] - a[5]) * k, a[6] + (b[6] - a[6]) * k
 end
 
 local function reconstruireChiffres3D(st, valeur, couleur)
@@ -138,52 +192,89 @@ local function reconstruireChiffres3D(st, valeur, couleur)
 	local barDepth = math.max(0.0008, D * 0.18)
 	local zOff = D * 0.5 + barDepth * 0.35
 
-	local nVal = math.max(0, math.floor(tonumber(valeur) or 0))
-	local txt = tostring(nVal)
+	local txt = formaterCompteur(valeur)
 	local len = #txt
+	local unites = 0 -- largeur du texte en chiffres
+	for idx = 1, len do unites += LARGEUR_GLYPHE[string.sub(txt, idx, idx)] or 1 end
+	-- le « 1 » n'a que 2 traits (à droite de sa case) : il prend une case ÉTROITE, traits au milieu, pour que le texte
+	-- soit vraiment centré et les écarts réguliers (« 1k1 » n'a plus de trou). La TAILLE des chiffres reste calculée
+	-- sur « unites » comme avant : aucun saut de taille.
+	local LARGEUR_UN = 0.45
+	local unitesPose = 0
+	for idx = 1, len do
+		local ch = string.sub(txt, idx, idx)
+		unitesPose += (ch == "1") and LARGEUR_UN or (LARGEUR_GLYPHE[ch] or 1)
+	end
 
 	-- Proportions 7-segments adaptatives (1, 2, 3 ou 4+ chiffres : zéro débordement, épaisseur uniforme en 3D)
-	local dw, dh, gap, strokeY, topY
-	if len <= 1 then
-		dw, dh, gap, strokeY, topY = 0.33, 0.58, 0, 0.094, 0.12
-	elseif len == 2 then
-		dw, dh, gap, strokeY, topY = 0.295, 0.58, 0.09, 0.086, 0.12
-	elseif len == 3 then
-		dw, dh, gap, strokeY, topY = 0.235, 0.54, 0.052, 0.074, 0.14
-	else
-		dw, dh, gap, strokeY, topY = 0.18, 0.48, 0.034, 0.060, 0.17
+	local dwBase, dh, gap, strokeY, topY = proportionsCompteur(unites)
+	-- espaces entre caractères (plus serrés autour du point)
+	local nEspaces = 0
+	for idx = 2, len do
+		local a, b = string.sub(txt, idx - 1, idx - 1), string.sub(txt, idx, idx)
+		nEspaces += (a == "." or b == ".") and 0.4 or 1
+	end
+	local totalW = unitesPose * dwBase + nEspaces * gap
+	-- JAMAIS hors du cadre : si ça déborde encore, tout rétrécit ensemble (toujours centré)
+	if totalW > 0.88 then
+		local k = 0.88 / totalW
+		local centreY = topY + dh * 0.5
+		dwBase, gap, dh, strokeY = dwBase * k, gap * k, dh * k, strokeY * k
+		topY = centreY - dh * 0.5
+		totalW = 0.88
 	end
 	local thY = strokeY
 	local thX = strokeY / aspect
 	local gY = thY * 0.24
 	local gX = thX * 0.24
 
-	local totalW = len * dw + (len - 1) * gap
 	local startX = (1 - totalW) * 0.5
+	local curseurX = startX
+	local ep = thY * H -- épaisseur d'un trait de lettre, en studs
 	local coreCol = couleur:Lerp(BLANC, 0.22)
 
 	for idx = 1, len do
 		local ch = string.sub(txt, idx, idx)
-		local mask = SEGMENTS_7[ch] or SEGMENTS_7["0"]
-		local x0 = startX + (idx - 1) * (dw + gap)
+		local mask = SEGMENTS_7[ch] -- nil pour une lettre ou le point (tracés en traits plus bas)
+		if idx > 1 then
+			local prec = string.sub(txt, idx - 1, idx - 1)
+			curseurX += ((prec == "." or ch == ".") and 0.4 or 1) * gap
+		end
+		local dw = ((ch == "1") and LARGEUR_UN or (LARGEUR_GLYPHE[ch] or 1)) * dwBase
+		local x0 = curseurX
+		curseurX += dw
 		local y0 = topY
 		local hW = math.max(0.01, dw - thX - gX * 2)
 		local vH = math.max(0.01, dh * 0.5 - thY * 0.5 - gY * 1.5)
+		local xDroite = (ch == "1") and (x0 + dw * 0.5) or (x0 + dw - thX * 0.5) -- traits b et c
 		local defs = {
 			{ x0 + dw * 0.5,       y0 + thY * 0.5,             hW,  thY }, -- a (haut)
-			{ x0 + dw - thX * 0.5, y0 + dh * 0.25 + thY * 0.1, thX, vH  }, -- b (haut-droite)
-			{ x0 + dw - thX * 0.5, y0 + dh * 0.75 - thY * 0.1, thX, vH  }, -- c (bas-droite)
+			{ xDroite,             y0 + dh * 0.25 + thY * 0.1, thX, vH  }, -- b (haut-droite)
+			{ xDroite,             y0 + dh * 0.75 - thY * 0.1, thX, vH  }, -- c (bas-droite)
 			{ x0 + dw * 0.5,       y0 + dh - thY * 0.5,        hW,  thY }, -- d (bas)
 			{ x0 + thX * 0.5,      y0 + dh * 0.75 - thY * 0.1, thX, vH  }, -- e (bas-gauche)
 			{ x0 + thX * 0.5,      y0 + dh * 0.25 + thY * 0.1, thX, vH  }, -- f (haut-gauche)
 			{ x0 + dw * 0.5,       y0 + dh * 0.5,              hW,  thY }, -- g (milieu)
 		}
 		for i, d in ipairs(defs) do
-			if mask[i] == 1 then
+			if mask and mask[i] == 1 then
 				local cx = (d[1] - 0.5) * W
 				local cy = (0.5 - d[2]) * H
 				local segItem = creerBarreNeon(st.dossier, ecranPart, cx, cy, zOff, d[3] * W, d[4] * H, barDepth, coreCol, st.ancre)
 				table.insert(st.chiffres, segItem)
+			end
+		end
+		local traits = (not mask) and TRAITS_LETTRES[ch]
+		if traits then
+			local largeurUtile, hauteurUtile = math.max(0, dw - thX), math.max(0, dh - thY)
+			for _, s in ipairs(traits) do
+				local ax = (x0 + thX * 0.5 + s[1] * largeurUtile - 0.5) * W
+				local ay = (0.5 - (y0 + thY * 0.5 + s[2] * hauteurUtile)) * H
+				local bx = (x0 + thX * 0.5 + s[3] * largeurUtile - 0.5) * W
+				local by = (0.5 - (y0 + thY * 0.5 + s[4] * hauteurUtile)) * H
+				local dx, dy = bx - ax, by - ay
+				local l = math.sqrt(dx * dx + dy * dy)
+				table.insert(st.chiffres, creerBarreNeon(st.dossier, ecranPart, (ax + bx) * 0.5, (ay + by) * 0.5, zOff, l + ep, ep, barDepth, coreCol, st.ancre, math.atan2(dy, dx)))
 			end
 		end
 	end
@@ -289,7 +380,7 @@ function M.syncCompteur(ecranPart, t)
 		local dureeK = estOverdrive and 0.85 or 0.38
 		if dt < dureeK then
 			local uPop = outBack(seg(dt, 0, 0.22), estOverdrive and 1.75 or 1.45)
-			local popAmp = (#tostring(st.valeur or 0) >= 3) and (estOverdrive and 0.14 or 0.11) or (estOverdrive and 0.24 or 0.18)
+			local popAmp = (#formaterCompteur(st.valeur) >= 3) and (estOverdrive and 0.14 or 0.11) or (estOverdrive and 0.24 or 0.18)
 			scale = (1 + popAmp) - popAmp * uPop
 			local flashK = 1 - out3(seg(dt, 0, estOverdrive and 0.48 or 0.34))
 			-- Double pulsation explosive au drop du 5e+ kill (0.275 s)
@@ -347,7 +438,7 @@ function M.syncCompteur(ecranPart, t)
 			if p.Material ~= matChiffres then p.Material = matChiffres end
 			p.Color = colChiffres
 			p.Size = Vector3.new(item.w * scale, item.h * scale, item.prof)
-			p.CFrame = baseCF * CFrame.new(item.cx * scale, item.cy * scale, item.z + zPop)
+			p.CFrame = baseCF * CFrame.new(item.cx * scale, item.cy * scale, item.z + zPop) * CFrame.Angles(0, 0, item.rot or 0)
 		end
 	end
 	for _, item in ipairs(st.cadres) do
@@ -863,21 +954,24 @@ function M.killRGXSon(rang, volume)
 	return true
 end
 
-function M.notifierKillStreak(vue, valeur, mode, volume)
+-- valeur = ce que l'écran affiche (kills à vie depuis le 2026-12-09) ; rang = place du kill dans la série en cours
+-- (pilote l'effet « overdrive » à partir du 5e, comme le son) ; sans rang : valeur
+function M.notifierKillStreak(vue, valeur, mode, volume, rang)
 	if not (vue and vue.type == "Sheriff") then return end
 	vue._skin = vue._skin or analyser(vue)
 	local info = vue._skin
 	if not info.rgx then return end
 	local v = math.max(0, math.floor(tonumber(valeur) or 0))
+	local r = math.max(0, math.floor(tonumber(rang) or v))
 	local ec = vue.compteurEcran or (info.pieces.Compteur_Ecran and info.pieces.Compteur_Ecran.p)
 	if ec then
-		local modeAff = (mode == "kill" and v >= 5) and "overdrive" or mode
+		local modeAff = (mode == "kill" and r >= 5) and "overdrive" or mode
 		M.majCompteur(ec, v, modeAff, info.accentRGX)
 	end
 	local vol = (volume or 0.8)
 	if mode == "kill" then
 		info.killFlashT = os.clock()
-		info.killTier = math.clamp(v, 1, 5)
+		info.killTier = math.clamp(r, 1, 5)
 	elseif mode == "reset" then
 		info.resetFlashT = os.clock()
 		info.killTier = 0
@@ -885,6 +979,27 @@ function M.notifierKillStreak(vue, valeur, mode, volume)
 			jouer({ id = RGX_CUSTOM.killTick, volume = 0.24, vitesse = 0.56, vie = 1.0 }, vol, true)
 		end
 	end
+end
+
+-- (2026-12-09) KILLS À VIE de l'arme : formatage de l'écran (pour l'interface et les tests), famille d'un skin
+-- (comme le serveur : tous les chromas RGX partagent le compteur « RGX ») et lecture de l'attribut « KillsArmes »
+M.formaterCompteur = formaterCompteur
+function M.familleSkin(id)
+	id = tostring(id or "Stock")
+	return (string.sub(id, 1, 4) == "RGX_") and "RGX" or id
+end
+local cacheKillsArmes = setmetatable({}, { __mode = "k" }) -- [joueur] = { brut = JSON, t = table décodée }
+function M.killsArme(pl, skinId)
+	if not pl then return 0 end
+	local brut = pl:GetAttribute("KillsArmes")
+	if type(brut) ~= "string" then return 0 end
+	local c = cacheKillsArmes[pl]
+	if not c or c.brut ~= brut then
+		local ok, t = pcall(function() return HttpService:JSONDecode(brut) end)
+		c = { brut = brut, t = (ok and type(t) == "table") and t or {} }
+		cacheKillsArmes[pl] = c
+	end
+	return math.max(0, math.floor(tonumber(c.t[M.familleSkin(skinId or pl:GetAttribute("Skin"))]) or 0))
 end
 
 function M.accentRGX(vue)

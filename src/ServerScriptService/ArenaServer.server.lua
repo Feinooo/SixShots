@@ -46,9 +46,9 @@ local CONFIG = {
 	JOUEURS_MIN = 2,             -- joueurs prêts nécessaires SANS bots
 	REMPLIR_AVEC_BOTS = 8,       -- complète avec des bots jusqu'à ce nombre de combattants (0 = pas de bots) ; 8 par game depuis le 2026-12-05
 	DUREE_VOTE = 15,
-	DUREE_MATCH = 0,             -- 0 = pas de limite de temps : la game finit quand quelqu'un atteint KILLS_VICTOIRE (2026-12-05)
+	DUREE_MATCH = 240,           -- 2026-12-09 (demande du user) : une game dure EXACTEMENT 4 minutes (0 = pas de chrono)
 	DUREE_FIN = 10,
-	KILLS_VICTOIRE = 40,         -- le 1er à 40 kills gagne la game (demande du user 2026-12-05)
+	KILLS_VICTOIRE = 0,          -- 0 = pas de fin aux kills (12-05 -> 12-09 : le 1er à 40 gagnait) ; au bout du chrono, le plus de kills gagne
 
 	PV = 100,
 	VITESSE = 21,                -- vitesse de marche (19 -> 21 : plus nerveux, façon Arène des revolvers) (pas de course ; le client gère visée, accroupi, glissade)
@@ -135,6 +135,12 @@ local SKINS = {
 ---------------------------------------------------------------------------
 local SKIN_PAR_ID = {}
 for _, s in ipairs(SKINS) do SKIN_PAR_ID[s.id] = s end
+-- (2026-12-09) « famille » d'un skin pour ses KILLS À VIE (compteur de l'écran du RGX) : les chromas RGX (RGX_Green,
+-- RGX_Crimson...) sont UNE même arme, donc un seul compteur ; les autres skins ont chacun le leur
+local function familleSkin(id)
+	id = tostring(id or "Stock")
+	return (string.sub(id, 1, 4) == "RGX_") and "RGX" or id
+end
 local CYL = Enum.PartType.Cylinder
 local Y90 = CFrame.Angles(0, math.rad(90), 0)
 
@@ -220,6 +226,7 @@ ReplicatedStorage:SetAttribute("NomJeu", CONFIG.NOM_JEU)
 ReplicatedStorage:SetAttribute("Config", HttpService:JSONEncode({
 	cadence = CONFIG.SHERIFF.CADENCE, recharge = CONFIG.SHERIFF.RECHARGE, balles = CONFIG.SHERIFF.BALLES,
 	portee = CONFIG.SHERIFF.PORTEE, couteau = CONFIG.COUTEAU.CADENCE, killsVictoire = CONFIG.KILLS_VICTOIRE,
+	dureeMatch = CONFIG.DUREE_MATCH, -- (2026-12-09) jauge du chrono en haut de l'écran
 	reapparition = CONFIG.REAPPARITION, vitesse = CONFIG.VITESSE,
 	balle = CONFIG.BALLE,
 }))
@@ -2552,6 +2559,12 @@ local function charger(joueur)
 	d.skins.Stock = true
 	if not SKIN_PAR_ID[d.skin or ""] or not d.skins[d.skin] then d.skin = "Stock" end
 	if type(d.reglages) ~= "string" then d.reglages = "" end
+	-- kills à vie par arme (2026-12-09) : { [famille de skin] = nombre }, jamais remis à 0
+	if type(d.killsArmes) ~= "table" then d.killsArmes = {} end
+	for k, v in pairs(d.killsArmes) do
+		local n = tonumber(v)
+		d.killsArmes[k] = (type(k) == "string" and n) and math.max(0, math.floor(n)) or nil
+	end
 	return d
 end
 
@@ -2655,6 +2668,7 @@ local function publier(joueur)
 	joueur:SetAttribute("MeilleureSuite", d.meilleureSuite)
 	joueur:SetAttribute("SuiteVictoires", d.suiteVictoires)
 	joueur:SetAttribute("KillStreakPersistant", d.seriePersistante or 0)
+	joueur:SetAttribute("KillsArmes", HttpService:JSONEncode(d.killsArmes or {}))
 	local ls = joueur:FindFirstChild("leaderstats")
 	local lv = ls and ls:FindFirstChild("Level")
 	if lv then lv.Value = d.niveau end
@@ -2759,12 +2773,15 @@ end
 local function publierScores()
 	local liste = {}
 	for _, s in pairs(scores) do
-		table.insert(liste, { n = s.nom, k = s.kills, m = s.morts, u = s.userId, s = s.serie or 0 }) -- s = série de kills en cours (badge sur les portraits)
+		table.insert(liste, { n = s.nom, k = s.kills, m = s.morts, u = s.userId, s = s.serie or 0, t = s.tKill or 0 }) -- s = série de kills en cours (badge sur les portraits)
 	end
+	-- même ordre que le classement final (finirMatch) : kills, puis moins de morts, puis le 1er à avoir atteint ce score
 	table.sort(liste, function(a, b)
 		if a.k ~= b.k then return a.k > b.k end
-		return a.m < b.m
+		if a.m ~= b.m then return a.m < b.m end
+		return a.t < b.t
 	end)
+	for _, e in ipairs(liste) do e.t = nil end
 	ReplicatedStorage:SetAttribute("Scores", HttpService:JSONEncode(liste))
 end
 
@@ -2980,9 +2997,12 @@ local function infliger(attaquant, cible, degats, zone, arme, point)
 	if not hum or hum.Health <= 0 then return false end
 	if os.clock() < (cible.protegeJusqua or 0) then return false end
 	if cible.joueur and cible.joueur:GetAttribute("Invincible") then return false end -- mode admin
+	if manche.verrou then return false end -- (2026-12-09) chrono fini : plus aucun dégât pendant le décompte des derniers kills
 	cible.derniereAttaque = { par = attaquant, tete = zone == "tete", arme = arme, t = os.clock(), point = point }
 	hum.Health = math.max(0, hum.Health - degats)
 	local tue = hum.Health <= 0
+	-- (2026-12-09) vrai si CE coup a tué : sinon la mort vient d'ailleurs (vide / hors map) et le fil des kills le dit
+	cible.derniereAttaque.tue = tue
 	if attaquant.joueur then
 		local tete = cible.modele:FindFirstChild("Head")
 		R.Touche:FireClient(attaquant.joueur, zone == "tete", tue, degats, point or (tete and tete.Position) or nil, arme)
@@ -3506,7 +3526,9 @@ local function exploserBaril(part, attaquant, arme, posAttaquant)
 					if c ~= attaquant and dist <= 24 then
 						local dmg = (dist <= 14) and 100 or math.floor(100 * math.clamp(1 - (dist - 14) / 12, 0.18, 1))
 						if dmg > 0 then
-							infliger(attaquant or c, c, dmg, "corps", arme or "Sheriff", centre)
+							-- (2026-12-09) la cause est le BARIL, quelle que soit l'arme qui l'a fait exploser (avant : un baril
+							-- déclenché au couteau affichait un kill au couteau dans le fil des kills)
+							infliger(attaquant or c, c, dmg, "corps", "Baril", centre)
 						end
 					end
 					-- 2. Propulsion directionnelle "Barrel-Jump" si encore vivant dans le rayon de souffle (<= 30 pour le déclencheur en vol rapide, <= 22 pour les autres)
@@ -4026,10 +4048,12 @@ end)
 -- 2026-12-09 (demande du user : « un finisher à CHAQUE élimination, court, style RGX, qui ne bloque jamais ») : tout
 -- kill d'un JOUEUR (Sheriff OU couteau) a son finisher, selon le skin de son Sheriff : Gaia (ailes « Wing_Left ») =
 -- floraison de cristal (inchangée), sinon « RGX » = désintégration numérique à la couleur du skin (~0,85 s).
+-- (2026-12-09 : aussi les kills au BARIL ; jamais si le corps est tombé hors de la map)
 local function lancerFinisher(fiche)
 	local att = fiche.derniereAttaque
 	local tueur = att and att.par
-	if not tueur or tueur == fiche or not tueur.joueur or (att.arme ~= "Sheriff" and att.arme ~= "Knife") or os.clock() - att.t > 1 then return end
+	if not tueur or tueur == fiche or not tueur.joueur or not att.tue or os.clock() - att.t > 1 then return end
+	if att.arme ~= "Sheriff" and att.arme ~= "Knife" and att.arme ~= "Baril" then return end
 	local outil = tueur.modele and tueur.modele:FindFirstChild("Sheriff")
 	if not outil then
 		local sac = tueur.joueur:FindFirstChildOfClass("Backpack")
@@ -4087,9 +4111,15 @@ surMort = function(fiche)
 	local att = fiche.derniereAttaque
 	local tueur = att and att.par
 	if tueur == fiche or (att and os.clock() - att.t > 10) then tueur = nil end
+	-- (2026-12-09) la VRAIE cause affichée : l'arme du coup qui a tué ("Sheriff", "Knife", "Baril") ; si la mort vient
+	-- d'ailleurs juste après un coup (tombé dans le vide, sorti de la map), le kill reste au dernier attaquant, cause "Vide"
+	local cause = att and (att.tue and att.arme or "Vide") or nil
 	if tueur and enCours then
 		local sk = scores[tueur.cle]
-		if sk then sk.kills += 1 end
+		if sk then
+			sk.kills += 1
+			sk.tKill = os.clock() -- égalité à la fin : devant, celui qui a atteint ce score le premier
+		end
 		tueur.serie = (tueur.serie or 0) + 1
 		if sk then sk.serie = tueur.serie end
 		if tueur.joueur then
@@ -4098,6 +4128,18 @@ surMort = function(fiche)
 			if dt then
 				dt.seriePersistante = (dt.seriePersistante or 0) + 1
 				tueur.joueur:SetAttribute("KillStreakPersistant", dt.seriePersistante)
+				-- KILLS À VIE de l'arme (2026-12-09) : chaque kill AU SHERIFF compte pour la famille de son skin (l'écran du
+				-- RGX l'affiche) ; sauvegardé, jamais remis à 0 (ni à la mort, ni en fin de partie)
+				if cause == "Sheriff" then
+					local sh = tueur.modele and tueur.modele:FindFirstChild("Sheriff")
+					if not sh then
+						local sac = tueur.joueur:FindFirstChildOfClass("Backpack")
+						sh = sac and sac:FindFirstChild("Sheriff")
+					end
+					local fam = familleSkin((sh and sh:GetAttribute("Skin")) or dt.skin)
+					dt.killsArmes[fam] = (dt.killsArmes[fam] or 0) + 1
+					tueur.joueur:SetAttribute("KillsArmes", HttpService:JSONEncode(dt.killsArmes))
+				end
 				sauvegarderAsync(tueur.joueur)
 			end
 			local gain = recompenserKill(tueur.joueur, att.tete, tueur.serie)
@@ -4116,7 +4158,7 @@ surMort = function(fiche)
 	end
 	if enCours then
 		-- 5e valeur = série du tueur (flamme « xN » à côté de son nom dans le fil des kills)
-		R.KillFeed:FireAllClients(tueur and tueur.nom or nil, fiche.nom, att and att.arme or nil, (tueur and att.tete) or false, tueur and tueur.serie or 0)
+		R.KillFeed:FireAllClients(tueur and tueur.nom or nil, fiche.nom, cause, (tueur and att.tete) or false, tueur and tueur.serie or 0)
 	end
 	if fiche.joueur then
 		local hrpT = tueur and tueur.modele:FindFirstChild("HumanoidRootPart")
@@ -4126,7 +4168,7 @@ surMort = function(fiche)
 	publierScores()
 	if enCours and tueur then
 		local sk = scores[tueur.cle]
-		if sk and sk.kills >= CONFIG.KILLS_VICTOIRE then task.defer(finirMatch) end
+		if sk and CONFIG.KILLS_VICTOIRE > 0 and sk.kills >= CONFIG.KILLS_VICTOIRE then task.defer(finirMatch) end
 	end
 	if fiche.bot then
 		task.delay(CONFIG.REAPPARITION_BOT, function()
@@ -5067,6 +5109,7 @@ end)
 local function demarrerMatch(carte)
 	manche.numero += 1
 	manche.carte = carte
+	manche.verrou = nil
 	scores = {}
 	ReplicatedStorage:SetAttribute("Carte", carte.nom)
 	appliquerLumiere(carte.lumiere)
@@ -5108,12 +5151,18 @@ finirMatch = function()
 	end
 	local liste = {}
 	for cle, s in pairs(scores) do
-		table.insert(liste, { cle = cle, nom = s.nom, kills = s.kills, morts = s.morts, bot = s.bot, userId = s.userId })
+		table.insert(liste, { cle = cle, nom = s.nom, kills = s.kills, morts = s.morts, bot = s.bot, userId = s.userId, t = s.tKill or 0 })
 	end
+	-- (2026-12-09) le plus de kills gagne ; égalité = moins de morts ; encore égal = le 1er à avoir atteint ce score
 	table.sort(liste, function(a, b)
 		if a.kills ~= b.kills then return a.kills > b.kills end
-		return a.morts < b.morts
+		if a.morts ~= b.morts then return a.morts < b.morts end
+		return a.t < b.t
 	end)
+	local departage -- comment une égalité en tête a été tranchée (affiché sur l'écran de fin)
+	if liste[1] and liste[2] and liste[1].kills > 0 and liste[1].kills == liste[2].kills then
+		departage = (liste[1].morts ~= liste[2].morts) and "morts" or "premier"
+	end
 	local gagnant = liste[1]
 	if gagnant and gagnant.kills == 0 then gagnant = nil end
 	local top = {}
@@ -5148,6 +5197,7 @@ finirMatch = function()
 			gagnant = gagnant and gagnant.nom or nil, killsGagnant = gagnant and gagnant.kills or 0,
 			top = top, rang = rang, pieces = pieces, xp = xp, duree = CONFIG.DUREE_FIN,
 			suite = d and d.suiteVictoires or 0, carte = manche.carte and manche.carte.nom or "",
+			departage = gagnant and departage or nil,
 		})
 	end
 end
@@ -5205,13 +5255,22 @@ task.spawn(function()
 			local c = publierVotes()
 			local gagnante = (c[1] > c[2] and 1) or (c[2] > c[1] and 2) or math.random(1, 2)
 			demarrerMatch(choixVote[gagnante])
-			local finMatch = CONFIG.DUREE_MATCH > 0 and (os.clock() + CONFIG.DUREE_MATCH) or math.huge -- sinon : jusqu'au 1er à KILLS_VICTOIRE
-			while os.clock() < finMatch and manche.etat == "Match" do
-				task.wait(0.25)
+			-- (2026-12-09) fin = l'heure « Fin » publiée au lancement (la même que le chrono de tous les clients)
+			local finServeur = ReplicatedStorage:GetAttribute("Fin") or 0
+			if CONFIG.DUREE_MATCH <= 0 or finServeur <= 0 then finServeur = math.huge end -- sans chrono : jusqu'au 1er à KILLS_VICTOIRE
+			while workspace:GetServerTimeNow() < finServeur and manche.etat == "Match" do
+				task.wait(0.1)
 				-- le match CONTINUE même si tout le monde est au menu (les bots jouent) ; il s'arrête seulement si le serveur est vide
 				if #Players:GetPlayers() == 0 then break end
 			end
-			if manche.etat == "Match" then finirMatch() end
+			if manche.etat == "Match" then
+				-- chrono fini : plus aucun dégât (verrou), puis on laisse passer les morts DÉJÀ en cours (l'événement Died
+				-- arrive juste après le coup) : un kill fait pile à la dernière seconde compte, rien après
+				manche.verrou = true
+				task.wait(0.15)
+				finirMatch()
+			end
+			manche.verrou = nil
 			task.wait(CONFIG.DUREE_FIN)
 			retourMenu()
 		end
