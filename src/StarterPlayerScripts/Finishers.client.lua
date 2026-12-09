@@ -17,6 +17,8 @@
 	« EAU » (Sheriff Water Gun) = LA BOULE D'EAU QUI ÉCLATE (2,6 s ; « GEYSER » 3,4 s à partir de 5 kills de série) :
 	  module ReplicatedStorage.FinisherEau (rework du 2026-12-09) ; l'ancienne bulle (section « EAU ») reste en secours.
 	« RGX » (tous les autres Sheriff) = DÉSINTÉGRATION NUMÉRIQUE « prestige », ~2,6 s en 5 temps : voir la section « RGX ».
+	« COUTEAU » (2026-12-09, TOUS les couteaux) = RAGDOLL FIGÉ PUIS COUPE HORIZONTALE (1,7 s) : module
+	  ReplicatedStorage.FinisherCouteau ; chez le tueur, ArenaJeu joue la coupe (GESTES.coupFinisher).
 	(2026-12-09 : un finisher à CHAQUE kill d'un joueur, au Sheriff, au couteau ou au baril.)
 ]]
 
@@ -1318,19 +1320,45 @@ local function demarrerEau(modele, impact, posTueur, tete, couleur, tueur, serie
 end
 
 ---------------------------------------------------------------------------
+-- « COUTEAU » (2026-12-09) : le finisher de TOUS les couteaux (ragdoll figé puis coupe horizontale), module
+-- ReplicatedStorage.FinisherCouteau, chargé dès le départ (son prêt au premier kill)
+---------------------------------------------------------------------------
+local COUTEAU = { module = nil, CACHE = 0.5 }
+task.defer(function()
+	local m = ReplicatedStorage:WaitForChild("FinisherCouteau", 15)
+	local ok, r = pcall(function() return m and require(m) end)
+	if COUTEAU.module == nil and ok and r then COUTEAU.module = r end
+end)
+local function demarrerCouteau(modele, impact, posTueur)
+	if COUTEAU.module == nil then
+		local m = ReplicatedStorage:FindFirstChild("FinisherCouteau")
+		local ok, r = pcall(function() return m and require(m) end)
+		COUTEAU.module = (ok and r) or false
+	end
+	local f = COUTEAU.module and COUTEAU.module.demarrer(modele, impact, posTueur, dossierEffets, #actifs)
+	if f then
+		table.insert(actifs, f)
+	else
+		task.delay(COUTEAU.CACHE, function() cacherCorps(modele) end)
+	end
+end
+
+---------------------------------------------------------------------------
 -- RÉCEPTION + BOUCLE
 ---------------------------------------------------------------------------
 remote.OnClientEvent:Connect(function(nom, modele, impact, posTueur, tete, couleur, tueur, serie)
-	if (nom ~= "Gaia" and nom ~= "RGX" and nom ~= "Eau") or typeof(modele) ~= "Instance" or not modele.Parent then return end
+	if (nom ~= "Gaia" and nom ~= "RGX" and nom ~= "Eau" and nom ~= "Couteau") or typeof(modele) ~= "Instance" or not modele.Parent then return end
 	local torse = torseDe(modele)
 	if not torse then return end
-	local tCache = (nom == "RGX" and RGX.CONFIRME) or (nom == "Eau" and ((EAU.module and EAU.module.eclat(serie)) or EAU.ECLAT)) or GAIA.ECLAT
+	local tCache = (nom == "RGX" and RGX.CONFIRME) or (nom == "Eau" and ((EAU.module and EAU.module.eclat(serie)) or EAU.ECLAT))
+		or (nom == "Couteau" and COUTEAU.CACHE) or GAIA.ECLAT
 	local loin = (camera.CFrame.Position - torse.Position).Magnitude > DISTANCE_MAX
 	if loin or #actifs >= MAX_EN_MEME_TEMPS then
 		task.delay(tCache, function() cacherCorps(modele) end)
 		return
 	end
-	local ok, err = pcall((nom == "RGX" and demarrerRGX) or (nom == "Eau" and demarrerEau) or demarrerGaia, modele, impact, posTueur, tete, couleur, tueur, serie)
+	local ok, err = pcall((nom == "RGX" and demarrerRGX) or (nom == "Eau" and demarrerEau) or (nom == "Couteau" and demarrerCouteau) or demarrerGaia,
+		modele, impact, posTueur, tete, couleur, tueur, serie)
 	if not ok then
 		warn("[SIX SHOTS] Finisher " .. nom .. " : " .. tostring(err))
 		task.delay(tCache, function() cacherCorps(modele) end)

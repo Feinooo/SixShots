@@ -14,8 +14,8 @@
 --    puis l'explosion MECHE secondes après (prédiction, barils voisins compris). L'annonce du serveur qui arrive
 --    ensuite est ignorée (déjà jouée) ; si elle ne vient jamais (le serveur n'a pas vu le baril touché), le baril
 --    réapparaît ;
---  * 3 sons bien distincts : le TIR (l'arme, joué ailleurs), l'IMPACT (« ting » de métal + résonance creuse du fût)
---    et l'EXPLOSION (3 couches dont le pic tombe à la 1re image : claquement, souffle grave, débris).
+--  * 3 sons bien distincts : le TIR (l'arme, joué ailleurs), l'IMPACT (« tonk » creux et court du fût) et
+--    l'EXPLOSION (un seul son rond dont l'attaque tombe à la 1re image) ; refaits le 2026-12-09, voir SONS.
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
@@ -33,22 +33,28 @@ local R = {
 	SECOUSSE_RAYON = 55,
 }
 
--- SONS (mesurés à l'AudioAnalyzer le 2026-12-09 : attaque = 1re image, aucun blanc au début) :
+-- SONS, refaits de zéro le 2026-12-09 (le user : « les sons des barils sont vraiment mauvais » -> « une explosion
+-- plus ronde, un impact profond mais doux, une attaque claire, une belle sensation de souffle, une résonance courte
+-- et maîtrisée, une décroissance naturelle, rien d'agressif, pas de son métallique ») : synthèse maison
+-- (audio/couteau_baril_sons.py), UN fichier complet par moment, attaque à la 1re image (aucun blanc au début) :
+--  impact    = « tonk » creux et court du fût touché (pas de tintement de métal)
+--  explosion = « thoum » rond + grondement (sur la même note : pas de battement) + corps + souffle + queue d'air,
+--              rien au-dessus de 4,8 kHz (c'est là qu'une explosion devient agressive)
+-- Volumes réglés au PlaybackLoudness : l'explosion garde la présence des 3 anciennes couches.
 --  vol = volume, vit = hauteur, var = petite variation de hauteur au hasard (pas toujours le même son),
 --  debut = s sautées au début, fin = s où le son s'éteint (fondu), debris = couche sautée si plusieurs barils
 --  explosent en même temps (pour ne pas saturer)
 local SONS = {
 	impact = {
-		{ id = "rbxassetid://93157546246483", vol = 0.9, vit = 1.0, var = 0.06 },            -- « ting » sec de balle sur métal (pic à 17 ms)
-		{ id = "rbxassetid://9118269934", vol = 0.42, vit = 0.8, var = 0.05, fin = 0.6 },     -- résonance creuse du fût (Pro Sound Effects, « Hollow Metal Hit »)
+		{ id = "rbxassetid://128011660259250", vol = 2.0, vit = 1.0, var = 0.05 },
 	},
 	explosion = {
-		{ id = "rbxassetid://120262852749960", vol = 1.15, vit = 1.0, var = 0.04 },          -- claquement + corps + queue claire (pic à la 1re image)
-		{ id = "rbxassetid://134825578212679", vol = 0.9, vit = 0.9, var = 0.04, fin = 1.6 }, -- souffle grave (73 % sous 120 Hz)
-		{ id = "rbxassetid://120212342534790", vol = 0.45, vit = 1.0, var = 0.05, debut = 0.04, debris = true }, -- débris qui retombent, roulement
+		{ id = "rbxassetid://86869356196180", vol = 2.0, vit = 1.0, var = 0.03 },
 	},
 }
--- (avant : un seul son, « Explosion Blast Impact Boom » 138533090376585, créé sur le serveur)
+-- (avant le 2026-12-09 : impact « ting » 93157546246483 + fût creux 9118269934 ; explosion en 3 couches
+-- 120262852749960 / 134825578212679 / 120212342534790 ; encore avant, « Explosion Blast Impact Boom »
+-- 138533090376585 joué par le serveur)
 
 M.REGLAGES = R
 
@@ -139,7 +145,8 @@ local function sonExplosion(centre)
 	local h = hote(centre, 6)
 	for _, c in ipairs(SONS.explosion) do
 		if not (c.debris and n >= 1) then
-			jouer(c, h, gain, 32, 900, 2 + 3 * proche, -7 * sourd, -2 - 22 * sourd)
+			-- (le son du 2026-12-09 est déjà riche en graves : +1 à +3 dB de près suffisent)
+			jouer(c, h, gain, 32, 900, 1 + 2 * proche, -7 * sourd, -2 - 20 * sourd)
 		end
 	end
 end

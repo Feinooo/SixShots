@@ -137,6 +137,10 @@ local SONS = {
 	-- aigus = baisse des aigus en dB (filtre), ex. -6 : un son moins perçant
 	-- frole = { id = "rbxassetid://...", volume = 0.6 } : son d'une balle qui passe tout près (vide pour l'instant)
 	kill = { ids = { "rbxassetid://126510074595652", "rbxassetid://92724668342418" }, volume = 0.8, vitesse = 1, fondu = 0.35, debut = 0 },
+	-- KILL AU COUTEAU (2026-12-09, le user : « un seul son de kill commun à tous les couteaux », « distinctif, court et
+	-- satisfaisant ») : synthèse maison (audio/couteau_baril_sons.py : kill_couteau) : la lame fend l'air, impact sourd
+	-- + claquement, anneau de lame (mi aigu = la note du finisher du couteau), petit « tk » de signature
+	killCouteau = { id = "rbxassetid://82749560327563", volume = 1.5, fondu = 0 },
 	-- PIÈCES (2026-12-07, le user : « change le son des coins, je veux un son full dopamine ») : « Retro Coin Collect -
 	-- Daily Sounds », son libre du Creator Store fabriqué de zéro (pas repris d'un autre jeu) :
 	--   piece    = le son entier (« ba-DING » 8-bit) : les 3 notes du passage de niveau
@@ -979,14 +983,22 @@ end
 -- Chaque N-ième kill d'une vie sonne TOUJOURS pareil (même fichier, même hauteur, aucun hasard) ; la série
 -- repart de 0 à la mort et à chaque nouveau perso (réapparition, retour au lobby).
 -- renvoie true si c'est l'ACE PROPRE AU SKIN qui a été joué (alors on ne rejoue pas la petite touche de kill du skin)
-local function jouerSonKill(auSheriff)
+local function jouerSonKill(auSheriff, auCouteau)
 	S.serieKills = (S.serieKills or 0) + 1
 	local n = S.serieKills
 	-- Série RGX = la série de sons de la PARTIE : remise à 0 à la mort, à chaque nouveau perso et en fin de partie
 	-- (2026-12-09 : elle ne suit plus KillStreakPersistant, qui passait d'une partie à l'autre). TOUS les kills la font
 	-- monter : au Sheriff, au couteau ou au baril
 	S.serieKillsRGX = (S.serieKillsRGX or 0) + 1
-	-- skin RGX ? (l'arme en main, sinon le Sheriff rangé dans le sac : un kill au couteau sonne comme le skin)
+	-- KILL AU COUTEAU (2026-12-09, le user : « tous les couteaux doivent utiliser exactement le même son de kill »,
+	-- « associé à la catégorie couteau, et non à un skin ») : toujours le même son (même fichier, même hauteur), quel
+	-- que soit le skin du Sheriff rangé (avant, un kill au couteau prenait la série RGX ou Water Gun du Sheriff) ; les
+	-- séries ci-dessus montent quand même (le kill suivant au Sheriff garde son rang)
+	if auCouteau then
+		jouerSon("killCouteau", nil, 1, 1)
+		return true
+	end
+	-- skin RGX ? (l'arme en main, sinon le Sheriff rangé dans le sac : un kill au baril sonne comme le skin)
 	local rgx = S.vue ~= nil and S.vue.type == "Sheriff" and S.vue.estRGX == true
 	if not rgx and not (S.vue and S.vue.type == "Sheriff") then
 		local perso, sac = joueur.Character, joueur:FindFirstChildOfClass("Backpack")
@@ -2212,7 +2224,7 @@ function iconeArme(parent, arme, x)
 		bloc(ic, 18, 0, 3, 10)             -- tige de la flèche
 		bloc(ic, 13.75, 9.25, 7, 3, 45)    -- pointe (gauche)
 		bloc(ic, 18.25, 9.25, 7, 3, -45)   -- pointe (droite)
-	elseif arme == "Knife" then
+	elseif arme == "Knife" or arme == "KnifeFinisher" then
 		-- COUTEAU REDESSINÉ (2026-12-07, le user : « petit mauvais affichage ») : pommeau, manche, garde, puis une
 		-- vraie LAME de couteau : dos droit qui redescend un peu vers la pointe, tranchant qui remonte vers elle.
 		-- Elle est faite de 2 bandes l'une sur l'autre, coupées à la hauteur de la pointe ; chaque bande est un
@@ -2233,6 +2245,10 @@ function iconeArme(parent, arme, x)
 		end
 		cadre(bande(3, 3), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(8.355, 10.075), Size = UDim2.fromOffset(40, 20), Rotation = 30.96, BackgroundColor3 = B, ZIndex = 3 })  -- dos
 		cadre(bande(6, 4), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(7.439, -7.138), Size = UDim2.fromOffset(40, 20), Rotation = -23.96, BackgroundColor3 = B, ZIndex = 3 }) -- tranchant
+		if arme == "KnifeFinisher" then
+			-- FINISHER DU COUTEAU (2026-12-09) : un trait de coupe horizontal bleu clair en travers de la lame
+			cadre(ic, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(21, 6.5), Size = UDim2.fromOffset(19, 2), BackgroundColor3 = Color3.fromRGB(150, 225, 255), ZIndex = 5 })
+		end
 	else
 		bloc(ic, 11, 3, 19, 3)              -- canon
 		bloc(ic, 7, 2, 9, 7, 0, 2)          -- barillet
@@ -5898,9 +5914,10 @@ RE.Touche.OnClientEvent:Connect(function(tete, tue, degats, point, arme)
 		S.secousse = math.max(S.secousse, 0.7)
 	end
 	-- headshot = « ding », sinon « tock » ; si ça tue, le carillon du kill s'ajoute par-dessus
-	jouerSon(tete and "tete" or "touche")
+	-- (couteau qui tue : son son de kill SEUL, il a déjà son impact : un seul son par kill)
+	if not (tue and arme == "Knife") then jouerSon(tete and "tete" or "touche") end
 	if tue then
-		jouerSonKill()
+		jouerSonKill(false, arme == "Knife")
 		if arme == "Knife" then S.boostCouteau = os.clock() + BOOST_COUTEAU.DUREE end -- petit boost de vitesse
 		-- KILL : coup de recul satisfaisant (caméra qui claque vers le haut, petit zoom, l'arme rue)
 		S.killPunch = 1
@@ -5926,6 +5943,43 @@ RE.Kill.OnClientEvent:Connect(function(victime, tete, gain, serie, position)
 end)
 
 RE.KillFeed.OnClientEvent:Connect(ajouterKillFeed)
+
+-- FINISHER DU COUTEAU (2026-12-09) : notre kill au couteau -> 0,30 s après (le corps de la victime est figé, voir
+-- ReplicatedStorage.FinisherCouteau), la coupe HORIZONTALE (GESTES.coupFinisher) ; sa lame passe le milieu de l'écran
+-- à 0,50 s, quand le corps est coupé. Jamais si on a refrappé, changé d'arme ou qu'un geste bloque entre-temps : rien
+-- n'est bloqué, et un clic pendant la coupe la remplace aussitôt (fondu depuis la pose en cours).
+task.spawn(function()
+	local r = dossierRemotes:WaitForChild("Finisher", 30)
+	if not r then return end
+	r.OnClientEvent:Connect(function(nom, modele, _, _, _, _, tueur)
+		if nom ~= "Couteau" or tueur ~= joueur then return end
+		local recu = os.clock()
+		task.delay(0.30, function()
+			if S.mort or not S.outil or S.outil.Name ~= "Knife" or not S.vue or S.vue.type ~= "Knife" then return end
+			if (S.dernierCouteau or 0) > recu or gesteBloque() then return end
+			local t = os.clock()
+			S.coupDepart = S.coupDebut and S.coupActuel or nil
+			S.coupDebut = t
+			S.coupGel = nil
+			S.inspectDebut = nil
+			if S.geste and (S.geste.def.annulable or S.geste.def.coupable) then S.geste.annuleA = S.geste.annuleA or t end
+			S.numCoup = 3 -- (COUPS_COUTEAU[3] = GESTES.coupFinisher)
+			S.coupSons = {}
+			-- HAUTEUR : le corps ne peut se séparer qu'à la taille (pièces R15) -> c'est la LAME qui vient à la taille, à
+			-- l'écran (mesuré en jeu : à 5 studs la taille du corps affaissé est à 80 % de la hauteur de l'écran, la main
+			-- de la coupe à 57 %). Le module du finisher a posé sur le corps le point de la coupe ; 1 unité de piste en
+			-- hauteur = 12,5 % de l'écran à ce moment-là (mesuré en jeu) et le milieu de la lame passe 3 % au-dessus de
+			-- la main. Limité pour garder la main dans l'écran.
+			S.coupDecalY = 0
+			local pc = typeof(modele) == "Instance" and modele:GetAttribute("CoupeCouteau")
+			if typeof(pc) == "Vector3" then
+				local cam = workspace.CurrentCamera
+				local p, devant = cam:WorldToViewportPoint(pc)
+				if devant then S.coupDecalY = math.clamp((0.565 - (p.Y / cam.ViewportSize.Y + 0.03)) / 0.125, -2.4, 0.6) end
+			end
+		end)
+	end)
+end)
 
 RE.Message.OnClientEvent:Connect(function(msg)
 	apparaitre(UI.bandeau, msg, 2.5, THEME.accent)
@@ -6621,6 +6675,11 @@ local GESTES = {
 	-- l'inspection part à 0,75 s (inspectApres, en s).
 	sortieCouteau = {
 		duree = 1.56 / 1.4, vitessePiste = 1.4, bloque = 0.16, coupable = true, brasSuit = true, inspectApres = 0.75,
+		-- (2026-12-09, le user : « je ne veux plus voir le bras revenir artificiellement à sa position ») : l'avant-bras
+		-- quitte la main et rejoint sa place PENDANT que la main rattrape et cale le couteau (rattrapé à 51 %, calé à
+		-- 76 %) : un seul mouvement. Avant, il restait lié à la main jusqu'à 84 % puis se recalait seul, la main déjà
+		-- immobile (mesuré en jeu : l'avant-bras tournait encore de ~17° pendant les 0,18 dernières secondes).
+		brasFin = { 0.50, 0.78 },
 		piste = PISTE_SORTIE_COUTEAU,
 		-- (moments avancés de 13 ms : mesuré en jeu, un son part une image après son moment)
 		sons = { -- { moment (s depuis l'appui), son, volume, hauteur }
@@ -6753,6 +6812,61 @@ local GESTES = {
 	-- et swish de lame au même instant que dans le clip (SONS.coupSwish ; moments avancés de 13 ms comme la sortie)
 	coupClip1 = { duree = 0.78, piste = PISTE_COUP_1, pisteG = PISTE_GAUCHE_COUP_1, sons = { { 0.187, "coupSwish", 1, 1 } } },
 	coupClip2 = { duree = 0.78, piste = PISTE_COUP_2, pisteG = PISTE_GAUCHE_COUP_2, fondu = 0.05, sons = { { 0.189, "coupSwish", 1, 1 } } },
+	-- FINISHER DU COUTEAU (2026-12-09, le user : « une coupe horizontale, et non verticale », « un mouvement naturel,
+	-- précis et satisfaisant ») : le corps de la victime est figé (ReplicatedStorage.FinisherCouteau) et, 0,30 s après
+	-- le kill, on fait UNE coupe horizontale EN REVERS, de la gauche vers la droite : le coup qui a tué finit en bas à
+	-- gauche, la main remonte à gauche (lame à plat, le fil devant), balaie l'écran à mi-hauteur (la lame passe le
+	-- milieu à 0,20 s = le moment où le corps est coupé), accompagne le mouvement à droite, puis revient au repos en
+	-- ramenant la lame par l'avant (jamais vers la caméra). Clés = { moment s, x, y, z (décalage de la main, mêmes
+	-- unités que les autres coups), direction de la lame en degrés autour de la verticale (0 = vers la gauche comme au
+	-- repos, -90 = droit devant, -180 = vers la droite), pente de la lame, repos (1 = orientation de repos, 0 = lame à
+	-- plat) }. Tout est relié en courbes douces (Catmull-Rom), échantillonné à 120 i/s et lu comme les pistes des coups
+	-- 1 et 2. Pas de son ici : la coupe est dans le son du finisher (sinon on l'entendrait deux fois).
+	coupFinisher = (function()
+		local D0 = COUTEAU_DIR.Unit
+		local E0 = Vector3.new(0.144, -0.8163, 0.5594).Unit -- fil de la lame au repos (2e colonne de COUTEAU_ROT)
+		local versRepos = CFrame.fromMatrix(Vector3.zero, D0, E0, D0:Cross(E0)):Inverse()
+		-- (2026-12-09, mesuré en jeu sur la 1re version : la main balayait à mi-hauteur de l'écran, au-dessus de la taille
+		-- de la victime, et la lame pointait droit devant au milieu (vue de bout, cachée par la main) -> la main passe
+		-- plus bas (à hauteur de taille vers 4-8 studs) et la lame reste penchée vers la gauche au milieu (-35° : à -60°,
+		-- vue en raccourci, l'avant-bras la cachait encore) : on la voit balayer l'écran, sa pointe derrière la main)
+		local CLES = {
+			{ 0.00, 0, 0, 0, -3, -0.2, 1 },
+			{ 0.10, -2.4, 0.55, -0.3, 12, 0.06, 0 },
+			{ 0.15, -1.8, 0.75, -1.0, -5, 0.03, 0 },
+			{ 0.20, -0.7, 0.8, -1.7, -35, 0, 0 },
+			{ 0.25, 0.4, 0.72, -1.4, -100, -0.02, 0 },
+			{ 0.31, 1.0, 0.55, -0.6, -150, -0.05, 0 },
+			{ 0.42, 0.9, 0.45, -0.35, -160, -0.08, 0 },
+			{ 0.56, 0.6, 0.25, -0.5, -110, -0.12, 0.1 },
+			{ 0.68, 0.25, 0.08, -0.25, -45, -0.16, 0.5 },
+			{ 0.80, 0, 0, 0, -3, -0.2, 1 },
+		}
+		local n = #CLES
+		local piste = {}
+		for i = 0, 96 do
+			local tau = i / 120
+			local j = 1
+			while j < n - 1 and tau > CLES[j + 1][1] do j += 1 end
+			local a, b = CLES[j], CLES[j + 1]
+			local avant, apres = CLES[math.max(1, j - 1)], CLES[math.min(n, j + 2)]
+			local u = math.clamp((tau - a[1]) / (b[1] - a[1]), 0, 1)
+			local v = {}
+			for k = 2, 7 do
+				local p0, p1, p2, p3 = avant[k], a[k], b[k], apres[k]
+				v[k] = 0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u * u * u)
+			end
+			local angle = math.rad(v[5])
+			local d = Vector3.new(-math.cos(angle), v[6], math.sin(angle)).Unit
+			local e = Vector3.new(-d.Z, -0.15, d.X)
+			e = (e - d * e:Dot(d)).Unit
+			local aPlat = CFrame.fromMatrix(Vector3.zero, d, e, d:Cross(e)) * versRepos
+			local cf = CFrame.new(v[2], v[3], v[4]) * aPlat:Lerp(CFrame.identity, math.clamp(v[7], 0, 1))
+			table.insert(piste, { t = tau, arme = cf, main = cf })
+		end
+		-- (decalY : moments où le décalage en hauteur vers la taille de la victime arrive puis repart, voir S.coupDecalY)
+		return { duree = 0.80, piste = piste, fondu = 0.09, brasFin = { 0.56, 0.76 }, decalY = { 0.04, 0.12, 0.42, 0.70 } }
+	end)(),
 	attenteCouteauRoule = {
 		duree = 1.2, bloque = 0, annulable = true,
 		roule = { debut = 0.2, fin = 0.8, tours = 1 },
@@ -6765,7 +6879,7 @@ local GESTES = {
 	},
 }
 -- les 4 coups de couteau joués à la suite au clic gauche (S.numCoup : 1 = A, 2 = B, 3 = C, 4 = D)
-local COUPS_COUTEAU = { GESTES.coupClip1, GESTES.coupClip2 }
+local COUPS_COUTEAU = { GESTES.coupClip1, GESTES.coupClip2, GESTES.coupFinisher } -- (3 = la coupe du finisher)
 
 jouerGeste = function(nom, debut)
 	local def = GESTES[nom]
@@ -7377,7 +7491,15 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	local poidsMainArme = 0 -- 1 = le bras droit tourne avec le gun (inspection), 0 = coude fixe
 	-- geste « bras qui suit » (lancer / inspection du couteau) : tout l'avant-bras bouge avec la main, comme un vrai bras
 	if g and g.def.brasSuit and pG then
-		poidsMainArme = math.clamp(pG / 0.12, 0, 1) * math.clamp((1 - pG) / 0.16, 0, 1)
+		if g.def.brasFin then
+			-- (2026-12-09) le bras rejoint sa place PENDANT que la main finit son geste (voir sortieCouteau.brasFin)
+			poidsMainArme = math.clamp(pG / 0.12, 0, 1) * (1 - doux(seg(pG, g.def.brasFin[1], g.def.brasFin[2])))
+		else
+			poidsMainArme = math.clamp(pG / 0.12, 0, 1) * math.clamp((1 - pG) / 0.16, 0, 1)
+		end
+		-- geste coupé (on frappe pendant la sortie) : le bras se libère avec le même fondu que la main (0,15 s) au
+		-- lieu de sauter d'un coup à la fin du fondu
+		if g.annuleA then poidsMainArme *= 1 - math.clamp((t - g.annuleA) / 0.15, 0, 1) end
 	end
 	if S.rechargeDebut and vue.type == "Sheriff" then
 		-- RECHARGE : coup de poignet sec à gauche -> le barillet jaillit sur le côté,
@@ -7451,6 +7573,11 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			if defCoup.piste then
 				-- trajectoire relevée image par image sur le clip du user, rejouée telle quelle
 				coup = (lirePiste(defCoup.piste, tc))
+				-- (finisher du couteau) la coupe passe à la hauteur de la taille de la victime à l'écran
+				if defCoup.decalY and S.coupDecalY then
+					local k = defCoup.decalY
+					coup = CFrame.new(0, S.coupDecalY * doux(seg(tc, k[1], k[2])) * (1 - doux(seg(tc, k[3], k[4]))), 0) * coup
+				end
 			else
 				coup = poseCles(defCoup.droite, p)
 			end
@@ -7474,7 +7601,9 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			end
 			if defCoup.piste then
 				-- l'avant-bras rejoint vite la direction du clip (vers l'épaule) et revient au repos pendant le retour
-				poidsBrasCoup = math.clamp(tc / 0.03, 0, 1) * (1 - doux(seg(tc, 0.6, 0.75)))
+				-- (brasFin : moments où l'avant-bras revient au repos, 0,6 -> 0,75 s par défaut)
+				poidsBrasCoup = math.clamp(tc / 0.03, 0, 1)
+					* (1 - doux(seg(tc, defCoup.brasFin and defCoup.brasFin[1] or 0.6, defCoup.brasFin and defCoup.brasFin[2] or 0.75)))
 			else
 				poidsBrasCoup = math.clamp(p / 0.12, 0, 1) * math.clamp((1 - p) / 0.15, 0, 1)
 			end

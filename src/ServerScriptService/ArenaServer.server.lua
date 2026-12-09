@@ -70,7 +70,11 @@ local CONFIG = {
 	--  VUE_3D_DOT     : cône 3D par rapport au regard caméra (0.45 ≈ ±63° : ne touche que ce que tu regardes devant toi)
 	--  RAYON_BALAYAGE : largeur latérale du volume devant le viseur (studs)
 	--  CADENCE        : délai minimal entre deux coups (s)
-	COUTEAU = { DEGATS = 50, PORTEE = 15.0, PRES = 2.6, HAUTEUR = 9.5, CONE_DOT = 0.55, VUE_3D_DOT = 0.45, RAYON_BALAYAGE = 3.2, CADENCE = 0.48 },
+	--  LARGE          : distance max (studs) où l'arc frontal large (CONE_DOT) touche ; plus loin, seul le volume
+	--                   étroit devant le viseur (RAYON_BALAYAGE) touche
+	-- (2026-12-09, le user : « portée un peu trop importante, la réduire légèrement », « aucun coup qui touche un
+	-- joueur situé trop loin ») : PORTEE 15 -> 12, RAYON_BALAYAGE 3.2 -> 2.8, arc large limité à 7 studs
+	COUTEAU = { DEGATS = 50, PORTEE = 12.0, PRES = 2.6, HAUTEUR = 9.5, CONE_DOT = 0.55, LARGE = 7.0, VUE_3D_DOT = 0.45, RAYON_BALAYAGE = 2.8, CADENCE = 0.48 },
 	-- balles physiques (voir « BALLES PHYSIQUES ») : vitesse en studs/s, GRAVITE = part de workspace.Gravity, DUREE en s,
 	-- RICOCHET_ANGLE en degrés (angle rasant max), PENETRATION = épaisseur × dureté que la balle peut traverser,
 	-- FROLEMENT = distance (studs) à la tête sous laquelle une balle qui passe « frôle » un joueur
@@ -3754,7 +3758,7 @@ local function coupCouteau(fiche, direction, base, posClient)
 						-- Uniquement ce que tu vois DEVANT TOI (jamais dans le dos, jamais hors champ sur le côté)
 						local devant = proj > 0 and dot3D >= C.VUE_3D_DOT
 						local dansArc = (mag <= C.PRES and dotPlat >= 0.25)
-							or (dotPlat >= C.CONE_DOT)
+							or (dotPlat >= C.CONE_DOT and mag <= C.LARGE)
 							or (proj >= 0.2 and proj <= C.PORTEE + 0.5 and distLat <= C.RAYON_BALAYAGE and dotPlat >= 0.45)
 						if devant and dansArc and ligneLibreCouteau(orig, pos) then
 							local score = mag - dot3D * 6.0
@@ -3954,15 +3958,22 @@ local function lancerFinisher(fiche)
 	local tueur = att and att.par
 	if not tueur or tueur == fiche or not tueur.joueur or not att.tue or os.clock() - att.t > 1 then return end
 	if att.arme ~= "Sheriff" and att.arme ~= "Knife" and att.arme ~= "Baril" then return end
-	local outil = tueur.modele and tueur.modele:FindFirstChild("Sheriff")
-	if not outil then
-		local sac = tueur.joueur:FindFirstChildOfClass("Backpack")
-		outil = sac and sac:FindFirstChild("Sheriff")
+	local nom, couleur
+	if att.arme == "Knife" then
+		-- (2026-12-09) COUTEAU : son propre finisher, le même pour TOUS les couteaux (ragdoll figé puis coupe
+		-- horizontale : ReplicatedStorage.FinisherCouteau), quel que soit le skin du Sheriff
+		nom = "Couteau"
+	else
+		local outil = tueur.modele and tueur.modele:FindFirstChild("Sheriff")
+		if not outil then
+			local sac = tueur.joueur:FindFirstChildOfClass("Backpack")
+			outil = sac and sac:FindFirstChild("Sheriff")
+		end
+		if not outil then return end
+		-- (Water Gun = l'arme a un réservoir « Reservoir_Verre_G » : finisher « Eau », bulle d'eau qui éclate)
+		nom = outil:FindFirstChild("Wing_Left", true) and "Gaia" or (outil:FindFirstChild("Reservoir_Verre_G", true) and "Eau") or "RGX"
+		couleur = outil:GetAttribute("AccentRGX")
 	end
-	if not outil then return end
-	-- (Water Gun = l'arme a un réservoir « Reservoir_Verre_G » : finisher « Eau », bulle d'eau qui éclate)
-	local nom = outil:FindFirstChild("Wing_Left", true) and "Gaia" or (outil:FindFirstChild("Reservoir_Verre_G", true) and "Eau") or "RGX"
-	local couleur = outil:GetAttribute("AccentRGX")
 	local modele = fiche.modele
 	if not (modele and modele.Parent) then return end
 	for _, d in ipairs(modele:GetDescendants()) do
@@ -3979,6 +3990,7 @@ local function lancerFinisher(fiche)
 	-- (8e valeur : la série de kills du tueur, CE kill compris -> finisher spécial du Water Gun à partir de 5)
 	R.Finisher:FireAllClients(nom, modele, att.point, hrpT and hrpT.Position or nil, att.tete == true,
 		typeof(couleur) == "Color3" and couleur or nil, tueur.joueur, (tueur.serie or 0) + 1)
+	return nom
 end
 
 surMort = function(fiche)
@@ -3986,7 +3998,7 @@ surMort = function(fiche)
 	fiche.mort = true
 	combattants[fiche.modele] = nil
 	pcall(figerArme, fiche.modele)
-	pcall(lancerFinisher, fiche)
+	local finisherOk, finisher = pcall(lancerFinisher, fiche)
 	if fiche.mannequin then
 		-- MANNEQUIN (mode admin) : pas de score ni de kill feed, il réapparaît à la même place 2 s après
 		local cf = fiche.mannequin
@@ -4015,6 +4027,9 @@ surMort = function(fiche)
 	-- (2026-12-09) la VRAIE cause affichée : l'arme du coup qui a tué ("Sheriff", "Knife", "Baril") ; si la mort vient
 	-- d'ailleurs juste après un coup (tombé dans le vide, sorti de la map), le kill reste au dernier attaquant, cause "Vide"
 	local cause = att and (att.tue and att.arme or "Vide") or nil
+	-- (2026-12-09) kill au couteau AVEC son finisher (coupe horizontale) : « KnifeFinisher » (icône du couteau + trait
+	-- de coupe) ; sans finisher (le tueur est un bot...) : « Knife », l'élimination classique au couteau
+	if cause == "Knife" and finisherOk and finisher == "Couteau" then cause = "KnifeFinisher" end
 	if tueur and enCours then
 		local sk = scores[tueur.cle]
 		if sk then
