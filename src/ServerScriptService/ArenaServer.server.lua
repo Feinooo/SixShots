@@ -4010,16 +4010,21 @@ pcall(function()
 	end
 end)
 
+-- 2026-12-09 (demande du user : « un finisher à CHAQUE élimination, court, style RGX, qui ne bloque jamais ») : tout
+-- kill d'un JOUEUR (Sheriff OU couteau) a son finisher, selon le skin de son Sheriff : Gaia (ailes « Wing_Left ») =
+-- floraison de cristal (inchangée), sinon « RGX » = désintégration numérique à la couleur du skin (~0,85 s).
 local function lancerFinisher(fiche)
 	local att = fiche.derniereAttaque
 	local tueur = att and att.par
-	if not tueur or tueur == fiche or not tueur.joueur or att.arme ~= "Sheriff" or os.clock() - att.t > 1 then return end
+	if not tueur or tueur == fiche or not tueur.joueur or (att.arme ~= "Sheriff" and att.arme ~= "Knife") or os.clock() - att.t > 1 then return end
 	local outil = tueur.modele and tueur.modele:FindFirstChild("Sheriff")
 	if not outil then
 		local sac = tueur.joueur:FindFirstChildOfClass("Backpack")
 		outil = sac and sac:FindFirstChild("Sheriff")
 	end
-	if not (outil and outil:FindFirstChild("Wing_Left", true)) then return end
+	if not outil then return end
+	local nom = outil:FindFirstChild("Wing_Left", true) and "Gaia" or "RGX"
+	local couleur = outil:GetAttribute("AccentRGX")
 	local modele = fiche.modele
 	if not (modele and modele.Parent) then return end
 	for _, d in ipairs(modele:GetDescendants()) do
@@ -4033,7 +4038,8 @@ local function lancerFinisher(fiche)
 		end
 	end
 	local hrpT = tueur.modele and tueur.modele:FindFirstChild("HumanoidRootPart")
-	R.Finisher:FireAllClients("Gaia", modele, att.point, hrpT and hrpT.Position or nil, att.tete == true)
+	R.Finisher:FireAllClients(nom, modele, att.point, hrpT and hrpT.Position or nil, att.tete == true,
+		typeof(couleur) == "Color3" and couleur or nil, tueur.joueur)
 end
 
 surMort = function(fiche)

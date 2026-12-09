@@ -61,6 +61,11 @@ Notions clés :
 11. **12-09 : sons et murs** (commit 86ba4a9) :
    - crescendo de kills RGX remis en **V1** (la V2 « carillon » lui plaisait moins ; ids V2 notés en commentaire dans `RGX_CUSTOM`) ;
    - **un perso collé derrière un mur n'est plus ni visible ni touchable** (voir la règle « Murs » en §5).
+12. **12-09 : kills, finisher, couteau** :
+   - **série de kills RGX** : tous les kills la font monter (Sheriff **et** couteau), paliers 1 → 5 (5 = son « Ace ») puis variantes au-delà (6-9 un peu plus aigus, retour au son normal tous les 5 kills). Remise à 0 à la mort (règle de `KillStreakPersistant`). `jouerKillRGX` dans `AnimsSkins`, `jouerSonKill` dans ClientJeu ;
+   - **finisher « RGX » à chaque kill** (Sheriff non Gaia et couteau) : désintégration en voxels néon à la couleur du skin du tueur, 0,85 s, purement visuel, ne bloque rien (`demarrerRGX` / `majRGX` dans `Finishers`). Le Gaia garde son finisher. Le tueur n'entend pas les petits sons du finisher (il a déjà le son de kill) ;
+   - **prise en main du Gaia** (`sortieSheriff`) inchangée, et **reprise par tous les Sheriff RGX** (à sa demande). `sortieSheriffRGX` reste dans `GESTES` pour revenir en arrière ;
+   - **couteau plus rapide** : sortie ×1,4 (`vitessePiste`), utilisable après 0,16 s ; rangement 0,10 s et départ 0,05 s (le Sheriff garde 0,15 s et 0,08 s) ; inspection (T) 3,2 s → 2,0 s ; T pendant la sortie enchaîne l'inspection à 0,75 s au lieu d'être ignoré ; T en pleine inspection ne la relance plus (pas de saut).
 
 L'historique complet est dans `git log` (plus de 200 commits). La mémoire détaillée de Claude (plus de 100 Ko, commit par commit) existe côté Claude : demande au user ou à Claude de t'en extraire un passage précis si tu en as besoin.
 
@@ -129,6 +134,8 @@ L'historique complet est dans `git log` (plus de 200 commits). La mémoire déta
 - Les 6 autres maps sont encore générées par code ; la suite logique est de les refaire dans la même DA que l'Arcade (une couleur de map, 60 % neutre / 30 % couleur / 10 % accents).
 - Les skins des bots : il fera modéliser un skin dédié plus tard.
 - Le user doit écouter le retour aux sons de kill RGX V1 et tester les murs en vraie partie (Port Cargo surtout).
+- Le user doit tester en vraie partie le finisher RGX, la série de kills 1 → 5+ et le couteau plus rapide (12-09).
+- Mode admin : tuer un mannequin fait monter la série RGX côté client sans la compter côté serveur (sans gravité, remis à 0 à la mort).
 - `ClientJeu` est à la limite de **200 variables locales** du chunk principal : n'ajoute plus de `local` au niveau du fichier, utilise un bloc `do ... end` ou des locales dans une fonction.
 
 ## 10. Avant de commencer (checklist)

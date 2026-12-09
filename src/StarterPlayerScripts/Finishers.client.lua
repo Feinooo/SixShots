@@ -60,6 +60,7 @@ local ID = {
 	CARILLON = "rbxassetid://97831431233822",
 	WHOOSH = "rbxassetid://9125517884",
 	CLUNK = "rbxassetid://9125626478",
+	RGX_TIC = "rbxassetid://99779642647996", -- RGX_Sheriff_KillTick (son RGX du jeu, compte du créateur)
 }
 -- t = secondes depuis le kill, vol, vit = hauteur, debut = secondes sautées au début, duree = coupé en douceur après
 local SONS_GAIA = {
@@ -646,21 +647,183 @@ local function majGaia(f, t, dt)
 end
 
 ---------------------------------------------------------------------------
--- RÉCEPTION + BOUCLE
+-- « RGX » (2026-12-09, demande du user : un finisher à CHAQUE kill, court, futuriste, qui ne bloque jamais le jeu)
+-- = DÉSINTÉGRATION NUMÉRIQUE, à la couleur du skin du tueur (vert par défaut) :
+--   0.00 s  le corps s'allume : remplissage néon + contour blanc qui scintille (glitch), petit flash de lumière
+--   0.04 s  une ligne de balayage néon monte des pieds à la tête (0,28 s) : chaque pièce qu'elle passe se défait en
+--           voxels néon (couleur du skin + quelques blancs) qui s'envolent en tournant et rétrécissent
+--   0.34 s  CONFIRMATION : flash blanc au torse, onde au sol, colonne de lumière fine
+--   0.85 s  tout a disparu
+-- Purement visuel et local (rien ne bloque les tirs ni le joueur). Le TUEUR entend déjà le son de kill RGX de son
+-- skin : les petits sons 3D du finisher ne sont joués que chez les autres (jamais deux sons de kill superposés).
 ---------------------------------------------------------------------------
-remote.OnClientEvent:Connect(function(nom, modele, impact, posTueur, tete)
-	if nom ~= "Gaia" or typeof(modele) ~= "Instance" or not modele.Parent then return end
+local RGX = { BALAYAGE = { 0.04, 0.32 }, CONFIRME = 0.34, FIN = 0.85, MAX_VOXELS = 44, VERT = Color3.fromRGB(43, 255, 110) }
+local SONS_RGX = {
+	{ t = 0.00, id = ID.RGX_TIC, vol = 0.34, vit = 0.85, duree = 0.4 },
+	{ t = 0.04, id = ID.WHOOSH, vol = 0.16, vit = 1.7, duree = 0.35 },
+	{ t = 0.34, id = ID.CLUNK, vol = 0.20, vit = 1.35, duree = 0.45 },
+}
+local VERTICAL = CFrame.Angles(0, 0, math.pi / 2) -- un cylindre Roblox est couché sur X : on le met debout sur Y
+
+local function voxelRGX(f, e, t)
+	if #f.voxels >= RGX.MAX_VOXELS then return end
+	local p = e.p
+	local h = p.Size * 0.5
+	local pos = p.CFrame * Vector3.new(hasard(-h.X, h.X), hasard(-h.Y, h.Y), hasard(-h.Z, h.Z))
+	local blanc = math.random() < 0.22
+	local c = nouvellePiece("Part", Vector3.one * hasard(0.16, 0.34), CFrame.new(pos), blanc and Color3.new(1, 1, 1) or f.acc, Enum.Material.Neon, f.dossier)
+	local dir = pos - f.centre
+	dir = Vector3.new(dir.X, 0, dir.Z)
+	dir = dir.Magnitude > 0.05 and dir.Unit or directionHasard()
+	table.insert(f.voxels, {
+		p = c, pos = pos, taille = c.Size, t0 = t, vie = hasard(0.28, 0.46),
+		v = dir * hasard(3, 7.5) + f.dirBalle * hasard(1, 3) + Vector3.new(0, hasard(3.5, 8.5), 0),
+		axe = directionHasard(), w = hasard(6, 15), rot = CFrame.Angles(hasard(0, 3), hasard(0, 3), hasard(0, 3)),
+	})
+end
+
+local function majRGX(f, t, dt)
+	if f.entendu then
+		while SONS_RGX[f.sons] and t >= SONS_RGX[f.sons].t do
+			jouerSon(f.hote, SONS_RGX[f.sons], f.volume)
+			f.sons += 1
+		end
+	end
+	-- contour : flash plein puis scintillement numérique (1 image sur 2 plus transparente)
+	local clignote = (math.floor(t * 34) % 2 == 0) and 0 or 0.3
+	f.contour.FillTransparency = math.clamp(0.08 + 0.5 * seg(t, 0, 0.1) + clignote * seg(t, 0.08, 0.2), 0, 1)
+	f.contour.OutlineTransparency = seg(t, RGX.CONFIRME - 0.06, RGX.CONFIRME + 0.06)
+	-- ligne de balayage qui monte
+	local u = seg(t, RGX.BALAYAGE[1], RGX.BALAYAGE[2])
+	local y = f.bas + (f.haut - f.bas) * out3(u)
+	f.scan.CFrame = CFrame.new(f.centre.X, y, f.centre.Z) * VERTICAL
+	f.scan.Transparency = (t < RGX.BALAYAGE[1] or t > RGX.BALAYAGE[2] + 0.04) and 1 or 0.25
+	-- chaque pièce passée par le balayage se défait en voxels
+	for _, e in ipairs(f.pieces) do
+		if not e.fait and t >= e.tCache then
+			e.fait = true
+			for _ = 1, e.nVox do voxelRGX(f, e, t) end
+			cacherPiece(e.p)
+		end
+	end
+	-- confirmation
+	if t >= RGX.CONFIRME and not f.confirme then
+		f.confirme = true
+		f.boule = nouvellePiece("Part", Vector3.one * 0.6, CFrame.new(f.centre), Color3.new(1, 1, 1), Enum.Material.Neon, f.dossier)
+		f.boule.Shape = Enum.PartType.Ball
+		f.anneau = nouvellePiece("Part", Vector3.new(0.06, 1, 1), CFrame.new(f.centre.X, f.ySol, f.centre.Z) * VERTICAL, f.acc, Enum.Material.Neon, f.dossier)
+		f.anneau.Shape = Enum.PartType.Cylinder
+		f.colonne = nouvellePiece("Part", Vector3.new(7, 0.32, 0.32), CFrame.new(f.centre.X, f.ySol + 3.5, f.centre.Z) * VERTICAL, f.acc, Enum.Material.Neon, f.dossier)
+		f.colonne.Shape = Enum.PartType.Cylinder
+	end
+	if f.confirme then
+		local tc = t - RGX.CONFIRME
+		f.lumiere.Brightness = 4 * (1 - out3(seg(tc, 0, 0.4)))
+		if f.boule then
+			f.boule.Size = Vector3.one * (0.6 + 2.6 * out3(seg(tc, 0, 0.14)))
+			f.boule.Transparency = 0.15 + 0.85 * seg(tc, 0.03, 0.18)
+		end
+		local d = 1 + 8 * out3(seg(tc, 0, 0.42))
+		f.anneau.Size = Vector3.new(0.06, d, d)
+		f.anneau.Transparency = 0.2 + 0.8 * seg(tc, 0.08, 0.45)
+		local w = math.max(0.02, 0.32 * (1 - seg(tc, 0, 0.32)))
+		f.colonne.Size = Vector3.new(7, w, w)
+		f.colonne.Transparency = 0.1 + 0.9 * seg(tc, 0.1, 0.32)
+	else
+		f.lumiere.Brightness = 2.2 * seg(t, 0, 0.08)
+	end
+	-- voxels : freinés par l'air, ils flottent vers le haut en tournant et rétrécissent
+	local parts, cfs = {}, {}
+	for i = #f.voxels, 1, -1 do
+		local e = f.voxels[i]
+		local k = 1 - seg(t - e.t0, e.vie * 0.4, e.vie)
+		if k <= 0 then
+			e.p:Destroy()
+			table.remove(f.voxels, i)
+		else
+			e.v = e.v * (1 - math.min(1, 3.2 * dt)) + Vector3.new(0, 2 * dt, 0)
+			e.pos += e.v * dt
+			e.rot = CFrame.fromAxisAngle(e.axe, e.w * dt) * e.rot
+			e.p.Size = e.taille * math.max(0.05, k)
+			table.insert(parts, e.p)
+			table.insert(cfs, CFrame.new(e.pos) * e.rot)
+		end
+	end
+	if #parts > 0 then workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged) end
+end
+
+local function demarrerRGX(modele, impact, posTueur, tete, couleur, tueur)
 	local torse = torseDe(modele)
 	if not torse then return end
+	local centre = torse.Position
+	local f = {
+		t0 = os.clock(), modele = modele, pieces = {}, voxels = {}, sons = 1, volume = volumeEffets(),
+		centre = centre, acc = typeof(couleur) == "Color3" and couleur or RGX.VERT, maj = majRGX, fin = RGX.FIN,
+		entendu = tueur ~= joueur,
+		vitesse = math.clamp(tonumber(joueur:GetAttribute("TestFinisherVitesse")) or 1, 0.02, 1),
+	}
+	local dir = posTueur and (centre - posTueur) or -torse.CFrame.LookVector
+	dir = Vector3.new(dir.X, 0, dir.Z)
+	f.dirBalle = dir.Magnitude > 0.01 and dir.Unit or Vector3.zero
+	local bas, haut = math.huge, -math.huge
+	for _, d in ipairs(modele:GetDescendants()) do
+		if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" and d.Transparency < 0.95 then
+			bas = math.min(bas, d.Position.Y - d.Size.Y / 2)
+			haut = math.max(haut, d.Position.Y + d.Size.Y / 2)
+			table.insert(f.pieces, { p = d, y = d.Position.Y, nVox = math.clamp(math.floor(d.Size.Magnitude * 1.4), 1, 4) })
+		end
+	end
+	if #f.pieces == 0 then return end
+	f.bas, f.haut = bas, haut
+	for _, e in ipairs(f.pieces) do
+		e.tCache = RGX.BALAYAGE[1] + (RGX.BALAYAGE[2] - RGX.BALAYAGE[1]) * math.clamp((e.y - bas) / math.max(0.1, haut - bas), 0, 1)
+	end
+	local sol = workspace:Raycast(centre, Vector3.new(0, -8, 0), paramsSol(modele))
+	f.ySol = sol and (sol.Position.Y + 0.05) or bas
+	f.dossier = Instance.new("Folder")
+	f.dossier.Name = "FinisherRGX"
+	f.dossier.Parent = dossierEffets
+	-- contour néon (caché derrière les murs, comme le reste du jeu)
+	local hl = Instance.new("Highlight")
+	hl.Adornee = modele
+	hl.FillColor = f.acc
+	hl.OutlineColor = Color3.new(1, 1, 1)
+	hl.FillTransparency = 0.08
+	hl.OutlineTransparency = 0
+	hl.DepthMode = Enum.HighlightDepthMode.Occluded
+	hl.Parent = f.dossier
+	f.contour = hl
+	f.scan = nouvellePiece("Part", Vector3.new(0.06, 5, 5), CFrame.new(centre.X, bas, centre.Z) * VERTICAL, f.acc, Enum.Material.Neon, f.dossier)
+	f.scan.Shape = Enum.PartType.Cylinder
+	f.scan.Transparency = 1
+	f.hote = nouvellePiece("Part", Vector3.one * 0.2, CFrame.new(centre), f.acc, Enum.Material.Neon, f.dossier)
+	f.hote.Transparency = 1
+	f.lumiere = Instance.new("PointLight")
+	f.lumiere.Color = f.acc
+	f.lumiere.Range = 12
+	f.lumiere.Brightness = 0
+	f.lumiere.Shadows = false
+	f.lumiere.Parent = f.hote
+	table.insert(actifs, f)
+end
+
+---------------------------------------------------------------------------
+-- RÉCEPTION + BOUCLE
+---------------------------------------------------------------------------
+remote.OnClientEvent:Connect(function(nom, modele, impact, posTueur, tete, couleur, tueur)
+	if (nom ~= "Gaia" and nom ~= "RGX") or typeof(modele) ~= "Instance" or not modele.Parent then return end
+	local torse = torseDe(modele)
+	if not torse then return end
+	local tCache = (nom == "RGX") and RGX.CONFIRME or GAIA.ECLAT
 	local loin = (camera.CFrame.Position - torse.Position).Magnitude > DISTANCE_MAX
 	if loin or #actifs >= MAX_EN_MEME_TEMPS then
-		task.delay(GAIA.ECLAT, function() cacherCorps(modele) end)
+		task.delay(tCache, function() cacherCorps(modele) end)
 		return
 	end
-	local ok, err = pcall(demarrerGaia, modele, impact, posTueur, tete)
+	local ok, err = pcall(nom == "RGX" and demarrerRGX or demarrerGaia, modele, impact, posTueur, tete, couleur, tueur)
 	if not ok then
-		warn("[SIX SHOTS] Finisher Gaia : " .. tostring(err))
-		task.delay(GAIA.ECLAT, function() cacherCorps(modele) end)
+		warn("[SIX SHOTS] Finisher " .. nom .. " : " .. tostring(err))
+		task.delay(tCache, function() cacherCorps(modele) end)
 	end
 end)
 
@@ -672,9 +835,9 @@ RunService.RenderStepped:Connect(function(dt)
 		if type(fige) == "number" then t = math.min(t, fige) end
 		local pas = math.clamp(t - (f.tPrec or 0), 0, 0.1)
 		f.tPrec = t
-		local ok, err = pcall(majGaia, f, t, pas)
-		if not ok or t >= GAIA.FIN then
-			if not ok then warn("[SIX SHOTS] Finisher Gaia : " .. tostring(err)) end
+		local ok, err = pcall(f.maj or majGaia, f, t, pas)
+		if not ok or t >= (f.fin or GAIA.FIN) then
+			if not ok then warn("[SIX SHOTS] Finisher : " .. tostring(err)) end
 			pcall(cacherCorps, f.modele)
 			f.dossier:Destroy()
 			table.remove(actifs, i)

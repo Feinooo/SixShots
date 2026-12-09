@@ -307,8 +307,8 @@ local COUTEAU_ROT = CFrame.fromMatrix(Vector3.zero, Vector3.new(-0.1533, 0.5401,
 
 -- GESTES -----------------------------------------------------------------
 local DUREE_COUP = 0.55       -- coup de couteau : armer, grand balayage, le bras revient par le bas
-local DUREE_RANGEMENT = 0.15  -- l'arme qu'on range descend hors de l'écran
-local RETARD_SORTIE = 0.08    -- la nouvelle arme commence à sortir pendant que l'autre descend
+local DUREE_RANGEMENT = 0.15  -- l'arme qu'on range descend hors de l'écran (couteau : 0,10 depuis le 2026-12-09)
+local RETARD_SORTIE = 0.08    -- la nouvelle arme commence à sortir pendant que l'autre descend (couteau : 0,05)
 
 -- POIDS de chaque arme : une arme lourde a un ressort plus mou et encaisse les chocs plus longtemps
 local POIDS = {
@@ -955,11 +955,24 @@ end
 local function jouerSonKill(auSheriff)
 	S.serieKills = (S.serieKills or 0) + 1
 	local n = S.serieKills
-	-- Sheriff RGX : suite sonore dédiée crescendo 1 -> 2 -> 3 -> 4 -> 5+ (« ça pète ! »)
-	if auSheriff and S.vue and S.vue.estRGX and animsSkins and animsSkins.killRGX then
-		S.serieKillsRGX = (S.serieKillsRGX or 0) + 1
+	-- Série RGX = la série persistante (KillStreakPersistant, remise à 0 à la mort) : TOUS les kills la font monter,
+	-- au Sheriff comme au couteau (2026-12-09 : avant, un kill au couteau ne la comptait pas et le crescendo se décalait)
+	S.serieKillsRGX = (S.serieKillsRGX or 0) + 1
+	-- skin RGX ? (l'arme en main, sinon le Sheriff rangé dans le sac : un kill au couteau sonne comme le skin)
+	local rgx = S.vue ~= nil and S.vue.type == "Sheriff" and S.vue.estRGX == true
+	if not rgx and not (S.vue and S.vue.type == "Sheriff") then
+		local perso, sac = joueur.Character, joueur:FindFirstChildOfClass("Backpack")
+		local sh = (perso and perso:FindFirstChild("Sheriff")) or (sac and sac:FindFirstChild("Sheriff"))
+		rgx = sh ~= nil and (sh:GetAttribute("EstRGX") == true or sh:FindFirstChild("Aile_Gauche", true) ~= nil)
+	end
+	-- Sheriff RGX : suite sonore dédiée crescendo 1 -> 2 -> 3 -> 4 -> 5+ (« ça pète ! »), variantes au-delà de 5
+	if rgx and animsSkins and animsSkins.killRGX then
 		local rangRGX = S.serieKillsRGX
-		pcall(animsSkins.killRGX, S.vue, rangRGX, REG.volEffets)
+		if auSheriff and S.vue and S.vue.estRGX then
+			pcall(animsSkins.killRGX, S.vue, rangRGX, REG.volEffets)
+		elseif animsSkins.killRGXSon then
+			pcall(animsSkins.killRGXSon, rangRGX, REG.volEffets)
+		end
 		-- Petit punch caméra supplémentaire à partir du 5e kill
 		if rangRGX >= 5 then
 			S.secousse = math.max(S.secousse or 0, 0.65)
@@ -4317,7 +4330,8 @@ local function construireVue(outil)
 			piece.barillet = string.sub(piece.nom, 1, 8) == "Barillet"
 		end
 	end
-	local debut = os.clock() + (S.vueSortante and RETARD_SORTIE or 0)
+	-- (le couteau sort plus vite, 2026-12-09 ; le Sheriff garde le délai d'avant : prise en main du Gaia inchangée)
+	local debut = os.clock() + (S.vueSortante and (outil.Name == "Knife" and 0.05 or RETARD_SORTIE) or 0)
 	S.vue = {
 		modele = m, parts = parts, type = outil.Name, bout = bout, debut = debut,
 		poignee = poignee, reflets = reflets, brillants = brillants, eclats = eclats, pivot = pivot,
@@ -4331,7 +4345,10 @@ local function construireVue(outil)
 	-- cache tout jusqu'au premier calcul de position (évite un flash à l'origine)
 	for _, piece in ipairs(parts) do piece.p.CFrame = camera.CFrame * CFrame.new(0, -50, 0) end
 	if jouerGeste then
-		local nomSortie = (outil.Name == "Knife") and "sortieCouteau" or (estRGX and "sortieSheriffRGX" or "sortieSheriff")
+		-- 2026-12-09 (demande du user) : TOUS les Sheriff (RGX compris) reprennent la prise en main du Gaia
+		-- (sortieSheriff, inchangée). Le RGX garde son allumage des LEDs et son son, calés sur le même instant (~0,36 s).
+		-- (sortieSheriffRGX reste dans GESTES pour revenir en arrière facilement)
+		local nomSortie = (outil.Name == "Knife") and "sortieCouteau" or "sortieSheriff"
 		jouerGeste(nomSortie, debut)
 	end
 end
@@ -4813,7 +4830,18 @@ local function action()
 end
 
 local function inspecter()
-	if not S.outil or S.mort or S.rechargeDebut or S.vise or gesteBloque() then return end
+	if not S.outil or S.mort or S.rechargeDebut or S.vise then return end
+	if S.outil.Name == "Knife" and S.geste then
+		-- (2026-12-09) T pendant la sortie du couteau (lame en l'air) : l'inspection part toute seule dès qu'il est
+		-- rattrapé et calé (avant : la touche était ignorée)
+		if S.geste.nom == "sortieCouteau" and S.geste.def.inspectApres then
+			local depart = S.geste.debut + S.geste.def.inspectApres
+			if os.clock() < depart then S.geste.inspectApres = depart return end
+		end
+		-- re-appui pendant l'inspection : on ne la recommence pas (la main sauterait d'un coup au repos)
+		if S.geste.nom == "inspectionCouteau" and os.clock() - S.geste.debut < S.geste.def.duree * 0.85 then return end
+	end
+	if gesteBloque() then return end
 	if S.geste and S.geste.def.annulable then S.geste = nil end
 	if S.outil.Name == "Knife" then
 		if S.vue and S.vue.porteur == "droite" and not S.vue.vol then jouerGeste("inspectionCouteau") end
@@ -5393,9 +5421,10 @@ joueur:GetAttributeChangedSignal("KillStreakPersistant"):Connect(function()
 	local nv = tonumber(joueur:GetAttribute("KillStreakPersistant")) or 0
 	local anc = S.killStreakPersistant or 0
 	S.killStreakPersistant = nv
-	-- Resynchronise sans jamais provoquer de double-incrément si l'attribut arrive avant RE.Touche
-	if nv == 0 or not (S.vue and S.vue.estRGX) then
-		S.serieKillsRGX = nv
+	-- Resynchronise sans jamais provoquer de double-incrément, quel que soit l'ordre d'arrivée de RE.Touche (qui fait
+	-- +1 à chaque kill, toutes armes) et de l'attribut (2026-12-09 : plus de cas « arme non RGX en main » à part)
+	if nv == 0 then
+		S.serieKillsRGX = 0
 	elseif nv > (S.serieKillsRGX or 0) + 1 then
 		S.serieKillsRGX = nv
 	end
@@ -5518,6 +5547,7 @@ local function surPerso(perso)
 	hum.Died:Connect(function()
 		S.mort = true
 		S.serieKills = 0 -- mort : la série de sons de kill repart du 1er
+		S.serieKillsRGX = 0 -- idem pour la série RGX (le serveur remet KillStreakPersistant à 0 à la mort)
 		-- le corps n'est plus tenu droit par notre rotation (il tombe librement)
 		local racine = perso:FindFirstChild("HumanoidRootPart")
 		local ao = racine and racine:FindFirstChild("ArenaRegard")
@@ -6587,8 +6617,11 @@ local GESTES = {
 	--  0,80 s : il retombe, la main remonte d'en bas et l'ATTRAPE, puis le cale à sa place de repos (vers 1,2 s)
 	--  sons aux mêmes moments que le clip : shing à 0,35 s, petits clics puis « clac » à 0,80 s
 	-- Le bras gauche entre par le bas à gauche vers 1,0 s. On peut frapper dès 0,22 s : le couteau revient en main.
+	-- 2026-12-09 (« plus rapide, sensation de FPS compétitif ») : la MÊME piste rejouée 1,4x plus vite (vitessePiste,
+	-- sons compris) : lancé 0,18 s, rattrapé 0,57 s, calé ~0,85 s. On peut frapper dès 0,16 s. T pendant le vol :
+	-- l'inspection part à 0,75 s (inspectApres, en s).
 	sortieCouteau = {
-		duree = 1.56, bloque = 0.22, coupable = true, brasSuit = true,
+		duree = 1.56 / 1.4, vitessePiste = 1.4, bloque = 0.16, coupable = true, brasSuit = true, inspectApres = 0.75,
 		piste = PISTE_SORTIE_COUTEAU,
 		-- (moments avancés de 13 ms : mesuré en jeu, un son part une image après son moment)
 		sons = { -- { moment (s depuis l'appui), son, volume, hauteur }
@@ -6610,17 +6643,22 @@ local GESTES = {
 	--     autre flanc, on l'admire
 	--  3. l'avant-bras revient, et le couteau fait UN tour dans les doigts (roulé autour de la lame) en revenant en main
 	-- Léger tremblement de main pendant qu'on admire. Frapper le coupe net ; bouger ne l'arrête pas.
+	-- 2026-12-09 (« plus rapide, plus dynamique, plus de personnalité, sans temps mort ») : 2,0 s au lieu de 3,2 s,
+	-- mêmes poses (vrai poignet) mais montée sèche en 0,24 s en faisant TOURNER la lame dans les doigts, poses
+	-- admirées raccourcies, pivot plus vif, et le tour dans les doigts au retour.
 	inspectionCouteau = {
-		duree = 3.2, bloque = 0, coupable = true, brasSuit = true, tremble = true,
-		roule = { debut = 0.79, fin = 0.93, tours = 1 },
-		rotLame = { { 0.00, 0 }, { 0.35, 0 }, { 0.50, 2.7 }, { 0.65, 2.78 }, { 0.79, 0 } }, -- ~155° : l'autre flanc
+		duree = 2.0, bloque = 0, coupable = true, brasSuit = true, tremble = true,
+		roules = { { debut = 0.01, fin = 0.15, tours = 1 }, { debut = 0.80, fin = 0.93, tours = 1 } },
+		-- souffles de lame aux deux tours dans les doigts et au pivot, petit clic quand il retombe en main (sons du jeu)
+		sons = { { 0.03, "coupSwish", 0.4, 1.45 }, { 0.98, "coupSwish", 0.25, 1.2 }, { 1.60, "coupSwish", 0.35, 1.55 }, { 1.86, "sortieClic", 0.9, 1.05 } },
+		rotLame = { { 0.00, 0 }, { 0.38, 0 }, { 0.50, 2.7 }, { 0.66, 2.78 }, { 0.80, 0 } }, -- ~155° : l'autre flanc
 		droite = {
 			{ 0.00, 0, 0, 0, 0, 0, 0, "tenu" },
-			{ 0.15, -0.75, 0.42, 0.15, 0.10, 0.35, -0.30 },           -- lève le couteau devant soi, lame à plat
-			{ 0.34, -0.79, 0.46, 0.18, 0.12, 0.40, -0.36, "tenu" },   -- on l'admire (dérive lente)
+			{ 0.12, -0.75, 0.42, 0.15, 0.10, 0.35, -0.30, "vif" },    -- lève le couteau devant soi d'un coup, lame qui tourne
+			{ 0.37, -0.79, 0.46, 0.18, 0.12, 0.40, -0.36, "tenu" },   -- on l'admire (dérive lente)
 			{ 0.50, -0.74, 0.45, 0.16, 0.08, 0.32, -0.30 },           -- l'avant-bras pivote : l'autre flanc
-			{ 0.65, -0.77, 0.48, 0.18, 0.10, 0.36, -0.34, "tenu" },   -- on l'admire
-			{ 0.79, -0.42, 0.24, 0.05, 0.05, 0.12, -0.10 },           -- l'avant-bras revient en descendant
+			{ 0.66, -0.77, 0.48, 0.18, 0.10, 0.36, -0.34, "tenu" },   -- on l'admire
+			{ 0.80, -0.42, 0.24, 0.05, 0.05, 0.12, -0.10 },           -- l'avant-bras revient en descendant
 			{ 0.92, -0.06, 0.03, 0.00, 0.02, 0, -0.02, "vif" },        -- tour dans les doigts, retour en main
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
@@ -7153,7 +7191,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	do
 		local vs = S.vueSortante
 		if vs then
-			local p = (t - vs.sortieDebut) / DUREE_RANGEMENT
+			local p = (t - vs.sortieDebut) / (vs.type == "Knife" and 0.1 or DUREE_RANGEMENT)
 			if p >= 1 then
 				vs.modele:Destroy()
 				S.vueSortante = nil
@@ -7248,6 +7286,12 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	local spinGeste = 0
 	local DOIGT = Vector3.new(0, 0.24, -0.33) -- doigt sur la détente du Sheriff (axe du tour)
 	local g = S.geste
+	-- (2026-12-09) inspection du couteau demandée pendant sa sortie : elle part dès que le couteau est calé
+	if g and g.inspectApres and t >= g.inspectApres and S.vue and not S.vue.vol then
+		g.inspectApres = nil
+		jouerGeste("inspectionCouteau", t)
+		g = S.geste
+	end
 	local pG
 	if g then
 		local def = g.def
@@ -7264,7 +7308,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			pG = math.max(pG, 0)
 			if def.piste then
 				-- piste relevée image par image : la main et le couteau ont chacun leur place (il vole un moment)
-				local main, arme = lirePiste(def.piste, pG * def.duree)
+				local main, arme = lirePiste(def.piste, pG * def.duree * (def.vitessePiste or 1))
 				pisteD = CFrame.new():Lerp(main, poids)
 				pisteArme = CFrame.new():Lerp(arme, poids)
 			elseif def.droite then pisteD = CFrame.new():Lerp(poseCles(def.droite, pG), poids) end
@@ -7285,10 +7329,12 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 				local angle = -math.pi * 2 * def.tour.tours * (1 - u) ^ 2.2 * poids
 				tourArme = CFrame.new(DOIGT) * CFrame.Angles(angle, 0, 0) * CFrame.new(-DOIGT)
 			end
-			-- couteau roulé dans les doigts (autour de l'axe de la lame)
-			if def.roule and pG > def.roule.debut and pG < def.roule.fin then
-				local u = (pG - def.roule.debut) / (def.roule.fin - def.roule.debut)
-				tourArme = CFrame.fromAxisAngle(COUTEAU_DIR.Unit, math.pi * 2 * def.roule.tours * (u * u * (3 - 2 * u)) * poids)
+			-- couteau roulé dans les doigts (autour de l'axe de la lame) ; roules = plusieurs tours dans le même geste
+			for _, r in ipairs(def.roules or (def.roule and { def.roule }) or {}) do
+				if pG > r.debut and pG < r.fin then
+					local u = (pG - r.debut) / (r.fin - r.debut)
+					tourArme = CFrame.fromAxisAngle(COUTEAU_DIR.Unit, math.pi * 2 * r.tours * (u * u * (3 - 2 * u)) * poids)
+				end
 			end
 			if def.barillet and pG > def.barillet.debut then
 				local u = math.clamp((pG - def.barillet.debut) / (def.barillet.fin - def.barillet.debut), 0, 1)
@@ -7546,7 +7592,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		end
 		-- sons calés sur le geste (sortie du couteau) : chacun une seule fois, pas après une annulation
 		if def.sons and not g.annuleA then
-			local tau = pG * def.duree
+			local tau = pG * def.duree * (def.vitessePiste or 1)
 			for i, s in ipairs(def.sons) do
 				if not g.faits[i] and tau >= s[1] then
 					g.faits[i] = true

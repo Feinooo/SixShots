@@ -805,22 +805,42 @@ function M.kill(vue, volume)
 end
 
 local VOLUMES_KILL_RGX = { 0.78, 0.84, 0.90, 0.96, 1.00 }
+-- 2026-12-09 : AU-DELÀ DE 5 KILLS, le son du 5e (Overdrive) n'est plus rejoué à l'identique : 6, 7, 8, 9 montent un
+-- peu à chaque fois (+3 % de hauteur), puis chaque palier de 5 (10, 15, 20...) retombe à la hauteur d'origine, en
+-- plein volume (un « nouveau palier »). Une seule piste commune à toutes les armes : un nouveau kill coupe proprement
+-- la fin du précédent (jamais deux crescendos l'un sur l'autre, même en changeant d'arme entre deux kills).
+local INFO_KILLS = {}
+local function vitesseKillRGX(n)
+	if n <= 5 or n % 5 == 0 then return 1 end
+	return 1 + 0.03 * (n % 5)
+end
+local function jouerKillRGX(rang, volume)
+	local n = math.max(1, math.floor(tonumber(rang) or 1))
+	local palier = math.min(n, 5)
+	local id = RGX_CUSTOM.kills and RGX_CUSTOM.kills[palier]
+	local vol = (volume or 0.8) * (VOLUMES_KILL_RGX[palier] or 0.9)
+	if id then
+		jouerPisteRGX(INFO_KILLS, "killBanner", id, vol, vitesseKillRGX(n), 2.5, false)
+	elseif RGX_CUSTOM.killTick then
+		jouer({ id = RGX_CUSTOM.killTick, volume = 0.56, vitesse = 1 + (palier - 1) * 0.12, vie = 1.0 }, volume or 0.8, true)
+	end
+end
 
 function M.killRGX(vue, rang, volume)
 	if not (vue and vue.type == "Sheriff") then return false end
 	vue._skin = vue._skin or analyser(vue)
 	local info = vue._skin
 	if not info.rgx then return false end
-	local n = math.clamp(math.floor(tonumber(rang) or 1), 1, 5)
-	local id = RGX_CUSTOM.kills and RGX_CUSTOM.kills[n]
-	local vol = (volume or 0.8) * (VOLUMES_KILL_RGX[n] or 0.9)
 	info.killFlashT = os.clock()
-	info.killTier = n
-	if id then
-		jouerPisteRGX(info, "killBanner", id, vol, 1, 2.5, false)
-	elseif RGX_CUSTOM.killTick then
-		jouer({ id = RGX_CUSTOM.killTick, volume = 0.56, vitesse = 1 + (n - 1) * 0.12, vie = 1.0 }, volume or 0.8, true)
-	end
+	info.killTier = math.clamp(math.floor(tonumber(rang) or 1), 1, 5)
+	jouerKillRGX(rang, volume)
+	return true
+end
+
+-- son de kill RGX SANS l'arme en main (kill au couteau d'un joueur dont le Sheriff est un RGX) : même crescendo,
+-- même série, même piste que M.killRGX
+function M.killRGXSon(rang, volume)
+	jouerKillRGX(rang, volume)
 	return true
 end
 
