@@ -57,13 +57,19 @@ local SONS = {
 	-- queue jusqu'à ~2,5 s -> il part à l'image du flash, sans rien couper. vol 2.9 : même présence en jeu que le
 	-- réglage précédent (mesuré en jeu, PlaybackLoudness moyen sur 1,6 s : 93 à vol 2.6 contre 105 pour le son
 	-- remplacé à vol 2.0 -> 2.9 ; vérifié en Play le 2026-12-09 : son et disparition du baril dans la même image).
+	-- 2026-12-10 : le user veut « un son plus doux mais d'explosion quand même, pas trop fort, juste histoire
+	-- d'entendre qu'un baril a explosé ». -> « Explosion Soft Crack 13 (SFX) », Pro Sound Effects (Creator Store, sous
+	-- licence), asset 9114363540 : « Big Boomy Drum Like Impact, Soft Crack, Phasey Whooshy Trail Off » (4,7 s).
+	-- Coupé en fondu à 1,8 s (la longue traînée de 4,7 s n'apporte rien en combat), aigus -4 dB (plus doux),
+	-- petite variation de hauteur (pas toujours le même son), volume nettement plus bas que l'ancien (2.9).
 	explosion = {
-		{ id = "rbxassetid://138533090376585", vol = 2.9, vit = 1.0, var = 0, exact = true },
+		{ id = "rbxassetid://9114363540", vol = 1.2, vit = 1.0, var = 0.03, fin = 1.8, aigus = -4, exact = true },
 	},
 }
 -- (historique de l'explosion : 2026-12-08 « Explosion Blast Impact Boom » 138533090376585 joué par le serveur ;
 -- 2026-12-09 matin 3 couches 120262852749960 / 134825578212679 / 120212342534790 (impact « ting » 93157546246483 +
--- fût creux 9118269934) ; 2026-12-09 après-midi synthèse maison 86869356196180 ; 2026-12-09 soir retour au 1er)
+-- fût creux 9118269934) ; 2026-12-09 après-midi synthèse maison 86869356196180 ; 2026-12-09 soir retour au 1er
+-- (vol 2.9) ; 2026-12-10 « Explosion Soft Crack 13 » 9114363540, plus doux et moins fort)
 
 M.REGLAGES = R
 
@@ -155,8 +161,8 @@ local function sonExplosion(centre)
 	for _, c in ipairs(SONS.explosion) do
 		if not (c.debris and n >= 1) then
 			if c.exact then
-				-- son d'origine : intact de près ; de loin seulement, les aigus partent (étouffement naturel)
-				jouer(c, h, gain, 32, 900, 0, -7 * sourd, -20 * sourd)
+				-- son d'origine : intact de près (sauf réglage aigus du son) ; de loin, les aigus partent (étouffement naturel)
+				jouer(c, h, gain, 32, 900, 0, -7 * sourd, (c.aigus or 0) - 20 * sourd)
 			else
 				-- (son de synthèse déjà riche en graves : +1 à +3 dB de près suffisent)
 				jouer(c, h, gain, 32, 900, 1 + 2 * proche, -7 * sourd, -2 - 20 * sourd)

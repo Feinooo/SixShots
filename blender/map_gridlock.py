@@ -51,9 +51,13 @@ COULEURS = {
 # creux = décor seulement (panneaux en retrait des caisses) : pas dans les collisions.
 # ---------------------------------------------------------------------------------------------------------
 PIECES = []
+VISUEL = set()   # id() des pièces purement visuelles (tenons cachés) : ni collision, ni « couvert »
 
-def box(fam, zone, x0, x1, y0, y1, z0, z1, trous=None, creux=None, sym=True):
-    PIECES.append(["box", fam, zone, x0, x1, y0, y1, z0, z1, trous or [], creux or [], sym])
+def box(fam, zone, x0, x1, y0, y1, z0, z1, trous=None, creux=None, sym=True, visuel=False):
+    p = ["box", fam, zone, x0, x1, y0, y1, z0, z1, trous or [], creux or [], sym]
+    PIECES.append(p)
+    if visuel:
+        VISUEL.add(id(p))
 
 def rampe(fam, zone, x0, x1, y0, y1, zb, zh, haut, sym=True):
     PIECES.append(["rampe", fam, zone, x0, x1, y0, y1, zb, zh, haut, sym])
@@ -77,9 +81,9 @@ def pile(zone, x0, x1, y0, y1, n=2, sym=True):
         caisse(zone, x0, x1, y0, y1, 4 * i, 4 * i + 4, sym=sym)
 
 def grand_mur(zone, x0, x1, y0, y1, h=12, sym=True):
-    # grand mur bleu + chapeau qui déborde de 0,4 (ligne d'ombre sous le chapeau)
-    box("bleu", zone, x0, x1, y0, y1, 0, h - 1, sym=sym)
-    box("bleu", zone, x0 - 0.4, x1 + 0.4, y0 - 0.4, y1 + 0.4, h - 1, h, sym=sym)
+    # v3 (2026-12-10, clip du user) : UN bloc d'un seul tenant. Le chapeau qui débordait de 0,4 se voyait comme un
+    # décalage en haut du mur ; maintenant toutes les faces sont dans le même plan, le haut tombe sur la grille.
+    box("bleu", zone, x0, x1, y0, y1, 0, h, sym=sym)
 
 def muret(zone, x0, x1, y0, y1, h=4, sym=True):
     box("bleu", zone, x0, x1, y0, y1, 0, h, sym=sym)
@@ -116,45 +120,56 @@ for sx in (-1, 1):
             trous=[(*sorted((sx * 3, sx * 11)), *sorted((sy * 3, sy * 11)), PONT_H - 1, PONT_H + 3.5)])
 box("orange", "Centre", -2, 2, -2, 2, PONT_H, PONT_H + 4, sym=False)       # borne centrale (couvert)
 
-# --- ouvertures encadrées : le trou du mur = l'extérieur du cadre, le cadre orange le remplit et dépasse de 0,4
-# de chaque côté du mur => aucune face du cadre n'est dans le même plan qu'une face visible du mur.
-# Le trou est 0,1 plus petit que le cadre : le cadre s'enfonce dans le mur, aucune fente pour la lumière du soleil.
-INCRUSTE = 0.1
-def ouverture(axe, a0, a1, p0, p1, z0, z1, c=0.8, s=0.4):
+# --- ouvertures encadrées. v3 (2026-12-10, clip du user) : le cadre orange est AFFLEURANT, ses faces avant et
+# arrière sont dans le plan des faces du mur (avant : il dépassait de 0,4 de chaque côté = petit décalage visible).
+# Le trou du mur = exactement l'extérieur du cadre (arêtes communes, aucune face superposée). Pour que le soleil ne
+# passe pas par la jointure (fente plus fine qu'un pixel -> filet blanc), un « tenon » orange caché au milieu de
+# l'épaisseur du mur déborde de 0,1 sous la jointure, tout autour du cadre (invisible : il est dans le mur et le cadre).
+TENON = 0.1
+def ouverture(axe, a0, a1, p0, p1, z0, z1, c=0.8):
     # axe "y" : mur perpendiculaire à Y (épaisseur p0..p1 en Y, ouverture a0..a1 en X) ; axe "x" : l'inverse.
     # Porte (z0 <= 0) : le cadre part du sol, pas d'appui. Fenêtre : appui sous l'ouverture.
     porte = z0 <= 0
-    e = INCRUSTE
-    zb = -3 if porte else z0 - c + e      # bas du trou dans le mur (sous le pied enterré du mur)
+    t = TENON
+    zb = -3 if porte else z0 - c          # bas du trou dans le mur (sous le pied enterré du mur)
     zc = 0 if porte else z0 - c           # bas du cadre
     zv = -3 if porte else z0              # bas du vide du cadre
-    if axe == "y":
-        return ((a0 - c + e, a1 + c - e, p0 - 1, p1 + 1, zb, z1 + c - e),
-                (a0 - c, a1 + c, p0 - s, p1 + s, zc, z1 + c),
-                (a0, a1, p0 - s - 1, p1 + s + 1, zv, z1))
-    return ((p0 - 1, p1 + 1, a0 - c + e, a1 + c - e, zb, z1 + c - e),
-            (p0 - s, p1 + s, a0 - c, a1 + c, zc, z1 + c),
-            (p0 - s - 1, p1 + s + 1, a0, a1, zv, z1))
+    ztb = 0 if porte else zc - t          # bas du tenon
+    ztv = -3 if porte else zc + t         # bas du vide du tenon
+    def oriente(a_0, a_1, p_0, p_1, z_0, z_1):
+        return (a_0, a_1, p_0, p_1, z_0, z_1) if axe == "y" else (p_0, p_1, a_0, a_1, z_0, z_1)
+    trou_mur = oriente(a0 - c, a1 + c, p0 - 1, p1 + 1, zb, z1 + c)
+    cadre = oriente(a0 - c, a1 + c, p0, p1, zc, z1 + c)
+    vide = oriente(a0, a1, p0 - 1, p1 + 1, zv, z1)
+    m = (p1 - p0) * 0.25                  # le tenon reste à 1/4 de l'épaisseur de chaque face du mur
+    tenon = oriente(a0 - c - t, a1 + c + t, p0 + m, p1 - m, ztb, z1 + c + t)
+    vide_tenon = oriente(a0 - c + t, a1 + c - t, p0 + m - 1, p1 - m + 1, ztv, z1 + c - t)
+    return (trou_mur, cadre, vide, tenon, vide_tenon)
 
 def mur_ouvert(fam, zone, x0, x1, y0, y1, z0, z1, ouvertures, autres_trous=()):
     trous = list(autres_trous)
-    for (tm, cadre, vide) in ouvertures:
+    for (tm, cadre, vide, tenon, vide_tenon) in ouvertures:
         trous.append(tm)
         box("orange", zone, *cadre, trous=[vide])
+        box("orange", zone, *tenon, trous=[vide_tenon], visuel=True)
     box(fam, zone, x0, x1, y0, y1, z0, z1, trous=trous)
 
 # --- PAVILLON NORD (le sud = rotation 180°) ---
 YP0, YP1, XP, HP = 64, 84, 20, 12
 # les 4 murs = UN seul anneau (aucun joint d'angle) : 2 portes + fenêtre devant, 1 porte derrière, 1 ouverture par côté
-mur_ouvert("bleu", "Pavillon", -XP, XP, YP0, YP1, 0, HP, [
+mur_ouvert("bleu", "Pavillon", -XP, XP, YP0, YP1, 0, HP - 1, [
     ouverture("y", -14, -6, YP0, YP0 + 2, 0, 8), ouverture("y", 6, 14, YP0, YP0 + 2, 0, 8),
     ouverture("y", -2, 2, YP0, YP0 + 2, 5, 8), ouverture("y", -4, 4, YP1 - 2, YP1, 0, 8),
     ouverture("x", 70, 78, -XP, -XP + 2, 0, 8), ouverture("x", 70, 78, XP - 2, XP, 0, 8)],
     autres_trous=[(-XP + 2, XP - 2, YP0 + 2, YP1 - 2, -3, HP + 1)])
-box("bleu", "Pavillon", -XP - 1, XP + 1, YP0 - 1, YP1 + 1, HP, HP + 1.5)          # toit
-# corniche orange : un seul anneau (avant : 4 boîtes bout à bout)
-box("orange", "Pavillon", -XP - 1.5, XP + 1.5, YP0 - 1.5, YP1 + 1.5, HP + 1.5, HP + 2.3,
-    trous=[(-XP - 0.5, XP + 0.5, YP0 - 0.5, YP1 + 0.5, HP, HP + 3)])
+# v3 (2026-12-10, clip du user) : toit et corniche AFFLEURANTS (avant : le toit débordait de 1 et la corniche de 1,5,
+# deux marches visibles sous le rebord). Les murs montent jusqu'à HP - 1, le toit d'un stud les recouvre (même
+# emprise) : la façade bleue est d'un seul plan jusqu'à HP, et la corniche orange commence PILE sur la ligne du
+# quadrillage (HP = 12, multiple de 4) au lieu d'une ligne de grille 1,5 stud en dessous.
+box("bleu", "Pavillon", -XP, XP, YP0, YP1, HP - 1, HP)                           # toit (plafond à HP - 1)
+# corniche orange : un seul anneau de 1 stud de large, dans le plan des murs
+box("orange", "Pavillon", -XP, XP, YP0, YP1, HP, HP + 2,
+    trous=[(-XP + 1, XP - 1, YP0 + 1, YP1 - 1, HP - 1, HP + 3)])
 muret("Pavillon", -4, 4, 73, 75)
 caisse("Pavillon", -12, -8, 72, 76, 0, 4)
 caisse("Pavillon", 24, 28, 88, 92, 0, 4)                                    # ruelle derrière le pavillon
@@ -184,9 +199,11 @@ caisse("NE", 72, 76, 32, 36, 0, 4)
 box("bleu", "NE", 24, 32, 54, 60, 0, 6)                                     # bloc mi-hauteur
 
 # --- QUARTIER NORD-OUEST (sud-est = rotation 180°) : arche + murets ---
-box("bleu", "NO", -64, -60, 40, 44, 0, 10)                                  # arche : 2 piliers + linteau orange
-box("bleu", "NO", -48, -44, 40, 44, 0, 10)
-box("orange", "NO", -64.4, -43.6, 39.6, 44.4, 10, 12)
+# arche : 2 piliers + linteau orange. v3 (2026-12-10) : linteau AFFLEURANT (il débordait de 0,4 partout) et posé
+# sur la ligne du quadrillage (8) ; passage de 8 studs de haut sous le linteau.
+box("bleu", "NO", -64, -60, 40, 44, 0, 8)
+box("bleu", "NO", -48, -44, 40, 44, 0, 8)
+box("orange", "NO", -64, -44, 40, 44, 8, 12)
 box("bleu", "NO", -80, -64, 52, 68, 0, 4, trous=[(-81, -68, 56, 69, -3, 5)])  # coins en L d'un seul tenant
 box("bleu", "NO", -44, -28, 28, 40, 0, 4, trous=[(-45, -32, 32, 41, -3, 5)])
 grand_mur("NO", -40, -36, 52, 70)
@@ -210,7 +227,14 @@ def tourner(p):
     inv = {"+x": "-x", "-x": "+x", "+y": "-y", "-y": "+y"}[haut]
     return ["rampe", fam, zone + "_S", -x1, -x0, -y1, -y0, zb, zh, inv, False]
 
-PIECES += [tourner(p) for p in PIECES if p[-1]]
+_tournees = []
+for p in PIECES:
+    if p[-1]:
+        q = tourner(p)
+        _tournees.append(q)
+        if id(p) in VISUEL:
+            VISUEL.add(id(q))
+PIECES += _tournees
 
 # points d'apparition (x, y, hauteur du sol) : 8 dessinés + leur rotation de 180° = 16
 SPAWNS = [(-14, 80, 0), (14, 69, 0), (-44, 92, 0), (92, 92, 0), (60, 74, 8), (95, -24, 8), (-76, 36, 0), (41, 50, 0)]
@@ -259,6 +283,8 @@ def vers_roblox(x, y, z):
 def collisions():
     out = []
     for p in PIECES:
+        if id(p) in VISUEL:
+            continue
         if p[0] == "box":
             _, fam, zone, x0, x1, y0, y1, z0, z1, trous, creux, _s = p
             for (a0, a1, b0, b1, c0, c1) in decouper(x0, x1, y0, y1, z0, z1, trous):
@@ -399,7 +425,7 @@ def couvert(p):
     if fam in ("sol", "caisse"):
         return 0.0
     for q in PIECES:
-        if q is p or q[0] != "box" or q[1] == "caisse" or abs(q[7] - z1) > 1e-6:
+        if q is p or q[0] != "box" or q[1] == "caisse" or id(q) in VISUEL or abs(q[7] - z1) > 1e-6:
             continue
         if not (q[3] <= x0 and q[4] >= x1 and q[5] <= y0 and q[6] >= y1):
             continue
