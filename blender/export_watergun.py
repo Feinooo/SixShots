@@ -22,7 +22,8 @@ TEX_DIR = os.path.join(DOSSIER, "textures")
 os.makedirs(TEX_DIR, exist_ok=True)
 TEX_RES = 1024
 FACTEUR = 10.0
-ATLAS = ("Corps_Haut", "Corps_Bas", "Trigger", "Pompe", "Tambour")
+ATLAS = ("Corps_Haut", "Corps_Bas", "Trigger", "Pompe", "Piston")   # (rework 2026-12-09 : Piston à la place du Tambour)
+NB_FLUX = 6   # le canal lumineux de la culasse est coupé en segments Flux_1 (côté boule) ... Flux_6 (côté buse)
 FIXES = ("Corps_Haut", "Corps_Bas")
 
 bpy.context.scene.name = "WaterGun"      # en arrière-plan : on travaille dans la scène du contexte
@@ -92,6 +93,36 @@ for n in list(figes):
             pris = {x.data.materials[p.material_index].name for p in x.data.polygons}
             if pris == {aqua.name}:
                 x["groupe"] = "Lueur_Corps"
+                x["flux"] = True
+
+# (rework 2026-12-09) le canal lumineux de la culasse -> NB_FLUX segments le long du canon : au tir, une impulsion de
+# lumière part de la boule et court jusqu'à la buse (on VOIT l'eau circuler du réservoir vers le bout du canon)
+for x in [o for o in list(figes) if o.get("flux")]:
+    ys = [p.center.y for p in x.data.polygons]
+    y0, y1 = min(ys), max(ys)
+    for i in range(NB_FLUX):
+        # Flux_1 = le plus en arrière (y grand, près de la boule), Flux_NB = le plus en avant (près de la buse)
+        hi = y1 - (y1 - y0) * i / NB_FLUX + 1e-6
+        lo = y1 - (y1 - y0) * (i + 1) / NB_FLUX - 1e-6
+        bm = bmesh.new()
+        bm.from_mesh(x.data)
+        bm.faces.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if not (lo <= f.calc_center_median().y <= hi)], context="FACES")
+        if not bm.faces:
+            bm.free()
+            continue
+        me = bpy.data.meshes.new("Flux_%d" % (i + 1))
+        bm.to_mesh(me)
+        bm.free()
+        for m in x.data.materials:
+            me.materials.append(m)
+        s = bpy.data.objects.new("Flux_%d" % (i + 1), me)
+        s.matrix_world = x.matrix_world
+        s["groupe"] = "Flux_%d" % (i + 1)
+        col.objects.link(s)
+        figes.append(s)
+    figes.remove(x)
+    bpy.data.objects.remove(x, do_unlink=True)
 
 groupes = {}
 for n in figes:
@@ -228,16 +259,15 @@ def matiere(nom):
         return {"type": "verre", "couleur": [214, 244, 255], "transparence": 0.72, "reflet": 0.12}
     if nom.startswith("Eau_"):
         return {"type": "eau", "couleur": [255, 255, 255], "reflet": 0.1}
-    if nom.startswith("Bulle_"):
-        return {"type": "neon", "couleur": list(P["Mousse"])}
-    if nom.startswith("Capsule_"):
-        return {"type": "neon", "couleur": list(P["Aqua"])}
-    if nom.startswith("Lueur"):
+    if nom.startswith("Lueur") or nom.startswith("Flux_"):
         return {"type": "neon", "couleur": list(P["Aqua"])}
     if nom.startswith("Eclat"):
         return {"type": "neon", "couleur": [255, 255, 255], "transparence": 0.2}
+    if nom == "Ressort":
+        return {"type": "metal", "couleur": list(P["Chrome"]), "reflet": 0.3}
     if nom.startswith("Crete"):
-        return {"type": "verre", "couleur": [64, 214, 255], "transparence": 0.3, "reflet": 0.1}
+        # (rework) résine bleue opaque : la boule reste la seule zone d'eau de l'arme
+        return {"type": "plastique", "couleur": [24, 132, 230], "reflet": 0.12}
     return {"type": "repere"}
 
 
@@ -255,6 +285,9 @@ fiche = {
         "bulle_d": B["BULLE_D"], "bulles": [list(x) for x in B["BULLES"]],
         "remplissage": [round(x, 4) for x in B["REMPLISSAGE"]],
         "tambour_axe": [0, round((B["TAMB_Y0"] + B["TAMB_Y1"]) / 2, 5), B["TAMB_Z"]],
+        "piston_y": {"plein": B["PIST_PLEIN_Y"], "vide": B["PIST_VIDE_Y"], "demi": B["PIST_DEMI"]},
+        "ressort_y": [round(B["PIST_PLEIN_Y"] + B["PIST_DEMI"], 5), round(B["RESSORT_Y1"], 5)],
+        "flux": NB_FLUX,
         "pompe_y": [B["POMPE_Y0"], B["POMPE_Y1"]],
         "detente": v3((info["Detente"][0] + info["Detente"][1]) / 2), "detente_haut": round(info["Detente"][1].z, 5),
         "crete": [v3(info["Crete"][0]), v3(info["Crete"][1])],

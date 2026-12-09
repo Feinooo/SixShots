@@ -1,19 +1,24 @@
 --[[
-	SIX SHOTS — « WATER GUN » (Sheriff pistolet à eau) : tout ce qui bouge sur l'arme en vue première personne.
+	SIX SHOTS — « WATER GUN » (Sheriff pistolet à eau) : tout ce qui bouge et tout ce qui sonne sur l'arme en vue FPS.
 	ModuleScript « AnimsWaterGun » dans ReplicatedStorage, chargé par AnimsSkins, qui lui passe la main dès que
 	l'arme a une pièce « Reservoir_Verre_G ». Modèle : blender/build_watergun.py -> ReplicatedStorage.SheriffMesh_WaterGun.
 
-	L'EAU DES DEUX RÉSERVOIRS (les boules de verre) :
-	  - le volume d'eau est une calotte de sphère : on la fait TOURNER autour du centre de la boule pour que sa
-	    surface reste à l'horizontale du MONDE quand l'arme penche (c'est ce qui donne l'impression de liquide) ;
-	  - un ressort peu amorti la fait clapoter : elle part en retard quand on démarre, s'arrête, tourne vite, tire ;
-	  - 7 calottes par réservoir (Eau_G_0 ... Eau_G_6), une par balle restante : on n'en montre qu'une, et on la
-	    descend un peu entre deux niveaux -> le niveau baisse (tir) et remonte (recharge) en douceur ;
-	  - les bulles montent le long du verre (posées entre l'eau et le verre : l'eau est opaque dans Roblox).
-	LE RESTE : tambour à 6 capsules qui avance de 60° par tir (les capsules vides s'éteignent), pompe qui recule
-	au tir et pompe 3 fois à la recharge, détente, crête d'eau qui tremble comme de la gelée, canal lumineux qui
-	flashe au tir et clignote corail quand le réservoir est vide.
-	Sons : uniquement la bibliothèque sous licence « Pro Sound Effects » du Creator Store.
+	REWORK du 2026-12-09 (demande du user : « c'est un pistolet à eau, toute son identité doit tourner autour de l'eau ») :
+	  - UNE SEULE zone d'eau : la boule (réservoir de verre à fond clair). Les points blancs (bulles) sont supprimés.
+	    Le niveau d'eau = les balles restantes ; même plein il reste de l'air en haut (la ligne d'eau se voit toujours).
+	  - la cage arrière contient la MÉCANIQUE, sans eau : un piston blanc sur tige chromée, poussé par un ressort.
+	    Ressort comprimé = arme sous pression ; chaque tir le détend d'un cran ; la recharge le recomprime à la pompe.
+	  - CIRCULATION visible : à chaque tir, l'anneau de la boule s'allume puis une impulsion de lumière court le long
+	    du canal de la culasse (Flux_1 côté boule ... Flux_6 côté buse) jusqu'à la giclée au bout du canon.
+	  - RECHARGE (2 s) : on bascule l'arme vers soi -> la valve s'ouvre (la pression s'échappe, le piston avance) ->
+	    l'eau remonte en tourbillon dans la boule -> la valve se ferme -> 2 coups de pompe (le piston recule, le
+	    témoin de pression s'allume) -> verrou, petit pschit à la buse, le canal se recharge jusqu'au bout.
+	  - SONS : un fichier par animation, fabriqué pour elle (audio/watergun_sons.py) : chaque bruit tombe pile sur
+	    son geste. Les moments ci-dessous (RECH, INSP) sont les mêmes que dans ce générateur : changer les deux ensemble.
+
+	L'EAU : le volume d'eau est une calotte de sphère qu'on fait TOURNER autour du centre de la boule pour que sa
+	surface reste à l'horizontale du MONDE quand l'arme penche ; un ressort peu amorti la fait clapoter (départ,
+	arrêt, tir, secousse) ; 7 calottes par réservoir (Eau_G_0 ... Eau_G_6), une seule visible.
 ]]
 local M = {}
 
@@ -22,26 +27,34 @@ local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 local ContentProvider = game:GetService("ContentProvider")
 
--- mesures du modèle (mètres, repère Blender : X = flanc gauche vu par le joueur, -Y = canon, Z = haut)
+-- mesures du modèle (mètres, repère Blender : X = flanc gauche vu par le joueur, -Y = canon, Z = haut) ; voir
+-- blender/watergun/fiche_jeu.json
 local G = {
 	prise = Vector3.new(0, 0.066, 0),
-	centre = Vector3.new(0, 0.0379, 0.0455),  -- axe du tambour (= Marqueur_Centre)
+	centre = Vector3.new(0, 0.0379, 0.0455),  -- axe de la cage (= Marqueur_Centre)
 	detente = Vector3.new(0, 0.0179, 0.0143), -- axe de la détente
-	crete = Vector3.new(0, 0.058, 0.034),     -- pied de la crête d'eau
 	rayonEau = 0.0160,
-	bulleD = 0.0164,   -- distance centre du réservoir -> bulles (à fleur d'eau, sous le verre)
-	bulleR = 0.0013,
-	fond = 0.0045,     -- une bulle plus près que ça du fond du réservoir est cachée
-	vide = 0.14,       -- part du diamètre remplie à 0 balle
-	parBalle = 0.115,  -- part du diamètre en plus par balle
+	vide = 0.10,       -- part du diamètre remplie à 0 balle
+	parBalle = 0.105,  -- part du diamètre en plus par balle (plein = 73 % : il reste de l'air en haut)
 	pompe = 0.016,     -- course de la pompe
+	pistonPlein = 0.0400, pistonVide = 0.0240, -- centre du piston (Y) ressort comprimé / détendu
 }
 local AQUA = Color3.fromRGB(24, 196, 255)
-local CAPSULE = Color3.fromRGB(0, 138, 232) -- (bleu profond : un cyan plus clair « brûle » en blanc à l'écran)
+local CLAIR = Color3.fromRGB(190, 244, 255)
 local CORAIL = Color3.fromRGB(255, 104, 64)
 local BLANC = Color3.new(1, 1, 1)
 local ETEINT = Color3.fromRGB(14, 40, 66)
-local COUPS_POMPE = { 0.20, 0.36, 0.52 } -- recharge : début de chaque coup de pompe (part de la recharge), durée 0,12
+
+-- RECHARGE : moments en part de la recharge (2 s) — mêmes moments que RECH dans audio/watergun_sons.py (x 2 s)
+local RECH = {
+	ouvre = 0.10,                   -- la valve s'ouvre (tchk + pschhh), le piston part en avant
+	remplit = { 0.23, 0.51 },       -- l'eau remonte en tourbillon
+	ferme = 0.52,                   -- la valve se ferme
+	pompes = { 0.58, 0.72 },        -- 2 coups de pompe (aller 0,055, retour 0,05 de la recharge)
+	verrou = 0.85,                  -- clac + pschit à la buse + note « prêt »
+}
+-- INSPECTION (3,4 s, GESTES.inspectionSheriffEau) : secousses à 0,18 / 0,25 ; flanc droit : coup de pompe du pouce à 0,70
+local INSP = { secousses = { 0.18, 0.25 }, pompe = 0.70 }
 
 local function seg(x, a, b)
 	if x <= a then return 0 elseif x >= b then return 1 end
@@ -51,6 +64,7 @@ local function out3(x) return 1 - (1 - x) ^ 3 end
 local function io3(x) return x < 0.5 and 4 * x ^ 3 or 1 - (-2 * x + 2) ^ 3 / 2 end
 local function outBack(x, s) s = s or 1.7 return 1 + (s + 1) * (x - 1) ^ 3 + s * (x - 1) ^ 2 end
 local function doux(x) return x * x * (3 - 2 * x) end
+local function cloche(x, a, b) return math.sin(math.pi * seg(x, a, b)) end
 local function versOutil(v, k)
 	local d = v - G.prise
 	return Vector3.new(-d.X, d.Z, d.Y) * k
@@ -67,43 +81,42 @@ local function rotVers(n)
 end
 
 ---------------------------------------------------------------------------
--- SONS (Pro Sound Effects, Creator Store)
+-- SONS : fichiers faits pour cette arme (compte du créateur, audio/watergun_sons.py) ; secours : Pro Sound Effects
 ---------------------------------------------------------------------------
-local ID = {
-	SPRAY = "rbxassetid://9113044832",   -- Aerosol Spray 12 : coup de pression très court
-	SPRAY2 = "rbxassetid://9113044657",  -- Aerosol Spray 9
-	SPLASH = "rbxassetid://9125703168",  -- Mud Puddle Splash 18 : petite gerbe d'eau
-	BULLES = "rbxassetid://9120310416",  -- Underwater Bubbles 6 : salve de bulles
-	BULLES2 = "rbxassetid://9120310477", -- Underwater Bubbles 7
-	BIDON = "rbxassetid://9120502487",   -- Water Bottle 15 : bidon d'eau qu'on remue (clapotis)
-	POUF = "rbxassetid://9117018139",    -- Mouth Poof 12 : bouffée d'air (coup de pompe)
-	CLAC = "rbxassetid://9125626478",    -- Lever Mechanism Clunk : verrouillage du tambour
+local SON = {
+	tir = "rbxassetid://100652121888386",       -- WG_Tir : clac de valve + PSCHHT sous pression + coup sourd + gouttelettes
+	vide = "rbxassetid://110980222723312",      -- WG_Vide
+	recharge = "rbxassetid://106522457323484",  -- WG_Recharge (2 s, calé sur RECH)
+	sortie = "rbxassetid://79681108457855",     -- WG_Sortie (0,9 s : clapotis, armement, mise sous tension à 0,30 s)
+	inspect = "rbxassetid://97770963953223",    -- WG_Inspect (3,4 s, calé sur INSP)
+	kills = {
+		"rbxassetid://118830698657684",         -- 1 : bloup + petite gerbe + 2 notes
+		"rbxassetid://102652954170159",         -- 2 : 2 bloups, accord plus haut
+		"rbxassetid://97344205672165",          -- 3 : 3 bloups, accord de 3 notes, corps grave
+		"rbxassetid://90400560813679",          -- 4 : montée + accord plus haut + grave
+		"rbxassetid://113054769065304",         -- 5 : LA GRANDE VAGUE (gerbe, boum, cascade de gouttes)
+	},
+	serie = "rbxassetid://126588166140913",     -- 6+ : série spéciale (rejouée un cran plus haut à chaque kill)
 }
--- moment = secondes depuis le début (tir, sortie) ou part du geste (recharge, inspection)
-local SONS_TIR = {
-	{ moment = 0.00, id = ID.SPRAY, volume = 0.60, vitesse = 1.2, duree = 0.3 },
-	{ moment = 0.00, id = ID.SPLASH, volume = 0.30, vitesse = 1.6, duree = 0.35 },
-	{ moment = 0.12, id = ID.BULLES, volume = 0.14, vitesse = 1.35, duree = 0.4 },
+-- volume de chaque son (x réglage « effets » du joueur) ; réglés pour passer au-dessus du tir des autres Sheriff
+-- (mesuré en jeu le 2026-12-09, PlaybackLoudness : RGX tir 566, WG tir 476 -> 1.15 ; sortie 181 -> 1.0)
+local VOL = { tir = 1.15, vide = 0.7, recharge = 0.95, sortie = 1.0, inspect = 0.8 }
+-- kills : le 5e et la série doivent sonner les plus forts (le 5e est plus long et plus dense, sa crête était plus basse)
+local VOL_KILL = { 0.95, 1.0, 1.05, 1.12, 1.3 }
+local VOL_SERIE = 1.25
+
+-- secours (si un fichier n'est pas encore chargé / pas encore validé par Roblox) : sons Pro Sound Effects superposés
+local PSE = {
+	SPRAY = "rbxassetid://9113044832", SPLASH = "rbxassetid://9125703168", BULLES = "rbxassetid://9120310416",
+	BIDON = "rbxassetid://9120502487", POUF = "rbxassetid://9117018139", CLAC = "rbxassetid://9125626478",
 }
-local SONS_SORTIE = {
-	{ moment = 0.04, id = ID.BIDON, volume = 0.20, vitesse = 1.25, duree = 0.5 },
-	{ moment = 0.30, id = ID.SPRAY2, volume = 0.20, vitesse = 0.85, duree = 0.3 },
-}
-local SONS_RECHARGE = {
-	{ moment = 0.02, id = ID.BIDON, volume = 0.20, vitesse = 1.1, duree = 0.6 },
-	{ moment = 0.20, id = ID.POUF, volume = 0.30, vitesse = 1.50, duree = 0.3 },
-	{ moment = 0.25, id = ID.BULLES, volume = 0.30, vitesse = 1.00, duree = 0.45 },
-	{ moment = 0.36, id = ID.POUF, volume = 0.30, vitesse = 1.65, duree = 0.3 },
-	{ moment = 0.41, id = ID.BULLES2, volume = 0.30, vitesse = 1.15, duree = 0.45 },
-	{ moment = 0.52, id = ID.POUF, volume = 0.32, vitesse = 1.80, duree = 0.3 },
-	{ moment = 0.57, id = ID.BULLES, volume = 0.32, vitesse = 1.30, duree = 0.45 },
-	{ moment = 0.69, id = ID.CLAC, volume = 0.24, vitesse = 1.7, duree = 0.5 },
-	{ moment = 0.70, id = ID.SPRAY2, volume = 0.18, vitesse = 1.4, duree = 0.3 },
-}
-local SONS_INSPECT = {
-	{ moment = 0.15, id = ID.BIDON, volume = 0.22, vitesse = 1.0, duree = 1.0 },
-	{ moment = 0.48, id = ID.BIDON, volume = 0.18, vitesse = 1.2, duree = 0.7 },
-	{ moment = 0.86, id = ID.SPRAY2, volume = 0.14, vitesse = 1.2, duree = 0.3 },
+local SECOURS = {
+	tir = { { 0, PSE.SPRAY, 1.0, 1.2, 0.3 }, { 0, PSE.SPLASH, 0.6, 1.5, 0.35 }, { 0, PSE.CLAC, 0.5, 2.2, 0.2 } },
+	recharge = { { 0.20, PSE.CLAC, 0.6, 1.8, 0.3 }, { 0.46, PSE.BIDON, 0.7, 1.1, 0.6 }, { 1.04, PSE.CLAC, 0.5, 2.1, 0.3 },
+		{ 1.16, PSE.POUF, 0.7, 1.5, 0.3 }, { 1.44, PSE.POUF, 0.7, 1.7, 0.3 }, { 1.70, PSE.CLAC, 0.9, 1.4, 0.4 } },
+	sortie = { { 0.05, PSE.BIDON, 0.6, 1.25, 0.5 }, { 0.30, PSE.CLAC, 0.5, 1.9, 0.3 } },
+	inspect = { { 0.58, PSE.BIDON, 0.6, 1.0, 0.6 }, { 0.82, PSE.BIDON, 0.6, 1.2, 0.6 }, { 2.38, PSE.POUF, 0.6, 1.5, 0.3 },
+		{ 3.06, PSE.CLAC, 0.5, 1.6, 0.3 } },
 }
 
 local dossierSons = SoundService:FindFirstChild("AnimsWaterGunCache")
@@ -126,67 +139,119 @@ local function modeleSon(id)
 end
 task.spawn(function()
 	local liste = {}
-	for _, id in pairs(ID) do table.insert(liste, modeleSon(id)) end
+	for _, id in pairs(SON) do
+		if type(id) == "table" then
+			for _, x in ipairs(id) do table.insert(liste, modeleSon(x)) end
+		else
+			table.insert(liste, modeleSon(id))
+		end
+	end
+	for _, id in pairs(PSE) do table.insert(liste, modeleSon(id)) end
 	pcall(function() ContentProvider:PreloadAsync(liste) end)
 end)
+local function pret(id)
+	local m = modeleSon(id)
+	return m.IsLoaded and m.TimeLength > 0
+end
 
-local function jouer(e, s, volume)
-	local son = modeleSon(s.id):Clone()
+-- joue un fichier ; renvoie le Sound (pour pouvoir le couper si l'animation est interrompue)
+local function jouerFichier(id, volume, vitesse, vie)
+	local son = modeleSon(id):Clone()
 	son.Name = "WaterGun"
-	son.Volume = s.volume * (volume or 0.8)
-	son.PlaybackSpeed = (s.vitesse or 1) * (0.97 + math.random() * 0.06)
+	son.Volume = volume
+	son.PlaybackSpeed = vitesse or 1
 	son.Parent = SoundService
 	son:Play()
-	local duree = s.duree or 1
-	task.delay(duree, function()
-		if son.Parent then TweenService:Create(son, TweenInfo.new(0.15), { Volume = 0 }):Play() end
-	end)
-	Debris:AddItem(son, duree + 0.25)
-	if e then
-		if #e.sonsActifs > 12 then table.remove(e.sonsActifs, 1) end
-		table.insert(e.sonsActifs, son)
+	Debris:AddItem(son, vie or 4)
+	return son
+end
+local function couper(son, fondu)
+	if son and son.Parent then
+		TweenService:Create(son, TweenInfo.new(fondu or 0.08), { Volume = 0 }):Play()
+		Debris:AddItem(son, (fondu or 0.08) + 0.05)
 	end
 end
 
-local function sequence(e, cle, debut, avance, liste, marge, volume)
-	local st = e.sons[cle]
-	if not st or st.debut ~= debut then
-		st = { debut = debut, n = 0 }
-		e.sons[cle] = st
+-- un son d'animation : le fichier dédié, sinon les sons de secours (planifiés, coupés avec l'animation)
+local function jouerAnim(e, cle, volume, vitesse, vie)
+	if e.pistes[cle] then
+		for _, s in ipairs(e.pistes[cle]) do couper(s, 0.05) end
 	end
-	while st.n < #liste and avance >= liste[st.n + 1].moment do
-		st.n += 1
-		if avance < liste[st.n].moment + marge then jouer(e, liste[st.n], volume) end
+	local pistes = {}
+	e.pistes[cle] = pistes
+	if pret(SON[cle]) then
+		table.insert(pistes, jouerFichier(SON[cle], VOL[cle] * volume, vitesse, vie))
+		return
+	end
+	for _, s in ipairs(SECOURS[cle] or {}) do
+		task.delay(s[1] / (vitesse or 1), function()
+			if e.pistes[cle] ~= pistes then return end -- animation coupée entre-temps
+			local son = jouerFichier(s[2], s[3] * volume, s[4] * (0.97 + math.random() * 0.06), s[5] + 0.3)
+			task.delay(s[5], couper, son, 0.12)
+			table.insert(pistes, son)
+		end)
 	end
 end
+local function arreterAnim(e, cle)
+	if e.pistes[cle] then
+		for _, s in ipairs(e.pistes[cle]) do couper(s, 0.1) end
+		e.pistes[cle] = nil
+	end
+end
+
+---------------------------------------------------------------------------
+-- SONS DE KILL (série de la partie, comme le RGX : 1 -> 5, puis la série spéciale qui monte d'un cran)
+---------------------------------------------------------------------------
+local pisteKill
+local function vitesseSerie(n)
+	if n <= 5 then return 1 end
+	if n % 5 == 0 then return 1 end           -- 10, 15, 20... : nouveau palier, retour à la hauteur d'origine
+	return 1 + 0.03 * (n % 5)                 -- 6, 7, 8, 9 : un cran plus haut à chaque kill
+end
+function M.sonKill(rang, volume)
+	local n = math.max(1, math.floor(tonumber(rang) or 1))
+	local id = (n <= 5) and SON.kills[n] or SON.serie
+	if pisteKill then couper(pisteKill, 0.05) end -- jamais deux sons de kill l'un sur l'autre
+	if pret(id) then
+		pisteKill = jouerFichier(id, (VOL_KILL[n] or VOL_SERIE) * (volume or 0.8), vitesseSerie(n), 3)
+	else
+		pisteKill = jouerFichier(PSE.SPLASH, 0.9 * (volume or 0.8), 1 + 0.06 * math.min(n, 6), 1.5)
+	end
+	return true
+end
+M.SONS = SON
 
 ---------------------------------------------------------------------------
 -- ÉTAT D'UNE VUE
 ---------------------------------------------------------------------------
+local function axeLongueur(piece)
+	-- quel axe de la pièce suit l'axe du canon (Z de l'outil) : c'est celui qu'on étire pour le ressort
+	local o = piece.o
+	local d = { math.abs(o.RightVector.Z), math.abs(o.UpVector.Z), math.abs(o.LookVector.Z) }
+	if d[1] >= d[2] and d[1] >= d[3] then return 1 end
+	return d[2] >= d[3] and 2 or 3
+end
+
 local function preparer(info)
 	local P = info.pieces
 	if not (P.Reservoir_Verre_G and P.Corps_Haut) then return nil end
 	local e = {
-		eaux = { G = {}, D = {} }, bulles = { G = {}, D = {} }, capsules = {}, centres = {},
-		sons = {}, sonsActifs = {},
+		eaux = { G = {}, D = {} }, centres = {}, flux = {}, pistes = {},
 		up = Vector3.yAxis, vUp = Vector3.zero, acc = Vector3.zero,
-		agit = 1, angle = 0, angleCible = 0, coups = 0,
+		agit = 1, coups = 0, pression = nil, vPression = 0,
 	}
 	for nom, piece in pairs(P) do
 		local c, n = string.match(nom, "^Eau_([GD])_(%d)$")
 		if c then e.eaux[c][tonumber(n)] = piece end
-		c, n = string.match(nom, "^Bulle_([GD])_(%d)$")
-		if c then
-			e.bulles[c][tonumber(n)] = {
-				piece = piece, phase = math.random(), vit = 0.5 + 0.35 * math.random(),
-				az = math.rad(-42 + 84 * math.random()), actif = tonumber(n) <= 2, visible = true,
-			}
-		end
-		n = string.match(nom, "^Capsule_(%d)$")
-		if n then e.capsules[tonumber(n)] = piece end
+		n = string.match(nom, "^Flux_(%d)$")
+		if n then e.flux[tonumber(n)] = piece end
 	end
 	e.centres.G = P.Reservoir_Verre_G.o.Position
 	e.centres.D = P.Reservoir_Verre_D and P.Reservoir_Verre_D.o.Position or e.centres.G * Vector3.new(-1, 1, 1)
+	if P.Ressort and P.Ressort.p then
+		e.ressortTaille = P.Ressort.p.Size
+		e.ressortAxe = axeLongueur(P.Ressort)
+	end
 	info.eauEtat = e
 	return e
 end
@@ -194,13 +259,13 @@ end
 function M.nettoyer(info)
 	local e = info and info.eauEtat
 	if not e then return end
-	for _, son in ipairs(e.sonsActifs) do
-		if son.Parent then son:Destroy() end
+	for cle in pairs(e.pistes) do arreterAnim(e, cle) end
+	if e.ressortTaille and info.pieces.Ressort and info.pieces.Ressort.p then
+		info.pieces.Ressort.p.Size = e.ressortTaille
 	end
-	table.clear(e.sonsActifs)
 end
 
--- petit bouillonnement dans les réservoirs + flash du canal lumineux à chaque élimination
+-- petit bouillonnement dans la boule + flash du canal lumineux à chaque élimination
 function M.kill(info)
 	local e = info and info.eauEtat
 	if not e then return end
@@ -208,21 +273,22 @@ function M.kill(info)
 	e.flashKill = os.clock()
 end
 
--- GESTE de toute l'arme pendant la recharge (2 s) : on penche l'arme pour montrer le réservoir gauche, la pompe
--- donne 3 coups (l'eau monte d'un cran à chaque coup), le tambour tourne et se verrouille d'un coup de poignet
+-- GESTE de toute l'arme pendant la recharge (2 s) : on bascule l'arme vers soi pour montrer la boule, petit coup de
+-- poignet à l'ouverture de la valve, léger bercement pendant que l'eau remonte, petit coup à la fermeture, 2 coups
+-- de pompe (l'arme recule à chaque coup), verrou d'un coup de poignet, retour en joue.
 function M.recharge(p)
-	local a = outBack(seg(p, 0, 0.12), 1.4) * (1 - doux(seg(p, 0.80, 1)))
-	local c1 = math.sin(math.pi * seg(p, COUPS_POMPE[1], COUPS_POMPE[1] + 0.12))
-	local c2 = math.sin(math.pi * seg(p, COUPS_POMPE[2], COUPS_POMPE[2] + 0.12))
-	local c3 = math.sin(math.pi * seg(p, COUPS_POMPE[3], COUPS_POMPE[3] + 0.12))
-	local coups = c1 + c2 + c3
-	local clac = math.sin(math.pi * seg(p, 0.68, 0.76))
+	local a = outBack(seg(p, 0, 0.11), 1.4) * (1 - doux(seg(p, 0.87, 1)))
+	local valve = cloche(p, RECH.ouvre, RECH.ouvre + 0.06) - 0.7 * cloche(p, RECH.ferme, RECH.ferme + 0.05)
+	local berce = math.sin(math.pi * 2 * seg(p, RECH.remplit[1], RECH.remplit[2]) * 1.5) * cloche(p, RECH.remplit[1], RECH.remplit[2])
+	local pompe = 0
+	for _, t0 in ipairs(RECH.pompes) do pompe += cloche(p, t0, t0 + 0.11) end
+	local clac = cloche(p, RECH.verrou - 0.02, RECH.verrou + 0.05)
 	local x = -0.18 * a + 0.05 * clac
-	local y = 0.12 * a - 0.05 * coups + 0.05 * clac
-	local z = 0.06 * a + 0.11 * coups - 0.04 * clac
-	local rx = 0.16 * a + 0.09 * coups - 0.10 * clac
+	local y = 0.12 * a + 0.02 * valve - 0.04 * pompe + 0.05 * clac
+	local z = 0.06 * a + 0.10 * pompe - 0.04 * clac
+	local rx = 0.16 * a + 0.05 * valve + 0.08 * pompe - 0.10 * clac
 	local ry = 0.40 * a - 0.10 * clac
-	local rz = -0.50 * a + 0.05 * (c1 - c2 + c3) + 0.30 * clac
+	local rz = -0.50 * a - 0.09 * valve + 0.04 * berce + 0.30 * clac
 	return CFrame.new(x, y, z) * CFrame.Angles(rx, ry, rz)
 end
 
@@ -236,8 +302,8 @@ function M.offsets(info, vue, etat, t)
 	local k = etat.centre.Y / (G.centre.Z - G.prise.Z) -- studs par mètre
 	local dt = math.clamp(t - (e.t or t), 0, 0.05)
 	e.t = t
-	local ads = etat.ads or 0
 	local balles = math.clamp(tonumber(etat.balles) or 6, 0, 6)
+	local vol = etat.volume or 0.8
 	local ex = {}
 
 	-- repère de l'arme dans le monde (lu sur une pièce fixe, telle que posée à l'image d'avant)
@@ -251,6 +317,7 @@ function M.offsets(info, vue, etat, t)
 		e.sortieVue = etat.sortie
 		e.agit = 1
 		impulsion += rot:VectorToWorldSpace(Vector3.new(2.2, 0, 1.2))
+		if etat.sortie and t - etat.sortie < 0.2 then jouerAnim(e, "sortie", vol, 1, 1.5) end
 	end
 	if etat.tir and etat.tir ~= e.tirVu then
 		local premier = e.tirVu == nil
@@ -260,58 +327,67 @@ function M.offsets(info, vue, etat, t)
 			-- vrai tir (une balle est partie) ou clic à vide
 			e.tirReel = e.balles ~= nil and balles < e.balles
 			if e.tirReel then
-				e.angleCible += math.pi / 3
 				e.agit = 1
 				impulsion += rot:VectorToWorldSpace(Vector3.new(0, 0, 3))
+				e.vPression -= 1.6 -- le piston donne un coup en avant
+				jouerAnim(e, "tir", vol, 0.98 + math.random() * 0.04, 1.2)
+			elseif not premier then
+				jouerAnim(e, "vide", vol, 1, 0.8)
 			end
 		end
 	end
-	local ft = e.tirT and (t - e.tirT) * 60 or 999
+	local tt = e.tirT and (t - e.tirT) or 99
+	local ft = tt * 60
 	local pr -- avancement de la recharge (0..1)
 	if etat.recharge then
+		local duree = etat.rechargeDuree or 2
 		if etat.recharge ~= e.rechVue then
 			e.rechVue = etat.recharge
 			e.b0 = balles
-			e.coups = 0
-			e.verrou = false
-			e.purge = false
+			e.etapes = {}
+			if t - etat.recharge < 0.25 then jouerAnim(e, "recharge", vol, 2 / duree, duree + 0.6) end
 		end
-		pr = math.clamp((t - etat.recharge) / (etat.rechargeDuree or 2), 0, 1)
-		local n = 0
-		for _, a in ipairs(COUPS_POMPE) do
-			if pr >= a + 0.06 then n += 1 end
+		pr = math.clamp((t - etat.recharge) / duree, 0, 1)
+		-- chaque étape secoue l'eau une fois
+		local function etape(nom, moment, coup)
+			if pr >= moment and not e.etapes[nom] then
+				e.etapes[nom] = true
+				e.agit = 1
+				impulsion += rot:VectorToWorldSpace(coup)
+			end
 		end
-		if n > e.coups then
-			e.coups = n
-			e.agit = 1
-			impulsion += rot:VectorToWorldSpace(Vector3.new(0, 0, (n % 2 == 0) and -2 or 2))
-		end
-		if pr >= 0.66 and not e.verrou then
-			-- le tambour fait un tour complet et se cale sur un cran
-			e.verrou = true
-			e.angleCible = math.ceil((e.angle + 2 * math.pi) / (math.pi / 3) - 0.001) * (math.pi / 3)
-		end
-		if pr >= 0.70 and not e.purge then
-			-- le tambour se verrouille : un petit « pschit » d'eau part du canon
-			e.purge = true
+		etape("ouvre", RECH.ouvre, Vector3.new(0, 0, -2.2))
+		etape("pompe1", RECH.pompes[1] + 0.05, Vector3.new(0, 0, 2.4))
+		etape("pompe2", RECH.pompes[2] + 0.05, Vector3.new(0, 0, -2.4))
+		etape("verrou", RECH.verrou, Vector3.new(1.4, 0, 1.6))
+		if pr >= RECH.verrou + 0.01 and not e.etapes.purge then
+			-- le verrou claque : un petit « pschit » d'eau part de la buse
+			e.etapes.purge = true
 			if vue.bout then pcall(M.tir, vue.bout.WorldPosition, rot:VectorToWorldSpace(Vector3.new(0, 0, -1)), 0.15) end
 		end
-		if pr > 0.85 then e.plein = t + 0.6 end
+		if pr > 0.9 then e.plein = t + 0.6 end
+	elseif e.rechVue then
+		e.rechVue = nil
+		if not e.etapes or not e.etapes.verrou then arreterAnim(e, "recharge") end -- recharge interrompue : on coupe le son
 	end
 	local pi -- avancement de l'inspection (0..1)
 	if etat.inspect and etat.inspectDuree then
 		pi = math.clamp((t - etat.inspect) / etat.inspectDuree, 0, 1)
-		-- les deux coups de poignet de l'inspection font clapoter l'eau le long du canon (aller, puis retour)
 		if etat.inspect ~= e.inspVue then
 			e.inspVue = etat.inspect
 			e.secousses = 0
+			if t - etat.inspect < 0.25 then jouerAnim(e, "inspect", vol, 3.4 / etat.inspectDuree, etat.inspectDuree + 0.6) end
 		end
-		local ns = (pi >= 0.23 and 2) or (pi >= 0.16 and 1) or 0
+		-- les deux coups de poignet font clapoter l'eau (aller, puis retour)
+		local ns = (pi >= INSP.secousses[2] and 2) or (pi >= INSP.secousses[1] and 1) or 0
 		if ns > e.secousses then
 			e.secousses = ns
 			e.agit = 1
 			impulsion += rot:VectorToWorldSpace(Vector3.new(0, 0, ns == 1 and 3.4 or -3.4))
 		end
+	elseif e.inspVue then
+		e.inspVue = nil
+		arreterAnim(e, "inspect")
 	end
 	if (etat.atterrissage or 0) > 0.5 and not e.pose then
 		impulsion += Vector3.new(math.random() - 0.5, 0, math.random() - 0.5) * 4
@@ -339,6 +415,13 @@ function M.offsets(info, vue, etat, t)
 	-- la surface se couche du côté opposé à l'accélération, + une petite houle permanente (jamais figée)
 	local cible = Vector3.new(e.acc.X * 0.55, workspace.Gravity, e.acc.Z * 0.55).Unit
 	cible = (cible + Vector3.new(math.sin(t * 2.3) * 0.018, 0, math.cos(t * 1.7) * 0.018)).Unit
+	if pr and pr > RECH.remplit[1] and pr < RECH.remplit[2] + 0.04 then
+		-- remplissage : l'eau tourne en TOURBILLON (la surface penche et tourne autour de la verticale)
+		local w = cloche(pr, RECH.remplit[1], RECH.remplit[2] + 0.04)
+		local a = t * 13
+		cible = (cible + rot:VectorToWorldSpace(Vector3.new(math.cos(a), 0, math.sin(a))) * 0.32 * w).Unit
+		e.agit = math.max(e.agit, 0.6 * w)
+	end
 	e.vUp += impulsion
 	e.vUp += ((cible - e.up) * 225 - e.vUp * 6) * dt -- ressort : 15 rad/s, amortissement 0,2
 	local up = e.up + e.vUp * dt
@@ -346,13 +429,11 @@ function M.offsets(info, vue, etat, t)
 	e.up = up.Unit
 	local n = rot:VectorToObjectSpace(e.up) -- la verticale de l'eau, vue depuis l'arme
 
-	-- niveau : une balle = un cran ; pendant la recharge il monte à chaque coup de pompe
+	-- niveau : une balle = un cran ; pendant la recharge, l'eau remonte d'un coup (tourbillon) quand la valve est ouverte
 	local cibleNiv = balles
 	if pr then
 		local b0 = e.b0 or balles
-		local plein = 0
-		for _, a in ipairs(COUPS_POMPE) do plein += io3(seg(pr, a + 0.04, a + 0.13)) / #COUPS_POMPE end
-		cibleNiv = b0 + (6 - b0) * plein
+		cibleNiv = b0 + (6 - b0) * io3(seg(pr, RECH.remplit[1], RECH.remplit[2]))
 	elseif e.plein and t < e.plein and balles == e.b0 then
 		cibleNiv = 6 -- la recharge vient de finir, le serveur n'a pas encore rendu les balles
 	end
@@ -371,133 +452,123 @@ function M.offsets(info, vue, etat, t)
 		local piece = liste[L]
 		if piece then ex[piece.nom] = CFrame.new(n * decale) * autour(e.centres[c], rEau) end
 	end
-
-	-- 3. BULLES : elles montent le long du verre, plus vite et plus nombreuses quand l'eau est agitée ------
 	e.agit = math.max(0, e.agit - dt / 1.3)
-	local hSurf = (2 * (G.vide + G.parBalle * e.niv) - 1) * G.rayonEau * k
-	local d = G.bulleD * k
-	local zBas = -0.88 * d
-	local haut = hSurf - G.bulleR * k - zBas
-	for c, liste in pairs(e.bulles) do
-		local centre = e.centres[c]
-		local dehors = Vector3.new(centre.X < 0 and -1 or 1, 0, 0)
-		local oh = dehors - n * dehors:Dot(n)
-		local cote = oh.Magnitude > 0.25
-		local tg = Vector3.zero
-		if cote then
-			oh = oh.Unit
-			tg = n:Cross(oh)
+
+	-- 3. PISTON + RESSORT (la pression) --------------------------------------------
+	-- pression cible : les balles restantes ; recharge : la valve vide tout, puis chaque coup de pompe remonte de moitié
+	local cibleP = balles / 6
+	if pr then
+		local b0 = (e.b0 or balles) / 6
+		if pr < RECH.ouvre then
+			cibleP = b0
+		elseif pr < RECH.pompes[1] then
+			cibleP = 0
+		else
+			cibleP = 0.5 * out3(seg(pr, RECH.pompes[1], RECH.pompes[1] + 0.055)) + 0.5 * out3(seg(pr, RECH.pompes[2], RECH.pompes[2] + 0.055))
 		end
-		for i, b in ipairs(liste) do
-			b.phase += dt * b.vit * (0.3 + 1.5 * e.agit)
-			if b.phase >= 1 then
-				b.phase %= 1
-				b.az = math.rad(-42 + 84 * math.random())
-				b.actif = i <= 2 or e.agit > 0.12
-			elseif not b.actif and e.agit > 0.35 then
-				b.actif = true
-				b.phase = math.random() * 0.4
-			end
-			local visible = false
-			if b.actif and cote and haut > 0.004 * k and b.phase < 0.96 then
-				local z = zBas + haut * b.phase
-				local rr = math.sqrt(math.max(0, d * d - z * z))
-				local az = b.az + 0.1 * math.sin(t * 3.1 + i * 1.7)
-				local rel = n * z + (oh * math.cos(az) + tg * math.sin(az)) * rr
-				if rel:Dot(dehors) > G.fond * k then
-					visible = true
-					ex[b.piece.nom] = CFrame.new(centre + rel - b.piece.o.Position)
-				end
-			end
-			if visible ~= b.visible then
-				b.visible = visible
-				b.piece.p.Transparency = visible and 0 or 1
-			end
-		end
+	elseif e.plein and t < e.plein and balles == e.b0 then
+		cibleP = 1
+	end
+	if pi then cibleP -= 0.35 * cloche(pi, INSP.pompe, INSP.pompe + 0.07) end -- le pouce arme la pompe : le piston fait un aller-retour
+	e.pression = e.pression or cibleP
+	e.vPression += ((cibleP - e.pression) * 420 - e.vPression * 26) * dt -- ressort vif, petit rebond
+	e.pression = math.clamp(e.pression + e.vPression * dt, -0.12, 1.08)
+	local yP = G.pistonVide + (G.pistonPlein - G.pistonVide) * e.pression
+	local dz = (yP - G.pistonPlein) * k
+	ex.Piston = CFrame.new(0, 0, dz)
+	ex.Lueur_Piston = ex.Piston
+	if e.ressortTaille and P.Ressort and P.Ressort.p then
+		-- le ressort reste accroché au fond : il s'étire quand le piston avance
+		local L0 = 0.0551 - (G.pistonPlein + 0.0035)
+		local L1 = 0.0551 - (yP + 0.0035)
+		local f = math.max(0.25, L1 / L0)
+		local tl = e.ressortTaille
+		P.Ressort.p.Size = (e.ressortAxe == 1 and Vector3.new(tl.X * f, tl.Y, tl.Z))
+			or (e.ressortAxe == 2 and Vector3.new(tl.X, tl.Y * f, tl.Z)) or Vector3.new(tl.X, tl.Y, tl.Z * f)
+		ex.Ressort = CFrame.new(0, 0, dz / 2)
 	end
 
-	-- 4. TAMBOUR + CAPSULES ------------------------------------------------------
-	e.angle += (e.angleCible - e.angle) * math.min(1, dt * 20)
-	local tour = e.angle
-	if s >= 0 and s < 0.55 then tour -= 2 * math.pi * (1 - out3(seg(s, 0.06, 0.5))) end
-	if pi then tour += 4 * math.pi * io3(seg(pi, 0.12, 0.80)) end
-	local rTambour = autour(etat.centre, CFrame.Angles(0, 0, tour))
-	ex.Tambour = rTambour
-	local pleines = L
-	for i, piece in pairs(e.capsules) do
-		ex[piece.nom] = rTambour
-		if pleines ~= e.pleines then
-			local plein = i <= pleines
-			piece.p.Material = plein and Enum.Material.Neon or Enum.Material.Glass
-			piece.p.Color = plein and CAPSULE or ETEINT
-			piece.p.Transparency = plein and 0 or 0.35
-		end
-	end
-	e.pleines = pleines
-
-	-- 5. POMPE, DÉTENTE, CRÊTE ---------------------------------------------------
+	-- 4. POMPE, DÉTENTE ------------------------------------------------------------
 	local recul = 0
 	if e.tirReel and ft < 14 then recul += out3(seg(ft, 0, 2)) * (1 - io3(seg(ft, 3, 11))) end
-	if s >= 0 and s < 0.5 then recul += 0.6 * math.sin(math.pi * seg(s, 0.26, 0.40)) end
+	if s >= 0 and s < 0.5 then recul += 0.6 * cloche(s, 0.24, 0.36) end
 	if pr then
-		for _, a in ipairs(COUPS_POMPE) do recul += math.sin(math.pi * seg(pr, a, a + 0.12)) end
+		for _, t0 in ipairs(RECH.pompes) do recul += cloche(pr, t0, t0 + 0.105) end
 	end
-	if pi then recul += 0.8 * math.sin(math.pi * seg(pi, 0.62, 0.70)) end
+	if pi then recul += 0.9 * cloche(pi, INSP.pompe, INSP.pompe + 0.07) end
 	ex.Pompe = CFrame.new(0, 0, recul * G.pompe * k)
 	if ft < 12 then
 		local det = 16 * seg(ft, 0, 1) * (1 - out3(seg(ft, 3, 9)))
 		ex.Trigger = autour(versOutil(G.detente, k), CFrame.Angles(-math.rad(det), 0, 0))
 	end
-	if e.tirReel and ft < 32 then
-		local gel = math.rad(5) * math.sin(ft * 0.9) * math.exp(-ft / 6) * (1 - 0.85 * ads)
-		ex.Crete_Splash = autour(versOutil(G.crete, k), CFrame.Angles(gel, 0, 0))
-	end
 
-	-- 6. CANAL LUMINEUX ----------------------------------------------------------
-	local lueur = P.Lueur_Corps
-	if lueur then
-		local lum = 0.84 + 0.16 * math.sin(t * 2.2)
-		if s >= 0 and s < 0.5 then
-			lum *= seg(s, 0.16, 0.30) -- l'arme s'allume en arrivant dans la main
-			if s >= 0.30 then lum += 1 - seg(s, 0.30, 0.48) end
-		end
-		if e.tirReel and ft < 10 then lum += 1.2 * (1 - seg(ft, 0, 9)) end
-		if pr then
-			for _, a in ipairs(COUPS_POMPE) do lum += 0.5 * math.sin(math.pi * seg(pr, a, a + 0.12)) end
-			if pr >= 0.69 then lum += 1.2 * (1 - seg(pr, 0.69, 0.80)) end
-		end
-		if e.flashKill then lum += 1.3 * (1 - seg(t - e.flashKill, 0, 0.35)) end
-		local base = AQUA
-		if balles == 0 and not pr then base = AQUA:Lerp(CORAIL, 0.5 + 0.5 * math.sin(t * 7)) end -- réservoir vide
+	-- 5. LUMIÈRES : anneau de la boule, canal (impulsion du tir), témoin de pression ---------------
+	local base = AQUA
+	if balles == 0 and not pr then base = AQUA:Lerp(CORAIL, 0.5 + 0.5 * math.sin(t * 7)) end -- réservoir vide
+	local respire = 0.84 + 0.16 * math.sin(t * 2.2)
+	local function teinte(lum)
+		if lum <= 1 then return ETEINT:Lerp(base, math.clamp(lum, 0, 1)) end
+		return base:Lerp(CLAIR, math.clamp((lum - 1) * 0.9, 0, 0.9))
+	end
+	local function poser(piece, lum, cle)
+		if not (piece and piece.p) then return end
 		local eteint = lum <= 0.02
-		if eteint ~= e.eteint then
-			e.eteint = eteint
-			lueur.p.Material = eteint and Enum.Material.SmoothPlastic or Enum.Material.Neon
+		if eteint ~= e[cle] then
+			e[cle] = eteint
+			piece.p.Material = eteint and Enum.Material.SmoothPlastic or Enum.Material.Neon
 		end
-		lueur.p.Color = (lum <= 1) and ETEINT:Lerp(base, math.clamp(lum, 0, 1)) or base:Lerp(BLANC, math.clamp((lum - 1) * 0.7, 0, 0.8))
+		piece.p.Color = teinte(lum)
 	end
-
-	-- 7. SONS --------------------------------------------------------------------
-	if s >= 0 and s < 0.6 then sequence(e, "sortie", etat.sortie, s, SONS_SORTIE, 0.15, etat.volume) end
-	if e.tirReel and ft < 30 then sequence(e, "tir", e.tirT, ft / 60, SONS_TIR, 0.1, etat.volume) end
-	if pr then sequence(e, "recharge", etat.recharge, pr, SONS_RECHARGE, 0.06, etat.volume) end
-	if pi then sequence(e, "inspect", etat.inspect, pi, SONS_INSPECT, 0.06, etat.volume) end
+	-- allumage à la sortie : l'anneau d'abord, puis le canal de l'arrière vers l'avant
+	local allume = (s >= 0 and s < 0.6) and seg(s, 0.22, 0.32) or 1
+	local lumAnneau = respire * allume
+	if s >= 0.30 and s < 0.6 then lumAnneau += 1 - seg(s, 0.30, 0.48) end
+	if e.tirReel and tt < 0.2 then lumAnneau += 1.4 * (1 - seg(tt, 0, 0.16)) end -- le tir part de la boule
+	if pr then
+		lumAnneau += 0.8 * cloche(pr, RECH.remplit[1], RECH.remplit[2])     -- la boule brille pendant qu'elle se remplit
+		lumAnneau += 1.3 * (1 - seg(pr, RECH.verrou, RECH.verrou + 0.08)) * (pr >= RECH.verrou and 1 or 0)
+	end
+	if e.flashKill then lumAnneau += 1.3 * (1 - seg(t - e.flashKill, 0, 0.35)) end
+	poser(P.Lueur_Corps, lumAnneau, "eteintAnneau")
+	local nf = #e.flux
+	for i = 1, nf do
+		local lum = respire * ((s >= 0 and s < 0.6) and seg(s, 0.30 + 0.025 * i, 0.36 + 0.025 * i) or 1)
+		if e.tirReel then
+			-- l'impulsion : chaque segment s'allume 12 ms après le précédent, de la boule vers la buse
+			local ti = tt - 0.012 * i
+			if ti >= -0.01 and ti < 0.2 then lum += 1.5 * seg(ti, -0.01, 0.0) * (1 - seg(ti, 0.0, 0.12)) end
+		end
+		if pr then
+			-- valve ouverte : le canal s'éteint ; au verrou il se recharge de l'arrière vers l'avant
+			lum *= 1 - 0.85 * seg(pr, RECH.ouvre, RECH.ouvre + 0.04) * (1 - seg(pr, RECH.verrou + 0.01 * i, RECH.verrou + 0.03 + 0.01 * i))
+			local ti = pr - (RECH.verrou + 0.012 * i)
+			if ti >= 0 and ti < 0.08 then lum += 1.3 * (1 - ti / 0.08) end
+		end
+		if e.flashKill then lum += 1.0 * (1 - seg(t - e.flashKill - 0.02 * i, 0, 0.3)) end
+		poser(e.flux[i], lum, "eteintFlux" .. i)
+	end
+	local lumPiston = 0.15 + 0.85 * math.clamp(e.pression, 0, 1)
+	if pr then
+		for _, t0 in ipairs(RECH.pompes) do lumPiston += 0.9 * cloche(pr, t0 + 0.04, t0 + 0.12) end
+	end
+	if e.tirReel and tt < 0.15 then lumPiston += 0.8 * (1 - tt / 0.15) end
+	poser(P.Lueur_Piston, lumPiston, "eteintPiston")
 
 	e.balles = balles
 	return ex
 end
 
 ---------------------------------------------------------------------------
--- EFFET DE TIR : giclée d'eau sous pression au bout du canon (léger : 9 pièces, 0,2 s)
+-- EFFET DE TIR : giclée d'eau sous pression au bout du canon (léger : 10 pièces, 0,2 s)
 ---------------------------------------------------------------------------
-local function goutte(taille, cf, couleur, parent)
+local function goutte(taille, cf, couleur, parent, matiere)
 	local p = Instance.new("Part")
 	p.Anchored = true
 	p.CanCollide = false
 	p.CanQuery = false
 	p.CanTouch = false
 	p.CastShadow = false
-	p.Material = Enum.Material.Neon
+	p.Material = matiere or Enum.Material.Neon
 	p.Color = couleur
 	p.Size = taille
 	p.CFrame = cf
@@ -520,12 +591,12 @@ function M.tir(position, direction, echelle, parent)
 	local coeur = goutte(Vector3.one * (0.16 * k), cf, clair, parent)
 	TweenService:Create(coeur, rapide, { Transparency = 1, Size = Vector3.one * (0.46 * k) }):Play()
 	Debris:AddItem(coeur, 0.09 * ral)
-	-- dard d'eau qui part dans l'axe du canon
-	local dard = goutte(Vector3.new(0.07 * k, 0.07 * k, 0.5 * k), cf * CFrame.new(0, 0, -0.3 * k), clair, parent)
-	TweenService:Create(dard, TweenInfo.new(0.09 * ral, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Transparency = 1, Size = Vector3.new(0.02 * k, 0.02 * k, 2.2 * k), CFrame = cf * CFrame.new(0, 0, -1.5 * k),
+	-- jet d'eau qui part dans l'axe du canon (un peu plus long et plus épais : on le voit partir)
+	local dard = goutte(Vector3.new(0.08 * k, 0.08 * k, 0.6 * k), cf * CFrame.new(0, 0, -0.35 * k), clair, parent)
+	TweenService:Create(dard, TweenInfo.new(0.1 * ral, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Transparency = 1, Size = Vector3.new(0.025 * k, 0.025 * k, 2.6 * k), CFrame = cf * CFrame.new(0, 0, -1.8 * k),
 	}):Play()
-	Debris:AddItem(dard, 0.11 * ral)
+	Debris:AddItem(dard, 0.12 * ral)
 	-- anneau de pression
 	local anneau = Instance.new("Part")
 	anneau.Shape = Enum.PartType.Cylinder
@@ -558,6 +629,24 @@ function M.tir(position, direction, echelle, parent)
 		}):Play()
 		Debris:AddItem(g, 0.25 * ral)
 	end
+end
+
+-- tir d'un AUTRE joueur au Water Gun : le même son de pression d'eau, en 3D à la buse (plus doux de loin)
+function M.tirDistant(position, volume, parent)
+	local id = pret(SON.tir) and SON.tir or PSE.SPRAY
+	local a = Instance.new("Attachment")
+	a.WorldPosition = position
+	a.Parent = workspace.Terrain
+	local son = modeleSon(id):Clone()
+	son.Name = "WaterGunDistant"
+	son.Volume = 0.75 * (volume or 0.8)
+	son.PlaybackSpeed = 0.97 + math.random() * 0.06
+	son.RollOffMode = Enum.RollOffMode.InverseTapered
+	son.RollOffMinDistance = 20
+	son.RollOffMaxDistance = 400
+	son.Parent = a
+	son:Play()
+	Debris:AddItem(a, 1.5)
 end
 
 return M

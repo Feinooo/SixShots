@@ -982,6 +982,22 @@ local function jouerSonKill(auSheriff)
 		end
 		return true
 	end
+	-- Sheriff Water Gun (en main, sinon rangé dans le sac) : sons de kill AQUATIQUES 1 -> 5, puis la série spéciale 6+
+	-- (2026-12-09 ; même série que le RGX : remise à 0 à la mort). Renvoie false : la touche visuelle du skin (la
+	-- boule bouillonne, le canal flashe) est jouée ensuite par l'appelant.
+	local eau = S.vue ~= nil and S.vue.type == "Sheriff" and S.vue.estEau == true
+	if not eau and not (S.vue and S.vue.type == "Sheriff") then
+		local perso, sac = joueur.Character, joueur:FindFirstChildOfClass("Backpack")
+		local sh = (perso and perso:FindFirstChild("Sheriff")) or (sac and sac:FindFirstChild("Sheriff"))
+		eau = sh ~= nil and sh:FindFirstChild("Reservoir_Verre_G", true) ~= nil
+	end
+	if eau and animsSkins and animsSkins.killEau then
+		local ok, joue = pcall(animsSkins.killEau, S.serieKillsRGX, REG.volEffets)
+		if ok and joue then
+			if S.serieKillsRGX >= 5 then S.secousse = math.max(S.secousse or 0, 0.65) end
+			return false
+		end
+	end
 	if n <= 4 then
 		jouerSon("kill", nil, 1, SERIE_HAUTEUR[n])
 		-- à partir du 2e kill, une note par-dessus, plus aiguë à chaque kill : on entend la série monter
@@ -5563,6 +5579,11 @@ RE.Effet.OnClientEvent:Connect(function(type, modele, a, b, c)
 			-- le tireur a un Water Gun : traînée bleu clair + giclée d'eau au lieu de la flamme
 			if typeof(a) == "Vector3" then lancerBalleVisu(a, b, depart, modele, Color3.fromRGB(150, 232, 255)) end
 			pcall(animsSkins.tirEau, depart, b, 1, effetsLocaux)
+			-- son 3D du pistolet à eau (pression d'eau) à la place de la détonation
+			if animsSkins.tirEauDistant then
+				local ok, joue = pcall(animsSkins.tirEauDistant, depart, REG.volEffets, effetsLocaux)
+				if ok and joue then return end
+			end
 		else
 			if typeof(a) == "Vector3" and typeof(b) == "Vector3" then lancerBalleVisu(a, b, depart, modele) end
 			flash(depart)
@@ -6665,7 +6686,8 @@ local GESTES = {
 	},
 	-- INSPECTION DU SHERIFF « WATER GUN » (T), 3,4 s : on présente le flanc GAUCHE (réservoir d'eau face caméra), on
 	-- SECOUE doucement l'arme (deux coups de poignet : l'eau clapote pour de vrai, voir AnimsWaterGun), on bascule
-	-- par-dessus pour montrer le réservoir DROIT, puis retour sec en main. Mêmes poses de base que l'inspection RGX
+	-- par-dessus sur le flanc DROIT (le pouce arme la pompe : le piston recule, le ressort se tend), puis retour sec
+	-- en main. Les sons sont un seul fichier calé sur ces moments (audio/watergun_sons.py, son_inspect). Mêmes poses de base que l'inspection RGX
 	-- (déjà réglées : aucun passage dans la caméra ni dans le bras).
 	inspectionSheriffEau = {
 		duree = 3.4,
@@ -6676,9 +6698,9 @@ local GESTES = {
 			{ 0.18, 0.07, 0.25, -0.45, 0.10, 0.86, -0.02, "vif" },    -- coup de poignet : l'eau part d'un côté...
 			{ 0.25, -0.16, 0.22, -0.45, 0.10, 0.88, -0.42, "vif" },   -- ...puis de l'autre
 			{ 0.32, -0.05, 0.24, -0.46, 0.12, 0.87, -0.24 },
-			{ 0.44, -0.07, 0.25, -0.46, 0.13, 0.86, -0.26, "tenu" },  -- on regarde l'eau se calmer et les bulles monter
+			{ 0.44, -0.07, 0.25, -0.46, 0.13, 0.86, -0.26, "tenu" },  -- on regarde l'eau se calmer
 			{ 0.56, -0.26, 0.30, -0.34, 0.58, 0.32, 0.52 },           -- bascule par-dessus
-			{ 0.66, -0.40, 0.22, -0.28, 0.22, -0.58, 0.72 },          -- flanc DROIT : l'autre réservoir
+			{ 0.66, -0.40, 0.22, -0.28, 0.22, -0.58, 0.72 },          -- flanc DROIT : coup de pompe du pouce à 0,70 (piston + ressort)
 			{ 0.80, -0.36, 0.24, -0.30, 0.25, -0.52, 0.66, "tenu" },
 			{ 0.90, -0.10, 0.08, -0.08, 0.08, 0.10, -0.08, "vif" },   -- retour sec en main
 			{ 0.97, 0, 0, 0, 0, 0, 0 },

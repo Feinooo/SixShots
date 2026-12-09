@@ -899,7 +899,7 @@ function M.kill(vue, volume)
 	if not vue or vue.type ~= "Sheriff" then return false end
 	vue._skin = vue._skin or analyser(vue)
 	if vue._skin.eau then
-		pcall(Eau.kill, vue._skin) -- bouillonnement des réservoirs + flash ; le son de kill reste celui du jeu
+		pcall(Eau.kill, vue._skin) -- la boule bouillonne + le canal lumineux flashe (le son : M.killEau, joué par le jeu)
 		return false
 	end
 	if vue._skin.rgx then
@@ -1022,6 +1022,17 @@ function M.rgx(vue)
 end
 
 -- Sheriff « Water Gun » : giclée d'eau au bout du canon à chaque tir (ClientJeu, à la place de la flamme)
+-- Water Gun : son de kill de la série (1 -> 5, puis la série spéciale 6+), voir AnimsWaterGun.sonKill
+function M.killEau(rang, volume)
+	if Eau and Eau.sonKill then return Eau.sonKill(rang, volume) end
+	return false
+end
+-- Water Gun d'un AUTRE joueur : son 3D du tir (pression d'eau, pas une détonation)
+function M.tirEauDistant(position, volume, parent)
+	if Eau and Eau.tirDistant then Eau.tirDistant(position, volume, parent) return true end
+	return false
+end
+
 function M.tirEau(position, direction, echelle, parent)
 	if Eau then Eau.tir(position, direction, echelle, parent) end
 end

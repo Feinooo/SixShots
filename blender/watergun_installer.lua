@@ -8,13 +8,14 @@
 
 	Ce qu'il fait : pose les matières de chaque pièce (le serveur les garde telles quelles grâce à l'attribut
 	« CouleursFixes » du modèle) :
-	  - Corps_Haut / Corps_Bas / Trigger / Pompe / Tambour : textures cuites dans Blender (SurfaceAppearance)
+	  - Corps_Haut / Corps_Bas / Trigger / Pompe / Piston : textures cuites dans Blender (SurfaceAppearance)
 	  - Reservoir_Verre_G / D : verre transparent ; Eau_G_0..6 / Eau_D_0..6 : l'eau, une pièce par niveau
-	    (le dégradé bleu est peint dans les sommets du maillage, la pièce reste blanche)
-	  - Bulle_*, Capsule_*, Lueur_Corps, Eclat_Verre : néon ; Crete_Splash : éclaboussure translucide
+	    (le dégradé bleu + le filet clair de la ligne d'eau sont peints dans les sommets, la pièce reste blanche)
+	  - Lueur_Corps, Lueur_Piston, Flux_1..6, Eclat_Verre : néon ; Ressort : métal chromé ;
+	    Crete_Splash : résine bleue OPAQUE (rework du 2026-12-09 : la boule est la seule zone d'eau de l'arme)
 ]]
--- (modèle importé, version 4 du 2026-12-09 : asset 97812987971224)
-local COULEUR, METAL, RUGOSITE = "rbxassetid://120365613235163", "rbxassetid://95149689994390", "rbxassetid://100576581965760"
+-- (modèle importé, version 5 « rework » du 2026-12-09 : asset 117095440611070)
+local COULEUR, METAL, RUGOSITE = "rbxassetid://116950835447379", "rbxassetid://74923370987914", "rbxassetid://108099897538680"
 
 local m = game.ReplicatedStorage:FindFirstChild("SheriffMesh_WaterGun")
 assert(m, "SheriffMesh_WaterGun introuvable dans ReplicatedStorage")
@@ -22,7 +23,7 @@ for _, d in ipairs(m:GetDescendants()) do
 	if d:IsA("PackageLink") then d:Destroy() end
 end
 m:SetAttribute("CouleursFixes", true)
-local ATLAS = { Corps_Haut = true, Corps_Bas = true, Trigger = true, Pompe = true, Tambour = true }
+local ATLAS = { Corps_Haut = true, Corps_Bas = true, Trigger = true, Pompe = true, Piston = true }
 local inconnus = {}
 for _, p in ipairs(m:GetDescendants()) do
 	if p:IsA("MeshPart") then
@@ -51,16 +52,14 @@ for _, p in ipairs(m:GetDescendants()) do
 		elseif n:find("^Eau_") then
 			p.Material = Enum.Material.SmoothPlastic
 			p.Color = Color3.new(1, 1, 1)
-			p.Reflectance = 0.08
+			p.Reflectance = 0.06
 			-- arme vue par les autres joueurs : réservoir plein (le niveau qui baisse est joué dans la vue du tireur)
 			p.Transparency = (n:match("_(%d)$") == "6") and 0 or 1
-		elseif n:find("^Bulle_") then
-			p.Material = Enum.Material.Neon
-			p.Color = Color3.fromRGB(226, 250, 255)
-		elseif n:find("^Capsule_") then
-			p.Material = Enum.Material.Neon
-			p.Color = Color3.fromRGB(0, 138, 232) -- (bleu profond : un cyan plus clair « brûle » en blanc à l'écran)
-		elseif n:find("^Lueur") then
+		elseif n == "Ressort" then
+			p.Material = Enum.Material.Metal
+			p.Color = Color3.fromRGB(200, 208, 220)
+			p.Reflectance = 0.3
+		elseif n:find("^Lueur") or n:find("^Flux_") then
 			p.Material = Enum.Material.Neon
 			p.Color = Color3.fromRGB(24, 196, 255)
 		elseif n:find("^Eclat") then
@@ -68,10 +67,9 @@ for _, p in ipairs(m:GetDescendants()) do
 			p.Color = Color3.new(1, 1, 1)
 			p.Transparency = 0.45
 		elseif n:find("^Crete") then
-			p.Material = Enum.Material.Glass
-			p.Color = Color3.fromRGB(64, 214, 255)
-			p.Transparency = 0.3
-			p.Reflectance = 0.1
+			p.Material = Enum.Material.SmoothPlastic
+			p.Color = Color3.fromRGB(24, 132, 230)
+			p.Reflectance = 0.12
 		elseif n:find("^Marqueur") then
 			p.Transparency = 1
 		else

@@ -1,134 +1,6 @@
 {
  "note": "coordonnées Blender en mètres (X = flanc gauche vu par le joueur, -Y = avant, Z = haut) ; le FBX est x10",
  "pieces": {
-  "Bulle_D_1": {
-   "type": "neon",
-   "couleur": [
-    226,
-    250,
-    255
-   ]
-  },
-  "Bulle_D_2": {
-   "type": "neon",
-   "couleur": [
-    226,
-    250,
-    255
-   ]
-  },
-  "Bulle_D_3": {
-   "type": "neon",
-   "couleur": [
-    226,
-    250,
-    255
-   ]
-  },
-  "Bulle_D_4": {
-   "type": "neon",
-   "couleur": [
-    226,
-    250,
-    255
-   ]
-  },
-  "Bulle_D_5": {
-   "type": "neon",
-   "couleur": [
-    226,
-    250,
-    255
-   ]
-  },
-  "Bulle_G_1": {
-   "type": "neon",
-   "couleur": [
-    226,
-    250,
-    255
-   ]
-  },
-  "Bulle_G_2": {
-   "type": "neon",
-   "couleur": [
-    226,
-    250,
-    255
-   ]
-  },
-  "Bulle_G_3": {
-   "type": "neon",
-   "couleur": [
-    226,
-    250,
-    255
-   ]
-  },
-  "Bulle_G_4": {
-   "type": "neon",
-   "couleur": [
-    226,
-    250,
-    255
-   ]
-  },
-  "Bulle_G_5": {
-   "type": "neon",
-   "couleur": [
-    226,
-    250,
-    255
-   ]
-  },
-  "Capsule_1": {
-   "type": "neon",
-   "couleur": [
-    40,
-    224,
-    255
-   ]
-  },
-  "Capsule_2": {
-   "type": "neon",
-   "couleur": [
-    40,
-    224,
-    255
-   ]
-  },
-  "Capsule_3": {
-   "type": "neon",
-   "couleur": [
-    40,
-    224,
-    255
-   ]
-  },
-  "Capsule_4": {
-   "type": "neon",
-   "couleur": [
-    40,
-    224,
-    255
-   ]
-  },
-  "Capsule_5": {
-   "type": "neon",
-   "couleur": [
-    40,
-    224,
-    255
-   ]
-  },
-  "Capsule_6": {
-   "type": "neon",
-   "couleur": [
-    40,
-    224,
-    255
-   ]
-  },
   "Corps_Bas": {
    "type": "atlas"
   },
@@ -136,14 +8,13 @@
    "type": "atlas"
   },
   "Crete_Splash": {
-   "type": "verre",
+   "type": "plastique",
    "couleur": [
-    64,
-    214,
-    255
+    24,
+    132,
+    230
    ],
-   "transparence": 0.3,
-   "reflet": 0.1
+   "reflet": 0.12
   },
   "Eau_D_0": {
    "type": "eau",
@@ -280,7 +151,63 @@
    ],
    "transparence": 0.2
   },
+  "Flux_1": {
+   "type": "neon",
+   "couleur": [
+    40,
+    224,
+    255
+   ]
+  },
+  "Flux_2": {
+   "type": "neon",
+   "couleur": [
+    40,
+    224,
+    255
+   ]
+  },
+  "Flux_3": {
+   "type": "neon",
+   "couleur": [
+    40,
+    224,
+    255
+   ]
+  },
+  "Flux_4": {
+   "type": "neon",
+   "couleur": [
+    40,
+    224,
+    255
+   ]
+  },
+  "Flux_5": {
+   "type": "neon",
+   "couleur": [
+    40,
+    224,
+    255
+   ]
+  },
+  "Flux_6": {
+   "type": "neon",
+   "couleur": [
+    40,
+    224,
+    255
+   ]
+  },
   "Lueur_Corps": {
+   "type": "neon",
+   "couleur": [
+    40,
+    224,
+    255
+   ]
+  },
+  "Lueur_Piston": {
    "type": "neon",
    "couleur": [
     40,
@@ -302,6 +229,9 @@
   },
   "Marqueur_Visee": {
    "type": "repere"
+  },
+  "Piston": {
+   "type": "atlas"
   },
   "Pompe": {
    "type": "atlas"
@@ -326,54 +256,52 @@
    "transparence": 0.72,
    "reflet": 0.12
   },
-  "Tambour": {
-   "type": "atlas"
+  "Ressort": {
+   "type": "metal",
+   "couleur": [
+    200,
+    208,
+    220
+   ],
+   "reflet": 0.3
   },
   "Trigger": {
    "type": "atlas"
   }
  },
  "triangles": {
-  "Lueur_Corps": 366,
   "Corps_Bas": 5486,
   "Trigger": 448,
   "Crete_Splash": 1228,
-  "Corps_Haut": 3193,
+  "Corps_Haut": 3453,
   "Reservoir_Verre_G": 396,
-  "Eau_G_0": 160,
-  "Eau_G_1": 200,
-  "Eau_G_2": 200,
-  "Eau_G_3": 240,
-  "Eau_G_4": 280,
-  "Eau_G_5": 280,
-  "Eau_G_6": 320,
-  "Bulle_G_1": 48,
-  "Bulle_G_2": 48,
-  "Bulle_G_3": 48,
-  "Bulle_G_4": 48,
-  "Bulle_G_5": 48,
+  "Lueur_Corps": 168,
+  "Eau_G_0": 200,
+  "Eau_G_1": 240,
+  "Eau_G_2": 280,
+  "Eau_G_3": 280,
+  "Eau_G_4": 320,
+  "Eau_G_5": 360,
+  "Eau_G_6": 360,
   "Eclat_Verre": 48,
   "Reservoir_Verre_D": 396,
-  "Eau_D_0": 160,
-  "Eau_D_1": 200,
-  "Eau_D_2": 200,
-  "Eau_D_3": 240,
-  "Eau_D_4": 280,
-  "Eau_D_5": 280,
-  "Eau_D_6": 320,
-  "Bulle_D_1": 48,
-  "Bulle_D_2": 48,
-  "Bulle_D_3": 48,
-  "Bulle_D_4": 48,
-  "Bulle_D_5": 48,
-  "Tambour": 576,
-  "Capsule_1": 20,
-  "Capsule_2": 20,
-  "Capsule_3": 20,
-  "Capsule_4": 20,
-  "Capsule_5": 20,
-  "Capsule_6": 20,
-  "Pompe": 752
+  "Eau_D_0": 200,
+  "Eau_D_1": 240,
+  "Eau_D_2": 280,
+  "Eau_D_3": 280,
+  "Eau_D_4": 320,
+  "Eau_D_5": 360,
+  "Eau_D_6": 360,
+  "Piston": 264,
+  "Lueur_Piston": 44,
+  "Ressort": 1088,
+  "Pompe": 752,
+  "Flux_1": 66,
+  "Flux_2": 12,
+  "Flux_3": 24,
+  "Flux_4": 12,
+  "Flux_5": 12,
+  "Flux_6": 72
  },
  "points": {
   "prise": [
@@ -395,47 +323,31 @@
   "rayon_eau": 0.016,
   "fond_x": 0.015799999999999998,
   "bulle_d": 0.0164,
-  "bulles": [
-   [
-    -34,
-    -0.55,
-    0.0012
-   ],
-   [
-    22,
-    -0.18,
-    0.0015
-   ],
-   [
-    -8,
-    0.05,
-    0.001
-   ],
-   [
-    40,
-    -0.7,
-    0.0016
-   ],
-   [
-    4,
-    -0.42,
-    0.0011
-   ]
-  ],
+  "bulles": [],
   "remplissage": [
-   0.14,
-   0.255,
-   0.37,
-   0.485,
-   0.6,
-   0.715,
-   0.83
+   0.1,
+   0.205,
+   0.31,
+   0.415,
+   0.52,
+   0.625,
+   0.73
   ],
   "tambour_axe": [
    0,
    0.0379,
    0.0455
   ],
+  "piston_y": {
+   "plein": 0.04,
+   "vide": 0.024,
+   "demi": 0.0035
+  },
+  "ressort_y": [
+   0.0435,
+   0.0551
+  ],
+  "flux": 6,
   "pompe_y": [
    -0.13,
    -0.09

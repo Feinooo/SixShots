@@ -14,7 +14,8 @@
 	  ensuite le cœur de cristal du revolver flotte, tourne, puis se dissout (tout a disparu à 3 s)
 	Tout est local (rien n'est répliqué) : le vrai corps est juste rendu invisible chez chaque client.
 
-	« EAU » (Sheriff Water Gun) = BULLE D'EAU QUI ÉCLATE, ~1 s : voir la section « EAU » plus bas.
+	« EAU » (Sheriff Water Gun) = LA BOULE D'EAU QUI ÉCLATE (2,6 s ; « GEYSER » 3,4 s à partir de 5 kills de série) :
+	  module ReplicatedStorage.FinisherEau (rework du 2026-12-09) ; l'ancienne bulle (section « EAU ») reste en secours.
 	« RGX » (tous les autres Sheriff) = DÉSINTÉGRATION NUMÉRIQUE « prestige », ~1 s : voir la section « RGX ».
 	(2026-12-09 : un finisher à CHAQUE kill d'un joueur, au Sheriff, au couteau ou au baril.)
 ]]
@@ -1008,6 +1009,13 @@ local SONS_EAU = {
 	{ t = 0.46, id = ID.EAU_GERBE, vol = 0.30, vit = 1.25, duree = 0.8 },
 }
 
+-- (rework 2026-12-09) le module du finisher Eau est chargé dès le départ : ses sons sont prêts au premier kill
+task.defer(function()
+	local m = ReplicatedStorage:WaitForChild("FinisherEau", 15)
+	local ok, r = pcall(function() return m and require(m) end)
+	if EAU.module == nil and ok and r then EAU.module = r end
+end)
+
 local function majEau(f, t, dt)
 	while SONS_EAU[f.sons] and t >= SONS_EAU[f.sons].t do
 		jouerSon(f.hoteSon, SONS_EAU[f.sons], f.volume)
@@ -1110,7 +1118,19 @@ local function majEau(f, t, dt)
 	if #parts > 0 then workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged) end
 end
 
-local function demarrerEau(modele, impact, posTueur)
+local function demarrerEau(modele, impact, posTueur, tete, couleur, tueur, serie)
+	-- 2026-12-09 (rework) : le finisher Eau vit dans ReplicatedStorage.FinisherEau (boule d'eau qui se fissure et
+	-- ÉCLATE ; finisher spécial « GEYSER » à partir de 5 kills de série). La bulle ci-dessous ne sert plus qu'en secours.
+	if EAU.module == nil then
+		local m = ReplicatedStorage:FindFirstChild("FinisherEau")
+		local ok, r = pcall(function() return m and require(m) end)
+		EAU.module = (ok and r) or false
+	end
+	if EAU.module then
+		local f = EAU.module.demarrer(modele, impact, posTueur, serie, dossierEffets, #actifs)
+		if f then table.insert(actifs, f) end
+		return
+	end
 	local torse = torseDe(modele)
 	if not torse then return end
 	local centre = torse.Position
@@ -1187,17 +1207,17 @@ end
 ---------------------------------------------------------------------------
 -- RÉCEPTION + BOUCLE
 ---------------------------------------------------------------------------
-remote.OnClientEvent:Connect(function(nom, modele, impact, posTueur, tete, couleur, tueur)
+remote.OnClientEvent:Connect(function(nom, modele, impact, posTueur, tete, couleur, tueur, serie)
 	if (nom ~= "Gaia" and nom ~= "RGX" and nom ~= "Eau") or typeof(modele) ~= "Instance" or not modele.Parent then return end
 	local torse = torseDe(modele)
 	if not torse then return end
-	local tCache = (nom == "RGX" and RGX.CONFIRME) or (nom == "Eau" and EAU.ECLAT) or GAIA.ECLAT
+	local tCache = (nom == "RGX" and RGX.CONFIRME) or (nom == "Eau" and ((EAU.module and EAU.module.eclat(serie)) or EAU.ECLAT)) or GAIA.ECLAT
 	local loin = (camera.CFrame.Position - torse.Position).Magnitude > DISTANCE_MAX
 	if loin or #actifs >= MAX_EN_MEME_TEMPS then
 		task.delay(tCache, function() cacherCorps(modele) end)
 		return
 	end
-	local ok, err = pcall((nom == "RGX" and demarrerRGX) or (nom == "Eau" and demarrerEau) or demarrerGaia, modele, impact, posTueur, tete, couleur, tueur)
+	local ok, err = pcall((nom == "RGX" and demarrerRGX) or (nom == "Eau" and demarrerEau) or demarrerGaia, modele, impact, posTueur, tete, couleur, tueur, serie)
 	if not ok then
 		warn("[SIX SHOTS] Finisher " .. nom .. " : " .. tostring(err))
 		task.delay(tCache, function() cacherCorps(modele) end)

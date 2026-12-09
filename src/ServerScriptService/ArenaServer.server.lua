@@ -4076,8 +4076,9 @@ local function lancerFinisher(fiche)
 		end
 	end
 	local hrpT = tueur.modele and tueur.modele:FindFirstChild("HumanoidRootPart")
+	-- (8e valeur : la série de kills du tueur, CE kill compris -> finisher spécial du Water Gun à partir de 5)
 	R.Finisher:FireAllClients(nom, modele, att.point, hrpT and hrpT.Position or nil, att.tete == true,
-		typeof(couleur) == "Color3" and couleur or nil, tueur.joueur)
+		typeof(couleur) == "Color3" and couleur or nil, tueur.joueur, (tueur.serie or 0) + 1)
 end
 
 surMort = function(fiche)

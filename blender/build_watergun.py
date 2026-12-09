@@ -26,7 +26,7 @@ DOSSIER = os.path.join(ICI, "watergun")
 FBX_ORIGINAL = os.path.join(DOSSIER, "original", "celiotgun.fbx")
 LONGUEUR = 0.297          # longueur totale voulue (m)
 NIVEAUX = 7               # niveaux d'eau : 0 balle ... 6 balles
-NB_BULLES = 5             # bulles par réservoir
+NB_BULLES = 0             # (rework 2026-12-09) plus de bulles : les points blancs faisaient artificiel
 
 # ---------------------------------------------------------------- couleurs (sRGB 0-255)
 PALETTE = {
@@ -37,10 +37,16 @@ PALETTE = {
     "Aqua":    (40, 224, 255),    # lumière d'eau (néon)
     "Gris":    (176, 184, 196),   # visserie, bagues
     "Sombre":  (26, 30, 40),      # intérieurs
-    "Cuve":    (16, 62, 140),     # intérieur des réservoirs : bleu profond (en noir, la boule ressemblait à un œil)
-    "EauFond": (6, 64, 178),      # eau profonde
-    "EauHaut": (70, 226, 255),    # eau près de la surface
-    "Mousse":  (226, 250, 255),   # écume, bulles
+    # 2026-12-09 (rework) : fond du réservoir CLAIR (nacre). En bleu profond, l'air au-dessus de l'eau avait la même
+    # couleur que l'eau : la boule entière paraissait une bille opaque. En clair, on lit tout de suite « verre + eau ».
+    "Cuve":    (214, 228, 240),
+    "EauFond": (8, 70, 192),      # eau profonde (fond de la boule)
+    "EauMilieu": (22, 150, 240),  # eau à mi-hauteur
+    "EauHaut": (64, 214, 255),    # eau juste sous la surface (la lumière la traverse)
+    "Surface": (120, 232, 255),   # dessus de l'eau (reflète la lumière)
+    "Menisque": (205, 248, 255),  # filet clair où l'eau touche le verre : LE signe qu'il y a du liquide
+    "Mousse":  (226, 250, 255),
+    "Chrome":  (200, 208, 220),   # tige et ressort du piston
 }
 
 
@@ -462,7 +468,7 @@ def construire():
 
     reservoirs(col)
     berceaux(cols["WG_Apercu"], bas)
-    tambour(col)
+    piston(col)
     pompe(col)
     buse(col, info)
     details(col, info)
@@ -525,11 +531,13 @@ def materiaux_speciaux():
     """Verre, eau (dégradé par sommet), éclaboussure : réglés pour le rendu Blender (Cycles / EEVEE)."""
     v = materiau("Verre", (214, 244, 255), 0.02, transmission=1.0, ior=1.12)
     e = materiau("Eau", PALETTE["EauHaut"], 0.06, transmission=0.55, ior=1.33, emission=0.55)
-    sp = materiau("Splash", (64, 214, 255), 0.05, transmission=0.8, ior=1.33, emission=0.35)
+    # (rework) crête = sculpture « éclaboussure figée » en résine bleue OPAQUE : une seule zone d'eau sur l'arme (la boule)
+    materiau("Splash", (24, 132, 230), 0.18)
     materiau("Mousse", PALETTE["Mousse"], 0.2, emission=1.6)
     materiau("Capsule", PALETTE["Aqua"], 0.1, emission=2.6)
     materiau("Eclat", (255, 255, 255), 0.1, emission=2.2)
-    for m in (v, e, sp):
+    materiau("Chrome", PALETTE["Chrome"], 0.16, metal=1.0)
+    for m in (v, e):
         for attr, val in (("surface_render_method", "DITHERED"), ("use_raytrace_refraction", True)):
             try:
                 setattr(m, attr, val)
@@ -552,7 +560,9 @@ EAU_R = 0.0160                               # rayon du volume d'eau (2,5 mm de 
 BULLE_D = EAU_R + 0.0004                     # distance centre du réservoir -> centre des bulles (à fleur d'eau)
 FOND_X = 0.0150                              # flanc de la culasse à cet endroit
 FOND_E = 0.0008                              # la plaque sombre du fond est décollée du flanc (sinon les deux faces se battent)
-REMPLISSAGE = [0.14 + 0.115 * n for n in range(NIVEAUX)]   # part du diamètre remplie : 0 balle ... 6 balles
+# part du diamètre remplie : 0 balle ... 6 balles. (rework) même plein, il reste de l'air en haut : la surface de
+# l'eau est TOUJOURS visible (plein à ras bord, la boule ne se lisait plus comme un liquide)
+REMPLISSAGE = [0.10 + 0.105 * n for n in range(NIVEAUX)]
 
 
 def melange(a, b, t):
@@ -561,43 +571,63 @@ def melange(a, b, t):
 
 
 def bm_calotte(R, h, seg=20, pas=math.radians(20)):
-    """Volume d'eau : boule de rayon R (centre à l'origine) coupée à la hauteur z = h, surface plane dessus."""
+    """Volume d'eau : boule de rayon R (centre à l'origine) coupée à la hauteur z = h, surface plane dessus.
+    Couleurs par sommet (rework 2026-12-09) : profond en bas -> bleu franc à mi-hauteur -> turquoise lumineux juste sous
+    la surface, puis un FILET CLAIR (ménisque) sur la ligne d'eau ; dessus = surface claire qui reflète la lumière,
+    bordée du même filet. Vu de côté comme d'en haut, on lit une vraie ligne d'eau."""
     bm = bmesh.new()
     th_c = math.acos(max(-1.0, min(1.0, -h / R)))
-    n = max(2, int(math.ceil(th_c / pas)))
+    MEN = 0.0009                                   # hauteur du filet clair sous la ligne d'eau (m)
+    th_m = max(0.0, th_c - MEN / R)                # anneau juste sous la ligne d'eau
+    n = max(2, int(math.ceil(th_m / pas)))
     pole = bm.verts.new((0, 0, -R))
+    angles = [th_m * i / n for i in range(1, n + 1)] + [th_c]
     anneaux = []
-    for i in range(1, n + 1):
-        th = th_c * i / n
+    for th in angles:
         r, z = R * math.sin(th), -R * math.cos(th)
         anneaux.append([bm.verts.new((r * math.cos(2 * math.pi * j / seg), r * math.sin(2 * math.pi * j / seg), z)) for j in range(seg)])
     cote = []
     for j in range(seg):
         cote.append(bm.faces.new((pole, anneaux[0][(j + 1) % seg], anneaux[0][j])))
-    for k in range(n - 1):
+    for k in range(len(anneaux) - 1):
         a, b = anneaux[k], anneaux[k + 1]
         for j in range(seg):
             cote.append(bm.faces.new((a[j], a[(j + 1) % seg], b[(j + 1) % seg], b[j])))
     rc = R * math.sin(th_c)
-    bord = [bm.verts.new((rc * math.cos(2 * math.pi * j / seg), rc * math.sin(2 * math.pi * j / seg), h)) for j in range(seg)]
-    dedans = [bm.verts.new((0.72 * rc * math.cos(2 * math.pi * j / seg), 0.72 * rc * math.sin(2 * math.pi * j / seg), h)) for j in range(seg)]
+    def cercle(f):
+        return [bm.verts.new((f * rc * math.cos(2 * math.pi * j / seg), f * rc * math.sin(2 * math.pi * j / seg), h)) for j in range(seg)]
+    bord, filet, dedans = cercle(1.0), cercle(0.88), cercle(0.55)
     centre = bm.verts.new((0, 0, h))
     dessus = []
     for j in range(seg):
         k = (j + 1) % seg
-        dessus.append(bm.faces.new((bord[j], bord[k], dedans[k], dedans[j])))
+        dessus.append(bm.faces.new((bord[j], bord[k], filet[k], filet[j])))
+        dessus.append(bm.faces.new((filet[j], filet[k], dedans[k], dedans[j])))
         dessus.append(bm.faces.new((dedans[j], dedans[k], centre)))
-    # couleurs : flanc = profond en bas -> clair sous la surface ; dessus = anneau d'écume + centre clair
     couche = bm.loops.layers.color.new("Col")
-    fond, haut, mousse = PALETTE["EauFond"], PALETTE["EauHaut"], PALETTE["Mousse"]
+    P = PALETTE
     for f in cote:
         for l in f.loops:
-            t = max(0.0, min(1.0, 1.0 - (h - l.vert.co.z) / (1.15 * R)))
-            l[couche] = lin(melange(fond, haut, t ** 1.6))
+            z = l.vert.co.z
+            if z >= h - 1e-6:
+                c = P["Menisque"]                                  # la ligne d'eau elle-même
+            elif z >= h - MEN * 1.05:
+                c = melange(P["EauHaut"], P["Menisque"], 0.35)     # juste dessous : turquoise lumineux
+            else:
+                t = max(0.0, min(1.0, (z + R) / max(h + R, 1e-6)))   # 0 = fond, 1 = sous la surface
+                c = melange(P["EauFond"], P["EauMilieu"], t / 0.55) if t < 0.55 else melange(P["EauMilieu"], P["EauHaut"], (t - 0.55) / 0.45)
+            l[couche] = lin(c)
     for f in dessus:
         for l in f.loops:
             d = Vector((l.vert.co.x, l.vert.co.y)).length / max(rc, 1e-6)
-            c = melange(haut, mousse, 0.85) if d > 0.9 else (melange(haut, mousse, 0.18) if d > 0.5 else melange(haut, fond, 0.12))
+            if d > 0.95:
+                c = P["Menisque"]
+            elif d > 0.8:
+                c = melange(P["Surface"], P["Menisque"], 0.45)
+            elif d > 0.4:
+                c = P["Surface"]
+            else:
+                c = melange(P["Surface"], P["EauHaut"], 0.35)          # le centre paraît plus profond
             l[couche] = lin(c)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return bm
@@ -623,7 +653,8 @@ def orienter(bm, direction):
 
 # bulles : (azimut autour de la verticale, 0° = droit vers l'extérieur ; hauteur en part de BULLE_D ; rayon)
 # Elles sont posées entre l'eau et le verre : dans Roblox l'eau est opaque, une bulle noyée dedans ne se verrait pas.
-BULLES = [(-34, -0.55, 0.0012), (22, -0.18, 0.0015), (-8, 0.05, 0.0010), (40, -0.70, 0.0016), (4, -0.42, 0.0011)]
+# (rework 2026-12-09) liste vide : les bulles néon blanches faisaient des points artificiels dans l'eau
+BULLES = []
 
 
 def reservoirs(col):
@@ -734,7 +765,79 @@ TAMB_Z = 0.0455
 TAMB_Y0, TAMB_Y1 = 0.0182, 0.0576
 
 
+# ---------------------------------------------------------------- (rework 2026-12-09) PISTON DE PRESSION dans la cage
+# Les 6 capsules bleues lumineuses ressemblaient à un 2e réservoir d'eau : l'arme avait deux zones d'eau et on ne
+# comprenait plus d'où partait le tir. La cage d'origine reçoit maintenant la MÉCANIQUE, sans eau : un piston blanc
+# sur une tige chromée, poussé par un ressort. Logique lisible : la BOULE stocke l'eau, le RESSORT la met sous
+# pression (comprimé = arme chargée), chaque tir détend le ressort d'un cran, la pompe le recomprime à la recharge.
+PIST_PLEIN_Y = 0.0400     # centre du piston à 6 balles (ressort comprimé) = pose par défaut du modèle
+PIST_VIDE_Y = 0.0240      # centre du piston à 0 balle (ressort détendu)
+PIST_DEMI = 0.0035        # demi-épaisseur du piston
+RESSORT_Y1 = TAMB_Y1 - 0.0025   # appui arrière du ressort
+RESSORT_R, RESSORT_FIL, RESSORT_TOURS = 0.0072, 0.00085, 5
+
+
+def bm_ressort(y0, y1, zc, R, r, tours, seg_tour=18, cotes=6):
+    """Ressort hélicoïdal d'axe Y, de y0 à y1 (fil de rayon r enroulé sur un rayon R)."""
+    bm = bmesh.new()
+    n = int(tours * seg_tour) + 1
+    anneaux = []
+    for i in range(n):
+        t = i / (n - 1)
+        a = 2 * math.pi * tours * t
+        c = Vector((R * math.cos(a), y0 + (y1 - y0) * t, zc + R * math.sin(a)))
+        radial = Vector((math.cos(a), 0, math.sin(a)))
+        tang = Vector((-R * math.sin(a) * 2 * math.pi * tours, (y1 - y0), R * math.cos(a) * 2 * math.pi * tours)).normalized()
+        bino = tang.cross(radial).normalized()
+        anneaux.append([bm.verts.new(c + (radial * math.cos(2 * math.pi * k / cotes) + bino * math.sin(2 * math.pi * k / cotes)) * r)
+                        for k in range(cotes)])
+    for i in range(n - 1):
+        a, b = anneaux[i], anneaux[i + 1]
+        for k in range(cotes):
+            j = (k + 1) % cotes
+            bm.faces.new((a[k], a[j], b[j], b[k]))
+    bm.faces.new(anneaux[0])
+    bm.faces.new(list(reversed(anneaux[-1])))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def piston(col):
+    y0, y1, zc = TAMB_Y0, TAMB_Y1, TAMB_Z
+    c = Vector((0, 0, zc))
+    # tige chromée + butée avant + siège arrière du ressort (fixes)
+    bm = bm_cyl(0.0017, y0 + 0.0004, y1 - 0.0004, 12, (0, zc))
+    o = objet(col, "Piston_Tige", bm, "Chrome", 40)
+    o["groupe"] = "Corps_Haut"
+    bm = bm_tour([(0.0, y0), (0.0058, y0), (0.0058, y0 + 0.0020), (0.0040, y0 + 0.0028), (0.0, y0 + 0.0028)], 18, "Y", c)
+    o = objet(col, "Piston_Butee", bm, "Chrome", 40)
+    o["groupe"] = "Corps_Haut"
+    bm = bm_tour([(0.0, RESSORT_Y1), (0.0086, RESSORT_Y1), (0.0094, RESSORT_Y1 + 0.0008), (0.0094, y1 - 0.0002), (0.0, y1 - 0.0002)], 18, "Y", c)
+    o = objet(col, "Piston_Siege", bm, "Chrome", 40)
+    o["groupe"] = "Corps_Haut"
+    # piston blanc (bords arrondis) : pièce mobile
+    ya, yb = PIST_PLEIN_Y - PIST_DEMI, PIST_PLEIN_Y + PIST_DEMI
+    bm = bm_tour([(0.0, ya), (0.0086, ya), (0.0104, ya + 0.0011), (0.0106, ya + 0.0022), (0.0106, yb - 0.0022),
+                  (0.0104, yb - 0.0011), (0.0086, yb), (0.0, yb)], 22, "Y", c)
+    o = objet(col, "Piston", bm, "Blanc", 40)
+    o["groupe"] = "Piston"
+    # filet lumineux autour du piston (témoin de pression : il s'allume quand le ressort est armé)
+    bm = bm_tour([(0.01075, PIST_PLEIN_Y - 0.0008), (0.01075, PIST_PLEIN_Y + 0.0008)], 22, "Y", c)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if len(f.verts) > 4], context="FACES")
+    bm.normal_update()
+    for f in bm.faces:
+        if f.normal.dot(f.calc_center_median() - Vector((0, f.calc_center_median().y, zc))) < 0:
+            f.normal_flip()
+    o = objet(col, "Lueur_Piston", bm, "Aqua", 40)
+    o["groupe"] = "Lueur_Piston"
+    # ressort chromé entre le piston et le siège arrière (le jeu l'étire / le comprime)
+    bm = bm_ressort(yb, RESSORT_Y1, zc, RESSORT_R, RESSORT_FIL, RESSORT_TOURS)
+    o = objet(col, "Ressort", bm, "Chrome", 60)
+    o["groupe"] = "Ressort"
+
+
 def tambour(col):
+    """(ancien, plus appelé depuis le rework du 2026-12-09 : remplacé par piston())"""
     y0, y1 = TAMB_Y0, TAMB_Y1
     c = Vector((0, 0, TAMB_Z))
     bm = bm_tour([(0.0, y0), (0.0116, y0), (0.0123, y0 + 0.0007), (0.0123, y0 + 0.0027), (0.0062, y0 + 0.0031),
