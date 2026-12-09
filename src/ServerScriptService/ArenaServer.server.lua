@@ -107,7 +107,7 @@ local CONFIG = {
 	-- vraies surfaces de Roblox (studs sur les dessus, treillis en losanges sur les côtés) ; voir quadriller.
 	-- (nil = retour au quadrillage TEXTURE_GRILLE)
 	SURFACES = { studs = "rbxassetid://90519024377885", losanges = "rbxassetid://90602027965186", transStuds = 0.42, transLosanges = 0.54 },
-	CARTE_TEST = "Toybox",               -- map toujours proposée au vote (pour la tester) ; nil = vote normal
+	CARTE_TEST = "Gridlock",             -- map toujours proposée au vote (pour la tester) ; nil = vote normal
 	MAJ_CLASSEMENTS = 120,               -- secondes entre deux mises à jour des top 100
 
 	-- MODE ADMIN (pour tester tranquillement) : en Studio tout le monde est admin, en jeu publié seulement ces UserId.
