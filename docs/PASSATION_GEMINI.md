@@ -57,6 +57,10 @@ Notions clés :
    - LEVEL UP refait : un seul bandeau penché (style HUD), un son par geste, sons montés deux fois à sa demande ;
    - **map Arcade façon Arène** : surfaces classiques de Roblox (studs sur les dessus, treillis en losanges sur les côtés) en calques `Texture` transparents (`CONFIG.SURFACES`, `poserSurfaces`), sol vert menthe, murs bleu lavande, plateformes crème ;
    - sons des pièces baissés d'environ 25 %.
+10. **12-08 : Sheriff RGX** (sessions Antigravity, commits c9555bf et 15ec274) : modèle Blender `blender/rgx/` (script `build_sheriff_rgx.py`, anims `build_rgx_anims_chromas.py`), 5 chromas mythiques, sons dédiés (`RGX_CUSTOM` dans `AnimsSkins`), écran OLED avec compteur de kill streak **persistant** (`seriePersistante` sauvegardé, attribut `KillStreakPersistant`, remis à 0 à la mort), bandeau du haut. Attention : ce travail était resté **seulement dans Studio** : il a été reporté dans le dépôt le 12-09 en rejouant les `multi_edit` des transcripts.
+11. **12-09 : sons et murs** (commit 86ba4a9) :
+   - crescendo de kills RGX remis en **V1** (la V2 « carillon » lui plaisait moins ; ids V2 notés en commentaire dans `RGX_CUSTOM`) ;
+   - **un perso collé derrière un mur n'est plus ni visible ni touchable** (voir la règle « Murs » en §5).
 
 L'historique complet est dans `git log` (plus de 200 commits). La mémoire détaillée de Claude (plus de 100 Ko, commit par commit) existe côté Claude : demande au user ou à Claude de t'en extraire un passage précis si tu en as besoin.
 
@@ -68,6 +72,7 @@ L'historique complet est dans `git log` (plus de 200 commits). La mémoire déta
 - **Ne repropose pas** ce qu'il a refusé : spectateur à la 1re personne, HUD « verre fumé + barillet », vert sur la barre de vie, panneaux sombres derrière le HUD, mode nuit sur l'Arcade.
 - **Ne recrée pas** un jeu existant (noms, personnages, art, musique, niveaux). On s'inspire des mécaniques seulement.
 - **Ne supprime pas** ses fichiers (il dit « déplace, ne supprime pas »). Les médias non libres sont dans `C:\Users\User\Documents\SixShots_fichiers_prives`.
+- **Murs** (12-09) : ne réintroduis pas le tir à travers les murs. Les murs des containers de Port Cargo ne font que **0,5 stud** et les bras R15 dépassent d'~1 stud du perso. Les marges des hitbox (client `testerTir`, serveur `verifierTir` / `verifierParVue` / `toucheModele`) ne comptent que si la **vraie pièce** est visible depuis l'œil du tireur. Une pièce enfoncée dans un mur est cachée chez le client (`LocalTransparencyModifier`) et refusée par le serveur quand le cœur du perso (bassin, tête, 2 côtés du torse) est caché. Une balle qui a traversé un mur (`b.traverse`) ne blesse plus. Les grillages (groupe `ArenaGrillage`) restent traversables, c'est voulu.
 - Commits : compte `Feinooo`, e-mail noreply `352295476+Feinooo@users.noreply.github.com`. Termine le message par la ligne de co-auteur demandée par ton outil.
 
 ## 6. Réglages de référence à connaître
@@ -123,6 +128,8 @@ L'historique complet est dans `git log` (plus de 200 commits). La mémoire déta
 - Les murs de bord de DOCKS (et peut-être d'autres maps) ne font que 7 studs : un slide-jump peut sortir de la map.
 - Les 6 autres maps sont encore générées par code ; la suite logique est de les refaire dans la même DA que l'Arcade (une couleur de map, 60 % neutre / 30 % couleur / 10 % accents).
 - Les skins des bots : il fera modéliser un skin dédié plus tard.
+- Le user doit écouter le retour aux sons de kill RGX V1 et tester les murs en vraie partie (Port Cargo surtout).
+- `ClientJeu` est à la limite de **200 variables locales** du chunk principal : n'ajoute plus de `local` au niveau du fichier, utilise un bloc `do ... end` ou des locales dans une fonction.
 
 ## 10. Avant de commencer (checklist)
 
