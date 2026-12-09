@@ -472,6 +472,88 @@ task.spawn(function()
 	end
 end)
 
+-- MURS (2026-12-09) : les bras R15 dépassent d'~1 stud de la boîte de collision du perso. Collé de profil contre une
+-- paroi fine (containers de Port Cargo : 0,5 stud), le bras passait À TRAVERS et se voyait de l'autre côté (capture
+-- du test). Règle : si le CŒUR d'un perso (bassin, tête, 2 côtés du torse) est entièrement caché derrière la carte
+-- pour NOTRE caméra, toute pièce de ce perso qui rentre dans un mur devient invisible chez nous
+-- (LocalTransparencyModifier). testerTir ignore ces pièces, le serveur refuse les mêmes (verifierTir).
+-- Un perso réellement à découvert (un seul point du cœur visible) n'est jamais touché par ce bloc.
+do
+	local paramsOcc = OverlapParams.new()
+	paramsOcc.FilterType = Enum.RaycastFilterType.Include
+	pcall(function() paramsOcc.CollisionGroup = "ArenaRayonTir" end)
+	local paramsVue = RaycastParams.new()
+	paramsVue.FilterType = Enum.RaycastFilterType.Include
+	pcall(function() paramsVue.CollisionGroup = "ArenaRayonTir" end)
+	local caches = {}  -- [pièce] = true : pièces qu'on a rendues invisibles
+	local presMur = {} -- [modèle] = true : sa boîte (sans les pieds) touche la carte
+	local prochainTri = 0
+	local function montrer(p)
+		caches[p] = nil
+		if p.Parent then p.LocalTransparencyModifier = 0 end
+	end
+	local function coeurCache(modele, camPos)
+		local points = {}
+		for _, nom in ipairs({ "HumanoidRootPart", "Head" }) do
+			local p = modele:FindFirstChild(nom)
+			if p then table.insert(points, p.Position) end
+		end
+		local up = modele:FindFirstChild("UpperTorso")
+		if up then
+			table.insert(points, (up.CFrame * CFrame.new(0.8, 0, 0)).Position)
+			table.insert(points, (up.CFrame * CFrame.new(-0.8, 0, 0)).Position)
+		end
+		for _, pt in ipairs(points) do
+			local v = pt - camPos
+			local r = workspace:Raycast(camPos, v, paramsVue)
+			if not r or r.Distance >= v.Magnitude - 0.05 then return false end
+		end
+		return #points > 0
+	end
+	RunService.Heartbeat:Connect(function()
+		local cartes = workspace:FindFirstChild("ArenaCartes")
+		if not cartes then
+			for p in pairs(caches) do montrer(p) end
+			return
+		end
+		paramsOcc.FilterDescendantsInstances = { cartes }
+		paramsVue.FilterDescendantsInstances = { cartes }
+		local now = os.clock()
+		if now >= prochainTri then
+			-- 10 fois par seconde : quels persos touchent un mur ? (boîte sans le bas, sinon le sol compte toujours)
+			prochainTri = now + 0.1
+			table.clear(presMur)
+			for _, modele in ipairs(ciblesTir()) do
+				if modele:FindFirstChild("HumanoidRootPart") then
+					local cf, taille = modele:GetBoundingBox()
+					local haut = math.max(0.5, taille.Y - 1.2)
+					local boite = Vector3.new(taille.X + 0.3, haut, taille.Z + 0.3)
+					if #workspace:GetPartBoundsInBox(cf * CFrame.new(0, (taille.Y - haut) / 2, 0), boite, paramsOcc) > 0 then
+						presMur[modele] = true
+					end
+				end
+			end
+		end
+		local camPos = camera.CFrame.Position
+		local vus = {}
+		for modele in pairs(presMur) do
+			if modele.Parent and coeurCache(modele, camPos) then
+				local hrp = modele:FindFirstChild("HumanoidRootPart")
+				for _, p in ipairs(modele:GetDescendants()) do
+					if p:IsA("BasePart") and p ~= hrp and #workspace:GetPartBoundsInBox(p.CFrame, p.Size, paramsOcc) > 0 then
+						caches[p] = true
+						p.LocalTransparencyModifier = 1
+						vus[p] = true
+					end
+				end
+			end
+		end
+		for p in pairs(caches) do
+			if not vus[p] then montrer(p) end
+		end
+	end)
+end
+
 -- ce que touche un tir : { modele, partie, zone = "tete"/"membre"/"corps", point } ou nil
 -- Passe 1 (extra = 0) : précision directe sur tête, enveloppe torse/bassin sans trous et membres.
 -- Passe 2 (extra = BORD_TOLERANCE) : uniquement si Passe 1 ne touche personne -> élimine les no-regs à 1-2 px du bord.
@@ -484,6 +566,34 @@ local function testerTir(origine, dir, portee)
 		local mur = workspace:Raycast(origine, dir * portee, paramsMurs)
 		if mur then distMur = mur.Distance end
 	end
+	-- MURS (2026-12-09) : les marges des hitbox ne doivent JAMAIS faire toucher à travers un mur ou un coin.
+	-- Une boîte élargie touchée ne compte que si la VRAIE pièce (sans marge) est visible depuis l'œil, au point
+	-- le plus proche de la ligne de tir (on essaie l'entrée dans la boîte, puis le centre projeté sur la ligne).
+	-- Avant : un perso collé derrière un mur fin dépassait par sa marge et se faisait toucher.
+	local function visible(cf, taille, d)
+		if not cartes then return true end
+		local h = taille * 0.5
+		for _, dist in ipairs({ d, math.max(0, (cf.Position - origine):Dot(dir)) }) do
+			local p = cf:PointToObjectSpace(origine + dir * dist)
+			local q = cf * Vector3.new(math.clamp(p.X, -h.X, h.X), math.clamp(p.Y, -h.Y, h.Y), math.clamp(p.Z, -h.Z, h.Z))
+			local v = q - origine
+			local L = v.Magnitude
+			if L < 0.05 then return true end
+			local r = workspace:Raycast(origine, v, paramsMurs)
+			if r == nil or r.Distance >= L - 0.05 then return true end
+		end
+		return false
+	end
+	-- le meilleur candidat VISIBLE d'une liste (le plus proche d'abord)
+	local function premierVisible(liste)
+		table.sort(liste, function(a, b) return a.d < b.d end)
+		for _, c in ipairs(liste) do
+			if visible(c.cf, c.taille, c.d) then
+				return { modele = c.modele, partie = c.partie, zone = c.zone, d = c.d }
+			end
+		end
+		return nil
+	end
 	local cibles = ciblesTir()
 	for passe = 1, 2 do
 		local extra = (passe == 1) and 0 or HITBOX.BORD_TOLERANCE
@@ -494,6 +604,9 @@ local function testerTir(origine, dir, portee)
 				local limite = meilleur and meilleur.d or (distMur + HITBOX.MARGE_MUR)
 				local trouve
 				local tete = modele:FindFirstChild("Head")
+				local candTete, candCorps = {}, {}
+				-- (pièces rendues invisibles par le bloc MURS : enfoncées dans un mur, perso caché derrière = on ne les vise pas)
+				if tete and tete:IsA("BasePart") and tete.LocalTransparencyModifier >= 1 then tete = nil end
 				-- 1) TÊTE (prioritaire : un tir propre dans la tête compte toujours en headshot)
 				if tete and tete:IsA("BasePart") then
 					local m = HITBOX.TETE_MARGE + extra
@@ -501,49 +614,52 @@ local function testerTir(origine, dir, portee)
 					local taille = tete.Size + Vector3.new(m * 2, HITBOX.TETE_BAS + m * 2, m * 2)
 					local d = rayonBoite(origine, dir, limite, cf, taille)
 					if d then
-						trouve = { modele = modele, partie = tete, zone = "tete", d = d }
+						table.insert(candTete, { modele = modele, partie = tete, zone = "tete", d = d, cf = tete.CFrame, taille = tete.Size })
 					end
 				end
 				-- Accessoires de tête (chapeau, cheveux, visage) : comptent en headshot SI au niveau de la tête ou au-dessus
 				-- On renvoie toujours `partie = tete` pour une validation serveur 100 % fiable dans l'historique !
-				if not trouve and tete and tete:IsA("BasePart") then
+				if tete and tete:IsA("BasePart") then
 					local basTete = tete.Position.Y - tete.Size.Y / 2 - HITBOX.TETE_BAS
 					local mAcc = HITBOX.TETE_MARGE * 0.6 + extra
 					for _, acc in ipairs(modele:GetChildren()) do
 						if acc:IsA("Accessory") and ACCESSOIRES_TETE[acc.AccessoryType] then
 							local h = acc:FindFirstChild("Handle")
-							if h and h:IsA("BasePart") and h.Transparency < 1 then
-								local d = rayonBoite(origine, dir, trouve and trouve.d or limite, h.CFrame, h.Size + Vector3.one * (mAcc * 2))
+							if h and h:IsA("BasePart") and h.Transparency < 1 and h.LocalTransparencyModifier < 1 then
+								local d = rayonBoite(origine, dir, limite, h.CFrame, h.Size + Vector3.one * (mAcc * 2))
 								if d and (origine + dir * d).Y >= basTete then
-									trouve = { modele = modele, partie = tete, zone = "tete", d = d }
+									-- visibilité testée sur la TÊTE (comme le serveur) : pas de faux touché sur un chapeau qui dépasse d'un mur
+									table.insert(candTete, { modele = modele, partie = tete, zone = "tete", d = d, cf = tete.CFrame, taille = tete.Size })
 								end
 							end
 						end
 					end
 				end
+				trouve = premierVisible(candTete)
 				-- 2) CORPS & ENVELOPPE UNIFIÉE (zéro trou aux aisselles, épaules, taille, glissade)
 				if not trouve then
 					local upper = modele:FindFirstChild("UpperTorso")
-					if upper and upper:IsA("BasePart") then
+					if upper and upper:IsA("BasePart") and upper.LocalTransparencyModifier < 1 then
 						local d = rayonBoite(origine, dir, limite, upper.CFrame, HITBOX.TORSE_TAILLE + Vector3.one * (extra * 2))
-						if d then trouve = { modele = modele, partie = upper, zone = "corps", d = d } end
+						if d then table.insert(candCorps, { modele = modele, partie = upper, zone = "corps", d = d, cf = upper.CFrame, taille = upper.Size }) end
 					end
 					local lower = modele:FindFirstChild("LowerTorso")
-					if lower and lower:IsA("BasePart") then
-						local d = rayonBoite(origine, dir, trouve and trouve.d or limite, lower.CFrame, HITBOX.BASSIN_TAILLE + Vector3.one * (extra * 2))
-						if d then trouve = { modele = modele, partie = lower, zone = "corps", d = d } end
+					if lower and lower:IsA("BasePart") and lower.LocalTransparencyModifier < 1 then
+						local d = rayonBoite(origine, dir, limite, lower.CFrame, HITBOX.BASSIN_TAILLE + Vector3.one * (extra * 2))
+						if d then table.insert(candCorps, { modele = modele, partie = lower, zone = "corps", d = d, cf = lower.CFrame, taille = lower.Size }) end
 					end
 					local mCorps = HITBOX.MARGE + extra
 					for _, p in ipairs(modele:GetChildren()) do
-						if p:IsA("BasePart") and p ~= tete and p.Name ~= "HumanoidRootPart" and p.Transparency < 1 then
-							local d = rayonBoite(origine, dir, trouve and trouve.d or limite, p.CFrame, p.Size + Vector3.one * (mCorps * 2))
+						if p:IsA("BasePart") and p ~= tete and p.Name ~= "HumanoidRootPart" and p.Transparency < 1 and p.LocalTransparencyModifier < 1 then
+							local d = rayonBoite(origine, dir, limite, p.CFrame, p.Size + Vector3.one * (mCorps * 2))
 							if d then
 								local n = p.Name
 								local membre = n:find("Arm") or n:find("Hand") or n:find("Leg") or n:find("Foot")
-								trouve = { modele = modele, partie = p, zone = membre and "membre" or "corps", d = d }
+								table.insert(candCorps, { modele = modele, partie = p, zone = membre and "membre" or "corps", d = d, cf = p.CFrame, taille = p.Size })
 							end
 						end
 					end
+					trouve = premierVisible(candCorps)
 				end
 				if trouve then meilleur = trouve end
 			end

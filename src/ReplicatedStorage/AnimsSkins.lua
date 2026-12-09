@@ -279,10 +279,10 @@ function M.syncCompteur(ecranPart, t)
 			local popAmp = (#tostring(st.valeur or 0) >= 3) and (estOverdrive and 0.14 or 0.11) or (estOverdrive and 0.24 or 0.18)
 			scale = (1 + popAmp) - popAmp * uPop
 			local flashK = 1 - out3(seg(dt, 0, estOverdrive and 0.48 or 0.34))
-			-- Double pulsation explosive au drop du 5e+ kill (0.34 s)
-			if estOverdrive and dt >= 0.31 and dt < 0.86 then
-				local dropPulse = math.sin(math.pi * seg(dt, 0.31, 0.80))
-				flashK = math.max(flashK, dropPulse * 0.96)
+			-- Double pulsation explosive au drop du 5e+ kill (0.275 s)
+			if estOverdrive and dt >= 0.24 and dt < 0.78 then
+				local dropPulse = math.sin(math.pi * seg(dt, 0.24, 0.72))
+				flashK = math.max(flashK, dropPulse * 0.95)
 				scale = math.max(scale, 1 + 0.14 * dropPulse)
 			end
 			zPop = ecranPart.Size.Z * (estOverdrive and 0.20 or 0.14) * flashK
@@ -361,7 +361,7 @@ function M.syncCompteur(ecranPart, t)
 					py = ecranPart.Size.Y * 0.018 * pk
 				end
 				if mode == "overdrive" then
-					local dPip2 = dt - (0.335 + (item.idx - 1) * 0.022)
+					local dPip2 = dt - (0.27 + (item.idx - 1) * 0.022)
 					if dPip2 >= 0 and dPip2 < 0.28 then
 						local pk2 = math.sin(math.pi * seg(dPip2, 0, 0.28))
 						colPip = col:Lerp(BLANC, 0.98 * pk2)
@@ -509,13 +509,15 @@ local RGX_CUSTOM = {
 	recharge = "rbxassetid://71376850879246",  -- RGX_Sheriff_Reload.wav (2.00 s)
 	inspect = "rbxassetid://74043977768115",   -- RGX_Sheriff_Inspect.wav (4.35 s)
 	killTick = "rbxassetid://99779642647996",  -- RGX_Sheriff_KillTick.wav (0.34 s — reset/secours)
-	-- Crescendo de kills style Valorant RGX V2 (carillon digital cyber propre 1 -> 2 -> 3 -> 4 -> 5+ drop net !)
+	-- Crescendo de kills style Valorant RGX (1 -> 2 -> 3 -> 4 toujours plus fort -> 5+ ÇA PÈTE !)
+	-- 2026-12-09 : retour à cette V1 à la demande du user (la V2 « carillon propre » 102338666939344 / 96796220644409 /
+	-- 93629113371660 / 127424034048635 / 100374687109257 lui plaisait moins)
 	kills = {
-		"rbxassetid://102338666939344",        -- Kill 1 V2 (0.56 s)
-		"rbxassetid://96796220644409",         -- Kill 2 V2 (0.64 s)
-		"rbxassetid://93629113371660",         -- Kill 3 V2 (0.76 s)
-		"rbxassetid://127424034048635",        -- Kill 4 V2 (0.96 s — tension cyber)
-		"rbxassetid://100374687109257",        -- Kill 5+ V2 Final (1.90 s — séquence digitale + gros drop net + accord cristallin !)
+		"rbxassetid://75121665736200",         -- Kill 1 (0.56 s)
+		"rbxassetid://81107738498736",         -- Kill 2 (0.66 s)
+		"rbxassetid://137680652279046",        -- Kill 3 (0.78 s)
+		"rbxassetid://79924764388922",         -- Kill 4 (0.96 s — tension maximale)
+		"rbxassetid://101526594199791",        -- Kill 5+ (1.85 s — Overdrive / Explosion!)
 	},
 }
 
@@ -1187,16 +1189,16 @@ local function offsetsRGX(info, vue, etat, t)
 		local dtk = t - info.killFlashT
 		local tier = info.killTier or 1
 		if tier >= 5 then
-			if dtk >= 0 and dtk < 1.25 then
-				-- Impact initial + EXPLOSION OVERDRIVE au drop de 0.34 s (ailes & shrouds vibrent de puissance !)
-				local pk1 = (1 - out3(seg(dtk, 0, 0.30))) * 0.85
-				local dropWave = math.sin(math.pi * seg(dtk, 0.32, 1.08)) * 1.15
+			if dtk >= 0 and dtk < 1.15 then
+				-- Impact initial + EXPLOSION OVERDRIVE au drop de 0.275 s (ailes & shrouds vibrent de puissance !)
+				local pk1 = (1 - out3(seg(dtk, 0, 0.26))) * 0.85
+				local dropWave = math.sin(math.pi * seg(dtk, 0.25, 0.98)) * 1.15
 				local pk = math.max(pk1, dropWave)
 				l0 += pk * 0.90
 				l1 += pk * 1.05
 				l2 += pk * 1.15
 				-- Micro-flex mécanique Overdrive au drop (atténué en ADS pour garder une visée impeccable)
-				local flex = math.sin(math.pi * seg(dtk, 0.33, 0.70)) * (1 - ads * 0.88)
+				local flex = math.sin(math.pi * seg(dtk, 0.26, 0.62)) * (1 - ads * 0.88)
 				aile += 14 * flex
 				shH_y += 0.0032 * k * flex
 				shB_y += 0.0022 * k * flex

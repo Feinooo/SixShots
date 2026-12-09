@@ -3111,6 +3111,16 @@ local function verifierParVue(fiche, origine, dir, partie, posVue)
 	if ecart > VERIF_VUE then return nil, string.format("position vue à %.1f studs du serveur", ecart) end
 	local mur = d > 2 and workspace:Raycast(origine, dir * math.max(0.2, d - 1.5), paramsCarte)
 	if mur then return nil, "mur : " .. mur.Instance:GetFullName() end
+	-- MURS (2026-12-09) : la VRAIE pièce, là où le client la voyait, doit être visible depuis l'œil du tireur
+	-- (point de la pièce le plus proche de la ligne de tir) : un perso collé derrière un mur est protégé.
+	local cfVue = partie.CFrame.Rotation + posVue
+	local h = partie.Size * 0.5
+	local p = cfVue:PointToObjectSpace(origine + dir * d)
+	local q = cfVue * Vector3.new(math.clamp(p.X, -h.X, h.X), math.clamp(p.Y, -h.Y, h.Y), math.clamp(p.Z, -h.Z, h.Z))
+	local cache = workspace:Raycast(origine, q - origine, paramsCarte)
+	if cache and cache.Distance < (q - origine).Magnitude - 0.05 then
+		return nil, "cible derrière un mur : " .. cache.Instance:GetFullName()
+	end
 	return d, ecart
 end
 local function verifierTir(fiche, origine, dir, partie, zone, base, posVue)
@@ -3127,23 +3137,73 @@ local function verifierTir(fiche, origine, dir, partie, zone, base, posVue)
 	local test = (zone == "tete") and tete or partie
 	local maintenant = workspace:GetServerTimeNow()
 	local gonfle = test.Size + Vector3.one * (VERIF_MARGE * 2)
-	local meilleurD, ecartMin
+	local demi = test.Size * 0.5
+	local meilleurD, ecartMin, cacheePar, tOK, cfOK
+	-- MURS (2026-12-09) : une pièce qui RENTRE dans un mur (bras R15 qui dépasse d'une paroi de container de 0,5 stud)
+	-- ne compte pas si le CŒUR du perso (bassin, tête, 2 côtés du torse) est entièrement caché derrière la carte pour
+	-- le tireur. Le client rend ces pièces invisibles et ne les vise pas : même règle des deux côtés.
+	local function enfonceeCachee(cfPiece, taillePiece, decalage, t)
+		local op = OverlapParams.new()
+		op.FilterType = Enum.RaycastFilterType.Include
+		op.FilterDescendantsInstances = { dossierCartes }
+		op.CollisionGroup = "ArenaRayonTir"
+		if #workspace:GetPartBoundsInBox(cfPiece, taillePiece, op) == 0 then return false end
+		local m = cible.modele
+		local points = {}
+		for _, nom in ipairs({ "HumanoidRootPart", "Head" }) do
+			local p = m:FindFirstChild(nom)
+			if p then table.insert(points, (t and poseA(p, t) or p.CFrame).Position + decalage) end
+		end
+		local up = m:FindFirstChild("UpperTorso")
+		if up then
+			local cfu = (t and poseA(up, t) or up.CFrame) + decalage
+			table.insert(points, (cfu * CFrame.new(0.8, 0, 0)).Position)
+			table.insert(points, (cfu * CFrame.new(-0.8, 0, 0)).Position)
+		end
+		for _, pt in ipairs(points) do
+			local v = pt - origine
+			local r = workspace:Raycast(origine, v, paramsCarte)
+			if not r or r.Distance >= v.Magnitude - 0.05 then return false end -- un point du cœur est visible
+		end
+		return #points > 0
+	end
 	for _, e in ipairs(VERIF_ECARTS) do
 		local t = math.clamp(base + e, maintenant - HISTO_DUREE, maintenant)
 		local cf = poseA(test, t)
 		local d = rayonBoite(origine, dir, CONFIG.SHERIFF.PORTEE, cf, gonfle)
-		if d and (not meilleurD or d < meilleurD) then meilleurD = d end
 		-- pour le diagnostic : à combien de studs la ligne de tir passe du centre de la partie
 		local v = cf.Position - origine
-		local ecart = (v - dir * math.max(0, v:Dot(dir))).Magnitude
+		local proj = math.max(0, v:Dot(dir))
+		local ecart = (v - dir * proj).Magnitude
 		if not ecartMin or ecart < ecartMin then ecartMin = ecart end
+		if d and (not meilleurD or d < meilleurD) then
+			-- MURS (2026-12-09) : la boîte gonflée (marge de lag) ne suffit plus. La VRAIE pièce, à cet instant, doit être
+			-- visible depuis l'œil du tireur, au point le plus proche de la ligne de tir. Avant, le test de mur
+			-- s'arrêtait ~4 studs avant la cible : un perso collé derrière un mur fin était tué à travers.
+			local p = cf:PointToObjectSpace(origine + dir * proj)
+			local q = cf * Vector3.new(math.clamp(p.X, -demi.X, demi.X), math.clamp(p.Y, -demi.Y, demi.Y), math.clamp(p.Z, -demi.Z, demi.Z))
+			local vq = q - origine
+			local cache = workspace:Raycast(origine, vq, paramsCarte)
+			if cache and cache.Distance < vq.Magnitude - 0.05 then
+				cacheePar = cacheePar or cache.Instance:GetFullName()
+			else
+				meilleurD, tOK, cfOK = d, t, cf
+			end
+		end
 	end
 	if not meilleurD then
-		local raison = string.format("ligne de tir à %.1f studs de la %s (marge %.1f)", ecartMin or -1, zone, VERIF_MARGE)
+		local raison = cacheePar and ("cible derrière un mur : " .. cacheePar)
+			or string.format("ligne de tir à %.1f studs de la %s (marge %.1f)", ecartMin or -1, zone, VERIF_MARGE)
 		local d, info = verifierParVue(fiche, origine, dir, test, posVue)
 		if not d then return nil, raison .. " ; 2e chance refusée : " .. tostring(info) end
+		if enfonceeCachee(test.CFrame.Rotation + posVue, test.Size, posVue - test.Position, nil) then
+			return nil, raison .. " ; 2e chance refusée : pièce enfoncée dans un mur, perso caché derrière"
+		end
 		print(string.format("[Tir] %s ; accepté grâce à la position vue (à %.1f studs du serveur)", raison, info))
 		return cible, zone, origine + dir * d
+	end
+	if enfonceeCachee(cfOK, test.Size, Vector3.zero, tOK) then
+		return nil, "pièce enfoncée dans un mur, perso caché derrière (" .. test.Name .. ")"
 	end
 	-- mur plein entre le tireur et la cible ? (légère marge 0,8 stud avant la boîte pour les cibles collées contre un mur)
 	local distTestMur = math.max(0, meilleurD - 0.8)
@@ -3172,6 +3232,16 @@ local function toucheModele(modele, origine, dir, distMax, t)
 			end
 			if cf then
 				local d = rayonBoite(origine, dir, meilleurD, cf, p.Size + gonfle)
+				-- MURS (2026-12-09) : la « balle épaisse » ne compte que si la VRAIE pièce est visible depuis le départ du
+				-- trajet (sinon la marge de 0,45 dépassait d'un mur fin et touchait le perso collé derrière)
+				if d and d < meilleurD and rayon > 0 then
+					local hh = p.Size * 0.5
+					local pp = cf:PointToObjectSpace(origine + dir * d)
+					local q = cf * Vector3.new(math.clamp(pp.X, -hh.X, hh.X), math.clamp(pp.Y, -hh.Y, hh.Y), math.clamp(pp.Z, -hh.Z, hh.Z))
+					local vq = q - origine
+					local cache = vq.Magnitude > 0.05 and workspace:Raycast(origine, vq, paramsCarte)
+					if cache and cache.Distance < vq.Magnitude - 0.05 then d = nil end
+				end
 				if d and d < meilleurD then meilleur, meilleurD = p, d end
 			end
 		end
@@ -3555,7 +3625,9 @@ local function etapeBalle(b, dt, maintenant)
 			local point = pos + dir * h.d
 			-- COLLATÉRAL (tir de joueur) : la cible visée est déjà tuée ; ceux qui sont DERRIÈRE elle sur le trajet prennent la balle aussi
 			local collat = b.collat and (b.dist + (pos - b.pos).Magnitude + h.d) >= b.collat.apres - 0.5
-			if (not b.sansDegats or collat) and infliger(b.fiche, h.cible, degats, zone, "Sheriff", point) then b.touche = true end
+			-- MURS (2026-12-09) : une balle qui a TRAVERSÉ un mur ne blesse plus personne (même en collatéral) :
+			-- un perso derrière un mur doit être totalement protégé
+			if (not b.sansDegats or collat) and not b.traverse and infliger(b.fiche, h.cible, degats, zone, "Sheriff", point) then b.touche = true end
 			if b.debug then table.insert(b.debug.impacts, { p = point, g = "perso" }) end
 		end
 		-- frôlement : la balle passe près de la tête d'un joueur qu'elle n'a pas touché
@@ -3592,6 +3664,7 @@ local function etapeBalle(b, dt, maintenant)
 			b.pos, b.fini = mur.Position, true
 			return
 		end
+		if genre == "penetration" then b.traverse = true end
 		b.vel, b.puissance = nv, puissance
 		reste = nv.Unit * math.max(long - distMur, 0) * (nv.Magnitude / math.max(avant, 1e-6))
 		pos = np
