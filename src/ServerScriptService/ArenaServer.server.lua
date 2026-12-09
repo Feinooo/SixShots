@@ -104,7 +104,8 @@ local CONFIG = {
 
 	-- MODE ADMIN (pour tester tranquillement) : en Studio tout le monde est admin, en jeu publié seulement ces UserId.
 	-- Admin invincible = ne prend aucun dégât. F2 en jeu l'active / le coupe.
-	ADMIN = { IDS = { 1582569757 }, INVINCIBLE_EN_STUDIO = true },
+	-- TOUT_DEBLOQUE : les admins (Studio + IDS) peuvent équiper TOUS les skins gratuitement (rien n'est sauvegardé comme acheté)
+	ADMIN = { IDS = { 1582569757 }, INVINCIBLE_EN_STUDIO = true, TOUT_DEBLOQUE = true },
 }
 
 -- Skins (le couteau prend les mêmes couleurs). mat* = nom d'un Enum.Material.
@@ -2641,7 +2642,13 @@ local function publier(joueur)
 	joueur:SetAttribute("Xp", d.xp)
 	joueur:SetAttribute("XpMax", xpMax(d.niveau))
 	joueur:SetAttribute("Skin", d.skin)
-	joueur:SetAttribute("Skins", HttpService:JSONEncode(d.skins))
+	local visibles = d.skins
+	if CONFIG.ADMIN.TOUT_DEBLOQUE and estAdmin(joueur) then
+		-- mode admin « tout débloqué » : le menu voit tous les skins comme possédés (d.skins, sauvegardé, ne change pas)
+		visibles = table.clone(d.skins)
+		for _, s in ipairs(SKINS) do visibles[s.id] = true end
+	end
+	joueur:SetAttribute("Skins", HttpService:JSONEncode(visibles))
 	joueur:SetAttribute("Victoires", d.victoires)
 	joueur:SetAttribute("KillsTotal", d.kills)
 	joueur:SetAttribute("MeilleureSerie", d.meilleureSerie)
@@ -2683,7 +2690,7 @@ R.Boutique.OnServerInvoke = function(joueur, action, id)
 		publier(joueur)
 		return true, skin.nom .. " unlocked!"
 	elseif action == "Equiper" then
-		if not d.skins[id] then return false, "Not owned" end
+		if not d.skins[id] and not (CONFIG.ADMIN.TOUT_DEBLOQUE and estAdmin(joueur)) then return false, "Not owned" end
 		d.skin = id
 		publier(joueur)
 		return true, skin.nom .. " equipped"
