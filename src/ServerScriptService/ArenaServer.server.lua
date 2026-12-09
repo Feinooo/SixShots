@@ -2318,6 +2318,109 @@ local CARTES = {
 			end
 		end,
 	},
+	-- =========================================================================
+	-- MAP « GRIDLOCK » (2026-12-09) — famille visuelle des clips Arène du user : sol blanc-lavande quadrillé,
+	-- structures bleues, caisses orange, croix à chaque intersection, plein jour très saturé ; architecture
+	-- nouvelle (Carrefour en croix au centre, 2 pavillons, 2 remparts, bloc-tour, arche). Modèle Blender
+	-- (blender/map_gridlock.py) : décor = MeshParts biseautées + SurfaceAppearance (textures quadrillage),
+	-- collisions = boîtes/coins invisibles exacts (ServerStorage.MapGridlock, installé par gridlock_installer.lua).
+	-- =========================================================================
+	{
+		id = "Gridlock", nom = "GRIDLOCK", desc = "Bright grid arena", couleur = "#3196F9",
+		demi = 100,
+		lumiere = {
+			surMesure = true,
+			heure = 13.6, latitude = 30, eclat = 1.7,
+			ambiance = Color3.fromRGB(175, 178, 192),
+			dehors = Color3.fromRGB(195, 198, 212),
+			shiftHaut = Color3.fromRGB(255, 252, 244),
+			shiftBas = Color3.fromRGB(120, 150, 230),
+			envDiff = 0.10, envSpec = 0,
+			ombres = true, ombre = 0.5,
+			densite = 0.12, offset = 0.22,
+			atm = Color3.fromRGB(64, 244, 252),
+			decay = Color3.fromRGB(18, 226, 250),
+			brume = 0.18, glare = 0,
+			saturation = 0.05, contraste = 0, luminosite = 0.02,
+			teinte = Color3.new(1, 1, 1), expo = 0.12,
+			nuages = 0.50, nuagesCouleur = Color3.fromRGB(250, 254, 255),
+			bloom = { 0.06, 14, 1.9 }, rayons = 0,
+			ciel = {
+				cote = "rbxassetid://85911128924353",
+				haut = "rbxassetid://83578194614529",
+				bas = "rbxassetid://79287996394018",
+			},
+		},
+		-- 16 apparitions (8 dessinées + leur rotation de 180°), vérifiées hors de toute collision dans Blender
+		spawnsPerso = {
+			Vector3.new(-14, 3.2, -80), Vector3.new(14, 3.2, -69), Vector3.new(-44, 3.2, -92), Vector3.new(92, 3.2, -92),
+			Vector3.new(60, 11.2, -74), Vector3.new(95, 11.2, 24), Vector3.new(-76, 3.2, -36), Vector3.new(41, 3.2, -50),
+			Vector3.new(14, 3.2, 80), Vector3.new(-14, 3.2, 69), Vector3.new(44, 3.2, 92), Vector3.new(-92, 3.2, 92),
+			Vector3.new(-60, 11.2, 74), Vector3.new(-95, 11.2, -24), Vector3.new(76, 3.2, 36), Vector3.new(-41, 3.2, 50),
+		},
+		construire = function(t)
+			local dossier, O = t.dossier, t.O
+			local src = game:GetService("ServerStorage"):FindFirstChild("MapGridlock")
+			assert(src, "ServerStorage.MapGridlock manquant (lancer blender/gridlock/gridlock_installer.lua en Edit)")
+			local m = src:Clone()
+			m:PivotTo(CFrame.new(O))
+			m.Parent = dossier
+
+			-- murs invisibles au ras de l'enceinte, jusqu'à Y = 300 (personne ne sort par le haut)
+			local demi, ep = 100, 4
+			for _, w in ipairs({
+				{ 0, -(demi + ep / 2), demi * 2 + ep * 2, ep }, { 0, demi + ep / 2, demi * 2 + ep * 2, ep },
+				{ -(demi + ep / 2), 0, ep, demi * 2 + ep * 2 }, { demi + ep / 2, 0, ep, demi * 2 + ep * 2 },
+			}) do
+				local inv = t.b(w[3], 300, w[4], w[1], 150, w[2], Color3.new(1, 1, 1), nil, 0, nil, "MurInvisible")
+				inv.Transparency = 1
+				inv.CanQuery = false
+				inv.CastShadow = false
+			end
+
+			-- 6 barils explosifs (même modèle et mêmes attributs que Port Cargo : ExplosionBaril s'en occupe)
+			local rouge, blanc = Color3.fromRGB(220, 43, 43), Color3.fromRGB(240, 244, 248)
+			local function cyl(diam, haut, x, baseY, z, couleur, parent, nom, opts)
+				opts = opts or {}
+				local p = Instance.new("Part")
+				p.Name = nom
+				p.Anchored = true
+				p.Shape = Enum.PartType.Cylinder
+				p.Size = Vector3.new(haut, diam, diam)
+				p.CFrame = CFrame.new(O + Vector3.new(x, baseY + haut / 2, z)) * CFrame.Angles(0, 0, math.pi / 2)
+				p.Color = couleur
+				p.Material = opts.mat or M.SmoothPlastic
+				if p.Material == M.SmoothPlastic then p.MaterialVariant = MATERIAU_MAT end
+				p.CanCollide = opts.col ~= false
+				p.CanQuery = opts.col ~= false
+				p.CanTouch = false
+				p.CastShadow = opts.col ~= false
+				p.EnableFluidForces = false
+				p.Parent = parent
+				return p
+			end
+			for i, pos in ipairs({ { 30, 8 }, { 64, -55 }, { -20, -47 }, { -30, -8 }, { -64, 55 }, { 20, 47 } }) do
+				local x, z = pos[1], pos[2]
+				local mdl = nouveau("Model", { Name = "BarilExplosif_" .. i }, dossier)
+				mdl:SetAttribute("BarilExplosif", true)
+				mdl:SetAttribute("Explose", false)
+				local bord, cercle = Color3.fromRGB(162, 24, 26), Color3.fromRGB(186, 30, 32)
+				local pieces = {
+					cyl(2.90, 0.18, x, 0.08, z, bord, mdl, "BarilRebordBas"),
+					cyl(2.68, 1.16, x, 0.26, z, rouge, mdl, "BarilBas"),
+					cyl(2.92, 0.18, x, 1.42, z, cercle, mdl, "BarilCerclage1"),
+					cyl(2.70, 1.14, x, 1.60, z, blanc, mdl, "BarilBande"),
+					cyl(2.92, 0.18, x, 2.74, z, cercle, mdl, "BarilCerclage2"),
+					cyl(2.68, 1.16, x, 2.92, z, rouge, mdl, "BarilHaut"),
+					cyl(2.90, 0.18, x, 4.08, z, bord, mdl, "BarilRebordHaut"),
+				}
+				cyl(2.46, 0.04, x, 4.26, z, Color3.fromRGB(190, 34, 36), mdl, "BarilCouvercle", { col = false })
+				cyl(0.50, 0.16, x + 0.62, 4.30, z, Color3.fromRGB(42, 51, 66), mdl, "BarilBouchon", { col = false, mat = M.Metal })
+				for _, p in ipairs(pieces) do p:SetAttribute("BarilExplosif", true) end
+				mdl.PrimaryPart = pieces[4]
+			end
+		end,
+	},
 }
 local CARTE_PAR_ID = {}
 
