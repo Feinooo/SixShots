@@ -1,6 +1,6 @@
 # Passation : Six Shots → Gemini NEON
 
-Ce document résume tout ce qui a été fait sur le projet depuis le 2026-11-30, comment on travaille, et les règles à respecter. Lis-le en entier avant de toucher à quoi que ce soit. Mis à jour le 2026-12-08.
+Ce document résume tout ce qui a été fait sur le projet depuis le 2026-11-30, comment on travaille, et les règles à respecter. Lis-le en entier avant de toucher à quoi que ce soit. Mis à jour le 2026-12-10.
 
 ## 1. Le projet en 30 secondes
 
@@ -34,6 +34,8 @@ Dans le dépôt :
 | `src/ReplicatedStorage/AnimsSkins.lua` | `ReplicatedStorage.AnimsSkins` | Animations propres aux skins (Gaia, RGX) ; passe la main à `AnimsWaterGun` pour le Water Gun |
 | `src/ReplicatedStorage/AnimsWaterGun.lua` | `ReplicatedStorage.AnimsWaterGun` | Tout ce qui bouge et sonne sur le Sheriff « Water Gun » : eau de la boule, piston + ressort, canal lumineux, pompe, sons, giclée de tir |
 | `src/ReplicatedStorage/FinisherEau.lua` | `ReplicatedStorage.FinisherEau` | Finisher du Water Gun : la boule d’eau qui éclate (normal) et le « GEYSER » (série de 5 kills et plus) |
+| `src/ReplicatedStorage/FinisherRagdoll.lua` | `ReplicatedStorage.FinisherRagdoll` | Finisher « Ragdoll » des skins simples : vrai ragdoll physique sur une copie du corps (appelé par `StarterPlayerScripts.Finishers`) |
+| `blender/skins_simples/` + `docs/skins_simples/` | `ReplicatedStorage.SkinsSA` | Skins simples du Sheriff (textures PBR sur le RGX) : contrat, marche à suivre, un dossier par skin |
 | `blender/*.py` | — | Scripts qui modélisent armes, bras, maps (voir §8) |
 
 Notions clés :
@@ -89,6 +91,12 @@ Notions clés :
    - **bandeau du haut refait** (bloc `TOP_HUD` de ClientJeu, état dans la table `H`) : chrono au centre (rouge et pulsé les 30 dernières secondes, « tic » les 10 dernières) ; carte du **1er** à gauche (or, couronne, « +N » d'avance) ; à droite **toi** (cyan, « -N » de retard ou « TIED »), ou ton poursuivant si tu es 1er ; les suivants en petites tuiles. Rang affiché : mêmes kills et mêmes morts = même rang. Rubans : « YOU TOOK THE LEAD » (+ son), « LEAD LOST », « NEW LEADER », « FIRST BLOOD », « 1 MINUTE LEFT », « 30 SECONDS LEFT ». **ClientJeu est à la limite de 200 variables locales** de son bloc principal : n'y ajoute aucune `local` de premier niveau (range l'état dans une table) ;
    - **finisher RGX « prestige »** (1,05 s, `demarrerRGX` / `majRGX`) : verrouillage (crochets de visée, losange RGX au-dessus de la tête, flash) ; scan à double anneau qui passe le corps en hologramme néon ; désintégration en voxels en tourbillon (flash, 2 ondes au sol, rayon vertical, étincelles) ; une partie des voxels file ensuite vers le tueur. Tout est caché derrière les murs. 56 voxels au plus, 4 finishers en même temps au plus.
 
+15. **12-10 : portraits en buste, finisher Ragdoll, 5 skins simples** (commits 3dab899, 714830e, dd4780c, 9c5d623) :
+   - **classement du haut** : chaque tuile montre la tête de face avec le cou, les épaules et le haut du torse (pose de repos reconstruite, chemise, accessoires du haut du corps), même cadrage pour tous, réglé sur `TailleTete` (`copieTeteBot` / `vueTeteBot`, bloc `TOP_HUD` de ClientJeu) ;
+   - **finisher « Ragdoll »** (`ReplicatedStorage.FinisherRagdoll`) : copie locale du corps qui tombe vraiment (BallSocket limités, groupe `ArenaRagdoll` qui touche le décor mais ni les persos ni les tirs, gravité allégée de 40 % car `workspace.Gravity` = 196), poussée dans le sens du tir, tête en arrière en headshot, radiale après un baril (le serveur envoie l'arme du coup en 9e valeur de `R.Finisher`), poussière à la couleur `accent`, son de chute fait maison (`audio/ragdoll_sons.py`, asset 83556972324149), fondu à 2,4 s, 6 au plus. Le serveur lit d'abord l'attribut `Finisher` de l'outil Sheriff (champ `finisher` de SKINS) ;
+   - **skins simples** (`docs/skins_simples/CONTRAT.md` et `AJOUTER_UN_SKIN.md`) : le modèle RGX avec ses propres textures PBR, cuites dans Blender (`blender/skins_simples/commun_skin.py` + un script par skin), envoyées comme images, rangées en mode Edit dans `ReplicatedStorage.SkinsSA.<Id>` par `installer_skins_sa.lua` ; nouveaux champs SKINS : `textures`, `finisher`, `neonMat`, `verre`/`transVerre`, `couteau = {...}` ;
+   - **5 skins** : Sunset (1 800), Sakura (3 200), Jade (4 500), Damascus (6 500), Obsidian Ember (9 000, carte émissive + lame assortie). Tous au finisher Ragdoll ; les skins de base gardent le leur.
+
 L'historique complet est dans `git log` (plus de 200 commits). La mémoire détaillée de Claude (plus de 100 Ko, commit par commit) existe côté Claude : demande au user ou à Claude de t'en extraire un passage précis si tu en as besoin.
 
 ## 5. Règles à ne JAMAIS enfreindre
@@ -132,6 +140,9 @@ L'historique complet est dans `git log` (plus de 200 commits). La mémoire déta
 - En Play, la caméra du jeu reprend la main : les paramètres de caméra de `screen_capture` ne servent à rien. Pour photographier un objet, pose-le devant la caméra du joueur.
 - Un bot mort est supprimé au bout de 3 s (`REAPPARITION_BOT`), un mannequin au bout de 2 s : un finisher figé plus longtemps (`TestFinisherFige`) perd son corps. C'est un artefact de test, pas un bug.
 - Les captures arrivent avec plusieurs secondes de retard : pour vérifier un ruban ou un effet bref, lis l'état de l'interface par code au bon moment.
+- Une `SurfaceAppearance` ne se règle qu'en mode **Edit** : pour des textures de skin, on prépare des SA « modèles » (`ReplicatedStorage.SkinsSA`) que le serveur **clone**.
+- Un perso copié avec son Humanoid (pour garder les vêtements) : en entrant dans le workspace, le Humanoid remet bras et jambes R15 **sans collision**. Régler `CanCollide` **après** le parentage (sinon un ragdoll a les jambes sous le sol).
+- Nos persos n'ont **aucun Motor6D** (AnimationConstraint + BallSocketConstraint) : pour reconstruire une pose de repos, utiliser les paires de repères `...RigAttachment`.
 
 ### Importer une image ou un modèle (Open Cloud)
 
@@ -165,6 +176,8 @@ L'historique complet est dans `git log` (plus de 200 commits). La mémoire déta
 - Le user doit jouer une vraie partie de 4 min (chrono, rubans, classement du haut, finisher « prestige ») et dire si le finisher est assez « dopamine ».
 - À confirmer avec le user : le compteur à vie ne compte que les kills à la balle du Sheriff (pas le couteau ni le baril).
 - Question encore ouverte : depuis les sessions Antigravity, les skins de base (Stock → Void) utilisent le modèle RGX (donc ses sons, son écran et son finisher). Est-ce voulu, alors que le RGX doit devenir rare ?
+- À confirmer avec le user (12-10) : les prix des 5 skins simples, et s'il veut passer aussi les skins de base (Stock → Void) au finisher Ragdoll.
+- Le user doit tester le finisher Ragdoll et les 5 skins en vraie partie (surtout Damascus et Sakura sur GRIDLOCK).
 - `ClientJeu` est à la limite de **200 variables locales** du chunk principal : n'ajoute plus de `local` au niveau du fichier, utilise un bloc `do ... end` ou des locales dans une fonction.
 
 ## 10. Avant de commencer (checklist)
