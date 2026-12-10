@@ -198,14 +198,14 @@ local SONS = {
 	tirAdverse = { id = "rbxassetid://124764074117990", volume = 0.55, vitesse = 1, fondu = 0.22, coupe = 0.32 },
 	-- BUNDLE « HOLLYQUILL » (2026-12-10) : sons faits maison (audio/hollyquill/hollyquill_sons.py), chacun calé sur son
 	-- geste (GESTES ...Holly) ; le couteau du bundle a aussi son propre son de kill (seule exception au son commun)
-	hqkSortie = { id = "", volume = 1, fondu = 0 },          -- HQK_Sortie (0,65 s, sortieCouteauHolly)
-	hqkInspect = { id = "", volume = 1, fondu = 0 },         -- HQK_Inspect (1,80 s, inspectionCouteauHolly)
-	hqkAttente = { id = "", volume = 1, fondu = 0 },         -- HQK_Attente (1,20 s, attenteCouteauHolly)
-	hqkSwish1 = { id = "", volume = 1, fondu = 0 },          -- HQK_Swish_1 (coup 1, même moment que coupSwish)
-	hqkSwish2 = { id = "", volume = 1, fondu = 0 },          -- HQK_Swish_2 (coup 2)
-	hqkKill = { id = "", volume = 1.5, fondu = 0 },          -- HQK_Kill
-	hqAttenteEbroue = { id = "", volume = 1, fondu = 0 },    -- HQ_Attente_Ebroue (1,60 s, attenteHollyEbroue)
-	hqAttenteBarillet = { id = "", volume = 1, fondu = 0 },  -- HQ_Attente_Barillet (1,40 s, attenteHollyBarillet)
+	hqkSortie = { id = "rbxassetid://81981087372927", volume = 1, fondu = 0 },          -- HQK_Sortie (0,65 s, sortieCouteauHolly)
+	hqkInspect = { id = "rbxassetid://121848284708505", volume = 1, fondu = 0 },         -- HQK_Inspect (1,80 s, inspectionCouteauHolly)
+	hqkAttente = { id = "rbxassetid://98470785027420", volume = 1, fondu = 0 },         -- HQK_Attente (1,20 s, attenteCouteauHolly)
+	hqkSwish1 = { id = "rbxassetid://126595844475437", volume = 1, fondu = 0 },          -- HQK_Swish_1 (coup 1, même moment que coupSwish)
+	hqkSwish2 = { id = "rbxassetid://128701603968881", volume = 1, fondu = 0 },          -- HQK_Swish_2 (coup 2)
+	hqkKill = { id = "rbxassetid://100696204710680", volume = 1.5, fondu = 0 },          -- HQK_Kill
+	hqAttenteEbroue = { id = "rbxassetid://131980964916113", volume = 1, fondu = 0 },    -- HQ_Attente_Ebroue (1,60 s, attenteHollyEbroue)
+	hqAttenteBarillet = { id = "rbxassetid://101381720987040", volume = 1, fondu = 0 },  -- HQ_Attente_Barillet (1,40 s, attenteHollyBarillet)
 	-- anciens sons de kill : 6729922069, kill_son 99714359500650
 }
 

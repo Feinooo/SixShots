@@ -55,12 +55,12 @@ local VERTICAL = CFrame.Angles(0, 0, math.pi / 2) -- un cylindre Roblox (axe X) 
 local NORMAL = {
 	special = false, BOULE = { 0.10, 0.80 }, FONDU = { 0.25, 0.45 }, TOURNE = 0.80, ELAN = 1.38, POP = 1.50, FIN = 2.6,
 	R = 1.45, PIQUANTS = 46, LONG = 2.3, LUMIERES = 10, NEIGE = { 0.0, 1.0 },
-	SON = "rbxassetid://0",
+	SON = "rbxassetid://92681078527197", -- HQ_Finisher (fait maison)
 }
 local SPECIAL = {
 	special = true, SAPIN = { 0.15, 1.20 }, FONDU = { 0.35, 0.60 }, GUIRLANDE = { 1.20, 2.05 }, ETOILE = 2.10, POP = 2.45,
 	FIN = 3.6, ETAGES = 7, HAUTEUR = 11.5, RAYON = 4.8, LUMIERES = 26, NEIGE = { 0.0, 1.1 },
-	SON = "rbxassetid://0",
+	SON = "rbxassetid://115501266207307", -- HQ_Finisher_Special (fait maison)
 }
 M.NORMAL, M.SPECIAL = NORMAL, SPECIAL
 M.SERIE_SPECIAL = 5

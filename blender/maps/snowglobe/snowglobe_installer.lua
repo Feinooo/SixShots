@@ -4,9 +4,9 @@
 local SS = game:GetService("ServerStorage")
 local src = SS:FindFirstChild("Map_Snowglobe")
 assert(src, "insérer d'abord le modèle dans ServerStorage sous le nom Map_Snowglobe")
-local TEX = { neige = "__ID_neige__", rouge = "__ID_rouge__", vert = "__ID_vert__", bois = "__ID_bois__", creme = "__ID_creme__", sapin = "__ID_sapin__", glace = "__ID_glace__", deco = "__ID_deco__" }
+local TEX = { neige = "rbxassetid://93782669281025", rouge = "rbxassetid://81704517715701", vert = "rbxassetid://85107754903872", bois = "rbxassetid://102517659862960", creme = "rbxassetid://86678761717209", sapin = "rbxassetid://104313385983702", glace = "rbxassetid://115357636757413", deco = "rbxassetid://89888773763305" }
 -- relief (normal map OpenGL) : bardages rouge / vert et bois
-local RELIEF = { rouge = "__ID_rouge_normal__", vert = "__ID_vert_normal__", bois = "__ID_bois_normal__" }
+local RELIEF = { rouge = "rbxassetid://114047670196546", vert = "rbxassetid://122531787297730", bois = "rbxassetid://120765828641990" }
 for nom, id in TEX do assert(not string.find(id, "__ID_"), "ID d'image manquant pour " .. nom) end
 for nom, id in RELIEF do assert(not string.find(id, "__ID_"), "ID d'image manquant pour " .. nom .. "_normal") end
 -- teinte de chaque famille (SurfaceAppearance.Color) = celle du rendu Blender ; « deco » : atlas en vraies couleurs

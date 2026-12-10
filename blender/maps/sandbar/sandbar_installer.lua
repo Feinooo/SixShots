@@ -3,8 +3,8 @@ local SS = game:GetService("ServerStorage")
 local src = SS:FindFirstChild("Map_Sandbar")
 assert(src, "insérer d'abord le modèle Map_Sandbar.fbx dans ServerStorage sous le nom Map_Sandbar")
 -- 6 images faites maison (blender/maps/sandbar/textures) ; corail, turquoise et jaune = la même image (bardage peint)
-local IMG = { sable = "rbxassetid://__ID_sable__", roche = "rbxassetid://__ID_roche__", bois = "rbxassetid://__ID_bois__",
-	peint = "rbxassetid://__ID_peint__", deco = "rbxassetid://__ID_deco__", eau = "rbxassetid://__ID_eau__" }
+local IMG = { sable = "rbxassetid://95270369127871", roche = "rbxassetid://95218354426529", bois = "rbxassetid://85928584496982",
+	peint = "rbxassetid://136669573236434", deco = "rbxassetid://104698985848334", eau = "rbxassetid://133224466273317" }
 local TEX = { sable = IMG.sable, roche = IMG.roche, bois = IMG.bois, corail = IMG.peint, turquoise = IMG.peint,
 	jaune = IMG.peint, deco = IMG.deco, eau = IMG.eau }
 for fam, id in TEX do

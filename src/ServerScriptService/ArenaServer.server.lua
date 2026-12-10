@@ -138,7 +138,8 @@ local CONFIG = {
 	-- vraies surfaces de Roblox (studs sur les dessus, treillis en losanges sur les côtés) ; voir quadriller.
 	-- (nil = retour au quadrillage TEXTURE_GRILLE)
 	SURFACES = { studs = "rbxassetid://90519024377885", losanges = "rbxassetid://90602027965186", transStuds = 0.42, transLosanges = 0.54 },
-	CARTE_TEST = "Gridlock",             -- map toujours proposée au vote (pour la tester) ; nil = vote normal
+	CARTE_TEST = nil,                    -- map toujours proposée au vote (pour la tester) ; nil = vote normal
+	                                     -- (2026-12-10, le user : « enlève Gridlock forcée au vote » -> nil)
 	MAJ_CLASSEMENTS = 120,               -- secondes entre deux mises à jour des top 100
 
 	-- MODE ADMIN (pour tester tranquillement) : en Studio tout le monde est admin, en jeu publié seulement ces UserId.
@@ -177,6 +178,8 @@ local CONFIG = {
 --   rarete        = rareté écrite (« Exclusive » : au-dessus de toutes, quel que soit le prix).
 --   exclusif      = true : PAS EN VENTE dans la boutique (le prix, la vente et l'obtention seront décidés plus tard
 --                   par le user) ; les admins (TOUT_DEBLOQUE) peuvent l'équiper ; les bots ne l'ont jamais.
+--   gratuit       = true : OFFERT À TOUS (2026-12-10, le user : « mets-les juste gratuits dans le LOADOUT pour que je
+--                   puisse les équiper ») : possédé d'office par chaque joueur, bouton EQUIP direct.
 local SKINS = {
 	-- SKINS DE BASE (2026-12-10) : 5 vrais modèles différents, même profil ; couteau = celui de base (CONFIG.COUTEAU_BASE).
 	-- Service = skin de DÉPART (CONFIG.SKIN_DEPART). Prix des 4 autres PROPOSÉS, à confirmer par le user.
@@ -212,8 +215,9 @@ local SKINS = {
 	-- BUNDLE EXCLUSIF « HOLLYQUILL » (Noël 2026, le « hérisson de Noël » : docs/hollyquill) : Sheriff ET couteau à lui,
 	-- le skin le plus rare du jeu. Profil « Hollyquill » : ses gestes, ses sons, ses piquants et ses ampoules (ClientJeu,
 	-- AnimsHollyquill), son finisher (FinisherHollyquill ; « YULE STORM » à 5 kills). Le couteau garde le finisher et le
-	-- touché du couteau de base. Modèles « CouleursFixes » (leurs matières et textures). Pas en vente (exclusif).
-	{ id = "Hollyquill", nom = "Hollyquill", prix = 0, niveau = 1, famille = "Hollyquill", rarete = "Exclusive", exclusif = true,
+	-- touché du couteau de base. Modèles « CouleursFixes » (leurs matières et textures). Pas en vente ; OFFERT À TOUS pour
+	-- l'instant (gratuit = true, 2026-12-10, le user) : prix et obtention décidés plus tard.
+	{ id = "Hollyquill", nom = "Hollyquill", prix = 0, niveau = 1, famille = "Hollyquill", rarete = "Exclusive", gratuit = true,
 		profil = "Hollyquill", finisher = "Hollyquill", modele = "SheriffMesh_Hollyquill", modeleCouteau = "KnifeMesh_Hollyquill",
 		corps = Color3.fromRGB(176, 22, 38), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(110, 70, 44), matCrosse = "Wood",
 		detail = Color3.fromRGB(226, 172, 62), accent = Color3.fromRGB(226, 172, 62), couteau = {} },
@@ -2681,6 +2685,7 @@ local CARTES = {
 	-- =========================================================================
 	{
 		id = "Sandbar", nom = "SANDBAR", desc = "Sunny beach cove", couleur = "#F5B53A",
+		image = "rbxassetid://119912185095050", -- (2026-12-10) aperçu du vote : vue aérienne en plongée (même cadrage pour toutes les maps)
 		demi = 100,
 		lumiere = {
 			surMesure = true,
@@ -2731,6 +2736,7 @@ local CARTES = {
 	-- =========================================================================
 	{
 		id = "Vertex", nom = "VERTEX", desc = "Grid arena around a sunken pit", couleur = "#FF7A26",
+		image = "rbxassetid://78642937047357", -- (2026-12-10) aperçu du vote : vue aérienne en plongée (même cadrage pour toutes les maps)
 		demi = 104,
 		lumiere = {
 			surMesure = true,
@@ -2781,6 +2787,7 @@ local CARTES = {
 	-- =========================================================================
 	{
 		id = "Snowglobe", nom = "SNOWGLOBE", desc = "Christmas village square", couleur = "#E0293F",
+		image = "rbxassetid://130162785497316", -- (2026-12-10) aperçu du vote : vue aérienne en plongée (même cadrage pour toutes les maps)
 		demi = 104,
 		lumiere = {
 			surMesure = true,
@@ -2906,6 +2913,15 @@ do
 		carte.spawns = genererSpawns(carte)
 		CARTE_PAR_ID[carte.id] = carte
 	end
+	-- (2026-12-10) SÉLECTION ADMIN DES MAPS : la liste des maps jouables (le menu des admins en fait une rangée de boutons
+	-- au-dessus du vote ; un clic = AdminTest « choisirCarte » -> la partie démarre tout de suite sur cette map)
+	local jouables = {}
+	for _, carte in ipairs(CARTES) do
+		if not carte.indisponible then
+			table.insert(jouables, { id = carte.id, nom = carte.nom, couleur = carte.couleur })
+		end
+	end
+	ReplicatedStorage:SetAttribute("CartesAdmin", HttpService:JSONEncode(jouables))
 end
 
 -- zone d'attente des persos (invisible pour les joueurs : ils voient le menu)
@@ -3213,6 +3229,13 @@ local function publier(joueur)
 			if not s.camo then visibles[s.id] = true end -- (2026-12-10) pas les camos cachés
 		end
 	end
+	-- (2026-12-10) skins offerts à tous (gratuit = true) : vus comme possédés par tout le monde
+	for _, s in ipairs(SKINS) do
+		if s.gratuit and not visibles[s.id] then
+			if visibles == d.skins then visibles = table.clone(d.skins) end
+			visibles[s.id] = true
+		end
+	end
 	joueur:SetAttribute("Skins", HttpService:JSONEncode(visibles))
 	joueur:SetAttribute("Victoires", d.victoires)
 	joueur:SetAttribute("KillsTotal", d.kills)
@@ -3247,7 +3270,7 @@ R.Boutique.OnServerInvoke = function(joueur, action, id)
 	local skin = SKIN_PAR_ID[id]
 	if not skin then return false, "Unknown skin" end
 	if action == "Acheter" then
-		if d.skins[id] then return false, "Already owned" end
+		if d.skins[id] or skin.gratuit then return false, "Already owned" end
 		-- (2026-12-10) camo caché du LOADOUT : plus en vente (ceux qui l'ont déjà le gardent)
 		if skin.camo then return false, "Not available" end
 		-- (2026-12-10) bundle exclusif : pas en vente (prix et obtention décidés plus tard)
@@ -3260,7 +3283,7 @@ R.Boutique.OnServerInvoke = function(joueur, action, id)
 		publier(joueur)
 		return true, skin.nom .. " unlocked!"
 	elseif action == "Equiper" then
-		if not d.skins[id] and not (CONFIG.ADMIN.TOUT_DEBLOQUE and estAdmin(joueur) and not skin.camo) then return false, "Not owned" end
+		if not d.skins[id] and not skin.gratuit and not (CONFIG.ADMIN.TOUT_DEBLOQUE and estAdmin(joueur) and not skin.camo) then return false, "Not owned" end
 		d.skin = id
 		publier(joueur)
 		return true, skin.nom .. " equipped"
@@ -5067,6 +5090,11 @@ R.AdminTest.OnServerEvent:Connect(function(joueur, action, regard)
 		joueur:SetAttribute("DebugBalles", not joueur:GetAttribute("DebugBalles"))
 	elseif action == "ralenti" then
 		ReplicatedStorage:SetAttribute("TempsBalles", (ReplicatedStorage:GetAttribute("TempsBalles") or 1) < 1 and 1 or 0.1)
+	elseif action == "choisirCarte" and type(regard) == "string" and CARTE_PAR_ID[regard] then
+		-- (2026-12-10) sélection admin : pendant le vote, cette map est jouée tout de suite (la boucle du vote la lit)
+		if manche.etat == "Vote" and not CARTE_PAR_ID[regard].indisponible then
+			manche.choixAdmin = CARTE_PAR_ID[regard]
+		end
 	elseif action == "lumiereCarte" and type(regard) == "string" and CARTE_PAR_ID[regard] then
 		-- (2026-12-10) admin : poser la lumière d'une map (photos des aperçus du vote, même rendu qu'en match)
 		appliquerLumiere(CARTE_PAR_ID[regard].lumiere)
@@ -5871,6 +5899,7 @@ task.spawn(function()
 		end
 		choixVote = { premiere, autres[math.random(1, math.max(1, #autres))] or premiere }
 		votes = {}
+		manche.choixAdmin = nil
 		ReplicatedStorage:SetAttribute("VoteChoix", HttpService:JSONEncode({
 			-- (2026-12-10) + image de la map (vue aérienne, champ « image » de CARTES) pour les cartes du vote
 			{ id = choixVote[1].id, nom = choixVote[1].nom, desc = choixVote[1].desc, couleur = choixVote[1].couleur, image = choixVote[1].image },
@@ -5883,11 +5912,14 @@ task.spawn(function()
 		while os.clock() < fin do
 			task.wait(0.25)
 			if #joueursPrets() < minimumPrets() then assez = false break end
+			if manche.choixAdmin then break end -- (2026-12-10) un admin a choisi la map : on y va tout de suite
 		end
 		if assez then
 			local c = publierVotes()
 			local gagnante = (c[1] > c[2] and 1) or (c[2] > c[1] and 2) or math.random(1, 2)
-			demarrerMatch(choixVote[gagnante])
+			local choixAdmin = manche.choixAdmin
+			manche.choixAdmin = nil
+			demarrerMatch(choixAdmin or choixVote[gagnante])
 			-- (2026-12-09) fin = l'heure « Fin » publiée au lancement (la même que le chrono de tous les clients)
 			local finServeur = ReplicatedStorage:GetAttribute("Fin") or 0
 			if CONFIG.DUREE_MATCH <= 0 or finServeur <= 0 then finServeur = math.huge end -- sans chrono : jusqu'au 1er à KILLS_VICTOIRE

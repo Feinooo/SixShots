@@ -39,17 +39,20 @@ local ContentProvider = game:GetService("ContentProvider")
 local SON = {
 	tir = "rbxassetid://86036041526253", -- détonation : « AS_gun_shot-03 » (banque Audioscape du Creator Store, sous licence ;
 	-- le -02 = skins de base, le -04 = tir des adversaires : le -03 n'est utilisé que par le Hollyquill)
-	tirCouche = "rbxassetid://0",  -- HQ_Tir_Couche : grelots + neige qui crisse + cloche de cristal (~0,8 s)
-	tirMeca = "rbxassetid://0",    -- HQ_Tir_Meca : chien + index du barillet en bois (~0,15 s)
-	vide = "rbxassetid://0",       -- HQ_Vide
-	sortie = "rbxassetid://0",     -- HQ_Sortie (0,80 s, calé sur sortieSheriffHolly)
-	recharge = "rbxassetid://0",   -- HQ_Recharge (2,00 s, calé sur RECH)
-	inspect = "rbxassetid://0",    -- HQ_Inspect (3,60 s, calé sur inspectionSheriffHolly)
-	kills = { "rbxassetid://0", "rbxassetid://0", "rbxassetid://0", "rbxassetid://0", "rbxassetid://0" }, -- HQ_Kill_1..5
+	tirCouche = "rbxassetid://128034381178199", -- HQ_Tir_Couche : grelots + neige qui crisse + cloche de cristal (~0,8 s)
+	tirMeca = "rbxassetid://79804414876845",    -- HQ_Tir_Meca : chien + index du barillet en bois (~0,15 s)
+	vide = "rbxassetid://73511356033340",       -- HQ_Vide
+	sortie = "rbxassetid://120057674048256",    -- HQ_Sortie (0,80 s, calé sur sortieSheriffHolly)
+	recharge = "rbxassetid://91292310319322",   -- HQ_Recharge (2,00 s, calé sur RECH)
+	inspect = "rbxassetid://82945583825211",    -- HQ_Inspect (3,60 s, calé sur inspectionSheriffHolly)
+	kills = { "rbxassetid://125856142595969", "rbxassetid://121604010551978", "rbxassetid://85120299279092",
+		"rbxassetid://78290482763346", "rbxassetid://89736049723554" }, -- HQ_Kill_1..5 (faits maison, envoyés le 2026-12-10)
 }
 -- volume de chaque son (x réglage « effets » du joueur)
-local VOL = { tir = 3.0, tirCouche = 1.0, tirMeca = 1.0, vide = 0.6, sortie = 0.9, recharge = 1.0, inspect = 0.8 }
-local VOL_KILL = { 1.25, 1.25, 1.3, 1.35, 1.45 }
+-- (2026-12-10, audio/hollyquill/SONS.md) HQ_Tir_Couche est déjà 8 dB sous la détonation : MÊME Volume qu'elle ;
+-- HQ_Tir_Meca au niveau de Basique_Tir_Meca (1,0) ; la montée de la série de kills est DANS les fichiers : même Volume pour les 5
+local VOL = { tir = 3.0, tirCouche = 3.0, tirMeca = 1.0, vide = 0.6, sortie = 0.9, recharge = 1.0, inspect = 0.8 }
+local VOL_KILL = { 1.3, 1.3, 1.3, 1.3, 1.3 }
 -- secours : sons sous licence déjà utilisés par le jeu (Pro Sound Effects, Audioscape)
 local PSE = {
 	TIR = "rbxassetid://128598607431847", CARILLON = "rbxassetid://97831431233822", CLIC = "rbxassetid://9116785204",

@@ -787,6 +787,51 @@ local function toast(msg, ok)
 	tweenToastStroke:Play()
 end
 
+-- (2026-12-10) SÉLECTION ADMIN DES MAPS (le user : « fais une sélection admin des cartes ») : pendant le vote, une rangée
+-- de boutons au-dessus du vote, visible seulement pour les admins (attribut « Admin ») ; un clic = la partie démarre
+-- tout de suite sur cette map (serveur : AdminTest « choisirCarte », liste des maps jouables = attribut « CartesAdmin »)
+do
+	U.voteAdmin = cadre(U.menu, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -284), Size = UDim2.fromOffset(564, 60), BackgroundColor3 = THEME.fond, BackgroundTransparency = 0.08, Visible = false })
+	arrondi(U.voteAdmin, 10)
+	contour(U.voteAdmin, 2, Color3.new(0, 0, 0), 0.05)
+	texte(U.voteAdmin, { Position = UDim2.fromOffset(14, 5), Size = UDim2.new(1, -28, 0, 16), Text = "ADMIN  -  PICK THE MAP (STARTS NOW)", Font = F.titre, TextSize = 11, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Left })
+	local rangee = cadre(U.voteAdmin, { Position = UDim2.fromOffset(10, 24), Size = UDim2.new(1, -20, 0, 28), BackgroundTransparency = 1 })
+	local liste = Instance.new("UIListLayout")
+	liste.FillDirection = Enum.FillDirection.Horizontal
+	liste.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	liste.Padding = UDim.new(0, 6)
+	liste.SortOrder = Enum.SortOrder.LayoutOrder
+	liste.Parent = rangee
+	local dejaFait = nil
+	U.construireVoteAdmin = function()
+		local json = ReplicatedStorage:GetAttribute("CartesAdmin") or "[]"
+		if json == dejaFait then return end
+		dejaFait = json
+		for _, e in ipairs(rangee:GetChildren()) do
+			if e:IsA("GuiButton") then e:Destroy() end
+		end
+		local ok, cartes = pcall(function() return HttpService:JSONDecode(json) end)
+		if not ok or type(cartes) ~= "table" then return end
+		local n = math.max(1, #cartes)
+		for i, info in ipairs(cartes) do
+			local okC, couleur = pcall(Color3.fromHex, info.couleur or "")
+			if not okC then couleur = THEME.carte2 end
+			local b = bouton(rangee, { LayoutOrder = i, Size = UDim2.new(1 / n, -6 * (n - 1) / n, 1, 0), Text = info.nom or info.id, Font = F.titre, TextSize = 11, TextColor3 = Color3.new(1, 1, 1), BackgroundColor3 = couleur, AutoButtonColor = true })
+			arrondi(b, 6)
+			contour(b, 1.5, Color3.new(0, 0, 0), 0.15)
+			contourTexte(b, 1.5, Color3.new(0, 0, 0), 0.2)
+			b.Activated:Connect(function()
+				sonClic(1.35)
+				local r = dossierRemotes:FindFirstChild("AdminTest")
+				if r then
+					r:FireServer("choisirCarte", info.id)
+					toast((info.nom or info.id) .. " - starting", true)
+				end
+			end)
+		end
+	end
+end
+
 -- fabrique d'un panneau modal (style DA nette + animation d'ouverture)
 local echellesPanneaux = {}
 local function nouveauPanneau(titre, parent, largeur, hauteur)
@@ -1740,6 +1785,9 @@ task.spawn(function()
 		end
 
 		U.vote.Visible = (etat == "Vote") and not enArene
+		-- (2026-12-10) sélection admin des maps : seulement pour les admins, pendant le vote
+		U.voteAdmin.Visible = U.vote.Visible and joueur:GetAttribute("Admin") == true
+		if U.voteAdmin.Visible then U.construireVoteAdmin() end
 		if etat == "Vote" then
 			U.voteChrono.Text = mmss
 			local choixMaps = lireJSON("VoteChoix", {})
