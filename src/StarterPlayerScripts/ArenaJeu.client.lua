@@ -3097,24 +3097,67 @@ local function copieTeteBot(nom, persoJoueur)
 	local perso = persoJoueur or (dossier and dossier:FindFirstChild(nom))
 	local tete = perso and perso:FindFirstChild("Head")
 	if not (tete and tete:IsA("BasePart")) then return nil end
+	-- (2026-12-10, le user : « la tête DE FACE avec le corps qui se prolonge vers le bas », portrait buste façon Arène)
+	-- tête + cou + épaules + haut du torse et des bras, en POSE DE REPOS reconstruite (le perso peut être en train de
+	-- courir ou de viser) : nos persos n'ont aucun Motor6D (AnimationConstraint + BallSocketConstraint), mais chaque
+	-- articulation a une paire de repères « ...RigAttachment » qui coïncident au repos (comme FinisherCouteau)
+	local torse = perso:FindFirstChild("UpperTorso") or perso:FindFirstChild("Torso")
+	local repos = {} -- [pièce d'origine] = CFrame de repos (torse droit à l'origine)
+	local function repere(p, n)
+		local a = p and p:FindFirstChild(n)
+		return (a and a:IsA("Attachment")) and a or nil
+	end
+	local function joindre(p0, p1, n)
+		local a0, a1 = repere(p0, n), repere(p1, n)
+		if repos[p0] and a0 and a1 then
+			repos[p1] = repos[p0] * a0.CFrame * a1.CFrame:Inverse()
+		else
+			repos[p1] = repos[p0] * p0.CFrame:ToObjectSpace(p1.CFrame) -- secours : pose du moment
+		end
+	end
+	if torse and torse:IsA("BasePart") then
+		repos[torse] = CFrame.new()
+		joindre(torse, tete, "NeckRigAttachment")
+		for _, n in ipairs({ "LeftUpperArm", "RightUpperArm", "Left Arm", "Right Arm" }) do
+			local bras = perso:FindFirstChild(n)
+			if bras and bras:IsA("BasePart") then
+				joindre(torse, bras, (string.sub(n, 1, 4) == "Left" and "Left" or "Right") .. "ShoulderRigAttachment")
+			end
+		end
+	else
+		repos[tete] = CFrame.new()
+	end
+	-- repère du portrait : la TÊTE à l'origine, de face (-Z), droite
+	local inv = repos[tete]:Inverse()
 	local m = Instance.new("Model")
 	m.Name = "TeteBot"
-	local inv = tete.CFrame:Inverse()
-	local function copier(p)
+	local function copier(p, cf)
 		local ok, c = pcall(function() return p:Clone() end)
-		if not ok or not c then return end
+		if not ok or not c then return nil end
 		for _, d in ipairs(c:GetDescendants()) do
 			if d:IsA("JointInstance") or d:IsA("Constraint") or d:IsA("WeldConstraint") or d:IsA("LayerCollector") or d:IsA("Highlight") then d:Destroy() end
 		end
 		c.Anchored = true
 		c.CanCollide = false
 		c.LocalTransparencyModifier = 0 -- notre propre perso est caché en 1re personne : la copie, elle, doit se voir
-		c.CFrame = inv * p.CFrame
+		c.CFrame = inv * cf
 		c.Parent = m
+		return c
 	end
-	copier(tete)
-	-- (2026-12-10, le user : « seule la tête de chaque avatar ») : plus de buste (torse, bras, chemise) ; on ne copie
-	-- que la tête et ce qui est accroché à la tête (voir plus bas)
+	for p, cf in pairs(repos) do
+		local c = copier(p, cf)
+		if c and p ~= tete then c.Transparency = 0 end -- (notre perso est caché en 1re personne)
+	end
+	-- vêtements classiques (chemise, t-shirt) : il faut un Humanoid (invisible) pour que Roblox les plaque sur les pièces
+	for _, v in ipairs(perso:GetChildren()) do
+		if v:IsA("Shirt") or v:IsA("ShirtGraphic") or v:IsA("BodyColors") then pcall(function() v:Clone().Parent = m end) end
+	end
+	pcall(function()
+		local hum = Instance.new("Humanoid")
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+		hum.Parent = m
+	end)
 	-- tête « dynamique » : sa texture est blanche (Roblox n'y met la couleur de peau que sous un vrai perso), donc
 	-- dans le portrait on enlève la texture (la couleur de peau revient) et on remet le visage classique par-dessus
 	local copie = m:FindFirstChild("Head")
@@ -3128,17 +3171,25 @@ local function copieTeteBot(nom, persoJoueur)
 			visage.Parent = copie
 		end
 	end
-	-- cheveux / chapeaux / lunettes : seulement les accessoires ACCROCHÉS À LA TÊTE (repère Hat / Hair / Face), pas ceux du
-	-- cou, des épaules ou du dos qui dépasseraient sous la tête
-	local REPERES_TETE = { HatAttachment = true, HairAttachment = true, FaceFrontAttachment = true, FaceCenterAttachment = true }
+	-- accessoires accrochés aux pièces copiées (cheveux, chapeaux, lunettes, colliers, épaulettes...), posés eux aussi au
+	-- repos : leur repère coïncide avec celui du même nom sur la pièce. Les vêtements 3D (WrapLayer) ne se déforment pas
+	-- dans un ViewportFrame : on ne les copie pas (on voit la chemise classique / le corps dessous)
 	for _, acc in ipairs(perso:GetChildren()) do
 		local h = acc:IsA("Accessory") and acc:FindFirstChild("Handle")
-		if h and h:IsA("BasePart") and (h.Position - tete.Position).Magnitude < 3 then
-			local surTete = false
+		if h and h:IsA("BasePart") and not h:FindFirstChildWhichIsA("WrapLayer") then
 			for _, a in ipairs(h:GetChildren()) do
-				if a:IsA("Attachment") and REPERES_TETE[a.Name] then surTete = true end
+				if a:IsA("Attachment") then
+					local pose = nil
+					for p, cf in pairs(repos) do
+						local ap = repere(p, a.Name)
+						if ap then pose = cf * ap.CFrame * a.CFrame:Inverse() break end
+					end
+					if pose then
+						copier(h, pose)
+						break
+					end
+				end
 			end
-			if surTete then copier(h) end
 		end
 	end
 	m:SetAttribute("TailleTete", tete.Size.Y)
@@ -3150,20 +3201,22 @@ local function vueTeteBot(parent, modeleTete)
 	local vp = Instance.new("ViewportFrame")
 	vp.Size = UDim2.fromScale(1, 1)
 	vp.BackgroundTransparency = 1
-	vp.Ambient = Color3.fromRGB(185, 188, 196)
+	vp.Ambient = Color3.fromRGB(178, 182, 192)
 	vp.LightColor = Color3.new(1, 1, 1)
-	vp.LightDirection = Vector3.new(0.35, -0.5, 1) -- lumière venant de devant, un peu d'en haut à gauche
+	vp.LightDirection = Vector3.new(0.12, -0.42, 1) -- lumière de FACE (elle part de la caméra), un peu d'en haut
 	vp.Parent = parent
 	arrondi(vp, 6)
 	local h = modeleTete:GetAttribute("TailleTete") or 1.2
 	local cam = Instance.new("Camera")
-	cam.FieldOfView = 40
-	-- (2026-12-10) cadrage TÊTE SEULE, réglé sur la taille de la TÊTE (pas sur les chapeaux) : même taille pour tout le
-	-- monde, tête centrée (centre un peu au-dessus du milieu pour laisser la place aux cheveux), vue de face à peine
-	-- de 3/4 et d'un peu au-dessus, comme une photo de profil ; un grand chapeau peut être coupé en haut, jamais le visage
-	local centre = Vector3.new(0, h * 0.06, 0)
-	local d = (h * 0.78) / math.tan(math.rad(20))
-	cam.CFrame = CFrame.lookAt(centre + CFrame.Angles(0, math.rad(-12), 0):VectorToWorldSpace(Vector3.new(0, h * 0.18, -d)), centre)
+	cam.FieldOfView = 30
+	-- (2026-12-10) BUSTE DE FACE, cadré sur la taille de la TÊTE (jamais sur les chapeaux : un grand chapeau est coupé
+	-- en haut, l'échelle ne bouge pas) : même échelle, même axe et même coupe pour tout le monde. La tête occupe 46 %
+	-- de la hauteur : haut du crâne à 11 % sous le haut de la tuile, menton à 57 % ; le cou, les épaules et le haut du
+	-- torse sortent par le bas. Caméra droite face au visage (0°), à la hauteur du centre du cadre.
+	local hauteur = h / 0.46
+	local centre = Vector3.new(0, -(0.5 - 0.34) * hauteur, 0)
+	local d = (hauteur / 2) / math.tan(math.rad(cam.FieldOfView / 2))
+	cam.CFrame = CFrame.lookAt(centre + Vector3.new(0, 0, -d), centre)
 	cam.Parent = vp
 	vp.CurrentCamera = cam
 	modeleTete:Clone().Parent = vp
