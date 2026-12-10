@@ -139,6 +139,14 @@ local CONFIG = {
 	-- Admin invincible = ne prend aucun dégât. F2 en jeu l'active / le coupe.
 	-- TOUT_DEBLOQUE : les admins (Studio + IDS) peuvent équiper TOUS les skins gratuitement (rien n'est sauvegardé comme acheté)
 	ADMIN = { IDS = { 1582569757 }, INVINCIBLE_EN_STUDIO = true, TOUT_DEBLOQUE = true },
+
+	-- (2026-12-10) SKIN DE DÉPART : celui des nouveaux joueurs et des bots, et le repli quand un skin est inconnu
+	-- (remplace l'ancien « Stock » codé en dur ; les joueurs qui avaient Stock équipé passent dessus, voir charger).
+	-- Doit être une entrée de SKINS à prix 0 et niveau 1, en PREMIER dans SKINS.
+	SKIN_DEPART = "Service",
+	-- couteau des skins qui n'ont pas de couteau à eux (skins de base) : l'apparence du couteau de ce skin = le
+	-- couteau de base (celui qu'on avait avec Stock)
+	COUTEAU_BASE = "Stock",
 }
 
 -- Skins (le couteau prend les mêmes couleurs). mat* = nom d'un Enum.Material.
@@ -146,29 +154,49 @@ local CONFIG = {
 -- finisher = "Ragdoll" ; textures = nom du dossier ReplicatedStorage.SkinsSA.<nom> (SurfaceAppearance « Arme »
 -- = atlas du RGX, « Lame » = lame du couteau, posées en mode Edit) ; neonMat = matière des néons éteints ;
 -- verre / transVerre = verre teinté ; couteau = { garde, matGarde, manche, matManche, stries, plaquettes, vis... }.
+-- (2026-12-10) RANGEMENT (pour plus tard : lobby, passe de combat, caisses, échanges ; rien de tout ça n'existe encore) :
+--   famille    = le modèle 3D : "RGX", "Gaia", "WaterGun", ou l'id d'un skin de base ("Service"...). Ce n'est PAS la clé
+--                du compteur de kills à vie (familleSkin, inchangée : chaque camo garde son compteur).
+--   camo       = true : CAMOUFLAGE (même modèle qu'un skin visible, autre habillage), CACHÉ du LOADOUT. Achat refusé par
+--                le serveur ; un joueur qui le possède le garde, et s'il l'a équipé il continue de marcher.
+--   provenance = d'où il viendra : nil = boutique, "passe" = futur passe de combat (décision du user, 2026-12-10).
+--   profil     = "Basique" : les skins de base (docs/skins_basiques) ont TOUS les mêmes animations, sons et finisher ;
+--                attribut « Profil » de l'outil, lu par le client (ClientJeu, AnimsSkins). Un 6e skin de base = une ligne
+--                ici + un modèle (docs/skins_basiques/AJOUTER_UN_SKIN_BASIQUE.md).
+--   modele     = nom du modèle dans ReplicatedStorage (sans : SheriffMesh = le RGX).
+--   La rareté vient du prix (RARETES dans ArenaMenu). LOADOUT = les entrées sans camo, dans l'ordre de cette table.
 local SKINS = {
-	{ id = "Stock",  nom = "Stock",      prix = 0,    niveau = 1,  corps = Color3.fromRGB(42, 44, 48),    matCorps = "Metal",  crosse = Color3.fromRGB(24, 24, 26),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(140, 142, 148) },
-	{ id = "Tan",    nom = "Desert Tan", prix = 300,  niveau = 1,  corps = Color3.fromRGB(196, 170, 128), matCorps = "Metal",  crosse = Color3.fromRGB(70, 58, 44),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(60, 60, 62) },
-	{ id = "Arctic", nom = "Arctic",     prix = 600,  niveau = 3,  corps = Color3.fromRGB(232, 234, 238), matCorps = "Metal",  crosse = Color3.fromRGB(60, 64, 70),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(110, 170, 255) },
-	{ id = "Carbon", nom = "Carbon",     prix = 1000, niveau = 5,  corps = Color3.fromRGB(26, 26, 30),    matCorps = "Slate",  crosse = Color3.fromRGB(14, 14, 16),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(230, 50, 50), accent = Color3.fromRGB(255, 60, 60) },
-	{ id = "Heritage", nom = "Heritage", prix = 1500, niveau = 8,  corps = Color3.fromRGB(64, 64, 70),    matCorps = "Metal",  crosse = Color3.fromRGB(122, 74, 40), matCrosse = "Wood", detail = Color3.fromRGB(205, 175, 95) },
-	{ id = "Sunset", nom = "Sunset", prix = 1800, niveau = 9, corps = Color3.fromRGB(244, 108, 34), matCorps = "Metal", crosse = Color3.fromRGB(60, 62, 72), matCrosse = "Metal", detail = Color3.fromRGB(150, 156, 166), accent = Color3.fromRGB(235, 100, 74), finisher = "Ragdoll", textures = "Sunset", couteau = { garde = Color3.fromRGB(222, 34, 138), matGarde = "Metal", refletGarde = 0.15, manche = Color3.fromRGB(58, 60, 70), matManche = "SmoothPlastic", stries = Color3.fromRGB(40, 42, 50), matStries = "DiamondPlate" } },
-	{ id = "Gold",   nom = "Gold",       prix = 3000, niveau = 12, corps = Color3.fromRGB(255, 196, 70),  matCorps = "Foil",   crosse = Color3.fromRGB(24, 20, 18),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 232, 160) },
-	{ id = "Sakura", nom = "Sakura", prix = 3200, niveau = 12, corps = Color3.fromRGB(237, 222, 212), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(104, 42, 32), matCrosse = "Wood", detail = Color3.fromRGB(232, 164, 136), accent = Color3.fromRGB(232, 164, 136), finisher = "Ragdoll", textures = "Sakura", neonMat = "Metal", verre = Color3.fromRGB(176, 128, 146), transVerre = 0.62, couteau = { garde = Color3.fromRGB(232, 164, 136), matGarde = "Metal", refletGarde = 0.15, manche = Color3.fromRGB(88, 36, 28), matManche = "Wood", stries = Color3.fromRGB(64, 25, 21), matStries = "Wood", plaquettes = Color3.fromRGB(238, 226, 220), matPlaquettes = "Marble", vis = Color3.fromRGB(214, 128, 92), matVis = "Metal" } },
-	{ id = "Jade", nom = "Jade", prix = 4500, niveau = 14, corps = Color3.fromRGB(12, 118, 56), matCorps = "Marble", crosse = Color3.fromRGB(12, 12, 14), matCrosse = "SmoothPlastic", detail = Color3.fromRGB(226, 172, 70), accent = Color3.fromRGB(36, 204, 150), finisher = "Ragdoll", textures = "Jade", verre = Color3.fromRGB(14, 42, 33), transVerre = 0.62, couteau = { garde = Color3.fromRGB(226, 172, 70), matGarde = "Metal", refletGarde = 0.12, manche = Color3.fromRGB(14, 14, 16), matManche = "SmoothPlastic", stries = Color3.fromRGB(40, 40, 44), matStries = "Metal", plaquettes = Color3.fromRGB(16, 136, 70), matPlaquettes = "Marble", vis = Color3.fromRGB(234, 154, 124), matVis = "Metal" } },
-	{ id = "Cyber",  nom = "Cyber",      prix = 5000, niveau = 16, corps = Color3.fromRGB(22, 24, 32),    matCorps = "Metal",  crosse = Color3.fromRGB(32, 32, 42),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(0, 225, 255), accent = Color3.fromRGB(0, 225, 255) },
-	{ id = "Damascus", nom = "Damascus", prix = 6500, niveau = 18, corps = Color3.fromRGB(128, 130, 136), matCorps = "Metal", crosse = Color3.fromRGB(33, 24, 20), matCrosse = "Wood", detail = Color3.fromRGB(150, 159, 177), accent = Color3.fromRGB(200, 160, 90), finisher = "Ragdoll", textures = "Damascus", neonMat = "Metal", verre = Color3.fromRGB(30, 27, 24), transVerre = 0.62, couteau = { garde = Color3.fromRGB(152, 114, 56), matGarde = "Metal", refletGarde = 0.12, manche = Color3.fromRGB(38, 27, 22), matManche = "Wood", stries = Color3.fromRGB(24, 17, 14), matStries = "Wood", plaquettes = Color3.fromRGB(150, 159, 177), matPlaquettes = "Metal", vis = Color3.fromRGB(200, 160, 90), matVis = "Metal" } },
-	{ id = "Void",        nom = "Void",        prix = 8000,  niveau = 20, corps = Color3.fromRGB(46, 22, 78),    matCorps = "Glass",  crosse = Color3.fromRGB(16, 8, 26),   matCrosse = "SmoothPlastic", detail = Color3.fromRGB(190, 110, 255), accent = Color3.fromRGB(190, 110, 255) },
-	{ id = "Obsidian", nom = "Obsidian Ember", prix = 9000, niveau = 21, corps = Color3.fromRGB(36, 27, 50), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(50, 49, 53), matCrosse = "Basalt", detail = Color3.fromRGB(104, 100, 110), accent = Color3.fromRGB(235, 86, 18), finisher = "Ragdoll", textures = "Obsidian", verre = Color3.fromRGB(30, 18, 36), transVerre = 0.62, couteau = { garde = Color3.fromRGB(100, 96, 104), matGarde = "Metal", refletGarde = 0.12, manche = Color3.fromRGB(54, 52, 57), matManche = "Basalt", stries = Color3.fromRGB(42, 41, 45), matStries = "Slate", plaquettes = Color3.fromRGB(40, 29, 58), matPlaquettes = "SmoothPlastic", vis = Color3.fromRGB(188, 110, 72), matVis = "Metal" } },
-	{ id = "Gaia",        nom = "Gaia",        prix = 10000, niveau = 1,  corps = Color3.fromRGB(235, 232, 224), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(28, 28, 32), matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 20, 40), accent = Color3.fromRGB(255, 8, 24), modele = "SheriffMesh_Gaia" },
-	{ id = "RGX_Green",   nom = "RGX Cyber",   prix = 12000, niveau = 1,  corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(43, 255, 110),  accent = Color3.fromRGB(43, 255, 110) },
-	{ id = "RGX_Crimson", nom = "RGX Crimson", prix = 14000, niveau = 1,  corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 36, 66),   accent = Color3.fromRGB(255, 36, 66) },
-	{ id = "RGX_Cobalt",  nom = "RGX Cobalt",  prix = 14000, niveau = 1,  corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(30, 144, 255),  accent = Color3.fromRGB(30, 144, 255) },
-	{ id = "RGX_Gold",    nom = "RGX Gold",    prix = 16000, niveau = 1,  corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 208, 38),  accent = Color3.fromRGB(255, 208, 38) },
-	{ id = "RGX_Violet",  nom = "RGX Violet",  prix = 16000, niveau = 1,  corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(184, 51, 255),  accent = Color3.fromRGB(184, 51, 255) },
+	-- SKINS DE BASE (2026-12-10) : 5 vrais modèles différents, même profil ; couteau = celui de base (CONFIG.COUTEAU_BASE).
+	-- Service = skin de DÉPART (CONFIG.SKIN_DEPART). Prix des 4 autres PROPOSÉS, à confirmer par le user.
+	{ id = "Service",  nom = "Service",  prix = 0,    niveau = 1, famille = "Service",  profil = "Basique", finisher = "Ragdoll", modele = "SheriffMesh_Service",  corps = Color3.fromRGB(78, 84, 96),    matCorps = "Metal", crosse = Color3.fromRGB(40, 41, 44),   matCrosse = "SmoothPlastic", detail = Color3.fromRGB(150, 155, 165), accent = Color3.fromRGB(150, 155, 165) },
+	{ id = "Frontier", nom = "Frontier", prix = 250,  niveau = 2, famille = "Frontier", profil = "Basique", finisher = "Ragdoll", modele = "SheriffMesh_Frontier", corps = Color3.fromRGB(96, 104, 116),  matCorps = "Metal", crosse = Color3.fromRGB(120, 72, 40),  matCrosse = "Wood",          detail = Color3.fromRGB(214, 168, 76),  accent = Color3.fromRGB(214, 168, 76) },
+	{ id = "Marshal",  nom = "Marshal",  prix = 450,  niveau = 3, famille = "Marshal",  profil = "Basique", finisher = "Ragdoll", modele = "SheriffMesh_Marshal",  corps = Color3.fromRGB(88, 82, 92),    matCorps = "Metal", crosse = Color3.fromRGB(58, 40, 34),   matCrosse = "Wood",          detail = Color3.fromRGB(200, 160, 90),  accent = Color3.fromRGB(200, 160, 90) },
+	{ id = "Ironclad", nom = "Ironclad", prix = 700,  niveau = 4, famille = "Ironclad", profil = "Basique", finisher = "Ragdoll", modele = "SheriffMesh_Ironclad", corps = Color3.fromRGB(172, 175, 180), matCorps = "Metal", crosse = Color3.fromRGB(46, 46, 48),   matCrosse = "SmoothPlastic", detail = Color3.fromRGB(60, 60, 64),    accent = Color3.fromRGB(172, 175, 180) },
+	{ id = "Tactical", nom = "Tactical", prix = 1000, niveau = 5, famille = "Tactical", profil = "Basique", finisher = "Ragdoll", modele = "SheriffMesh_Tactical", corps = Color3.fromRGB(64, 66, 70),    matCorps = "SmoothPlastic", crosse = Color3.fromRGB(176, 150, 108), matCrosse = "SmoothPlastic", detail = Color3.fromRGB(176, 150, 108), accent = Color3.fromRGB(176, 150, 108) },
+	-- CAMOS du RGX (ancien skin de départ Stock compris) et skins simples : cachés du LOADOUT (décision du user, 2026-12-10)
+	{ id = "Stock",  nom = "Stock",      prix = 0,    niveau = 1,  famille = "RGX", camo = true, corps = Color3.fromRGB(42, 44, 48),    matCorps = "Metal",  crosse = Color3.fromRGB(24, 24, 26),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(140, 142, 148) },
+	{ id = "Tan",    nom = "Desert Tan", prix = 300,  niveau = 1,  famille = "RGX", camo = true, corps = Color3.fromRGB(196, 170, 128), matCorps = "Metal",  crosse = Color3.fromRGB(70, 58, 44),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(60, 60, 62) },
+	{ id = "Arctic", nom = "Arctic",     prix = 600,  niveau = 3,  famille = "RGX", camo = true, corps = Color3.fromRGB(232, 234, 238), matCorps = "Metal",  crosse = Color3.fromRGB(60, 64, 70),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(110, 170, 255) },
+	{ id = "Carbon", nom = "Carbon",     prix = 1000, niveau = 5,  famille = "RGX", camo = true, corps = Color3.fromRGB(26, 26, 30),    matCorps = "Slate",  crosse = Color3.fromRGB(14, 14, 16),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(230, 50, 50), accent = Color3.fromRGB(255, 60, 60) },
+	{ id = "Heritage", nom = "Heritage", prix = 1500, niveau = 8,  famille = "RGX", camo = true, corps = Color3.fromRGB(64, 64, 70),    matCorps = "Metal",  crosse = Color3.fromRGB(122, 74, 40), matCrosse = "Wood", detail = Color3.fromRGB(205, 175, 95) },
+	{ id = "Sunset", nom = "Sunset", prix = 1800, niveau = 9, famille = "RGX", camo = true, provenance = "passe", corps = Color3.fromRGB(244, 108, 34), matCorps = "Metal", crosse = Color3.fromRGB(60, 62, 72), matCrosse = "Metal", detail = Color3.fromRGB(150, 156, 166), accent = Color3.fromRGB(235, 100, 74), finisher = "Ragdoll", textures = "Sunset", couteau = { garde = Color3.fromRGB(222, 34, 138), matGarde = "Metal", refletGarde = 0.15, manche = Color3.fromRGB(58, 60, 70), matManche = "SmoothPlastic", stries = Color3.fromRGB(40, 42, 50), matStries = "DiamondPlate" } },
+	{ id = "Gold",   nom = "Gold",       prix = 3000, niveau = 12, famille = "RGX", camo = true, corps = Color3.fromRGB(255, 196, 70),  matCorps = "Foil",   crosse = Color3.fromRGB(24, 20, 18),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 232, 160) },
+	{ id = "Sakura", nom = "Sakura", prix = 3200, niveau = 12, famille = "RGX", camo = true, provenance = "passe", corps = Color3.fromRGB(237, 222, 212), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(104, 42, 32), matCrosse = "Wood", detail = Color3.fromRGB(232, 164, 136), accent = Color3.fromRGB(232, 164, 136), finisher = "Ragdoll", textures = "Sakura", neonMat = "Metal", verre = Color3.fromRGB(176, 128, 146), transVerre = 0.62, couteau = { garde = Color3.fromRGB(232, 164, 136), matGarde = "Metal", refletGarde = 0.15, manche = Color3.fromRGB(88, 36, 28), matManche = "Wood", stries = Color3.fromRGB(64, 25, 21), matStries = "Wood", plaquettes = Color3.fromRGB(238, 226, 220), matPlaquettes = "Marble", vis = Color3.fromRGB(214, 128, 92), matVis = "Metal" } },
+	{ id = "Jade", nom = "Jade", prix = 4500, niveau = 14, famille = "RGX", camo = true, provenance = "passe", corps = Color3.fromRGB(12, 118, 56), matCorps = "Marble", crosse = Color3.fromRGB(12, 12, 14), matCrosse = "SmoothPlastic", detail = Color3.fromRGB(226, 172, 70), accent = Color3.fromRGB(36, 204, 150), finisher = "Ragdoll", textures = "Jade", verre = Color3.fromRGB(14, 42, 33), transVerre = 0.62, couteau = { garde = Color3.fromRGB(226, 172, 70), matGarde = "Metal", refletGarde = 0.12, manche = Color3.fromRGB(14, 14, 16), matManche = "SmoothPlastic", stries = Color3.fromRGB(40, 40, 44), matStries = "Metal", plaquettes = Color3.fromRGB(16, 136, 70), matPlaquettes = "Marble", vis = Color3.fromRGB(234, 154, 124), matVis = "Metal" } },
+	{ id = "Cyber",  nom = "Cyber",      prix = 5000, niveau = 16, famille = "RGX", camo = true, corps = Color3.fromRGB(22, 24, 32),    matCorps = "Metal",  crosse = Color3.fromRGB(32, 32, 42),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(0, 225, 255), accent = Color3.fromRGB(0, 225, 255) },
+	{ id = "Damascus", nom = "Damascus", prix = 6500, niveau = 18, famille = "RGX", camo = true, provenance = "passe", corps = Color3.fromRGB(128, 130, 136), matCorps = "Metal", crosse = Color3.fromRGB(33, 24, 20), matCrosse = "Wood", detail = Color3.fromRGB(150, 159, 177), accent = Color3.fromRGB(200, 160, 90), finisher = "Ragdoll", textures = "Damascus", neonMat = "Metal", verre = Color3.fromRGB(30, 27, 24), transVerre = 0.62, couteau = { garde = Color3.fromRGB(152, 114, 56), matGarde = "Metal", refletGarde = 0.12, manche = Color3.fromRGB(38, 27, 22), matManche = "Wood", stries = Color3.fromRGB(24, 17, 14), matStries = "Wood", plaquettes = Color3.fromRGB(150, 159, 177), matPlaquettes = "Metal", vis = Color3.fromRGB(200, 160, 90), matVis = "Metal" } },
+	{ id = "Void",        nom = "Void",        prix = 8000,  niveau = 20, famille = "RGX", camo = true, corps = Color3.fromRGB(46, 22, 78),    matCorps = "Glass",  crosse = Color3.fromRGB(16, 8, 26),   matCrosse = "SmoothPlastic", detail = Color3.fromRGB(190, 110, 255), accent = Color3.fromRGB(190, 110, 255) },
+	{ id = "Obsidian", nom = "Obsidian Ember", prix = 9000, niveau = 21, famille = "RGX", camo = true, provenance = "passe", corps = Color3.fromRGB(36, 27, 50), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(50, 49, 53), matCrosse = "Basalt", detail = Color3.fromRGB(104, 100, 110), accent = Color3.fromRGB(235, 86, 18), finisher = "Ragdoll", textures = "Obsidian", verre = Color3.fromRGB(30, 18, 36), transVerre = 0.62, couteau = { garde = Color3.fromRGB(100, 96, 104), matGarde = "Metal", refletGarde = 0.12, manche = Color3.fromRGB(54, 52, 57), matManche = "Basalt", stries = Color3.fromRGB(42, 41, 45), matStries = "Slate", plaquettes = Color3.fromRGB(40, 29, 58), matPlaquettes = "SmoothPlastic", vis = Color3.fromRGB(188, 110, 72), matVis = "Metal" } },
+	-- skins visibles (un seul camo par skin : le camo de base)
+	{ id = "Gaia",        nom = "Gaia",        prix = 10000, niveau = 1,  famille = "Gaia", corps = Color3.fromRGB(235, 232, 224), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(28, 28, 32), matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 20, 40), accent = Color3.fromRGB(255, 8, 24), modele = "SheriffMesh_Gaia" },
+	{ id = "RGX_Green",   nom = "RGX Cyber",   prix = 12000, niveau = 1,  famille = "RGX", corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(43, 255, 110),  accent = Color3.fromRGB(43, 255, 110) },
+	{ id = "RGX_Crimson", nom = "RGX Crimson", prix = 14000, niveau = 1,  famille = "RGX", camo = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 36, 66),   accent = Color3.fromRGB(255, 36, 66) },
+	{ id = "RGX_Cobalt",  nom = "RGX Cobalt",  prix = 14000, niveau = 1,  famille = "RGX", camo = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(30, 144, 255),  accent = Color3.fromRGB(30, 144, 255) },
+	{ id = "RGX_Gold",    nom = "RGX Gold",    prix = 16000, niveau = 1,  famille = "RGX", camo = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 208, 38),  accent = Color3.fromRGB(255, 208, 38) },
+	{ id = "RGX_Violet",  nom = "RGX Violet",  prix = 16000, niveau = 1,  famille = "RGX", camo = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(184, 51, 255),  accent = Color3.fromRGB(184, 51, 255) },
 	-- Water Gun : pistolet à eau (modèle SheriffMesh_WaterGun, attribut « CouleursFixes » : ses pièces gardent leurs matières).
 	-- Les couleurs ci-dessous ne servent qu'au couteau du même skin et à l'interface.
-	{ id = "WaterGun",    nom = "Water Gun",   prix = 12000, niveau = 1,  corps = Color3.fromRGB(238, 242, 247), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(20, 32, 66), matCrosse = "SmoothPlastic", detail = Color3.fromRGB(40, 224, 255), accent = Color3.fromRGB(40, 224, 255), modele = "SheriffMesh_WaterGun" },
+	{ id = "WaterGun",    nom = "Water Gun",   prix = 12000, niveau = 1,  famille = "WaterGun", corps = Color3.fromRGB(238, 242, 247), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(20, 32, 66), matCrosse = "SmoothPlastic", detail = Color3.fromRGB(40, 224, 255), accent = Color3.fromRGB(40, 224, 255), modele = "SheriffMesh_WaterGun" },
 }
 
 
@@ -180,7 +208,7 @@ for _, s in ipairs(SKINS) do SKIN_PAR_ID[s.id] = s end
 -- (2026-12-09) « famille » d'un skin pour ses KILLS À VIE (compteur de l'écran du RGX) : les chromas RGX (RGX_Green,
 -- RGX_Crimson...) sont UNE même arme, donc un seul compteur ; les autres skins ont chacun le leur
 local function familleSkin(id)
-	id = tostring(id or "Stock")
+	id = tostring(id or CONFIG.SKIN_DEPART)
 	return (string.sub(id, 1, 4) == "RGX_") and "RGX" or id
 end
 local CYL = Enum.PartType.Cylinder
@@ -280,8 +308,10 @@ ReplicatedStorage:SetAttribute("Config", HttpService:JSONEncode({
 }))
 do
 	local liste = {}
-	for _, s in ipairs(SKINS) do table.insert(liste, { id = s.id, nom = s.nom, prix = s.prix, niveau = s.niveau }) end
+	-- (2026-12-10) camo = true : le LOADOUT ne l'affiche pas (la carte d'arme du HUD garde son nom s'il est équipé)
+	for _, s in ipairs(SKINS) do table.insert(liste, { id = s.id, nom = s.nom, prix = s.prix, niveau = s.niveau, camo = s.camo == true or nil }) end
 	ReplicatedStorage:SetAttribute("Skins", HttpService:JSONEncode(liste))
+	ReplicatedStorage:SetAttribute("SkinDepart", CONFIG.SKIN_DEPART) -- (2026-12-10) repli du menu et d'AnimsSkins
 end
 for nom, valeur in pairs({ Etat = "Attente", Fin = 0, Carte = "", VoteChoix = "[]", Votes = "[0,0]", Scores = "[]", NbPrets = 0 }) do
 	ReplicatedStorage:SetAttribute(nom, valeur)
@@ -714,13 +744,18 @@ for _, s in ipairs(SKINS) do
 	local a = (srcSheriff and construireArmeMesh("Sheriff", s, srcSheriff, LONGUEUR_SHERIFF)) or construireSheriff(s)
 	a.Name = "Sheriff_" .. s.id
 	a.Parent = dossierModeles
-	local k = (sourceCouteau and construireArmeMesh("Knife", s, sourceCouteau, LONGUEUR_COUTEAU)) or construireCouteau(s)
+	-- (2026-12-10) skin sans couteau à lui (skins de base) : l'apparence du couteau de base (CONFIG.COUTEAU_BASE) ; l'outil
+	-- garde l'attribut Skin du skin (le client retrouve Knife_<skin>) et la carte du HUD affiche « KNIFE » seul
+	local sCouteau = s
+	if s.profil == "Basique" and s.couteau == nil then sCouteau = SKIN_PAR_ID[CONFIG.COUTEAU_BASE] or s end
+	local k = (sourceCouteau and construireArmeMesh("Knife", sCouteau, sourceCouteau, LONGUEUR_COUTEAU)) or construireCouteau(sCouteau)
+	k:SetAttribute("Skin", s.id)
 	k.Name = "Knife_" .. s.id
 	k.Parent = dossierModeles
 end
 
 local function cloneArme(type, skinId)
-	local modele = dossierModeles:FindFirstChild(type .. "_" .. tostring(skinId)) or dossierModeles:FindFirstChild(type .. "_Stock")
+	local modele = dossierModeles:FindFirstChild(type .. "_" .. tostring(skinId)) or dossierModeles:FindFirstChild(type .. "_" .. CONFIG.SKIN_DEPART)
 	local o = modele:Clone()
 	o.Name = type
 	return o
@@ -2761,8 +2796,15 @@ local function charger(joueur)
 	d.seriePersistante = math.max(0, math.floor(d.seriePersistante))
 	d.niveau = math.max(1, tonumber(d.niveau) or 1)
 	if type(d.skins) ~= "table" then d.skins = {} end
-	d.skins.Stock = true
-	if not SKIN_PAR_ID[d.skin or ""] or not d.skins[d.skin] then d.skin = "Stock" end
+	-- (2026-12-10) MIGRATION vers le nouveau skin de départ (une seule fois, versionSkins) : un ancien joueur garde
+	-- Stock dans ses skins (devenu un camo caché) ; s'il l'avait équipé, il passe au skin de départ
+	if (tonumber(d.versionSkins) or 0) < 2 then
+		if d.skin ~= nil or next(d.skins) ~= nil then d.skins.Stock = true end
+		if d.skin == nil or d.skin == "Stock" then d.skin = CONFIG.SKIN_DEPART end
+		d.versionSkins = 2
+	end
+	d.skins[CONFIG.SKIN_DEPART] = true
+	if not SKIN_PAR_ID[d.skin or ""] or not d.skins[d.skin] then d.skin = CONFIG.SKIN_DEPART end
 	if type(d.reglages) ~= "string" then d.reglages = "" end
 	-- kills à vie par arme (2026-12-09) : { [famille de skin] = nombre }, jamais remis à 0
 	if type(d.killsArmes) ~= "table" then d.killsArmes = {} end
@@ -2864,7 +2906,9 @@ local function publier(joueur)
 	if CONFIG.ADMIN.TOUT_DEBLOQUE and estAdmin(joueur) then
 		-- mode admin « tout débloqué » : le menu voit tous les skins comme possédés (d.skins, sauvegardé, ne change pas)
 		visibles = table.clone(d.skins)
-		for _, s in ipairs(SKINS) do visibles[s.id] = true end
+		for _, s in ipairs(SKINS) do
+			if not s.camo then visibles[s.id] = true end -- (2026-12-10) pas les camos cachés
+		end
 	end
 	joueur:SetAttribute("Skins", HttpService:JSONEncode(visibles))
 	joueur:SetAttribute("Victoires", d.victoires)
@@ -2901,6 +2945,8 @@ R.Boutique.OnServerInvoke = function(joueur, action, id)
 	if not skin then return false, "Unknown skin" end
 	if action == "Acheter" then
 		if d.skins[id] then return false, "Already owned" end
+		-- (2026-12-10) camo caché du LOADOUT : plus en vente (ceux qui l'ont déjà le gardent)
+		if skin.camo then return false, "Not available" end
 		if d.niveau < skin.niveau then return false, "Level " .. skin.niveau .. " required" end
 		if d.pieces < skin.prix then return false, "Not enough coins" end
 		d.pieces -= skin.prix
@@ -2909,7 +2955,7 @@ R.Boutique.OnServerInvoke = function(joueur, action, id)
 		publier(joueur)
 		return true, skin.nom .. " unlocked!"
 	elseif action == "Equiper" then
-		if not d.skins[id] and not (CONFIG.ADMIN.TOUT_DEBLOQUE and estAdmin(joueur)) then return false, "Not owned" end
+		if not d.skins[id] and not (CONFIG.ADMIN.TOUT_DEBLOQUE and estAdmin(joueur) and not skin.camo) then return false, "Not owned" end
 		d.skin = id
 		publier(joueur)
 		return true, skin.nom .. " equipped"
@@ -4448,7 +4494,7 @@ end
 ---------------------------------------------------------------------------
 local function donnerArmes(joueur, perso)
 	local d = donnees[joueur]
-	local id = d and d.skin or "Stock"
+	local id = d and d.skin or CONFIG.SKIN_DEPART
 	local sac = joueur:FindFirstChildOfClass("Backpack")
 	if not sac then return end
 	sac:ClearAllChildren()
@@ -4580,7 +4626,7 @@ local function creerIdentiteBot(i, pris, avatarsPris)
 		peau = peaux[math.random(1, #peaux)],
 		haut = hauts[math.random(1, #hauts)],
 		bas = Color3.fromRGB(math.random(30, 70), math.random(30, 60), math.random(30, 60)),
-		skin = SKINS[1].id, -- skin de BASE pour tous les bots (demande du user 2026-12-06 ; un skin de bot sera modélisé plus tard)
+		skin = CONFIG.SKIN_DEPART, -- skin de DÉPART pour tous les bots, comme un nouveau joueur (demande du user 2026-12-06 ; un skin de bot sera modélisé plus tard)
 	}
 end
 

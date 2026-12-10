@@ -475,7 +475,8 @@ local function construireAvatarMenu()
 	local main = clone:FindFirstChild("RightHand")
 	local prise = main and main:FindFirstChild("RightGripAttachment")
 	local idSkin = skinApercu or joueur:GetAttribute("Skin")
-	local modele = modeles:FindFirstChild("Sheriff_" .. tostring(idSkin)) or modeles:FindFirstChild("Sheriff_Stock")
+	local modele = modeles:FindFirstChild("Sheriff_" .. tostring(idSkin))
+		or modeles:FindFirstChild("Sheriff_" .. tostring(ReplicatedStorage:GetAttribute("SkinDepart") or "Service"))
 	if main and prise and modele then
 		local arme = modele:Clone()
 		local handle = arme:FindFirstChild("Handle")
@@ -825,7 +826,8 @@ local confirmationAchat = nil -- { id = string, jusqua = number }
 -- aperçu 3D propre : garde SurfaceAppearance (PBR), DataModelMesh, Decal, et cadre sur la bounding box
 local function apercuArme(vp, id)
 	vp:ClearAllChildren()
-	local modele = modeles:FindFirstChild("Sheriff_" .. id) or modeles:FindFirstChild("Sheriff_Stock")
+	local modele = modeles:FindFirstChild("Sheriff_" .. id)
+		or modeles:FindFirstChild("Sheriff_" .. tostring(ReplicatedStorage:GetAttribute("SkinDepart") or "Service"))
 	if not modele then return end
 	local m = Instance.new("Model")
 	local plusGrande, volMax = nil, 0
@@ -938,6 +940,9 @@ local function construireSkins()
 	local ok, skins = pcall(function() return HttpService:JSONDecode(brut or "[]") end)
 	if not ok then return end
 	for i, s in ipairs(skins) do
+		-- (2026-12-10) camos cachés (même modèle qu'un skin visible, autre habillage) : pas dans le LOADOUT, même en
+		-- mode admin « tout débloqué » (le user dira plus tard où les mettre)
+		if s.camo then continue end
 		local rareteCouleur, rareteNom = infosRarete(s.prix)
 		local carte = arrondi(cadre(U.grilleSkins, { LayoutOrder = i, BackgroundColor3 = THEME.carte, ZIndex = 11 }), 10)
 		local trait = contour(carte, 2, Color3.new(0, 0, 0), 0.25)

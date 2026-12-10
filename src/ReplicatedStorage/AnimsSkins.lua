@@ -990,7 +990,7 @@ end
 -- (comme le serveur : tous les chromas RGX partagent le compteur « RGX ») et lecture de l'attribut « KillsArmes »
 M.formaterCompteur = formaterCompteur
 function M.familleSkin(id)
-	id = tostring(id or "Stock")
+	id = tostring(id or game:GetService("ReplicatedStorage"):GetAttribute("SkinDepart") or "Service")
 	return (string.sub(id, 1, 4) == "RGX_") and "RGX" or id
 end
 local cacheKillsArmes = setmetatable({}, { __mode = "k" }) -- [joueur] = { brut = JSON, t = table décodée }
