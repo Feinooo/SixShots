@@ -12,7 +12,9 @@ Suivre `docs/skins_basiques/CONTRAT_MODELE.md` à la lettre, avec l'outil commun
 
 - les **repères** (`Marqueur_Prise`, `Haut`, `Bout`, `Centre`, `Visee`, `AxeChien`, `AxeDetente`, `AxeGrue`) aux
   positions du contrat : la prise en main du jeu (`sortieSheriff`) et la visée ADS tombent juste toutes seules ;
-- les **pièces** aux noms exacts : `Corps_*` (fixe), `Barillet`, `Barillet_Cartouches`, `Grue`, `Chien`, `Detente` ;
+- les **pièces** aux noms exacts : `Corps_*` (fixe), `Barillet`, `Barillet_Cartouches`, `Grue`, `Chien`, `Detente`
+  (`exporter_fbx` découpe tout seul `Barillet_Cartouches` en 6 cartouches entières `Barillet_Cartouche_1..6`, corps de
+  douille compris : c'est ce qui permet de voir les balles partir une par une et tomber à la recharge) ;
 - `B["verifier"](objs)` doit afficher **0 erreur** (noms, repères, budget 4 000-8 500 triangles, transformations) ;
 - livrer dans `blender/skins_basiques/<Id>/` : `build_<id>.py`, `Sheriff_<Id>.fbx`, les 4 cartes
   `<Id>_Couleur/Metal/Rugosite/Normale.png`, `fiche.json`, `triangles.txt`, les rendus et `COMPTE_RENDU.md`.
@@ -64,8 +66,10 @@ animations du barillet / de la grue / du chien / de la détente, les douilles, l
 
 ## 4. Vérifier en Play
 
-- vue FPS, ADS (guidon dégagé), tir (le barillet tourne de 60°, le chien s'abat, la détente part), recharge (la grue
-  bascule à gauche, les douilles tombent, les cartouches reviennent), inspection (T), sortie ;
+- vue FPS, ADS (guidon dégagé), tir (le barillet tourne de 60°, le chien s'abat, la détente part, **une balle disparaît
+  du barillet à chaque tir**), recharge (la grue bascule à gauche, les 6 balles **entières** tombent, les nouvelles
+  rentrent une par une), inspection (T), sortie ; les captures d'écran ratent souvent la chute (0,4 s) : filmer
+  (`video_capture`) et regarder les images ;
 - 3e personne, avatar du lobby, carte du LOADOUT, carte du HUD ;
 - un vrai kill (finisher Ragdoll) ; sons identiques aux autres skins de base ;
 - sur GRIDLOCK et sur une map plus sombre ;
