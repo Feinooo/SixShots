@@ -1432,10 +1432,138 @@ local function offsetsRGX(info, vue, etat, t)
 	}
 end
 
+---------------------------------------------------------------------------
+-- PROFIL « BASIQUE » (2026-12-10) : les skins de base (docs/skins_basiques : Service, Frontier, Marshal, Ironclad,
+-- Tactical). Le profil vient de la FICHE du skin (SKINS du serveur, profil = "Basique" -> attribut « Profil » de
+-- l'outil -> vue.profil dans ClientJeu), jamais des noms de pièces : un 6e skin de base = une ligne SKINS + un modèle.
+-- Les gestes (sortie, tir, recharge, inspection) sont ceux de ClientJeu, inchangés. Ici, les pièces mécaniques :
+--   « Barillet* »  : indexé de 60° à chaque tir (même courbe que le RGX) ; la bascule et les tours de la recharge et
+--                    de l'inspection viennent de ClientJeu (pivot autour de Marqueur_AxeGrue / CentreBarillet)
+--   « Barillet_Cartouches » : cachées entre l'éjection des douilles et le chargement
+--   « Detente* »   : tirée de 26° au tir, autour de Marqueur_AxeDetente (attribut AxeDetente)
+--   « Chien* » et « Grue* » : ClientJeu (chien abattu au tir puis réarmé ; la grue suit la bascule sans tourner)
+-- Pas de LED, pas d'écran, pas de compteur. SONS « revolver classique », les mêmes pour tous les skins de base :
+-- couches mécaniques faites maison (audio/basique_sons.py) + une détonation sous licence du Creator Store.
+---------------------------------------------------------------------------
+local SONS_BASIQUE = {
+	-- [clé] = { id, volume (x volume des effets du joueur), duree de référence du geste (s) si le son est calé dessus }
+	-- détonation : « AS_gun_shot-02 » (banque Audioscape du Creator Store, sous licence ; le tir des adversaires est le
+	-- -04 de la même banque). Mesuré à l'AudioAnalyzer : ~4x moins fort que le tir du RGX (crête 0,41 contre 0,95) -> x3,2
+	tir = { id = "rbxassetid://128598607431847", volume = 3.2 },
+	-- couches mécaniques et pistes calées sur les gestes : faites maison (audio/basique_sons.py -> audio/basique/*.wav),
+	-- volumes réglés à l'AudioAnalyzer (RMS) sur les pistes du RGX : sortie et recharge ~2 dB sous le RGX (un revolver
+	-- classique est plus discret qu'une arme sci-fi), inspection au même niveau, kill entre le kill normal et le couteau
+	tirMeca = { id = "rbxassetid://81686495303344", volume = 1.0 },  -- Basique_Tir_Meca : chien qui s'abat + index (0,075 s), ~10 dB sous la détonation
+	vide = { id = "rbxassetid://99566714306299", volume = 0.6 },     -- Basique_Vide : tir à vide
+	sortie = { id = "rbxassetid://115637968934869", volume = 0.85 }, -- Basique_Sortie : calé sur sortieSheriff (cale 0,33 s, chien 0,385 s)
+	recharge = { id = "rbxassetid://88947597001654", volume = 1.0, duree = 2.0 }, -- Basique_Recharge : calé sur la recharge de 2,0 s
+	inspect = { id = "rbxassetid://90802374665041", volume = 0.7, duree = 4.4 },  -- Basique_Inspect : calé sur inspectionSheriff (4,4 s)
+	kill = { id = "rbxassetid://107671614376939", volume = 1.2 },    -- Basique_Kill : UN seul son de kill, toujours le même (pas de série)
+}
+M.SONS_BASIQUE = SONS_BASIQUE -- (lecture seule : relevé des SoundId pendant les tests)
+task.spawn(function()
+	local liste = {}
+	for _, s in pairs(SONS_BASIQUE) do
+		if s.id ~= "" then table.insert(liste, modeleSonCache(s.id)) end
+	end
+	if #liste > 0 then pcall(function() ContentProvider:PreloadAsync(liste) end) end
+end)
+
+-- joue un son du profil Basique sur sa piste (une nouvelle occurrence coupe proprement la précédente)
+local function jouerBasique(info, cle, debut, vol, dureeGeste)
+	local s = SONS_BASIQUE[cle]
+	if not s or s.id == "" then return end
+	local vitesse = (s.duree and dureeGeste and dureeGeste > 0) and (s.duree / dureeGeste) or 1
+	declencherCustom(info, cle, debut, s.id, s.volume * vol, vitesse, (s.duree or 1.5) + 0.6, false)
+end
+
+local function offsetsBasique(info, vue, etat, t)
+	local C = etat.centre
+	local vol = etat.volume or 0.8
+
+	-- 1) indexation cumulative du barillet : 1/6 de tour à chaque tir, petit dépassement puis calage (comme le RGX)
+	if etat.tir and etat.tir > 0 and etat.tir ~= info.dernierTirIndex then
+		info.dernierTirIndex = etat.tir
+		info.angleBarilletPrec = info.angleBarillet
+		info.angleBarillet += math.rad(60)
+		info.tirIndexDebut = etat.tir
+	end
+	local tour = info.angleBarillet
+	if info.tirIndexDebut then
+		local d = t - info.tirIndexDebut
+		if d >= 0 and d < 0.16 then
+			tour = info.angleBarilletPrec + (info.angleBarillet - info.angleBarilletPrec) * outBack(seg(d, 0.015, 0.135), 1.15)
+		end
+	end
+
+	-- 2) sortie : une piste calée sur vue.debut (le geste sortieSheriff de ClientJeu)
+	local s = etat.sortie and (t - etat.sortie) or 99
+	if s >= 0 and s < 0.7 then jouerBasique(info, "sortie", etat.sortie, vol) end
+
+	-- 3) tir : détonation + couche mécanique ; détente tirée puis relâchée (courbe du RGX)
+	local detente = 0
+	local dtTir = t - (etat.tir or -99)
+	if dtTir >= 0 and dtTir < 0.34 then
+		jouerBasique(info, "tir", etat.tir, vol)
+		jouerBasique(info, "tirMeca", etat.tir, vol)
+		local ft = dtTir * 60
+		detente = 26 * seg(ft, 0, 1.2) * (1 - out3(seg(ft, 2.8, 10)))
+	end
+
+	-- 4) recharge : piste calée sur la durée de la recharge ; cartouches cachées de l'éjection (p 0,18, douilles de
+	-- ClientJeu) au début du chargement (p 0,40 : 1re cartouche du son à 0,80 s)
+	local cache = false
+	if etat.recharge then
+		local duree = etat.rechargeDuree or 2
+		local p = math.clamp((t - etat.recharge) / duree, 0, 1)
+		jouerBasique(info, "recharge", etat.recharge, vol, duree)
+		cache = p >= 0.18 and p < 0.40
+	end
+
+	-- 5) inspection : piste calée sur sa durée, coupée si l'inspection s'arrête (tir, recharge, rangement)
+	if etat.inspect and etat.inspectDuree then
+		jouerBasique(info, "inspect", etat.inspect, vol, etat.inspectDuree)
+	elseif info.sons and info.sons.inspect then
+		info.sons.inspect = nil
+		arreterPiste(info, "inspect")
+	end
+
+	local ex = {}
+	local cfBar = autour(C, CFrame.Angles(0, 0, tour))
+	local cfDet = vue.axeDetente and autour(vue.axeDetente, CFrame.Angles(-math.rad(detente), 0, 0)) or nil
+	for nom, piece in pairs(info.pieces) do
+		if string.sub(nom, 1, 8) == "Barillet" then
+			ex[nom] = cfBar
+			if nom == "Barillet_Cartouches" and piece.p then piece.p.Transparency = cache and 1 or 0 end
+		elseif cfDet and string.sub(nom, 1, 7) == "Detente" then
+			ex[nom] = cfDet
+		end
+	end
+	return ex
+end
+
+-- son de kill des skins de base : un seul son, toujours le même (appelé par jouerSonKill de ClientJeu)
+function M.killBasique(volume)
+	local s = SONS_BASIQUE.kill
+	if s.id == "" then return false end
+	jouer({ id = s.id, volume = s.volume, fixe = true, vie = 2 }, volume, true)
+	return true
+end
+-- son ponctuel du profil (ex. "vide" : tir à vide, joué par tirer de ClientJeu)
+function M.sonBasique(cle, volume)
+	local s = SONS_BASIQUE[cle]
+	if not s or s.id == "" then return false end
+	jouer({ id = s.id, volume = s.volume, fixe = true, vie = 2 }, volume, true)
+	return true
+end
+
 function M.offsets(vue, etat, t)
 	if not vue or vue.type ~= "Sheriff" or not etat.centre then return nil end
 	vue._skin = vue._skin or analyser(vue)
 	local info = vue._skin
+	if vue.profil == "Basique" then
+		return offsetsBasique(info, vue, etat, t)
+	end
 	if info.rgx then
 		return offsetsRGX(info, vue, etat, t)
 	end

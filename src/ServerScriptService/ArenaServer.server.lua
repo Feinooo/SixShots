@@ -562,6 +562,9 @@ local function construireArmeMesh(nomOutil, skin, source, longueur)
 	-- lame du couteau) : un script en jeu ne peut pas régler les cartes d'une SurfaceAppearance, il peut la cloner.
 	local ck = (nomOutil == "Knife") and type(skin.couteau) == "table" and skin.couteau or nil
 	if nomOutil == "Sheriff" and type(skin.finisher) == "string" then outil:SetAttribute("Finisher", skin.finisher) end
+	-- (2026-12-10) PROFIL des skins de base (docs/skins_basiques) : « Basique » = animations des pièces et sons communs,
+	-- lus par le client (ClientJeu : vue.profil ; AnimsSkins : offsetsBasique, killBasique)
+	if nomOutil == "Sheriff" and type(skin.profil) == "string" then outil:SetAttribute("Profil", skin.profil) end
 	if ck then
 		-- couteau assorti : la carte d'arme du HUD affiche « KNIFE » + le nom du skin (voir majCarteArme)
 		outil:SetAttribute("NomSkin", skin.nom)
@@ -704,6 +707,10 @@ local function construireArmeMesh(nomOutil, skin, source, longueur)
 	outil:SetAttribute("LigneVisee", mVisee and (repere:PointToObjectSpace(mVisee.Position) * k).Y or 0.87)
 	local mChien = trouver("Marqueur_AxeChien")
 	if mChien then outil:SetAttribute("AxeChien", repere:PointToObjectSpace(mChien.Position) * k) end
+	-- (2026-12-10) skins de base : axe de la détente et axe de bascule de la grue (le barillet s'ouvre autour)
+	local mDetente, mGrue = trouver("Marqueur_AxeDetente"), trouver("Marqueur_AxeGrue")
+	if mDetente then outil:SetAttribute("AxeDetente", repere:PointToObjectSpace(mDetente.Position) * k) end
+	if mGrue then outil:SetAttribute("AxeGrue", repere:PointToObjectSpace(mGrue.Position) * k) end
 	local bout = Instance.new("Attachment")
 	bout.Name = "Bout"
 	bout.Position = repere:PointToObjectSpace(mBout.Position) * k

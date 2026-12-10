@@ -1036,6 +1036,18 @@ local function jouerSonKill(auSheriff, auCouteau)
 			return false
 		end
 	end
+	-- (2026-12-10) SKINS DE BASE (profil « Basique », en main ou rangé dans le sac) : UN seul son de kill, toujours le
+	-- même (décision du user : pas de série qui monte), sans touche de skin par-dessus
+	local basique = S.vue ~= nil and S.vue.type == "Sheriff" and S.vue.profil == "Basique"
+	if not basique and not (S.vue and S.vue.type == "Sheriff") then
+		local perso, sac = joueur.Character, joueur:FindFirstChildOfClass("Backpack")
+		local sh = (perso and perso:FindFirstChild("Sheriff")) or (sac and sac:FindFirstChild("Sheriff"))
+		basique = sh ~= nil and sh:GetAttribute("Profil") == "Basique"
+	end
+	if basique and animsSkins and animsSkins.killBasique then
+		local ok, joue = pcall(animsSkins.killBasique, REG.volEffets)
+		if ok and joue then return true end
+	end
 	if n <= 4 then
 		jouerSon("kill", nil, 1, SERIE_HAUTEUR[n])
 		-- à partir du 2e kill, une note par-dessus, plus aiguë à chaque kill : on entend la série monter
@@ -4295,6 +4307,7 @@ local function construireVue(outil)
 			piece.role = "arme"
 			piece.chien = string.find(piece.nom, "Chien", 1, true) ~= nil
 			piece.barillet = string.sub(piece.nom, 1, 8) == "Barillet"
+			piece.grue = string.sub(piece.nom, 1, 4) == "Grue" -- (skins de base : bras qui porte le barillet, voir la recharge)
 		end
 	end
 	-- (le couteau sort plus vite, 2026-12-09 ; le Sheriff garde le délai d'avant : prise en main du Gaia inchangée)
@@ -4311,6 +4324,9 @@ local function construireVue(outil)
 		porteur = "droite",
 		ressortD = nouveauRessort(), ressortG = nouveauRessort(), ressortArme = nouveauRessort(),
 		axeChien = modele:GetAttribute("AxeChien"), chien = 0, chienCible = 0,
+		-- (2026-12-10) skins de base : profil « Basique » (fiche SKINS du serveur, PAS les noms de pièces) -> sons et pièces
+		-- mécaniques communs (AnimsSkins : offsetsBasique) ; axes de la détente et de bascule de la grue
+		profil = modele:GetAttribute("Profil"), axeDetente = modele:GetAttribute("AxeDetente"), axeGrue = modele:GetAttribute("AxeGrue"),
 	}
 	-- cache tout jusqu'au premier calcul de position (évite un flash à l'origine)
 	for _, piece in ipairs(parts) do piece.p.CFrame = camera.CFrame * CFrame.new(0, -50, 0) end
@@ -4741,6 +4757,11 @@ local function tirer()
 	if S.balles <= 0 then
 		S.dernierTir = t
 		jouerSon("vide")
+		-- (2026-12-10) skins de base : clic du tir à vide + le chien s'abat (puis se réarme)
+		if S.vue and S.vue.profil == "Basique" and animsSkins and animsSkins.sonBasique then
+			pcall(animsSkins.sonBasique, "vide", REG.volEffets)
+			S.vue.chien = 0
+		end
 		demanderRecharge()
 		return
 	end
@@ -8036,9 +8057,12 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		pivot = CFrame.new(centre) * CFrame.Angles(0, 0, spin) * CFrame.new(-centre)
 	end
 	-- barillet qui bascule à gauche autour d'un axe sous lui (parallèle au canon)
+	-- (2026-12-10) skins de base : autour de leur Marqueur_AxeGrue, et la « Grue* » suit la bascule sans tourner
+	vue.bascule = nil
 	if sortieBarillet > 0 then
-		local axe = centre + Vector3.new(-0.04, -0.26, 0)
+		local axe = vue.axeGrue or (centre + Vector3.new(-0.04, -0.26, 0))
 		local bascule = CFrame.new(axe) * CFrame.Angles(0, 0, sortieBarillet * math.rad(80)) * CFrame.new(-axe)
+		vue.bascule = bascule
 		pivot = bascule * (pivot or CFrame.new())
 		if S.ejecterMaintenant then
 			S.ejecterMaintenant = false
@@ -8074,6 +8098,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			local a = W
 			if piece.chien and chienCF then a = a * chienCF end
 			if pivot and piece.barillet and not (extras and extras.ignorerBarillet) then a = a * pivot end
+			if piece.grue and vue.bascule then a = a * vue.bascule end
 			if extras and extras[piece.nom] then a = a * extras[piece.nom] end
 			rel = a * piece.o
 		end
