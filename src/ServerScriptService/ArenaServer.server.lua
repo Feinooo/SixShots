@@ -96,7 +96,7 @@ local CONFIG = {
 	COUTEAU = {
 		DEGATS = 50, CADENCE = 0.48,
 		PORTEE = 8.0, RAYON = 1.5, PRES = 3.5, ANGLE_PRES = 40,
-		JOUEUR = { PORTEE = 9.0, VISEE = 1.8, PRES = 5.5, ANGLE_PRES = 70, COLLE = 2.5, DUREE = 0.30 },
+		JOUEUR = { PORTEE = 10.5, VISEE = 1.8, PRES = 5.5, ANGLE_PRES = 70, COLLE = 2.5, DUREE = 0.30 }, -- (2026-12-10 nuit, le user : « augmente un peu la range du couteau » : PORTEE avant 9.0 ; les bots gardent 8.0)
 		LAME = 0.6, FENETRES = { { 0.00, 0.19 }, { 0.06, 0.45 } }, VERIF_VUE = 5, VERIF_ANGLE = 110,
 		BARIL_PORTEE = 13.5, BARIL_HAUTEUR = 16, BARIL_LARGEUR = 2.8,
 	},

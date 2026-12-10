@@ -3303,7 +3303,7 @@ local function creerCouronne(parent)
 	local baseRot = -14
 	local c = cadre(parent, {
 		Name = "Couronne", AnchorPoint = Vector2.new(0.55, 0.88), Position = basePos,
-		Size = UDim2.fromOffset(30, 22), Rotation = baseRot, BackgroundTransparency = 1, Visible = false, ZIndex = 8,
+		Size = UDim2.fromOffset(27, 20), Rotation = baseRot, BackgroundTransparency = 1, Visible = false, ZIndex = 8, -- (12-10 nuit, le user : « rétrécis un poil » : avant 30 x 22)
 	})
 	local echelle = Instance.new("UIScale")
 	echelle.Parent = c
@@ -4779,7 +4779,7 @@ end
 --    (on reprend vite le gun), un dernier essai au viseur : le coup parti compte quand même.
 -- Le rayon envoyé au serveur va de l'œil au point touché.
 do
-	local DEFAUT = { portee = 9, lame = 0.6, pres = 5.5, anglePres = 70, visee = 1.8, colle = 2.5, duree = 0.30,
+	local DEFAUT = { portee = 10.5, lame = 0.6, pres = 5.5, anglePres = 70, visee = 1.8, colle = 2.5, duree = 0.30, -- (secours : le serveur envoie CONFIG.COUTEAU.JOUEUR ; 12-10 nuit : 9 -> 10,5)
 		fenetres = { { 0.00, 0.19 }, { 0.06, 0.45 } } }
 	local PAS_BALAYAGE = math.rad(1.2) -- entre deux images, un rayon tous les ~1,2° du balayage de la lame
 	-- point de la boîte le plus proche du segment [a, b] (q) et point du segment le plus proche de q (s)
