@@ -1539,8 +1539,8 @@ do
 		degrade.Parent = f
 		local trait = contour(f, 2, Color3.new(1, 1, 1), 1)
 		local vp = Instance.new("ViewportFrame")
-		vp.Position = UDim2.fromOffset(4, 6)
-		vp.Size = UDim2.new(1, -8, 1, -26)
+		vp.Position = UDim2.fromOffset(4, 4)
+		vp.Size = UDim2.new(1, -8, 1, -34) -- (2026-12-10 : 10 px de moins en bas pour la 2e ligne, le nom du skin)
 		vp.BackgroundTransparency = 1
 		vp.Ambient = Color3.fromRGB(175, 175, 185)
 		vp.LightColor = Color3.new(1, 1, 1)
@@ -1563,13 +1563,16 @@ do
 			layB.Parent = badge
 		end
 		local cle = texte(badge, { Size = UDim2.fromOffset(0, 17), AutomaticSize = Enum.AutomaticSize.X, Text = "", Font = F.titre, TextSize = 11, TextColor3 = Color3.fromRGB(28, 30, 38), ZIndex = 3 })
-		local nom = texte(f, { Position = UDim2.new(0, 9, 1, -25), Size = UDim2.new(1, -18, 0, 16), Text = info[2], Font = F.titre, TextSize = 13, TextStrokeTransparency = 0.5, TextTransparency = 0.4, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 })
+		-- (2026-12-10, le user) 1re ligne = le nom de l'ARME (SHERIFF / KNIFE), 2e ligne = le nom du SKIN équipé (couleur de
+		-- sa rareté). Sans skin à afficher (couteau de base), le nom de l'arme descend seul au milieu de la zone de texte.
+		local nom = texte(f, { Position = UDim2.new(0, 9, 1, -26), Size = UDim2.new(1, -18, 0, 15), Text = info[2], Font = F.titre, TextSize = 13, TextStrokeTransparency = 0.5, TextTransparency = 0.4, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3 })
+		local nomSkin = texte(f, { Position = UDim2.new(0, 9, 1, -19), Size = UDim2.new(1, -18, 0, 11), Text = "", Font = F.gras, TextSize = 10, TextStrokeTransparency = 0.55, TextTransparency = 0.25, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Visible = false, ZIndex = 3 })
 		local barre = arrondi(cadre(f, { Position = UDim2.new(0, 8, 1, -7), Size = UDim2.new(1, -16, 0, 3), BackgroundColor3 = couleurRarete(0), BackgroundTransparency = 0.6, ZIndex = 3 }), 2)
 		if TACTILE then
 			local b = bouton(f, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 5 })
 			UI["boutonSlot" .. i] = b
 		end
-		UI.slot[info[1]] = { cadre = f, echelle = echelle, trait = trait, vp = vp, badge = badge, cle = cle, nom = nom, barre = barre, action = info[3], defaut = info[2], couleur = couleurRarete(0) }
+		UI.slot[info[1]] = { cadre = f, echelle = echelle, trait = trait, vp = vp, badge = badge, cle = cle, nom = nom, nomSkin = nomSkin, barre = barre, action = info[3], defaut = info[2], couleur = couleurRarete(0) }
 	end
 end
 
@@ -1898,12 +1901,28 @@ local function majCarteArme(nomArme)
 	local outil = trouverOutil(nomArme)
 	if not s or not outil then return end
 	local skin = tostring(outil:GetAttribute("Skin") or "")
-	if s.outilImage == outil and s.skinImage == skin then return end
-	s.outilImage, s.skinImage = outil, skin
-	local info = infosSkin(skin)
-	s.couleur = couleurRarete(info and info.prix)
+	local nomPose = outil:GetAttribute("NomSkin")
+	if s.outilImage == outil and s.skinImage == skin and s.nomPose == nomPose then return end
+	s.outilImage, s.skinImage, s.nomPose = outil, skin, nomPose
+	-- NOM AFFICHÉ (2026-12-10, le user) : « SHERIFF » + le nom du skin du revolver (le même que dans le LOADOUT, Stock
+	-- compris) ; « KNIFE » SEUL tant qu'il n'existe qu'un couteau. L'outil Knife reçoit le même attribut Skin que le
+	-- Sheriff (le couteau prend juste ses couleurs) : ce n'est PAS un skin de couteau, on ne l'affiche donc pas.
+	-- Le jour où il y aura plusieurs couteaux, le serveur posera sur l'outil Knife l'attribut « NomSkin » (son nom)
+	-- et, si on veut la couleur de rareté, « PrixSkin » : la carte les affiche sans autre changement.
+	local nomSkin, prix
+	if type(nomPose) == "string" and nomPose ~= "" then
+		nomSkin, prix = nomPose, outil:GetAttribute("PrixSkin")
+	elseif nomArme == "Sheriff" then
+		local info = infosSkin(skin)
+		nomSkin, prix = info and tostring(info.nom) or (skin ~= "" and skin or nil), info and info.prix
+	end
+	s.couleur = couleurRarete(tonumber(prix) or 0)
 	s.barre.BackgroundColor3 = s.couleur
-	s.nom.Text = (info and skin ~= "Stock") and string.upper(tostring(info.nom)) or s.defaut
+	s.nom.Text = s.defaut
+	s.nomSkin.Text = nomSkin and string.upper(nomSkin) or ""
+	s.nomSkin.TextColor3 = s.couleur:Lerp(Color3.new(1, 1, 1), 0.35)
+	s.nomSkin.Visible = nomSkin ~= nil
+	s.nom.Position = UDim2.new(0, 9, 1, nomSkin and -33 or -26)
 	if s.actif then s.cadre.BackgroundColor3 = s.couleur:Lerp(Color3.fromRGB(16, 16, 22), 0.55) end
 	s.vp:ClearAllChildren()
 	local source = modeles:FindFirstChild(nomArme .. "_" .. skin) or outil
@@ -1932,7 +1951,7 @@ local function majCarteArme(nomArme)
 	local inc = math.rad(nomArme == "Knife" and 18 or 7) -- un peu incliné, canon vers le haut (le revolver moins, il est haut)
 	local camCF = CFrame.fromMatrix(cf.Position, droite, haute) * CFrame.Angles(0, 0, -inc)
 	local fov = 24
-	local aspect = 118 / 52
+	local aspect = 118 / 44 -- (taille de l'image dans la carte)
 	local largeur = taille.Z * math.cos(inc) + taille.Y * math.sin(inc)
 	local hauteur = taille.Z * math.sin(inc) + taille.Y * math.cos(inc)
 	local t = math.tan(math.rad(fov / 2))
@@ -2007,6 +2026,7 @@ local function majMunitions()
 			}):Play()
 			TweenService:Create(s.vp, ti, { ImageTransparency = actif and 0 or 0.45 }):Play()
 			TweenService:Create(s.nom, ti, { TextTransparency = actif and 0 or 0.4 }):Play()
+			TweenService:Create(s.nomSkin, ti, { TextTransparency = actif and 0 or 0.45 }):Play()
 			TweenService:Create(s.barre, ti, { BackgroundTransparency = actif and 0 or 0.6 }):Play()
 		end
 	end
@@ -3057,7 +3077,7 @@ do
 --   [####] [####] [####] [####] [####]   |   [####]     <- top 5 + TOI à part (si tu n'es pas dans le top 5)
 --     #1     #2     #3     #4     #5             #9
 --                                                -8     <- ton écart avec le 1er (ou ton avance si tu es 1er)
--- Une tuile = tête + épaules de l'avatar sur fond ROUGE (les autres) ou BLEU (toi), kills en JAUNE à contour noir
+-- Une tuile = tête de l'avatar (seule, depuis le 2026-12-10) sur fond ROUGE (les autres) ou BLEU (toi), kills en JAUNE à contour noir
 -- au-dessus, rang dans le coin bas-droit (or / argent / bronze pour le podium), flamme de série dans le coin bas-gauche.
 -- Le 1er : cadre doré qui tourne, halo et couronne. Les tuiles glissent quand le classement bouge ; prise de la 1re
 -- place : la couronne tombe, onde dorée, éclats (+ un son, seulement pour toi). 30 dernières secondes : chrono rouge qui
@@ -3093,24 +3113,8 @@ local function copieTeteBot(nom, persoJoueur)
 		c.Parent = m
 	end
 	copier(tete)
-	-- (2026-12-09 soir) BUSTE comme dans Arène des revolvers : haut du torse et des bras (R15 ou R6) + les vêtements
-	-- classiques ; un Humanoid (invisible) est nécessaire pour que Roblox plaque le Shirt sur les pièces
-	for _, n in ipairs({ "UpperTorso", "LeftUpperArm", "RightUpperArm", "Torso", "Left Arm", "Right Arm" }) do
-		local p = perso:FindFirstChild(n)
-		if p and p:IsA("BasePart") then copier(p) end
-	end
-	for _, d in ipairs(m:GetChildren()) do
-		if d:IsA("BasePart") and d.Name ~= "Head" then d.Transparency = 0 end -- (notre perso est caché en 1re personne)
-	end
-	for _, v in ipairs(perso:GetChildren()) do
-		if v:IsA("Shirt") or v:IsA("ShirtGraphic") or v:IsA("BodyColors") then pcall(function() v:Clone().Parent = m end) end
-	end
-	pcall(function()
-		local hum = Instance.new("Humanoid")
-		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-		hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
-		hum.Parent = m
-	end)
+	-- (2026-12-10, le user : « seule la tête de chaque avatar ») : plus de buste (torse, bras, chemise) ; on ne copie
+	-- que la tête et ce qui est accroché à la tête (voir plus bas)
 	-- tête « dynamique » : sa texture est blanche (Roblox n'y met la couleur de peau que sous un vrai perso), donc
 	-- dans le portrait on enlève la texture (la couleur de peau revient) et on remet le visage classique par-dessus
 	local copie = m:FindFirstChild("Head")
@@ -3124,9 +3128,18 @@ local function copieTeteBot(nom, persoJoueur)
 			visage.Parent = copie
 		end
 	end
-	for _, acc in ipairs(perso:GetChildren()) do -- cheveux / chapeaux : les poignées d'accessoires près de la tête
+	-- cheveux / chapeaux / lunettes : seulement les accessoires ACCROCHÉS À LA TÊTE (repère Hat / Hair / Face), pas ceux du
+	-- cou, des épaules ou du dos qui dépasseraient sous la tête
+	local REPERES_TETE = { HatAttachment = true, HairAttachment = true, FaceFrontAttachment = true, FaceCenterAttachment = true }
+	for _, acc in ipairs(perso:GetChildren()) do
 		local h = acc:IsA("Accessory") and acc:FindFirstChild("Handle")
-		if h and h:IsA("BasePart") and (h.Position - tete.Position).Magnitude < 3 then copier(h) end
+		if h and h:IsA("BasePart") and (h.Position - tete.Position).Magnitude < 3 then
+			local surTete = false
+			for _, a in ipairs(h:GetChildren()) do
+				if a:IsA("Attachment") and REPERES_TETE[a.Name] then surTete = true end
+			end
+			if surTete then copier(h) end
+		end
 	end
 	m:SetAttribute("TailleTete", tete.Size.Y)
 	tetesBots[nom] = m
@@ -3145,10 +3158,12 @@ local function vueTeteBot(parent, modeleTete)
 	local h = modeleTete:GetAttribute("TailleTete") or 1.2
 	local cam = Instance.new("Camera")
 	cam.FieldOfView = 40
-	-- cadrage buste : du haut des cheveux (~ +0,8 h) jusqu'aux épaules (~ -1,25 h), la tête dans le haut de la tuile
-	local centre = Vector3.new(0, -h * 0.24, 0)
-	local d = (h * 1.04) / math.tan(math.rad(20))
-	cam.CFrame = CFrame.lookAt(centre + Vector3.new(0, h * 0.1, -d), centre)
+	-- (2026-12-10) cadrage TÊTE SEULE, réglé sur la taille de la TÊTE (pas sur les chapeaux) : même taille pour tout le
+	-- monde, tête centrée (centre un peu au-dessus du milieu pour laisser la place aux cheveux), vue de face à peine
+	-- de 3/4 et d'un peu au-dessus, comme une photo de profil ; un grand chapeau peut être coupé en haut, jamais le visage
+	local centre = Vector3.new(0, h * 0.06, 0)
+	local d = (h * 0.78) / math.tan(math.rad(20))
+	cam.CFrame = CFrame.lookAt(centre + CFrame.Angles(0, math.rad(-12), 0):VectorToWorldSpace(Vector3.new(0, h * 0.18, -d)), centre)
 	cam.Parent = vp
 	vp.CurrentCamera = cam
 	modeleTete:Clone().Parent = vp
@@ -3416,7 +3431,7 @@ local function remplirAvatar(t, s)
 		else
 			task.spawn(function()
 				local ok, image = pcall(function()
-					return Players:GetUserThumbnailAsync(s.u, Enum.ThumbnailType.AvatarBust, Enum.ThumbnailSize.Size100x100)
+					return Players:GetUserThumbnailAsync(s.u, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100)
 				end)
 				if ok then
 					photos[s.u] = image
@@ -3509,7 +3524,7 @@ function H.sablier(parent, couleur, z)
 	return s, morceaux
 end
 
--- une TUILE (un joueur) : buste sur fond rouge / bleu, kills au-dessus, rang en bas à droite, flamme en bas à gauche
+-- une TUILE (un joueur) : tête sur fond rouge / bleu, kills au-dessus, rang en bas à droite, flamme en bas à gauche
 function H.creerTuile(s)
 	local T = H.T
 	local t = { source = s, lettre = false, serieVal = 0, killPopFin = 0, haloAnimFin = 0 }
@@ -3526,7 +3541,7 @@ function H.creerTuile(s)
 	t.traitGrad = Instance.new("UIGradient")
 	t.traitGrad.Parent = t.trait
 	t.clip = arrondi(cadre(t.corps, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 3 }), 6)
-	-- lumière douce derrière le buste (le fond « rideau » éclairé au centre de la référence)
+	-- lumière douce derrière la tête (le fond « rideau » éclairé au centre de la référence)
 	local lum = arrondi(cadre(t.clip, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromScale(0.86, 0.78), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.84, ZIndex = 1 }), 20)
 	local gl = Instance.new("UIGradient")
 	gl.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) })
@@ -6752,7 +6767,9 @@ local GESTES = {
 	-- 2026-12-09 (« plus rapide, sensation de FPS compétitif ») : la MÊME piste rejouée 1,4x plus vite (vitessePiste,
 	-- sons compris) : lancé 0,18 s, rattrapé 0,57 s, calé ~0,85 s. On peut frapper dès 0,16 s. T pendant le vol :
 	-- l'inspection part à 0,75 s (inspectApres, en s).
-	sortieCouteau = {
+	-- (2026-12-10) = version PREMIUM, gardée pour un futur skin de couteau ; le couteau de base joue « sortieCouteau »,
+	-- une version plus sobre construite à partir de celle-ci juste après la table (bloc « COUTEAU DE BASE »).
+	sortieCouteau_Premium = {
 		duree = 1.56 / 1.4, vitessePiste = 1.4, bloque = 0.16, coupable = true, brasSuit = true, inspectApres = 0.75,
 		-- (2026-12-09, le user : « je ne veux plus voir le bras revenir artificiellement à sa position ») : l'avant-bras
 		-- quitte la main et rejoint sa place PENDANT que la main rattrape et cale le couteau (rattrapé à 51 %, calé à
@@ -6783,7 +6800,9 @@ local GESTES = {
 	-- 2026-12-09 (« plus rapide, plus dynamique, plus de personnalité, sans temps mort ») : 2,0 s au lieu de 3,2 s,
 	-- mêmes poses (vrai poignet) mais montée sèche en 0,24 s en faisant TOURNER la lame dans les doigts, poses
 	-- admirées raccourcies, pivot plus vif, et le tour dans les doigts au retour.
-	inspectionCouteau = {
+	-- (2026-12-10) = version PREMIUM (2 tours dans les doigts) ; le couteau de base joue « inspectionCouteau », construite
+	-- à partir de celle-ci juste après la table (bloc « COUTEAU DE BASE »).
+	inspectionCouteau_Premium = {
 		duree = 2.0, bloque = 0, coupable = true, brasSuit = true, tremble = true,
 		roules = { { debut = 0.01, fin = 0.15, tours = 1 }, { debut = 0.80, fin = 0.93, tours = 1 } },
 		-- souffles de lame aux deux tours dans les doigts et au pivot, petit clic quand il retombe en main (sons du jeu)
@@ -6957,11 +6976,83 @@ local GESTES = {
 		},
 	},
 }
+-- COUTEAU DE BASE (2026-12-10, le user : « une animation de skin de base de FPS compétitif : fluide, propre, agréable,
+-- mais volontairement moins impressionnante qu'un skin premium », « conserve la base de l'animation existante ») :
+-- mêmes gestes que les versions Premium ci-dessus, en plus sobre. Les skins de couteau à venir pourront reprendre les
+-- versions Premium ou avoir les leurs (voir jouerGeste : attribut « SkinCouteau » de l'outil Knife).
+--  * SORTIE : le même lancer relevé sur le clip, mais un PETIT lancer : le couteau monte à ~55 % de la hauteur (il ne va
+--    plus en haut de l'écran), vol 25 % plus court (même gravité apparente), et la main ne quitte plus l'écran (elle
+--    descend moitié moins avant de le rattraper, puis amortit moins). Même tour complet, mêmes sons recalés, on peut
+--    frapper au même moment.
+--  * INSPECTION : mêmes poses (montée, un flanc, pivot, l'autre flanc), mais un seul tour dans les doigts, au retour en
+--    main (la montée se fait sans faire tourner la lame).
+-- Les COUPS ne changent pas : ils décident aussi du touché (CONFIG.COUTEAU.FENETRES, mesurées sur ces pistes).
+do
+	local src = GESTES.sortieCouteau_Premium
+	local piste, vit = src.piste, src.vitessePiste
+	local LACHER, ATTRAPE, CALE = 0.26, 0.793, 1.16 -- (moments de la piste : lâché, rattrapé, revenu à sa place)
+	local K_TEMPS, K_HAUT, K_MAIN, K_AMORTI = 0.75, 0.55, 0.5, 0.6
+	local function temps(t) -- moment de la piste Premium -> moment de la piste de base (le vol est raccourci)
+		if t <= LACHER then return t end
+		if t <= ATTRAPE then return LACHER + (t - LACHER) * K_TEMPS end
+		return t - (ATTRAPE - LACHER) * (1 - K_TEMPS)
+	end
+	local fin = piste[#piste].t
+	local mL, aL = lirePiste(piste, LACHER)
+	local mA, aA = lirePiste(piste, ATTRAPE)
+	local nouvelle = {}
+	for _, e in ipairs(piste) do
+		local arme, main = e.arme, e.main
+		if e.t > LACHER and e.t < ATTRAPE then
+			-- on rapproche chaque point de la ligne droite lâcher -> attrape : même trajectoire, en plus petit
+			local u = (e.t - LACHER) / (ATTRAPE - LACHER)
+			local bA, bM = aL.Position:Lerp(aA.Position, u), mL.Position:Lerp(mA.Position, u)
+			arme = arme.Rotation + (bA + (arme.Position - bA) * K_HAUT)
+			main = main.Rotation + (bM + (main.Position - bM) * K_MAIN)
+		elseif e.t > ATTRAPE and e.t < CALE then
+			-- après le rattrapage, la main amortit moins (le couteau tombe de moins haut) : même chemin jusqu'à la place
+			-- de repos, plongeon réduit (sinon elle tirait le couteau vers le bas plus vite qu'il ne tombait)
+			local u = (e.t - ATTRAPE) / (CALE - ATTRAPE)
+			local b = aA.Position:Lerp(Vector3.zero, u)
+			arme = arme.Rotation + (b + (arme.Position - b) * K_AMORTI)
+			main = arme
+		end
+		table.insert(nouvelle, { t = temps(e.t), arme = arme, main = main })
+	end
+	local sons = {}
+	for _, s in ipairs(src.sons) do table.insert(sons, { temps(s[1]), s[2], s[3], s[4] }) end
+	local gauche = {}
+	for _, k in ipairs(src.gauche) do
+		local c = table.clone(k)
+		c[1] = temps(k[1] * fin) / temps(fin)
+		table.insert(gauche, c)
+	end
+	GESTES.sortieCouteau = {
+		duree = temps(fin) / vit, vitessePiste = vit, bloque = src.bloque, coupable = true, brasSuit = true,
+		inspectApres = temps(src.inspectApres * vit) / vit,
+		brasFin = { temps(src.brasFin[1] * fin) / temps(fin), temps(src.brasFin[2] * fin) / temps(fin) },
+		piste = nouvelle, sons = sons, gauche = gauche,
+	}
+	local insp = table.clone(GESTES.inspectionCouteau_Premium)
+	insp.roules = { insp.roules[2] } -- (seulement le tour du retour en main)
+	insp.sons = {}
+	for _, s in ipairs(GESTES.inspectionCouteau_Premium.sons) do
+		if s[1] > 0.1 then table.insert(insp.sons, s) end -- (sans le souffle du tour de la montée)
+	end
+	GESTES.inspectionCouteau = insp
+end
+
 -- les 4 coups de couteau joués à la suite au clic gauche (S.numCoup : 1 = A, 2 = B, 3 = C, 4 = D)
 local COUPS_COUTEAU = { GESTES.coupClip1, GESTES.coupClip2, GESTES.coupFinisher } -- (3 = la coupe du finisher)
 
 jouerGeste = function(nom, debut)
 	local def = GESTES[nom]
+	-- SKINS DE COUTEAU (prévu pour plus tard) : si l'outil Knife porte l'attribut « SkinCouteau » (id du skin), le geste
+	-- GESTES[nom .. "_" .. id] remplace celui du couteau de base s'il existe (ex. GESTES.sortieCouteau_Karambit =
+	-- GESTES.sortieCouteau_Premium). Le nom reste celui de base : le reste du script le reconnaît pareil.
+	-- (SkinCouteau = "Premium" rejoue les anciennes versions, plus spectaculaires : pratique pour comparer en test.)
+	local idCouteau = S.outil and S.outil.Name == "Knife" and S.outil:GetAttribute("SkinCouteau")
+	if idCouteau and GESTES[nom .. "_" .. tostring(idCouteau)] then def = GESTES[nom .. "_" .. tostring(idCouteau)] end
 	if not def then return end
 	debut = debut or os.clock()
 	S.geste = { nom = nom, def = def, debut = debut, faits = {}, bloqueJusqua = debut + (def.bloque or 0) }
