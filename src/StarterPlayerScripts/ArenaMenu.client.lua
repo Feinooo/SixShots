@@ -727,6 +727,22 @@ do
 		grad.Parent = b
 		local trait = contour(b, 3, Color3.new(0, 0, 0), 0.25)
 		animerHover(b, 1.02)
+		-- (2026-12-10) IMAGE DE LA MAP (vue aérienne en plongée, même cadrage pour les 6 maps : champ « image » de CARTES
+		-- côté serveur) ; voile sombre en bas pour lire le nom. Sans image : le dégradé de couleur de la map, comme avant.
+		local apercu = Instance.new("ImageLabel")
+		apercu.Name = "ApercuMap"
+		apercu.BackgroundTransparency = 1
+		apercu.Size = UDim2.fromScale(1, 1)
+		apercu.ScaleType = Enum.ScaleType.Crop
+		apercu.Image = ""
+		apercu.ZIndex = 0
+		apercu.Parent = b
+		arrondi(apercu, 10)
+		local voileImg = arrondi(cadre(apercu, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(6, 8, 16), Visible = false }), 10)
+		local gradVoile = Instance.new("UIGradient")
+		gradVoile.Rotation = 90
+		gradVoile.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(0.42, 1), NumberSequenceKeypoint.new(0.62, 0.55), NumberSequenceKeypoint.new(1, 0.12) })
+		gradVoile.Parent = voileImg
 		local badge = arrondi(cadre(b, { Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(62, 20), BackgroundColor3 = THEME.accent, Visible = false }), 5)
 		contour(badge, 1.5, Color3.new(0, 0, 0), 0.1)
 		texte(badge, { Size = UDim2.fromScale(1, 1), Text = "VOTED", Font = F.titre, TextSize = 11, TextColor3 = THEME.noir })
@@ -742,7 +758,8 @@ do
 			RE.Voter:FireServer(i)
 			U.monVote = i
 		end)
-		U.cartesVote[i] = { bouton = b, grad = grad, trait = trait, badge = badge, nom = nom, desc = desc, votes = nbVotes, barre = barre }
+		U.cartesVote[i] = { bouton = b, grad = grad, trait = trait, badge = badge, nom = nom, desc = desc, votes = nbVotes, barre = barre,
+			apercu = apercu, voileImg = voileImg }
 	end
 end
 
@@ -1736,6 +1753,10 @@ task.spawn(function()
 					local ok, couleur = pcall(Color3.fromHex, info.couleur)
 					if not ok then couleur = THEME.carte2 end
 					c.grad.Color = ColorSequence.new(couleur, couleur:Lerp(Color3.fromRGB(10, 12, 22), 0.62))
+					-- (2026-12-10) image de la map (si elle en a une)
+					local img = (type(info.image) == "string") and info.image or ""
+					if c.apercu.Image ~= img then c.apercu.Image = img end
+					c.voileImg.Visible = img ~= ""
 				end
 				local v = nb[i] or 0
 				c.votes.Text = tostring(v) .. ((v == 1) and " VOTE" or " VOTES")

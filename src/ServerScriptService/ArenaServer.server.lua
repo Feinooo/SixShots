@@ -901,10 +901,75 @@ if not game:GetService("MaterialService"):FindFirstChild(MATERIAU_MAT) then
 	MATERIAU_MAT = ""
 end
 
+-- (2026-12-10) MAPS FAITES DANS BLENDER (SANDBAR, VERTEX, SNOWGLOBE) : même chaîne que GRIDLOCK. Le modèle
+-- ServerStorage.<nomModele> (posé par blender/maps/<id>/<id>_installer.lua) est cloné au centre de la map, puis on
+-- ajoute les murs invisibles de l'enceinte (jusqu'à Y = 300) et les barils explosifs (même baril que GRIDLOCK).
+-- Sans le modèle : erreur -> la map est marquée indisponible et n'est jamais proposée au vote.
+local function construireCarteModele(t, nomModele, demi, barils)
+	local dossier, O = t.dossier, t.O
+	local src = game:GetService("ServerStorage"):FindFirstChild(nomModele)
+	assert(src, "ServerStorage." .. nomModele .. " manquant (lancer son installeur en Edit)")
+	local m = src:Clone()
+	m:PivotTo(CFrame.new(O))
+	m.Parent = dossier
+	local ep = 4
+	for _, w in ipairs({
+		{ 0, -(demi + ep / 2), demi * 2 + ep * 2, ep }, { 0, demi + ep / 2, demi * 2 + ep * 2, ep },
+		{ -(demi + ep / 2), 0, ep, demi * 2 + ep * 2 }, { demi + ep / 2, 0, ep, demi * 2 + ep * 2 },
+	}) do
+		local inv = t.b(w[3], 300, w[4], w[1], 150, w[2], Color3.new(1, 1, 1), nil, 0, nil, "MurInvisible")
+		inv.Transparency = 1
+		inv.CanQuery = false
+		inv.CastShadow = false
+	end
+	local rouge, blanc = Color3.fromRGB(220, 43, 43), Color3.fromRGB(240, 244, 248)
+	local function cyl(diam, haut, x, baseY, z, couleur, parent, nom, opts)
+		opts = opts or {}
+		local p = Instance.new("Part")
+		p.Name = nom
+		p.Anchored = true
+		p.Shape = Enum.PartType.Cylinder
+		p.Size = Vector3.new(haut, diam, diam)
+		p.CFrame = CFrame.new(O + Vector3.new(x, baseY + haut / 2, z)) * CFrame.Angles(0, 0, math.pi / 2)
+		p.Color = couleur
+		p.Material = opts.mat or Enum.Material.SmoothPlastic
+		if p.Material == Enum.Material.SmoothPlastic then p.MaterialVariant = MATERIAU_MAT end
+		p.CanCollide = opts.col ~= false
+		p.CanQuery = opts.col ~= false
+		p.CanTouch = false
+		p.CastShadow = opts.col ~= false
+		p.EnableFluidForces = false
+		p.Parent = parent
+		return p
+	end
+	-- barils : { x, z } (posés au sol en Y = 0) ou { x, y, z } (posés sur une plateforme à la hauteur y)
+	for i, pos in ipairs(barils) do
+		local x, y, z = pos[1], (#pos >= 3) and pos[2] or 0, (#pos >= 3) and pos[3] or pos[2]
+		local mdl = nouveau("Model", { Name = "BarilExplosif_" .. i }, dossier)
+		mdl:SetAttribute("BarilExplosif", true)
+		mdl:SetAttribute("Explose", false)
+		local bord, cercle = Color3.fromRGB(162, 24, 26), Color3.fromRGB(186, 30, 32)
+		local pieces = {
+			cyl(2.90, 0.18, x, y + 0.08, z, bord, mdl, "BarilRebordBas"),
+			cyl(2.68, 1.16, x, y + 0.26, z, rouge, mdl, "BarilBas"),
+			cyl(2.92, 0.18, x, y + 1.42, z, cercle, mdl, "BarilCerclage1"),
+			cyl(2.70, 1.14, x, y + 1.60, z, blanc, mdl, "BarilBande"),
+			cyl(2.92, 0.18, x, y + 2.74, z, cercle, mdl, "BarilCerclage2"),
+			cyl(2.68, 1.16, x, y + 2.92, z, rouge, mdl, "BarilHaut"),
+			cyl(2.90, 0.18, x, y + 4.08, z, bord, mdl, "BarilRebordHaut"),
+		}
+		cyl(2.46, 0.04, x, y + 4.26, z, Color3.fromRGB(190, 34, 36), mdl, "BarilCouvercle", { col = false })
+		cyl(0.50, 0.16, x + 0.62, y + 4.30, z, Color3.fromRGB(42, 51, 66), mdl, "BarilBouchon", { col = false, mat = Enum.Material.Metal })
+		for _, p in ipairs(pieces) do p:SetAttribute("BarilExplosif", true) end
+		mdl.PrimaryPart = pieces[4]
+	end
+end
+
 -- Chaque map : nom, petite description, couleur (pour les cartes du vote), lumière, et fonction qui la construit.
 local CARTES = {
 	{
 		id = "Toybox", nom = "TOYBOX", desc = "Retro brick fortress", couleur = "#26E85F",
+		image = "rbxassetid://136500333611302", -- (2026-12-10) aperçu du vote : vue aérienne en plongée (même cadrage pour toutes les maps)
 		demi = 120,
 		-- DA "Pixel / Classic LEGO / Retro Toybox modernisé" : ciel aqua-cyan lumineux, ombres bleu-lavande fraîches
 		-- et lumineuses (jamais noires ni grises), éclat discret sur les créneaux blancs, zéro reflet éblouissant.
@@ -1646,6 +1711,7 @@ local CARTES = {
 	-- =========================================================================
 	{
 		id = "Cargo", nom = "PORT CARGO", desc = "Stylized shipping port", couleur = "#1D63D8",
+		image = "rbxassetid://96949750879792", -- (2026-12-10) aperçu du vote : vue aérienne en plongée (même cadrage pour toutes les maps)
 		demi = 100,
 		lumiere = {
 			surMesure = true,
@@ -2512,6 +2578,7 @@ local CARTES = {
 	-- =========================================================================
 	{
 		id = "Gridlock", nom = "GRIDLOCK", desc = "Bright grid arena", couleur = "#3196F9",
+		image = "rbxassetid://122359550260092", -- (2026-12-10) aperçu du vote : vue aérienne en plongée (même cadrage pour toutes les maps)
 		demi = 100,
 		lumiere = {
 			surMesure = true,
@@ -2604,6 +2671,186 @@ local CARTES = {
 				for _, p in ipairs(pieces) do p:SetAttribute("BarilExplosif", true) end
 				mdl.PrimaryPart = pieces[4]
 			end
+		end,
+	},
+	-- =========================================================================
+	-- MAP « SANDBAR » (2026-12-10, 4e map) — crique de plage en plein soleil : mer et ponton au sud, falaises
+	-- calcaire + herbe + palmiers autour ; dedans, place de la tour de maître-nageur (repère), 2 villages de
+	-- cabines avec ruelles, promenades en bois, longues dunes basses, 4 formations rocheuses à perchoir.
+	-- Modèle Blender (blender/maps/sandbar/map_sandbar.py) -> ServerStorage.MapSandbar (sandbar_installer.lua).
+	-- =========================================================================
+	{
+		id = "Sandbar", nom = "SANDBAR", desc = "Sunny beach cove", couleur = "#F5B53A",
+		demi = 100,
+		lumiere = {
+			surMesure = true,
+			heure = 13.4,
+			latitude = 28,
+			eclat = 2.2,
+			ambiance = Color3.fromRGB(140, 150, 172),
+			dehors = Color3.fromRGB(172, 184, 206),
+			shiftHaut = Color3.fromRGB(255, 244, 226),
+			shiftBas = Color3.fromRGB(120, 165, 185),
+			envDiff = 0.12,
+			envSpec = 0.0,
+			ombres = true,
+			ombre = 0.4,
+			densite = 0.08,
+			offset = 0.2,
+			atm = Color3.fromRGB(190, 225, 245),
+			decay = Color3.fromRGB(110, 170, 225),
+			brume = 0.1,
+			glare = 0.0,
+			saturation = 0.15,
+			contraste = 0.06,
+			luminosite = 0.0,
+			teinte = Color3.fromRGB(255, 252, 244),
+			expo = 0.0,
+			nuages = 0.35,
+			nuagesCouleur = Color3.fromRGB(255, 255, 255),
+			bloom = { 0.05, 14, 1.95 },
+			rayons = 0,
+			ciel = { cote = "rbxassetid://85911128924353", haut = "rbxassetid://83578194614529", bas = "rbxassetid://79287996394018" },
+		},
+		-- 16 apparitions vérifiées hors de toute collision dans Blender (blender/maps/sandbar/sandbar_donnees.json)
+		spawnsPerso = {
+			Vector3.new(-92, 3.2, 76), Vector3.new(-92, 3.2, 36), Vector3.new(-64, 3.2, 92), Vector3.new(24, 7.2, 94),
+			Vector3.new(94, 3.2, 82), Vector3.new(92, 3.2, 28), Vector3.new(40, 3.2, 56), Vector3.new(-40, 3.2, 42),
+			Vector3.new(92, 3.2, -76), Vector3.new(92, 3.2, -36), Vector3.new(64, 3.2, -92), Vector3.new(-24, 7.2, -94),
+			Vector3.new(-94, 3.2, -82), Vector3.new(-92, 3.2, -28), Vector3.new(-40, 3.2, -56), Vector3.new(40, 3.2, -42),
+		},
+		construire = function(t)
+			construireCarteModele(t, "MapSandbar", 100, { { 32, 0, 24 }, { -24, 0, 60 }, { 56, 0, 84 }, { -32, 0, -24 }, { 24, 0, -60 }, { -56, 0, -84 } })
+		end,
+	},
+	-- =========================================================================
+	-- MAP « VERTEX » (2026-12-10, 5e map) — même DA que GRIDLOCK (mêmes textures quadrillées, mêmes teintes, même
+	-- lumière), plan concentrique nouveau : fosse centrale creusée à -4 avec le Sommet (repère), 4 bastions en
+	-- diagonale, 4 gradins au milieu des côtés, tours d'angle, surtout des couverts de 4 et des blocs de 8.
+	-- Modèle Blender (blender/maps/vertex/map_vertex.py) -> ServerStorage.MapVertex (vertex_installer.lua).
+	-- =========================================================================
+	{
+		id = "Vertex", nom = "VERTEX", desc = "Grid arena around a sunken pit", couleur = "#FF7A26",
+		demi = 104,
+		lumiere = {
+			surMesure = true,
+			heure = 13.6,
+			latitude = 30,
+			eclat = 1.7,
+			ambiance = Color3.fromRGB(175, 178, 192),
+			dehors = Color3.fromRGB(195, 198, 212),
+			shiftHaut = Color3.fromRGB(255, 252, 244),
+			shiftBas = Color3.fromRGB(120, 150, 230),
+			envDiff = 0.1,
+			envSpec = 0,
+			ombres = true,
+			ombre = 0.5,
+			densite = 0.12,
+			offset = 0.22,
+			atm = Color3.fromRGB(64, 244, 252),
+			decay = Color3.fromRGB(18, 226, 250),
+			brume = 0.18,
+			glare = 0,
+			saturation = 0.05,
+			contraste = 0,
+			luminosite = 0.02,
+			teinte = Color3.fromRGB(255, 255, 255),
+			expo = 0.12,
+			nuages = 0.5,
+			nuagesCouleur = Color3.fromRGB(250, 254, 255),
+			bloom = { 0.06, 14, 1.9 },
+			rayons = 0,
+			ciel = { cote = "rbxassetid://85911128924353", haut = "rbxassetid://83578194614529", bas = "rbxassetid://79287996394018" },
+		},
+		-- 16 apparitions vérifiées hors de toute collision dans Blender (blender/maps/vertex/vertex_donnees.json)
+		spawnsPerso = {
+			Vector3.new(68.0, 3.2, -68.0), Vector3.new(0.0, 3.2, -92.0), Vector3.new(64.0, 3.2, -96.0), Vector3.new(-64.0, 3.2, -96.0),
+			Vector3.new(-68.0, 3.2, -68.0), Vector3.new(-92.0, 3.2, 0.0), Vector3.new(-96.0, 3.2, -64.0), Vector3.new(-96.0, 3.2, 64.0),
+			Vector3.new(-68.0, 3.2, 68.0), Vector3.new(0.0, 3.2, 92.0), Vector3.new(-64.0, 3.2, 96.0), Vector3.new(64.0, 3.2, 96.0),
+			Vector3.new(68.0, 3.2, 68.0), Vector3.new(92.0, 3.2, 0.0), Vector3.new(96.0, 3.2, 64.0), Vector3.new(96.0, 3.2, -64.0),
+		},
+		construire = function(t)
+			construireCarteModele(t, "MapVertex", 104, { { 26.0, 0.0, -50.0 }, { -50.0, 0.0, -26.0 }, { -26.0, 0.0, 50.0 }, { 50.0, 0.0, 26.0 } })
+		end,
+	},
+	-- =========================================================================
+	-- MAP « SNOWGLOBE » (2026-12-10, 6e map) — village de Noël : grand sapin sur une patinoire au centre, marché de
+	-- Noël en moulinet, atelier du Père Noël (nord) et poste (sud), maisons en pain d'épices, chalets, terrasses de
+	-- luge, enceinte de maisons colorées. Modèle Blender (blender/maps/snowglobe/map_snowglobe.py) : décor = MeshParts
+	-- + SurfaceAppearance, collisions invisibles exactes (ServerStorage.MapSnowglobe, posé par snowglobe_installer.lua).
+	-- =========================================================================
+	{
+		id = "Snowglobe", nom = "SNOWGLOBE", desc = "Christmas village square", couleur = "#E0293F",
+		demi = 104,
+		lumiere = {
+			surMesure = true,
+			heure = 13.2,
+			latitude = 35,
+			eclat = 1.5,
+			ambiance = Color3.fromRGB(168, 176, 200),
+			dehors = Color3.fromRGB(182, 192, 216),
+			shiftHaut = Color3.fromRGB(255, 250, 240),
+			shiftBas = Color3.fromRGB(130, 160, 225),
+			envDiff = 0.12,
+			envSpec = 0,
+			ombres = true,
+			ombre = 0.4,
+			densite = 0.1,
+			offset = 0.2,
+			atm = Color3.fromRGB(220, 236, 255),
+			decay = Color3.fromRGB(160, 200, 240),
+			brume = 0.15,
+			glare = 0,
+			saturation = 0.06,
+			contraste = 0.04,
+			luminosite = -0.02,
+			teinte = Color3.fromRGB(250, 252, 255),
+			expo = -0.05,
+			nuages = 0.45,
+			nuagesCouleur = Color3.fromRGB(250, 252, 255),
+			bloom = { 0.03, 12, 2.4 },
+			rayons = 0,
+			ciel = { cote = "rbxassetid://85911128924353", haut = "rbxassetid://83578194614529", bas = "rbxassetid://79287996394018" },
+		},
+		-- 16 apparitions vérifiées hors de toute collision dans Blender (blender/maps/snowglobe/snowglobe_donnees.json)
+		spawnsPerso = {
+			Vector3.new(-4, 3.2, -77), Vector3.new(28, 3.2, -77), Vector3.new(-30, 3.2, -98), Vector3.new(92, 3.2, -92),
+			Vector3.new(80, 3.2, -44), Vector3.new(85, 3.2, 12), Vector3.new(-74, 3.2, -96), Vector3.new(-96, 3.2, -46),
+			Vector3.new(4, 3.2, 77), Vector3.new(-28, 3.2, 77), Vector3.new(30, 3.2, 98), Vector3.new(-92, 3.2, 92),
+			Vector3.new(-80, 3.2, 44), Vector3.new(-85, 3.2, -12), Vector3.new(74, 3.2, 96), Vector3.new(96, 3.2, 46),
+		},
+		construire = function(t)
+			construireCarteModele(t, "MapSnowglobe", 104, { { 0, 0, -30 }, { 54, 0, -32 }, { -6, 0, -50 }, { 0, 0, 30 }, { -54, 0, 32 }, { 6, 0, 50 } })
+			-- (2026-12-10) flocons qui tombent sur toute la place (un seul émetteur, léger)
+			local ciel = Instance.new("Part")
+			ciel.Name = "NeigeQuiTombe"
+			ciel.Anchored = true
+			ciel.CanCollide = false
+			ciel.CanQuery = false
+			ciel.CanTouch = false
+			ciel.CastShadow = false
+			ciel.Transparency = 1
+			ciel.Size = Vector3.new(216, 1, 216)
+			ciel.CFrame = CFrame.new(t.O + Vector3.new(0, 70, 0))
+			ciel.Parent = t.dossier
+			local pe = Instance.new("ParticleEmitter")
+			pe.Name = "Flocons"
+			pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+			pe.EmissionDirection = Enum.NormalId.Bottom
+			pe.Shape = Enum.ParticleEmitterShape.Box
+			pe.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+			pe.Rate = 110
+			pe.Lifetime = NumberRange.new(9, 12)
+			pe.Speed = NumberRange.new(6, 8.5)
+			pe.SpreadAngle = Vector2.new(10, 10)
+			pe.Size = NumberSequence.new(0.32)
+			pe.Color = ColorSequence.new(Color3.new(1, 1, 1))
+			pe.LightEmission = 0.25
+			pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.08, 0.1), NumberSequenceKeypoint.new(0.88, 0.1), NumberSequenceKeypoint.new(1, 1) })
+			pe.Rotation = NumberRange.new(0, 360)
+			pe.RotSpeed = NumberRange.new(-45, 45)
+			pe.Acceleration = Vector3.new(1.2, 0, 0.6)
+			pe.Parent = ciel
 		end,
 	},
 }
@@ -4820,6 +5067,9 @@ R.AdminTest.OnServerEvent:Connect(function(joueur, action, regard)
 		joueur:SetAttribute("DebugBalles", not joueur:GetAttribute("DebugBalles"))
 	elseif action == "ralenti" then
 		ReplicatedStorage:SetAttribute("TempsBalles", (ReplicatedStorage:GetAttribute("TempsBalles") or 1) < 1 and 1 or 0.1)
+	elseif action == "lumiereCarte" and type(regard) == "string" and CARTE_PAR_ID[regard] then
+		-- (2026-12-10) admin : poser la lumière d'une map (photos des aperçus du vote, même rendu qu'en match)
+		appliquerLumiere(CARTE_PAR_ID[regard].lumiere)
 	elseif action == "retirer" then
 		for _, f in ipairs(mannequins) do
 			f.retire = true
@@ -5622,8 +5872,9 @@ task.spawn(function()
 		choixVote = { premiere, autres[math.random(1, math.max(1, #autres))] or premiere }
 		votes = {}
 		ReplicatedStorage:SetAttribute("VoteChoix", HttpService:JSONEncode({
-			{ id = choixVote[1].id, nom = choixVote[1].nom, desc = choixVote[1].desc, couleur = choixVote[1].couleur },
-			{ id = choixVote[2].id, nom = choixVote[2].nom, desc = choixVote[2].desc, couleur = choixVote[2].couleur },
+			-- (2026-12-10) + image de la map (vue aérienne, champ « image » de CARTES) pour les cartes du vote
+			{ id = choixVote[1].id, nom = choixVote[1].nom, desc = choixVote[1].desc, couleur = choixVote[1].couleur, image = choixVote[1].image },
+			{ id = choixVote[2].id, nom = choixVote[2].nom, desc = choixVote[2].desc, couleur = choixVote[2].couleur, image = choixVote[2].image },
 		}))
 		publierVotes()
 		definirEtat("Vote", CONFIG.DUREE_VOTE)
