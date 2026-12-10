@@ -99,6 +99,12 @@ local CONFIG = {
 		JOUEUR = { PORTEE = 10.5, VISEE = 1.8, PRES = 5.5, ANGLE_PRES = 70, COLLE = 2.5, DUREE = 0.30 }, -- (2026-12-10 nuit, le user : « augmente un peu la range du couteau » : PORTEE avant 9.0 ; les bots gardent 8.0)
 		LAME = 0.6, FENETRES = { { 0.00, 0.19 }, { 0.06, 0.45 } }, VERIF_VUE = 5, VERIF_ANGLE = 110,
 		BARIL_PORTEE = 13.5, BARIL_HAUTEUR = 16, BARIL_LARGEUR = 2.8,
+		-- BOT : (2026-12-10 nuit, le user : « que les bots sortent le couteau de temps en temps au corps à corps »)
+		--   SORTIR = distance (centre à centre) sous laquelle il peut sortir le couteau ; CHANCE = probabilité à chaque
+		--   essai, un essai toutes les REESSAI s ; il le garde DUREE[1] à DUREE[2] s, ou le range si la cible passe
+		--   au-delà de RANGER studs ; DELAI = temps pour le sortir avant le 1er coup ; FRAPPE = distance (centre à
+		--   centre) d'un coup ; CADENCE = entre deux coups (s)
+		BOT = { SORTIR = 9, CHANCE = 0.45, REESSAI = 1.5, DUREE = { 2.5, 4.0 }, RANGER = 14, DELAI = 0.35, FRAPPE = 6.5, CADENCE = 0.95 },
 	},
 	-- balles physiques (voir « BALLES PHYSIQUES ») : vitesse en studs/s, GRAVITE = part de workspace.Gravity, DUREE en s,
 	-- RICOCHET_ANGLE en degrés (angle rasant max), PENETRATION = épaisseur × dureté que la balle peut traverser,
@@ -4547,7 +4553,8 @@ end
 -- BOTS
 ---------------------------------------------------------------------------
 -- (plus d'anim « assis » pour la glissade : la pose de glissade est dessinée par chaque client, voir PosesPersos)
-local ANIMS_BOT = { idle = "rbxassetid://507766666", course = "rbxassetid://507767714", arme = "rbxassetid://507768375" }
+-- coupe = le coup d'outil R15 de Roblox (« toolslash » de l'Animate par défaut) : le bot qui frappe au couteau
+local ANIMS_BOT = { idle = "rbxassetid://507766666", course = "rbxassetid://507767714", arme = "rbxassetid://507768375", coupe = "rbxassetid://522635514" }
 
 -- BOTS « COMME DE VRAIS JOUEURS » :
 --  * skin de DÉBUT de Roblox (cheveux bacon, coupes et vêtements de départ), tous de la même taille ;
@@ -4723,6 +4730,7 @@ apparaitreBot = function(id)
 		idle = chargerAnim(animator, ANIMS_BOT.idle, Enum.AnimationPriority.Idle),
 		course = chargerAnim(animator, ANIMS_BOT.course, Enum.AnimationPriority.Movement),
 		arme = chargerAnim(animator, ANIMS_BOT.arme, Enum.AnimationPriority.Action),
+		coupe = chargerAnim(animator, ANIMS_BOT.coupe, Enum.AnimationPriority.Action2),
 	}
 	if fiche.anims.idle then fiche.anims.idle:Play() end
 	if fiche.anims.arme then fiche.anims.arme:Play() end
@@ -5030,6 +5038,35 @@ local function murDevant(hrp, dir)
 	return workspace:Raycast(hrp.Position, dir.Unit * 3.5, paramsCarte) ~= nil
 end
 
+-- COUTEAU DES BOTS (2026-12-10 nuit, demande du user) : au corps à corps, de temps en temps le bot SORT son couteau
+-- (le vrai, en main, visible de tous), fonce sur sa cible et frappe ; il le range au bout de quelques secondes ou si
+-- la cible s'éloigne, et reprend son revolver. (Rangés dans ZONE_COUTEAU : le script est près de la limite des
+-- variables locales.) Avant : il frappait au couteau SANS le sortir, revolver en main, à moins de 6 studs.
+function ZONE_COUTEAU.sortirBot(fiche, now)
+	local etat, hum, m = fiche.ia, fiche.humanoid, fiche.modele
+	local B = CONFIG.COUTEAU.BOT
+	local sh = m and m:FindFirstChild("Sheriff")
+	if not (sh and hum) then return end
+	etat.couteau = etat.couteau or cloneArme("Knife", (fiche.bot and fiche.bot.skin) or CONFIG.SKIN_DEPART)
+	if not etat.couteau then return end
+	etat.sheriff = sh
+	sh.Parent = nil -- (une recharge en cours est annulée, comme pour un joueur qui change d'arme)
+	hum:EquipTool(etat.couteau)
+	etat.couteauSorti = true
+	etat.couteauPret = now + B.DELAI
+	etat.couteauFin = now + B.DUREE[1] + math.random() * (B.DUREE[2] - B.DUREE[1])
+	if fiche.anims and fiche.anims.arme and not fiche.anims.arme.IsPlaying then fiche.anims.arme:Play() end
+end
+function ZONE_COUTEAU.rangerBot(fiche, now)
+	local etat, hum = fiche.ia, fiche.humanoid
+	etat.couteauSorti = false
+	etat.prochainChoixCouteau = now + CONFIG.COUTEAU.BOT.REESSAI
+	if etat.couteau then etat.couteau.Parent = nil end
+	if etat.sheriff and hum then hum:EquipTool(etat.sheriff) end
+	etat.prochainTir = math.max(etat.prochainTir, now + 0.4) -- le temps de reprendre le revolver
+	if fiche.anims and fiche.anims.arme and not fiche.anims.arme.IsPlaying then fiche.anims.arme:Play() end
+end
+
 local function ia(fiche)
 	local m = fiche.modele
 	local hum = fiche.humanoid
@@ -5066,9 +5103,20 @@ local function ia(fiche)
 		local plat = Vector3.new(versCible.X, 0, versCible.Z)
 		local devant = plat.Magnitude > 0.1 and plat.Unit or hrp.CFrame.LookVector
 		local cote = Vector3.new(-devant.Z, 0, devant.X) -- perpendiculaire à la cible (stable, pas le corps du bot)
-		if visible and dist <= 6 and now >= etat.prochainCouteau then
-			etat.prochainCouteau = now + 1.2
-			coupCouteau(fiche, versCible.Unit)
+		-- COUTEAU (2026-12-10 nuit) : de près, de temps en temps il le SORT, fonce et frappe ; plus jamais de coup
+		-- revolver en main (avant : coup invisible à moins de 6 studs toutes les 1,2 s)
+		local BC = CONFIG.COUTEAU.BOT
+		if etat.couteauSorti then
+			if not visible or dist > BC.RANGER or now >= etat.couteauFin then
+				ZONE_COUTEAU.rangerBot(fiche, now)
+			elseif dist <= BC.FRAPPE and now >= etat.prochainCouteau and now >= etat.couteauPret then
+				etat.prochainCouteau = now + BC.CADENCE * (0.9 + math.random() * 0.3)
+				if fiche.anims and fiche.anims.coupe then fiche.anims.coupe:Play(0.05) end
+				coupCouteau(fiche, versCible.Unit)
+			end
+		elseif visible and dist <= BC.SORTIR and not glisse and now >= (etat.prochainChoixCouteau or 0) then
+			etat.prochainChoixCouteau = now + BC.REESSAI
+			if math.random() < BC.CHANCE then ZONE_COUTEAU.sortirBot(fiche, now) end
 		end
 		-- RYTHME de décalage : gauche, droite, gauche... chaque côté ~1 s ; un mur de ce côté -> il repart de l'autre
 		local intention = cote * etat.cote
@@ -5086,10 +5134,11 @@ local function ia(fiche)
 		-- avance s'il est loin, recule s'il est trop près
 		local avance = 0
 		if dist > 60 then avance = 0.8 elseif dist > 35 then avance = 0.3 elseif dist < 12 then avance = -0.45 end
-		local i = cote * etat.cote + devant * avance
+		if etat.couteauSorti then avance = dist > 3 and 1 or 0 end -- couteau en main : il fonce sur sa cible
+		local i = cote * etat.cote * (etat.couteauSorti and 0.45 or 1) + devant * avance
 		etat.intention = i.Magnitude > 1 and i.Unit or i
 		-- trop loin : il ne tire pas (il avance vers toi, voir « avance » au-dessus)
-		if visible and dist <= CONFIG.BOT.PORTEE and now >= etat.prochainTir then
+		if visible and not etat.couteauSorti and dist <= CONFIG.BOT.PORTEE and now >= etat.prochainTir then
 			etat.prochainTir = now + CONFIG.BOT.CADENCE * (0.8 + math.random() * 0.5)
 			tirBot(fiche, cible, dist)
 		end
