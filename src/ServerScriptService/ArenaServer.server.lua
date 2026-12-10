@@ -142,6 +142,10 @@ local CONFIG = {
 }
 
 -- Skins (le couteau prend les mêmes couleurs). mat* = nom d'un Enum.Material.
+-- Champs en plus des SKINS SIMPLES (2026-12-10, voir docs/skins_simples/CONTRAT.md et AJOUTER_UN_SKIN.md) :
+-- finisher = "Ragdoll" ; textures = nom du dossier ReplicatedStorage.SkinsSA.<nom> (SurfaceAppearance « Arme »
+-- = atlas du RGX, « Lame » = lame du couteau, posées en mode Edit) ; neonMat = matière des néons éteints ;
+-- verre / transVerre = verre teinté ; couteau = { garde, matGarde, manche, matManche, stries, plaquettes, vis... }.
 local SKINS = {
 	{ id = "Stock",  nom = "Stock",      prix = 0,    niveau = 1,  corps = Color3.fromRGB(42, 44, 48),    matCorps = "Metal",  crosse = Color3.fromRGB(24, 24, 26),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(140, 142, 148) },
 	{ id = "Tan",    nom = "Desert Tan", prix = 300,  niveau = 1,  corps = Color3.fromRGB(196, 170, 128), matCorps = "Metal",  crosse = Color3.fromRGB(70, 58, 44),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(60, 60, 62) },
@@ -517,6 +521,23 @@ local function construireArmeMesh(nomOutil, skin, source, longueur)
 
 	local outil = nouveau("Tool", { Name = nomOutil, CanBeDropped = false, RequiresHandle = true, ManualActivationOnly = true, ToolTip = nomOutil })
 	outil:SetAttribute("Skin", skin.id)
+	-- (2026-12-10) SKINS SIMPLES (docs/skins_simples/CONTRAT.md) : le finisher vient de la fiche (attribut lu par
+	-- lancerFinisher) ; les textures PBR sont des SurfaceAppearance « modèles » rangées en mode Edit dans
+	-- ReplicatedStorage.SkinsSA.<textures> (« Arme » = atlas des 11 pièces texturées du RGX, « Lame » = plat de la
+	-- lame du couteau) : un script en jeu ne peut pas régler les cartes d'une SurfaceAppearance, il peut la cloner.
+	local ck = (nomOutil == "Knife") and type(skin.couteau) == "table" and skin.couteau or nil
+	if nomOutil == "Sheriff" and type(skin.finisher) == "string" then outil:SetAttribute("Finisher", skin.finisher) end
+	if ck then
+		-- couteau assorti : la carte d'arme du HUD affiche « KNIFE » + le nom du skin (voir majCarteArme)
+		outil:SetAttribute("NomSkin", skin.nom)
+		outil:SetAttribute("PrixSkin", skin.prix)
+	end
+	local dossierSA = type(skin.textures) == "string" and ReplicatedStorage:FindFirstChild("SkinsSA")
+	dossierSA = dossierSA and dossierSA:FindFirstChild(skin.textures)
+	local saSkin = dossierSA and dossierSA:FindFirstChild(nomOutil == "Knife" and "Lame" or "Arme")
+	if type(skin.textures) == "string" and not saSkin and nomOutil == "Sheriff" then
+		warn("[SIX SHOTS] skin " .. skin.id .. " : ReplicatedStorage.SkinsSA." .. skin.textures .. ".Arme introuvable (textures de base gardées).")
+	end
 	local h = pieceArme(outil, "Handle", Vector3.new(0.25, 0.25, 0.25), CFrame.new(), skin.crosse, Enum.Material.SmoothPlastic)
 	h.Transparency = 1
 	local b = BORDURES[skin.id] or Color3.fromRGB(196, 198, 204)
@@ -525,6 +546,14 @@ local function construireArmeMesh(nomOutil, skin, source, longueur)
 			local c = p:Clone()
 			for _, enfant in ipairs(c:GetChildren()) do
 				if enfant:IsA("JointInstance") or enfant:IsA("WeldConstraint") then enfant:Destroy() end
+			end
+			-- textures du skin simple : remplace la SurfaceAppearance des pièces texturées (Sheriff : toutes celles
+			-- qui en ont une = l'atlas ; couteau : seulement le plat de la lame « Teinte_Lame »)
+			if saSkin and c:FindFirstChildOfClass("SurfaceAppearance") and (nomOutil ~= "Knife" or string.find(c.Name, "Teinte", 1, true)) then
+				for _, enfant in ipairs(c:GetChildren()) do
+					if enfant:IsA("SurfaceAppearance") then enfant:Destroy() end
+				end
+				saSkin:Clone().Parent = c
 			end
 			local loc = repere:ToObjectSpace(p.CFrame)
 			c.Size = p.Size * k
@@ -602,6 +631,35 @@ local function construireArmeMesh(nomOutil, skin, source, longueur)
 			else
 				c.Color = skin.corps
 				c.Material = Enum.Material[skin.matCorps]
+			end
+			-- (2026-12-10) SKINS SIMPLES (CONTRAT.md) : couteau assorti, néons « mats » et verre teinté
+			if source:GetAttribute("CouleursFixes") ~= true then
+				local function matiere(nomMat)
+					local okM, m = pcall(function() return Enum.Material[nomMat] end)
+					return (okM and typeof(m) == "EnumItem") and m or nil
+				end
+				local zone = ck and ((string.find(n, "Bordeaux", 1, true) and "Garde") or (string.find(n, "Noir_Strie", 1, true) and "Stries")
+					or (string.find(n, "Noir", 1, true) and "Manche") or (string.find(n, "Fonce", 1, true) and "Plaquettes")
+					or (string.find(n, "Acier_Vis", 1, true) and "Vis")) or nil
+				if zone then
+					local cle = string.lower(string.sub(zone, 1, 1)) .. string.sub(zone, 2)
+					local couleur = ck[cle] or (zone == "Stries" and ck.manche) or nil
+					if typeof(couleur) == "Color3" then c.Color = couleur end
+					local m = type(ck["mat" .. zone]) == "string" and matiere(ck["mat" .. zone])
+					if m then c.Material = m end
+					if type(ck["reflet" .. zone]) == "number" then c.Reflectance = ck["reflet" .. zone] end
+				end
+				if type(skin.neonMat) == "string" and string.find(n, "Neon", 1, true) and matiere(skin.neonMat) then
+					-- néons éteints : incrustation de la couleur d'accent dans la matière choisie (le client ne les anime pas)
+					c.Material = matiere(skin.neonMat)
+					c.Color = skin.accent or b
+					c:SetAttribute("NeonMat", true)
+				end
+				if typeof(skin.verre) == "Color3" and string.find(n, "Verre", 1, true) then
+					c.Color = skin.verre
+					if type(skin.transVerre) == "number" then c.Transparency = skin.transVerre end
+					c:SetAttribute("VerreSkin", true)
+				end
 			end
 			c.Parent = outil
 		end

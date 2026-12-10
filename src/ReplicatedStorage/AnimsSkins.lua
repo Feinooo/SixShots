@@ -583,6 +583,11 @@ local function analyser(vue)
 		info.accentRGX = baseCol
 		for nom, piece in pairs(info.pieces) do
 			if piece.p then
+				-- (2026-12-10) skins simples : néons éteints (« NeonMat ») et verre teinté (« VerreSkin ») posés par le
+				-- serveur dans la copie du modèle -> on garde leur matière et leur couleur, pas d'animation de LED
+				if piece.p:GetAttribute("NeonMat") == true or piece.p:GetAttribute("VerreSkin") == true then
+					continue
+				end
 				if nom:find("Neon") then
 					piece.p.Material = Enum.Material.Neon
 					piece.p.Color = baseCol
