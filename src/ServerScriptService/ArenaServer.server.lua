@@ -171,6 +171,12 @@ local CONFIG = {
 --                ici + un modèle (docs/skins_basiques/AJOUTER_UN_SKIN_BASIQUE.md).
 --   modele     = nom du modèle dans ReplicatedStorage (sans : SheriffMesh = le RGX).
 --   La rareté vient du prix (RARETES dans ArenaMenu). LOADOUT = les entrées sans camo, dans l'ordre de cette table.
+-- (2026-12-10) BUNDLES (Sheriff + couteau à lui) :
+--   modeleCouteau = nom du modèle du couteau dans ReplicatedStorage (sans : KnifeMesh = le couteau de base) ; le touché
+--                   du couteau ne change pas (même lame, mêmes repères : docs/hollyquill/CONTRAT_COUTEAU.md).
+--   rarete        = rareté écrite (« Exclusive » : au-dessus de toutes, quel que soit le prix).
+--   exclusif      = true : PAS EN VENTE dans la boutique (le prix, la vente et l'obtention seront décidés plus tard
+--                   par le user) ; les admins (TOUT_DEBLOQUE) peuvent l'équiper ; les bots ne l'ont jamais.
 local SKINS = {
 	-- SKINS DE BASE (2026-12-10) : 5 vrais modèles différents, même profil ; couteau = celui de base (CONFIG.COUTEAU_BASE).
 	-- Service = skin de DÉPART (CONFIG.SKIN_DEPART). Prix des 4 autres PROPOSÉS, à confirmer par le user.
@@ -203,6 +209,14 @@ local SKINS = {
 	-- Water Gun : pistolet à eau (modèle SheriffMesh_WaterGun, attribut « CouleursFixes » : ses pièces gardent leurs matières).
 	-- Les couleurs ci-dessous ne servent qu'au couteau du même skin et à l'interface.
 	{ id = "WaterGun",    nom = "Water Gun",   prix = 12000, niveau = 1,  famille = "WaterGun", corps = Color3.fromRGB(238, 242, 247), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(20, 32, 66), matCrosse = "SmoothPlastic", detail = Color3.fromRGB(40, 224, 255), accent = Color3.fromRGB(40, 224, 255), modele = "SheriffMesh_WaterGun" },
+	-- BUNDLE EXCLUSIF « HOLLYQUILL » (Noël 2026, le « hérisson de Noël » : docs/hollyquill) : Sheriff ET couteau à lui,
+	-- le skin le plus rare du jeu. Profil « Hollyquill » : ses gestes, ses sons, ses piquants et ses ampoules (ClientJeu,
+	-- AnimsHollyquill), son finisher (FinisherHollyquill ; « YULE STORM » à 5 kills). Le couteau garde le finisher et le
+	-- touché du couteau de base. Modèles « CouleursFixes » (leurs matières et textures). Pas en vente (exclusif).
+	{ id = "Hollyquill", nom = "Hollyquill", prix = 0, niveau = 1, famille = "Hollyquill", rarete = "Exclusive", exclusif = true,
+		profil = "Hollyquill", finisher = "Hollyquill", modele = "SheriffMesh_Hollyquill", modeleCouteau = "KnifeMesh_Hollyquill",
+		corps = Color3.fromRGB(176, 22, 38), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(110, 70, 44), matCrosse = "Wood",
+		detail = Color3.fromRGB(226, 172, 62), accent = Color3.fromRGB(226, 172, 62), couteau = {} },
 }
 
 
@@ -315,7 +329,11 @@ ReplicatedStorage:SetAttribute("Config", HttpService:JSONEncode({
 do
 	local liste = {}
 	-- (2026-12-10) camo = true : le LOADOUT ne l'affiche pas (la carte d'arme du HUD garde son nom s'il est équipé)
-	for _, s in ipairs(SKINS) do table.insert(liste, { id = s.id, nom = s.nom, prix = s.prix, niveau = s.niveau, camo = s.camo == true or nil }) end
+	-- (2026-12-10) bundles : rareté écrite, « exclusif » (pas en vente), « bundle » (il a son propre couteau)
+	for _, s in ipairs(SKINS) do
+		table.insert(liste, { id = s.id, nom = s.nom, prix = s.prix, niveau = s.niveau, camo = s.camo == true or nil,
+			rarete = s.rarete, exclusif = s.exclusif == true or nil, bundle = s.modeleCouteau ~= nil or nil })
+	end
 	ReplicatedStorage:SetAttribute("Skins", HttpService:JSONEncode(liste))
 	ReplicatedStorage:SetAttribute("SkinDepart", CONFIG.SKIN_DEPART) -- (2026-12-10) repli du menu et d'AnimsSkins
 end
@@ -571,6 +589,9 @@ local function construireArmeMesh(nomOutil, skin, source, longueur)
 	-- (2026-12-10) PROFIL des skins de base (docs/skins_basiques) : « Basique » = animations des pièces et sons communs,
 	-- lus par le client (ClientJeu : vue.profil ; AnimsSkins : offsetsBasique, killBasique)
 	if nomOutil == "Sheriff" and type(skin.profil) == "string" then outil:SetAttribute("Profil", skin.profil) end
+	-- (2026-12-10) bundle (couteau à lui) : le couteau a aussi le profil (gestes et sons du bundle, AnimsHollyquill)
+	if nomOutil == "Knife" and skin.modeleCouteau and type(skin.profil) == "string" then outil:SetAttribute("Profil", skin.profil) end
+	if type(skin.rarete) == "string" then outil:SetAttribute("RareteSkin", skin.rarete) end
 	if ck then
 		-- couteau assorti : la carte d'arme du HUD affiche « KNIFE » + le nom du skin (voir majCarteArme)
 		outil:SetAttribute("NomSkin", skin.nom)
@@ -614,6 +635,9 @@ local function construireArmeMesh(nomOutil, skin, source, longueur)
 			if source:GetAttribute("CouleursFixes") == true then
 				-- modèle « tout fait » (Water Gun) : couleurs, matières, transparences et textures viennent du modèle
 				-- (verre du réservoir, eau peinte dans les sommets, néons, SurfaceAppearance) : on ne touche à rien
+				-- (2026-12-10) sauf les ampoules de guirlande du Hollyquill : allumées (néon) vues de loin et au lobby ;
+				-- en vue FPS le client les éteint une par une avec les balles (AnimsHollyquill)
+				if string.sub(n, 1, 8) == "Ampoule_" then c.Material = Enum.Material.Neon end
 			elseif string.find(n, "Teinte", 1, true) then
 				c.Color = Color3.fromRGB(205, 45, 135) -- couleur de secours si la texture n'a pas été importée
 				c.Material = Enum.Material.Metal
@@ -717,6 +741,20 @@ local function construireArmeMesh(nomOutil, skin, source, longueur)
 	local mDetente, mGrue = trouver("Marqueur_AxeDetente"), trouver("Marqueur_AxeGrue")
 	if mDetente then outil:SetAttribute("AxeDetente", repere:PointToObjectSpace(mDetente.Position) * k) end
 	if mGrue then outil:SetAttribute("AxeGrue", repere:PointToObjectSpace(mGrue.Position) * k) end
+	-- (2026-12-10) Hollyquill : axes des crêtes de piquants (Marqueur_AxeEpines_i, + leur angle « dressé » et leur angle
+	-- max en attributs AngleDresse / AngleMax du repère, en degrés) et axe du grelot du couteau (Marqueur_AxeGrelot)
+	for _, o in ipairs(source:GetDescendants()) do
+		if o:IsA("BasePart") then
+			local i = string.match(o.Name, "^Marqueur_AxeEpines_(%d+)")
+			if i then
+				outil:SetAttribute("AxeEpines_" .. i, repere:PointToObjectSpace(o.Position) * k)
+				if type(o:GetAttribute("AngleDresse")) == "number" then outil:SetAttribute("AngleEpines_" .. i, o:GetAttribute("AngleDresse")) end
+				if type(o:GetAttribute("AngleMax")) == "number" then outil:SetAttribute("AngleMaxEpines_" .. i, o:GetAttribute("AngleMax")) end
+			elseif string.find(o.Name, "Marqueur_AxeGrelot", 1, true) then
+				outil:SetAttribute("AxeGrelot", repere:PointToObjectSpace(o.Position) * k)
+			end
+		end
+	end
 	local bout = Instance.new("Attachment")
 	bout.Name = "Bout"
 	bout.Position = repere:PointToObjectSpace(mBout.Position) * k
@@ -761,7 +799,12 @@ for _, s in ipairs(SKINS) do
 	-- garde l'attribut Skin du skin (le client retrouve Knife_<skin>) et la carte du HUD affiche « KNIFE » seul
 	local sCouteau = s
 	if s.profil == "Basique" and s.couteau == nil then sCouteau = SKIN_PAR_ID[CONFIG.COUTEAU_BASE] or s end
-	local k = (sourceCouteau and construireArmeMesh("Knife", sCouteau, sourceCouteau, LONGUEUR_COUTEAU)) or construireCouteau(sCouteau)
+	-- (2026-12-10) bundle : son propre modèle de couteau (même lame et mêmes repères que celui de base)
+	local srcCouteau = (s.modeleCouteau and ReplicatedStorage:FindFirstChild(s.modeleCouteau)) or sourceCouteau
+	if s.modeleCouteau and not ReplicatedStorage:FindFirstChild(s.modeleCouteau) then
+		warn("[SIX SHOTS] skin " .. s.id .. " : ReplicatedStorage." .. s.modeleCouteau .. " introuvable (couteau de base).")
+	end
+	local k = (srcCouteau and construireArmeMesh("Knife", sCouteau, srcCouteau, LONGUEUR_COUTEAU)) or construireCouteau(sCouteau)
 	k:SetAttribute("Skin", s.id)
 	k.Name = "Knife_" .. s.id
 	k.Parent = dossierModeles
@@ -2960,6 +3003,8 @@ R.Boutique.OnServerInvoke = function(joueur, action, id)
 		if d.skins[id] then return false, "Already owned" end
 		-- (2026-12-10) camo caché du LOADOUT : plus en vente (ceux qui l'ont déjà le gardent)
 		if skin.camo then return false, "Not available" end
+		-- (2026-12-10) bundle exclusif : pas en vente (prix et obtention décidés plus tard)
+		if skin.exclusif then return false, "Exclusive bundle" end
 		if d.niveau < skin.niveau then return false, "Level " .. skin.niveau .. " required" end
 		if d.pieces < skin.prix then return false, "Not enough coins" end
 		d.pieces -= skin.prix

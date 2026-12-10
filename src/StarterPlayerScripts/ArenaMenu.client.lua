@@ -169,12 +169,36 @@ local RARETES = {
 	{ 8000, Color3.fromRGB(255, 165, 40), "LEGENDARY" },
 	{ 12000, Color3.fromRGB(43, 255, 110), "MYTHIC" },
 }
-local function infosRarete(prix)
+-- (2026-12-10) rareté ÉCRITE dans la fiche du skin (bundles) : au-dessus de toutes les autres, quel que soit le prix
+local RARETES_NOMMEES = {
+	Exclusive = { Color3.fromRGB(255, 46, 86), "EXCLUSIVE", { Color3.fromRGB(255, 46, 86), Color3.fromRGB(255, 196, 70), Color3.fromRGB(46, 214, 120) } },
+}
+local function infosRarete(prix, rarete)
+	local nommee = rarete and RARETES_NOMMEES[rarete]
+	if nommee then return nommee[1], nommee[2], nommee[3] end
 	local res = RARETES[1]
 	for _, r in ipairs(RARETES) do
 		if (prix or 0) >= r[1] then res = r end
 	end
 	return res[2], res[3]
+end
+-- dégradé qui défile lentement (barre de rareté des bundles : rouge, or, vert sapin)
+local function degradeRarete(objet, couleurs)
+	local g = Instance.new("UIGradient")
+	local n = #couleurs
+	local points = {}
+	for i = 0, n do
+		table.insert(points, ColorSequenceKeypoint.new(i / n, couleurs[(i % n) + 1]))
+	end
+	g.Color = ColorSequence.new(points)
+	g.Parent = objet
+	task.spawn(function()
+		while g.Parent do
+			g.Offset = Vector2.new(((os.clock() * 0.25) % 2) - 1, 0)
+			task.wait(1 / 30)
+		end
+	end)
+	return g
 end
 
 -- sons d'interface discrets (sons sous licence Creator Store déjà utilisés dans le projet)
@@ -505,6 +529,28 @@ local function construireAvatarMenu()
 			arme:Destroy()
 		end
 	end
+	-- (2026-12-10) BUNDLE (couteau à lui, attribut « Profil » sur le couteau) : son couteau dans la main gauche, lame
+	-- vers le bas le long de la jambe
+	local mainG = clone:FindFirstChild("LeftHand")
+	local priseG = mainG and mainG:FindFirstChild("LeftGripAttachment")
+	local modeleK = modeles:FindFirstChild("Knife_" .. tostring(idSkin))
+	if mainG and priseG and modeleK and modeleK:GetAttribute("Profil") ~= nil then
+		local k = modeleK:Clone()
+		local hK = k:FindFirstChild("Handle")
+		for _, p in ipairs(k:GetDescendants()) do
+			if p:IsA("BasePart") then p.Anchored = false end
+		end
+		if hK then
+			local soudure = Instance.new("Weld")
+			soudure.Part0 = mainG
+			soudure.Part1 = hK
+			soudure.C0 = priseG.CFrame * CFrame.Angles(-math.rad(80), 0, 0)
+			soudure.Parent = hK
+			k.Parent = clone
+		else
+			k:Destroy()
+		end
+	end
 	local animator = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator", hum)
 	for _, id in ipairs({ ANIM_IDLE, ANIM_ARME }) do
 		local a = Instance.new("Animation")
@@ -824,7 +870,7 @@ local cartesSkins = {}
 local confirmationAchat = nil -- { id = string, jusqua = number }
 
 -- aperçu 3D propre : garde SurfaceAppearance (PBR), DataModelMesh, Decal, et cadre sur la bounding box
-local function apercuArme(vp, id)
+local function apercuArme(vp, id, avecCouteau)
 	vp:ClearAllChildren()
 	local modele = modeles:FindFirstChild("Sheriff_" .. id)
 		or modeles:FindFirstChild("Sheriff_" .. tostring(ReplicatedStorage:GetAttribute("SkinDepart") or "Service"))
@@ -848,6 +894,23 @@ local function apercuArme(vp, id)
 	if not plusGrande then return end
 	local poignee = modele:FindFirstChild("Handle")
 	m.WorldPivot = (poignee and poignee:IsA("BasePart")) and poignee.CFrame or plusGrande.CFrame
+	-- (2026-12-10) BUNDLE : son couteau à lui sous le revolver, lame dans le même sens (les deux armes du bundle)
+	local couteau = avecCouteau and poignee and modeles:FindFirstChild("Knife_" .. id)
+	local hC = couteau and couteau:FindFirstChild("Handle")
+	if hC then
+		local cible = poignee.CFrame * CFrame.new(0, -0.72, 0.42)
+		for _, p in ipairs(couteau:GetDescendants()) do
+			if p:IsA("BasePart") and p.Transparency < 0.95 then
+				local c = p:Clone()
+				for _, ch in ipairs(c:GetChildren()) do
+					if not (ch:IsA("SurfaceAppearance") or ch:IsA("DataModelMesh") or ch:IsA("Decal")) then ch:Destroy() end
+				end
+				c.Anchored = true
+				c.CFrame = cible * hC.CFrame:ToObjectSpace(p.CFrame)
+				c.Parent = m
+			end
+		end
+	end
 	local cf, taille = m:GetBoundingBox()
 	local droite, haute = cf.LookVector, cf.UpVector
 	local regard = haute:Cross(droite)
@@ -897,6 +960,16 @@ local function majSkins()
 			c.info.TextColor3 = THEME.gris
 			c.trait.Color = enApercu and THEME.accent or Color3.new(0, 0, 0)
 			c.trait.Transparency = enApercu and 0 or 0.25
+		elseif s.exclusif then
+			-- (2026-12-10) bundle exclusif : pas en vente (prix et obtention décidés plus tard)
+			c.bouton.Text = "EXCLUSIVE"
+			c.bouton.BackgroundColor3 = c.rareteCouleur:Lerp(THEME.carte2, 0.55)
+			c.bouton.TextColor3 = Color3.new(1, 1, 1)
+			c.bouton.AutoButtonColor = false
+			c.info.Text = c.rareteNom .. " BUNDLE"
+			c.info.TextColor3 = c.rareteCouleur
+			c.trait.Color = enApercu and THEME.accent or c.rareteCouleur
+			c.trait.Transparency = enApercu and 0 or 0.1
 		elseif niv < s.niveau then
 			c.bouton.Text = "LEVEL " .. s.niveau
 			c.bouton.BackgroundColor3 = THEME.carte2
@@ -943,11 +1016,18 @@ local function construireSkins()
 		-- (2026-12-10) camos cachés (même modèle qu'un skin visible, autre habillage) : pas dans le LOADOUT, même en
 		-- mode admin « tout débloqué » (le user dira plus tard où les mettre)
 		if s.camo then continue end
-		local rareteCouleur, rareteNom = infosRarete(s.prix)
+		local rareteCouleur, rareteNom, rareteDegrade = infosRarete(s.prix, s.rarete)
 		local carte = arrondi(cadre(U.grilleSkins, { LayoutOrder = i, BackgroundColor3 = THEME.carte, ZIndex = 11 }), 10)
 		local trait = contour(carte, 2, Color3.new(0, 0, 0), 0.25)
 		-- barre de rareté en bas (même code couleur que les cartes d'armes du HUD)
-		arrondi(cadre(carte, { Position = UDim2.new(0, 10, 1, -6), Size = UDim2.new(1, -20, 0, 3), BackgroundColor3 = rareteCouleur, ZIndex = 12 }), 2)
+		local barreR = arrondi(cadre(carte, { Position = UDim2.new(0, 10, 1, -6), Size = UDim2.new(1, -20, 0, 3), BackgroundColor3 = rareteCouleur, ZIndex = 12 }), 2)
+		if rareteDegrade then
+			-- (2026-12-10) bundle : barre en dégradé qui défile, un peu plus épaisse
+			barreR.BackgroundColor3 = Color3.new(1, 1, 1)
+			barreR.Size = UDim2.new(1, -20, 0, 4)
+			barreR.Position = UDim2.new(0, 10, 1, -7)
+			degradeRarete(barreR, rareteDegrade)
+		end
 
 		local vpFond = arrondi(bouton(carte, {
 			Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 96), Text = "", AutoButtonColor = false,
@@ -961,7 +1041,7 @@ local function construireSkins()
 		vp.LightDirection = Vector3.new(-0.5, -1, -0.6)
 		vp.ZIndex = 12
 		vp.Parent = vpFond
-		apercuArme(vp, s.id)
+		apercuArme(vp, s.id, s.bundle == true)
 		-- clic sur l'aperçu = prévisualise sur l'avatar 3D derrière sans acheter
 		vpFond.Activated:Connect(function()
 			sonClic(1.35)
@@ -985,6 +1065,13 @@ local function construireSkins()
 				sonClic(1.3)
 				local okB, reussi, msg = pcall(function() return RE.Boutique:InvokeServer("Equiper", s.id) end)
 				if okB then toast(msg, reussi) end
+				majSkins()
+				return
+			end
+			-- (2026-12-10) bundle exclusif : pas en vente
+			if s.exclusif then
+				sonClic(0.85)
+				toast("Exclusive bundle", false)
 				majSkins()
 				return
 			end

@@ -196,6 +196,16 @@ local SONS = {
 	-- coupe = secondes : le son est fini là (fondu pendant les « fondu » s d'avant), tir court et claquant comme le clip.
 	-- (avant : « Revolver Gunshot » 120771468205926, volume 1.3)
 	tirAdverse = { id = "rbxassetid://124764074117990", volume = 0.55, vitesse = 1, fondu = 0.22, coupe = 0.32 },
+	-- BUNDLE « HOLLYQUILL » (2026-12-10) : sons faits maison (audio/hollyquill/hollyquill_sons.py), chacun calé sur son
+	-- geste (GESTES ...Holly) ; le couteau du bundle a aussi son propre son de kill (seule exception au son commun)
+	hqkSortie = { id = "", volume = 1, fondu = 0 },          -- HQK_Sortie (0,65 s, sortieCouteauHolly)
+	hqkInspect = { id = "", volume = 1, fondu = 0 },         -- HQK_Inspect (1,80 s, inspectionCouteauHolly)
+	hqkAttente = { id = "", volume = 1, fondu = 0 },         -- HQK_Attente (1,20 s, attenteCouteauHolly)
+	hqkSwish1 = { id = "", volume = 1, fondu = 0 },          -- HQK_Swish_1 (coup 1, même moment que coupSwish)
+	hqkSwish2 = { id = "", volume = 1, fondu = 0 },          -- HQK_Swish_2 (coup 2)
+	hqkKill = { id = "", volume = 1.5, fondu = 0 },          -- HQK_Kill
+	hqAttenteEbroue = { id = "", volume = 1, fondu = 0 },    -- HQ_Attente_Ebroue (1,60 s, attenteHollyEbroue)
+	hqAttenteBarillet = { id = "", volume = 1, fondu = 0 },  -- HQ_Attente_Barillet (1,40 s, attenteHollyBarillet)
 	-- anciens sons de kill : 6729922069, kill_son 99714359500650
 }
 
@@ -996,8 +1006,30 @@ local function jouerSonKill(auSheriff, auCouteau)
 	-- que soit le skin du Sheriff rangé (avant, un kill au couteau prenait la série RGX ou Water Gun du Sheriff) ; les
 	-- séries ci-dessus montent quand même (le kill suivant au Sheriff garde son rang)
 	if auCouteau then
-		jouerSon("killCouteau", nil, 1, 1)
+		-- (2026-12-10) exception voulue par le user : le couteau du bundle Hollyquill a son propre son de kill
+		if S.vue and S.vue.type == "Knife" and S.vue.estHolly and SONS.hqkKill.id ~= "" then
+			jouerSon("hqkKill", nil, 1, 1)
+		else
+			jouerSon("killCouteau", nil, 1, 1)
+		end
 		return true
+	end
+	-- (2026-12-10) BUNDLE HOLLYQUILL (Sheriff en main, sinon rangé dans le sac) : sa série 1 -> 5 (carillon de Noël qui
+	-- monte), puis le 5e un cran plus haut à chaque kill ; en main, les piquants se hérissent et les ampoules dansent
+	do
+		local holly = S.vue ~= nil and S.vue.type == "Sheriff" and S.vue.profil == "Hollyquill"
+		if not holly and not (S.vue and S.vue.type == "Sheriff") then
+			local perso, sac = joueur.Character, joueur:FindFirstChildOfClass("Backpack")
+			local sh = (perso and perso:FindFirstChild("Sheriff")) or (sac and sac:FindFirstChild("Sheriff"))
+			holly = sh ~= nil and sh:GetAttribute("Profil") == "Hollyquill"
+		end
+		if holly and animsSkins and animsSkins.killHolly then
+			local ok, joue = pcall(animsSkins.killHolly, S.vue, S.serieKillsRGX, REG.volEffets)
+			if ok and joue then
+				if S.serieKillsRGX >= 5 then S.secousse = math.max(S.secousse or 0, 0.65) end
+				return true
+			end
+		end
 	end
 	-- skin RGX ? (l'arme en main, sinon le Sheriff rangé dans le sac : un kill au baril sonne comme le skin)
 	local rgx = S.vue ~= nil and S.vue.type == "Sheriff" and S.vue.estRGX == true
@@ -1932,7 +1964,24 @@ local function majCarteArme(nomArme)
 		nomSkin, prix = info and tostring(info.nom) or (skin ~= "" and skin or nil), info and info.prix
 	end
 	s.couleur = couleurRarete(tonumber(prix) or 0)
-	s.barre.BackgroundColor3 = s.couleur
+	-- (2026-12-10) rareté écrite (bundles) : « Exclusive » = au-dessus de toutes, barre en dégradé rouge / or / vert sapin
+	local exclusif = outil:GetAttribute("RareteSkin") == "Exclusive"
+	if exclusif then s.couleur = Color3.fromRGB(255, 46, 86) end
+	s.barre.BackgroundColor3 = exclusif and Color3.new(1, 1, 1) or s.couleur
+	do
+		local g = s.barre:FindFirstChild("DegradeRarete")
+		if exclusif and not g then
+			g = Instance.new("UIGradient")
+			g.Name = "DegradeRarete"
+			g.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 46, 86)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 196, 70)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(46, 214, 120)),
+			})
+			g.Parent = s.barre
+		elseif not exclusif and g then
+			g:Destroy()
+		end
+	end
 	s.nom.Text = s.defaut
 	s.nomSkin.Text = nomSkin and string.upper(nomSkin) or ""
 	s.nomSkin.TextColor3 = s.couleur:Lerp(Color3.new(1, 1, 1), 0.35)
@@ -4270,6 +4319,9 @@ local function construireVue(outil)
 		-- (2026-12-10) skins de base : profil « Basique » (fiche SKINS du serveur, PAS les noms de pièces) -> sons et pièces
 		-- mécaniques communs (AnimsSkins : offsetsBasique) ; axes de la détente et de bascule de la grue
 		profil = modele:GetAttribute("Profil"), axeDetente = modele:GetAttribute("AxeDetente"), axeGrue = modele:GetAttribute("AxeGrue"),
+		-- (2026-12-10) bundle Hollyquill (Sheriff ET couteau) : ses gestes (GESTES ...Holly) et AnimsHollyquill, qui lit
+		-- les attributs de l'outil (axes des piquants, du grelot) et la rotation du couteau dans la main
+		estHolly = modele:GetAttribute("Profil") == "Hollyquill", attributs = modele:GetAttributes(), rotModele = rotModele,
 	}
 	-- cache tout jusqu'au premier calcul de position (évite un flash à l'origine)
 	for _, piece in ipairs(parts) do piece.p.CFrame = camera.CFrame * CFrame.new(0, -50, 0) end
@@ -4278,6 +4330,8 @@ local function construireVue(outil)
 		-- (sortieSheriff, inchangée). Le RGX garde son allumage des LEDs et son son, calés sur le même instant (~0,36 s).
 		-- (sortieSheriffRGX reste dans GESTES pour revenir en arrière facilement)
 		local nomSortie = (outil.Name == "Knife") and "sortieCouteau" or "sortieSheriff"
+		-- (2026-12-10) bundle Hollyquill : SES sorties (sortieSheriff des autres skins inchangée)
+		if S.vue.estHolly then nomSortie = (outil.Name == "Knife") and "sortieCouteauHolly" or "sortieSheriffHolly" end
 		jouerGeste(nomSortie, debut)
 	end
 end
@@ -4289,7 +4343,12 @@ local function desequiper(immediat)
 	if not S.mort and S.outil and S.outil.Name == "Knife" and S.coupDebut and S.coupSons and not S.coupSons[1]
 		and os.clock() - S.coupDebut < 0.3 then
 		S.coupSons[1] = true
-		jouerSon("coupSwish", nil, 1, 1)
+		-- (2026-12-10) couteau du bundle Hollyquill : ses swishs à lui
+		if S.vue and S.vue.estHolly and SONS.hqkSwish1.id ~= "" then
+			jouerSon(S.numCoup == 2 and "hqkSwish2" or "hqkSwish1", nil, 1, 1)
+		else
+			jouerSon("coupSwish", nil, 1, 1)
+		end
 	end
 	S.outil = nil
 	S.inspectDebut = nil
@@ -4704,6 +4763,9 @@ local function tirer()
 		if S.vue and S.vue.profil == "Basique" and animsSkins and animsSkins.sonBasique then
 			pcall(animsSkins.sonBasique, "vide", REG.volEffets)
 			S.vue.chien = 0
+		elseif S.vue and S.vue.estHolly and animsSkins and animsSkins.sonHolly then
+			pcall(animsSkins.sonHolly, "vide", REG.volEffets)
+			S.vue.chien = 0
 		end
 		demanderRecharge()
 		return
@@ -4750,6 +4812,11 @@ local function tirer()
 		-- Water Gun : traînée bleu clair + giclée d'eau sous pression au bout du canon (pas de flamme)
 		lancerBalleVisu(origine, dir, depart, joueur.Character, Color3.fromRGB(150, 232, 255))
 		pcall(animsSkins.tirEau, depart, dir, (S.vue and S.vue.bout) and ECHELLE_VUE or 1, effetsLocaux)
+	elseif S.vue and S.vue.estHolly and animsSkins and animsSkins.tirHolly then
+		-- (2026-12-10) Hollyquill : traînée blanc doré, petite flamme + neige poudreuse et paillettes d'or au bout du canon
+		lancerBalleVisu(origine, dir, depart, joueur.Character, Color3.fromRGB(255, 236, 196))
+		flash(depart, true, (S.vue and S.vue.bout) and ECHELLE_VUE or 1)
+		pcall(animsSkins.tirHolly, depart, dir, (S.vue and S.vue.bout) and ECHELLE_VUE or 1, effetsLocaux)
 	else
 		lancerBalleVisu(origine, dir, depart, joueur.Character)
 		flash(depart, true, (S.vue and S.vue.bout) and ECHELLE_VUE or 1) -- flamme à l'échelle de l'arme FPS
@@ -4993,18 +5060,21 @@ local function inspecter()
 	if not S.outil or S.mort or S.rechargeDebut or S.vise then return end
 	if S.outil.Name == "Knife" and S.geste then
 		-- (2026-12-09) T pendant la sortie du couteau (lame en l'air) : l'inspection part toute seule dès qu'il est
-		-- rattrapé et calé (avant : la touche était ignorée)
-		if S.geste.nom == "sortieCouteau" and S.geste.def.inspectApres then
+		-- rattrapé et calé (avant : la touche était ignorée) ; (2026-12-10) pareil pour la sortie du couteau Hollyquill
+		if (S.geste.nom == "sortieCouteau" or S.geste.nom == "sortieCouteauHolly") and S.geste.def.inspectApres then
 			local depart = S.geste.debut + S.geste.def.inspectApres
 			if os.clock() < depart then S.geste.inspectApres = depart return end
 		end
 		-- re-appui pendant l'inspection : on ne la recommence pas (la main sauterait d'un coup au repos)
-		if S.geste.nom == "inspectionCouteau" and os.clock() - S.geste.debut < S.geste.def.duree * 0.85 then return end
+		if (S.geste.nom == "inspectionCouteau" or S.geste.nom == "inspectionCouteauHolly")
+			and os.clock() - S.geste.debut < S.geste.def.duree * 0.85 then return end
 	end
 	if gesteBloque() then return end
 	if S.geste and S.geste.def.annulable then S.geste = nil end
 	if S.outil.Name == "Knife" then
-		if S.vue and S.vue.porteur == "droite" and not S.vue.vol then jouerGeste("inspectionCouteau") end
+		if S.vue and S.vue.porteur == "droite" and not S.vue.vol then
+			jouerGeste(S.vue.estHolly and "inspectionCouteauHolly" or "inspectionCouteau")
+		end
 		return
 	end
 	S.inspectDebut = os.clock()
@@ -5786,6 +5856,11 @@ RE.Effet.OnClientEvent:Connect(function(type, modele, a, b, c)
 		else
 			if typeof(a) == "Vector3" and typeof(b) == "Vector3" then lancerBalleVisu(a, b, depart, modele) end
 			flash(depart)
+			-- (2026-12-10) le tireur a le Hollyquill : neige et paillettes d'or au bout du canon, + sa couche d'hiver
+			if typeof(b) == "Vector3" and outil and outil:GetAttribute("Profil") == "Hollyquill" and animsSkins and animsSkins.tirHolly then
+				pcall(animsSkins.tirHolly, depart, b, 1, effetsLocaux)
+				if animsSkins.tirHollyDistant then pcall(animsSkins.tirHollyDistant, depart, REG.volEffets, effetsLocaux) end
+			end
 		end
 		jouerTirDistant(depart) -- son 3D du tir : moins fort et plus sourd quand c'est loin
 	elseif type == "Frole" then
@@ -7028,6 +7103,145 @@ local GESTES = {
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
+
+	-- ===================== BUNDLE « HOLLYQUILL » (2026-12-10, le « hérisson de Noël ») =====================
+	-- Ses gestes à lui (les autres skins gardent les leurs). Les sons sont des fichiers faits maison calés sur ces
+	-- moments (docs/hollyquill/CONTRAT_SONS.md) ; les piquants, les ampoules, la neige : AnimsHollyquill.
+	-- vrilleCanon = l'arme ROULE sur elle-même autour de l'axe du canon (comme un hérisson qui se déroule) ;
+	-- frisson = l'arme frissonne (on s'ébroue) : { debut, fin (0..1), hz, roulis (rad), x }.
+	-- SORTIE DU SHERIFF (0,80 s) : la main monte du bas à droite pendant que le revolver fait un tour complet sur
+	-- lui-même autour du canon (le plus vite vers 0,2 s), il se cale d'un coup à 0,34 s (clac + grelots), le pouce
+	-- arme le chien à 0,40 s, puis les ampoules s'allument une à une (0,44 -> 0,64 s) et les piquants se hérissent.
+	-- On peut tirer dès 0,40 s (comme la sortie des autres skins).
+	sortieSheriffHolly = {
+		duree = 0.80, bloque = 0.40, cale = 0.425, chien = 0.50,
+		vrilleCanon = { debut = 0.0, fin = 0.43, tours = 1 },
+		droite = {
+			{ 0.00, 0.62, -1.60, 0.40, -0.55, 0.45, 0.10, "vif" },     -- caché sous le bas droit de l'écran, canon vers le bas
+			{ 0.20, 0.34, -0.62, 0.16, -0.12, 0.30, 0.05 },           -- monte en roulant sur lui-même
+			{ 0.36, 0.06, -0.08, 0.02, 0.05, 0.08, 0.02 },
+			{ 0.425, -0.02, 0.03, -0.02, 0.06, -0.02, -0.03, "vif" }, -- se cale d'un coup dans la paume (0,34 s)
+			{ 0.55, 0.01, -0.015, 0.00, -0.02, 0.01, 0.01 },
+			{ 0.75, 0, 0.004, 0, 0.004, 0, 0 },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+	},
+	-- INSPECTION DU SHERIFF (T, 3,6 s) : on présente le flanc gauche (0,30 s) et les piquants se hérissent en vague
+	-- pendant que les ampoules chantent (0,45 -> 0,95 s) ; le pouce fait tourner le barillet (cliquets de bois, 1,05 ->
+	-- 1,65 s) ; on bascule sur le flanc droit (1,85 -> 2,10 s) ; on SECOUE l'arme (2,35 s : la neige tombe, grelots) ;
+	-- retour en main en faisant tourner l'arme autour du doigt (2,95 -> 3,25 s), verrou à 3,28 s.
+	inspectionSheriffHolly = {
+		duree = 3.6,
+		barillet = { debut = 0.29, fin = 0.46, tours = 2 },
+		tour = { debut = 0.80, fin = 0.905, tours = 1 },
+		droite = {
+			{ 0.00, 0, 0, 0, 0, 0, 0, "vif" },
+			{ 0.085, -0.10, 0.26, -0.40, 0.12, 0.92, -0.12 },          -- flanc GAUCHE au milieu de l'écran
+			{ 0.26, -0.12, 0.27, -0.42, 0.14, 0.90, -0.16, "tenu" },   -- on admire (piquants en vague, ampoules)
+			{ 0.30, -0.13, 0.26, -0.43, 0.22, 0.86, -0.02 },           -- on incline : le pouce fait tourner le barillet
+			{ 0.46, -0.13, 0.27, -0.44, 0.24, 0.85, -0.04, "tenu" },
+			{ 0.545, -0.30, 0.34, -0.32, 0.55, 0.30, 0.60 },           -- bascule par-dessus
+			{ 0.585, -0.38, 0.24, -0.30, 0.20, -0.62, 0.70 },          -- flanc DROIT
+			{ 0.635, -0.36, 0.25, -0.30, 0.22, -0.58, 0.66 },
+			{ 0.65, -0.33, 0.21, -0.30, 0.16, -0.52, 0.82, "vif" },    -- on SECOUE (la neige tombe)
+			{ 0.67, -0.39, 0.27, -0.30, 0.26, -0.61, 0.56, "vif" },
+			{ 0.70, -0.36, 0.24, -0.30, 0.22, -0.57, 0.68, "tenu" },
+			{ 0.80, -0.35, 0.24, -0.30, 0.22, -0.55, 0.66 },
+			{ 0.905, -0.02, 0.02, -0.01, 0.03, 0, 0, "vif" },          -- retour en main, l'arme tourne autour du doigt
+			{ 0.915, 0, -0.025, 0, -0.04, 0, 0 },                       -- verrou (3,28 s)
+			{ 0.96, 0, 0, 0, 0, 0, 0 },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+	},
+	-- ATTENTE « ON S'ÉBROUE » (1,6 s) : on lève un peu l'arme, elle frissonne comme un hérisson mouillé (0,10 -> 0,60 s,
+	-- piquants hérissés, grelots), petite secousse : la neige tombe (0,70 s), clic du pouce (1,20 s)
+	attenteHollyEbroue = {
+		duree = 1.6, bloque = 0, annulable = true,
+		frisson = { debut = 0.0625, fin = 0.375, hz = 11, roulis = 0.07, x = 0.012 },
+		sons = { { 0.0, "hqAttenteEbroue" } },
+		droite = {
+			{ 0.00, 0, 0, 0, 0, 0, 0, "tenu" },
+			{ 0.08, -0.03, 0.06, 0.02, 0.10, 0.06, 0.08 },
+			{ 0.40, -0.03, 0.07, 0.02, 0.11, 0.06, 0.06, "tenu" },
+			{ 0.44, -0.02, 0.03, 0.01, 0.02, 0.03, 0.02, "vif" },
+			{ 0.48, -0.03, 0.05, 0.02, 0.07, 0.05, 0.05 },
+			{ 0.72, -0.03, 0.05, 0.02, 0.07, 0.05, 0.05, "tenu" },
+			{ 0.75, -0.02, 0.04, 0.01, 0.03, 0.03, 0.02 },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+	},
+	-- ATTENTE « BARILLET » (1,4 s) : on incline l'arme, le pouce fait rouler le barillet (cliquets de bois qui
+	-- ralentissent, 0,12 -> 0,95 s), il s'arrête net (1,05 s : clic + grelot, étincelle à l'étoile)
+	attenteHollyBarillet = {
+		duree = 1.4, bloque = 0, annulable = true,
+		barillet = { debut = 0.086, fin = 0.68, tours = 2 },
+		sons = { { 0.0, "hqAttenteBarillet" } },
+		droite = {
+			{ 0.00, 0, 0, 0, 0, 0, 0, "tenu" },
+			{ 0.10, -0.06, 0.09, 0.04, 0.10, 0.22, 0.32 },
+			{ 0.70, -0.07, 0.10, 0.05, 0.11, 0.24, 0.35, "tenu" },
+			{ 0.75, -0.05, 0.07, 0.04, 0.06, 0.18, 0.26, "vif" },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+	},
+	-- SORTIE DU COUTEAU (0,65 s, plus rapide que celle du couteau de base) : la main monte du bas à droite, la lame sort
+	-- (shing glacé 0,12 s), le couteau fait DEUX tours dans les doigts (0,16 -> 0,36 s), il est calé d'un coup (clac +
+	-- grelot 0,38 s). On peut frapper dès 0,14 s (couteau de base : 0,16 s) ; T : l'inspection part une fois calé.
+	sortieCouteauHolly = {
+		duree = 0.65, bloque = 0.14, coupable = true, brasSuit = true, brasFin = { 0.55, 0.85 }, inspectApres = 0.42,
+		cale = 0.585,
+		roules = { { debut = 0.246, fin = 0.554, tours = 2 } },
+		sons = { { 0.0, "hqkSortie" } },
+		droite = {
+			{ 0.00, 0.35, -2.05, 1.15, -0.35, 0.30, 0.25, "vif" },
+			{ 0.18, 0.12, -0.55, 0.40, -0.10, 0.22, -0.25 },
+			{ 0.40, -0.12, 0.20, 0.08, 0.08, 0.14, -0.50 },
+			{ 0.585, 0.03, -0.05, 0, -0.03, -0.02, 0.08, "vif" },
+			{ 0.76, 0, 0.01, 0, 0.012, 0, -0.01 },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+		gauche = {
+			{ 0.00, -0.63, -2.16, 0, 0.25, 0, 0.30 },
+			{ 0.45, -0.63, -2.16, 0, 0.25, 0, 0.30, "vif" },
+			{ 0.75, 0, 0, 0, 0, 0, 0 },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+	},
+	-- INSPECTION DU COUTEAU (T, 1,8 s, plus rapide que celle du couteau de base) : on dresse la lame devant soi comme
+	-- une bougie (swish 0,02 s) et elle tourne sur elle-même (le givre scintille, 0,30 -> 0,75 s) ; bascule en avant
+	-- avec un tour dans les doigts (swish 0,85 s) : on montre le dos hérissé ; retour en fouettant (swish 1,30 s) ;
+	-- calé en main (clac + grelot 1,60 s).
+	inspectionCouteauHolly = {
+		duree = 1.8, bloque = 0, coupable = true, brasSuit = true, tremble = true,
+		roules = { { debut = 0.01, fin = 0.11, tours = 1 }, { debut = 0.47, fin = 0.56, tours = 1 }, { debut = 0.72, fin = 0.80, tours = -1 } },
+		rotLame = { { 0.00, 0 }, { 0.16, 0 }, { 0.42, math.pi * 2 } },
+		sons = { { 0.0, "hqkInspect" } },
+		droite = {
+			{ 0.00, 0, 0, 0, 0, 0, 0, "tenu" },
+			{ 0.11, -0.62, 0.42, 0.22, 0.10, 0.30, -1.25, "vif" },
+			{ 0.42, -0.64, 0.45, 0.24, 0.12, 0.32, -1.30, "tenu" },
+			{ 0.52, -0.55, 0.34, 0.18, 0.40, 0.25, -0.55 },
+			{ 0.68, -0.60, 0.38, 0.20, 0.45, 0.30, -0.60, "tenu" },
+			{ 0.76, -0.40, 0.25, 0.10, 0.15, 0.15, -0.20 },
+			{ 0.89, -0.03, 0.02, 0, 0.01, 0, -0.01, "vif" },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+	},
+	-- ATTENTE DU COUTEAU (1,2 s) : deux tours dans les doigts (0,20 -> 0,80 s), petit coup de poignet : le grelot
+	-- se balance et sonne (0,85 s)
+	attenteCouteauHolly = {
+		duree = 1.2, bloque = 0, annulable = true,
+		roules = { { debut = 0.17, fin = 0.67, tours = 2 } },
+		sons = { { 0.0, "hqkAttente" } },
+		droite = {
+			{ 0.00, 0, 0, 0, 0, 0, 0, "tenu" },
+			{ 0.16, -0.06, 0.09, 0.05, 0.05, -0.18, -0.06 },
+			{ 0.67, -0.06, 0.09, 0.05, 0.05, -0.18, -0.06, "tenu" },
+			{ 0.71, -0.02, 0.13, 0.03, 0.16, -0.10, 0.10, "vif" },
+			{ 0.78, -0.04, 0.08, 0.04, 0.04, -0.14, -0.04 },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+	},
 }
 -- les 4 coups de couteau joués à la suite au clic gauche (S.numCoup : 1 = A, 2 = B, 3 = C, 4 = D)
 local COUPS_COUTEAU = { GESTES.coupClip1, GESTES.coupClip2, GESTES.coupFinisher } -- (3 = la coupe du finisher)
@@ -7513,6 +7727,10 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		and not S.vise and not S.mort and t - S.dernierInput > S.prochaineAttente then
 		local choix = (vue.type == "Sheriff") and { "attenteSheriffTour", "attenteSheriffBarillet" }
 			or { "attenteCouteauLancer", "attenteCouteauRoule" }
+		-- (2026-12-10) bundle Hollyquill : ses attentes à lui
+		if vue.estHolly then
+			choix = (vue.type == "Sheriff") and { "attenteHollyEbroue", "attenteHollyBarillet" } or { "attenteCouteauHolly" }
+		end
 		jouerGeste(choix[math.random(1, #choix)])
 		S.dernierInput = t
 		S.prochaineAttente = 8 + math.random() * 4
@@ -7576,7 +7794,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	-- (2026-12-09) inspection du couteau demandée pendant sa sortie : elle part dès que le couteau est calé
 	if g and g.inspectApres and t >= g.inspectApres and S.vue and not S.vue.vol then
 		g.inspectApres = nil
-		jouerGeste("inspectionCouteau", t)
+		jouerGeste((S.vue.estHolly and "inspectionCouteauHolly") or "inspectionCouteau", t)
 		g = S.geste
 	end
 	local pG
@@ -7627,6 +7845,20 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 				local u = math.clamp((pG - def.barillet.debut) / (def.barillet.fin - def.barillet.debut), 0, 1)
 				spinGeste = (1 - (1 - u) ^ 2) * math.pi * 2 * def.barillet.tours
 			end
+			-- (2026-12-10, Hollyquill) VRILLE : l'arme roule sur elle-même autour de l'axe du canon (douce au départ et à
+			-- l'arrivée, finit pile ses tours) ; FRISSON : elle frissonne (on s'ébroue), plus fort au milieu
+			if def.vrilleCanon and pG > def.vrilleCanon.debut and pG < def.vrilleCanon.fin then
+				local v = def.vrilleCanon
+				local u = (pG - v.debut) / (v.fin - v.debut)
+				local c = S.centreBarillet or Vector3.new(0, 0.5, -0.42)
+				tourArme = CFrame.new(c) * CFrame.Angles(0, 0, math.pi * 2 * v.tours * (u * u * (3 - 2 * u)) * poids) * CFrame.new(-c)
+			end
+			if def.frisson and pG > def.frisson.debut and pG < def.frisson.fin then
+				local f = def.frisson
+				local e = math.sin(math.pi * (pG - f.debut) / (f.fin - f.debut)) * poids
+				local o = math.sin((t - g.debut) * math.pi * 2 * f.hz)
+				tourArme = (tourArme or CFrame.new()) * CFrame.new(f.x * o * e, 0, 0) * CFrame.Angles(0, 0, f.roulis * o * e)
+			end
 		end
 	end
 
@@ -7664,11 +7896,13 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		sortieBarillet = math.max(0, sortieDos(seg(p, 0.04, 0.13))) * (1 - seg(p, 0.68, 0.73))
 		spin = seg(p, 0.68, 0.9) * math.pi * 3
 		-- skin avec sa propre recharge (ex. Gaia / RGX : ailes + cœur énergétique) : son geste remplace celui du barillet classique
-		local geste = animsSkins and animsSkins.recharge and animsSkins.recharge(vue, p)
+		-- (2026-12-10) 2e et 3e valeurs (Hollyquill) : sa bascule et ses tours du barillet (sinon : barillet fixe)
+		local geste, basculeSkin, spinSkin = nil, nil, nil
+		if animsSkins and animsSkins.recharge then geste, basculeSkin, spinSkin = animsSkins.recharge(vue, p) end
 		if geste then
 			special = geste
-			sortieBarillet = 0
-			spin = 0
+			sortieBarillet = basculeSkin or 0
+			spin = spinSkin or 0
 		end
 		if p >= 0.18 and not S.douillesEjectees then
 			S.douillesEjectees = true
@@ -7679,7 +7913,8 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			end
 		end
 	elseif S.inspectDebut then
-		local defI = (vue.estRGX and GESTES.inspectionSheriffRGX) or (vue.estEau and GESTES.inspectionSheriffEau) or GESTES.inspectionSheriff
+		local defI = (vue.estRGX and GESTES.inspectionSheriffRGX) or (vue.estEau and GESTES.inspectionSheriffEau)
+			or (vue.estHolly and GESTES.inspectionSheriffHolly) or GESTES.inspectionSheriff
 		local duree = defI.duree
 		local p = (t - S.inspectDebut) / duree
 		if p >= 1 then
@@ -7697,6 +7932,12 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			-- le pouce fait rouler le barillet pendant la première pose
 			local b = defI.barillet
 			spin = (1 - (1 - seg(p, b.debut, b.fin)) ^ 2) * math.pi * 2 * b.tours
+			-- (2026-12-10) inspection avec un tour autour du doigt (Hollyquill) : part vite, ralentit, finit pile droit
+			local tr = defI.tour
+			if tr and p > tr.debut and p < tr.fin then
+				local u = (p - tr.debut) / (tr.fin - tr.debut)
+				tour = CFrame.new(DOIGT) * CFrame.Angles(-math.pi * 2 * tr.tours * (1 - u) ^ 2.2, 0, 0) * CFrame.new(-DOIGT)
+			end
 		end
 	end
 
@@ -7737,7 +7978,12 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 				for i, s in ipairs(defCoup.sons) do
 					if not S.coupSons[i] and tc >= s[1] then
 						S.coupSons[i] = true
-						jouerSon(s[2], nil, s[3], s[4] or 1)
+						-- (2026-12-10) couteau du bundle Hollyquill : ses swishs à lui (même moment)
+						local nomS = s[2]
+						if nomS == "coupSwish" and vue.estHolly and SONS.hqkSwish1.id ~= "" then
+							nomS = (S.numCoup == 2) and "hqkSwish2" or "hqkSwish1"
+						end
+						jouerSon(nomS, nil, s[3], s[4] or 1)
 					end
 				end
 			end
@@ -8019,7 +8265,8 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	end
 	local extras
 	if animsSkins then
-		local defInspectAct = (vue.estRGX and GESTES.inspectionSheriffRGX) or (vue.estEau and GESTES.inspectionSheriffEau) or GESTES.inspectionSheriff
+		local defInspectAct = (vue.estRGX and GESTES.inspectionSheriffRGX) or (vue.estEau and GESTES.inspectionSheriffEau)
+			or (vue.estHolly and GESTES.inspectionSheriffHolly) or GESTES.inspectionSheriff
 		local ok, r = pcall(animsSkins.offsets, vue, {
 			centre = S.centreBarillet, tir = S.dernierTir, sortie = vue.debut,
 			volume = REG.volEffets, ads = ads,
@@ -8028,6 +8275,8 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			balles = S.balles,
 			recharge = S.rechargeDebut, rechargeDuree = CFG.recharge,
 			inspect = S.inspectDebut, inspectDuree = defInspectAct and defInspectAct.duree,
+			-- (2026-12-10) Hollyquill : série de kills de la partie (piquants), geste en cours (attentes, couteau)
+			serie = S.serieKillsRGX, geste = S.geste and S.geste.nom, gesteDebut = S.geste and S.geste.debut,
 		}, t)
 		if ok then extras = r end
 	end

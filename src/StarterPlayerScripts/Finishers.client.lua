@@ -1370,22 +1370,52 @@ local function demarrerRagdoll(modele, impact, posTueur, tete, couleur, tueur, s
 end
 
 ---------------------------------------------------------------------------
+-- « HOLLYQUILL » (2026-12-10) : le finisher du bundle de Noël (champ `finisher = "Hollyquill"` de la fiche SKINS) :
+-- la boule de piquants qui éclate, et « YULE STORM » à partir de 5 kills (ReplicatedStorage.FinisherHollyquill)
+---------------------------------------------------------------------------
+local HOLLY = { module = nil, CACHE = 0.45 }
+task.defer(function()
+	local m = ReplicatedStorage:WaitForChild("FinisherHollyquill", 15)
+	local ok, r = pcall(function() return m and require(m) end)
+	if HOLLY.module == nil and ok and r then HOLLY.module = r end
+end)
+local function moduleHolly()
+	if HOLLY.module == nil then
+		local m = ReplicatedStorage:FindFirstChild("FinisherHollyquill")
+		local ok, r = pcall(function() return m and require(m) end)
+		HOLLY.module = (ok and r) or false
+	end
+	return HOLLY.module
+end
+local function demarrerHolly(modele, impact, posTueur, tete, couleur, tueur, serie)
+	local mod = moduleHolly()
+	local f = mod and mod.demarrer(modele, impact, posTueur, serie, dossierEffets, #actifs)
+	if f then
+		table.insert(actifs, f)
+	else
+		task.delay(HOLLY.CACHE, function() cacherCorps(modele) end)
+	end
+end
+
+---------------------------------------------------------------------------
 -- RÉCEPTION + BOUCLE
 ---------------------------------------------------------------------------
 -- (9e valeur, 2026-12-10 : l'arme du coup, "Sheriff" / "Knife" / "Baril" : le ragdoll pousse autrement après un baril)
 remote.OnClientEvent:Connect(function(nom, modele, impact, posTueur, tete, couleur, tueur, serie, arme)
-	if (nom ~= "Gaia" and nom ~= "RGX" and nom ~= "Eau" and nom ~= "Couteau" and nom ~= "Ragdoll") or typeof(modele) ~= "Instance" or not modele.Parent then return end
+	if (nom ~= "Gaia" and nom ~= "RGX" and nom ~= "Eau" and nom ~= "Couteau" and nom ~= "Ragdoll" and nom ~= "Hollyquill")
+		or typeof(modele) ~= "Instance" or not modele.Parent then return end
 	local torse = torseDe(modele)
 	if not torse then return end
 	local tCache = (nom == "RGX" and RGX.CONFIRME) or (nom == "Eau" and ((EAU.module and EAU.module.eclat(serie)) or EAU.ECLAT))
-		or (nom == "Couteau" and COUTEAU.CACHE) or (nom == "Ragdoll" and RAGDOLL.CACHE) or GAIA.ECLAT
+		or (nom == "Couteau" and COUTEAU.CACHE) or (nom == "Ragdoll" and RAGDOLL.CACHE)
+		or (nom == "Hollyquill" and ((moduleHolly() and moduleHolly().eclat(serie)) or HOLLY.CACHE)) or GAIA.ECLAT
 	local loin = (camera.CFrame.Position - torse.Position).Magnitude > DISTANCE_MAX
 	if loin or #actifs >= MAX_EN_MEME_TEMPS then
 		task.delay(tCache, function() cacherCorps(modele) end)
 		return
 	end
 	local ok, err = pcall((nom == "RGX" and demarrerRGX) or (nom == "Eau" and demarrerEau) or (nom == "Couteau" and demarrerCouteau)
-		or (nom == "Ragdoll" and demarrerRagdoll) or demarrerGaia,
+		or (nom == "Ragdoll" and demarrerRagdoll) or (nom == "Hollyquill" and demarrerHolly) or demarrerGaia,
 		modele, impact, posTueur, tete, couleur, tueur, serie, arme)
 	if not ok then
 		warn("[SIX SHOTS] Finisher " .. nom .. " : " .. tostring(err))

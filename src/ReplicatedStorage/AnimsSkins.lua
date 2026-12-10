@@ -40,6 +40,18 @@ do
 		warn("[SIX SHOTS] AnimsWaterGun : " .. tostring(r))
 	end
 end
+-- (2026-12-10) bundle « HOLLYQUILL » (Sheriff + couteau, profil « Hollyquill » de la fiche SKINS) : module à part
+-- (AnimsHollyquill). Absent ou en erreur : l'arme reste fixe, les autres skins ne sont pas touchés.
+local Holly
+do
+	local m = script.Parent:WaitForChild("AnimsHollyquill", 5)
+	local ok, r = pcall(function() return m and require(m) end)
+	if ok and type(r) == "table" then
+		Holly = r
+	elseif m then
+		warn("[SIX SHOTS] AnimsHollyquill : " .. tostring(r))
+	end
+end
 
 local GAIA = {
 	prise = Vector3.new(0, 0.028, -0.014),
@@ -895,6 +907,7 @@ end
 function M.nettoyer(vue)
 	if not (vue and vue._skin) then return end
 	if vue._skin.eau then pcall(Eau.nettoyer, vue._skin) end
+	if vue._skin.holly and Holly then pcall(Holly.nettoyer, vue._skin) end
 	arreterPiste(vue._skin, "recharge")
 	arreterPiste(vue._skin, "inspect")
 	arreterPiste(vue._skin, "sortie")
@@ -1056,6 +1069,8 @@ end
 -- GESTE de toute l'arme pendant la recharge (Gaia inchangé + RGX tactique sec & précis)
 function M.recharge(vue, p)
 	if not vue or vue.type ~= "Sheriff" then return nil end
+	-- (2026-12-10) Hollyquill : son geste, + la bascule et les tours du barillet (2e et 3e valeurs, lues par ClientJeu)
+	if vue.profil == "Hollyquill" and Holly then return Holly.recharge(p) end
 	vue._skin = vue._skin or analyser(vue)
 	local info = vue._skin
 	if info and info.eau then return Eau.recharge(p) end
@@ -1667,7 +1682,33 @@ function M.sonBasique(cle, volume)
 	return true
 end
 
+-- (2026-12-10) BUNDLE HOLLYQUILL (AnimsHollyquill) : son de kill de la série, effet de tir, sons ponctuels
+function M.killHolly(vue, rang, volume)
+	if not Holly then return false end
+	Holly.sonKill(rang, volume)
+	if vue and vue.type == "Sheriff" and vue.profil == "Hollyquill" then
+		vue._skin = vue._skin or analyser(vue)
+		pcall(Holly.kill, vue._skin, rang)
+	end
+	return true
+end
+function M.tirHolly(position, direction, echelle, parent)
+	if Holly then Holly.tir(position, direction, echelle, parent) end
+end
+function M.tirHollyDistant(position, volume, parent)
+	return Holly ~= nil and Holly.tirDistant(position, volume, parent) == true
+end
+function M.sonHolly(cle, volume)
+	return Holly ~= nil and Holly.son(cle, volume) == true
+end
+
 function M.offsets(vue, etat, t)
+	-- (2026-12-10) bundle Hollyquill : Sheriff ET couteau (piquants, ampoules, barillet, grelot...)
+	if vue and vue.profil == "Hollyquill" and Holly then
+		vue._skin = vue._skin or analyser(vue)
+		if vue.type == "Sheriff" then return Holly.offsets(vue._skin, vue, etat, t) end
+		return Holly.offsetsCouteau(vue._skin, vue, etat, t)
+	end
 	if not vue or vue.type ~= "Sheriff" or not etat.centre then return nil end
 	vue._skin = vue._skin or analyser(vue)
 	local info = vue._skin
