@@ -1,0 +1,173 @@
+{
+  "id": "Hollyquill",
+  "nom": "Hollyquill",
+  "modele": "SheriffMesh_Hollyquill",
+  "corps": [
+    190,
+    28,
+    42
+  ],
+  "crosse": [
+    28,
+    108,
+    66
+  ],
+  "detail": [
+    226,
+    172,
+    62
+  ],
+  "accent": [
+    238,
+    246,
+    255
+  ],
+  "epines": [
+    {
+      "nom": "Epines_1",
+      "axe": [
+        0.0072,
+        0.05438,
+        0.04493
+      ],
+      "angle_dresse_deg": 48.0,
+      "angle_max_sans_collision_deg": 56.0
+    },
+    {
+      "nom": "Epines_2",
+      "axe": [
+        -0.0072,
+        0.05438,
+        0.04493
+      ],
+      "angle_dresse_deg": 48.0,
+      "angle_max_sans_collision_deg": 56.0
+    },
+    {
+      "nom": "Epines_3",
+      "axe": [
+        0.00725,
+        0.0491,
+        0.06584
+      ],
+      "angle_dresse_deg": 43.0,
+      "angle_max_sans_collision_deg": 51.0
+    },
+    {
+      "nom": "Epines_4",
+      "axe": [
+        -0.00725,
+        0.0491,
+        0.06584
+      ],
+      "angle_dresse_deg": 46.0,
+      "angle_max_sans_collision_deg": 54.0
+    },
+    {
+      "nom": "Epines_5",
+      "axe": [
+        0.012,
+        0.0359,
+        0.08385
+      ],
+      "angle_dresse_deg": 21.0,
+      "angle_max_sans_collision_deg": 29.0
+    },
+    {
+      "nom": "Epines_6",
+      "axe": [
+        -0.012,
+        0.0359,
+        0.08385
+      ],
+      "angle_dresse_deg": 21.0,
+      "angle_max_sans_collision_deg": 29.0
+    }
+  ],
+  "ampoules": [
+    {
+      "nom": "Ampoule_1",
+      "couleur": [
+        255,
+        54,
+        54
+      ],
+      "position": [
+        0.01209,
+        -0.08137,
+        0.0701
+      ]
+    },
+    {
+      "nom": "Ampoule_2",
+      "couleur": [
+        60,
+        230,
+        110
+      ],
+      "position": [
+        0.01199,
+        -0.10817,
+        0.07002
+      ]
+    },
+    {
+      "nom": "Ampoule_3",
+      "couleur": [
+        255,
+        196,
+        70
+      ],
+      "position": [
+        0.01189,
+        -0.13497,
+        0.06993
+      ]
+    },
+    {
+      "nom": "Ampoule_4",
+      "couleur": [
+        255,
+        54,
+        54
+      ],
+      "position": [
+        0.01179,
+        -0.16177,
+        0.06985
+      ]
+    },
+    {
+      "nom": "Ampoule_5",
+      "couleur": [
+        60,
+        230,
+        110
+      ],
+      "position": [
+        0.01169,
+        -0.18857,
+        0.06977
+      ]
+    },
+    {
+      "nom": "Ampoule_6",
+      "couleur": [
+        255,
+        196,
+        70
+      ],
+      "position": [
+        0.01159,
+        -0.21537,
+        0.06968
+      ]
+    }
+  ],
+  "textures": {
+    "couleur": "Hollyquill_Couleur.png",
+    "metal": "Hollyquill_Metal.png",
+    "rugosite": "Hollyquill_Rugosite.png",
+    "normale": "Hollyquill_Normale.png"
+  }
+}

@@ -1,0 +1,157 @@
+SIX SHOTS — Sheriff « Hollyquill » : triangles, vérification du contrat, crêtes, collisions
+
+=== Sheriff « Hollyquill » : triangles par pièce ===
+   Barillet                   3276
+   Corps_Carcasse             2882
+   Corps_Canon                1248
+   Corps_Houx                 1196
+   Corps_Crosse               1182
+   Corps_Guirlande             846
+   Chien                       800
+   Epines_1                    762
+   Epines_2                    762
+   Epines_5                    550
+   Epines_6                    550
+   Grue                        344
+   Epines_3                    328
+   Epines_4                    328
+   Detente                     224
+   Corps_Etoile                168
+   Barillet_Cartouche_1        148
+   Barillet_Cartouche_2        148
+   Barillet_Cartouche_3        148
+   Barillet_Cartouche_4        148
+   Barillet_Cartouche_5        148
+   Barillet_Cartouche_6        148
+   Ampoule_1                    96
+   Ampoule_2                    96
+   Ampoule_3                    96
+   Ampoule_4                    96
+   Ampoule_5                    96
+   Ampoule_6                    96
+   TOTAL                     16910  (budget 12000-20000)
+
+=== Détail par sous-pièce ===
+   Ampoule_1              Ampoule            96
+   Ampoule_2              Ampoule            96
+   Ampoule_3              Ampoule            96
+   Ampoule_4              Ampoule            96
+   Ampoule_5              Ampoule            96
+   Ampoule_6              Ampoule            96
+   Barillet               Ecailles         1600
+   Barillet               Barillet         1312
+   Barillet               Tete              160
+   Barillet               Ejecteur          132
+   Barillet               Moyeu              36
+   Barillet               Tige               36
+   Barillet_Cartouche_1   Douille_C          80
+   Barillet_Cartouche_1   Pointe             48
+   Barillet_Cartouche_1   Amorce             20
+   Barillet_Cartouche_2   Douille_C          80
+   Barillet_Cartouche_2   Pointe             48
+   Barillet_Cartouche_2   Amorce             20
+   Barillet_Cartouche_3   Douille_C          80
+   Barillet_Cartouche_3   Pointe             48
+   Barillet_Cartouche_3   Amorce             20
+   Barillet_Cartouche_4   Douille_C          80
+   Barillet_Cartouche_4   Pointe             48
+   Barillet_Cartouche_4   Amorce             20
+   Barillet_Cartouche_5   Douille_C          80
+   Barillet_Cartouche_5   Pointe             48
+   Barillet_Cartouche_5   Amorce             20
+   Barillet_Cartouche_6   Douille_C          80
+   Barillet_Cartouche_6   Pointe             48
+   Barillet_Cartouche_6   Amorce             20
+   Chien                  Chien_Crete       492
+   Chien                  Chien             308
+   Corps_Canon            Capsule           480
+   Corps_Canon            Canon             344
+   Corps_Canon            Bague             280
+   Corps_Canon            Cone              124
+   Corps_Canon            Filet              20
+   Corps_Carcasse         Carcasse         1560
+   Corps_Carcasse         Ruban             710
+   Corps_Carcasse         Pontet            284
+   Corps_Carcasse         Loquet            240
+   Corps_Carcasse         Vis                88
+   Corps_Crosse           Crosse            766
+   Corps_Crosse           Culot             168
+   Corps_Crosse           Anneau            140
+   Corps_Crosse           Oeil               64
+   Corps_Crosse           Vis                44
+   Corps_Etoile           Perle_Etoile      100
+   Corps_Etoile           Etoile             40
+   Corps_Etoile           Tige_Etoile        28
+   Corps_Guirlande        Fil               486
+   Corps_Guirlande        Douille           360
+   Corps_Houx             Feuille_A         200
+   Corps_Houx             Feuille_B         200
+   Corps_Houx             Feuille_C         200
+   Corps_Houx             Feuille_D         200
+   Corps_Houx             Baies             168
+   Corps_Houx             Baies_C           168
+   Corps_Houx             Calices            30
+   Corps_Houx             Calices_C          30
+   Detente                Detente           224
+   Epines_1               Crete             714
+   Epines_1               Bouchons           48
+   Epines_2               Crete             714
+   Epines_2               Bouchons           48
+   Epines_3               Crete             328
+   Epines_4               Crete             328
+   Epines_5               Crete             502
+   Epines_5               Bouchons           48
+   Epines_6               Crete             502
+   Epines_6               Bouchons           48
+   Grue                   Grue              252
+   Grue                   Charniere          92
+
+=== verifier_hq(objs, uv=True) (contrat Hollyquill ; budget 12000-20000) ===
+VERIFICATION : 0 erreur(s), 16910 triangles
+
+=== Crêtes : dressé proposé, maxi publié = min(collision, visée ADS), garde au bras du jeu ===
+   Epines_1  basse  gauche axe (+0.0072, 0.0544, 0.0449)  dressé +48.0°  maxi +56.0°  (collision +56.0° : Chien ; limite ADS +56.0°)  bras : garde 17.4 mm, z mini 15.0 mm
+   Epines_2  basse  droite axe (-0.0072, 0.0544, 0.0449)  dressé +48.0°  maxi +56.0°  (collision +56.0° : Chien ; limite ADS +56.0°)  bras : garde 26.2 mm, z mini 15.1 mm
+   Epines_3  milieu gauche axe (+0.0073, 0.0491, 0.0658)  dressé +43.0°  maxi +51.0°  (collision +120.0° : rien jusqu'à 120° ; limite ADS +51.0°)  bras : garde 19.4 mm, z mini 24.4 mm
+   Epines_4  milieu droite axe (-0.0073, 0.0491, 0.0658)  dressé +46.0°  maxi +54.0°  (collision +120.0° : rien jusqu'à 120° ; limite ADS +54.0°)  bras : garde 23.2 mm, z mini 23.3 mm
+   Epines_5  haute  gauche axe (+0.0120, 0.0359, 0.0838)  dressé +21.0°  maxi +29.0°  (collision +120.0° : rien jusqu'à 120° ; limite ADS +29.0°)  bras : garde 43.8 mm, z mini 56.2 mm
+   Epines_6  haute  droite axe (-0.0120, 0.0359, 0.0838)  dressé +21.0°  maxi +29.0°  (collision +120.0° : rien jusqu'à 120° ; limite ADS +29.0°)  bras : garde 51.4 mm, z mini 55.3 mm
+
+=== Crêtes entre elles ===
+  toutes les paires de crêtes, toutes les combinaisons d'angles (-3° .. maxi, pas de 5°) : OK
+
+=== Collisions des pièces animées (arbres BVH, poses du jeu) ===
+  crêtes couchées   chien armé 24°         OK
+  crêtes couchées   chien abattu           OK
+  crêtes couchées   détente tirée 26°      OK
+  crêtes couchées   barillet tourné 0°     OK
+  crêtes couchées   barillet tourné 15°    OK
+  crêtes couchées   barillet tourné 30°    OK
+  crêtes couchées   barillet tourné 45°    OK
+  crêtes couchées   barillet tourné 60°    OK
+  crêtes couchées   ouverture 10°          OK
+  crêtes couchées   ouverture 20°          OK
+  crêtes couchées   ouverture 30°          OK
+  crêtes couchées   ouverture 40°          OK
+  crêtes couchées   ouverture 50°          OK
+  crêtes couchées   ouverture 60°          OK
+  crêtes couchées   ouverture 70°          OK
+  crêtes couchées   ouverture 80°          OK
+  crêtes hérissées  chien armé 24°         OK
+  crêtes hérissées  chien abattu           OK
+  crêtes hérissées  détente tirée 26°      OK
+  crêtes hérissées  barillet tourné 0°     OK
+  crêtes hérissées  barillet tourné 15°    OK
+  crêtes hérissées  barillet tourné 30°    OK
+  crêtes hérissées  barillet tourné 45°    OK
+  crêtes hérissées  barillet tourné 60°    OK
+  crêtes hérissées  ouverture 10°          OK
+  crêtes hérissées  ouverture 20°          OK
+  crêtes hérissées  ouverture 30°          OK
+  crêtes hérissées  ouverture 40°          OK
+  crêtes hérissées  ouverture 50°          OK
+  crêtes hérissées  ouverture 60°          OK
+  crêtes hérissées  ouverture 70°          OK
+  crêtes hérissées  ouverture 80°          OK
+  crêtes hérissées  chien armé, entre elles OK
+  crêtes hérissées  chien abattu, entre elles OK

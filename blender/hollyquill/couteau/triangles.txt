@@ -1,0 +1,35 @@
+Couteau HOLLYQUILL — triangles par pièce (repères exclus)
+
+  Corps_Manche               3194
+  Corps_Garde                2396
+  Corps_Pommeau              1452
+  Grelot                      950
+  Teinte_Lame                 578
+  Corps_Piquants              576
+  Clair_Fil                   349
+  Poli_Biseau                 216
+  Poli_ContreTranchant        155
+  TOTAL                      9866   (budget 5 000-10 000, aucune pièce > 6 000)
+
+Vérifications : 0 erreur(s)
+  · Teinte_Lame centre (0.0, -1.353089, 0.002405) taille (0.058, 1.820161, 0.31804)
+  · base        centre (0.0, -1.353088, 0.002405) taille (0.058, 1.820161, 0.31804)
+  · écarts : centre (0.0, 0.0, 0.0) % de la taille, taille (0.0, 0.0, 0.0) %
+  · pointe de la lame (0.0, -2.3, -0.01578)
+  · manche : diamètre 0.243, longueur 0.880 (de y -0.392 à 0.488)
+  · grelot : balancement libre jusqu'à ±35° (testé de -60 à +60 par pas de 5°) ; contacts : {40: ['Corps_Pommeau'], 45: ['Corps_Pommeau'], 50: ['Corps_Pommeau'], 55: ['Corps_Pommeau'], 60: ['Corps_Pommeau']}
+
+Contrôle sur le FBX exporté (ré-import headless) :
+  Clair_Fil                tris   349  min [-0.029, -2.3, -0.1723]  max [0.029, -0.443, -0.0158]  uv ['UVMap']
+  Corps_Garde              tris  2396  min [-0.0975, -0.547, -0.386]  max [0.0975, -0.387, 0.386]  uv ['UVMap']
+  Corps_Manche             tris  3194  min [-0.1214, -0.392, -0.1214]  max [0.1214, 0.488, 0.1214]  uv ['UVMap']
+  Corps_Piquants           tris   576  min [-0.0263, -1.4693, 0.0708]  max [0.0264, -0.685, 0.1542]  uv ['UVMap']
+  Corps_Pommeau            tris  1452  min [-0.1139, 0.4934, -0.1083]  max [0.1139, 0.8666, 0.1083]  uv ['UVMap']
+  Grelot                   tris   950  min [-0.0624, 0.7624, 0.0133]  max [0.0624, 0.8852, 0.1808]  uv ['UVMap']
+  Marqueur_AxeGrelot       tris    12  min [-0.01, 0.8138, -0.01]  max [0.01, 0.8338, 0.01]  uv []
+  Marqueur_Bout            tris    12  min [-0.01, -2.31, -0.0258]  max [0.01, -2.29, -0.0058]  uv []
+  Marqueur_Haut            tris    12  min [-0.01, -0.01, 0.99]  max [0.01, 0.01, 1.01]  uv []
+  Marqueur_Prise           tris    12  min [-0.01, -0.01, -0.01]  max [0.01, 0.01, 0.01]  uv []
+  Poli_Biseau              tris   216  min [-0.029, -2.3, -0.157]  max [0.029, -0.665, -0.0158]  uv ['UVMap']
+  Poli_ContreTranchant     tris   155  min [-0.0262, -2.3, -0.0261]  max [0.0262, -1.555, 0.1517]  uv ['UVMap']
+  Teinte_Lame              tris   578  min [-0.029, -2.2632, -0.1566]  max [0.029, -0.443, 0.1614]  uv ['UVMap']

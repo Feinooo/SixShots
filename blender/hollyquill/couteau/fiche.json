@@ -1,0 +1,63 @@
+{
+  "id": "Hollyquill",
+  "modele": "KnifeMesh_Hollyquill",
+  "lame": {
+    "centre": [
+      0.0,
+      -1.353089,
+      0.002405
+    ],
+    "taille": [
+      0.058,
+      1.820161,
+      0.31804
+    ]
+  },
+  "lame_base": {
+    "centre": [
+      0.0,
+      -1.353088,
+      0.002405
+    ],
+    "taille": [
+      0.058,
+      1.820161,
+      0.318039
+    ]
+  },
+  "ecart_lame_pct": {
+    "centre_en_pct_de_la_taille": [
+      0.0,
+      0.0001,
+      0.0
+    ],
+    "taille": [
+      0.0,
+      0.0,
+      0.0003
+    ],
+    "max": 0.0003
+  },
+  "grelot": {
+    "axe": [
+      0.0,
+      0.8238,
+      -0.0
+    ],
+    "direction_axe": [
+      1,
+      0,
+      0
+    ],
+    "angle_max_deg": 35,
+    "repos": "pend vers Z+ du modèle (dos de la lame = bas de l'écran en vue FPS)"
+  },
+  "textures": {
+    "couleur": "HollyquillKnife_Couleur.png",
+    "metal": "HollyquillKnife_Metal.png",
+    "rugosite": "HollyquillKnife_Rugosite.png",
+    "normale": "HollyquillKnife_Normale.png"
+  },
+  "unites": "studs = unités Blender du modèle (comme Knife.fbx) ; repère Blender (Roblox = (-x, z, y))",
+  "mesure": "boîtes relevées en ré-important Knife.fbx et Knife_Hollyquill.fbx dans un Blender headless"
+}
