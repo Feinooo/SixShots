@@ -23,7 +23,8 @@ Ambiance : revolver classique en acier, mécanique bien huilée. Recette de chaq
 
 Chaque élément a sa graine : une couche seule (Couche_*.wav) et la même couche dans une piste complète sont identiques
 (seuls la petite réverbération et le mastering de la piste s'ajoutent).
-Moments (s depuis le début de l'action en jeu) : tables TIR, SORTIE, RECH, INSP ci-dessous (changer avec les animations).
+Moments (s depuis le début de l'action en jeu) : tables TIR, SORTIE, RECH, INSP ci-dessous (changer avec les animations) ;
+série de kills 1 -> 5 : table KS (Basique_Kill_1..5).
 """
 import importlib.util, os, sys, wave
 import numpy as np
@@ -457,7 +458,7 @@ def sortie():
 # ---------------- RECHARGE (2,00 s + traîne)
 RECH = {
     "poignet": (0.00, 0.16, 0.30), "deverrou": 0.080, "bascule": (0.09, 0.13), "ouverture": 0.220, "ejection": 0.360,
-    "douilles": 0.55, "cartouches": (0.80, 0.92, 1.04, 1.16), "fermeture": 1.400,
+    "douilles": 0.55, "cartouches": (0.80, 0.90, 1.00, 1.10, 1.20, 1.30), "fermeture": 1.400,   # 6 balles, 1 par chambre
     "cliquets": (1.42, 0.0425, 9), "retour": (1.65, 0.30, 0.40),
 }
 
@@ -474,7 +475,7 @@ def recharge():
     poser(out, ouverture(), R["ouverture"], 0.45)                                     # butée ouverte
     poser(out, ejection(), R["ejection"], 0.42)                                       # SHHK
     poser(out, douilles_sol(), R["douilles"], 0.24)                                   # au sol, plus loin
-    for i, tc in enumerate(R["cartouches"]):                                          # chargeur rapide
+    for i, tc in enumerate(R["cartouches"]):                                          # les 6 balles, une par une
         poser(out, cartouche(1001 + i), tc - CART_PRE, 0.34 - 0.02 * i)
     poser(out, rotation(0.40, 1304), 0.79, 0.025)                                     # le barillet tourne doucement
     poser(out, fermeture(), R["fermeture"], 1.0)                                      # CLAC
@@ -544,6 +545,216 @@ def kill():
     return finir(out, satur=1.3, queue=0.08, piece=(0.6, 0.11, 0.16), g=1402)
 
 
+# ---------------- SÉRIE DE KILLS 1 -> 5 (à partir du 6e kill, le jeu rejoue le 5 un peu plus aigu)
+# Même famille que Basique_Kill (THOCK grave et mat + douille de laiton qui sonne + rebonds) ; chaque palier AJOUTE une
+# pièce du même revolver :
+#   1 : THOCK + douille + 2 rebonds (le kill de base, plus fort)
+#   2 : + une 2e douille, plus claire (« THOCK-tiing ... ting »)
+#   3 : + plus de corps + le chien qu'on réarme au pouce (« tch-tchk » : la couche de la sortie)
+#   4 : + le barillet qu'on fait rouler (6 tics rapides) juste avant l'armement + 4 douilles en cascade
+#   5 : le final : gros impact grave, barillet lancé qui ralentit puis se cale, pluie de 8 douilles, armement final
+# Le laiton monte d'environ 5 % par palier (1,00 -> 1,215 : un peu plus de 3 demi-tons en tout) et s'éclaircit un peu.
+# Même pièce (réverbération), même chaîne de mastering pour les 5 ; seul le volume visé change : RMS des 150 premières
+# ms de -8,2 (palier 1, +3 dB sur Basique_Kill) à -7,0 dBFS (palier 5), crête -1 dBFS.
+KS_HAUTEUR = {1: 1.00, 2: 1.05, 3: 1.10, 4: 1.155, 5: 1.215}
+KS_POIDS = {1: 1.00, 2: 1.05, 3: 1.15, 4: 1.25, 5: 1.40}       # épaisseur et longueur du THOCK
+KS_R150 = {1: -8.2, 2: -7.9, 3: -7.6, 4: -7.3, 5: -7.0}
+KS_DUREE = {1: 0.65, 2: 0.80, 3: 1.00, 4: 1.20, 5: 1.60}
+CLAIRE = 1.19                                                   # 2e douille : un peu plus petite, plus claire
+
+
+def _ralenti(t0, n, dt0, acc):
+    """n instants à partir de t0, l'écart grandit de acc à chaque fois (barillet qui ralentit)."""
+    t, dt, out = t0, dt0, []
+    for _ in range(n):
+        out.append(round(t, 3))
+        t += dt
+        dt *= acc
+    return tuple(out)
+
+
+KS = {   # instants (s depuis le début du fichier) ; rebonds = (instant, hauteur relative, gain) ;
+         # chutes (cascade, pluie) = (instant, hauteur relative, gain, nombre de rebonds)
+    1: {"douille": 0.010, "rebonds": ((0.135, 1.0, 0.30), (0.205, 1.0, 0.15))},
+    2: {"douille": 0.010, "douille2": 0.090,
+        "rebonds": ((0.150, 1.0, 0.24), (0.215, CLAIRE, 0.28), (0.268, CLAIRE, 0.13))},
+    3: {"douille": 0.010, "arme": 0.105, "douille2": 0.200,
+        "rebonds": ((0.290, CLAIRE, 0.28), (0.345, CLAIRE, 0.14), (0.383, CLAIRE, 0.07))},
+    4: {"douille": 0.010, "roule": _ralenti(0.060, 6, 0.030, 1.0), "arme": 0.240,
+        "chutes": ((0.095, 1.12, 0.36, 2), (0.150, 0.95, 0.32, 1), (0.315, 1.25, 0.30, 2), (0.380, 1.04, 0.26, 2))},
+    5: {"douille": 0.010, "roule": _ralenti(0.070, 12, 0.024, 1.12), "index": 0.650, "arme": 0.780,
+        "chutes": ((0.090, 1.10, 0.38, 2), (0.135, 0.93, 0.34, 2), (0.200, 1.24, 0.32, 3), (0.255, 1.02, 0.30, 2),
+                   (0.330, 1.33, 0.28, 2), (0.405, 0.97, 0.26, 3), (0.500, 1.18, 0.24, 2), (0.610, 1.28, 0.22, 1))},
+}
+KS_DRIVE = {}    # gain d'entrée du limiteur trouvé pour chaque palier (dB, pour le contrôle)
+
+
+def modes_plafond(pieces, hauteur, fmax=7000.0):
+    """Les modes d'une pièce, sans ceux qui dépasseraient fmax une fois transposés de hauteur (rien qui siffle)."""
+    fs, decs, amps = pieces
+    k = [i for i, f in enumerate(fs) if f * hauteur <= fmax]
+    return [fs[i] for i in k], [decs[i] for i in k], [amps[i] for i in k]
+
+
+def thock_kill(g, poids=1.0):
+    """Le coup grave et mat du kill (recette de kill(), avec un corps un peu plus long : 70 ms au lieu de 45, c'est
+    lui qui porte le volume) ; poids > 1 : plus épais, plus long, un peu plus grave."""
+    graine(g)
+    d = 0.40 + 0.30 * (poids - 1)
+    out = piste(d)
+    poser(out, etincelle(1200, 8000, 0.0006), 0, 0.35)
+    poser(out, corps(195 / poids ** 0.35, 86 / poids ** 0.2, 0.070 * poids, d), 0, 1.0)
+    poser(out, mat(220, 1500, 0.010 * poids), 0, 0.75)
+    bois = ([418, 697, 1163, 1710], [0.035, 0.024, 0.014, 0.009], [1.0, 0.8, 0.5, 0.3])
+    poser(out, resonance(bois, 0.15 * poids, poids, battement=0.0), 0.0005, 0.45)
+    return norm(out)
+
+
+def douille_kill(g, hauteur=1.0, d=0.6, eclat=0.0, longue=1.0):
+    """La douille de laiton qui sonne (modes de DOUILLE_KILL transposés) + son petit « tic » d'attaque.
+    eclat > 0 : aigus un peu plus présents ; longue > 1 : elle sonne plus longtemps."""
+    graine(g)
+    out = piste(d)
+    poser(out, resonance(modes_plafond(DOUILLE_KILL, hauteur), d, longue, eclat, battement=0.0025, excit=0.0004,
+                         jumeau=0.3, hauteur=hauteur), 0, 1.0)
+    poser(out, etincelle(2500, 8000, 0.0003), 0, 0.5)
+    return norm(out)
+
+
+def rebond_kill(g, hauteur=1.0):
+    """Un petit rebond de douille au sol : la même douille, plus brève, attaque plus marquée (comme dans kill())."""
+    graine(g)
+    d = 0.4
+    out = piste(d)
+    poser(out, resonance(modes_plafond(DOUILLE_KILL, hauteur), d, 0.55, 0.2, battement=0.0025, excit=0.0003,
+                         jumeau=0.3, hauteur=hauteur), 0, 1.0)
+    poser(out, etincelle(2500, 8000, 0.0003), 0, 1.0)
+    return norm(out)
+
+
+def roulement(g, instants, ralenti=0.0, gain_fin=1.0):
+    """Le barillet qu'on fait rouler : un tic de cliquet à chaque instant (la même pièce sur les mêmes dents : le même
+    tic ; ralenti > 0 : un peu plus grave à chaque tic, il ralentit) + le frottement acier contre acier dessous.
+    Posé à instants[0]."""
+    t0 = instants[0]
+    out = piste(instants[-1] - t0 + 0.10)
+    poser(out, rotation(instants[-1] - t0 + 0.02, g, ralenti > 0), 0, 0.10)
+    n = len(instants)
+    for k, t in enumerate(instants):
+        poser(out, cliquet(g + 1, 1.0 - ralenti * k), t - t0, 1.0 + (gain_fin - 1.0) * k / max(n - 1, 1))
+    return out
+
+
+def douilles_kill(g, chutes, hauteur=1.0):
+    """Des douilles qui tombent l'une après l'autre (cascade, pluie) : chacune sonne brièvement (plus courte que la
+    douille principale : des « tink » distincts, pas un carillon), puis rebondit de plus en plus vite et faiblement.
+    Instants absolus (posé à 0)."""
+    graine(g)
+    out = piste(max(c[0] for c in chutes) + 0.5)
+    for t, hr, a, nb in chutes:
+        h = hauteur * hr
+        pieces = modes_plafond(DOUILLE_KILL, h)
+        dt = 0.055
+        for r in range(nb + 1):
+            tin = piste(0.35)
+            poser(tin, resonance(pieces, 0.35, 0.45 if r == 0 else 0.3, 0.2, battement=0.0025, excit=0.0003,
+                                 jumeau=0.3, hauteur=h), 0, 1.0)
+            poser(tin, etincelle(2500, 8000, 0.0003), 0, 0.8)
+            poser(out, tin, t, a)
+            t += dt
+            dt *= 0.6
+            a *= 0.4
+    return out
+
+
+def impact_final(g):
+    """Le gros impact grave du 5e kill, sous le THOCK : coup sourd plus long et plus grave + « chunk » épais. Il gonfle
+    en 8 ms (le THOCK donne l'attaque) : sa masse arrive juste après la crête au lieu de s'y empiler."""
+    graine(g)
+    d = 0.6
+    out = piste(d)
+    poser(out, corps(150, 72, 0.11, d), 0, 1.0)
+    poser(out, mat(140, 1100, 0.025, 0.15, 0.004), 0, 0.5)
+    k = int(0.008 * SR)
+    out[:k] *= np.sin(np.linspace(0, np.pi / 2, k)) ** 2
+    return norm(out)
+
+
+def limiteur(x, plafond=1.0, avance=0.0015, relache=0.040):
+    """Limiteur à anticipation : le gain baisse en douceur JUSTE AVANT chaque crête (1,5 ms) puis remonte lentement
+    (40 ms). Le corps du son se rapproche de sa crête sans écrêter (pas de craquement, contrairement à une saturation
+    poussée)."""
+    L = max(int(avance * SR), 1)
+    a = np.concatenate([np.abs(x), np.zeros(L)])
+    pk = np.lib.stride_tricks.sliding_window_view(a, L + 1).max(axis=1)[:len(x)]
+    cible = np.minimum(1.0, plafond / (pk + 1e-12))
+    k = np.exp(-1.0 / (relache * SR))
+    g = np.empty(len(x))
+    cur = 1.0
+    for i, v in enumerate(cible.tolist()):          # chute immédiate (déjà anticipée), remontée exponentielle
+        cur = v if v < cur else v + (cur - v) * k
+        g[i] = cur
+    g = np.convolve(np.concatenate([np.full(L, g[0]), g, np.full(L, g[-1])]), np.ones(L) / L, mode="same")
+    return x * g[L:L + len(x)]
+
+
+def master_kill(out, r150, n, queue=0.08, satur=1.5):
+    """Mastering commun de la série : même pièce que Basique_Kill (réverbération 0,6 s, graine 1402), puis limiteur
+    et le mastering des pistes (master) ; le gain d'entrée du limiteur est cherché pour atteindre le RMS visé des
+    150 premières ms (crête -1 dBFS)."""
+    graine(1402)
+    out = reverb(out, 0.6, 0.11, 0.16, 300, 7000)
+    x = norm(adoucir(out - np.mean(out)))
+    n150 = int(0.15 * SR)
+
+    def essai(gdb):
+        y = master(limiteur(x * 10 ** (gdb / 20)), -1.0, satur, queue)
+        return y, 20 * np.log10(np.sqrt(np.mean(y[:n150] ** 2)) + 1e-12)
+
+    # balayage par pas de 0,5 dB (au-delà d'un gros écrasement le RMS ne monte plus), puis affinage entre deux pas
+    lo, hi = None, 0.0
+    while hi <= 8.0 and essai(hi)[1] < r150:
+        lo, hi = hi, hi + 0.5
+    if hi > 8.0:
+        hi = 8.0                                     # cible hors d'atteinte sans écraser : on s'arrête à 8 dB
+    elif lo is not None:
+        for _ in range(10):
+            mi = 0.5 * (lo + hi)
+            if essai(mi)[1] < r150:
+                lo = mi
+            else:
+                hi = mi
+    KS_DRIVE[n] = hi
+    return essai(hi)[0]
+
+
+def kill_serie(n):
+    """Kill n (1 à 5) de la série. Graines fixes : chaque élément a la sienne (reproductible)."""
+    K, h, d = KS[n], KS_HAUTEUR[n], KS_DUREE[n]
+    eclat = 0.06 * (n - 1)
+    out = piste(d)
+    poser(out, thock_kill(1411, KS_POIDS[n]), 0, 1.0)                                        # THOCK
+    if n == 5:                                                                               # le final : plus gros
+        poser(out, impact_final(1412), 0, 0.75)
+    poser(out, douille_kill(1421, h, 0.8 + 0.1 * (n - 1), eclat, 1.2 * (1.0 + 0.08 * (n - 1))), K["douille"], 0.65)
+    if "douille2" in K:                                                                      # 2e douille, plus claire
+        poser(out, douille_kill(1422, h * CLAIRE, 0.5, eclat + 0.1), K["douille2"], 0.42)
+    for i, (t, hr, a) in enumerate(K.get("rebonds", ())):
+        poser(out, rebond_kill(1431 + i, h * hr), t, a)
+    if "roule" in K:                                                                         # barillet qui roule
+        if n == 5:
+            poser(out, roulement(1441, K["roule"], 0.012, 0.45), K["roule"][0], 0.26)
+        else:
+            poser(out, roulement(1441, K["roule"], 0.0, 0.85), K["roule"][0], 0.24)
+    if "index" in K:                                                                         # il se cale : « tk »
+        poser(out, index_clic(1451), K["index"], 0.34)
+    if "chutes" in K:                                                                        # douilles qui tombent
+        poser(out, douilles_kill(1461 + n, K["chutes"], h), 0, 1.0)
+    if "arme" in K:                                                                          # le chien réarmé
+        poser(out, chien_arme(), K["arme"], 0.45 if n < 5 else 0.6)
+    return master_kill(out, KS_R150[n], n)
+
+
 # ---------------- couches seules (crête -3 dBFS, sans réverbération : le pilote les place lui-même)
 def couche(f, queue=0.02):
     return lambda: master(f(), -3.0, 0.7, queue)
@@ -556,6 +767,11 @@ SONS = {
     "Basique_Recharge": recharge,
     "Basique_Inspect": inspect,
     "Basique_Kill": kill,
+    "Basique_Kill_1": lambda: kill_serie(1),
+    "Basique_Kill_2": lambda: kill_serie(2),
+    "Basique_Kill_3": lambda: kill_serie(3),
+    "Basique_Kill_4": lambda: kill_serie(4),
+    "Basique_Kill_5": lambda: kill_serie(5),
     "Couche_ChienArme": couche(chien_arme),
     "Couche_ChienAbattu": couche(chien_abattu),
     "Couche_Index": couche(index_clic, 0.01),
@@ -585,17 +801,18 @@ def enveloppe(x, coupure):
     return np.convolve(e, np.ones(k) / k, mode="same")
 
 
-def attaque(x, e, t, avant=0.012, apres=0.020):
+def attaque(x, e, t, avant=0.012, apres=0.020, premiere=True):
     """Instant d'attaque mesuré près de t : la PREMIÈRE forte montée de l'enveloppe (>= 50 % de la plus forte de la
     fenêtre) par rapport aux 3 ms qui précèdent, puis on remonte jusqu'au passage à 30 % de cette montée.
-    Renvoie (instant s, crête locale dBFS)."""
+    premiere=False : la PLUS FORTE montée de la fenêtre (mélanges denses, où ce qui sonne déjà « frémit » autant
+    qu'un petit clic monte : séries de kills). Renvoie (instant s, crête locale dBFS)."""
     L = int(0.003 * SR)
     i0 = max(int((t - avant) * SR), L)
     i1 = min(int((t + apres) * SR), len(e) - 1)
     mins = np.lib.stride_tricks.sliding_window_view(e, L).min(axis=1)
     ks = np.arange(i0, i1)
     monte = e[ks] - mins[ks - L]
-    j = int(np.argmax(monte >= 0.5 * monte.max()))
+    j = int(np.argmax(monte >= 0.5 * monte.max())) if premiere else int(np.argmax(monte))
     while j + 1 < len(ks) and monte[j + 1] > monte[j]:      # sommet de cette montée
         j += 1
     kp = int(ks[j])
@@ -648,6 +865,30 @@ def evenements():
                          ("douille (laiton)", KILL_T["douille"], 3000, 0.006, 0.010),
                          ("rebond 1", KILL_T["rebonds"][0], 3000, 0.006, 0.012),
                          ("rebond 2", KILL_T["rebonds"][1], 3000, 0.004, 0.010)]
+    for n in range(1, 6):
+        K = KS[n]
+        ev = [("thock (grave, mat)" + (" + gros impact grave" if n == 5 else ""), 0.000, None, 0.012, 0.004),
+              ("douille (laiton)", K["douille"], 3000, 0.006, 0.010)]
+        # la suite tombe dans un mélange dense (le laiton sonne encore fort) : plus forte montée de la fenêtre, et
+        # douilles/rebonds écoutés au-dessus de 4,5 kHz (leur « tic » d'attaque, pas les modes du laiton)
+        if "douille2" in K:
+            ev.append(("2e douille (plus claire)", K["douille2"], 4500, 0.006, 0.010, False))
+        if "roule" in K:
+            r = K["roule"]
+            ev.append(("~", "barillet qui roule : %d tics" % len(r), ", ".join(fr(t) for t in r)
+                       + (" (de plus en plus espacés : il ralentit)" if n == 5 else "")))
+            ev.append(("1er tic du barillet", r[0], 3000, 0.006, 0.010, False))
+        if "index" in K:
+            ev.append(("le barillet se cale (« tk »)", K["index"], 2500, 0.006, 0.010, False))
+        if "arme" in K:
+            ev += [("chien réarmé, clic 1", K["arme"], 2000, 0.006, 0.010, False),
+                   ("chien réarmé, clic 2 (le plus fort)", K["arme"] + 0.025, 1500, 0.006, 0.010, False)]
+        for i, (t, hr, a) in enumerate(K.get("rebonds", ())):
+            ev.append(("rebond %d" % (i + 1), t, 4500, 0.006, 0.010, False))
+        if "chutes" in K:
+            ev.append(("~", "%d douilles qui tombent (1er impact de chacune ; puis 1 à 3 rebonds)" % len(K["chutes"]),
+                       ", ".join(fr(c[0]) for c in K["chutes"])))
+        E["Basique_Kill_%d" % n] = ev
     E["Couche_ChienArme"] = [("clic 1", 0.000, 2000, 0.012, 0.015), ("clic 2 (le plus fort)", 0.025, 1500, 0.008, 0.015)]
     E["Couche_ChienAbattu"] = [("chien abattu", 0.000, 1500)]
     E["Couche_Index"] = [("index", 0.000, 2500)]
@@ -670,11 +911,23 @@ DESCRIPTIONS = {
     "Basique_Sortie": "Sortie : frottement cuir/tissu + souffle du demi-tour, l'arme se cale dans la paume, "
                       "armement « tch-tchk ».",
     "Basique_Recharge": "Recharge complète (2,00 s + traîne) : poignet, déverrouillage, ouverture, éjection, douilles "
-                        "au sol, 4 cartouches, CLAC de fermeture, 9 tics de cliquet, retour en joue.",
+                        "au sol, 6 cartouches une par une (une par chambre, toutes les 0,10 s de 0,80 à 1,30 : chaque "
+                        "instant = la balle qui se cale au fond), CLAC de fermeture, 9 tics de cliquet, retour en joue.",
     "Basique_Inspect": "Inspection (4,40 s + traîne) : souffles des gestes, 6 tics du barillet qui ralentit, "
                        "frottement de paume, recalage dans la paume + petit clic.",
     "Basique_Kill": "Kill des 5 skins de base : « THOCK » grave et mat + douille de laiton claire et chaude "
-                    "(frémissement lent) + 2 petits rebonds.",
+                    "(frémissement lent) + 2 petits rebonds. (Ancien son unique, gardé ; la série est Basique_Kill_1..5.)",
+    "Basique_Kill_1": "Série de kills, 1er : « THOCK — tiing … tk tk » : le coup grave et mat + la douille de laiton "
+                      "+ 2 rebonds (Basique_Kill, plus fort et un peu plus plein).",
+    "Basique_Kill_2": "Série, 2e : + une 2e douille, plus petite et plus claire (« THOCK-tiing … ting »), 3 rebonds ; "
+                      "laiton 5 % plus haut.",
+    "Basique_Kill_3": "Série, 3e : THOCK plus épais + le chien qu'on réarme au pouce (« tch-tchk ») + la 2e douille "
+                      "et ses rebonds ; laiton 10 % plus haut.",
+    "Basique_Kill_4": "Série, 4e : THOCK plus lourd + le barillet qu'on fait rouler (6 tics rapides) qui finit sur "
+                      "l'armement + 4 douilles en cascade ; laiton 15 % plus haut.",
+    "Basique_Kill_5": "Série, 5e = le final (le 6e et plus le rejouent un peu plus aigu) : gros impact grave sous le "
+                      "THOCK, barillet lancé qui ralentit (12 tics) puis se cale (« tk »), pluie de 8 douilles, "
+                      "armement final ; laiton 21 % plus haut.",
     "Couche_ChienArme": "Armement du chien : 2 clics à 25 ms, le 2e plus fort (le chien se bloque).",
     "Couche_ChienAbattu": "Chien qui s'abat (tir) : clac sec + carcasse qui sonne ~0,15 s + petite masse grave.",
     "Couche_Index": "Indexation du barillet : « tk » net. À PlaybackSpeed 0,85 = le déverrouillage de la recharge.",
@@ -718,13 +971,18 @@ def ecrire_sons_md():
          "  et l'index à 0,075 dans la traîne du coup, sans que ça claque par-dessus.",
          "- Toutes les pistes complètes ont la même crête (-1 dBFS) mais pas le même « poids » : points de départ",
          "  Vide 0,5 ; Sortie 0,5 ; Recharge 0,6 (crête = le CLAC) ; Inspect 0,45 (crête = la paume, tics de -6 à -11 dBFS) ;",
-         "  Kill : RMS(150 ms) -11,3 dBFS contre -9,8 pour kill_couteau -> même Volume que le couteau, ou x1,2 pour l'égaler.",
+         "  Kill (ancien son unique) : RMS(150 ms) -11,3 dBFS contre -9,8 pour kill_couteau (joué à Volume 1,2).",
+         "- **Série de kills Basique_Kill_1..5** (1er ... 5e kill de la série ; 6e et plus = le 5 rejoué un peu plus aigu) :",
+         "  RMS(150 ms) -8,2 / -7,9 / -7,6 / -7,3 / -7,0 dBFS (le 1er : +3 dB sur l'ancien kill), crête -1 dBFS. La montée",
+         "  est DANS les fichiers -> même Volume pour les 5 (1,2 comme l'ancien kill). Même pièce, même mastering",
+         "  (limiteur à anticipation + saturation douce 1,5) ; laiton transposé de 1,00 / 1,05 / 1,10 / 1,155 / 1,215.",
          "- Pistes calées sur des animations de 0,55 s (sortie), 2,00 s (recharge), 4,40 s (inspection) : si une",
          "  animation est accélérée, régler PlaybackSpeed dans le même rapport (ou rebâtir avec les couches).",
          "- Un PlaybackSpeed au hasard entre 0,97 et 1,03 sur Tir_Meca / Vide évite l'effet « copier-coller » (±2 ms sur l'index).",
          "- **Rebâtir une piste avec les couches** (gains utilisés AVANT mastering, en dB par rapport au coup le plus fort) :",
-         "  Recharge : Fermeture 0 ; Ouverture -6,9 ; Ejection -7,5 ; Cartouche -9,4 / -9,9 / -10,5 / -11,1 (poser chaque",
-         "  fichier 30 ms AVANT l'instant : son choc est à 0,030) ; déverrouillage = Index à PlaybackSpeed 0,85, -11,1 ;",
+         "  Recharge : Fermeture 0 ; Ouverture -6,9 ; Ejection -7,5 ; Cartouche -9,4 / -9,9 / -10,5 / -11,1 / -11,7 / -12,4",
+         "  (6 balles, chocs à 0,80 / 0,90 / 1,00 / 1,10 / 1,20 / 1,30 ; poser chaque fichier 30 ms AVANT l'instant : son",
+         "  choc est à 0,030) ; déverrouillage = Index à PlaybackSpeed 0,85, -11,1 ;",
          "  DouillesSol -12,4 (1er tintement à 0,000 -> poser à 0,55) ; Cliquet -14 (x9, tous les 42,5 ms dès 1,420) ;",
          "  Souffle -13 / -14. Inspect : Paume 0 ; tics (Cliquet) -4,2 puis -5,3 / -6,6 / -7,7 / -8,9 / -10,2 ; clic (Index)",
          "  -6,9 ; Souffle ≈ -11,5. Sortie : ChienArme 0 (posé à 0,385 : clics à 0,385 et 0,410) ; Paume -6 ; Souffle -10,5.",
@@ -772,7 +1030,8 @@ if __name__ == "__main__":
         c, r, r150 = ws.stats(x)
         hf, centre = diagnostic(x)
         print("%-20s %.2f s  crête %.1f dBFS  RMS %.1f dBFS  RMS(150 ms) %.1f dBFS  >8 kHz %.2f %%  centre %4.0f Hz"
-              % (nom, len(x) / SR, c, r, r150, hf, centre))
+              % (nom, len(x) / SR, c, r, r150, hf, centre)
+              + ("  limiteur %.1f dB" % KS_DRIVE[int(nom[-1])] if nom.startswith("Basique_Kill_") else ""))
     if "Couche_DouillesSol" not in noms and "Basique_Recharge" not in noms:
         douilles_sol()          # remplit DOUILLES_T pour SONS.md (même graine : mêmes instants)
     for nom, lib, t, tm in ecrire_sons_md():

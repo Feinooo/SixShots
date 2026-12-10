@@ -66,6 +66,10 @@ BUDGET = (4000, 8500)                            # triangles, arme entière (rep
 
 # Noms de pièces
 OBLIGATOIRES = ("Barillet", "Barillet_Cartouches", "Grue", "Chien", "Detente")
+# Dans le FBX livré, « Barillet_Cartouches » est remplacé par 6 objets (séparés automatiquement par exporter_fbx,
+# voir separer_cartouches.py) ; avant l'export, l'objet unique OU les 6 sont acceptés.
+CARTOUCHES = tuple("Barillet_Cartouche_%d" % i for i in range(1, 7))
+SEPARER = os.path.join(RACINE, "skins_basiques", "separer_cartouches.py")
 PREFIXE_FIXE = "Corps_"                          # toutes les pièces fixes : Corps_Carcasse, Corps_Canon, Corps_Crosse...
 # sous-chaînes interdites (déclenchent une détection d'un autre skin, une couleur forcée ou un effet du client)
 INTERDITS = ("Aile", "Shroud", "Wing", "Crystal", "Reservoir", "Eau_", "Neon", "Verre", "Teinte", "Reflet", "Eclat",
@@ -234,8 +238,12 @@ def verifier(objs, uv=False):
     err = []
     pieces = {b: o for b, o in objs.items() if o.type == "MESH" and not b.startswith("Marqueur")}
     for b in OBLIGATOIRES:
+        if b == "Barillet_Cartouches" and all(c in pieces for c in CARTOUCHES):
+            continue
         if b not in pieces:
             err.append("pièce obligatoire absente : " + b)
+    if any(c in pieces for c in CARTOUCHES) and not all(c in pieces for c in CARTOUCHES):
+        err.append("cartouches séparées : il faut les 6 objets Barillet_Cartouche_1..6")
     for b in pieces:
         if not (b in OBLIGATOIRES or b.startswith(PREFIXE_FIXE) or b.startswith("Barillet_") or b.startswith("Grue_")
                 or b.startswith("Chien_") or b.startswith("Detente_")):
@@ -491,6 +499,13 @@ def exporter_fbx(objs, fichier):
         if o is not None:
             o.select_set(False)
     liste = [o for b, o in objs.items() if o.type == "MESH"]
+    # les 6 cartouches doivent être 6 objets séparés (le jeu en cache une à chaque tir) : séparation automatique
+    neuves = []
+    if "Barillet_Cartouches" in objs and not any(c in objs for c in CARTOUCHES):
+        G = {"__name__": "separer_cartouches"}
+        exec(compile(open(SEPARER, encoding="utf-8").read(), SEPARER, "exec"), G)
+        neuves = G["separer"](list(objs.values()))
+        liste = [o for o in liste if o is not objs["Barillet_Cartouches"]] + neuves
     for o in liste:
         o.hide_set(False) if EN_DIRECT else None
         o.select_set(True)
@@ -502,4 +517,8 @@ def exporter_fbx(objs, fichier):
     for o in liste:
         if base(o.name).startswith("Marqueur") and EN_DIRECT:
             o.hide_set(True)
+    for o in neuves:                                  # objets temporaires : la scène reste comme avant
+        me = o.data
+        bpy.data.objects.remove(o, do_unlink=True)
+        bpy.data.meshes.remove(me)
     return fichier
