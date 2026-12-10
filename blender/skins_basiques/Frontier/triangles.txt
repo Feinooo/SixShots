@@ -1,0 +1,22 @@
+SIX SHOTS — Sheriff Frontier : triangles par pièce (B["compter"])
+   Corps_Carcasse             2728
+   Barillet                   1647
+   Corps_Crosse               1160
+   Corps_Canon                1068
+   Chien                       536
+   Barillet_Cartouches         480
+   Grue                        224
+   Detente                     124
+   TOTAL                      7967  (budget 4000-8500)
+
+B["verifier"] :
+VERIFICATION : 0 erreur(s), 7967 triangles
+
+COLLISIONS (paires de triangles qui se traversent, 0 = propre) :
+  repos (chien armé)                 chien 0 | détente 0 | barillet+grue 0
+  tir (chien abattu, détente tirée)  chien 0 | détente 0 | barillet+grue 0
+  barillet tourné de 30°             chien 0 | détente 0 | barillet+grue 0
+  barillet ouvert 80°                chien 0 | détente 0 | barillet+grue 0
+  ouverture 20°                      chien 0 | détente 0 | barillet+grue 0
+  ouverture 45°                      chien 0 | détente 0 | barillet+grue 0
+  chien à mi-course                  chien 0 | détente 0 | barillet+grue 0

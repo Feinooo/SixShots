@@ -1,0 +1,38 @@
+{
+  "id": "Tactical",
+  "nom": "Tactical",
+  "prix": 1000,
+  "niveau": 5,
+  "famille": "Tactical",
+  "profil": "Basique",
+  "finisher": "Ragdoll",
+  "modele": "SheriffMesh_Tactical",
+  "corps": [
+    64,
+    66,
+    70
+  ],
+  "matCorps": "SmoothPlastic",
+  "crosse": [
+    160,
+    128,
+    88
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    160,
+    128,
+    88
+  ],
+  "accent": [
+    160,
+    128,
+    88
+  ],
+  "textures": {
+    "couleur": "Tactical_Couleur.png",
+    "metal": "Tactical_Metal.png",
+    "rugosite": "Tactical_Rugosite.png",
+    "normale": "Tactical_Normale.png"
+  }
+}

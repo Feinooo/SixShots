@@ -1,0 +1,9 @@
+# Frontier — compte rendu (skin de base n° 2, prix proposé 250, niveau 2)
+
+1. **Intention** : l'Ouest au premier regard, avec la chaleur du laiton et du noyer contre l'acier patiné bleu-gris.
+2. **Silhouette** : long canon rond sur une petite rampe, avec un guidon lame de 3 mm (laiton, pointe ivoire) ; logement d'éjecteur fermé relié au canon par une nervure, et tige courte qui sort libre à gauche ; dessus de carcasse rond et montant, cran en fente ; grand chien dont la crête striée monte à 26° ; barillet lisse avec une gorge ; crosse « manche de charrue ».
+3. **Matériaux** : acier bleu-gris (base ≥ 84/255) ; carcasse jaspé discret ; chien et haut du dos de poignée en acier bleui sombre et satiné ; laiton adouci vers (170, 135, 70) pour le pontet et le bas de la poignée ; noyer satiné à veine droite ondulée ; vis apparentes.
+4. **Corrigé à l'autocritique** : 13 328 → ~7 900 triangles ; collisions du chien et de la grue ; guidon qui faisait aileron (canon remonté, rampe) ; noyer en « rayures de tigre » ; découpes de la carcasse passées une par une.
+5. **Corrigé après l'essai en jeu** : en visée, la crête faisait un bloc clair dans la fente (elle est remodelée : armée, son dessus est horizontal et ne se voit plus que par la tranche ; sommet abattu à 0,0850, armé à 0,0752, ≥ 2,3 mm sous le fond du cran) ; le dos de poignée faisait un gros bloc jaune (le haut est passé en acier) ; pointe du guidon 0,9 mm au-dessus de Marqueur_Visee.
+6. **Triangles** : 7 967 — Corps_Carcasse 2 728, Barillet 1 647, Corps_Crosse 1 160, Corps_Canon 1 068, Chien 536, Barillet_Cartouches 480, Grue 224, Detente 124. 0 collision dans les 7 poses testées. Contrôle de la visée : rendus/loupe_ads.png.
+7. **À surveiller en jeu** : Marqueur_Visee est à Z 0,0888 et Marqueur_Bout à Z 0,0645 (les deux dans la tolérance de ±6 mm) ; la pointe du guidon reste petite à 2,7 studs (3 mm de large).

@@ -1,0 +1,12 @@
+Sheriff « Tactical » — triangles par pièce (B["compter"])
+   Barillet                   2332
+   Corps_Carcasse             1484
+   Corps_Canon                1040
+   Barillet_Cartouches         936
+   Corps_Crosse                684
+   Chien                       236
+   Grue                        220
+   Detente                      88
+   TOTAL                      7020  (budget 4000-8500)
+
+B["verifier"] : VERIFICATION : 0 erreur(s), 7020 triangles

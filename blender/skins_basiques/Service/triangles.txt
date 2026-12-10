@@ -1,0 +1,38 @@
+=== Sheriff « Service » : triangles par pièce (B["compter"]) ===
+   Corps_Carcasse             2252
+   Barillet                   1980
+   Corps_Canon                 908
+   Chien                       800
+   Corps_Crosse                758
+   Barillet_Cartouches         600
+   Detente                     388
+   Grue                        344
+   TOTAL                      8030  (budget 4000-8500)
+
+=== Détail par sous-pièce ===
+   Barillet               Barillet         1700
+   Barillet               Etoile            116
+   Barillet               Tete               92
+   Barillet               Moyeu              36
+   Barillet               Tige               36
+   Barillet_Cartouches    Culots            264
+   Barillet_Cartouches    Amorces           168
+   Barillet_Cartouches    Balles            168
+   Chien                  Chien_Crete       492
+   Chien                  Chien             308
+   Corps_Canon            Canon             408
+   Corps_Canon            Guidon            204
+   Corps_Canon            Tenon             172
+   Corps_Canon            Cone              124
+   Corps_Carcasse         Carcasse         1544
+   Corps_Carcasse         Pontet            412
+   Corps_Carcasse         Loquet            164
+   Corps_Carcasse         Vis               132
+   Corps_Crosse           Crosse            638
+   Corps_Crosse           Rosace            120
+   Detente                Detente           388
+   Grue                   Grue              252
+   Grue                   Charniere          92
+
+=== B["verifier"](objs, uv=True) ===
+VERIFICATION : 0 erreur(s), 8030 triangles

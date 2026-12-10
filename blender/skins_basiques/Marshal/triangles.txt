@@ -1,0 +1,34 @@
+SIX SHOTS — skin de base « Marshal » : compte de triangles et vérification
+
+Triangles par pièce (B["compter"]) :
+   Barillet                   2256
+   Corps_Carcasse             1756
+   Corps_Crosse               1396
+   Barillet_Cartouches         744
+   Corps_Canon                 408
+   Chien                       340
+   Grue                        300
+   Detente                     136
+   TOTAL                      7336  (budget 4000-8500)
+
+Vérification du contrat (B["verifier"]) :
+VERIFICATION : 0 erreur(s), 7336 triangles
+
+Collisions des pièces animées (contrôle maison, arbres BVH, poses du jeu) :
+  chien armé 24°         OK
+  chien abattu           OK
+  détente au repos       OK
+  détente tirée 26°      OK
+  barillet tourné 0°     OK
+  barillet tourné 15°    OK
+  barillet tourné 30°    OK
+  barillet tourné 45°    OK
+  barillet tourné 60°    OK
+  ouverture 10°          OK
+  ouverture 20°          OK
+  ouverture 30°          OK
+  ouverture 40°          OK
+  ouverture 50°          OK
+  ouverture 60°          OK
+  ouverture 70°          OK
+  ouverture 80°          OK

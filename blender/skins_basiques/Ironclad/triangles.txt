@@ -1,0 +1,22 @@
+TRIANGLES PAR PIÈCE (B['compter'])
+   Corps_Canon                1784
+   Corps_Carcasse             1672
+   Barillet                   1560
+   Corps_Crosse               1004
+   Barillet_Cartouches         648
+   Chien                       308
+   Grue                        216
+   Detente                     216
+   TOTAL                      7408  (budget 4000-8500)
+
+VÉRIFICATION DU CONTRAT (B['verifier'])
+VERIFICATION : 0 erreur(s), 7408 triangles
+
+COLLISIONS DANS LES POSES DU JEU (pièces animées x pièces fixes, BVH)
+  repos (chien armé)     aucune collision
+  abattu                 aucune collision
+  tir (détente tirée)    aucune collision
+  barillet 30°           aucune collision
+  ouverture 20°          aucune collision
+  ouverture 45°          aucune collision
+  ouvert 80°             aucune collision

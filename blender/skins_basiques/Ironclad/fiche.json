@@ -1,0 +1,38 @@
+{
+  "id": "Ironclad",
+  "nom": "Ironclad",
+  "prix": 700,
+  "niveau": 4,
+  "famille": "Ironclad",
+  "profil": "Basique",
+  "finisher": "Ragdoll",
+  "modele": "SheriffMesh_Ironclad",
+  "corps": [
+    172,
+    175,
+    180
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    50,
+    50,
+    53
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    58,
+    60,
+    64
+  ],
+  "accent": [
+    178,
+    181,
+    186
+  ],
+  "textures": {
+    "couleur": "Ironclad_Couleur.png",
+    "metal": "Ironclad_Metal.png",
+    "rugosite": "Ironclad_Rugosite.png",
+    "normale": "Ironclad_Normale.png"
+  }
+}

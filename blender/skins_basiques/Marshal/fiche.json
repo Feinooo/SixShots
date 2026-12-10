@@ -1,0 +1,38 @@
+{
+  "id": "Marshal",
+  "nom": "Marshal",
+  "prix": 450,
+  "niveau": 3,
+  "famille": "Marshal",
+  "profil": "Basique",
+  "finisher": "Ragdoll",
+  "modele": "SheriffMesh_Marshal",
+  "corps": [
+    88,
+    82,
+    92
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    60,
+    38,
+    33
+  ],
+  "matCrosse": "Wood",
+  "detail": [
+    198,
+    158,
+    86
+  ],
+  "accent": [
+    198,
+    158,
+    86
+  ],
+  "textures": {
+    "couleur": "Marshal_Couleur.png",
+    "metal": "Marshal_Metal.png",
+    "rugosite": "Marshal_Rugosite.png",
+    "normale": "Marshal_Normale.png"
+  }
+}

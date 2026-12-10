@@ -1,0 +1,38 @@
+{
+  "id": "Service",
+  "nom": "Service",
+  "prix": 0,
+  "niveau": 1,
+  "famille": "Service",
+  "profil": "Basique",
+  "finisher": "Ragdoll",
+  "modele": "SheriffMesh_Service",
+  "corps": [
+    78,
+    88,
+    108
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    50,
+    51,
+    55
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    128,
+    131,
+    138
+  ],
+  "accent": [
+    156,
+    162,
+    172
+  ],
+  "textures": {
+    "couleur": "Service_Couleur.png",
+    "metal": "Service_Metal.png",
+    "rugosite": "Service_Rugosite.png",
+    "normale": "Service_Normale.png"
+  }
+}

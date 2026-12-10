@@ -1,0 +1,38 @@
+{
+  "id": "Frontier",
+  "nom": "Frontier",
+  "prix": 250,
+  "niveau": 2,
+  "famille": "Frontier",
+  "profil": "Basique",
+  "finisher": "Ragdoll",
+  "modele": "SheriffMesh_Frontier",
+  "corps": [
+    96,
+    106,
+    122
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    112,
+    64,
+    32
+  ],
+  "matCrosse": "Wood",
+  "detail": [
+    170,
+    135,
+    70
+  ],
+  "accent": [
+    170,
+    135,
+    70
+  ],
+  "textures": {
+    "couleur": "Frontier_Couleur.png",
+    "metal": "Frontier_Metal.png",
+    "rugosite": "Frontier_Rugosite.png",
+    "normale": "Frontier_Normale.png"
+  }
+}
