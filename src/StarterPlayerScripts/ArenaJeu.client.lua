@@ -3110,32 +3110,45 @@ local function copieTeteBot(nom, persoJoueur)
 	local tete = perso and perso:FindFirstChild("Head")
 	if not (tete and tete:IsA("BasePart")) then return nil end
 	-- (2026-12-10, le user : « la tête DE FACE avec le corps qui se prolonge vers le bas », portrait buste façon Arène)
-	-- tête + cou + épaules + haut du torse et des bras, en POSE DE REPOS reconstruite (le perso peut être en train de
-	-- courir ou de viser) : nos persos n'ont aucun Motor6D (AnimationConstraint + BallSocketConstraint), mais chaque
-	-- articulation a une paire de repères « ...RigAttachment » qui coïncident au repos (comme FinisherCouteau)
+	-- POSE DE REPOS reconstruite (le perso peut être en train de courir ou de viser) : nos persos n'ont aucun Motor6D
+	-- (AnimationConstraint + BallSocketConstraint), mais chaque articulation a une paire de repères « ...RigAttachment »
+	-- qui coïncident au repos (comme FinisherCouteau).
+	-- (2026-12-10, skins de base) TOUT le corps est copié (de proche en proche par les RigAttachment), même ce qui sort
+	-- du cadre : les vêtements 3D (WrapLayer : vestes, pulls...) s'appuient sur les cages (WrapTarget) de tout le haut
+	-- du corps ; on les garde maintenant (ils s'affichent dans le ViewportFrame, vérifié en Play avec une veste en cuir)
 	local torse = perso:FindFirstChild("UpperTorso") or perso:FindFirstChild("Torso")
 	local repos = {} -- [pièce d'origine] = CFrame de repos (torse droit à l'origine)
 	local function repere(p, n)
 		local a = p and p:FindFirstChild(n)
 		return (a and a:IsA("Attachment")) and a or nil
 	end
-	local function joindre(p0, p1, n)
-		local a0, a1 = repere(p0, n), repere(p1, n)
-		if repos[p0] and a0 and a1 then
-			repos[p1] = repos[p0] * a0.CFrame * a1.CFrame:Inverse()
-		else
-			repos[p1] = repos[p0] * p0.CFrame:ToObjectSpace(p1.CFrame) -- secours : pose du moment
-		end
-	end
 	if torse and torse:IsA("BasePart") then
 		repos[torse] = CFrame.new()
-		joindre(torse, tete, "NeckRigAttachment")
-		for _, n in ipairs({ "LeftUpperArm", "RightUpperArm", "Left Arm", "Right Arm" }) do
-			local bras = perso:FindFirstChild(n)
-			if bras and bras:IsA("BasePart") then
-				joindre(torse, bras, (string.sub(n, 1, 4) == "Left" and "Left" or "Right") .. "ShoulderRigAttachment")
+		local corps = {}
+		for _, o in ipairs(perso:GetChildren()) do
+			if o:IsA("BasePart") and o.Name ~= "HumanoidRootPart" then table.insert(corps, o) end
+		end
+		local avance = true
+		while avance do
+			avance = false
+			for _, p0 in ipairs(corps) do
+				if repos[p0] then
+					for _, a0 in ipairs(p0:GetChildren()) do
+						if a0:IsA("Attachment") and string.sub(a0.Name, -13) == "RigAttachment" then
+							for _, p1 in ipairs(corps) do
+								local a1 = not repos[p1] and repere(p1, a0.Name)
+								if a1 then
+									repos[p1] = repos[p0] * a0.CFrame * a1.CFrame:Inverse()
+									avance = true
+								end
+							end
+						end
+					end
+				end
 			end
 		end
+		-- (secours : une tête sans repère de cou garde la pose du moment)
+		if not repos[tete] then repos[tete] = torse.CFrame:ToObjectSpace(tete.CFrame) end
 	else
 		repos[tete] = CFrame.new()
 	end
@@ -3147,7 +3160,7 @@ local function copieTeteBot(nom, persoJoueur)
 		local ok, c = pcall(function() return p:Clone() end)
 		if not ok or not c then return nil end
 		for _, d in ipairs(c:GetDescendants()) do
-			if d:IsA("JointInstance") or d:IsA("Constraint") or d:IsA("WeldConstraint") or d:IsA("LayerCollector") or d:IsA("Highlight") then d:Destroy() end
+			if d:IsA("JointInstance") or d:IsA("Constraint") or d:IsA("WeldConstraint") or d:IsA("Highlight") then d:Destroy() end
 		end
 		c.Anchored = true
 		c.CanCollide = false
@@ -3160,9 +3173,10 @@ local function copieTeteBot(nom, persoJoueur)
 		local c = copier(p, cf)
 		if c and p ~= tete then c.Transparency = 0 end -- (notre perso est caché en 1re personne)
 	end
-	-- vêtements classiques (chemise, t-shirt) : il faut un Humanoid (invisible) pour que Roblox les plaque sur les pièces
+	-- vêtements classiques (chemise, t-shirt, pantalon) : il faut un Humanoid (invisible) pour que Roblox les plaque sur
+	-- les pièces
 	for _, v in ipairs(perso:GetChildren()) do
-		if v:IsA("Shirt") or v:IsA("ShirtGraphic") or v:IsA("BodyColors") then pcall(function() v:Clone().Parent = m end) end
+		if v:IsA("Clothing") or v:IsA("ShirtGraphic") or v:IsA("BodyColors") then pcall(function() v:Clone().Parent = m end) end
 	end
 	pcall(function()
 		local hum = Instance.new("Humanoid")
@@ -3183,12 +3197,11 @@ local function copieTeteBot(nom, persoJoueur)
 			visage.Parent = copie
 		end
 	end
-	-- accessoires accrochés aux pièces copiées (cheveux, chapeaux, lunettes, colliers, épaulettes...), posés eux aussi au
-	-- repos : leur repère coïncide avec celui du même nom sur la pièce. Les vêtements 3D (WrapLayer) ne se déforment pas
-	-- dans un ViewportFrame : on ne les copie pas (on voit la chemise classique / le corps dessous)
+	-- accessoires accrochés aux pièces copiées (cheveux, chapeaux, lunettes, colliers, épaulettes...) ET vêtements 3D
+	-- (WrapLayer, 2026-12-10), posés eux aussi au repos : leur repère coïncide avec celui du même nom sur la pièce
 	for _, acc in ipairs(perso:GetChildren()) do
 		local h = acc:IsA("Accessory") and acc:FindFirstChild("Handle")
-		if h and h:IsA("BasePart") and not h:FindFirstChildWhichIsA("WrapLayer") then
+		if h and h:IsA("BasePart") then
 			for _, a in ipairs(h:GetChildren()) do
 				if a:IsA("Attachment") then
 					local pose = nil
@@ -3221,12 +3234,13 @@ local function vueTeteBot(parent, modeleTete)
 	local h = modeleTete:GetAttribute("TailleTete") or 1.2
 	local cam = Instance.new("Camera")
 	cam.FieldOfView = 30
-	-- (2026-12-10) BUSTE DE FACE, cadré sur la taille de la TÊTE (jamais sur les chapeaux : un grand chapeau est coupé
-	-- en haut, l'échelle ne bouge pas) : même échelle, même axe et même coupe pour tout le monde. La tête occupe 46 %
-	-- de la hauteur : haut du crâne à 11 % sous le haut de la tuile, menton à 57 % ; le cou, les épaules et le haut du
-	-- torse sortent par le bas. Caméra droite face au visage (0°), à la hauteur du centre du cadre.
-	local hauteur = h / 0.46
-	local centre = Vector3.new(0, -(0.5 - 0.34) * hauteur, 0)
+	-- (2026-12-10) PORTRAIT TÊTE + HAUT DES ÉPAULES, cadré sur la taille de la TÊTE (jamais sur les chapeaux : un grand
+	-- chapeau est coupé en haut, l'échelle ne bouge pas) : même échelle, même axe, même lumière et même coupe pour tout
+	-- le monde. La tête occupe 60 % de la hauteur : haut du crâne à 8 % sous le haut de la tuile, menton à 68 % ; le cou
+	-- et le haut des épaules sortent par le bas, coupés juste sous les épaules. Caméra droite face au visage (0°).
+	-- (avant, même jour : buste, tête à 46 % et haut du torse visible)
+	local hauteur = h / 0.6
+	local centre = Vector3.new(0, -(0.5 - 0.38) * hauteur, 0)
 	local d = (hauteur / 2) / math.tan(math.rad(cam.FieldOfView / 2))
 	cam.CFrame = CFrame.lookAt(centre + Vector3.new(0, 0, -d), centre)
 	cam.Parent = vp
