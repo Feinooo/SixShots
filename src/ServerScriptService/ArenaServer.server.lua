@@ -4178,6 +4178,17 @@ pcall(function()
 	end
 end)
 
+-- (2026-12-10) groupe « ragdoll » : la COPIE du corps que le finisher « Ragdoll » fait tomber chez chaque client
+-- (ReplicatedStorage.FinisherRagdoll) touche le décor, mais ni les persos, ni les rayons des tirs, ni lui-même.
+pcall(function()
+	PhysicsService:RegisterCollisionGroup("ArenaRagdoll")
+	for _, g in ipairs({ "ArenaRagdoll", "ArenaPersos", "ArenaRayonTir", GROUPE_FANTOME }) do
+		PhysicsService:CollisionGroupSetCollidable("ArenaRagdoll", g, false)
+	end
+	PhysicsService:CollisionGroupSetCollidable("ArenaRagdoll", "Default", true)
+	PhysicsService:CollisionGroupSetCollidable("ArenaRagdoll", "ArenaGrillage", true)
+end)
+
 -- 2026-12-09 (demande du user : « un finisher à CHAQUE élimination, court, style RGX, qui ne bloque jamais ») : tout
 -- kill d'un JOUEUR (Sheriff OU couteau) a son finisher, selon le skin de son Sheriff : Gaia (ailes « Wing_Left ») =
 -- floraison de cristal (inchangée), sinon « RGX » = désintégration numérique à la couleur du skin (~0,85 s).
@@ -4199,8 +4210,13 @@ local function lancerFinisher(fiche)
 			outil = sac and sac:FindFirstChild("Sheriff")
 		end
 		if not outil then return end
+		-- (2026-12-10) d'abord le finisher écrit dans la fiche du skin (attribut « Finisher » de l'outil, ex. « Ragdoll »
+		-- pour les skins simples) ; sinon l'ancienne détection par les pièces du modèle :
 		-- (Water Gun = l'arme a un réservoir « Reservoir_Verre_G » : finisher « Eau », bulle d'eau qui éclate)
-		nom = outil:FindFirstChild("Wing_Left", true) and "Gaia" or (outil:FindFirstChild("Reservoir_Verre_G", true) and "Eau") or "RGX"
+		nom = outil:GetAttribute("Finisher")
+		if type(nom) ~= "string" or nom == "" then
+			nom = outil:FindFirstChild("Wing_Left", true) and "Gaia" or (outil:FindFirstChild("Reservoir_Verre_G", true) and "Eau") or "RGX"
+		end
 		couleur = outil:GetAttribute("AccentRGX")
 	end
 	local modele = fiche.modele
@@ -4217,8 +4233,9 @@ local function lancerFinisher(fiche)
 	end
 	local hrpT = tueur.modele and tueur.modele:FindFirstChild("HumanoidRootPart")
 	-- (8e valeur : la série de kills du tueur, CE kill compris -> finisher spécial du Water Gun à partir de 5)
+	-- (9e valeur, 2026-12-10 : l'arme du coup, "Sheriff" / "Knife" / "Baril" : le ragdoll pousse depuis le baril)
 	R.Finisher:FireAllClients(nom, modele, att.point, hrpT and hrpT.Position or nil, att.tete == true,
-		typeof(couleur) == "Color3" and couleur or nil, tueur.joueur, (tueur.serie or 0) + 1)
+		typeof(couleur) == "Color3" and couleur or nil, tueur.joueur, (tueur.serie or 0) + 1, att.arme)
 	return nom
 end
 

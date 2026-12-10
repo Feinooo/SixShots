@@ -19,6 +19,8 @@
 	« RGX » (tous les autres Sheriff) = DÉSINTÉGRATION NUMÉRIQUE « prestige », ~2,6 s en 5 temps : voir la section « RGX ».
 	« COUTEAU » (2026-12-09, TOUS les couteaux) = RAGDOLL FIGÉ PUIS COUPE HORIZONTALE (1,7 s) : module
 	  ReplicatedStorage.FinisherCouteau ; chez le tueur, ArenaJeu joue la coupe (GESTES.coupFinisher).
+	« RAGDOLL » (2026-12-10, skins simples : champ `finisher` de la table SKINS -> attribut « Finisher » de l'outil) =
+	  vrai ragdoll physique sur une copie du corps (~2,4 s) : module ReplicatedStorage.FinisherRagdoll.
 	(2026-12-09 : un finisher à CHAQUE kill d'un joueur, au Sheriff, au couteau ou au baril.)
 ]]
 
@@ -1344,21 +1346,47 @@ local function demarrerCouteau(modele, impact, posTueur)
 end
 
 ---------------------------------------------------------------------------
+-- « RAGDOLL » (2026-12-10) : le finisher des SKINS SIMPLES (champ `finisher = "Ragdoll"` de la table SKINS du
+-- serveur) : vrai ragdoll physique sur une copie du corps, module ReplicatedStorage.FinisherRagdoll
+---------------------------------------------------------------------------
+local RAGDOLL = { module = nil, CACHE = 0.1 }
+task.defer(function()
+	local m = ReplicatedStorage:WaitForChild("FinisherRagdoll", 15)
+	local ok, r = pcall(function() return m and require(m) end)
+	if RAGDOLL.module == nil and ok and r then RAGDOLL.module = r end
+end)
+local function demarrerRagdoll(modele, impact, posTueur, tete, couleur, tueur, serie, arme)
+	if RAGDOLL.module == nil then
+		local m = ReplicatedStorage:FindFirstChild("FinisherRagdoll")
+		local ok, r = pcall(function() return m and require(m) end)
+		RAGDOLL.module = (ok and r) or false
+	end
+	local f = RAGDOLL.module and RAGDOLL.module.demarrer(modele, impact, posTueur, tete, couleur, arme, dossierEffets, #actifs, tueur)
+	if f then
+		table.insert(actifs, f)
+	else
+		task.delay(RAGDOLL.CACHE, function() cacherCorps(modele) end)
+	end
+end
+
+---------------------------------------------------------------------------
 -- RÉCEPTION + BOUCLE
 ---------------------------------------------------------------------------
-remote.OnClientEvent:Connect(function(nom, modele, impact, posTueur, tete, couleur, tueur, serie)
-	if (nom ~= "Gaia" and nom ~= "RGX" and nom ~= "Eau" and nom ~= "Couteau") or typeof(modele) ~= "Instance" or not modele.Parent then return end
+-- (9e valeur, 2026-12-10 : l'arme du coup, "Sheriff" / "Knife" / "Baril" : le ragdoll pousse autrement après un baril)
+remote.OnClientEvent:Connect(function(nom, modele, impact, posTueur, tete, couleur, tueur, serie, arme)
+	if (nom ~= "Gaia" and nom ~= "RGX" and nom ~= "Eau" and nom ~= "Couteau" and nom ~= "Ragdoll") or typeof(modele) ~= "Instance" or not modele.Parent then return end
 	local torse = torseDe(modele)
 	if not torse then return end
 	local tCache = (nom == "RGX" and RGX.CONFIRME) or (nom == "Eau" and ((EAU.module and EAU.module.eclat(serie)) or EAU.ECLAT))
-		or (nom == "Couteau" and COUTEAU.CACHE) or GAIA.ECLAT
+		or (nom == "Couteau" and COUTEAU.CACHE) or (nom == "Ragdoll" and RAGDOLL.CACHE) or GAIA.ECLAT
 	local loin = (camera.CFrame.Position - torse.Position).Magnitude > DISTANCE_MAX
 	if loin or #actifs >= MAX_EN_MEME_TEMPS then
 		task.delay(tCache, function() cacherCorps(modele) end)
 		return
 	end
-	local ok, err = pcall((nom == "RGX" and demarrerRGX) or (nom == "Eau" and demarrerEau) or (nom == "Couteau" and demarrerCouteau) or demarrerGaia,
-		modele, impact, posTueur, tete, couleur, tueur, serie)
+	local ok, err = pcall((nom == "RGX" and demarrerRGX) or (nom == "Eau" and demarrerEau) or (nom == "Couteau" and demarrerCouteau)
+		or (nom == "Ragdoll" and demarrerRagdoll) or demarrerGaia,
+		modele, impact, posTueur, tete, couleur, tueur, serie, arme)
 	if not ok then
 		warn("[SIX SHOTS] Finisher " .. nom .. " : " .. tostring(err))
 		task.delay(tCache, function() cacherCorps(modele) end)
