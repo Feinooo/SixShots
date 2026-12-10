@@ -1,0 +1,72 @@
+VERTEX — contrôles automatiques (map_vertex.py)
+arène 208 x 208 (demi = 104), 102 pièces, 163 collisions (159 boîtes, 4 rampes)
+
+1. POINTS D'APPARITION (boîte libre 4 x 5,5 x 4 centrée à sol + 3,2)
+   spawns libres : 16/16
+   distance mini entre deux spawns : 28.3 studs ((68, 68, 0) - (64, 96, 0)) OK
+
+2. BARILS (boîte libre 4 x 5 x 4, pas dans un spawn, pas collés à l'enceinte)
+   baril (26, 50, 0) : libre, spawn le plus proche 45.7, enceinte à 54.0
+   baril (-50, 26, 0) : libre, spawn le plus proche 45.7, enceinte à 54.0
+   baril (-26, -50, 0) : libre, spawn le plus proche 45.7, enceinte à 54.0
+   baril (50, -26, 0) : libre, spawn le plus proche 45.7, enceinte à 54.0
+   barils libres : 4/4
+
+3. CHEVAUCHEMENTS VISUELS (faces superposées) : 0
+   pieds enterrés hors du sol (au-dessus de la fosse / d'une rampe) : 0
+
+4. SURFACES OÙ L'ON PEUT SE TENIR (grille de 4) : 2700 atteignables depuis les spawns
+   par hauteur : -4 : 128, -3.3 : 8, -2 : 8, -0.7 : 8, 0 : 1960, 4 : 340, 8 : 248
+   dessus non atteignables (toits de murs, Sommet...) à : [16.0]
+
+5. LIGNES DE VUE (œil à 4,5 studs du sol, entre deux endroits atteignables, grille de 4)
+   AU SOL (ou dans la fosse), joueur vu en entier (yeux ±1 stud + buste, dans les deux sens) : 149.3 studs  de (-38, -26, 0) à (102, -78, 0)  OK (<= 150)
+      puis 149.3  (-78, -102, 0) -> (-26, 38, 0)
+      puis 149.3  (26, -38, 0) -> (78, 102, 0)
+      puis 149.3  (-102, 78, 0) -> (38, 26, 0)
+      puis 148.0  (-38, 30, 0) -> (102, 78, 0)
+      puis 148.0  (-102, -78, 0) -> (38, -30, 0)
+   au sol, tête seule (œil à œil, sans compter les couverts de 4 qui cachent le corps) : 254.6 studs  de (-102, -78, 0) à (78, 102, 0)
+   en comptant les hauteurs (estrades, plateformes), joueur vu en entier : 274.4 studs  de (-90, -102, 8) à (102, 94, 8)  (depuis une hauteur : pas de limite stricte)
+      puis 274.4  (-94, -102, 8) -> (102, 90, 8)
+      puis 274.4  (-102, 94, 8) -> (90, -102, 8)
+      puis 274.4  (-94, 102, 8) -> (102, -90, 8)
+      puis 274.4  (-102, -94, 8) -> (90, 102, 8)
+      puis 274.4  (-90, 102, 8) -> (102, -94, 8)
+   (mesure stricte, un seul rayon qui rase les arêtes : 277.2 studs de (-102, 98, 8) à (90, -102, 8) ; GRIDLOCK : 265,9)
+   depuis chaque spawn (4 dessinés, les autres sont leurs rotations), joueur vu en entier (yeux + buste) :
+   point visible le plus loin / autres spawns d'où l'on voit en entier un joueur posé sur ce spawn
+      spawn (68, 68, 0) : 174 studs, vu en entier depuis 2 autre(s) spawn(s)
+      spawn (0, 92, 0) : 112 studs, vu en entier depuis 2 autre(s) spawn(s)
+      spawn (64, 96, 0) : 249 studs, vu en entier depuis 2 autre(s) spawn(s)
+      spawn (-64, 96, 0) : 249 studs, vu en entier depuis 2 autre(s) spawn(s)
+
+6. PASSAGES DE MOINS DE 4 STUDS entre deux collisions (là où l'on marche) : 0
+
+7. TRIANGLES PAR PIÈCE (MeshParts) : 16 pièces, 12220 triangles en tout (max 150 000)
+   Bleu_Centre           156
+   Bleu_E                224
+   Bleu_N                224
+   Bleu_O                224
+   Bleu_S                224
+   Caisse_E             2672
+   Caisse_N             2672
+   Caisse_O             2672
+   Caisse_S             2672
+   Mur_Centre             32
+   Orange_Centre          12
+   Orange_E               72
+   Orange_N               72
+   Orange_O               72
+   Orange_S               72
+   Sol_Centre            148
+   budget : OK
+   collisions : 163 (max 350) OK
+
+VUES À HAUTEUR D'YEUX (rendus/oeil_N.png) :
+   oeil_1 : porte nord : les deux murets, la rampe taillée, la fosse et le Sommet, bastions de part et d'autre
+   oeil_2 : dans la fosse : couverts bas en L, garde-corps du bord, Sommet, rampe et porte est
+   oeil_3 : sur le bastion nord-est : garde-corps, fosse en contrebas, portes, bastion sud-ouest en face
+   oeil_4 : sur le balcon du Gradin nord : la fosse et le Sommet, les portes, le Gradin sud au fond
+   oeil_5 : sur la tour d'angle nord-est : poche d'apparition, caisses, bastion et murs de 8
+   oeil_6 : au sol, côté nord-ouest : caisses, mur de 8, bastion avec sa marche, murets du Gradin

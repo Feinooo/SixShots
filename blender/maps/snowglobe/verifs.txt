@@ -1,0 +1,94 @@
+VÉRIFICATIONS AUTOMATIQUES — SNOWGLOBE (map_snowglobe.py)
+arène : 208 x 208 studs (demi = 104) ; 827 pièces visuelles ; 335 collisions (box 187, obox 53, rampe 38, cyl 21, boule 36)
+points d'apparition libres (boîte 4 x 5,5 x 4 centrée sur sol + 3,2) : 16/16
+distance mini entre 2 points d'apparition : 32.0 studs ((-4, 77, 0), (28, 77, 0)) (exigé >= 25)
+  baril (0, 30) : libre, spawn le plus proche 47.2, mur 74.0
+  baril (54, 32) : libre, spawn le plus proche 28.6, mur 50.0
+  baril (-6, 50) : libre, spawn le plus proche 27.1, mur 54.0
+  baril (0, -30) : libre, spawn le plus proche 47.2, mur 74.0
+  baril (-54, -32) : libre, spawn le plus proche 28.6, mur 50.0
+  baril (6, -50) : libre, spawn le plus proche 27.1, mur 54.0
+barils libres (4 x 5 x 4, loin des spawns et de l'enceinte) : 6/6
+lignes de vue au sol (oeil à 4,5 ; 3295 points x 72 directions) : plus longue 172.8 studs depuis (97, -74) vers 190°
+  rayons > 100 studs : 2955 (1.25 %)
+  rayons > 120 studs : 635 (0.27 %)
+  rayons > 140 studs : 167 (0.07 %)
+    172.8 studs depuis (97, -74) vers 190°
+    169.7 studs depuis (34, 16) vers 225°
+    168.8 studs depuis (40, -59) vers 75°
+    168.3 studs depuis (-83, -101) vers 45°
+    166.9 studs depuis (-32, -14) vers 45°
+    166.9 studs depuis (82, 100) vers 225°
+    162.6 studs depuis (-29, -11) vers 45°
+    162.6 studs depuis (100, -74) vers 175°
+lignes de vue depuis les terrasses (oeil à 12,5 ; 366 points) : plus longue 218.2 depuis (101, 25) vers 160° ; rayons > 120 : 5.3 %
+vues 3D vers des têtes au sol (3295 cibles) depuis les perchoirs : part des cibles vues / vues à plus de 120 studs / plus loin vu
+  au sol (les 8 spawns dessinés, oeil 4,5)             7.7 % /  0.0 % / 131
+  terrasses de luge (oeil 12,5)                        9.5 % /  0.4 % / 155
+  faîtages du marché (oeil 18,3)                      32.2 % /  2.3 % / 181
+  toits des chalets (oeil 17,5)                       23.7 % /  3.1 % / 205
+  faîtage de la maison en pain d'épices (oeil 24,3)   35.3 % /  5.1 % / 202
+  sommets des piles de cadeaux (oeil 18 à 19)         21.7 % /  1.4 % / 194
+  spawn (-4, 77, 0) : vue dégagée maxi 102, directions > 60 studs : 5/72
+  spawn (28, 77, 0) : vue dégagée maxi 115, directions > 60 studs : 10/72
+  spawn (-30, 98, 0) : vue dégagée maxi 97, directions > 60 studs : 6/72
+  spawn (92, 92, 0) : vue dégagée maxi 114, directions > 60 studs : 8/72
+  spawn (80, 44, 0) : vue dégagée maxi 62, directions > 60 studs : 5/72
+  spawn (85, -12, 0) : vue dégagée maxi 123, directions > 60 studs : 4/72
+  spawn (-74, 96, 0) : vue dégagée maxi 127, directions > 60 studs : 8/72
+  spawn (-96, 46, 0) : vue dégagée maxi 132, directions > 60 studs : 10/72
+passages plus étroits que 4 studs (entre 2 collisions, au sol) : 0
+chevauchements visuels (faces superposées du même côté, 2 pièces différentes, partie au-dessus du sol, aire > 0,002) : 0
+MeshParts : 52 (max 60) ; triangles : 122492 (max 150 000) ; plus grosse pièce : Deco_Nord 13646 (max 15 000)
+    Bois_Centre          28 triangles
+    Bois_EncNE          196 triangles
+    Bois_EncSO          198 triangles
+    Bois_Est           1220 triangles
+    Bois_NO             180 triangles
+    Bois_Nord           228 triangles
+    Bois_Ouest         1220 triangles
+    Bois_SE             180 triangles
+    Bois_Sud            228 triangles
+    Creme_EncNE         548 triangles
+    Creme_EncSO         550 triangles
+    Creme_Est            28 triangles
+    Creme_Nord          384 triangles
+    Creme_Ouest          28 triangles
+    Creme_Sud           384 triangles
+    Deco_Centre       13028 triangles
+    Deco_EncNE        12268 triangles
+    Deco_EncSO        12268 triangles
+    Deco_Est          10472 triangles
+    Deco_NO            9448 triangles
+    Deco_Nord         13646 triangles
+    Deco_Ouest        10472 triangles
+    Deco_SE            9448 triangles
+    Deco_Sud          11970 triangles
+    Glace_Centre         28 triangles
+    Neige_Centre        100 triangles
+    Neige_EncNE         332 triangles
+    Neige_EncSO         332 triangles
+    Neige_Est          2864 triangles
+    Neige_Horizon        48 triangles
+    Neige_NO           2424 triangles
+    Neige_Nord           76 triangles
+    Neige_Ouest        2864 triangles
+    Neige_SE           2424 triangles
+    Neige_Sud            76 triangles
+    Rouge_EncNE         346 triangles
+    Rouge_EncSO         346 triangles
+    Rouge_Est            28 triangles
+    Rouge_Nord          186 triangles
+    Rouge_Ouest          28 triangles
+    Rouge_Sud            28 triangles
+    Sapin_Centre         98 triangles
+    Sapin_NO             70 triangles
+    Sapin_Nord           70 triangles
+    Sapin_SE             70 triangles
+    Sapin_Sud            70 triangles
+    Vert_EncNE          348 triangles
+    Vert_EncSO          346 triangles
+    Vert_Est             28 triangles
+    Vert_Nord            28 triangles
+    Vert_Ouest           28 triangles
+    Vert_Sud            186 triangles

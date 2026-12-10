@@ -1,0 +1,18 @@
+{
+"Bleu_Centre": 156,
+"Bleu_E": 224,
+"Bleu_N": 224,
+"Bleu_O": 224,
+"Bleu_S": 224,
+"Caisse_E": 2672,
+"Caisse_N": 2672,
+"Caisse_O": 2672,
+"Caisse_S": 2672,
+"Mur_Centre": 32,
+"Orange_Centre": 12,
+"Orange_E": 72,
+"Orange_N": 72,
+"Orange_O": 72,
+"Orange_S": 72,
+"Sol_Centre": 148
+}
