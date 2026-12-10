@@ -4272,6 +4272,13 @@ end
 
 local connexionsOutil = {}
 local function desequiper(immediat)
+	-- (2026-12-10, le user : « je tape avec le couteau puis je reprends vite mon gun, j'entends pas le son ») : le souffle
+	-- du coup part au milieu du geste (~0,19 s après le clic) ; si on range le couteau avant, on le joue tout de suite
+	if not S.mort and S.outil and S.outil.Name == "Knife" and S.coupDebut and S.coupSons and not S.coupSons[1]
+		and os.clock() - S.coupDebut < 0.3 then
+		S.coupSons[1] = true
+		jouerSon("coupSwish", nil, 1, 1)
+	end
 	S.outil = nil
 	S.inspectDebut = nil
 	detruireVue(not immediat) -- on range l'arme (elle descend), sauf à la mort / au changement de perso
@@ -4745,8 +4752,18 @@ end
 -- touché quoi qu'il arrive. Jamais à travers un mur.
 -- Le 1er trouvé part au serveur (RE.CouteauTouche, avec le rayon qui a touché), qui vérifie ; rien trouvé à la fin
 -- de la fenêtre = coup dans le vide. (Les barils restent décidés au clic par le serveur : barrel-jump inchangé.)
+-- (2026-12-10, 3e clip du user : « règle la range du couteau ») La lame seule était trop stricte : relevé sur son clip,
+-- un adversaire pile dans le viseur à 5-9 studs était raté quand la lame passait juste sous lui à l'écran, comme
+-- celui qui saute sur nous / nous passe par-dessus, ou qui arrive au contact juste après le passage de la lame.
+-- On touche donc AUSSI ce qu'on vise, comme dans un FPS compétitif (CONFIG.COUTEAU.JOUEUR du serveur) :
+--  * VISEUR : couloir de VISEE studs autour du regard, jusqu'à PORTEE studs de l'œil ;
+--  * DE PRÈS : cône de ±ANGLE_PRES° à moins de PRES studs (il saute sur nous), et tout autour à moins de COLLE studs ;
+--  * de 0 à DUREE s après le clic (il nous fonce dessus pendant le coup) ; si on range le couteau pendant ce temps
+--    (on reprend vite le gun), un dernier essai au viseur : le coup parti compte quand même.
+-- Le rayon envoyé au serveur va de l'œil au point touché.
 do
-	local DEFAUT = { portee = 8, lame = 0.6, pres = 3.5, anglePres = 40, fenetres = { { 0.00, 0.19 }, { 0.06, 0.45 } } }
+	local DEFAUT = { portee = 9, lame = 0.6, pres = 5.5, anglePres = 70, visee = 1.8, colle = 2.5, duree = 0.30,
+		fenetres = { { 0.00, 0.19 }, { 0.06, 0.45 } } }
 	local PAS_BALAYAGE = math.rad(1.2) -- entre deux images, un rayon tous les ~1,2° du balayage de la lame
 	-- point de la boîte le plus proche du segment [a, b] (q) et point du segment le plus proche de q (s)
 	local function proche(a, b, cf, demi)
@@ -4765,21 +4782,29 @@ do
 		end
 		return q, s
 	end
-	-- rayon (œil, dir unitaire) épais de LAME studs contre la pièce : (ok, score, point de la pièce) ; score bas = meilleur
-	local function toucheRayon(Z, oeil, dir, cf, taille)
+	-- rayon (œil, dir unitaire) épais de LAME studs (ou « epaisseur ») contre la pièce : (ok, score, point de la pièce) ;
+	-- score bas = meilleur
+	local function toucheRayon(Z, oeil, dir, cf, taille, epaisseur)
 		local q, s = proche(oeil, oeil + dir * Z.portee, cf, taille * 0.5)
 		local v = q - oeil
 		local dist = v.Magnitude
 		if dist > Z.portee or v:Dot(dir) < -0.3 then return false end
 		local lateral = (q - s).Magnitude
-		if lateral > Z.lame then return false end
+		if lateral > (epaisseur or Z.lame) then return false end
 		return true, dist + lateral * 2, q
 	end
-	-- corps collé : à moins de PRES studs de l'œil, à ±ANGLE_PRES° du regard
+	-- de près : tout autour à moins de COLLE studs de l'œil (sauf dans le dos), ou à moins de PRES studs dans un cône
+	-- de ±ANGLE_PRES° autour du regard (un adversaire qui saute sur nous ou nous passe par-dessus)
 	local function toucheColle(Z, oeil, look, cf, taille)
-		local q = proche(oeil, oeil + look * Z.pres, cf, taille * 0.5)
+		local demi = taille * 0.5
+		local q = proche(oeil, oeil, cf, demi) -- point du corps le plus proche de l'œil
 		local v = q - oeil
 		local dist = v.Magnitude
+		if dist < 0.05 then return true, 0, q end
+		if dist <= (Z.colle or 0) and math.deg(math.acos(math.clamp(v:Dot(look) / dist, -1, 1))) <= 100 then return true, dist, q end
+		q = proche(oeil, oeil + look * Z.pres, cf, demi) -- point du corps le plus près du regard
+		v = q - oeil
+		dist = v.Magnitude
 		if dist > Z.pres then return false end
 		if dist >= 0.05 and math.deg(math.acos(math.clamp(v:Dot(look) / dist, -1, 1))) > Z.anglePres then return false end
 		return true, dist, q
@@ -4818,9 +4843,9 @@ do
 		end
 		return false
 	end
-	-- meilleure pièce touchée : corps collé, ou un des rayons de la lame. Rend { partie, score, dir } (dir = le rayon
-	-- qui a touché, envoyé au serveur comme « regard »)
-	local function chercher(Z, oeil, look, rayons)
+	-- meilleure pièce touchée : de près, au viseur (si « viser »), ou par un des rayons de la lame. Rend
+	-- { partie, score, dir } (dir = de l'œil vers le point touché, envoyé au serveur comme « regard »)
+	local function chercher(Z, oeil, look, rayons, viser)
 		local meilleur
 		for _, modele in ipairs(ciblesTir()) do
 			local hum = modele:FindFirstChildOfClass("Humanoid")
@@ -4832,21 +4857,25 @@ do
 				for _, dirW in ipairs(rayons) do
 					if distSegment(centre, oeil, dirW, Z.portee) <= 4.5 then table.insert(proches, dirW) end
 				end
-				local peutColler = (centre - oeil).Magnitude <= Z.pres + 3.5
-				if #proches > 0 or peutColler then
+				local peutViser = viser and (centre - oeil).Magnitude <= Z.portee + 3.5
+				if #proches > 0 or peutViser then
 					for _, p in ipairs(modele:GetChildren()) do
 						if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" and p.Transparency < 1 and p.LocalTransparencyModifier < 1 then
 							local taille = (p.Name == "UpperTorso" and HITBOX.TORSE_TAILLE) or (p.Name == "LowerTorso" and HITBOX.BASSIN_TAILLE) or p.Size
-							local ok, score, q, dir = false, nil, nil, look
-							if peutColler then ok, score, q = toucheColle(Z, oeil, look, p.CFrame, taille) end
+							local ok, score, q = false, nil, nil
+							if peutViser then
+								ok, score, q = toucheColle(Z, oeil, look, p.CFrame, taille)
+								if not ok then ok, score, q = toucheRayon(Z, oeil, look, p.CFrame, taille, Z.visee) end
+							end
 							if not ok then
 								for _, dirW in ipairs(proches) do
 									local ok2, s2, q2 = toucheRayon(Z, oeil, dirW, p.CFrame, taille)
-									if ok2 and (not ok or s2 < score) then ok, score, q, dir = true, s2, q2, dirW end
+									if ok2 and (not ok or s2 < score) then ok, score, q = true, s2, q2 end
 								end
 							end
 							if ok and (not meilleur or score < meilleur.score) and visible(oeil, q, p.Position) then
-								meilleur = { partie = p, score = score, dir = dir }
+								local v = q - oeil
+								meilleur = { partie = p, score = score, dir = v.Magnitude > 0.05 and v.Unit or look }
 							end
 						end
 					end
@@ -4859,24 +4888,40 @@ do
 		local c = S.coupTest
 		if not c then return end
 		local Z = CFG.couteauZone
-		if not (Z and Z.lame and Z.fenetres) then Z = DEFAUT end
+		if not (Z and Z.lame and Z.fenetres and Z.visee and Z.duree) then Z = DEFAUT end
 		local f = Z.fenetres[c.num or 1] or Z.fenetres[#Z.fenetres]
 		local t = os.clock() - c.debut
-		if t > f[2] + 0.02 or S.mort or not S.outil or S.outil.Name ~= "Knife" then
-			S.coupTest = nil
-			return
-		end
+		local viser = t <= Z.duree + 0.02 -- le viseur et la zone de près comptent de 0 à DUREE s après le clic
 		local cf = camera.CFrame
-		local dirs = dirsLame(cf)
-		if t < f[1] then c.prec = dirs return end -- la lame n'est pas encore dans l'écran : on note juste où elle est
 		-- l'œil = la caméra (vue FPS) ; si la caméra est loin de la tête (vue reculée), on mesure depuis la tête
 		local oeil = cf.Position
 		local perso = joueur.Character
 		local tete = perso and perso:FindFirstChild("Head")
 		if tete and (oeil - tete.Position).Magnitude > 2.5 then oeil = tete.Position end
-		-- rayons à travers la lame visible : pointe / milieu / garde, + le balayage depuis l'image d'avant
+		local function envoyer(trouve)
+			S.coupTest = nil
+			if RE.CouteauTouche then
+				RE.CouteauTouche:FireServer(trouve.partie, trouve.partie.Position, oeil, trouve.dir, workspace:GetServerTimeNow())
+			end
+		end
+		if S.mort or not S.outil or S.outil.Name ~= "Knife" then
+			-- couteau rangé PENDANT le coup (on reprend vite le gun) : le coup parti compte quand même, dernier essai au viseur
+			S.coupTest = nil
+			if not S.mort and viser then
+				local trouve = chercher(Z, oeil, cf.LookVector, {}, true)
+				if trouve then envoyer(trouve) end
+			end
+			return
+		end
+		if t > math.max(f[2], Z.duree) + 0.02 then
+			S.coupTest = nil
+			return
+		end
+		local dirs = dirsLame(cf)
+		-- rayons à travers la lame visible (pendant la fenêtre du coup) : pointe / milieu / garde, + le balayage depuis
+		-- l'image d'avant (avant la fenêtre, on note juste où est la lame)
 		local rayons = {}
-		if dirs then
+		if dirs and t >= f[1] and t <= f[2] + 0.02 then
 			local tanV = math.tan(math.rad(camera.FieldOfView) / 2)
 			local vp = camera.ViewportSize
 			local tanH = tanV * vp.X / math.max(vp.Y, 1)
@@ -4891,13 +4936,8 @@ do
 			end
 		end
 		c.prec = dirs
-		local trouve = chercher(Z, oeil, cf.LookVector, rayons)
-		if trouve then
-			S.coupTest = nil
-			if RE.CouteauTouche then
-				RE.CouteauTouche:FireServer(trouve.partie, trouve.partie.Position, oeil, trouve.dir, workspace:GetServerTimeNow())
-			end
-		end
+		local trouve = chercher(Z, oeil, cf.LookVector, rayons, viser)
+		if trouve then envoyer(trouve) end
 	end)
 end
 
@@ -6767,9 +6807,7 @@ local GESTES = {
 	-- 2026-12-09 (« plus rapide, sensation de FPS compétitif ») : la MÊME piste rejouée 1,4x plus vite (vitessePiste,
 	-- sons compris) : lancé 0,18 s, rattrapé 0,57 s, calé ~0,85 s. On peut frapper dès 0,16 s. T pendant le vol :
 	-- l'inspection part à 0,75 s (inspectApres, en s).
-	-- (2026-12-10) = version PREMIUM, gardée pour un futur skin de couteau ; le couteau de base joue « sortieCouteau »,
-	-- une version plus sobre construite à partir de celle-ci juste après la table (bloc « COUTEAU DE BASE »).
-	sortieCouteau_Premium = {
+	sortieCouteau = {
 		duree = 1.56 / 1.4, vitessePiste = 1.4, bloque = 0.16, coupable = true, brasSuit = true, inspectApres = 0.75,
 		-- (2026-12-09, le user : « je ne veux plus voir le bras revenir artificiellement à sa position ») : l'avant-bras
 		-- quitte la main et rejoint sa place PENDANT que la main rattrape et cale le couteau (rattrapé à 51 %, calé à
@@ -6800,9 +6838,7 @@ local GESTES = {
 	-- 2026-12-09 (« plus rapide, plus dynamique, plus de personnalité, sans temps mort ») : 2,0 s au lieu de 3,2 s,
 	-- mêmes poses (vrai poignet) mais montée sèche en 0,24 s en faisant TOURNER la lame dans les doigts, poses
 	-- admirées raccourcies, pivot plus vif, et le tour dans les doigts au retour.
-	-- (2026-12-10) = version PREMIUM (2 tours dans les doigts) ; le couteau de base joue « inspectionCouteau », construite
-	-- à partir de celle-ci juste après la table (bloc « COUTEAU DE BASE »).
-	inspectionCouteau_Premium = {
+	inspectionCouteau = {
 		duree = 2.0, bloque = 0, coupable = true, brasSuit = true, tremble = true,
 		roules = { { debut = 0.01, fin = 0.15, tours = 1 }, { debut = 0.80, fin = 0.93, tours = 1 } },
 		-- souffles de lame aux deux tours dans les doigts et au pivot, petit clic quand il retombe en main (sons du jeu)
@@ -6976,83 +7012,11 @@ local GESTES = {
 		},
 	},
 }
--- COUTEAU DE BASE (2026-12-10, le user : « une animation de skin de base de FPS compétitif : fluide, propre, agréable,
--- mais volontairement moins impressionnante qu'un skin premium », « conserve la base de l'animation existante ») :
--- mêmes gestes que les versions Premium ci-dessus, en plus sobre. Les skins de couteau à venir pourront reprendre les
--- versions Premium ou avoir les leurs (voir jouerGeste : attribut « SkinCouteau » de l'outil Knife).
---  * SORTIE : le même lancer relevé sur le clip, mais un PETIT lancer : le couteau monte à ~55 % de la hauteur (il ne va
---    plus en haut de l'écran), vol 25 % plus court (même gravité apparente), et la main ne quitte plus l'écran (elle
---    descend moitié moins avant de le rattraper, puis amortit moins). Même tour complet, mêmes sons recalés, on peut
---    frapper au même moment.
---  * INSPECTION : mêmes poses (montée, un flanc, pivot, l'autre flanc), mais un seul tour dans les doigts, au retour en
---    main (la montée se fait sans faire tourner la lame).
--- Les COUPS ne changent pas : ils décident aussi du touché (CONFIG.COUTEAU.FENETRES, mesurées sur ces pistes).
-do
-	local src = GESTES.sortieCouteau_Premium
-	local piste, vit = src.piste, src.vitessePiste
-	local LACHER, ATTRAPE, CALE = 0.26, 0.793, 1.16 -- (moments de la piste : lâché, rattrapé, revenu à sa place)
-	local K_TEMPS, K_HAUT, K_MAIN, K_AMORTI = 0.75, 0.55, 0.5, 0.6
-	local function temps(t) -- moment de la piste Premium -> moment de la piste de base (le vol est raccourci)
-		if t <= LACHER then return t end
-		if t <= ATTRAPE then return LACHER + (t - LACHER) * K_TEMPS end
-		return t - (ATTRAPE - LACHER) * (1 - K_TEMPS)
-	end
-	local fin = piste[#piste].t
-	local mL, aL = lirePiste(piste, LACHER)
-	local mA, aA = lirePiste(piste, ATTRAPE)
-	local nouvelle = {}
-	for _, e in ipairs(piste) do
-		local arme, main = e.arme, e.main
-		if e.t > LACHER and e.t < ATTRAPE then
-			-- on rapproche chaque point de la ligne droite lâcher -> attrape : même trajectoire, en plus petit
-			local u = (e.t - LACHER) / (ATTRAPE - LACHER)
-			local bA, bM = aL.Position:Lerp(aA.Position, u), mL.Position:Lerp(mA.Position, u)
-			arme = arme.Rotation + (bA + (arme.Position - bA) * K_HAUT)
-			main = main.Rotation + (bM + (main.Position - bM) * K_MAIN)
-		elseif e.t > ATTRAPE and e.t < CALE then
-			-- après le rattrapage, la main amortit moins (le couteau tombe de moins haut) : même chemin jusqu'à la place
-			-- de repos, plongeon réduit (sinon elle tirait le couteau vers le bas plus vite qu'il ne tombait)
-			local u = (e.t - ATTRAPE) / (CALE - ATTRAPE)
-			local b = aA.Position:Lerp(Vector3.zero, u)
-			arme = arme.Rotation + (b + (arme.Position - b) * K_AMORTI)
-			main = arme
-		end
-		table.insert(nouvelle, { t = temps(e.t), arme = arme, main = main })
-	end
-	local sons = {}
-	for _, s in ipairs(src.sons) do table.insert(sons, { temps(s[1]), s[2], s[3], s[4] }) end
-	local gauche = {}
-	for _, k in ipairs(src.gauche) do
-		local c = table.clone(k)
-		c[1] = temps(k[1] * fin) / temps(fin)
-		table.insert(gauche, c)
-	end
-	GESTES.sortieCouteau = {
-		duree = temps(fin) / vit, vitessePiste = vit, bloque = src.bloque, coupable = true, brasSuit = true,
-		inspectApres = temps(src.inspectApres * vit) / vit,
-		brasFin = { temps(src.brasFin[1] * fin) / temps(fin), temps(src.brasFin[2] * fin) / temps(fin) },
-		piste = nouvelle, sons = sons, gauche = gauche,
-	}
-	local insp = table.clone(GESTES.inspectionCouteau_Premium)
-	insp.roules = { insp.roules[2] } -- (seulement le tour du retour en main)
-	insp.sons = {}
-	for _, s in ipairs(GESTES.inspectionCouteau_Premium.sons) do
-		if s[1] > 0.1 then table.insert(insp.sons, s) end -- (sans le souffle du tour de la montée)
-	end
-	GESTES.inspectionCouteau = insp
-end
-
 -- les 4 coups de couteau joués à la suite au clic gauche (S.numCoup : 1 = A, 2 = B, 3 = C, 4 = D)
 local COUPS_COUTEAU = { GESTES.coupClip1, GESTES.coupClip2, GESTES.coupFinisher } -- (3 = la coupe du finisher)
 
 jouerGeste = function(nom, debut)
 	local def = GESTES[nom]
-	-- SKINS DE COUTEAU (prévu pour plus tard) : si l'outil Knife porte l'attribut « SkinCouteau » (id du skin), le geste
-	-- GESTES[nom .. "_" .. id] remplace celui du couteau de base s'il existe (ex. GESTES.sortieCouteau_Karambit =
-	-- GESTES.sortieCouteau_Premium). Le nom reste celui de base : le reste du script le reconnaît pareil.
-	-- (SkinCouteau = "Premium" rejoue les anciennes versions, plus spectaculaires : pratique pour comparer en test.)
-	local idCouteau = S.outil and S.outil.Name == "Knife" and S.outil:GetAttribute("SkinCouteau")
-	if idCouteau and GESTES[nom .. "_" .. tostring(idCouteau)] then def = GESTES[nom .. "_" .. tostring(idCouteau)] end
 	if not def then return end
 	debut = debut or os.clock()
 	S.geste = { nom = nom, def = def, debut = debut, faits = {}, bloqueJusqua = debut + (def.bloque or 0) }

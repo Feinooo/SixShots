@@ -86,9 +86,17 @@ local CONFIG = {
 	--               du viseur, plus ce qu'on tourne pendant le coup)
 	--  BARIL_*    : coup de couteau sur un baril (barrel-jump) : réglages d'avant, inchangés
 	--  CADENCE    : délai minimal entre deux coups (s)
+	--  JOUEUR     : (2026-12-10, 3e clip du user : « règle la range du couteau ») zone des JOUEURS. Relevé sur son clip :
+	--               la lame seule ratait un adversaire pile dans le viseur à 5-9 studs (lame passée juste sous lui à
+	--               l'écran), celui qui saute sur nous / nous passe par-dessus, et celui qui arrive au contact juste
+	--               après la lame. En plus de la lame, le client touche donc ce qu'on VISE, comme un FPS compétitif :
+	--               PORTEE = distance max œil -> corps ; VISEE = rayon du couloir autour du viseur ; PRES / ANGLE_PRES =
+	--               cône large de près ; COLLE = tout autour (sauf dans le dos) ; DUREE = le viseur compte de 0 à DUREE s
+	--               après le clic. Les BOTS gardent PORTEE / RAYON / PRES / ANGLE_PRES ci-dessous (difficulté inchangée).
 	COUTEAU = {
 		DEGATS = 50, CADENCE = 0.48,
 		PORTEE = 8.0, RAYON = 1.5, PRES = 3.5, ANGLE_PRES = 40,
+		JOUEUR = { PORTEE = 9.0, VISEE = 1.8, PRES = 5.5, ANGLE_PRES = 70, COLLE = 2.5, DUREE = 0.30 },
 		LAME = 0.6, FENETRES = { { 0.00, 0.19 }, { 0.06, 0.45 } }, VERIF_VUE = 5, VERIF_ANGLE = 110,
 		BARIL_PORTEE = 13.5, BARIL_HAUTEUR = 16, BARIL_LARGEUR = 2.8,
 	},
@@ -253,8 +261,10 @@ ReplicatedStorage:SetAttribute("Config", HttpService:JSONEncode({
 	cadence = CONFIG.SHERIFF.CADENCE, recharge = CONFIG.SHERIFF.RECHARGE, balles = CONFIG.SHERIFF.BALLES,
 	portee = CONFIG.SHERIFF.PORTEE, couteau = CONFIG.COUTEAU.CADENCE, killsVictoire = CONFIG.KILLS_VICTOIRE,
 	-- (2026-12-09 soir) zone du couteau : le client décide du touché avec les mêmes valeurs que la vérification serveur
-	couteauZone = { portee = CONFIG.COUTEAU.PORTEE, lame = CONFIG.COUTEAU.LAME, pres = CONFIG.COUTEAU.PRES,
-		anglePres = CONFIG.COUTEAU.ANGLE_PRES, fenetres = CONFIG.COUTEAU.FENETRES },
+	-- (2026-12-10) zone des joueurs : CONFIG.COUTEAU.JOUEUR (les bots gardent la leur)
+	couteauZone = { portee = CONFIG.COUTEAU.JOUEUR.PORTEE, lame = CONFIG.COUTEAU.LAME, pres = CONFIG.COUTEAU.JOUEUR.PRES,
+		anglePres = CONFIG.COUTEAU.JOUEUR.ANGLE_PRES, fenetres = CONFIG.COUTEAU.FENETRES, visee = CONFIG.COUTEAU.JOUEUR.VISEE,
+		colle = CONFIG.COUTEAU.JOUEUR.COLLE, duree = CONFIG.COUTEAU.JOUEUR.DUREE },
 	dureeMatch = CONFIG.DUREE_MATCH, -- (2026-12-09) jauge du chrono en haut de l'écran
 	reapparition = CONFIG.REAPPARITION, vitesse = CONFIG.VITESSE,
 	balle = CONFIG.BALLE,
@@ -3855,18 +3865,21 @@ do
 		return q, s
 	end
 	-- la pièce (cf, taille) est-elle dans la zone de frappe ? renvoie (true, score, point) ; score bas = meilleur
-	function ZONE_COUTEAU.tester(oeil, look, cf, taille, marge)
-		local C = CONFIG.COUTEAU
+	-- z = la zone (CONFIG.COUTEAU pour les bots, CONFIG.COUTEAU.JOUEUR pour vérifier un joueur)
+	function ZONE_COUTEAU.tester(oeil, look, cf, taille, marge, z)
+		local C = z or CONFIG.COUTEAU
 		marge = marge or 0
 		local portee = C.PORTEE + marge
 		local q, s = ZONE_COUTEAU.proche(oeil, oeil + look * portee, cf, taille * 0.5)
 		local v = q - oeil
 		local dist = v.Magnitude
-		if dist > portee then return false end
+		-- (+0,01 : un corps à cheval sur le bout de la zone donne dist = portee à l'arrondi près ; le client, avec la même
+		-- formule, l'acceptait et le serveur le refusait)
+		if dist > portee + 0.01 then return false end
 		local lateral = (q - s).Magnitude
 		local avant = v:Dot(look)
 		if avant < -0.3 then return false end -- dans le dos
-		local dansBande = lateral <= C.RAYON + marge
+		local dansBande = lateral <= (C.VISEE or C.RAYON) + marge
 		local colle = dist <= C.PRES + marge and (dist < 0.05 or math.deg(math.acos(math.clamp(avant / dist, -1, 1))) <= C.ANGLE_PRES)
 		if not (dansBande or colle) then return false end
 		return true, dist + lateral * 2, q
@@ -4050,11 +4063,13 @@ R.CouteauTouche.OnServerEvent:Connect(function(joueur, partie, posVue, oeil, loo
 	look = look.Unit
 	local perso = joueur.Character
 	local fiche = perso and combattants[perso]
-	if not fiche or fiche.mort or not perso:FindFirstChild("Knife") then return end
+	-- (2026-12-10) le couteau peut déjà être rangé dans le sac : on tape puis on reprend vite le gun, le coup compte
+	local sac = joueur:FindFirstChildOfClass("Backpack")
+	if not fiche or fiche.mort or not (perso:FindFirstChild("Knife") or (sac and sac:FindFirstChild("Knife"))) then return end
 	local C = CONFIG.COUTEAU
 	local e = etatArme[fiche.cle]
 	local coup = e and e.coupCouteau
-	local finFenetres = 0
+	local finFenetres = C.JOUEUR.DUREE
 	for _, f in ipairs(C.FENETRES) do finFenetres = math.max(finFenetres, f[2]) end
 	if not coup or coup.touche or os.clock() - coup.t > finFenetres + 0.6 then return end
 	local cible = trouverFiche(partie)
@@ -4085,7 +4100,7 @@ R.CouteauTouche.OnServerEvent:Connect(function(joueur, partie, posVue, oeil, loo
 	end
 	-- dans la zone de frappe : la pièce là où il la voyait, grossie de 0,6 stud par côté (le client teste les
 	-- enveloppes torse / bassin du Sheriff) + 0,6 stud de marge (arrondis réseau)
-	local ok, _, q = ZONE_COUTEAU.tester(oeil, look, partie.CFrame.Rotation + posVue, partie.Size + Vector3.one * 1.2, 0.6)
+	local ok, _, q = ZONE_COUTEAU.tester(oeil, look, partie.CFrame.Rotation + posVue, partie.Size + Vector3.one * 1.2, 0.6, C.JOUEUR)
 	if not ok then
 		warn(string.format("[Couteau] refusé pour %s -> hors de la zone (%.1f studs de l'œil)", joueur.Name, (posVue - oeil).Magnitude))
 		return
