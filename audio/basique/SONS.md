@@ -20,7 +20,7 @@ MESURÉS dans le .wav (attaque = passage à 30 % de la montée de l'enveloppe ; 
   animation est accélérée, régler PlaybackSpeed dans le même rapport (ou rebâtir avec les couches).
 - Un PlaybackSpeed au hasard entre 0,97 et 1,03 sur Tir_Meca / Vide évite l'effet « copier-coller » (±2 ms sur l'index).
 - **Rebâtir une piste avec les couches** (gains utilisés AVANT mastering, en dB par rapport au coup le plus fort) :
-  Recharge : Fermeture 0 ; Ouverture -6,9 ; Ejection -7,5 ; Cartouche -9,4 / -9,9 / -10,5 / -11,1 / -11,7 / -12,4
+  Recharge : Fermeture 0 ; Ouverture -6,9 ; Ejection -7,5 ; Cartouche -6,0 / -6,2 / -6,4 / -6,6 / -6,7 / -6,9 (12-10 nuit, avant -9,4 ... -12,4)
   (6 balles, chocs à 0,80 / 0,90 / 1,00 / 1,10 / 1,20 / 1,30 ; poser chaque fichier 30 ms AVANT l'instant : son
   choc est à 0,030) ; déverrouillage = Index à PlaybackSpeed 0,85, -11,1 ;
   DouillesSol -12,4 (1er tintement à 0,000 -> poser à 0,55) ; Cliquet -14 (x9, tous les 42,5 ms dès 1,420) ;
@@ -52,26 +52,26 @@ MESURÉS dans le .wav (attaque = passage à 30 % de la montée de l'enveloppe ; 
   - armement clic 2 (le plus fort) : **0.410** (prévu 0.410) — crête locale -1.0 dBFS
 
 ## Basique_Recharge.wav
-- durée 2.25 s ; crête -1.0 dBFS ; RMS -25.3 dBFS (RMS des 150 premières ms -24.9 dBFS)
+- durée 2.25 s ; crête -1.0 dBFS ; RMS -24.6 dBFS (RMS des 150 premières ms -24.9 dBFS)
 - Recharge complète (2,00 s + traîne) : poignet, déverrouillage, ouverture, éjection, douilles au sol, 6 cartouches une par une (une par chambre, toutes les 0,10 s de 0,80 à 1,30 : chaque instant = la balle qui se cale au fond), CLAC de fermeture, 9 tics de cliquet, retour en joue.
   - coup de poignet : 0.00 -> 0.16 s, maximum vers 0.05 s
   - déverrouillage : **0.080** (prévu 0.080) — crête locale -9.4 dBFS
   - barillet ouvert (butée) : **0.220** (prévu 0.220) — crête locale -6.2 dBFS
   - éjection (début du shhk) : **0.360** (prévu 0.360) — crête locale -7.4 dBFS
   - 1er tintement de douille au sol : **0.551** (prévu 0.550) — crête locale -13.2 dBFS
-  - cartouche 1 (choc, glissement 30 ms avant) : **0.800** (prévu 0.800) — crête locale -7.3 dBFS
-  - cartouche 2 (choc, glissement 30 ms avant) : **0.900** (prévu 0.900) — crête locale -9.8 dBFS
-  - cartouche 3 (choc, glissement 30 ms avant) : **1.000** (prévu 1.000) — crête locale -9.2 dBFS
-  - cartouche 4 (choc, glissement 30 ms avant) : **1.100** (prévu 1.100) — crête locale -9.8 dBFS
-  - cartouche 5 (choc, glissement 30 ms avant) : **1.200** (prévu 1.200) — crête locale -10.6 dBFS
-  - cartouche 6 (choc, glissement 30 ms avant) : **1.300** (prévu 1.300) — crête locale -11.2 dBFS
+  - cartouche 1 (choc, glissement 30 ms avant) : **0.800** (prévu 0.800) — crête locale -4.7 dBFS
+  - cartouche 2 (choc, glissement 30 ms avant) : **0.900** (prévu 0.900) — crête locale -6.2 dBFS
+  - cartouche 3 (choc, glissement 30 ms avant) : **1.000** (prévu 1.000) — crête locale -5.6 dBFS
+  - cartouche 4 (choc, glissement 30 ms avant) : **1.100** (prévu 1.100) — crête locale -5.8 dBFS
+  - cartouche 5 (choc, glissement 30 ms avant) : **1.200** (prévu 1.200) — crête locale -6.0 dBFS
+  - cartouche 6 (choc, glissement 30 ms avant) : **1.300** (prévu 1.300) — crête locale -6.1 dBFS
   - FERMETURE (le plus fort) : **1.400** (prévu 1.400) — crête locale -1.0 dBFS
-  - cliquet 1 : **1.419** (prévu 1.420) — crête locale -6.6 dBFS
+  - cliquet 1 : **1.419** (prévu 1.420) — crête locale -6.5 dBFS
   - cliquet 2 : **1.462** (prévu 1.462) — crête locale -12.5 dBFS
-  - cliquet 3 : **1.505** (prévu 1.505) — crête locale -14.5 dBFS
+  - cliquet 3 : **1.505** (prévu 1.505) — crête locale -14.6 dBFS
   - cliquet 4 : **1.547** (prévu 1.547) — crête locale -15.3 dBFS
   - cliquet 5 : **1.590** (prévu 1.590) — crête locale -13.3 dBFS
-  - cliquet 6 : **1.632** (prévu 1.632) — crête locale -13.8 dBFS
+  - cliquet 6 : **1.632** (prévu 1.632) — crête locale -13.9 dBFS
   - cliquet 7 : **1.675** (prévu 1.675) — crête locale -12.9 dBFS
   - cliquet 8 : **1.717** (prévu 1.718) — crête locale -12.6 dBFS
   - cliquet 9 : **1.760** (prévu 1.760) — crête locale -13.9 dBFS
@@ -220,7 +220,7 @@ MESURÉS dans le .wav (attaque = passage à 30 % de la montée de l'enveloppe ; 
 | Fichier | Asset |
 |---|---|
 | Basique_Tir_Meca.wav | 81686495303344 |
-| Basique_Recharge.wav (6 cartouches, v2) | 98269161113408 (avant : 88947597001654, 4 cartouches) |
+| Basique_Recharge.wav | 100163426508771 = v3 (clics des 6 cartouches +3 à +5 dB, 12-10 nuit) ; avant : 98269161113408 (v2), 88947597001654 (4 cartouches) |
 | Basique_Sortie.wav | 115637968934869 |
 | Basique_Kill.wav (ancien kill unique, repli) | 107671614376939 |
 | Basique_Kill_1.wav | 138356951982818 |
@@ -230,3 +230,4 @@ MESURÉS dans le .wav (attaque = passage à 30 % de la montée de l'enveloppe ; 
 | Basique_Kill_5.wav | 117606746407196 |
 
 La détonation (128598607431847) est un son Audioscape sous licence du Creator Store, pas un fichier d'ici.
+(`basique_sons.py` réécrit ce fichier : recopier cette section après une régénération.)

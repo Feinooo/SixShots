@@ -476,7 +476,9 @@ def recharge():
     poser(out, ejection(), R["ejection"], 0.42)                                       # SHHK
     poser(out, douilles_sol(), R["douilles"], 0.24)                                   # au sol, plus loin
     for i, tc in enumerate(R["cartouches"]):                                          # les 6 balles, une par une
-        poser(out, cartouche(1001 + i), tc - CART_PRE, 0.34 - 0.02 * i)
+        # (2026-12-10 nuit, le user : « les petits bruits des balles qui rentrent un poil plus forts, + de satisfaction ») :
+        # 0,50 -> 0,45 (avant 0,34 -> 0,24 : +3,4 à +5,5 dB) ; la fermeture (1,0) reste la crête, le reste ne bouge pas
+        poser(out, cartouche(1001 + i), tc - CART_PRE, 0.50 - 0.01 * i)
     poser(out, rotation(0.40, 1304), 0.79, 0.025)                                     # le barillet tourne doucement
     poser(out, fermeture(), R["fermeture"], 1.0)                                      # CLAC
     t1, pas, nb = R["cliquets"]
@@ -980,7 +982,7 @@ def ecrire_sons_md():
          "  animation est accélérée, régler PlaybackSpeed dans le même rapport (ou rebâtir avec les couches).",
          "- Un PlaybackSpeed au hasard entre 0,97 et 1,03 sur Tir_Meca / Vide évite l'effet « copier-coller » (±2 ms sur l'index).",
          "- **Rebâtir une piste avec les couches** (gains utilisés AVANT mastering, en dB par rapport au coup le plus fort) :",
-         "  Recharge : Fermeture 0 ; Ouverture -6,9 ; Ejection -7,5 ; Cartouche -9,4 / -9,9 / -10,5 / -11,1 / -11,7 / -12,4",
+         "  Recharge : Fermeture 0 ; Ouverture -6,9 ; Ejection -7,5 ; Cartouche -6,0 / -6,2 / -6,4 / -6,6 / -6,7 / -6,9 (12-10 nuit, avant -9,4 ... -12,4)",
          "  (6 balles, chocs à 0,80 / 0,90 / 1,00 / 1,10 / 1,20 / 1,30 ; poser chaque fichier 30 ms AVANT l'instant : son",
          "  choc est à 0,030) ; déverrouillage = Index à PlaybackSpeed 0,85, -11,1 ;",
          "  DouillesSol -12,4 (1er tintement à 0,000 -> poser à 0,55) ; Cliquet -14 (x9, tous les 42,5 ms dès 1,420) ;",

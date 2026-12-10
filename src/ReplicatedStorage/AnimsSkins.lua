@@ -1458,7 +1458,7 @@ local SONS_BASIQUE = {
 	tirMeca = { id = "rbxassetid://81686495303344", volume = 1.0 },  -- Basique_Tir_Meca : chien qui s'abat + index (0,075 s), ~10 dB sous la détonation
 	vide = { id = "rbxassetid://99566714306299", volume = 0.6 },     -- Basique_Vide : tir à vide
 	sortie = { id = "rbxassetid://115637968934869", volume = 0.85 }, -- Basique_Sortie : calé sur sortieSheriff (cale 0,33 s, chien 0,385 s)
-	recharge = { id = "rbxassetid://98269161113408", volume = 1.0, duree = 2.0 }, -- Basique_Recharge : calé sur la recharge de 2,0 s (2026-12-10 soir : 6 cartouches à 0,80 ... 1,30 s, une par balle qui rentre ; avant 88947597001654, 4 cartouches)
+	recharge = { id = "rbxassetid://100163426508771", volume = 1.0, duree = 2.0 }, -- Basique_Recharge : calé sur la recharge de 2,0 s (2026-12-10 soir : 6 cartouches à 0,80 ... 1,30 s, une par balle qui rentre ; avant 88947597001654, 4 cartouches) ; v3 (12-10 nuit, le user : « + de satisfaction ») : les 6 clics +3 à +5 dB, avant 98269161113408
 	inspect = { id = "rbxassetid://90802374665041", volume = 0.7, duree = 4.4 },  -- Basique_Inspect : calé sur inspectionSheriff (4,4 s)
 	kill = { id = "rbxassetid://107671614376939", volume = 1.2,      -- Basique_Kill : l'ancien son unique (secours si la série manque)
 		-- (2026-12-10 soir, le user : « une série de 1 à 5 » et « un peu plus fort ») : Basique_Kill_1..5, selon la
