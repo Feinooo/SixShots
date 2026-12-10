@@ -1439,7 +1439,9 @@ end
 -- Les gestes (sortie, tir, recharge, inspection) sont ceux de ClientJeu, inchangés. Ici, les pièces mécaniques :
 --   « Barillet* »  : indexé de 60° à chaque tir (même courbe que le RGX) ; la bascule et les tours de la recharge et
 --                    de l'inspection viennent de ClientJeu (pivot autour de Marqueur_AxeGrue / CentreBarillet)
---   « Barillet_Cartouches » : cachées entre l'éjection des douilles et le chargement
+--   « Barillet_Cartouche_1..6 » (2026-12-10 soir) : une balle par chambre ; celle qui part disparaît à chaque tir, et
+--                    à la recharge les douilles tombent puis les balles rentrent une par une (voir cartouchesBasique).
+--                    Ancien modèle d'un seul bloc « Barillet_Cartouches » : caché entre l'éjection et le chargement
 --   « Detente* »   : tirée de 26° au tir, autour de Marqueur_AxeDetente (attribut AxeDetente)
 --   « Chien* » et « Grue* » : ClientJeu (chien abattu au tir puis réarmé ; la grue suit la bascule sans tourner)
 -- Pas de LED, pas d'écran, pas de compteur. SONS « revolver classique », les mêmes pour tous les skins de base :
@@ -1456,15 +1458,29 @@ local SONS_BASIQUE = {
 	tirMeca = { id = "rbxassetid://81686495303344", volume = 1.0 },  -- Basique_Tir_Meca : chien qui s'abat + index (0,075 s), ~10 dB sous la détonation
 	vide = { id = "rbxassetid://99566714306299", volume = 0.6 },     -- Basique_Vide : tir à vide
 	sortie = { id = "rbxassetid://115637968934869", volume = 0.85 }, -- Basique_Sortie : calé sur sortieSheriff (cale 0,33 s, chien 0,385 s)
-	recharge = { id = "rbxassetid://88947597001654", volume = 1.0, duree = 2.0 }, -- Basique_Recharge : calé sur la recharge de 2,0 s
+	recharge = { id = "rbxassetid://98269161113408", volume = 1.0, duree = 2.0 }, -- Basique_Recharge : calé sur la recharge de 2,0 s (2026-12-10 soir : 6 cartouches à 0,80 ... 1,30 s, une par balle qui rentre ; avant 88947597001654, 4 cartouches)
 	inspect = { id = "rbxassetid://90802374665041", volume = 0.7, duree = 4.4 },  -- Basique_Inspect : calé sur inspectionSheriff (4,4 s)
-	kill = { id = "rbxassetid://107671614376939", volume = 1.2 },    -- Basique_Kill : UN seul son de kill, toujours le même (pas de série)
+	kill = { id = "rbxassetid://107671614376939", volume = 1.2,      -- Basique_Kill : l'ancien son unique (secours si la série manque)
+		-- (2026-12-10 soir, le user : « une série de 1 à 5 » et « un peu plus fort ») : Basique_Kill_1..5, selon la
+		-- place du kill dans la série de la partie ; au-delà de 5, le 5e un peu plus aigu (comme le RGX)
+		-- (fichiers déjà ~3 dB plus forts que l'ancien kill ; la montée 1 -> 5 est dans les fichiers : même Volume pour tous)
+		serie = {
+			{ id = "rbxassetid://138356951982818", volume = 1.3 }, -- Basique_Kill_1 : THOCK + douille (0,65 s)
+			{ id = "rbxassetid://115427401611639", volume = 1.3 }, -- Basique_Kill_2 : + 2e douille plus claire (0,80 s)
+			{ id = "rbxassetid://114121044742102", volume = 1.3 }, -- Basique_Kill_3 : + chien réarmé (1,0 s)
+			{ id = "rbxassetid://113301510869130", volume = 1.3 }, -- Basique_Kill_4 : + barillet qui roule, douilles en cascade (1,2 s)
+			{ id = "rbxassetid://117606746407196", volume = 1.3 }, -- Basique_Kill_5 : le final (1,6 s)
+		},
+	},
 }
 M.SONS_BASIQUE = SONS_BASIQUE -- (lecture seule : relevé des SoundId pendant les tests)
 task.spawn(function()
 	local liste = {}
 	for _, s in pairs(SONS_BASIQUE) do
 		if s.id ~= "" then table.insert(liste, modeleSonCache(s.id)) end
+		for _, e in ipairs(s.serie or {}) do
+			if e.id ~= "" then table.insert(liste, modeleSonCache(e.id)) end
+		end
 	end
 	if #liste > 0 then pcall(function() ContentProvider:PreloadAsync(liste) end) end
 end)
@@ -1475,6 +1491,89 @@ local function jouerBasique(info, cle, debut, vol, dureeGeste)
 	if not s or s.id == "" then return end
 	local vitesse = (s.duree and dureeGeste and dureeGeste > 0) and (s.duree / dureeGeste) or 1
 	declencherCustom(info, cle, debut, s.id, s.volume * vol, vitesse, (s.duree or 1.5) + 0.6, false)
+end
+
+-- (2026-12-10 soir, le user : « qu'on voie les balles diminuer une par une dans le barillet à chaque tir, et à la
+-- recharge les balles tomber, sortir du barillet, puis les autres qui viennent ») : les 6 pièces
+-- « Barillet_Cartouche_1..6 » du modèle (découpées par blender/skins_basiques/separer_cartouches.py). Chaque chambre
+-- est reconnue par son ANGLE autour de l'axe du barillet (jamais par le chiffre du nom) : la chambre k est celle qui
+-- arrive en haut, face au canon, après k crans de 60°.
+--   - au tir : la balle de la chambre qui vient de partir disparaît (le compte baisse une par une) ;
+--   - recharge (p = avancement de 0 à 1) : à p 0,18 les 6 douilles sont poussées hors du barillet puis tombent
+--     (canon vers le ciel : elles partent vers l'arrière, donc vers le bas), cachées à p 0,38 ; les 6 nouvelles balles
+--     rentrent ensuite UNE PAR UNE, calées à p 0,40 ; 0,45 ... 0,65 (les clics de Basique_Recharge à 0,80 ... 1,30 s
+--     sur 2,0 s), avant que le barillet se referme (p 0,68).
+local CARTOUCHES_BASIQUE = { ejection = 0.18, cache = 0.38, chargement = 0.40, pas = 0.05, glisse = 0.03 }
+
+local function preparerCartouches(info, vue, C)
+	local liste = {}
+	for nom, piece in pairs(info.pieces) do
+		if string.match(nom, "^Barillet_Cartouche_%d$") and piece.p and piece.o then table.insert(liste, piece) end
+	end
+	if #liste ~= 6 then return false end
+	-- arrière = à l'opposé du canon (repli : +Z, le canon de l'outil part vers -Z)
+	local canon = info.pieces.Corps_Canon
+	local arriere = Vector3.new(0, 0, 1)
+	if canon and canon.o and canon.o.Position.Z > C.Z then arriere = Vector3.new(0, 0, -1) end
+	local chambres = {}
+	for _, piece in ipairs(liste) do
+		local d = piece.o.Position - C
+		local plan = Vector3.new(d.X, d.Y, 0)
+		if plan.Magnitude < 1e-4 then return false end
+		local k = math.floor((90 - math.deg(math.atan2(d.Y, d.X))) / 60 + 0.5) % 6
+		if chambres[k] then return false end
+		chambres[k] = { piece = piece, c0 = piece.o.Position, radial = plan.Unit, r = plan.Magnitude }
+	end
+	vue.cartouchesModele = true -- (ClientJeu : plus de douilles « génériques » en plus des vraies balles qui tombent)
+	return { chambres = chambres, arriere = arriere }
+end
+
+local function cartouchesBasique(info, etat, t, cfBar, ex)
+	local K, R = info.cartouches, CARTOUCHES_BASIQUE
+	local n = math.floor(info.angleBarillet / math.rad(60) + 0.5)
+	local tirees = math.clamp(6 - math.floor(tonumber(etat.balles) or 6), 0, 6)
+	local duree = etat.rechargeDuree or 2
+	local p = etat.recharge and math.clamp((t - etat.recharge) / duree, 0, 1) or nil
+	for k = 0, 5 do
+		local ch = K.chambres[k]
+		local visible, decal, tourne = true, nil, nil
+		if p and p >= R.ejection then
+			if p < R.cache then
+				-- éjection : la tige pousse les 6 douilles (0,05 s), puis elles tombent en s'écartant et en tournoyant
+				local tau = (p - R.ejection) * duree - ((k * 5) % 6) * 0.007
+				if tau > 0 then
+					-- (2026-12-10 soir) chute un peu plus lente pour bien voir les balles tomber (avant 24 / 60, cachées à
+					-- 0,35) ; elles ne s'écartent et ne tournoient qu'une fois SORTIES de leur chambre (~0,09 s de glisse :
+					-- la balle entière fait ~3 fois le rayon du barillet, sinon le corps de douille traversait le barillet)
+					local libre = math.max(tau - 0.05, 0)
+					local s = ch.r * (1.2 * math.min(tau / 0.05, 1) + 18 * libre + 45 * libre * libre)
+					local sortie = math.max(libre - 0.09, 0)
+					decal = K.arriere * s + ch.radial * (ch.r * 2.2 * sortie / 0.3)
+					tourne = CFrame.fromAxisAngle(ch.radial:Cross(K.arriere), sortie * (8 + (k % 3) * 3))
+				end
+			else
+				-- chargement : la balle j rentre par l'arrière et se cale à p = chargement + j * pas
+				local j = (k - n) % 6
+				local cale = R.chargement + j * R.pas
+				if p < cale - R.glisse then
+					visible = false
+				elseif p < cale then
+					local u = (p - (cale - R.glisse)) / R.glisse
+					decal = K.arriere * (ch.r * 2.4 * (1 - out3(u)))
+				end
+			end
+		elseif ((n - 1 - k) % 6) < tirees then
+			-- tir : cette chambre a déjà tiré depuis la dernière recharge (les plus récentes : n-1, n-2...)
+			visible = false
+		end
+		local p0 = ch.piece.p
+		local cible = visible and 0 or 1
+		if p0.Transparency ~= cible then p0.Transparency = cible end
+		if decal or tourne then
+			local c0 = ch.c0
+			ex[ch.piece.nom] = cfBar * CFrame.new(c0 + (decal or Vector3.zero)) * (tourne or CFrame.identity) * CFrame.new(-c0)
+		end
+	end
 end
 
 local function offsetsBasique(info, vue, etat, t)
@@ -1539,12 +1638,23 @@ local function offsetsBasique(info, vue, etat, t)
 			ex[nom] = cfDet
 		end
 	end
+	-- balles une par une (modèle à 6 pièces) : leur place et leur visibilité, par-dessus le tour du barillet
+	if info.cartouches == nil then info.cartouches = preparerCartouches(info, vue, C) end
+	if info.cartouches then cartouchesBasique(info, etat, t, cfBar, ex) end
 	return ex
 end
 
--- son de kill des skins de base : un seul son, toujours le même (appelé par jouerSonKill de ClientJeu)
-function M.killBasique(volume)
+-- son de kill des skins de base (appelé par jouerSonKill de ClientJeu), rang = place du kill dans la série de la
+-- partie : Basique_Kill_1..5 sur la piste commune des kills (un nouveau kill coupe proprement le précédent) ; au-delà
+-- de 5, le 5e un peu plus aigu à chaque kill et chaque palier de 5 repart à la hauteur d'origine (comme le RGX)
+function M.killBasique(volume, rang)
 	local s = SONS_BASIQUE.kill
+	local n = math.max(1, math.floor(tonumber(rang) or 1))
+	local e = s.serie and s.serie[math.min(n, #s.serie)]
+	if e and e.id ~= "" then
+		jouerPisteRGX(INFO_KILLS, "killBanner", e.id, e.volume * (volume or 0.8), vitesseKillRGX(n), 2.5, false)
+		return true
+	end
 	if s.id == "" then return false end
 	jouer({ id = s.id, volume = s.volume, fixe = true, vie = 2 }, volume, true)
 	return true

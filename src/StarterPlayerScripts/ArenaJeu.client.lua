@@ -1036,8 +1036,8 @@ local function jouerSonKill(auSheriff, auCouteau)
 			return false
 		end
 	end
-	-- (2026-12-10) SKINS DE BASE (profil « Basique », en main ou rangé dans le sac) : UN seul son de kill, toujours le
-	-- même (décision du user : pas de série qui monte), sans touche de skin par-dessus
+	-- (2026-12-10) SKINS DE BASE (profil « Basique », en main ou rangé dans le sac), sans touche de skin par-dessus.
+	-- (2026-12-10 soir, le user : « une série de 1 à 5 ») : la série de la partie, comme le RGX et le Water Gun
 	local basique = S.vue ~= nil and S.vue.type == "Sheriff" and S.vue.profil == "Basique"
 	if not basique and not (S.vue and S.vue.type == "Sheriff") then
 		local perso, sac = joueur.Character, joueur:FindFirstChildOfClass("Backpack")
@@ -1045,8 +1045,11 @@ local function jouerSonKill(auSheriff, auCouteau)
 		basique = sh ~= nil and sh:GetAttribute("Profil") == "Basique"
 	end
 	if basique and animsSkins and animsSkins.killBasique then
-		local ok, joue = pcall(animsSkins.killBasique, REG.volEffets)
-		if ok and joue then return true end
+		local ok, joue = pcall(animsSkins.killBasique, REG.volEffets, S.serieKillsRGX)
+		if ok and joue then
+			if S.serieKillsRGX >= 5 then S.secousse = math.max(S.secousse or 0, 0.65) end
+			return true
+		end
 	end
 	if n <= 4 then
 		jouerSon("kill", nil, 1, SERIE_HAUTEUR[n])
@@ -3178,8 +3181,12 @@ local function copieTeteBot(nom, persoJoueur)
 	for _, v in ipairs(perso:GetChildren()) do
 		if v:IsA("Clothing") or v:IsA("ShirtGraphic") or v:IsA("BodyColors") then pcall(function() v:Clone().Parent = m end) end
 	end
+	-- (2026-12-10 soir) MÊME type de corps que le perso (R15) : un Humanoid neuf est en R6 par défaut, et Roblox ne
+	-- plaquait alors pas la chemise sur UpperTorso / les bras (les bots n'avaient qu'un aplat de couleur au lieu du t-shirt)
 	pcall(function()
 		local hum = Instance.new("Humanoid")
+		local orig = perso:FindFirstChildOfClass("Humanoid")
+		hum.RigType = orig and orig.RigType or Enum.HumanoidRigType.R15
 		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 		hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 		hum.Parent = m
@@ -3217,6 +3224,15 @@ local function copieTeteBot(nom, persoJoueur)
 			end
 		end
 	end
+	-- (2026-12-10 soir) la TÊTE sort du modèle du Humanoid (sous-modèle à part) : en R15, Roblox recolle le décalque
+	-- « face » dans la texture de la tête en suivant ses UV, et sur les têtes dynamiques le visage sortait en morceaux
+	-- (un trait et un tiret) ; hors du Humanoid il est simplement projeté de face, comme avant (vérifié en Play)
+	if copie then
+		local seule = Instance.new("Model")
+		seule.Name = "TeteSeule"
+		copie.Parent = seule
+		seule.Parent = m
+	end
 	m:SetAttribute("TailleTete", tete.Size.Y)
 	tetesBots[nom] = m
 	return m
@@ -3239,8 +3255,10 @@ local function vueTeteBot(parent, modeleTete)
 	-- le monde. La tête occupe 60 % de la hauteur : haut du crâne à 8 % sous le haut de la tuile, menton à 68 % ; le cou
 	-- et le haut des épaules sortent par le bas, coupés juste sous les épaules. Caméra droite face au visage (0°).
 	-- (avant, même jour : buste, tête à 46 % et haut du torse visible)
-	local hauteur = h / 0.6
-	local centre = Vector3.new(0, -(0.5 - 0.38) * hauteur, 0)
+	-- (2026-12-10 soir, le user : « un peu moins les épaules ») tête à 68 % de la hauteur, crâne à 6 % sous le haut,
+	-- menton à 74 % : les épaules ne prennent plus que le bas de la tuile et sortent par les côtés (avant : 60 %, 8 %, 68 %)
+	local hauteur = h / 0.68
+	local centre = Vector3.new(0, -0.10 * hauteur, 0)
 	local d = (hauteur / 2) / math.tan(math.rad(cam.FieldOfView / 2))
 	cam.CFrame = CFrame.lookAt(centre + Vector3.new(0, 0, -d), centre)
 	cam.Parent = vp
@@ -3274,100 +3292,29 @@ local H = {
 	tuiles = {}, pret = false, prochainReflet = 0,
 }
 
--- Couronne dorée procédurale posée en biais sur le coin haut-gauche du portrait du 1er
+-- Couronne du 1er, posée en biais sur le coin haut-gauche de son portrait.
+-- (2026-12-10 soir, le user : « plus simple, qu'elle fasse moins IA ») couronne PLATE comme une icône de jeu
+-- (image faite maison : images_ui/couronne/couronne.py, 3 pointes fines à boule + bandeau, or + contour sombre ;
+-- la 1re version en carrés tournés faisait « part de fromage ») :
+-- bandeau + 3 pointes, UNE seule couleur d'or et un contour sombre. Plus de halo, de perles, de joyau, d'étoile qui
+-- scintille ni de dandinement (elle tombe toujours sur la tuile quand on prend la 1re place).
 local function creerCouronne(parent)
 	local basePos = UDim2.new(0, 1, 0, 1)
-	local baseRot = -22
+	local baseRot = -14
 	local c = cadre(parent, {
 		Name = "Couronne", AnchorPoint = Vector2.new(0.55, 0.88), Position = basePos,
-		Size = UDim2.fromOffset(28, 19), Rotation = baseRot, BackgroundTransparency = 1, Visible = false, ZIndex = 8,
+		Size = UDim2.fromOffset(30, 22), Rotation = baseRot, BackgroundTransparency = 1, Visible = false, ZIndex = 8,
 	})
 	local echelle = Instance.new("UIScale")
 	echelle.Parent = c
-	-- halo doré doux derrière la couronne
-	local lueur = arrondi(cadre(c, {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromOffset(32, 22),
-		BackgroundColor3 = TOP_PAL.orVif, BackgroundTransparency = 0.68, ZIndex = 1,
-	}), 11)
-	-- 3 pointes découpées proprement au-dessus du bandeau
-	local pointes = cadre(c, {
-		Position = UDim2.fromOffset(0, 2), Size = UDim2.fromOffset(28, 11),
-		BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 2,
-	})
-	local pics = {
-		{ x = 6.5, y = 11.5, t = 9, rot = 32 },
-		{ x = 14, y = 11, t = 11.5, rot = 45 },
-		{ x = 21.5, y = 11.5, t = 9, rot = 58 },
-	}
-	for _, pk in ipairs(pics) do
-		cadre(pointes, {
-			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(pk.x, pk.y),
-			Size = UDim2.fromOffset(pk.t + 2.6, pk.t + 2.6), Rotation = pk.rot,
-			BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 2,
-		})
-	end
-	for _, pk in ipairs(pics) do
-		local d = cadre(pointes, {
-			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(pk.x, pk.y),
-			Size = UDim2.fromOffset(pk.t, pk.t), Rotation = pk.rot,
-			BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 3,
-		})
-		local g = Instance.new("UIGradient")
-		g.Rotation = 90
-		g.Color = ColorSequence.new(TOP_PAL.orClair, TOP_PAL.orVif)
-		g.Parent = d
-	end
-	-- 3 perles dorées au sommet des pointes
-	for _, pb in ipairs({ { 4.5, 6.2, 4 }, { 14, 3.2, 4.6 }, { 23.5, 6.2, 4 } }) do
-		local b = arrondi(cadre(c, {
-			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(pb[1], pb[2]),
-			Size = UDim2.fromOffset(pb[3], pb[3]), BackgroundColor3 = TOP_PAL.orClair, ZIndex = 4,
-		}), 4)
-		contour(b, 1.1, Color3.new(0, 0, 0), 0.05)
-	end
-	-- bandeau inférieur métallique doré + joyau central rubis
-	local bandeau = arrondi(cadre(c, {
-		Position = UDim2.fromOffset(3, 11), Size = UDim2.fromOffset(22, 7),
-		BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 4,
-	}), 3)
-	do
-		local gb = Instance.new("UIGradient")
-		gb.Rotation = 90
-		gb.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, TOP_PAL.orClair),
-			ColorSequenceKeypoint.new(0.45, TOP_PAL.orVif),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(214, 122, 10)),
-		})
-		gb.Parent = bandeau
-		local sb = contour(bandeau, 1.4, Color3.new(0, 0, 0), 0.05)
-		sb.LineJoinMode = Enum.LineJoinMode.Round
-	end
-	local gemme = cadre(bandeau, {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52),
-		Size = UDim2.fromOffset(4, 4), Rotation = 45, BackgroundColor3 = Color3.fromRGB(255, 52, 82), ZIndex = 5,
-	})
-	contour(gemme, 0.8, Color3.fromRGB(70, 12, 22), 0.1)
-	for _, sx in ipairs({ 0.22, 0.78 }) do
-		arrondi(cadre(bandeau, {
-			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(sx, 0.52),
-			Size = UDim2.fromOffset(2.5, 2.5), BackgroundColor3 = TOP_PAL.orClair, ZIndex = 5,
-		}), 2)
-	end
-	-- petite étoile scintillante sur la pointe droite de la couronne
-	local etoile = cadre(c, {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(24, 3),
-		Size = UDim2.fromOffset(10, 10), BackgroundTransparency = 1, ZIndex = 6,
-	})
-	local etoileEchelle = Instance.new("UIScale")
-	etoileEchelle.Scale = 0
-	etoileEchelle.Parent = etoile
-	arrondi(cadre(etoile, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(9, 2), BackgroundColor3 = Color3.fromRGB(255, 252, 225), ZIndex = 6 }), 1)
-	arrondi(cadre(etoile, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(2, 9), BackgroundColor3 = Color3.fromRGB(255, 252, 225), ZIndex = 6 }), 1)
-	return {
-		cadre = c, echelle = echelle, lueur = lueur,
-		etoile = etoile, etoileEchelle = etoileEchelle,
-		basePos = basePos, baseRot = baseRot, animFin = 0, prochainScint = os.clock() + 0.9,
-	}
+	local img = Instance.new("ImageLabel")
+	img.Size = UDim2.fromScale(1, 1)
+	img.BackgroundTransparency = 1
+	img.Image = "rbxassetid://72809835422975" -- Couronne_Classement (PNG 256 x 192 transparent)
+	img.ScaleType = Enum.ScaleType.Fit
+	img.ZIndex = 2
+	img.Parent = c
+	return { cadre = c, echelle = echelle, basePos = basePos, baseRot = baseRot, animFin = 0 }
 end
 
 -- Flamme vivante de Kill Streak sur le coin haut-droit du portrait (gagne en intensité selon la série)
@@ -3967,25 +3914,7 @@ RunService.Heartbeat:Connect(function()
 	for _, t in pairs(H.tuiles) do
 		if t.leader then
 			t.traitGrad.Rotation = (now * 78) % 360
-			local cr = t.couronne
-			if cr.cadre.Visible then
-				if now >= cr.animFin then
-					cr.cadre.Rotation = cr.baseRot + math.sin(now * 2.7) * 3.4
-					cr.cadre.Position = cr.basePos + UDim2.fromOffset(0, math.sin(now * 3.4) * 1.4)
-					cr.lueur.BackgroundTransparency = 0.62 + 0.14 * math.sin(now * 4.2)
-				end
-				if now >= cr.prochainScint then
-					cr.prochainScint = now + 1.55 + math.random() * 1.1
-					cr.etoile.Rotation = math.random(-25, 25)
-					cr.etoileEchelle.Scale = 0
-					TweenService:Create(cr.etoileEchelle, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1.15 }):Play()
-					task.delay(0.2, function()
-						if cr.etoileEchelle and cr.etoileEchelle.Parent then
-							TweenService:Create(cr.etoileEchelle, TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0 }):Play()
-						end
-					end)
-				end
-			end
+			-- (2026-12-10 soir) la couronne du 1er reste immobile (plus de dandinement ni d'étoile qui scintille)
 			if now >= (t.haloAnimFin or 0) then
 				t.halo.BackgroundTransparency = 0.62 + 0.1 * math.sin(now * 2.8)
 			end
@@ -7745,7 +7674,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			S.douillesEjectees = true
 			if vue.estRGX then
 				S.ejecterEtincellesRGX = true
-			elseif not vue.estEau then -- (Water Gun : pas de douilles, il se recharge à la pompe)
+			elseif not vue.estEau and not vue.cartouchesModele then -- (Water Gun : pas de douilles, il se recharge à la pompe ; skins de base : leurs vraies balles tombent, AnimsSkins)
 				S.ejecterMaintenant = true
 			end
 		end
