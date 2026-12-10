@@ -122,7 +122,7 @@ local CONFIG = {
 	XP_KILL = 20, XP_TETE = 10, XP_MATCH = 20, XP_VICTOIRE = 80,
 
 	-- bots un peu plus faciles (2026-12-04) : visent moins bien, tirent moins vite, temps de réaction avant le 1er tir
-	BOT = { VITESSE = 18, CADENCE = 3.0, PRECISION = 0.09, VUE = 120, TETE = 0.01, REACTION = 1.5, PORTEE = 60 }, -- 2026-12-07 réaugmenté encore un peu (avant 3.15 / 0.085 / 1.58) ; RÉGLAGE FINAL (le user : « réaugmente un petit et là c'est bon ») : entre 3.0 / 0.09 / 1.5 et 3.3 / 0.08 / 1.65 ; (5e fois, « niveau d'un joueur sur mobile » : avant 2.5 / 0.125 / vue 160 / 0.02 / 1.2 / portée 75) ; (4e fois : avant 2.3 / 0.14 / 0.025 / 1.1) ; (3e fois : avant 2.15 / 0.155 / 0.03 / 1.0) ; 2026-12-07 (2e fois, « encore un tout petit poil » : avant 2.0 / 0.17 / 0.95) ; 2026-12-07 (« trop abusé ») : bien plus faciles (avant 1.75 / 0.21 / 0.03 / 0.78) et PORTEE = au-delà de 75 studs le bot ne tire plus (il s'approche d'abord) ; 2026-12-06 nuit : avant 1.65 / 0.23 / 0.05 / 0.7 ; plus tôt le 2026-12-06 (avant 1.55 / 0.26 / 0.6) ; le 2026-12-05 (« trop de flicks ») : avant 0.3 / 0.07 / 0.45
+	BOT = { VITESSE = 18, CADENCE = 2.8, PRECISION = 0.10, VUE = 120, TETE = 0.01, REACTION = 1.4, PORTEE = 60 }, -- 2026-12-10 soir (le user : « un poil meilleurs ») : avant 3.0 / 0.09 / 1.5 ; 2026-12-07 réaugmenté encore un peu (avant 3.15 / 0.085 / 1.58) ; RÉGLAGE FINAL (le user : « réaugmente un petit et là c'est bon ») : entre 3.0 / 0.09 / 1.5 et 3.3 / 0.08 / 1.65 ; (5e fois, « niveau d'un joueur sur mobile » : avant 2.5 / 0.125 / vue 160 / 0.02 / 1.2 / portée 75) ; (4e fois : avant 2.3 / 0.14 / 0.025 / 1.1) ; (3e fois : avant 2.15 / 0.155 / 0.03 / 1.0) ; 2026-12-07 (2e fois, « encore un tout petit poil » : avant 2.0 / 0.17 / 0.95) ; 2026-12-07 (« trop abusé ») : bien plus faciles (avant 1.75 / 0.21 / 0.03 / 0.78) et PORTEE = au-delà de 75 studs le bot ne tire plus (il s'approche d'abord) ; 2026-12-06 nuit : avant 1.65 / 0.23 / 0.05 / 0.7 ; plus tôt le 2026-12-06 (avant 1.55 / 0.26 / 0.6) ; le 2026-12-05 (« trop de flicks ») : avant 0.3 / 0.07 / 0.45
 
 	PARC = Vector3.new(0, 400, -3000),   -- là où attendent les persos des joueurs qui sont dans le menu
 	ESPACEMENT_CARTES = 1200,
@@ -4312,10 +4312,14 @@ end)
 local function lancerFinisher(fiche)
 	local att = fiche.derniereAttaque
 	local tueur = att and att.par
-	if not tueur or tueur == fiche or not tueur.joueur or not att.tue or os.clock() - att.t > 1 then return end
+	if not tueur or tueur == fiche or not att.tue or os.clock() - att.t > 1 then return end
 	if att.arme ~= "Sheriff" and att.arme ~= "Knife" and att.arme ~= "Baril" then return end
 	local nom, couleur
-	if att.arme == "Knife" then
+	if not tueur.joueur then
+		-- (2026-12-10 soir, demande du user) un BOT qui tue (au Sheriff, au couteau ou au baril) : toujours le ragdoll
+		-- des skins de base ; un vrai joueur garde le finisher de son arme (ci-dessous)
+		nom = "Ragdoll"
+	elseif att.arme == "Knife" then
 		-- (2026-12-09) COUTEAU : son propre finisher, le même pour TOUS les couteaux (ragdoll figé puis coupe
 		-- horizontale : ReplicatedStorage.FinisherCouteau), quel que soit le skin du Sheriff
 		nom = "Couteau"
@@ -4625,6 +4629,12 @@ local TENUES_DEPART = { -- { haut, bas } : vêtements de départ ; { 0, 0 } = sa
 local function creerIdentiteBot(i, pris, avatarsPris)
 	local peaux = { Color3.fromRGB(234, 184, 146), Color3.fromRGB(204, 142, 105), Color3.fromRGB(160, 105, 70), Color3.fromRGB(110, 70, 45) }
 	local hauts = { Color3.fromRGB(40, 44, 52), Color3.fromRGB(70, 80, 60), Color3.fromRGB(120, 40, 40), Color3.fromRGB(40, 70, 120), Color3.fromRGB(200, 200, 205) }
+	-- (2026-12-10 soir, demande du user) skin du bot : tiré au sort à CHAQUE partie (« roulette ») parmi les skins de
+	-- BASE (profil « Basique », jamais un camo) ; avant : le skin de départ pour tous les bots
+	local basiques = {}
+	for _, s in ipairs(SKINS) do
+		if s.profil == "Basique" and not s.camo then table.insert(basiques, s.id) end
+	end
 	return {
 		cle = "B" .. i,
 		nom = genererPseudo(pris),
@@ -4633,7 +4643,7 @@ local function creerIdentiteBot(i, pris, avatarsPris)
 		peau = peaux[math.random(1, #peaux)],
 		haut = hauts[math.random(1, #hauts)],
 		bas = Color3.fromRGB(math.random(30, 70), math.random(30, 60), math.random(30, 60)),
-		skin = CONFIG.SKIN_DEPART, -- skin de DÉPART pour tous les bots, comme un nouveau joueur (demande du user 2026-12-06 ; un skin de bot sera modélisé plus tard)
+		skin = #basiques > 0 and basiques[math.random(1, #basiques)] or CONFIG.SKIN_DEPART,
 	}
 end
 
