@@ -1,0 +1,89 @@
+{
+  "id": "Damascus",
+  "nom": "Damascus",
+  "prix": 6500,
+  "niveau": 18,
+  "corps": [
+    128,
+    130,
+    136
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    33,
+    24,
+    20
+  ],
+  "matCrosse": "Wood",
+  "detail": [
+    150,
+    159,
+    177
+  ],
+  "accent": [
+    200,
+    160,
+    90
+  ],
+  "finisher": "Ragdoll",
+  "textures": "Damascus",
+  "neonMat": "Metal",
+  "verre": [
+    30,
+    27,
+    24
+  ],
+  "transVerre": 0.62,
+  "couteau": {
+    "garde": [
+      152,
+      114,
+      56
+    ],
+    "matGarde": "Metal",
+    "refletGarde": 0.12,
+    "manche": [
+      38,
+      27,
+      22
+    ],
+    "matManche": "Wood",
+    "stries": [
+      24,
+      17,
+      14
+    ],
+    "matStries": "Wood",
+    "plaquettes": [
+      150,
+      159,
+      177
+    ],
+    "matPlaquettes": "Metal",
+    "vis": [
+      200,
+      160,
+      90
+    ],
+    "matVis": "Metal"
+  },
+  "sa_arme": {
+    "couleur": "Damascus_Couleur.png",
+    "metal": "Damascus_Metal.png",
+    "rugosite": "Damascus_Rugosite.png",
+    "normale": "Damascus_Normale.png",
+    "emissif": null,
+    "emissifForce": 0,
+    "emissifTeinte": [
+      200,
+      160,
+      90
+    ]
+  },
+  "sa_lame": {
+    "couleur": "Damascus_Lame_Couleur.png",
+    "metal": "Damascus_Lame_Metal.png",
+    "rugosite": "Damascus_Lame_Rugosite.png",
+    "normale": "Damascus_Lame_Normale.png"
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "id": "Jade",
+  "nom": "Jade",
+  "prix": 4500,
+  "niveau": 14,
+  "corps": [
+    12,
+    118,
+    56
+  ],
+  "matCorps": "Marble",
+  "crosse": [
+    12,
+    12,
+    14
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    226,
+    172,
+    70
+  ],
+  "accent": [
+    36,
+    204,
+    150
+  ],
+  "finisher": "Ragdoll",
+  "textures": "Jade",
+  "verre": [
+    14,
+    42,
+    33
+  ],
+  "transVerre": 0.62,
+  "couteau": {
+    "garde": [
+      226,
+      172,
+      70
+    ],
+    "matGarde": "Metal",
+    "refletGarde": 0.12,
+    "manche": [
+      14,
+      14,
+      16
+    ],
+    "matManche": "SmoothPlastic",
+    "stries": [
+      40,
+      40,
+      44
+    ],
+    "matStries": "Metal",
+    "plaquettes": [
+      16,
+      136,
+      70
+    ],
+    "matPlaquettes": "Marble",
+    "vis": [
+      234,
+      154,
+      124
+    ],
+    "matVis": "Metal"
+  },
+  "sa_arme": {
+    "couleur": "Jade_Couleur.png",
+    "metal": "Jade_Metal.png",
+    "rugosite": "Jade_Rugosite.png",
+    "normale": "Jade_Normale.png",
+    "emissif": null,
+    "emissifForce": 0,
+    "emissifTeinte": [
+      36,
+      204,
+      150
+    ]
+  },
+  "sa_lame": null
+}

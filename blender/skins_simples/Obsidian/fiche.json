@@ -1,0 +1,88 @@
+{
+  "id": "Obsidian",
+  "nom": "Obsidian Ember",
+  "prix": 9000,
+  "niveau": 21,
+  "corps": [
+    36,
+    27,
+    50
+  ],
+  "matCorps": "SmoothPlastic",
+  "crosse": [
+    50,
+    49,
+    53
+  ],
+  "matCrosse": "Basalt",
+  "detail": [
+    104,
+    100,
+    110
+  ],
+  "accent": [
+    235,
+    86,
+    18
+  ],
+  "finisher": "Ragdoll",
+  "textures": "Obsidian",
+  "verre": [
+    30,
+    18,
+    36
+  ],
+  "transVerre": 0.62,
+  "couteau": {
+    "garde": [
+      100,
+      96,
+      104
+    ],
+    "matGarde": "Metal",
+    "refletGarde": 0.12,
+    "manche": [
+      54,
+      52,
+      57
+    ],
+    "matManche": "Basalt",
+    "stries": [
+      42,
+      41,
+      45
+    ],
+    "matStries": "Slate",
+    "plaquettes": [
+      40,
+      29,
+      58
+    ],
+    "matPlaquettes": "SmoothPlastic",
+    "vis": [
+      188,
+      110,
+      72
+    ],
+    "matVis": "Metal"
+  },
+  "sa_arme": {
+    "couleur": "Obsidian_Couleur.png",
+    "metal": "Obsidian_Metal.png",
+    "rugosite": "Obsidian_Rugosite.png",
+    "normale": "Obsidian_Normale.png",
+    "emissif": "Obsidian_Emissif.png",
+    "emissifForce": 1.6,
+    "emissifTeinte": [
+      230,
+      62,
+      12
+    ]
+  },
+  "sa_lame": {
+    "couleur": "Obsidian_Lame_Couleur.png",
+    "metal": "Obsidian_Lame_Metal.png",
+    "rugosite": "Obsidian_Lame_Rugosite.png",
+    "normale": "Obsidian_Lame_Normale.png"
+  }
+}

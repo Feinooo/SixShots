@@ -1,0 +1,65 @@
+{
+  "id": "Sunset",
+  "nom": "Sunset",
+  "prix": 1800,
+  "niveau": 9,
+  "corps": [
+    244,
+    108,
+    34
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    60,
+    62,
+    72
+  ],
+  "matCrosse": "Metal",
+  "detail": [
+    150,
+    156,
+    166
+  ],
+  "accent": [
+    235,
+    100,
+    74
+  ],
+  "finisher": "Ragdoll",
+  "textures": "Sunset",
+  "couteau": {
+    "garde": [
+      222,
+      34,
+      138
+    ],
+    "matGarde": "Metal",
+    "refletGarde": 0.15,
+    "manche": [
+      58,
+      60,
+      70
+    ],
+    "matManche": "SmoothPlastic",
+    "stries": [
+      40,
+      42,
+      50
+    ],
+    "matStries": "DiamondPlate"
+  },
+  "sa_arme": {
+    "couleur": "Sunset_Couleur.png",
+    "metal": "Sunset_Metal.png",
+    "rugosite": "Sunset_Rugosite.png",
+    "normale": "Sunset_Normale.png",
+    "emissif": null,
+    "emissifForce": 0,
+    "emissifTeinte": [
+      235,
+      100,
+      74
+    ]
+  },
+  "sa_lame": null
+}

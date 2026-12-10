@@ -1,0 +1,40 @@
+{
+  "id": "Sakura",
+  "nom": "Sakura",
+  "prix": 3200,
+  "niveau": 12,
+  "corps": [237, 222, 212],
+  "matCorps": "SmoothPlastic",
+  "crosse": [104, 42, 32],
+  "matCrosse": "Wood",
+  "detail": [232, 164, 136],
+  "accent": [232, 164, 136],
+  "finisher": "Ragdoll",
+  "textures": "Sakura",
+  "verre": [176, 128, 146],
+  "transVerre": 0.62,
+  "couteau": {
+    "garde": [232, 164, 136],
+    "matGarde": "Metal",
+    "refletGarde": 0.15,
+    "manche": [88, 36, 28],
+    "matManche": "Wood",
+    "stries": [64, 25, 21],
+    "matStries": "Wood",
+    "plaquettes": [238, 226, 220],
+    "matPlaquettes": "Marble",
+    "vis": [214, 128, 92],
+    "matVis": "Metal"
+  },
+  "sa_arme": {
+    "couleur": "Sakura_Couleur.png",
+    "metal": "Sakura_Metal.png",
+    "rugosite": "Sakura_Rugosite.png",
+    "normale": "Sakura_Normale.png",
+    "emissif": null,
+    "emissifForce": 0,
+    "emissifTeinte": [232, 164, 136]
+  },
+  "sa_lame": null,
+  "neonMat": "Metal"
+}
