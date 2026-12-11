@@ -16,3 +16,6 @@ blender/watergun/*.blend
 blender/watergun/*.blend1
 blender/watergun/*.fbx
 blender/watergun/rendus/
+
+# Polices copiées depuis Roblox pour les images de la page du jeu (Luckiest Guy / Fredoka One) : gardées en local
+page_jeu/polices/
