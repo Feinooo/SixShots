@@ -621,17 +621,21 @@ end
 -- colonne de gauche (typo franche + contour noir façon HUD, aucune icône)
 do
 	U.colonne = cadre(U.menu, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 56, 0.5, -10), Size = UDim2.fromOffset(312, 470), BackgroundTransparency = 1 })
-	local nomJeu = ReplicatedStorage:GetAttribute("NomJeu") or "SIX SHOTS"
+	local nomJeu = ReplicatedStorage:GetAttribute("NomJeu") or "SIXSHOT REVOLVERS"
+	-- (2026-12-11) un nom trop long pour une ligne (« SIXSHOT REVOLVERS ») passe sur 2 lignes, même taille :
+	-- tout ce qui est dessous descend d'autant (dy)
+	local hTitre = game:GetService("TextService"):GetTextSize(nomJeu, 52, F.titre, Vector2.new(312, 1000)).Y
+	local dy = math.max(0, hTitre - 52)
 	-- légère épaisseur noire sous le titre (style autocollant du LEVEL UP)
-	texte(U.colonne, { Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 56), Text = nomJeu, Font = F.titre, TextSize = 52, TextColor3 = Color3.new(0, 0, 0), TextXAlignment = Enum.TextXAlignment.Left })
-	local titreLbl = texte(U.colonne, { Size = UDim2.new(1, 0, 0, 56), Text = nomJeu, Font = F.titre, TextSize = 52, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2 })
+	texte(U.colonne, { Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 56 + dy), Text = nomJeu, Font = F.titre, TextSize = 52, TextColor3 = Color3.new(0, 0, 0), TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true })
+	local titreLbl = texte(U.colonne, { Size = UDim2.new(1, 0, 0, 56 + dy), Text = nomJeu, Font = F.titre, TextSize = 52, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, ZIndex = 2 })
 	contourTexte(titreLbl, 3, Color3.new(0, 0, 0))
 	-- sous-titre sur petite barre d'accent cyan
-	arrondi(cadre(U.colonne, { Position = UDim2.fromOffset(2, 62), Size = UDim2.fromOffset(26, 4), BackgroundColor3 = THEME.cyan }), 2)
-	local sousTitre = texte(U.colonne, { Position = UDim2.fromOffset(36, 54), Size = UDim2.new(1, -36, 0, 20), Text = "D E A T H M A T C H", Font = F.titre, TextSize = 13, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Left })
+	arrondi(cadre(U.colonne, { Position = UDim2.fromOffset(2, 62 + dy), Size = UDim2.fromOffset(26, 4), BackgroundColor3 = THEME.cyan }), 2)
+	local sousTitre = texte(U.colonne, { Position = UDim2.fromOffset(36, 54 + dy), Size = UDim2.new(1, -36, 0, 20), Text = "D E A T H M A T C H", Font = F.titre, TextSize = 13, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Left })
 	contourTexte(sousTitre, 1.6, Color3.new(0, 0, 0))
 
-	U.jouer = bouton(U.colonne, { Position = UDim2.fromOffset(0, 98), Size = UDim2.new(1, 0, 0, 64), Text = "PLAY", TextSize = 28, BackgroundColor3 = THEME.accent, TextColor3 = THEME.noir, AutoButtonColor = false })
+	U.jouer = bouton(U.colonne, { Position = UDim2.fromOffset(0, 98 + dy), Size = UDim2.new(1, 0, 0, 64), Text = "PLAY", TextSize = 28, BackgroundColor3 = THEME.accent, TextColor3 = THEME.noir, AutoButtonColor = false })
 	arrondi(U.jouer, 10)
 	U.jouerTrait = contour(U.jouer, 2.5, Color3.new(0, 0, 0), 0)
 	do
@@ -642,12 +646,12 @@ do
 	end
 	animerHover(U.jouer, 1.03)
 
-	U.statut = texte(U.colonne, { Position = UDim2.fromOffset(2, 170), Size = UDim2.new(1, 0, 0, 38), Text = "", Font = F.gras, TextSize = 13, TextColor3 = THEME.texte, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true })
+	U.statut = texte(U.colonne, { Position = UDim2.fromOffset(2, 170 + dy), Size = UDim2.new(1, 0, 0, 38), Text = "", Font = F.gras, TextSize = 13, TextColor3 = THEME.texte, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true })
 	contourTexte(U.statut, 1.4, Color3.new(0, 0, 0), 0.2)
 
 	U.boutonsMenu = {}
 	for i, info in ipairs({ { "loadout", "LOADOUT" }, { "classements", "LEADERBOARDS" }, { "reglages", "SETTINGS" } }) do
-		local b = bouton(U.colonne, { Position = UDim2.fromOffset(0, 218 + (i - 1) * 56), Size = UDim2.new(1, 0, 0, 48), Text = "", BackgroundColor3 = THEME.carte, BackgroundTransparency = 0.08, AutoButtonColor = false })
+		local b = bouton(U.colonne, { Position = UDim2.fromOffset(0, 218 + dy + (i - 1) * 56), Size = UDim2.new(1, 0, 0, 48), Text = "", BackgroundColor3 = THEME.carte, BackgroundTransparency = 0.08, AutoButtonColor = false })
 		arrondi(b, 9)
 		local tr = contour(b, 2, Color3.new(0, 0, 0), 0.15)
 		local lbl = texte(b, { Position = UDim2.fromOffset(20, 0), Size = UDim2.new(1, -24, 1, 0), Text = info[2], Font = F.titre, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left })

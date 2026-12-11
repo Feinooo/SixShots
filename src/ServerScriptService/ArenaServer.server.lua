@@ -39,7 +39,7 @@ end
 -- RÉGLAGES
 ---------------------------------------------------------------------------
 local CONFIG = {
-	NOM_JEU = "SIX SHOTS",
+	NOM_JEU = "SIXSHOT REVOLVERS", -- (2026-12-11) même nom que la page Roblox « SixShot Revolvers » (avant : SIX SHOTS)
 	DATASTORE = "SixShots_Joueurs_v2",
 	NETTOYER = true,             -- supprime la Baseplate et la SpawnLocation du modèle de base
 
