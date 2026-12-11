@@ -213,8 +213,8 @@ local SONS = {
 	hqAttenteBarillet = { id = "rbxassetid://101381720987040", volume = 1, fondu = 0 },  -- HQ_Attente_Barillet (1,40 s, attenteHollyBarillet)
 	-- (2026-12-11) « WYRMFIRE » (le revolver dragon) : sons faits maison (audio/wyrmfire/wyrmfire_sons.py), calés sur ses
 	-- attentes (GESTES ...Wyrm) ; les autres sons du skin sont dans AnimsWyrmfire
-	wfAttenteFume = { id = "", volume = 1, fondu = 0 },  -- WF_Attente_Fume (1,60 s, attenteWyrmFume)
-	wfAttenteCroc = { id = "", volume = 1, fondu = 0 },  -- WF_Attente_Croc (1,20 s, attenteWyrmCroc)
+	wfAttenteFume = { id = "rbxassetid://90934282494160", volume = 1, fondu = 0 },  -- WF_Attente_Fume (1,60 s, attenteWyrmFume)
+	wfAttenteCroc = { id = "rbxassetid://93243892683985", volume = 1, fondu = 0 },  -- WF_Attente_Croc (1,20 s, attenteWyrmCroc)
 	-- anciens sons de kill : 6729922069, kill_son 99714359500650
 }
 

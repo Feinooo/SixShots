@@ -43,6 +43,7 @@ local FEU_JAUNE = Color3.fromRGB(255, 206, 96)
 local BLANC_CHAUD = Color3.fromRGB(255, 240, 200)
 local LAVE = Color3.fromRGB(255, 92, 14)
 local LAVE_SOMBRE = Color3.fromRGB(120, 24, 8)
+local BRAISE_MORCEAU = Color3.fromRGB(255, 120, 30) -- morceaux de braise (en néon : un orange qui ne vire pas au rouge pur)
 local CHARBON = Color3.fromRGB(32, 26, 24)
 local CENDRE = Color3.fromRGB(86, 80, 76)
 local FUMEE = Color3.fromRGB(46, 40, 38)
@@ -55,13 +56,13 @@ local HAUT = Vector3.yAxis
 local NORMAL = {
 	special = false, EMBRASE = { 0.00, 0.30 }, FEU = { 0.05, 0.80 }, CHARBON = 0.85, EFFONDRE = { 1.50, 1.70 }, FIN = 2.6,
 	MEMBRES = 10,
-	SON = "rbxassetid://0", -- WF_Finisher (fait maison)
+	SON = "rbxassetid://93658706932507", -- WF_Finisher (fait maison)
 }
 local SPECIAL = {
 	special = true, FISSURES = { 0.00, 0.40 }, EMBRASE = { 0.05, 0.40 }, FEU = { 0.10, 0.90 }, CHARBON = 0.95,
 	SURGIT = { 0.50, 1.10 }, TAMBOURS = { 1.20, 1.40, 1.60 }, RUGIT = 1.80, PLONGE = { 2.05, 2.22 }, CHOMP = 2.25,
 	COLONNE = 2.40, REPLONGE = { 2.45, 3.10 }, FIN = 3.6, MEMBRES = 8, LONGUEUR = 10.5, FISSURES_NB = 11,
-	SON = "rbxassetid://0", -- WF_Finisher_Special (fait maison)
+	SON = "rbxassetid://86789060695790", -- WF_Finisher_Special (fait maison)
 }
 M.NORMAL, M.SPECIAL = NORMAL, SPECIAL
 M.SERIE_SPECIAL = 5
@@ -134,6 +135,11 @@ local function piece(taille, cf, couleur, matiere, parent, forme)
 		local m = Instance.new("SpecialMesh")
 		m.MeshType = Enum.MeshType.Wedge
 		m.Parent = p
+	elseif forme == "dome" then
+		-- ellipsoïde à la taille de la pièce (posée à moitié dans le sol : un dôme)
+		local m = Instance.new("SpecialMesh")
+		m.MeshType = Enum.MeshType.Sphere
+		m.Parent = p
 	end
 	p.Parent = parent
 	return p
@@ -153,19 +159,23 @@ local function emetteur(parent, props)
 end
 
 -- les émetteurs du feu (les mêmes textures que le reste du jeu, réglages à lui)
+-- (réglés à l'écran : de grosses flammes orange bien pleines, lisibles de loin et en plein jour)
 local function flammes(parent, k, props)
 	local base = {
 		Texture = "rbxasset://textures/particles/fire_main.dds", EmissionDirection = Enum.NormalId.Top,
-		Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, BLANC_CHAUD), ColorSequenceKeypoint.new(0.3, FEU_JAUNE),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(220, 60, 12)) }),
-		LightEmission = 1, Lifetime = nombre(0.25, 0.5), Speed = nombre(1.5 * k, 4 * k), SpreadAngle = Vector2.new(20, 20),
-		Acceleration = Vector3.new(0, 7 * k, 0), Drag = 1.5, Rotation = nombre(0, 360), RotSpeed = nombre(-120, 120),
-		Size = suite(0, 0.9 * k, 0.5, 1.2 * k, 1, 0.2 * k),
-		Transparency = suite(0, 0.2, 0.6, 0.45, 1, 1),
+		Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 214, 120)),
+			ColorSequenceKeypoint.new(0.25, Color3.fromRGB(255, 140, 40)), ColorSequenceKeypoint.new(0.7, Color3.fromRGB(230, 70, 14)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 30, 10)) }),
+		LightEmission = 0.85, Lifetime = nombre(0.35, 0.65), Speed = nombre(2 * k, 5 * k), SpreadAngle = Vector2.new(20, 20),
+		Acceleration = Vector3.new(0, 9 * k, 0), Drag = 1.5, Rotation = nombre(0, 360), RotSpeed = nombre(-120, 120),
+		Size = suite(0, 1.4 * k, 0.35, 2.2 * k, 1, 0.4 * k),
+		Transparency = suite(0, 0.35, 0.15, 0.1, 0.7, 0.35, 1, 1),
 		Shape = Enum.ParticleEmitterShape.Box, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
 	}
 	for c, v in pairs(props or {}) do base[c] = v end
-	return emetteur(parent, base)
+	local e = emetteur(parent, base)
+	pcall(function() e.Brightness = 2.2 end)
+	return e
 end
 local function braises(parent, k, props)
 	local base = {
@@ -315,10 +325,11 @@ local function preparerCorps(f, modele, impact)
 			feu = flammes(h, k),
 			braises = braises(h, k * 0.8),
 			fumee = fumee(h, k * 0.8),
+			-- bouffée de cendre quand le membre s'effondre : un vrai nuage gris qui cache la chute des morceaux
 			cendre = fumee(h, k, {
-				Color = ColorSequence.new(CENDRE), Lifetime = nombre(0.7, 1.2), Speed = nombre(1 * k, 4 * k),
-				SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, -9 * k, 0), Drag = 2.5,
-				Size = suite(0, 0.6 * k, 1, 1.8 * k), Transparency = suite(0, 0.3, 1, 1),
+				Color = ColorSequence.new(Color3.fromRGB(78, 72, 68), Color3.fromRGB(52, 48, 46)), Lifetime = nombre(0.9, 1.5),
+				Speed = nombre(2 * k, 6 * k), SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, -3 * k, 0), Drag = 3,
+				Size = suite(0, 1.2 * k, 0.4, 2.6 * k, 1, 3.4 * k), Transparency = suite(0, 0.12, 0.5, 0.45, 1, 1),
 			}),
 		}
 		table.insert(f.foyers, m)
@@ -341,11 +352,11 @@ local function morceaux(f, m)
 	local p = m.p
 	local nb = math.max(1, math.floor(3 * f.lod + 0.5))
 	for _ = 1, nb do
-		local s = Vector3.new(hasard(0.25, 0.6), hasard(0.25, 0.6), hasard(0.25, 0.6)) * math.clamp(p.Size.Magnitude / 2, 0.6, 1.3)
+		local s = Vector3.new(hasard(0.2, 0.45), hasard(0.2, 0.45), hasard(0.2, 0.45)) * math.clamp(p.Size.Magnitude / 2, 0.6, 1.3)
 		local local0 = Vector3.new(hasard(-0.4, 0.4) * p.Size.X, hasard(-0.4, 0.4) * p.Size.Y, hasard(-0.4, 0.4) * p.Size.Z)
 		local pos = p.CFrame:PointToWorldSpace(local0)
-		local braise = math.random() < 0.35
-		local q = piece(s, CFrame.new(pos), braise and LAVE_SOMBRE or CHARBON, braise and Enum.Material.Neon or Enum.Material.Slate,
+		local braise = math.random() < 0.25
+		local q = piece(s, CFrame.new(pos), braise and BRAISE_MORCEAU or CHARBON, braise and Enum.Material.Neon or Enum.Material.Slate,
 			f.dossier, (math.random() < 0.5) and "coin" or nil)
 		local ecart = Vector3.new(pos.X - f.centre.X, 0, pos.Z - f.centre.Z)
 		ecart = (ecart.Magnitude > 1e-3) and ecart.Unit or Vector3.xAxis
@@ -377,8 +388,8 @@ local function majCorps(f, t, dt)
 				if not C.special then morceaux(f, m) end
 				local fo = m.foyer
 				if fo then
-					fo.cendre:Emit(math.floor(7 * f.lod))
-					fo.braises:Emit(math.floor(9 * f.lod))
+					fo.cendre:Emit(math.floor(12 * f.lod))
+					fo.braises:Emit(math.floor(16 * f.lod))
 				end
 			end
 		end
@@ -395,13 +406,13 @@ local function majCorps(f, t, dt)
 		local allume = t >= m.ti and not m.tombe
 		local feu = allume and (seg(t, m.ti, m.ti + 0.08) * (1 - seg(t, C.FEU[2] - 0.1, tch))) or 0
 		local rougeoie = allume and seg(t, C.FEU[2] - 0.1, tch) or 0
-		local rf = math.floor(26 * f.lod * feu)
+		local rf = math.floor(46 * f.lod * feu)
 		fo.feu.Rate = rf
 		fo.feu.Enabled = rf > 0
-		local rb = math.floor((10 * feu + 5 * rougeoie) * f.lod)
+		local rb = math.floor((12 * feu + 8 * rougeoie) * f.lod)
 		fo.braises.Rate = rb
 		fo.braises.Enabled = rb > 0
-		local rs = math.floor((4 * feu + 6 * rougeoie) * f.lod)
+		local rs = math.floor((5 * feu + 9 * rougeoie) * f.lod)
 		fo.fumee.Rate = rs
 		fo.fumee.Enabled = rs > 0
 		if allume and not m.allumage then
@@ -419,11 +430,14 @@ local function majCorps(f, t, dt)
 			v.OutlineColor = FEU_JAUNE
 			v.OutlineTransparency = 1 - 0.8 * a
 		else
+			-- charbon qui rougeoie : un voile rouge lave qui bat sur le corps noirci (vu à l'écran : la matière
+			-- CrackedLava seule ne rougeoie pas sur un corps aussi sombre)
 			local bat = 0.5 + 0.5 * math.sin((t - tch) * 9)
-			v.FillColor = CHARBON
-			v.FillTransparency = 0.5
-			v.OutlineColor = LAVE:Lerp(FEU_JAUNE, 0.3 * bat)
-			v.OutlineTransparency = 0.25 + 0.35 * (1 - bat)
+			local r = doux(seg(t, tch, tch + 0.25))
+			v.FillColor = CHARBON:Lerp(Color3.fromRGB(120, 20, 6):Lerp(Color3.fromRGB(230, 60, 12), bat), r)
+			v.FillTransparency = 0.5 + ((0.9 - 0.18 * bat) - 0.5) * r
+			v.OutlineColor = Color3.fromRGB(255, 120, 30):Lerp(FEU_JAUNE, 0.3 * bat)
+			v.OutlineTransparency = 0.2 + 0.2 * (1 - bat)
 		end
 		local fini = C.special and C.CHOMP or C.EFFONDRE[2]
 		if t >= fini then
@@ -447,7 +461,7 @@ local function majCorps(f, t, dt)
 			local miette = q.tPose and seg(tau - q.tPose, 0.15, 0.75) or 0
 			local s = q.s0 * (1 - 0.85 * miette)
 			if q.p.Size ~= s then q.p.Size = s end
-			if q.braise then q.p.Color = LAVE_SOMBRE:Lerp(CHARBON, seg(tau, 0.2, 0.9)) end
+			if q.braise then q.p.Color = BRAISE_MORCEAU:Lerp(CHARBON, seg(tau, 0.2, 0.9)) end
 			local rot = q.tPose and CFrame.fromAxisAngle(q.axe, q.tourne * q.tPose) or CFrame.fromAxisAngle(q.axe, q.tourne * tau)
 			table.insert(f.bulkP, q.p); table.insert(f.bulkC, CFrame.new(p) * rot)
 			local tr = seg(tau - (q.tPose or 99), 0.5, 0.85)
@@ -477,17 +491,24 @@ local function majNormal(f, t)
 	-- lumière du feu
 	local feu = seg(t, 0, 0.1) * (1 - 0.6 * seg(t, C.FEU[2], C.CHARBON)) * (1 - seg(t, C.EFFONDRE[2], C.FIN - 0.3))
 	f.lumiere.Brightness = 2.6 * feu * (0.85 + 0.15 * math.sin(t * 31))
-	-- tas de cendres qui rougeoie puis s'éteint
+	-- petit tas de cendres bombé (vu à l'écran : un disque plat faisait « assiette »), des braises qui rougeoient
+	-- dedans puis s'éteignent
 	local tas = out3(seg(t, C.EFFONDRE[1] + 0.05, C.EFFONDRE[2] + 0.2))
 	if tas > 0 then
-		local r = 1.7 * f.taille * tas
-		f.tas.Size = Vector3.new(0.12, r * 2, r * 2)
-		f.tas.Color = LAVE_SOMBRE:Lerp(ROCHE, seg(t, C.EFFONDRE[2], C.FIN - 0.4))
-		local tr = 0.1 + 0.9 * seg(t, C.FIN - 0.6, C.FIN - 0.05)
+		local r = 1.5 * f.taille * tas
+		local tr = 0.05 + 0.95 * seg(t, C.FIN - 0.5, C.FIN - 0.05)
+		local pos = CFrame.new(f.centre.X, f.ySol, f.centre.Z)
+		f.tas.Size = Vector3.new(r * 2, 0.9 * tas, r * 2)
 		f.tas.Transparency = tr
-		table.insert(f.bulkP, f.tas); table.insert(f.bulkC, CFrame.new(f.centre.X, f.ySol + 0.04, f.centre.Z) * CFrame.Angles(0, 0, math.pi / 2))
+		table.insert(f.bulkP, f.tas); table.insert(f.bulkC, pos)
+		local eteint = seg(t, C.EFFONDRE[2], C.FIN - 0.45)
+		f.tasBraise.Size = Vector3.new(r * 1.5, 1.0 * tas, r * 1.5)
+		f.tasBraise.Color = BRAISE_MORCEAU:Lerp(CHARBON, eteint)
+		f.tasBraise.Transparency = math.max(tr, 0.1 + 0.9 * eteint)
+		table.insert(f.bulkP, f.tasBraise); table.insert(f.bulkC, pos * CFrame.Angles(0, 0.7, 0))
 	end
 	f.fumeeTas.Enabled = t >= C.EFFONDRE[1] and t < C.FIN - 0.6
+	f.braisesTas.Enabled = t >= C.EFFONDRE[2] and t < C.FIN - 0.8
 end
 
 ---------------------------------------------------------------------------
@@ -718,14 +739,21 @@ local function majSpecial(f, t)
 			f.colonneFeu:Emit(math.floor(70 * f.lod))
 			f.colonneBraises:Emit(math.floor(50 * f.lod))
 		end
-		local hgt = 22 * f.force * out3(seg(dc, 0, 0.16))
-		local r = (2.4 - 1.4 * seg(dc, 0.1, 0.8)) * f.force
+		-- (vu à l'écran : un cylindre plein faisait « laser » ; ce sont les FLAMMES qui font la colonne, le cylindre
+		-- n'est plus qu'un cœur fin et translucide, orange, qui s'amincit)
+		local rf = math.floor(150 * f.lod * (1 - seg(dc, 0.3, 0.55)))
+		f.colonneFeu.Rate = rf
+		f.colonneFeu.Enabled = rf > 0
+		local hgt = 20 * f.force * out3(seg(dc, 0, 0.16))
+		local r = (1.0 - 0.7 * seg(dc, 0.08, 0.6)) * f.force
 		f.colonne.Size = Vector3.new(math.max(hgt, 0.1), r * 2, r * 2)
-		f.colonne.Transparency = 0.15 + 0.85 * seg(dc, 0.12, 0.85)
+		f.colonne.Color = FEU_JAUNE:Lerp(BRAISE, seg(dc, 0.05, 0.4))
+		f.colonne.Transparency = 0.4 + 0.6 * seg(dc, 0.08, 0.6)
 		table.insert(f.bulkP, f.colonne)
 		table.insert(f.bulkC, CFrame.new(f.centre.X, f.ySol + hgt * 0.5, f.centre.Z) * CFrame.Angles(0, 0, math.pi / 2))
 	elseif f.colonne.Transparency < 1 and dc >= 1.0 then
 		f.colonne.Transparency = 1
+		f.colonneFeu.Enabled = false
 	end
 	f.cendresMontent.Enabled = dc >= 0.05 and t < C.FIN - 0.5
 	-- lumière
@@ -816,10 +844,13 @@ function M.demarrer(modele, impact, posTueur, serie, dossierParent, charge)
 		f.eclair = piece(Vector3.one * 0.3, CFrame.new(f.impact), FEU_JAUNE, Enum.Material.Neon, f.dossier)
 		f.eclair.Shape = Enum.PartType.Ball
 		f.eclair.Transparency = 1
-		f.tas = piece(Vector3.new(0.12, 0.1, 0.1), LOIN, LAVE_SOMBRE, Enum.Material.CrackedLava, f.dossier, "cyl")
+		f.tas = piece(Vector3.new(0.1, 0.1, 0.1), LOIN, CENDRE, Enum.Material.Slate, f.dossier, "dome")
 		f.tas.Transparency = 1
+		f.tasBraise = piece(Vector3.new(0.1, 0.1, 0.1), LOIN, BRAISE_MORCEAU, Enum.Material.Neon, f.dossier, "dome")
+		f.tasBraise.Transparency = 1
 		local hTas = hote(CFrame.new(f.centre.X, f.ySol + 0.3, f.centre.Z), Vector3.new(2.6, 0.4, 2.6), f.dossier)
 		f.fumeeTas = fumee(hTas, 0.9, { Rate = math.floor(10 * lod), Speed = nombre(0.8, 2.2) })
+		f.braisesTas = braises(hTas, 0.7, { Rate = math.floor(8 * lod), Speed = nombre(1, 3), Lifetime = nombre(0.5, 1.0) })
 	else
 		local L = SPECIAL.LONGUEUR * f.taille
 		f.tete_L = L

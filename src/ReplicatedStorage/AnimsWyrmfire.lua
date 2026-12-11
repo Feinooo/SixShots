@@ -35,13 +35,16 @@ local ContentProvider = game:GetService("ContentProvider")
 local SON = {
 	tir = "rbxassetid://77455268208044", -- détonation : « AS_gun_shot-01 » (banque Audioscape du Creator Store, sous licence ;
 	-- le -02 = skins de base, le -03 = Hollyquill, le -04 = tir des adversaires : le -01 n'est utilisé que par le Wyrmfire)
-	tirCouche = "",  -- WF_Tir_Couche : fwoomp d'embrasement + braises + petit grognement (~0,9 s)
-	tirMeca = "",    -- WF_Tir_Meca : chien + index du barillet, la mâchoire claque à 0,11 s
-	vide = "",       -- WF_Vide
-	sortie = "",     -- WF_Sortie (0,85 s, calé sur sortieSheriffWyrm)
-	recharge = "",   -- WF_Recharge (2,00 s, calé sur RECH)
-	inspect = "",    -- WF_Inspect (3,40 s, calé sur inspectionSheriffWyrm)
-	kills = { "", "", "", "", "" }, -- WF_Kill_1..5
+	tirCouche = "rbxassetid://100164021170480", -- WF_Tir_Couche : fwoomp d'embrasement + braises + petit grognement (~0,9 s)
+	tirMeca = "rbxassetid://122512736886436",   -- WF_Tir_Meca : chien + index du barillet, la mâchoire claque à 0,11 s
+	vide = "rbxassetid://118193597887437",      -- WF_Vide
+	sortie = "rbxassetid://81555294990176",     -- WF_Sortie (0,85 s, calé sur sortieSheriffWyrm)
+	recharge = "rbxassetid://118657356978131",  -- WF_Recharge (2,00 s, calé sur RECH)
+	inspect = "rbxassetid://117078836717245",   -- WF_Inspect (3,40 s, calé sur inspectionSheriffWyrm)
+	kills = { -- WF_Kill_1..5
+		"rbxassetid://125238624029200", "rbxassetid://106637460978727", "rbxassetid://133017088700844",
+		"rbxassetid://102611095831005", "rbxassetid://83049158081169",
+	},
 }
 -- volume de chaque son (x réglage « effets » du joueur) ; la montée de la série de kills est DANS les fichiers
 local VOL = { tir = 3.0, tirCouche = 3.0, tirMeca = 1.0, vide = 0.6, sortie = 0.9, recharge = 1.0, inspect = 0.8 }
