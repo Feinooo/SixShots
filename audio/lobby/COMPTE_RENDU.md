@@ -1,0 +1,20 @@
+# Sons du lobby : compte rendu (2026-12-11)
+- 26 sons `LB_*` (wav 44,1 kHz 16 bits mono + png) faits par `audio/lobby_sons.py` (relançable), tout en synthèse numpy, outils de ws/bs/hq importés sans les modifier. Mesures et instants dans `SONS.md`.
+- Tout en ré majeur. Les 7 révélations gardent le même timbre de cloche et le même accord d'arrivée, en grandissant : 1 note / 2 notes / arpège + accord / + scintillement / fanfare de cuivres / montée + explosion de cloches + basse / grelots + chœur + grosse cloche (Limited).
+- La hiérarchie des volumes est dans les fichiers (sonie M400 de -27 pour le tic à -7,4 pour Limited ; révélations -15 / -13,5 / -12 / -10,5 / -9 / -8,2 / -7,4) : tous les sons se jouent au même Volume.
+- Crête -1 dBFS au plus partout ; moins de 0,15 % d'énergie au-dessus de 8 kHz ; grave coupé sous 70-100 Hz.
+- 4 tours d'auto-critique :
+  - caisse trop grave (36 % sous 150 Hz, ramené à 1 %) ;
+  - le CLAC noyé dans le souffle (il y a maintenant un creux de 6 dB) ;
+  - Limited en mur de son (il a maintenant du relief) ;
+  - Mythic moins fort que Legendary sur tout le fichier (corrigé) ;
+  - Refus et Manche inaudibles sur un téléphone (corrigé) ;
+  - Portail muet au départ (corrigé).
+- Reste discutable :
+  - les cuivres et le chœur sont de la synthèse simple, à vérifier à l'oreille en premier (Legendary, Monte, Victoire, Limited) ;
+  - Limited est encore dense (limiteur 4,6 dB) ;
+  - Mythic a 12 % d'énergie sous 150 Hz (la basse chaude demandée, ré à 147 Hz) ;
+  - les « ta » de cuivre gonflent en 8-10 ms (attaque douce, mesurée +10 ms) ;
+  - Classe_Trouve est volontairement le plus perçant ;
+  - Monte et Legendary sont deux fanfares (rythmes différents) ;
+  - Mythic et Limited ont leur accord à 0,60 et 0,80 s : l'animation doit en tenir compte.
