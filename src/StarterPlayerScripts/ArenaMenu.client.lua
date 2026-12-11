@@ -1741,6 +1741,29 @@ for _, nom in ipairs({ "Pieces", "Niveau", "Xp", "XpMax", "Skins", "Skin", "Vict
 end
 majProfil()
 
+-- (2026-12-11, mission LOBBY) LOBBY OÙ L'ON MARCHE (attribut « LobbyMonde » posé par le serveur) : hors match, plus de
+-- scène 3D ni de colonne de boutons : le joueur marche (caméra normale) et les menus du lobby (ClientLobby) prennent le
+-- relais. Ce script garde le vote (seulement si on a choisi de jouer), les réglages (attribut local
+-- « DemandeReglages », posé par ClientLobby) et la pause en match.
+local function modeLobby() return ReplicatedStorage:GetAttribute("LobbyMonde") == true end
+local function majModeLobby()
+	local lobby = modeLobby()
+	for _, o in ipairs(U.menu:GetChildren()) do
+		if o:IsA("GuiObject") and o ~= U.vote and o ~= U.voteAdmin then o.Visible = not lobby end
+	end
+	if lobby and not enArene then
+		camera.CameraType = Enum.CameraType.Custom
+		camera.FieldOfView = 70
+		local hum = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
+		if hum then camera.CameraSubject = hum end
+	end
+end
+ReplicatedStorage:GetAttributeChangedSignal("LobbyMonde"):Connect(majModeLobby)
+joueur:GetAttributeChangedSignal("DemandeReglages"):Connect(function()
+	if enArene or P.reglages.Visible then return end
+	ouvrirPanneau("reglages")
+end)
+
 local function appliquerMode()
 	enArene = joueur:GetAttribute("EnArene") == true
 	U.menu.Visible = not enArene
@@ -1749,8 +1772,9 @@ local function appliquerMode()
 	if not enArene then
 		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 		UserInputService.MouseIconEnabled = true
-		task.delay(0.5, construireAvatarMenu)
+		if not modeLobby() then task.delay(0.5, construireAvatarMenu) end
 	end
+	majModeLobby()
 	majMusique()
 	majUIOuverte()
 end
@@ -1788,7 +1812,8 @@ task.spawn(function()
 			U.statut.Text = pret and "Searching for players..." or "Press PLAY to join the next match."
 		end
 
-		U.vote.Visible = (etat == "Vote") and not enArene
+		-- (2026-12-11, mission LOBBY) dans le lobby où l'on marche : seulement pour ceux qui ont choisi de jouer
+		U.vote.Visible = (etat == "Vote") and not enArene and (pret or not modeLobby())
 		-- (2026-12-10) sélection admin des maps : seulement pour les admins, pendant le vote
 		-- (2026-12-11) MODE TESTEUR (attribut « ModeTesteur » du serveur) : pour tout le monde
 		U.voteAdmin.Visible = U.vote.Visible and (joueur:GetAttribute("Admin") == true or ReplicatedStorage:GetAttribute("ModeTesteur") == true)
@@ -1834,6 +1859,16 @@ end)
 -- caméra du menu (petit mouvement avec la souris + léger pouls du contour PLAY en file d'attente)
 RunService:BindToRenderStep("ArenaMenuCamera", Enum.RenderPriority.Camera.Value + 2, function()
 	if enArene then return end
+	-- (2026-12-11, mission LOBBY) lobby où l'on marche : caméra normale qui suit le perso
+	if modeLobby() then
+		if camera.CameraType == Enum.CameraType.Scriptable then
+			camera.CameraType = Enum.CameraType.Custom
+			camera.FieldOfView = 70
+			local hum = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
+			if hum then camera.CameraSubject = hum end
+		end
+		return
+	end
 	if joueur:GetAttribute("Pret") == true then
 		U.jouerTrait.Transparency = 0.25 - 0.25 * math.cos(os.clock() * 6)
 	else
