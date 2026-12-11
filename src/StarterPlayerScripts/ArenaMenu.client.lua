@@ -794,7 +794,7 @@ do
 	U.voteAdmin = cadre(U.menu, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -284), Size = UDim2.fromOffset(564, 60), BackgroundColor3 = THEME.fond, BackgroundTransparency = 0.08, Visible = false })
 	arrondi(U.voteAdmin, 10)
 	contour(U.voteAdmin, 2, Color3.new(0, 0, 0), 0.05)
-	texte(U.voteAdmin, { Position = UDim2.fromOffset(14, 5), Size = UDim2.new(1, -28, 0, 16), Text = "ADMIN  -  PICK THE MAP (STARTS NOW)", Font = F.titre, TextSize = 11, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Left })
+	U.voteAdminTitre = texte(U.voteAdmin, { Position = UDim2.fromOffset(14, 5), Size = UDim2.new(1, -28, 0, 16), Text = "ADMIN  -  PICK THE MAP (STARTS NOW)", Font = F.titre, TextSize = 11, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Left })
 	local rangee = cadre(U.voteAdmin, { Position = UDim2.fromOffset(10, 24), Size = UDim2.new(1, -20, 0, 28), BackgroundTransparency = 1 })
 	local liste = Instance.new("UIListLayout")
 	liste.FillDirection = Enum.FillDirection.Horizontal
@@ -1786,8 +1786,12 @@ task.spawn(function()
 
 		U.vote.Visible = (etat == "Vote") and not enArene
 		-- (2026-12-10) sélection admin des maps : seulement pour les admins, pendant le vote
-		U.voteAdmin.Visible = U.vote.Visible and joueur:GetAttribute("Admin") == true
-		if U.voteAdmin.Visible then U.construireVoteAdmin() end
+		-- (2026-12-11) MODE TESTEUR (attribut « ModeTesteur » du serveur) : pour tout le monde
+		U.voteAdmin.Visible = U.vote.Visible and (joueur:GetAttribute("Admin") == true or ReplicatedStorage:GetAttribute("ModeTesteur") == true)
+		if U.voteAdmin.Visible then
+			U.voteAdminTitre.Text = (joueur:GetAttribute("Admin") == true) and "ADMIN  -  PICK THE MAP (STARTS NOW)" or "TEST MODE  -  PICK THE MAP (STARTS NOW)"
+			U.construireVoteAdmin()
+		end
 		if etat == "Vote" then
 			U.voteChrono.Text = mmss
 			local choixMaps = lireJSON("VoteChoix", {})

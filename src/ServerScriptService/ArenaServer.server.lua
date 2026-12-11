@@ -146,6 +146,12 @@ local CONFIG = {
 	-- Admin invincible = ne prend aucun dégât. F2 en jeu l'active / le coupe.
 	-- TOUT_DEBLOQUE : les admins (Studio + IDS) peuvent équiper TOUS les skins gratuitement (rien n'est sauvegardé comme acheté)
 	ADMIN = { IDS = { 1582569757 }, INVINCIBLE_EN_STUDIO = true, TOUT_DEBLOQUE = true },
+	-- (2026-12-11) MODE TESTEUR (le user publie le jeu pour des testeurs : « mets tous les skins gratuits pour qu'ils
+	-- puissent les tester, et la sélection de maps, n'importe laquelle ») : TOUS les joueurs peuvent équiper tous les
+	-- skins du LOADOUT (rien n'est sauvegardé comme acheté : à false, chacun retrouve ses skins à lui) et ont les
+	-- boutons de choix de map au-dessus du vote. Les autres outils admin (F2, mannequins, pause des bots) restent admin.
+	-- À REMETTRE À false POUR LA VRAIE SORTIE.
+	MODE_TESTEUR = true,
 
 	-- (2026-12-10) SKIN DE DÉPART : celui des nouveaux joueurs et des bots, et le repli quand un skin est inconnu
 	-- (remplace l'ancien « Stock » codé en dur ; les joueurs qui avaient Stock équipé passent dessus, voir charger).
@@ -340,6 +346,7 @@ do
 	end
 	ReplicatedStorage:SetAttribute("Skins", HttpService:JSONEncode(liste))
 	ReplicatedStorage:SetAttribute("SkinDepart", CONFIG.SKIN_DEPART) -- (2026-12-10) repli du menu et d'AnimsSkins
+	ReplicatedStorage:SetAttribute("ModeTesteur", CONFIG.MODE_TESTEUR == true) -- (2026-12-11) le menu montre le choix de map à tous
 end
 for nom, valeur in pairs({ Etat = "Attente", Fin = 0, Carte = "", VoteChoix = "[]", Votes = "[0,0]", Scores = "[]", NbPrets = 0 }) do
 	ReplicatedStorage:SetAttribute(nom, valeur)
@@ -3097,6 +3104,14 @@ local chargeOk = {}
 
 local function xpMax(n) return 100 + (n - 1) * 40 end
 
+-- (2026-12-11) peut-il équiper ce skin ? Acheté, offert à tous (gratuit), ou tout débloqué (admins, MODE TESTEUR) ;
+-- jamais un camo caché qu'il n'a pas
+local function peutEquiper(joueur, d, skin)
+	if d.skins[skin.id] or skin.gratuit then return true end
+	if skin.camo then return false end
+	return CONFIG.MODE_TESTEUR == true or (CONFIG.ADMIN.TOUT_DEBLOQUE and estAdmin(joueur))
+end
+
 local function charger(joueur)
 	local d
 	if magasin then
@@ -3123,7 +3138,9 @@ local function charger(joueur)
 		d.versionSkins = 2
 	end
 	d.skins[CONFIG.SKIN_DEPART] = true
-	if not SKIN_PAR_ID[d.skin or ""] or not d.skins[d.skin] then d.skin = CONFIG.SKIN_DEPART end
+	-- (2026-12-11) gardé s'il peut l'équiper (avant : seulement s'il l'avait acheté -> le Hollyquill offert, ou un skin
+	-- essayé en mode testeur, repassait au skin de départ à chaque connexion)
+	if not SKIN_PAR_ID[d.skin or ""] or not peutEquiper(joueur, d, SKIN_PAR_ID[d.skin]) then d.skin = CONFIG.SKIN_DEPART end
 	if type(d.reglages) ~= "string" then d.reglages = "" end
 	-- kills à vie par arme (2026-12-09) : { [famille de skin] = nombre }, jamais remis à 0
 	if type(d.killsArmes) ~= "table" then d.killsArmes = {} end
@@ -3222,8 +3239,9 @@ local function publier(joueur)
 	joueur:SetAttribute("XpMax", xpMax(d.niveau))
 	joueur:SetAttribute("Skin", d.skin)
 	local visibles = d.skins
-	if CONFIG.ADMIN.TOUT_DEBLOQUE and estAdmin(joueur) then
-		-- mode admin « tout débloqué » : le menu voit tous les skins comme possédés (d.skins, sauvegardé, ne change pas)
+	if CONFIG.MODE_TESTEUR or (CONFIG.ADMIN.TOUT_DEBLOQUE and estAdmin(joueur)) then
+		-- mode admin « tout débloqué » (et MODE TESTEUR, 2026-12-11) : le menu voit tous les skins comme possédés
+		-- (d.skins, sauvegardé, ne change pas)
 		visibles = table.clone(d.skins)
 		for _, s in ipairs(SKINS) do
 			if not s.camo then visibles[s.id] = true end -- (2026-12-10) pas les camos cachés
@@ -3283,7 +3301,7 @@ R.Boutique.OnServerInvoke = function(joueur, action, id)
 		publier(joueur)
 		return true, skin.nom .. " unlocked!"
 	elseif action == "Equiper" then
-		if not d.skins[id] and not skin.gratuit and not (CONFIG.ADMIN.TOUT_DEBLOQUE and estAdmin(joueur) and not skin.camo) then return false, "Not owned" end
+		if not peutEquiper(joueur, d, skin) then return false, "Not owned" end
 		d.skin = id
 		publier(joueur)
 		return true, skin.nom .. " equipped"
@@ -5105,7 +5123,8 @@ creerMannequin = function(sol, protege)
 end
 
 R.AdminTest.OnServerEvent:Connect(function(joueur, action, regard)
-	if not estAdmin(joueur) then return end
+	-- (2026-12-11) MODE TESTEUR : le choix de la map est ouvert à tous (le reste reste admin)
+	if not estAdmin(joueur) and not (CONFIG.MODE_TESTEUR and action == "choisirCarte") then return end
 	if action == "pause" then
 		ReplicatedStorage:SetAttribute("BotsEnPause", not ReplicatedStorage:GetAttribute("BotsEnPause"))
 	elseif action == "debug" then
