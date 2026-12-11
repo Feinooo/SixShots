@@ -1,0 +1,13 @@
+# Sheriff WYRMFIRE : compte rendu
+- **Intention** : revolver forgé dans un dragon. Carcasse et barillet « œuf » en écailles d'obsidienne brun-rouge fendues de lave ; canon = cou ; tête longue et basse dont la gueule s'ouvre sur une gorge de lave ; crosse en cuir de dragon avec une griffe de bronze qui serre une braise. Rien de repris au Hollyquill.
+- **Silhouette** : mêmes repères que les skins de base. Cornes de bronze annelées couchées le long du cou. Guidon = corne frontale à pointe d'ivoire, sommet à 93,7 mm : 5,6 mm visibles dans le cran en ADS, reste de la tête caché derrière la hausse.
+- **Écailles** : vraies plaques en recouvrement sur les flancs, le dos, l'arrière de la carcasse, les côtes du barillet, le cou et le ventre ; petites écailles dans la carte normale.
+- **Lave** : `Lave_Flanc`, `Lave_Cou`, `Barillet_Lave`, `Lave_Gorge`, `Lave_Braise` (+ `Yeux`) sont en matériau uni, à allumer par le jeu. `_Emissif.png` ne contient que les fines craquelures et les veines de la langue.
+- **Mâchoire** : axe (0 ; -0,1855 ; 0,057). Ouverte +45°, maxi +131,5° sans contact ; elle ne coupe jamais la trajectoire de la balle (0 à 132°).
+- **Mécanique et garde** : 0 collision dans les poses du jeu. Garde au bras : griffe 8,6 mm, braise 34,9 mm.
+- **Triangles** : 17 656 (pièce la plus lourde : `Barillet`, 3 590). Atlas 2048 avec 5 cartes.
+- **Auto-critique, 1er tour** : flancs « à pois » remplacés par des écailles serrées et des fissures en creux ; teinte moins rose ; cornes-antennes épaissies ; griffe sortie de la main ; collier aplati sous la tige d'éjection ; 24 570 -> 17 656 triangles.
+- **Auto-critique, 2e tour** : écailles ajoutées à l'arrière de la carcasse (la face la plus vue en FPS) ; joue bombée ; branches de mâchoire dans le galbe ; gueule à 45° avec une auge plus profonde.
+- **À surveiller en jeu (1)** : le flanc vu en jeu est le +X Blender, alors que le contrat dit « droit » ; les deux flancs sont donc décorés pareil.
+- **À surveiller en jeu (2)** : la gorge regarde vers l'avant ; en FPS on voit surtout la mâchoire tomber, donc mettre l'effet de feu à `Marqueur_Bout` et `Marqueur_Naseaux`.
+- **À surveiller en jeu (3)** : `Lave_Cou` est 0,2 mm sous les écailles du cou ; vérifier le scintillement de loin.

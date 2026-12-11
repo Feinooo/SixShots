@@ -322,21 +322,28 @@ local function preparer(info, vue, centre)
 		local aB = repere("WyrmBarillet", centre or Vector3.new(0, 0.5, -0.42))
 		local e = ech / 0.25 -- 1 = échelle de la vue FPS normale (0,25)
 		-- jet de feu (rage, frappe de la sortie, souffle de l'inspection) : accroché à l'arme
+		-- (réglé à l'écran : plus gros, plus dense, peu additif sinon il disparaît sur le ciel clair)
 		w.flammes = emetteur(aG, {
 			Texture = "rbxasset://textures/particles/fire_main.dds", EmissionDirection = Enum.NormalId.Front,
-			Color = ColorSequence.new(FEU_JAUNE, FEU), LightEmission = 1, LockedToPart = true,
-			Lifetime = nombre(0.12, 0.24), Speed = nombre(0.25 * e, 0.6 * e), SpreadAngle = Vector2.new(18, 18),
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 236, 160)),
+				ColorSequenceKeypoint.new(0.3, Color3.fromRGB(255, 150, 40)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(210, 50, 10)),
+			}),
+			LightEmission = 0.6, LockedToPart = true,
+			Lifetime = nombre(0.14, 0.26), Speed = nombre(0.6 * e, 1.2 * e), SpreadAngle = Vector2.new(10, 10),
 			Rotation = nombre(0, 360), RotSpeed = nombre(-90, 90), Drag = 2,
-			Size = suite(0, 0.03 * e, 0.4, 0.05 * e, 1, 0.0),
-			Transparency = suite(0, 0.15, 0.6, 0.35, 1, 1),
+			Size = suite(0, 0.04 * e, 0.3, 0.09 * e, 1, 0.05 * e),
+			Transparency = suite(0, 0, 0.5, 0.1, 1, 1),
 		})
+		pcall(function() w.flammes.Brightness = 2.2 end)
 		-- braises qui s'envolent (tir, kill, rage, secousse de l'inspection)
 		w.braises = emetteur(aG, {
 			Texture = "rbxasset://textures/particles/sparkles_main.dds", EmissionDirection = Enum.NormalId.Front,
-			Color = ColorSequence.new(FEU_JAUNE, FEU), LightEmission = 1,
+			Color = ColorSequence.new(FEU_JAUNE, FEU), LightEmission = 0.5,
 			Lifetime = nombre(0.35, 0.8), Speed = nombre(0.3 * e, 1.1 * e), SpreadAngle = Vector2.new(60, 60),
 			Acceleration = Vector3.new(0, 0.9 * e, 0), Drag = 2, Rotation = nombre(0, 360),
-			Size = suite(0, 0.022 * e, 1, 0),
+			Size = suite(0, 0.03 * e, 1, 0),
 			Transparency = suite(0, 0, 0.7, 0.2, 1, 1),
 		})
 		-- fumée (naseaux : attente « le dragon fume », souffle de l'inspection)

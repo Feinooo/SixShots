@@ -1,0 +1,104 @@
+{
+  "id": "Wyrmfire",
+  "nom": "Wyrmfire",
+  "modele": "SheriffMesh_Wyrmfire",
+  "corps": [
+    102,
+    50,
+    40
+  ],
+  "crosse": [
+    150,
+    40,
+    30
+  ],
+  "detail": [
+    206,
+    134,
+    58
+  ],
+  "accent": [
+    255,
+    96,
+    16
+  ],
+  "machoire": {
+    "axe": [
+      0.0,
+      -0.1855,
+      0.057
+    ],
+    "angle_ouvert_deg": 45.0,
+    "angle_max_deg": 131.5
+  },
+  "naseaux": [
+    0.0,
+    -0.2394,
+    0.07087
+  ],
+  "lave": [
+    {
+      "nom": "Barillet_Lave",
+      "couleur": [
+        150,
+        40,
+        12
+      ]
+    },
+    {
+      "nom": "Lave_Braise",
+      "couleur": [
+        150,
+        40,
+        12
+      ]
+    },
+    {
+      "nom": "Lave_Cou",
+      "couleur": [
+        150,
+        40,
+        12
+      ]
+    },
+    {
+      "nom": "Lave_Flanc",
+      "couleur": [
+        150,
+        40,
+        12
+      ]
+    },
+    {
+      "nom": "Lave_Gorge",
+      "couleur": [
+        150,
+        40,
+        12
+      ]
+    }
+  ],
+  "yeux": {
+    "nom": "Yeux",
+    "couleur": [
+      255,
+      150,
+      40
+    ]
+  },
+  "emissif": {
+    "teinte": [
+      255,
+      110,
+      28
+    ],
+    "force": 1.5
+  },
+  "textures": {
+    "couleur": "Wyrmfire_Couleur.png",
+    "metal": "Wyrmfire_Metal.png",
+    "rugosite": "Wyrmfire_Rugosite.png",
+    "normale": "Wyrmfire_Normale.png",
+    "emissif": "Wyrmfire_Emissif.png"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "longueur_m": 1.0,
+  "axe_machoire": [
+    0.0,
+    0.1037,
+    0.381
+  ],
+  "axe_machoire_direction": [
+    1,
+    0,
+    0
+  ],
+  "angle_ouvert_deg": -55.0,
+  "angle_max_deg": -80.0,
+  "gueule": [
+    0.0,
+    0.2649,
+    0.6907
+  ],
+  "base": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "triangles": {
+    "Tete_Crane": 3468,
+    "Tete_Machoire": 914,
+    "Tete_Yeux": 48,
+    "Tete_Gorge": 192
+  },
+  "triangles_total": 4622,
+  "longueur_tete_seule_m": 0.7884,
+  "ouverture_pointes_m": 0.5441,
+  "ouverture_ratio_longueur_totale": 0.544,
+  "ouverture_ratio_longueur_tete": 0.69,
+  "orientation": "museau +Z, crane -Y, machoire du bas +Y, charniere parallele a X ; gueule FERMEE"
+}

@@ -44,6 +44,8 @@ local BLANC_CHAUD = Color3.fromRGB(255, 240, 200)
 local LAVE = Color3.fromRGB(255, 92, 14)
 local LAVE_SOMBRE = Color3.fromRGB(120, 24, 8)
 local BRAISE_MORCEAU = Color3.fromRGB(255, 120, 30) -- morceaux de braise (en néon : un orange qui ne vire pas au rouge pur)
+local TETE = Color3.fromRGB(205, 52, 10)      -- tête de dragon du finisher spécial (néon : rouge-orange, sinon il vire au jaune)
+local TETE_VIVE = Color3.fromRGB(225, 66, 14)  -- ... quand elle bat (tambours, rugissement, claquement)
 local CHARBON = Color3.fromRGB(32, 26, 24)
 local CENDRE = Color3.fromRGB(86, 80, 76)
 local FUMEE = Color3.fromRGB(46, 40, 38)
@@ -555,8 +557,9 @@ local function preparerTete(f)
 			local e = { p = c, rel = CFrame.new(rel.Position * k) * rel.Rotation, nom = d.Name }
 			if d.Name == "Tete_Machoire" then
 				e.machoire = true
-				c.Color = BRAISE
+				c.Color = TETE
 				e.t0 = 0.12
+				h.machoire = c
 			elseif d.Name == "Tete_Yeux" then
 				c.Color = BLANC_CHAUD
 				e.t0 = 0
@@ -566,7 +569,7 @@ local function preparerTete(f)
 				e.t0 = 0
 				h.gorge = c
 			else
-				c.Color = BRAISE
+				c.Color = TETE
 				e.t0 = 0.12
 				if d.Name == "Tete_Crane" then h.crane = c end
 			end
@@ -608,10 +611,12 @@ end
 
 -- repère monde de la tête : angle `theta` (0 = museau au ciel, 90° = museau à l'horizontale vers la victime, plus =
 -- piqué vers le bas) ; contrainte : le bas du cou en `pBase`, ou la gueule en `pGueule` (mélange `lambda`)
+-- (la tête sort À CÔTÉ de la victime et se tourne vers elle : le tueur la voit DE PROFIL ; vu à l'écran, une tête
+-- juste derrière la victime était cachée par elle et ne se lisait pas)
 local function poseTete(f, h, theta, roulis, pBase, pGueule, lambda)
-	local away = f.away
-	local museau = HAUT * math.cos(theta) - away * math.sin(theta)
-	local dos = away * math.cos(theta) + HAUT * math.sin(theta)
+	local v = f.versVictime
+	local museau = HAUT * math.cos(theta) + v * math.sin(theta)
+	local dos = -v * math.cos(theta) + HAUT * math.sin(theta)
 	local Rw = CFrame.fromMatrix(Vector3.zero, museau:Cross(dos), museau, dos)
 	Rw = CFrame.fromAxisAngle(museau, roulis) * Rw
 	local R = Rw * h.Rl:Inverse()
@@ -634,9 +639,10 @@ local function majTete(f, h, t)
 	if t < C.SURGIT[1] then
 		y = -1.25 * L
 	else
-		y = -1.25 * L + (1.17 * L) * outBack(monte, 1.25)
-		theta = rad(22) * doux(seg(t, C.SURGIT[1] + 0.25, C.SURGIT[2] + 0.1))
-		-- respiration et tambours
+		-- elle jaillit museau au ciel, puis se penche au-dessus de la victime (40°) et la regarde
+		y = -1.25 * L + (1.40 * L) * outBack(monte, 1.25)
+		theta = rad(40) * doux(seg(t, C.SURGIT[1] + 0.3, C.SURGIT[2] + 0.15))
+		-- respiration et tambours (elle hoche la tête vers sa proie à chaque coup)
 		theta += rad(4) * math.sin((t - C.SURGIT[2]) * 5) * seg(t, C.SURGIT[2], C.SURGIT[2] + 0.2)
 		for _, td in ipairs(C.TAMBOURS) do
 			local p = pic(t - td, 0.04, 0.16)
@@ -644,9 +650,9 @@ local function majTete(f, h, t)
 			y -= 0.035 * L * p
 		end
 		roulis = rad(5) * math.sin(t * 2.3)
-		-- rugissement : elle se cabre
+		-- rugissement : elle se cabre, museau au ciel
 		local cabre = doux(seg(t, C.RUGIT - 0.1, C.RUGIT + 0.04)) * (1 - doux(seg(t, C.PLONGE[1] - 0.05, C.PLONGE[1] + 0.05)))
-		theta = theta * (1 - cabre) + rad(-14) * cabre
+		theta = theta * (1 - cabre) + rad(-8) * cabre
 		-- plongée sur la victime
 		local plonge = seg(t, C.PLONGE[1], C.PLONGE[2])
 		if plonge > 0 then
@@ -684,7 +690,10 @@ local function majTete(f, h, t)
 		table.insert(f.bulkP, e.p)
 		table.insert(f.bulkC, visible > 0 and (cf * (e.machoire and cfMach or CFrame.identity) * e.rel) or LOIN)
 	end
-	h.crane.Color = BRAISE:Lerp(FEU_JAUNE, 0.45 * bat)
+	-- (vu à l'écran : en néon jaune la tête n'était qu'une tache ; en orange profond on lit l'œil, les crocs, la collerette)
+	local couleurTete = TETE:Lerp(TETE_VIVE, bat)
+	h.crane.Color = couleurTete
+	if h.machoire then h.machoire.Color = couleurTete end
 	if h.gorge then h.gorge.Color = FEU_JAUNE:Lerp(BLANC_CHAUD, bat) end
 	if h.yeux then h.yeux.Color = FEU_JAUNE:Lerp(BLANC_CHAUD, 0.4 + 0.6 * bat) end
 	-- 4) feu
@@ -854,7 +863,11 @@ function M.demarrer(modele, impact, posTueur, serie, dossierParent, charge)
 	else
 		local L = SPECIAL.LONGUEUR * f.taille
 		f.tete_L = L
-		f.ancre = Vector3.new(centreT.X, f.ySol, centreT.Z) + away * (0.42 * L)
+		-- la mare (et la tête) : un peu derrière la victime et SUR LE CÔTÉ (au hasard à gauche ou à droite), vu du tueur
+		local cote = away:Cross(HAUT).Unit * ((math.random() < 0.5) and -1 or 1)
+		f.ancre = Vector3.new(centreT.X, f.ySol, centreT.Z) + away * (0.2 * L) + cote * (0.5 * L)
+		local vers = Vector3.new(centreT.X - f.ancre.X, 0, centreT.Z - f.ancre.Z)
+		f.versVictime = (vers.Magnitude > 0.1) and vers.Unit or -away
 		-- fissures : en étoile depuis les pieds de la victime (quelques-unes filent vers la mare)
 		f.fissures = {}
 		local pied = Vector3.new(centreT.X, f.ySol + 0.03, centreT.Z)
@@ -862,7 +875,7 @@ function M.demarrer(modele, impact, posTueur, serie, dossierParent, charge)
 		for i = 1, n do
 			local a = (i - 1) / n * math.pi * 2 + hasard(-0.25, 0.25)
 			local d = Vector3.new(math.cos(a), 0, math.sin(a))
-			if i <= 2 then d = (away + Vector3.new(hasard(-0.3, 0.3), 0, hasard(-0.3, 0.3))).Unit * Vector3.new(1, 0, 1) end
+			if i <= 2 then d = (-f.versVictime + Vector3.new(hasard(-0.3, 0.3), 0, hasard(-0.3, 0.3))).Unit * Vector3.new(1, 0, 1) end
 			d = d.Unit
 			local L1 = hasard(3.2, 6.2) * f.force
 			local p1 = piece(Vector3.new(0.2, 0.06, 0.1), LOIN, LAVE, Enum.Material.Neon, f.dossier)

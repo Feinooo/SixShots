@@ -1759,7 +1759,7 @@ function M.offsets(vue, etat, t)
 	-- (2026-12-11) Wyrmfire : mâchoire, chaleur de la lave, yeux, barillet, balles (Sheriff seulement : couteau de base)
 	if vue and vue.profil == "Wyrmfire" and Wyrm and vue.type == "Sheriff" then
 		vue._skin = vue._skin or analyser(vue)
-		vue._skin.wyrm = true
+		-- (_skin.wyrm = l'état d'AnimsWyrmfire, posé par son preparer : ne PAS l'écraser, il sert aussi au nettoyage)
 		return Wyrm.offsets(vue._skin, vue, etat, t)
 	end
 	if not vue or vue.type ~= "Sheriff" or not etat.centre then return nil end

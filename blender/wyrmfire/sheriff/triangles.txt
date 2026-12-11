@@ -1,0 +1,131 @@
+SIX SHOTS — Sheriff « Wyrmfire » : triangles, vérification du contrat, mâchoire, collisions, bras
+
+=== Sheriff « Wyrmfire » : triangles par pièce ===
+   Barillet                   3590
+   Corps_Tete                 3098
+   Corps_Carcasse             3028
+   Corps_Canon                2030
+   Corps_Crosse               1518
+   Machoire                    800
+   Chien                       524
+   Lave_Gorge                  360
+   Lave_Cou                    344
+   Grue                        344
+   Lave_Flanc                  268
+   Detente                     224
+   Lave_Braise                 224
+   Barillet_Lave               216
+   Yeux                        200
+   Barillet_Cartouche_1        148
+   Barillet_Cartouche_2        148
+   Barillet_Cartouche_3        148
+   Barillet_Cartouche_4        148
+   Barillet_Cartouche_5        148
+   Barillet_Cartouche_6        148
+   TOTAL                     17656  (budget 12000-18000)
+
+=== Détail par sous-pièce ===
+   Barillet               Noyau                1404
+   Barillet               Ecailles_Barillet     594
+   Barillet               Bords_Chambres        480
+   Barillet               Bague_Av              384
+   Barillet               Bague_Ar              384
+   Barillet               Bouton                140
+   Barillet               Ejecteur              132
+   Barillet               Moyeu                  36
+   Barillet               Tige                   36
+   Barillet_Cartouche_1   Douille                80
+   Barillet_Cartouche_1   Pointe                 48
+   Barillet_Cartouche_1   Amorce                 20
+   Barillet_Cartouche_2   Douille                80
+   Barillet_Cartouche_2   Pointe                 48
+   Barillet_Cartouche_2   Amorce                 20
+   Barillet_Cartouche_3   Douille                80
+   Barillet_Cartouche_3   Pointe                 48
+   Barillet_Cartouche_3   Amorce                 20
+   Barillet_Cartouche_4   Douille                80
+   Barillet_Cartouche_4   Pointe                 48
+   Barillet_Cartouche_4   Amorce                 20
+   Barillet_Cartouche_5   Douille                80
+   Barillet_Cartouche_5   Pointe                 48
+   Barillet_Cartouche_5   Amorce                 20
+   Barillet_Cartouche_6   Douille                80
+   Barillet_Cartouche_6   Pointe                 48
+   Barillet_Cartouche_6   Amorce                 20
+   Barillet_Lave          Barillet_Lave         216
+   Chien                  Chien                 308
+   Chien                  Chien_Crete           216
+   Corps_Canon            Ecailles_Cou          944
+   Corps_Canon            Collier               356
+   Corps_Canon            Cou                   320
+   Corps_Canon            Ventre                286
+   Corps_Canon            Cone                  124
+   Corps_Carcasse         Carcasse             1184
+   Corps_Carcasse         Ecailles_Flanc        988
+   Corps_Carcasse         Pontet                284
+   Corps_Carcasse         Ecailles_Arriere      266
+   Corps_Carcasse         Plaques_Dos           154
+   Corps_Carcasse         Goupille              152
+   Corps_Crosse           Crosse                766
+   Corps_Crosse           Serres                560
+   Corps_Crosse           Bague_Crosse          192
+   Corps_Tete             Tete                  926
+   Corps_Tete             Cornes                472
+   Corps_Tete             Dents_Haut            392
+   Corps_Tete             Joues                 288
+   Corps_Tete             Arcades               208
+   Corps_Tete             Cornes_Pointe         184
+   Corps_Tete             Guidon                140
+   Corps_Tete             Naseaux               128
+   Corps_Tete             Gosier                104
+   Corps_Tete             Pupilles               72
+   Corps_Tete             Narines                72
+   Corps_Tete             Guidon_Pointe          60
+   Corps_Tete             Bouche_Canon           52
+   Detente                Detente               224
+   Grue                   Grue                  252
+   Grue                   Charniere              92
+   Lave_Braise            Lave_Braise           224
+   Lave_Cou               Lave_Cou              344
+   Lave_Flanc             Lave_Flanc            268
+   Lave_Gorge             Lave_Gorge            360
+   Machoire               Dents_Bas             336
+   Machoire               Machoire              248
+   Machoire               Branches              216
+   Yeux                   Yeux                  200
+
+=== verifier_wf(objs, uv=True) (contrat Wyrmfire ; budget 12000-18000) ===
+VERIFICATION : 0 erreur(s), 17656 triangles
+
+=== Mâchoire (Machoire autour de Marqueur_AxeMachoire (0.0, -0.1855, 0.057), angle > 0 = la gueule s'ouvre) ===
+   gueule fermée : aucun contact
+   angle maxi sans collision : +131.5° (au-delà, touche : Corps_Tete (repos))
+   angle « ouvert » proposé : +45.0°
+   trajectoire de la balle (le long de -Y depuis Marqueur_Bout, 25 cm), gueule ouverte à +45° : libre
+   la mâchoire entre-t-elle dans la trajectoire entre 0° et +132° (pas de 2°) : jamais
+
+=== Collisions des pièces animées (arbres BVH, poses du jeu) ===
+   chien armé 24°         OK
+   chien abattu           OK
+   détente tirée 26°      OK
+   barillet tourné 0°     OK
+   barillet tourné 15°    OK
+   barillet tourné 30°    OK
+   barillet tourné 45°    OK
+   barillet tourné 60°    OK
+   ouverture 10°          OK
+   ouverture 20°          OK
+   ouverture 30°          OK
+   ouverture 40°          OK
+   ouverture 50°          OK
+   ouverture 60°          OK
+   ouverture 70°          OK
+   ouverture 80°          OK
+
+=== Bras du jeu (Bras.fbx posé comme dans rendu_jeu) ===
+   garde griffe (serres + bague, sous z = -88.5 mm) <-> bras : 8.6 mm
+   garde braise (Lave_Braise) <-> bras : 34.9 mm
+
+=== Visée ADS (caméra du jeu à 308.7 mm derrière la prise, z = 94.2 mm) ===
+   guidon (corne frontale) : sommet z = 93.7 mm, 5.6 mm visibles au-dessus du fond du cran
+   reste de la tête (cornes, arcades...) : élévation maxi -0.0185 rad < fond du cran -0.0115 rad : caché derrière la hausse
