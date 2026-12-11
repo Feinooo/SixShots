@@ -52,6 +52,18 @@ do
 		warn("[SIX SHOTS] AnimsHollyquill : " .. tostring(r))
 	end
 end
+-- (2026-12-11) « WYRMFIRE » (le revolver dragon, profil « Wyrmfire » de la fiche SKINS) : module à part
+-- (AnimsWyrmfire). Absent ou en erreur : l'arme reste fixe, les autres skins ne sont pas touchés.
+local Wyrm
+do
+	local m = script.Parent:WaitForChild("AnimsWyrmfire", 5)
+	local ok, r = pcall(function() return m and require(m) end)
+	if ok and type(r) == "table" then
+		Wyrm = r
+	elseif m then
+		warn("[SIX SHOTS] AnimsWyrmfire : " .. tostring(r))
+	end
+end
 
 local GAIA = {
 	prise = Vector3.new(0, 0.028, -0.014),
@@ -908,6 +920,7 @@ function M.nettoyer(vue)
 	if not (vue and vue._skin) then return end
 	if vue._skin.eau then pcall(Eau.nettoyer, vue._skin) end
 	if vue._skin.holly and Holly then pcall(Holly.nettoyer, vue._skin) end
+	if vue._skin.wyrm and Wyrm then pcall(Wyrm.nettoyer, vue._skin) end
 	arreterPiste(vue._skin, "recharge")
 	arreterPiste(vue._skin, "inspect")
 	arreterPiste(vue._skin, "sortie")
@@ -1071,6 +1084,8 @@ function M.recharge(vue, p)
 	if not vue or vue.type ~= "Sheriff" then return nil end
 	-- (2026-12-10) Hollyquill : son geste, + la bascule et les tours du barillet (2e et 3e valeurs, lues par ClientJeu)
 	if vue.profil == "Hollyquill" and Holly then return Holly.recharge(p) end
+	-- (2026-12-11) Wyrmfire : son geste (le dragon expire la chaleur), sa bascule et ses tours de barillet
+	if vue.profil == "Wyrmfire" and Wyrm then return Wyrm.recharge(p) end
 	vue._skin = vue._skin or analyser(vue)
 	local info = vue._skin
 	if info and info.eau then return Eau.recharge(p) end
@@ -1714,12 +1729,38 @@ function M.sonHolly(cle, volume)
 	return Holly ~= nil and Holly.son(cle, volume) == true
 end
 
+-- (2026-12-11) WYRMFIRE (AnimsWyrmfire) : son de kill de la série, jet de feu du tir, sons ponctuels
+function M.killWyrm(vue, rang, volume)
+	if not Wyrm then return false end
+	Wyrm.sonKill(rang, volume)
+	if vue and vue.type == "Sheriff" and vue.profil == "Wyrmfire" then
+		vue._skin = vue._skin or analyser(vue)
+		pcall(Wyrm.kill, vue._skin, rang)
+	end
+	return true
+end
+function M.tirWyrm(position, direction, echelle, parent)
+	if Wyrm then Wyrm.tir(position, direction, echelle, parent) end
+end
+function M.tirWyrmDistant(position, volume, parent)
+	return Wyrm ~= nil and Wyrm.tirDistant(position, volume, parent) == true
+end
+function M.sonWyrm(cle, volume)
+	return Wyrm ~= nil and Wyrm.son(cle, volume) == true
+end
+
 function M.offsets(vue, etat, t)
 	-- (2026-12-10) bundle Hollyquill : Sheriff ET couteau (piquants, ampoules, barillet, grelot...)
 	if vue and vue.profil == "Hollyquill" and Holly then
 		vue._skin = vue._skin or analyser(vue)
 		if vue.type == "Sheriff" then return Holly.offsets(vue._skin, vue, etat, t) end
 		return Holly.offsetsCouteau(vue._skin, vue, etat, t)
+	end
+	-- (2026-12-11) Wyrmfire : mâchoire, chaleur de la lave, yeux, barillet, balles (Sheriff seulement : couteau de base)
+	if vue and vue.profil == "Wyrmfire" and Wyrm and vue.type == "Sheriff" then
+		vue._skin = vue._skin or analyser(vue)
+		vue._skin.wyrm = true
+		return Wyrm.offsets(vue._skin, vue, etat, t)
 	end
 	if not vue or vue.type ~= "Sheriff" or not etat.centre then return nil end
 	vue._skin = vue._skin or analyser(vue)

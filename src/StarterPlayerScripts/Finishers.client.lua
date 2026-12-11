@@ -1409,18 +1409,48 @@ local function demarrerCouteauHolly(modele, impact, posTueur, tete, couleur, tue
 end
 
 ---------------------------------------------------------------------------
+-- « WYRMFIRE » (2026-12-11) : le finisher du revolver dragon (champ `finisher = "Wyrmfire"` de la fiche SKINS) :
+-- « INCINÉRATION » (le corps brûle, devient charbon, s'effondre en cendres), et « WYRM'S MAW » à partir de 5 kills
+-- (une tête de dragon de feu jaillit du sol et avale la victime) : ReplicatedStorage.FinisherWyrmfire
+---------------------------------------------------------------------------
+local WYRM = { module = nil, CACHE = 1.5 }
+task.defer(function()
+	local m = ReplicatedStorage:WaitForChild("FinisherWyrmfire", 15)
+	local ok, r = pcall(function() return m and require(m) end)
+	if WYRM.module == nil and ok and r then WYRM.module = r end
+end)
+local function moduleWyrm()
+	if WYRM.module == nil then
+		local m = ReplicatedStorage:FindFirstChild("FinisherWyrmfire")
+		local ok, r = pcall(function() return m and require(m) end)
+		WYRM.module = (ok and r) or false
+	end
+	return WYRM.module
+end
+local function demarrerWyrm(modele, impact, posTueur, tete, couleur, tueur, serie)
+	local mod = moduleWyrm()
+	local f = mod and mod.demarrer(modele, impact, posTueur, serie, dossierEffets, #actifs)
+	if f then
+		table.insert(actifs, f)
+	else
+		task.delay(WYRM.CACHE, function() cacherCorps(modele) end)
+	end
+end
+
+---------------------------------------------------------------------------
 -- RÉCEPTION + BOUCLE
 ---------------------------------------------------------------------------
 -- (9e valeur, 2026-12-10 : l'arme du coup, "Sheriff" / "Knife" / "Baril" : le ragdoll pousse autrement après un baril)
 remote.OnClientEvent:Connect(function(nom, modele, impact, posTueur, tete, couleur, tueur, serie, arme)
 	if (nom ~= "Gaia" and nom ~= "RGX" and nom ~= "Eau" and nom ~= "Couteau" and nom ~= "Ragdoll" and nom ~= "Hollyquill"
-		and nom ~= "CouteauHollyquill")
+		and nom ~= "CouteauHollyquill" and nom ~= "Wyrmfire")
 		or typeof(modele) ~= "Instance" or not modele.Parent then return end
 	local torse = torseDe(modele)
 	if not torse then return end
 	local tCache = (nom == "RGX" and RGX.CONFIRME) or (nom == "Eau" and ((EAU.module and EAU.module.eclat(serie)) or EAU.ECLAT))
 		or ((nom == "Couteau" or nom == "CouteauHollyquill") and COUTEAU.CACHE) or (nom == "Ragdoll" and RAGDOLL.CACHE)
-		or (nom == "Hollyquill" and ((moduleHolly() and moduleHolly().eclat(serie)) or HOLLY.CACHE)) or GAIA.ECLAT
+		or (nom == "Hollyquill" and ((moduleHolly() and moduleHolly().eclat(serie)) or HOLLY.CACHE))
+		or (nom == "Wyrmfire" and ((moduleWyrm() and moduleWyrm().eclat(serie)) or WYRM.CACHE)) or GAIA.ECLAT
 	local loin = (camera.CFrame.Position - torse.Position).Magnitude > DISTANCE_MAX
 	if loin or #actifs >= MAX_EN_MEME_TEMPS then
 		task.delay(tCache, function() cacherCorps(modele) end)
@@ -1428,7 +1458,7 @@ remote.OnClientEvent:Connect(function(nom, modele, impact, posTueur, tete, coule
 	end
 	local ok, err = pcall((nom == "RGX" and demarrerRGX) or (nom == "Eau" and demarrerEau) or (nom == "Couteau" and demarrerCouteau)
 		or (nom == "Ragdoll" and demarrerRagdoll) or (nom == "Hollyquill" and demarrerHolly)
-		or (nom == "CouteauHollyquill" and demarrerCouteauHolly) or demarrerGaia,
+		or (nom == "CouteauHollyquill" and demarrerCouteauHolly) or (nom == "Wyrmfire" and demarrerWyrm) or demarrerGaia,
 		modele, impact, posTueur, tete, couleur, tueur, serie, arme)
 	if not ok then
 		warn("[SIX SHOTS] Finisher " .. nom .. " : " .. tostring(err))

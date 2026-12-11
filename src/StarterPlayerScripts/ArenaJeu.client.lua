@@ -211,6 +211,10 @@ local SONS = {
 	hqkKill = { id = "rbxassetid://100696204710680", volume = 1.5, fondu = 0 },          -- HQK_Kill
 	hqAttenteEbroue = { id = "rbxassetid://131980964916113", volume = 1, fondu = 0 },    -- HQ_Attente_Ebroue (1,60 s, attenteHollyEbroue)
 	hqAttenteBarillet = { id = "rbxassetid://101381720987040", volume = 1, fondu = 0 },  -- HQ_Attente_Barillet (1,40 s, attenteHollyBarillet)
+	-- (2026-12-11) « WYRMFIRE » (le revolver dragon) : sons faits maison (audio/wyrmfire/wyrmfire_sons.py), calés sur ses
+	-- attentes (GESTES ...Wyrm) ; les autres sons du skin sont dans AnimsWyrmfire
+	wfAttenteFume = { id = "", volume = 1, fondu = 0 },  -- WF_Attente_Fume (1,60 s, attenteWyrmFume)
+	wfAttenteCroc = { id = "", volume = 1, fondu = 0 },  -- WF_Attente_Croc (1,20 s, attenteWyrmCroc)
 	-- anciens sons de kill : 6729922069, kill_son 99714359500650
 }
 
@@ -1032,6 +1036,23 @@ local function jouerSonKill(auSheriff, auCouteau)
 			local ok, joue = pcall(animsSkins.killHolly, S.vue, S.serieKillsRGX, REG.volEffets)
 			if ok and joue then
 				if S.serieKillsRGX >= 5 then S.secousse = math.max(S.secousse or 0, 0.65) end
+				return true
+			end
+		end
+	end
+	-- (2026-12-11) WYRMFIRE (Sheriff en main, sinon rangé dans le sac) : sa série 1 -> 5 (le dragon gronde, puis rugit
+	-- sur des tambours de guerre), le 5e un cran plus haut à chaque kill ; en main, la lave flambe et les yeux éclatent
+	do
+		local wyrm = S.vue ~= nil and S.vue.type == "Sheriff" and S.vue.profil == "Wyrmfire"
+		if not wyrm and not (S.vue and S.vue.type == "Sheriff") then
+			local perso, sac = joueur.Character, joueur:FindFirstChildOfClass("Backpack")
+			local sh = (perso and perso:FindFirstChild("Sheriff")) or (sac and sac:FindFirstChild("Sheriff"))
+			wyrm = sh ~= nil and sh:GetAttribute("Profil") == "Wyrmfire"
+		end
+		if wyrm and animsSkins and animsSkins.killWyrm then
+			local ok, joue = pcall(animsSkins.killWyrm, S.vue, S.serieKillsRGX, REG.volEffets)
+			if ok and joue then
+				if S.serieKillsRGX >= 5 then S.secousse = math.max(S.secousse or 0, 0.8) end
 				return true
 			end
 		end
@@ -4334,6 +4355,8 @@ local function construireVue(outil)
 		-- (2026-12-10) bundle Hollyquill (Sheriff ET couteau) : ses gestes (GESTES ...Holly) et AnimsHollyquill, qui lit
 		-- les attributs de l'outil (axes des piquants, du grelot) et la rotation du couteau dans la main
 		estHolly = modele:GetAttribute("Profil") == "Hollyquill", attributs = modele:GetAttributes(), rotModele = rotModele,
+		-- (2026-12-11) Wyrmfire (le revolver dragon, Sheriff seulement : couteau de base) : ses gestes (GESTES ...Wyrm)
+		estWyrm = outil.Name == "Sheriff" and modele:GetAttribute("Profil") == "Wyrmfire",
 	}
 	-- cache tout jusqu'au premier calcul de position (évite un flash à l'origine)
 	for _, piece in ipairs(parts) do piece.p.CFrame = camera.CFrame * CFrame.new(0, -50, 0) end
@@ -4344,6 +4367,8 @@ local function construireVue(outil)
 		local nomSortie = (outil.Name == "Knife") and "sortieCouteau" or "sortieSheriff"
 		-- (2026-12-10) bundle Hollyquill : SES sorties (sortieSheriff des autres skins inchangée)
 		if S.vue.estHolly then nomSortie = (outil.Name == "Knife") and "sortieCouteauHolly" or "sortieSheriffHolly" end
+		-- (2026-12-11) Wyrmfire : le dragon se dresse et FRAPPE (sortieSheriffWyrm)
+		if S.vue.estWyrm then nomSortie = "sortieSheriffWyrm" end
 		jouerGeste(nomSortie, debut)
 	end
 end
@@ -4778,6 +4803,10 @@ local function tirer()
 		elseif S.vue and S.vue.estHolly and animsSkins and animsSkins.sonHolly then
 			pcall(animsSkins.sonHolly, "vide", REG.volEffets)
 			S.vue.chien = 0
+		elseif S.vue and S.vue.estWyrm and animsSkins and animsSkins.sonWyrm then
+			-- (2026-12-11) Wyrmfire : clic sec et petit souffle de fumée froide
+			pcall(animsSkins.sonWyrm, "vide", REG.volEffets)
+			S.vue.chien = 0
 		end
 		demanderRecharge()
 		return
@@ -4829,6 +4858,10 @@ local function tirer()
 		lancerBalleVisu(origine, dir, depart, joueur.Character, Color3.fromRGB(255, 236, 196))
 		flash(depart, true, (S.vue and S.vue.bout) and ECHELLE_VUE or 1)
 		pcall(animsSkins.tirHolly, depart, dir, (S.vue and S.vue.bout) and ECHELLE_VUE or 1, effetsLocaux)
+	elseif S.vue and S.vue.estWyrm and animsSkins and animsSkins.tirWyrm then
+		-- (2026-12-11) Wyrmfire : traînée orange braise, JET DE FEU par la gueule du dragon (flammes, braises, fumée)
+		lancerBalleVisu(origine, dir, depart, joueur.Character, Color3.fromRGB(255, 150, 60))
+		pcall(animsSkins.tirWyrm, depart, dir, (S.vue and S.vue.bout) and ECHELLE_VUE or 1, effetsLocaux)
 	else
 		lancerBalleVisu(origine, dir, depart, joueur.Character)
 		flash(depart, true, (S.vue and S.vue.bout) and ECHELLE_VUE or 1) -- flamme à l'échelle de l'arme FPS
@@ -5873,6 +5906,11 @@ RE.Effet.OnClientEvent:Connect(function(type, modele, a, b, c)
 				pcall(animsSkins.tirHolly, depart, b, 1, effetsLocaux)
 				if animsSkins.tirHollyDistant then pcall(animsSkins.tirHollyDistant, depart, REG.volEffets, effetsLocaux) end
 			end
+		end
+		-- (2026-12-11) le tireur a le Wyrmfire : le jet de feu sort de la gueule du dragon, + sa couche de feu en 3D
+		if typeof(b) == "Vector3" and outil and outil:GetAttribute("Profil") == "Wyrmfire" and animsSkins and animsSkins.tirWyrm then
+			pcall(animsSkins.tirWyrm, depart, b, 1, effetsLocaux)
+			if animsSkins.tirWyrmDistant then pcall(animsSkins.tirWyrmDistant, depart, REG.volEffets, effetsLocaux) end
 		end
 		jouerTirDistant(depart) -- son 3D du tir : moins fort et plus sourd quand c'est loin
 	elseif type == "Frole" then
@@ -7328,6 +7366,95 @@ local GESTES = {
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
+
+	-- ===================== « WYRMFIRE » (2026-12-11, le revolver dragon, MYTHIC) =====================
+	-- Ses gestes à lui (couteau de base : rien ici). Rien du Hollyquill (règle du user) : pas de tour sur lui-même, pas de
+	-- frisson, pas de barillet roulé au pouce. Le dragon SE DRESSE, FRAPPE, MONTRE SA GUEULE, RESPIRE. Les sons sont des
+	-- fichiers faits maison calés sur ces moments (docs/wyrmfire/CONTRAT_SONS.md) ; la mâchoire, la lave, les yeux, la
+	-- fumée et le feu : AnimsWyrmfire.
+	-- SORTIE DU SHERIFF (0,85 s) : la main monte du bas, canon vers le ciel (le dragon se dresse en inspirant, 0 -> 0,26 s),
+	-- il se ramasse un instant puis FRAPPE vers l'avant (0,28 s, sommet 0,30 s : la gueule s'ouvre), il est ramené et calé
+	-- en main (0,40 s : la mâchoire claque), le pouce arme le chien (0,48 s), la lave chauffe (0,50 -> 0,80 s).
+	-- On peut tirer dès 0,42 s.
+	sortieSheriffWyrm = {
+		duree = 0.85, bloque = 0.42, cale = 0.47, chien = 0.565,
+		droite = {
+			{ 0.00, 0.06, -1.45, 0.28, 1.10, 0.22, -0.10, "vif" },    -- caché sous le bas de l'écran, canon vers le ciel
+			{ 0.18, 0.03, -0.52, 0.15, 0.95, 0.16, -0.08 },           -- le dragon se dresse en inspirant
+			{ 0.30, 0.00, -0.17, 0.13, 0.78, 0.10, -0.05, "tenu" },   -- il se ramasse (en arrière)
+			{ 0.36, -0.02, 0.02, -0.17, -0.12, -0.02, 0.02, "vif" },  -- il FRAPPE vers l'avant (0,30 s)
+			{ 0.47, 0.01, -0.02, 0.02, 0.04, 0.00, 0.00, "vif" },     -- ramené et calé en main (0,40 s)
+			{ 0.58, 0.00, -0.012, 0.005, -0.02, 0, 0, "tenu" },       -- le poids, le pouce arme le chien
+			{ 0.78, 0, 0.004, 0, 0.006, 0, 0 },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+		camera = { -- la vue suit la frappe, puis encaisse le calage
+			{ 0.00, 0, 0, 0, 0, 0, 0 },
+			{ 0.30, 0, 0, 0, 0.004, 0, 0 },
+			{ 0.37, 0, 0, 0, -0.014, 0, 0.004, "vif" },
+			{ 0.48, 0, 0, 0, 0.005, 0, -0.002, "vif" },
+			{ 0.70, 0, 0, 0, 0, 0, 0, "tenu" },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+	},
+	-- INSPECTION DU SHERIFF (T, 3,40 s) : on lève l'arme, la TÊTE DU DRAGON tournée vers soi (0,30 s), ses yeux s'allument
+	-- (0,40 s), la gueule s'ouvre lentement (0,55 -> 0,80 s) et il expire fumée et flammes (0,70 -> 1,30 s), puis CLAC
+	-- (1,40 s) ; on le fait pivoter pour montrer son flanc droit sur toute sa longueur (1,60 -> 1,85 s), son cœur de lave
+	-- bat deux fois (2,00 et 2,35 s) ; coup de poignet vers le bas (2,70 -> 2,85 s : gerbe d'étincelles), calé en main
+	-- (3,05 s). Le barillet ne tourne pas (tours = 0).
+	inspectionSheriffWyrm = {
+		duree = 3.4,
+		barillet = { debut = 0, fin = 1, tours = 0 },
+		droite = {
+			{ 0.00, 0, 0, 0, 0, 0, 0, "vif" },
+			{ 0.088, 0.14, 0.20, -0.42, 0.10, 1.75, 0.05 },             -- la tête du dragon face à soi (0,30 s)
+			{ 0.24, 0.15, 0.21, -0.43, 0.14, 1.78, 0.04, "tenu" },      -- la gueule s'ouvre, il expire
+			{ 0.40, 0.15, 0.22, -0.44, 0.18, 1.80, 0.00, "tenu" },
+			{ 0.415, 0.15, 0.20, -0.43, 0.09, 1.78, 0.02, "vif" },      -- CLAC (1,40 s) : la tête tressaille
+			{ 0.47, 0.15, 0.21, -0.43, 0.12, 1.76, 0.03, "tenu" },
+			{ 0.545, -0.32, 0.22, -0.32, 0.10, -1.05, 0.20 },           -- pivot : le flanc droit sur toute sa longueur (1,85 s)
+			{ 0.588, -0.32, 0.225, -0.32, 0.11, -1.04, 0.20, "tenu" },  -- 1er battement de cœur (2,00 s)
+			{ 0.60, -0.32, 0.236, -0.32, 0.12, -1.04, 0.20, "vif" },
+			{ 0.64, -0.32, 0.225, -0.32, 0.11, -1.05, 0.20 },
+			{ 0.691, -0.32, 0.226, -0.32, 0.11, -1.05, 0.20, "tenu" },  -- 2e battement (2,35 s)
+			{ 0.703, -0.32, 0.242, -0.32, 0.13, -1.05, 0.21, "vif" },
+			{ 0.75, -0.30, 0.225, -0.32, 0.11, -1.02, 0.20 },
+			{ 0.79, -0.22, 0.24, -0.32, 0.28, -0.72, 0.15 },            -- on lève le poignet...
+			{ 0.825, -0.10, 0.03, -0.25, -0.45, -0.35, 0.05, "vif" },   -- ...coup sec vers le bas (2,80 s : étincelles)
+			{ 0.897, 0, -0.01, 0.01, 0.02, 0, 0, "vif" },               -- calé en main (3,05 s)
+			{ 0.95, 0, 0, 0, 0, 0, 0 },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+	},
+	-- ATTENTE « LE DRAGON FUME » (1,6 s) : il lève un peu la tête en inspirant (0,10 -> 0,60 s), puis la baisse et souffle
+	-- de la fumée par les naseaux (0,70 -> 1,30 s), petit grognement (1,40 s)
+	attenteWyrmFume = {
+		duree = 1.6, bloque = 0, annulable = true,
+		sons = { { 0.0, "wfAttenteFume" } },
+		droite = {
+			{ 0.00, 0, 0, 0, 0, 0, 0, "tenu" },
+			{ 0.36, -0.02, 0.05, 0.03, 0.12, 0.10, 0.04 },
+			{ 0.44, -0.02, 0.05, 0.03, 0.12, 0.10, 0.04, "tenu" },
+			{ 0.80, -0.01, 0.02, 0.00, -0.04, 0.06, 0.02 },
+			{ 0.88, -0.01, 0.02, 0.00, -0.04, 0.06, 0.02, "tenu" },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+	},
+	-- ATTENTE « CROCS » (1,2 s) : le dragon se ramasse et CLAQUE des mâchoires deux fois en mordant l'air (0,25 et
+	-- 0,55 s), puis gronde (0,60 -> 1,00 s)
+	attenteWyrmCroc = {
+		duree = 1.2, bloque = 0, annulable = true,
+		sons = { { 0.0, "wfAttenteCroc" } },
+		droite = {
+			{ 0.00, 0, 0, 0, 0, 0, 0, "tenu" },
+			{ 0.15, 0.00, 0.03, 0.04, 0.10, 0.04, 0.00 },
+			{ 0.21, 0.00, 0.00, -0.05, -0.06, 0.02, 0.00, "vif" },
+			{ 0.33, 0.00, 0.035, 0.04, 0.12, -0.04, 0.00 },
+			{ 0.46, 0.00, -0.005, -0.06, -0.08, 0.00, 0.00, "vif" },
+			{ 0.60, 0.00, 0.01, 0.00, 0.02, 0.00, 0.00, "tenu" },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+	},
 }
 -- les 4 coups de couteau joués à la suite au clic gauche (S.numCoup : 1 = A, 2 = B, 3 = C, 4 = D)
 local COUPS_COUTEAU = { GESTES.coupClip1, GESTES.coupClip2, GESTES.coupFinisher } -- (3 = la coupe du finisher)
@@ -7818,6 +7945,8 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		if vue.estHolly then
 			choix = (vue.type == "Sheriff") and { "attenteHollyEbroue", "attenteHollyBarillet" } or { "attenteCouteauHolly" }
 		end
+		-- (2026-12-11) Wyrmfire : ses attentes à lui (le couteau de base garde les siennes)
+		if vue.estWyrm then choix = { "attenteWyrmFume", "attenteWyrmCroc" } end
 		jouerGeste(choix[math.random(1, #choix)])
 		S.dernierInput = t
 		S.prochaineAttente = 8 + math.random() * 4
@@ -8008,7 +8137,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		end
 	elseif S.inspectDebut then
 		local defI = (vue.estRGX and GESTES.inspectionSheriffRGX) or (vue.estEau and GESTES.inspectionSheriffEau)
-			or (vue.estHolly and GESTES.inspectionSheriffHolly) or GESTES.inspectionSheriff
+			or (vue.estHolly and GESTES.inspectionSheriffHolly) or (vue.estWyrm and GESTES.inspectionSheriffWyrm) or GESTES.inspectionSheriff
 		local duree = defI.duree
 		local p = (t - S.inspectDebut) / duree
 		if p >= 1 then
@@ -8362,7 +8491,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	local extras
 	if animsSkins then
 		local defInspectAct = (vue.estRGX and GESTES.inspectionSheriffRGX) or (vue.estEau and GESTES.inspectionSheriffEau)
-			or (vue.estHolly and GESTES.inspectionSheriffHolly) or GESTES.inspectionSheriff
+			or (vue.estHolly and GESTES.inspectionSheriffHolly) or (vue.estWyrm and GESTES.inspectionSheriffWyrm) or GESTES.inspectionSheriff
 		local ok, r = pcall(animsSkins.offsets, vue, {
 			centre = S.centreBarillet, tir = S.dernierTir, sortie = vue.debut,
 			volume = REG.volEffets, ads = ads,

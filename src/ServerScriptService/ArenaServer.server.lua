@@ -218,6 +218,15 @@ local SKINS = {
 	-- Water Gun : pistolet à eau (modèle SheriffMesh_WaterGun, attribut « CouleursFixes » : ses pièces gardent leurs matières).
 	-- Les couleurs ci-dessous ne servent qu'au couteau du même skin et à l'interface.
 	{ id = "WaterGun",    nom = "Water Gun",   prix = 12000, niveau = 1,  famille = "WaterGun", corps = Color3.fromRGB(238, 242, 247), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(20, 32, 66), matCrosse = "SmoothPlastic", detail = Color3.fromRGB(40, 224, 255), accent = Color3.fromRGB(40, 224, 255), modele = "SheriffMesh_WaterGun" },
+	-- (2026-12-11) « WYRMFIRE » : le revolver dragon (docs/wyrmfire), 10e revolver du LOADOUT, MYTHIC (le plus cher de la
+	-- boutique ; le bundle Hollyquill reste au-dessus de tout). Revolver seul : le couteau reste celui de base. Profil
+	-- « Wyrmfire » : ses gestes, ses sons, sa mâchoire, sa lave, ses yeux (ClientJeu, AnimsWyrmfire), son finisher
+	-- (FinisherWyrmfire : « INCINÉRATION », « WYRM'S MAW » à 5 kills). Modèle « CouleursFixes » (ses textures).
+	-- couteauBase = true : son couteau = le couteau de base (CONFIG.COUTEAU_BASE), il ne prend pas les couleurs du skin.
+	-- Les couleurs ci-dessous ne servent qu'à l'interface.
+	{ id = "Wyrmfire", nom = "Wyrmfire", prix = 15000, niveau = 1, famille = "Wyrmfire", profil = "Wyrmfire", finisher = "Wyrmfire", couteauBase = true,
+		modele = "SheriffMesh_Wyrmfire", corps = Color3.fromRGB(104, 62, 50), matCorps = "Slate", crosse = Color3.fromRGB(128, 30, 26),
+		matCrosse = "Fabric", detail = Color3.fromRGB(206, 134, 58), accent = Color3.fromRGB(255, 110, 24) },
 	-- BUNDLE EXCLUSIF « HOLLYQUILL » (Noël 2026, le « hérisson de Noël » : docs/hollyquill) : Sheriff ET couteau à lui,
 	-- le skin le plus rare du jeu. Profil « Hollyquill » : ses gestes, ses sons, ses piquants et ses ampoules (ClientJeu,
 	-- AnimsHollyquill), son finisher (FinisherHollyquill ; « YULE STORM » à 5 kills). Le couteau garde le finisher et le
@@ -649,6 +658,11 @@ local function construireArmeMesh(nomOutil, skin, source, longueur)
 				-- (2026-12-10) sauf les ampoules de guirlande du Hollyquill : allumées (néon) vues de loin et au lobby ;
 				-- en vue FPS le client les éteint une par une avec les balles (AnimsHollyquill)
 				if string.sub(n, 1, 8) == "Ampoule_" then c.Material = Enum.Material.Neon end
+				-- (2026-12-11) et la lave et les yeux du Wyrmfire : rougeoyants (néon) vus de loin et au lobby ; en vue FPS
+				-- le client fait varier leur chaleur (AnimsWyrmfire)
+				if string.sub(n, 1, 5) == "Lave_" or string.sub(n, 1, 13) == "Barillet_Lave" or string.sub(n, 1, 4) == "Yeux" then
+					c.Material = Enum.Material.Neon
+				end
 			elseif string.find(n, "Teinte", 1, true) then
 				c.Color = Color3.fromRGB(205, 45, 135) -- couleur de secours si la texture n'a pas été importée
 				c.Material = Enum.Material.Metal
@@ -763,6 +777,14 @@ local function construireArmeMesh(nomOutil, skin, source, longueur)
 				if type(o:GetAttribute("AngleMax")) == "number" then outil:SetAttribute("AngleMaxEpines_" .. i, o:GetAttribute("AngleMax")) end
 			elseif string.find(o.Name, "Marqueur_AxeGrelot", 1, true) then
 				outil:SetAttribute("AxeGrelot", repere:PointToObjectSpace(o.Position) * k)
+			elseif string.find(o.Name, "Marqueur_AxeMachoire", 1, true) then
+				-- (2026-12-11) Wyrmfire : axe de la mâchoire du dragon (+ son angle « ouvert » et son angle max, attributs
+				-- AngleOuvert / AngleMax du repère, en degrés) ; lus par AnimsWyrmfire
+				outil:SetAttribute("AxeMachoire", repere:PointToObjectSpace(o.Position) * k)
+				if type(o:GetAttribute("AngleOuvert")) == "number" then outil:SetAttribute("AngleMachoire", o:GetAttribute("AngleOuvert")) end
+				if type(o:GetAttribute("AngleMax")) == "number" then outil:SetAttribute("AngleMaxMachoire", o:GetAttribute("AngleMax")) end
+			elseif string.find(o.Name, "Marqueur_Naseaux", 1, true) then
+				outil:SetAttribute("Naseaux", repere:PointToObjectSpace(o.Position) * k)
 			end
 		end
 	end
@@ -809,7 +831,8 @@ for _, s in ipairs(SKINS) do
 	-- (2026-12-10) skin sans couteau à lui (skins de base) : l'apparence du couteau de base (CONFIG.COUTEAU_BASE) ; l'outil
 	-- garde l'attribut Skin du skin (le client retrouve Knife_<skin>) et la carte du HUD affiche « KNIFE » seul
 	local sCouteau = s
-	if s.profil == "Basique" and s.couteau == nil then sCouteau = SKIN_PAR_ID[CONFIG.COUTEAU_BASE] or s end
+	-- (2026-12-11) idem pour un skin « revolver seul » (couteauBase = true : le Wyrmfire)
+	if (s.profil == "Basique" or s.couteauBase == true) and s.couteau == nil then sCouteau = SKIN_PAR_ID[CONFIG.COUTEAU_BASE] or s end
 	-- (2026-12-10) bundle : son propre modèle de couteau (même lame et mêmes repères que celui de base)
 	local srcCouteau = (s.modeleCouteau and ReplicatedStorage:FindFirstChild(s.modeleCouteau)) or sourceCouteau
 	if s.modeleCouteau and not ReplicatedStorage:FindFirstChild(s.modeleCouteau) then
