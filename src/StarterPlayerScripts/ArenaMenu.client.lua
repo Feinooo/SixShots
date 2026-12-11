@@ -45,6 +45,7 @@ local DEFAUTS = {
 	viseurStyle = "Cross", viseurCouleur = "#FFFFFF", viseurTaille = 0.8, viseurEcart = 3, viseurEpaisseur = 2,
 	viseurContour = true, viseurDynamique = true,
 	musique = true, volMusique = 0.4, volEffets = 0.8,
+	langue = "auto", -- (2026-12-11) langue du jeu, appliquée par ClientTraduction ; "auto" = langue du compte Roblox
 	touches = {
 		Tirer = "MouseButton1", Viser = "MouseButton2", Recharger = "R", Glisser = "LeftControl",
 		Inspecter = "T", Arme1 = "One", Arme2 = "Two", ArmeRapide = "Q", Sauter = "Space",
@@ -1347,13 +1348,14 @@ local function interrupteur(parent, libelle, cle)
 	maj()
 end
 
-local function choix(parent, libelle, cle, options)
+local function choix(parent, libelle, cle, options, afficher)
 	local f = ligne(parent, libelle)
 	local boite = cadre(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(210, 30), BackgroundTransparency = 1, ZIndex = 12 })
 	local g = arrondi(bouton(boite, { Size = UDim2.fromOffset(30, 30), Text = "<", TextSize = 16, ZIndex = 12 }), 6)
 	local d = arrondi(bouton(boite, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(30, 30), Text = ">", TextSize = 16, ZIndex = 12 }), 6)
 	local etiquette = texte(boite, { Position = UDim2.fromOffset(34, 0), Size = UDim2.new(1, -68, 1, 0), Font = F.titre, TextSize = 13, ZIndex = 12 })
-	local function maj() etiquette.Text = string.upper(tostring(REG[cle])) end
+	-- afficher (optionnel, 2026-12-11) : texte affiché pour une valeur (ex. nom de la langue au lieu de son code)
+	local function maj() etiquette.Text = afficher and afficher(REG[cle]) or string.upper(tostring(REG[cle])) end
 	local function decaler(n)
 		sonClic(1.3)
 		local i = table.find(options, REG[cle]) or 1
@@ -1461,6 +1463,16 @@ do
 	end)
 
 	-- GAMEPLAY
+	-- (2026-12-11) LANGUE du jeu (traduite par ClientTraduction) ; AUTO = langue du compte Roblox
+	do
+		local Traduction = require(ReplicatedStorage:WaitForChild("Traduction"))
+		choix(pages[1], "Language", "langue", Traduction.CODES, function(code)
+			if code == "auto" then
+				return "AUTO (" .. (Traduction.NOMS[Traduction.depuisLocale(joueur.LocaleId)] or "ENGLISH") .. ")"
+			end
+			return Traduction.NOMS[code] or string.upper(tostring(code))
+		end)
+	end
 	curseur(pages[1], "Mouse sensitivity", "sensi", 0.1, 3, 0.05, function(v) return string.format("%.2f", v) end)
 	curseur(pages[1], "Aim sensitivity (multiplier)", "sensiVisee", 0.2, 1.5, 0.05, function(v) return string.format("%.2f", v) end)
 	curseur(pages[1], "Field of view", "fov", 70, 100, 1, function(v) return tostring(math.floor(v)) end)

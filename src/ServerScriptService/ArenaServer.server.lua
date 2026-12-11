@@ -4916,6 +4916,15 @@ surMort = function(fiche)
 	if enCours then
 		-- 5e valeur = série du tueur (flamme « xN » à côté de son nom dans le fil des kills)
 		R.KillFeed:FireAllClients(tueur and tueur.nom or nil, fiche.nom, cause, (tueur and att.tete) or false, tueur and tueur.serie or 0)
+		-- (2026-12-11) CHAT DES BOTS : prévient ServerScriptService.ChatBots de ce kill (les bots y réagissent parfois)
+		local evtChat = ServerStorage:FindFirstChild("ArenaEvenements")
+		if evtChat then
+			evtChat:Fire("Kill", {
+				tueur = tueur and tueur.nom or nil, tueurBot = tueur ~= nil and tueur.bot ~= nil,
+				victime = fiche.nom, victimeBot = fiche.bot ~= nil, cause = cause, tete = (tueur and att.tete) or false,
+				serie = tueur and tueur.serie or 0, finisher = finisherOk and finisher or nil,
+			})
+		end
 	end
 	if fiche.joueur then
 		local hrpT = tueur and tueur.modele:FindFirstChild("HumanoidRootPart")
