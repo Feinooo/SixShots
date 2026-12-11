@@ -246,12 +246,19 @@ local function communs(c, f, grand)
 	c.voile = S.cadre(f, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = NOIR, BackgroundTransparency = 0.45, Visible = false, ZIndex = 4 })
 	S.arrondi(c.voile, grand and 14 or 12)
 	c.coche = coche(f, grand and 64 or 44, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Visible = false, ZIndex = 5 })
-	c.etiquette = S.cadre(f, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(90, 24), BackgroundColor3 = S.THEME.accent,
+	-- étiquette à cheval sur le bord du haut, jamais plus large que la case (sur téléphone en portrait elle cachait « DAY N »)
+	c.etiquette = S.cadre(f, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0.82, 0, 0, 20), BackgroundColor3 = S.THEME.accent,
 		Visible = false, ZIndex = 6 })
+	local borne = Instance.new("UISizeConstraint")
+	borne.MaxSize = Vector2.new(90, 20)
+	borne.Parent = c.etiquette
 	S.arrondi(c.etiquette, 7)
 	S.contour(c.etiquette, 2, NOIR, 0)
-	c.etiquetteTxt = S.texte(c.etiquette, { Size = UDim2.fromScale(1, 1), Text = "TODAY", Font = S.F.titre, TextSize = 13, TextColor3 = S.THEME.noir })
-	c.recu = coche(f, 26, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 4), Visible = false, ZIndex = 6 })
+	c.etiquetteTxt = S.texte(c.etiquette, { Size = UDim2.new(1, -6, 1, -2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Text = "TODAY", Font = S.F.titre, TextScaled = true, TextColor3 = S.THEME.noir })
+	tailleMax(c.etiquetteTxt, 13, 7)
+	-- coche « reçu » en pastille sur le coin (à cheval sur le bord), pour ne pas cacher « DAY N »
+	c.recu = coche(f, 24, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -4, 0, 2), Visible = false, ZIndex = 7 })
 	c.ech = Instance.new("UIScale")
 	c.ech.Parent = f
 end
@@ -331,6 +338,31 @@ local function construireBas(contenu, h, hB)
 	U.ouvrirCaisse.Activated:Connect(function()
 		if U.caisseRecue then ctx.ouvrir("caisses", { caisse = U.caisseRecue }) end
 	end)
+	-- écran étroit (téléphone tenu droit) : boutons plus petits et textes à la place qui reste (sinon ils étaient coupés)
+	local function disposer()
+		-- largeur en unités de l'interface (l'écran entier a une échelle globale : on la retire avec la hauteur connue)
+		local a = bas.AbsoluteSize
+		local etroit = a.X > 0 and a.Y > 0 and a.X * (h / a.Y) < 640
+		local lb = etroit and 118 or 210
+		local nb = U.ouvrirCaisse.Visible and 2 or 1
+		local reserve = etroit and (nb * (lb + 12) + 8) or larg
+		for _, b in ipairs({ U.ouvrirCaisse, U.ok }) do
+			b.Size = UDim2.fromOffset(lb, hB + 14)
+			b.TextSize = etroit and 15 or (b == U.ok and 22 or 20)
+		end
+		bt.Size = UDim2.fromOffset(etroit and nb * (lb + 12) or 450, hB + 14)
+		for _, t in ipairs({ U.recu, U.retour, U.note }) do
+			t.Size = UDim2.new(1, -(18 + reserve), 0, t.Size.Y.Offset) -- (ne pas toucher TextWrapped : le mettre à false coupe TextScaled)
+			local c = t:FindFirstChildOfClass("UITextSizeConstraint")
+			if c then
+				if c:GetAttribute("Min") == nil then c:SetAttribute("Min", c.MinTextSize) end
+				c.MinTextSize = etroit and 6 or c:GetAttribute("Min")
+			end
+		end
+	end
+	bas:GetPropertyChangedSignal("AbsoluteSize"):Connect(disposer)
+	U.ouvrirCaisse:GetPropertyChangedSignal("Visible"):Connect(disposer)
+	disposer()
 end
 
 local function construire(contenu)
