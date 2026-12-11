@@ -1,0 +1,190 @@
+{
+  "id": "Vault",
+  "nom_jeu": "LEGEND VAULT",
+  "unites": "1 unité Blender = 1 stud. Roblox (x, y, z) = Blender (x, z, -y) : l'avant de la caisse regarde +Z dans Roblox (-Y dans Blender). Si l'import n'arrive pas à la bonne taille, multiplier par taille_studs.x / largeur importée (contrôle : distance Charniere_A-Charniere_B ci-dessous).",
+  "taille_studs": {
+    "x_largeur": 4.56,
+    "y_hauteur": 3.44,
+    "z_profondeur": 3.747
+  },
+  "pieces": {
+    "Corps": {
+      "triangles": 2806,
+      "role": "fixe (tout ce qui ne bouge pas)",
+      "centre_blender": [
+        0.0,
+        0.113,
+        1.223
+      ]
+    },
+    "Neon_Bandes": {
+      "triangles": 48,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        0.0,
+        1.57
+      ]
+    },
+    "Neon_Bandes_C": {
+      "triangles": 48,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Couvercle",
+      "centre_blender": [
+        0.0,
+        0.0,
+        2.535
+      ]
+    },
+    "Neon_Cadran": {
+      "triangles": 160,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        -1.55,
+        1.43
+      ]
+    },
+    "Serrure": {
+      "triangles": 628,
+      "role": "saute à l'ouverture",
+      "centre_blender": [
+        0.0,
+        -1.715,
+        1.54
+      ]
+    },
+    "Couvercle": {
+      "triangles": 548,
+      "role": "s'ouvre autour de la charnière",
+      "centre_blender": [
+        0.0,
+        0.0,
+        2.795
+      ]
+    },
+    "Neon_Gemme": {
+      "triangles": 30,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Couvercle",
+      "centre_blender": [
+        0.0,
+        0.0,
+        3.3
+      ]
+    },
+    "Neon_Fente": {
+      "triangles": 64,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        0.0,
+        2.243
+      ]
+    },
+    "Neon_Interieur": {
+      "triangles": 28,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        0.0,
+        0.5
+      ]
+    }
+  },
+  "marqueurs_blender": {
+    "Marqueur_Charniere_A": [
+      1.7,
+      1.65,
+      2.275
+    ],
+    "Marqueur_Charniere_B": [
+      -1.7,
+      1.65,
+      2.275
+    ],
+    "Marqueur_Centre": [
+      -0.0,
+      0.0,
+      1.72
+    ],
+    "Marqueur_Dessous": [
+      -0.0,
+      0.0,
+      0.0
+    ],
+    "Marqueur_Avant": [
+      -0.0,
+      -2.6,
+      1.58
+    ]
+  },
+  "marqueurs_roblox": {
+    "Marqueur_Charniere_A": [
+      1.7,
+      2.275,
+      -1.65
+    ],
+    "Marqueur_Charniere_B": [
+      -1.7,
+      2.275,
+      -1.65
+    ],
+    "Marqueur_Centre": [
+      -0.0,
+      1.72,
+      -0.0
+    ],
+    "Marqueur_Dessous": [
+      -0.0,
+      0.0,
+      -0.0
+    ],
+    "Marqueur_Avant": [
+      -0.0,
+      1.58,
+      2.6
+    ]
+  },
+  "charniere": {
+    "axe": "Marqueur_Charniere_A -> Marqueur_Charniere_B",
+    "axe_roblox": [
+      -1.0,
+      0.0,
+      -0.0
+    ],
+    "distance_A_B_studs": 3.4,
+    "ouverture": "rotation POSITIVE (main droite) autour de l'axe A -> B, pivot = Marqueur_Charniere_A : le bord avant du couvercle monte puis part vers l'arrière. Roblox : pivot = CFrame.new(A.Position) ; couvercle.CFrame = pivot * CFrame.fromAxisAngle((B.Position - A.Position).Unit, math.rad(angle)) * pivot:Inverse() * couvercleFerme",
+    "angle_rendu_ouverte_deg": 110,
+    "angle_max_sans_collision_deg": 180,
+    "pieces_qui_tournent": [
+      "Couvercle",
+      "Neon_Bandes_C",
+      "Neon_Gemme"
+    ]
+  },
+  "serrure": "cadran doré à 3 branches (axe = -Y Blender / +Z Roblox, centre = centre_blender) : il tourne puis saute",
+  "textures": {
+    "Couleur": "Vault_Couleur.png",
+    "Normale": "Vault_Normale.png",
+    "Rugosite": "Vault_Rugosite.png",
+    "Metal": "Vault_Metal.png",
+    "sur": [
+      "Corps",
+      "Couvercle",
+      "Serrure"
+    ],
+    "note": "un seul atlas 1024 pour les 3 pièces (SurfaceAppearance identique) ; normale tangente OpenGL (Y+) ; les Neon_* n'ont pas de texture",
+    "studs_par_pixel": 0.017
+  },
+  "accent_vitrine": [
+    255,
+    165,
+    40
+  ],
+  "triangles_total": 4360
+}

@@ -1,0 +1,158 @@
+{
+  "id": "Outlaw",
+  "nom_jeu": "OUTLAW CRATE",
+  "unites": "1 unité Blender = 1 stud. Roblox (x, y, z) = Blender (x, z, -y) : l'avant de la caisse regarde +Z dans Roblox (-Y dans Blender). Si l'import n'arrive pas à la bonne taille, multiplier par taille_studs.x / largeur importée (contrôle : distance Charniere_A-Charniere_B ci-dessous).",
+  "taille_studs": {
+    "x_largeur": 4.73,
+    "y_hauteur": 3.23,
+    "z_profondeur": 3.624
+  },
+  "pieces": {
+    "Corps": {
+      "triangles": 2654,
+      "role": "fixe (tout ce qui ne bouge pas)",
+      "centre_blender": [
+        0.0,
+        0.047,
+        1.21
+      ]
+    },
+    "Neon_Voyants": {
+      "triangles": 24,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        -1.635,
+        1.76
+      ]
+    },
+    "Couvercle": {
+      "triangles": 1676,
+      "role": "s'ouvre autour de la charnière",
+      "centre_blender": [
+        0.0,
+        0.0,
+        2.745
+      ]
+    },
+    "Serrure": {
+      "triangles": 296,
+      "role": "saute à l'ouverture",
+      "centre_blender": [
+        0.0,
+        -1.695,
+        2.11
+      ]
+    },
+    "Neon_Fente": {
+      "triangles": 64,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        0.0,
+        2.207
+      ]
+    },
+    "Neon_Interieur": {
+      "triangles": 28,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        0.0,
+        0.28
+      ]
+    }
+  },
+  "marqueurs_blender": {
+    "Marqueur_Charniere_A": [
+      1.55,
+      1.68,
+      2.24
+    ],
+    "Marqueur_Charniere_B": [
+      -1.55,
+      1.68,
+      2.24
+    ],
+    "Marqueur_Centre": [
+      -0.0,
+      0.0,
+      1.615
+    ],
+    "Marqueur_Dessous": [
+      -0.0,
+      0.0,
+      0.0
+    ],
+    "Marqueur_Avant": [
+      -0.0,
+      -2.6,
+      1.59
+    ]
+  },
+  "marqueurs_roblox": {
+    "Marqueur_Charniere_A": [
+      1.55,
+      2.24,
+      -1.68
+    ],
+    "Marqueur_Charniere_B": [
+      -1.55,
+      2.24,
+      -1.68
+    ],
+    "Marqueur_Centre": [
+      -0.0,
+      1.615,
+      -0.0
+    ],
+    "Marqueur_Dessous": [
+      -0.0,
+      0.0,
+      -0.0
+    ],
+    "Marqueur_Avant": [
+      -0.0,
+      1.59,
+      2.6
+    ]
+  },
+  "charniere": {
+    "axe": "Marqueur_Charniere_A -> Marqueur_Charniere_B",
+    "axe_roblox": [
+      -1.0,
+      0.0,
+      -0.0
+    ],
+    "distance_A_B_studs": 3.1,
+    "ouverture": "rotation POSITIVE (main droite) autour de l'axe A -> B, pivot = Marqueur_Charniere_A : le bord avant du couvercle monte puis part vers l'arrière. Roblox : pivot = CFrame.new(A.Position) ; couvercle.CFrame = pivot * CFrame.fromAxisAngle((B.Position - A.Position).Unit, math.rad(angle)) * pivot:Inverse() * couvercleFerme",
+    "angle_rendu_ouverte_deg": 110,
+    "angle_max_sans_collision_deg": 180,
+    "pieces_qui_tournent": [
+      "Couvercle"
+    ]
+  },
+  "serrure": "boîtier de fermeture en acier à cheval sur la fente : il saute avant l'ouverture",
+  "textures": {
+    "Couleur": "Outlaw_Couleur.png",
+    "Normale": "Outlaw_Normale.png",
+    "Rugosite": "Outlaw_Rugosite.png",
+    "Metal": "Outlaw_Metal.png",
+    "sur": [
+      "Corps",
+      "Couvercle",
+      "Serrure"
+    ],
+    "note": "un seul atlas 1024 pour les 3 pièces (SurfaceAppearance identique) ; normale tangente OpenGL (Y+) ; les Neon_* n'ont pas de texture",
+    "studs_par_pixel": 0.0134
+  },
+  "accent_vitrine": [
+    70,
+    140,
+    255
+  ],
+  "triangles_total": 4742
+}

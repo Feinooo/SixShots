@@ -1,0 +1,148 @@
+{
+  "id": "Noel",
+  "nom_jeu": "CHRISTMAS CRATE",
+  "unites": "1 unité Blender = 1 stud. Roblox (x, y, z) = Blender (x, z, -y) : l'avant de la caisse regarde +Z dans Roblox (-Y dans Blender). Si l'import n'arrive pas à la bonne taille, multiplier par taille_studs.x / largeur importée (contrôle : distance Charniere_A-Charniere_B ci-dessous).",
+  "taille_studs": {
+    "x_largeur": 4.61,
+    "y_hauteur": 4.156,
+    "z_profondeur": 3.8
+  },
+  "pieces": {
+    "Corps": {
+      "triangles": 298,
+      "role": "fixe (tout ce qui ne bouge pas)",
+      "centre_blender": [
+        0.0,
+        0.0,
+        1.31
+      ]
+    },
+    "Couvercle": {
+      "triangles": 2052,
+      "role": "s'ouvre autour de la charnière",
+      "centre_blender": [
+        0.0,
+        -0.071,
+        3.228
+      ]
+    },
+    "Serrure": {
+      "triangles": 384,
+      "role": "saute à l'ouverture",
+      "centre_blender": [
+        -0.0,
+        -1.89,
+        2.18
+      ]
+    },
+    "Neon_Fente": {
+      "triangles": 32,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        0.0,
+        2.26
+      ]
+    },
+    "Neon_Interieur": {
+      "triangles": 12,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        0.0,
+        0.23
+      ]
+    }
+  },
+  "marqueurs_blender": {
+    "Marqueur_Charniere_A": [
+      1.6,
+      1.64,
+      2.3
+    ],
+    "Marqueur_Charniere_B": [
+      -1.6,
+      1.64,
+      2.3
+    ],
+    "Marqueur_Centre": [
+      -0.0,
+      0.0,
+      2.078
+    ],
+    "Marqueur_Dessous": [
+      -0.0,
+      0.0,
+      0.0
+    ],
+    "Marqueur_Avant": [
+      -0.0,
+      -2.6,
+      1.51
+    ]
+  },
+  "marqueurs_roblox": {
+    "Marqueur_Charniere_A": [
+      1.6,
+      2.3,
+      -1.64
+    ],
+    "Marqueur_Charniere_B": [
+      -1.6,
+      2.3,
+      -1.64
+    ],
+    "Marqueur_Centre": [
+      -0.0,
+      2.078,
+      -0.0
+    ],
+    "Marqueur_Dessous": [
+      -0.0,
+      0.0,
+      -0.0
+    ],
+    "Marqueur_Avant": [
+      -0.0,
+      1.51,
+      2.6
+    ]
+  },
+  "charniere": {
+    "axe": "Marqueur_Charniere_A -> Marqueur_Charniere_B",
+    "axe_roblox": [
+      -1.0,
+      0.0,
+      -0.0
+    ],
+    "distance_A_B_studs": 3.2,
+    "ouverture": "rotation POSITIVE (main droite) autour de l'axe A -> B, pivot = Marqueur_Charniere_A : le bord avant du couvercle monte puis part vers l'arrière. Roblox : pivot = CFrame.new(A.Position) ; couvercle.CFrame = pivot * CFrame.fromAxisAngle((B.Position - A.Position).Unit, math.rad(angle)) * pivot:Inverse() * couvercleFerme",
+    "angle_rendu_ouverte_deg": 110,
+    "angle_max_sans_collision_deg": 180,
+    "pieces_qui_tournent": [
+      "Couvercle"
+    ]
+  },
+  "serrure": "grelot doré pendu au ruban, devant le couvercle : il saute (et tinte) avant l'ouverture",
+  "textures": {
+    "Couleur": "Noel_Couleur.png",
+    "Normale": "Noel_Normale.png",
+    "Rugosite": "Noel_Rugosite.png",
+    "Metal": "Noel_Metal.png",
+    "sur": [
+      "Corps",
+      "Couvercle",
+      "Serrure"
+    ],
+    "note": "un seul atlas 1024 pour les 3 pièces (SurfaceAppearance identique) ; normale tangente OpenGL (Y+) ; les Neon_* n'ont pas de texture",
+    "studs_par_pixel": 0.0131
+  },
+  "accent_vitrine": [
+    255,
+    196,
+    70
+  ],
+  "triangles_total": 2778
+}

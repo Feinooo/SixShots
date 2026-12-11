@@ -1,0 +1,148 @@
+{
+  "id": "Starter",
+  "nom_jeu": "STARTER CRATE",
+  "unites": "1 unité Blender = 1 stud. Roblox (x, y, z) = Blender (x, z, -y) : l'avant de la caisse regarde +Z dans Roblox (-Y dans Blender). Si l'import n'arrive pas à la bonne taille, multiplier par taille_studs.x / largeur importée (contrôle : distance Charniere_A-Charniere_B ci-dessous).",
+  "taille_studs": {
+    "x_largeur": 4.5,
+    "y_hauteur": 3.32,
+    "z_profondeur": 3.734
+  },
+  "pieces": {
+    "Corps": {
+      "triangles": 2002,
+      "role": "fixe (tout ce qui ne bouge pas)",
+      "centre_blender": [
+        0.0,
+        0.057,
+        1.217
+      ]
+    },
+    "Couvercle": {
+      "triangles": 1616,
+      "role": "s'ouvre autour de la charnière",
+      "centre_blender": [
+        0.0,
+        -0.07,
+        2.65
+      ]
+    },
+    "Serrure": {
+      "triangles": 328,
+      "role": "saute à l'ouverture",
+      "centre_blender": [
+        0.0,
+        -1.8,
+        1.88
+      ]
+    },
+    "Neon_Fente": {
+      "triangles": 32,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        0.0,
+        2.287
+      ]
+    },
+    "Neon_Interieur": {
+      "triangles": 12,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        0.0,
+        0.28
+      ]
+    }
+  },
+  "marqueurs_blender": {
+    "Marqueur_Charniere_A": [
+      1.45,
+      1.72,
+      2.32
+    ],
+    "Marqueur_Charniere_B": [
+      -1.45,
+      1.72,
+      2.32
+    ],
+    "Marqueur_Centre": [
+      -0.0,
+      0.0,
+      1.66
+    ],
+    "Marqueur_Dessous": [
+      -0.0,
+      0.0,
+      0.0
+    ],
+    "Marqueur_Avant": [
+      -0.0,
+      -2.6,
+      1.6
+    ]
+  },
+  "marqueurs_roblox": {
+    "Marqueur_Charniere_A": [
+      1.45,
+      2.32,
+      -1.72
+    ],
+    "Marqueur_Charniere_B": [
+      -1.45,
+      2.32,
+      -1.72
+    ],
+    "Marqueur_Centre": [
+      -0.0,
+      1.66,
+      -0.0
+    ],
+    "Marqueur_Dessous": [
+      -0.0,
+      0.0,
+      -0.0
+    ],
+    "Marqueur_Avant": [
+      -0.0,
+      1.6,
+      2.6
+    ]
+  },
+  "charniere": {
+    "axe": "Marqueur_Charniere_A -> Marqueur_Charniere_B",
+    "axe_roblox": [
+      -1.0,
+      0.0,
+      -0.0
+    ],
+    "distance_A_B_studs": 2.9,
+    "ouverture": "rotation POSITIVE (main droite) autour de l'axe A -> B, pivot = Marqueur_Charniere_A : le bord avant du couvercle monte puis part vers l'arrière. Roblox : pivot = CFrame.new(A.Position) ; couvercle.CFrame = pivot * CFrame.fromAxisAngle((B.Position - A.Position).Unit, math.rad(angle)) * pivot:Inverse() * couvercleFerme",
+    "angle_rendu_ouverte_deg": 110,
+    "angle_max_sans_collision_deg": 180,
+    "pieces_qui_tournent": [
+      "Couvercle"
+    ]
+  },
+  "serrure": "cadenas en fer accroché au moraillon du couvercle : il saute (et peut tourner) avant que le couvercle s'ouvre",
+  "textures": {
+    "Couleur": "Starter_Couleur.png",
+    "Normale": "Starter_Normale.png",
+    "Rugosite": "Starter_Rugosite.png",
+    "Metal": "Starter_Metal.png",
+    "sur": [
+      "Corps",
+      "Couvercle",
+      "Serrure"
+    ],
+    "note": "un seul atlas 1024 pour les 3 pièces (SurfaceAppearance identique) ; normale tangente OpenGL (Y+) ; les Neon_* n'ont pas de texture",
+    "studs_par_pixel": 0.0176
+  },
+  "accent_vitrine": [
+    80,
+    195,
+    110
+  ],
+  "triangles_total": 3990
+}

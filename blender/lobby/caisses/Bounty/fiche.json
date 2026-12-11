@@ -1,0 +1,159 @@
+{
+  "id": "Bounty",
+  "nom_jeu": "BOUNTY CRATE",
+  "unites": "1 unité Blender = 1 stud. Roblox (x, y, z) = Blender (x, z, -y) : l'avant de la caisse regarde +Z dans Roblox (-Y dans Blender). Si l'import n'arrive pas à la bonne taille, multiplier par taille_studs.x / largeur importée (contrôle : distance Charniere_A-Charniere_B ci-dessous).",
+  "taille_studs": {
+    "x_largeur": 4.44,
+    "y_hauteur": 3.423,
+    "z_profondeur": 3.494
+  },
+  "pieces": {
+    "Corps": {
+      "triangles": 2658,
+      "role": "fixe (tout ce qui ne bouge pas)",
+      "centre_blender": [
+        0.0,
+        0.047,
+        1.08
+      ]
+    },
+    "Couvercle": {
+      "triangles": 2804,
+      "role": "s'ouvre autour de la charnière",
+      "centre_blender": [
+        0.0,
+        -0.035,
+        2.55
+      ]
+    },
+    "Neon_Gemme": {
+      "triangles": 30,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Couvercle",
+      "centre_blender": [
+        0.0,
+        -0.75,
+        3.299
+      ]
+    },
+    "Serrure": {
+      "triangles": 184,
+      "role": "saute à l'ouverture",
+      "centre_blender": [
+        0.0,
+        -1.71,
+        1.644
+      ]
+    },
+    "Neon_Fente": {
+      "triangles": 32,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        0.0,
+        2.023
+      ]
+    },
+    "Neon_Interieur": {
+      "triangles": 12,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        0.0,
+        0.46
+      ]
+    }
+  },
+  "marqueurs_blender": {
+    "Marqueur_Charniere_A": [
+      1.86,
+      1.6,
+      2.055
+    ],
+    "Marqueur_Charniere_B": [
+      -1.86,
+      1.6,
+      2.055
+    ],
+    "Marqueur_Centre": [
+      -0.0,
+      0.0,
+      1.7114
+    ],
+    "Marqueur_Dessous": [
+      -0.0,
+      0.0,
+      0.0
+    ],
+    "Marqueur_Avant": [
+      -0.0,
+      -2.6,
+      1.62
+    ]
+  },
+  "marqueurs_roblox": {
+    "Marqueur_Charniere_A": [
+      1.86,
+      2.055,
+      -1.6
+    ],
+    "Marqueur_Charniere_B": [
+      -1.86,
+      2.055,
+      -1.6
+    ],
+    "Marqueur_Centre": [
+      -0.0,
+      1.7114,
+      -0.0
+    ],
+    "Marqueur_Dessous": [
+      -0.0,
+      0.0,
+      -0.0
+    ],
+    "Marqueur_Avant": [
+      -0.0,
+      1.62,
+      2.6
+    ]
+  },
+  "charniere": {
+    "axe": "Marqueur_Charniere_A -> Marqueur_Charniere_B",
+    "axe_roblox": [
+      -1.0,
+      0.0,
+      -0.0
+    ],
+    "distance_A_B_studs": 3.72,
+    "ouverture": "rotation POSITIVE (main droite) autour de l'axe A -> B, pivot = Marqueur_Charniere_A : le bord avant du couvercle monte puis part vers l'arrière. Roblox : pivot = CFrame.new(A.Position) ; couvercle.CFrame = pivot * CFrame.fromAxisAngle((B.Position - A.Position).Unit, math.rad(angle)) * pivot:Inverse() * couvercleFerme",
+    "angle_rendu_ouverte_deg": 110,
+    "angle_max_sans_collision_deg": 180,
+    "pieces_qui_tournent": [
+      "Couvercle",
+      "Neon_Gemme"
+    ]
+  },
+  "serrure": "platine dorée en écusson devant la languette du couvercle : elle saute avant l'ouverture",
+  "textures": {
+    "Couleur": "Bounty_Couleur.png",
+    "Normale": "Bounty_Normale.png",
+    "Rugosite": "Bounty_Rugosite.png",
+    "Metal": "Bounty_Metal.png",
+    "sur": [
+      "Corps",
+      "Couvercle",
+      "Serrure"
+    ],
+    "note": "un seul atlas 1024 pour les 3 pièces (SurfaceAppearance identique) ; normale tangente OpenGL (Y+) ; les Neon_* n'ont pas de texture",
+    "studs_par_pixel": 0.0161
+  },
+  "accent_vitrine": [
+    165,
+    90,
+    245
+  ],
+  "triangles_total": 5720
+}

@@ -1,0 +1,18 @@
+# LOBBY « SixShot Revolvers » : compte rendu du sous-agent « monde » (2026-12-11)
+- **Livrés** (blender/lobby/monde/) : lobby.py, lobby_textures.py, lobby_rendus.py, lobby_verifs.py, Map_Lobby.fbx, lobby_donnees.json, lobby_installer_gen.py -> lobby_installer.lua, verifs.txt, rendus/ (plan, aerien, aerien_2, oeil_apparition/est/ouest/sud/caisses, troisieme_personne).
+- **Repère** : Blender x = est, y = nord ; Roblox = (x, z, -y), origine = centre du sol, dessus du sol à Y = 0. Sol 160 x 160, enceinte lavande de 16.
+- **Place** : barillet incrusté (6 chambres orange) ; 12 apparitions (rayons 5,4 et 10,5), regard nord ; un chemin de chevrons de la couleur de chaque zone part de la place.
+- **Nord** (façade bleue y = 48) : PLAY au centre (passage 20 x 17, néon), RANKED en x = 38 (couronne), BATTLE PASS en x = -38 (écran 26 x 13), titre 50 x 8,6 au-dessus.
+- **Est / ouest** : SHOP en x = 56 (comptoir rose) ; INVENTORY en x = -56 (râtelier de 6 revolvers, casiers, présentoir en (-48, 0) à 5,4 de haut).
+- **Sud** : LEADERBOARDS (mur en y = -60, 5 tableaux 12 x 16, TOP RANK à gauche vu de face). Sud-ouest : tribune à 4 marches.
+- **Sud-est** : cour CRATES (point en (42, -28)), 5 socles en arc à 22 studs, Noël au milieu (neige, guirlande, sapin, cadeaux), dépôt vert, 20 caisses de décor.
+- **Près de l'apparition** : DAILY REWARDS (kiosque en (-40, 16), face à l'est) et SETTINGS (borne en (36, 16)).
+- **Textures** : seulement les 6 images GRIDLOCK déjà en ligne. Les familles en plus (blanc, gris, violet, vert, cyan, or, rose, rouge) sont ces mêmes images teintées ; les néons sont en Material Neon. **Aucune image à envoyer.**
+- **verifs.txt** : 55 MeshParts (max 70), 26 928 triangles (plus grosse pièce : 4 008), 228 collisions (217 boîtes, 11 cylindres), 0 chevauchement, 0 passage < 4 studs, 0 incrustation cachée.
+- **verifs.txt (suite)** : 12/12 apparitions libres ; 9/9 zones libres et atteintes à pied (de 35 à 61 studs à vol d'oiseau) ; seuils des portails libres ; dessus des 5 socles libres.
+- **Vérification du FBX** : réimporté en arrière-plan, 108 objets, marqueurs et panneaux à moins de 0,001 stud de lobby_donnees.json.
+- **Auto-critique, tour 1** : kiosque et borne cachaient BATTLE PASS et RANKED, PLAY trop petit, toits en pavés pleins, 83 MeshParts => corrigé.
+- **Auto-critique, tour 2** : fentes de moins de 4 studs dans la cour des caisses, tirets cachés sous des caisses, tableaux dans le mauvais ordre, vue aérienne bouchée => corrigé.
+- **Auto-critique, tour 3** : le kiosque cachait l'écran du passe en caméra de jeu => déplacé à l'ouest.
+- **Installeur** (Studio, mode Edit, après insert du FBX sous ServerStorage.Map_Lobby) : marqueurs refaits en Part propres dans MapLobby.Marqueurs, selon les conventions du pilote ; panneaux du FBX renommés Panneau_<nom> ; attributs Zone (collisions) et Secteur (décor) = « Noel » pour tout retirer après les fêtes.
+- **À vérifier en jeu** : redressement et marqueurs (l'installeur s'arrête net si un écart dépasse 0,3) ; teintes des familles teintées sous la lumière du jeu ; lisibilité des SurfaceGui (enseignes placées plus haut que 9-16) ; lumière proposée = celle de GRIDLOCK.

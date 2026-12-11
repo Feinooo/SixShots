@@ -1,0 +1,124 @@
+LOBBY — contrôles automatiques (lobby.py)
+sol jouable 160 x 160 (demi = 80), 309 pièces, 228 collisions (217 boîtes, 11 cylindres, 0 rampe), 65 marqueurs
+
+1. APPARITIONS (boîte libre 4 x 5,5 x 4 centrée à sol + 3,2, sol dessous)
+   apparitions libres : 12/12 ; écart mini entre deux : 5.4 studs ; regard : nord (vers les portails)
+
+2. OÙ L'ON MARCHE (grille de 2 studs) : 6604 cases où l'on tient debout ; 4093 atteintes À PIED (marches <= 1), 4246 en sautant
+   à pied, par hauteur : 0 : 3780, 0.8 : 5, 1 : 68, 2 : 60, 3 : 52, 4 : 128
+   dessus jamais atteints (toits, hauts de murs) : [4.4, 8.5, 14.4, 15.6, 16.0, 20.0, 24.0, 28.0, 30.0, 42.0]
+   rampes : aucune ; plus haute marche à pied : 1 stud (tribune : 4 marches de 1)
+
+3. POINTS D'INTERACTION (Marqueur_Zone_*) : libres (4 x 5,5 x 4), atteints à pied, distance depuis l'apparition
+   zone         position (Blender x, y) libre    à vol      à pied (depuis la place)
+   Jouer        (   0.0,   48.0)        oui       48.0      37 studs (2.3 s à 16 studs/s)
+   Classe       (  38.0,   48.0)        oui       61.2      71 studs (4.5 s à 16 studs/s)
+   Passe        ( -38.0,   40.0)        oui       55.2      63 studs (4.0 s à 16 studs/s)
+   Boutique     (  49.0,    0.0)        oui       49.0      44 studs (2.8 s à 16 studs/s)
+   Inventaire   ( -42.0,    0.0)        oui       42.0      37 studs (2.3 s à 16 studs/s)
+   Caisses      (  42.0,  -28.0)        oui       50.5      55 studs (3.5 s à 16 studs/s)
+   Classements  (   0.0,  -50.0)        oui       50.0      39 studs (2.5 s à 16 studs/s)
+   Recompenses  ( -34.0,   16.0)        oui       37.6      35 studs (2.2 s à 16 studs/s)
+   Reglages     (  31.5,   16.0)        oui       35.3      33 studs (2.1 s à 16 studs/s)
+   zones libres et atteintes à pied : 9/9 (objectif : toutes à moins de ~60 studs à vol d'oiseau)
+   volume du seuil Portail_Jouer (16 x 8 x 3) : libre (aucune collision dedans)
+   volume du seuil Portail_Classe (12 x 8 x 3) : libre (aucune collision dedans)
+
+4. CHEVAUCHEMENTS VISUELS (faces superposées) : 0
+   incrustations du sol : 60 pièces, 1474 studs² ; qui se chevauchent : 0.0 studs² ; cachées sous un objet : 0.0 studs²
+
+5. PASSAGES DE MOINS DE 4 STUDS entre deux collisions qui se font face (là où l'on peut aller, même en sautant) : 0
+
+6. SOCLES DES CAISSES (dessus libre pour une caisse de 4,5 x 3,5 x 3,5 qui tourne : cylindre r 3 x 4)
+   Socle_Caisse_Starter   dessus à 3.2, libre, à 22.0 du point d'interaction
+   Socle_Caisse_Outlaw    dessus à 3.2, libre, à 22.0 du point d'interaction
+   Socle_Caisse_Bounty    dessus à 3.2, libre, à 22.0 du point d'interaction
+   Socle_Caisse_Vault     dessus à 3.2, libre, à 22.0 du point d'interaction
+   Socle_Caisse_Noel      dessus à 3.8, libre, à 22.0 du point d'interaction
+   caisses de décor : 20 (types Starter 10, Outlaw 5, Bounty 3, Vault 2), 0 dans une collision
+   présentoir de l'arme : (-48, 0) à 5.4 du sol (yeux ~4,5-5), regard vers le joueur
+
+7. ENSEIGNES ET TABLEAUX (largeur x hauteur, hauteur du centre, distance et angle vus de l'apparition (0, 0))
+   Enseigne_Titre         50.0 x 8.6   centre à 33.6  à 47.8 studs, vu à   0° de face  « SIXSHOT REVOLVERS »
+   Enseigne_Jouer         20.0 x 6.0   centre à 23.6  à 47.8 studs, vu à   0° de face  « PLAY »
+   Enseigne_Classe        15.0 x 4.8   centre à 19.8  à 61.1 studs, vu à  38° de face  « RANKED »
+   Tableau_Passe          26.0 x 13.0  centre à 10.6  à 61.1 studs, vu à  38° de face  « BATTLE PASS TIERS »
+   Enseigne_Passe         17.0 x 4.8   centre à 22.0  à 61.1 studs, vu à  38° de face  « BATTLE PASS »
+   Enseigne_Boutique      18.0 x 5.4   centre à 19.4  à 55.8 studs, vu à   0° de face  « SHOP »
+   Enseigne_Inventaire    20.0 x 5.4   centre à 19.4  à 55.8 studs, vu à   0° de face  « INVENTORY »
+   Tableau_Classe         12.0 x 16.0  centre à 11.0  à 66.9 studs, vu à  27° de face  « TOP RANK »
+   Tableau_Kills          12.0 x 16.0  centre à 11.0  à 61.7 studs, vu à  14° de face  « TOP KILLS »
+   Tableau_Serie          12.0 x 16.0  centre à 11.0  à 59.8 studs, vu à   0° de face  « TOP STREAK »
+   Tableau_Victoires      12.0 x 16.0  centre à 11.0  à 61.7 studs, vu à  14° de face  « TOP WINS »
+   Tableau_SuiteVictoires 12.0 x 16.0  centre à 11.0  à 66.9 studs, vu à  27° de face  « TOP WIN STREAK »
+   Enseigne_Classements   36.0 x 6.2   centre à 24.6  à 59.8 studs, vu à   0° de face  « LEADERBOARDS »
+   Enseigne_Caisses       20.0 x 5.6   centre à 13.4  à 81.2 studs, vu à  28° de face  « CRATES »
+   Enseigne_Recompenses   12.0 x 3.6   centre à 12.8  à 39.2 studs, vu à  24° de face  « DAILY REWARDS »
+   Enseigne_Reglages       8.0 x 2.6   centre à  6.6  à 38.8 studs, vu à  24° de face  « SETTINGS »
+
+8. MESHPARTS VISUELS : 55 (max 70), 26928 triangles en tout (max 120 000), plus grosse pièce 4008 (max 15 000)
+   Blanc_Milieu                  516
+   Blanc_Noel                    572
+   Blanc_Nord                   3528
+   Blanc_Sud                     884
+   Bleu_Milieu                  1068
+   Bleu_Nord                     196
+   Bleu_Sud                      356
+   Caisse_Nord                  4008
+   Cyan_Milieu                   464
+   Cyan_Noel                     152
+   Cyan_Nord                      56
+   Enseigne_Boutique              12
+   Enseigne_Caisses               12
+   Enseigne_Classe                12
+   Enseigne_Classements           12
+   Enseigne_Inventaire            12
+   Enseigne_Jouer                 12
+   Enseigne_Passe                 12
+   Enseigne_Recompenses           12
+   Enseigne_Reglages              12
+   Enseigne_Titre                 12
+   Gris_Lointain                  48
+   Gris_Milieu                    12
+   Gris_Nord                      24
+   Mur_Enceinte                   32
+   Mur_Lointain                   36
+   Neon_Classe                    12
+   Neon_Jouer                     12
+   Neon_Projecteur                24
+   Or_Milieu                     532
+   Or_Noel                       368
+   Or_Nord                       260
+   Or_Sud                       1344
+   Orange_Lointain                96
+   Orange_Milieu                1808
+   Orange_Nord                  2512
+   Orange_Sud                   1676
+   Rose_Milieu                   440
+   Rouge_Milieu                   24
+   Rouge_Noel                    600
+   Rouge_Nord                     72
+   Sol_Centre                   3340
+   Tableau_Classe                 12
+   Tableau_Kills                  12
+   Tableau_Passe                  12
+   Tableau_Serie                  12
+   Tableau_SuiteVictoires         12
+   Tableau_Victoires              12
+   Vert_Milieu                   208
+   Vert_Noel                     456
+   Vert_Nord                      24
+   Vert_Sud                      408
+   Violet_Milieu                 220
+   Violet_Nord                    28
+   Violet_Sud                    320
+   + 53 marqueurs dans le FBX (4 d'orientation supprimés à l'installation ; les autres deviennent des Part invisibles dans MapLobby.Marqueurs) : ce ne sont pas des MeshParts du lobby installé
+   budget : OK
+   collisions : 228 (max 300) OK
+
+VUES À HAUTEUR D'YEUX (rendus/*.png, caméra à 5 studs du sol, FOV 70°) :
+   oeil_apparition : apparition (chambre sud du barillet), regard vers le nord : PLAY en face, RANKED à droite, BATTLE PASS à gauche
+   oeil_est : depuis la place vers l'est : la boutique, la borne, la cour des caisses
+   oeil_ouest : depuis la place vers l'ouest : l'armurerie, son présentoir, le kiosque à cadeaux
+   oeil_sud : depuis la place vers le sud : les classements, la tribune, la cour des caisses
+   oeil_caisses : dans la cour des caisses : les 5 socles, Noël au milieu, le dépôt
