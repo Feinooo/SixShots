@@ -162,6 +162,20 @@ local CONFIG = {
 	COUTEAU_BASE = "Stock",
 }
 
+-- (2026-12-11, mission LOBBY) LE LOBBY : catalogue commun (ReplicatedStorage.LobbyCommun : raretés, caisses, passe,
+-- connexion, produits Robux, rangs) + modules serveur ServerScriptService.Economie (sauvegarde à verrou de session,
+-- pièces, passe, caisses, limite des 100 Hollyquill, achats Robux) et ServerScriptService.Classe (mode classé),
+-- + ServerScriptService.LobbyMonde (le lobby où l'on marche). UNE seule variable locale (le script est près de la
+-- limite des 200 locales). Docs : docs/lobby/.
+local LOBBY = {
+	C = require(ReplicatedStorage:WaitForChild("LobbyCommun")),
+	E = require(script.Parent:WaitForChild("Economie")),
+	CL = require(script.Parent:WaitForChild("Classe")),
+	M = require(script.Parent:WaitForChild("LobbyMonde")),
+}
+-- serveur de DUEL classé : pas de bots, premier à 7 kills (règles du jeu inchangées)
+LOBBY.CL.configurer(CONFIG)
+
 -- Skins (le couteau prend les mêmes couleurs). mat* = nom d'un Enum.Material.
 -- Champs en plus des SKINS SIMPLES (2026-12-10, voir docs/skins_simples/CONTRAT.md et AJOUTER_UN_SKIN.md) :
 -- finisher = "Ragdoll" ; textures = nom du dossier ReplicatedStorage.SkinsSA.<nom> (SurfaceAppearance « Arme »
@@ -208,6 +222,9 @@ local SKINS = {
 	{ id = "Damascus", nom = "Damascus", prix = 6500, niveau = 18, famille = "RGX", camo = true, provenance = "passe", corps = Color3.fromRGB(128, 130, 136), matCorps = "Metal", crosse = Color3.fromRGB(33, 24, 20), matCrosse = "Wood", detail = Color3.fromRGB(150, 159, 177), accent = Color3.fromRGB(200, 160, 90), finisher = "Ragdoll", textures = "Damascus", neonMat = "Metal", verre = Color3.fromRGB(30, 27, 24), transVerre = 0.62, couteau = { garde = Color3.fromRGB(152, 114, 56), matGarde = "Metal", refletGarde = 0.12, manche = Color3.fromRGB(38, 27, 22), matManche = "Wood", stries = Color3.fromRGB(24, 17, 14), matStries = "Wood", plaquettes = Color3.fromRGB(150, 159, 177), matPlaquettes = "Metal", vis = Color3.fromRGB(200, 160, 90), matVis = "Metal" } },
 	{ id = "Void",        nom = "Void",        prix = 8000,  niveau = 20, famille = "RGX", camo = true, corps = Color3.fromRGB(46, 22, 78),    matCorps = "Glass",  crosse = Color3.fromRGB(16, 8, 26),   matCrosse = "SmoothPlastic", detail = Color3.fromRGB(190, 110, 255), accent = Color3.fromRGB(190, 110, 255) },
 	{ id = "Obsidian", nom = "Obsidian Ember", prix = 9000, niveau = 21, famille = "RGX", camo = true, provenance = "passe", corps = Color3.fromRGB(36, 27, 50), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(50, 49, 53), matCrosse = "Basalt", detail = Color3.fromRGB(104, 100, 110), accent = Color3.fromRGB(235, 86, 18), finisher = "Ragdoll", textures = "Obsidian", verre = Color3.fromRGB(30, 18, 36), transVerre = 0.62, couteau = { garde = Color3.fromRGB(100, 96, 104), matGarde = "Metal", refletGarde = 0.12, manche = Color3.fromRGB(54, 52, 57), matManche = "Basalt", stries = Color3.fromRGB(42, 41, 45), matStries = "Slate", plaquettes = Color3.fromRGB(40, 29, 58), matPlaquettes = "SmoothPlastic", vis = Color3.fromRGB(188, 110, 72), matVis = "Metal" } },
+	-- (2026-12-11, mission LOBBY) camos de NOËL 2026 : seulement dans la CHRISTMAS CRATE (LobbyCommun)
+	{ id = "CandyCane", nom = "Candy Cane", prix = 4000, niveau = 1, famille = "RGX", camo = true, provenance = "noel", corps = Color3.fromRGB(240, 235, 226), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(22, 112, 60), matCrosse = "SmoothPlastic", detail = Color3.fromRGB(186, 192, 202), accent = Color3.fromRGB(36, 206, 116), finisher = "Ragdoll", textures = "CandyCane", verre = Color3.fromRGB(214, 200, 196), transVerre = 0.62, couteau = { garde = Color3.fromRGB(206, 20, 42), matGarde = "SmoothPlastic", refletGarde = 0.15, manche = Color3.fromRGB(236, 230, 220), matManche = "SmoothPlastic", stries = Color3.fromRGB(186, 12, 34), matStries = "SmoothPlastic", plaquettes = Color3.fromRGB(20, 118, 62), matPlaquettes = "SmoothPlastic", vis = Color3.fromRGB(186, 192, 202), matVis = "Metal" } },
+	{ id = "Frostbite", nom = "Frostbite", prix = 9500, niveau = 1, famille = "RGX", camo = true, provenance = "noel", corps = Color3.fromRGB(84, 146, 206), matCorps = "Metal", crosse = Color3.fromRGB(26, 72, 130), matCrosse = "Ice", detail = Color3.fromRGB(172, 196, 224), accent = Color3.fromRGB(64, 178, 235), finisher = "Ragdoll", textures = "Frostbite", verre = Color3.fromRGB(120, 170, 205), transVerre = 0.62, couteau = { garde = Color3.fromRGB(172, 196, 224), matGarde = "Metal", refletGarde = 0.12, manche = Color3.fromRGB(30, 76, 132), matManche = "Ice", stries = Color3.fromRGB(204, 224, 240), matStries = "Ice", plaquettes = Color3.fromRGB(86, 176, 226), matPlaquettes = "Glass", vis = Color3.fromRGB(184, 204, 224), matVis = "Metal" } },
 	-- skins visibles (un seul camo par skin : le camo de base)
 	{ id = "Gaia",        nom = "Gaia",        prix = 10000, niveau = 1,  famille = "Gaia", corps = Color3.fromRGB(235, 232, 224), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(28, 28, 32), matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 20, 40), accent = Color3.fromRGB(255, 8, 24), modele = "SheriffMesh_Gaia" },
 	{ id = "RGX_Green",   nom = "RGX Cyber",   prix = 12000, niveau = 1,  famille = "RGX", corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(43, 255, 110),  accent = Color3.fromRGB(43, 255, 110) },
@@ -232,7 +249,9 @@ local SKINS = {
 	-- AnimsHollyquill), son finisher (FinisherHollyquill ; « YULE STORM » à 5 kills). Le couteau garde le finisher et le
 	-- touché du couteau de base. Modèles « CouleursFixes » (leurs matières et textures). Pas en vente ; OFFERT À TOUS pour
 	-- l'instant (gratuit = true, 2026-12-10, le user) : prix et obtention décidés plus tard.
-	{ id = "Hollyquill", nom = "Hollyquill", prix = 0, niveau = 1, famille = "Hollyquill", rarete = "Exclusive", gratuit = true,
+	-- (2026-12-11, mission LOBBY) PLUS OFFERT : seulement dans la CHRISTMAS CRATE, 100 exemplaires numérotés dans tout
+	-- le jeu (LobbyCommun.NOEL ; le MODE_TESTEUR permet encore de l'essayer sans le posséder).
+	{ id = "Hollyquill", nom = "Hollyquill", prix = 0, niveau = 1, famille = "Hollyquill", rarete = "Exclusive",
 		profil = "Hollyquill", finisher = "Hollyquill", modele = "SheriffMesh_Hollyquill", modeleCouteau = "KnifeMesh_Hollyquill",
 		corps = Color3.fromRGB(176, 22, 38), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(110, 70, 44), matCrosse = "Wood",
 		detail = Color3.fromRGB(226, 172, 62), accent = Color3.fromRGB(226, 172, 62), couteau = {} },
@@ -350,7 +369,10 @@ do
 	-- (2026-12-10) camo = true : le LOADOUT ne l'affiche pas (la carte d'arme du HUD garde son nom s'il est équipé)
 	-- (2026-12-10) bundles : rareté écrite, « exclusif » (pas en vente), « bundle » (il a son propre couteau)
 	for _, s in ipairs(SKINS) do
-		table.insert(liste, { id = s.id, nom = s.nom, prix = s.prix, niveau = s.niveau, camo = s.camo == true or nil,
+		-- (2026-12-11, mission LOBBY) prix = celui de la rareté du catalogue (la carte d'arme du HUD colore par prix)
+		local o = LOBBY.C.OBJET[s.id]
+		local prix = o and LOBBY.C.RARETE[o.rarete].prixEq or s.prix
+		table.insert(liste, { id = s.id, nom = s.nom, prix = prix, niveau = s.niveau, camo = s.camo == true or nil,
 			rarete = s.rarete, exclusif = s.exclusif == true or nil, bundle = s.modeleCouteau ~= nil or nil })
 	end
 	ReplicatedStorage:SetAttribute("Skins", HttpService:JSONEncode(liste))
@@ -742,6 +764,17 @@ local function construireArmeMesh(nomOutil, skin, source, longueur)
 					if m then c.Material = m end
 					if type(ck["reflet" .. zone]) == "number" then c.Reflectance = ck["reflet" .. zone] end
 				end
+				-- (2026-12-11, mission LOBBY) COUTEAUX SEULS : lame (plat « Teinte ») de couleur unie au lieu du dégradé
+				if ck and typeof(ck.lame) == "Color3" and string.find(n, "Teinte", 1, true) then
+					if c:IsA("MeshPart") then c.TextureID = "" end
+					for _, e in ipairs(c:GetChildren()) do
+						if e:IsA("SurfaceAppearance") then e:Destroy() end
+					end
+					c.Color = ck.lame
+					c.Material = (type(ck.matLame) == "string" and matiere(ck.matLame)) or Enum.Material.Metal
+					c.Reflectance = type(ck.refletLame) == "number" and ck.refletLame or 0.2
+					if type(ck.transLame) == "number" then c.Transparency = ck.transLame end
+				end
 				if type(skin.neonMat) == "string" and string.find(n, "Neon", 1, true) and matiere(skin.neonMat) then
 					-- néons éteints : incrustation de la couleur d'accent dans la matière choisie (le client ne les anime pas)
 					c.Material = matiere(skin.neonMat)
@@ -842,6 +875,21 @@ for _, s in ipairs(SKINS) do
 	k:SetAttribute("Skin", s.id)
 	k.Name = "Knife_" .. s.id
 	k.Parent = dossierModeles
+end
+-- (2026-12-11, mission LOBBY) COUTEAUX SEULS (LobbyCommun, type « couteau ») : le couteau de base recoloré (look = zones
+-- garde / manche / stries / plaquettes / vis / lame) ; mêmes animations, même portée, même touché
+for _, o in ipairs(LOBBY.C.OBJETS) do
+	local base = SKIN_PAR_ID[CONFIG.COUTEAU_BASE]
+	if o.type == "couteau" and type(o.look) == "table" and base and sourceCouteau then
+		local s = table.clone(base)
+		s.id, s.nom, s.prix, s.couteau, s.accent = o.id, o.nom, LOBBY.C.RARETE[o.rarete].prixEq, o.look, nil
+		local k = construireArmeMesh("Knife", s, sourceCouteau, LONGUEUR_COUTEAU)
+		if k then
+			k:SetAttribute("Skin", o.id)
+			k.Name = "Knife_" .. o.id
+			k.Parent = dossierModeles
+		end
+	end
 end
 
 local function cloneArme(type, skinId)
@@ -3112,38 +3160,53 @@ local CLASSEMENTS = {
 	kills = { store = "SS_Kills_v1", champ = "kills" },
 	serie = { store = "SS_MeilleureSerie_v1", champ = "meilleureSerie" },
 	victoires = { store = "SS_MeilleureSuite_v1", champ = "meilleureSuite" },
+	-- (2026-12-11, mission LOBBY) victoires au total (mode normal) et RP du mode classé (séparés)
+	victoiresTotal = { store = "SS_Victoires_v1", champ = "victoires" },
+	classe = { store = "SS_Classe_v1", champ = "rpClasse" },
+	-- mode CLASSÉ : mêmes stats que le mode normal, comptées à part (Economie.migrer : d.classe.*)
+	classeKills = { store = "SS_ClasseKills_v1", val = function(d) return d.classe and d.classe.kills end },
+	classeSerie = { store = "SS_ClasseSerie_v1", val = function(d) return d.classe and d.classe.serieMax end },
+	classeVictoires = { store = "SS_ClasseVictoires_v1", val = function(d) return d.classe and d.classe.v end },
+	classeSuite = { store = "SS_ClasseSuite_v1", val = function(d) return d.classe and d.classe.suiteMax end },
 }
 local ordonnes = {}
 for cle, def in pairs(CLASSEMENTS) do
 	local ok, res = pcall(function() return DataStoreService:GetOrderedDataStore(def.store) end)
 	if ok then ordonnes[cle] = res end
 end
-local cacheClassements = { kills = {}, serie = {}, victoires = {} }
+local cacheClassements = {}
+for cle in pairs(CLASSEMENTS) do cacheClassements[cle] = {} end
+-- (2026-12-11, mission LOBBY) dernière valeur écrite dans chaque classement ([joueur][cle]) et quand : on n'écrit que
+-- ce qui a changé, au plus une fois par minute et par joueur (et toujours au départ). Avant : tous les classements à
+-- chaque sauvegarde (toutes les 6,5 s en partie), ce qui dépassait le quota d'écritures avec un serveur plein.
+local classementsEcrits, classementsQuand = {}, {}
 local classementsDispo = false
 local cacheNoms = {}
 
 local donnees = {}
 local chargeOk = {}
 
-local function xpMax(n) return 100 + (n - 1) * 40 end
+-- (2026-12-11, mission LOBBY) NIVEAU = PALIER DU PASSE : coût du palier (LobbyCommun) ; au palier 50, la barre de bonus
+local function xpMax(n) return (n < LOBBY.C.PASSE.PALIERS_MAX) and LOBBY.C.coutPalier(n) or LOBBY.C.ECO.XP_BONUS end
 
 -- (2026-12-11) peut-il équiper ce skin ? Acheté, offert à tous (gratuit), ou tout débloqué (admins, MODE TESTEUR) ;
 -- jamais un camo caché qu'il n'a pas
 local function peutEquiper(joueur, d, skin)
-	if d.skins[skin.id] or skin.gratuit then return true end
-	if skin.camo then return false end
-	return CONFIG.MODE_TESTEUR == true or (CONFIG.ADMIN.TOUT_DEBLOQUE and estAdmin(joueur))
+	-- (2026-12-11, mission LOBBY) possédé, ou mode testeur / admin « tout débloqué » (camos et Hollyquill compris)
+	return LOBBY.E.peutEquiperSheriff(joueur, d, skin.id)
 end
 
 local function charger(joueur)
 	local d
-	if magasin then
-		local ok, res = pcall(function() return magasin:GetAsync("J_" .. joueur.UserId) end)
+	-- (2026-12-11, mission LOBBY) même DataStore, même clé, mais VERROU DE SESSION (Economie.chargerDonnees) ; dans
+	-- Studio : profil de test à part (copie du vrai la 1re fois)
+	do
+		local ok, res = LOBBY.E.chargerDonnees(joueur)
 		if ok then
 			d = res
 			chargeOk[joueur] = true
 		else
-			warn("[SIX SHOTS] Chargement raté (pas de sauvegarde cette session) : " .. tostring(res))
+			warn("[SIX SHOTS] Chargement raté (pas de sauvegarde cette session) : " .. joueur.Name)
 		end
 	end
 	if type(d) ~= "table" then d = {} end
@@ -3171,26 +3234,37 @@ local function charger(joueur)
 		local n = tonumber(v)
 		d.killsArmes[k] = (type(k) == "string" and n) and math.max(0, math.floor(n)) or nil
 	end
+	-- (2026-12-11, mission LOBBY) champs du lobby (passe, caisses, connexion, classé, reçus...) : ajoutés, rien d'enlevé
+	LOBBY.E.migrer(joueur, d)
 	return d
 end
 
-local function sauvegarder(joueur)
+-- (2026-12-11, mission LOBBY) depart = true : le joueur s'en va, on rend sa session (verrou) ; renvoie true si écrit
+local function sauvegarder(joueur, depart)
 	local d = donnees[joueur]
-	if not d or not magasin or not chargeOk[joueur] then return end
-	local ok, err = pcall(function() magasin:SetAsync("J_" .. joueur.UserId, d) end)
-	if not ok then warn("[SIX SHOTS] Sauvegarde ratée : " .. tostring(err)) end
-	for cle, def in pairs(CLASSEMENTS) do
-		local store = ordonnes[cle]
-		local v = math.floor(d[def.champ] or 0)
-		if store and v > 0 then
-			pcall(function() store:SetAsync(tostring(joueur.UserId), v) end)
+	if not d or not chargeOk[joueur] then return false end
+	local ecrit = LOBBY.E.ecrireDonnees(joueur, d, depart == true)
+	-- classements : pas depuis Studio (profil de test à part)
+	if not RunService:IsStudio() and (depart == true or os.clock() - (classementsQuand[joueur] or -999) >= 60) then
+		classementsQuand[joueur] = os.clock()
+		local deja = classementsEcrits[joueur] or {}
+		classementsEcrits[joueur] = deja
+		for cle, def in pairs(CLASSEMENTS) do
+			local store = ordonnes[cle]
+			local v = math.floor(tonumber(def.val and def.val(d) or d[def.champ]) or 0)
+			if store and v > 0 and deja[cle] ~= v then
+				local ok = pcall(function() store:SetAsync(tostring(joueur.UserId), v) end)
+				if ok then deja[cle] = v end
+			end
 		end
 	end
+	if depart == true then classementsEcrits[joueur], classementsQuand[joueur] = nil, nil end
+	return ecrit
 end
 
 local dernierSave, saveEnAttente = {}, {}
 local function sauvegarderAsync(joueur)
-	if not joueur or not joueur.Parent or not magasin or not chargeOk[joueur] then return end
+	if not joueur or not joueur.Parent or not chargeOk[joueur] then return end
 	local now = os.clock()
 	local ecoule = now - (dernierSave[joueur] or -999)
 	if ecoule >= 6.5 then
@@ -3210,6 +3284,19 @@ local function sauvegarderAsync(joueur)
 end
 
 local function majClassements()
+	-- (2026-12-11, mission LOBBY) Studio seulement, attribut ServerStorage « TestClassements » : listes factices pour voir
+	-- les tableaux et le panneau LEADERBOARDS remplis (Studio n'a pas accès aux classements)
+	if RunService:IsStudio() and ServerStorage:GetAttribute("TestClassements") then
+		for cle in pairs(CLASSEMENTS) do
+			local liste = {}
+			for i = 1, 40 do
+				table.insert(liste, { r = i, n = "TestPlayer" .. i, v = (cle == "classe") and (2600 - i * 45) or ((41 - i) * 7), u = -i })
+			end
+			cacheClassements[cle] = liste
+		end
+		classementsDispo = true
+		return
+	end
 	local auMoinsUn = false
 	for cle in pairs(CLASSEMENTS) do
 		local store = ordonnes[cle]
@@ -3249,6 +3336,7 @@ end
 task.spawn(function()
 	while true do
 		pcall(majClassements)
+		pcall(LOBBY.M.majTableaux, cacheClassements) -- (2026-12-11, mission LOBBY) tableaux du lobby
 		task.wait(CONFIG.MAJ_CLASSEMENTS)
 	end
 end)
@@ -3288,21 +3376,12 @@ local function publier(joueur)
 	local ls = joueur:FindFirstChild("leaderstats")
 	local lv = ls and ls:FindFirstChild("Level")
 	if lv then lv.Value = d.niveau end
+	LOBBY.E.publier(joueur) -- (2026-12-11, mission LOBBY) attribut « Lobby » (menus du lobby)
 end
 
+-- (2026-12-11, mission LOBBY) XP = progression du PASSE (paliers, Economie.donnerXp)
 local function donnerXp(joueur, montant)
-	local d = donnees[joueur]
-	if not d then return end
-	d.xp += montant
-	local monte = false
-	while d.xp >= xpMax(d.niveau) do
-		d.xp -= xpMax(d.niveau)
-		d.niveau += 1
-		d.pieces += CONFIG.PIECES_NIVEAU
-		monte = true
-	end
-	publier(joueur)
-	if monte then R.Niveau:FireClient(joueur, d.niveau, CONFIG.PIECES_NIVEAU) end
+	LOBBY.E.donnerXp(joueur, montant)
 end
 
 R.Boutique.OnServerInvoke = function(joueur, action, id)
@@ -3311,6 +3390,8 @@ R.Boutique.OnServerInvoke = function(joueur, action, id)
 	local skin = SKIN_PAR_ID[id]
 	if not skin then return false, "Unknown skin" end
 	if action == "Acheter" then
+		-- (2026-12-11, mission LOBBY) plus de boutique de skins : les caisses du lobby
+		if true then return false, "Open crates in the lobby to get skins" end
 		if d.skins[id] or skin.gratuit then return false, "Already owned" end
 		-- (2026-12-10) camo caché du LOADOUT : plus en vente (ceux qui l'ont déjà le gardent)
 		if skin.camo then return false, "Not available" end
@@ -4616,12 +4697,17 @@ end)
 local function recompenserKill(joueur, tete, serie)
 	local d = donnees[joueur]
 	if not d then return 0 end
-	local gain = CONFIG.PIECES_KILL + (tete and CONFIG.PIECES_TETE or 0)
-	d.pieces += gain
-	d.kills += 1
-	if serie > d.meilleureSerie then d.meilleureSerie = serie end
-	donnerXp(joueur, CONFIG.XP_KILL + (tete and CONFIG.XP_TETE or 0))
-	return gain
+	-- (2026-12-11, mission LOBBY) en duel classé, les stats du mode normal (classements) ne bougent pas ; pièces et
+	-- XP : LobbyCommun.ECO (plafonnés par partie, Economie.recompenseKill)
+	if not LOBBY.CL.estServeurClasse then
+		d.kills += 1
+		if serie > d.meilleureSerie then d.meilleureSerie = serie end
+	elseif type(d.classe) == "table" then
+		-- stats du mode classé, à part
+		d.classe.kills = (tonumber(d.classe.kills) or 0) + 1
+		d.classe.serieMax = math.max(tonumber(d.classe.serieMax) or 0, serie)
+	end
+	return LOBBY.E.recompenseKill(joueur, tete)
 end
 
 -- À LA MORT, L'ARME DISPARAÎT tout de suite (elle ne reste pas en l'air et ne tombe pas avec le corps)
@@ -4902,7 +4988,9 @@ local function donnerArmes(joueur, perso)
 		if o:IsA("Tool") then o:Destroy() end
 	end
 	local arme = cloneArme("Sheriff", id)
-	local cou = cloneArme("Knife", id)
+	-- (2026-12-11, mission LOBBY) le couteau se choisit à part dans l'INVENTORY (Classic, couteaux assortis, couteaux seuls)
+	local cou = cloneArme("Knife", LOBBY.E.couteauModele(joueur, d))
+	LOBBY.E.decorerArmes(joueur, d, arme, cou)
 	arme.Parent = sac
 	cou.Parent = sac
 	local hum = perso:FindFirstChildOfClass("Humanoid")
@@ -4914,7 +5002,9 @@ local function faireApparaitre(joueur)
 	local enArene = manche.etat == "Match" and manche.carte ~= nil and joueur:GetAttribute("Pret") == true
 	joueur:SetAttribute("EnArene", enArene)
 	if enArene then dernierActif[joueur] = os.clock() end
-	local cf = enArene and choisirSpawn() or CFrame.new(CONFIG.PARC + Vector3.new(math.random(-30, 30), 4, math.random(-30, 30)))
+	-- (2026-12-11, mission LOBBY) hors match : dans le LOBBY où l'on marche (LobbyMonde) s'il est installé
+	local cfLobby = (not enArene) and LOBBY.M.apparition() or nil
+	local cf = enArene and choisirSpawn() or cfLobby or CFrame.new(CONFIG.PARC + Vector3.new(math.random(-30, 30), 4, math.random(-30, 30)))
 	if workspace.StreamingEnabled then
 		pcall(function() joueur:RequestStreamAroundAsync(cf.Position, 5) end)
 	end
@@ -4927,7 +5017,8 @@ local function faireApparaitre(joueur)
 	if enArene then
 		enregistrer(perso, { joueur = joueur, nom = joueur.DisplayName, cle = "J" .. joueur.UserId })
 		donnerArmes(joueur, perso)
-	else
+		LOBBY.E.entreeArene(joueur) -- (2026-12-11) sa présence dans le match compte (récompenses de fin)
+	elseif not cfLobby then
 		hrp.Anchored = true
 	end
 end
@@ -5836,6 +5927,8 @@ R.Jouer.OnServerEvent:Connect(function(joueur, pret)
 end)
 
 local function demarrerMatch(carte)
+	LOBBY.E.debutMatch() -- (2026-12-11, mission LOBBY) compteurs de récompenses du match
+	LOBBY.CL.debutMatch()
 	manche.numero += 1
 	manche.carte = carte
 	manche.verrou = nil
@@ -5898,20 +5991,22 @@ finirMatch = function()
 	for i = 1, math.min(5, #liste) do
 		top[i] = { n = liste[i].nom, k = liste[i].kills, m = liste[i].morts, u = liste[i].userId }
 	end
+	-- (2026-12-11, mission LOBBY) duel classé : RP des deux joueurs (Classe.finDuel) ; égalité = match nul
+	local duelClasse = LOBBY.CL.estServeurClasse
+	if duelClasse then LOBBY.CL.finDuel(liste) end
 	for _, j in ipairs(Players:GetPlayers()) do
 		local cle = "J" .. j.UserId
 		local rang
 		for i, e in ipairs(liste) do
 			if e.cle == cle then rang = i end
 		end
-		local pieces, xp = 0, 0
+		local pieces, xp, raison = 0, 0, nil
 		local d = donnees[j]
 		if rang then
 			local estGagnant = gagnant ~= nil and gagnant.cle == cle
-			pieces = CONFIG.PIECES_MATCH + (estGagnant and CONFIG.PIECES_VICTOIRE or 0)
-			xp = CONFIG.XP_MATCH + (estGagnant and CONFIG.XP_VICTOIRE or 0)
-			if d then
-				d.pieces += pieces
+			-- (2026-12-11, mission LOBBY) récompenses : LobbyCommun.ECO (présence >= 90 s, place, bonus du jour)
+			pieces, xp, raison = LOBBY.E.finMatch(j, rang, duelClasse, estGagnant)
+			if d and not duelClasse then
 				if estGagnant then
 					d.victoires += 1
 					d.suiteVictoires += 1
@@ -5920,13 +6015,13 @@ finirMatch = function()
 					d.suiteVictoires = 0
 				end
 			end
-			donnerXp(j, xp)
 		end
 		R.Fin:FireClient(j, {
 			gagnant = gagnant and gagnant.nom or nil, killsGagnant = gagnant and gagnant.kills or 0,
 			top = top, rang = rang, pieces = pieces, xp = xp, duree = CONFIG.DUREE_FIN,
 			suite = d and d.suiteVictoires or 0, carte = manche.carte and manche.carte.nom or "",
 			departage = gagnant and departage or nil,
+			bonusJour = raison == "bonus" or nil, classe = duelClasse or nil,
 		})
 	end
 end
@@ -6007,6 +6102,7 @@ task.spawn(function()
 			manche.verrou = nil
 			task.wait(CONFIG.DUREE_FIN)
 			retourMenu()
+			LOBBY.CL.apresFin() -- (2026-12-11, mission LOBBY) duel classé fini : retour au jeu normal
 		end
 	end
 end)
@@ -6024,6 +6120,9 @@ local function surJoueur(joueur)
 	donnees[joueur] = charger(joueur)
 	joueur:SetAttribute("ReglagesSauves", donnees[joueur].reglages)
 	publier(joueur)
+	-- (2026-12-11, mission LOBBY) récompense du jour, pays (objets aléatoires payants), 2X COINS ; duel classé
+	LOBBY.E.surArrivee(joueur)
+	LOBBY.CL.surArrivee(joueur)
 
 	joueur.CharacterAdded:Connect(function(perso)
 		local hum = perso:WaitForChild("Humanoid", 10)
@@ -6067,21 +6166,38 @@ local function surJoueur(joueur)
 	faireApparaitre(joueur)
 end
 
+-- (2026-12-11, mission LOBBY) branchement des modules du lobby (avant l'arrivée des joueurs)
+do
+	local ctxLobby = {
+		CONFIG = CONFIG, SKINS = SKINS, SKIN_PAR_ID = SKIN_PAR_ID, donnees = donnees, chargeOk = chargeOk,
+		publier = publier, sauvegarderAsync = sauvegarderAsync, sauvegarder = sauvegarder, estAdmin = estAdmin, R = R,
+		dossierRemotes = dossierRemotes, dossierModeles = dossierModeles, classe = LOBBY.CL,
+		finirMatch = function() finirMatch() end,
+	}
+	LOBBY.E.init(ctxLobby)
+	ctxLobby.publierGlobal = LOBBY.E.publierGlobal
+	LOBBY.CL.init(ctxLobby)
+	LOBBY.M.init(ctxLobby)
+	-- l'ancien sol de la zone d'attente (sous le menu) n'a plus lieu d'être si le lobby est là (le SpawnLocation reste)
+	if LOBBY.M.installe and dossierParc:FindFirstChild("Sol") then dossierParc.Sol:Destroy() end
+end
+
 Players.PlayerAdded:Connect(surJoueur)
 for _, j in ipairs(Players:GetPlayers()) do task.spawn(surJoueur, j) end
 
 Players.PlayerRemoving:Connect(function(joueur)
+	LOBBY.CL.surDepart(joueur) -- (2026-12-11, mission LOBBY) file classée / abandon d'un duel = défaite (avant la sauvegarde)
 	votes[joueur] = nil
 	dernierSave[joueur] = nil
 	saveEnAttente[joueur] = nil
-	sauvegarder(joueur)
+	sauvegarder(joueur, true)
 	donnees[joueur] = nil
 	chargeOk[joueur] = nil
 	task.defer(joueursPrets)
 end)
 
 game:BindToClose(function()
-	for _, j in ipairs(Players:GetPlayers()) do sauvegarder(j) end
+	for _, j in ipairs(Players:GetPlayers()) do sauvegarder(j, true) end
 end)
 
 task.spawn(function()
