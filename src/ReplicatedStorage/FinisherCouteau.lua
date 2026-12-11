@@ -169,8 +169,8 @@ end
 -- IMAGE PAR IMAGE
 ---------------------------------------------------------------------------
 local function maj(f, t, dt)
-	-- son (de secours : pas encore chargé au démarrage)
-	if not f.sonParti and modeleSon.IsLoaded then
+	-- son (de secours : pas encore chargé au démarrage) ; pas de son à nous si le style joue le sien (son = false)
+	if not f.sonParti and not f.sansSon and modeleSon.IsLoaded then
 		f.sonParti = true
 		if t < 0.25 then
 			local s = modeleSon:Clone()
@@ -283,14 +283,22 @@ local function maj(f, t, dt)
 			for _, em in ipairs(f.eclats) do em.Enabled = false end
 		end
 	end
+
+	-- (2026-12-11) effets en plus d'un style (couteau Hollyquill : FinisherHollyquill.demarrerCouteau)
+	if f.style and f.style.maj then f.style.maj(f, t, dt) end
 end
 
 ---------------------------------------------------------------------------
 -- DÉPART
 ---------------------------------------------------------------------------
 -- modele = corps de la victime, posTueur = position du tueur, charge = nombre de finishers qui tournent déjà
-function M.demarrer(modele, impact, posTueur, dossierParent, charge)
+-- style (2026-12-11, facultatif : un couteau de skin qui habille la même coupe) = { lueur = Color3 (faces, halo,
+-- étincelles, voile), blanc = Color3 (trait de la lame), son = false (il joue le sien), fin = durée,
+-- init = function(f) (ses pièces, une fois), maj = function(f, t, dt) (chaque image, après la coupe) }
+function M.demarrer(modele, impact, posTueur, dossierParent, charge, style)
 	if typeof(modele) ~= "Instance" then return nil end
+	local st = type(style) == "table" and style or {}
+	local LUEUR, BLANC = st.lueur or C.LUEUR, st.blanc or C.BLANC
 	local torse = modele:FindFirstChild("UpperTorso") or modele:FindFirstChild("Torso")
 	local bas = modele:FindFirstChild("LowerTorso") or torse
 	if not torse or not bas then return nil end
@@ -318,6 +326,7 @@ function M.demarrer(modele, impact, posTueur, dossierParent, charge)
 		bascule = 0.36 + 0.08 * hasard:NextNumber(), -- (radians : 21 à 25°)
 		-- (2026-12-09, vu en jeu : à ~1 stud la séparation se voyait à peine à 5 studs)
 		glisse = 1.4 + 0.3 * hasard:NextNumber(),
+		style = st, sansSon = st.son == false,
 	}
 
 	-- squelette : chaque Motor6D (dans la copie) relie une pièce à son parent ; la racine est le bas du torse
@@ -449,28 +458,28 @@ function M.demarrer(modele, impact, posTueur, dossierParent, charge)
 	if f.haut then
 		local j = f.haut
 		local tailleFace = Vector3.new(j.p.Size.X * 0.94, 0.05, j.p.Size.Z * 0.9)
-		f.faceHaut = piece(tailleFace, j.p.CFrame, C.LUEUR, f.dossier)
-		f.faceBas = piece(Vector3.new(racine.p.Size.X * 0.94, 0.05, racine.p.Size.Z * 0.9), racine.p.CFrame, C.LUEUR, f.dossier)
+		f.faceHaut = piece(tailleFace, j.p.CFrame, LUEUR, f.dossier)
+		f.faceBas = piece(Vector3.new(racine.p.Size.X * 0.94, 0.05, racine.p.Size.Z * 0.9), racine.p.CFrame, LUEUR, f.dossier)
 		-- (dans le repère de chaque moitié : le pivot de la taille)
 		f.relFaceBas = CFrame.new(j.C0.Position)
 		f.relFaceHaut = j.rel:Inverse() * CFrame.new(j.C0.Position)
 	end
 
 	-- le trait de la lame + son halo
-	f.trait = piece(Vector3.new(0.05, 0.07, 0.07), CFrame.new(f.pointCoupe), C.BLANC, f.dossier)
-	f.halo = piece(Vector3.new(0.05, 0.28, 0.28), CFrame.new(f.pointCoupe), C.LUEUR, f.dossier)
+	f.trait = piece(Vector3.new(0.05, 0.07, 0.07), CFrame.new(f.pointCoupe), BLANC, f.dossier)
+	f.halo = piece(Vector3.new(0.05, 0.28, 0.28), CFrame.new(f.pointCoupe), LUEUR, f.dossier)
 
 	-- lumière + étincelles de la coupe
-	local hote = piece(Vector3.one * 0.2, CFrame.new(f.pointCoupe), C.LUEUR, f.dossier)
+	local hote = piece(Vector3.one * 0.2, CFrame.new(f.pointCoupe), LUEUR, f.dossier)
 	f.lumiere = Instance.new("PointLight")
-	f.lumiere.Color = C.LUEUR
+	f.lumiere.Color = LUEUR
 	f.lumiere.Range = 10
 	f.lumiere.Brightness = 0
 	f.lumiere.Shadows = false
 	f.lumiere.Parent = hote
 	if f.lod >= 0.5 then
 		f.etincelles = emetteur(hote, {
-			Color = ColorSequence.new(C.BLANC, C.LUEUR), LightEmission = 1,
+			Color = ColorSequence.new(BLANC, LUEUR), LightEmission = 1,
 			Lifetime = NumberRange.new(0.22, 0.45), Speed = NumberRange.new(7, 16), SpreadAngle = Vector2.new(25, 70),
 			EmissionDirection = Enum.NormalId.Right, Drag = 3, Acceleration = Vector3.new(0, -20, 0),
 			Shape = Enum.ParticleEmitterShape.Box, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
@@ -483,7 +492,7 @@ function M.demarrer(modele, impact, posTueur, dossierParent, charge)
 		for _, e in ipairs({ f.haut, racine }) do
 			if e then
 				local em = emetteur(e.p, {
-					Color = ColorSequence.new(C.BLANC, C.LUEUR), LightEmission = 1,
+					Color = ColorSequence.new(BLANC, LUEUR), LightEmission = 1,
 					Lifetime = NumberRange.new(0.35, 0.7), Speed = NumberRange.new(1.5, 4), SpreadAngle = Vector2.new(40, 40),
 					EmissionDirection = Enum.NormalId.Top, Acceleration = Vector3.new(0, 4, 0), Drag = 1,
 					Shape = Enum.ParticleEmitterShape.Box, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
@@ -499,16 +508,20 @@ function M.demarrer(modele, impact, posTueur, dossierParent, charge)
 	-- teinte « arrêt sur image » (cachée derrière les murs, comme le reste du jeu)
 	local hl = Instance.new("Highlight")
 	hl.Adornee = copie
-	hl.FillColor = C.LUEUR
-	hl.OutlineColor = C.BLANC
+	hl.FillColor = LUEUR
+	hl.OutlineColor = BLANC
 	hl.FillTransparency = 1
 	hl.OutlineTransparency = 1
 	hl.DepthMode = Enum.HighlightDepthMode.Occluded
 	hl.Parent = f.dossier
 	f.contour = hl
 
+	-- (2026-12-11) style : ses pièces à lui, sa durée
+	if st.fin then f.fin = st.fin end
+	if st.init then st.init(f) end
+
 	-- son (2D, voir l'en-tête)
-	if modeleSon.IsLoaded then
+	if modeleSon.IsLoaded and not f.sansSon then
 		f.sonParti = true
 		local s = modeleSon:Clone()
 		s.Volume = 1.4 * f.volume

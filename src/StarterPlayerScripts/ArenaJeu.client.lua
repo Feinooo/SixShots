@@ -6190,7 +6190,7 @@ task.spawn(function()
 	local r = dossierRemotes:WaitForChild("Finisher", 30)
 	if not r then return end
 	r.OnClientEvent:Connect(function(nom, modele, _, _, _, _, tueur)
-		if nom ~= "Couteau" or tueur ~= joueur then return end
+		if (nom ~= "Couteau" and nom ~= "CouteauHollyquill") or tueur ~= joueur then return end -- (2026-12-11 : + coupe givrée)
 		local recu = os.clock()
 		task.delay(0.30, function()
 			if S.mort or not S.outil or S.outil.Name ~= "Knife" or not S.vue or S.vue.type ~= "Knife" then return end

@@ -4684,6 +4684,11 @@ local function lancerFinisher(fiche)
 		-- (2026-12-09) COUTEAU : son propre finisher, le même pour TOUS les couteaux (ragdoll figé puis coupe
 		-- horizontale : ReplicatedStorage.FinisherCouteau), quel que soit le skin du Sheriff
 		nom = "Couteau"
+		-- (2026-12-11, le user) SAUF le couteau du bundle Hollyquill, et lui seul : sa « coupe givrée », la même coupe
+		-- habillée comme le finisher de son Sheriff (FinisherHollyquill.demarrerCouteau)
+		local sac = tueur.joueur:FindFirstChildOfClass("Backpack")
+		local couteau = (tueur.modele and tueur.modele:FindFirstChild("Knife")) or (sac and sac:FindFirstChild("Knife"))
+		if couteau and couteau:GetAttribute("Profil") == "Hollyquill" then nom = "CouteauHollyquill" end
 	else
 		local outil = tueur.modele and tueur.modele:FindFirstChild("Sheriff")
 		if not outil then
@@ -4756,7 +4761,7 @@ surMort = function(fiche)
 	local cause = att and (att.tue and att.arme or "Vide") or nil
 	-- (2026-12-09) kill au couteau AVEC son finisher (coupe horizontale) : « KnifeFinisher » (icône du couteau + trait
 	-- de coupe) ; sans finisher (le tueur est un bot...) : « Knife », l'élimination classique au couteau
-	if cause == "Knife" and finisherOk and finisher == "Couteau" then cause = "KnifeFinisher" end
+	if cause == "Knife" and finisherOk and (finisher == "Couteau" or finisher == "CouteauHollyquill") then cause = "KnifeFinisher" end
 	if tueur and enCours then
 		local sk = scores[tueur.cle]
 		if sk then

@@ -1396,18 +1396,30 @@ local function demarrerHolly(modele, impact, posTueur, tete, couleur, tueur, ser
 		task.delay(HOLLY.CACHE, function() cacherCorps(modele) end)
 	end
 end
+-- « COUTEAU HOLLYQUILL » (2026-12-11) : la COUPE GIVRÉE du couteau du bundle, et de lui seul
+-- (FinisherHollyquill.demarrerCouteau, qui habille FinisherCouteau) ; sinon le finisher de tous les couteaux
+local function demarrerCouteauHolly(modele, impact, posTueur, tete, couleur, tueur, serie)
+	local mod = moduleHolly()
+	local f = mod and mod.demarrerCouteau and mod.demarrerCouteau(modele, impact, posTueur, serie, dossierEffets, #actifs)
+	if f then
+		table.insert(actifs, f)
+	else
+		demarrerCouteau(modele, impact, posTueur)
+	end
+end
 
 ---------------------------------------------------------------------------
 -- RÉCEPTION + BOUCLE
 ---------------------------------------------------------------------------
 -- (9e valeur, 2026-12-10 : l'arme du coup, "Sheriff" / "Knife" / "Baril" : le ragdoll pousse autrement après un baril)
 remote.OnClientEvent:Connect(function(nom, modele, impact, posTueur, tete, couleur, tueur, serie, arme)
-	if (nom ~= "Gaia" and nom ~= "RGX" and nom ~= "Eau" and nom ~= "Couteau" and nom ~= "Ragdoll" and nom ~= "Hollyquill")
+	if (nom ~= "Gaia" and nom ~= "RGX" and nom ~= "Eau" and nom ~= "Couteau" and nom ~= "Ragdoll" and nom ~= "Hollyquill"
+		and nom ~= "CouteauHollyquill")
 		or typeof(modele) ~= "Instance" or not modele.Parent then return end
 	local torse = torseDe(modele)
 	if not torse then return end
 	local tCache = (nom == "RGX" and RGX.CONFIRME) or (nom == "Eau" and ((EAU.module and EAU.module.eclat(serie)) or EAU.ECLAT))
-		or (nom == "Couteau" and COUTEAU.CACHE) or (nom == "Ragdoll" and RAGDOLL.CACHE)
+		or ((nom == "Couteau" or nom == "CouteauHollyquill") and COUTEAU.CACHE) or (nom == "Ragdoll" and RAGDOLL.CACHE)
 		or (nom == "Hollyquill" and ((moduleHolly() and moduleHolly().eclat(serie)) or HOLLY.CACHE)) or GAIA.ECLAT
 	local loin = (camera.CFrame.Position - torse.Position).Magnitude > DISTANCE_MAX
 	if loin or #actifs >= MAX_EN_MEME_TEMPS then
@@ -1415,7 +1427,8 @@ remote.OnClientEvent:Connect(function(nom, modele, impact, posTueur, tete, coule
 		return
 	end
 	local ok, err = pcall((nom == "RGX" and demarrerRGX) or (nom == "Eau" and demarrerEau) or (nom == "Couteau" and demarrerCouteau)
-		or (nom == "Ragdoll" and demarrerRagdoll) or (nom == "Hollyquill" and demarrerHolly) or demarrerGaia,
+		or (nom == "Ragdoll" and demarrerRagdoll) or (nom == "Hollyquill" and demarrerHolly)
+		or (nom == "CouteauHollyquill" and demarrerCouteauHolly) or demarrerGaia,
 		modele, impact, posTueur, tete, couleur, tueur, serie, arme)
 	if not ok then
 		warn("[SIX SHOTS] Finisher " .. nom .. " : " .. tostring(err))

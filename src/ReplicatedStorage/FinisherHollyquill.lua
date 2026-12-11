@@ -779,4 +779,204 @@ function M.demarrer(modele, impact, posTueur, serie, dossierParent, charge)
 	return f
 end
 
+---------------------------------------------------------------------------
+-- (2026-12-11) FINISHER DU COUTEAU HOLLYQUILL (le user : « pour le couteau du pack hérisson, et seulement lui, un
+-- finisher en rapport avec le Sheriff ») : « LA COUPE GIVRÉE ». La coupe du couteau (FinisherCouteau : ragdoll figé,
+-- la lame passe à la taille, les deux moitiés se séparent puis se dissolvent ; chez le tueur la coupe horizontale),
+-- habillée comme la boule de piquants du Sheriff :
+--   0.00  le corps GÈLE tout de suite : éclair de givre, cristaux, voile bleu glacé (le couteau de base ne le teinte
+--         qu'à l'arrêt sur image)
+--   0.25-0.39  deux notes de boîte à musique (do, sol : la fin du motif du Sheriff) pendant qu'il se fige
+--   0.44-0.54  la lame passe : un trait de GIVRE
+--   0.50  LA COUPE = LE POP du Sheriff : éclair de givre, une couronne de PIQUANTS givrés jaillit le long de la coupe
+--         et part dans tous les sens, bouffée de NEIGE, PAILLETTES d'or, BOULES DE NOËL et petites LUMIÈRES (rouge,
+--         vert, or) ; puis les moitiés se dissolvent en éclats de givre et les flocons retombent
+--   À 5 KILLS ET PLUS (comme « YULE STORM ») : l'accord de l'étoile quand il se fige, éclair DORÉ, anneau de givre qui
+--   court au sol, une fois et demie plus de tout, plus fort à chaque kill (jusqu'à 10).
+-- Son : le fichier du finisher du Sheriff (HQ_Finisher, ou HQ_Finisher_Special à 5+) découpé pour tomber sur ces
+-- moments (le gel au départ, puis la fin du motif / l'étoile, et le POP / l'éclat du sapin pile sur la coupe).
+---------------------------------------------------------------------------
+local COUPE_GIVREE = { POP = 0.50, FIN = 2.0, PIQUANTS = 26, LUMIERES = 8 }
+-- { id, fin du 1er morceau (s), début du 2e dans le fichier (s), moment où le 2e part (s) }
+local SONS_COUPE = {
+	normal = { id = NORMAL.SON, finA = 0.24, debutB = 1.25, tB = 0.25 },    -- do 0,275 / sol 0,39 / POP 0,50
+	special = { id = SPECIAL.SON, finA = 0.22, debutB = 2.05, tB = 0.10 },  -- étoile 0,15 / le sapin éclate 0,50
+}
+
+-- un morceau d'un fichier son (2D) : à partir de `debut`, pendant `duree` (nil = jusqu'au bout)
+local function extrait(id, debut, volume, vitesse, duree)
+	local s = modeleSon(id):Clone()
+	s.Volume = volume
+	s.PlaybackSpeed = vitesse
+	s.TimePosition = debut
+	s.Parent = SoundService
+	s:Play()
+	if duree then
+		task.delay(math.max(0, duree / vitesse - 0.06), function()
+			if s.Parent then TweenService:Create(s, TweenInfo.new(0.06), { Volume = 0 }):Play() end
+		end)
+	end
+	Debris:AddItem(s, (duree or 3.6) / vitesse + 0.3)
+end
+
+-- pièces de la coupe givrée (f = l'effet de FinisherCouteau : pointCoupe, droite, dir, longueurTrait, pied, lod)
+local function initCoupeGivree(f, special, serie)
+	local plus = special and math.clamp(serie - 5, 0, 5) or 0
+	local h = {
+		dossier = f.dossier, C = { special = special, POP = COUPE_GIVREE.POP, FIN = COUPE_GIVREE.FIN },
+		lod = f.lod, force = special and (1.15 + 0.05 * plus) or 1, centre = f.pointCoupe, ySol = f.pied.Y + 0.02,
+		piquants = {}, lumieres = {}, boules = {}, bulkP = {}, bulkC = {},
+	}
+	f.holly = h
+	local fois = special and (1.5 + 0.1 * plus) or 1
+	-- éclair de givre (départ) et éclair de la coupe
+	h.givre = piece(Vector3.one * 0.4, CFrame.new(h.centre), GIVRE, Enum.Material.Neon, h.dossier, "boule")
+	h.givre.Transparency = 1
+	h.flash = piece(Vector3.one * 0.4, LOIN, special and OR or GIVRE, Enum.Material.Neon, h.dossier, "boule")
+	h.flash.Transparency = 1
+	-- hôte des particules et de la lumière, sur la coupe
+	h.hote = piece(Vector3.one * 0.2, CFrame.new(h.centre), GIVRE, Enum.Material.SmoothPlastic, h.dossier)
+	h.hote.Transparency = 1
+	h.lumiere = Instance.new("PointLight")
+	h.lumiere.Color = special and OR or GLACE
+	h.lumiere.Range = special and 16 or 12
+	h.lumiere.Brightness = 0
+	h.lumiere.Shadows = false
+	h.lumiere.Parent = h.hote
+	h.cristaux = emetteur(h.hote, {
+		Texture = "rbxasset://textures/particles/sparkles_main.dds",
+		Color = ColorSequence.new(GIVRE, GLACE), LightEmission = 0.8,
+		Lifetime = NumberRange.new(0.4, 0.8), Speed = NumberRange.new(3, 8), SpreadAngle = Vector2.new(180, 180),
+		Drag = 2, Acceleration = Vector3.new(0, 2, 0),
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0.05) }),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(1, 1) }),
+	})
+	h.neige = emetteur(h.hote, {
+		Texture = "rbxasset://textures/particles/smoke_main.dds",
+		Color = ColorSequence.new(Color3.fromRGB(244, 249, 255)), LightEmission = 0.35,
+		Lifetime = NumberRange.new(0.6, 1.1), Speed = NumberRange.new(9, 22), SpreadAngle = Vector2.new(180, 180),
+		Drag = 3.5, Acceleration = Vector3.new(0, -4, 0), Rotation = NumberRange.new(0, 360),
+		-- (vu en jeu : un kill au couteau se voit de tout près, la bouffée de neige du Sheriff blanchissait l'écran)
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 2.4) }),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(1, 1) }),
+	})
+	h.paillettes = emetteur(h.hote, {
+		Texture = "rbxasset://textures/particles/sparkles_main.dds",
+		Color = ColorSequence.new(OR, Color3.fromRGB(255, 236, 170)), LightEmission = 1,
+		Lifetime = NumberRange.new(0.7, 1.3), Speed = NumberRange.new(12, 28), SpreadAngle = Vector2.new(180, 180),
+		Drag = 1.6, Acceleration = Vector3.new(0, -26, 0),
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 0.06) }),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) }),
+	})
+	-- flocons qui retombent après la coupe
+	local ciel = piece(Vector3.new(12, 0.1, 12) * (special and 1.4 or 1), CFrame.new(h.centre + Vector3.new(0, 7, 0)), GIVRE, Enum.Material.SmoothPlastic, h.dossier)
+	ciel.Transparency = 1
+	h.chute = emetteur(ciel, {
+		Texture = "rbxasset://textures/particles/sparkles_main.dds",
+		Color = ColorSequence.new(BLANC), LightEmission = 0.3,
+		Lifetime = NumberRange.new(1.2, 1.9), Speed = NumberRange.new(2, 4), SpreadAngle = Vector2.new(25, 25),
+		EmissionDirection = Enum.NormalId.Bottom, Acceleration = Vector3.new(0, -3, 0), Drag = 0.5,
+		RotSpeed = NumberRange.new(-90, 90), Rotation = NumberRange.new(0, 360),
+		Rate = math.floor((special and 60 or 35) * h.lod),
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.26), NumberSequenceKeypoint.new(1, 0.16) }),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.8, 0.3), NumberSequenceKeypoint.new(1, 1) }),
+	})
+	-- la COURONNE DE PIQUANTS : posés le long de la coupe, chacun part vers l'extérieur (un peu vers le haut), sur
+	-- les côtés et loin du tueur (vu en jeu : ceux qui partaient vers lui passaient en énorme devant sa caméra)
+	local n = math.max(12, math.floor(COUPE_GIVREE.PIQUANTS * fois * h.lod))
+	local L = math.max(1, f.longueurTrait - 1.5)
+	for i = 1, n do
+		local a = i * 2.39996
+		local d = f.droite * math.cos(a) + f.dir * (0.2 + 0.9 * math.abs(math.sin(a))) + Vector3.new(0, hasard(-0.2, 0.6), 0)
+		local q = nouveauPiquant(h, nil, hasard(1.5, 2.2), 0, 0.2)
+		q.dirMonde = d.Unit
+		q.posPop = f.pointCoupe + f.droite * (((i - 0.5) / n - 0.5) * L)
+		if (i % 4) == 0 then q.corps.Color = SAPIN end
+	end
+	-- petites lumières (rouge, vert, or) et boules de Noël
+	for i = 1, math.max(4, math.floor(COUPE_GIVREE.LUMIERES * fois * h.lod)) do
+		local l = nouvelleLumiere(h, LUMIERES[(i - 1) % 3 + 1], 0.38)
+		l.posPop = f.pointCoupe + (dirHasard() + f.dir * 0.9).Unit * 0.6 -- (pas vers le tueur non plus)
+	end
+	for i = 1, special and 6 or 3 do
+		local b = piece(Vector3.one * hasard(0.5, 0.7), LOIN, LUMIERES[(i - 1) % 3 + 1], Enum.Material.SmoothPlastic, h.dossier, "boule")
+		b.Reflectance = 0.25
+		b.Transparency = 1
+		table.insert(h.boules, { p = b })
+	end
+	-- 5 kills et plus : l'anneau de givre qui court au sol
+	if special then
+		h.porteurSol = piece(Vector3.one * 0.2, CFrame.new(h.centre.X, h.ySol + 0.06, h.centre.Z), GLACE, Enum.Material.SmoothPlastic, h.dossier)
+		h.porteurSol.Transparency = 1
+		h.anneau = cercle(h.porteurSol, GLACE, 0.35)
+		majCercle(h.anneau, 0.5, 1)
+	end
+end
+
+-- chaque image, après la coupe de FinisherCouteau (qui pose le corps, le trait de la lame et les deux moitiés)
+local function majCoupeGivree(f, t)
+	local h = f.holly
+	if not h then return end
+	local C = h.C
+	h.bulkP, h.bulkC = {}, {}
+	-- le corps GÈLE dès le départ (voile bleu glacé, comme le Sheriff), le voile part quand il se dissout
+	local gel = out3(seg(t, 0, 0.12))
+	local fond = seg(t, 1.0, 1.5)
+	f.contour.FillTransparency = 1 - 0.5 * gel * (1 - fond)
+	f.contour.OutlineTransparency = 1 - 0.85 * gel * (1 - fond)
+	-- éclair de givre au départ + cristaux
+	local e0 = seg(t, 0, 0.16)
+	h.givre.Size = Vector3.one * (0.4 + 4.5 * out3(e0))
+	h.givre.Transparency = 0.25 + 0.75 * e0
+	table.insert(h.bulkP, h.givre); table.insert(h.bulkC, CFrame.new(h.centre))
+	if not h.cristauxPartis and t >= 0.02 then
+		h.cristauxPartis = true
+		h.cristaux:Emit(math.floor(18 * h.lod))
+	end
+	-- LA COUPE = LE POP : tout part (piquants, lumières, boules, neige, paillettes)
+	if not h.eclate and t >= C.POP then preparerEclat(h, h.centre, h.force) end
+	local dp = t - C.POP
+	if dp >= 0 and dp < 0.45 then
+		local k = seg(dp, 0, 0.12)
+		h.flash.Size = Vector3.one * ((C.special and 4 or 3) * h.force * out3(k))
+		h.flash.Transparency = 0.15 + 0.85 * seg(dp, 0.08, 0.42)
+		table.insert(h.bulkP, h.flash); table.insert(h.bulkC, CFrame.new(h.centre))
+	elseif h.flash.Transparency < 1 then
+		h.flash.Transparency = 1
+	end
+	h.lumiere.Brightness = (dp >= 0) and (5 * (1 - seg(dp, 0, 0.5))) or 0
+	if h.eclate then majEclats(h, t) end
+	if h.anneau and dp >= 0 then
+		majCercle(h.anneau, 1 + 10 * out3(seg(dp, 0, 0.7)), 0.1 + 0.9 * seg(dp, 0.25, 0.8))
+	end
+	if h.chute.Enabled and t >= C.FIN - 0.55 then h.chute.Enabled = false end
+	if #h.bulkP > 0 then workspace:BulkMoveTo(h.bulkP, h.bulkC, Enum.BulkMoveMode.FireCFrameChanged) end
+end
+
+-- modele = corps de la victime, posTueur = position du tueur, serie = série de kills du tueur (ce kill compris)
+function M.demarrerCouteau(modele, impact, posTueur, serie, dossierParent, charge)
+	local mFC = script.Parent:FindFirstChild("FinisherCouteau")
+	local ok, FC = pcall(function() return mFC and require(mFC) end)
+	if not ok or not FC then return nil end
+	serie = math.max(1, math.floor(tonumber(serie) or 1))
+	local special = M.estSpecial(serie)
+	local son = special and SONS_COUPE.special or SONS_COUPE.normal
+	local m = modeleSon(son.id)
+	local avecSon = m.IsLoaded and m.TimeLength > 0
+	local style = {
+		lueur = GLACE, blanc = GIVRE, fin = COUPE_GIVREE.FIN,
+		init = function(f) initCoupeGivree(f, special, serie) end,
+		maj = majCoupeGivree,
+	}
+	-- (pas encore chargé : le couteau garde son son à lui)
+	if avecSon then style.son = false end
+	local f = FC.demarrer(modele, impact, posTueur, dossierParent, charge, style)
+	if f and avecSon then
+		local v, vol = f.vitesse, 1.05 * f.volume
+		extrait(son.id, 0, vol, v, son.finA)
+		task.delay(son.tB / v, function() extrait(son.id, son.debutB, vol, v, nil) end)
+	end
+	return f
+end
+
 return M
