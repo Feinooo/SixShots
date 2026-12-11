@@ -61,4 +61,8 @@ carillon. Jamais « jouet » ni « dessin animé » : le tir reste une vraie dé
 - Palier spécial « YULE STORM » (5 kills et plus) : un **sapin de piquants givrés** jaillit en spirale autour de la
   victime, une guirlande lumineuse monte le long de la spirale, l'**étoile** s'allume au sommet, puis tout éclate en
   **tempête de neige**.
-- Couteau : le finisher reste celui du couteau de base (décision du user) ; son kill a un son propre.
+- Couteau (2026-12-11, le user voulait un finisher UNIQUE au bundle) : « la boîte à surprise » — la lame laisse un
+  **ruban doré** qui emballe la victime, une **boîte cadeau** rouge laquée se referme, tremble, des piquants percent
+  ses parois, puis un petit **hérisson de Noël** (bonnet rouge, houx, truffe noire) en jaillit sur un **ressort doré**,
+  cligne des yeux, se roule en boule et **éclate** comme le finisher du Sheriff. À 5 kills et plus : boîte dorée au
+  ruban rouge, étoile au bout du bonnet, anneau de givre. Sons : HQK_Finisher / HQK_Finisher_Special.

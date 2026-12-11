@@ -897,14 +897,21 @@ def attente_barillet():
 # Un carillon qui monte : chaque kill rejoue le même départ (sol) et AJOUTE une note de l'arpège de do (sol-do-mi-sol) ;
 # sous chaque kill : les piquants se hérissent d'un coup (« tchk » dense) + un tic de givre + un petit poids.
 KILL = {
+    # (2026-12-11, le user : « je veux entendre + la différence entre chaque kill du 1 au 4 ») : chaque kill a autant de
+    # notes que son rang, bien DÉTACHÉES (~0,1 s d'écart au lieu de 60-75 ms, qui se fondaient en une seule), la note du
+    # haut monte (sol -> sol aigu -> sol aigu -> do suraigu), et chaque palier ajoute une couche (grelots, do grave, coup
+    # grave, glockenspiel, paillettes) ; la sonie monte d'environ 1,4 dB par kill.
     1: {"d": 0.70, "notes": (("G6", 0.000),)},
-    2: {"d": 0.80, "notes": (("G6", 0.000), ("C7", 0.075))},
-    3: {"d": 1.00, "notes": (("G6", 0.000), ("C7", 0.068), ("E7", 0.136)),
-        "grelots": ((0.03, 0.8), (0.15, 0.5), (0.26, 0.25)), "dessous": (("C6", 0.004, 0.22),)},
-    4: {"d": 1.20, "notes": (("G6", 0.000), ("C7", 0.062), ("E7", 0.124), ("G7", 0.186)),
-        "grelots": ((0.02, 0.9), (0.12, 0.6), (0.22, 0.45), (0.32, 0.25)), "grave": 0.000,
-        "dessous": (("C6", 0.004, 0.26), ("G5", 0.008, 0.22))},
-    5: {"d": 1.70, "accord": (("C5", 0.000), ("G5", 0.004), ("C6", 0.008), ("E6", 0.016), ("G6", 0.024),
+    2: {"d": 0.85, "notes": (("C7", 0.000), ("G7", 0.110)),
+        "grelots": ((0.11, 0.55),)},
+    3: {"d": 1.05, "notes": (("C7", 0.000), ("E7", 0.100), ("G7", 0.200)),
+        "grelots": ((0.02, 0.7), (0.20, 0.8), (0.32, 0.35)), "dessous": (("C6", 0.004, 0.26),), "glock": ("G7",)},
+    4: {"d": 1.30, "notes": (("C7", 0.000), ("E7", 0.090), ("G7", 0.180), ("C8", 0.270)),
+        "grelots": ((0.02, 0.9), (0.11, 0.6), (0.20, 0.7), (0.29, 0.95), (0.42, 0.4)), "grave": 0.000,
+        "dessous": (("C6", 0.004, 0.30), ("G5", 0.008, 0.26)), "glock": ("C7", "E7", "G7", "C8"),
+        "scintille": (0.27, 0.8)},
+    5: {"d": 1.70
+, "accord": (("C5", 0.000), ("G5", 0.004), ("C6", 0.008), ("E6", 0.016), ("G6", 0.024),
                               ("C7", 0.034), ("E7", 0.046), ("G7", 0.060)),
         "reprise": (("A6", 0.23), ("C7", 0.24), ("E7", 0.250), ("G7", 0.260)),
         "grelots": ((0.05, 0.75), (0.15, 0.9), (0.25, 0.75), (0.35, 0.85), (0.45, 0.6), (0.55, 0.55), (0.65, 0.4),
@@ -921,7 +928,7 @@ def herisse_kill(g, d=0.5, force=1.0):
     return piquants(g, d, prof, 9000 * force, clarte=1.1, frot=0.35)
 
 
-KILL_DEC = {1: 0.24, 2: 0.26, 3: 0.30, 4: 0.34}         # tenue des cloches (s) : plus longue à chaque palier
+KILL_DEC = {1: 0.22, 2: 0.28, 3: 0.34, 4: 0.42}         # tenue des cloches (s) : plus longue à chaque palier
 
 
 def kill(nk):
@@ -937,11 +944,20 @@ def kill(nk):
             0.62 if i == 0 else (0.44 if nm == "G7" else 0.50))
     for i, (nm, t, gn) in enumerate(K.get("dessous", ())):                              # notes graves chaudes (3, 4)
         out(cloche_cristal(hz(nm), d, KILL_DEC[nk] + 0.08, g=2950 + 10 * nk + i, frappe=0.2, chaleur=0.35), t, gn)
-    if "grelots" in K:                                                                   # grelots (3 et 4)
-        out(grelots(d, K["grelots"], n=6 + nk, g=2930 + nk), 0, 0.42 + 0.24 * (nk - 3))
+    if "grelots" in K:                                                                   # grelots (2 à 5)
+        if nk == 5:
+            out(grelots(d, K["grelots"], n=11, g=2935), 0, 0.90)                       # (le 5 : inchangé)
+        else:
+            out(grelots(d, K["grelots"], n=5 + nk, g=2930 + nk), 0, 0.30 + 0.16 * (nk - 2))
     if "grave" in K and nk == 4:                                                         # petit coup grave
         out(corps(140, 66, 0.06, 0.4), K["grave"], 0.62)
         out(mat(150, 1100, 0.012, 0.08, 0.001), K["grave"], 0.50)
+    for i, nm in enumerate(K.get("glock", ())) if nk < 5 else ():                         # glockenspiel (3, 4)
+        t = dict(K["notes"])[nm]
+        out(glock(hz(nm), d - t, 0.32 + 0.05 * nk, g=2990 + 10 * nk + i, maillet=0.3), t + 0.002, 0.22 + 0.04 * nk)
+    if "scintille" in K and nk == 4:                                                      # paillettes (4)
+        a, b = K["scintille"]
+        out(paillettes(2995, d - a, 16, 0.0, 0.01, uniforme=True, decroit=b), a, 0.30)
     if nk == 5:                                                                          # grand accord de fête
         out(ws.boum_grave(1.0, 88, 46, 1.0, 0.22), 0, 0.36)
         out(corps(150, 70, 0.08, 0.5), 0, 0.36)
@@ -1162,6 +1178,161 @@ def k_kill():
     return out
 
 
+# ---------------- FINISHER DU COUTEAU « LA BOÎTE À SURPRISE » (3,50 s) : HQK_Finisher, et HQK_Finisher_Special à 5
+# kills et plus (la boîte dorée). Moments = BS dans ReplicatedStorage.FinisherHollyquill (changer les deux ensemble) :
+# gel -> la lame laisse un ruban doré -> il s'enroule -> 4 parois qui claquent -> le couvercle tombe -> la boîte tremble
+# (manivelle de boîte à musique qui accélère, piquants qui percent, deux sauts) -> POP (bouchon + ressort doré + accord)
+# -> le hérisson tourne la tête, cligne des yeux -> se roule en boule -> ÉCLAT (comme le finisher du Sheriff).
+BOITE_T = {"gel": 0.00, "ruban": (0.44, 0.54), "enroule": (0.54, 0.98), "murs": (0.905, 0.960, 1.015, 1.070),
+         "ferme": 1.12, "couvercle": 1.24, "secoue": (1.28, 1.86), "atterrit": (1.64, 1.84),
+         "pointes": tuple(round(1.33 + 0.0383 * k, 3) for k in range(12)), "pop": 1.90, "tourne": 2.18,
+         "clin": (2.30, 2.37), "roule": (2.50, 2.74), "eclat": 2.76, "fin": 3.50}
+MANIVELLE = ("C6", "D6", "E6", "F6", "G6", "A6", "B6", "C7", "D7", "E7", "F7", "G7")
+
+
+def temps_manivelle(t0, t1, n, acc=0.86):
+    """n instants de t0 à t1 dont l'écart RACCOURCIT (la manivelle s'emballe)."""
+    ecarts = [acc ** k for k in range(n - 1)]
+    s = sum(ecarts)
+    out, t = [t0], t0
+    for e in ecarts:
+        t += (t1 - t0) * e / s
+        out.append(round(t, 3))
+    return tuple(out)
+
+
+BOITE_T["manivelle"] = temps_manivelle(1.28, 1.84, len(MANIVELLE))
+
+
+def ruban_satin(g, d, rot=4.0, lo=700.0, hi=5200.0):
+    """Un ruban de satin qui file et s'enroule : souffle froissé (bruit filtré qui monte) battu par la rotation."""
+    graine(g)
+    n = N(d)
+    t = np.arange(n) / SR
+    x = filtre_mobile(bruit(d), lambda s: lo * (1.8 ** min(s / d, 1)), lambda s: min(hi * (1.4 ** min(s / d, 1)), 8500))
+    batt = 0.55 + 0.45 * np.sin(2 * np.pi * np.cumsum(rot + 6 * t / d) / SR) ** 2
+    froiss = impulsions(np.full(n, 900.0), 1.6)
+    froiss = bande(froiss, 1500, 6500, 0.3)
+    env_ = forme_cloche(n, 0.55, 2.5)
+    return norm(norm(x) * batt * env_ + 0.35 * norm(froiss) * env_)
+
+
+def tok_carton(g, hauteur=1.0):
+    """Une paroi de la boîte qui claque en se dressant : coup mat de carton laqué + petit corps creux."""
+    graine(g)
+    out = Mix(0.25)
+    out(mat(260 * hauteur, 1900 * hauteur, 0.012, 0.08, 0.0004), 0, 0.9)
+    out(corps(190 * hauteur, 120 * hauteur, 0.035, 0.18), 0, 0.6)
+    out(cliquet_bois(g + 1, hauteur, or_=0.05), 0, 0.35)
+    return norm(out.x)
+
+
+def bouchon(g):
+    """POP de la boîte : bouchon (claquement creux bref) + coup sourd."""
+    graine(g)
+    d = 0.3
+    n = N(d)
+    t = np.arange(n) / SR
+    f = 950 * np.exp(-t / 0.012) + 420
+    creux = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.018)
+    souffle = bande(bruit(d), 600, 4000, 0.3) * np.exp(-t / 0.008)
+    return norm(norm(creux) + 0.6 * norm(souffle) + 0.5 * norm(ws.coup_sourd(150, 70, d, 0.05)))
+
+
+def ressort_or(g, d=1.0, f0=196.0):
+    """Le ressort doré qui se détend et oscille (diable en boîte), en métal : une note qui ondule en s'amortissant
+    (au rythme du ressort, 16 rad/s ≈ 2,5 Hz) + les partiels inharmoniques d'une spire d'acier qui sonne."""
+    graine(g)
+    n = N(d)
+    t = np.arange(n) / SR
+    osc = np.exp(-7 * t) * np.cos(16 * t)
+    f = f0 * (1 + 0.45 * osc) * (1 + 0.5 * np.exp(-t / 0.03))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    a = np.exp(-t / 0.42) * (1 - np.exp(-t / 0.003))
+    x = np.sin(ph) + 0.35 * np.sin(2.76 * ph) + 0.18 * np.sin(5.40 * ph) + 0.08 * np.sin(8.93 * ph)
+    return norm(x * a)
+
+
+def k_finisher(special=False):
+    d = BOITE_T["fin"]
+    out = Mix(d)
+    B = BOITE_T
+    gs = 4300 if special else 4000
+    out(craquement_glace(gs + 1, n=6, etale=0.03, pew=0.35, corps_=0.45), B["gel"], 0.75)              # il gèle
+    out(cloche_cristal(hz("G6"), 0.8, 0.22, g=gs + 2, frappe=0.3), B["gel"] + 0.003, 0.22)
+    a, b = B["ruban"]                                                                          # la lame : ruban doré
+    out(swish_hq(gs + 3, 0.45, pic=0.04, f_pic=1300, givre=0.6), a + 0.02, 0.45)
+    out(ruban_satin(gs + 4, b - a + 0.12, rot=2.0), a, 0.30)
+    out(scintillement(gs + 5, 0.35, ("G7", "C8", "E7"), 0.02, 0.12, 0.6), 0.50, 0.22)
+    a, b = B["enroule"]                                                                        # il s'enroule
+    out(ruban_satin(gs + 6, b - a + 0.06, rot=5.0), a, 0.48)
+    out(grelots(b - a + 0.3, [(0.05, 0.3), (0.16, 0.45), (0.26, 0.6), (0.35, 0.7)], n=6, g=gs + 7), a, 0.25)
+    for k, t in enumerate(B["murs"]):                                                          # 4 parois qui claquent
+        out(tok_carton(gs + 10 + 2 * k, 1.0 + 0.06 * k), t, 0.55 + 0.05 * k)
+    out(poudreuse(gs + 20, 0.5, att=0.01, dec=0.12, corps_=0.2), B["ferme"], 0.30)
+    tc = B["couvercle"]                                                                        # le couvercle tombe
+    out(norm(ws.montee(0.12, 900, 3000, 1.0)), tc - 0.12, 0.10)
+    out(ws.coup_sourd(120, 55, 0.3, 0.07), tc, 0.9)
+    out(mat(200, 1600, 0.014, 0.08, 0.0004), tc, 0.6)
+    out(grelots(0.8, [(0.0, 1.0), (0.09, 0.5), (0.17, 0.25)], n=7, g=gs + 21), tc + 0.005, 0.45)
+    if special:
+        out(scintillement(gs + 22, 0.6, ("C8", "G7", "E7", "C7"), 0.015, 0.22, 0.6), tc, 0.30)
+    a, b = B["secoue"]                                                                         # la boîte tremble
+    L = b - a + 0.05
+    n = N(L)
+    u = np.linspace(0, 1, n)
+    dens = 25 + 140 * u ** 1.5
+    cogne = impulsions(dens, 1.8)
+    cogne = bande(cogne, 180, 2600, 0.3)
+    k_ = np.exp(-np.arange(N(0.012)) / N(0.004))
+    cogne = np.convolve(cogne, k_)[:n] * (0.4 + 0.6 * u)
+    out(norm(cogne), a, 0.30)
+    for i, (t, nm) in enumerate(zip(B["manivelle"], MANIVELLE)):                               # manivelle qui s'emballe
+        out(boite(hz(nm), 0.5, 0.20 + 0.012 * i, g=gs + 30 + i), t, 0.20 + 0.012 * i)
+    for i, t in enumerate(B["pointes"]):                                                       # piquants qui percent
+        out(herisse_kill(gs + 50 + i, 0.12, 0.6), t, 0.16)
+    for i, t in enumerate(B["atterrit"]):                                                      # les deux sauts
+        out(tok_carton(gs + 70 + i, 0.85), t, 0.45 + 0.1 * i)
+        out(grelots(0.5, [(0.0, 0.7)], n=5, g=gs + 72 + i), t + 0.004, 0.25)
+    tp = B["pop"]                                                                              # POP !
+    out(bouchon(gs + 80), tp, 0.95)
+    out(ressort_or(gs + 81, 1.2, 196.0), tp + 0.006, 0.42)
+    for i, nm in enumerate(ETOILE if special else POP):
+        out(cloche_cristal(hz(nm), 1.4, 0.5, g=gs + 82 + i, frappe=0.3, chaleur=0.2 if i == 0 else 0.0),
+              tp + 0.01 + 0.006 * i, 0.30 if special else 0.32)
+    out(grelots(1.0, [(0.0, 1.0), (0.08, 0.7), (0.16, 0.45), (0.26, 0.25)], n=8, g=gs + 95), tp, 0.40)
+    out(paillettes(gs + 96, 1.0, 30, 0.25, 0.02), tp, 0.38)
+    out(poudreuse(gs + 97, 0.7, att=0.004, dec=0.15, corps_=0.3), tp, 0.35)
+    out(swish_hq(gs + 98, 0.4, pic=0.04, f_pic=900, givre=0.2, grave=0.6), B["tourne"] - 0.04, 0.16)   # il tourne la tête
+    for i, t in enumerate(B["clin"]):                                                          # il cligne des yeux
+        out(glock(hz("C8" if i == 0 else "G7"), 0.4, 0.12, g=gs + 99 + i, maillet=0.15), t, 0.20)
+    a, b = B["roule"]                                                                          # il se roule en boule
+    out(piquants(gs + 110, b - a + 0.03, profil(b - a + 0.03, lambda v: v ** 1.3), 5200), a, 0.42)
+    out(norm(ws.montee(b - a + 0.03, 700, 5000, 1.0)), a, 0.16)
+    out(crissement(gs + 111, b - a, 40, 170), a, 0.22)
+    tx = B["eclat"]                                                                            # ÉCLAT
+    out(craquement_glace(gs + 120, n=7, etale=0.02, pew=0.25, corps_=0.5), tx, 0.85)
+    out(ws.boum_grave(0.8, 92, 46, 1.0, 0.16 if not special else 0.26), tx, 0.6 if not special else 0.85)
+    accord = GRAPPE if special else POP
+    graine(gs + 121)
+    for i, nm in enumerate(accord):
+        out(cloche_cristal(hz(nm), d - tx, 0.55, g=gs + 122 + i, frappe=0.3, chaleur=0.2 if i == 0 else 0.0),
+              tx + (float(R().uniform(0, 0.10)) if special else 0.004 * i), 0.30 if special else 0.40)
+    out(poudreuse(gs + 140, d - tx, att=0.003, dec=0.22, corps_=0.4), tx, 0.85)
+    out(grelots(d - tx, [(0.0, 1.0), (0.08, 0.6), (0.16, 0.35), (0.26, 0.2)], n=8, g=gs + 141), tx, 0.34)
+    out(paillettes(gs + 142, d - tx, 45, 0.35, 0.02), tx, 0.42)
+    if special:
+        out(glace_brisee(gs + 143, d - tx, 55, 0.12), tx, 0.6)
+        LL = d - tx
+        nn = N(LL)
+        tt = np.arange(nn) / SR
+        vent = filtre_mobile(bruit(LL), lambda s: 450 + 250 * np.sin(2 * np.pi * 1.3 * s),
+                             lambda s: 1600 + 700 * np.sin(2 * np.pi * 1.3 * s + 0.8))
+        vent *= np.clip(tt / 0.05, 0, 1) * np.exp(-tt / 0.5)
+        out(norm(vent), tx, 0.30)
+    return out
+
+
 # ============================================================ NIVEAUX (référence de chaque rôle) ET MASTERING
 # cible : ("rms", dB) = RMS du fichier entier ; ("r150", dB) = RMS des 150 premières ms. Le limiteur à anticipation de
 # bs ne fait que MONTER le niveau (gain d'entrée cherché de 0 à drive_max dB, crête fixe) : si le mélange est déjà au-
@@ -1188,13 +1359,13 @@ NIVEAUX = {
                               ref="pas de rôle existant : gestes d'arme comme WG_Inspect (crête -2, RMS -19,8), -1,5 dB"),
     "HQ_Attente_Barillet": dict(crete=-2.0, cible=("rms", -23.0), piece=PIECE_ARME, queue=0.10,
                                 ref="pas de rôle existant : gestes d'arme, entre Basique_Inspect et WG_Inspect"),
-    "HQ_Kill_1": dict(crete=-1.0, cible=("s400", -10.7), piece=PIECE_KILL, queue=0.10, satur=1.3, drive_max=4.5,
+    "HQ_Kill_1": dict(crete=-1.0, cible=("s400", -11.5), piece=PIECE_KILL, queue=0.10, satur=1.3, drive_max=4.5,
                       baisser=True, ref="Basique_Kill_1 (crête -1, RMS150 -8,2, RMS -13,8, sonie 400 ms -10,7)"),
-    "HQ_Kill_2": dict(crete=-1.0, cible=("s400", -9.6), piece=PIECE_KILL, queue=0.10, satur=1.3, drive_max=4.5,
+    "HQ_Kill_2": dict(crete=-1.0, cible=("s400", -10.0), piece=PIECE_KILL, queue=0.10, satur=1.3, drive_max=4.5,
                       baisser=True, ref="Basique_Kill_2 (crête -1, RMS150 -7,9, RMS -13,7, sonie 400 ms -9,4)"),
-    "HQ_Kill_3": dict(crete=-1.0, cible=("s400", -8.7), piece=PIECE_KILL, queue=0.12, satur=1.3, drive_max=4.5,
+    "HQ_Kill_3": dict(crete=-1.0, cible=("s400", -8.6), piece=PIECE_KILL, queue=0.12, satur=1.3, drive_max=4.5,
                       baisser=True, ref="Basique_Kill_3 (crête -1, RMS150 -7,6, RMS -13,7, sonie 400 ms -8,7)"),
-    "HQ_Kill_4": dict(crete=-1.0, cible=("s400", -7.9), piece=PIECE_KILL, queue=0.14, satur=1.3, drive_max=4.5,
+    "HQ_Kill_4": dict(crete=-1.0, cible=("s400", -7.2), piece=PIECE_KILL, queue=0.14, satur=1.3, drive_max=4.5,
                       baisser=True, ref="Basique_Kill_4 (crête -1, RMS150 -7,3, RMS -13,9, sonie 400 ms -7,8)"),
     "HQ_Kill_5": dict(crete=-1.0, cible=("s400", -6.3), piece=PIECE_KILL, queue=0.20, satur=1.7, drive_max=5.0,
                       ref="Basique_Kill_5 (crête -1, RMS150 -7,0, RMS -13,6, sonie 400 ms -7,5) : sonie +1,2 dB, le plus "
@@ -1215,6 +1386,10 @@ NIVEAUX = {
                         ref="crête -3 dBFS, timbre doux (centre < 1,5 kHz), comme les swishs « Paddle Soft » du jeu"),
     "HQK_Kill": dict(crete=-1.0, cible=("r150", -10.2), piece=(0.6, 0.12, 0.15, 400, 7500), queue=0.08, satur=1.4,
                      ref="kill_couteau (crête -1, RMS150 -10,2, RMS -16,8)"),
+    "HQK_Finisher": dict(crete=-1.0, cible=("rms", -18.7), piece=PIECE_FIN, queue=0.15, baisser=True,
+                         ref="comme HQ_Finisher / WG_Finisher (crête -1, RMS -18,7)"),
+    "HQK_Finisher_Special": dict(crete=-1.0, cible=("rms", -17.6), piece=PIECE_FIN, queue=0.15,
+                                 ref="comme HQ_Finisher_Special (crête -1, RMS -17,6)"),
 }
 
 DRIVE = {}
@@ -1282,6 +1457,8 @@ SONS = {
     "HQK_Swish_1": lambda: k_swish(1),
     "HQK_Swish_2": lambda: k_swish(2),
     "HQK_Kill": k_kill,
+    "HQK_Finisher": k_finisher,
+    "HQK_Finisher_Special": lambda: k_finisher(True),
 }
 
 
@@ -1426,6 +1603,19 @@ def evenements():
         E["HQK_Swish_%d" % v] = [M("sommet du whoosh", 0.040, (200, 1600), True, 0.04)]
     E["HQK_Kill"] = [A("le kill (lame + craquement de glace)", K_KILL["coupe"], (1500, None)),
                      A("signature de grelots qui claque", K_KILL["grelots"], (2600, 3700), False, 0.006, 0.012, False)]
+    for nom in ("HQK_Finisher", "HQK_Finisher_Special"):
+        B = BOITE_T
+        ev = [A("il gèle (craquement de glace)", B["gel"], (1500, None)),
+              Z("la lame laisse le ruban (souffle de satin)", *B["ruban"], (700, 6000)),
+              Z("le ruban s'enroule", *B["enroule"], (700, 6000))]
+        ev += [A("paroi %d qui claque" % (k + 1), t, (150, 2000), True, 0.010, 0.010, False) for k, t in enumerate(B["murs"])]
+        ev += [A("le couvercle tombe (coup sourd, 30-180 Hz)", B["couvercle"], (30, 180), True, 0.012, 0.010),
+               Z("la boîte tremble (manivelle + piquants)", *B["secoue"], (150, None)),
+               A("POP (bouchon)", B["pop"], (300, 2000), True, 0.012, 0.010),
+               A("clin d'oeil (tink)", B["clin"][0], autour("C8", 0.03), True, 0.010, 0.012, False),
+               A("ÉCLAT (coup grave, 30-180 Hz)", B["eclat"], (30, 180), True, 0.012, 0.010),
+               Z("neige et paillettes qui retombent", B["eclat"], B["fin"], (3000, None))]
+        E[nom] = ev
     return E
 
 
@@ -1449,11 +1639,11 @@ DESCRIPTIONS = {
                          "rythme, bouffée de neige douce, petit clic de fin.",
     "HQ_Attente_Barillet": "Attente : le barillet pomme de pin tourne (10 cliquets de bois qui ralentissent), s'arrête "
                            "(clic + petite cloche en sol).",
-    "HQ_Kill_1": "Kill 1 : « tchk » des piquants hérissés + tic de givre + petit poids, UNE cloche cristalline (sol).",
-    "HQ_Kill_2": "Kill 2 : comme le 1, + une 2e cloche (sol-do).",
-    "HQ_Kill_3": "Kill 3 : sol-do-mi + un do chaud en dessous + grelots (3 secousses).",
-    "HQ_Kill_4": "Kill 4 : arpège sol-do-mi-sol + do et sol chauds en dessous + grelots (4 secousses) + petit coup "
-                 "grave.",
+    "HQ_Kill_1": "Kill 1 : « tchk » des piquants hérissés + tic de givre + petit poids, UNE cloche cristalline (sol), le plus discret.",
+    "HQ_Kill_2": "Kill 2 : DEUX cloches bien détachées (do puis sol aigu, 0,11 s) + une secousse de grelots.",
+    "HQ_Kill_3": "Kill 3 : TROIS cloches détachées do-mi-sol (0,10 s d'écart) + do chaud en dessous + glockenspiel sur le sol + grelots.",
+    "HQ_Kill_4": "Kill 4 : QUATRE cloches détachées do-mi-sol-do suraigu (0,09 s) doublées au glockenspiel + do et sol "
+                 "chauds en dessous + grelots (5 secousses) + petit coup grave + paillettes.",
     "HQ_Kill_5": "Kill 5 (le plus fort ; 6+ = le même un peu plus aigu) : coup grave + grosse caisse feutrée + accord "
                  "de fête de 8 cloches (do grave à sol aigu, égrené en 60 ms) qui repart à 0,23 (la-do-mi-sol), "
                  "10 grelots secoués 8 fois en rythme, pluie de paillettes jusqu'à 1,5 s.",
@@ -1472,6 +1662,14 @@ DESCRIPTIONS = {
     "HQK_Attente": "Couteau, attente : roulé dans les doigts (souffle doux), le grelot du pommeau tinte.",
     "HQK_Swish_1": "Coup de couteau 1 : souffle doux (bande 0,5-2 kHz), sommet à 0,04, fine traînée de givre.",
     "HQK_Swish_2": "Coup de couteau 2 : la même famille, un peu plus grave et plus long.",
+    "HQK_Finisher": "Finisher du couteau « la boîte à surprise » : craquement de glace (il gèle), swish + souffle de satin "
+                    "(la lame laisse un ruban doré) qui s'enroule en battant, 4 parois de carton laqué qui claquent, le "
+                    "couvercle qui tombe (coup sourd + grelots du nœud), la boîte qui tremble (cognements de plus en plus "
+                    "serrés + manivelle de boîte à musique qui s'emballe sur 12 notes de do à sol + piquants qui percent), "
+                    "POP (bouchon + ressort doré qui ondule + accord de cloches + grelots + paillettes), 2 « tink » du clin "
+                    "d'oeil, froissement qui monte (il se roule en boule), ÉCLAT comme le finisher du Sheriff.",
+    "HQK_Finisher_Special": "Le même à 5 kills et plus (boîte dorée) : scintillement d'étoile quand le couvercle tombe, "
+                            "accord de l'étoile au POP, éclat plus gros (grappe de 14 cloches, glace brisée, vent).",
     "HQK_Kill": "Kill au couteau : la lame tranche + craquement de glace + coup sourd, signature de grelots qui claque "
                 "à 0,045, mi givré de la lame, quelques paillettes.",
 }

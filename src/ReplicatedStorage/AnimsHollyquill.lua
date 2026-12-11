@@ -45,8 +45,8 @@ local SON = {
 	sortie = "rbxassetid://120057674048256",    -- HQ_Sortie (0,80 s, calé sur sortieSheriffHolly)
 	recharge = "rbxassetid://91292310319322",   -- HQ_Recharge (2,00 s, calé sur RECH)
 	inspect = "rbxassetid://82945583825211",    -- HQ_Inspect (3,60 s, calé sur inspectionSheriffHolly)
-	kills = { "rbxassetid://125856142595969", "rbxassetid://121604010551978", "rbxassetid://85120299279092",
-		"rbxassetid://78290482763346", "rbxassetid://89736049723554" }, -- HQ_Kill_1..5 (faits maison, envoyés le 2026-12-10)
+	kills = { "rbxassetid://83978870566503", "rbxassetid://129309500960094", "rbxassetid://74498751464230",
+		"rbxassetid://138166398071445", "rbxassetid://89736049723554" }, -- HQ_Kill_1..5 (faits maison ; 1-4 refaits le 2026-12-11 : plus de différence d'un kill à l'autre)
 }
 -- volume de chaque son (x réglage « effets » du joueur)
 -- (2026-12-10, audio/hollyquill/SONS.md) HQ_Tir_Couche est déjà 8 dB sous la détonation : MÊME Volume qu'elle ;

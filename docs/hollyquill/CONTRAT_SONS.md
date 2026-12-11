@@ -48,6 +48,8 @@ chaque bruit doit tomber pile dessus (mesure les transitoires dans `SONS.md`, à
 | `HQK_Attente.wav` | 1,20 s | 0,20-0,80 roulé dans les doigts (souffle doux) ; 0,85 le grelot tinte |
 | `HQK_Swish_1.wav`, `HQK_Swish_2.wav` | ~0,45 s | le coup fend l'air : sommet du whoosh à 0,04 s (le jeu le lance au milieu du geste), avec une fine traînée de givre ; deux variantes proches (coup 1, coup 2) ; aussi doux que les swishs actuels (le user les veut « smooth ») |
 | `HQK_Kill.wav` | ~1,0 s | 0,000 : kill au couteau propre au bundle : la lame tranche (souffle court) + craquement de glace + petite signature de grelots qui claque. Court, net, satisfaisant |
+| `HQK_Finisher.wav` | 3,50 s | finisher du couteau « la boîte à surprise » (moments = BS dans FinisherHollyquill) : 0,00 gel ; 0,44-0,54 la lame laisse un ruban (swish + satin) ; 0,54-0,98 il s'enroule ; 0,905 / 0,96 / 1,015 / 1,07 les 4 parois claquent ; 1,24 le couvercle tombe (coup sourd + grelots) ; 1,28-1,86 la boîte tremble (cognements, manivelle de boîte à musique qui s'emballe, piquants qui percent, sauts à 1,64 / 1,84) ; 1,90 POP (bouchon + ressort doré + accord) ; 2,30 / 2,37 clin d'oeil ; 2,50-2,74 il se roule en boule ; 2,76 ÉCLAT ; -> 3,50 neige |
+| `HQK_Finisher_Special.wav` | 3,50 s | le même à 5 kills et plus (boîte dorée) : étoile au couvercle, accord de l'étoile au POP, éclat plus gros |
 
 ## 3. Ce que tu livres (dans `audio/hollyquill/`, et nulle part ailleurs)
 

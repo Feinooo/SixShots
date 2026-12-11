@@ -11,8 +11,8 @@ nombre de tiers d'octave 200 Hz-9 kHz à moins de 24 dB du plus fort.
 - **Tir** : lancer la détonation licenciée, HQ_Tir_Couche et HQ_Tir_Meca au même instant (attaques à 0,000).
   HQ_Tir_Couche est déjà 8 dB sous une détonation normalisée (crête -8 dBFS) : le jouer au MÊME Volume que la
   détonation. HQ_Tir_Meca est au niveau de Basique_Tir_Meca (même Volume que lui, ≈ 0,45 x la détonation).
-- **Série de kills HQ_Kill_1..5** : la montée est DANS les fichiers (sonie des 400 premières ms -10.7 -> -9.6 -> -8.7 -> -7.9 -> -6.4 ;
-  richesse 7 -> 8 -> 11 -> 12 -> 15) : même Volume
+- **Série de kills HQ_Kill_1..5** : la montée est DANS les fichiers (sonie des 400 premières ms -11.5 -> -10.0 -> -8.6 -> -7.2 -> -6.4 ;
+  richesse 7 -> 7 -> 9 -> 10 -> 15) : même Volume
   pour les 5 (comme Basique_Kill_1..5). 6e et plus : rejouer le 5 un peu plus aigu (PlaybackSpeed 1,06 / 1,12…
   le carillon reste en do majeur à 1,122 = un ton).
 - **Swishs du couteau** : sommet à 0,040 s ; les lancer 40 ms AVANT l'instant où la lame passe (ou au milieu
@@ -145,34 +145,34 @@ nombre de tiers d'octave 200 Hz-9 kHz à moins de 24 dB du plus fort.
   - arrêt (clic + petite cloche) : **1.050** (demandé 1.050, écart +0 ms) — crête locale -2.0 dBFS
 
 ## HQ_Kill_1.wav
-- durée 0.70 s ; crête -1.0 dBFS ; RMS -14.6 dBFS (RMS des 150 premières ms -9.1 dBFS) ; sonie -13.0 ; richesse 7 ; centre 1605 Hz ; > 8 kHz 0.01 % ; > 10 kHz 0.000 %
+- durée 0.70 s ; crête -1.0 dBFS ; RMS -15.4 dBFS (RMS des 150 premières ms -9.7 dBFS) ; sonie -13.9 ; richesse 7 ; centre 1582 Hz ; > 8 kHz 0.01 % ; > 10 kHz 0.000 %
 - référence de niveau : Basique_Kill_1 (crête -1, RMS150 -8,2, RMS -13,8, sonie 400 ms -10,7)
-- Kill 1 : « tchk » des piquants hérissés + tic de givre + petit poids, UNE cloche cristalline (sol).
+- Kill 1 : « tchk » des piquants hérissés + tic de givre + petit poids, UNE cloche cristalline (sol), le plus discret.
   - le kill (piquants hérissés + tic de givre + cloche) : **0.000** (demandé 0.000, écart +0 ms) — crête locale -1.0 dBFS
 
 ## HQ_Kill_2.wav
-- durée 0.80 s ; crête -1.0 dBFS ; RMS -14.2 dBFS (RMS des 150 premières ms -8.2 dBFS) ; sonie -12.4 ; richesse 8 ; centre 1847 Hz ; > 8 kHz 0.01 % ; > 10 kHz 0.001 %
+- durée 0.85 s ; crête -1.0 dBFS ; RMS -15.2 dBFS (RMS des 150 premières ms -9.3 dBFS) ; sonie -13.0 ; richesse 7 ; centre 2428 Hz ; > 8 kHz 0.02 % ; > 10 kHz 0.001 %
 - référence de niveau : Basique_Kill_2 (crête -1, RMS150 -7,9, RMS -13,7, sonie 400 ms -9,4)
-- Kill 2 : comme le 1, + une 2e cloche (sol-do).
+- Kill 2 : DEUX cloches bien détachées (do puis sol aigu, 0,11 s) + une secousse de grelots.
   - le kill (piquants hérissés + tic de givre + cloche) : **0.000** (demandé 0.000, écart +0 ms) — crête locale -1.0 dBFS
-  - note 2 (C7) : **0.077** (demandé 0.075, écart +2 ms) [repère interne] — crête locale -1.4 dBFS
+  - note 2 (G7) : **0.110** (demandé 0.110, écart -0 ms) [repère interne] — crête locale -2.7 dBFS
 
 ## HQ_Kill_3.wav
-- durée 1.00 s ; crête -1.0 dBFS ; RMS -14.4 dBFS (RMS des 150 premières ms -9.5 dBFS) ; sonie -12.3 ; richesse 11 ; centre 2336 Hz ; > 8 kHz 0.03 % ; > 10 kHz 0.001 %
+- durée 1.05 s ; crête -1.0 dBFS ; RMS -14.5 dBFS (RMS des 150 premières ms -10.3 dBFS) ; sonie -12.2 ; richesse 9 ; centre 2585 Hz ; > 8 kHz 0.03 % ; > 10 kHz 0.001 %
 - référence de niveau : Basique_Kill_3 (crête -1, RMS150 -7,6, RMS -13,7, sonie 400 ms -8,7)
-- Kill 3 : sol-do-mi + un do chaud en dessous + grelots (3 secousses).
+- Kill 3 : TROIS cloches détachées do-mi-sol (0,10 s d'écart) + do chaud en dessous + glockenspiel sur le sol + grelots.
   - le kill (piquants hérissés + tic de givre + cloche) : **0.000** (demandé 0.000, écart +0 ms) — crête locale -1.0 dBFS
-  - note 2 (C7) : **0.068** (demandé 0.068, écart +0 ms) [repère interne] — crête locale -1.6 dBFS
-  - note 3 (E7) : **0.136** (demandé 0.136, écart +0 ms) [repère interne] — crête locale -1.9 dBFS
+  - note 2 (E7) : **0.100** (demandé 0.100, écart -0 ms) [repère interne] — crête locale -3.1 dBFS
+  - note 3 (G7) : **0.207** (demandé 0.200, écart +7 ms) [repère interne] — crête locale -1.2 dBFS
 
 ## HQ_Kill_4.wav
-- durée 1.20 s ; crête -1.0 dBFS ; RMS -13.9 dBFS (RMS des 150 premières ms -8.6 dBFS) ; sonie -11.9 ; richesse 12 ; centre 2224 Hz ; > 8 kHz 0.03 % ; > 10 kHz 0.001 %
+- durée 1.30 s ; crête -1.0 dBFS ; RMS -13.4 dBFS (RMS des 150 premières ms -9.0 dBFS) ; sonie -11.1 ; richesse 10 ; centre 2662 Hz ; > 8 kHz 0.03 % ; > 10 kHz 0.002 %
 - référence de niveau : Basique_Kill_4 (crête -1, RMS150 -7,3, RMS -13,9, sonie 400 ms -7,8)
-- Kill 4 : arpège sol-do-mi-sol + do et sol chauds en dessous + grelots (4 secousses) + petit coup grave.
-  - le kill (piquants hérissés + tic de givre + cloche) : **0.000** (demandé 0.000, écart +0 ms) — crête locale -1.3 dBFS
-  - note 2 (C7) : **0.069** (demandé 0.062, écart +7 ms) [repère interne] — crête locale -1.2 dBFS
-  - note 3 (E7) : **0.127** (demandé 0.124, écart +3 ms) [repère interne] — crête locale -1.5 dBFS
-  - note 4 (G7) : **0.194** (demandé 0.186, écart +8 ms) [repère interne] — crête locale -1.0 dBFS
+- Kill 4 : QUATRE cloches détachées do-mi-sol-do suraigu (0,09 s) doublées au glockenspiel + do et sol chauds en dessous + grelots (5 secousses) + petit coup grave + paillettes.
+  - le kill (piquants hérissés + tic de givre + cloche) : **0.000** (demandé 0.000, écart +0 ms) — crête locale -1.4 dBFS
+  - note 2 (E7) : **0.092** (demandé 0.090, écart +2 ms) [repère interne] — crête locale -2.0 dBFS
+  - note 3 (G7) : **0.190** (demandé 0.180, écart +10 ms) [repère interne] — crête locale -2.3 dBFS
+  - note 4 (C8) : **0.271** (demandé 0.270, écart +1 ms) [repère interne] — crête locale -1.3 dBFS
 
 ## HQ_Kill_5.wav
 - durée 1.70 s ; crête -1.0 dBFS ; RMS -12.0 dBFS (RMS des 150 premières ms -7.7 dBFS) ; sonie -10.1 ; richesse 15 ; centre 2223 Hz ; > 8 kHz 0.04 % ; > 10 kHz 0.003 %
@@ -263,3 +263,39 @@ nombre de tiers d'octave 200 Hz-9 kHz à moins de 24 dB du plus fort.
 - Kill au couteau : la lame tranche + craquement de glace + coup sourd, signature de grelots qui claque à 0,045, mi givré de la lame, quelques paillettes.
   - le kill (lame + craquement de glace) : **0.000** (demandé 0.000, écart +0 ms) — crête locale -1.0 dBFS
   - signature de grelots qui claque : **0.051** (demandé 0.045, écart +6 ms) [repère interne] — crête locale -2.0 dBFS
+
+## HQK_Finisher.wav
+- durée 3.50 s ; crête -2.5 dBFS ; RMS -18.7 dBFS (RMS des 150 premières ms -25.9 dBFS) ; sonie -17.2 ; richesse 16 ; centre 1770 Hz ; > 8 kHz 0.00 % ; > 10 kHz 0.000 %
+- référence de niveau : comme HQ_Finisher / WG_Finisher (crête -1, RMS -18,7)
+- Finisher du couteau « la boîte à surprise » : craquement de glace (il gèle), swish + souffle de satin (la lame laisse un ruban doré) qui s'enroule en battant, 4 parois de carton laqué qui claquent, le couvercle qui tombe (coup sourd + grelots du nœud), la boîte qui tremble (cognements de plus en plus serrés + manivelle de boîte à musique qui s'emballe sur 12 notes de do à sol + piquants qui percent), POP (bouchon + ressort doré qui ondule + accord de cloches + grelots + paillettes), 2 « tink » du clin d'oeil, froissement qui monte (il se roule en boule), ÉCLAT comme le finisher du Sheriff.
+  - il gèle (craquement de glace) : **0.000** (demandé 0.000, écart +0 ms) — crête locale -9.0 dBFS
+  - la lame laisse le ruban (souffle de satin) : demandé 0.44 -> 0.54 s ; mesuré (bande 700-6000 Hz) : début 0.47, max 0.50, fin 0.59 s
+  - le ruban s'enroule : demandé 0.54 -> 0.98 s ; mesuré (bande 700-6000 Hz) : début 0.49, max 0.50, fin 1.03 s
+  - paroi 1 qui claque : **0.906** (demandé 0.905, écart +1 ms) — crête locale -10.2 dBFS
+  - paroi 2 qui claque : **0.962** (demandé 0.960, écart +2 ms) — crête locale -9.4 dBFS
+  - paroi 3 qui claque : **1.016** (demandé 1.015, écart +1 ms) — crête locale -10.3 dBFS
+  - paroi 4 qui claque : **1.071** (demandé 1.070, écart +1 ms) — crête locale -9.4 dBFS
+  - le couvercle tombe (coup sourd, 30-180 Hz) : **1.240** (demandé 1.240, écart -0 ms) — crête locale -5.0 dBFS
+  - la boîte tremble (manivelle + piquants) : demandé 1.28 -> 1.86 s ; mesuré (bande 150- Hz) : début 1.23, max 1.91, fin 1.91 s
+  - POP (bouchon) : **1.900** (demandé 1.900, écart -0 ms) — crête locale -3.8 dBFS
+  - clin d'oeil (tink) : **2.302** (demandé 2.300, écart +2 ms) — crête locale -10.3 dBFS
+  - ÉCLAT (coup grave, 30-180 Hz) : **2.762** (demandé 2.760, écart +2 ms) — crête locale -2.9 dBFS
+  - neige et paillettes qui retombent : demandé 2.76 -> 3.50 s ; mesuré (bande 3000- Hz) : début 2.74, max 2.78, fin 3.34 s
+
+## HQK_Finisher_Special.wav
+- durée 3.50 s ; crête -1.0 dBFS ; RMS -17.6 dBFS (RMS des 150 premières ms -26.0 dBFS) ; sonie -16.3 ; richesse 16 ; centre 1676 Hz ; > 8 kHz 0.01 % ; > 10 kHz 0.000 %
+- référence de niveau : comme HQ_Finisher_Special (crête -1, RMS -17,6)
+- Le même à 5 kills et plus (boîte dorée) : scintillement d'étoile quand le couvercle tombe, accord de l'étoile au POP, éclat plus gros (grappe de 14 cloches, glace brisée, vent).
+  - il gèle (craquement de glace) : **0.000** (demandé 0.000, écart +0 ms) — crête locale -9.9 dBFS
+  - la lame laisse le ruban (souffle de satin) : demandé 0.44 -> 0.54 s ; mesuré (bande 700-6000 Hz) : début 0.47, max 0.50, fin 0.59 s
+  - le ruban s'enroule : demandé 0.54 -> 0.98 s ; mesuré (bande 700-6000 Hz) : début 0.49, max 0.50, fin 1.03 s
+  - paroi 1 qui claque : **0.905** (demandé 0.905, écart +0 ms) — crête locale -9.3 dBFS
+  - paroi 2 qui claque : **0.963** (demandé 0.960, écart +3 ms) — crête locale -9.5 dBFS
+  - paroi 3 qui claque : **1.017** (demandé 1.015, écart +2 ms) — crête locale -9.8 dBFS
+  - paroi 4 qui claque : **1.070** (demandé 1.070, écart +0 ms) — crête locale -8.6 dBFS
+  - le couvercle tombe (coup sourd, 30-180 Hz) : **1.240** (demandé 1.240, écart +0 ms) — crête locale -4.5 dBFS
+  - la boîte tremble (manivelle + piquants) : demandé 1.28 -> 1.86 s ; mesuré (bande 150- Hz) : début 1.23, max 1.85, fin 1.91 s
+  - POP (bouchon) : **1.900** (demandé 1.900, écart -0 ms) — crête locale -4.2 dBFS
+  - clin d'oeil (tink) : **2.307** (demandé 2.300, écart +7 ms) — crête locale -10.9 dBFS
+  - ÉCLAT (coup grave, 30-180 Hz) : **2.763** (demandé 2.760, écart +3 ms) — crête locale -2.5 dBFS
+  - neige et paillettes qui retombent : demandé 2.76 -> 3.50 s ; mesuré (bande 3000- Hz) : début 2.75, max 2.85, fin 3.36 s
