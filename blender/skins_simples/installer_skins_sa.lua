@@ -32,6 +32,30 @@ local CARTES = {
 			emissif = 114886752249022, force = 1.5, teinte = Color3.fromRGB(70, 186, 235) },
 		Lame = { couleur = 77471469450660, metal = 133270603663242, rugo = 78486527982888, normale = 125517307465620 },
 	},
+	-- (2026-12-11) vieux camos RGX des caisses : enfin leurs propres textures (avant ils sortaient tous pareils en match)
+	Tan = {
+		Arme = { couleur = 102262092943635, metal = 97285243662062, rugo = 135251403956190, normale = 75239336439707 },
+	},
+	Arctic = {
+		Arme = { couleur = 94541204792608, metal = 82655025268001, rugo = 88157352898929, normale = 97486454403144 },
+	},
+	Carbon = {
+		Arme = { couleur = 81233021384781, metal = 83064463931486, rugo = 92396598665274, normale = 113097330429297 },
+	},
+	Heritage = {
+		Arme = { couleur = 139836579658608, metal = 98550873401737, rugo = 124243017697284, normale = 132573199237251 },
+	},
+	Gold = {
+		Arme = { couleur = 73362960098596, metal = 84889167189398, rugo = 82245426718523, normale = 138558505915539 },
+	},
+	Cyber = {
+		Arme = { couleur = 112087533376079, metal = 134474064653500, rugo = 118705742013511, normale = 84573940642099,
+			emissif = 110471089003562, force = 1.35, teinte = Color3.fromRGB(0, 200, 235) },
+	},
+	Void = {
+		Arme = { couleur = 133832481384665, metal = 73826974292171, rugo = 134491009147180, normale = 107956779309705,
+			emissif = 120786108661382, force = 2.2, teinte = Color3.fromRGB(200, 150, 255) },
+	},
 }
 
 local RS = game:GetService("ReplicatedStorage")

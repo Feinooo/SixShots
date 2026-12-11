@@ -1,0 +1,30 @@
+{
+  "id": "Arctic",
+  "nom": "Arctic",
+  "rarete_caisse": "UNCOMMON",
+  "prix": 600,
+  "niveau": 3,
+  "famille": "RGX",
+  "camo": true,
+  "corps": [232, 234, 238],
+  "matCorps": "Metal",
+  "crosse": [60, 64, 70],
+  "matCrosse": "SmoothPlastic",
+  "detail": [110, 170, 255],
+  "accent": [100, 170, 235],
+  "finisher": null,
+  "textures": "Arctic",
+  "verre": [140, 158, 180],
+  "transVerre": 0.62,
+  "couteau": null,
+  "sa_arme": {
+    "couleur": "Arctic_Couleur.png",
+    "metal": "Arctic_Metal.png",
+    "rugosite": "Arctic_Rugosite.png",
+    "normale": "Arctic_Normale.png",
+    "emissif": null,
+    "emissifForce": 0,
+    "emissifTeinte": [100, 170, 235]
+  },
+  "sa_lame": null
+}

@@ -1,0 +1,28 @@
+{
+  "id": "Tan",
+  "nom": "Desert Tan",
+  "rarete_caisse": "UNCOMMON",
+  "prix": 300,
+  "niveau": 1,
+  "famille": "RGX",
+  "camo": true,
+  "corps": [196, 170, 128],
+  "matCorps": "Metal",
+  "crosse": [70, 58, 44],
+  "matCrosse": "SmoothPlastic",
+  "detail": [60, 60, 62],
+  "accent": [232, 146, 44],
+  "finisher": null,
+  "textures": "Tan",
+  "couteau": null,
+  "sa_arme": {
+    "couleur": "Tan_Couleur.png",
+    "metal": "Tan_Metal.png",
+    "rugosite": "Tan_Rugosite.png",
+    "normale": "Tan_Normale.png",
+    "emissif": null,
+    "emissifForce": 0,
+    "emissifTeinte": [232, 146, 44]
+  },
+  "sa_lame": null
+}

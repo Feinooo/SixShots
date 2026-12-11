@@ -1,0 +1,30 @@
+{
+  "id": "Cyber",
+  "nom": "Cyber",
+  "rarete_caisse": "EPIC",
+  "prix": 5000,
+  "niveau": 16,
+  "famille": "RGX",
+  "camo": true,
+  "corps": [22, 24, 32],
+  "matCorps": "Metal",
+  "crosse": [32, 32, 42],
+  "matCrosse": "SmoothPlastic",
+  "detail": [0, 225, 255],
+  "accent": [0, 225, 255],
+  "finisher": null,
+  "textures": "Cyber",
+  "verre": [12, 34, 44],
+  "transVerre": 0.62,
+  "couteau": null,
+  "sa_arme": {
+    "couleur": "Cyber_Couleur.png",
+    "metal": "Cyber_Metal.png",
+    "rugosite": "Cyber_Rugosite.png",
+    "normale": "Cyber_Normale.png",
+    "emissif": "Cyber_Emissif.png",
+    "emissifForce": 1.35,
+    "emissifTeinte": [0, 200, 235]
+  },
+  "sa_lame": null
+}

@@ -1,0 +1,31 @@
+{
+  "id": "Heritage",
+  "nom": "Heritage",
+  "rarete_caisse": "RARE",
+  "prix": 1500,
+  "niveau": 8,
+  "famille": "RGX",
+  "camo": true,
+  "corps": [64, 64, 70],
+  "matCorps": "Metal",
+  "crosse": [122, 74, 40],
+  "matCrosse": "Wood",
+  "detail": [205, 175, 95],
+  "accent": [205, 175, 95],
+  "finisher": null,
+  "textures": "Heritage",
+  "neonMat": "Metal",
+  "verre": [58, 42, 24],
+  "transVerre": 0.62,
+  "couteau": null,
+  "sa_arme": {
+    "couleur": "Heritage_Couleur.png",
+    "metal": "Heritage_Metal.png",
+    "rugosite": "Heritage_Rugosite.png",
+    "normale": "Heritage_Normale.png",
+    "emissif": null,
+    "emissifForce": 0,
+    "emissifTeinte": [205, 175, 95]
+  },
+  "sa_lame": null
+}

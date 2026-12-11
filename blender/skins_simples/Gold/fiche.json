@@ -1,0 +1,31 @@
+{
+  "id": "Gold",
+  "nom": "Gold",
+  "rarete_caisse": "EPIC",
+  "prix": 3000,
+  "niveau": 12,
+  "famille": "RGX",
+  "camo": true,
+  "corps": [255, 196, 70],
+  "matCorps": "Foil",
+  "crosse": [24, 20, 18],
+  "matCrosse": "SmoothPlastic",
+  "detail": [255, 232, 160],
+  "accent": [232, 196, 118],
+  "finisher": null,
+  "textures": "Gold",
+  "neonMat": "Metal",
+  "verre": [82, 60, 24],
+  "transVerre": 0.62,
+  "couteau": null,
+  "sa_arme": {
+    "couleur": "Gold_Couleur.png",
+    "metal": "Gold_Metal.png",
+    "rugosite": "Gold_Rugosite.png",
+    "normale": "Gold_Normale.png",
+    "emissif": null,
+    "emissifForce": 0,
+    "emissifTeinte": [232, 196, 118]
+  },
+  "sa_lame": null
+}

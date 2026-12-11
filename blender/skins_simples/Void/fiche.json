@@ -1,0 +1,30 @@
+{
+  "id": "Void",
+  "nom": "Void",
+  "rarete_caisse": "LEGENDARY",
+  "prix": 8000,
+  "niveau": 20,
+  "famille": "RGX",
+  "camo": true,
+  "corps": [46, 22, 78],
+  "matCorps": "Glass",
+  "crosse": [16, 8, 26],
+  "matCrosse": "SmoothPlastic",
+  "detail": [190, 110, 255],
+  "accent": [190, 110, 255],
+  "finisher": null,
+  "textures": "Void",
+  "verre": [64, 34, 110],
+  "transVerre": 0.62,
+  "couteau": null,
+  "sa_arme": {
+    "couleur": "Void_Couleur.png",
+    "metal": "Void_Metal.png",
+    "rugosite": "Void_Rugosite.png",
+    "normale": "Void_Normale.png",
+    "emissif": "Void_Emissif.png",
+    "emissifForce": 2.2,
+    "emissifTeinte": [200, 150, 255]
+  },
+  "sa_lame": null
+}

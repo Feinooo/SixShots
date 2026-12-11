@@ -1,0 +1,30 @@
+{
+  "id": "Carbon",
+  "nom": "Carbon",
+  "rarete_caisse": "RARE",
+  "prix": 1000,
+  "niveau": 5,
+  "famille": "RGX",
+  "camo": true,
+  "corps": [26, 26, 30],
+  "matCorps": "Slate",
+  "crosse": [14, 14, 16],
+  "matCrosse": "SmoothPlastic",
+  "detail": [230, 50, 50],
+  "accent": [255, 60, 60],
+  "finisher": null,
+  "textures": "Carbon",
+  "verre": [34, 18, 20],
+  "transVerre": 0.62,
+  "couteau": null,
+  "sa_arme": {
+    "couleur": "Carbon_Couleur.png",
+    "metal": "Carbon_Metal.png",
+    "rugosite": "Carbon_Rugosite.png",
+    "normale": "Carbon_Normale.png",
+    "emissif": null,
+    "emissifForce": 0,
+    "emissifTeinte": [255, 60, 60]
+  },
+  "sa_lame": null
+}
