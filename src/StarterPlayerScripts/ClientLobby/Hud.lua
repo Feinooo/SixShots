@@ -19,7 +19,9 @@ function M.init(ctx)
 	local S, Et, P, C = ctx.S, ctx.Et, ctx.P, ctx.C
 	local T = S.THEME
 	local tactile = S.tactile()
-	local racine = S.cadre(ctx.gui, { Name = "Hud", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 2 })
+	-- ZIndex 30 : au-dessus du voile (29) mais sous les panneaux (31) -> un panneau ouvert, un clic sur un autre menu
+	-- l'ouvre directement (avant, le voile prenait le clic et fermait seulement le panneau)
+	local racine = S.cadre(ctx.gui, { Name = "Hud", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 30 })
 	M.racine = racine
 
 	-----------------------------------------------------------------------

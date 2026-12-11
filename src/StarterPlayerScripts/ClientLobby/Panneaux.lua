@@ -31,7 +31,7 @@ function P.init(gui, style)
 	P.voile.BackgroundTransparency = 1
 	P.voile.Size = UDim2.fromScale(1, 1)
 	P.voile.Visible = false
-	P.voile.ZIndex = 30
+	P.voile.ZIndex = 29 -- sous le HUD (30) : ses menus restent cliquables quand un panneau est ouvert
 	P.voile.Parent = gui
 	P.voile.Activated:Connect(function() P.fermer() end)
 	-- toast
