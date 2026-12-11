@@ -39,7 +39,7 @@ PLUS LONGUE LIGNE DE VUE DÉGAGÉE (poitrine sol + 3 -> poitrine sol + 3, joueur
 
 BUDGET
   collisions : 255 (max 350)
-  MeshParts : 55 (max 60) ; triangles : 41506 (max 150 000) ; plus grosse pièce : Deco_FalaisesN, 7962 triangles (max 15 000)
+  MeshParts : 55 (max 60) ; triangles : 41512 (max 150 000) ; plus grosse pièce : Deco_FalaisesN, 7962 triangles (max 15 000)
   triangles par pièce :
     Bois_CabanesN                  64
     Bois_CabanesS                  64
@@ -65,7 +65,7 @@ BUDGET
     Deco_FalaisesE               4632
     Deco_FalaisesN               7962
     Deco_FalaisesO               4630
-    Deco_Mer                      350
+    Deco_Mer                      356
     Deco_Plage                   1556
     Deco_PromenadeN               152
     Deco_PromenadeS               544

@@ -1571,14 +1571,26 @@ def coque(pc, x0, x1, yc, l, z0, zfac, couleurs=("turquoise", "blanc")):
     inv = zfac < 0
     def F(lst, c):
         pc.face(list(reversed(lst)) if inv else lst, c)
+    # Corrigé le 2026-12-11 (bug vu en jeu : près de la barque échouée, grande bande turquoise rayée de blanc, « coque
+    # ouverte » : on voyait À TRAVERS la paroi proche et l'intérieur de la paroi d'en face). Les parois étaient écrites
+    # [a[q], b[q], b[q+1], a[q+1]] : avec a -> b vers +x et la section qui tourne dans le sens direct (vue de +x),
+    # la normale (x vers l'avant) ^ (tangente de la section) pointait vers l'INTÉRIEUR de la coque (paroi +y -> normale
+    # -y). Roblox n'affiche qu'un côté des faces -> coque « retournée comme une chaussette ». Ordre inversé ci-dessous :
+    # normales vers l'extérieur, comme les boîtes (Pinceau.boite). Les 2 bouts (rings[0] inversé, rings[-1]) étaient
+    # déjà dans le bon sens. Vaut aussi pour la barque à flot (inv : F retourne tout, la section est retournée aussi).
     for k in range(len(stations) - 1):
         a, b = rings[k], rings[k + 1]
         for q in range(1, n):
-            F([a[q], b[q], b[(q + 1) % n], a[(q + 1) % n]], bandes.get(q, couleurs[0]))
+            F([a[(q + 1) % n], b[(q + 1) % n], b[q], a[q]], bandes.get(q, couleurs[0]))
     F(list(reversed(rings[0])), couleurs[0])
     F(rings[-1], couleurs[0])
-    if inv:     # pont (dessus plat de la barque à flot)
-        F([rings[0][0], rings[0][1], rings[-1][1], rings[-1][0]][::-1], "bois_clair")
+    if inv:
+        # pont (dessus plat de la barque à flot). Corrigé le 2026-12-11 : il regardait vers le BAS (invisible d'en haut)
+        # et n'était qu'un trapèze poupe -> proue, plus étroit que le plat-bord (à 0,62 de la longueur, 0,42 de la
+        # largeur contre 1,0) : une fois les parois à l'endroit, on aurait vu la mer DANS la coque par les côtés.
+        # Il suit maintenant tout le plat-bord (points 0 et 1 de chaque section, polygone convexe), sens direct vu
+        # d'en haut -> normale +z. Écrit sans F (qui l'inverserait).
+        pc.face([r[0] for r in rings] + [r[1] for r in reversed(rings)], "bois_clair")
 
 def deco_chariot(pc, x0, x1, y0, y1):
     pc.boite(x0 + 0.4, x1 - 0.4, y0 + 0.6, y1 - 0.6, 1.0, 3.4, "rose", dessous=True)
