@@ -37,6 +37,11 @@ Dans le dépôt :
 | `src/ReplicatedStorage/FinisherRagdoll.lua` | `ReplicatedStorage.FinisherRagdoll` | Finisher « Ragdoll » des skins simples : vrai ragdoll physique sur une copie du corps (appelé par `StarterPlayerScripts.Finishers`) |
 | `blender/skins_simples/` + `docs/skins_simples/` | `ReplicatedStorage.SkinsSA` | Skins simples du Sheriff (textures PBR sur le RGX) : contrat, marche à suivre, un dossier par skin |
 | `blender/skins_basiques/` + `docs/skins_basiques/` | `ReplicatedStorage.SheriffMesh_<Id>` | Les 5 skins de base du Sheriff (Service, Frontier, Marshal, Ironclad, Tactical) : un vrai modèle par skin, profil « Basique » commun |
+| `src/ReplicatedStorage/LobbyCommun.lua` | `ReplicatedStorage.LobbyCommun` | Catalogue du LOBBY lu par serveur ET client : raretés, caisses et chances, passe 50 paliers, 10 jours de connexion, produits Robux (`PRODUITS`, `ID_PRODUITS`), rangs du classé, Noël (`NOEL.FIN`, `NOEL.LIMITE`) |
+| `src/ServerScriptService/Economie.lua` | `ServerScriptService.Economie` | Sauvegarde à verrou de session, pièces, passe, caisses, limite des 100 Hollyquill, reçus Robux, pays restreints |
+| `src/ServerScriptService/Classe.lua` | `ServerScriptService.Classe` | Mode classé (duels 1 contre 1, file MemoryStore, RP) |
+| `src/ServerScriptService/LobbyMonde.lua` | `ServerScriptService.LobbyMonde` | Pose le lobby où l'on marche (`ServerStorage.MapLobby`), zones, portails |
+| `src/StarterPlayerScripts/ClientLobby*` | `StarterPlayerScripts.ClientLobby` (+ modules) | Menus du lobby : HUD, Inventaire, Passe, Caisses, Ouverture, Boutique, Connexion, Classements, Classe, Zones, Monde |
 | `blender/*.py` | — | Scripts qui modélisent armes, bras, maps (voir §8) |
 
 Notions clés :
@@ -125,6 +130,18 @@ Notions clés :
    - **images au vote** : champ `image` des CARTES (vue aérienne en plongée, même cadrage : caméra au centre + (0,38 ; 0,86 ; 0,70) × demi, visée centre − 0,08 × demi en Y, FOV 50, lumière de la map via l'action admin `lumiereCarte`) ; TOYBOX, PORT CARGO et GRIDLOCK ont la leur ;
    - **FINI le 12-10 au soir** (le user a approuvé le dossier `Documents\SixShots` pour les envois) : les 2 FBX + 8 textures du bundle, les 21 sons, les 3 FBX de maps + textures sont envoyés et installés dans Studio (`SheriffMesh_Hollyquill` / `KnifeMesh_Hollyquill` dans ReplicatedStorage, `MapSandbar` / `MapVertex` / `MapSnowglobe` dans ServerStorage) ; tous les IDs sont dans le code (et la liste complète dans `SixShots_fichiers_prives/ids_noel.txt`). Images au vote des 3 nouvelles maps faites (même cadrage). Testé en Play : 6 maps construites, bots qui circulent sur chacune, les 21 sons chargent, sortie / tir / recharge (piquants dressés) / inspection / couteau / finisher du Hollyquill OK ;
    - **demandes du user (12-10 au soir)** : (1) **GRIDLOCK n'est plus forcée au vote** (`CONFIG.CARTE_TEST = nil`) ; (2) **sélection admin des maps** : pendant le vote, une rangée de boutons (une par map jouable, attribut `CartesAdmin` de ReplicatedStorage) apparaît au-dessus du vote pour les admins seulement ; un clic = action admin `choisirCarte` : la partie démarre tout de suite sur cette map ; (3) **HOLLYQUILL offert à tous pour l'instant** : champ `gratuit = true` (remplace `exclusif`) = possédé d'office par chaque joueur, bouton EQUIP direct, achat impossible. Le prix et l'obtention restent à décider par le user.
+
+19. **12-11 : LE LOBBY** (mission `prompt_agent_lobby.md`, journal `SixShots_fichiers_prives/journal_mission_lobby.md`, docs `docs/lobby/`, commits b3fd98e → 00aef8a) :
+   - **lobby où l'on marche** (modèle Blender `blender/lobby/monde`, `ServerStorage.MapLobby`) : panneaux en anglais simple, zones INVENTORY / SETTINGS / BATTLE PASS / CRATES / PLAY (normal) / RANKED / LEADERBOARDS / SHOP / DAILY REWARDS. Hors match, ArenaMenu ne fait plus que le vote (pour ceux qui ont choisi de jouer), les réglages (attribut local `DemandeReglages`) et la pause ;
+   - **même DataStore** que avant (sauvegarde à verrou de session dans `Economie`). Migration `E.migrer` : rien n'est perdu ; un ancien niveau au-dessus de 50 donne le palier 50 (récompenses à réclamer) ;
+   - **économie** (`docs/lobby/ECONOMIE.md`) : pièces seulement en jouant (présence d'au moins 90 s, place, bonus du jour), jamais farmables ; niveau = palier du passe ;
+   - **5 caisses** (`LobbyCommun.CAISSES`) : STARTER 250, OUTLAW 800, BOUNTY 2 000, LEGEND VAULT 5 000 + CHRISTMAS CRATE 1 500. Chances affichées avant tout achat ; caisses payantes refusées dans les pays où c'est interdit (PolicyService, refus par défaut tant qu'il n'a pas répondu) ; doublons convertis en pièces ;
+   - **HOLLYQUILL** : plus `gratuit`, seulement dans la CHRISTMAS CRATE, **100 exemplaires numérotés dans tout le jeu** (compteur partagé en UpdateAsync, jamais un 101e), « CHRISTMAS 2026 #N / 100 ». Fin réglable : `LobbyCommun.NOEL.FIN` ;
+   - **Robux** : `LobbyCommun.PRODUITS` (15 produits + game pass 2X COINS). `ID_PRODUITS` à remplir quand les produits sont créés. Un reçu n'est accordé qu'une fois écrit (jamais payé sans recevoir, jamais deux fois) ;
+   - **classé** : duels 1 contre 1 entre vrais joueurs (premier à 7 kills, pas de bots), rangs nommés, RP gagnés ET perdus, stats à part. Matchmaking et téléportation testables seulement sur un serveur publié ;
+   - **classements** normal + classé (kills, meilleure série, victoires, meilleure suite de victoires) + RP, avec sa propre place ;
+   - **tests Studio** : action `Test` de `ArenaRemotes.Lobby` (pièces, palier, jour, caisse, recu, limiteTest, forcer…), attributs `ServerStorage.TestAncien` / `TestClassements` / `TestClasse` (à ne pas laisser) ;
+   - **vieux camos RGX** (Tan, Arctic, Carbon, Heritage, Gold, Cyber, Void) : ils avaient tous la même texture en match ; ils ont reçu leurs propres cartes PBR (chaîne des skins simples).
 
 L'historique complet est dans `git log` (plus de 200 commits). La mémoire détaillée de Claude (plus de 100 Ko, commit par commit) existe côté Claude : demande au user ou à Claude de t'en extraire un passage précis si tu en as besoin.
 
