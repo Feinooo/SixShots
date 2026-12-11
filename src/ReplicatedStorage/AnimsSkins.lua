@@ -1662,12 +1662,24 @@ end
 -- son de kill des skins de base (appelé par jouerSonKill de ClientJeu), rang = place du kill dans la série de la
 -- partie : Basique_Kill_1..5 sur la piste commune des kills (un nouveau kill coupe proprement le précédent) ; au-delà
 -- de 5, le 5e un peu plus aigu à chaque kill et chaque palier de 5 repart à la hauteur d'origine (comme le RGX)
+-- (2026-12-11, le user : « les kills du sheriff de 1 à 4, que ça monte en intensité ») : la montée des fichiers
+-- (~1 dB de 1 à 5) ne s'entendait pas -> chaque palier joue plus FORT et un peu plus AIGU (ClientJeu ajoute en plus
+-- une note qui monte et une petite secousse à partir du 2e)
+local MONTEE_KILL_BASIQUE = {
+	{ vol = 0.85, vit = 1.00 },
+	{ vol = 1.10, vit = 1.04 },
+	{ vol = 1.40, vit = 1.08 },
+	{ vol = 1.75, vit = 1.13 },
+	{ vol = 1.85, vit = 1.00 }, -- le 5e (le final) : son propre fichier, plus grave, au moins aussi fort que le 4e
+}
 function M.killBasique(volume, rang)
 	local s = SONS_BASIQUE.kill
 	local n = math.max(1, math.floor(tonumber(rang) or 1))
 	local e = s.serie and s.serie[math.min(n, #s.serie)]
 	if e and e.id ~= "" then
-		jouerPisteRGX(INFO_KILLS, "killBanner", e.id, e.volume * (volume or 0.8), vitesseKillRGX(n), 2.5, false)
+		local m = MONTEE_KILL_BASIQUE[math.min(n, #MONTEE_KILL_BASIQUE)]
+		local vit = (n <= 5) and m.vit or vitesseKillRGX(n)
+		jouerPisteRGX(INFO_KILLS, "killBanner", e.id, e.volume * m.vol * (volume or 0.8), vit, 2.5, false)
 		return true
 	end
 	if s.id == "" then return false end

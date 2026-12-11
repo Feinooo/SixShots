@@ -1079,7 +1079,14 @@ local function jouerSonKill(auSheriff, auCouteau)
 	if basique and animsSkins and animsSkins.killBasique then
 		local ok, joue = pcall(animsSkins.killBasique, REG.volEffets, S.serieKillsRGX)
 		if ok and joue then
-			if S.serieKillsRGX >= 5 then S.secousse = math.max(S.secousse or 0, 0.65) end
+			local k = S.serieKillsRGX
+			if k >= 5 then S.secousse = math.max(S.secousse or 0, 0.65) end
+			-- (2026-12-11, le user : « de 1 à 4, que ça monte en intensité ») : à partir du 2e, une note de plus en
+			-- plus aiguë et forte par-dessus + une secousse qui grandit
+			if k >= 2 and k <= 4 then
+				jouerNote(0.85 + 0.17 * k, 0.30 + 0.10 * k, 0.30 + 0.05 * k)
+				S.secousse = math.max(S.secousse or 0, 0.15 * (k - 1))
+			end
 			return true
 		end
 	end
@@ -6899,7 +6906,38 @@ local GESTES = {
 	-- 2026-12-09 (« plus rapide, sensation de FPS compétitif ») : la MÊME piste rejouée 1,4x plus vite (vitessePiste,
 	-- sons compris) : lancé 0,18 s, rattrapé 0,57 s, calé ~0,85 s. On peut frapper dès 0,16 s. T pendant le vol :
 	-- l'inspection part à 0,75 s (inspectApres, en s).
+	-- (2026-12-11, le user : « la sortie du couteau j'aime pas trop, trouve autre chose d'unique ») : NOTRE sortie,
+	-- « le retournement » : la main monte du bas à droite couteau en PRISE INVERSÉE (lame vers le bas) en le faisant
+	-- rouler dans les doigts (shing), marque un temps, puis un coup de poignet sec le RETOURNE en prise normale
+	-- (souffle), il claque en main (clac), la main encaisse le poids et se pose. 0,85 s ; on peut frapper dès 0,16 s.
+	-- (l'ancienne, le lancer en l'air, reste plus bas sous le nom sortieCouteauVol)
 	sortieCouteau = {
+		duree = 0.85, bloque = 0.16, coupable = true, brasSuit = true, inspectApres = 0.6,
+		brasFin = { 0.55, 0.85 },
+		roules = { { debut = 0.04, fin = 0.30, tours = 1 } },
+		sons = {
+			{ 0.04, "sortieShing" }, { 0.12, "sortieShingQueue" },
+			{ 0.32, "coupSwish", 0.8, 1.15 },
+			{ 0.43, "sortieClac" }, { 0.45, "sortieTup" }, { 0.58, "sortieClic", 0.9, 1.05 },
+		},
+		droite = { -- la main seule (le couteau pivote dans la paume : flip)
+			{ 0.00, 0.40, -1.20, 0.20, 0.25, 0.10, 0.25, "vif" },    -- caché sous le bas droit
+			{ 0.24, 0.12, -0.30, 0.05, 0.12, 0.05, 0.12 },           -- monte en roulant le couteau dans les doigts
+			{ 0.36, 0.06, -0.16, 0.02, 0.08, 0.03, 0.10, "vif" },    -- un temps, lame vers le bas
+			{ 0.50, -0.04, 0.04, 0.00, -0.06, -0.03, -0.06, "vif" }, -- coup de poignet qui retourne le couteau
+			{ 0.64, 0.00, -0.035, 0.02, -0.04, 0.00, 0.03, "tenu" }, -- il claque en main, la main encaisse
+			{ 0.82, 0, 0.01, 0, 0.01, 0, -0.01 },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+		flip = { { 0.00, -1.2 }, { 0.36, -1.2 }, { 0.50, 0.22 }, { 0.62, -0.05 }, { 0.76, 0 } }, -- pointe en haut à gauche -> rabattue
+		gauche = { -- le bras gauche entre par le bas à gauche au moment du retournement
+			{ 0.00, -0.63, -2.16, 0, 0.25, 0, 0.30 },
+			{ 0.40, -0.63, -2.16, 0, 0.25, 0, 0.30, "vif" },
+			{ 0.62, 0, 0, 0, 0, 0, 0 },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+	},
+	sortieCouteauVol = {
 		duree = 1.56 / 1.4, vitessePiste = 1.4, bloque = 0.16, coupable = true, brasSuit = true, inspectApres = 0.75,
 		-- (2026-12-09, le user : « je ne veux plus voir le bras revenir artificiellement à sa position ») : l'avant-bras
 		-- quitte la main et rejoint sa place PENDANT que la main rattrape et cale le couteau (rattrapé à 51 %, calé à
@@ -6950,15 +6988,36 @@ local GESTES = {
 	-- SORTIE DU SHERIFF, copiée du clip Medal du user (Arène des revolvers, 2026-12-04, 60 i/s) : la main monte du
 	-- bas à droite, le gun crosse en l'air / canon vers le bas, il TOURNE AUTOUR DE LA MAIN vers l'avant (tour autour
 	-- du doigt), passe couché canon vers la gauche, puis pivote d'un coup en joue. ~0,35 s visibles, comme le clip.
+	-- (2026-12-11, le user : « j'aime bien mais il manque un truc, plus naturel ») : le MÊME tour aux mêmes instants
+	-- (moments x 0,55/0,70 : la montée et le tour durent toujours 0,34 s, on tire toujours dès 0,4 s), puis 0,15 s de
+	-- plus pour le POIDS : le gun tombe dans la paume, le nez pique un peu, la main remonte et se pose. La main gauche
+	-- accompagne (elle se replie pendant le tour, revient se placer au calage) et la caméra suit l'épaule (camera).
 	sortieSheriff = {
-		duree = 0.55, bloque = 0.4, cale = 0.6, chien = 0.7,
-		tour = { debut = 0.0, fin = 0.62, tours = 0.55 }, -- crosse en l'air au départ, couché à l'envers canon à gauche, puis en joue
+		duree = 0.70, bloque = 0.4, cale = 0.471, chien = 0.55,
+		tour = { debut = 0.0, fin = 0.487, tours = 0.55 }, -- crosse en l'air au départ, couché à l'envers canon à gauche, puis en joue
 		droite = {
-			{ 0.00, 0.55, -1.55, 0.35, 0.30, 0.35, 0.25, "vif" },   -- caché sous le bas droit de l'écran
-			{ 0.22, 0.28, -0.48, 0.10, 0.12, 0.70, 0.15 },          -- monte en bas à droite, le gun roule vers l'avant
-			{ 0.45, -0.05, -0.14, 0.00, 0.00, 1.15, 0.10 },         -- couché, canon vers la gauche
-			{ 0.66, 0.02, -0.02, 0.00, -0.04, 0.05, -0.04, "vif" }, -- pivote en joue
-			{ 0.82, 0, 0.01, 0, 0.02, 0, 0.01 },
+			{ 0.000, 0.55, -1.55, 0.35, 0.30, 0.35, 0.25, "vif" },   -- caché sous le bas droit de l'écran
+			{ 0.173, 0.28, -0.48, 0.10, 0.12, 0.70, 0.15 },          -- monte en bas à droite, le gun roule vers l'avant
+			{ 0.354, -0.05, -0.14, 0.00, 0.00, 1.15, 0.10 },         -- couché, canon vers la gauche
+			{ 0.519, 0.02, -0.02, 0.00, -0.04, 0.05, -0.04, "vif" }, -- pivote en joue
+			{ 0.610, 0.01, -0.05, 0.03, -0.08, 0.015, 0.025, "tenu" }, -- le poids : le gun s'enfonce dans la paume, le nez pique
+			{ 0.760, 0.00, 0.012, -0.008, 0.022, 0.00, -0.008, "tenu" }, -- la main remonte, dépasse à peine
+			{ 0.880, 0, -0.003, 0, -0.005, 0, 0 },
+			{ 1.000, 0, 0, 0, 0, 0, 0 },
+		},
+		gauche = { -- la main gauche se replie pendant le tour puis revient se placer quand le gun claque en main
+			{ 0.00, -0.10, -0.30, 0.05, -0.12, 0, 0.12 },
+			{ 0.30, -0.06, -0.20, 0.03, -0.08, 0, 0.08 },
+			{ 0.52, 0.03, 0.03, -0.02, 0.04, 0, -0.03, "tenu" },
+			{ 0.75, 0, -0.01, 0, -0.01, 0, 0.01 },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+		camera = { -- (tangage, lacet, roulis en radians) l'épaule tire la vue vers le gun, puis la vue encaisse le calage
+			{ 0.00, 0, 0, 0, 0, 0, 0 },
+			{ 0.17, 0, 0, 0, -0.006, -0.004, -0.012 },
+			{ 0.40, 0, 0, 0, 0.004, 0.002, 0.006 },
+			{ 0.56, 0, 0, 0, -0.011, 0, 0.002, "vif" },
+			{ 0.76, 0, 0, 0, 0.003, 0, -0.002, "tenu" },
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
@@ -7643,6 +7702,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		-- coup de recul du kill : la caméra claque vers le haut et tourne un peu sur le côté
 		local coupKill = CFrame.Angles(0.03 * kick, 0, 0.022 * kick * S.killCote)
 		camera.CFrame = CFrame.new(pos) * CFrame.Angles(0, S.yaw, 0) * CFrame.Angles(S.pitch, 0, 0) * secousse * inclinaison * penche * coupKill
+			* ((S.geste and S.cameraGeste) or CFrame.new()) -- (2026-12-11) la caméra suit le geste (sortie du Sheriff)
 	elseif S.mort and UI.mort.Visible then
 		cameraSpectateur(dt)
 	end
@@ -7788,9 +7848,11 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	local pisteD, pisteG = CFrame.new(), CFrame.new()
 	local pisteArme -- place du couteau quand une piste relevée le fait voler hors de la main (sortie du couteau)
 	local tourArme -- rotation de l'arme dans la main (tour autour du doigt, couteau roulé dans les doigts)
+	S.flipArme = nil -- (2026-12-11) angle du couteau qui pivote dans la paume, dans le plan de l'écran (voir def.flip)
 	local spinGeste = 0
 	local DOIGT = Vector3.new(0, 0.24, -0.33) -- doigt sur la détente du Sheriff (axe du tour)
 	local g = S.geste
+	S.cameraGeste = nil
 	-- (2026-12-09) inspection du couteau demandée pendant sa sortie : elle part dès que le couteau est calé
 	if g and g.inspectApres and t >= g.inspectApres and S.vue and not S.vue.vol then
 		g.inspectApres = nil
@@ -7828,6 +7890,8 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 				pisteD = pisteD * CFrame.Angles(math.sin(t * 7.3) * 0.012 * f, math.sin(t * 5.1) * 0.014 * f, math.sin(t * 6.2) * 0.01 * f)
 			end
 			if def.gauche then pisteG = CFrame.new():Lerp(poseCles(def.gauche, pG), poids) end
+			-- (2026-12-11) la caméra suit le geste (rotation seule, appliquée à la caméra à l'image suivante)
+			if def.camera then S.cameraGeste = CFrame.new():Lerp(poseCles(def.camera, pG), poids) end
 			-- tour autour du doigt : part vite puis ralentit (frottement) et finit pile droit
 			if def.tour and pG > def.tour.debut and pG < def.tour.fin then
 				local u = (pG - def.tour.debut) / (def.tour.fin - def.tour.debut)
@@ -7841,6 +7905,9 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 					tourArme = CFrame.fromAxisAngle(COUTEAU_DIR.Unit, math.pi * 2 * r.tours * (u * u * (3 - 2 * u)) * poids)
 				end
 			end
+			-- (2026-12-11) RETOURNEMENT : le couteau pivote DANS la paume (dans le plan de sa lame), la main et le bras
+			-- restent naturels ; flip = angle (rad) au fil du geste, 0 = prise normale
+			if def.flip then S.flipArme = valeurCles(def.flip, pG) * poids end
 			if def.barillet and pG > def.barillet.debut then
 				local u = math.clamp((pG - def.barillet.debut) / (def.barillet.fin - def.barillet.debut), 0, 1)
 				spinGeste = (1 - (1 - u) ^ 2) * math.pi * 2 * def.barillet.tours
@@ -8230,6 +8297,8 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	end
 	vue.dernierW = W
 	if tourArme then W = W * tourArme end
+	-- (+ = sens inverse des aiguilles d'une montre à l'écran, autour de l'origine de l'arme)
+	if S.flipArme and S.flipArme ~= 0 then W = W * CFrame.fromAxisAngle(W:VectorToObjectSpace(Vector3.zAxis), S.flipArme) end
 	if tour then W = W * tour end
 	local cf = camCF * W
 
