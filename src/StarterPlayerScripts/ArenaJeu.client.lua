@@ -5080,6 +5080,8 @@ local function couteau()
 	if t - S.dernierCouteau > 1.2 then S.numCoup = 0 end
 	S.dernierCouteau = t
 	S.coupDepart = S.coupDebut and S.coupActuel or nil -- l'ancien coup n'était pas fini : on part de sa pose
+	-- (2026-12-11) il coupe la coupe du finisher (bras sans vrille) : ce coup garde le bras sans vrille (voir COUP DE COUTEAU)
+	S.coupStable = ((S.coupDepart and S.coupDepart.stable) or 0) > 0
 	S.coupDebut = t
 	S.coupGel = nil
 	S.inspectDebut = nil
@@ -6235,6 +6237,7 @@ task.spawn(function()
 			if (S.dernierCouteau or 0) > recu or gesteBloque() then return end
 			local t = os.clock()
 			S.coupDepart = S.coupDebut and S.coupActuel or nil
+			S.coupStable = ((S.coupDepart and S.coupDepart.stable) or 0) > 0
 			S.coupDebut = t
 			S.coupGel = nil
 			S.inspectDebut = nil
@@ -7193,7 +7196,10 @@ local GESTES = {
 			table.insert(piste, { t = tau, arme = cf, main = cf })
 		end
 		-- (decalY : moments où le décalage en hauteur vers la taille de la victime arrive puis repart, voir S.coupDecalY)
-		return { duree = 0.80, piste = piste, fondu = 0.09, brasFin = { 0.56, 0.76 }, decalY = { 0.04, 0.12, 0.42, 0.70 } }
+		-- (2026-12-11) entreeBas : si la main est à droite quand la coupe part (kill au coup 2), elle passe sous l'écran
+		-- au lieu de le traverser ; brasStable : le bras ne vrille pas (voir le bloc COUP DE COUTEAU et cadreBras)
+		return { duree = 0.80, piste = piste, fondu = 0.09, brasFin = { 0.56, 0.76 }, decalY = { 0.04, 0.12, 0.42, 0.70 },
+			entreeBas = { seuilX = 1.0, y = -4.2, t1 = 0.045, t2 = 0.075, fin = 0.14 }, brasStable = true }
 	end)(),
 	attenteCouteauRoule = {
 		duree = 1.2, bloque = 0, annulable = true,
@@ -7485,7 +7491,8 @@ end
 -- l'avant-bras part en diagonale raide vers le bas à droite (DIR_BRAS_COUP), comme dans KILLSTREAK
 -- poidsRigide (facultatif, 0..1) : à 1, tout le bras (poing compris) tourne AVEC l'arme, comme s'il la tenait
 -- vraiment (le coude suit l'orientation de la main) ; sert pendant l'inspection du Sheriff
-local function cadreBras(F, piece, poidsCoup, poidsRigide)
+-- hautStable (facultatif, 0..1) : le bras ne vrille plus avec le poignet (coupe du finisher du couteau, voir plus bas)
+local function cadreBras(F, piece, poidsCoup, poidsRigide, hautStable)
 	local b = piece.bras
 	if not b then return F * piece.o end
 	local main = F * b.grip
@@ -7558,6 +7565,19 @@ local function cadreBras(F, piece, poidsCoup, poidsRigide)
 	if dir.Magnitude < 0.3 then return F * piece.o end
 	dir = dir.Unit
 	local haut = (F.Rotation * b.refRot:Inverse()) * Vector3.yAxis
+	-- (2026-12-11) hautStable : pendant la coupe du finisher (lame à plat), le haut de la main est presque dans l'axe
+	-- de l'avant-bras, et le bras tournait sur lui-même de 60 à 75° d'une image à l'autre (bug vu par le user au 2e coup
+	-- de couteau, celui qui tue). On prend le haut du bras AU REPOS, juste incliné vers sa direction actuelle (rotation
+	-- la plus courte, sans torsion) : il ne peut jamais être dans l'axe du bras, et au repos c'est le même.
+	if hautStable and hautStable > 0 then
+		local d0 = b.versCoude.Unit
+		local axe = d0:Cross(dir)
+		local s = axe.Magnitude
+		local hs = Vector3.yAxis
+		if s > 1e-4 then hs = CFrame.fromAxisAngle(axe / s, math.atan2(s, d0:Dot(dir))) * Vector3.yAxis end
+		haut = haut:Lerp(hs, hautStable)
+		haut = haut.Magnitude > 1e-3 and haut.Unit or hs
+	end
 	if math.abs(dir:Dot(haut)) > 0.95 then haut = Vector3.yAxis end
 	return CFrame.lookAt(main, main - dir, haut) * piece.loc
 end
@@ -8167,6 +8187,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	-- COUP DE COUTEAU (si ça touche, le geste se fige 40 ms : la lame « mord »)
 	local coup, coupGauche = CFrame.new(), CFrame.new()
 	local poidsBrasCoup = 0 -- 0 = coude fixe (repos), 1 = bras en diagonale qui suit la main (coup)
+	local hautStableCoup = 0 -- 1 = le bras ne vrille pas avec le poignet (coupe du finisher, voir cadreBras)
 	if S.coupDebut and vue.type == "Knife" then
 		local tc = t - S.coupDebut
 		if S.coupGel then
@@ -8227,18 +8248,48 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			else
 				poidsBrasCoup = math.clamp(p / 0.12, 0, 1) * math.clamp((1 - p) / 0.15, 0, 1)
 			end
+			-- (2026-12-11) bras « sans vrille » pendant la coupe du finisher ET pendant un coup qui l'interrompt (S.coupStable,
+			-- sinon il revrille d'un coup au clic) ; il rejoint le bras normal à la fin, quand la main est revenue au repos
+			if defCoup.brasStable or S.coupStable then
+				local d = defCoup.duree or DUREE_COUP
+				hautStableCoup = 1 - doux(seg(tc, d - 0.16, d))
+			end
 			-- coup relancé avant la fin du précédent : fondu (0,1 s par défaut) depuis la pose où on en était
 			if S.coupDepart then
 				local a = math.clamp(tc / (defCoup.fondu or 0.1), 0, 1)
+				-- (2026-12-11, bug vu par le user : « au 2e clic de couteau mon bras part en couilles ») le 2e coup tue et la
+				-- coupe du finisher part alors que la main est encore à DROITE (fin du coup 2) : le fondu lui faisait
+				-- traverser tout le bas de l'écran en 0,09 s et le bras vrillait. Maintenant (entreeBas) la main finit de
+				-- sortir par le bas, passe cachée sous l'écran et remonte à gauche, là où la coupe commence. Moments t1
+				-- (sortie) / t2 (traversée) / fin (remontée), hauteur y sous l'écran, seulement si la main est à droite.
+				local eb = defCoup.entreeBas
+				local parDessous = eb and S.coupDepart.d.X > eb.seuilX
+				if parDessous then a = math.clamp(tc / eb.fin, 0, 1) end
 				if a >= 1 then
 					S.coupDepart = nil
 				else
-					coup = S.coupDepart.d:Lerp(coup, a)
+					if parDessous then
+						local dep = S.coupDepart.d
+						local rejoint = (lirePiste(defCoup.piste, eb.fin))
+						local sousDroite = CFrame.new(dep.X, eb.y, dep.Z) * dep.Rotation
+						local sousGauche = CFrame.new(rejoint.X, eb.y, rejoint.Z) * rejoint.Rotation
+						if tc < eb.t1 then
+							coup = dep:Lerp(sousDroite, doux(tc / eb.t1))
+						elseif tc < eb.t2 then
+							coup = sousDroite:Lerp(sousGauche, doux((tc - eb.t1) / (eb.t2 - eb.t1)))
+						else
+							coup = sousGauche:Lerp(coup, doux((tc - eb.t2) / (eb.fin - eb.t2)))
+						end
+					else
+						coup = S.coupDepart.d:Lerp(coup, a)
+					end
 					coupGauche = S.coupDepart.g:Lerp(coupGauche, a)
 					poidsBrasCoup = S.coupDepart.poids + (poidsBrasCoup - S.coupDepart.poids) * a
+					local s0 = S.coupDepart.stable or 0
+					hautStableCoup = s0 + (hautStableCoup - s0) * a
 				end
 			end
-			S.coupActuel = { d = coup, g = coupGauche, poids = poidsBrasCoup }
+			S.coupActuel = { d = coup, g = coupGauche, poids = poidsBrasCoup, stable = hautStableCoup }
 		else
 			S.coupDebut = nil
 			S.coupActuel, S.coupDepart = nil, nil
@@ -8508,7 +8559,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	for _, piece in ipairs(vue.parts) do
 		local rel
 		if piece.role == "droite" then
-			rel = cadreBras(R, piece, coudeCoup, poidsMainArme)
+			rel = cadreBras(R, piece, coudeCoup, poidsMainArme, hautStableCoup)
 		elseif piece.role == "gauche" then
 			rel = cadreBras(G, piece)
 		else
