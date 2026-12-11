@@ -1,0 +1,44 @@
+{
+  "id": "CandyCane",
+  "nom": "Candy Cane",
+  "prix": 4000,
+  "niveau": 1,
+  "corps": [240, 235, 226],
+  "matCorps": "SmoothPlastic",
+  "crosse": [22, 112, 60],
+  "matCrosse": "SmoothPlastic",
+  "detail": [186, 192, 202],
+  "accent": [36, 206, 116],
+  "finisher": "Ragdoll",
+  "textures": "CandyCane",
+  "verre": [214, 200, 196],
+  "transVerre": 0.62,
+  "couteau": {
+    "garde": [206, 20, 42],
+    "matGarde": "SmoothPlastic",
+    "refletGarde": 0.15,
+    "manche": [236, 230, 220],
+    "matManche": "SmoothPlastic",
+    "stries": [186, 12, 34],
+    "matStries": "SmoothPlastic",
+    "plaquettes": [20, 118, 62],
+    "matPlaquettes": "SmoothPlastic",
+    "vis": [186, 192, 202],
+    "matVis": "Metal"
+  },
+  "sa_arme": {
+    "couleur": "CandyCane_Couleur.png",
+    "metal": "CandyCane_Metal.png",
+    "rugosite": "CandyCane_Rugosite.png",
+    "normale": "CandyCane_Normale.png",
+    "emissif": null,
+    "emissifForce": 0,
+    "emissifTeinte": [36, 206, 116]
+  },
+  "sa_lame": {
+    "couleur": "CandyCane_Lame_Couleur.png",
+    "metal": "CandyCane_Lame_Metal.png",
+    "rugosite": "CandyCane_Lame_Rugosite.png",
+    "normale": "CandyCane_Lame_Normale.png"
+  }
+}

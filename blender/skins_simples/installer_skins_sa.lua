@@ -23,6 +23,15 @@ local CARTES = {
 			emissif = 140659659382449, force = 1.6, teinte = Color3.fromRGB(230, 62, 12) },
 		Lame = { couleur = 137633707659925, metal = 137458090398124, rugo = 106246660813426, normale = 99527423960188 },
 	},
+	CandyCane = {
+		Arme = { couleur = 109219060453453, metal = 78082561451931, rugo = 100323580271359, normale = 123218890298712 },
+		Lame = { couleur = 95981821090134, metal = 87800575025007, rugo = 108764220461793, normale = 86186312553173 },
+	},
+	Frostbite = {
+		Arme = { couleur = 75659466026749, metal = 78534894410813, rugo = 126272841389854, normale = 102283502954980,
+			emissif = 114886752249022, force = 1.5, teinte = Color3.fromRGB(70, 186, 235) },
+		Lame = { couleur = 77471469450660, metal = 133270603663242, rugo = 78486527982888, normale = 125517307465620 },
+	},
 }
 
 local RS = game:GetService("ReplicatedStorage")

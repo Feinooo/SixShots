@@ -1,0 +1,44 @@
+{
+  "id": "Frostbite",
+  "nom": "Frostbite",
+  "prix": 9500,
+  "niveau": 1,
+  "corps": [84, 146, 206],
+  "matCorps": "Metal",
+  "crosse": [26, 72, 130],
+  "matCrosse": "Ice",
+  "detail": [172, 196, 224],
+  "accent": [64, 178, 235],
+  "finisher": "Ragdoll",
+  "textures": "Frostbite",
+  "verre": [120, 170, 205],
+  "transVerre": 0.62,
+  "couteau": {
+    "garde": [172, 196, 224],
+    "matGarde": "Metal",
+    "refletGarde": 0.12,
+    "manche": [30, 76, 132],
+    "matManche": "Ice",
+    "stries": [204, 224, 240],
+    "matStries": "Ice",
+    "plaquettes": [86, 176, 226],
+    "matPlaquettes": "Glass",
+    "vis": [184, 204, 224],
+    "matVis": "Metal"
+  },
+  "sa_arme": {
+    "couleur": "Frostbite_Couleur.png",
+    "metal": "Frostbite_Metal.png",
+    "rugosite": "Frostbite_Rugosite.png",
+    "normale": "Frostbite_Normale.png",
+    "emissif": "Frostbite_Emissif.png",
+    "emissifForce": 1.5,
+    "emissifTeinte": [70, 186, 235]
+  },
+  "sa_lame": {
+    "couleur": "Frostbite_Lame_Couleur.png",
+    "metal": "Frostbite_Lame_Metal.png",
+    "rugosite": "Frostbite_Lame_Rugosite.png",
+    "normale": "Frostbite_Lame_Normale.png"
+  }
+}
