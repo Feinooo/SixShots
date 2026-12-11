@@ -198,7 +198,12 @@ local SONS = {
 	tirAdverse = { id = "rbxassetid://124764074117990", volume = 0.55, vitesse = 1, fondu = 0.22, coupe = 0.32 },
 	-- BUNDLE « HOLLYQUILL » (2026-12-10) : sons faits maison (audio/hollyquill/hollyquill_sons.py), chacun calé sur son
 	-- geste (GESTES ...Holly) ; le couteau du bundle a aussi son propre son de kill (seule exception au son commun)
-	hqkSortie = { id = "rbxassetid://81981087372927", volume = 1, fondu = 0 },          -- HQK_Sortie (0,65 s, sortieCouteauHolly)
+	hqkSortie = { id = "rbxassetid://81981087372927", volume = 1, fondu = 0 },          -- HQK_Sortie (0,65 s, sortieCouteauHollyTours)
+	-- (2026-12-11) sortie « lancer en l'air » du couteau du bundle : le même HQK_Sortie découpé en 3 morceaux, chacun
+	-- calé sur son moment du vol (souffle + shing glacé au lancer, tour en l'air, clac + grelot + tic au rattrapé)
+	hqkVolShing = { id = "rbxassetid://81981087372927", debut = 0.03, fin = 0.24, volume = 1, fondu = 0 },
+	hqkVolTour = { id = "rbxassetid://81981087372927", debut = 0.18, fin = 0.34, volume = 0.8, fondu = 0 },
+	hqkVolRattrape = { id = "rbxassetid://81981087372927", debut = 0.34, volume = 1, fondu = 0 },
 	hqkInspect = { id = "rbxassetid://121848284708505", volume = 1, fondu = 0 },         -- HQK_Inspect (1,80 s, inspectionCouteauHolly)
 	hqkAttente = { id = "rbxassetid://98470785027420", volume = 1, fondu = 0 },         -- HQK_Attente (1,20 s, attenteCouteauHolly)
 	hqkSwish1 = { id = "rbxassetid://126595844475437", volume = 1, fondu = 0 },          -- HQK_Swish_1 (coup 1, même moment que coupSwish)
@@ -7246,7 +7251,8 @@ local GESTES = {
 	-- SORTIE DU COUTEAU (0,65 s, plus rapide que celle du couteau de base) : la main monte du bas à droite, la lame sort
 	-- (shing glacé 0,12 s), le couteau fait DEUX tours dans les doigts (0,16 -> 0,36 s), il est calé d'un coup (clac +
 	-- grelot 0,38 s). On peut frapper dès 0,14 s (couteau de base : 0,16 s) ; T : l'inspection part une fois calé.
-	sortieCouteauHolly = {
+	-- (2026-12-11 : remplacée par le lancer en l'air, sortieCouteauHolly juste en dessous ; gardée ici si on y revient)
+	sortieCouteauHollyTours = {
 		duree = 0.65, bloque = 0.14, coupable = true, brasSuit = true, brasFin = { 0.55, 0.85 }, inspectApres = 0.42,
 		cale = 0.585,
 		roules = { { debut = 0.246, fin = 0.554, tours = 2 } },
@@ -7263,6 +7269,27 @@ local GESTES = {
 			{ 0.00, -0.63, -2.16, 0, 0.25, 0, 0.30 },
 			{ 0.45, -0.63, -2.16, 0, 0.25, 0, 0.30, "vif" },
 			{ 0.75, 0, 0, 0, 0, 0, 0 },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+	},
+	-- SORTIE DU COUTEAU DU BUNDLE (2026-12-11, le user : « fais valdinguer le couteau à la prise en main comme avant avec
+	-- le couteau de base, sauf que je veux cette animation pour le couteau du bundle et uniquement ») : le LANCER EN
+	-- L'AIR d'avant (même piste relevée sur son clip, même vitesse x1,4 : lancé 0,18 s, rattrapé 0,57 s, calé ~0,85 s ;
+	-- on peut frapper dès 0,16 s), avec les sons du bundle (HQK_Sortie découpé : souffle + shing glacé au lancer, tour
+	-- en l'air, clac + grelot au rattrapé) ; le grelot se balance tout seul pendant le vol (pendule d'AnimsHollyquill).
+	-- Le couteau de base garde « le retournement » (sortieCouteau).
+	sortieCouteauHolly = {
+		duree = 1.56 / 1.4, vitessePiste = 1.4, bloque = 0.16, coupable = true, brasSuit = true, inspectApres = 0.75,
+		brasFin = { 0.50, 0.78 },
+		piste = PISTE_SORTIE_COUTEAU,
+		sons = { -- { moment sur la piste (s ; x1,4 plus vite en vrai), son, volume, hauteur }
+			{ 0.200, "hqkVolShing" }, { 0.340, "hqkVolTour" },
+			{ 0.716, "hqkVolRattrape" }, { 0.787, "sortieTup" },
+		},
+		gauche = { -- le bras gauche monte du bas à gauche pendant que le couteau retombe
+			{ 0.00, -0.63, -2.16, 0, 0.25, 0, 0.30 },
+			{ 0.63, -0.63, -2.16, 0, 0.25, 0, 0.30, "vif" },
+			{ 0.76, 0, 0, 0, 0, 0, 0 },
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
