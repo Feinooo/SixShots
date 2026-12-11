@@ -389,6 +389,31 @@ local function ecouter(mdl)
 	end)
 end
 
+-- (2026-12-11) même règle que le serveur (souffleLibre) : la chaîne ne passe pas à travers un mur ou une maison
+-- (rayon au milieu des fûts et un au-dessus ; les autres barils ne bloquent pas)
+local paramsCartes = RaycastParams.new()
+paramsCartes.FilterType = Enum.RaycastFilterType.Include
+local function souffleLibre(centre, autre)
+	local cartes = workspace:FindFirstChild("ArenaCartes")
+	if not cartes then return true end
+	paramsCartes.FilterDescendantsInstances = { cartes }
+	local cible = autre.PrimaryPart.Position + Vector3.new(0, 0.4, 0)
+	for _, h in ipairs({ 0, 2.5 }) do
+		local origine, b = centre + Vector3.new(0, h, 0), cible + Vector3.new(0, h, 0)
+		for _ = 1, 6 do
+			local d = b - origine
+			if d.Magnitude < 0.1 then return true end
+			local res = workspace:Raycast(origine, d, paramsCartes)
+			if not res then return true end
+			local m = res.Instance:FindFirstAncestorOfClass("Model")
+			if not (res.Instance:GetAttribute("BarilExplosif") or (m and m:GetAttribute("BarilExplosif"))) then break end
+			if m == autre then return true end
+			origine = res.Position + d.Unit * 0.05
+		end
+	end
+	return false
+end
+
 local exploser
 local function reglage(nom)
 	local c = reglagesServeur()
@@ -419,7 +444,7 @@ exploser = function(mdl, centre, predit)
 		for _, autre in ipairs(parent:GetChildren()) do
 			if autre ~= mdl and autre:IsA("Model") and autre:GetAttribute("BarilExplosif") and not autre:GetAttribute("Explose") and not etat[autre] then
 				local pp = autre.PrimaryPart
-				if pp and (pp.Position - centre).Magnitude <= R.RAYON_CHAINE then
+				if pp and (pp.Position - centre).Magnitude <= R.RAYON_CHAINE and souffleLibre(centre, autre) then
 					task.delay(reglage("CHAINE"), function()
 						if autre.Parent and not etat[autre] and not autre:GetAttribute("Explose") then exploser(autre, nil, true) end
 					end)

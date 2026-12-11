@@ -3949,6 +3949,27 @@ end
 --  * Vraie zone de dégâts AoE sur les ennemis (zéro auto-one-shot pour le déclencheur)
 --  * son + effets joués par chaque client au bon moment (ReplicatedStorage.ExplosionBaril), réaction en chaîne,
 --    réapparition propre anti-piège après 10 s
+-- (2026-12-11) le souffle d'un baril atteint-il cet autre baril ? Non s'il y a un mur, une maison, une caisse entre
+-- les deux : un rayon au milieu des fûts et un au-dessus (un obstacle bas ne coupe pas tout) ; les autres barils ne
+-- bloquent pas (ils sautent eux aussi). Même règle chez le tireur (ReplicatedStorage.ExplosionBaril).
+local function souffleLibre(centre, autre)
+	local cible = autre.PrimaryPart.Position + Vector3.new(0, 0.4, 0)
+	for _, h in ipairs({ 0, 2.5 }) do
+		local origine, b = centre + Vector3.new(0, h, 0), cible + Vector3.new(0, h, 0)
+		for _ = 1, 6 do
+			local d = b - origine
+			if d.Magnitude < 0.1 then return true end
+			local res = workspace:Raycast(origine, d, paramsCarte)
+			if not res then return true end
+			local m = res.Instance:FindFirstAncestorOfClass("Model")
+			if not (res.Instance:GetAttribute("BarilExplosif") or (m and m:GetAttribute("BarilExplosif"))) then break end
+			if m == autre then return true end
+			origine = res.Position + d.Unit * 0.05
+		end
+	end
+	return false
+end
+
 local function exploserBaril(part, attaquant, arme, posAttaquant)
 	if not part or not part.Parent then return end
 	local mdl = part:FindFirstAncestorOfClass("Model")
@@ -4029,12 +4050,13 @@ local function exploserBaril(part, attaquant, arme, posAttaquant)
 		end
 	end
 
-	-- Réaction en chaîne sur les barils voisins (< 22 studs)
+	-- Réaction en chaîne sur les barils voisins (< 22 studs), seulement s'ils sont À DÉCOUVERT (2026-12-11, le user :
+	-- « un baril de l'autre côté de la maison explose aussi, l'explosion ne doit pas traverser les structures »)
 	if dossierParent then
 		for _, autre in ipairs(dossierParent:GetChildren()) do
 			if autre ~= mdl and autre:IsA("Model") and autre:GetAttribute("BarilExplosif") and not autre:GetAttribute("Explose") then
 				local pAutre = autre.PrimaryPart
-				if pAutre and (pAutre.Position - centre).Magnitude <= 22 then
+				if pAutre and (pAutre.Position - centre).Magnitude <= 22 and souffleLibre(centre, autre) then
 					task.delay(BAL.BARIL_CHAINE or 0.16, function()
 						exploserBaril(pAutre, attaquant, arme)
 					end)
