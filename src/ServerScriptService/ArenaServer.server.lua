@@ -2736,7 +2736,7 @@ local CARTES = {
 	-- =========================================================================
 	{
 		id = "Vertex", nom = "VERTEX", desc = "Grid arena around a sunken pit", couleur = "#FF7A26",
-		image = "rbxassetid://78642937047357", -- (2026-12-10) aperçu du vote : vue aérienne en plongée (même cadrage pour toutes les maps)
+		image = "rbxassetid://124710904085787", -- (2026-12-11) aperçu du vote refait après l'allègement (même cadrage pour toutes les maps)
 		demi = 104,
 		lumiere = {
 			surMesure = true,
@@ -2787,7 +2787,7 @@ local CARTES = {
 	-- =========================================================================
 	{
 		id = "Snowglobe", nom = "SNOWGLOBE", desc = "Christmas village square", couleur = "#E0293F",
-		image = "rbxassetid://130162785497316", -- (2026-12-10) aperçu du vote : vue aérienne en plongée (même cadrage pour toutes les maps)
+		image = "rbxassetid://116810665145942", -- (2026-12-11) aperçu du vote refait après l'allègement (même cadrage pour toutes les maps)
 		demi = 104,
 		lumiere = {
 			surMesure = true,
