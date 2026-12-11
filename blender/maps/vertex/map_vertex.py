@@ -211,12 +211,10 @@ for _sx in (-1, 1):
     bloc(*sorted((12 * _sx, 32 * _sx)), 40, 44, 4)
 
 # --- couverts du côté nord (symétriques gauche / droite) ---
+# (2026-12-11, le user : « enlève un peu plus de box et d'obstacles, on se perd ») : plus de caisses, plus de
+# murets autour des bastions ni du Gradin ; restent les murs de 8 de la poche d'apparition et les portes de la fosse
 for _sx in (-1, 1):
     bloc(*sorted((44 * _sx, 48 * _sx)), 80, D, 8)                  # murs de 8 contre l'enceinte : abritent l'arrière
-    bloc(*sorted((72 * _sx, 76 * _sx)), 44, 60, 4)                  # murets de 4 de part et d'autre de chaque bastion
-    bloc(*sorted((24 * _sx, 36 * _sx)), 64, 68, 4)                  # murets de 4 de chaque côté du Gradin
-caisse(56, 80); caisse(60, 80)                                      # caisses devant la poche d'apparition est
-caisse(-64, 64); caisse(-60, 64)                                    # caisses entre bastion et Gradin, côté ouest
 
 # --- 4 copies tournées ---
 _base = list(PIECES)

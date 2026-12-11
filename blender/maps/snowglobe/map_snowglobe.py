@@ -1245,17 +1245,19 @@ def construire_plan():
         bande_patinoire(Ctx("Centre", sym=True), ang, APO_PAT, long_cote - 3.0)
     # boules géantes aux coins de la place
     boule_geante(Ctx("Centre", sym=True), 28, 28, 3.6, "rouge")
-    boule_geante(Ctx("Centre", sym=True), -28, 28, 3.6, "or")
+    # (retiré le 2026-12-11, map allégée) boule_geante(Ctx("Centre", sym=True), -28, 28, 3.6, "or")
 
     # ------------------------------------------------------------------ LE MARCHÉ DE NOËL (4 rangées en moulinet)
     # rangée nord : x -44..16, y 36..44 ; rangée est : x 36..44, y -16..44 ; sud / ouest = rotation
-    rangee_marche("Nord", T2(0, -P_PLACE - 8, P_PLACE), ["bois", "rouge", "creme", "vert", "bois"], 0)
-    rangee_marche("Est", T2(3, P_PLACE, P_PLACE + 8), ["vert", "bois", "rouge", "creme", "bois"], 1)
+    # (2026-12-11, le user : « mets un peu moins d'obstacles ou de maisons, à 8 on se perd vite ») : 3 échoppes par
+    # rangée au lieu de 5, centrées au même endroit (la place s'ouvre, le moulinet reste)
+    rangee_marche("Nord", T2(0, -P_PLACE + 4, P_PLACE), ["rouge", "creme", "vert"], 0)
+    rangee_marche("Est", T2(3, P_PLACE, P_PLACE - 4), ["bois", "rouge", "creme"], 1)
     # guirlandes lumineuses tendues du haut du sapin aux faîtages du marché (décor en hauteur, sans collision :
     # fil fin + ampoules, toujours à plus de 13 studs du sol, ne cachent personne)
     z_faite = 8.0 + 4.0 * math.tan(math.radians(50)) + 0.5
-    for zone, bout in (("Nord", (-20.0, P_PLACE + 4)), ("Nord", (10.0, P_PLACE + 4)),
-                       ("Est", (P_PLACE + 4, 20.0)), ("Est", (P_PLACE + 4, -10.0))):
+    for zone, bout in (("Nord", (-24.0, P_PLACE + 4)), ("Nord", (-4.0, P_PLACE + 4)),
+                       ("Est", (P_PLACE + 4, 24.0)), ("Est", (P_PLACE + 4, 4.0))):
         a = math.atan2(bout[1], bout[0])
         A = (5.6 * math.cos(a), 5.6 * math.sin(a), 30.8)
         B = (bout[0], bout[1], z_faite)
@@ -1347,7 +1349,7 @@ def construire_plan():
     maison_pain_epice("NO", T2(1, -56, 54))
     no = Ctx("NO", sym=True)
     bonhomme("NO", -40.5, 66, k=1, s=1.2)
-    bonhomme("NO", -36, 77, k=1, s=1.15, echarpe="vert")
+    # (retiré le 2026-12-11, map allégée) bonhomme("NO", -36, 77, k=1, s=1.15, echarpe="vert")
     sapin_bac(no, -80, 82)
     barriere(no, -98, -86, 70, h=4.0)
     mur_neige(no, -100, -92, 92, h=4.0)                              # fort de neige en L dans le coin
@@ -1356,8 +1358,8 @@ def construire_plan():
     cadeau(no, -45.6, 93.0, 6.0, 5.6, 5.6, 4.4, "R", 12)
     cadeau(no, -46.4, 98.4, 6.0, 4.0, 3.6, 3.0, "S", -6, noeud=True)
     cadeau(no, -46, 93.0, 10.4, 3.6, 3.6, 3.0, "O", -8, noeud=True)
-    cadeau(no, -84, 40, 0, 8.0, 8.0, 5.0, "B", 0)
-    cadeau(no, -83.6, 40.4, 5.0, 4.8, 4.8, 3.6, "R", 15, noeud=True)
+    # (retiré le 2026-12-11, map allégée) cadeau(no, -84, 40, 0, 8.0, 8.0, 5.0, "B", 0)
+    # (retiré le 2026-12-11, map allégée) cadeau(no, -83.6, 40.4, 5.0, 4.8, 4.8, 3.6, "R", 15, noeud=True)
 
     # ------------------------------------------------------------------ RUELLE NORD : tas de bûches contre les maisons
     tas_buches(Ctx("Nord", sym=True), 8, 20, D - 2.0, h=5.0, prof=4.0)
@@ -1369,7 +1371,7 @@ def construire_plan():
     cadeau(ne, 48.4, 55.6, 6.0, 5.6, 5.6, 4.0, "V", -14)
     cadeau(ne, 47.6, 56.2, 10.0, 3.4, 3.4, 2.8, "C", 10, noeud=True)
     bonhomme("NE", 85, 62, k=3, s=1.0, echarpe="vert")
-    chalet("NE", 66, 64, 3)
+    # (retiré le 2026-12-11, map allégée) chalet("NE", 66, 64, 3)
     chalet("NE", 56, 94, 3)
 
     # ------------------------------------------------------------------ EST : terrasse de luge + abords
@@ -1384,16 +1386,16 @@ def construire_plan():
     barriere(est, 89.85, D + 0.6, -31.0, h=2.6, z0=8)                  # (le poteau du bout entre dans la maison)
     bonhomme("Est", 97, -21, z0=8, k=3, s=1.0)
     chalet("Est", 48, 18, 1)                                           # kiosque adossé à la rangée est
-    cadeau(est, 61, -6, 0, 8.0, 8.0, 6.0, "S", 0)
-    cadeau(est, 61.4, -6.4, 6.0, 5.4, 5.4, 4.4, "B", 18, noeud=True)
+    # (retiré le 2026-12-11, map allégée) cadeau(est, 61, -6, 0, 8.0, 8.0, 6.0, "S", 0)
+    # (retiré le 2026-12-11, map allégée) cadeau(est, 61.4, -6.4, 6.0, 5.4, 5.4, 4.4, "B", 18, noeud=True)
     cadeau(est, 70, -26, 0, 8.0, 8.0, 6.0, "C", 0)
     cadeau(est, 70, -26, 6.0, 6.0, 6.0, 5.0, "R", 14)
     cadeau(est, 70, -26, 11.0, 4.0, 4.0, 3.6, "V", -10, noeud=True)
-    chalet("Est", 75, 6, 0)
-    bonhomme("Est", 76, 32, k=3, s=1.3, echarpe="vert")
-    cadeau(est, 84, 20, 0, 8.0, 8.0, 6.0, "R", 0)
-    cadeau(est, 84.4, 19.6, 6.0, 4.6, 4.6, 3.4, "C", 20, noeud=True)
-    tas_buches(Ctx("Est", T2(1, 0, 0), sym=True), 18, 30, -62, h=4.0)
+    # (retiré le 2026-12-11, map allégée) chalet("Est", 75, 6, 0)
+    # (retiré le 2026-12-11, map allégée) bonhomme("Est", 76, 32, k=3, s=1.3, echarpe="vert")
+    # (retiré le 2026-12-11, map allégée) cadeau(est, 84, 20, 0, 8.0, 8.0, 6.0, "R", 0)
+    # (retiré le 2026-12-11, map allégée) cadeau(est, 84.4, 19.6, 6.0, 4.6, 4.6, 3.4, "C", 20, noeud=True)
+    # (retiré le 2026-12-11, map allégée) tas_buches(Ctx("Est", T2(1, 0, 0), sym=True), 18, 30, -62, h=4.0)
 
     # ------------------------------------------------------------------ ENCEINTE : maisons (nord et est ; sud et ouest = rotation)
     nord = [(-104, -76, "creme", 16, 34, "porte_rouge"), (-76, -52, "rouge", 18, 38, "porte_verte"),
