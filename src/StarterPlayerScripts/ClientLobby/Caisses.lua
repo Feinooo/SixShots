@@ -17,11 +17,14 @@
 	Pays restreint (Et.restreint()) : aucun achat, un message à la place ; OPEN FREE reste. Confirmation avant de
 	dépenser des pièces (P.confirmer).
 	L'ouverture elle-même : ctx.modules.Ouverture.jouer(res). API : M.apresOuverture(id) (appelée par Ouverture).
+	v3 (2026-12-12, LOBBY v3, agent OUVERTURE) : la caisse du héros est VIVANTE (la même caisse 3D que l'ouverture :
+	Ouverture.outils, attributs Animations / Effets des caisses v3 ; elle tombe quand on la choisit, fait un petit bond
+	de temps en temps en laissant fuir sa lumière, étoiles à ses points d'éclat, paillettes / flocons / braises selon
+	son ambiance, elle trépigne quand la souris est sur OPEN), reflet qui balaie les boutons OPEN, gros « x5 » quand
+	on en a plusieurs et OPEN ALL (5) (action OuvrirLot : Ouverture.ouvrirLot, jamais d'achat). M.ouvrirTout(id).
 ]]
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local HttpService = game:GetService("HttpService")
 
 local M = {}
 
@@ -170,7 +173,11 @@ local occupe = false        -- une ouverture part au serveur
 local U = {}                -- éléments de l'interface
 local tuiles = {}           -- [id] = vignette
 local rangees = {}          -- lignes de la liste des chances
-local apercu = nil          -- caisse 3D du héros { placer(angle), animer(t) }
+local apercu = nil          -- caisse 3D du héros { d3, fx, placer(angle)... } (animerHeros)
+local fxCache = {}          -- [id] = attribut Effets lu (Ouverture.outils.lireEffets)
+local fxSc = { nbPart = 0, fini = true } -- « scène » des effets 2D du héros (étoiles, ambiance) : effets = U.fxHeros
+local survolOpen = false    -- la souris est sur un bouton OPEN (la caisse trépigne)
+local reflets = {}          -- reflets qui balaient les boutons OPEN
 local rendu = nil           -- connexion RenderStepped (balancement)
 local jeton = 0             -- boucle du compte à rebours (une seule à la fois)
 local dernierRestants = nil -- compteur des HOLLYQUILL (épuisé : chances de Noël rechargées)
@@ -233,15 +240,6 @@ local function infoNoel()
 	return restants, limite, fin
 end
 
-local function sousNomme(d, racine, nom)
-	local a = d.Parent
-	while a and a ~= racine do
-		if a.Name == nom then return true end
-		a = a.Parent
-	end
-	return false
-end
-
 -- caisse dessinée (secours sans image ni modèle) : corps, bande, couvercle, serrure
 local function dessinCaisse(parent, couleur, props)
 	local f = S.cadre(parent, { BackgroundTransparency = 1 })
@@ -274,115 +272,34 @@ local function visuelCaisse(parent, c, props)
 end
 
 ---------------------------------------------------------------------------
--- PIÈCES ANIMÉES Anim_* (attribut JSON « Animations » du modèle :
--- [{ piece, pivot, axe (ou axe_roblox), type = "rotation", angle, moment = "secousses" | "ouverture" | "attente" }])
+-- LA CAISSE EN 3D DU HÉROS : la même que l'écran d'ouverture (Ouverture.outils : modèle, attributs Animations et
+-- Effets des caisses v3, projection pour les effets 2D). Elle tombe quand on la choisit, respire, fait un petit bond
+-- toutes les 3,6 s (le couvercle s'entrouvre, sa lumière fuit), étoiles aux points d'éclat, ambiance (paillettes,
+-- flocons, braises...), et trépigne quand la souris est sur un bouton OPEN.
 ---------------------------------------------------------------------------
-local function lireAnimations(src)
-	local brut = src:GetAttribute("Animations")
-	if type(brut) ~= "string" or brut == "" then return {} end
-	local ok, t = pcall(function() return HttpService:JSONDecode(brut) end)
-	if not ok or type(t) ~= "table" then return {} end
-	if t.piece ~= nil then t = { t } end
-	local res = {}
-	for _, a in ipairs(t) do
-		if type(a) == "table" and type(a.piece) == "string" and (a.type == nil or a.type == "rotation") then
-			local axe = a.axe or a.axe_roblox
-			local v = Vector3.yAxis
-			if type(axe) == "table" and tonumber(axe[1]) and tonumber(axe[2]) and tonumber(axe[3]) then
-				local w = Vector3.new(tonumber(axe[1]), tonumber(axe[2]), tonumber(axe[3]))
-				if w.Magnitude > 0.001 then v = w.Unit end
-			end
-			table.insert(res, { piece = a.piece, pivot = a.pivot, axe = v, angle = tonumber(a.angle) or 360,
-				moment = tostring(a.moment or "attente"), vitesse = tonumber(a.vitesse) })
-		end
-	end
-	return res
+local function outilsOuverture()
+	local O = ctx.modules.Ouverture
+	return O and O.outils or nil
 end
 
--- pièces animées d'une copie m du modèle src, pour un moment ; { parts = { {part, base} }, pivot, axe, angle, vitesse }
-local function animationsDe(src, m, moment)
-	local res = {}
-	local defs = lireAnimations(src)
-	if #defs == 0 then return res end
-	local rot = src:GetPivot().Rotation
-	for _, a in ipairs(defs) do
-		if a.moment == moment then
-			local parts, somme = {}, Vector3.zero
-			for _, d in ipairs(m:GetDescendants()) do
-				if d:IsA("BasePart") and (d.Name == a.piece or sousNomme(d, m, a.piece)) then
-					table.insert(parts, { part = d, base = d.CFrame })
-					somme += d.Position
-				end
-			end
-			if #parts > 0 then
-				local pivot = somme / #parts
-				if type(a.pivot) == "string" then
-					local mk = m:FindFirstChild(a.pivot, true)
-					if mk and mk:IsA("BasePart") then
-						pivot = mk.Position
-					elseif mk and mk:IsA("Attachment") then
-						pivot = mk.WorldPosition
-					end
-				end
-				table.insert(res, { parts = parts, pivot = pivot, axe = rot:VectorToWorldSpace(a.axe), angle = a.angle, vitesse = a.vitesse })
-			end
-		end
-	end
-	return res
+-- attribut « Effets » d'une caisse (gardé : il ne change pas pendant la partie) ; nil sans le module Ouverture
+local function effetsDe(c)
+	local outils = outilsOuverture()
+	if not outils then return nil end
+	if fxCache[c.id] then return fxCache[c.id] end
+	local ok, fx = pcall(outils.lireEffets, c)
+	if not ok then return nil end
+	-- gardé seulement quand l'attribut est là (le modèle peut arriver un peu plus tard)
+	if fx.v3 then fxCache[c.id] = fx end
+	return fx
 end
 
--- vitesse (degrés / s) d'une animation « attente »
-local function vitesseAttente(e)
-	if e.vitesse then return e.vitesse end
-	local v = math.clamp(math.abs(e.angle) / 4, 15, 120)
-	return e.angle < 0 and -v or v
-end
-
----------------------------------------------------------------------------
--- LA CAISSE EN 3D DU HÉROS
----------------------------------------------------------------------------
 local function apercuCaisse(vp, c)
-	local dossier = ReplicatedStorage:FindFirstChild("LobbyCaisses")
-	local src = dossier and dossier:FindFirstChild(idModele(c))
-	if not src then return nil end
-	local m = Instance.new("Model")
-	for _, ch in ipairs(src:GetChildren()) do
-		local ok, copie = pcall(function() return ch:Clone() end)
-		if ok and copie then copie.Parent = m end
-	end
-	local marqueurs, n = {}, 0
-	for _, d in ipairs(m:GetDescendants()) do
-		if d:IsA("LuaSourceContainer") or d:IsA("ProximityPrompt") or d:IsA("Sound") or d:IsA("ParticleEmitter")
-			or d:IsA("JointInstance") or d:IsA("WeldConstraint") then
-			d:Destroy()
-		elseif d:IsA("BasePart") then
-			d.Anchored = true
-			if string.sub(d.Name, 1, 8) == "Marqueur" then
-				d.Transparency = 1
-				marqueurs[d.Name] = d
-			elseif d.Transparency < 0.99 then
-				n += 1
-				if string.sub(d.Name, 1, 5) == "Neon_" then
-					d.Material = Enum.Material.Neon
-					d.Color = c.couleur:Lerp(BLANC, 0.25)
-				end
-			end
-		end
-	end
-	if n == 0 then
-		m:Destroy()
-		return nil
-	end
-	local anims = animationsDe(src, m, "attente")
-	local cf, taille = m:GetBoundingBox()
-	local centre = marqueurs.Marqueur_Centre and marqueurs.Marqueur_Centre.Position or cf.Position
-	local avant = Vector3.zAxis -- (l'avant des caisses regarde +Z dans Roblox)
-	if marqueurs.Marqueur_Avant then
-		local v = marqueurs.Marqueur_Avant.Position - centre
-		v = Vector3.new(v.X, 0, v.Z)
-		if v.Magnitude > 0.05 then avant = v.Unit end
-	end
-	local lateral = Vector3.yAxis:Cross(avant)
+	local outils = outilsOuverture()
+	local fx = effetsDe(c)
+	if not outils or not fx then return nil end
+	local d3 = outils.preparer(vp, c, fx)
+	if not d3 then return nil end
 	vp.Ambient = Color3.fromRGB(180, 180, 192)
 	vp.LightColor = BLANC
 	vp.LightDirection = Vector3.new(-0.4, -1, -0.6)
@@ -390,22 +307,103 @@ local function apercuCaisse(vp, c)
 	cam.FieldOfView = 30
 	cam.Parent = vp
 	vp.CurrentCamera = cam
-	m.Parent = vp
-	local d = (taille.Magnitude / 2) / math.tan(math.rad(15)) * 1.0
-	local etat = {}
+	local d = (d3.tailleB.Magnitude / 2) / math.tan(math.rad(15)) * 1.08 -- (un peu de marge : elle saute)
+	local etat = { d3 = d3, fx = fx, vp = vp, outils = outils, tau = 0, tChoix = os.clock(), tEclat = 0, tAmbiance = 0, q = {} }
 	function etat.placer(angle)
 		local a = math.rad(angle)
-		local dir = (avant * math.cos(a) + lateral * math.sin(a) + Vector3.yAxis * 0.42).Unit
-		cam.CFrame = CFrame.lookAt(centre + dir * d, centre, Vector3.yAxis)
-	end
-	function etat.animer(t)
-		for _, e in ipairs(anims) do
-			local r = CFrame.new(e.pivot) * CFrame.fromAxisAngle(e.axe, math.rad((t * vitesseAttente(e)) % 360)) * CFrame.new(-e.pivot)
-			for _, p in ipairs(e.parts) do p.part.CFrame = r * p.base end
-		end
+		local dir = (d3.avant * math.cos(a) + d3.lateral * math.sin(a) + d3.haut * 0.42).Unit
+		cam.CFrame = CFrame.lookAt(d3.centre + dir * d, d3.centre, d3.haut)
 	end
 	etat.placer(0)
+	outils.poser(d3, etat.q)
 	return etat
+end
+
+-- une étoile à un point d'éclat (cf = repère du corps ou du couvercle)
+local function etoileHeros(a, e, couleur, taille)
+	local cf = e.couvercle and a.d3.globC or a.d3.glob
+	if not cf or not U.fxHeros then return end
+	a.outils.etoile(fxSc, a.outils.projeter(a.vp, cf * e.pos, U.fxHeros), couleur, taille, 0.45)
+end
+
+-- chaque image (panneau ouvert)
+local function animerHeros(t, dt)
+	local a = apercu
+	if not a or not a.d3 then return end
+	local d3, q = a.d3, a.q
+	fxSc.fini = not estOuvert
+	a.tau += dt * (survolOpen and 2.5 or 1)
+	q.tau = a.tau
+	-- arrivée : elle tombe (0,25 s) et rebondit, un « toc » doux et des étoiles
+	local s = os.clock() - a.tChoix
+	local chute = s < 0.25 and (1 - s / 0.25) ^ 2 or 0
+	q.racine = chute > 0 and CFrame.new(d3.haut * (chute * d3.hauteur * 1.6)) or nil
+	local saut, ang, w = 0, 0, 0
+	if s >= 0.25 and s < 0.45 then saut = math.sin((s - 0.25) / 0.2 * math.pi) * 0.4 end
+	if s >= 0.25 and not a.atterri then
+		a.atterri = true
+		local id = S.SONS and S.SONS.Caisse_Choc
+		if type(id) == "string" and id ~= "" then son("Caisse_Choc", 1.05, 0.25) end
+		for i = 1, math.min(3, #d3.eclats) do etoileHeros(a, d3.eclats[i], BLANC, 30) end
+	end
+	-- petit bond régulier : le couvercle s'entrouvre et la lumière fuit
+	local cyc = (os.clock() - a.tChoix) % 3.6
+	local entrouvert = 0
+	if s > 1 and cyc < 0.42 then
+		entrouvert = math.sin(cyc / 0.42 * math.pi)
+		saut += entrouvert * 0.45
+		ang = entrouvert * 0.16
+		if cyc > 0.18 and not a.bondEclat then
+			a.bondEclat = true
+			if #d3.eclats > 0 then etoileHeros(a, d3.eclats[math.random(1, #d3.eclats)], a.fx.secondaire, 34) end
+		end
+	else
+		a.bondEclat = false
+	end
+	-- souris sur OPEN : elle trépigne d'impatience
+	if survolOpen then
+		w = 0.022 * math.sin(t * 32)
+		ang = math.max(ang, 0.06 + 0.04 * math.abs(math.sin(t * 17)))
+		entrouvert = math.max(entrouvert, 0.6)
+	end
+	q.saut, q.ang, q.w = saut, ang, w
+	a.outils.poser(d3, q)
+	-- néons qui respirent ; ceux de la fente s'allument quand le couvercle s'entrouvre
+	local respire = 0.5 + 0.5 * math.sin(t * 2.6)
+	a.outils.neons(d3, a.fx.neons:Lerp(BLANC, 0.1 + 0.25 * respire), "corps")
+	a.outils.neons(d3, a.fx.neons:Lerp(BLANC, 0.2 + 0.7 * entrouvert), "fente")
+	-- étoiles aux points d'éclat, ambiance
+	if U.fxHeros and #d3.eclats > 0 and t - a.tEclat > (survolOpen and 0.18 or 0.4) then
+		a.tEclat = t
+		etoileHeros(a, d3.eclats[math.random(1, #d3.eclats)], (math.random() < 0.5) and BLANC or a.fx.secondaire, 20 + math.random() * 10)
+	end
+	if U.fxHeros and t - a.tAmbiance > 0.3 then
+		a.tAmbiance = t
+		local p = a.outils.projeter(a.vp, d3.glob * d3.centre, U.fxHeros)
+		if p then a.outils.ambiance(fxSc, p, a.fx) end
+	end
+end
+
+-- reflet qui balaie un bouton OPEN (dans un cadre qui le découpe ; plus étroit que le bouton : rien aux coins)
+local function ajouterReflet(b)
+	local clip = S.cadre(b, { Name = "Reflet", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -10, 0.7, 0),
+		BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = b.ZIndex + 1 })
+	local bande = S.cadre(clip, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(-0.5, 0.5), Size = UDim2.fromScale(0.34, 1.6),
+		BackgroundColor3 = BLANC, BackgroundTransparency = 0.45, ZIndex = b.ZIndex + 1 })
+	local g = Instance.new("UIGradient")
+	g.Rotation = 18
+	g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.2), NumberSequenceKeypoint.new(1, 1) })
+	g.Parent = bande
+	table.insert(reflets, { bouton = b, bande = bande, decalage = #reflets * 0.35 })
+end
+
+local function animerReflets(t)
+	for _, r in ipairs(reflets) do
+		local actif = r.bouton.Visible and not r.bouton:GetAttribute("Desactive")
+		local k = ((t + r.decalage) % 2.6) / 0.6
+		r.bande.Visible = actif and k <= 1
+		if actif and k <= 1 then r.bande.Position = UDim2.fromScale(-0.3 + 1.6 * k, 0.5) end
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -583,7 +581,8 @@ local function majTuiles()
 		else
 			tu.sel.Transparency = choisi and 0 or 1
 		end
-		S.tween(tu.ech, 0.12, { Scale = choisi and 1.06 or 1 })
+		tu.choisi = choisi
+		S.tween(tu.ech, 0.22, { Scale = choisi and 1.06 or (tu.survol and 1.05 or 1) }, Enum.EasingStyle.Back)
 	end
 end
 
@@ -630,8 +629,18 @@ local function majHeros()
 	end
 	U.fin.Visible = noel
 	majFin()
-	local couleur = noel and OR or c.couleur
+	-- halo : la couleur des néons de la caisse (attribut Effets), sinon celle de la caisse (Noël : or)
+	local fx = effetsDe(c)
+	local couleur = (fx and fx.v3 and fx.neons) or (noel and OR) or c.couleur
 	for _, cercle in ipairs(U.cercles) do cercle.BackgroundColor3 = couleur end
+	-- gros « x5 » quand on en a plusieurs (il saute quand le nombre change)
+	U.compte.Visible = n >= 2
+	U.compteTexte.Text = "x" .. n
+	if U.compteDernier ~= nil and U.compteDernier ~= n and n >= 2 then
+		U.compteEch.Scale = 1.45
+		S.tween(U.compteEch, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+	end
+	U.compteDernier = n
 end
 
 local function majVisuel()
@@ -656,7 +665,7 @@ local function majVisuel()
 	end
 	-- la X2 : badge sur la caisse
 	if c.x2 then
-		badge(U.visuel, "X2", OR, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 70, 0, 6), ZIndex = 4 })
+		badge(U.visuel, "X2 LUCK", OR, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 80, 0, 6), ZIndex = 4, TextColor3 = ENCRE })
 	end
 end
 
@@ -676,6 +685,9 @@ majActions = function()
 	-- OPEN FREE (caisses gagnées : passe, connexion... marche partout, même dans les pays restreints)
 	U.bGratuit.Visible = gratuit
 	if gratuit then griser(U.bGratuit, occupe, nil) end
+	-- OPEN ALL (5) : plusieurs caisses gagnées d'un coup (au plus 5 ; OPEN FREE reste pour une seule)
+	U.bTout.Visible = n >= 2
+	if n >= 2 then griser(U.bTout, occupe, n <= 5 and ("OPEN ALL (" .. n .. ")") or "OPEN 5") end
 	-- achat en pièces (seulement s'il n'y en a pas déjà une gratuite à ouvrir)
 	local achat = charge and not gratuit and not restreint and enVente
 	U.prix.Visible = achat
@@ -711,6 +723,7 @@ majActions = function()
 	U.message.Text = msg
 	U.message.TextColor3 = coul
 	U.rangBoutons.Visible = U.bGratuit.Visible or U.bPieces.Visible or U.bRobux.Visible
+	if not U.rangBoutons.Visible then survolOpen = false end
 end
 
 local function majTout()
@@ -727,6 +740,9 @@ local function choisir(id)
 	if not C.CAISSE[id] then return end
 	local change = selection ~= id
 	selection = id
+	-- la vignette choisie « claque » (grossit puis revient)
+	local tu = tuiles[id]
+	if change and tu then tu.ech.Scale = 1.2 end
 	majTuiles()
 	majHeros()
 	if change then majVisuel() end
@@ -759,6 +775,35 @@ local function ouvrirCaisse(id, mode)
 		P.toast(type(res) == "string" and res or "Try again", false)
 	end
 	majActions()
+end
+
+-- OPEN ALL : jusqu'à 5 caisses POSSÉDÉES d'un coup (action OuvrirLot ; l'écran du lot est dans Ouverture)
+local function ouvrirTout(id)
+	local n = Et.caisses(id)
+	if occupe or n <= 0 then return end
+	if not ctx.dansLobby() then
+		P.toast("Finish your match first", false)
+		return
+	end
+	local O = ctx.modules.Ouverture
+	if n < 2 or not (O and O.ouvrirLot) then
+		ouvrirCaisse(id, "gratuite")
+		return
+	end
+	occupe = true
+	majActions()
+	local ok, msg = O.ouvrirLot(id, math.min(n, 5))
+	occupe = false
+	if ok then
+		if estOuvert then chargerCotes(id, true) end
+	else
+		P.toast(type(msg) == "string" and msg or "Try again", false)
+	end
+	majActions()
+end
+
+local function clicTout()
+	if selection then ouvrirTout(selection) end
 end
 
 local function clicGratuit()
@@ -859,11 +904,22 @@ local function construireTuile(c)
 	-- caisses gagnées à ouvrir
 	local compteur = pilule(carte, { Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(0, 22), ZIndex = 3, Visible = false }, VERT)
 	local compteurTexte = txt(compteur, { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = "", TextSize = 14, ZIndex = 3 })
+	-- (Style.son("clic") se tait tout seul quand SonsBoutons joue déjà le clic)
 	b.Activated:Connect(function()
 		son("clic")
 		choisir(c.id)
 	end)
-	tuiles[c.id] = { bouton = b, ech = ech, sel = sel, noel = noel, compteur = compteur, compteurTexte = compteurTexte }
+	local tu = { bouton = b, ech = ech, sel = sel, noel = noel, compteur = compteur, compteurTexte = compteurTexte }
+	tuiles[c.id] = tu
+	-- survol (souris) : la vignette se soulève un peu
+	b.MouseEnter:Connect(function()
+		tu.survol = true
+		if not tu.choisi then S.tween(ech, 0.15, { Scale = 1.05 }, Enum.EasingStyle.Back) end
+	end)
+	b.MouseLeave:Connect(function()
+		tu.survol = false
+		if not tu.choisi then S.tween(ech, 0.15, { Scale = 1 }) end
+	end)
 end
 
 local function construireInfos(h)
@@ -904,11 +960,20 @@ local function construireActions(h)
 		LayoutOrder = 2, ZIndex = 3 }, 2)
 	U.bPieces = bouton("Vert", rang, "OPEN", { Size = UDim2.fromOffset(170, hB), LayoutOrder = 3, TextSize = 24, ZIndex = 3 })
 	U.bRobux = bouton("Bleu", rang, "R$", { Size = UDim2.fromOffset(120, hB), LayoutOrder = 4, TextSize = 20, ZIndex = 3 })
+	-- OPEN ALL (5) : à droite d'OPEN FREE, doré (seulement des caisses déjà possédées)
+	U.bTout = bouton("Or", rang, "OPEN ALL", { Size = UDim2.fromOffset(230, hB), LayoutOrder = 2, TextSize = 24, ZIndex = 3, Visible = false })
 	U.message = txt(h, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(1, -24, 0, 32), Text = "", TextSize = 14,
 		TextColor3 = GRIS, TextWrapped = true, ZIndex = 3 })
 	U.bGratuit.Activated:Connect(clicGratuit)
 	U.bPieces.Activated:Connect(clicPieces)
 	U.bRobux.Activated:Connect(clicRobux)
+	U.bTout.Activated:Connect(clicTout)
+	-- souris sur un bouton OPEN : la caisse trépigne ; un reflet balaie ces boutons de temps en temps
+	for _, b in ipairs({ U.bGratuit, U.bPieces, U.bTout }) do
+		ajouterReflet(b)
+		b.MouseEnter:Connect(function() survolOpen = not b:GetAttribute("Desactive") end)
+		b.MouseLeave:Connect(function() survolOpen = false end)
+	end
 end
 
 local function construireHeros(gauche)
@@ -941,6 +1006,16 @@ local function construireHeros(gauche)
 	end
 	-- la caisse
 	U.visuel = S.cadre(h, { Position = UDim2.fromOffset(10, yVis), Size = UDim2.new(1, -20, 1, -(yVis + bas)), BackgroundTransparency = 1, ZIndex = 2 })
+	-- effets 2D de la caisse vivante (étoiles d'éclat, paillettes, flocons...) : par-dessus, découpés au héros
+	U.fxClip = S.cadre(h, { Name = "EffetsCaisse", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 3 })
+	U.fxHeros = S.cadre(U.fxClip, { Position = UDim2.fromOffset(10, yVis), Size = UDim2.new(1, -20, 1, -(yVis + bas)), BackgroundTransparency = 1, ZIndex = 3 })
+	fxSc.effets = U.fxHeros
+	-- gros « x5 » (caisses de ce type à ouvrir), penché, à droite de la caisse
+	U.compte = S.cadre(h, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 150, 1, -(bas + 36)), Size = UDim2.fromOffset(110, 60),
+		BackgroundTransparency = 1, Rotation = -8, ZIndex = 4, Visible = false })
+	U.compteEch = Instance.new("UIScale")
+	U.compteEch.Parent = U.compte
+	U.compteTexte = titre(U.compte, "x2", { Size = UDim2.fromScale(1, 1), TextSize = 50, TextColor3 = OR, ZIndex = 4 })
 	-- nom + accroche
 	U.nom = titre(h, "", { Position = UDim2.fromOffset(18, 12), Size = UDim2.new(1, -280, 0, 34), TextXAlignment = Enum.TextXAlignment.Left,
 		TextScaled = true, ZIndex = 3 })
@@ -1002,11 +1077,17 @@ end
 ---------------------------------------------------------------------------
 local function demarrerBoucles()
 	if not rendu then
-		rendu = RunService.RenderStepped:Connect(function()
-			if not apercu then return end
+		rendu = RunService.RenderStepped:Connect(function(dt)
 			local t = os.clock()
+			animerReflets(t)
+			if not apercu then return end
 			apercu.placer(38 * math.sin(t * 0.55))
-			apercu.animer(t)
+			local ok, err = pcall(animerHeros, t, math.min(dt, 0.1))
+			if not ok then
+				-- une caisse qui casse l'animation : elle reste immobile (pas d'erreur à chaque image)
+				warn("[LOBBY] caisse vivante : " .. tostring(err))
+				apercu.d3 = nil
+			end
 		end)
 	end
 	jeton += 1
@@ -1047,11 +1128,18 @@ end
 local function surFermer()
 	estOuvert = false
 	forcee = nil
+	survolOpen = false
+	fxSc.fini = true
 	jeton += 1
 	if rendu then
 		rendu:Disconnect()
 		rendu = nil
 	end
+end
+
+-- OPEN ALL depuis un autre menu (ex. le 10e jour des cadeaux) : jusqu'à 5 caisses possédées de ce type
+function M.ouvrirTout(id)
+	if C.CAISSE[id or ""] then ouvrirTout(id) end
 end
 
 -- appelée par Ouverture quand l'écran d'ouverture se ferme

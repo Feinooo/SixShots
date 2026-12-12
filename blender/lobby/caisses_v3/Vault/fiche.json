@@ -338,7 +338,7 @@
         1
       ],
       "type": "oscillation",
-      "angle": 50,
+      "angle": 25,
       "duree": 5,
       "moment": "attente",
       "va_et_vient": true,

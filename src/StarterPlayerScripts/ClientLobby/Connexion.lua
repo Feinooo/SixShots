@@ -12,6 +12,10 @@
 	    ligne qui rassure, OPEN CRATE (si une caisse vient d'être reçue) et COLLECT! / OK.
 	S'ouvre TOUT SEUL à l'arrivée si cx.vu == false (son « Jour », « Jour10 » le 10e jour) : action Jour, la case du jour
 	saute, puis VuJour à la fermeture.
+	v3 (2026-12-12, LOBBY v3, agent OUVERTURE) : le 10e jour de Noël donne 5 CHRISTMAS CRATE X2 et plus de pièces
+	({ t = "caisse", id = "NoelX2", n = 5 }) : un tas de caisses + un gros « x5 » + badge X2 LUCK (case 10 et grande
+	carte), pas de pastille de pièces à 0 ; à la réception, les caisses tombent une à une et le « x5 » claque ; le bouton
+	du bas devient OPEN ALL (5) (menu des caisses puis Caisses.ouvrirTout : les 5 d'un coup).
 ]]
 
 local M = {}
@@ -182,6 +186,19 @@ local function piecesDe(r)
 	return n
 end
 
+-- nombre de caisses d'une récompense (le 10e jour de Noël : 5 CHRISTMAS CRATE X2 ; n absent = 1)
+local function nbCaisses(r)
+	if type(r) ~= "table" then return 0 end
+	if r.t == "caisse" then return math.max(1, math.floor(tonumber(r.n) or 1)) end
+	local n = 0
+	if r.t == "lot" then
+		for _, x in ipairs(r.liste or {}) do
+			if type(x) == "table" and x.t == "caisse" then n += math.max(1, math.floor(tonumber(x.n) or 1)) end
+		end
+	end
+	return n
+end
+
 -- texte court d'une case (un lot : juste le nom de sa caisse, les pièces sont en pastille)
 local function texteCase(r)
 	if type(r) == "table" and r.t == "lot" then
@@ -235,39 +252,70 @@ local function tasPieces(parent, n)
 	return c
 end
 
--- caisse : son image (celle de sa caisse « base » pour la X2, + badge X2) ou une caisse dessinée
-local function dessinCaisse(parent, id, gros)
+-- une caisse : son image (celle de sa caisse « base » pour la X2) ou une caisse dessinée, dans parent
+local function uneCaisse(parent, id)
 	local cai = C.CAISSE[id]
 	local base = (cai and cai.base) or id
 	local img = S.img("caisse_" .. tostring(base))
-	local o
 	if img then
-		o = S.image(parent, { Image = img, Size = UDim2.fromScale(1, 1) })
-	else
-		local caiB = C.CAISSE[base] or cai
-		local coul = caiB and caiB.couleur or GRIS
-		o = S.cadre(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromScale(0.86, 0.66), BackgroundColor3 = coul:Lerp(NOIR, 0.4) })
-		S.arrondi(o, 8)
-		S.contour(o, 2, encre(), 0)
-		local couv = S.cadre(o, { Size = UDim2.fromScale(1, 0.36), BackgroundColor3 = coul })
-		S.arrondi(couv, 8)
-		local sangle = (base == "Noel") and Color3.fromRGB(46, 214, 120) or coul:Lerp(NOIR, 0.62)
-		for _, x in ipairs({ 0.22, 0.78 }) do
-			S.cadre(o, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(x, 0), Size = UDim2.fromScale(0.1, 1), BackgroundColor3 = sangle, ZIndex = 2 })
-		end
+		return S.image(parent, { Image = img, Size = UDim2.fromScale(1, 1) })
 	end
-	if cai and cai.x2 then
-		local t = gros and 44 or 28
-		badge(parent, "X2", OR, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(t, t), ZIndex = 8 })
+	local caiB = C.CAISSE[base] or cai
+	local coul = caiB and caiB.couleur or GRIS
+	local o = S.cadre(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromScale(0.86, 0.66), BackgroundColor3 = coul:Lerp(NOIR, 0.4) })
+	S.arrondi(o, 8)
+	S.contour(o, 2, encre(), 0)
+	local couv = S.cadre(o, { Size = UDim2.fromScale(1, 0.36), BackgroundColor3 = coul })
+	S.arrondi(couv, 8)
+	local sangle = (base == "Noel") and Color3.fromRGB(46, 214, 120) or coul:Lerp(NOIR, 0.62)
+	for _, x in ipairs({ 0.22, 0.78 }) do
+		S.cadre(o, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(x, 0), Size = UDim2.fromScale(0.1, 1), BackgroundColor3 = sangle, ZIndex = 2 })
 	end
 	return o
 end
 
--- icône d'une récompense dans parent (qui a déjà sa taille)
+-- caisse(s) d'une récompense : une seule, ou n >= 2 = un petit tas de 3 + un gros « x5 » ; la X2 : badge X2 LUCK.
+-- -> l'objet, { echelles = UIScale des caisses du tas, compte = UIScale du « x5 » } (la petite fête du 10e jour)
+local PILE = { { 0.31, 0.36, 0.56 }, { 0.69, 0.36, 0.56 }, { 0.5, 0.6, 0.7 } }
+local function dessinCaisse(parent, id, gros, n)
+	local cai = C.CAISSE[id]
+	local anim = { echelles = {} }
+	local o
+	if (n or 1) >= 2 then
+		o = S.cadre(parent, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+		for i, p in ipairs(PILE) do
+			local f = S.cadre(o, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(p[1], p[2]), Size = UDim2.fromScale(p[3], p[3]),
+				BackgroundTransparency = 1, ZIndex = i })
+			local e = Instance.new("UIScale")
+			e.Parent = f
+			table.insert(anim.echelles, e)
+			uneCaisse(f, id)
+		end
+		local cadreX = S.cadre(parent, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1.02, 1.02), Size = UDim2.fromScale(0.5, 0.36),
+			BackgroundTransparency = 1, Rotation = -8, ZIndex = 9 })
+		anim.compte = Instance.new("UIScale")
+		anim.compte.Parent = cadreX
+		local t = titre(cadreX, "x" .. n, { Size = UDim2.fromScale(1, 1), TextScaled = true, TextColor3 = OR, ZIndex = 9 })
+		tailleMax(t, gros and 64 or 34, 12)
+	else
+		o = uneCaisse(parent, id)
+	end
+	if cai and cai.x2 then
+		local et, etT = etiquette(parent, "X2 LUCK", OR, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), ZIndex = 10,
+			Size = UDim2.fromOffset(0, gros and 30 or 22) })
+		etT.TextSize = gros and 18 or 13
+		etT.ZIndex = 11
+		et.Rotation = 6
+	end
+	return o, anim
+end
+
+-- icône d'une récompense dans parent (qui a déjà sa taille) ; -> anim de dessinCaisse (ou nil)
 local function iconeRecompense(parent, r, gros)
 	if type(r) ~= "table" then return end
 	if r.t == "caisse" then
-		dessinCaisse(parent, r.id, gros)
+		local _, anim = dessinCaisse(parent, r.id, gros, nbCaisses(r))
+		return anim
 	elseif r.t == "pieces" then
 		tasPieces(parent, tonumber(r.n) or 0)
 	elseif r.t == "xp" then
@@ -280,11 +328,13 @@ local function iconeRecompense(parent, r, gros)
 		tailleMax(t, 60, 10)
 	elseif r.t == "lot" then
 		local id = caisseDe(r)
+		local anim
 		if id then
-			dessinCaisse(parent, id, gros)
+			_, anim = dessinCaisse(parent, id, gros, nbCaisses(r))
 		else
 			tasPieces(parent, piecesDe(r))
 		end
+		-- les pièces du lot (aucune pastille quand il n'y en a pas : le 10e jour de Noël)
 		local n = piecesDe(r)
 		if id and n > 0 then
 			local p = S.cadre(parent, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.fromOffset(0, gros and 28 or 22),
@@ -298,6 +348,7 @@ local function iconeRecompense(parent, r, gros)
 			texte(p, { LayoutOrder = 2, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = "+" .. C.formater(n), TextSize = gros and 17 or 13,
 				TextColor3 = Color3.fromRGB(255, 214, 80), ZIndex = 9 }, 1.2)
 		end
+		return anim
 	end
 end
 
@@ -367,7 +418,7 @@ end
 -- (re)dessine l'icône et le texte d'une case (seulement si sa récompense change : le jour 10 pendant / après Noël)
 local function majContenu(c)
 	local r = recompenseJour(c.d)
-	local cle = tostring(caisseDe(r)) .. ":" .. tostring(piecesDe(r)) .. ":" .. tostring(type(r) == "table" and r.t)
+	local cle = tostring(caisseDe(r)) .. ":" .. tostring(piecesDe(r)) .. ":" .. tostring(type(r) == "table" and r.t) .. ":" .. nbCaisses(r)
 	if c.cle == cle then return end
 	c.cle = cle
 	for _, ch in ipairs(c.zone:GetChildren()) do ch:Destroy() end
@@ -416,12 +467,12 @@ end
 local function majDix()
 	local r = recompenseJour(NB_JOURS)
 	local id = caisseDe(r)
-	local cle = tostring(id) .. ":" .. tostring(piecesDe(r))
+	local cle = tostring(id) .. ":" .. tostring(piecesDe(r)) .. ":" .. nbCaisses(r)
 	if U.dixCle ~= cle then
 		U.dixCle = cle
 		for _, ch in ipairs(U.dixImg:GetChildren()) do ch:Destroy() end
 		local z = carre(U.dixImg, 1)
-		iconeRecompense(z, r, true)
+		U.dixAnim = iconeRecompense(z, r, true)
 		local cai = id and C.CAISSE[id]
 		U.dixNom.Text = cai and cai.nom or C.texteRecompense(r)
 		U.dixAcc.Text = cai and (cai.accroche or "") or ""
@@ -446,8 +497,18 @@ local function construireBas(contenu, hBas, hB)
 	U.ouvrirCaisse, U.sOuvrirCaisse = boutonDans("Bleu", bas, "OPEN CRATE", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -(lB + 12), 0.5, 0),
 		Size = UDim2.fromOffset(lB, hB + 8), Visible = false }, 20)
 	U.ok.Activated:Connect(function() P.fermer() end)
+	-- OPEN CRATE : le menu des caisses sur la caisse reçue ; OPEN ALL (5) : le menu, puis les 5 s'ouvrent d'un coup
 	U.ouvrirCaisse.Activated:Connect(function()
-		if U.caisseRecue then ctx.ouvrir("caisses", { caisse = U.caisseRecue }) end
+		local id = U.caisseRecue
+		if not id then return end
+		local tout = Et.caisses(id) >= 2
+		ctx.ouvrir("caisses", { caisse = id })
+		if tout then
+			task.spawn(function()
+				local Ca = ctx.modules.Caisses
+				if Ca and Ca.ouvrirTout then Ca.ouvrirTout(id) end
+			end)
+		end
 	end)
 	-- gauche : NEXT GIFT IN + compte à rebours ; petite ligne qui rassure
 	local g = S.cadre(bas, { Size = UDim2.new(1, -(2 * lB + 36), 1, 0), BackgroundTransparency = 1 })
@@ -585,6 +646,8 @@ local function majTout()
 	if not idC and j > 0 then idC = caisseDe(recompenseJour(j)) end
 	U.caisseRecue = (idC and Et.caisses(idC) > 0) and idC or nil
 	U.sOuvrirCaisse.Visible = U.caisseRecue ~= nil
+	local nb = U.caisseRecue and Et.caisses(U.caisseRecue) or 0
+	U.ouvrirCaisse.Text = nb >= 2 and ("OPEN ALL (" .. math.min(nb, 5) .. ")") or "OPEN CRATE"
 	desactiver(U.ok, false, aVoir and "COLLECT!" or "OK")
 	majRetour()
 end
@@ -598,7 +661,28 @@ local function reveler()
 	c.ech.Scale = 0.5
 	S.tween(c.ech, 0.55, { Scale = 1 }, Enum.EasingStyle.Back)
 	eclat(c.cadre, OR)
-	if j == NB_JOURS then eclat(U.dix, OR) end
+	if j ~= NB_JOURS then return end
+	eclat(U.dix, OR)
+	-- 10e jour avec plusieurs caisses (Noël : x5) : elles tombent une à une dans la grande carte, puis le « x5 » claque
+	local anim = U.dixAnim
+	if not (anim and #anim.echelles >= 2) then return end
+	for _, e in ipairs(anim.echelles) do e.Scale = 0 end
+	if anim.compte then anim.compte.Scale = 0 end
+	local pop = type(S.SONS) == "table" and type(S.SONS.Texte_Pop) == "string" and S.SONS.Texte_Pop ~= ""
+	task.spawn(function()
+		for i, e in ipairs(anim.echelles) do
+			task.wait(0.16)
+			S.tween(e, 0.4, { Scale = 1 }, Enum.EasingStyle.Back)
+			if pop then S.son("Texte_Pop", 0.9 + 0.12 * i) end
+		end
+		task.wait(0.22)
+		if anim.compte then
+			anim.compte.Scale = 2.4
+			S.tween(anim.compte, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
+			eclat(U.dix, Color3.fromRGB(255, 70, 100))
+			if pop then S.son("Texte_Pop", 1.25) end
+		end
+	end)
 end
 
 ---------------------------------------------------------------------------

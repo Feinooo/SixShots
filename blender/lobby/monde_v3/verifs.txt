@@ -1,0 +1,174 @@
+LOBBY v3 — contrôles automatiques (lobby_v3.py)
+sol jouable : enceinte à 14 pans, de x -51.0 à 49.9 et de y -48.0 à 44.0 (101 x 92 studs) ; 591 pièces, 133 collisions (19 boîtes droites, 70 boîtes tournées, 12 cylindres, 32 rampes), 73 marqueurs
+
+1. APPARITIONS (boîte libre 4 x 5,5 x 4 au-dessus du point, appui dessous)
+   apparitions libres : 12/12 (sur la place, dessus à 1) ; écart mini entre deux : 6.2 studs ; regard : nord (vers PLAY)
+
+2. OÙ L'ON MARCHE (grille de 0.5 stud, perso de 2 studs de large) : 24005 cases atteintes À PIED (marches <= 1)
+   à pied, par hauteur : 0 : 24005
+   en sautant (marche <= 4.1), dessus atteints : 0 : 24005 cases, 1.18 : 85 cases, 2 : 86 cases, 2.18 : 97 cases, 3 : 100 cases, 3.18 : 100 cases
+   plus haut point atteint en sautant : 3.18 (haut des murs : 19.2) -> personne ne sort de l'enceinte
+   bord de la place : PENTE DOUCE de 16° (de 0 à 1 sur 3.6 studs, 32 rampes en coin tout autour) : on y monte et on en descend en marchant ou en glissant, sans marche
+
+3. ZONES (Marqueur_Zone_*) ET RONDS AU SOL : libres (3 x 5,5 x 3), atteints à pied, distances
+   zone         position (x, y)    libre  du centre de la place  à pied depuis l'apparition la plus proche
+   Jouer        (   0.0,   36.8)   oui     36.8 studs              29 studs (1.8 s à 16 studs/s)
+   Classe       (  28.0,   31.4)   oui     42.0 studs              31 studs (1.9 s à 16 studs/s)
+   Passe        (  30.8,   10.0)   oui     32.4 studs              24 studs (1.5 s à 16 studs/s)
+   Boutique     (  40.3,   -8.7)   oui     41.2 studs              33 studs (2.0 s à 16 studs/s)
+   Classements  (   0.0,  -39.0)   oui     39.0 studs              31 studs (1.9 s à 16 studs/s)
+   Inventaire   ( -34.3,  -11.2)   oui     36.1 studs              27 studs (1.7 s à 16 studs/s)
+   Caisses      ( -22.0,   13.8)   oui     26.0 studs              18 studs (1.1 s à 16 studs/s)
+   zones libres et atteintes à pied : 7/7
+   Rond_Passe       Ø 7.6 en ( 30.8,  10.0), à 32.4 du centre ; dégagé (aucune collision sur le disque) ; à 24 studs à pied ; relief 0 (incrusté, affleurant)
+   Rond_Boutique    Ø 7.6 en ( 40.3,  -8.7), à 41.2 du centre ; dégagé (aucune collision sur le disque) ; à 33 studs à pied ; relief 0 (incrusté, affleurant)
+   Rond_Inventaire  Ø 7.6 en (-34.3, -11.2), à 36.1 du centre ; dégagé (aucune collision sur le disque) ; à 27 studs à pied ; relief 0 (incrusté, affleurant)
+   Rond_Caisses     Ø 7.6 en (-22.0,  13.8), à 26.0 du centre ; dégagé (aucune collision sur le disque) ; à 18 studs à pied ; relief 0 (incrusté, affleurant)
+   ronds dégagés et atteints à pied : 4/4
+   volume du seuil Jouer (10.4 x 8 x 3) : libre (aucune collision dedans)
+   vortex Portail_Jouer_Vortex : 14.8 x 14.8 (rayon de l'ouverture 7.2), centre à 4.6 du sol : le bas du disque (2.6 stud) est sous le sol, caché
+   volume du seuil Classe (7 x 8 x 3) : libre (aucune collision dedans) ; derrière la grille fermée (collision « Grille », à retirer pour ouvrir)
+   vortex Portail_Classe_Vortex : 10.2 x 10.2 (rayon de l'ouverture 5), centre à 3.4 du sol : le bas du disque (1.6 stud) est sous le sol, caché
+
+4. PASSAGES DE MOINS DE 4 STUDS entre deux collisions qui ne se touchent pas (là où l'on peut aller, même en sautant) : 0
+   (+ 7 renfoncement(s) de moins de 1 stud de profondeur contre le mur, entre deux saillies : pas des passages)
+      écart 2.87 entre Enceinte/bleu et Boutique/rose, vers [48.9, -0.7]
+      écart 2.6 entre Jouer/bleu et Classe/violet, vers [19.0, 42.2]
+      écart 3.81 entre Boutique/rose et Podium/blanc, vers [43.1, -19.8]
+      écart 3.81 entre Boutique/rose et Podium/blanc, vers [43.1, -19.8]
+      écart 2.52 entre Jouer/orange et Classe/violet, vers [18.7, 41.2]
+      écart 2.89 entre Enceinte/bleu et Boutique/rose, vers [44.1, -19.8]
+      écart 2.89 entre Enceinte/bleu et Boutique/rose, vers [44.1, -19.8]
+
+5. SOCLES, VITRINE DE L'INVENTAIRE, DÉCOR
+   Socle_Caisse_Starter   dessus à 3.2, libre (cylindre r 2.95 x 3.6), à 38.5 du centre de la place ; collision du socle jusqu'à 6.6 (on ne monte pas sur la caisse)
+   Socle_Caisse_Outlaw    dessus à 3.2, libre (cylindre r 2.95 x 3.6), à 38.5 du centre de la place ; collision du socle jusqu'à 6.6 (on ne monte pas sur la caisse)
+   Socle_Caisse_Bounty    dessus à 3.2, libre (cylindre r 2.95 x 3.6), à 38.5 du centre de la place ; collision du socle jusqu'à 6.6 (on ne monte pas sur la caisse)
+   Socle_Caisse_Vault     dessus à 3.2, libre (cylindre r 2.95 x 3.6), à 38.5 du centre de la place ; collision du socle jusqu'à 6.6 (on ne monte pas sur la caisse)
+   Socle_Caisse_Noel      dessus à 3.8, libre (cylindre r 3.30 x 5.0), à 35.0 du centre de la place ; collision du socle jusqu'à 8.7 (on ne monte pas sur la caisse)
+   Socle_Wyrmfire          revolver à 5.4 du sol (yeux ~4,5-5), libre (boîte 3,6 x 3,6 x 3,6), à 40.0 du centre
+   Presentoir_Arme        à 5.9 du sol, à 50.4 du centre de la place ; 6.8 studs du présentoir voisin le plus proche (deux armes de ~5 studs qui tournent : il faut > 5,2) ; dans la collision de la vitrine (on ne peut pas les toucher)
+   Presentoir_Couteau     à 6.2 du sol, à 45.5 du centre de la place ; 6.8 studs du présentoir voisin le plus proche (deux armes de ~5 studs qui tournent : il faut > 5,2) ; dans la collision de la vitrine (on ne peut pas les toucher)
+   Presentoir_Collection  à 6.2 du sol, à 45.0 du centre de la place ; 6.8 studs du présentoir voisin le plus proche (deux armes de ~5 studs qui tournent : il faut > 5,2) ; dans la collision de la vitrine (on ne peut pas les toucher)
+   Arme dans l'alcôve : 5.3 stud(s) libres de chaque côté jusqu'aux casiers, 4.9 jusqu'au fond, 4.1 jusqu'au plafond (rayon balayé ~2,6)
+   caisses de décor : 6 (types Starter 2, Outlaw 1, Bounty 2, Vault 1) ; 4 posées dans leur collision de pile, 2 sans collision (sur une étagère, hors de portée), 0 dans une autre collision
+
+6. TOIT OUVRANT
+   ouverture ronde de 46 studs de diamètre au-dessus de la place (anneau orange à 38.9-43.3) ; volets coulissés à l'est et à l'ouest : ciel ouvert sur une fente de 29 x 46 studs ; sous-face blanche de 40.5 (ouverture) à 36.0 (tambour)
+   plus bas élément du toit (fermes, lampes) : 32.7 ; tambour : à partir de 18.6 (posé sur l'enceinte, derrière la corniche)
+   plus haut point qu'une tête peut atteindre (pieds 3.2 + saut 7.2 + perso 5.5) : 15.9 -> le toit est hors d'atteinte (16.8 studs de marge), aucune collision au toit : personne n'y monte
+   caméra (zoom maxi 20 depuis la tête, depuis le plus haut point) : 27.7 -> sous le toit (5.0 de marge) : la caméra ne le traverse pas
+   lumières sous le toit : 12 marqueurs Lumiere_Toit_* (à 35.2-35.2 du sol), Puits_Lumiere à 38.9
+
+7. INCRUSTATIONS DU SOL (ronds, chevrons, tapis, anneau) : 24 pièces, 661 studs² ; qui se chevauchent : 0.0 studs² ; cachées sous un objet : 0.0 studs²
+
+8. ENSEIGNES, TABLEAUX, ÉCRANS (taille, hauteur du centre, distance et angle vus du centre de la place, vus depuis l'apparition sud (0, -7,6) à hauteur d'yeux)
+   Portail_Jouer_Ecran      11.0 x 3.00  centre à 19.4  à 39.0 studs, vu à   0° de face, visible  « MATCH LIVE - JUMP IN! »
+   Enseigne_Jouer           16.0 x 4.40  centre à 25.6  à 42.8 studs, vu à   0° de face, visible  « PLAY »
+   Enseigne_Titre           27.0 x 6.20  centre à 32.7  à 42.8 studs, vu à   0° de face, visible  « SIXSHOT REVOLVERS »
+   Enseigne_Classe          12.0 x 2.80  centre à 15.2  à 47.8 studs, vu à   2° de face, visible  « RANKED »
+   Tableau_Passe            18.0 x 10.00 centre à  7.6  à 47.8 studs, vu à   0° de face, visible  « BATTLE PASS TIERS »
+   Enseigne_Passe           14.0 x 3.00  centre à 15.9  à 47.8 studs, vu à   0° de face, visible  « BATTLE PASS »
+   Enseigne_Boutique        13.0 x 3.00  centre à 15.6  à 47.8 studs, vu à   2° de face, visible  « SHOP »
+   Tableau_Classe           10.0 x 16.00 centre à  9.4  à 47.8 studs, vu à   0° de face, visible  « TOP RANK »
+   Tableau_Kills            10.0 x 16.00 centre à  9.4  à 47.8 studs, vu à   0° de face, visible  « TOP KILLS »
+   Tableau_Serie            10.0 x 16.00 centre à  9.4  à 47.8 studs, vu à   0° de face, visible  « TOP STREAK »
+   Tableau_Victoires        10.0 x 16.00 centre à  9.4  à 47.8 studs, vu à   0° de face, visible  « TOP WINS »
+   Tableau_SuiteVictoires   10.0 x 16.00 centre à  9.4  à 47.8 studs, vu à   0° de face, visible  « TOP WIN STREAK »
+   Enseigne_Classements     22.0 x 4.20  centre à 22.4  à 49.4 studs, vu à   0° de face, visible  « LEADERBOARDS »
+   Enseigne_Inventaire      13.0 x 3.00  centre à 14.4  à 47.9 studs, vu à   3° de face, visible  « INVENTORY »
+   Enseigne_Caisses         13.0 x 3.00  centre à 14.6  à 49.9 studs, vu à   3° de face, visible  « CRATES »
+   Ecran_Noel               20.0 x 11.25 centre à 27.5  à 52.0 studs, vu à   0° de face, visible  « CHRISTMAS CRATE / HOLLYQUILL BUNDLE »
+   Ecran_Classe             20.0 x 11.25 centre à 27.5  à 50.0 studs, vu à   0° de face, visible  « RANKED / OPENS IN 10 DAYS »
+   Ecran_Passe              20.0 x 11.25 centre à 27.5  à 50.0 studs, vu à   0° de face, visible  « PREMIUM PASS / WYRMFIRE »
+
+9. MESHPARTS : 72 (max 75), 60914 triangles en tout (max 120000), plus grosse pièce 5424 (max 15000)
+   Blanc_Centre                 2900
+   Blanc_Est                    1152
+   Blanc_Noel                   1216
+   Blanc_Nord                   2588
+   Blanc_Ouest                  4000
+   Blanc_Sud                    1060
+   Blanc_Tambour                 560
+   Bleu_Centre                  2712
+   Bleu_Enceinte                 244
+   Bleu_Est                       12
+   Bleu_Nord                      40
+   Bleu_Ouest                   1136
+   Bleu_Sud                      292
+   Bleu_Tambour                 1008
+   Cyan_Est                      524
+   Cyan_Ouest                    588
+   Cyan_Sud                      588
+   Ecran_Classe                   12
+   Ecran_Noel                     12
+   Ecran_Passe                    12
+   Enseigne_Boutique              12
+   Enseigne_Caisses               12
+   Enseigne_Classe                12
+   Enseigne_Classements           12
+   Enseigne_Inventaire            12
+   Enseigne_Jouer                 12
+   Enseigne_Passe                 12
+   Enseigne_Titre                 12
+   Mur_Enceinte                  176
+   Neon_Bounty                   384
+   Neon_Classe                   508
+   Neon_Grille                   380
+   Neon_Inventaire              1356
+   Neon_Jouer                    508
+   Neon_Noel                     384
+   Neon_Outlaw                   384
+   Neon_Passe                    384
+   Neon_Starter                  384
+   Neon_Vault                    384
+   Or_Est                        420
+   Or_Grille                     196
+   Or_Noel                       524
+   Or_Nord                      5424
+   Or_Ouest                     2688
+   Or_Sud                       2280
+   Orange_Centre                2896
+   Orange_Enceinte               196
+   Orange_Est                    396
+   Orange_Nord                  2624
+   Orange_Ouest                  396
+   Orange_Sud                     12
+   Orange_Tambour                 84
+   Portail_Jouer_Ecran            12
+   Rose_Est                      604
+   Rouge_Noel                    712
+   Rouge_Ouest                    32
+   Sol_Centre                   2334
+   Tableau_Classe                 12
+   Tableau_Kills                  12
+   Tableau_Passe                  12
+   Tableau_Serie                  12
+   Tableau_SuiteVictoires         12
+   Tableau_Victoires              12
+   Toit_Blanc                   4192
+   Toit_Bleu                    2824
+   Toit_Gris                     648
+   Toit_Neon                    1152
+   Toit_Orange                   904
+   Vert_Noel                     476
+   Vert_Ouest                    384
+   Violet_Nord                  2064
+   Violet_Ouest                  384
+   + 59 marqueurs dans le FBX (4 d'orientation supprimés à l'installation ; les autres deviennent des Part invisibles dans MapLobby_v3.Marqueurs) : ce ne sont pas des MeshParts du lobby installé
+   budget : OK
+
+10. FACES SUPERPOSÉES (deux faces dans le même plan, même sens, qui se recouvrent : scintillement) : 0
+   collisions : 133 (max 260) OK
+
+VUES (rendus/*.png ; à hauteur d'yeux : caméra à 5 studs au-dessus des pieds) :
+   oeil_apparition : apparition (chambre sud du barillet), regard nord : le portail barillet PLAY et le titre en face, RANKED à droite, CRATES à gauche, écrans en hauteur, toit ouvrant au-dessus
+   oeil_est : depuis la place vers l'est : BATTLE PASS (Wyrmfire), SHOP, PODIUM
+   oeil_ouest : depuis la place vers l'ouest : CRATES (Noël), INVENTORY, FONTAINE
+   oeil_sud : depuis la place vers le sud : les 5 LEADERBOARDS, le PODIUM, la FONTAINE
+   plafond : depuis la place, on lève les yeux : l'ouverture, les volets, les rails, les fermes, les lampes
+   portail : PLAY et RANKED de près
+   inventaire : la vitrine de l'INVENTORY à hauteur d'yeux (Sheriff, couteau, collection provisoires)
+   ronds : le rond du SHOP vu en arrivant (hauteur d'yeux)
+   oeil_apparition_soleil_bas : même vue, soleil bas (16°) : le toit assombrit-il trop ?
+   aerien / aerien_2 / aerien_sans_toit / plan : vues d'ensemble ; comparaison_v2_v3 : gauche v2, droite v3

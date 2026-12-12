@@ -827,6 +827,10 @@ S.SONS = {
 	Classe_Defaite = "rbxassetid://130696286973294", Manche = "rbxassetid://122418215710571",
 	Portail = "rbxassetid://98192184202553", Ouvrir = "rbxassetid://114158328105858",
 	Fermer = "rbxassetid://79450548307240", Roulette_Tic = "rbxassetid://121126265116304",
+	-- (2026-12-12, LOBBY v3) 5 sons maison de l'ouverture v3 (audio/lobby_v3/ouverture_sons.py)
+	Caisse_Choc = "rbxassetid://119933386617840", Caisse_Tension = "rbxassetid://121607437688370",
+	Fente_Note = "rbxassetid://108811725820040", Caisse_Pop = "rbxassetid://72074344466788",
+	Texte_Pop = "rbxassetid://92449861183856",
 }
 -- volumes à part (les 2 sons de secours) ; les autres : 0,6
 local VOLUMES = { clic = 0.2, achat = 0.34 }
