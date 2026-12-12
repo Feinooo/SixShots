@@ -172,6 +172,7 @@ local LOBBY = {
 	E = require(script.Parent:WaitForChild("Economie")),
 	CL = require(script.Parent:WaitForChild("Classe")),
 	M = require(script.Parent:WaitForChild("LobbyMonde")),
+	A = require(script.Parent:WaitForChild("AdminLobby")), -- (2026-12-12, LOBBY v3) panneau admin
 }
 -- serveur de DUEL classé : pas de bots, premier à 7 kills (règles du jeu inchangées)
 LOBBY.CL.configurer(CONFIG)
@@ -6085,6 +6086,13 @@ task.spawn(function()
 		choixVote = { premiere, autres[math.random(1, math.max(1, #autres))] or premiere }
 		votes = {}
 		manche.choixAdmin = nil
+		-- (2026-12-12, LOBBY v3) panneau admin : map choisie d'avance, ou START NOW pendant l'attente (pas de vote)
+		if manche.prochaineCarte and not manche.prochaineCarte.indisponible then
+			manche.choixAdmin = manche.prochaineCarte
+		elseif manche.sansVote then
+			manche.choixAdmin = choixVote[1]
+		end
+		manche.prochaineCarte, manche.sansVote = nil, nil
 		ReplicatedStorage:SetAttribute("VoteChoix", HttpService:JSONEncode({
 			-- (2026-12-10) + image de la map (vue aérienne, champ « image » de CARTES) pour les cartes du vote
 			{ id = choixVote[1].id, nom = choixVote[1].nom, desc = choixVote[1].desc, couleur = choixVote[1].couleur, image = choixVote[1].image },
@@ -6144,6 +6152,7 @@ local function surJoueur(joueur)
 	-- (2026-12-11, mission LOBBY) récompense du jour, pays (objets aléatoires payants), 2X COINS ; duel classé
 	LOBBY.E.surArrivee(joueur)
 	LOBBY.CL.surArrivee(joueur)
+	task.spawn(LOBBY.A.joueurCharge, joueur) -- (2026-12-12, LOBBY v3) cadeaux admin reçus hors ligne
 
 	joueur.CharacterAdded:Connect(function(perso)
 		local hum = perso:WaitForChild("Humanoid", 10)
@@ -6199,6 +6208,49 @@ do
 	ctxLobby.publierGlobal = LOBBY.E.publierGlobal
 	LOBBY.CL.init(ctxLobby)
 	LOBBY.M.init(ctxLobby)
+	-- (2026-12-12, LOBBY v3) panneau admin (docs/lobby_v3/admin) ; chaque action est revérifiée côté serveur (estAdmin)
+	LOBBY.A.init({
+		E = LOBBY.E, C = LOBBY.C, CONFIG = CONFIG, estAdmin = estAdmin, donnees = donnees, chargeOk = chargeOk,
+		publier = publier, sauvegarderAsync = sauvegarderAsync, dossierRemotes = dossierRemotes,
+		serveur = {
+			etat = function()
+				return { prochaine = manche.prochaineCarte and manche.prochaineCarte.id or nil,
+					choix = manche.choixAdmin and manche.choixAdmin.id or nil }
+			end,
+			lancerMaintenant = function(joueur)
+				if manche.etat == "Vote" then
+					if not manche.choixAdmin then
+						local c = publierVotes()
+						manche.choixAdmin = choixVote[(c[1] > c[2] and 1) or (c[2] > c[1] and 2) or math.random(1, 2)]
+					end
+					return true, "Match starts now"
+				elseif manche.etat == "Attente" then
+					if #joueursPrets() < minimumPrets() and joueur.Parent and not joueur:GetAttribute("Pret") then
+						joueur:SetAttribute("Pret", true) -- comme le bouton PLAY
+					end
+					local n, mini = #joueursPrets(), minimumPrets()
+					if n < mini then return false, "Not enough players ready (" .. n .. " / " .. mini .. ")" end
+					manche.sansVote = true
+					return true, "Match starts now (no vote)"
+				end
+				return false, "A match is already running"
+			end,
+			finirMatch = function()
+				if manche.etat ~= "Match" then return false, "No match running" end
+				finirMatch()
+				return true, "Match ended"
+			end,
+			choisirCarte = function(id)
+				if id == nil then manche.prochaineCarte = nil return true, "Next map: vote" end
+				local c = CARTE_PAR_ID[id]
+				if not c or c.indisponible then return false, "Unknown map" end
+				if manche.etat == "Vote" then manche.choixAdmin = c return true, c.nom .. " starts now" end
+				manche.prochaineCarte = c
+				return true, "Next match: " .. c.nom
+			end,
+			pauseBots = function(oui) ReplicatedStorage:SetAttribute("BotsEnPause", oui == true or nil) end,
+		},
+	})
 	-- l'ancien sol de la zone d'attente (sous le menu) n'a plus lieu d'être si le lobby est là (le SpawnLocation reste)
 	if LOBBY.M.installe and dossierParc:FindFirstChild("Sol") then dossierParc.Sol:Destroy() end
 end

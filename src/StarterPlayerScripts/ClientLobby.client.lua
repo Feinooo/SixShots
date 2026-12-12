@@ -76,7 +76,7 @@ end)
 -- pas les autres de marcher
 -- (2026-12-12, LOBBY v3) + SonsBoutons (survol / clic de tous les boutons du lobby)
 local ORDRE = { "Hud", "Inventaire", "Passe", "Caisses", "Ouverture", "Boutique", "Connexion", "Classements", "Classe", "Zones", "Monde",
-	"SonsBoutons" }
+	"SonsBoutons", "Admin" }
 for _, nom in ipairs(ORDRE) do
 	local m = script:FindFirstChild(nom)
 	if m and m:IsA("ModuleScript") then

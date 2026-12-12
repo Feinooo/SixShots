@@ -393,10 +393,13 @@ function M.init(c)
 	end))
 	M.brancher(ctx.gui)
 	if playerGui then
-		local menu = playerGui:FindFirstChild("ArenaMenu")
-		if menu then M.brancher(menu) end
+		-- menu des réglages + panneau admin (LOBBY v3)
+		for _, nomGui in ipairs({ "ArenaMenu", "ArenaAdminPanneau" }) do
+			local g = playerGui:FindFirstChild(nomGui)
+			if g then M.brancher(g) end
+		end
 		table.insert(connexions, playerGui.ChildAdded:Connect(function(g)
-			if g.Name == "ArenaMenu" and g:IsA("ScreenGui") then M.brancher(g) end
+			if (g.Name == "ArenaMenu" or g.Name == "ArenaAdminPanneau") and g:IsA("ScreenGui") then M.brancher(g) end
 		end))
 	end
 end
