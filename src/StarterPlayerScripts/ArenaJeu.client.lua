@@ -2831,8 +2831,50 @@ end
 -- 3. chaque pièce qui arrive = un « ting » un peu plus aigu que le précédent + le total qui monte + un « +N » doré
 --    qui compte à côté + la pastille qui sursaute ; la dernière : la pièce du compteur tourne, éclat, « ding ».
 -- (tout est rangé dans la table rec : le script est à la limite des 200 variables locales de Roblox)
-local rec = { vol3D = {}, vol2D = {}, prochainTic = 0 }
-function rec.piece3D()
+local rec = { vol3D = {}, vol2D = {}, prochainTic = 0, reserve3D = {} }
+-- (2026-12-12, le user : « de la latence quand je tue quelqu'un, comme un drop ») une pièce = ~40 objets (2 cylindres +
+-- 2 dessins SurfaceGui) : les construire ET les mettre dans le jeu au moment du kill (7 pièces sur un headshot) coûtait
+-- ~5 ms DANS l'image du kill (mesuré au MicroProfiler ; 2 à 3 fois plus sur un PC modeste) -> saccade. Maintenant : la
+-- pièce est dessinée UNE fois (modèle rec.modele3D / rec.modele2D, copié par Clone), une RÉSERVE de pièces est créée à
+-- l'avance (rec.prechauffer, une par image) et elles restent dans le jeu, garées très loin au-dessus de la carte
+-- (PARKING) entre deux kills : au kill, on ne fait que les déplacer.
+rec.PARKING = CFrame.new(0, 25000, 0)
+function rec.nouvellePiece3D(cf)
+	if not rec.modele3D then rec.modele3D = rec.construirePiece3D() end
+	local parts = { rec.modele3D[1]:Clone(), rec.modele3D[2]:Clone() }
+	for _, p in ipairs(parts) do
+		p.CFrame = cf
+		p.Parent = effetsLocaux
+	end
+	return parts
+end
+-- cf = où la pièce apparaît
+function rec.piece3D(cf)
+	local libre = table.remove(rec.reserve3D)
+	if not libre then return rec.nouvellePiece3D(cf) end
+	for _, p in ipairs(libre) do p.CFrame = cf end
+	return libre
+end
+-- une pièce qui a fini son vol : garée pour la suite (au plus 30), sinon détruite
+function rec.rendre3D(parts)
+	if #rec.reserve3D < 30 then
+		for _, p in ipairs(parts) do p.CFrame = rec.PARKING end
+		table.insert(rec.reserve3D, parts)
+	else
+		for _, p in ipairs(parts) do p:Destroy() end
+	end
+end
+-- réserve faite à l'avance (n pièces), une pièce par image pour ne rien saccader
+function rec.prechauffer(n)
+	task.spawn(function()
+		while #rec.reserve3D < n do
+			table.insert(rec.reserve3D, rec.nouvellePiece3D(rec.PARKING))
+			task.wait()
+		end
+	end)
+end
+task.delay(3, rec.prechauffer, 10)
+function rec.construirePiece3D()
 	-- 2 cylindres debout (leur axe X est horizontal) : la tranche orange foncé et la face or, avec le dessin de la
 	-- pièce (cercle gravé + éclair) sur ses 2 côtés ; pas de Neon : il brillait trop, on ne voyait plus une pièce
 	local corps = Instance.new("Part")
@@ -2863,11 +2905,16 @@ function rec.piece3D()
 		p.CanQuery = false
 		p.CanTouch = false
 		p.CastShadow = false
-		p.Parent = effetsLocaux
 	end
-	return parts
+	return parts -- (le modèle : jamais affiché, on en fait des copies)
 end
 function rec.piece2D() -- même dessin que la pièce du compteur (sans l'éclat), dans un carré h qu'on écrase pour la faire tourner
+	if not rec.modele2D then rec.modele2D = rec.construirePiece2D() end
+	local h = rec.modele2D:Clone()
+	h.Parent = gui
+	return h
+end
+function rec.construirePiece2D()
 	local h = Instance.new("Frame")
 	h.AnchorPoint = Vector2.new(0.5, 0.5)
 	h.BackgroundTransparency = 1
@@ -2879,8 +2926,7 @@ function rec.piece2D() -- même dessin que la pièce du compteur (sans l'éclat)
 	ct.Parent = tranche
 	local face = cadre(h, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.46, 0.5), Size = UDim2.fromScale(0.9, 0.9), BackgroundTransparency = 1, ZIndex = 53 })
 	facePiece(face, 53)
-	h.Parent = gui
-	return h
+	return h -- (le modèle : jamais affiché, on en fait des copies)
 end
 -- le « +N » doré à gauche du compteur : il compte les pièces une par une, puis monte un peu et s'efface
 function rec.plus(v, derniere)
@@ -2962,7 +3008,7 @@ function rec.versCompteur(c)
 		a = Vector2.new((vp.X / 2 + math.random(-80, 80)) / sc, (vp.Y + 16) / sc) -- victime derrière nous : la pièce arrive par le bas
 		t1 = 30
 	end
-	for _, p in ipairs(c.parts) do p:Destroy() end
+	rec.rendre3D(c.parts)
 	local place = UI.piecesIcone.h.Parent
 	local b = (place.AbsolutePosition - UI.combat.AbsolutePosition + place.AbsoluteSize / 2) / sc
 	local h = rec.piece2D()
@@ -3065,9 +3111,10 @@ function rec.recolter(gain, serie, position)
 	for i = 1, n do
 		local angle = math.random() * math.pi * 2
 		local vh = 4 + math.random() * 5
+		local pos = position + Vector3.new(math.random() - 0.5, 0.6 + math.random() * 0.8, math.random() - 0.5)
 		table.insert(rec.vol3D, {
-			parts = rec.piece3D(),
-			pos = position + Vector3.new(math.random() - 0.5, 0.6 + math.random() * 0.8, math.random() - 0.5),
+			parts = rec.piece3D(CFrame.new(pos)),
+			pos = pos,
 			vel = Vector3.new(math.cos(angle) * vh, 15 + math.random() * 8, math.sin(angle) * vh),
 			ang = math.random() * 6.28, vang = (math.random() < 0.5 and -1 or 1) * (7 + math.random() * 6),
 			sol = sol, depart = depart, groupe = groupe,
@@ -4067,7 +4114,17 @@ local function lireScores()
 	if UI.tableau.Visible then majTableau() end
 	majClassement()
 end
-ReplicatedStorage:GetAttributeChangedSignal("Scores"):Connect(lireScores)
+-- (2026-12-12, saccade au kill) le classement se met à jour 0,05 s APRÈS : pas dans l'image du kill, déjà chargée par
+-- le ragdoll, le « Eliminated » et les pièces (une nouvelle tuile = copie 3D d'une tête : plusieurs ms)
+-- (rangé dans H : ce script est à la limite de 200 variables locales)
+ReplicatedStorage:GetAttributeChangedSignal("Scores"):Connect(function()
+	if H.scoresPrevu then return end
+	H.scoresPrevu = true
+	task.delay(0.05, function()
+		H.scoresPrevu = false
+		lireScores()
+	end)
+end)
 lireScores()
 TOP_HUD.majAvatars = majAvatarsManquants
 end
@@ -5818,6 +5875,9 @@ local function surPerso(perso)
 	perso.DescendantAdded:Connect(ajouter)
 	local hum = perso:WaitForChild("Humanoid", 10)
 	if not hum then return end
+	-- (2026-12-12) hauteur des hanches du NOUVEAU perso, tout de suite : avant, la valeur de l'ancien perso (abaissée si
+	-- on était mort en glissade) était réécrite sur le nouveau pendant 0,25 s, puis relevée comme « base »
+	S.hipBase, S.hipActuel, S.hipEcrit = hum.HipHeight, hum.HipHeight, hum.HipHeight
 	hum.HealthChanged:Connect(majVie)
 	majVie()
 	montrerAides()
@@ -5869,8 +5929,6 @@ local function surPerso(perso)
 			S.yaw = math.atan2(-look.X, -look.Z)
 			S.pitch = 0
 		end
-		S.hipBase = hum.HipHeight
-		S.hipActuel = hum.HipHeight
 		S.attenteYaw = false
 		-- poussière qui jaillit du sol devant toi pendant une glissade
 		if hrp then
@@ -6237,10 +6295,16 @@ RE.Kill.OnClientEvent:Connect(function(victime, tete, gain, serie, position)
 	ajouterElimination(victime, tete, tonumber(serie))
 	-- les pièces gagnées tombent du corps de la victime puis filent dans le compteur en haut à droite, un « ting » par
 	-- pièce (sans position du corps : l'ancien « +N » qui file dans le compteur)
-	gainPieces(gain, tonumber(serie), nil, typeof(position) == "Vector3" and position or nil)
+	-- (2026-12-12, saccade au kill) les pièces jaillissent 0,03 s après (2 images) : l'image du kill garde seulement le
+	-- ragdoll et le « Eliminated » (invisible à l'œil)
+	task.delay(0.03, gainPieces, gain, tonumber(serie), nil, typeof(position) == "Vector3" and position or nil)
 end)
 
-RE.KillFeed.OnClientEvent:Connect(ajouterKillFeed)
+-- (2026-12-12, saccade au kill) la ligne du fil des kills arrive 0,1 s après : hors de l'image du kill (et du classement)
+RE.KillFeed.OnClientEvent:Connect(function(...)
+	local a = table.pack(...)
+	task.delay(0.1, function() ajouterKillFeed(table.unpack(a, 1, a.n)) end)
+end)
 
 -- FINISHER DU COUTEAU (2026-12-09) : notre kill au couteau -> 0,30 s après (le corps de la victime est figé, voir
 -- ReplicatedStorage.FinisherCouteau), la coupe HORIZONTALE (GESTES.coupFinisher) ; sa lame passe le milieu de l'écran
@@ -6681,10 +6745,21 @@ local function deplacer(dt, hum, hrp, fige)
 		S.glisse = nil
 		hum.Jump = true
 	end
+	-- (2026-12-12, le user : « parfois je vois l'autre joueur les jambes dans le sol ») la hauteur NATURELLE des hanches
+	-- change après l'apparition quand l'avatar finit de charger (corps Rthro, « femme », échelles...) : le moteur la
+	-- recalcule. Avant, on réimposait à chaque image l'ancienne valeur relevée à l'apparition -> perso enfoncé dans le
+	-- sol, vu par tous les autres (toi, en vue FPS, tu ne le voyais pas). Si la valeur n'est plus celle qu'on a écrite,
+	-- c'est le moteur : elle devient la nouvelle base (en gardant l'abaissement de la glissade en cours).
+	if S.hipEcrit and math.abs(hum.HipHeight - S.hipEcrit) > 0.01 then
+		local abaisse = S.hipBase - S.hipActuel
+		S.hipBase = hum.HipHeight
+		S.hipActuel = S.hipBase - abaisse
+	end
 	local cibleHip = S.hipBase - ((S.accroupi or S.glisse) and 1.3 or 0)
 	S.hipActuel += (cibleHip - S.hipActuel) * math.min(1, dt * 12)
 	-- on ne réécrit la hauteur que si elle change (la réécrire à chaque image dérange le Humanoid pour rien)
 	if math.abs(hum.HipHeight - S.hipActuel) > 0.002 then hum.HipHeight = S.hipActuel end
+	S.hipEcrit = hum.HipHeight
 end
 
 ---------------------------------------------------------------------------
