@@ -1368,6 +1368,43 @@ local function demarrerRagdoll(modele, impact, posTueur, tete, couleur, tueur, s
 		task.delay(RAGDOLL.CACHE, function() cacherCorps(modele) end)
 	end
 end
+-- (2026-12-12, saccade au kill) les corps des ragdolls sont copiés À L'AVANCE (FinisherRagdoll.preparer) : pendant une
+-- partie, toutes les 0,5 s, chaque perso vivant (bots, joueurs) présent depuis au moins 2 s ; une copie par image
+task.spawn(function()
+	local vus = setmetatable({}, { __mode = "k" }) -- perso -> première fois vu
+	while true do
+		task.wait(0.5)
+		if RAGDOLL.module == nil then
+			local m = ReplicatedStorage:FindFirstChild("FinisherRagdoll")
+			local ok, r = pcall(function() return m and require(m) end)
+			if ok and r then RAGDOLL.module = r end
+		end
+		local mod = RAGDOLL.module
+		-- (au calme seulement : pas pendant qu'un finisher se joue, donc jamais juste après un kill)
+		if mod and mod.preparer and #actifs == 0 and ReplicatedStorage:GetAttribute("Etat") == "Match" then
+			pcall(mod.nettoyer)
+			local now = os.clock()
+			local persos = {}
+			local bots = workspace:FindFirstChild("ArenaBots")
+			if bots then
+				for _, m in ipairs(bots:GetChildren()) do table.insert(persos, m) end
+			end
+			for _, pl in ipairs(Players:GetPlayers()) do
+				if pl.Character then table.insert(persos, pl.Character) end
+			end
+			for _, m in ipairs(persos) do
+				local hum = m:FindFirstChildOfClass("Humanoid")
+				if hum and hum.Health > 0 and m.Parent then
+					vus[m] = vus[m] or now
+					if now - vus[m] >= 2 and #actifs == 0 then
+						local ok, fait = pcall(mod.preparer, m)
+						if ok and fait then task.wait() end
+					end
+				end
+			end
+		end
+	end
+end)
 
 ---------------------------------------------------------------------------
 -- « HOLLYQUILL » (2026-12-10) : le finisher du bundle de Noël (champ `finisher = "Hollyquill"` de la fiche SKINS) :

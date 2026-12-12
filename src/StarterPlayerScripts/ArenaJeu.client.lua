@@ -244,10 +244,24 @@ local function couperSonSaut(o)
 		end)
 	end
 end
-workspace.DescendantAdded:Connect(couperSonSaut)
-task.defer(function()
-	for _, o in ipairs(workspace:GetDescendants()) do couperSonSaut(o) end
-end)
+-- (2026-12-12, saccade au kill) on n'écoute plus TOUT le workspace (chaque kill y ajoute des centaines d'objets : corps
+-- du ragdoll, effets) : seulement les persos des joueurs et le dossier des bots, là où sont les sons « Jumping »
+do
+	local function surveillerSaut(racine)
+		racine.DescendantAdded:Connect(couperSonSaut)
+		for _, o in ipairs(racine:GetDescendants()) do couperSonSaut(o) end
+	end
+	local function surJoueurSaut(pl)
+		pl.CharacterAdded:Connect(surveillerSaut)
+		if pl.Character then surveillerSaut(pl.Character) end
+	end
+	Players.PlayerAdded:Connect(surJoueurSaut)
+	for _, pl in ipairs(Players:GetPlayers()) do surJoueurSaut(pl) end
+	task.spawn(function()
+		local bots = workspace:WaitForChild("ArenaBots", 60)
+		if bots then surveillerSaut(bots) end
+	end)
+end
 
 local REG = {
 	sensi = 1, sensiVisee = 0.7, fov = 80, aides = true,
@@ -2831,13 +2845,14 @@ end
 -- 3. chaque pièce qui arrive = un « ting » un peu plus aigu que le précédent + le total qui monte + un « +N » doré
 --    qui compte à côté + la pastille qui sursaute ; la dernière : la pièce du compteur tourne, éclat, « ding ».
 -- (tout est rangé dans la table rec : le script est à la limite des 200 variables locales de Roblox)
-local rec = { vol3D = {}, vol2D = {}, prochainTic = 0, reserve3D = {} }
+local rec = { vol3D = {}, vol2D = {}, prochainTic = 0, reserve3D = {}, reserve2D = {} }
 -- (2026-12-12, le user : « de la latence quand je tue quelqu'un, comme un drop ») une pièce = ~40 objets (2 cylindres +
 -- 2 dessins SurfaceGui) : les construire ET les mettre dans le jeu au moment du kill (7 pièces sur un headshot) coûtait
 -- ~5 ms DANS l'image du kill (mesuré au MicroProfiler ; 2 à 3 fois plus sur un PC modeste) -> saccade. Maintenant : la
--- pièce est dessinée UNE fois (modèle rec.modele3D / rec.modele2D, copié par Clone), une RÉSERVE de pièces est créée à
--- l'avance (rec.prechauffer, une par image) et elles restent dans le jeu, garées très loin au-dessus de la carte
--- (PARKING) entre deux kills : au kill, on ne fait que les déplacer.
+-- pièce est dessinée UNE fois (modèle rec.modele3D / rec.modele2D, copié par Clone), une RÉSERVE de 20 pièces (le
+-- maximum d'un kill) est créée à l'avance (rec.prechauffer, une par image) et elles restent dans le jeu, garées très
+-- loin au-dessus de la carte (PARKING) entre deux kills : au kill, on ne fait que les déplacer. Les pièces 2D (vers le
+-- compteur) et les étincelles sont aussi réutilisées.
 rec.PARKING = CFrame.new(0, 25000, 0)
 function rec.nouvellePiece3D(cf)
 	if not rec.modele3D then rec.modele3D = rec.construirePiece3D() end
@@ -2873,7 +2888,7 @@ function rec.prechauffer(n)
 		end
 	end)
 end
-task.delay(3, rec.prechauffer, 10)
+task.delay(3, rec.prechauffer, 20)
 function rec.construirePiece3D()
 	-- 2 cylindres debout (leur axe X est horizontal) : la tranche orange foncé et la face or, avec le dessin de la
 	-- pièce (cercle gravé + éclair) sur ses 2 côtés ; pas de Neon : il brillait trop, on ne voyait plus une pièce
@@ -2909,8 +2924,13 @@ function rec.construirePiece3D()
 	return parts -- (le modèle : jamais affiché, on en fait des copies)
 end
 function rec.piece2D() -- même dessin que la pièce du compteur (sans l'éclat), dans un carré h qu'on écrase pour la faire tourner
+	local h = table.remove(rec.reserve2D)
+	if h then
+		h.Visible = true
+		return h
+	end
 	if not rec.modele2D then rec.modele2D = rec.construirePiece2D() end
-	local h = rec.modele2D:Clone()
+	h = rec.modele2D:Clone()
 	h.Parent = gui
 	return h
 end
@@ -3055,7 +3075,8 @@ function rec.pas(dt)
 		c.h.Size = UDim2.fromOffset(math.max(2, taille * math.abs(math.cos(c.phase + maintenant * 14))), taille)
 		if u >= 1 then
 			table.remove(rec.vol2D, i)
-			c.h:Destroy()
+			c.h.Visible = false -- gardée pour les kills suivants (rec.piece2D)
+			table.insert(rec.reserve2D, c.h)
 			rec.arrivee(c)
 		end
 	end
@@ -3081,30 +3102,36 @@ function rec.recolter(gain, serie, position)
 	params.FilterDescendantsInstances = exclus
 	local touche = workspace:Raycast(position + Vector3.new(0, 1, 0), Vector3.new(0, -40, 0), params)
 	local sol = touche and touche.Position.Y or (position.Y - 3)
-	-- étincelles dorées qui éclatent du corps
-	local ancre = Instance.new("Part")
-	ancre.Anchored = true
-	ancre.CanCollide = false
-	ancre.CanQuery = false
-	ancre.CanTouch = false
-	ancre.Transparency = 1
-	ancre.Size = Vector3.new(0.2, 0.2, 0.2)
+	-- étincelles dorées qui éclatent du corps (un seul émetteur, créé une fois et déplacé : les étincelles déjà
+	-- lancées restent où elles sont)
+	local ancre = rec.ancreEtincelles
+	if not ancre or not ancre.Parent then
+		ancre = Instance.new("Part")
+		ancre.Name = "EtincellesPieces"
+		ancre.Anchored = true
+		ancre.CanCollide = false
+		ancre.CanQuery = false
+		ancre.CanTouch = false
+		ancre.Transparency = 1
+		ancre.Size = Vector3.new(0.2, 0.2, 0.2)
+		local et = Instance.new("ParticleEmitter")
+		et.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		et.Color = ColorSequence.new(Color3.fromRGB(255, 222, 90))
+		et.LightEmission = 1
+		et.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0) })
+		et.Lifetime = NumberRange.new(0.35, 0.7)
+		et.Speed = NumberRange.new(8, 16)
+		et.SpreadAngle = Vector2.new(180, 180)
+		et.Acceleration = Vector3.new(0, -25, 0)
+		et.Drag = 2
+		et.Rate = 0
+		et.Parent = ancre
+		ancre.CFrame = rec.PARKING
+		ancre.Parent = effetsLocaux
+		rec.ancreEtincelles = ancre
+	end
 	ancre.CFrame = CFrame.new(position + Vector3.new(0, 0.8, 0))
-	ancre.Parent = effetsLocaux
-	local et = Instance.new("ParticleEmitter")
-	et.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	et.Color = ColorSequence.new(Color3.fromRGB(255, 222, 90))
-	et.LightEmission = 1
-	et.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0) })
-	et.Lifetime = NumberRange.new(0.35, 0.7)
-	et.Speed = NumberRange.new(8, 16)
-	et.SpreadAngle = Vector2.new(180, 180)
-	et.Acceleration = Vector3.new(0, -25, 0)
-	et.Drag = 2
-	et.Rate = 0
-	et.Parent = ancre
-	et:Emit(18)
-	Debris:AddItem(ancre, 1.2)
+	ancre:FindFirstChildOfClass("ParticleEmitter"):Emit(18)
 	jouerSon("piecePop", nil, 1, 1.05)
 	-- les pièces : elles jaillissent en gerbe, puis partent une par une vers le compteur, de plus en plus vite
 	local depart = os.clock() + 0.45
@@ -3311,8 +3338,13 @@ local function copieTeteBot(nom, persoJoueur)
 	local function copier(p, cf)
 		local ok, c = pcall(function() return p:Clone() end)
 		if not ok or not c then return nil end
+		-- (2026-12-12) les repères (Attachment) et les valeurs (OriginalSize...) partent aussi : inutiles une fois la pièce
+		-- posée, et 2 fois moins d'objets à copier et à afficher dans le portrait
 		for _, d in ipairs(c:GetDescendants()) do
-			if d:IsA("JointInstance") or d:IsA("Constraint") or d:IsA("WeldConstraint") or d:IsA("Highlight") then d:Destroy() end
+			if d:IsA("JointInstance") or d:IsA("Constraint") or d:IsA("WeldConstraint") or d:IsA("Highlight")
+				or d:IsA("Attachment") or d:IsA("ValueBase") or d:IsA("LuaSourceContainer") or d:IsA("Sound") then
+				d:Destroy()
+			end
 		end
 		c.Anchored = true
 		c.CanCollide = false
@@ -3386,8 +3418,23 @@ local function copieTeteBot(nom, persoJoueur)
 	tetesBots[nom] = m
 	return m
 end
-ReplicatedStorage:GetAttributeChangedSignal("Carte"):Connect(function() table.clear(tetesBots) end) -- nouvelle game = nouveaux bots
-local function vueTeteBot(parent, modeleTete)
+-- (2026-12-12, saccade au kill) PORTRAITS PRÉPARÉS À L'AVANCE : une nouvelle tuile au classement (à presque chaque kill
+-- en début de partie) copiait la tête 3D et la posait dans un ViewportFrame DANS l'image du kill (3 à 5 ms mesurés).
+-- Maintenant chaque perso de la partie a son portrait prêt (S.vuesTetes[clé] = { vp, modele }, un par image, par la
+-- boucle placée sous lireScores) ; la tuile n'a plus qu'à le poser.
+S.vuesTetes = {}
+ReplicatedStorage:GetAttributeChangedSignal("Carte"):Connect(function() -- nouvelle game = nouveaux bots
+	table.clear(tetesBots)
+	for _, v in pairs(S.vuesTetes) do v.vp:Destroy() end
+	table.clear(S.vuesTetes)
+end)
+local function vueTeteBot(parent, modeleTete, cle)
+	local pret = cle and S.vuesTetes[cle]
+	if pret and pret.modele == modeleTete then
+		S.vuesTetes[cle] = nil
+		pret.vp.Parent = parent
+		return pret.vp
+	end
 	local vp = Instance.new("ViewportFrame")
 	vp.Size = UDim2.fromScale(1, 1)
 	vp.BackgroundTransparency = 1
@@ -3413,6 +3460,7 @@ local function vueTeteBot(parent, modeleTete)
 	cam.Parent = vp
 	vp.CurrentCamera = cam
 	modeleTete:Clone().Parent = vp
+	return vp
 end
 
 -- Palette (or = le 1er, rouge = les autres, bleu = toi : comme Arène des revolvers)
@@ -3593,7 +3641,7 @@ local function remplirAvatar(t, s)
 	local joueurU = s.u and Players:GetPlayerByUserId(s.u)
 	local teteJoueur = joueurU and joueurU.Character and copieTeteBot("u" .. s.u, joueurU.Character)
 	if teteJoueur then
-		vueTeteBot(t.avatarBox, teteJoueur)
+		vueTeteBot(t.avatarBox, teteJoueur, "u" .. s.u)
 	elseif s.u then
 		t.lettre = true
 		local img = Instance.new("ImageLabel")
@@ -3617,7 +3665,7 @@ local function remplirAvatar(t, s)
 	else
 		local modeleTete = copieTeteBot(tostring(s.n))
 		if modeleTete then
-			vueTeteBot(t.avatarBox, modeleTete)
+			vueTeteBot(t.avatarBox, modeleTete, tostring(s.n))
 		else
 			t.lettre = true
 			texte(t.avatarBox, { Size = UDim2.fromScale(1, 1), Text = string.upper(string.sub(tostring(s.n), 1, 1)), Font = F.titre, TextSize = 22, TextColor3 = THEME.gris })
@@ -4109,24 +4157,53 @@ ReplicatedStorage:GetAttributeChangedSignal("Carte"):Connect(function() -- nouve
 end)
 
 local function lireScores()
+	H.majScores = os.clock() -- (la boucle des portraits attend le calme)
 	local ok, t = pcall(function() return HttpService:JSONDecode(ReplicatedStorage:GetAttribute("Scores") or "[]") end)
 	S.scores = (ok and type(t) == "table") and t or {}
 	if UI.tableau.Visible then majTableau() end
 	majClassement()
 end
--- (2026-12-12, saccade au kill) le classement se met à jour 0,05 s APRÈS : pas dans l'image du kill, déjà chargée par
--- le ragdoll, le « Eliminated » et les pièces (une nouvelle tuile = copie 3D d'une tête : plusieurs ms)
--- (rangé dans H : ce script est à la limite de 200 variables locales)
-ReplicatedStorage:GetAttributeChangedSignal("Scores"):Connect(function()
-	if H.scoresPrevu then return end
-	H.scoresPrevu = true
-	task.delay(0.05, function()
-		H.scoresPrevu = false
-		lireScores()
-	end)
-end)
+ReplicatedStorage:GetAttributeChangedSignal("Scores"):Connect(lireScores)
 lireScores()
 TOP_HUD.majAvatars = majAvatarsManquants
+-- portraits préparés (voir S.vuesTetes) : pendant une partie, toutes les 0,5 s, les persos présents depuis au moins
+-- 2 s (apparence chargée) qui n'ont pas encore de portrait prêt en reçoivent un, UN PAR IMAGE
+task.spawn(function()
+	local vus = setmetatable({}, { __mode = "k" }) -- perso -> première fois vu
+	while true do
+		task.wait(0.5)
+		if S.enArene and ReplicatedStorage:GetAttribute("Etat") == "Match" then
+			local now = os.clock()
+			local persos = {}
+			local dossier = workspace:FindFirstChild("ArenaBots")
+			if dossier then
+				for _, m in ipairs(dossier:GetChildren()) do
+					if m:IsA("Model") then table.insert(persos, { cle = m.Name, perso = nil, modele = m }) end
+				end
+			end
+			for _, pl in ipairs(Players:GetPlayers()) do
+				if pl.Character and pl:GetAttribute("EnArene") then
+					table.insert(persos, { cle = "u" .. pl.UserId, perso = pl.Character, modele = pl.Character })
+				end
+			end
+			for _, e in ipairs(persos) do
+				vus[e.modele] = vus[e.modele] or now
+				-- (au calme seulement : jamais dans la seconde et demie qui suit un kill ; et pas pour ceux qui sont déjà
+				-- affichés en haut, leur portrait est dans leur tuile)
+				local cleTuile = e.perso and e.cle or ("n" .. e.cle)
+				if os.clock() - (H.majScores or 0) > 1.5 and not H.tuiles[cleTuile]
+					and not S.vuesTetes[e.cle] and now - vus[e.modele] >= 2 and e.modele:FindFirstChild("Head") then
+					local ok, tete = pcall(copieTeteBot, e.cle, e.perso)
+					if ok and tete then
+						local okV, vp = pcall(vueTeteBot, nil, tete)
+						if okV and vp then S.vuesTetes[e.cle] = { vp = vp, modele = tete } end
+					end
+					task.wait() -- un portrait par image
+				end
+			end
+		end
+	end
+end)
 end
 
 ---------------------------------------------------------------------------
@@ -6295,16 +6372,10 @@ RE.Kill.OnClientEvent:Connect(function(victime, tete, gain, serie, position)
 	ajouterElimination(victime, tete, tonumber(serie))
 	-- les pièces gagnées tombent du corps de la victime puis filent dans le compteur en haut à droite, un « ting » par
 	-- pièce (sans position du corps : l'ancien « +N » qui file dans le compteur)
-	-- (2026-12-12, saccade au kill) les pièces jaillissent 0,03 s après (2 images) : l'image du kill garde seulement le
-	-- ragdoll et le « Eliminated » (invisible à l'œil)
-	task.delay(0.03, gainPieces, gain, tonumber(serie), nil, typeof(position) == "Vector3" and position or nil)
+	gainPieces(gain, tonumber(serie), nil, typeof(position) == "Vector3" and position or nil)
 end)
 
--- (2026-12-12, saccade au kill) la ligne du fil des kills arrive 0,1 s après : hors de l'image du kill (et du classement)
-RE.KillFeed.OnClientEvent:Connect(function(...)
-	local a = table.pack(...)
-	task.delay(0.1, function() ajouterKillFeed(table.unpack(a, 1, a.n)) end)
-end)
+RE.KillFeed.OnClientEvent:Connect(ajouterKillFeed)
 
 -- FINISHER DU COUTEAU (2026-12-09) : notre kill au couteau -> 0,30 s après (le corps de la victime est figé, voir
 -- ReplicatedStorage.FinisherCouteau), la coupe HORIZONTALE (GESTES.coupFinisher) ; sa lame passe le milieu de l'écran

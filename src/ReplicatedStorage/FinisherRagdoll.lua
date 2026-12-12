@@ -135,18 +135,46 @@ end
 local A_RETIRER = {
 	"LuaSourceContainer", "Animator", "AnimationController", "Sound", "BillboardGui", "Highlight", "ParticleEmitter",
 	"Trail", "Beam", "Tool", "ForceField", "BodyMover", "Light", "Fire", "Smoke", "Sparkles",
+	-- (2026-12-12) valeurs (OriginalSize...) et description d'avatar : inutiles au corps qui tombe, moins d'objets à mettre
+	-- dans le jeu au moment du kill
+	"ValueBase", "HumanoidDescription",
 }
-local function copieCorps(modele)
+local RETIRER_CLASSE = {} -- ClassName -> vrai si la classe est dans A_RETIRER (ou en hérite)
+-- paires (facultatif) : reçoit { pièce de la copie, pièce d'origine } pour chaque BasePart (copie préparée, voir plus bas)
+local function copieCorps(modele, paires)
 	local avant = modele.Archivable
 	modele.Archivable = true
 	local ok, copie = pcall(function() return modele:Clone() end)
 	modele.Archivable = avant
 	if not ok or not copie then return nil end
+	if paires then
+		-- (les objets non copiables, comme le « Status » des Humanoid, et ce qu'ils contiennent, ne sont pas dans la copie :
+		-- on les saute pour que les deux listes se correspondent une à une)
+		local a, saute = {}, {}
+		for _, o in ipairs(modele:GetDescendants()) do
+			if not o.Archivable or saute[o.Parent] then saute[o] = true else table.insert(a, o) end
+		end
+		local b = copie:GetDescendants()
+		if #a ~= #b then copie:Destroy() return nil end
+		for i, d in ipairs(b) do
+			if d:IsA("BasePart") then
+				local o = a[i]
+				if o.Name ~= d.Name or o.ClassName ~= d.ClassName then copie:Destroy() return nil end
+				table.insert(paires, { d, o })
+			end
+		end
+	end
+	-- (2026-12-12, saccade au kill) la réponse « à retirer ? » est gardée par classe (RETIRER_CLASSE) : avant, chaque
+	-- objet du corps passait 16 IsA, à chaque kill
 	for _, d in ipairs(copie:GetDescendants()) do
 		if d.Parent then
-			local retirer = false
-			for _, classe in ipairs(A_RETIRER) do
-				if d:IsA(classe) then retirer = true break end
+			local retirer = RETIRER_CLASSE[d.ClassName]
+			if retirer == nil then
+				retirer = false
+				for _, classe in ipairs(A_RETIRER) do
+					if d:IsA(classe) then retirer = true break end
+				end
+				RETIRER_CLASSE[d.ClassName] = retirer
 			end
 			-- articulations : on garde les BallSocket du corps et ce qui tient les accessoires ; le reste part
 			-- (AnimationConstraint = la pose animée, Motor6D, AlignOrientation des bots...)
@@ -168,6 +196,64 @@ local function copieCorps(modele)
 	end
 	copie.Name = "CorpsFinisherRagdoll"
 	return copie
+end
+
+---------------------------------------------------------------------------
+-- COPIE PRÉPARÉE (2026-12-12, le user : « de la latence quand je tue quelqu'un ») : copier le corps au moment du kill
+-- (Clone + tri des objets) coûtait ~2 ms DANS l'image du kill (MicroProfiler). M.preparer(modele) fait la copie à
+-- l'avance (Finishers l'appelle pour chaque perso vivant de la partie, une copie par image) ; au kill, la copie prête
+-- est remise dans la pose du moment (chaque pièce reprend la place et la transparence de son original).
+-- « Signature » = les pièces, accessoires et vêtements du perso : s'ils ont changé depuis (apparence finie de
+-- charger...), la copie est refaite ; au kill, on recopie comme avant.
+---------------------------------------------------------------------------
+local prepares = setmetatable({}, { __mode = "k" }) -- modele -> { copie, paires, signature }
+local SIGNE = { Accessory = true, Shirt = true, Pants = true, ShirtGraphic = true, BodyColors = true }
+local function signature(modele)
+	local l = {}
+	for _, c in ipairs(modele:GetChildren()) do
+		if c:IsA("BasePart") or SIGNE[c.ClassName] then table.insert(l, c.ClassName .. ":" .. c.Name) end
+	end
+	table.sort(l)
+	return table.concat(l, "|")
+end
+-- renvoie vrai si une copie a été faite (Finishers attend alors l'image suivante)
+function M.preparer(modele)
+	if typeof(modele) ~= "Instance" or not modele.Parent then return false end
+	local sig = signature(modele)
+	local p = prepares[modele]
+	if p and p.signature == sig then return false end
+	if p and p.copie then p.copie:Destroy() end
+	prepares[modele] = nil
+	local paires = {}
+	local copie = copieCorps(modele, paires)
+	-- (raté : on le note avec la même signature, pour ne pas recommencer toutes les 0,5 s ; au kill, copie comme avant)
+	prepares[modele] = { copie = copie, paires = paires, signature = sig, rate = copie == nil }
+	return true
+end
+-- les copies des persos partis (bot mort et retiré, joueur réapparu) sont jetées
+function M.nettoyer()
+	for m, p in pairs(prepares) do
+		if not m.Parent then
+			if p.copie then p.copie:Destroy() end
+			prepares[m] = nil
+		end
+	end
+end
+local function prendreCopie(modele)
+	local p = prepares[modele]
+	prepares[modele] = nil
+	if p and p.copie and p.signature == signature(modele) then
+		for _, pr in ipairs(p.paires) do
+			local c, o = pr[1], pr[2]
+			if c.Parent and o.Parent then
+				c.CFrame = o.CFrame
+				c.Transparency = o.Transparency
+			end
+		end
+		return p.copie
+	end
+	if p and p.copie then p.copie:Destroy() end
+	return copieCorps(modele)
 end
 
 ---------------------------------------------------------------------------
@@ -319,7 +405,7 @@ function M.demarrer(modele, impact, posTueur, tete, couleur, arme, dossierParent
 	if typeof(modele) ~= "Instance" then return nil end
 	local torse = modele:FindFirstChild("UpperTorso") or modele:FindFirstChild("Torso")
 	if not (torse and torse:IsA("BasePart")) then return nil end
-	local copie = copieCorps(modele)
+	local copie = prendreCopie(modele)
 	if not copie then return nil end
 
 	local cam = workspace.CurrentCamera

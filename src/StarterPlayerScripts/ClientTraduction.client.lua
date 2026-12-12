@@ -158,9 +158,18 @@ for _, o in ipairs(playerGui:GetDescendants()) do suivre(o) end
 local function dansUnGuiDuMonde(o)
 	return o:FindFirstAncestorWhichIsA("SurfaceGui") ~= nil or o:FindFirstAncestorWhichIsA("BillboardGui") ~= nil
 end
-workspace.DescendantAdded:Connect(function(o)
-	if o:IsA("GuiObject") and dansUnGuiDuMonde(o) then suivre(o) end
-end)
-for _, o in ipairs(workspace:GetDescendants()) do
-	if o:IsA("GuiObject") and dansUnGuiDuMonde(o) then suivre(o) end
+-- (2026-12-12, saccade au kill) on n'écoute plus TOUT le workspace : chaque kill y ajoute des centaines d'objets (corps
+-- du ragdoll, pièces, effets, balles) et ce script se réveillait pour chacun, dans l'image du kill. On écoute chaque
+-- dossier du workspace SAUF ceux des effets, des finishers, des bots et des persos (aucun panneau à traduire dedans).
+local IGNORES = { ArenaEffetsLocaux = true, ArenaFinishers = true, ArenaBots = true, FinishersSons = true }
+local function ecouterMonde(enfant)
+	if IGNORES[enfant.Name] or enfant:IsA("Camera") or enfant:IsA("Terrain") or Players:GetPlayerFromCharacter(enfant) then return end
+	enfant.DescendantAdded:Connect(function(o)
+		if o:IsA("GuiObject") and dansUnGuiDuMonde(o) then suivre(o) end
+	end)
+	for _, o in ipairs(enfant:GetDescendants()) do
+		if o:IsA("GuiObject") and dansUnGuiDuMonde(o) then suivre(o) end
+	end
 end
+workspace.ChildAdded:Connect(ecouterMonde)
+for _, c in ipairs(workspace:GetChildren()) do ecouterMonde(c) end
