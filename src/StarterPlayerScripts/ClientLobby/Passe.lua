@@ -725,21 +725,30 @@ local function construireObjectif(zone)
 		sec = titre(c, o and string.upper(o.nom) or "?", { Position = vp.Position, TextScaled = true, TextColor3 = r.couleur })
 		tailleMax(sec, 30, 10)
 	end
+	-- (2026-12-12, LOBBY v4, pilote) petit téléphone (carte de moins de 340 px de haut) : mode COMPACT, sinon l'arme
+	-- n'a plus que ~30 px (vu sur un écran 800x360) -> on cache « ONLY IN THE BATTLE PASS » et l'arme monte sous TIER 50
 	function U.objPlacer(nb)
+		nb = nb or U.objNb or 1
+		local hCarte = c.AbsoluteSize.Y
+		local compact = hCarte > 0 and hCarte < 340
 		local hBoutons = (nb == 2) and (hR + 6 + hB - 6) or hR
 		U.objBoutons.Size = UDim2.new(1, -24, 0, hBoutons)
 		local y = 12 + hBoutons + 8
+		seul.Visible = not compact
 		seul.Position = UDim2.new(0.5, 0, 1, -y)
-		y += 24
+		if not compact then y += 24 end
 		ligne.Position = UDim2.new(0.5, 0, 1, -y)
 		y += 26
 		nom.Position = UDim2.new(0.5, 0, 1, -y)
 		y += 38
-		vp.Size = UDim2.new(1, -12, 1, -(46 + y))
-		if sec then sec.Size = vp.Size end
+		local haut = compact and 34 or 46
+		vp.Position = UDim2.fromOffset(6, haut)
+		vp.Size = UDim2.new(1, -12, 1, -(haut + y))
+		if sec then sec.Position = vp.Position sec.Size = vp.Size end
 	end
 	U.objNb = 1
 	U.objPlacer(1)
+	c:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() U.objPlacer(U.objNb) end)
 	-- boutons de la carte : GET PREMIUM (+ PREMIUM + 10 TIERS dessous, plus petit), ou +1 TIER / +10 TIERS, ou CLAIM,
 	-- ou CLAIMED (tailles en pixels : la 1re rangée garde sa place quand la 2e apparaît)
 	local plein = { Size = UDim2.new(1, 0, 0, hR) }
