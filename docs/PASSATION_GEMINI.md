@@ -241,7 +241,12 @@ L'historique complet est dans `git log` (plus de 200 commits). La mémoire déta
 - À décider par le user (12-10 nuit) : prix et obtention du bundle HOLLYQUILL (aujourd'hui « EXCLUSIVE », pas en vente) ; écouter ses 21 sons (surtout `HQ_Kill_5` et le finisher) ; GRIDLOCK reste forcée au vote (`CONFIG.CARTE_TEST`) : la garder ou mettre une des 3 nouvelles maps à la place.
 - 3 maps à tester en vraie partie une fois installées : teintes (GRIDLOCK avait dû être éclaircie de ~15 %), perchoirs de SANDBAR (8 de haut), toits de SNOWGLOBE (les bots y montent), longues vues de tour à tour sur VERTEX.
 - **Avant la sortie publique** : remettre `CONFIG.MODE_TESTEUR = false` (ArenaServer, ligne ~154 ; à `true`, tout le monde a tous les skins et choisit la map). Date d'ouverture du classé à confirmer avec le user (`LobbyCommun.CLASSE.OUVERTURE`, aujourd'hui le 23/12/2026 à 17 h UTC). La miniature « FREE CHRISTMAS SKIN » de la page du jeu est fausse depuis le lobby (le Hollyquill n'est plus gratuit).
-- `ClientJeu` est à la limite de **200 variables locales** du chunk principal : n'ajoute plus de `local` au niveau du fichier, utilise un bloc `do ... end` ou des locales dans une fonction.
+- `ClientJeu` est à la limite de **200 variables locales** du chunk principal : n'ajoute plus de `local` au niveau du fichier, utilise un bloc `do ... end` ou des locales dans une fonction. (ArenaServer aussi.)
+- **LOBBY v3 (2026-12-12)** :
+  - F5 (pause des bots) est AUSSI la touche Play de Studio : la pause restait pour tous les matchs suivants (« les bots ne bougent plus »). Elle est remise à zéro au début de chaque match et un bandeau jaune « BOTS PAUSED » s'affiche. F7 est pris par Roblox.
+  - Nouveaux modules : `ClientLobby/SonsBoutons` (survol / clic de tous les boutons du lobby), `BarrePasse` (LocalScript, barre du passe en match), `ClientLobby/Glisse` (glissade « pingouin » du lobby, remote `GlisseLobby`), `AdminLobby` + `ClientLobby/Admin` (panneau admin, RemoteFunction `AdminPanneau` ; le RemoteEvent `Admin` des touches F2-F8 est un autre remote).
+  - Caisses v3 dans `ReplicatedStorage.LobbyCaisses` (attributs `Animations`, `Effets`, `Version` = 3) ; les v2 sont dans `ServerStorage.LobbyCaisses_v2`. Rareté `SEASON1` (Wyrmfire) en 8e position de `C.RARETES`.
+  - Rejoindre un match en cours : PLAY (« JOIN MATCH ») ou le portail ; côté serveur, `R.Jouer` fait apparaître un joueur déjà inscrit qui est encore au lobby pendant un match.
 
 ## 10. Avant de commencer (checklist)
 

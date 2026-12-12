@@ -38,7 +38,7 @@ git, et celle d'après). Hypothèses de temps : **cycle = 4,6 min par partie** (
 | Pièces de départ (palier 1, offert à tous) | 400 | **200** |
 | 1re caisse d'un nouveau joueur | palier 4 (≈ 2 à 4 parties), ou achat tout de suite avec les 400 pièces de départ | **palier 2 (1 partie)** |
 | Connexion, 10 jours | 1 650 pièces + 650 XP + 3 caisses | **800 pièces + 800 XP + 3 caisses** |
-| Connexion, jour 10 pendant Noël | CHRISTMAS CRATE + 500 pièces | **CHRISTMAS CRATE X2 + 250 pièces** (tant qu'il reste des HOLLYQUILL) |
+| Connexion, jour 10 pendant Noël | CHRISTMAS CRATE + 500 pièces | **5 CHRISTMAS CRATE X2, 0 pièce** (LOBBY v3, 2026-12-12 ; tant qu'il reste des HOLLYQUILL) |
 | Après le palier 50 | 2 000 XP = 150 pièces | **2 250 XP = 100 pièces** |
 | Packs de pièces (R$ : 49 / 99 / 199 / 449 / 899) | 500 / 1 200 / 2 800 / 7 500 / 17 000 | **800 / 1 700 / 3 600 / 8 500 / 18 000** |
 | Caisses en Robux (Starter / Outlaw / Bounty / Vault / Christmas) | 20 / 65 / 160 / 399 / 119 | **20 / 99 / 249 / 599 / 799** |
@@ -79,8 +79,9 @@ git, et celle d'après). Hypothèses de temps : **cycle = 4,6 min par partie** (
 - **CHRISTMAS CRATE très très rare** (demande du user) : HOLLYQUILL 0,2 % (avant 0,5 %), et un prix qui suit la
   LEGEND VAULT (10 000 pièces / 599 R$) : **15 000 pièces ou 799 R$**, soit ≈ 19 pièces par Robux (décidé le
   2026-12-12 ; au départ 25 000 / 249 R$, soit 100 pièces par Robux).
-  Pour que les joueurs réguliers aient quand même une chance, le **cadeau du jour 10** devient une
-  **CHRISTMAS CRATE X2** (HOLLYQUILL 0,4 %, FROSTBITE doublé à 10 %), jamais achetable.
+  Pour que les joueurs réguliers aient quand même une chance, le **cadeau du jour 10** devient **5 CHRISTMAS
+  CRATE X2** (HOLLYQUILL 0,4 %, FROSTBITE doublé à 10 %), jamais achetables, sans pièces (demande du user, LOBBY v3,
+  2026-12-12 ; on peut les ouvrir les 5 d'un coup : action serveur `OuvrirLot`).
 - **Cadeaux de connexion recalés** sur la nouvelle économie (moins de pièces, plus d'XP) et le jour 10 reste la
   grosse récompense.
 - **Classé fermé** jusqu'à une date réglable (`C.CLASSE.OUVERTURE`) avec un compte à rebours partout ; les admins
