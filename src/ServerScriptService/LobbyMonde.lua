@@ -181,6 +181,37 @@ function M.init(contexte)
 	end
 	M.installe = #spawns > 0
 	ReplicatedStorage:SetAttribute("LobbyMonde", M.installe)
+	-- (2026-12-12, LOBBY v2) grille d'or qui ferme la porte RANKED (pièces avec Zone ou Secteur = « Grille ») : elle
+	-- disparaît quand le classé ouvre (C.CLASSE.OUVERTURE ; dans Studio, l'essai OuvertureClasseTest compte aussi)
+	local grille = {}
+	for _, d in ipairs(modele:GetDescendants()) do
+		if d:IsA("BasePart") and (d:GetAttribute("Zone") == "Grille" or d:GetAttribute("Secteur") == "Grille") then
+			table.insert(grille, { p = d, t = d.Transparency, c = d.CanCollide, q = d.CanQuery })
+		end
+	end
+	if #grille > 0 then
+		local studio = game:GetService("RunService"):IsStudio()
+		local etat = nil
+		local function majGrille()
+			local essai = studio and ReplicatedStorage:GetAttribute("OuvertureClasseTest")
+			local ouvert = os.time() >= (tonumber(essai) or C.classeOuverture())
+			if ouvert == etat then return end
+			etat = ouvert
+			for _, g in ipairs(grille) do
+				g.p.Transparency = ouvert and 1 or g.t
+				g.p.CanCollide = (not ouvert) and g.c
+				g.p.CanQuery = (not ouvert) and g.q
+			end
+		end
+		majGrille()
+		ReplicatedStorage:GetAttributeChangedSignal("OuvertureClasseTest"):Connect(majGrille)
+		task.spawn(function()
+			while modele and modele.Parent do
+				task.wait(5)
+				majGrille()
+			end
+		end)
+	end
 	-- lumière proposée par le lobby (attributs du modèle, lus par le client hors match)
 	print("[LOBBY] Lobby installé (" .. #spawns .. " apparitions).")
 end

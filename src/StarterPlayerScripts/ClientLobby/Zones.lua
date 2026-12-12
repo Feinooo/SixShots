@@ -47,9 +47,9 @@ end
 ---------------------------------------------------------------------------
 local function installerInvites(ctx)
 	local S = ctx.S
-	local conteneur = Instance.new("ScreenGui")
+	-- (2026-12-12) un Folder et pas un ScreenGui : un BillboardGui rangé DANS un ScreenGui ne s'affiche pas
+	local conteneur = Instance.new("Folder")
 	conteneur.Name = "LobbyInvites"
-	conteneur.ResetOnSpawn = false
 	conteneur.Parent = joueur:WaitForChild("PlayerGui")
 
 	-- une invite d'une zone du lobby : on la dessine nous-mêmes (chez ce joueur seulement)
@@ -152,6 +152,7 @@ local function installerInvites(ctx)
 		table.insert(conns, prompt.PromptButtonHoldEnded:Connect(function()
 			TweenService:Create(ech, TweenInfo.new(0.1), { Scale = base }):Play()
 		end))
+		bb.ResetOnSpawn = false
 		bb.Parent = conteneur
 		TweenService:Create(ech, TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = base }):Play()
 		local cache
