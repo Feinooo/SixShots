@@ -82,7 +82,17 @@ function P.init(gui, style)
 	P.voile.Visible = false
 	P.voile.ZIndex = 29 -- sous le HUD (30) : ses menus restent cliquables quand un panneau est ouvert
 	P.voile.Parent = gui
-	P.voile.Activated:Connect(function() P.fermer() end)
+	P.voile.Activated:Connect(function()
+		-- (2026-12-12) les RÉGLAGES (dessinés par ArenaMenu) se servent aussi de ce voile dans le lobby
+		if joueur:GetAttribute("ReglagesLobby") == true then joueur:SetAttribute("FermerReglages", os.clock()) end
+		P.fermer()
+	end)
+	joueur:GetAttributeChangedSignal("ReglagesLobby"):Connect(function()
+		if ouvert then return end -- un panneau du lobby est ouvert : il a déjà le voile
+		local r = joueur:GetAttribute("ReglagesLobby") == true
+		P.voile.Visible = r
+		if r then S.tween(P.voile, 0.18, { BackgroundTransparency = TRANSPARENCE_VOILE }) else P.voile.BackgroundTransparency = 1 end
+	end)
 	construireToast(gui)
 	UserInputService.InputBegan:Connect(function(input, traite)
 		if traite then return end
@@ -138,6 +148,8 @@ function P.ouvrir(nom, args)
 	local p = panneaux[nom]
 	if not p then return end
 	if ouvert and ouvert ~= nom then P.fermer(true) end
+	-- (2026-12-12) les réglages d'ArenaMenu sont ouverts : on les ferme, ce menu-ci prend la place
+	if joueur:GetAttribute("ReglagesLobby") == true then joueur:SetAttribute("FermerReglages", os.clock()) end
 	if not p.construit then
 		p.construit = true
 		if p.def.construire then

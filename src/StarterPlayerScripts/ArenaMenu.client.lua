@@ -1850,7 +1850,11 @@ end
 
 local function majUIOuverte()
 	local ouvert = P.pause.Visible or P.reglages.Visible or P.loadout.Visible or P.classements.Visible
-	U.voileModal.Visible = ouvert
+	-- (2026-12-12) lobby où l'on marche : les réglages prennent le voile du lobby (ClientLobby), qui reste SOUS sa rangée
+	-- d'icônes -> un clic sur un autre menu de la rangée ferme les réglages et ouvre ce menu du premier coup
+	local reglagesLobby = (not enArene) and ReplicatedStorage:GetAttribute("LobbyMonde") == true and P.reglages.Visible
+	U.voileModal.Visible = ouvert and not reglagesLobby
+	joueur:SetAttribute("ReglagesLobby", reglagesLobby)
 	joueur:SetAttribute("UIOuverte", enArene and ouvert)
 end
 
@@ -1994,8 +1998,14 @@ local function majModeLobby()
 end
 ReplicatedStorage:GetAttributeChangedSignal("LobbyMonde"):Connect(majModeLobby)
 joueur:GetAttributeChangedSignal("DemandeReglages"):Connect(function()
-	if enArene or P.reglages.Visible then return end
+	if enArene then return end
+	if P.reglages.Visible then fermerPanneaux() return end -- 2e clic sur SETTINGS = fermer
 	ouvrirPanneau("reglages")
+end)
+-- (2026-12-12) demandé par ClientLobby : un autre menu du lobby s'ouvre, ou clic sur son voile
+joueur:GetAttributeChangedSignal("FermerReglages"):Connect(function()
+	if enArene or not P.reglages.Visible then return end
+	fermerPanneaux()
 end)
 
 local function appliquerMode()
