@@ -1,6 +1,7 @@
 # Économie du lobby (Six Shots / SixShot Revolvers)
 
-2026-12-12, mission LOBBY v2 (première version : 2026-12-11). Tous les chiffres viennent de
+2026-12-12, mission LOBBY v2 (première version : 2026-12-11) ; **mise à jour LOBBY v4 (2026-12-12, nuit) : ménage des
+skins, section « LOBBY v4 » juste en dessous**. Tous les chiffres viennent de
 `src/ReplicatedStorage/LobbyCommun.lua` (`C.ECO`, `C.RARETES`, `C.CAISSES`, `C.PASSE`, `C.CONNEXION`,
 `C.PRODUITS`, `C.CLASSE`). Changer un chiffre là-bas change le jeu ET l'affichage des menus.
 
@@ -8,6 +9,208 @@ Les calculs de ce document sont refaits par un petit script (lit les deux versio
 git, et celle d'après). Hypothèses de temps : **cycle = 4,6 min par partie** (4 min de match + vote + chargement), donc
 13,04 parties par heure ; **partie typique** = 6 kills dont 2 à la tête, 4e place ; **bonne partie** = 12 kills dont
 4 à la tête, 1er.
+
+## LOBBY v4 (2026-12-12, nuit) : ménage des skins, nouveau contenu des caisses et du passe — À VALIDER PAR LE USER
+
+Agent MÉNAGE (le user dormait : choix faits à sa place, listés en v4.8). Code : patchs
+`docs/lobby_v4/menage/patchs/LobbyCommun.lua.json` (+ Economie, ArenaServer...). Les sections 0 à 8 et l'annexe plus
+bas décrivent la v2 / v3 : **là où elles contredisent cette section, c'est la v4 qui compte**. Gains en jouant,
+coût des paliers, connexion, prix des caisses, packs de pièces, Skin Shop, classé : **inchangés**.
+
+**Règle de départ (demande du user)** : restent les 10 revolvers + les 4 couleurs du RGX, le couteau Classic et celui
+du bundle HOLLYQUILL. Supprimés : 15 camos (Stock, Desert Tan, Arctic, Carbon, Heritage, Gold, Cyber, Void, Sunset,
+Sakura, Jade, Damascus, Obsidian Ember, Candy Cane, Frostbite), les 27 couteaux seuls, les couteaux assortis de Gaia,
+du Water Gun et des RGX (ils prennent le Classic). **Aucun skin inventé** : les trous sont remplis par des **LOTS**
+(pièces, XP, une autre caisse ; format : `docs/lobby_v4/menage/FORMAT_LOTS.md`). Les skins gardés gardent leur source
+ET leurs chances d'avant, au centième près.
+
+### v4.1 Méthode des calculs
+
+Script du MÉNAGE (Python, mêmes formules que `C.chances`). **Pièces-équivalent** : pièces + XP x 0,36 (une partie
+typique = 54 pièces pour 150 XP) + caisse gagnée comptée à son prix en pièces (STARTER : sa valeur moyenne, 286).
+« Rendu en pièces » = pièces vraiment récupérées en moyenne (caisses gagnées ouvertes à leur tour, doublons compris
+pour un joueur qui a déjà tout). Un lot n'est jamais indisponible ; un skin indisponible (HOLLYQUILL épuisé ou déjà
+à soi) laisse sa part aux autres entrées (total toujours 100 %, vérifié pour chaque caisse, avec et sans skins).
+
+**Règle des raretés des lots** (la même partout) : pièces < 200 STANDARD, < 500 UNCOMMON, < 1 000 RARE, < 2 500 EPIC,
+< 5 000 LEGENDARY, sinon MYTHIC ; XP 300 / 750 / 1 500 = STANDARD / UNCOMMON / RARE ; OUTLAW CRATE = EPIC, BOUNTY
+CRATE = LEGENDARY, LEGEND VAULT = MYTHIC. Une caisse ne donne jamais une caisse de Noël ni la STARTER, ni elle-même.
+
+**Doublons** : LEGENDARY 900 -> **2 500**, MYTHIC 2 000 -> **5 000** (les autres raretés n'ont plus de skin dans les
+caisses). Raison : un GAIA en double ne doit pas valoir moins que « 2,500 COINS », sa voisine de rareté dans la même
+caisse, ni un RGX en double moins que « 5,000 COINS ». Toujours très loin du prix du Skin Shop (12 000 / 25 000).
+
+### v4.2 Les caisses (chances affichées dans le jeu)
+
+**STARTER CRATE — plus vendue** (ni pièces ni Robux) ; montrée dans le lobby et le menu des caisses ; gagnée au passe
+gratuit (12 en tout) et au jour 3 de la connexion. Sans skin, la vendre aurait fait une loterie de pièces (et un moyen
+d'acheter de l'XP du passe avec des pièces). Accroche : « Coins, XP and crates ».
+
+| Rareté | Entrée | Chance |
+|---|---|---|
+| LEGENDARY | BOUNTY CRATE | 0,50 % |
+| EPIC | OUTLAW CRATE | 3,5 % |
+| RARE | 600 COINS / +1,500 XP | 6 % chacun |
+| UNCOMMON | 300 COINS / +750 XP | 16 % chacun |
+| STANDARD | 100 COINS / +300 XP | 26 % chacun |
+
+En moyenne : 110 pièces + 288 XP + 4 % de vraie caisse = **286 pièces-équivalent** (avant : un camo ou un couteau
+STANDARD à EPIC).
+
+**OUTLAW CRATE (1 500 pièces / 99 R$)** — accroche « Chance of GAIA » (avant « Rare and Epic skins », plus vrai).
+
+| Rareté | Entrée | Chance |
+|---|---|---|
+| LEGENDARY | GAIA / BOUNTY CRATE | 1,0 % chacun (GAIA : 1 % comme avant) |
+| EPIC | 1,000 COINS | 10 % |
+| RARE | 600 COINS | 30 % |
+| UNCOMMON | 300 COINS | 58 % |
+
+Moyenne : 454 pièces + 1 % de BOUNTY ; **rendu en pièces 33 %**, + 1 % de GAIA (12 000 au Skin Shop).
+
+**BOUNTY CRATE (4 000 pièces / 249 R$)** — accroche « Chance of a Mythic » (gardée, toujours vraie).
+
+| Rareté | Entrée | Chance |
+|---|---|---|
+| MYTHIC | RGX CYBER, RGX CRIMSON, RGX COBALT, RGX GOLD, RGX VIOLET, WATER GUN, LEGEND VAULT | 0,71 % chacun (comme avant) |
+| LEGENDARY | GAIA / 2,500 COINS | 4,5 % chacun (GAIA comme avant) |
+| EPIC | 1,500 COINS | 36 % |
+| RARE | 750 COINS | 50 % |
+
+Un skin 8,8 % des fois. Moyenne : 1 028 pièces + 0,7 % de VAULT = 1 099 pièces-équivalent (27 %) ; rendu en pièces pour
+qui a déjà tout : **34 %**.
+
+**LEGEND VAULT (10 000 pièces / 599 R$)** — accroche « Best Mythic odds » (avant « Epic or better, every time » : il
+n'y a plus d'EPIC skin, la phrase aurait menti).
+
+| Rareté | Entrée | Chance |
+|---|---|---|
+| MYTHIC | RGX CYBER, RGX CRIMSON, RGX COBALT, RGX GOLD, RGX VIOLET, WATER GUN, 5,000 COINS | 2,9 % chacun (2,86 %, comme avant) |
+| LEGENDARY | GAIA / 4,000 COINS / 2,500 COINS | 10 % chacun (GAIA comme avant) |
+| EPIC | 2,000 COINS / 1,500 COINS | 25 % chacun |
+
+Un skin 27 % des fois. Moyenne : 1 668 pièces (17 %) ; rendu en pièces pour qui a déjà tout : **28 %**.
+
+**CHRISTMAS CRATE (15 000 pièces / 799 R$, jusqu'au 6 janvier 2027)** — reste la plus précieuse : seule source du
+HOLLYQUILL (100 exemplaires numérotés), et la seule caisse qui donne de vraies caisses une fois sur quatre.
+
+| Rareté | Entrée | Chance |
+|---|---|---|
+| LIMITED | HOLLYQUILL | 0,20 % (comme avant) |
+| MYTHIC | LEGEND VAULT | 4,0 % |
+| LEGENDARY | BOUNTY CRATE | 12 % |
+| EPIC | OUTLAW CRATE / 1,500 COINS | 10 % chacun |
+| RARE | 750 COINS / 600 COINS | 15 % chacun |
+| UNCOMMON | 300 COINS | 33,8 % |
+
+Hors HOLLYQUILL : 1 484 pièces-équivalent (10 %), une vraie caisse 26 % des fois. HOLLYQUILL épuisé ou déjà à soi : sa
+part revient aux autres (300 COINS 33,9 %, le reste ne bouge pas au dixième près).
+
+**CHRISTMAS CRATE X2 (jamais achetable : 5 au jour 10 pendant Noël)** : mêmes entrées ; HOLLYQUILL **0,40 %**,
+LEGEND VAULT **8 %**, BOUNTY 12 %, EPIC 20 %, RARE 30 %, 300 COINS 29,6 %. Mieux ou pareil que la normale sur chaque
+ligne sauf la plus commune. 1 871 pièces-équivalent chacune : **les 5 du jour 10 ≈ 9 400** (jour 10 hors Noël :
+BOUNTY + 250 = 4 250).
+
+Récapitulatif (pièces-équivalent, nouveau joueur / rendu en pièces si on a tout) : STARTER 286 / 134 ;
+OUTLAW 494 (33 %) / 33 % ; BOUNTY 1 099 (27 %) / 34 % ; VAULT 1 668 (17 %) + 27 % de skin / 28 % ; CHRISTMAS 1 484 (10 %)
+/ 5 % + la loterie HOLLYQUILL. Aucune caisse ne rend plus que son prix (pas de « ferme à pièces »), plus la caisse est
+chère plus la chance de skin est forte.
+
+### v4.3 Passe de combat (SEASON 1)
+
+Coût des paliers inchangé (79 800 XP, ~41 h de parties typiques). Les STARTER gratuites donnent ~288 XP chacune :
+12 du passe + ~3 par mois de connexion ≈ 4 300 XP (5 %) : le passe se finit en ~39 h au lieu de ~41 h.
+
+**Piste gratuite** : 5 paliers donnaient un skin supprimé.
+
+| Palier | Avant | Après |
+|---|---|---|
+| 14 | couteau RANGER | 250 COINS |
+| 20 | camo SUNSET | **BOUNTY CRATE** (une BOUNTY tous les 10 paliers : 20, 30, 40, puis la VAULT au 50) |
+| 25 | couteau SANDSTORM | **2x STARTER CRATE** |
+| 35 | couteau MIDNIGHT | **2x STARTER CRATE** |
+| 44 | couteau EMBER | **2x STARTER CRATE** |
+
+Total gratuit : **5 950 pièces, 12 STARTER, 5 OUTLAW, 3 BOUNTY, 1 LEGEND VAULT** + FRONTIER (3), MARSHAL (6),
+IRONCLAD (10), TACTICAL (15) (avant : 5 700 pièces, 6 / 5 / 2 / 1 caisses + 5 objets supprimés). Plus long trou sans
+caisse ni skin : 3 paliers (~3,5 h), comme avant.
+
+**Piste premium (399 R$)** : 8 paliers donnaient un skin supprimé. Toujours **aucune caisse et aucune XP** (sinon le
+Premium Pass deviendrait un achat aléatoire).
+
+| Palier | Avant | Après |
+|---|---|---|
+| 5 | couteau SOVEREIGN | 300 COINS |
+| 10 | camo SAKURA | 600 COINS |
+| 15 | couteau VENOM | 400 COINS |
+| 20 | camo JADE | 800 COINS |
+| 30 | camo DAMASCUS | 1,000 COINS |
+| 35 | couteau NEBULA | 500 COINS |
+| 40 | camo OBSIDIAN EMBER | 1,200 COINS |
+| 45 | couteau SOLAR FLARE | 600 COINS |
+| 50 | WYRMFIRE | WYRMFIRE (inchangé, seulement ici) |
+
+Total premium : **12 000 pièces + WYRMFIRE** (avant 6 600 pièces + 8 objets + WYRMFIRE). 12 000 pièces ≈ 735 R$ de
+packs : le Premium Pass (399 R$) reste intéressant même sans les camos.
+
+### v4.4 Offres et produits Robux
+
+- **STARTER PACK (99 R$, une fois)** : 2 500 pièces + OUTLAW CRATE (avant 1 500 + OUTLAW + couteau ROOKIE) ; 40 pièces
+  par Robux (packs : 16 à 20).
+- **CAISSE_STARTER (20 R$)** : `retire = true` (plus proposé nulle part). Un achat qui arriverait quand même donne la
+  caisse (dans un pays restreint : 300 pièces).
+- Connexion : inchangée (la STARTER du jour 3 donne maintenant pièces / XP / caisse).
+
+**FAIT le 2026-12-12 (pilote, Open Cloud, relu)** : STARTER_PACK, CAISSE_OUTLAW, CAISSE_BOUNTY, CAISSE_VAULT, CAISSE_NOEL
+mises à jour (textes ci-dessous, légèrement retouchés : « Opens 1 ... »), CAISSE_STARTER **mise hors vente** (`isForSale = false`,
+réversible) + texte « No longer sold ». PASS_PREMIUM / PASS_PREMIUM_PLUS : inchangés (ne citaient rien de supprimé).
+
+**Descriptions Open Cloud à mettre à jour** (le texte actuel n'est écrit nulle part dans le dépôt : le lire d'abord,
+ne changer que ceux qui citent un objet supprimé ; anglais simple) :
+
+| Produit | Description proposée |
+|---|---|
+| CAISSE_STARTER | Mettre hors vente si l'API le permet ; sinon : « No longer sold. Earn Starter Crates in the Battle Pass and Daily Rewards. » |
+| CAISSE_OUTLAW | « Open an Outlaw Crate: 1% chance of the GAIA revolver, coins, or a Bounty Crate. Odds are shown in the game before you buy. » |
+| CAISSE_BOUNTY | « Open a Bounty Crate: chance of a Mythic revolver (RGX colors, Water Gun), GAIA, a Legend Vault or coins. Odds are shown in the game before you buy. » |
+| CAISSE_VAULT | « Open a Legend Vault: the best odds for Mythic revolvers (RGX colors, Water Gun) and GAIA, or big coin prizes. Odds are shown in the game before you buy. » |
+| CAISSE_NOEL | « Christmas Crate: only 100 numbered HOLLYQUILL in the whole game. Otherwise a Legend Vault, Bounty Crate, Outlaw Crate or coins. Odds are shown in the game before you buy. Until January 6, 2027. » |
+| PASS_PREMIUM | « Unlock the Premium track of Season 1: 12,000 coins across the tiers and the WYRMFIRE revolver at tier 50. » |
+| PASS_PREMIUM_PLUS | « The Premium track of Season 1 (12,000 coins and the WYRMFIRE revolver at tier 50) plus 10 tiers right away. » |
+| STARTER_PACK | « One-time offer: 2,500 coins and an Outlaw Crate. » |
+
+### v4.5 Règles Roblox (objets aléatoires payants)
+
+Chances de CHAQUE entrée (skins et lots) montrées avant l'achat (action `Cotes` = `C.chances`, total 100 %) ;
+produits `aleatoire` cachés dans les pays restreints (PolicyService) ; le Skin Shop de ces pays vend en pièces Gaia,
+les RGX et le Water Gun (12 000 / 25 000), jamais un lot ni le HOLLYQUILL ; la piste premium n'a rien d'aléatoire ;
+la STARTER n'est plus vendue ; le STARTER PACK reste marqué `aleatoire` (il contient une caisse).
+
+### v4.6 Joueurs
+
+Jeu pas encore sorti : un skin supprimé est simplement retiré (`Economie.migrer`, `versionSkins = 3`, une seule fois) ;
+équipé -> Service / le Classic. Exemplaires HOLLYQUILL numérotés et kills à vie : intacts. Pas de compensation pour un
+palier déjà réclamé qui donnait un skin supprimé (choix : jeu privé ; une compensation est facile à ajouter si le user
+la veut).
+
+### v4.7 Si le user préfère garder la STARTER en vente
+
+Version prête (à mettre dans `C.CAISSES` + 3 lots `L_COINS_500` RARE, `L_COINS_200` UNCOMMON, `L_COINS_50` STANDARD) :
+prix 300 / 20 R$, `produit = "CAISSE_STARTER"` (et enlever `retire`), **sans XP** (sinon on achète le passe avec des
+pièces) : BOUNTY CRATE 0,5 %, OUTLAW CRATE 4,5 %, 500 COINS 10 %, 200 COINS 30 %, 50 COINS 55 % = 137 pièces + 5 % de
+caisse (≈ 225 pièces-équivalent, 75 %). Moins généreuse, car une caisse bon marché ne doit pas rendre plus, par pièce
+dépensée, que l'OUTLAW.
+
+### v4.8 Choix faits à la place du user (à valider)
+
+1. STARTER plus vendue (cadeau seulement), contenu pièces / XP / caisses (v4.2) ; alternative en v4.7.
+2. Doublons LEGENDARY 2 500 et MYTHIC 5 000.
+3. Chances par skin d'avant gardées partout ; lots choisis pour un rendu de 28 à 34 % dans OUTLAW, BOUNTY, VAULT.
+4. CHRISTMAS : une vraie caisse 1 fois sur 4 ; X2 : LEGEND VAULT x2.
+5. Passe : gratuit 14 / 20 / 25 / 35 / 44 et premium 5 ... 45 comme en v4.3.
+6. STARTER PACK : +1 000 pièces à la place du couteau ROOKIE.
+7. Accroches : « Coins, XP and crates », « Chance of GAIA », « Best Mythic odds ».
+8. Pas de compensation des paliers déjà réclamés (v4.6).
 
 ## 0. Avant / après (2026-12-12)
 

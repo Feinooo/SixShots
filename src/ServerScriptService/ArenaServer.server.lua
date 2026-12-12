@@ -153,13 +153,14 @@ local CONFIG = {
 	-- À REMETTRE À false POUR LA VRAIE SORTIE.
 	MODE_TESTEUR = true,
 
-	-- (2026-12-10) SKIN DE DÉPART : celui des nouveaux joueurs et des bots, et le repli quand un skin est inconnu
-	-- (remplace l'ancien « Stock » codé en dur ; les joueurs qui avaient Stock équipé passent dessus, voir charger).
+	-- (2026-12-10) SKIN DE DÉPART : celui des nouveaux joueurs et des bots, et le repli quand un skin est inconnu.
 	-- Doit être une entrée de SKINS à prix 0 et niveau 1, en PREMIER dans SKINS.
 	SKIN_DEPART = "Service",
-	-- couteau des skins qui n'ont pas de couteau à eux (skins de base) : l'apparence du couteau de ce skin = le
-	-- couteau de base (celui qu'on avait avec Stock)
-	COUTEAU_BASE = "Stock",
+	-- COUTEAU DE BASE (« Classic ») : l'apparence du couteau des skins qui n'ont pas de couteau à eux (tous sauf le
+	-- bundle Hollyquill). (2026-12-12, LOBBY v4) c'était la fiche du camo « Stock », supprimé : ses valeurs sont
+	-- recopiées ici À L'IDENTIQUE (le Classic ne doit pas changer d'un pixel : ne pas y toucher sans le user).
+	COUTEAU_BASE = { id = "Classic", nom = "Classic", prix = 0, niveau = 1, corps = Color3.fromRGB(42, 44, 48), matCorps = "Metal",
+		crosse = Color3.fromRGB(24, 24, 26), matCrosse = "SmoothPlastic", detail = Color3.fromRGB(140, 142, 148) },
 }
 
 -- (2026-12-11, mission LOBBY) LE LOBBY : catalogue commun (ReplicatedStorage.LobbyCommun : raretés, caisses, passe,
@@ -209,33 +210,19 @@ local SKINS = {
 	{ id = "Marshal",  nom = "Marshal",  prix = 450,  niveau = 3, famille = "Marshal",  profil = "Basique", finisher = "Ragdoll", modele = "SheriffMesh_Marshal",  corps = Color3.fromRGB(88, 82, 92),    matCorps = "Metal", crosse = Color3.fromRGB(60, 38, 33),   matCrosse = "Wood",          detail = Color3.fromRGB(198, 158, 86),  accent = Color3.fromRGB(198, 158, 86) },
 	{ id = "Ironclad", nom = "Ironclad", prix = 700,  niveau = 4, famille = "Ironclad", profil = "Basique", finisher = "Ragdoll", modele = "SheriffMesh_Ironclad", corps = Color3.fromRGB(172, 175, 180), matCorps = "Metal", crosse = Color3.fromRGB(50, 50, 53),   matCrosse = "SmoothPlastic", detail = Color3.fromRGB(58, 60, 64),    accent = Color3.fromRGB(178, 181, 186) },
 	{ id = "Tactical", nom = "Tactical", prix = 1000, niveau = 5, famille = "Tactical", profil = "Basique", finisher = "Ragdoll", modele = "SheriffMesh_Tactical", corps = Color3.fromRGB(64, 66, 70),    matCorps = "SmoothPlastic", crosse = Color3.fromRGB(160, 128, 88), matCrosse = "SmoothPlastic", detail = Color3.fromRGB(160, 128, 88), accent = Color3.fromRGB(160, 128, 88) },
-	-- CAMOS du RGX (ancien skin de départ Stock compris) et skins simples : cachés du LOADOUT (décision du user, 2026-12-10)
-	{ id = "Stock",  nom = "Stock",      prix = 0,    niveau = 1,  famille = "RGX", camo = true, corps = Color3.fromRGB(42, 44, 48),    matCorps = "Metal",  crosse = Color3.fromRGB(24, 24, 26),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(140, 142, 148) },
-	{ id = "Tan",    nom = "Desert Tan", prix = 300,  niveau = 1,  famille = "RGX", camo = true, corps = Color3.fromRGB(196, 170, 128), matCorps = "Metal",  crosse = Color3.fromRGB(70, 58, 44),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(60, 60, 62), accent = Color3.fromRGB(232, 146, 44), textures = "Tan" },
-	{ id = "Arctic", nom = "Arctic",     prix = 600,  niveau = 3,  famille = "RGX", camo = true, corps = Color3.fromRGB(232, 234, 238), matCorps = "Metal",  crosse = Color3.fromRGB(60, 64, 70),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(110, 170, 255), accent = Color3.fromRGB(100, 170, 235), textures = "Arctic", verre = Color3.fromRGB(140, 158, 180), transVerre = 0.62 },
-	{ id = "Carbon", nom = "Carbon",     prix = 1000, niveau = 5,  famille = "RGX", camo = true, corps = Color3.fromRGB(26, 26, 30),    matCorps = "Slate",  crosse = Color3.fromRGB(14, 14, 16),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(230, 50, 50), accent = Color3.fromRGB(255, 60, 60), textures = "Carbon", verre = Color3.fromRGB(34, 18, 20), transVerre = 0.62 },
-	{ id = "Heritage", nom = "Heritage", prix = 1500, niveau = 8,  famille = "RGX", camo = true, corps = Color3.fromRGB(64, 64, 70),    matCorps = "Metal",  crosse = Color3.fromRGB(122, 74, 40), matCrosse = "Wood", detail = Color3.fromRGB(205, 175, 95), accent = Color3.fromRGB(205, 175, 95), textures = "Heritage", neonMat = "Metal", verre = Color3.fromRGB(58, 42, 24), transVerre = 0.62 },
-	{ id = "Sunset", nom = "Sunset", prix = 1800, niveau = 9, famille = "RGX", camo = true, provenance = "passe", corps = Color3.fromRGB(244, 108, 34), matCorps = "Metal", crosse = Color3.fromRGB(60, 62, 72), matCrosse = "Metal", detail = Color3.fromRGB(150, 156, 166), accent = Color3.fromRGB(235, 100, 74), finisher = "Ragdoll", textures = "Sunset", couteau = { garde = Color3.fromRGB(222, 34, 138), matGarde = "Metal", refletGarde = 0.15, manche = Color3.fromRGB(58, 60, 70), matManche = "SmoothPlastic", stries = Color3.fromRGB(40, 42, 50), matStries = "DiamondPlate" } },
-	{ id = "Gold",   nom = "Gold",       prix = 3000, niveau = 12, famille = "RGX", camo = true, corps = Color3.fromRGB(255, 196, 70),  matCorps = "Foil",   crosse = Color3.fromRGB(24, 20, 18),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 232, 160), accent = Color3.fromRGB(232, 196, 118), textures = "Gold", neonMat = "Metal", verre = Color3.fromRGB(82, 60, 24), transVerre = 0.62 },
-	{ id = "Sakura", nom = "Sakura", prix = 3200, niveau = 12, famille = "RGX", camo = true, provenance = "passe", corps = Color3.fromRGB(237, 222, 212), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(104, 42, 32), matCrosse = "Wood", detail = Color3.fromRGB(232, 164, 136), accent = Color3.fromRGB(232, 164, 136), finisher = "Ragdoll", textures = "Sakura", neonMat = "Metal", verre = Color3.fromRGB(176, 128, 146), transVerre = 0.62, couteau = { garde = Color3.fromRGB(232, 164, 136), matGarde = "Metal", refletGarde = 0.15, manche = Color3.fromRGB(88, 36, 28), matManche = "Wood", stries = Color3.fromRGB(64, 25, 21), matStries = "Wood", plaquettes = Color3.fromRGB(238, 226, 220), matPlaquettes = "Marble", vis = Color3.fromRGB(214, 128, 92), matVis = "Metal" } },
-	{ id = "Jade", nom = "Jade", prix = 4500, niveau = 14, famille = "RGX", camo = true, provenance = "passe", corps = Color3.fromRGB(12, 118, 56), matCorps = "Marble", crosse = Color3.fromRGB(12, 12, 14), matCrosse = "SmoothPlastic", detail = Color3.fromRGB(226, 172, 70), accent = Color3.fromRGB(36, 204, 150), finisher = "Ragdoll", textures = "Jade", verre = Color3.fromRGB(14, 42, 33), transVerre = 0.62, couteau = { garde = Color3.fromRGB(226, 172, 70), matGarde = "Metal", refletGarde = 0.12, manche = Color3.fromRGB(14, 14, 16), matManche = "SmoothPlastic", stries = Color3.fromRGB(40, 40, 44), matStries = "Metal", plaquettes = Color3.fromRGB(16, 136, 70), matPlaquettes = "Marble", vis = Color3.fromRGB(234, 154, 124), matVis = "Metal" } },
-	{ id = "Cyber",  nom = "Cyber",      prix = 5000, niveau = 16, famille = "RGX", camo = true, corps = Color3.fromRGB(22, 24, 32),    matCorps = "Metal",  crosse = Color3.fromRGB(32, 32, 42),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(0, 225, 255), accent = Color3.fromRGB(0, 225, 255), textures = "Cyber", verre = Color3.fromRGB(12, 34, 44), transVerre = 0.62 },
-	{ id = "Damascus", nom = "Damascus", prix = 6500, niveau = 18, famille = "RGX", camo = true, provenance = "passe", corps = Color3.fromRGB(128, 130, 136), matCorps = "Metal", crosse = Color3.fromRGB(33, 24, 20), matCrosse = "Wood", detail = Color3.fromRGB(150, 159, 177), accent = Color3.fromRGB(200, 160, 90), finisher = "Ragdoll", textures = "Damascus", neonMat = "Metal", verre = Color3.fromRGB(30, 27, 24), transVerre = 0.62, couteau = { garde = Color3.fromRGB(152, 114, 56), matGarde = "Metal", refletGarde = 0.12, manche = Color3.fromRGB(38, 27, 22), matManche = "Wood", stries = Color3.fromRGB(24, 17, 14), matStries = "Wood", plaquettes = Color3.fromRGB(150, 159, 177), matPlaquettes = "Metal", vis = Color3.fromRGB(200, 160, 90), matVis = "Metal" } },
-	{ id = "Void",        nom = "Void",        prix = 8000,  niveau = 20, famille = "RGX", camo = true, corps = Color3.fromRGB(46, 22, 78),    matCorps = "Glass",  crosse = Color3.fromRGB(16, 8, 26),   matCrosse = "SmoothPlastic", detail = Color3.fromRGB(190, 110, 255), accent = Color3.fromRGB(190, 110, 255), textures = "Void", verre = Color3.fromRGB(64, 34, 110), transVerre = 0.62 },
-	{ id = "Obsidian", nom = "Obsidian Ember", prix = 9000, niveau = 21, famille = "RGX", camo = true, provenance = "passe", corps = Color3.fromRGB(36, 27, 50), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(50, 49, 53), matCrosse = "Basalt", detail = Color3.fromRGB(104, 100, 110), accent = Color3.fromRGB(235, 86, 18), finisher = "Ragdoll", textures = "Obsidian", verre = Color3.fromRGB(30, 18, 36), transVerre = 0.62, couteau = { garde = Color3.fromRGB(100, 96, 104), matGarde = "Metal", refletGarde = 0.12, manche = Color3.fromRGB(54, 52, 57), matManche = "Basalt", stries = Color3.fromRGB(42, 41, 45), matStries = "Slate", plaquettes = Color3.fromRGB(40, 29, 58), matPlaquettes = "SmoothPlastic", vis = Color3.fromRGB(188, 110, 72), matVis = "Metal" } },
-	-- (2026-12-11, mission LOBBY) camos de NOËL 2026 : seulement dans la CHRISTMAS CRATE (LobbyCommun)
-	{ id = "CandyCane", nom = "Candy Cane", prix = 4000, niveau = 1, famille = "RGX", camo = true, provenance = "noel", corps = Color3.fromRGB(240, 235, 226), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(22, 112, 60), matCrosse = "SmoothPlastic", detail = Color3.fromRGB(186, 192, 202), accent = Color3.fromRGB(36, 206, 116), finisher = "Ragdoll", textures = "CandyCane", verre = Color3.fromRGB(214, 200, 196), transVerre = 0.62, couteau = { garde = Color3.fromRGB(206, 20, 42), matGarde = "SmoothPlastic", refletGarde = 0.15, manche = Color3.fromRGB(236, 230, 220), matManche = "SmoothPlastic", stries = Color3.fromRGB(186, 12, 34), matStries = "SmoothPlastic", plaquettes = Color3.fromRGB(20, 118, 62), matPlaquettes = "SmoothPlastic", vis = Color3.fromRGB(186, 192, 202), matVis = "Metal" } },
-	{ id = "Frostbite", nom = "Frostbite", prix = 9500, niveau = 1, famille = "RGX", camo = true, provenance = "noel", corps = Color3.fromRGB(84, 146, 206), matCorps = "Metal", crosse = Color3.fromRGB(26, 72, 130), matCrosse = "Ice", detail = Color3.fromRGB(172, 196, 224), accent = Color3.fromRGB(64, 178, 235), finisher = "Ragdoll", textures = "Frostbite", verre = Color3.fromRGB(120, 170, 205), transVerre = 0.62, couteau = { garde = Color3.fromRGB(172, 196, 224), matGarde = "Metal", refletGarde = 0.12, manche = Color3.fromRGB(30, 76, 132), matManche = "Ice", stries = Color3.fromRGB(204, 224, 240), matStries = "Ice", plaquettes = Color3.fromRGB(86, 176, 226), matPlaquettes = "Glass", vis = Color3.fromRGB(184, 204, 224), matVis = "Metal" } },
-	-- skins visibles (un seul camo par skin : le camo de base)
-	{ id = "Gaia",        nom = "Gaia",        prix = 10000, niveau = 1,  famille = "Gaia", corps = Color3.fromRGB(235, 232, 224), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(28, 28, 32), matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 20, 40), accent = Color3.fromRGB(255, 8, 24), modele = "SheriffMesh_Gaia" },
-	{ id = "RGX_Green",   nom = "RGX Cyber",   prix = 12000, niveau = 1,  famille = "RGX", corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(43, 255, 110),  accent = Color3.fromRGB(43, 255, 110) },
-	{ id = "RGX_Crimson", nom = "RGX Crimson", prix = 14000, niveau = 1,  famille = "RGX", camo = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 36, 66),   accent = Color3.fromRGB(255, 36, 66) },
-	{ id = "RGX_Cobalt",  nom = "RGX Cobalt",  prix = 14000, niveau = 1,  famille = "RGX", camo = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(30, 144, 255),  accent = Color3.fromRGB(30, 144, 255) },
-	{ id = "RGX_Gold",    nom = "RGX Gold",    prix = 16000, niveau = 1,  famille = "RGX", camo = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 208, 38),  accent = Color3.fromRGB(255, 208, 38) },
-	{ id = "RGX_Violet",  nom = "RGX Violet",  prix = 16000, niveau = 1,  famille = "RGX", camo = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(184, 51, 255),  accent = Color3.fromRGB(184, 51, 255) },
+	-- (2026-12-12, LOBBY v4) les camos du RGX, les skins simples et les camos de Noël sont SUPPRIMÉS (demande du user,
+	-- « pour l'instant » : fiches dans l'historique git, sources dans blender/skins_simples). Restent Gaia, le RGX et
+	-- ses 4 couleurs (camo = true : une seule carte « RGX Cyber » dans le LOADOUT) et le Water Gun.
+	-- couteauBase = true : leur couteau = le Classic (leurs couteaux assortis sont supprimés).
+	{ id = "Gaia",        nom = "Gaia",        prix = 10000, niveau = 1,  famille = "Gaia", couteauBase = true, corps = Color3.fromRGB(235, 232, 224), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(28, 28, 32), matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 20, 40), accent = Color3.fromRGB(255, 8, 24), modele = "SheriffMesh_Gaia" },
+	{ id = "RGX_Green",   nom = "RGX Cyber",   prix = 12000, niveau = 1,  famille = "RGX", couteauBase = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(43, 255, 110),  accent = Color3.fromRGB(43, 255, 110) },
+	{ id = "RGX_Crimson", nom = "RGX Crimson", prix = 14000, niveau = 1,  famille = "RGX", couteauBase = true, camo = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 36, 66),   accent = Color3.fromRGB(255, 36, 66) },
+	{ id = "RGX_Cobalt",  nom = "RGX Cobalt",  prix = 14000, niveau = 1,  famille = "RGX", couteauBase = true, camo = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(30, 144, 255),  accent = Color3.fromRGB(30, 144, 255) },
+	{ id = "RGX_Gold",    nom = "RGX Gold",    prix = 16000, niveau = 1,  famille = "RGX", couteauBase = true, camo = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 208, 38),  accent = Color3.fromRGB(255, 208, 38) },
+	{ id = "RGX_Violet",  nom = "RGX Violet",  prix = 16000, niveau = 1,  famille = "RGX", couteauBase = true, camo = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(184, 51, 255),  accent = Color3.fromRGB(184, 51, 255) },
 	-- Water Gun : pistolet à eau (modèle SheriffMesh_WaterGun, attribut « CouleursFixes » : ses pièces gardent leurs matières).
-	-- Les couleurs ci-dessous ne servent qu'au couteau du même skin et à l'interface.
-	{ id = "WaterGun",    nom = "Water Gun",   prix = 12000, niveau = 1,  famille = "WaterGun", corps = Color3.fromRGB(238, 242, 247), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(20, 32, 66), matCrosse = "SmoothPlastic", detail = Color3.fromRGB(40, 224, 255), accent = Color3.fromRGB(40, 224, 255), modele = "SheriffMesh_WaterGun" },
+	-- Les couleurs ci-dessous ne servent qu'à l'interface (couteauBase = true : son couteau = le Classic).
+	{ id = "WaterGun",    nom = "Water Gun",   prix = 12000, niveau = 1,  famille = "WaterGun", couteauBase = true, corps = Color3.fromRGB(238, 242, 247), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(20, 32, 66), matCrosse = "SmoothPlastic", detail = Color3.fromRGB(40, 224, 255), accent = Color3.fromRGB(40, 224, 255), modele = "SheriffMesh_WaterGun" },
 	-- (2026-12-11) « WYRMFIRE » : le revolver dragon (docs/wyrmfire), 10e revolver du LOADOUT, MYTHIC (le plus cher de la
 	-- boutique ; le bundle Hollyquill reste au-dessus de tout). Revolver seul : le couteau reste celui de base. Profil
 	-- « Wyrmfire » : ses gestes, ses sons, sa mâchoire, sa lave, ses yeux (ClientJeu, AnimsWyrmfire), son finisher
@@ -421,18 +408,15 @@ local function souder(modele, racine)
 	end
 end
 
--- couleur des bordures (argent par défaut)
-local BORDURES = {
-	Gold = Color3.fromRGB(44, 34, 30), Void = Color3.fromRGB(255, 205, 110), Heritage = Color3.fromRGB(205, 175, 95),
-	Carbon = Color3.fromRGB(70, 72, 78),
-}
+-- couleur des bordures : argent par défaut ; une fiche peut avoir bordure = Color3. (2026-12-12, LOBBY v4) l'ancienne
+-- table BORDURES ne servait qu'aux camos supprimés : retirée (une variable locale de moins).
 
 local function construireSheriff(skin)
 	local outil = nouveau("Tool", { Name = "Sheriff", CanBeDropped = false, RequiresHandle = true, ManualActivationOnly = true, ToolTip = "Sheriff" })
 	outil:SetAttribute("Skin", skin.id)
 	local c, mc = skin.corps, Enum.Material[skin.matCorps]          -- couleur principale
 	local g, mg = skin.crosse, Enum.Material[skin.matCrosse]        -- insert de la crosse
-	local b = BORDURES[skin.id] or Color3.fromRGB(196, 198, 204)    -- bordures / métal
+	local b = skin.bordure or Color3.fromRGB(196, 198, 204)    -- bordures / métal
 	local M = Enum.Material.Metal
 	local fonce = Color3.fromRGB(28, 29, 33)
 	local trou = Color3.fromRGB(10, 10, 12)
@@ -650,7 +634,7 @@ local function construireArmeMesh(nomOutil, skin, source, longueur)
 	end
 	local h = pieceArme(outil, "Handle", Vector3.new(0.25, 0.25, 0.25), CFrame.new(), skin.crosse, Enum.Material.SmoothPlastic)
 	h.Transparency = 1
-	local b = BORDURES[skin.id] or Color3.fromRGB(196, 198, 204)
+	local b = skin.bordure or Color3.fromRGB(196, 198, 204)
 	for _, p in ipairs(source:GetDescendants()) do
 		if p:IsA("BasePart") and not string.find(p.Name, "Marqueur", 1, true) then
 			local c = p:Clone()
@@ -867,8 +851,9 @@ for _, s in ipairs(SKINS) do
 	-- (2026-12-10) skin sans couteau à lui (skins de base) : l'apparence du couteau de base (CONFIG.COUTEAU_BASE) ; l'outil
 	-- garde l'attribut Skin du skin (le client retrouve Knife_<skin>) et la carte du HUD affiche « KNIFE » seul
 	local sCouteau = s
-	-- (2026-12-11) idem pour un skin « revolver seul » (couteauBase = true : le Wyrmfire)
-	if (s.profil == "Basique" or s.couteauBase == true) and s.couteau == nil then sCouteau = SKIN_PAR_ID[CONFIG.COUTEAU_BASE] or s end
+	-- (2026-12-11) idem pour un skin « revolver seul » (couteauBase = true : le Wyrmfire ; LOBBY v4 : aussi Gaia, le RGX
+	-- et ses couleurs, le Water Gun). CONFIG.COUTEAU_BASE = la fiche du Classic.
+	if (s.profil == "Basique" or s.couteauBase == true) and s.couteau == nil then sCouteau = CONFIG.COUTEAU_BASE end
 	-- (2026-12-10) bundle : son propre modèle de couteau (même lame et mêmes repères que celui de base)
 	local srcCouteau = (s.modeleCouteau and ReplicatedStorage:FindFirstChild(s.modeleCouteau)) or sourceCouteau
 	if s.modeleCouteau and not ReplicatedStorage:FindFirstChild(s.modeleCouteau) then
@@ -882,7 +867,7 @@ end
 -- (2026-12-11, mission LOBBY) COUTEAUX SEULS (LobbyCommun, type « couteau ») : le couteau de base recoloré (look = zones
 -- garde / manche / stries / plaquettes / vis / lame) ; mêmes animations, même portée, même touché
 for _, o in ipairs(LOBBY.C.OBJETS) do
-	local base = SKIN_PAR_ID[CONFIG.COUTEAU_BASE]
+	local base = CONFIG.COUTEAU_BASE -- la fiche du Classic
 	if o.type == "couteau" and type(o.look) == "table" and base and sourceCouteau then
 		local s = table.clone(base)
 		s.id, s.nom, s.prix, s.couteau, s.accent = o.id, o.nom, LOBBY.C.RARETE[o.rarete].prixEq, o.look, nil
@@ -3219,11 +3204,11 @@ local function charger(joueur)
 	d.seriePersistante = math.max(0, math.floor(d.seriePersistante))
 	d.niveau = math.max(1, tonumber(d.niveau) or 1)
 	if type(d.skins) ~= "table" then d.skins = {} end
-	-- (2026-12-10) MIGRATION vers le nouveau skin de départ (une seule fois, versionSkins) : un ancien joueur garde
-	-- Stock dans ses skins (devenu un camo caché) ; s'il l'avait équipé, il passe au skin de départ
+	-- (2026-12-10) MIGRATION vers le nouveau skin de départ (une seule fois, versionSkins 2). (2026-12-12, LOBBY v4) les
+	-- camos sont supprimés : un skin équipé qui n'existe plus repasse au skin de départ juste en dessous, et
+	-- Economie.migrer (versionSkins 3) enlève les skins supprimés de d.skins
 	if (tonumber(d.versionSkins) or 0) < 2 then
-		if d.skin ~= nil or next(d.skins) ~= nil then d.skins.Stock = true end
-		if d.skin == nil or d.skin == "Stock" then d.skin = CONFIG.SKIN_DEPART end
+		if d.skin == nil then d.skin = CONFIG.SKIN_DEPART end
 		d.versionSkins = 2
 	end
 	d.skins[CONFIG.SKIN_DEPART] = true

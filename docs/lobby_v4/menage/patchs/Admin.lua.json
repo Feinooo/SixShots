@@ -1,0 +1,10 @@
+[
+ {
+  "old_string": "(etat.filtre == 3 and o.type == \"couteau\")",
+  "new_string": "(etat.filtre == 3 and (o.type == \"couteau\" or o.bundle == true))"
+ },
+ {
+  "old_string": ".. (c.gagnable and \"Only won, never sold.\" or (C.formater(c.prix or 0) .. \" coins in the shop.\"))",
+  "new_string": ".. ((c.gagnable or not c.prix) and \"Only won, never sold.\" or (C.formater(c.prix) .. \" coins in the shop.\"))"
+ }
+]

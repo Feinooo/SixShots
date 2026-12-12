@@ -48,8 +48,10 @@ C.RARETES = {
 	{ id = "UNCOMMON",  nom = "UNCOMMON",  couleur = Color3.fromRGB(80, 195, 110),  prixEq = 300,   doublon = 50,   direct = 750 },
 	{ id = "RARE",      nom = "RARE",      couleur = Color3.fromRGB(70, 140, 255),  prixEq = 1000,  doublon = 120,  direct = 2000 },
 	{ id = "EPIC",      nom = "EPIC",      couleur = Color3.fromRGB(165, 90, 245),  prixEq = 3000,  doublon = 350,  direct = 5000 },
-	{ id = "LEGENDARY", nom = "LEGENDARY", couleur = Color3.fromRGB(255, 165, 40),  prixEq = 8000,  doublon = 900,  direct = 12000 },
-	{ id = "MYTHIC",    nom = "MYTHIC",    couleur = Color3.fromRGB(43, 255, 110),  prixEq = 12000, doublon = 2000, direct = 25000 },
+	-- (2026-12-12, LOBBY v4) doublon LEGENDARY 900 -> 2 500 et MYTHIC 2 000 -> 5 000 : un skin en double ne vaut jamais
+	-- moins que le lot de pièces de la même rareté dans la même caisse (2,500 COINS / 5,000 COINS)
+	{ id = "LEGENDARY", nom = "LEGENDARY", couleur = Color3.fromRGB(255, 165, 40),  prixEq = 8000,  doublon = 2500, direct = 12000 },
+	{ id = "MYTHIC",    nom = "MYTHIC",    couleur = Color3.fromRGB(43, 255, 110),  prixEq = 12000, doublon = 5000, direct = 25000 },
 	-- au-dessus de tout : HOLLYQUILL seul (100 exemplaires numérotés). Dégradé rouge / or / vert sapin.
 	{ id = "LIMITED",   nom = "LIMITED",   couleur = Color3.fromRGB(255, 46, 86),   prixEq = 20000, doublon = 0,    direct = nil,
 		degrade = { Color3.fromRGB(255, 46, 86), Color3.fromRGB(255, 196, 70), Color3.fromRGB(46, 214, 120) } },
@@ -69,13 +71,15 @@ end
 ---------------------------------------------------------------------------
 -- OBJETS
 -- type "sheriff" : un skin du Sheriff (id = id de la table SKINS du serveur). couteau = true : il vient avec SON
---                  couteau assorti (débloqué en même temps, choisissable à part dans l'inventaire). Tous les skins
---                  dont le Knife_<id> diffère du Classic l'ont (vérifié en jeu le 2026-12-11) : avant le lobby, le
---                  couteau suivait le skin, donc un ancien joueur garde le couteau qu'il voyait.
+--                  couteau à lui (débloqué en même temps, choisissable à part dans l'inventaire).
 -- type "couteau" : un skin de couteau seul (camo du couteau de base : couleurs et matières, mêmes animations, même
 --                  portée, même touché). look = l'apparence (lue par le serveur pour fabriquer Knife_<id>).
 -- source : d'où il vient (affiché dans l'inventaire) : "depart", "passe", "caisse", "noel", "offre".
 -- bundle = true : Sheriff + couteau à lui (Hollyquill).
+-- (2026-12-12, LOBBY v4) MÉNAGE (demande du user, « pour l'instant ») : restent les 10 revolvers et les 4 couleurs du
+-- RGX, et 2 couteaux : le Classic (tout le monde) et celui du bundle HOLLYQUILL. Les camos, les couteaux seuls et les
+-- couteaux assortis (Gaia, Water Gun, RGX : ils prennent le Classic) sont supprimés ; leurs sources Blender et leurs
+-- docs restent dans le dépôt. D'autres skins viendront plus tard (les types « couteau » et couteau = true restent prêts).
 ---------------------------------------------------------------------------
 local c3 = Color3.fromRGB
 C.OBJETS = {
@@ -85,123 +89,23 @@ C.OBJETS = {
 	{ id = "Marshal",  type = "sheriff", nom = "Marshal",  rarete = "UNCOMMON", source = "passe" },
 	{ id = "Ironclad", type = "sheriff", nom = "Ironclad", rarete = "UNCOMMON", source = "passe" },
 	{ id = "Tactical", type = "sheriff", nom = "Tactical", rarete = "RARE",     source = "passe" },
-	-- camos du RGX (caisses) ; ceux du passe
-	{ id = "Stock",    type = "sheriff", nom = "Stock",      rarete = "STANDARD",  source = "caisse" },
-	{ id = "Tan",      type = "sheriff", nom = "Desert Tan", rarete = "UNCOMMON",  source = "caisse", couteau = true },
-	{ id = "Arctic",   type = "sheriff", nom = "Arctic",     rarete = "UNCOMMON",  source = "caisse", couteau = true },
-	{ id = "Carbon",   type = "sheriff", nom = "Carbon",     rarete = "RARE",      source = "caisse", couteau = true },
-	{ id = "Heritage", type = "sheriff", nom = "Heritage",   rarete = "RARE",      source = "caisse", couteau = true },
-	{ id = "Sunset",   type = "sheriff", nom = "Sunset",     rarete = "RARE",      source = "passe", couteau = true },
-	{ id = "Gold",     type = "sheriff", nom = "Gold",       rarete = "EPIC",      source = "caisse", couteau = true },
-	{ id = "Sakura",   type = "sheriff", nom = "Sakura",     rarete = "EPIC",      source = "passe", couteau = true },
-	{ id = "Jade",     type = "sheriff", nom = "Jade",       rarete = "EPIC",      source = "passe", couteau = true },
-	{ id = "Cyber",    type = "sheriff", nom = "Cyber",      rarete = "EPIC",      source = "caisse", couteau = true },
-	{ id = "Damascus", type = "sheriff", nom = "Damascus",   rarete = "EPIC",      source = "passe", couteau = true },
-	{ id = "Void",     type = "sheriff", nom = "Void",       rarete = "LEGENDARY", source = "caisse", couteau = true },
-	{ id = "Obsidian", type = "sheriff", nom = "Obsidian Ember", rarete = "LEGENDARY", source = "passe", couteau = true },
-	{ id = "Gaia",     type = "sheriff", nom = "Gaia",       rarete = "LEGENDARY", source = "caisse", couteau = true },
-	{ id = "RGX_Green",   type = "sheriff", nom = "RGX Cyber",   rarete = "MYTHIC", source = "caisse", couteau = true },
-	{ id = "RGX_Crimson", type = "sheriff", nom = "RGX Crimson", rarete = "MYTHIC", source = "caisse", couteau = true },
-	{ id = "RGX_Cobalt",  type = "sheriff", nom = "RGX Cobalt",  rarete = "MYTHIC", source = "caisse", couteau = true },
-	{ id = "RGX_Gold",    type = "sheriff", nom = "RGX Gold",    rarete = "MYTHIC", source = "caisse", couteau = true },
-	{ id = "RGX_Violet",  type = "sheriff", nom = "RGX Violet",  rarete = "MYTHIC", source = "caisse", couteau = true },
-	{ id = "WaterGun",    type = "sheriff", nom = "Water Gun",   rarete = "MYTHIC", source = "caisse", couteau = true },
+	-- skins des caisses : Gaia, le RGX (RGX Cyber) et ses 4 couleurs, le Water Gun
+	{ id = "Gaia",        type = "sheriff", nom = "Gaia",        rarete = "LEGENDARY", source = "caisse" },
+	{ id = "RGX_Green",   type = "sheriff", nom = "RGX Cyber",   rarete = "MYTHIC", source = "caisse" },
+	{ id = "RGX_Crimson", type = "sheriff", nom = "RGX Crimson", rarete = "MYTHIC", source = "caisse" },
+	{ id = "RGX_Cobalt",  type = "sheriff", nom = "RGX Cobalt",  rarete = "MYTHIC", source = "caisse" },
+	{ id = "RGX_Gold",    type = "sheriff", nom = "RGX Gold",    rarete = "MYTHIC", source = "caisse" },
+	{ id = "RGX_Violet",  type = "sheriff", nom = "RGX Violet",  rarete = "MYTHIC", source = "caisse" },
+	{ id = "WaterGun",    type = "sheriff", nom = "Water Gun",   rarete = "MYTHIC", source = "caisse" },
 	-- (2026-12-12) le WYRMFIRE ne s'obtient QUE au palier 50 de la piste PREMIUM du passe (ni caisse, ni skin shop,
 	-- ni offre ; acheter des paliers en Robux pour y arriver reste permis). Ceux qui l'ont déjà le gardent.
 	{ id = "Wyrmfire",    type = "sheriff", nom = "Wyrmfire",    rarete = "SEASON1", source = "passe" },
 	-- NOËL 2026 (CHRISTMAS CRATE seulement, jusqu'à la fin de l'événement)
-	{ id = "CandyCane",  type = "sheriff", nom = "Candy Cane", rarete = "EPIC",      source = "noel", couteau = true },
-	{ id = "Frostbite",  type = "sheriff", nom = "Frostbite",  rarete = "LEGENDARY", source = "noel", couteau = true },
 	{ id = "Hollyquill", type = "sheriff", nom = "Hollyquill", rarete = "LIMITED",   source = "noel", couteau = true, bundle = true, limite = "Hollyquill" },
 
-	-- COUTEAUX SEULS (camos du couteau de base). Zones : garde (garde + anneau + capot), manche, stries, plaquettes,
-	-- vis, lame (plat de la lame : couleur unie à la place du dégradé rose ; mat/reflet/trans), corps (le reste).
-	-- caisses
-	{ id = "K_Graphite", type = "couteau", nom = "Graphite", rarete = "STANDARD", source = "caisse", look = {
-		garde = c3(74, 77, 84), matGarde = "Metal", manche = c3(28, 29, 32), plaquettes = c3(54, 56, 62), matPlaquettes = "Metal",
-		vis = c3(160, 162, 168), lame = c3(132, 136, 144), matLame = "Metal", refletLame = 0.2 } },
-	{ id = "K_Olive", type = "couteau", nom = "Field Olive", rarete = "STANDARD", source = "caisse", look = {
-		garde = c3(98, 106, 64), matGarde = "Metal", manche = c3(54, 58, 38), matManche = "Fabric", stries = c3(40, 43, 28),
-		plaquettes = c3(82, 88, 52), matPlaquettes = "SmoothPlastic", vis = c3(150, 146, 120), lame = c3(146, 148, 138), matLame = "Metal", refletLame = 0.12 } },
-	{ id = "K_Navy", type = "couteau", nom = "Navy", rarete = "UNCOMMON", source = "caisse", look = {
-		garde = c3(38, 66, 132), matGarde = "Metal", refletGarde = 0.12, manche = c3(20, 26, 44), plaquettes = c3(46, 78, 150),
-		matPlaquettes = "SmoothPlastic", vis = c3(196, 200, 210), lame = c3(176, 188, 208), matLame = "Metal", refletLame = 0.25 } },
-	{ id = "K_Rust", type = "couteau", nom = "Rustbelt", rarete = "UNCOMMON", source = "caisse", look = {
-		garde = c3(170, 86, 42), matGarde = "CorrodedMetal", manche = c3(62, 40, 28), matManche = "Wood", stries = c3(44, 28, 20), matStries = "Wood",
-		plaquettes = c3(124, 64, 32), matPlaquettes = "CorrodedMetal", vis = c3(120, 96, 80), lame = c3(156, 120, 98), matLame = "Metal", refletLame = 0.08 } },
-	{ id = "K_Bone", type = "couteau", nom = "Bone", rarete = "UNCOMMON", source = "caisse", look = {
-		garde = c3(198, 188, 160), matGarde = "Metal", manche = c3(232, 224, 204), matManche = "Marble", stries = c3(190, 180, 156),
-		plaquettes = c3(242, 236, 220), matPlaquettes = "Marble", vis = c3(120, 100, 80), lame = c3(214, 216, 220), matLame = "Metal", refletLame = 0.3 } },
-	{ id = "K_Cobra", type = "couteau", nom = "Cobra", rarete = "RARE", source = "caisse", look = {
-		garde = c3(28, 162, 92), matGarde = "Metal", refletGarde = 0.15, manche = c3(16, 18, 16), stries = c3(30, 120, 70),
-		plaquettes = c3(44, 204, 112), matPlaquettes = "Marble", vis = c3(230, 210, 120), lame = c3(28, 30, 28), matLame = "Metal", refletLame = 0.35 } },
-	{ id = "K_Ruby", type = "couteau", nom = "Ruby", rarete = "RARE", source = "caisse", look = {
-		garde = c3(214, 168, 64), matGarde = "Metal", refletGarde = 0.25, manche = c3(92, 16, 26), plaquettes = c3(196, 22, 52),
-		matPlaquettes = "Glass", vis = c3(240, 200, 100), lame = c3(176, 22, 46), matLame = "Metal", refletLame = 0.28 } },
-	{ id = "K_Glacier", type = "couteau", nom = "Glacier", rarete = "RARE", source = "caisse", look = {
-		garde = c3(150, 206, 255), matGarde = "Metal", refletGarde = 0.2, manche = c3(30, 52, 84), plaquettes = c3(200, 236, 255),
-		matPlaquettes = "Ice", vis = c3(230, 244, 255), lame = c3(186, 224, 255), matLame = "Ice", refletLame = 0.3 } },
-	{ id = "K_Toxic", type = "couteau", nom = "Toxic", rarete = "EPIC", source = "caisse", look = {
-		garde = c3(126, 255, 64), matGarde = "SmoothPlastic", manche = c3(22, 24, 22), stries = c3(60, 140, 40),
-		plaquettes = c3(70, 255, 96), matPlaquettes = "Neon", vis = c3(126, 255, 64), lame = c3(32, 36, 32), matLame = "Metal", refletLame = 0.3 } },
-	{ id = "K_Royal", type = "couteau", nom = "Royal", rarete = "EPIC", source = "caisse", look = {
-		garde = c3(244, 194, 62), matGarde = "Metal", refletGarde = 0.3, manche = c3(62, 22, 104), stries = c3(40, 14, 70),
-		plaquettes = c3(114, 42, 196), matPlaquettes = "Marble", vis = c3(255, 220, 120), lame = c3(96, 44, 168), matLame = "Metal", refletLame = 0.25 } },
-	{ id = "K_Inferno", type = "couteau", nom = "Inferno", rarete = "LEGENDARY", source = "caisse", look = {
-		garde = c3(34, 28, 28), matGarde = "Basalt", manche = c3(22, 20, 20), stries = c3(255, 96, 20), matStries = "Neon",
-		plaquettes = c3(255, 112, 22), matPlaquettes = "Neon", vis = c3(255, 160, 50), matVis = "Neon", lame = c3(44, 32, 28), matLame = "Basalt", refletLame = 0 } },
-	{ id = "K_Gilded", type = "couteau", nom = "Gilded Edge", rarete = "LEGENDARY", source = "caisse", look = {
-		garde = c3(255, 204, 84), matGarde = "Foil", manche = c3(20, 18, 16), stries = c3(160, 120, 40),
-		plaquettes = c3(30, 26, 22), matPlaquettes = "Marble", vis = c3(255, 230, 150), lame = c3(255, 200, 80), matLame = "Foil", refletLame = 0.3 } },
-	{ id = "K_Phantom", type = "couteau", nom = "Phantom", rarete = "MYTHIC", source = "caisse", look = {
-		garde = c3(70, 232, 255), matGarde = "Neon", manche = c3(228, 240, 255), matManche = "SmoothPlastic", stries = c3(120, 200, 230),
-		plaquettes = c3(96, 240, 255), matPlaquettes = "Neon", vis = c3(220, 250, 255), lame = c3(220, 244, 255), matLame = "Glass", refletLame = 0.2, transLame = 0.35 } },
-	-- passe gratuit
-	{ id = "K_Ranger", type = "couteau", nom = "Ranger", rarete = "UNCOMMON", source = "passe", look = {
-		garde = c3(86, 70, 46), matGarde = "Metal", manche = c3(64, 84, 52), matManche = "Fabric", stries = c3(46, 62, 38),
-		plaquettes = c3(110, 82, 50), matPlaquettes = "Wood", vis = c3(170, 150, 110), lame = c3(150, 154, 150), matLame = "Metal", refletLame = 0.15 } },
-	{ id = "K_Sandstorm", type = "couteau", nom = "Sandstorm", rarete = "UNCOMMON", source = "passe", look = {
-		garde = c3(202, 172, 120), matGarde = "Sand", manche = c3(150, 120, 80), stries = c3(110, 88, 60),
-		plaquettes = c3(214, 186, 136), matPlaquettes = "Sandstone", vis = c3(90, 70, 50), lame = c3(210, 196, 170), matLame = "Metal", refletLame = 0.15 } },
-	{ id = "K_Midnight", type = "couteau", nom = "Midnight", rarete = "RARE", source = "passe", look = {
-		garde = c3(26, 30, 56), matGarde = "Metal", refletGarde = 0.2, manche = c3(12, 14, 24), stries = c3(80, 110, 220), matStries = "Neon",
-		plaquettes = c3(36, 42, 80), matPlaquettes = "Glass", vis = c3(140, 170, 255), lame = c3(30, 34, 60), matLame = "Metal", refletLame = 0.35 } },
-	{ id = "K_Ember", type = "couteau", nom = "Ember", rarete = "RARE", source = "passe", look = {
-		garde = c3(190, 44, 30), matGarde = "Metal", refletGarde = 0.15, manche = c3(32, 22, 20), stries = c3(255, 120, 40),
-		plaquettes = c3(224, 82, 30), matPlaquettes = "SmoothPlastic", vis = c3(255, 180, 90), lame = c3(120, 40, 30), matLame = "Metal", refletLame = 0.25 } },
-	-- passe premium
-	{ id = "K_Sovereign", type = "couteau", nom = "Sovereign", rarete = "RARE", source = "passe", look = {
-		garde = c3(240, 196, 80), matGarde = "Metal", refletGarde = 0.3, manche = c3(238, 238, 242), matManche = "Marble", stries = c3(210, 210, 216),
-		plaquettes = c3(250, 250, 252), matPlaquettes = "Marble", vis = c3(255, 214, 110), lame = c3(226, 230, 236), matLame = "Metal", refletLame = 0.4 } },
-	{ id = "K_Venom", type = "couteau", nom = "Venom", rarete = "EPIC", source = "passe", look = {
-		garde = c3(110, 40, 170), matGarde = "Metal", refletGarde = 0.15, manche = c3(26, 18, 34), stries = c3(120, 255, 60), matStries = "Neon",
-		plaquettes = c3(140, 60, 210), matPlaquettes = "Glass", vis = c3(150, 255, 90), lame = c3(60, 24, 92), matLame = "Metal", refletLame = 0.3 } },
-	{ id = "K_Nebula", type = "couteau", nom = "Nebula", rarete = "EPIC", source = "passe", look = {
-		garde = c3(60, 220, 255), matGarde = "Metal", refletGarde = 0.2, manche = c3(30, 16, 60), stries = c3(170, 80, 255),
-		plaquettes = c3(150, 70, 255), matPlaquettes = "Neon", vis = c3(120, 240, 255), lame = c3(70, 40, 140), matLame = "Glass", refletLame = 0.3 } },
-	{ id = "K_Solar", type = "couteau", nom = "Solar Flare", rarete = "LEGENDARY", source = "passe", look = {
-		garde = c3(255, 150, 30), matGarde = "Neon", manche = c3(40, 24, 16), stries = c3(255, 210, 60), matStries = "Neon",
-		plaquettes = c3(255, 186, 40), matPlaquettes = "Foil", vis = c3(255, 240, 160), lame = c3(255, 176, 60), matLame = "Foil", refletLame = 0.35 } },
-	-- Noël 2026 (CHRISTMAS CRATE)
-	{ id = "K_Peppermint", type = "couteau", nom = "Peppermint", rarete = "UNCOMMON", source = "noel", look = {
-		garde = c3(220, 30, 44), matGarde = "SmoothPlastic", manche = c3(246, 246, 248), stries = c3(220, 30, 44),
-		plaquettes = c3(250, 250, 252), matPlaquettes = "SmoothPlastic", vis = c3(220, 30, 44), lame = c3(236, 238, 242), matLame = "Metal", refletLame = 0.35 } },
-	{ id = "K_Gingerbread", type = "couteau", nom = "Gingerbread", rarete = "UNCOMMON", source = "noel", look = {
-		garde = c3(250, 248, 240), matGarde = "SmoothPlastic", manche = c3(156, 92, 46), matManche = "Sand", stries = c3(250, 248, 240),
-		plaquettes = c3(176, 108, 56), matPlaquettes = "Sand", vis = c3(230, 40, 60), lame = c3(196, 128, 70), matLame = "SmoothPlastic", refletLame = 0 } },
-	{ id = "K_Tinsel", type = "couteau", nom = "Tinsel", rarete = "RARE", source = "noel", look = {
-		garde = c3(255, 210, 90), matGarde = "Foil", manche = c3(200, 206, 214), matManche = "Foil", stries = c3(255, 210, 90),
-		plaquettes = c3(230, 236, 244), matPlaquettes = "Foil", vis = c3(255, 80, 90), lame = c3(224, 230, 238), matLame = "Foil", refletLame = 0.3 } },
-	{ id = "K_Evergreen", type = "couteau", nom = "Evergreen", rarete = "RARE", source = "noel", look = {
-		garde = c3(200, 36, 48), matGarde = "Metal", refletGarde = 0.15, manche = c3(22, 70, 40), stries = c3(14, 50, 28),
-		plaquettes = c3(30, 110, 60), matPlaquettes = "Marble", vis = c3(255, 210, 90), lame = c3(28, 96, 54), matLame = "Metal", refletLame = 0.25 } },
-	{ id = "K_Aurora", type = "couteau", nom = "Aurora", rarete = "EPIC", source = "noel", look = {
-		garde = c3(60, 255, 200), matGarde = "Neon", manche = c3(20, 26, 48), stries = c3(170, 110, 255),
-		plaquettes = c3(120, 90, 255), matPlaquettes = "Neon", vis = c3(180, 255, 240), lame = c3(80, 200, 220), matLame = "Glass", refletLame = 0.3, transLame = 0.15 } },
-	-- offre de départ (STARTER PACK, Robux, une seule fois)
-	{ id = "K_Rookie", type = "couteau", nom = "Rookie", rarete = "RARE", source = "offre", look = {
-		garde = c3(255, 202, 24), matGarde = "SmoothPlastic", manche = c3(30, 34, 48), stries = c3(56, 204, 255),
-		plaquettes = c3(56, 204, 255), matPlaquettes = "SmoothPlastic", vis = c3(255, 202, 24), lame = c3(200, 206, 214), matLame = "Metal", refletLame = 0.3 } },
+	-- COUTEAUX SEULS (type « couteau ») : aucun pour l'instant (LOBBY v4). Format prêt : look = { garde, matGarde,
+	-- refletGarde, manche, matManche, stries, matStries, plaquettes, matPlaquettes, vis, matVis, lame, matLame,
+	-- refletLame, transLame } (ArenaServer, boucle « COUTEAUX SEULS »).
 }
 C.OBJET = {}
 for i, o in ipairs(C.OBJETS) do
@@ -213,42 +117,83 @@ C.COUTEAU_CLASSIC = "Service"
 C.NOM_COUTEAU_CLASSIC = "Classic"
 
 ---------------------------------------------------------------------------
--- CAISSES. chances = % par rareté ; chaque objet d'une rareté a la même part. Un objet indisponible (pas installé,
--- épuisé, ou unique et déjà possédé) sort de la liste : sa part revient aux autres (C.chances). Toujours 100 %.
--- prix en pièces ; produit = clé du produit Robux (C.PRODUITS) qui ouvre la même caisse.
+-- (2026-12-12, LOBBY v4) LOTS : ce qui sort d'une caisse et n'est pas un skin (pièces, XP, une autre caisse).
+-- Format STABLE : docs/lobby_v4/menage/FORMAT_LOTS.md. id « L_... » ; rarete = celle du lot ; r = une récompense au
+-- format du passe ({ t = "pieces", n } / { t = "xp", n } / { t = "caisse", id, n } ; jamais objet ni lot). Jamais
+-- sauvegardés chez le joueur (ils deviennent tout de suite des pièces, de l'XP ou une caisse) : renommables sans
+-- migration. Rempli au chargement : type = "lot", ordre = 1000 + i (après les skins), nom (en bas du module).
+-- RÈGLE DES RARETÉS (la même partout) : pièces < 200 STANDARD, < 500 UNCOMMON, < 1 000 RARE, < 2 500 EPIC,
+-- < 5 000 LEGENDARY, sinon MYTHIC ; XP 300 / 750 / 1 500 = STANDARD / UNCOMMON / RARE ; caisses : OUTLAW EPIC,
+-- BOUNTY LEGENDARY, LEGEND VAULT MYTHIC. Un lot ne donne jamais une caisse de Noël ni la STARTER (pas vendue).
+---------------------------------------------------------------------------
+local function lot(id, rarete, r) return { id = id, rarete = rarete, r = r } end
+C.LOTS = {
+	lot("L_CRATE_Vault",  "MYTHIC",    { t = "caisse", id = "Vault", n = 1 }),
+	lot("L_CRATE_Bounty", "LEGENDARY", { t = "caisse", id = "Bounty", n = 1 }),
+	lot("L_CRATE_Outlaw", "EPIC",      { t = "caisse", id = "Outlaw", n = 1 }),
+	lot("L_COINS_5000",   "MYTHIC",    { t = "pieces", n = 5000 }),
+	lot("L_COINS_4000",   "LEGENDARY", { t = "pieces", n = 4000 }),
+	lot("L_COINS_2500",   "LEGENDARY", { t = "pieces", n = 2500 }),
+	lot("L_COINS_2000",   "EPIC",      { t = "pieces", n = 2000 }),
+	lot("L_COINS_1500",   "EPIC",      { t = "pieces", n = 1500 }),
+	lot("L_COINS_1000",   "EPIC",      { t = "pieces", n = 1000 }),
+	lot("L_COINS_750",    "RARE",      { t = "pieces", n = 750 }),
+	lot("L_COINS_600",    "RARE",      { t = "pieces", n = 600 }),
+	lot("L_COINS_300",    "UNCOMMON",  { t = "pieces", n = 300 }),
+	lot("L_COINS_100",    "STANDARD",  { t = "pieces", n = 100 }),
+	lot("L_XP_1500",      "RARE",      { t = "xp", n = 1500 }),
+	lot("L_XP_750",       "UNCOMMON",  { t = "xp", n = 750 }),
+	lot("L_XP_300",       "STANDARD",  { t = "xp", n = 300 }),
+}
+C.LOT = {}
+for i, l in ipairs(C.LOTS) do
+	l.type, l.ordre = "lot", 1000 + i
+	C.LOT[l.id] = l
+end
+
+---------------------------------------------------------------------------
+-- CAISSES. chances = % par rareté ; chaque entrée d'une rareté (skin ou lot) a la même part. Un skin indisponible (pas
+-- installé, épuisé, ou unique et déjà possédé) sort de la liste : sa part revient aux autres (C.chances). Toujours 100 %.
+-- objets = ids de skins (C.OBJET) et de lots (C.LOT, « L_... »).
+-- prix en pièces ; produit = clé du produit Robux (C.PRODUITS) qui ouvre la même caisse. SANS prix : jamais vendue (ni
+-- pièces ni Robux) mais montrée dans le lobby et le menu des caisses (la STARTER : gagnée dans le passe et la connexion).
 ---------------------------------------------------------------------------
 -- (2026-12-12, LOBBY v2) prix revus (Starter 250 -> 300, Outlaw 800 -> 1 500, Bounty 2 000 -> 4 000, Vault 5 000 ->
 -- 10 000) ; le Wyrmfire sort des caisses (passe premium seulement) ; la CHRISTMAS CRATE devient très très rare.
--- gagnable = true : jamais achetable (ni pièces ni Robux), seulement gagnée (cadeau du 10e jour).
+-- (2026-12-12, LOBBY v4) ménage des skins : Gaia, les RGX et le Water Gun gardent EXACTEMENT leurs chances d'avant
+-- (Outlaw : Gaia 1 % ; Bounty : Gaia 4,5 %, chaque RGX / Water Gun 0,71 % ; Vault : Gaia 10 %, chaque RGX / Water Gun
+-- 2,86 % ; Noël : HOLLYQUILL 0,2 %, X2 0,4 %) ; les trous sont remplis par des LOTS. Calculs : docs/lobby/ECONOMIE.md.
+-- gagnable = true : jamais achetable (ni pièces ni Robux), seulement gagnée (cadeau du 10e jour) ; cachée sans en avoir.
 -- base = id de la caisse dont elle prend le modèle 3D et l'image (avec un badge « X2 »).
 C.CAISSES = {
-	{ id = "Starter", nom = "STARTER CRATE", prix = 300, produit = "CAISSE_STARTER", couleur = c3(80, 195, 110),
-		accroche = "A great first crate", chances = { STANDARD = 45, UNCOMMON = 35, RARE = 17, EPIC = 3 },
-		objets = { "Stock", "K_Graphite", "K_Olive", "Tan", "Arctic", "K_Navy", "K_Rust", "K_Bone",
-			"Carbon", "Heritage", "K_Cobra", "K_Ruby", "K_Glacier", "Gold", "Cyber", "K_Toxic", "K_Royal" } },
+	-- (2026-12-12, LOBBY v4) STARTER : plus vendue (sans skin, l'acheter serait une loterie de pièces) ; un cadeau du
+	-- passe gratuit (12 en tout) et de la connexion (jour 3) : pièces, XP (avance le passe) ou une vraie caisse.
+	{ id = "Starter", nom = "STARTER CRATE", couleur = c3(80, 195, 110),
+		accroche = "Coins, XP and crates", chances = { LEGENDARY = 0.5, EPIC = 3.5, RARE = 12, UNCOMMON = 32, STANDARD = 52 },
+		objets = { "L_CRATE_Bounty", "L_CRATE_Outlaw", "L_COINS_600", "L_XP_1500", "L_COINS_300", "L_XP_750", "L_COINS_100", "L_XP_300" } },
 	{ id = "Outlaw", nom = "OUTLAW CRATE", prix = 1500, produit = "CAISSE_OUTLAW", couleur = c3(70, 140, 255),
-		accroche = "Rare and Epic skins", chances = { UNCOMMON = 40, RARE = 38, EPIC = 18, LEGENDARY = 4 },
-		objets = { "Tan", "Arctic", "K_Navy", "K_Rust", "K_Bone", "Carbon", "Heritage", "K_Cobra", "K_Ruby", "K_Glacier",
-			"Gold", "Cyber", "K_Toxic", "K_Royal", "Void", "Gaia", "K_Inferno", "K_Gilded" } },
+		accroche = "Chance of GAIA", chances = { LEGENDARY = 2, EPIC = 10, RARE = 30, UNCOMMON = 58 },
+		objets = { "Gaia", "L_CRATE_Bounty", "L_COINS_1000", "L_COINS_600", "L_COINS_300" } },
 	{ id = "Bounty", nom = "BOUNTY CRATE", prix = 4000, produit = "CAISSE_BOUNTY", couleur = c3(165, 90, 245),
-		accroche = "Chance of a Mythic", chances = { RARE = 40, EPIC = 37, LEGENDARY = 18, MYTHIC = 5 },
-		objets = { "Carbon", "Heritage", "K_Cobra", "K_Ruby", "K_Glacier", "Gold", "Cyber", "K_Toxic", "K_Royal",
-			"Void", "Gaia", "K_Inferno", "K_Gilded", "RGX_Green", "RGX_Crimson", "RGX_Cobalt", "RGX_Gold", "RGX_Violet",
-			"WaterGun", "K_Phantom" } },
+		accroche = "Chance of a Mythic", chances = { MYTHIC = 5, LEGENDARY = 9, EPIC = 36, RARE = 50 },
+		objets = { "RGX_Green", "RGX_Crimson", "RGX_Cobalt", "RGX_Gold", "RGX_Violet", "WaterGun", "L_CRATE_Vault",
+			"Gaia", "L_COINS_2500", "L_COINS_1500", "L_COINS_750" } },
 	{ id = "Vault", nom = "LEGEND VAULT", prix = 10000, produit = "CAISSE_VAULT", couleur = c3(255, 165, 40),
-		accroche = "Epic or better, every time", chances = { EPIC = 40, LEGENDARY = 40, MYTHIC = 20 },
-		objets = { "Gold", "Cyber", "K_Toxic", "K_Royal", "Void", "Gaia", "K_Inferno", "K_Gilded", "RGX_Green", "RGX_Crimson",
-			"RGX_Cobalt", "RGX_Gold", "RGX_Violet", "WaterGun", "K_Phantom" } },
+		accroche = "Best Mythic odds", chances = { MYTHIC = 20, LEGENDARY = 30, EPIC = 50 },
+		objets = { "RGX_Green", "RGX_Crimson", "RGX_Cobalt", "RGX_Gold", "RGX_Violet", "WaterGun", "L_COINS_5000",
+			"Gaia", "L_COINS_4000", "L_COINS_2500", "L_COINS_2000", "L_COINS_1500" } },
 	-- NOËL 2026 : seule source du bundle HOLLYQUILL (100 exemplaires dans tout le jeu). evenement = "noel".
 	-- (2026-12-12) TRÈS TRÈS RARE (demande du user) : 15 000 pièces ou 799 R$, HOLLYQUILL 0,2 % (avant 1 500 / 119 R$ / 0,5 %).
+	-- (2026-12-12, LOBBY v4) le HOLLYQUILL est le seul skin ; le reste : une vraie caisse 1 fois sur 4 (LEGEND VAULT 4 %,
+	-- BOUNTY 12 %, OUTLAW 10 %) et des pièces. Quand les 100 sont partis, sa part revient aux autres (chances affichées).
 	{ id = "Noel", nom = "CHRISTMAS CRATE", prix = 15000, produit = "CAISSE_NOEL", couleur = c3(255, 46, 86), evenement = "noel",
-		accroche = "Only 100 HOLLYQUILL in the whole game", chances = { LIMITED = 0.2, LEGENDARY = 5, EPIC = 15, RARE = 34.8, UNCOMMON = 45 },
-		objets = { "Hollyquill", "Frostbite", "CandyCane", "K_Aurora", "K_Tinsel", "K_Evergreen", "K_Peppermint", "K_Gingerbread" } },
-	-- CHRISTMAS CRATE X2 : le cadeau du 10e jour pendant Noël. Mêmes objets, chances propres (affichées) : HOLLYQUILL
-	-- x2 (0,4 %) et FROSTBITE x2 (10 %), EPIC inchangé, moins de commun. Jamais achetable.
+		accroche = "Only 100 HOLLYQUILL in the whole game", chances = { LIMITED = 0.2, MYTHIC = 4, LEGENDARY = 12, EPIC = 20, RARE = 30, UNCOMMON = 33.8 },
+		objets = { "Hollyquill", "L_CRATE_Vault", "L_CRATE_Bounty", "L_CRATE_Outlaw", "L_COINS_1500", "L_COINS_750", "L_COINS_600", "L_COINS_300" } },
+	-- CHRISTMAS CRATE X2 : le cadeau du 10e jour pendant Noël. Mêmes entrées, chances propres (affichées) : HOLLYQUILL
+	-- x2 (0,4 %) et LEGEND VAULT x2 (8 %), le reste pareil, moins de 300 COINS. Jamais achetable.
 	{ id = "NoelX2", nom = "CHRISTMAS CRATE X2", gagnable = true, x2 = true, base = "Noel", couleur = c3(255, 196, 70), evenement = "noel",
-		accroche = "2X HOLLYQUILL CHANCE", chances = { LIMITED = 0.4, LEGENDARY = 10, EPIC = 15, RARE = 34.6, UNCOMMON = 40 },
-		objets = { "Hollyquill", "Frostbite", "CandyCane", "K_Aurora", "K_Tinsel", "K_Evergreen", "K_Peppermint", "K_Gingerbread" } },
+		accroche = "2X HOLLYQUILL CHANCE", chances = { LIMITED = 0.4, MYTHIC = 8, LEGENDARY = 12, EPIC = 20, RARE = 30, UNCOMMON = 29.6 },
+		objets = { "Hollyquill", "L_CRATE_Vault", "L_CRATE_Bounty", "L_CRATE_Outlaw", "L_COINS_1500", "L_COINS_750", "L_COINS_600", "L_COINS_300" } },
 }
 C.CAISSE = {}
 for i, c in ipairs(C.CAISSES) do
@@ -272,15 +217,16 @@ function C.noelActif(maintenant)
 	return (maintenant or os.time()) < C.finNoel()
 end
 
--- CHANCES d'une caisse pour un joueur. indispo(id) -> true si l'objet ne peut pas sortir (pas installé, épuisé,
--- unique déjà possédé). Renvoie { { id, rarete, pct }, ... } triée de la plus rare à la plus commune, total 100.
+-- CHANCES d'une caisse pour un joueur. indispo(id) -> true si le SKIN ne peut pas sortir (pas installé, épuisé, unique
+-- déjà possédé) ; jamais demandé pour un lot (un lot peut toujours sortir). Renvoie { { id, rarete, pct, lot }, ... }
+-- (lot = true pour un lot, sinon nil) triée de la plus rare à la plus commune (skins avant lots), total 100.
 function C.chances(caisseId, indispo)
 	local caisse = C.CAISSE[caisseId]
 	if not caisse then return {} end
 	local parRarete = {}
 	for _, id in ipairs(caisse.objets) do
-		local o = C.OBJET[id]
-		if o and not (indispo and indispo(id)) then
+		local o = C.entree(id)
+		if o and (C.LOT[id] or not (indispo and indispo(id))) then
 			parRarete[o.rarete] = parRarete[o.rarete] or {}
 			table.insert(parRarete[o.rarete], id)
 		end
@@ -294,13 +240,13 @@ function C.chances(caisseId, indispo)
 	for rar, ids in pairs(parRarete) do
 		local pct = (caisse.chances[rar] or 0) * 100 / total
 		for _, id in ipairs(ids) do
-			table.insert(res, { id = id, rarete = rar, pct = pct / #ids })
+			table.insert(res, { id = id, rarete = rar, pct = pct / #ids, lot = C.LOT[id] ~= nil or nil })
 		end
 	end
 	table.sort(res, function(a, b)
 		local ra, rb = C.RARETE[a.rarete].rang, C.RARETE[b.rarete].rang
 		if ra ~= rb then return ra > rb end
-		return C.OBJET[a.id].ordre < C.OBJET[b.id].ordre
+		return C.entree(a.id).ordre < C.entree(b.id).ordre
 	end)
 	return res
 end
@@ -334,23 +280,27 @@ end
 local function P(n) return { t = "pieces", n = n } end
 local function O(id) return { t = "objet", id = id } end
 local function K(id, n) return { t = "caisse", id = id, n = n or 1 } end
--- (2026-12-12) gratuit : moins de caisses (6 Starter, 5 Outlaw, 2 Bounty + la Vault au 50) ; la 1re caisse arrive vite
--- (palier 2) pour que les nouveaux ouvrent leur première caisse dès la 1re partie.
+-- (2026-12-12) la 1re caisse arrive vite (palier 2) pour que les nouveaux ouvrent leur première caisse dès la 1re partie.
+-- (2026-12-12, LOBBY v4) les 5 paliers qui donnaient un skin supprimé : 14 = 250 pièces, 20 = BOUNTY CRATE (une BOUNTY
+-- tous les 10 paliers : 20, 30, 40, puis la VAULT au 50), 25 / 35 / 44 = 2 STARTER CRATE. En tout : 5 950 pièces,
+-- 12 STARTER, 5 OUTLAW, 3 BOUNTY, 1 LEGEND VAULT et les 4 skins de base.
 C.PASSE.GRATUIT = {
 	P(50), K("Starter"), O("Frontier"), P(75), P(75), O("Marshal"), P(100), K("Starter"), P(100), O("Ironclad"),        -- 1-10
-	P(100), K("Outlaw"), P(125), O("K_Ranger"), O("Tactical"), P(125), K("Starter"), P(150), P(150), O("Sunset"),     -- 11-20
-	P(150), K("Starter"), P(175), K("Outlaw"), O("K_Sandstorm"), P(175), P(200), K("Starter"), P(200), K("Bounty"),   -- 21-30
-	P(200), P(225), K("Outlaw"), P(225), O("K_Midnight"), P(250), K("Starter"), P(250), P(250), K("Bounty"),          -- 31-40
-	P(275), K("Outlaw"), P(275), O("K_Ember"), P(300), P(300), K("Outlaw"), P(350), P(350),                           -- 41-49
+	P(100), K("Outlaw"), P(125), P(250), O("Tactical"), P(125), K("Starter"), P(150), P(150), K("Bounty"),             -- 11-20
+	P(150), K("Starter"), P(175), K("Outlaw"), K("Starter", 2), P(175), P(200), K("Starter"), P(200), K("Bounty"),      -- 21-30
+	P(200), P(225), K("Outlaw"), P(225), K("Starter", 2), P(250), K("Starter"), P(250), P(250), K("Bounty"),            -- 31-40
+	P(275), K("Outlaw"), P(275), K("Starter", 2), P(300), P(300), K("Outlaw"), P(350), P(350),                          -- 41-49
 	{ t = "lot", liste = { K("Vault"), P(500) } },                                                                     -- 50
 }
--- premium : le WYRMFIRE seul au 50 (le grand objectif) ; Obsidian Ember passe au 40, Damascus au 30, Jade au 20.
+-- premium : le WYRMFIRE seul au 50 (le grand objectif).
+-- (2026-12-12, LOBBY v4) les 8 paliers qui donnaient un skin supprimé donnent des pièces (5 400 de plus : 12 000 en
+-- tout) ; toujours AUCUNE caisse ni XP sur la piste premium (rien d'aléatoire acheté avec des Robux).
 C.PASSE.PREMIUM = {
-	P(150), P(50), P(50), P(75), O("K_Sovereign"), P(75), P(75), P(100), P(100), O("Sakura"),                         -- 1-10
-	P(100), P(100), P(100), P(125), O("K_Venom"), P(125), P(125), P(125), P(150), O("Jade"),                          -- 11-20
-	P(150), P(150), P(150), P(150), P(400), P(150), P(150), P(175), P(175), O("Damascus"),                            -- 21-30
-	P(175), P(175), P(175), P(175), O("K_Nebula"), P(200), P(200), P(200), P(200), O("Obsidian"),                     -- 31-40
-	P(200), P(200), P(225), P(225), O("K_Solar"), P(225), P(250), P(250), P(250),                                     -- 41-49
+	P(150), P(50), P(50), P(75), P(300), P(75), P(75), P(100), P(100), P(600),                                         -- 1-10
+	P(100), P(100), P(100), P(125), P(400), P(125), P(125), P(125), P(150), P(800),                                    -- 11-20
+	P(150), P(150), P(150), P(150), P(400), P(150), P(150), P(175), P(175), P(1000),                                   -- 21-30
+	P(175), P(175), P(175), P(175), P(500), P(200), P(200), P(200), P(200), P(1200),                                   -- 31-40
+	P(200), P(200), P(225), P(225), P(600), P(225), P(250), P(250), P(250),                                            -- 41-49
 	O("Wyrmfire"),                                                                                                     -- 50
 }
 
@@ -371,6 +321,8 @@ C.CONNEXION = {
 -- type : "pieces" (n), "premium", "premiumPlus" (+ paliers), "paliers" (n), "caisse" (id), "pack" (lot), "gamepass".
 -- unique = true : une seule fois par joueur. aleatoire = true : contient un objet au hasard (règles Roblox : chances
 -- affichées avant l'achat, caché dans les pays où c'est interdit).
+-- retire = true (2026-12-12, LOBBY v4) : plus proposé nulle part (Et.produitVisible) ; gardé pour honorer un achat en
+-- cours. CAISSE_STARTER : la STARTER n'est plus vendue (donne quand même la caisse si un achat arrive).
 ---------------------------------------------------------------------------
 C.PRODUITS = {
 	-- (2026-12-12) packs plus gros et caisses du haut plus chères en Robux : ~16 à 20 pièces par Robux partout, pour
@@ -384,13 +336,14 @@ C.PRODUITS = {
 	{ cle = "PASS_PREMIUM_PLUS", nom = "Premium Pass + 10 Tiers", type = "premiumPlus", n = 10, robux = 649, unique = true, aleatoire = true },
 	{ cle = "PALIER_1", nom = "+1 Tier", type = "paliers", n = 1, robux = 35, aleatoire = true },
 	{ cle = "PALIER_10", nom = "+10 Tiers", type = "paliers", n = 10, robux = 279, aleatoire = true },
-	{ cle = "CAISSE_STARTER", nom = "Starter Crate", type = "caisse", id = "Starter", robux = 20, aleatoire = true },
+	{ cle = "CAISSE_STARTER", nom = "Starter Crate", type = "caisse", id = "Starter", robux = 20, aleatoire = true, retire = true },
 	{ cle = "CAISSE_OUTLAW", nom = "Outlaw Crate", type = "caisse", id = "Outlaw", robux = 99, aleatoire = true },
 	{ cle = "CAISSE_BOUNTY", nom = "Bounty Crate", type = "caisse", id = "Bounty", robux = 249, aleatoire = true },
 	{ cle = "CAISSE_VAULT", nom = "Legend Vault", type = "caisse", id = "Vault", robux = 599, aleatoire = true },
 	{ cle = "CAISSE_NOEL", nom = "Christmas Crate", type = "caisse", id = "Noel", robux = 799, aleatoire = true },
 	{ cle = "STARTER_PACK", nom = "Starter Pack", type = "pack", robux = 99, unique = true, aleatoire = true,
-		liste = { P(1500), K("Outlaw"), O("K_Rookie") } },
+		-- (2026-12-12, LOBBY v4) le couteau Rookie (supprimé) est remplacé par 1 000 pièces de plus
+		liste = { P(2500), K("Outlaw") } },
 	{ cle = "X2_COINS", nom = "2X Coins", type = "gamepass", robux = 299 },
 }
 -- ID Roblox des produits (developer products ; X2_COINS = game pass). 0 = pas encore créé.
@@ -504,9 +457,26 @@ function C.nomCouteau(id)
 	local o = C.OBJET[id]
 	return o and o.nom or tostring(id)
 end
+-- (2026-12-12, LOBBY v4) entrées d'une caisse : un skin (C.OBJET) ou un lot (C.LOT ; docs/lobby_v4/menage/FORMAT_LOTS.md)
+function C.estLot(id)
+	return id ~= nil and C.LOT[id] ~= nil
+end
+function C.entree(id)
+	if id == nil then return nil end
+	return C.OBJET[id] or C.LOT[id]
+end
+-- texte affiché d'une entrée de caisse, en MAJUSCULES (« GAIA », « 2,500 COINS », « +750 XP », « BOUNTY CRATE »)
+function C.nomEntree(id)
+	local o = id ~= nil and C.OBJET[id] or nil
+	if o then return string.upper(o.nom) end
+	local l = id ~= nil and C.LOT[id] or nil
+	return l and C.texteRecompense(l.r) or tostring(id)
+end
 -- marque d'un exemplaire numéroté (« CHRISTMAS 2026  #37 / 100 »)
 function C.texteExemplaire(numero)
 	return C.NOEL.MARQUE .. "  #" .. tostring(numero) .. " / " .. tostring(C.NOEL.LIMITE)
 end
+-- noms des lots (C.texteRecompense a besoin de C.CAISSE : rempli ici, à la fin)
+for _, l in ipairs(C.LOTS) do l.nom = C.texteRecompense(l.r) end
 
 return C

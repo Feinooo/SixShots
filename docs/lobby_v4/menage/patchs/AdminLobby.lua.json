@@ -1,0 +1,6 @@
+[
+ {
+  "old_string": "local function nomObjet(id)\n\tlocal o = C.OBJET[id]\n\treturn o and string.upper(o.nom) or tostring(id)\nend",
+  "new_string": "-- (2026-12-12, LOBBY v4) un skin ou un LOT (« 2,500 COINS », « BOUNTY CRATE » : historique des ouvertures)\nlocal function nomObjet(id)\n\treturn C.nomEntree(id)\nend"
+ }
+]

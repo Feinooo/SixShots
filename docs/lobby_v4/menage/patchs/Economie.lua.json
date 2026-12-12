@@ -1,0 +1,30 @@
+[
+ {
+  "old_string": "\t-- (Studio, stores en mémoire) attribut ServerStorage « TestAncien » : le joueur arrive avec un profil d'AVANT le\n\t-- lobby (même forme que les vraies sauvegardes de l'époque) -> on vérifie qu'il garde tout\n\tif E.enMemoire and game:GetService(\"ServerStorage\"):GetAttribute(\"TestAncien\") and magasin.donnees[cle] == nil then\n\t\tmagasin.donnees[cle] = {\n\t\t\tpieces = 12345, xp = 4100, niveau = 63, kills = 812, morts = 640, victoires = 31, meilleureSerie = 14,\n\t\t\tsuiteVictoires = 2, meilleureSuite = 4, seriePersistante = 3, versionSkins = 2,\n\t\t\tskins = { Service = true, Stock = true, Tan = true, Gaia = true, WaterGun = true, RGX_Crimson = true, Frontier = true },\n\t\t\tskin = \"Gaia\", reglages = \"{\\\"sensi\\\":0.62,\\\"volume\\\":0.8,\\\"fov\\\":78}\",\n\t\t\tkillsArmes = { RGX = 300, Gaia = 120, WaterGun = 45, Basique = 12 },",
+  "new_string": "\t-- (Studio, stores en mémoire) attribut ServerStorage « TestAncien » : le joueur arrive avec un VIEUX profil.\n\t-- (2026-12-12, LOBBY v4) profil du lobby v3 qui a des skins SUPPRIMÉS (camos, couteaux seuls) mêlés aux skins\n\t-- gardés, un skin et un couteau supprimés équipés, un HOLLYQUILL numéroté et des paliers réclamés -> on vérifie qu'il\n\t-- se charge sans erreur, ne perd que les supprimés, repasse sur Service / le Classic et garde #37 et ses kills\n\tif E.enMemoire and game:GetService(\"ServerStorage\"):GetAttribute(\"TestAncien\") and magasin.donnees[cle] == nil then\n\t\tmagasin.donnees[cle] = {\n\t\t\tpieces = 12345, xp = 400, niveau = 23, kills = 812, morts = 640, victoires = 31, meilleureSerie = 14,\n\t\t\tsuiteVictoires = 2, meilleureSuite = 4, seriePersistante = 3, versionSkins = 2, versionLobby = 1, versionPasse = 2,\n\t\t\tskins = { Service = true, Frontier = true, Marshal = true, Gaia = true, WaterGun = true, RGX_Crimson = true,\n\t\t\t\tHollyquill = true, Stock = true, Tan = true, Sunset = true, Sakura = true, CandyCane = true, Frostbite = true,\n\t\t\t\tK_Ruby = true, K_Ranger = true, K_Rookie = true },\n\t\t\texemplaires = { Hollyquill = 37 }, skin = \"Sakura\", couteau = \"K_Ruby\",\n\t\t\tpasse = { premium = true, rf = { [\"14\"] = true, [\"20\"] = true }, rp = { [\"10\"] = true } },\n\t\t\tcaisses = { Starter = 2, Noel = 1 }, offres = { STARTER_PACK = true },\n\t\t\treglages = \"{\\\"sensi\\\":0.62,\\\"volume\\\":0.8,\\\"fov\\\":78}\",\n\t\t\tkillsArmes = { RGX = 300, Gaia = 120, WaterGun = 45, Basique = 12, Sakura = 7, Stock = 50 },"
+ },
+ {
+  "old_string": "\tif type(d.couteau) ~= \"string\" then d.couteau = C.COUTEAU_CLASSIC end\n\t-- le HOLLYQUILL n'est plus offert : on ne le garde équipé que s'il est possédé (ou en mode testeur)",
+  "new_string": "\tif type(d.couteau) ~= \"string\" then d.couteau = C.COUTEAU_CLASSIC end\n\t-- (2026-12-12, LOBBY v4) MÉNAGE DES SKINS (une seule fois : versionSkins 3) : les skins supprimés (camos, couteaux\n\t-- seuls : absents de C.OBJET) sortent des skins du joueur, sans rien rendre (jeu pas encore sorti : décision du\n\t-- user). S'il en avait un d'équipé (Sheriff ou couteau), il repasse sur Service / le Classic juste en dessous. Les\n\t-- exemplaires numérotés (d.exemplaires) et les kills à vie (d.killsArmes) ne bougent pas.\n\tif (tonumber(d.versionSkins) or 0) < 3 then\n\t\tfor id in pairs(d.skins) do\n\t\t\tif C.OBJET[id] == nil then d.skins[id] = nil end\n\t\tend\n\t\td.versionSkins = 3\n\tend\n\t-- le HOLLYQUILL n'est plus offert : on ne le garde équipé que s'il est possédé (ou en mode testeur)"
+ },
+ {
+  "old_string": "\t\ttable.insert(res, { id = e.id, rarete = e.rarete, pct = e.pct, possede = d and E.possede(d, e.id) or false })",
+  "new_string": "\t\ttable.insert(res, { id = e.id, rarete = e.rarete, pct = e.pct, possede = d and E.possede(d, e.id) or false, lot = e.lot })"
+ },
+ {
+  "old_string": "\tlocal o = id and C.OBJET[id]\n\tif o and o.limite and not horsCompte then",
+  "new_string": "\tlocal o = id and C.entree(id) -- (2026-12-12, LOBBY v4) un skin ou un LOT\n\tif o and o.limite and not horsCompte then"
+ },
+ {
+  "old_string": "\t\t\to = id and C.OBJET[id]\n\t\tend\n\tend\n\tif not o then",
+  "new_string": "\t\t\to = id and C.entree(id)\n\t\tend\n\tend\n\tif not o then"
+ },
+ {
+  "old_string": "\tlocal ligne = donnerObjet(joueur, d, id)\n\tif numero then d.exemplaires[id] = numero end\n\tlocal res = { caisse = caisseId, id = id, rarete = o.rarete, doublon = ligne.doublon, pieces = ligne.pieces, numero = numero }",
+  "new_string": "\tlocal res\n\tif C.LOT[id] then\n\t\t-- (2026-12-12, LOBBY v4) un LOT : donné tout de suite (pièces, caisse ; l'XP passe par E.donnerXp juste après)\n\t\tlocal r = C.LOT[id].r\n\t\tE.donner(joueur, d, r)\n\t\tres = { caisse = caisseId, id = id, rarete = o.rarete, lot = table.clone(r) }\n\telse\n\t\tlocal ligne = donnerObjet(joueur, d, id)\n\t\tif numero then d.exemplaires[id] = numero end\n\t\tres = { caisse = caisseId, id = id, rarete = o.rarete, doublon = ligne.doublon, pieces = ligne.pieces, numero = numero }\n\tend"
+ },
+ {
+  "old_string": "\t\t\tE.donner(joueur, d, { t = \"pieces\", n = C.CAISSE[produit.id].prix }, lignes)",
+  "new_string": "\t\t\t-- (LOBBY v4) caisse plus vendue en pièces (STARTER) : ~15 pièces par Robux\n\t\t\tE.donner(joueur, d, { t = \"pieces\", n = C.CAISSE[produit.id].prix or produit.robux * 15 }, lignes)"
+ }
+]

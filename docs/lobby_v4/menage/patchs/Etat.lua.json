@@ -1,0 +1,6 @@
+[
+ {
+  "old_string": "\tif not p then return false end\n\tif p.aleatoire and Et.restreint() then return false end",
+  "new_string": "\tif not p then return false end\n\tif p.retire then return false end -- (2026-12-12, LOBBY v4) plus proposé (ex. : la STARTER, plus vendue)\n\tif p.aleatoire and Et.restreint() then return false end"
+ }
+]

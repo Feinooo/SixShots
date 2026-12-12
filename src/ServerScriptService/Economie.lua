@@ -188,15 +188,22 @@ function E.chargerDonnees(joueur)
 			end
 		end
 	end
-	-- (Studio, stores en mémoire) attribut ServerStorage « TestAncien » : le joueur arrive avec un profil d'AVANT le
-	-- lobby (même forme que les vraies sauvegardes de l'époque) -> on vérifie qu'il garde tout
+	-- (Studio, stores en mémoire) attribut ServerStorage « TestAncien » : le joueur arrive avec un VIEUX profil.
+	-- (2026-12-12, LOBBY v4) profil du lobby v3 qui a des skins SUPPRIMÉS (camos, couteaux seuls) mêlés aux skins
+	-- gardés, un skin et un couteau supprimés équipés, un HOLLYQUILL numéroté et des paliers réclamés -> on vérifie qu'il
+	-- se charge sans erreur, ne perd que les supprimés, repasse sur Service / le Classic et garde #37 et ses kills
 	if E.enMemoire and game:GetService("ServerStorage"):GetAttribute("TestAncien") and magasin.donnees[cle] == nil then
 		magasin.donnees[cle] = {
-			pieces = 12345, xp = 4100, niveau = 63, kills = 812, morts = 640, victoires = 31, meilleureSerie = 14,
-			suiteVictoires = 2, meilleureSuite = 4, seriePersistante = 3, versionSkins = 2,
-			skins = { Service = true, Stock = true, Tan = true, Gaia = true, WaterGun = true, RGX_Crimson = true, Frontier = true },
-			skin = "Gaia", reglages = "{\"sensi\":0.62,\"volume\":0.8,\"fov\":78}",
-			killsArmes = { RGX = 300, Gaia = 120, WaterGun = 45, Basique = 12 },
+			pieces = 12345, xp = 400, niveau = 23, kills = 812, morts = 640, victoires = 31, meilleureSerie = 14,
+			suiteVictoires = 2, meilleureSuite = 4, seriePersistante = 3, versionSkins = 2, versionLobby = 1, versionPasse = 2,
+			skins = { Service = true, Frontier = true, Marshal = true, Gaia = true, WaterGun = true, RGX_Crimson = true,
+				Hollyquill = true, Stock = true, Tan = true, Sunset = true, Sakura = true, CandyCane = true, Frostbite = true,
+				K_Ruby = true, K_Ranger = true, K_Rookie = true },
+			exemplaires = { Hollyquill = 37 }, skin = "Sakura", couteau = "K_Ruby",
+			passe = { premium = true, rf = { ["14"] = true, ["20"] = true }, rp = { ["10"] = true } },
+			caisses = { Starter = 2, Noel = 1 }, offres = { STARTER_PACK = true },
+			reglages = "{\"sensi\":0.62,\"volume\":0.8,\"fov\":78}",
+			killsArmes = { RGX = 300, Gaia = 120, WaterGun = 45, Basique = 12, Sakura = 7, Stock = 50 },
 		}
 	end
 	local essai = 0
@@ -293,6 +300,16 @@ function E.migrer(joueur, d)
 	end
 	d.niveau = math.clamp(math.floor(tonumber(d.niveau) or 1), 1, C.PASSE.PALIERS_MAX)
 	if type(d.couteau) ~= "string" then d.couteau = C.COUTEAU_CLASSIC end
+	-- (2026-12-12, LOBBY v4) MÉNAGE DES SKINS (une seule fois : versionSkins 3) : les skins supprimés (camos, couteaux
+	-- seuls : absents de C.OBJET) sortent des skins du joueur, sans rien rendre (jeu pas encore sorti : décision du
+	-- user). S'il en avait un d'équipé (Sheriff ou couteau), il repasse sur Service / le Classic juste en dessous. Les
+	-- exemplaires numérotés (d.exemplaires) et les kills à vie (d.killsArmes) ne bougent pas.
+	if (tonumber(d.versionSkins) or 0) < 3 then
+		for id in pairs(d.skins) do
+			if C.OBJET[id] == nil then d.skins[id] = nil end
+		end
+		d.versionSkins = 3
+	end
 	-- le HOLLYQUILL n'est plus offert : on ne le garde équipé que s'il est possédé (ou en mode testeur)
 	if not peutEquiperSheriff(joueur, d, d.skin or "") then d.skin = ctx.CONFIG.SKIN_DEPART end
 	if not peutEquiperCouteau(joueur, d, d.couteau) then d.couteau = C.COUTEAU_CLASSIC end
@@ -592,7 +609,7 @@ function E.cotes(joueur, caisseId)
 	local d = donnees(joueur)
 	local res = {}
 	for _, e in ipairs(C.chances(caisseId, E.indispo(joueur, d))) do
-		table.insert(res, { id = e.id, rarete = e.rarete, pct = e.pct, possede = d and E.possede(d, e.id) or false })
+		table.insert(res, { id = e.id, rarete = e.rarete, pct = e.pct, possede = d and E.possede(d, e.id) or false, lot = e.lot })
 	end
 	return res
 end
@@ -624,23 +641,31 @@ function E.ouvrir(joueur, d, caisseId, horsCompte)
 	local exclure = {}
 	local id = tirer(joueur, d, caisseId, exclure)
 	local numero
-	local o = id and C.OBJET[id]
+	local o = id and C.entree(id) -- (2026-12-12, LOBBY v4) un skin ou un LOT
 	if o and o.limite and not horsCompte then
 		numero = E.reserverExemplaire(joueur)
 		if not numero then
 			-- épuisé entre-temps (ou panne) : on retire depuis les chances sans lui
 			exclure[id] = true
 			id = tirer(joueur, d, caisseId, exclure)
-			o = id and C.OBJET[id]
+			o = id and C.entree(id)
 		end
 	end
 	if not o then
 		d.caisses[caisseId] += 1
 		return nil, "Try again"
 	end
-	local ligne = donnerObjet(joueur, d, id)
-	if numero then d.exemplaires[id] = numero end
-	local res = { caisse = caisseId, id = id, rarete = o.rarete, doublon = ligne.doublon, pieces = ligne.pieces, numero = numero }
+	local res
+	if C.LOT[id] then
+		-- (2026-12-12, LOBBY v4) un LOT : donné tout de suite (pièces, caisse ; l'XP passe par E.donnerXp juste après)
+		local r = C.LOT[id].r
+		E.donner(joueur, d, r)
+		res = { caisse = caisseId, id = id, rarete = o.rarete, lot = table.clone(r) }
+	else
+		local ligne = donnerObjet(joueur, d, id)
+		if numero then d.exemplaires[id] = numero end
+		res = { caisse = caisseId, id = id, rarete = o.rarete, doublon = ligne.doublon, pieces = ligne.pieces, numero = numero }
+	end
 	ctx.publier(joueur)
 	if numero then
 		-- un HOLLYQUILL : écrit tout de suite
@@ -699,7 +724,8 @@ local function appliquerProduit(joueur, d, produit)
 	elseif produit.type == "caisse" then
 		if E.restreint[joueur] then
 			-- pays où c'est interdit (ne devrait pas arriver : le bouton est caché) : le prix en pièces
-			E.donner(joueur, d, { t = "pieces", n = C.CAISSE[produit.id].prix }, lignes)
+			-- (LOBBY v4) caisse plus vendue en pièces (STARTER) : ~15 pièces par Robux
+			E.donner(joueur, d, { t = "pieces", n = C.CAISSE[produit.id].prix or produit.robux * 15 }, lignes)
 		else
 			d.caisses[produit.id] = (d.caisses[produit.id] or 0) + 1
 			ouverture = produit.id

@@ -716,7 +716,7 @@ local function filtrerObjets()
 	q = (string.gsub(q, "%s+$", ""))
 	for _, l in pairs(U.lignesObjets) do
 		local o = l.objet
-		local okType = etat.filtre == 1 or (etat.filtre == 2 and o.type == "sheriff") or (etat.filtre == 3 and o.type == "couteau")
+		local okType = etat.filtre == 1 or (etat.filtre == 2 and o.type == "sheriff") or (etat.filtre == 3 and (o.type == "couteau" or o.bundle == true))
 		local okTexte = q == "" or string.find(string.lower(o.nom), q, 1, true) ~= nil or string.find(string.lower(o.id), q, 1, true) ~= nil
 		l.cadre.Visible = okType and okTexte
 	end
@@ -868,7 +868,7 @@ local function pageCaisses(page)
 		table.insert(U.boutonsOuvrir, bouton(rangee, "OPEN FREE", S.THEME.dore, function() ouvrirGratuit(c.id, 1) end, { LayoutOrder = 4 }))
 		table.insert(U.boutonsOuvrir, bouton(rangee, "OPEN 5 FREE", S.THEME.dore, function() ouvrirGratuit(c.id, 5) end, { LayoutOrder = 5 }))
 		local info = (c.x2 and "2X HOLLYQUILL CHANCE.  " or "")
-			.. (c.gagnable and "Only won, never sold." or (C.formater(c.prix or 0) .. " coins in the shop."))
+			.. ((c.gagnable or not c.prix) and "Only won, never sold." or (C.formater(c.prix) .. " coins in the shop."))
 			.. (c.evenement == "noel" and "  Christmas event." or "")
 		note(carte, info, 3)
 	end

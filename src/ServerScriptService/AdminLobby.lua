@@ -75,9 +75,9 @@ end
 local function chaine(v, max)
 	return type(v) == "string" and #v > 0 and #v <= (max or 40)
 end
+-- (2026-12-12, LOBBY v4) un skin ou un LOT (« 2,500 COINS », « BOUNTY CRATE » : historique des ouvertures)
 local function nomObjet(id)
-	local o = C.OBJET[id]
-	return o and string.upper(o.nom) or tostring(id)
+	return C.nomEntree(id)
 end
 -- le grand objectif du passe (WYRMFIRE) : ne s'obtient qu'au palier 50 premium
 local function passeSeulement(id)

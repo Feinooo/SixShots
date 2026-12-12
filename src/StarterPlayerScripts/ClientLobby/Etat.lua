@@ -132,6 +132,7 @@ end
 function Et.produitVisible(cle)
 	local p = C.PRODUIT[cle]
 	if not p then return false end
+	if p.retire then return false end -- (2026-12-12, LOBBY v4) plus proposé (ex. : la STARTER, plus vendue)
 	if p.aleatoire and Et.restreint() then return false end
 	if p.unique and type(Et.etat.off) == "table" and Et.etat.off[cle] then return false end
 	if (p.type == "premium" or p.type == "premiumPlus") and Et.etat.prem then return false end
