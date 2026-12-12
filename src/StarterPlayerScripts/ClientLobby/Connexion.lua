@@ -99,6 +99,8 @@ local function boutonDans(sorte, parent, txt, propsSupport, taille)
 	b.TextScaled = true
 	tailleMax(b, taille or 20, 9)
 	S.marge(b, 0, 8, 0, 8)
+	-- (LOBBY v4) et reste sur UNE ligne (« RÉCUPÉRER ! », « OUVRIR TOUT (5) » ne passent jamais à la ligne)
+	if S.uneLigne then S.uneLigne(b, taille or 20, 9) end
 	return b, sup
 end
 

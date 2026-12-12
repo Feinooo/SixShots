@@ -8,7 +8,10 @@
 	    du palier 50 qui tourne) ;
 	  - bas centre : le gros bouton vert PLAY (son état dessus : « Finding a match... »...), à sa droite le bouton RANKED
 	    (cadenas + « OPENS IN » + compte à rebours tant que le classé est fermé) ; dessous, UNE rangée de 8 icônes avec
-	    leur nom (INVENTORY, CRATES, REWARDS, BATTLE PASS, RANKED, SHOP, LEADERBOARDS, SETTINGS) et leurs pastilles.
+	    leur nom (INVENTORY, CRATES, REWARDS, PASS, RANKED, SHOP, LEADERBOARDS, SETTINGS) et leurs pastilles.
+	2026-12-12 (LOBBY v4, agent MENUS) : noms de la rangée tous à la même taille (largeur du nom traduit), barre d'XP
+	de la pilule visible même vide, panneau de gauche plus lisible. Règle du portail du pilote (M.portailFerme,
+	M.entrerPortail) et rôles de PLAY (PLAY, JOIN MATCH, CANCEL, RANKED DUEL) inchangés.
 	Téléphone (tenu à l'horizontale) : rien sous le joystick (bas gauche) ni sous le bouton SAUTER (bas droite).
 	Un panneau ouvert : PLAY et le panneau de gauche s'effacent (et la rangée au doigt) ; tout disparaît en match.
 	Les mêmes menus s'ouvrent aussi en marchant jusqu'aux zones du lobby (module Zones).
@@ -22,21 +25,23 @@ local joueur = Players.LocalPlayer
 
 local M = {}
 
--- rangée du bas : { panneau, nom affiché }
+-- rangée du bas : { panneau, nom affiché } ; (LOBBY v4) « PASS » au lieu de « BATTLE PASS » : un mot court comme les
+-- autres (« PASSE » en français, au lieu de « PASSE DE COMBAT » écrit tout petit)
 local MENUS = {
 	{ "inventaire", "INVENTORY" },
 	{ "caisses", "CRATES" },
 	{ "connexion", "REWARDS" },
-	{ "passe", "BATTLE PASS" },
+	{ "passe", "PASS" },
 	{ "classe", "RANKED" },
 	{ "boutique", "SHOP" },
 	{ "classements", "LEADERBOARDS" },
 	{ "reglages", "SETTINGS" },
 }
 -- cases de la rangée : largeur MINIMALE, hauteur, écart, taille de l'icône, taille du nom (la même pour tous), marge
--- autour du nom. Au doigt un peu plus compacte : la rangée déborde moins sur la zone du joystick (bas gauche).
-local RANGEE_PC = { lMin = 84, h = 86, ecart = 4, icone = 60, nom = 15, marge = 14 }
-local RANGEE_DOIGT = { lMin = 74, h = 80, ecart = 2, icone = 54, nom = 14, marge = 8 }
+-- autour du nom, largeur maxi de la rangée (au-delà, tous les noms rétrécissent ensemble). Au doigt un peu plus
+-- compacte : la rangée ne va pas sous le joystick (bas gauche) ni sous le bouton SAUTER (bas droite).
+local RANGEE_PC = { lMin = 84, h = 86, ecart = 4, icone = 60, nom = 15, marge = 14, max = 1080 }
+local RANGEE_DOIGT = { lMin = 74, h = 80, ecart = 2, icone = 54, nom = 14, marge = 8, max = 780 }
 local MARGE_BAS = 8
 local H_JOUER = 66
 
@@ -80,9 +85,10 @@ local function pilule(S, parent, props)
 	return b
 end
 
--- petite barre de progression (fond sombre + remplissage) ; renvoie le fond et le remplissage
+-- petite barre de progression (fond + remplissage) ; renvoie le fond et le remplissage. (LOBBY v4) fond un peu plus
+-- clair que les pilules et panneaux sombres : la barre se voit aussi vide (avant : invisible à 0 XP dans la pilule)
 local function barre(S, parent, props, couleur)
-	local fond = S.cadre(parent, { BackgroundColor3 = Color3.fromRGB(10, 12, 22), BackgroundTransparency = 0.2 })
+	local fond = S.cadre(parent, { BackgroundColor3 = Color3.fromRGB(52, 60, 86), BackgroundTransparency = 0.1 })
 	S.appliquer(fond, props)
 	S.arrondi(fond, 6)
 	S.contour(fond, 1.5, S.ENCRE, 0.2)
@@ -148,20 +154,19 @@ end
 local function construireObjectif(ctx, U)
 	local S, C = ctx.S, ctx.C
 	local T = S.THEME
+	-- (LOBBY v4) un peu plus grand et plus lisible (titre 20, palier 17, barre 14) ; l'arme a plus de place
 	local p = S.panneauSombre(U.racine, { Name = "Objectif", AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 14, U.tactile and 0.36 or 0.42, 0), Size = UDim2.fromOffset(290, 104) })
+		Position = UDim2.new(0, 14, U.tactile and 0.36 or 0.42, 0), Size = UDim2.fromOffset(330, 110) })
 	U.objectif = p
-	S.iconeMenu(p, "menu_passe", { Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(36, 36), ZIndex = 2 })
-	local titre = S.texte(p, { Position = UDim2.fromOffset(54, 10), Size = UDim2.new(1, -160, 0, 22), Text = "BATTLE PASS", TextSize = 19,
-		TextColor3 = T.dore, TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true, ZIndex = 2 })
-	local lim = Instance.new("UITextSizeConstraint")
-	lim.MaxTextSize = 19
-	lim.Parent = titre
+	S.iconeMenu(p, "menu_passe", { Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(40, 40), ZIndex = 2 })
+	local titre = S.texte(p, { Position = UDim2.fromOffset(58, 10), Size = UDim2.new(1, -184, 0, 24), Text = "BATTLE PASS", TextSize = 20,
+		TextColor3 = T.dore, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2 })
+	if S.uneLigne then S.uneLigne(titre, 20, 11) end
 	S.contourTexte(titre, 1.8, S.ENCRE, 0)
-	U.objPalier = S.texte(p, { Position = UDim2.fromOffset(54, 34), Size = UDim2.new(1, -160, 0, 20), Text = "TIER 1 / 50", TextSize = 16,
+	U.objPalier = S.texte(p, { Position = UDim2.fromOffset(58, 36), Size = UDim2.new(1, -184, 0, 22), Text = "TIER 1 / 50", TextSize = 17,
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2 })
 	S.contourTexte(U.objPalier, 1.5, S.ENCRE, 0)
-	local _, plein = barre(S, p, { Position = UDim2.fromOffset(14, 68), Size = UDim2.new(1, -128, 0, 12), ZIndex = 2 }, T.violet)
+	local _, plein = barre(S, p, { Position = UDim2.fromOffset(14, 74), Size = UDim2.new(1, -150, 0, 14), ZIndex = 2 }, T.violet)
 	U.objBarre = plein
 	-- la grande récompense : le WYRMFIRE (palier 50 premium), en 3D, qui tourne doucement
 	local but = C.PASSE.OBJECTIF or { id = "Wyrmfire", palier = 50 }
@@ -169,14 +174,14 @@ local function construireObjectif(ctx, U)
 	local vp = Instance.new("ViewportFrame")
 	vp.Name = "Objectif3D"
 	vp.AnchorPoint = Vector2.new(1, 0)
-	vp.Position = UDim2.new(1, -8, 0, 6)
-	vp.Size = UDim2.fromOffset(104, 70)
+	vp.Position = UDim2.new(1, -6, 0, 4)
+	vp.Size = UDim2.fromOffset(122, 78)
 	vp.BackgroundTransparency = 1
 	vp.ZIndex = 2
 	vp.Parent = p
 	U.objApercu = o and S.apercuArme(vp, "Sheriff", o.id, { angle = 20, recul = 1.0 }) or nil
 	if U.objApercu then
-		local nom = S.texte(p, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -8), Size = UDim2.fromOffset(104, 18),
+		local nom = S.texte(p, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -8), Size = UDim2.fromOffset(118, 18),
 			Text = string.upper(o.nom), TextScaled = true, TextColor3 = S.couleurRarete(o.rarete), ZIndex = 3 })
 		local lim2 = Instance.new("UITextSizeConstraint")
 		lim2.MaxTextSize = 14
@@ -230,24 +235,50 @@ end
 local function construireRangee(ctx, U)
 	local S, P = ctx.S, ctx.P
 	local D = U.dim
-	-- chaque case est assez large pour son nom écrit en D.nom (LEADERBOARDS tient en entier, même taille que les
-	-- autres) ; un nom traduit plus long rétrécit tout seul (TextScaled)
-	local largeurs, largeur = {}, 0
-	for i, def in ipairs(MENUS) do
-		local ok, t = pcall(function()
-			return TextService:GetTextSize(def[2], D.nom, S.POLICE, Vector2.new(1000, 100)).X
-		end)
-		largeurs[i] = math.max(D.lMin, math.ceil((ok and t or D.lMin) + D.marge))
-		largeur += largeurs[i] + (i > 1 and D.ecart or 0)
-	end
+	-- (LOBBY v4) les 8 noms ont TOUS la même taille (avant : TextScaled, et en français « RÉCOMPENSES » sortait bien
+	-- plus petit que « CAISSES ») : chaque case prend la largeur de son nom TRADUIT (recalculée quand le traducteur
+	-- change le texte) ; si la rangée dépasse D.max, tous les noms rétrécissent ensemble. Les noms grandissent tout
+	-- seuls (AutomaticSize X) : le traducteur ne les fait pas rétrécir un par un.
 	-- bande sombre discrète derrière les icônes (comme chez Arène)
 	local fond = S.panneauSombre(U.racine, { Name = "Menus", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -MARGE_BAS),
-		Size = UDim2.fromOffset(largeur + 16, D.h), BackgroundTransparency = 0.45 })
+		Size = UDim2.fromOffset(D.lMin * #MENUS + 16, D.h), BackgroundTransparency = 0.45 })
 	U.rangee = fond
 	local rangee = S.cadre(fond, { Name = "Rangee", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 	local l = S.liste(rangee, D.ecart, true, Enum.HorizontalAlignment.Center)
 	l.VerticalAlignment = Enum.VerticalAlignment.Center
 	U.pastilles, U.nomsMenus = {}, {}
+	local cases = {}
+	local function largeurTexte(txt, taille)
+		local ok, t = pcall(function()
+			return TextService:GetTextSize(txt, taille, S.POLICE, Vector2.new(4000, 200)).X
+		end)
+		return (ok and t) or (#txt * taille * 0.62)
+	end
+	local prevu = false
+	local function disposer()
+		prevu = false
+		local larg, total = {}, 0
+		for i, c in ipairs(cases) do
+			larg[i] = largeurTexte(c.nom.Text, D.nom)
+			total += math.max(D.lMin, larg[i] + D.marge)
+		end
+		total += D.ecart * math.max(0, #cases - 1)
+		local taille = D.nom
+		if total > D.max then taille = math.max(11, math.floor(D.nom * D.max / total)) end
+		local somme = 0
+		for i, c in ipairs(cases) do
+			local w = math.max(D.lMin, math.ceil(larg[i] * taille / D.nom + D.marge))
+			c.bouton.Size = UDim2.fromOffset(w, D.h)
+			c.nom.TextSize = taille
+			somme += w
+		end
+		fond.Size = UDim2.fromOffset(somme + D.ecart * math.max(0, #cases - 1) + 16, D.h)
+	end
+	local function plusTard()
+		if prevu then return end
+		prevu = true
+		task.defer(disposer)
+	end
 	for i, def in ipairs(MENUS) do
 		local b = Instance.new("TextButton")
 		b.Name = "Menu_" .. def[1]
@@ -255,15 +286,14 @@ local function construireRangee(ctx, U)
 		b.AutoButtonColor = false
 		b.BackgroundTransparency = 1
 		b.LayoutOrder = i
-		b.Size = UDim2.fromOffset(largeurs[i], D.h)
+		b.Size = UDim2.fromOffset(D.lMin, D.h)
 		b.Parent = rangee
 		S.iconeMenu(b, def[1], { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 1), Size = UDim2.fromOffset(D.icone, D.icone) })
-		local nom = S.texte(b, { Name = "Nom", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.new(1, -4, 0, D.nom + 3),
-			Text = def[2], TextScaled = true, ZIndex = 2 })
-		local lim = Instance.new("UITextSizeConstraint")
-		lim.MaxTextSize = D.nom
-		lim.Parent = nom
+		local nom = S.texte(b, { Name = "Nom", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.fromOffset(0, D.nom + 3),
+			AutomaticSize = Enum.AutomaticSize.X, Text = def[2], TextSize = D.nom, ZIndex = 2 })
 		S.contourTexte(nom, 1.6, S.ENCRE, 0)
+		nom:GetPropertyChangedSignal("Text"):Connect(plusTard)
+		table.insert(cases, { bouton = b, nom = nom })
 		U.nomsMenus[def[1]] = nom
 		U.pastilles[def[1]] = S.badge(b, "!", S.THEME.rouge, { Position = UDim2.new(0.5, math.floor(D.icone / 2) - 4, 0, 8), Visible = false })
 		S.survol(b, 1.1)
@@ -277,6 +307,7 @@ local function construireRangee(ctx, U)
 			end
 		end)
 	end
+	disposer()
 end
 
 ---------------------------------------------------------------------------

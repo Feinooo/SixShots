@@ -17,6 +17,10 @@
 	    pour le retour au lobby si on était en match ; petit message du bonus du palier 50.
 	Les achats aléatoires (+1 / +10 TIERS, PREMIUM + 10 TIERS : il y a des caisses dans les paliers) passent par la
 	fiche d'achat de la boutique (ctx.modules.Boutique.ficheAchat : contenu + chances AVANT le bouton BUY).
+	2026-12-12 (LOBBY v4, agent MENUS) : un clic sur un SKIN de la frise (pas à réclamer) ou sur la carte OBJECTIF ouvre
+	sa VITRINE (S.vitrine -> ctx.modules.Vitrine.ouvrir(id, { arme, retour = "passe" }) ; sans module : comme avant) ;
+	boutons sur une seule ligne (S.uneLigne) ; le bonus DOUBLE XP suit SEASON 1. Le contenu des paliers est lu dans
+	C.PASSE (ménage des skins : rien en dur ici).
 ]]
 
 local RunService = game:GetService("RunService")
@@ -106,6 +110,8 @@ local function boutonDans(sorte, parent, txt, propsSupport, taille)
 	b.TextScaled = true
 	tailleMax(b, taille or 20, 9)
 	S.marge(b, 0, 8, 0, 8)
+	-- (LOBBY v4) et reste sur UNE ligne (avant : « TOUT RÉCUPÉRER / (2) », « PASSER PREMIUM R$ / 399 »)
+	if S.uneLigne then S.uneLigne(b, taille or 20, 9) end
 	return b, sup
 end
 
@@ -170,6 +176,18 @@ local function xpParMatch()
 	local e = C.ECO or {}
 	local base = (tonumber(e.XP_FIN) or 50) + (tonumber(e.XP_KILL) or 15) * 6 + (tonumber(e.XP_TETE) or 5) * 2
 	return math.floor(base / 10 + 0.5) * 10
+end
+
+-- (LOBBY v4) le skin d'une récompense (ou d'un lot) et son genre, sinon nil : un clic dessus ouvre sa vitrine
+local function skinDe(r)
+	if type(r) ~= "table" then return nil end
+	if r.t == "objet" and C.OBJET[r.id or ""] then return r.id, r.genre end
+	if r.t == "lot" then
+		for _, x in ipairs(r.liste or {}) do
+			if type(x) == "table" and x.t == "objet" and C.OBJET[x.id or ""] then return x.id, x.genre end
+		end
+	end
+	return nil
 end
 
 -- ce que montre la carte (S.carteObjet) d'une récompense : id d'objet, { t = "caisse" | "pieces" | "xp" }
@@ -397,6 +415,10 @@ local function clicCase(c)
 		reclamer(c)
 		return
 	end
+	-- (LOBBY v4) un skin (même verrouillé ou déjà réclamé) : sa VITRINE (en grand, ses animations, ses sons) ; en la
+	-- fermant on revient au passe
+	local idS, genre = skinDe(c.r)
+	if idS and S.vitrine and S.vitrine(ctx, idS, "passe", genre) then return end
 	-- une caisse : on montre ce qu'il y a dedans (ses chances)
 	local idC = caisseDe(c.r)
 	if idC then
@@ -526,7 +548,7 @@ local function chiffre(parent, ordre, nom, couleur)
 	local f = S.cadre(parent, { LayoutOrder = ordre, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1 })
 	local v = texte(f, { Size = UDim2.new(0, 0, 0.6, 0), AutomaticSize = Enum.AutomaticSize.X, Text = "", TextSize = 18, TextColor3 = couleur or BLANC,
 		TextXAlignment = Enum.TextXAlignment.Left }, 1.5)
-	local l = texte(f, { Position = UDim2.fromScale(0, 0.6), Size = UDim2.new(0, 0, 0.4, 0), AutomaticSize = Enum.AutomaticSize.X, Text = nom, TextSize = 12,
+	local l = texte(f, { Position = UDim2.fromScale(0, 0.6), Size = UDim2.new(0, 0, 0.4, 0), AutomaticSize = Enum.AutomaticSize.X, Text = nom, TextSize = 13,
 		TextColor3 = GRIS, TextXAlignment = Enum.TextXAlignment.Left }, 1)
 	return f, v, l
 end
@@ -568,11 +590,12 @@ local function construireEntete(contenu)
 	local ligne = S.cadre(mil, { Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1 })
 	local ll = S.liste(ligne, 8, true)
 	ll.VerticalAlignment = Enum.VerticalAlignment.Center
-	texte(ligne, { LayoutOrder = 1, Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = C.PASSE.NOM, TextSize = 16, TextColor3 = OR })
+	texte(ligne, { LayoutOrder = 1, Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, Text = C.PASSE.NOM, TextSize = 18, TextColor3 = OR })
 	U.pastillePrem = etiquette(ligne, "PREMIUM", OR, { LayoutOrder = 2, Visible = false, ZIndex = 2 })
-	U.bonusJour = texte(mil, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.6, 0, 0, 22), Text = "", TextScaled = true,
-		TextColor3 = Color3.fromRGB(56, 204, 255), TextXAlignment = Enum.TextXAlignment.Right })
-	tailleMax(U.bonusJour, 15, 8)
+	-- (LOBBY v4) le bonus DOUBLE XP suit SEASON 1 sur la même ligne, à sa taille (avant : coincé à droite, en
+	-- rétrécissant, par-dessus la saison quand la phrase traduite est longue)
+	U.bonusJour = texte(ligne, { LayoutOrder = 3, Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = "", TextSize = 15,
+		TextColor3 = Color3.fromRGB(56, 204, 255) })
 	local fond = S.cadre(mil, { Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 24), BackgroundColor3 = Color3.fromRGB(14, 16, 26), BackgroundTransparency = 0.2 })
 	rond(fond)
 	U.xpBarre = S.cadre(fond, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = BLANC })
@@ -642,10 +665,12 @@ local function construireObjectif(zone)
 	U.objectif = bord
 	local c = panneau(bord, { Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6) })
 	c.BackgroundTransparency = 0
-	-- clic n'importe où sur la carte (hors boutons) : la frise va au palier 50
+	-- clic n'importe où sur la carte (hors boutons) : (LOBBY v4) la VITRINE du WYRMFIRE si elle existe (ses animations,
+	-- ses sons : c'est ce qui donne envie), sinon la frise va au palier 50
 	local clic = S.bouton(c, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false })
 	clic.Activated:Connect(function()
 		S.son("clic")
+		if S.vitrine and S.vitrine(ctx, OBJ.id, "passe") then return end
 		centrer(OBJ.palier, true)
 		local col = colonnes[OBJ.palier]
 		local case = col and col[OBJ.piste]
@@ -690,6 +715,11 @@ local function construireObjectif(zone)
 	vp.BackgroundTransparency = 1
 	vp.Parent = c
 	tourneObj.etat = S.apercuArme(vp, "Sheriff", OBJ.id, { recul = 1.0, angle = tourneObj.angle })
+	-- (LOBBY v4) « PREVIEW » sur l'arme quand la vitrine existe : on comprend qu'un clic la montre en grand
+	local V = ctx.modules and ctx.modules.Vitrine
+	if type(V) == "table" and type(V.ouvrir) == "function" then
+		etiquette(c, "PREVIEW", BLEU, { Position = UDim2.fromOffset(14, 50), ZIndex = 6 })
+	end
 	local sec = nil
 	if not tourneObj.etat then
 		sec = titre(c, o and string.upper(o.nom) or "?", { Position = vp.Position, TextScaled = true, TextColor3 = r.couleur })

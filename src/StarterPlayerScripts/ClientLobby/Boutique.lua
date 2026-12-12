@@ -135,7 +135,25 @@ local function boutonDans(sorte, parent, txt, propsSupport, taille)
 	b.TextScaled = true
 	tailleMax(b, taille or 20, 9)
 	S.marge(b, 0, 8, 0, 8)
+	-- (LOBBY v4) et reste sur UNE ligne (avant : « PASSER PREMIUM R$ / 399 » sur deux lignes)
+	if S.uneLigne then S.uneLigne(b, taille or 20, 9) end
 	return b, sup
+end
+
+-- (LOBBY v4) la vitrine du module VITRINE est-elle là ? (sinon : pas de « PREVIEW », rien ne casse)
+local function vitrineDispo()
+	local V = ctx and ctx.modules and ctx.modules.Vitrine
+	return type(V) == "table" and type(V.ouvrir) == "function"
+end
+-- rend un cadre cliquable : un clic ouvre la vitrine du skin (retour à la boutique en la fermant)
+local function clicVitrine(parent, id, props)
+	if not vitrineDispo() then return nil end
+	local b = S.bouton(parent, { Name = "Vitrine", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 5 })
+	S.appliquer(b, props)
+	b.Activated:Connect(function()
+		if S.vitrine then S.vitrine(ctx, id, "boutique") end
+	end)
+	return b
 end
 
 local function desactiver(b, oui, txt)
@@ -655,7 +673,9 @@ local function afficherCotes(parent, liste)
 			local barre = S.cadre(f, { Size = UDim2.new(0, 6, 1, 0) })
 			S.arrondi(barre, 3)
 			S.peindreRarete(barre, e.rarete)
-			local nom = texte(f, { Position = UDim2.fromOffset(13, 0), Size = UDim2.new(1, -84, 1, 0), Text = (o and string.upper(o.nom) or tostring(e.id)) .. (e.possede and "  (OWNED)" or ""),
+			-- (LOBBY v4) un LOT (« L_COINS_100 ») a aussi son nom (« 100 COINS ») : S.nomObjet lit le catalogue
+			local nomE = S.nomObjet and S.nomObjet(e.id) or (o and string.upper(o.nom) or tostring(e.id))
+			local nom = texte(f, { Position = UDim2.fromOffset(13, 0), Size = UDim2.new(1, -84, 1, 0), Text = nomE .. (e.possede and "  (OWNED)" or ""),
 				TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = e.possede and GRIS or BLANC }, 1)
 			tailleMax(nom, 14, 7)
 			local pct = texte(f, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 0), Size = UDim2.new(0, 66, 1, 0), Text = C.formaterPct(tonumber(e.pct) or 0),
@@ -864,10 +884,20 @@ local function cartePremium(page)
 		b.Activated:Connect(function() acheter("PASS_PREMIUM") end)
 	end
 	y += hB + 8 + 8
-	local plus = texte(c, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -y), Size = UDim2.new(1, -28, 0, 24),
-		Text = "+ " .. PREMIUM.couteaux .. " knives and " .. C.formater(PREMIUM.pieces) .. " coins!", TextScaled = true, TextColor3 = Color3.fromRGB(255, 226, 120) }, 1.5)
-	tailleMax(plus, 20, 9)
-	y += 24 + 6
+	-- (LOBBY v4) ce qu'il y a EN PLUS sur la piste premium, lu dans C.PASSE (ménage des skins : plus de couteaux
+	-- au passe -> on ne parle que des pièces ; rien si la piste n'en a pas)
+	local txtPlus = nil
+	if PREMIUM.couteaux > 0 then
+		txtPlus = "+ " .. PREMIUM.couteaux .. " knives and " .. C.formater(PREMIUM.pieces) .. " coins!"
+	elseif PREMIUM.pieces > 0 then
+		txtPlus = "+ " .. C.formater(PREMIUM.pieces) .. " COINS"
+	end
+	if txtPlus then
+		local plus = texte(c, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -y), Size = UDim2.new(1, -28, 0, 24),
+			Text = txtPlus, TextScaled = true, TextColor3 = Color3.fromRGB(255, 226, 120) }, 1.5)
+		tailleMax(plus, 20, 9)
+		y += 24 + 6
+	end
 	-- les autres skins de Sheriff de la piste premium (petits aperçus)
 	local autres = {}
 	for _, id in ipairs(PREMIUM.skins) do
@@ -887,6 +917,7 @@ local function cartePremium(page)
 				S.peindreRarete(barre, o.rarete)
 			end
 			apercuObjet(cell, id)
+			clicVitrine(cell, id) -- (LOBBY v4) un clic : sa vitrine
 		end
 		y += 64 + 8
 	end
@@ -899,6 +930,10 @@ local function cartePremium(page)
 		halo.ZIndex = 1
 		local vp = S.cadre(heros, { Size = UDim2.new(1, 0, 1, -28), BackgroundTransparency = 1 })
 		apercuObjet(vp, OBJ_ID)
+		-- (LOBBY v4) un clic sur le WYRMFIRE : sa vitrine (ses animations, ses sons) ; « PREVIEW » le dit
+		if clicVitrine(vp, OBJ_ID) then
+			etiquette(heros, "PREVIEW", BLEU, { Position = UDim2.fromOffset(0, 0), ZIndex = 6 })
+		end
 		local ligne = S.cadre(heros, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(1, 0, 0, 26), BackgroundTransparency = 1 })
 		local l = S.liste(ligne, 8, true, Enum.HorizontalAlignment.Center)
 		l.VerticalAlignment = Enum.VerticalAlignment.Center
@@ -1125,7 +1160,8 @@ local function carteSkin(parent, o)
 	local c = { o = o }
 	local f = S.cadre(parent, { BackgroundTransparency = 1, Visible = false })
 	c.cadre = f
-	carteObjet(f, o.id, { Size = UDim2.new(1, 0, 1, -(hB + 30)) })
+	-- (LOBBY v4) un clic sur la carte : la vitrine du skin (s'il n'y a pas de vitrine, rien ne se passe, comme avant)
+	carteObjet(f, o.id, { Size = UDim2.new(1, 0, 1, -(hB + 30)), surClic = vitrineDispo() and function() S.vitrine(ctx, o.id, "boutique") end or nil })
 	-- prix (pièce + nombre) puis le bouton
 	local ligne = S.cadre(f, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -(hB + 4)), Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1 })
 	local l = S.liste(ligne, 4, true, Enum.HorizontalAlignment.Center)

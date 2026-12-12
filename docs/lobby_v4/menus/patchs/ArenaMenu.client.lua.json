@@ -1,0 +1,42 @@
+[
+ {
+  "old_string": "\tlocal limite = Instance.new(\"UISizeConstraint\")\n\tlimite.MaxSize = Vector2.new(760, 600)",
+  "new_string": "\tlocal limite = Instance.new(\"UISizeConstraint\")\n\t-- (LOBBY v4, MENUS) un peu plus grand : les lignes respirent (même largeur que les petits menus du lobby)\n\tlimite.MaxSize = Vector2.new(820, 640)"
+ },
+ {
+  "old_string": "\tDA.lisere(f, 0.93)\n",
+  "new_string": "\tDA.lisere(f, 0.93)\n\t-- (LOBBY v4, MENUS) relief léger (haut un peu plus clair), comme les cartes et panneaux du lobby\n\tlocal relief = Instance.new(\"UIGradient\")\n\trelief.Rotation = 90\n\trelief.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(212, 214, 226))\n\trelief.Parent = f\n"
+ },
+ {
+  "old_string": "\tlocal valeur = DA.texte(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 0), Size = UDim2.fromOffset(62, 24), TextSize = 19, TextColor3 = DA.C.dore, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 12 })\n\tDA.trait(valeur, 1.5)",
+  "new_string": "\t-- (LOBBY v4, MENUS) la valeur dans une petite pilule sombre (avant : un petit chiffre doré perdu à droite)\n\tlocal fondValeur = DA.pilule(cadre(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(72, 32), BackgroundColor3 = DA.C.sombre, ZIndex = 12 }))\n\tcontour(fondValeur, 1.5, DA.ENCRE, 0.2)\n\tlocal valeur = DA.texte(fondValeur, { Size = UDim2.fromScale(1, 1), TextSize = 19, TextColor3 = DA.C.dore, ZIndex = 13 })\n\tDA.trait(valeur, 1.5)"
+ },
+ {
+  "old_string": "Size = UDim2.new(0.38, 0, 0, 10), BackgroundColor3 = DA.C.sombre, ZIndex = 12 }), 5)",
+  "new_string": "Size = UDim2.new(0.38, 0, 0, 12), BackgroundColor3 = DA.C.sombre, ZIndex = 12 }), 6)"
+ },
+ {
+  "old_string": "\tlocal plein = arrondi(cadre(piste, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = DA.C.bleu, ZIndex = 12 }), 5)\n",
+  "new_string": "\tlocal plein = arrondi(cadre(piste, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = DA.C.bleu, ZIndex = 12 }), 6)\n\t-- (LOBBY v4, MENUS) relief du remplissage (haut plus clair)\n\tlocal reliefPlein = Instance.new(\"UIGradient\")\n\treliefPlein.Rotation = 90\n\treliefPlein.Color = ColorSequence.new(Color3.fromRGB(150, 200, 255), Color3.new(1, 1, 1))\n\treliefPlein.Parent = plein\n"
+ },
+ {
+  "old_string": "Size = UDim2.fromOffset(24, 24), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 13 }), 12)",
+  "new_string": "Size = DA.estTactile and UDim2.fromOffset(30, 30) or UDim2.fromOffset(26, 26), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 13 }), 15)"
+ },
+ {
+  "old_string": "Size = UDim2.fromOffset(250, 36), BackgroundTransparency = 1, ZIndex = 12 })",
+  "new_string": "Size = DA.estTactile and UDim2.fromOffset(280, 44) or UDim2.fromOffset(250, 36), BackgroundTransparency = 1, ZIndex = 12 })"
+ },
+ {
+  "old_string": "DA.bouton3D(boite, \"<\", DA.C.bleu, { Size = UDim2.fromOffset(36, 36), TextSize = 20, ZIndex = 12 })",
+  "new_string": "DA.bouton3D(boite, \"<\", DA.C.bleu, { Size = UDim2.fromScale(1, 1), SizeConstraint = Enum.SizeConstraint.RelativeYY, TextSize = 20, ZIndex = 12 })"
+ },
+ {
+  "old_string": "Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(36, 36), TextSize = 20, ZIndex = 12 })",
+  "new_string": "Position = UDim2.fromScale(1, 0), Size = UDim2.fromScale(1, 1), SizeConstraint = Enum.SizeConstraint.RelativeYY, TextSize = 20, ZIndex = 12 })"
+ },
+ {
+  "old_string": "Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -84, 1, 0), TextSize = 17",
+  "new_string": "Position = UDim2.fromOffset(DA.estTactile and 50 or 42, 0), Size = UDim2.new(1, DA.estTactile and -100 or -84, 1, 0), TextSize = 17"
+ }
+]

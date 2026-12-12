@@ -1373,7 +1373,8 @@ do
 		Size = DA.estTactile and UDim2.fromScale(0.9, 0.9) or UDim2.fromScale(0.72, 0.78), BackgroundColor3 = DA.C.panneau,
 		BackgroundTransparency = 0.04, Visible = false, ZIndex = 10, Active = true })
 	local limite = Instance.new("UISizeConstraint")
-	limite.MaxSize = Vector2.new(760, 600)
+	-- (LOBBY v4, MENUS) un peu plus grand : les lignes respirent (même largeur que les petits menus du lobby)
+	limite.MaxSize = Vector2.new(820, 640)
 	limite.Parent = p
 	arrondi(p, 18)
 	DA.lisere(p)
@@ -1449,6 +1450,11 @@ local function ligne(parent, libelle, hauteur)
 	ordreLigne += 1
 	local f = arrondi(cadre(parent, { Size = UDim2.new(1, -10, 0, hauteur or (DA.estTactile and 58 or 54)), BackgroundColor3 = DA.C.carte, LayoutOrder = ordreLigne, ZIndex = 11 }), 12)
 	DA.lisere(f, 0.93)
+	-- (LOBBY v4, MENUS) relief léger (haut un peu plus clair), comme les cartes et panneaux du lobby
+	local relief = Instance.new("UIGradient")
+	relief.Rotation = 90
+	relief.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(212, 214, 226))
+	relief.Parent = f
 	-- un libellé long (ou traduit plus long) passe sur 2 lignes / rétrécit au lieu de déborder
 	local lbl = DA.texte(f, { Name = "Libelle", Position = UDim2.fromOffset(16, 6), Size = UDim2.new(0.45, -16, 1, -12), Text = libelle, TextSize = 18,
 		TextScaled = true, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 12 })
@@ -1461,12 +1467,20 @@ end
 
 local function curseur(parent, libelle, cle, mini, maxi, pas, format)
 	local f = ligne(parent, libelle)
-	local valeur = DA.texte(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 0), Size = UDim2.fromOffset(62, 24), TextSize = 19, TextColor3 = DA.C.dore, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 12 })
+	-- (LOBBY v4, MENUS) la valeur dans une petite pilule sombre (avant : un petit chiffre doré perdu à droite)
+	local fondValeur = DA.pilule(cadre(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(72, 32), BackgroundColor3 = DA.C.sombre, ZIndex = 12 }))
+	contour(fondValeur, 1.5, DA.ENCRE, 0.2)
+	local valeur = DA.texte(fondValeur, { Size = UDim2.fromScale(1, 1), TextSize = 19, TextColor3 = DA.C.dore, ZIndex = 13 })
 	DA.trait(valeur, 1.5)
-	local piste = arrondi(cadre(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -94, 0.5, 0), Size = UDim2.new(0.38, 0, 0, 10), BackgroundColor3 = DA.C.sombre, ZIndex = 12 }), 5)
+	local piste = arrondi(cadre(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -94, 0.5, 0), Size = UDim2.new(0.38, 0, 0, 12), BackgroundColor3 = DA.C.sombre, ZIndex = 12 }), 6)
 	contour(piste, 1.5, DA.ENCRE, 0.2)
-	local plein = arrondi(cadre(piste, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = DA.C.bleu, ZIndex = 12 }), 5)
-	local poignee = arrondi(cadre(piste, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 13 }), 12)
+	local plein = arrondi(cadre(piste, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = DA.C.bleu, ZIndex = 12 }), 6)
+	-- (LOBBY v4, MENUS) relief du remplissage (haut plus clair)
+	local reliefPlein = Instance.new("UIGradient")
+	reliefPlein.Rotation = 90
+	reliefPlein.Color = ColorSequence.new(Color3.fromRGB(150, 200, 255), Color3.new(1, 1, 1))
+	reliefPlein.Parent = plein
+	local poignee = arrondi(cadre(piste, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), Size = DA.estTactile and UDim2.fromOffset(30, 30) or UDim2.fromOffset(26, 26), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 13 }), 15)
 	contour(poignee, 2, DA.ENCRE, 0)
 	local function maj()
 		local a = math.clamp((REG[cle] - mini) / (maxi - mini), 0, 1)
@@ -1547,10 +1561,10 @@ end
 
 local function choix(parent, libelle, cle, options, afficher)
 	local f = ligne(parent, libelle)
-	local boite = cadre(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 0), Size = UDim2.fromOffset(250, 36), BackgroundTransparency = 1, ZIndex = 12 })
-	local g = DA.pilule(DA.bouton3D(boite, "<", DA.C.bleu, { Size = UDim2.fromOffset(36, 36), TextSize = 20, ZIndex = 12 }))
-	local d = DA.pilule(DA.bouton3D(boite, ">", DA.C.bleu, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(36, 36), TextSize = 20, ZIndex = 12 }))
-	local etiquette = DA.texte(boite, { Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -84, 1, 0), TextSize = 17, TextScaled = true, ZIndex = 12 })
+	local boite = cadre(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 0), Size = DA.estTactile and UDim2.fromOffset(280, 44) or UDim2.fromOffset(250, 36), BackgroundTransparency = 1, ZIndex = 12 })
+	local g = DA.pilule(DA.bouton3D(boite, "<", DA.C.bleu, { Size = UDim2.fromScale(1, 1), SizeConstraint = Enum.SizeConstraint.RelativeYY, TextSize = 20, ZIndex = 12 }))
+	local d = DA.pilule(DA.bouton3D(boite, ">", DA.C.bleu, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromScale(1, 1), SizeConstraint = Enum.SizeConstraint.RelativeYY, TextSize = 20, ZIndex = 12 }))
+	local etiquette = DA.texte(boite, { Position = UDim2.fromOffset(DA.estTactile and 50 or 42, 0), Size = UDim2.new(1, DA.estTactile and -100 or -84, 1, 0), TextSize = 17, TextScaled = true, ZIndex = 12 })
 	local lim = Instance.new("UITextSizeConstraint")
 	lim.MaxTextSize = 17
 	lim.Parent = etiquette

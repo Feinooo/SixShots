@@ -7,6 +7,9 @@
 	+ messages rapides (toast) et fenêtre de confirmation, dans la même DA.
 	API inchangée (docs/lobby/CONTRAT_UI.md) ; nouvelle option de P.enregistrer : icone = nom d'image de Style.IMAGES
 	(par défaut « menu_<nom du panneau> », avec un secours dessiné).
+	2026-12-12 (LOBBY v4, agent MENUS) : fermeture douce aussi (croix / Échap / voile : le panneau rétrécit un peu et
+	le voile s'éclaircit en 0,12-0,16 s) ; P.fermer(true) reste sec (un menu en remplace un autre) ; la fenêtre de
+	confirmation sort en douceur.
 ]]
 
 local Players = game:GetService("Players")
@@ -144,10 +147,20 @@ end
 function P.ouvert() return ouvert end
 function P.existe(nom) return panneaux[nom] ~= nil end
 
+-- (2026-12-12, LOBBY v4) un panneau qui se ferme en douceur reste visible ~0,12 s : on le rend inerte pendant ce temps
+-- (Interactable) et un panneau rouvert tout de suite annule sa fermeture (jeton)
+local function interactif(cadre, oui)
+	pcall(function() cadre.Interactable = oui end)
+end
+local jetonVoile = 0
+
 function P.ouvrir(nom, args)
 	local p = panneaux[nom]
 	if not p then return end
+	-- (LOBBY v4) d'un menu à l'autre, le voile garde sa teinte (avant : il s'éclaircissait puis revenait, un petit flash)
+	local voileAvant = P.voile.Visible and P.voile.BackgroundTransparency or 1
 	if ouvert and ouvert ~= nom then P.fermer(true) end
+	P.voile.BackgroundTransparency = voileAvant
 	-- (2026-12-12) les réglages d'ArenaMenu sont ouverts : on les ferme, ce menu-ci prend la place
 	if joueur:GetAttribute("ReglagesLobby") == true then joueur:SetAttribute("FermerReglages", os.clock()) end
 	if not p.construit then
@@ -159,11 +172,14 @@ function P.ouvrir(nom, args)
 	end
 	local dejaOuvert = (ouvert == nom)
 	ouvert = nom
+	p.jeton = (p.jeton or 0) + 1 -- annule une fermeture en cours
+	jetonVoile += 1
+	interactif(p.cadre, true)
 	p.cadre.Visible = true
 	P.voile.Visible = true
 	if not dejaOuvert then
 		-- apparition douce et rapide : le voile s'assombrit, le panneau monte un peu en grandissant
-		S.tween(P.voile, 0.18, { BackgroundTransparency = TRANSPARENCE_VOILE })
+		S.tween(P.voile, S.DUREE and S.DUREE.voile or 0.16, { BackgroundTransparency = TRANSPARENCE_VOILE })
 		p.cadre.Position = p.pos + UDim2.fromOffset(0, 16)
 		S.tween(p.cadre, 0.2, { Position = p.pos })
 		p.ech.Scale = 0.95
@@ -178,17 +194,46 @@ function P.ouvrir(nom, args)
 	for _, f in ipairs(abonnes) do task.spawn(f, nom) end
 end
 
+-- silencieux = true : fermeture sèche et sans son (un autre menu prend la place, une ouverture de caisse...) ;
+-- sinon (croix, Échap, voile, 2e clic sur le menu) : le panneau redescend un peu en rétrécissant et le voile s'éclaircit
 function P.fermer(silencieux)
 	local nom = ouvert
 	if not nom then return end
 	local p = panneaux[nom]
 	ouvert = nil
+	jetonVoile += 1
 	if p then
-		p.cadre.Visible = false
+		p.jeton = (p.jeton or 0) + 1
+		if silencieux then
+			p.cadre.Visible = false
+		else
+			local mon = p.jeton
+			local duree = S.DUREE and S.DUREE.fermeture or 0.12
+			interactif(p.cadre, false)
+			S.tween(p.ech, duree, { Scale = 0.95 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			S.tween(p.cadre, duree, { Position = p.pos + UDim2.fromOffset(0, 10) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			task.delay(duree + 0.02, function()
+				if p.jeton ~= mon then return end -- rouvert entre-temps
+				p.cadre.Visible = false
+				interactif(p.cadre, true)
+				p.ech.Scale = 1
+				p.cadre.Position = p.pos
+			end)
+		end
 		if p.def.fermer then pcall(p.def.fermer) end
 	end
-	P.voile.Visible = false
-	P.voile.BackgroundTransparency = 1
+	-- voile : les réglages d'ArenaMenu le gardent s'ils prennent la place (attribut ReglagesLobby)
+	if silencieux then
+		P.voile.Visible = false
+		P.voile.BackgroundTransparency = 1
+	else
+		local monVoile = jetonVoile
+		local t = S.tween(P.voile, S.DUREE and S.DUREE.voile or 0.16, { BackgroundTransparency = 1 })
+		t.Completed:Connect(function()
+			if monVoile ~= jetonVoile or ouvert or joueur:GetAttribute("ReglagesLobby") == true then return end
+			P.voile.Visible = false
+		end)
+	end
 	if not silencieux then S.son("Fermer") end
 	joueur:SetAttribute("UIOuverte", false)
 	for _, f in ipairs(abonnes) do task.spawn(f, nil) end
@@ -255,7 +300,13 @@ function P.confirmer(titre, texte, libelleOui, surOui)
 	local function fermer()
 		if fini then return end
 		fini = true
-		fond:Destroy()
+		-- (LOBBY v4) sortie douce : le fond s'éclaircit, la boîte rétrécit un peu, puis tout disparaît
+		S.tween(fond, S.DUREE and S.DUREE.fermeture or 0.12, { BackgroundTransparency = 1 })
+		if S.animerSortie then
+			S.animerSortie(boite, function() fond:Destroy() end)
+		else
+			fond:Destroy()
+		end
 	end
 	fond.Activated:Connect(fermer)
 	non.Activated:Connect(fermer)

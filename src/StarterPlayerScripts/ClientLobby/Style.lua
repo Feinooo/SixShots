@@ -890,7 +890,7 @@ end
 
 ---------------------------------------------------------------------------
 -- APERÇU 3D d'une arme dans un ViewportFrame (le même modèle que dans la main : ArenaModeles)
--- genre = "Sheriff" ou "Knife" ; id = id du skin (couteau : id de skin de Sheriff, « K_... », ou le Classic)
+-- genre = "Sheriff" ou "Knife" ; id = id du skin (couteau : id de skin de Sheriff, ex. le Classic = C.COUTEAU_CLASSIC)
 -- angle = rotation en degrés autour de l'axe vertical (pour faire tourner : rappeler etat.placer(angle))
 ---------------------------------------------------------------------------
 local dossierModeles = ReplicatedStorage:WaitForChild("ArenaModeles")
@@ -915,8 +915,8 @@ function S.apercuArme(vp, genre, id, opts)
 			for _, ch in ipairs(c:GetChildren()) do
 				if not (ch:IsA("SurfaceAppearance") or ch:IsA("DataModelMesh") or ch:IsA("Decal")) then ch:Destroy() end
 			end
-			-- une ViewportFrame n'a pas de reflets : la texture MÉTALLIQUE du RGX y sort presque noire (Gold, Desert Tan...
-			-- se ressemblaient tous). Pour le Sheriff, on montre alors la couleur de la pièce (celle du camo).
+			-- une ViewportFrame n'a pas de reflets : la texture MÉTALLIQUE du RGX y sort presque noire (les couleurs du RGX
+			-- se ressemblaient toutes). Pour le Sheriff, on montre alors la couleur de la pièce (celle du camo).
 			local sa = genre == "Sheriff" and METALLIQUES[c.Material] and c:FindFirstChildOfClass("SurfaceAppearance")
 			if sa then
 				local ok, carte = pcall(function() return sa.MetalnessMap end)
@@ -960,7 +960,8 @@ end
 
 ---------------------------------------------------------------------------
 -- CARTE D'OBJET standard (inventaire, passe, caisses, ouverture...)
--- id : id d'objet de C.OBJETS (« Gold », « K_Toxic »...), ou { t = "caisse", id = "Starter", n = 2 },
+-- id : id d'objet de C.OBJETS (« Gaia », « RGX_Gold »...), id de LOT de caisse (« L_COINS_100 », LOBBY v4),
+--      ou { t = "caisse", id = "Starter", n = 2 },
 --      { t = "pieces", n = 250 }, { t = "xp", n = 300 }, { t = "objet", id = ... }, { t = "couteau", id = ... },
 --      { t = "lot", liste = {...} }, { t = "premium" }, { t = "paliers", n = 10 }.
 -- props : Size, Position, AnchorPoint, LayoutOrder, ZIndex, Visible ; petit = true (sans nom) ;
@@ -985,6 +986,21 @@ local function decrireCarte(id, opts)
 	if type(cible) == "table" and (cible.t == "objet" or cible.t == "couteau") then
 		if cible.t == "couteau" or cible.genre == "Knife" or cible.genre == "couteau" then couteau = true end
 		cible = cible.id
+	end
+	-- (2026-12-12, LOBBY v4) un LOT de caisse (« L_COINS_100 » : pièces / XP / caisse, docs/lobby_v4/menage/FORMAT_LOTS.md
+	-- §5) : dessiné comme sa récompense, mais au nom et à la couleur de SA rareté (contour, teinte, barre)
+	if type(cible) == "string" and type(C.LOT) == "table" and C.LOT[cible] then
+		local lot = C.LOT[cible]
+		local d1 = (type(lot.r) == "table" and lot.r.t ~= "lot") and decrireCarte(lot.r, opts) or { nom = "" }
+		d1.lot = cible
+		local ok, n = false, nil
+		if type(C.nomEntree) == "function" then ok, n = pcall(C.nomEntree, cible) end
+		d1.nom = (ok and type(n) == "string" and n ~= "") and string.upper(n) or (lot.nom and string.upper(lot.nom)) or d1.nom
+		if lot.rarete and C.RARETE[lot.rarete] then
+			d1.rarete = lot.rarete
+			d1.couleur = S.couleurRarete(lot.rarete)
+		end
+		return d1
 	end
 	if type(cible) == "string" then
 		local o = C.OBJET[cible]
@@ -1281,6 +1297,174 @@ function S.carteObjet(parent, id, props)
 		if opts.surClic ~= avantClic then majClic() end
 	end
 	return res
+end
+
+---------------------------------------------------------------------------
+-- GRAMMAIRE COMMUNE DES MENUS (2026-12-12, LOBBY v4, agent MENUS ; docs/lobby_v4/menus/COMPTE_RENDU.md)
+-- Un seul rythme d'espacements, une taille de texte par rôle, des briques prêtes (titre de section, petit texte gris,
+-- étiquette, encart, bouton sur UNE ligne), une entrée / sortie douce et vive, la vitrine. Pour TOUS les menus du
+-- lobby (Inventaire, Caisses, Ouverture, Vitrine compris). Rien d'ancien n'a changé de nom ni de signature.
+---------------------------------------------------------------------------
+-- espacements (unités du lobby, avant l'UIScale) : xs entre une icône et son texte, s entre petits éléments, m entre
+-- cartes, l entre blocs, xl autour des gros blocs
+S.ESPACE = { xs = 4, s = 8, m = 12, l = 16, xl = 24 }
+S.MARGE_PANNEAU = 20 -- marge intérieure du contenu d'un panneau (Panneaux.lua)
+-- tailles de texte par rôle (le même rôle a la même taille dans tous les menus)
+S.TEXTE = { titrePanneau = 32, grosTitre = 28, section = 20, normal = 17, petit = 14, mini = 12 }
+-- durées (s) : apparition d'un panneau / d'une fenêtre, disparition, voile
+S.DUREE = { ouverture = 0.2, fermeture = 0.12, voile = 0.16 }
+-- cible minimale au doigt (px)
+S.TAILLE_DOIGT = 44
+
+-- hauteur standard d'un bouton : normal (dans une carte, une liste) ou gros = true (l'action principale d'un écran)
+function S.hauteurBouton(gros)
+	if S.tactile() then return gros and 56 or 48 end
+	return gros and 52 or 44
+end
+
+-- texte (bouton ou label) qui reste sur UNE ligne : il rétrécit s'il est trop long (prix, traductions) et ne dépasse
+-- jamais tailleMax. TextScaled seul coupe un texte long en deux lignes dans un bouton haut (« TOUT RÉCUPÉRER / (2) ») :
+-- la zone du texte est ramenée à ~1,5 x tailleMax de haut (centrée), où deux lignes ne tiendraient qu'en tout petit.
+-- Garde la marge gauche / droite déjà posée (UIPadding : celle d'un bouton), sinon aucune (un label reste aligné).
+function S.uneLigne(o, tailleMax, tailleMin)
+	if not o then return o end
+	tailleMax = math.max(1, math.floor(tonumber(tailleMax) or o.TextSize))
+	o.TextScaled = true
+	local c = o:FindFirstChildOfClass("UITextSizeConstraint") or Instance.new("UITextSizeConstraint")
+	c.MaxTextSize = tailleMax
+	c.MinTextSize = math.min(tailleMax, tailleMin or 9)
+	c.Parent = o
+	local p = o:FindFirstChildOfClass("UIPadding") or S.marge(o, 0, 0, 0, 0)
+	local demi = math.floor(tailleMax * 0.78 + 0.5)
+	p.PaddingTop = UDim.new(0.5, -demi)
+	p.PaddingBottom = UDim.new(0.5, -demi)
+	return o
+end
+
+-- titre de section dans un panneau (« YOU GET », « RANKS », « HOW IT WORKS ») : doré, à gauche
+function S.titreSection(parent, texte, props)
+	local t = S.texte(parent, { Name = "TitreSection", Size = UDim2.new(1, 0, 0, 26), Text = texte or "", TextSize = S.TEXTE.section,
+		TextColor3 = S.THEME.dore, TextXAlignment = Enum.TextXAlignment.Left })
+	appliquer(t, props)
+	S.contourTexte(t, 1.6, S.ENCRE, 0)
+	return t
+end
+
+-- petit texte gris d'explication (une ligne sous un titre, une note en bas d'un écran)
+function S.sousTexte(parent, texte, props)
+	local t = S.texte(parent, { Name = "SousTexte", Size = UDim2.new(1, 0, 0, 20), Text = texte or "", TextSize = 15,
+		TextColor3 = S.THEME.gris, TextXAlignment = Enum.TextXAlignment.Left })
+	appliquer(t, props)
+	S.contourTexte(t, 1.2, S.ENCRE, 0)
+	return t
+end
+
+-- étiquette : pilule de couleur avec un texte court (« PREMIUM », « TODAY », « BEST VALUE ») ; elle s'élargit avec son
+-- texte (jamais coupé en deux : le traducteur laisse grandir les textes AutomaticSize). Renvoie le cadre et le texte.
+function S.etiquette(parent, texte, couleur, props)
+	local f = Instance.new("Frame")
+	f.Name = "Etiquette"
+	f.BorderSizePixel = 0
+	f.BackgroundColor3 = couleur or S.THEME.dore
+	f.Size = UDim2.fromOffset(0, 24)
+	f.AutomaticSize = Enum.AutomaticSize.X
+	f.ZIndex = 20
+	appliquer(f, props)
+	local coin = Instance.new("UICorner")
+	coin.CornerRadius = UDim.new(1, 0)
+	coin.Parent = f
+	S.contour(f, 1.5, S.ENCRE, 0)
+	S.marge(f, 0, 10, 0, 10)
+	local h = f.Size.Y.Offset > 0 and f.Size.Y.Offset or 24
+	local t = S.texte(f, { Name = "Texte", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = texte or "",
+		TextSize = math.clamp(h - 10, 11, 16), ZIndex = f.ZIndex + 1 })
+	S.contourTexte(t, 1.2, S.ENCRE, 0)
+	f.Parent = parent
+	return f, t
+end
+
+-- encart : carte sombre arrondie posée dans un panneau (bloc d'infos, ligne de liste), liseré clair discret
+function S.encart(parent, props)
+	local f = Instance.new("Frame")
+	f.Name = "Encart"
+	f.BorderSizePixel = 0
+	f.BackgroundColor3 = S.THEME.carte
+	f.BackgroundTransparency = 0.15
+	f.Size = UDim2.fromOffset(200, 80)
+	appliquer(f, props)
+	S.arrondi(f, S.RAYON.carte)
+	local l = Instance.new("UIStroke")
+	l.Name = "Lisere"
+	l.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	l.Color = BLANC
+	l.Transparency = 0.9
+	l.Thickness = 1.5
+	l.Parent = f
+	f.Parent = parent
+	return f
+end
+
+-- l'UIScale qui sert aux entrées / sorties (celui déjà posé sur l'objet s'il y en a un : un seul compte)
+local function echelleDe(o)
+	local e = o:FindFirstChildOfClass("UIScale")
+	if not e then
+		e = Instance.new("UIScale")
+		e.Name = "Entree"
+		e.Parent = o
+	end
+	return e
+end
+-- apparition d'une fenêtre (fiche, écran de gains, confirmation) : petit grossissement avec rebond ; renvoie l'UIScale
+function S.animerEntree(o, depart)
+	if not o then return nil end
+	local e = echelleDe(o)
+	e.Scale = depart or 0.92
+	S.tween(e, S.DUREE.ouverture, { Scale = 1 }, Enum.EasingStyle.Back)
+	return e
+end
+-- disparition rapide (rétrécit un peu) puis fin() une seule fois (ex. détruire la fenêtre)
+function S.animerSortie(o, fin)
+	local fait = false
+	local function finir()
+		if fait then return end
+		fait = true
+		if fin then fin() end
+	end
+	if not (o and o.Parent) then
+		finir()
+		return nil
+	end
+	local t = S.tween(echelleDe(o), S.DUREE.fermeture, { Scale = 0.94 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	t.Completed:Connect(finir)
+	task.delay(S.DUREE.fermeture + 0.1, finir) -- si le tween est remplacé par un autre
+	return t
+end
+
+-- nom affiché d'une entrée (skin, couteau, lot de caisse), en MAJUSCULES ; genre = "Knife" pour le couteau d'un skin
+function S.nomObjet(id, genre)
+	if type(id) ~= "string" then return "" end
+	if genre == "Knife" or genre == "knife" or genre == "couteau" then return string.upper(C.nomCouteau(id)) end
+	if type(C.nomEntree) == "function" then
+		local ok, n = pcall(C.nomEntree, id)
+		if ok and type(n) == "string" and n ~= "" then return string.upper(n) end
+	end
+	local e = C.OBJET[id] or (type(C.LOT) == "table" and C.LOT[id]) or nil
+	return string.upper(tostring(e and e.nom or id))
+end
+
+-- ouvre la VITRINE d'un skin (agent VITRINE : ctx.modules.Vitrine.ouvrir(id, { arme, retour })) ; rien si le module
+-- manque ou si ce n'est pas un skin (lot, caisse...). retour = menu à rouvrir en fermant la vitrine ("passe"...) ;
+-- genre = "Knife" pour un couteau. Renvoie true si la vitrine s'est ouverte.
+function S.vitrine(ctx, id, retour, genre)
+	local V = type(ctx) == "table" and type(ctx.modules) == "table" and ctx.modules.Vitrine or nil
+	if not (type(V) == "table" and type(V.ouvrir) == "function") or type(id) ~= "string" then return false end
+	if type(C.estLot) == "function" and C.estLot(id) then return false end
+	local o = C.OBJET[id]
+	if not o then return false end
+	local couteau = genre == "Knife" or genre == "knife" or genre == "couteau" or o.type == "couteau"
+	local ok, err = pcall(V.ouvrir, id, { arme = couteau and "couteau" or "sheriff", retour = retour })
+	if not ok then warn("[LOBBY] vitrine " .. tostring(id) .. " : " .. tostring(err)) end
+	return ok
 end
 
 return S
