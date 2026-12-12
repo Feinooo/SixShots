@@ -1,22 +1,38 @@
 --[[
 	SIX SHOTS — LOBBY : ZONES (ModuleScript, enfant de ClientLobby)
-	2026-12-11 (mission LOBBY) ; 2026-12-12 (LOBBY v2, lot UI-A) ; 2026-12-12 (LOBBY v3, agent MONDE) : plus d'invites.
-	Contrat : docs/lobby_v3/CONTRAT_MONDE_V3.md (§1 à §3) ; marqueurs : docs/lobby_v3/CONTRAT_LOBBY_V3.md (§3).
+	2026-12-11 (mission LOBBY) ; 2026-12-12 (LOBBY v2, lot UI-A) ; 2026-12-12 (LOBBY v3, agent MONDE) : plus d'invites ;
+	2026-12-12 nuit (LOBBY v4, agent MONDE) : le PORTAIL PLAY FERMÉ / OUVERT en spectacle.
+	Contrats : docs/lobby_v4/CONTRAT_MONDE_V4.md (§1, §3) ; marqueurs : docs/lobby_v4/CONTRAT_LOBBY_V4.md (§2-§3) ;
+	avant : docs/lobby_v3/CONTRAT_MONDE_V3.md. Notes : docs/lobby_v4/monde/COMPTE_RENDU.md.
 
 	Plus AUCUNE invite « E » : on marche, c'est tout.
 	  - 4 RONDS AU SOL (Rond_Boutique / _Inventaire / _Passe / _Caisses ; secours : un rond de 7,5 studs posé sur
 	    Marqueur_Zone_<Zone>) : anneau lumineux à la couleur de la zone qui respire, reflet et motif qui tournent, icône
-	    + nom du menu au sol, petites particules qui montent, flèche qui flotte au-dessus. Marcher dessus (ou glisser
-	    dessus) ouvre le menu, UNE fois par passage : rester dessus ne rouvre rien, il faut sortir puis revenir.
-	  - PORTAIL PLAY : tourbillon animé sur Portail_Jouer_Vortex (secours : la face du volume Portail_Jouer côté
-	    place), orange / jaune / blanc, VERT vif quand un match tourne (on le rejoint en entrant). Entrer dans
-	    Portail_Jouer = Hud.entrerPortail() + aspiration du tourbillon, flash plein écran, son « Portail ».
+	    + nom du menu au sol, petites particules qui montent, flèche qui flotte au-dessus. Il s'éveille quand on
+	    approche. Marcher dessus (ou glisser dessus) ouvre le menu, UNE fois par passage.
+	  - PORTAIL PLAY (règle du pilote, commit e1fdc59 : FERMÉ tant qu'aucune partie n'est lancée ; le serveur rend
+	    Portail_Jouer_Barriere solide hors match ; entrer dans le portail fermé = Hud.portailFerme()) :
+	      * FERMÉ (attente, vote, fin) : les 6 lames de l'iris (Portail_Jouer_Lame_1..6 du lobby v4, pivots
+	        Marqueur_Pivot_Lame_i et leurs attributs Ouverture*) bouchent l'ouverture, le voyant (Portail_Jouer_Voyant)
+	        est ROUGE (ORANGE pendant le vote), le tourbillon dort derrière. Les 3 dernières secondes du vote : tic, tic,
+	        tic, les lames frémissent. On marche dedans : les lames encaissent le choc, le voyant clignote.
+	      * OUVERTURE (passage à « Match ») : déclic, les lames se retirent en cascade (une note de la gamme par lame),
+	        puis éclat : souffle de particules vers la place, le tourbillon s'allume en VERT, « vwoum » du portail.
+	        L'écran dit « JUMP IN! ».
+	      * FERMETURE (fin du match) : l'inverse, plus sobre (souffle qui descend, lames qui se referment, « clonk »).
+	      * Un joueur qui arrive au lobby (ou en revient) pendant un match voit le portail DÉJÀ ouvert : aucune
+	        animation n'est rejouée ; idem pour un portail déjà fermé.
+	      * Secours (lobby v3, sans lames) : le tourbillon en palette « fermée » hors match, comme avant.
+	    Entrer dans le portail OUVERT = Hud.entrerPortail() + aspiration du tourbillon, flash plein écran, son.
 	  - PORTAIL RANKED : même tourbillon en violet + or ; presque éteint derrière la grille tant que le classé est
-	    fermé. Entrer = menu « classe » (comme avant).
+	    fermé. Entrer = menu « classe » (comme avant). Un Portail_Classe_Voyant éventuel suit la même règle.
 	  - ÉCRAN D'ÉTAT du portail PLAY (Portail_Jouer_Ecran ; secours : un bandeau au-dessus de Enseigne_Jouer) :
-	    « JUMP IN! / Match live on SANDBAR / 2:31 », « MAP VOTE », « NEXT MATCH SOON », « PLAY ».
+	    pastille CLOSED (cadenas) ou LIVE, titre (PRESS PLAY! / MAP VOTE / JUMP IN! / NEXT MATCH SOON), chrono, une
+	    ligne qui dit quoi faire.
 	Les ProximityPrompt « Panneau » que le serveur poserait encore sont coupées chez ce joueur (Enabled = false).
-	Tout ce qui est dessiné ici est rangé dans workspace.LobbyZonesClient, retiré du monde pendant un match.
+	Tout ce qui est dessiné ici est rangé dans workspace.LobbyZonesClient, retiré du monde pendant un match. Les lames
+	et le voyant sont des pièces du lobby (serveur) : ce module ne fait que les poser / colorer CHEZ CE JOUEUR.
+	Essai en Play (côté Client) : require(ClientLobby.Zones).essaiPortail("ouvert" | "ferme" | "choc" | nil).
 ]]
 
 local Players = game:GetService("Players")
@@ -35,6 +51,7 @@ local RONDS_AU_SOL = true        -- les 4 ronds qui ouvrent les menus
 local DIAMETRE_SECOURS = 7.5     -- (studs) rond de secours posé sur Marqueur_Zone_<Zone> (lobby v2)
 local MARGE_SORTIE = 1.2         -- (studs) il faut sortir de cette marge pour qu'un retour rouvre le menu
 local DESSUS_MIN, DESSUS_MAX = -1.5, 7 -- (studs) hauteur du HumanoidRootPart au-dessus du rond pour être « dessus »
+local APPROCHE_ROND = 7          -- (studs) plus près que le bord + ça : le rond s'éveille un peu (invitation)
 local PPS_ROND = 30              -- pixels par stud de l'image au sol
 local FLECHE_RONDS = true        -- petite flèche qui flotte au-dessus de chaque rond
 local PPS_VORTEX = 18            -- pixels par stud du tourbillon
@@ -43,6 +60,16 @@ local FLASH_PORTAIL = true       -- aspiration + flash plein écran en entrant d
 local IMAGES_PAR_S = 30          -- les dessins animés (ronds, tourbillons) sont redessinés au plus 30 fois par seconde
 local DISTANCE_ANIM = 180        -- (studs) plus loin de la caméra, un rond / un tourbillon ne s'anime plus
 local TEXTURE_ETINCELLE = "rbxasset://textures/particles/sparkles_main.dds" -- texture du moteur Roblox
+-- l'iris du portail PLAY (lobby v4)
+local IRIS = true                -- false : les lames ne bougent jamais (le tourbillon seul dit fermé / ouvert)
+local DUREE_LAME = 0.55          -- (s) course d'une lame si l'attribut OuvertureDuree manque
+local DECALAGE_LAME = 0.08       -- (s) cascade entre deux lames si l'attribut OuvertureDecalage manque
+local DECLIC = 0.22              -- (s) entre le déclic (le verrou saute) et le départ de la 1re lame
+local FACTEUR_FERMETURE = 1.3    -- la fermeture est plus lente (et plus sobre) que l'ouverture
+local FRISSON_S = 3              -- (s) fin du vote : tic, tic, tic, les lames frémissent
+local SONS_PORTAIL = true        -- sons de l'iris (déclic, notes, vwoum, clonk, tics) : faits maison (S.SONS)
+local DISTANCE_SON = 120         -- (studs) au-delà, on n'entend plus le portail ; pleine force à moins de 30
+local VORTEX_CACHE_FERME = nil   -- nil = automatique (caché derrière un iris fermé si les lames ne sont pas devant)
 
 -- les ronds : zone (marqueurs), menu (Panneaux), nom affiché, couleur (celle des enseignes de la zone ; un attribut
 -- Color3 « Couleur » posé sur le marqueur Rond_<Zone> la remplace)
@@ -61,16 +88,25 @@ local PALETTES = {
 	ferme = { Color3.fromRGB(24, 18, 40), Color3.fromRGB(64, 48, 104), Color3.fromRGB(104, 88, 136), Color3.fromRGB(140, 128, 162) },
 }
 
+-- le voyant d'état : rouge = fermé, orange = vote (ça va ouvrir), vert = ouvert (violet pour le RANKED ouvert)
+local VOYANT = {
+	ferme = Color3.fromRGB(255, 52, 46), vote = Color3.fromRGB(255, 150, 20), direct = Color3.fromRGB(140, 230, 50),
+	classe = Color3.fromRGB(176, 120, 255),
+}
+
 -- écran d'état : couleur du titre et du bord selon ce qui se passe
 local THEMES = {
 	direct = Color3.fromRGB(140, 230, 50), vote = Color3.fromRGB(255, 202, 24), jouer = Color3.fromRGB(255, 132, 0),
 	classe = Color3.fromRGB(176, 120, 255),
 }
 local ROUGE_DIRECT = Color3.fromRGB(255, 56, 72)
+local GRIS_FERME = Color3.fromRGB(78, 70, 104)
 local FOND = Color3.fromRGB(18, 22, 34)
 local BLANC = Color3.new(1, 1, 1)
 local ENCRE = Color3.fromRGB(22, 24, 38)
 local POLICE = Enum.Font.FredokaOne
+-- la gamme de ré majeur sur la note du son « Fente_Note » (la) : une note par lame qui se retire
+local GAMME = { 1, 1.122, 1.26, 1.335, 1.498, 1.682, 2 }
 
 local ctx, S, P
 local hasard = Random.new()
@@ -79,7 +115,10 @@ local ronds = {}                 -- les ronds posés
 local portails = {}              -- [« jouer » | « classe »] = un portail
 local ecran = nil                -- l'écran d'état du portail PLAY
 local ecrits = setmetatable({}, { __mode = "k" }) -- dernier texte (anglais) écrit dans chaque label
+local poseFermee = setmetatable({}, { __mode = "k" }) -- [lame] = sa pose d'origine (FERMÉE, celle du serveur)
 local amorce = true              -- vrai : le prochain tour note où l'on est SANS rien déclencher (apparition, retour)
+local instantane = true          -- vrai : le prochain changement d'état des portails se pose sans animation
+local forcer = nil               -- essai en Play : « direct » / « ferme » à la place de l'état du serveur
 local persoVu = nil
 local dernierePos = nil
 
@@ -146,6 +185,17 @@ local function dedans(b, p)
 	local loc = b.CFrame:PointToObjectSpace(p)
 	local d = b.Size / 2
 	return math.abs(loc.X) <= d.X and math.abs(loc.Y) <= d.Y + 3 and math.abs(loc.Z) <= d.Z
+end
+
+-- (v4) tout contre la boîte (marge en studs devant et derrière sa face mince) : on toque au portail fermé
+local function contre(b, p, marge)
+	local loc = b.CFrame:PointToObjectSpace(p)
+	local d = b.Size / 2
+	local mince = math.min(d.X, d.Y, d.Z)
+	local mx = d.X == mince and d.X + marge or d.X
+	local my = d.Y == mince and d.Y + marge or d.Y + 3
+	local mz = d.Z == mince and d.Z + marge or d.Z
+	return math.abs(loc.X) <= mx and math.abs(loc.Y) <= my and math.abs(loc.Z) <= mz
 end
 
 -- a-t-on traversé la boîte entre deux positions ? (glissade rapide entre deux tours)
@@ -215,6 +265,44 @@ local function visible(pos, rayon)
 	if dist > DISTANCE_ANIM + rayon then return false end
 	if dist < rayon + 6 then return true end
 	return cam.CFrame.LookVector:Dot(d / dist) > 0.15
+end
+
+-- un vecteur écrit dans un attribut : Vector3, « X » / « -Y », « 0, 1, 0 », « [0, 1, 0] » ; sinon nil
+local function lireVecteur(v)
+	if typeof(v) == "Vector3" then return v end
+	if type(v) ~= "string" then return nil end
+	local s = string.upper((string.gsub(v, "%s", "")))
+	local signe, lettre = string.match(s, "^([%+%-]?)([XYZ])$")
+	if lettre then
+		local w = (lettre == "X" and Vector3.xAxis) or (lettre == "Y" and Vector3.yAxis) or Vector3.zAxis
+		return signe == "-" and -w or w
+	end
+	local n = {}
+	for morceau in string.gmatch((string.gsub(v, "[%[%]%(%){}]", " ")), "[^,;%s]+") do
+		local x = tonumber(morceau)
+		if x then table.insert(n, x) end
+	end
+	if #n == 3 then return Vector3.new(n[1], n[2], n[3]) end
+	return nil
+end
+
+-- position de l'oreille du joueur (son perso, sinon la caméra)
+local function oreille()
+	local perso = joueur.Character
+	local hrp = perso and perso:FindFirstChild("HumanoidRootPart")
+	if hrp then return hrp.Position end
+	local cam = workspace.CurrentCamera
+	return cam and cam.CFrame.Position or nil
+end
+
+-- un son du lobby joué « depuis » le portail : plus faible de loin, rien au-delà de DISTANCE_SON
+local function sonPortail(v, nom, vitesse, volume)
+	if not SONS_PORTAIL or not v then return end
+	local o = oreille()
+	local d = o and (o - v.centre).Magnitude or 0
+	local k = math.clamp(1 - (d - 30) / (DISTANCE_SON - 30), 0, 1)
+	if k < 0.03 then return end
+	pcall(S.son, nom, vitesse, (volume or 0.6) * k)
 end
 
 ---------------------------------------------------------------------------
@@ -300,7 +388,7 @@ local function poserRond(def, marqueurs, versPlace)
 	D = math.clamp(D, 4, 12)
 	local c = m and m:GetAttribute("Couleur")
 	local r = { def = def, centre = centre, R = D / 2, couleur = typeof(c) == "Color3" and c or def.couleur,
-		versStand = centre - versPlace, dedans = false, allume = 0, salve = -10, phase = hasard:NextNumber(0, 6) }
+		versStand = centre - versPlace, dedans = false, proche = false, allume = 0, salve = -10, phase = hasard:NextNumber(0, 6) }
 	construireRond(r)
 	return r
 end
@@ -326,7 +414,7 @@ local function animerRond(r, t)
 	local br = 1.15 + 0.25 * s + 0.75 * a
 	if math.abs(br - r.gui.Brightness) > 0.03 then r.gui.Brightness = br end
 	if r.fleche then
-		r.fleche.StudsOffset = Vector3.new(0, 4.3 + 0.35 * math.sin(t * 3 + r.phase), 0)
+		r.fleche.StudsOffset = Vector3.new(0, 4.3 + 0.35 * math.sin(t * (3 + 2 * a) + r.phase), 0)
 		r.fleche.Enabled = a < 0.5
 	end
 	local rate = 4 + 10 * a
@@ -344,6 +432,12 @@ local function entrerRond(r)
 	local ouv = ctx.modules.Ouverture
 	if ouv and type(ouv.enCours) == "function" then
 		local ok, oc = pcall(ouv.enCours)
+		if ok and oc then return end
+	end
+	-- (LOBBY v4) la vitrine d'armes est ouverte : on ne la coupe pas non plus
+	local vit = ctx.modules.Vitrine
+	if vit and type(vit.estOuverte) == "function" then
+		local ok, oc = pcall(vit.estOuverte)
 		if ok and oc then return end
 	end
 	if P.ouvert() == r.def.menu then return end
@@ -419,7 +513,7 @@ local function construireVortex(v)
 	for i = 1, 16 do
 		v.grains[i] = { cadre = disque(g, 0.03, BLANC, 1, 5), a0 = hasard:NextNumber(0, math.pi * 2), ph = hasard:NextNumber(), vit = hasard:NextNumber(0.45, 0.85) }
 	end
-	-- le coeur lumineux qui bat, et l'éclair blanc quand quelqu'un entre
+	-- le coeur lumineux qui bat, et l'éclair blanc quand quelqu'un entre (ou quand l'iris s'ouvre)
 	v.lueur = disque(g, 0.42, BLANC, 0.55, 6)
 	v.coeur = disque(g, 0.2, BLANC, 0.05, 6)
 	v.flash = disque(g, 1, BLANC, 1, 7)
@@ -442,9 +536,12 @@ local function poserPortail(cle, marqueurs, versPlace)
 	local volume = marqueurs:FindFirstChild(cle == "jouer" and "Portail_Jouer" or "Portail_Classe")
 	local mv = marqueurs:FindFirstChild(cle == "jouer" and "Portail_Jouer_Vortex" or "Portail_Classe_Vortex")
 	local v = { cle = cle, volume = (volume and volume:IsA("BasePart")) and volume or nil, dedans = false, dernier = -10, flashT = -10,
-		phase = hasard:NextNumber(0, 10), temps = 0 }
+		phase = hasard:NextNumber(0, 10), temps = 0, voyantFlash = -10, chocT = -10 }
+	-- (v4) la barrière du portail PLAY (serveur) : fermé, on « toque » en arrivant contre elle (le seuil est derrière)
+	local bar = cle == "jouer" and marqueurs:FindFirstChild("Portail_Jouer_Barriere") or nil
+	if bar and bar:IsA("BasePart") then v.barriere = bar end
 	if mv and mv:IsA("BasePart") then
-		-- lobby v3 : le plan du vortex couvre l'ouverture
+		-- lobby v3 / v4 : le plan du vortex couvre l'ouverture
 		local pos, n, w, h = lirePlan(mv, versPlace)
 		v.D, v.n, v.centre = math.min(w, h), n, pos + n * 0.12
 	elseif v.volume then
@@ -460,11 +557,13 @@ local function poserPortail(cle, marqueurs, versPlace)
 end
 
 local function animerVortex(v, t, dt)
-	-- couleurs : fondu doux vers la palette voulue
+	-- couleurs (et éclat de l'image) : fondu doux vers la palette voulue
 	if v.melange then
-		local u = math.min(1, (t - v.melange.t0) / 0.8)
-		v.pal = melanger(v.melange.de, v.melange.vers, u)
+		local m = v.melange
+		local u = math.min(1, (t - m.t0) / m.duree)
+		v.pal = melanger(m.de, m.vers, u)
 		peindreVortex(v, v.pal)
+		v.gui.Brightness = m.b0 + (m.b1 - m.b0) * u
 		if u >= 1 then v.melange = nil end
 	end
 	local ferme = v.cible == "ferme"
@@ -485,7 +584,7 @@ local function animerVortex(v, t, dt)
 	end
 	for _, gr in ipairs(v.grains) do
 		if ferme then
-			gr.cadre.Visible = false
+			if gr.cadre.Visible then gr.cadre.Visible = false end
 		else
 			local p = (tp * gr.vit + gr.ph) % 1
 			local rayon = 0.46 * (1 - p) ^ 1.25
@@ -502,7 +601,7 @@ local function animerVortex(v, t, dt)
 	v.coeur.Size = UDim2.fromScale(tc, tc)
 	local tl = 0.38 + 0.08 * s
 	v.lueur.Size = UDim2.fromScale(tl, tl)
-	-- éclair quand on entre
+	-- éclair quand on entre (ou quand l'iris s'ouvre)
 	local u = (t - v.flashT) / 0.55
 	local enFlash = u >= 0 and u < 1
 	v.flash.BackgroundTransparency = enFlash and (0.1 + 0.9 * u) or 1
@@ -511,35 +610,419 @@ local function animerVortex(v, t, dt)
 	end
 end
 
--- toutes les 0,25 s : la couleur voulue de chaque tourbillon (vert = match en cours ; violet = classé ouvert)
-local function majPortails()
-	for cle, v in pairs(portails) do
-		if v.gui then
-			local cible
-			if cle == "jouer" then
-				-- (2026-12-12, LOBBY v4) FERMÉ tant qu'aucune partie n'est lancée (attente, vote, fin) ; ouvert et vert
-				-- pendant le match (demande du user). Le serveur rend la barrière solide hors match (LobbyMonde).
-				local direct = ReplicatedStorage:GetAttribute("Etat") == "Match" and ReplicatedStorage:GetAttribute("ServeurClasse") ~= true
-				cible = direct and "direct" or "ferme"
-			else
-				cible = classeOuverte() and "classe" or "ferme"
+---------------------------------------------------------------------------
+-- L'IRIS DU PORTAIL PLAY (lobby v4) : 6 lames qui bouchent l'ouverture hors match et se retirent au match
+---------------------------------------------------------------------------
+local function poseDe(inst)
+	if inst:IsA("BasePart") then return inst.CFrame end
+	return inst:GetPivot()
+end
+
+-- une lame (Part ou Model du lobby) ; mk = son Marqueur_Pivot_Lame_i (nil = secours : elle glisse vers le bord et
+-- s'efface). Attributs du marqueur (posés par l'installeur du lobby v4) : OuvertureAxe (axe de rotation, repère du
+-- marqueur ; défaut = son axe Y), OuvertureAngle (degrés), OuvertureDeplacement (studs, repère du marqueur ; un
+-- nombre seul = vers le bord du portail), OuvertureDuree (s), OuvertureDecalage (s, départ dans la cascade ; 0 =
+-- automatique). Lobby v4 : axe Y du pivot, +50 degrés, 0,9 s, décalage 0.
+local function nouvelleLame(inst, mk, index, v)
+	local cf0 = poseFermee[inst]
+	if not cf0 then
+		cf0 = poseDe(inst)
+		poseFermee[inst] = cf0
+	end
+	local l = { inst = inst, index = index, k = 0, cf0 = cf0, angle = 0 }
+	-- vers le bord du portail (dans le plan de l'ouverture), depuis le centre
+	local radial = cf0.Position - v.centre
+	radial -= v.n * radial:Dot(v.n)
+	local versBord = radial.Magnitude > 0.05 and radial.Unit or Vector3.zero
+	if mk then
+		local P0 = mk.CFrame
+		l.P0, l.rel = P0, P0:ToObjectSpace(cf0)
+		local axe = lireVecteur(mk:GetAttribute("OuvertureAxe")) or Vector3.yAxis
+		l.axe = axe.Magnitude > 1e-3 and axe.Unit or Vector3.yAxis
+		-- garde-fou : une lame d'iris tourne autour d'un axe perpendiculaire au portail (lobby v4 : vers la place). Si
+		-- le marqueur est mal orienté (UpVector pas posé), on prend la normale du portail, vers la place.
+		if math.abs(P0:VectorToWorldSpace(l.axe):Dot(v.n)) < 0.7 then
+			warn("[LOBBY] iris : axe du marqueur " .. mk.Name .. " pas perpendiculaire au portail, normale du portail prise")
+			l.axe = P0:VectorToObjectSpace(v.n)
+		end
+		l.angle = tonumber(mk:GetAttribute("OuvertureAngle")) or 0
+		local brut = mk:GetAttribute("OuvertureDeplacement")
+		local dep = lireVecteur(brut)
+		if not dep and tonumber(brut) then dep = P0:VectorToObjectSpace(versBord * tonumber(brut)) end
+		if dep and dep.Magnitude > 1e-3 then l.dep = dep end
+		l.duree = tonumber(mk:GetAttribute("OuvertureDuree"))
+		-- (un décalage de 0, comme posé par le lobby v4, = la cascade automatique du code : DECALAGE_LAME)
+		local dec = tonumber(mk:GetAttribute("OuvertureDecalage"))
+		if dec and dec > 0 then l.decalage = dec end
+	end
+	if not l.P0 or (math.abs(l.angle) < 0.01 and not l.dep) then
+		-- secours : pas de mouvement connu -> elle glisse un peu vers le bord et s'efface (chez ce joueur)
+		l.fondu = true
+		l.glisse = versBord * math.clamp(v.D * 0.15, 0.5, 2)
+		l.parts = {}
+		if inst:IsA("BasePart") then table.insert(l.parts, inst) end
+		for _, d in ipairs(inst:GetDescendants()) do
+			if d:IsA("BasePart") then table.insert(l.parts, d) end
+		end
+	end
+	l.duree = math.clamp(l.duree or DUREE_LAME, 0.15, 3)
+	l.decalage = math.clamp(l.decalage or (index - 1) * DECALAGE_LAME, 0, 3)
+	return l
+end
+
+-- pose une lame à la fraction k de son ouverture (0 = fermée, 1 = ouverte ; un peu plus de 1 = elle dépasse)
+local function poserLame(l, k)
+	l.k = k
+	local inst = l.inst
+	if not inst.Parent then return end
+	local cf
+	if l.fondu then
+		local u = math.clamp(k, 0, 1)
+		cf = CFrame.new(l.glisse * u) * l.cf0
+		for _, p in ipairs(l.parts) do p.LocalTransparencyModifier = u end
+	else
+		cf = l.P0
+		if l.dep then cf = cf * CFrame.new(l.dep * k) end
+		if l.angle ~= 0 then cf = cf * CFrame.fromAxisAngle(l.axe, math.rad(l.angle * k)) end
+		cf = cf * l.rel
+	end
+	if inst:IsA("BasePart") then inst.CFrame = cf else inst:PivotTo(cf) end
+end
+
+-- les lames du portail PLAY (index = pièces du lobby dont le nom commence par « Portail_Jouer », hors marqueurs)
+local function construireIris(v, visuels, marqueurs)
+	local lames, vus = {}, {}
+	for _, mk in ipairs(marqueurs:GetChildren()) do
+		local i = tonumber(string.match(mk.Name, "^Marqueur_Pivot_Lame_(%d+)$"))
+		if mk:IsA("BasePart") and i then
+			local nom = mk:GetAttribute("Lame")
+			if tonumber(nom) then nom = "Portail_Jouer_Lame_" .. tostring(tonumber(nom)) end
+			if type(nom) ~= "string" or nom == "" then nom = "Portail_Jouer_Lame_" .. i end
+			for _, inst in ipairs(visuels[nom] or {}) do
+				if not vus[inst] then
+					vus[inst] = true
+					table.insert(lames, nouvelleLame(inst, mk, i, v))
+				end
 			end
-			if cible ~= v.cible then
-				local premier = v.cible == nil
-				v.cible = cible
+		end
+	end
+	-- des lames sans marqueur de pivot (secours)
+	for nom, liste in pairs(visuels) do
+		local i = tonumber(string.match(nom, "^Portail_Jouer_Lame_(%d+)$"))
+		for _, inst in ipairs(i and liste or {}) do
+			if not vus[inst] then
+				vus[inst] = true
+				table.insert(lames, nouvelleLame(inst, nil, i, v))
+			end
+		end
+	end
+	if #lames == 0 then return nil end
+	table.sort(lames, function(a, b) return a.index < b.index end)
+	-- le tourbillon est-il DEVANT les lames ? (s'il est dans leur plan ou devant, on le cache derrière l'iris fermé)
+	local devant = false
+	for _, l in ipairs(lames) do
+		if (l.cf0.Position - v.centre):Dot(v.n) < 0.05 then devant = true end
+	end
+	local cacher = VORTEX_CACHE_FERME
+	if cacher == nil then cacher = devant end
+	return { lames = lames, cible = 0, anim = nil, cacheVortex = cacher }
+end
+
+-- courbes : ouverture = départ vif (le ressort se détend), arrivée avec un petit dépassement (~4 %, dans le
+-- cadre) ; fermeture = elles accélèrent, claquent, un tout petit rebond
+local function courbeOuvre(u)
+	local x = u - 1
+	return 1 + 2 * x * x * x + x * x
+end
+local function courbeFerme(u)
+	if u < 0.85 then return (u / 0.85) ^ 2 end
+	return 1 - 0.035 * math.sin(math.pi * (u - 0.85) / 0.15)
+end
+
+-- vrai si l'iris est au repos, fermé (rien à animer derrière)
+local function irisDort(ir)
+	return ir.cible == 0 and ir.anim == nil and ir.frisson == nil and not ir.choc
+end
+
+-- lance l'ouverture (ouvrir = true) ou la fermeture ; instantane = posé tout de suite, sans son ni effet
+local function lancerIris(v, ouvrir, instantane)
+	local ir = v.iris
+	if not ir then return end
+	local cible = ouvrir and 1 or 0
+	ir.cible = cible
+	ir.frisson, ir.decompte, ir.choc = nil, nil, nil
+	if instantane or not IRIS then
+		ir.anim = nil
+		for _, l in ipairs(ir.lames) do poserLame(l, cible) end
+		if v.gui and ir.cacheVortex then v.gui.Enabled = ouvrir end
+		return
+	end
+	local fact = ouvrir and 1 or FACTEUR_FERMETURE
+	local decMax = 0
+	for _, l in ipairs(ir.lames) do decMax = math.max(decMax, l.decalage) end
+	local fin, clac = 0, 0
+	local ordre = {}
+	for _, l in ipairs(ir.lames) do
+		l.k0 = l.k
+		l.debut = (ouvrir and (DECLIC + l.decalage) or (decMax - l.decalage)) * fact
+		l.dur = l.duree * fact
+		l.parti = false
+		fin = math.max(fin, l.debut + l.dur)
+		clac = math.max(clac, l.debut + 0.85 * l.dur)
+		table.insert(ordre, l)
+	end
+	-- une note par lame, dans l'ordre où elles partent (la, si, do#, ré, mi, fa#)
+	table.sort(ordre, function(a, b) return a.debut < b.debut end)
+	local n, vues = 0, {}
+	for _, l in ipairs(ordre) do
+		-- (une lame en plusieurs morceaux : une seule note)
+		if vues[l.index] then
+			l.note = nil
+		else
+			vues[l.index] = true
+			n += 1
+			l.note = GAMME[math.min(n, #GAMME - 1)]
+		end
+	end
+	local t = os.clock()
+	-- un joueur inscrit part dans l'arène au début du match : pas de son (il serait coupé au milieu)
+	local muet = ouvrir and joueur:GetAttribute("Pret") == true
+	ir.anim = { ouvrir = ouvrir, t0 = t, fin = fin, clac = clac, muet = muet }
+	v.voyantFlash = t
+	-- (tourbillon DEVANT les lames : caché pendant qu'elles bougent, il apparaît à l'éclat)
+	if v.gui and ir.cacheVortex then v.gui.Enabled = false end
+	if not muet then
+		if ouvrir then
+			sonPortail(v, "Caisse_Pop", 0.92, 0.5)   -- le déclic : le verrou saute
+		else
+			sonPortail(v, "Fermer", 0.9, 0.75)       -- souffle qui descend
+		end
+	end
+end
+
+-- l'éclat de l'ouverture : flash du tourbillon, souffle de particules vers la place, lumière, note aiguë
+local function eclatOuverture(v)
+	local t = os.clock()
+	v.flashT, v.voyantFlash = t, t
+	if v.gui and v.iris and v.iris.cacheVortex then v.gui.Enabled = v.cible ~= "ferme" end
+	if v.emetteur then
+		v.emetteur.Enabled = v.cible ~= "ferme"
+		v.emetteur:Emit(30)
+	end
+	if v.lumiere then v.lumiere.Enabled = v.cible ~= "ferme" end
+	if v.souffle then v.souffle:Emit(45) end
+	if ecran then ecran.popT = t end
+	local a = v.iris and v.iris.anim
+	if not (a and a.muet) then sonPortail(v, "Fente_Note", GAMME[#GAMME], 0.45) end
+end
+
+-- à chaque image (même hors de la vue : la fin doit tomber juste) : lames, cascade, éclat, décompte, choc
+local function animerIris(v, t)
+	local ir = v.iris
+	local a = ir.anim
+	if a then
+		local tau = t - a.t0
+		for _, l in ipairs(ir.lames) do
+			local u = math.clamp((tau - l.debut) / l.dur, 0, 1)
+			if u > 0 and not l.parti then
+				l.parti = true
+				if a.ouvrir and not a.muet and l.note then sonPortail(v, "Fente_Note", l.note, 0.32) end
+			end
+			local p = a.ouvrir and courbeOuvre(u ^ 1.3) or courbeFerme(u)
+			poserLame(l, l.k0 + (ir.cible - l.k0) * p)
+		end
+		if a.ouvrir then
+			if not a.vwoum and tau >= a.fin - 0.45 then
+				a.vwoum = true
+				if not a.muet then sonPortail(v, "Portail", 1, 0.7) end -- son « fwoump » tombe sur l'éclat
+			end
+			if not a.eclat and tau >= a.fin - 0.06 then
+				a.eclat = true
+				eclatOuverture(v)
+			end
+		elseif not a.clonk and tau >= a.clac then
+			a.clonk = true
+			v.voyantFlash = t
+			sonPortail(v, "Manche", 0.78, 0.45) -- les lames se rejoignent : « clonk »
+		end
+		if tau >= a.fin then
+			ir.anim = nil
+			for _, l in ipairs(ir.lames) do poserLame(l, ir.cible) end
+			if v.gui and ir.cacheVortex then v.gui.Enabled = ir.cible ~= 0 end
+		end
+		return
+	end
+	if ir.cible ~= 0 then return end
+	-- fermé : fin du vote (3 dernières secondes) = tic, tic, tic et les lames frémissent ; on fonce dedans = choc
+	local reste = 0
+	if ReplicatedStorage:GetAttribute("Etat") == "Vote" and forcer == nil then
+		reste = (tonumber(ReplicatedStorage:GetAttribute("Fin")) or 0) - workspace:GetServerTimeNow()
+	end
+	local frisson = 0
+	if reste > 0 and reste <= FRISSON_S then
+		ir.frisson = 1 - reste / FRISSON_S
+		local n = math.ceil(reste)
+		if ir.decompte ~= n then
+			ir.decompte = n
+			v.voyantFlash = t
+			sonPortail(v, "Roulette_Tic", 1 + (FRISSON_S - n) * 0.12, 1)
+		end
+		frisson = 0.006 + 0.012 * ir.frisson
+	elseif ir.frisson then
+		ir.frisson, ir.decompte = nil, nil
+	end
+	local uc = (t - v.chocT) / 0.4
+	local choc = (uc >= 0 and uc < 1) and 0.03 * math.sin(math.pi * uc) * (1 - uc) or 0
+	ir.choc = choc > 0 or nil
+	if frisson > 0 or choc > 0 or ir.bouge then
+		ir.bouge = frisson > 0 or choc > 0
+		for i, l in ipairs(ir.lames) do
+			local k = choc * (1 + 0.3 * math.sin(i * 2.1)) + frisson * (0.5 + 0.5 * math.sin(t * 46 + i * 1.7))
+			poserLame(l, ir.bouge and k or 0)
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- LE VOYANT D'ÉTAT (Portail_Jouer_Voyant : pièce du lobby qu'on colore, ou emplacement invisible où l'on dessine
+-- une lampe) ; rouge = fermé, orange = vote, vert = ouvert
+---------------------------------------------------------------------------
+local function poserVoyants(v, pieces, versPlace)
+	local liste = {}
+	for _, p in ipairs(pieces) do
+		if p:IsA("BasePart") then
+			if p.Transparency >= 0.9 then
+				-- emplacement : une lampe ronde dessinée sur sa face avant
+				local pos, n, w, h = lirePlan(p, versPlace)
+				local d = math.clamp(math.min(w, h), 0.5, 4)
+				local plan = plaque("Voyant", repereVertical(pos + n * 0.06, n), Vector3.new(d, d, 0.05), dossier)
+				local g = surface(plan, math.clamp(160 / d, 24, 100), 1.6)
+				disque(g, 1, ENCRE, 0, 1)
+				local lampe = disque(g, 0.78, VOYANT.ferme, 0, 2)
+				local reflet = disque(g, 0.26, BLANC, 0.4, 3)
+				reflet.Position = UDim2.fromScale(0.38, 0.36)
+				table.insert(liste, { lampe = lampe, pos = pos })
+			else
+				p.Material = Enum.Material.Neon
+				table.insert(liste, { part = p, pos = p.Position })
+			end
+		end
+	end
+	if #liste == 0 then return end
+	v.voyants = liste
+	local support = plaque("LumiereVoyant", CFrame.new(liste[1].pos + v.n * 0.6), Vector3.new(0.2, 0.2, 0.2), dossier)
+	v.lumiereVoyant = nouveau("PointLight", { Range = 9, Brightness = 1.2, Shadows = false, Color = VOYANT.ferme }, support)
+end
+
+local function animerVoyants(v, t)
+	local base, eclat
+	if v.cible ~= nil and v.cible ~= "ferme" then
+		base = v.cle == "jouer" and VOYANT.direct or VOYANT.classe
+		eclat = 0.85 + 0.15 * math.sin(t * 2)
+	elseif v.cle == "jouer" and ReplicatedStorage:GetAttribute("Etat") == "Vote" and forcer == nil then
+		base = VOYANT.vote
+		eclat = ((t * 1.6) % 1 < 0.6) and 1 or 0.35       -- clignote : ça va ouvrir
+	else
+		base = VOYANT.ferme
+		eclat = 0.62 + 0.38 * math.sin(t * 2.2)           -- respire doucement : c'est fermé
+	end
+	local c = base:Lerp(Color3.new(0, 0, 0), (1 - eclat) * 0.5)
+	local uf = (t - v.voyantFlash) / 0.35
+	if uf >= 0 and uf < 1 then c = c:Lerp(BLANC, 0.75 * (1 - uf)) end
+	local uc = (t - v.chocT) / 0.5
+	if uc >= 0 and uc < 1 then c = VOYANT.ferme:Lerp(BLANC, 0.5 * (1 - uc) * ((uc * 6) % 1 < 0.5 and 1 or 0)) end
+	for _, vo in ipairs(v.voyants or {}) do
+		if vo.part then
+			if vo.part.Parent then vo.part.Color = c end
+		else
+			vo.lampe.BackgroundColor3 = c
+		end
+	end
+	if v.lumiereVoyant then
+		v.lumiereVoyant.Color = c
+		v.lumiereVoyant.Brightness = 0.5 + 1.1 * eclat
+	end
+	-- (v4) la lampe de la chambre (Lumiere_Portail_Jouer) : elle éclaire les lames de la couleur de l'état, et
+	-- jaillit à l'ouverture
+	if v.lumiereChambre then
+		local ue = (t - (v.flashT or -10)) / 0.8
+		local jet = (ue >= 0 and ue < 1) and (1 - ue) * 3 or 0
+		v.lumiereChambre.Color = c
+		v.lumiereChambre.Brightness = 0.6 + 0.9 * eclat + jet
+	end
+end
+
+-- (v4) la lampe de la chambre du portail PLAY (marqueur Lumiere_Portail_Jouer, attribut Portee)
+local function poserLumiereChambre(v, marqueurs)
+	local mk = marqueurs:FindFirstChild("Lumiere_" .. (v.cle == "jouer" and "Portail_Jouer" or "Portail_Classe"))
+	if not (mk and mk:IsA("BasePart")) then return end
+	local portee = math.clamp(tonumber(mk:GetAttribute("Portee")) or 16, 4, 40)
+	local support = plaque("LumiereChambre_" .. v.cle, CFrame.new(mk.Position), Vector3.new(0.2, 0.2, 0.2), dossier)
+	v.lumiereChambre = nouveau("PointLight", { Range = portee, Brightness = 1, Shadows = false, Color = VOYANT.ferme }, support)
+end
+
+-- toutes les 0,25 s : l'état voulu de chaque portail (vert = match en cours ; violet = classé ouvert)
+local function majPortails()
+	local snap = instantane
+	instantane = false
+	for cle, v in pairs(portails) do
+		local cible
+		if cle == "jouer" then
+			-- (2026-12-12, LOBBY v4) FERMÉ tant qu'aucune partie n'est lancée (attente, vote, fin) ; ouvert et vert
+			-- pendant le match (demande du user). Le serveur rend la barrière solide hors match (LobbyMonde).
+			local direct = ReplicatedStorage:GetAttribute("Etat") == "Match" and ReplicatedStorage:GetAttribute("ServeurClasse") ~= true
+			cible = forcer or (direct and "direct" or "ferme")
+		else
+			cible = classeOuverte() and "classe" or "ferme"
+		end
+		if cible ~= v.cible then
+			local premier = v.cible == nil or snap
+			v.cible = cible
+			local ouvert = cible ~= "ferme"
+			if v.gui then
+				local b1 = ouvert and 1.3 or 0.45
 				if premier then
 					v.pal = PALETTES[cible]
 					v.melange = nil
 					peindreVortex(v, v.pal)
+					v.gui.Brightness = b1
 				else
-					v.melange = { t0 = os.clock(), de = v.pal, vers = PALETTES[cible] }
+					-- (v4) avec l'iris, le tourbillon s'allume pendant que les lames se retirent
+					v.melange = { t0 = os.clock(), de = v.pal, vers = PALETTES[cible], b0 = v.gui.Brightness, b1 = b1,
+						duree = (v.iris and ouvert) and 1.1 or 0.8 }
 				end
-				v.emetteur.Enabled = cible ~= "ferme"
-				v.lumiere.Enabled = cible ~= "ferme"
-				v.gui.Brightness = cible == "ferme" and 0.45 or 1.3
+				-- avec l'iris, les particules et la lumière attendent l'éclat de l'ouverture
+				local attendre = v.iris ~= nil and ouvert and not premier and IRIS
+				v.emetteur.Enabled = ouvert and not attendre
+				v.lumiere.Enabled = ouvert and not attendre
 			end
+			if v.iris then lancerIris(v, ouvert, premier) end
 		end
 	end
+end
+
+-- on revient au lobby (ou on le quitte) : rien ne reste à mi-chemin, et le prochain changement se pose sans animation
+local function finirAnimations()
+	for _, v in pairs(portails) do
+		local ir = v.iris
+		if ir then
+			ir.anim, ir.frisson, ir.decompte, ir.choc, ir.bouge = nil, nil, nil, nil, nil
+			for _, l in ipairs(ir.lames) do poserLame(l, ir.cible) end
+			if v.gui and ir.cacheVortex then v.gui.Enabled = ir.cible ~= 0 end
+		end
+		if v.melange and v.gui then
+			v.pal = v.melange.vers
+			v.gui.Brightness = v.melange.b1
+			v.melange = nil
+			peindreVortex(v, v.pal)
+		end
+		if v.gui and v.cible ~= nil then
+			local ouvert = v.cible ~= "ferme"
+			v.emetteur.Enabled = ouvert
+			v.lumiere.Enabled = ouvert
+		end
+	end
+	instantane = true
 end
 
 ---------------------------------------------------------------------------
@@ -606,6 +1089,7 @@ local function entrerPortail(v)
 		-- (2026-12-12, LOBBY v4) portail fermé (aucune partie lancée) : rien ne se lance, un petit message dit quoi faire
 		if ReplicatedStorage:GetAttribute("Etat") ~= "Match" then
 			v.dernier = maintenant
+			v.chocT = maintenant -- les lames encaissent le choc, le voyant clignote
 			local hud = ctx.modules.Hud
 			if hud and type(hud.portailFerme) == "function" then
 				pcall(hud.portailFerme)
@@ -637,6 +1121,8 @@ local function entrerPortail(v)
 			v.flashT = maintenant
 			if v.emetteur then v.emetteur:Emit(20) end
 			flashEcran(PALETTES.classe[2], false)
+		else
+			v.chocT = maintenant
 		end
 		ctx.ouvrir("classe")
 	end
@@ -645,13 +1131,23 @@ end
 ---------------------------------------------------------------------------
 -- ÉCRAN D'ÉTAT DU PORTAIL PLAY
 ---------------------------------------------------------------------------
+-- petite pastille (fond, contour) ; renvoie le cadre
+local function pilule(parent, couleur, bande)
+	local f = nouveau("Frame", { BackgroundColor3 = couleur, BorderSizePixel = 0, Visible = false,
+		Position = bande and UDim2.fromScale(0.015, 0.18) or UDim2.fromScale(0.03, 0.1),
+		Size = bande and UDim2.fromScale(0.11, 0.64) or UDim2.fromScale(0.16, 0.34) }, parent)
+	nouveau("UICorner", { CornerRadius = UDim.new(0.5, 0) }, f)
+	nouveau("UIStroke", { Thickness = 2, Color = ENCRE, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f)
+	return f
+end
+
 local function construireEcran(cf, w, h)
 	local plan = plaque("EcranJouer", cf, Vector3.new(w, h, 0.05), dossier)
 	local g = surface(plan, PPS_ECRAN, 1.5)
 	local bande = (w / h) >= 4.5
 	local hpx = h * PPS_ECRAN
 	local ep = math.max(3, hpx * 0.05)
-	local e = { gui = g, bande = bande }
+	local e = { gui = g, bande = bande, popT = -10 }
 	-- fond sombre arrondi, bordé de la couleur de l'état (le trait est à l'extérieur : le fond est rentré d'autant)
 	local fond = nouveau("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -2 * ep, 1, -2 * ep),
 		BackgroundColor3 = FOND, BackgroundTransparency = 0.04, BorderSizePixel = 0 }, g)
@@ -659,19 +1155,24 @@ local function construireEcran(cf, w, h)
 	e.bord = nouveau("UIStroke", { Thickness = ep, Color = THEMES.jouer, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, fond)
 	local epT = math.max(2, hpx * (bande and 0.04 or 0.022))
 	-- pastille rouge « LIVE » (match en cours)
-	local pil = nouveau("Frame", { BackgroundColor3 = ROUGE_DIRECT, BorderSizePixel = 0, Visible = false,
-		Position = bande and UDim2.fromScale(0.015, 0.18) or UDim2.fromScale(0.03, 0.1),
-		Size = bande and UDim2.fromScale(0.11, 0.64) or UDim2.fromScale(0.16, 0.34) }, fond)
-	nouveau("UICorner", { CornerRadius = UDim.new(0.5, 0) }, pil)
-	nouveau("UIStroke", { Thickness = 2, Color = ENCRE, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, pil)
+	local pil = pilule(fond, ROUGE_DIRECT, bande)
 	e.point = nouveau("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.2, 0.5), Size = UDim2.fromScale(0.3, 0.3),
 		BackgroundColor3 = BLANC, BorderSizePixel = 0 }, pil)
 	nouveau("UIAspectRatioConstraint", { AspectRatio = 1 }, e.point)
 	nouveau("UICorner", { CornerRadius = UDim.new(0.5, 0) }, e.point)
 	texte(pil, { Position = UDim2.fromScale(0.32, 0.12), Size = UDim2.fromScale(0.62, 0.76), Text = "LIVE" }, 1.5)
 	e.pilule = pil
+	-- (v4) pastille « CLOSED » + cadenas (aucune partie lancée : le portail est fermé)
+	local pf = pilule(fond, GRIS_FERME, bande)
+	local cad = nil
+	pcall(function()
+		cad = S.dessin(pf, "cadenas", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.17, 0.5), Size = UDim2.fromScale(0.62, 0.62) })
+	end)
+	if typeof(cad) == "Instance" then nouveau("UIAspectRatioConstraint", { AspectRatio = 1 }, cad) end
+	texte(pf, { Position = UDim2.fromScale(0.3, 0.14), Size = UDim2.fromScale(0.64, 0.72), Text = "CLOSED" }, 1.5)
+	e.piluleFerme = pf
 	if bande then
-		e.titre = texte(fond, { Position = UDim2.fromScale(0.03, 0.1), Size = UDim2.fromScale(0.43, 0.8), TextXAlignment = Enum.TextXAlignment.Left }, epT)
+		e.titre = texte(fond, { Position = UDim2.fromScale(0.14, 0.1), Size = UDim2.fromScale(0.32, 0.8), TextXAlignment = Enum.TextXAlignment.Left }, epT)
 		e.ligne = texte(fond, { Position = UDim2.fromScale(0.47, 0.22), Size = UDim2.fromScale(0.38, 0.56), TextXAlignment = Enum.TextXAlignment.Left }, epT * 0.8)
 		e.chrono = texte(fond, { Position = UDim2.fromScale(0.86, 0.15), Size = UDim2.fromScale(0.12, 0.7) }, epT)
 	else
@@ -679,6 +1180,7 @@ local function construireEcran(cf, w, h)
 		e.chrono = texte(fond, { Position = UDim2.fromScale(0.81, 0.1), Size = UDim2.fromScale(0.16, 0.34) }, epT)
 		e.ligne = texte(fond, { Position = UDim2.fromScale(0.04, 0.58), Size = UDim2.fromScale(0.92, 0.32) }, epT)
 	end
+	e.echelle = nouveau("UIScale", { Scale = 1 }, e.titre)
 	return e
 end
 
@@ -704,7 +1206,7 @@ local function poserEcran(marqueurs, versPlace)
 	return construireEcran(repereVertical(Vector3.new(pos.X, haut + 0.15 + hb / 2, pos.Z) + n * 0.06, n), w * 0.85, hb)
 end
 
--- toutes les 0,25 s : ce qui se passe, dit simplement
+-- toutes les 0,25 s : ce qui se passe, dit simplement (pour un enfant : peut-on entrer ? que faire ?)
 local function majEcran()
 	local e = ecran
 	if not e then return end
@@ -713,12 +1215,12 @@ local function majEcran()
 	local reste = fin > 0 and math.max(0, math.ceil(fin - workspace:GetServerTimeNow())) or 0
 	local chrono = reste > 0 and string.format("%d:%02d", reste // 60, reste % 60) or ""
 	local pret = joueur:GetAttribute("Pret") == true
-	local theme, titre, ligne, direct = "jouer", "PLAY", "", false
+	local theme, titre, ligne, direct, ferme = "jouer", "PRESS PLAY!", "", false, true
 	if ReplicatedStorage:GetAttribute("ServeurClasse") == true then
-		theme, titre, chrono = "classe", "RANKED DUEL", ""
+		theme, titre, chrono, ferme = "classe", "RANKED DUEL", "", false
 		ligne = (etat == "Match") and "Duel live!" or "Waiting for your opponent..."
 	elseif etat == "Match" then
-		theme, titre, direct = "direct", "JUMP IN!", true
+		theme, titre, direct, ferme = "direct", "JUMP IN!", true, false
 		local carte = tostring(ReplicatedStorage:GetAttribute("Carte") or "")
 		ligne = (carte ~= "") and ("Match live on " .. string.upper(carte)) or "STEP IN TO PLAY!"
 	elseif etat == "Vote" then
@@ -729,24 +1231,42 @@ local function majEcran()
 		titre = "NEXT MATCH SOON"
 		ligne = pret and "Next match starts soon..." or "PRESS PLAY TO JOIN!"
 	else
-		ligne = pret and "Finding a match..." or "PRESS PLAY TO START!"
+		chrono = ""
+		titre = pret and "GET READY!" or "PRESS PLAY!"
+		ligne = pret and "Finding a match..." or "OPENS WHEN A MATCH STARTS"
 	end
 	local coul = THEMES[theme]
+	if e.theme ~= nil and e.theme ~= theme then e.popT = os.clock() end
+	e.theme = theme
 	ecrire(e.titre, titre)
 	ecrire(e.ligne, ligne)
 	ecrire(e.chrono, chrono)
 	e.titre.TextColor3 = coul
 	e.chrono.TextColor3 = coul
-	e.bord.Color = coul
-	if e.pilule.Visible ~= direct then
+	if not (os.clock() - e.popT < 0.5) then e.bord.Color = coul end
+	if e.pilule.Visible ~= direct or e.piluleFerme.Visible ~= ferme then
 		e.pilule.Visible = direct
+		e.piluleFerme.Visible = ferme
+		local pousse = direct or ferme
 		if e.bande then
 			-- en bandeau, le titre se pousse pour laisser la place à la pastille
-			e.titre.Position = UDim2.fromScale(direct and 0.14 or 0.03, 0.1)
-			e.titre.Size = UDim2.fromScale(direct and 0.32 or 0.43, 0.8)
+			e.titre.Position = UDim2.fromScale(pousse and 0.14 or 0.03, 0.1)
+			e.titre.Size = UDim2.fromScale(pousse and 0.32 or 0.43, 0.8)
 		end
 	end
 	if direct then e.point.BackgroundTransparency = (os.clock() % 1 < 0.6) and 0 or 0.8 end
+end
+
+-- le titre « saute » et le bord brille en blanc quand l'état change (ouverture / fermeture)
+local function animerEcran(e, t)
+	local u = (t - e.popT) / 0.5
+	if u >= 0 and u < 1 then
+		e.echelle.Scale = 1 + 0.22 * math.sin(math.pi * u) * (1 - 0.4 * u)
+		e.bord.Color = BLANC:Lerp(e.titre.TextColor3, u)
+	elseif e.echelle.Scale ~= 1 then
+		e.echelle.Scale = 1
+		e.bord.Color = e.titre.TextColor3
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -768,10 +1288,62 @@ local function couperInvite(d)
 	end)
 end
 
+-- les pièces du lobby utiles aux portails : lames (hors marqueurs ; [nom] = liste) et voyants (pièce visible, sinon
+-- emplacement)
+local function indexerPortails(lobby, marqueurs)
+	local visuels, voyants = {}, { jouer = {}, classe = {} }
+	for _, d in ipairs(lobby:GetDescendants()) do
+		local nom = d.Name
+		if string.sub(nom, 1, 8) == "Portail_" then
+			local estMarqueur = d:IsDescendantOf(marqueurs)
+			-- (une pièce dans un Model du même nom : c'est le Model qui bouge)
+			if (d:IsA("BasePart") or d:IsA("Model")) and not estMarqueur and not (d.Parent and d.Parent.Name == nom) then
+				visuels[nom] = visuels[nom] or {}
+				table.insert(visuels[nom], d)
+			end
+			if d:IsA("BasePart") then
+				local cle = (string.sub(nom, 1, 20) == "Portail_Jouer_Voyant" and "jouer") or (string.sub(nom, 1, 21) == "Portail_Classe_Voyant" and "classe")
+				if cle then table.insert(voyants[cle], d) end
+			end
+		end
+	end
+	-- un voyant visible l'emporte sur l'emplacement du même nom
+	for cle, liste in pairs(voyants) do
+		local vis = {}
+		for _, p in ipairs(liste) do
+			if p.Transparency < 0.9 then table.insert(vis, p) end
+		end
+		if #vis > 0 then voyants[cle] = vis end
+	end
+	return visuels, voyants
+end
+
+-- le souffle de particules de l'ouverture (vers la place)
+local function poserSouffle(v)
+	local D = v.D
+	local base = plaque("Souffle_" .. v.cle, repereVertical(v.centre + v.n * 1.2, v.n), Vector3.new(D * 0.6, D * 0.6, 0.3), dossier)
+	v.souffle = nouveau("ParticleEmitter", {
+		Texture = TEXTURE_ETINCELLE, Rate = 0, Lifetime = NumberRange.new(0.8, 1.4), Speed = NumberRange.new(12, 22),
+		SpreadAngle = Vector2.new(38, 38), EmissionDirection = Enum.NormalId.Front, Shape = Enum.ParticleEmitterShape.Box,
+		ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume, Drag = 3.2, Acceleration = Vector3.new(0, 2, 0),
+		Size = NumberSequence.new({ NSK(0, 0.15), NSK(0.2, 0.55), NSK(1, 0) }),
+		Transparency = NumberSequence.new({ NSK(0, 0), NSK(0.7, 0.2), NSK(1, 1) }),
+		Color = ColorSequence.new({ CSK(0, BLANC), CSK(0.35, PALETTES.direct[3]), CSK(1, Color3.fromRGB(255, 220, 90)) }),
+		LightEmission = 1, LightInfluence = 0, Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-180, 180), ZOffset = 0.5,
+	}, base)
+end
+
 local function installerTout(lobby, marqueurs)
 	if dossier then dossier:ClearAllChildren() end
+	-- (v4) les lames reprennent leur pose fermée d'origine avant qu'on les relise (elles seront reposées juste après)
+	for _, v in pairs(portails) do
+		if v.iris then
+			for _, l in ipairs(v.iris.lames) do pcall(poserLame, l, 0) end
+		end
+	end
 	ronds, portails, ecran = {}, {}, nil
 	amorce = true
+	instantane = true
 	local versPlace = lobby:GetPivot().Position
 	if RONDS_AU_SOL then
 		for _, def in ipairs(RONDS) do
@@ -783,10 +1355,21 @@ local function installerTout(lobby, marqueurs)
 			end
 		end
 	end
+	local visuels, voyants = indexerPortails(lobby, marqueurs)
 	for _, cle in ipairs({ "jouer", "classe" }) do
 		local ok, v = pcall(poserPortail, cle, marqueurs, versPlace)
 		if ok and v then
 			portails[cle] = v
+			if cle == "jouer" then
+				local okI, ir = pcall(construireIris, v, visuels, marqueurs)
+				if okI then v.iris = ir else warn("[LOBBY] iris du portail : " .. tostring(ir)) end
+				if v.iris and v.gui then pcall(poserSouffle, v) end
+			end
+			if #voyants[cle] > 0 then
+				local okV, err = pcall(poserVoyants, v, voyants[cle], versPlace)
+				if not okV then warn("[LOBBY] voyant " .. cle .. " : " .. tostring(err)) end
+			end
+			pcall(poserLumiereChambre, v, marqueurs)
 		elseif not ok then
 			warn("[LOBBY] portail " .. cle .. " : " .. tostring(v))
 		end
@@ -821,6 +1404,7 @@ local function surveiller()
 		local dist = math.sqrt(dx * dx + dz * dz)
 		local dy = p.Y - r.centre.Y
 		local hauteurOk = dy >= DESSUS_MIN and dy <= DESSUS_MAX
+		r.proche = hauteurOk and dist <= r.R + APPROCHE_ROND
 		if r.dedans then
 			if dist > r.R + MARGE_SORTIE or dy < DESSUS_MIN - 2 or dy > DESSUS_MAX + 3 then r.dedans = false end
 		elseif dist <= r.R and hauteurOk then
@@ -834,6 +1418,8 @@ local function surveiller()
 	for _, v in pairs(portails) do
 		local vol = v.volume
 		local d = (vol ~= nil and vol.Parent ~= nil) and dedans(vol, p) or false
+		-- (v4) fermé : le seuil est derrière les lames ; arriver contre la barrière = toquer (message + choc)
+		if not d and v.barriere and v.barriere.Parent and v.cible == "ferme" then d = contre(v.barriere, p, 2.4) end
 		if not premier and not v.dedans and (d or (avant and vol and vol.Parent and traverse(vol, avant, p))) then entrerPortail(v) end
 		v.dedans = d
 	end
@@ -841,12 +1427,20 @@ end
 
 local function animerTout(t, dt)
 	for _, r in ipairs(ronds) do
-		r.allume += ((r.dedans and 1 or 0) - r.allume) * math.min(1, dt * 6)
+		-- dessus = allumé ; tout près = un peu éveillé (il invite à marcher dessus)
+		local cible = r.dedans and 1 or (r.proche and 0.35 or 0)
+		r.allume += (cible - r.allume) * math.min(1, dt * 6)
 		if visible(r.centre, r.R) then animerRond(r, t) end
 	end
 	for _, v in pairs(portails) do
-		if v.gui and visible(v.centre, v.D / 2) then animerVortex(v, t, dt) end
+		if v.iris then animerIris(v, t) end
+		if visible(v.centre, v.D / 2) then
+			-- (v4) derrière un iris fermé au repos, le tourbillon dort : on ne le redessine pas
+			if v.gui and not (v.iris and irisDort(v.iris) and not v.melange) then animerVortex(v, t, dt) end
+			if v.voyants or v.lumiereChambre then animerVoyants(v, t) end
+		end
 	end
+	if ecran then animerEcran(ecran, t) end
 end
 
 local function demarrer()
@@ -885,6 +1479,18 @@ local function demarrer()
 	end)
 end
 
+-- ESSAI en Play (côté Client) : « ouvert » / « ferme » = joue l'ouverture / la fermeture sans attendre le serveur ;
+-- « choc » = comme si on fonçait dans le portail fermé ; nil = on revient à l'état du serveur
+function M.essaiPortail(quoi)
+	if quoi == "choc" then
+		local v = portails.jouer
+		if v then v.chocT = os.clock() end
+		return
+	end
+	forcer = (quoi == "ouvert" and "direct") or (quoi == "ferme" and "ferme") or nil
+	pcall(majPortails)
+end
+
 function M.init(contexte)
 	ctx = contexte
 	S, P = ctx.S, ctx.P
@@ -899,10 +1505,17 @@ function M.init(contexte)
 		if not marqueurs then return end
 		dossier = nouveau("Folder", { Name = "LobbyZonesClient" }, workspace)
 		installerTout(lobby, marqueurs)
-		-- un marqueur utile arrive (ou part) plus tard (streaming) : on repose tout, une fois
+		-- ESSAI depuis la barre de commande (vue Client) : game.Players.LocalPlayer:SetAttribute("EssaiPortail", "ouvert")
+		-- ("ferme", "choc" ; nil = l'état du serveur). Attribut posé chez ce joueur seulement.
+		joueur:GetAttributeChangedSignal("EssaiPortail"):Connect(function()
+			local q = joueur:GetAttribute("EssaiPortail")
+			M.essaiPortail(type(q) == "string" and q ~= "" and q or nil)
+		end)
+		-- un marqueur utile (ou une lame, un voyant) arrive ou part plus tard (streaming) : on repose tout, une fois
 		local prevu = false
 		local function pertinent(nom)
 			return string.match(nom, "^Rond_") ~= nil or string.match(nom, "^Portail_") ~= nil or string.match(nom, "^Marqueur_Zone_") ~= nil
+				or string.match(nom, "^Marqueur_Pivot_Lame_") ~= nil or string.match(nom, "^Lumiere_Portail_") ~= nil
 				or nom == "Enseigne_Jouer" or nom == "Enseigne_Titre"
 		end
 		local function prevoir(c)
@@ -916,8 +1529,14 @@ function M.init(contexte)
 		end
 		marqueurs.ChildAdded:Connect(prevoir)
 		marqueurs.ChildRemoved:Connect(prevoir)
-		-- en match : tout ce qui est dessiné ici sort du monde (plus rien ne tourne, plus rien ne brille)
+		lobby.DescendantAdded:Connect(function(d)
+			-- (v4) une lame ou un voyant du portail qui revient (streaming) : reposé dans l'état actuel
+			if string.sub(d.Name, 1, 13) == "Portail_Jouer" and not d:IsDescendantOf(marqueurs) then prevoir(d) end
+		end)
+		-- en match : tout ce qui est dessiné ici sort du monde (plus rien ne tourne, plus rien ne brille) ; les lames
+		-- en cours de route se posent tout de suite, et au retour rien n'est rejoué
 		ctx.surMode(function(enLobby)
+			pcall(finirAnimations)
 			if dossier then dossier.Parent = enLobby and workspace or nil end
 		end)
 		demarrer()

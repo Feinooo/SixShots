@@ -1,9 +1,14 @@
 --[[
 	SIX SHOTS — LOBBY : MONDE (ModuleScript, enfant du LocalScript ClientLobby)
 	v1 2026-12-11 (mission LOBBY) ; v2 2026-12-12 (mission LOBBY v2 « façon Arène », lot UI-C) ;
-	v3 2026-12-12 (mission LOBBY v3, agent MONDE) : caisses vivantes, vitrine de l'inventaire à 3 armes.
-	Contrats : docs/lobby_v3/CONTRAT_MONDE_V3.md (§4, §5, §7) + docs/lobby_v3/CONTRAT_LOBBY_V3.md (marqueurs) ;
-	avant : docs/lobby_v2/CONTRAT_UI_V2.md (§4 UI-C). Notes : docs/lobby_v3/monde/COMPTE_RENDU.md.
+	v3 2026-12-12 (mission LOBBY v3, agent MONDE) : caisses vivantes, vitrine de l'inventaire à 3 armes ;
+	v4 2026-12-12 nuit (mission LOBBY v4, agent MONDE) : les vitrines ne montrent que les skins qui restent (un id
+	inconnu du catalogue = ignoré), un clic / toucher sur une arme exposée ouvre la VITRINE façon Valorant, les pièces
+	Anim_* du lobby v4 bougent, les caisses ont plus de vie (vague, lumière qui fuit, Noël plus précieuse), les armes
+	exposées saluent celui qui s'approche.
+	Contrats : docs/lobby_v4/CONTRAT_MONDE_V4.md (§2, §3) + docs/lobby_v4/CONTRAT_LOBBY_V4.md (marqueurs) ;
+	avant : docs/lobby_v3/CONTRAT_MONDE_V3.md, docs/lobby_v2/CONTRAT_UI_V2.md (§4 UI-C).
+	Notes : docs/lobby_v4/monde/COMPTE_RENDU.md.
 
 	Ce qui vit dans le lobby, vu par chaque joueur (marqueurs = Parts invisibles de workspace.Lobby.Marqueurs ; les
 	SurfaceGui sont dans PlayerGui avec Adornee = le marqueur, face Front, LightInfluence 0) :
@@ -28,8 +33,13 @@
 	    « OPENS IN 9D 14H » tant que c'est fermé, « 1 VS 1 DUELS » une fois ouvert ;
 	  - les 3 GRANDS ÉCRANS : Ecran_Noel (CHRISTMAS CRATE, HOLLYQUILL restants en direct, fin de l'événement),
 	    Ecran_Passe (le Wyrmfire du passe premium), Ecran_Classe (le compte à rebours du classé, puis « RANKED IS OPEN! »).
+	  - (v4) les PIÈCES ANIMÉES du lobby (Anim_* + leur Marqueur_Pivot_* : attributs Piece, Axe, Angle, Deplacement,
+	    Duree, VaEtVient, Phase) : tournent / se balancent / glissent, seulement près de la caméra et devant elle ;
+	  - (v4) clic / toucher sur le Sheriff, le couteau, le carrousel ou le Wyrmfire exposés = la vitrine d'armes
+	    (ctx.modules.Vitrine.ouvrir ; secours : le menu INVENTORY). Au PC, l'arme survolée s'entoure de blanc.
 	Un marqueur qui arrive plus tard (streaming) est installé à son arrivée (et réinstallé s'il revient).
-	En match, le dossier des copies 3D sort du monde (plus rien ne tourne, ne brille ni n'émet de particules).
+	En match, le dossier des copies 3D sort du monde (plus rien ne tourne, ne brille ni n'émet de particules) et
+	les pièces animées du lobby s'arrêtent.
 ]]
 
 local Players = game:GetService("Players")
@@ -95,6 +105,15 @@ local GRIS_VERROU = Color3.fromRGB(150, 158, 180)
 local EFFETS_CAISSES = true     -- false : les caisses tournent seulement (comme la v2)
 local FLOTTE_CAISSE = 0.35      -- (studs) la caisse flotte au-dessus de son socle
 local DISTANCE_PROCHE = 14      -- (studs) un joueur plus près : la caisse s'anime plus (saut, éclat, plus vite)
+local VAGUE_S = 11              -- (s) toutes les 11 s, une vague passe sur les 5 caisses (petits sauts l'une après l'autre)
+local FUITE_S = { 7, 12 }       -- (s) de temps en temps, la lumière « fuit » par la fente d'une caisse (néons qui flashent)
+-- (v4) armes exposées qui saluent, clic = vitrine, pièces animées du lobby
+local DISTANCE_SALUT = 12       -- (studs) un joueur plus près : l'arme exposée fait un tour sur elle-même + étincelles
+local CLIC_VITRINE = true       -- clic / toucher sur une arme exposée = la vitrine d'armes (module Vitrine)
+local DISTANCE_CLIC = 40        -- (studs) portée du clic
+local ANIMS_LOBBY = true        -- les pièces Anim_* du lobby v4 bougent
+local DISTANCE_ANIMS = 170      -- (studs) plus loin de la caméra, une pièce animée ne bouge plus
+local IMAGES_ANIMS = 30         -- les pièces animées sont reposées au plus 30 fois par seconde
 local TEXTURE_ETINCELLE = "rbxasset://textures/particles/sparkles_main.dds" -- textures du moteur Roblox
 local TEXTURE_DOUCE = "rbxasset://textures/particles/smoke_main.dds"
 
@@ -107,6 +126,11 @@ local vitrines = {}          -- [Presentoir_Arme | Presentoir_Couteau] = { part,
 local collection = nil       -- le carrousel (Presentoir_Collection)
 local dernierOuvert = nil    -- le classé était-il ouvert au dernier tour ?
 local hasard = Random.new()
+local cliquables = {}        -- [nom du marqueur] = { boite, surbrillance, modele() } (clic = vitrine)
+local animsLobby = {}        -- pièces Anim_* du lobby v4 : { inst, P0, rel, mouvements, pos }
+local poseOrigine = setmetatable({}, { __mode = "k" }) -- [pièce Anim_*] = sa pose d'origine (celle du serveur)
+local prochaineVague = 0     -- heure (os.clock) de la prochaine vague sur les caisses
+local dernierClic = 0
 
 -- les 2 présentoirs « équipé » : genre du modèle (ArenaModeles.<genre>_<id>), échelle, vitesse de rotation (rad/s)
 local VITRINES = {
@@ -282,6 +306,12 @@ local function nettoyer(nom)
 	if collection and collection.part.Name == nom then
 		if collection.modele then collection.modele:Destroy() end
 		collection = nil
+	end
+	local c = cliquables[nom]
+	if c then
+		cliquables[nom] = nil
+		if c.boite then c.boite:Destroy() end
+		if c.surbrillance then c.surbrillance:Destroy() end
 	end
 end
 
@@ -529,8 +559,10 @@ end
 ---------------------------------------------------------------------------
 -- CAISSES SUR LES SOCLES ET PILES DE DÉCOR
 ---------------------------------------------------------------------------
--- anneau lumineux posé sur le socle (dessin fixe ; seule sa luminosité respire)
-local function anneauSocle(part, taille, coul, groupe)
+-- anneau lumineux posé sur le socle (sa luminosité respire ; v4 : une couronne de tirets qui tourne doucement, et
+-- pour la caisse d'événement un anneau aux couleurs du LIMITED qui tournent). Renvoie le SurfaceGui, la couronne,
+-- le dégradé de l'anneau (ou nil).
+local function anneauSocle(part, taille, coul, groupe, precieuse)
 	local dA = math.clamp(math.max(taille.X, taille.Z) * 1.12, 3, 5.4)
 	local regard = Vector3.new(part.CFrame.LookVector.X, 0, part.CFrame.LookVector.Z)
 	if regard.Magnitude < 0.01 then regard = Vector3.zAxis end
@@ -549,11 +581,28 @@ local function anneauSocle(part, taille, coul, groupe)
 	rond(1, 0.9)
 	rond(0.9, 0.86)
 	local an = rond(k, 1)
-	bord(an, math.max(3, dA * 24 * 0.06), coul)
+	local trait = bord(an, math.max(3, dA * 24 * 0.06), precieuse and BLANC or coul)
+	local degrade = nil
+	if precieuse then
+		-- la plus précieuse : son anneau prend les couleurs du LIMITED (rouge / or / vert sapin) qui font le tour
+		local d = (C.RARETE.LIMITED and C.RARETE.LIMITED.degrade) or { coul, OR, coul }
+		degrade = nouveau("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, d[1]), ColorSequenceKeypoint.new(0.33, d[2]),
+			ColorSequenceKeypoint.new(0.66, d[3]), ColorSequenceKeypoint.new(1, d[1]) }) }, trait)
+	end
 	local fin = rond(k * 0.84, 1)
 	local sf = bord(fin, 2, BLANC)
 	sf.Transparency = 0.4
-	return g
+	-- couronne de 16 tirets entre les deux anneaux (elle tourne lentement)
+	local couronne = nouveau("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(k * 0.92, k * 0.92),
+		BackgroundTransparency = 1 }, g)
+	local clair = (precieuse and OR or coul):Lerp(BLANC, 0.4)
+	for i = 0, 15 do
+		local a = math.rad(i * 22.5)
+		local tiret = nouveau("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + 0.47 * math.cos(a), 0.5 + 0.47 * math.sin(a)),
+			Size = UDim2.fromScale(0.075, 0.024), Rotation = i * 22.5 + 90, BackgroundColor3 = clair, BackgroundTransparency = 0.2, BorderSizePixel = 0 }, couronne)
+		arrondi(tiret, UDim.new(0.5, 0))
+	end
+	return g, couronne, degrade
 end
 
 -- les effets d'une caisse posée (m est déjà sur son socle). Ce qui doit suivre la caisse (lueur, étincelles) est
@@ -570,7 +619,8 @@ local function effetsCaisse(part, m, c, src, groupe)
 	local cn = couleurJSON(fx.couleur_neons_attente, nil)
 	local cf, taille = m:GetBoundingBox()
 	local f = { taille = taille, emetteurs = {}, neons = {}, proche = 0, estProche = false, saut = -10, flash = -10, prochainEclat = 0,
-		reflet = -10, prochainReflet = os.clock() + hasard:NextNumber(2, 6), tNeons = 0 }
+		reflet = -10, prochainReflet = os.clock() + hasard:NextNumber(2, 6), tNeons = 0, vague = -10, vagueVue = true, fuite = -10,
+		prochaineFuite = os.clock() + hasard:NextNumber(FUITE_S[1], FUITE_S[2]), precieuse = c.evenement == "noel" }
 	-- néons « en attente » (Noël : or chaud, couleur_neons_attente) ; ils respirent doucement
 	for _, d in ipairs(m:GetDescendants()) do
 		if d:IsA("BasePart") and string.sub(d.Name, 1, 5) == "Neon_" then
@@ -625,8 +675,16 @@ local function effetsCaisse(part, m, c, src, groupe)
 			Size = NumberSequence.new(0.14), Transparency = NumberSequence.new({ NSK(0, 1), NSK(0.15, 0.15), NSK(0.85, 0.25), NSK(1, 1) }),
 			Color = ColorSequence.new(Color3.fromRGB(236, 246, 255)), LightEmission = 0.5, LightInfluence = 0.4, Rotation = NumberRange.new(0, 360),
 			RotSpeed = NumberRange.new(-40, 40) }, neige)
+		-- (v4) paillettes d'or qui tournent autour d'elle : c'est la plus précieuse
+		local orbite = support("PaillettesOr", part.CFrame * CFrame.new(0, FLOTTE_CAISSE + taille.Y * 0.55, 0),
+			Vector3.new(taille.X * 1.5, taille.Y * 1.1, taille.Z * 1.5), groupe)
+		f.paillettesOr = nouveau("ParticleEmitter", { Texture = TEXTURE_ETINCELLE, Rate = 3, Lifetime = NumberRange.new(1.2, 2),
+			Speed = NumberRange.new(0.2, 0.6), SpreadAngle = Vector2.new(180, 180), Shape = Enum.ParticleEmitterShape.Box,
+			ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume, Size = NumberSequence.new({ NSK(0, 0), NSK(0.3, 0.24), NSK(0.6, 0.1), NSK(1, 0) }),
+			Transparency = NumberSequence.new({ NSK(0, 0), NSK(1, 0.6) }), Color = ColorSequence.new(Color3.fromRGB(255, 236, 150), OR),
+			LightEmission = 1, LightInfluence = 0, Rotation = NumberRange.new(0, 90), RotSpeed = NumberRange.new(90, 200), ZOffset = 0.3 }, orbite)
 	end
-	f.anneau = anneauSocle(part, taille, coul, groupe)
+	f.anneau, f.couronne, f.degrade = anneauSocle(part, taille, coul, groupe, f.precieuse)
 	-- reflet qui balaie la caisse de temps en temps : une lumière qui passe devant + un voile blanc très léger
 	f.highlight = nouveau("Highlight", { Adornee = m, FillColor = BLANC, FillTransparency = 1, OutlineTransparency = 1,
 		DepthMode = Enum.HighlightDepthMode.Occluded, Enabled = false }, groupe)
@@ -681,6 +739,7 @@ local function animerCaisse(e, t, dt, hrpPos)
 			f.saut, f.flash = t, t
 			for _, em in ipairs(f.emetteurs) do em:Emit(2) end
 			if f.paillettes then f.paillettes:Emit(10) end
+			if f.paillettesOr then f.paillettesOr:Emit(14) end
 		end
 		f.estProche = proche
 		f.proche += ((proche and 1 or 0) - f.proche) * math.min(1, dt * 3)
@@ -691,6 +750,15 @@ local function animerCaisse(e, t, dt, hrpPos)
 	if f then
 		local u = (t - f.saut) / 0.6
 		if u >= 0 and u < 1 then h += 0.8 * math.sin(math.pi * u) end
+		-- (v4) la vague : un petit saut chacune son tour, avec une étincelle
+		local uv = (t - f.vague) / 0.5
+		if uv >= 0 and uv < 1 then
+			h += 0.38 * math.sin(math.pi * uv)
+			if not f.vagueVue then
+				f.vagueVue = true
+				if #f.emetteurs > 0 then f.emetteurs[hasard:NextInteger(1, #f.emetteurs)]:Emit(1) end
+			end
+		end
 	end
 	e.modele:PivotTo(e.base * CFrame.new(0, h, 0) * CFrame.Angles(0, e.angle, 0))
 	if #e.anims > 0 then animer(e, e.modele:GetPivot(), t) end
@@ -698,7 +766,15 @@ local function animerCaisse(e, t, dt, hrpPos)
 	local s = 0.5 + 0.5 * math.sin(t * 2 + e.phase)
 	local fl = (t - f.flash) / 0.5
 	local boost = (fl >= 0 and fl < 1) and (1 - fl) * 2.5 or 0
-	f.lumiere.Brightness = 0.8 + 0.5 * s + 0.6 * p + boost
+	-- (v4) la lumière « fuit » par la fente de temps en temps : les néons flashent, la lueur gonfle
+	if t >= f.prochaineFuite then
+		f.fuite = t
+		f.prochaineFuite = t + hasard:NextNumber(FUITE_S[1], FUITE_S[2])
+		for _ = 1, math.min(2, #f.emetteurs) do f.emetteurs[hasard:NextInteger(1, #f.emetteurs)]:Emit(1) end
+	end
+	local uf = (t - f.fuite) / 0.7
+	local fuite = (uf >= 0 and uf < 1) and math.sin(math.pi * uf) or 0
+	f.lumiere.Brightness = 0.8 + 0.5 * s + 0.6 * p + boost + 1.4 * fuite
 	-- une étincelle de temps en temps (jamais toutes ensemble)
 	if #f.emetteurs > 0 and t >= f.prochainEclat then
 		f.emetteurs[hasard:NextInteger(1, #f.emetteurs)]:Emit(1)
@@ -707,9 +783,11 @@ local function animerCaisse(e, t, dt, hrpPos)
 	-- néons et anneau qui respirent (15 fois par seconde suffit)
 	if t - f.tNeons > 0.066 then
 		f.tNeons = t
-		local kn = 0.06 + 0.14 * s + 0.12 * p
+		local kn = math.min(0.8, 0.06 + 0.14 * s + 0.12 * p + 0.45 * fuite)
 		for _, n in ipairs(f.neons) do n.part.Color = n.base:Lerp(BLANC, kn) end
-		f.anneau.Brightness = 1.1 + 0.6 * s + 0.6 * p + boost * 0.4
+		f.anneau.Brightness = 1.1 + 0.6 * s + 0.6 * p + boost * 0.4 + 0.5 * fuite
+		if f.couronne then f.couronne.Rotation = (t * (9 + 30 * p) + e.phase * 40) % 360 end
+		if f.degrade then f.degrade.Rotation = (t * 50) % 360 end
 	end
 	-- le reflet qui balaie la face avant (côté place) toutes les 5 à 8 s
 	if t >= f.prochainReflet then
@@ -747,16 +825,27 @@ end
 ---------------------------------------------------------------------------
 -- VITRINE DE L'INVENTAIRE (TON Sheriff, TON couteau, le carrousel de tes skins) ET VITRINE DU WYRMFIRE
 ---------------------------------------------------------------------------
--- l'arme équipée (genre « Sheriff » ou « Knife »), comme l'inventaire la montre
+-- (v4, ménage des skins) un id encore au catalogue : un skin supprimé (ou inconnu) n'est JAMAIS montré
+local function sheriffValide(id)
+	local o = type(id) == "string" and C.OBJET[id] or nil
+	return o ~= nil and o.type == "sheriff" and Et.installe(id)
+end
+local function couteauValide(id)
+	if id == C.COUTEAU_CLASSIC then return true end
+	local o = type(id) == "string" and C.OBJET[id] or nil
+	return o ~= nil and (o.type == "couteau" or o.couteau == true) and Et.installe(id)
+end
+
+-- l'arme équipée (genre « Sheriff » ou « Knife »), comme l'inventaire la montre ; un id supprimé = Service / Classic
 local function idEquipe(genre)
 	if genre == "Knife" then
 		local k = Et.etat.eqK
-		return (type(k) == "string" and k ~= "") and k or C.COUTEAU_CLASSIC
+		return couteauValide(k) and k or C.COUTEAU_CLASSIC
 	end
 	local id = Et.etat.eqS
-	if type(id) ~= "string" or id == "" then id = joueur:GetAttribute("Skin") end
-	if type(id) ~= "string" or id == "" then id = ReplicatedStorage:GetAttribute("SkinDepart") end
-	if type(id) ~= "string" or id == "" then id = "Service" end
+	if not sheriffValide(id) then id = joueur:GetAttribute("Skin") end
+	if not sheriffValide(id) then id = ReplicatedStorage:GetAttribute("SkinDepart") end
+	if not sheriffValide(id) then id = "Service" end
 	return id
 end
 
@@ -764,6 +853,68 @@ local function couleurRareteObjet(id)
 	local o = C.OBJET[id or ""]
 	local r = o and C.RARETE[o.rarete or ""]
 	return (r and r.couleur) or BLANC
+end
+
+-- (v4) ouvre la vitrine d'armes façon Valorant (module de l'agent VITRINE) ; secours : le menu INVENTORY
+local function ouvrirVitrine(id, arme)
+	if not ctx.dansLobby() or type(id) ~= "string" then return end
+	if os.clock() - dernierClic < 0.6 then return end
+	dernierClic = os.clock()
+	-- inscrit et vote en cours : l'écran du vote passe devant ; une ouverture de caisse à l'écran : on ne la coupe pas
+	if ctx.enAttente() and ReplicatedStorage:GetAttribute("Etat") == "Vote" then return end
+	local ouv = ctx.modules.Ouverture
+	if ouv and type(ouv.enCours) == "function" then
+		local ok, oc = pcall(ouv.enCours)
+		if ok and oc then return end
+	end
+	local vit = ctx.modules.Vitrine
+	if vit and type(vit.ouvrir) == "function" then
+		local ok, err = pcall(vit.ouvrir, id, { arme = arme })
+		if ok then return end
+		warn("[LOBBY] monde (vitrine " .. tostring(id) .. ") : " .. tostring(err))
+	end
+	ctx.ouvrir("inventaire", { onglet = arme, id = id })
+end
+
+-- (v4) une arme exposée devient cliquable : une boîte invisible (seule pièce « visable » du présentoir) autour de
+-- l'arme qui tourne, un ClickDetector (souris : main + contour blanc au survol ; doigt : toucher), quoi() -> id, arme
+local function rendreCliquable(nom, centre, quoi)
+	if not CLIC_VITRINE then return end
+	local boite = support("Clic_" .. nom, centre, Vector3.new(3, 2, 3), dossier)
+	boite.CanQuery = true
+	local sur = nouveau("Highlight", { FillColor = BLANC, FillTransparency = 0.88, OutlineColor = BLANC, OutlineTransparency = 0.1,
+		DepthMode = Enum.HighlightDepthMode.Occluded, Enabled = false }, dossier)
+	local c = { boite = boite, surbrillance = sur, quoi = quoi }
+	local cd = nouveau("ClickDetector", { MaxActivationDistance = DISTANCE_CLIC }, boite)
+	cd.MouseClick:Connect(function()
+		local ok, id, arme = pcall(c.quoi)
+		if ok and id then ouvrirVitrine(id, arme) end
+	end)
+	cd.MouseHoverEnter:Connect(function()
+		if c.modele and c.modele.Parent then
+			sur.Adornee = c.modele
+			sur.Enabled = true
+		end
+	end)
+	cd.MouseHoverLeave:Connect(function()
+		sur.Enabled = false
+	end)
+	cliquables[nom] = c
+end
+
+-- (v4) la boîte du clic épouse l'arme montrée (elle tourne : boîte carrée de sa plus grande longueur)
+local function ajusterClic(nom, m, facteur)
+	local c = cliquables[nom]
+	if not (c and m) then return end
+	c.modele = m
+	if c.surbrillance.Enabled then c.surbrillance.Adornee = m end
+	local _, s = m:GetBoundingBox()
+	s *= (facteur or 1)
+	local d = { s.X, s.Y, s.Z }
+	table.sort(d)
+	-- (couchée, l'arme tourne sur la verticale : un carré de sa longueur, haut comme sa 2e dimension + le flottement)
+	local l = math.clamp(d[3] * 0.92, 1.5, 9)
+	c.boite.Size = Vector3.new(l, math.clamp(d[2] + 0.9, 1.4, 5), l)
 end
 
 -- halo d'un présentoir : lumière douce + quelques étincelles autour de l'arme
@@ -785,6 +936,11 @@ local function majVitrine(v)
 	local id = idEquipe(v.def.genre)
 	if id == v.id and v.modele and v.modele.Parent then return end
 	local src = modeleArme(id, v.def.genre)
+	if not src and v.def.genre == "Knife" and id ~= C.COUTEAU_CLASSIC then
+		-- (v4) couteau sans modèle dans la place : le Classic
+		id = C.COUTEAU_CLASSIC
+		src = modeleArme(id, "Knife")
+	end
 	local m = src and copieArme(src)
 	if not m then return end -- modèle pas (encore) chargé : l'ancien reste, on réessaie à la seconde suivante
 	v.id = id
@@ -795,12 +951,13 @@ local function majVitrine(v)
 	m:PivotTo(part.CFrame)
 	m.Parent = dossier
 	v.modele = m
+	ajusterClic(part.Name, m)
 	local coul = couleurRareteObjet(id)
 	v.lumiere.Color = coul:Lerp(BLANC, 0.45)
 	v.eclats.Color = ColorSequence.new(BLANC, coul:Lerp(BLANC, 0.3))
 	v.eclats:Emit(6)
 	table.insert(tournants, { nom = part.Name, modele = m, base = part.CFrame, vitesse = v.def.vitesse, phase = v.def.phase or 0,
-		angle = v.def.phase or 0, flotte = true, anims = {},
+		angle = v.def.phase or 0, flotte = true, anims = {}, salut = v.eclats,
 		inclinaison = v.def.inclinaison and CFrame.Angles(0, 0, math.rad(v.def.inclinaison)) or nil })
 end
 
@@ -809,6 +966,11 @@ local function installerVitrine(part)
 	installes[part.Name] = { h }
 	local v = { part = part, def = VITRINES[part.Name], lumiere = l, eclats = em }
 	vitrines[part.Name] = v
+	-- (v4) clic = la vitrine d'armes sur l'arme montrée
+	rendreCliquable(part.Name, part.CFrame, function()
+		if not v.id then return nil end
+		return v.id, v.def.genre == "Knife" and "couteau" or "sheriff"
+	end)
 	majVitrine(v)
 end
 
@@ -867,6 +1029,7 @@ local function montrerCollection(col)
 			m:PivotTo(col.part.CFrame)
 			m.Parent = dossier
 			col.modele = m
+			ajusterClic(col.part.Name, m, 5) -- (elle « pope » depuis 20 % de sa taille)
 			col.montre = cleCollection(x)
 			col.pop, col.flash = os.clock(), os.clock()
 			local obj = C.OBJET[x.id]
@@ -877,7 +1040,7 @@ local function montrerCollection(col)
 			col.lumiere.Color = coul:Lerp(BLANC, 0.45)
 			col.eclats:Emit(12)
 			table.insert(tournants, { nom = col.part.Name, modele = m, base = col.part.CFrame, vitesse = 0.7, phase = 1,
-				angle = hasard:NextNumber(0, 2 * math.pi), flotte = true, anims = {}, collection = col })
+				angle = hasard:NextNumber(0, 2 * math.pi), flotte = true, anims = {}, collection = col, salut = col.eclats })
 			return true
 		end
 	end
@@ -906,17 +1069,25 @@ local function installerCollection(part)
 	local h, l, em = creerHalo(part)
 	installes[part.Name] = { h }
 	-- le nom du skin montré (couleur de sa rareté ; gris + cadenas s'il est à gagner)
-	local bb = nouveau("BillboardGui", { Name = "NomCollection", Size = UDim2.fromScale(5, 1.1), StudsOffset = Vector3.new(0, 2, 0), LightInfluence = 0,
+	-- (v4) le cadenas plus grand, sous le nom (il était presque invisible)
+	local bb = nouveau("BillboardGui", { Name = "NomCollection", Size = UDim2.fromScale(5, 1.5), StudsOffset = Vector3.new(0, 2.15, 0), LightInfluence = 0,
 		MaxDistance = 70, AlwaysOnTop = false, Active = false, Adornee = h }, h)
-	local nom = texte(bb, { Size = UDim2.fromScale(1, 0.62), Text = "" }, 3)
-	local cad = essayer(S.dessin, bb, "cadenas", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.66),
-		Size = UDim2.fromScale(0.2, 0.34), Visible = false })
+	local nom = texte(bb, { Size = UDim2.fromScale(1, 0.5), Text = "" }, 3)
+	local cad = essayer(S.dessin, bb, "cadenas", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.54),
+		Size = UDim2.fromScale(0.3, 0.44), Visible = false })
 	if typeof(cad) == "Instance" then
 		nouveau("UIAspectRatioConstraint", { AspectRatio = 1 }, cad)
 	else
 		cad = nouveau("Frame", { Visible = false, BackgroundTransparency = 1 }, bb)
 	end
 	collection = { part = part, lumiere = l, eclats = em, nom = nom, cadenas = cad, liste = {}, index = 0, prochain = 0 }
+	-- (v4) clic = la vitrine d'armes sur le skin montré (même s'il est à gagner : ça donne envie)
+	local col = collection
+	rendreCliquable(part.Name, part.CFrame, function()
+		local x = col.liste[col.index]
+		if not x then return nil end
+		return x.id, "sheriff"
+	end)
 	majCollection()
 end
 
@@ -941,11 +1112,23 @@ local function installerWyrmfire(part, essai)
 	m.Parent = dossier
 	-- petite lueur chaude (comme le souffle du dragon)
 	local point = nouveau("Part", { Name = "LueurWyrmfire", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false,
-		Transparency = 1, Size = Vector3.new(0.2, 0.2, 0.2), CFrame = part.CFrame })
+		Transparency = 1, Size = Vector3.new(1.6, 0.6, 1.6), CFrame = part.CFrame * CFrame.new(0, -0.6, 0) })
 	nouveau("PointLight", { Color = LUEUR_WYRMFIRE, Brightness = 1.4, Range = 9, Shadows = false }, point)
+	-- (v4) quelques braises qui montent du socle ; une bouffée quand on s'approche (le dragon souffle)
+	local braises = nouveau("ParticleEmitter", { Texture = TEXTURE_ETINCELLE, Rate = 1.2, Lifetime = NumberRange.new(1.2, 2),
+		Speed = NumberRange.new(0.8, 2), SpreadAngle = Vector2.new(25, 25), EmissionDirection = Enum.NormalId.Top,
+		Shape = Enum.ParticleEmitterShape.Box, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume, Acceleration = Vector3.new(0, 1.2, 0),
+		Drag = 0.8, Size = NumberSequence.new({ NSK(0, 0.05), NSK(0.2, 0.22), NSK(1, 0) }),
+		Transparency = NumberSequence.new({ NSK(0, 0), NSK(0.7, 0.3), NSK(1, 1) }),
+		Color = ColorSequence.new(Color3.fromRGB(255, 220, 120), LUEUR_WYRMFIRE), LightEmission = 1, LightInfluence = 0,
+		Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-120, 120) }, point)
 	point.Parent = dossier
 	installes[part.Name] = { m, point }
-	table.insert(tournants, { nom = part.Name, modele = m, base = part.CFrame, vitesse = 0.45, phase = 0, angle = 0, flotte = true, anims = {} })
+	table.insert(tournants, { nom = part.Name, modele = m, base = part.CFrame, vitesse = 0.45, phase = 0, angle = 0, flotte = true, anims = {},
+		salut = braises, salutN = 18 })
+	-- (v4) clic = la vitrine d'armes sur le Wyrmfire (le revolver du palier 50 premium)
+	rendreCliquable(part.Name, part.CFrame, function() return id, "sheriff" end)
+	ajusterClic(part.Name, m)
 end
 
 ---------------------------------------------------------------------------
@@ -1356,6 +1539,144 @@ local function creerEcranPasse(part)
 end
 
 ---------------------------------------------------------------------------
+-- (v4) LES PIÈCES ANIMÉES DU LOBBY (Anim_* + Marqueur_Pivot_*)
+-- Attributs du marqueur de pivot (posés par l'installeur du lobby v4 ; repère = celui du marqueur) :
+--   Piece        nom de la pièce (défaut : « Anim_ » + la fin du nom du marqueur) ;
+--   Axe          axe de rotation (défaut : l'axe Y du marqueur) ; Vector3 ou texte « 0,1,0 » / « [0, 1, 0] » / « -Y » ;
+--   Angle        degrés. Sans VaEtVient : la pièce tourne sans fin, Angle degrés en Duree secondes (360 = un tour) ;
+--                avec VaEtVient : 0 -> Angle -> 0 (aller en Duree, retour en Duree) ; Type = « oscillation » :
+--                balancier -Angle <-> +Angle, une période = Duree (mêmes formules que les Anim_* des caisses) ;
+--   Deplacement  studs : 0 -> Deplacement -> 0 en douceur, une période = Duree ;
+--   Duree        secondes (défaut 4) ; Phase (facultatif) = décalage en fraction de période.
+-- Les pièces sont celles du lobby (serveur) : on ne fait que les poser chez ce joueur, près de la caméra seulement.
+---------------------------------------------------------------------------
+local function lireVecteur(v)
+	if typeof(v) == "Vector3" then return v end
+	if type(v) ~= "string" then return nil end
+	local s = string.upper((string.gsub(v, "%s", "")))
+	local signe, lettre = string.match(s, "^([%+%-]?)([XYZ])$")
+	if lettre then
+		local w = (lettre == "X" and Vector3.xAxis) or (lettre == "Y" and Vector3.yAxis) or Vector3.zAxis
+		return signe == "-" and -w or w
+	end
+	local n = {}
+	for morceau in string.gmatch((string.gsub(v, "[%[%]%(%){}]", " ")), "[^,;%s]+") do
+		local x = tonumber(morceau)
+		if x then table.insert(n, x) end
+	end
+	if #n == 3 then return Vector3.new(n[1], n[2], n[3]) end
+	return nil
+end
+
+local function mouvementsPivot(mk)
+	local res = {}
+	local duree = tonumber(mk:GetAttribute("Duree")) or 4
+	if duree < 0.05 then duree = 4 end
+	local phase = tonumber(mk:GetAttribute("Phase")) or 0
+	local vev = mk:GetAttribute("VaEtVient")
+	vev = vev == true or vev == 1 or vev == "true"
+	local angle = tonumber(mk:GetAttribute("Angle")) or 0
+	local axe = lireVecteur(mk:GetAttribute("Axe")) or Vector3.yAxis
+	if axe.Magnitude < 1e-3 then axe = Vector3.yAxis end
+	local typ = string.lower(tostring(mk:GetAttribute("Type") or ""))
+	if math.abs(angle) > 0.01 then
+		table.insert(res, { type = typ == "oscillation" and "oscillation" or "rotation", pivot = Vector3.zero, axe = axe.Unit, angle = angle,
+			duree = duree, vaEtVient = vev, phase = phase, vitesse = angle / duree, deplacement = Vector3.zero })
+	end
+	local dep = lireVecteur(mk:GetAttribute("Deplacement"))
+	if dep and dep.Magnitude > 1e-3 then
+		table.insert(res, { type = "translation", pivot = Vector3.zero, axe = Vector3.yAxis, angle = 0, duree = duree, phase = phase,
+			deplacement = dep })
+	end
+	return res
+end
+
+local function installerAnimsLobby(lobby, marqueurs)
+	-- les pièces reprennent leur pose d'origine (l'animation les reposera)
+	for _, a in ipairs(animsLobby) do
+		if a.inst.Parent then
+			if a.estPart then a.inst.CFrame = a.cf0 else a.inst:PivotTo(a.cf0) end
+		end
+	end
+	animsLobby = {}
+	if not ANIMS_LOBBY then return end
+	local pieces = {}
+	for _, d in ipairs(lobby:GetDescendants()) do
+		if string.sub(d.Name, 1, 5) == "Anim_" and (d:IsA("BasePart") or d:IsA("Model")) and not d:IsDescendantOf(marqueurs)
+			and not (d.Parent and string.sub(d.Parent.Name, 1, 5) == "Anim_") then -- (dans un Model Anim_ : c'est lui qui bouge)
+			pieces[d.Name] = pieces[d.Name] or {}
+			table.insert(pieces[d.Name], d)
+		end
+	end
+	for _, mk in ipairs(marqueurs:GetChildren()) do
+		local suite = string.match(mk.Name, "^Marqueur_Pivot_(.+)$")
+		if mk:IsA("BasePart") and suite and string.sub(suite, 1, 5) ~= "Lame_" then
+			local nom = mk:GetAttribute("Piece")
+			if type(nom) ~= "string" or nom == "" then nom = "Anim_" .. suite end
+			local mouvements = mouvementsPivot(mk)
+			if #mouvements > 0 then
+				for _, inst in ipairs(pieces[nom] or {}) do
+					local estPart = inst:IsA("BasePart")
+					local cf0 = poseOrigine[inst]
+					if not cf0 then
+						cf0 = estPart and inst.CFrame or inst:GetPivot()
+						poseOrigine[inst] = cf0
+					end
+					table.insert(animsLobby, { inst = inst, estPart = estPart, P0 = mk.CFrame, rel = mk.CFrame:ToObjectSpace(cf0), cf0 = cf0,
+						mouvements = mouvements, pos = cf0.Position })
+				end
+			end
+		end
+	end
+end
+
+-- au plus 30 fois par seconde : seulement les pièces près de la caméra et devant elle
+local tAnims = 0
+local function animerLobby(t)
+	if #animsLobby == 0 or t - tAnims < 1 / IMAGES_ANIMS then return end
+	tAnims = t
+	local cam = workspace.CurrentCamera
+	if not cam then return end
+	local cp, cl = cam.CFrame.Position, cam.CFrame.LookVector
+	for _, a in ipairs(animsLobby) do
+		local d = a.pos - cp
+		local dist = d.Magnitude
+		if dist < DISTANCE_ANIMS and (dist < 14 or cl:Dot(d / dist) > 0.2) and a.inst.Parent then
+			local r = CFrame.identity
+			for _, mv in ipairs(a.mouvements) do r = r * poseMouvement(mv, t) end
+			local cf = a.P0 * r * a.rel
+			if a.estPart then a.inst.CFrame = cf else a.inst:PivotTo(cf) end
+		end
+	end
+end
+
+-- (v4) la vague sur les caisses : un petit saut chacune son tour, dans l'ordre où elles sont rangées (de gauche
+-- à droite, vues de la place)
+local centreLobby = Vector3.zero
+local function lancerVague(t)
+	local liste = {}
+	local somme = Vector3.zero
+	for _, e in ipairs(tournants) do
+		if e.caisse and e.fx and e.racine and e.racine.Parent then
+			table.insert(liste, e)
+			somme += e.base.Position
+		end
+	end
+	if #liste == 0 then return end
+	local milieu = somme / #liste - centreLobby
+	local a0 = math.atan2(milieu.X, milieu.Z)
+	local function angle(e)
+		local d = e.base.Position - centreLobby
+		return (math.atan2(d.X, d.Z) - a0 + math.pi) % (2 * math.pi) - math.pi
+	end
+	table.sort(liste, function(a, b) return angle(a) < angle(b) end)
+	for i, e in ipairs(liste) do
+		e.fx.vague = t + (i - 1) * 0.18
+		e.fx.vagueVue = false
+	end
+end
+
+---------------------------------------------------------------------------
 -- INSTALLATION D'UN MARQUEUR
 ---------------------------------------------------------------------------
 local function installer(part)
@@ -1394,8 +1715,8 @@ end
 ---------------------------------------------------------------------------
 -- BOUCLES
 ---------------------------------------------------------------------------
--- une arme qui flotte et tourne (présentoirs, carrousel, Wyrmfire)
-local function animerTournant(e, t, dt)
+-- une arme qui flotte et tourne (présentoirs, carrousel, Wyrmfire) ; (v4) elle salue celui qui s'approche
+local function animerTournant(e, t, dt, hrpPos)
 	local m = e.modele
 	local col = e.collection
 	if col and col.pop and col.modele == m then
@@ -1409,9 +1730,23 @@ local function animerTournant(e, t, dt)
 			m:ScaleTo(ECHELLE_COLLECTION * (0.2 + 0.8 * (1 + 2.70158 * b * b * b + 1.70158 * b * b)))
 		end
 	end
+	-- (v4) un joueur arrive tout près : un tour complet sur elle-même (doux) + des étincelles (ou des braises)
+	local tourExtra = 0
+	if e.salut then
+		local proche = hrpPos ~= nil and (hrpPos - e.base.Position).Magnitude < DISTANCE_SALUT
+		if e.estProche == nil then
+			e.estProche = proche -- (1er tour : on note seulement ; un skin qui arrive dans le carrousel ne salue pas)
+		elseif proche and not e.estProche and t - (e.salutT or -10) > 3 then
+			e.salutT = t
+			pcall(function() e.salut:Emit(e.salutN or 8) end)
+		end
+		e.estProche = proche
+		local u = (t - (e.salutT or -10)) / 0.9
+		if u >= 0 and u < 1 then tourExtra = 2 * math.pi * (u * u * (3 - 2 * u)) end
+	end
 	e.angle = ((e.angle or 0) + dt * e.vitesse) % (2 * math.pi)
 	local h = e.flotte and math.sin(t * 1.3 + (e.phase or 0)) * 0.25 or 0
-	local cf = e.base * CFrame.new(0, h, 0) * CFrame.Angles(0, e.angle, 0)
+	local cf = e.base * CFrame.new(0, h, 0) * CFrame.Angles(0, e.angle + tourExtra, 0)
 	if e.inclinaison then cf = cf * e.inclinaison end
 	m:PivotTo(cf)
 	if #e.anims > 0 then animer(e, m:GetPivot(), t) end
@@ -1430,7 +1765,7 @@ local function chaqueImage(dt)
 			if e.caisse then
 				ok, err = pcall(animerCaisse, e, t, dt, hrpPos)
 			else
-				ok, err = pcall(animerTournant, e, t, dt)
+				ok, err = pcall(animerTournant, e, t, dt, hrpPos)
 			end
 			if not ok and not erreurTournant then
 				erreurTournant = true
@@ -1452,6 +1787,16 @@ local function chaqueImage(dt)
 	for _, b in pairs(tableaux) do defiler(b, dt, t) end
 	for _, e in pairs(ecrans) do
 		if e.animer then e.animer(t) end
+	end
+	-- (v4) la vague sur les caisses, les pièces animées du lobby
+	if t >= prochaineVague then
+		prochaineVague = t + VAGUE_S
+		pcall(lancerVague, t)
+	end
+	local okA, errA = pcall(animerLobby, t)
+	if not okA and not erreurTournant then
+		erreurTournant = true
+		warn("[LOBBY] monde (pièces animées) : " .. tostring(errA))
 	end
 end
 
@@ -1539,7 +1884,25 @@ function M.init(contexte)
 		dossier.Name = "LobbyDecorClient"
 		dossier.Parent = workspace
 		dernierOuvert = classeOuvert()
+		centreLobby = lobby:GetPivot().Position
+		prochaineVague = os.clock() + 5
 		for _, p in ipairs(marqueurs:GetChildren()) do installer(p) end
+		-- (v4) les pièces animées du lobby ; une pièce ou un pivot qui arrive plus tard (streaming) : on reprend tout, une fois
+		local okA, errA = pcall(installerAnimsLobby, lobby, marqueurs)
+		if not okA then warn("[LOBBY] monde (pièces animées) : " .. tostring(errA)) end
+		local animsPrevu = false
+		local function prevoirAnims(d)
+			if animsPrevu then return end
+			local n = d.Name
+			if string.sub(n, 1, 5) ~= "Anim_" and string.sub(n, 1, 15) ~= "Marqueur_Pivot_" then return end
+			animsPrevu = true
+			task.delay(0.5, function()
+				animsPrevu = false
+				local ok, err = pcall(installerAnimsLobby, lobby, marqueurs)
+				if not ok then warn("[LOBBY] monde (pièces animées) : " .. tostring(err)) end
+			end)
+		end
+		lobby.DescendantAdded:Connect(prevoirAnims)
 		-- marqueur arrivé plus tard (streaming) : installé à son arrivée
 		marqueurs.ChildAdded:Connect(function(p)
 			task.defer(installer, p)

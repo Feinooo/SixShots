@@ -1,6 +1,9 @@
 --[[
 	SIX SHOTS — LOBBY : LUMIÈRE (ModuleScript, enfant de ClientLobby) — 2026-12-12 (LOBBY v3, agent MONDE)
 	Contrat : docs/lobby_v3/CONTRAT_MONDE_V3.md §6. Notes : docs/lobby_v3/monde/COMPTE_RENDU.md.
+	v4 2026-12-12 nuit (agent MONDE, docs/lobby_v4/CONTRAT_MONDE_V4.md §3) : le rayon de soleil respire très
+	doucement ; au retour d'un match, les lampes du toit se rallument l'une après l'autre (« bon retour »).
+	(La lampe de la chambre du portail PLAY, Lumiere_Portail_Jouer, est posée par Zones : elle suit l'état du portail.)
 
 	Au lobby (chez ce joueur seulement) :
 	  - une lumière plus claire et plus joyeuse, soleil haut pour qu'il passe par l'ouverture du toit (Lighting,
@@ -16,6 +19,7 @@
 
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
+local TweenService = game:GetService("TweenService")
 
 local joueur = Players.LocalPlayer
 
@@ -28,6 +32,8 @@ local LUMIERE_LOBBY = true       -- la lumière à part du lobby (false = celle 
 local PUITS = true               -- le rayon de soleil sous l'ouverture du toit (Puits_Lumiere)
 local LAMPES_TOIT = true         -- les lampes douces sous le toit (Lumiere_Toit_N)
 local PORTEE_LAMPE, ECLAT_LAMPE = 22, 0.8
+local RALLUMAGE = true           -- (v4) au retour d'un match, les lampes du toit se rallument en cascade
+local RESPIRATION = true         -- (v4) le rayon de soleil respire (très doucement, 5 s)
 local COULEUR_SOLEIL = Color3.fromRGB(255, 241, 206)
 local TEXTURE_ETINCELLE = "rbxasset://textures/particles/sparkles_main.dds" -- texture du moteur Roblox
 
@@ -51,6 +57,9 @@ local liste = {}       -- tous les s = { obj, prop, lobby, serveur, moi }
 local actif = false    -- la lumière du lobby est-elle posée ?
 local dossier = nil    -- workspace.LobbyLumiereClient (rayon, poussière, lampes)
 local puits = nil
+local lampes = {}      -- (v4) { lumiere, eclat, angle } des lampes du toit
+local souffles = {}    -- (v4) les tweens de respiration du rayon (en pause hors du lobby)
+local etaitLobby = nil
 
 local function nouveau(classe, props, parent)
 	local o = Instance.new(classe)
@@ -147,6 +156,25 @@ local function majEtat()
 		local parent = enLobby and workspace or nil
 		if dossier.Parent ~= parent then dossier.Parent = parent end
 	end
+	if enLobby ~= etaitLobby then
+		local retour = etaitLobby == false and enLobby
+		etaitLobby = enLobby
+		for _, tw in ipairs(souffles) do
+			if enLobby then tw:Play() else tw:Pause() end
+		end
+		-- (v4) de retour d'un match : les lampes du toit se rallument l'une après l'autre, en faisant le tour
+		if retour and RALLUMAGE and #lampes > 0 then
+			table.sort(lampes, function(a, b) return a.angle < b.angle end)
+			for i, l in ipairs(lampes) do
+				l.lumiere.Brightness = 0
+				task.delay(0.25 + (i - 1) * 0.07, function()
+					if l.lumiere.Parent then
+						TweenService:Create(l.lumiere, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = l.eclat }):Play()
+					end
+				end)
+			end
+		end
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -158,10 +186,16 @@ local function construirePuits(mk, sol)
 	local a0 = nouveau("Attachment", { Name = "Haut" }, ancre)
 	local a1 = nouveau("Attachment", { Name = "Bas" }, ancre)
 	-- 3 rubans (toujours face à la caméra) : très transparents, plus forts au centre, effacés aux deux bouts
-	for _, r in ipairs({ { 1, 0.955 }, { 0.7, 0.94 }, { 0.42, 0.925 } }) do
-		nouveau("Beam", { Attachment0 = a0, Attachment1 = a1, FaceCamera = true, Width0 = w * r[1], Width1 = w * r[1] * 1.08, Segments = 1,
+	for i, r in ipairs({ { 1, 0.955 }, { 0.7, 0.94 }, { 0.42, 0.925 } }) do
+		local ruban = nouveau("Beam", { Attachment0 = a0, Attachment1 = a1, FaceCamera = true, Width0 = w * r[1], Width1 = w * r[1] * 1.08, Segments = 1,
 			LightEmission = 1, LightInfluence = 0, Brightness = 1.4, Color = ColorSequence.new(COULEUR_SOLEIL),
 			Transparency = NumberSequence.new({ NSK(0, 1), NSK(0.12, r[2]), NSK(0.8, math.min(1, r[2] + 0.015)), NSK(1, 1) }) }, ancre)
+		-- (v4) il respire : chaque ruban à son rythme (5 à 6 s), de 1,4 à 1,9
+		if RESPIRATION then
+			local tw = TweenService:Create(ruban, TweenInfo.new(5 + i * 0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Brightness = 1.9 })
+			table.insert(souffles, tw)
+			if dansLobby() then tw:Play() end
+		end
 	end
 	-- poussière qui brille dans le rayon
 	local boite = plaque("Poussiere", CFrame.new(mk.Position), Vector3.new(1, 1, 1), dossier)
@@ -193,6 +227,8 @@ end
 local function installer(lobby, marqueurs)
 	if dossier then dossier:ClearAllChildren() end
 	puits = nil
+	for _, tw in ipairs(souffles) do tw:Cancel() end
+	souffles, lampes = {}, {}
 	local sol = lobby:GetPivot().Position.Y -- repère du lobby : le dessus du sol de la place
 	if PUITS then
 		local mk = marqueurs:FindFirstChild("Puits_Lumiere")
@@ -210,8 +246,11 @@ local function installer(lobby, marqueurs)
 		for _, mk in ipairs(marqueurs:GetChildren()) do
 			if mk:IsA("BasePart") and string.match(mk.Name, "^Lumiere_Toit_") then
 				local lp = plaque(mk.Name, CFrame.new(mk.Position), nil, dossier)
-				nouveau("PointLight", { Range = tonumber(mk:GetAttribute("Portee")) or PORTEE_LAMPE, Brightness = tonumber(mk:GetAttribute("Eclat")) or ECLAT_LAMPE,
+				local eclat = tonumber(mk:GetAttribute("Eclat")) or ECLAT_LAMPE
+				local l = nouveau("PointLight", { Range = tonumber(mk:GetAttribute("Portee")) or PORTEE_LAMPE, Brightness = eclat,
 					Color = c3(255, 242, 226), Shadows = false }, lp)
+				local d = mk.Position - lobby:GetPivot().Position
+				table.insert(lampes, { lumiere = l, eclat = eclat, angle = math.atan2(d.X, d.Z) })
 			end
 		end
 	end
