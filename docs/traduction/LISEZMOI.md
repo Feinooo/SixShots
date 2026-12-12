@@ -22,7 +22,7 @@
      du label. Une partie variable qui est elle-même un texte connu (ex. « Jump ») est traduite aussi.
    - `{#1}` = partie variable qui n'accepte qu'un NOMBRE (ex. `["{#1}x {2}"]`) : à utiliser quand le texte fixe est
      très court, sinon le modèle attraperait aussi des pseudos.
-   Ajouter aussi la ligne dans `docs/traduction/textes_source.lua` (606 entrées le 2026-12-11, lobby compris) :
+   Ajouter aussi la ligne dans `docs/traduction/textes_source.lua` (655 entrées le 2026-12-12, lobby v3 compris) :
    un texte qui n'est dans aucun dictionnaire reste en anglais pour tout le monde.
 3. Ne jamais traduire : nom du jeu, noms de skins, de maps, pseudos, noms de touches.
 4. Ne pas relire un `.Text` pour le comparer à un texte anglais (il peut être traduit).

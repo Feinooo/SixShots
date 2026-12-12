@@ -694,6 +694,32 @@ return {
 		["ONLY {#1} HOLLYQUILL"] = "ВСЕГО {#1} HOLLYQUILL",
 		["TIER {#1} PREMIUM: {2}"] = "ЭТАП {#1} ПРЕМИУМ: {2}",
 		["This crate can only be won"] = "Этот кейс нельзя купить, его можно только выиграть!",
+		---------------------------------------------------------------------------
+		-- LOBBY v3 (2026-12-12) : bandeau BOTS PAUSED, bouton JOIN MATCH et messages d'entrée, barre du passe en match, annonces et cadeaux d'admin, OPEN ALL, écran d'état du portail PLAY
+		---------------------------------------------------------------------------
+		["BOTS PAUSED"] = "БОТЫ НА ПАУЗЕ",
+		["JOIN MATCH"] = "В МАТЧ",
+		["Jumping into the match!"] = "Прыгаем в матч!",
+		["You're in! Vote for the map!"] = "Ты в игре! Голосуй за карту!",
+		["You're in! The next match starts soon."] = "Ты в игре! Следующий матч скоро начнётся.",
+		["You're in! Finding a match..."] = "Ты в игре! Поиск матча...",
+		["MAX TIER"] = "МАКС. ЭТАП",
+		["TIER {#1}!"] = "ЭТАП {#1}!",
+		["ANNOUNCEMENT"] = "ОБЪЯВЛЕНИЕ",
+		["Admin gift: {1}"] = "Подарок от админа: {1}",
+		["Admin gift: {#1} COINS"] = "Подарок от админа: {#1} МОНЕТ",
+		["Admin gift: {#1}x {2}"] = "Подарок от админа: {#1}x {2}",
+		["OPEN ALL ({#1})"] = "ОТКРЫТЬ ВСЕ ({#1})",
+		["OPEN ALL"] = "ОТКРЫТЬ ВСЕ",
+		["OPEN {#1}"] = "ОТКРЫТЬ {#1}",
+		["X2 LUCK"] = "УДАЧА X2",
+		["BEST!"] = "ЛУЧШИЙ!",
+		["CRATE"] = "КЕЙС",
+		["JUMP IN!"] = "ВХОДИ!",
+		["MAP VOTE"] = "ВЫБОР КАРТЫ",
+		["NEXT MATCH SOON"] = "СКОРО МАТЧ",
+		["STEP IN TO PLAY!"] = "ВХОДИ И ИГРАЙ!",
+		["LIVE"] = "ЛАЙВ",
 	},
 	bots = {
 		-- début de partie

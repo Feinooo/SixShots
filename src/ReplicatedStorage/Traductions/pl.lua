@@ -694,6 +694,32 @@ return {
 		["ONLY {#1} HOLLYQUILL"] = "TYLKO {#1} HOLLYQUILL",
 		["TIER {#1} PREMIUM: {2}"] = "STOPIEŃ {#1} PREMIUM: {2}",
 		["This crate can only be won"] = "Tej skrzyni nie kupisz, można ją tylko wygrać!",
+		---------------------------------------------------------------------------
+		-- LOBBY v3 (2026-12-12) : bandeau BOTS PAUSED, bouton JOIN MATCH et messages d'entrée, barre du passe en match, annonces et cadeaux d'admin, OPEN ALL, écran d'état du portail PLAY
+		---------------------------------------------------------------------------
+		["BOTS PAUSED"] = "BOTY WSTRZYMANE",
+		["JOIN MATCH"] = "DOŁĄCZ",
+		["Jumping into the match!"] = "Wskakujesz do meczu!",
+		["You're in! Vote for the map!"] = "Jesteś w kolejce! Zagłosuj na mapę!",
+		["You're in! The next match starts soon."] = "Jesteś w kolejce! Kolejny mecz zaraz się zacznie.",
+		["You're in! Finding a match..."] = "Jesteś w kolejce! Szukanie meczu...",
+		["MAX TIER"] = "MAX STOPIEŃ",
+		["TIER {#1}!"] = "STOPIEŃ {#1}!",
+		["ANNOUNCEMENT"] = "OGŁOSZENIE",
+		["Admin gift: {1}"] = "Prezent od admina: {1}",
+		["Admin gift: {#1} COINS"] = "Prezent od admina: {#1} MONET",
+		["Admin gift: {#1}x {2}"] = "Prezent od admina: {#1}x {2}",
+		["OPEN ALL ({#1})"] = "OTWÓRZ WSZYSTKIE ({#1})",
+		["OPEN ALL"] = "OTWÓRZ WSZYSTKIE",
+		["OPEN {#1}"] = "OTWÓRZ {#1}",
+		["X2 LUCK"] = "X2 SZCZĘŚCIA",
+		["BEST!"] = "NAJLEPSZY!",
+		["CRATE"] = "SKRZYNIA",
+		["JUMP IN!"] = "WSKAKUJ!",
+		["MAP VOTE"] = "GŁOSOWANIE",
+		["NEXT MATCH SOON"] = "WKRÓTCE NOWY MECZ",
+		["STEP IN TO PLAY!"] = "WEJDŹ I GRAJ!",
+		["LIVE"] = "LIVE",
 	},
 	bots = {
 		-- début de partie

@@ -745,6 +745,32 @@ return {
 		["ONLY {#1} HOLLYQUILL"] = "SOLO {#1} HOLLYQUILL",
 		["TIER {#1} PREMIUM: {2}"] = "LIVELLO {#1} PREMIUM: {2}",
 		["This crate can only be won"] = "Questa cassa non si compra: si vince!",
+		---------------------------------------------------------------------------
+		-- LOBBY v3 (2026-12-12) : bandeau BOTS PAUSED, bouton JOIN MATCH et messages d'entrée, barre du passe en match, annonces et cadeaux d'admin, OPEN ALL, écran d'état du portail PLAY
+		---------------------------------------------------------------------------
+		["BOTS PAUSED"] = "BOT IN PAUSA",
+		["JOIN MATCH"] = "UNISCITI",
+		["Jumping into the match!"] = "Entri subito in partita!",
+		["You're in! Vote for the map!"] = "Ci sei! Vota la mappa!",
+		["You're in! The next match starts soon."] = "Ci sei! La prossima partita sta per iniziare.",
+		["You're in! Finding a match..."] = "Ci sei! Cerco una partita...",
+		["MAX TIER"] = "LIVELLO MAX",
+		["TIER {#1}!"] = "LIVELLO {#1}!",
+		["ANNOUNCEMENT"] = "ANNUNCIO",
+		["Admin gift: {1}"] = "Regalo dell'admin: {1}",
+		["Admin gift: {#1} COINS"] = "Regalo dell'admin: {#1} MONETE",
+		["Admin gift: {#1}x {2}"] = "Regalo dell'admin: {#1}x {2}",
+		["OPEN ALL ({#1})"] = "APRI TUTTE ({#1})",
+		["OPEN ALL"] = "APRI TUTTE",
+		["OPEN {#1}"] = "APRI {#1}",
+		["X2 LUCK"] = "FORTUNA X2",
+		["BEST!"] = "IL MIGLIORE!",
+		["CRATE"] = "CASSA",
+		["JUMP IN!"] = "ENTRA!",
+		["MAP VOTE"] = "VOTO DELLA MAPPA",
+		["NEXT MATCH SOON"] = "PARTITA TRA POCO",
+		["STEP IN TO PLAY!"] = "ENTRA PER GIOCARE!",
+		["LIVE"] = "LIVE",
 	},
 	bots = {
 		-- début de partie

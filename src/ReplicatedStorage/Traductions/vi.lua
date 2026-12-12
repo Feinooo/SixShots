@@ -694,6 +694,32 @@ return {
 		["ONLY {#1} HOLLYQUILL"] = "CHỈ {#1} HOLLYQUILL",
 		["TIER {#1} PREMIUM: {2}"] = "BẬC {#1} PREMIUM: {2}",
 		["This crate can only be won"] = "Rương này không mua được, chỉ có thể thắng!",
+		---------------------------------------------------------------------------
+		-- LOBBY v3 (2026-12-12) : bandeau BOTS PAUSED, bouton JOIN MATCH et messages d'entrée, barre du passe en match, annonces et cadeaux d'admin, OPEN ALL, écran d'état du portail PLAY
+		---------------------------------------------------------------------------
+		["BOTS PAUSED"] = "BOT ĐANG TẠM DỪNG",
+		["JOIN MATCH"] = "VÀO TRẬN",
+		["Jumping into the match!"] = "Nhảy vào trận thôi!",
+		["You're in! Vote for the map!"] = "Đã vào! Bầu chọn map đi!",
+		["You're in! The next match starts soon."] = "Đã vào! Trận tiếp theo sắp bắt đầu.",
+		["You're in! Finding a match..."] = "Đã vào! Đang tìm trận...",
+		["MAX TIER"] = "BẬC TỐI ĐA",
+		["TIER {#1}!"] = "BẬC {#1}!",
+		["ANNOUNCEMENT"] = "THÔNG BÁO",
+		["Admin gift: {1}"] = "Quà từ admin: {1}",
+		["Admin gift: {#1} COINS"] = "Quà từ admin: {#1} XU",
+		["Admin gift: {#1}x {2}"] = "Quà từ admin: {#1}x {2}",
+		["OPEN ALL ({#1})"] = "MỞ HẾT ({#1})",
+		["OPEN ALL"] = "MỞ HẾT",
+		["OPEN {#1}"] = "MỞ {#1}",
+		["X2 LUCK"] = "MAY MẮN X2",
+		["BEST!"] = "TỐT NHẤT!",
+		["CRATE"] = "RƯƠNG",
+		["JUMP IN!"] = "VÀO NGAY!",
+		["MAP VOTE"] = "BẦU CHỌN MAP",
+		["NEXT MATCH SOON"] = "SẮP CÓ TRẬN MỚI",
+		["STEP IN TO PLAY!"] = "BƯỚC VÀO ĐỂ CHƠI!",
+		["LIVE"] = "LIVE",
 	},
 	bots = {
 		-- début de partie

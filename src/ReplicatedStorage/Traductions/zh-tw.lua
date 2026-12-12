@@ -696,6 +696,32 @@ return {
 		["ONLY {#1} HOLLYQUILL"] = "限量 {#1} 個 HOLLYQUILL",
 		["TIER {#1} PREMIUM: {2}"] = "第 {#1} 階 高級：{2}",
 		["This crate can only be won"] = "這個箱子不能購買，只能贏取！",
+		---------------------------------------------------------------------------
+		-- LOBBY v3 (2026-12-12) : bandeau BOTS PAUSED, bouton JOIN MATCH et messages d'entrée, barre du passe en match, annonces et cadeaux d'admin, OPEN ALL, écran d'état du portail PLAY
+		---------------------------------------------------------------------------
+		["BOTS PAUSED"] = "機器人已暫停",
+		["JOIN MATCH"] = "加入比賽",
+		["Jumping into the match!"] = "衝進比賽！",
+		["You're in! Vote for the map!"] = "已加入！為地圖投票！",
+		["You're in! The next match starts soon."] = "已加入！下一場比賽即將開始。",
+		["You're in! Finding a match..."] = "已加入！正在配對...",
+		["MAX TIER"] = "滿級",
+		["TIER {#1}!"] = "第 {#1} 階！",
+		["ANNOUNCEMENT"] = "公告",
+		["Admin gift: {1}"] = "管理員禮物：{1}",
+		["Admin gift: {#1} COINS"] = "管理員禮物：{#1} 金幣",
+		["Admin gift: {#1}x {2}"] = "管理員禮物：{#1}x {2}",
+		["OPEN ALL ({#1})"] = "全部打開（{#1}）",
+		["OPEN ALL"] = "全部打開",
+		["OPEN {#1}"] = "打開 {#1} 個",
+		["X2 LUCK"] = "幸運 X2",
+		["BEST!"] = "最佳！",
+		["CRATE"] = "箱子",
+		["JUMP IN!"] = "立即加入！",
+		["MAP VOTE"] = "地圖投票",
+		["NEXT MATCH SOON"] = "比賽即將開始",
+		["STEP IN TO PLAY!"] = "踏入即可開始遊戲！",
+		["LIVE"] = "直播",
 	},
 	bots = {
 		-- début de partie

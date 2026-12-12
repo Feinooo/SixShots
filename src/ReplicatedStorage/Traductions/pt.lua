@@ -745,6 +745,32 @@ return {
 		["ONLY {#1} HOLLYQUILL"] = "SÓ {#1} HOLLYQUILL",
 		["TIER {#1} PREMIUM: {2}"] = "NÍVEL {#1} PREMIUM: {2}",
 		["This crate can only be won"] = "Esta caixa não se compra: só se ganha!",
+		---------------------------------------------------------------------------
+		-- LOBBY v3 (2026-12-12) : bandeau BOTS PAUSED, bouton JOIN MATCH et messages d'entrée, barre du passe en match, annonces et cadeaux d'admin, OPEN ALL, écran d'état du portail PLAY
+		---------------------------------------------------------------------------
+		["BOTS PAUSED"] = "BOTS PAUSADOS",
+		["JOIN MATCH"] = "ENTRAR",
+		["Jumping into the match!"] = "Entrando na partida!",
+		["You're in! Vote for the map!"] = "Você está dentro! Vote no mapa!",
+		["You're in! The next match starts soon."] = "Você está dentro! A próxima partida começa em breve.",
+		["You're in! Finding a match..."] = "Você está dentro! Procurando partida...",
+		["MAX TIER"] = "NÍVEL MÁX.",
+		["TIER {#1}!"] = "NÍVEL {#1}!",
+		["ANNOUNCEMENT"] = "AVISO",
+		["Admin gift: {1}"] = "Presente do admin: {1}",
+		["Admin gift: {#1} COINS"] = "Presente do admin: {#1} MOEDAS",
+		["Admin gift: {#1}x {2}"] = "Presente do admin: {#1}x {2}",
+		["OPEN ALL ({#1})"] = "ABRIR TODAS ({#1})",
+		["OPEN ALL"] = "ABRIR TODAS",
+		["OPEN {#1}"] = "ABRIR {#1}",
+		["X2 LUCK"] = "SORTE X2",
+		["BEST!"] = "O MELHOR!",
+		["CRATE"] = "CAIXA",
+		["JUMP IN!"] = "ENTRE JÁ!",
+		["MAP VOTE"] = "VOTAÇÃO DE MAPA",
+		["NEXT MATCH SOON"] = "PARTIDA EM BREVE",
+		["STEP IN TO PLAY!"] = "ENTRE PARA JOGAR!",
+		["LIVE"] = "AO VIVO",
 	},
 	bots = {
 		-- début de partie

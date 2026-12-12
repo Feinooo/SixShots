@@ -694,6 +694,32 @@ return {
 		["ONLY {#1} HOLLYQUILL"] = "HANYA {#1} HOLLYQUILL",
 		["TIER {#1} PREMIUM: {2}"] = "TIER {#1} PREMIUM: {2}",
 		["This crate can only be won"] = "Peti ini tidak bisa dibeli, hanya bisa dimenangkan!",
+		---------------------------------------------------------------------------
+		-- LOBBY v3 (2026-12-12) : bandeau BOTS PAUSED, bouton JOIN MATCH et messages d'entrée, barre du passe en match, annonces et cadeaux d'admin, OPEN ALL, écran d'état du portail PLAY
+		---------------------------------------------------------------------------
+		["BOTS PAUSED"] = "BOT DIJEDA",
+		["JOIN MATCH"] = "GABUNG",
+		["Jumping into the match!"] = "Langsung masuk ke match!",
+		["You're in! Vote for the map!"] = "Kamu ikut! Pilih map-nya!",
+		["You're in! The next match starts soon."] = "Kamu ikut! Match berikutnya segera mulai.",
+		["You're in! Finding a match..."] = "Kamu ikut! Mencari match...",
+		["MAX TIER"] = "TIER MAKS",
+		["TIER {#1}!"] = "TIER {#1}!",
+		["ANNOUNCEMENT"] = "PENGUMUMAN",
+		["Admin gift: {1}"] = "Hadiah dari admin: {1}",
+		["Admin gift: {#1} COINS"] = "Hadiah dari admin: {#1} KOIN",
+		["Admin gift: {#1}x {2}"] = "Hadiah dari admin: {#1}x {2}",
+		["OPEN ALL ({#1})"] = "BUKA SEMUA ({#1})",
+		["OPEN ALL"] = "BUKA SEMUA",
+		["OPEN {#1}"] = "BUKA {#1}",
+		["X2 LUCK"] = "X2 HOKI",
+		["BEST!"] = "TERBAIK!",
+		["CRATE"] = "PETI",
+		["JUMP IN!"] = "AYO GABUNG!",
+		["MAP VOTE"] = "VOTING MAP",
+		["NEXT MATCH SOON"] = "MATCH SEGERA MULAI",
+		["STEP IN TO PLAY!"] = "MASUK UNTUK MAIN!",
+		["LIVE"] = "LIVE",
 	},
 	bots = {
 		-- début de partie

@@ -696,6 +696,32 @@ return {
 		["ONLY {#1} HOLLYQUILL"] = "HOLLYQUILL {#1}個限定",
 		["TIER {#1} PREMIUM: {2}"] = "ティア{#1} プレミアム：{2}",
 		["This crate can only be won"] = "このクレートは買えません。勝ち取ろう！",
+		---------------------------------------------------------------------------
+		-- LOBBY v3 (2026-12-12) : bandeau BOTS PAUSED, bouton JOIN MATCH et messages d'entrée, barre du passe en match, annonces et cadeaux d'admin, OPEN ALL, écran d'état du portail PLAY
+		---------------------------------------------------------------------------
+		["BOTS PAUSED"] = "ボット一時停止中",
+		["JOIN MATCH"] = "試合に参加",
+		["Jumping into the match!"] = "試合に飛び込もう！",
+		["You're in! Vote for the map!"] = "参加完了！マップに投票しよう！",
+		["You're in! The next match starts soon."] = "参加完了！まもなく次の試合が始まります。",
+		["You're in! Finding a match..."] = "参加完了！マッチング中...",
+		["MAX TIER"] = "最高ティア",
+		["TIER {#1}!"] = "ティア {#1}！",
+		["ANNOUNCEMENT"] = "お知らせ",
+		["Admin gift: {1}"] = "管理者からのプレゼント：{1}",
+		["Admin gift: {#1} COINS"] = "管理者からのプレゼント：{#1} コイン",
+		["Admin gift: {#1}x {2}"] = "管理者からのプレゼント：{#1}x {2}",
+		["OPEN ALL ({#1})"] = "すべて開ける（{#1}）",
+		["OPEN ALL"] = "すべて開ける",
+		["OPEN {#1}"] = "{#1}個開ける",
+		["X2 LUCK"] = "運2倍",
+		["BEST!"] = "ベスト！",
+		["CRATE"] = "クレート",
+		["JUMP IN!"] = "今すぐ参加！",
+		["MAP VOTE"] = "マップ投票",
+		["NEXT MATCH SOON"] = "まもなく次の試合",
+		["STEP IN TO PLAY!"] = "入ってプレイ！",
+		["LIVE"] = "ライブ",
 	},
 	bots = {
 		-- début de partie

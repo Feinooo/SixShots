@@ -694,6 +694,32 @@ return {
 		["ONLY {#1} HOLLYQUILL"] = "SADECE {#1} HOLLYQUILL",
 		["TIER {#1} PREMIUM: {2}"] = "KADEME {#1} PREMİUM: {2}",
 		["This crate can only be won"] = "Bu sandık satın alınmaz, sadece kazanılır!",
+		---------------------------------------------------------------------------
+		-- LOBBY v3 (2026-12-12) : bandeau BOTS PAUSED, bouton JOIN MATCH et messages d'entrée, barre du passe en match, annonces et cadeaux d'admin, OPEN ALL, écran d'état du portail PLAY
+		---------------------------------------------------------------------------
+		["BOTS PAUSED"] = "BOTLAR DURAKLATILDI",
+		["JOIN MATCH"] = "MAÇA KATIL",
+		["Jumping into the match!"] = "Maça atlıyorsun!",
+		["You're in! Vote for the map!"] = "Sıradasın! Haritayı oyla!",
+		["You're in! The next match starts soon."] = "Sıradasın! Sonraki maç birazdan başlıyor.",
+		["You're in! Finding a match..."] = "Sıradasın! Maç aranıyor...",
+		["MAX TIER"] = "SON KADEME",
+		["TIER {#1}!"] = "KADEME {#1}!",
+		["ANNOUNCEMENT"] = "DUYURU",
+		["Admin gift: {1}"] = "Admin hediyesi: {1}",
+		["Admin gift: {#1} COINS"] = "Admin hediyesi: {#1} ALTIN",
+		["Admin gift: {#1}x {2}"] = "Admin hediyesi: {#1}x {2}",
+		["OPEN ALL ({#1})"] = "HEPSİNİ AÇ ({#1})",
+		["OPEN ALL"] = "HEPSİNİ AÇ",
+		["OPEN {#1}"] = "{#1} AÇ",
+		["X2 LUCK"] = "X2 ŞANS",
+		["BEST!"] = "EN İYİSİ!",
+		["CRATE"] = "SANDIK",
+		["JUMP IN!"] = "KATIL!",
+		["MAP VOTE"] = "HARİTA OYLAMASI",
+		["NEXT MATCH SOON"] = "MAÇ YAKINDA",
+		["STEP IN TO PLAY!"] = "OYNAMAK İÇİN GİR!",
+		["LIVE"] = "CANLI",
 	},
 	bots = {
 		-- début de partie

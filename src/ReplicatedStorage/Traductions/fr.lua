@@ -745,6 +745,32 @@ return {
 		["ONLY {#1} HOLLYQUILL"] = "SEULEMENT {#1} HOLLYQUILL",
 		["TIER {#1} PREMIUM: {2}"] = "PALIER {#1} PREMIUM : {2}",
 		["This crate can only be won"] = "Cette caisse ne s'achète pas, il faut la gagner !",
+		---------------------------------------------------------------------------
+		-- LOBBY v3 (2026-12-12) : bandeau BOTS PAUSED, bouton JOIN MATCH et messages d'entrée, barre du passe en match, annonces et cadeaux d'admin, OPEN ALL, écran d'état du portail PLAY
+		---------------------------------------------------------------------------
+		["BOTS PAUSED"] = "BOTS EN PAUSE",
+		["JOIN MATCH"] = "REJOINDRE",
+		["Jumping into the match!"] = "Direction le match !",
+		["You're in! Vote for the map!"] = "C'est bon ! Vote pour la map !",
+		["You're in! The next match starts soon."] = "C'est bon ! Le prochain match arrive.",
+		["You're in! Finding a match..."] = "C'est bon ! Recherche d'un match...",
+		["MAX TIER"] = "PALIER MAX",
+		["TIER {#1}!"] = "PALIER {#1} !",
+		["ANNOUNCEMENT"] = "ANNONCE",
+		["Admin gift: {1}"] = "Cadeau de l'admin : {1}",
+		["Admin gift: {#1} COINS"] = "Cadeau de l'admin : {#1} PIÈCES",
+		["Admin gift: {#1}x {2}"] = "Cadeau de l'admin : {#1}x {2}",
+		["OPEN ALL ({#1})"] = "TOUT OUVRIR ({#1})",
+		["OPEN ALL"] = "TOUT OUVRIR",
+		["OPEN {#1}"] = "OUVRIR {#1}",
+		["X2 LUCK"] = "CHANCE X2",
+		["BEST!"] = "LE MEILLEUR !",
+		["CRATE"] = "CAISSE",
+		["JUMP IN!"] = "REJOINS !",
+		["MAP VOTE"] = "VOTE DE LA MAP",
+		["NEXT MATCH SOON"] = "LE MATCH ARRIVE",
+		["STEP IN TO PLAY!"] = "ENTRE POUR JOUER !",
+		["LIVE"] = "LIVE",
 	},
 	bots = {
 		-- début de partie

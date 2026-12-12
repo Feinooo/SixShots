@@ -696,6 +696,32 @@ return {
 		["ONLY {#1} HOLLYQUILL"] = "HOLLYQUILL 단 {#1}개",
 		["TIER {#1} PREMIUM: {2}"] = "티어 {#1} 프리미엄: {2}",
 		["This crate can only be won"] = "이 상자는 살 수 없어요. 이겨서 얻으세요!",
+		---------------------------------------------------------------------------
+		-- LOBBY v3 (2026-12-12) : bandeau BOTS PAUSED, bouton JOIN MATCH et messages d'entrée, barre du passe en match, annonces et cadeaux d'admin, OPEN ALL, écran d'état du portail PLAY
+		---------------------------------------------------------------------------
+		["BOTS PAUSED"] = "봇 일시정지",
+		["JOIN MATCH"] = "경기 참가",
+		["Jumping into the match!"] = "경기로 뛰어드는 중!",
+		["You're in! Vote for the map!"] = "참가 완료! 맵에 투표하세요!",
+		["You're in! The next match starts soon."] = "참가 완료! 곧 다음 경기가 시작돼요.",
+		["You're in! Finding a match..."] = "참가 완료! 매칭 중...",
+		["MAX TIER"] = "최고 티어",
+		["TIER {#1}!"] = "티어 {#1}!",
+		["ANNOUNCEMENT"] = "공지",
+		["Admin gift: {1}"] = "관리자 선물: {1}",
+		["Admin gift: {#1} COINS"] = "관리자 선물: {#1} 코인",
+		["Admin gift: {#1}x {2}"] = "관리자 선물: {#1}x {2}",
+		["OPEN ALL ({#1})"] = "모두 열기 ({#1})",
+		["OPEN ALL"] = "모두 열기",
+		["OPEN {#1}"] = "{#1}개 열기",
+		["X2 LUCK"] = "행운 2배",
+		["BEST!"] = "최고!",
+		["CRATE"] = "상자",
+		["JUMP IN!"] = "바로 참가!",
+		["MAP VOTE"] = "맵 투표",
+		["NEXT MATCH SOON"] = "곧 다음 경기",
+		["STEP IN TO PLAY!"] = "들어가서 플레이!",
+		["LIVE"] = "라이브",
 	},
 	bots = {
 		-- début de partie

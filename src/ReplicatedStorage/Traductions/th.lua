@@ -696,6 +696,32 @@ return {
 		["ONLY {#1} HOLLYQUILL"] = "มีแค่ {#1} HOLLYQUILL",
 		["TIER {#1} PREMIUM: {2}"] = "ขั้น {#1} พรีเมียม: {2}",
 		["This crate can only be won"] = "กล่องนี้ซื้อไม่ได้ ต้องชนะมาเท่านั้น!",
+		---------------------------------------------------------------------------
+		-- LOBBY v3 (2026-12-12) : bandeau BOTS PAUSED, bouton JOIN MATCH et messages d'entrée, barre du passe en match, annonces et cadeaux d'admin, OPEN ALL, écran d'état du portail PLAY
+		---------------------------------------------------------------------------
+		["BOTS PAUSED"] = "บอทหยุดชั่วคราว",
+		["JOIN MATCH"] = "เข้าแมตช์",
+		["Jumping into the match!"] = "กำลังกระโดดเข้าแมตช์!",
+		["You're in! Vote for the map!"] = "เข้าร่วมแล้ว! โหวตแผนที่เลย!",
+		["You're in! The next match starts soon."] = "เข้าร่วมแล้ว! แมตช์ถัดไปใกล้เริ่มแล้ว",
+		["You're in! Finding a match..."] = "เข้าร่วมแล้ว! กำลังหาแมตช์...",
+		["MAX TIER"] = "ขั้นสูงสุด",
+		["TIER {#1}!"] = "ขั้น {#1}!",
+		["ANNOUNCEMENT"] = "ประกาศ",
+		["Admin gift: {1}"] = "ของขวัญจากแอดมิน: {1}",
+		["Admin gift: {#1} COINS"] = "ของขวัญจากแอดมิน: {#1} เหรียญ",
+		["Admin gift: {#1}x {2}"] = "ของขวัญจากแอดมิน: {#1}x {2}",
+		["OPEN ALL ({#1})"] = "เปิดทั้งหมด ({#1})",
+		["OPEN ALL"] = "เปิดทั้งหมด",
+		["OPEN {#1}"] = "เปิด {#1}",
+		["X2 LUCK"] = "โชค X2",
+		["BEST!"] = "ดีที่สุด!",
+		["CRATE"] = "กล่อง",
+		["JUMP IN!"] = "เข้าเลย!",
+		["MAP VOTE"] = "โหวตแผนที่",
+		["NEXT MATCH SOON"] = "แมตช์ใกล้เริ่ม",
+		["STEP IN TO PLAY!"] = "ก้าวเข้ามาเพื่อเล่น!",
+		["LIVE"] = "สด",
 	},
 	bots = {
 		-- début de partie
