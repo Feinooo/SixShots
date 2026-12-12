@@ -11,8 +11,8 @@
 	    (jour suivant / jour choisi), RP du classé.
 	  - CRATES : donner n'importe quelle caisse (1 ou 5) ; OPEN FREE = ouvrir soi-même n'importe quelle caisse gratuitement
 	    (vrai tirage : l'ouverture complète se joue avec Ouverture.jouer).
-	  - ITEMS : donner / retirer n'importe quel objet du catalogue (skins de Sheriff, couteaux, bundle). HOLLYQUILL = un
-	    vrai exemplaire sur 100 (confirmation) ; WYRMFIRE = « Only from Battle Pass tier 50. Give anyway? ».
+	  - ITEMS : donner / retirer n'importe quel objet du catalogue (skins de Sheriff, couteaux, bundle). HOLLYQUILL = copie admin
+	    HORS des 100 (pas de numéro, confirmation) ; WYRMFIRE = « Only from Battle Pass tier 50. Give anyway? ».
 	  - MATCH : lancer maintenant, finir, map suivante, pause des bots (état PAUSED / ACTIVE, le match en cours
 	    seulement), message à tout le serveur.
 	  - INFO : HOLLYQUILL restants, Noël, MODE_TESTEUR, ouverture du classé, historique des actions (tous les admins).
