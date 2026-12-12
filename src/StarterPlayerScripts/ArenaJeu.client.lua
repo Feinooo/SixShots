@@ -1333,6 +1333,8 @@ gui.IgnoreGuiInset = true
 gui.DisplayOrder = 1
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = joueur:WaitForChild("PlayerGui")
+-- (LOBBY v3) la barre du passe en match (BarrePasse) suit la même mise en page PC / téléphone
+gui:SetAttribute("Tactile", TACTILE)
 
 UI.echelle = Instance.new("UIScale")
 UI.echelle.Parent = gui
