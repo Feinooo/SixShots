@@ -74,7 +74,9 @@ end)
 
 -- charge les menus (ordre : ceux dont les autres ont besoin d'abord) ; un module absent ou en erreur n'empêche
 -- pas les autres de marcher
-local ORDRE = { "Hud", "Inventaire", "Passe", "Caisses", "Ouverture", "Boutique", "Connexion", "Classements", "Classe", "Zones", "Monde" }
+-- (2026-12-12, LOBBY v3) + SonsBoutons (survol / clic de tous les boutons du lobby)
+local ORDRE = { "Hud", "Inventaire", "Passe", "Caisses", "Ouverture", "Boutique", "Connexion", "Classements", "Classe", "Zones", "Monde",
+	"SonsBoutons" }
 for _, nom in ipairs(ORDRE) do
 	local m = script:FindFirstChild(nom)
 	if m and m:IsA("ModuleScript") then

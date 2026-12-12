@@ -755,6 +755,7 @@ function M.ficheAchat(cle)
 	-- boutons
 	local bas = S.cadre(b, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, hB + 8), BackgroundTransparency = 1, ZIndex = 3 })
 	local annuler = boutonDans("Gris", bas, "CANCEL", { Size = UDim2.new(0.4, -6, 1, 0) }, 20)
+	annuler:SetAttribute("SonBouton", "Retour") -- (LOBBY v3) son « retour » (SonsBoutons)
 	local sAchat
 	achat, sAchat = boutonDans("Vert", bas, "LOADING ODDS...", { Position = UDim2.new(0.4, 6, 0, 0), Size = UDim2.new(0.6, -6, 1, 0) }, 22)
 	desactiver(achat, true, "LOADING ODDS...")

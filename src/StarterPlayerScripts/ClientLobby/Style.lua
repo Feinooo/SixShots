@@ -836,8 +836,11 @@ local function volumeEffets()
 	end)
 	return (ok and type(reg) == "table" and tonumber(reg.volEffets)) or 0.8
 end
+S.volumeEffets = volumeEffets
 -- joue un son du lobby ; renvoie le Sound (ou nil)
 function S.son(nom, vitesse, volume)
+	-- (2026-12-12, LOBBY v3) au lobby, le clic des boutons est joué par SonsBoutons (sinon on entendrait deux clics)
+	if nom == "clic" and joueur:GetAttribute("SonsBoutonsLobby") == true and not joueur:GetAttribute("EnArene") then return nil end
 	local id = S.SONS[nom]
 	if not id or id == "" then
 		if nom == "clic" or nom == "achat" then return nil end

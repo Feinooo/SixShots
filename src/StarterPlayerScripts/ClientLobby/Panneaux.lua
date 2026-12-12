@@ -249,6 +249,7 @@ function P.confirmer(titre, texte, libelleOui, surOui)
 		TextWrapped = true, TextColor3 = S.THEME.gris, ZIndex = 82 })
 	local hB = tactile and 56 or 52
 	local non = S.boutonGris(boite, "CANCEL", { Position = UDim2.new(0, 22, 1, -(hB + 18)), Size = UDim2.new(0.5, -28, 0, hB), TextSize = 20, ZIndex = 82 })
+	non:SetAttribute("SonBouton", "Retour") -- (LOBBY v3) son « retour » (SonsBoutons)
 	local oui = S.boutonVert(boite, libelleOui or "YES", { Position = UDim2.new(0.5, 6, 1, -(hB + 18)), Size = UDim2.new(0.5, -28, 0, hB), TextSize = 22, ZIndex = 82 })
 	local fini = false
 	local function fermer()

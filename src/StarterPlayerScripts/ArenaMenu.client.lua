@@ -217,7 +217,10 @@ task.spawn(function()
 	pcall(function() ContentProvider:PreloadAsync({ modeleClic, modeleAchat }) end)
 end)
 
-local function sonClic(vitesse)
+local function sonClic(vitesse, force)
+	-- (2026-12-12, LOBBY v3) au lobby, les boutons de ce menu sonnent par ClientLobby/SonsBoutons (pas de double clic) ;
+	-- force = sons qui ne viennent pas d'un bouton (touche du clavier choisie dans les réglages)
+	if not force and joueur:GetAttribute("SonsBoutonsLobby") == true and not joueur:GetAttribute("EnArene") then return end
 	local vol = (REG.volEffets or 0.8) * 0.2
 	if vol <= 0.005 then return end
 	local s = modeleClic:Clone()
@@ -1633,7 +1636,7 @@ UserInputService.InputBegan:Connect(function(input)
 		local nom
 		if input.UserInputType == Enum.UserInputType.Keyboard then
 			if input.KeyCode == Enum.KeyCode.Escape then
-				sonClic(0.9)
+				sonClic(0.9, true)
 				capture = nil
 				majTouches()
 				return
@@ -1655,7 +1658,7 @@ UserInputService.InputBegan:Connect(function(input)
 		end
 		REG.touches[action] = nom
 		capture = nil
-		sonClic(1.4)
+		sonClic(1.4, true)
 		if echangeAvec then toast("Swapped with " .. echangeAvec, true) end
 		majTouches()
 		changement()

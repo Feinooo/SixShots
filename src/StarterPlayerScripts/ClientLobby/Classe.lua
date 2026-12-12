@@ -582,6 +582,7 @@ local function construireBandeau()
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z_BANDEAU }, 1)
 	B.x = bouton("Gris", b, "X", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -9, 0.5, 0), Size = UDim2.fromOffset(44, 44),
 		TextSize = 20, ZIndex = Z_BANDEAU })
+	B.x:SetAttribute("SonBouton", "Retour") -- (LOBBY v3) son « retour » (SonsBoutons)
 	B.x.Activated:Connect(function()
 		if enFile() then actionFile(true) end
 	end)

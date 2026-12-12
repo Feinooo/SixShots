@@ -384,6 +384,8 @@ function M.init(ctx)
 		if dernier.mode ~= mode then
 			dernier.mode = mode
 			U.jouer.BackgroundColor3 = (mode == "annuler") and T.rouge or (mode == "duel") and T.violet or T.vertHaut
+			-- (LOBBY v3) CANCEL joue le son « retour » (SonsBoutons)
+			U.jouer:SetAttribute("SonBouton", (mode == "annuler") and "Retour" or nil)
 		end
 		ecrire(U.jouer, "jouer", texte)
 	end
