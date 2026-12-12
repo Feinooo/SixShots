@@ -16,6 +16,7 @@
 	- SHERIFF / KNIFE / Sheriff / Knife / SIXSHOOTER : termes du jeu, on peut les garder en anglais.
 	- Les espaces doubles (« {1}  -  {2} ») font partie du texte : les garder. Le moteur ignore les espaces au début
 	  et à la fin d'un texte ou d'un morceau RichText (« PRESS  » = « PRESS »).
+	- (2026-12-12, LOBBY v4) section « LOBBY v4 » en bas : textes ajoutés (portail, ouverture, accroches, TEST TOOLS du panneau admin, vitrine) ; retirés : ancien texte admin jaune, couteaux assortis, caisse STARTER dans les listes de skins.
 ]]
 
 return {
@@ -165,7 +166,7 @@ return {
 	---------------------------------------------------------------------------
 	-- MENU PAUSE (ArenaMenu, en partie)
 	---------------------------------------------------------------------------
-	{ t = "PAUSED", ou = "ArenaMenu:1594 titre du menu pause ; ArenaJeu:66 état des bots dans le texte admin (« F5 BOTS {1} »)", max = 14, note = "344 px, TextSize 28" },
+	{ t = "PAUSED", ou = "ArenaMenu:1594 titre du menu pause ; ClientLobby/Admin:598 état des bots du panneau admin", max = 14, note = "344 px, TextSize 28" },
 	{ t = "RESUME", ou = "ArenaMenu:1597 bouton du menu pause", max = 14 },
 	{ t = "LEAVE MATCH", ou = "ArenaMenu:1603 bouton du menu pause", max = 18 },
 	{ t = "{1}  -  #{2}   {3} K / {4} D", ou = "ArenaMenu:1623 résumé du match dans le menu pause", max = 34, note = "{1} = map, {2} = rang, {3} = kills, {4} = morts ; K / D = abréviations kills / morts" },
@@ -263,16 +264,12 @@ return {
 	---------------------------------------------------------------------------
 	-- ADMIN / MANNEQUINS (visible seulement par les admins)
 	---------------------------------------------------------------------------
-	{ t = "ADMIN - GOD MODE ON", ou = "ArenaJeu:65 texte admin en haut à gauche (1re ligne)", max = 34, note = "admin ; état du bouton GOD MODE du panneau admin" },
-	{ t = "ADMIN - GOD MODE OFF", ou = "ArenaJeu:65 texte admin en haut à gauche (1re ligne)", max = 34, note = "admin ; état du bouton GOD MODE du panneau admin" },
-	{ t = "F3 DUMMY  -  SHIFT+F3 SHIELDED DUMMY  -  F4 REMOVE DUMMIES  -  F5 BOTS {1}", ou = "ArenaJeu:66 texte admin (2e ligne)", max = 90, note = "admin ; {1} = PAUSED ou ACTIVE (traduisibles) ; F3, SHIFT, F4, F5 = touches" },
-	{ t = "F6 BULLET DEBUG {1}  -  F8 SLOW BULLETS {2}", ou = "ArenaJeu:67-68 texte admin (3e ligne)", max = 56, note = "admin ; {1}, {2} = ON ou OFF (traduisibles)" },
-	{ t = "ACTIVE", ou = "ArenaJeu:66 texte admin (bots actifs)", max = 10, note = "admin" },
-	{ t = "ON", ou = "ArenaJeu:67-68 texte admin", max = 6, note = "admin ; activé" },
-	{ t = "OFF", ou = "ArenaJeu:67-68 texte admin", max = 6, note = "admin ; désactivé" },
-	{ t = "Dummy", ou = "ArenaServer:5214 nom du mannequin d'entraînement -> ArenaServer:3519 nom au-dessus de sa tête ; fil des kills / « Eliminated {1} »", max = 12, note = "admin (mannequin F3)" },
-	{ t = "Shielded Dummy", ou = "ArenaServer:5214 nom du mannequin protégé -> ArenaServer:3519 nom au-dessus de sa tête ; fil des kills", max = 22, note = "admin (mannequin Maj+F3)" },
-	{ t = "DUMMY", ou = "ArenaServer:5200 (nom du modèle) -> ArenaJeu:5485 nom du joueur regardé en spectateur", max = 12, note = "admin" },
+	{ t = "ACTIVE", ou = "ClientLobby/Admin:598 état des bots du panneau admin (bots actifs)", max = 10, note = "admin" },
+	{ t = "ON", ou = "ClientLobby/Admin:436,544,548,564 valeurs du panneau admin ; sert aussi de {1} dans « BULLET DEBUG: {1} », « SLOW BULLETS: {1} » et « DEBUG {1}  -  SLOW {2} »", max = 6, note = "admin ; activé" },
+	{ t = "OFF", ou = "ClientLobby/Admin:436,544,548,564 valeurs du panneau admin ; sert aussi de {1} dans « BULLET DEBUG: {1} », « SLOW BULLETS: {1} » et « DEBUG {1}  -  SLOW {2} »", max = 6, note = "admin ; désactivé" },
+	{ t = "Dummy", ou = "ArenaServer:5214 nom du mannequin d'entraînement -> ArenaServer:3519 nom au-dessus de sa tête ; fil des kills / « Eliminated {1} »", max = 12, note = "admin (bouton DUMMY du panneau admin, ancienne touche F3)" },
+	{ t = "Shielded Dummy", ou = "ArenaServer:5214 nom du mannequin protégé -> ArenaServer:3519 nom au-dessus de sa tête ; fil des kills", max = 22, note = "admin (bouton SHIELDED DUMMY du panneau admin, ancienne touche Maj+F3)" },
+	{ t = "DUMMY", ou = "ArenaServer:5200 (nom du modèle) -> ArenaJeu:5485 nom du joueur regardé en spectateur ; ClientLobby/Admin:995 bouton de TEST TOOLS", max = 12, note = "admin" },
 
 	---------------------------------------------------------------------------
 	-- LOBBY (EN COURS) : HUD du lobby (ClientLobby/Hud)
@@ -364,10 +361,7 @@ return {
 	{ t = "BOUNTY CRATE", ou = "LobbyCommun:215 nom de caisse (lobby en cours)", max = 18, note = "nom de caisse : traduire CRATE, BOUNTY (prime) peut rester" },
 	{ t = "LEGEND VAULT", ou = "LobbyCommun:220 nom de caisse (lobby en cours)", max = 18, note = "nom de caisse (coffre-fort légendaire)" },
 	{ t = "CHRISTMAS CRATE", ou = "LobbyCommun:225 nom de caisse de Noël (lobby en cours)", max = 20 },
-	{ t = "A great first crate", ou = "LobbyCommun:208 accroche de la STARTER CRATE (lobby en cours)", max = 28 },
-	{ t = "Rare and Epic skins", ou = "LobbyCommun:212 accroche de l'OUTLAW CRATE (lobby en cours)", max = 28, note = "Rare / Epic = raretés" },
 	{ t = "Chance of a Mythic", ou = "LobbyCommun:216 accroche de la BOUNTY CRATE (lobby en cours)", max = 26, note = "Mythic = rareté" },
-	{ t = "Epic or better, every time", ou = "LobbyCommun:221 accroche du LEGEND VAULT (lobby en cours)", max = 36 },
 	{ t = "Only 100 HOLLYQUILL in the whole game", ou = "LobbyCommun:226 accroche de la CHRISTMAS CRATE (lobby en cours)", max = 48, note = "HOLLYQUILL = nom de skin, à garder" },
 	{ t = "Pocket of Coins", ou = "LobbyCommun:343 produit Robux (affichage dans la SHOP pas encore écrit) (lobby en cours)", max = 22 },
 	{ t = "Bag of Coins", ou = "LobbyCommun:344 produit Robux (lobby en cours)", max = 22 },
@@ -450,19 +444,10 @@ return {
 	---------------------------------------------------------------------------
 	{ t = "Everyone has it", ou = "ClientLobby/Inventaire:167,175 « où l'avoir » d'un skin de départ", max = 22, note = "carte : 136 px, TextScaled (max 12)" },
 	{ t = "Comes with the {1} Sheriff. {2}", ou = "ClientLobby/Inventaire:172 « où l'avoir » du couteau assorti d'un Sheriff (onglet KNIFE)", max = 64, note = "{1} = nom du skin (reste tel quel), {2} = une autre phrase « où l'avoir » de cette section (traduite si c'est une entrée exacte : Everyone has it, Christmas Crate, Starter Crate, Outlaw Crate...)" },
-	{ t = "Comes with the {1} Sheriff. Battle Pass tier {#2}", ou = "ClientLobby/Inventaire:172+181 couteau assorti d'un Sheriff de la piste gratuite du passe (Sunset)", max = 64, note = "{1} = nom du skin, {#2} = palier (NOMBRE seulement). Entrée à part car « Battle Pass tier 20 » est un modèle : il ne serait pas traduit dans le {2} de l'entrée précédente" },
-	{ t = "Comes with the {1} Sheriff. Battle Pass tier {#2} (Premium)", ou = "ClientLobby/Inventaire:172+181 couteau assorti d'un Sheriff de la piste Premium (Sakura, Jade, Damascus, Obsidian Ember)", max = 72, note = "{1} = nom du skin, {#2} = palier (NOMBRE seulement) ; Premium = la piste Premium du passe" },
 	{ t = "Battle Pass tier {#1}", ou = "ClientLobby/Inventaire:181 « où l'avoir » d'un skin de la piste gratuite du passe", max = 28, note = "{#1} = palier (NOMBRE seulement)" },
 	{ t = "Battle Pass tier {#1} (Premium)", ou = "ClientLobby/Inventaire:181 « où l'avoir » d'un skin de la piste Premium du passe", max = 38, note = "{#1} = palier (NOMBRE seulement)" },
-	{ t = "Starter Crate, Outlaw Crate", ou = "ClientLobby/Inventaire:188-197 « où l'avoir » : liste des caisses qui contiennent le skin", max = 34, note = "noms de caisses : même traduction que « Starter Crate », « Outlaw Crate »... (catalogue plus haut) ; garder les virgules" },
-	{ t = "Starter Crate, Outlaw Crate, Bounty Crate", ou = "ClientLobby/Inventaire:188-197 liste des caisses qui contiennent le skin", max = 50, note = "carte 136 px TextScaled : peut devenir petit" },
-	{ t = "Starter Crate, Outlaw Crate, Bounty Crate, Legend Vault", ou = "ClientLobby/Inventaire:188-197 liste des caisses qui contiennent le skin (Gold, Cyber, Toxic, Royal)", max = 64, note = "carte 136 px TextScaled : peut devenir petit" },
 	{ t = "Outlaw Crate, Bounty Crate, Legend Vault", ou = "ClientLobby/Inventaire:188-197 liste des caisses qui contiennent le skin", max = 50 },
 	{ t = "Bounty Crate, Legend Vault", ou = "ClientLobby/Inventaire:188-197 liste des caisses qui contiennent le skin", max = 34 },
-	{ t = "Starter Crate or the Skin Shop", ou = "ClientLobby/Inventaire:193 « où l'avoir » dans les pays où les caisses payantes sont interdites", max = 40, note = "Skin Shop = l'onglet SKIN SHOP de la boutique" },
-	{ t = "Starter Crate, Outlaw Crate or the Skin Shop", ou = "ClientLobby/Inventaire:193 idem (pays où les caisses payantes sont interdites)", max = 56 },
-	{ t = "Starter Crate, Outlaw Crate, Bounty Crate or the Skin Shop", ou = "ClientLobby/Inventaire:193 idem (pays où les caisses payantes sont interdites)", max = 72 },
-	{ t = "Starter Crate, Outlaw Crate, Bounty Crate, Legend Vault or the Skin Shop", ou = "ClientLobby/Inventaire:193 idem (pays où les caisses payantes sont interdites)", max = 86 },
 	{ t = "Outlaw Crate, Bounty Crate, Legend Vault or the Skin Shop", ou = "ClientLobby/Inventaire:193 idem (pays où les caisses payantes sont interdites)", max = 72 },
 	{ t = "Bounty Crate, Legend Vault or the Skin Shop", ou = "ClientLobby/Inventaire:193 idem (pays où les caisses payantes sont interdites)", max = 56 },
 	{ t = "Christmas Crate or the Skin Shop", ou = "ClientLobby/Inventaire:202 skin de Noël, pays où les caisses payantes sont interdites", max = 42 },
@@ -472,10 +457,8 @@ return {
 	{ t = "OPEN SKIN SHOP", ou = "ClientLobby/Inventaire:193,202 bouton de la grande vue (pays où les caisses payantes sont interdites)", max = 18 },
 	{ t = "SEE CRATES", ou = "ClientLobby/Inventaire:195,204,619 bouton de la grande vue et de l'onglet CRATES vide", max = 14 },
 	{ t = "GO TO SHOP", ou = "ClientLobby/Inventaire:207 bouton de la grande vue (couteau du Starter Pack)", max = 14 },
-	{ t = "MATCHING KNIFE", ou = "ClientLobby/Inventaire:217 type d'arme sous le nom (couteau d'un Sheriff)", max = 18, note = "TextSize 13, la ligne s'agrandit" },
 	{ t = "KNIFE SKIN", ou = "ClientLobby/Inventaire:218 type d'arme sous le nom", max = 14, note = "TextSize 13" },
 	{ t = "SHERIFF + KNIFE BUNDLE", ou = "ClientLobby/Inventaire:220 type d'arme sous le nom (bundle)", max = 26, note = "TextSize 13" },
-	{ t = "SHERIFF + MATCHING KNIFE", ou = "ClientLobby/Inventaire:221 type d'arme sous le nom (Sheriff qui a son couteau)", max = 28, note = "TextSize 13" },
 	{ t = "SHERIFF SKIN", ou = "ClientLobby/Inventaire:222 type d'arme sous le nom", max = 16, note = "TextSize 13" },
 	{ t = "IN YOUR LOADOUT", ou = "ClientLobby/Inventaire:339 ligne d'info d'une carte (skin équipé)", max = 20, note = "136 px, TextScaled (max 12)" },
 	{ t = "OWNED", ou = "ClientLobby/Inventaire:341 ligne d'info d'une carte ; ClientLobby/Boutique:849,874,1059 bouton d'un achat déjà fait", max = 10, note = "possédé ; 136 px TextScaled (max 12)" },
@@ -487,7 +470,6 @@ return {
 	{ t = "You own it. Tap EQUIP to use it in your next match!", ou = "ClientLobby/Inventaire:517 texte d'info de la grande vue (skin possédé)", max = 66, riche = true, note = "EQUIP = le bouton : même traduction que « EQUIP »" },
 	{ t = "Tester mode: you can use everything.", ou = "ClientLobby/Inventaire:519 texte d'info de la grande vue (mode testeur)", max = 46, riche = true },
 	{ t = "HOW TO GET:", ou = "ClientLobby/Inventaire:522 morceau RichText (en jaune) avant la phrase « où l'avoir » dans la grande vue", max = 16, riche = true, note = "le moteur traduit ce morceau et la phrase qui suit séparément (phrases « où l'avoir » de cette section)" },
-	{ t = "Its matching knife is in the KNIFE tab.", ou = "ClientLobby/Inventaire:525 2e ligne du texte d'info (Sheriff qui a son couteau)", max = 50, riche = true, note = "KNIFE = l'onglet : même traduction que « KNIFE »" },
 	{ t = "EQUIPPED: {1}", ou = "ClientLobby/Inventaire:438 message rapide après avoir équipé un skin", max = 30, note = "{1} = nom du skin en majuscules (reste tel quel)" },
 	{ t = "x{#1}", ou = "ClientLobby/Inventaire:578 et ClientLobby/Caisses:412 badge du nombre de caisses possédées", max = 5, note = "{#1} = nombre (NOMBRE seulement) ; badge 54 x 30 px, TextSize 19 ; en général on garde « x{#1} »" },
 	{ t = "OPEN", ou = "ClientLobby/Inventaire:585 bouton d'une caisse ; ClientLobby/Caisses:590,698 et ClientLobby/Ouverture:697 bouton OUI des confirmations", max = 10, note = "ouvrir (une caisse)" },
@@ -537,7 +519,6 @@ return {
 	-- LOBBY v2 : OUVERTURE D'UNE CAISSE (ClientLobby/Ouverture, plein écran) + annonce à tout le serveur
 	---------------------------------------------------------------------------
 	{ t = "SHERIFF + KNIFE", ou = "ClientLobby/Ouverture:563 type de l'objet gagné (bundle)", max = 20, note = "TextSize 18 ; SHERIFF / KNIFE peuvent rester en anglais" },
-	{ t = "+ MATCHING KNIFE", ou = "ClientLobby/Ouverture:514 sous l'aperçu du couteau assorti", max = 20, note = "TextScaled (max 14)" },
 	{ t = "TAP TO SKIP", ou = "ClientLobby/Ouverture:605 aide en bas de l'écran (téléphone)", max = 18, note = "TextSize 15" },
 	{ t = "CLICK TO SKIP", ou = "ClientLobby/Ouverture:605 aide en bas de l'écran (souris)", max = 18, note = "TextSize 15" },
 	{ t = "OPEN ANOTHER  -  FREE ({#1})", ou = "ClientLobby/Ouverture:642 bouton pour rouvrir la même caisse (on en a encore)", max = 32, note = "{#1} = caisses restantes (NOMBRE seulement)" },
@@ -601,7 +582,6 @@ return {
 	{ t = "+10 TIERS", ou = "ClientLobby/Boutique:711 titre d'une offre du passe", max = 12 },
 	{ t = "Jump 10 tiers right away!", ou = "ClientLobby/Boutique:711 texte de l'offre +10 TIERS", max = 32 },
 	{ t = "{1}  -  a reward on every tier!", ou = "ClientLobby/Boutique:725 sous-titre de l'onglet PASS", max = 44, note = "{1} = SEASON 1 (traduit, entrée exacte)" },
-	{ t = "+ {#1} knives and {#2} coins!", ou = "ClientLobby/Boutique:752 carte PREMIUM PASS, sous les skins", max = 36, note = "{#1} = nombre de couteaux, {#2} = pièces (NOMBRES)" },
 	{ t = "PREMIUM ACTIVE", ou = "ClientLobby/Boutique:756 bouton de la carte PREMIUM PASS (déjà acheté)", max = 18 },
 	{ t = "GET PREMIUM  R$ {#1}", ou = "ClientLobby/Boutique:758 bouton d'achat de la carte PREMIUM PASS", max = 24, note = "R$ = Robux, {#1} = prix" },
 	{ t = "You reached the MAX TIER. Well done!", ou = "ClientLobby/Boutique:801 onglet PASS (palier 50 atteint)", max = 44 },
@@ -641,7 +621,6 @@ return {
 	{ t = "Nothing to claim right now. Play to reach the next tier!", ou = "ClientLobby/Passe:618 message rapide", max = 64 },
 	{ t = "REWARDS CLAIMED!", ou = "ClientLobby/Passe:629 titre de l'écran des gains (CLAIM ALL)", max = 20 },
 	{ t = "FREE", ou = "ClientLobby/Passe:705 étiquette de la piste gratuite", max = 8, note = "gratuit ; étiquette 84 px" },
-	{ t = "Unlock {1}, {#2} knives and {#3} coins!", ou = "ClientLobby/Passe:755 texte de la bannière PREMIUM PASS", max = 80, riche = true, note = "{1} = liste de noms de skins séparés par des virgules (reste telle quelle), {#2} = couteaux, {#3} = pièces (NOMBRES) ; label RichText" },
 	{ t = '<font color="#FFE27A">{#1} Premium rewards are waiting for you!</font>', ou = "ClientLobby/Passe:757 1re ligne (en jaune) de la bannière PREMIUM PASS", max = 46, riche = true, note = "{#1} = nombre de récompenses (NOMBRE) ; garder les balises telles quelles (cette ligne est traduite en entier, balises comprises)" },
 	{ t = '<font color="#FFE27A">1 Premium reward is waiting for you!</font>', ou = "ClientLobby/Passe:757 même ligne, une seule récompense", max = 44, riche = true, note = "garder les balises telles quelles" },
 	{ t = "GET PREMIUM", ou = "ClientLobby/Passe:762 1re ligne du bouton d'achat (2e ligne : prix « R$ 499 », pas traduite)", max = 14 },
@@ -789,4 +768,72 @@ return {
 	{ t = "NEXT MATCH SOON", ou = "ClientLobby/Zones:714 écran 3D du portail PLAY, titre sur l'écran de fin de match", max = 20, note = "titre de l'écran 3D ; même vocabulaire que « Next match starts soon... »" },
 	{ t = "STEP IN TO PLAY!", ou = "ClientLobby/Zones:709,712,715,717 écran 3D du portail PLAY, ligne du bas quand on n'est pas inscrit", max = 24, note = "« step in » = entrer dans le rond / le portail PLAY du lobby ; une ligne, TextScaled" },
 	{ t = "LIVE", ou = "ClientLobby/Zones:657 pastille rouge clignotante de l'écran 3D du portail PLAY (match en cours)", max = 7, note = "pastille minuscule (environ 40 px de large) : très court ; « LIVE » tel quel est accepté quand la langue l'emploie" },
+	---------------------------------------------------------------------------
+	-- LOBBY v4 (2026-12-12) : portail PLAY fermé hors match, PREVIEW, ouverture des caisses, accroches du ménage, outils de test du panneau admin, vitrine des armes
+	---------------------------------------------------------------------------
+	-- portail PLAY fermé hors match (Hud, Zones : messages rapides et écran 3D du portail)
+	{ t = "The portal opens when a match starts. Press PLAY!", ou = "ClientLobby/Hud:358 ; ClientLobby/Zones:1098 message rapide quand on marche dans le portail PLAY fermé (aucune partie lancée) sans avoir cliqué sur PLAY", max = 72, note = "toast (jusqu'à 820 px, TextSize 20, une ligne) ; PLAY = le bouton : même traduction que « PLAY » ; portal = le portail du lobby (même mot dans les 3 messages)" },
+	{ t = "Vote for the map! The portal opens when the match starts.", ou = "ClientLobby/Hud:356 message rapide quand on marche dans le portail fermé, déjà inscrit, pendant le vote de la map", max = 72, note = "toast (une ligne, 820 px, TextSize 20) ; même début que « Vote for the map! » ; portal = même mot que dans « The portal opens when a match starts. Press PLAY! »" },
+	{ t = "You're in! The portal opens when the match starts.", ou = "ClientLobby/Hud:356 message rapide quand on marche dans le portail fermé, déjà inscrit (pas pendant le vote)", max = 72, note = "toast (820 px) ; même début que « You're in! Vote for the map! » ; portal = même mot que ci-dessus" },
+	{ t = "PRESS PLAY TO JOIN!", ou = "ClientLobby/Zones:1229,1232 écran 3D du portail PLAY, ligne du bas pendant le vote ou en fin de match quand on n'est pas inscrit", max = 28, note = "écran 3D (TextScaled, une ligne) ; PLAY = le bouton : même traduction que « PLAY » ; même idée que « Press PLAY to jump in. »" },
+	{ t = "CLOSED", ou = "ClientLobby/Zones:1172 pastille grise avec un cadenas sur l'écran 3D du portail PLAY (aucune partie lancée)", max = 12, note = "pastille petite (TextScaled) : un seul mot court ; même sens que « LOCKED » mais pour le portail" },
+	{ t = "PRESS PLAY!", ou = "ClientLobby/Zones:1218,1235 écran 3D du portail PLAY, grand titre quand aucune partie n'est lancée et qu'on n'est pas inscrit", max = 22, note = "écran 3D (TextScaled) ; PLAY = le bouton : même traduction que « PLAY »" },
+	{ t = "GET READY!", ou = "ClientLobby/Zones:1235 écran 3D du portail PLAY, grand titre quand on est inscrit et qu'aucune partie n'est lancée", max = 18, note = "écran 3D (TextScaled) ; impératif court" },
+	{ t = "OPENS WHEN A MATCH STARTS", ou = "ClientLobby/Zones:1236 écran 3D du portail PLAY, ligne du bas quand aucune partie n'est lancée et qu'on n'est pas inscrit", max = 30, note = "écran 3D (TextScaled, une ligne) ; match = même mot que dans « Match live on {1} »" },
+	-- bouton / pastille PREVIEW (Boutique, Passe, Inventaire)
+	{ t = "PREVIEW", ou = "ClientLobby/Boutique:935 pastille sur le WYRMFIRE (carte PREMIUM PASS) ; ClientLobby/Passe:721 pastille sur le WYRMFIRE (carte OBJECTIF) ; ClientLobby/Inventaire:634 bouton de la grande vue (136 à 150 px, TextSize 19) ; ClientLobby/Vitrine:1036 titre", max = 14, note = "1 mot : ouvre la vitrine de l'arme (la voir en grand, ses animations) ; pastilles / bouton étroits" },
+	-- menu des caisses et ouverture (Caisses, Ouverture : lots, VIEW, TOTAL, TOP PRIZE...)
+	{ t = "VIEW", ou = "ClientLobby/Caisses:603 pastille (52 x 24 px, TextSize 13) sur une ligne de skin des chances ; ClientLobby/Caisses:1170 pastille (44 x 20 px, TextSize 12) du TOP PRIZE ; ClientLobby/Ouverture:1783 bouton doré (130 px, TextSize 22) de l'écran de révélation", max = 7, note = "PASTILLES MINUSCULES : 4 à 6 caractères au plus (ClientTraduction rétrécit sinon) ; voir le skin en grand" },
+	{ t = "OPEN IT", ou = "ClientLobby/Ouverture:1651 bouton vert (190 px, TextSize 24) de l'écran d'un lot « caisse gagnée » : ouvre cette caisse tout de suite", max = 14, note = "« it » = la caisse qu'on vient de gagner ; même verbe que « OPEN » ; bouton court" },
+	{ t = "Added to your coins!", ou = "ClientLobby/Ouverture:1832,2945 pastille sous un lot de pièces (révélation et récapitulatif OPEN ALL)", max = 32, note = "pastille orange, TextSize 22 (largeur automatique) ; coins = même mot que « {1} COINS »" },
+	{ t = "Battle Pass XP!", ou = "ClientLobby/Ouverture:1836,2946 pastille sous un lot d'XP (révélation et récapitulatif OPEN ALL)", max = 26, note = "pastille bleue, TextSize 22 ; BATTLE PASS = même traduction que « BATTLE PASS » ; XP = points d'expérience (comme dans « +{1} XP »)" },
+	{ t = "Added to your crates!", ou = "ClientLobby/Ouverture:1841,2947 pastille verte sous un lot « caisse » (révélation et récapitulatif OPEN ALL)", max = 32, note = "pastille, TextSize 22 ; crates = même mot que dans « CRATES »" },
+	{ t = "TOP PRIZE", ou = "ClientLobby/Caisses:1165 petite étiquette grise devant le nom du plus beau lot d'une caisse (menu des caisses)", max = 14, note = "étiquette TextSize 12, largeur automatique ; « le gros lot »" },
+	{ t = "TOTAL", ou = "ClientLobby/Caisses:630 dernière ligne de la liste des chances (à gauche ; à droite : 100%)", max = 8, note = "un mot ; le total des chances (100%)" },
+	{ t = "Battle Pass XP", ou = "ClientLobby/Caisses:581 petite ligne sous le nom d'un lot d'XP dans la liste des chances", max = 26, note = "TextSize 12, une ligne, coupé au bout ; même traduction que « Battle Pass XP! » sans le point d'exclamation" },
+	{ t = "A free crate to open", ou = "ClientLobby/Caisses:583 petite ligne sous le nom d'un lot « caisse » dans la liste des chances", max = 30, note = "TextSize 12, une ligne, coupé au bout ; crate = même mot que dans « CRATES »" },
+	{ t = "Tap a skin to see it up close.", ou = "ClientLobby/Caisses:697 ligne d'aide en haut de la liste des chances (téléphone / tactile)", max = 56, note = "TextSize 13, une ligne ; skin = même mot que dans les autres textes (« Select a skin... ») ; « it » = le skin ; au toucher" },
+	{ t = "Click a skin to see it up close.", ou = "ClientLobby/Caisses:697 ligne d'aide en haut de la liste des chances (PC / souris)", max = 56, note = "TextSize 13, une ligne ; même sens que « Tap a skin to see it up close. » mais avec la souris" },
+	{ t = "Win it in the Battle Pass and Daily Rewards!", ou = "ClientLobby/Caisses:914 ligne sous les boutons du menu des caisses quand la caisse n'a pas de prix (la STARTER CRATE, jamais vendue)", max = 58, note = "une ligne (même label que « Win it on day 10 of Daily Rewards! ») ; « it » = la caisse ; BATTLE PASS et DAILY REWARDS = mêmes traductions que « BATTLE PASS » et « DAILY REWARDS »" },
+	-- accroches des caisses (LobbyCommun) et texte du panneau admin (Admin)
+	{ t = "Coins, XP and crates", ou = "LobbyCommun:172 accroche de la STARTER CRATE (menu des caisses, jour 3 des cadeaux, inventaire, Boutique : « {1}. Here is the chance of each item: »)", max = 28, note = "accroche courte, une ligne ; coins / XP / crates = mêmes mots que dans les autres textes" },
+	{ t = "Chance of GAIA", ou = "LobbyCommun:175 accroche de l'OUTLAW CRATE (même endroits)", max = 26, note = "GAIA = nom de skin : NE PAS TRADUIRE ; même tournure que « Chance of a Mythic »" },
+	{ t = "Best Mythic odds", ou = "LobbyCommun:182 accroche du LEGEND VAULT (même endroits)", max = 34, note = "même mot pour « Mythic » que dans « Chance of a Mythic » ; odds = les chances" },
+	{ t = "Only won, never sold.", ou = "ClientLobby/Admin:871 panneau admin, page des caisses : ligne sous le nom d'une caisse qui n'a pas de prix (la STARTER ; la CHRISTMAS CRATE X2 : texte plus long, non traduit)", max = 36, note = "panneau admin seulement (le texte est collé à d'autres morceaux pour la X2 : alors il reste en anglais)" },
+	-- panneau admin, rubrique TEST TOOLS (Admin : remplace les touches F3 à F8 de l'ancien texte jaune)
+	{ t = "TEST TOOLS", ou = "ClientLobby/Admin:980 titre de la rubrique (page MATCH du panneau admin)", max = 24, note = "admin ; titre 21 px, 55 % de la rubrique, coupé au bout" },
+	{ t = "DEBUG {1}  -  SLOW {2}", ou = "ClientLobby/Admin:620 valeur à droite du titre de la rubrique TEST TOOLS (« DEBUG OFF  -  SLOW ON ») ; reprend BULLET DEBUG et SLOW BULLETS", max = 36, note = "admin ; {1}, {2} = ON ou OFF (traduits : entrées « ON » / « OFF ») ; 45 % de la rubrique, TextSize 18, coupé au bout ; garder les deux espaces autour du tiret ; DEBUG / SLOW = mots courts des boutons BULLET DEBUG / SLOW BULLETS" },
+	{ t = "SHIELDED DUMMY", ou = "ClientLobby/Admin:996 bouton de TEST TOOLS ; ServerScriptService/ArenaServer:5227 nom affiché du mannequin protégé", max = 22, note = "admin ; même traduction que « Shielded Dummy » (anciennement F3 SHIFT), en majuscules" },
+	{ t = "REMOVE DUMMIES", ou = "ClientLobby/Admin:997 bouton de TEST TOOLS (retire tous les mannequins)", max = 22, note = "admin ; même vocabulaire que « DUMMY » / « Dummy »" },
+	{ t = "BULLET DEBUG: {1}", ou = "ClientLobby/Admin:621,1000 bouton de TEST TOOLS (« BULLET DEBUG: ON » / « BULLET DEBUG: OFF ») : dessine les trajectoires des balles", max = 28, note = "admin ; {1} = ON ou OFF (traduits) ; même vocabulaire que l'ancien « F6 BULLET DEBUG {1} »" },
+	{ t = "SLOW BULLETS: {1}", ou = "ClientLobby/Admin:622,1004 bouton de TEST TOOLS (« SLOW BULLETS: ON » / « SLOW BULLETS: OFF ») : les balles volent 10 fois plus lentement", max = 28, note = "admin ; {1} = ON ou OFF (traduits) ; même vocabulaire que l'ancien « F8 SLOW BULLETS {2} »" },
+	{ t = "Dummy placed where you aim", ou = "ClientLobby/Admin:992 ligne d'état du panneau admin après le bouton DUMMY", max = 44, note = "admin ; ligne d'état en bas du panneau" },
+	{ t = "Shielded dummy placed where you aim", ou = "ClientLobby/Admin:992 ligne d'état du panneau admin après le bouton SHIELDED DUMMY", max = 52, note = "admin ; ligne d'état en bas du panneau" },
+	{ t = "Dummies removed", ou = "ClientLobby/Admin:998 ligne d'état du panneau admin après REMOVE DUMMIES", max = 24, note = "admin" },
+	{ t = "Bullet debug switched", ou = "ClientLobby/Admin:1001 ligne d'état du panneau admin après le bouton BULLET DEBUG", max = 30, note = "admin ; « switched » = activé ou coupé (on change l'état)" },
+	{ t = "Slow bullets switched", ou = "ClientLobby/Admin:1005 ligne d'état du panneau admin après le bouton SLOW BULLETS", max = 30, note = "admin" },
+	{ t = "Not connected to the server", ou = "ClientLobby/Admin:957,984 ligne d'état du panneau admin quand la commande n'arrive pas au serveur (GOD MODE et TEST TOOLS)", max = 34, note = "admin ; server = même mot que dans « TOP 100  -  ALL SERVERS »" },
+	{ t = "DUMMY: a standing dummy where you aim (in a match only; SHIELDED = can't be hurt, to look at it). BULLET DEBUG: draws the bullet paths (client and server). SLOW BULLETS: bullets fly 10x slower, for everyone.", ou = "ClientLobby/Admin:1008 note sous les boutons de la rubrique TEST TOOLS", max = 300, note = "admin ; texte long, plusieurs lignes dans le panneau (TextWrapped) ; DUMMY / SHIELDED / BULLET DEBUG / SLOW BULLETS = les mêmes mots que les boutons (traduits plus haut) ; garder les 3 définitions, le 10x" },
+	-- vitrine des armes (Vitrine.lua et Inventaire.lua : boutons d'aperçu, aide, « où l'avoir », messages d'erreur en MAJUSCULES)
+	{ t = "BACK", ou = "ClientLobby/Vitrine:1303 bouton gris en haut à gauche de la vitrine (112 à 120 px, TextSize 22)", max = 10, note = "1 mot : revient au menu ; pas la clé « BACK TO LOBBY »" },
+	{ t = "PULL OUT", ou = "ClientLobby/Vitrine:943 bouton d'aperçu (150 px, TextScaled) : l'animation de sortie de l'arme de l'étui (remplace « DRAW », qui est déjà « match nul »)", max = 12, note = "1-2 mots : sortir l'arme (dégainer) ; ne pas confondre avec « DRAW » = égalité" },
+	{ t = "INSPECT", ou = "ClientLobby/Vitrine:943 bouton d'aperçu (150 px, TextScaled) : l'animation d'inspection de l'arme", max = 14, note = "même mot que la touche « Inspect » / « Inspect weapon » (réglages), en majuscules" },
+	{ t = "SHOOT", ou = "ClientLobby/Vitrine:943 bouton d'aperçu (150 px, TextScaled) : l'animation de tir du Sheriff", max = 12, note = "même mot que la touche « Shoot » (réglages), en majuscules" },
+	{ t = "RELOAD", ou = "ClientLobby/Vitrine:943 bouton d'aperçu (150 px, TextScaled) : l'animation de recharge du Sheriff", max = 18, note = "même mot que la touche « Reload » (réglages), en majuscules" },
+	{ t = "STRIKE", ou = "ClientLobby/Vitrine:943 bouton d'aperçu (150 px, TextScaled) : le coup de couteau", max = 10, note = "1 mot : un coup (de couteau)" },
+	{ t = "IDLE", ou = "ClientLobby/Vitrine:944 bouton d'aperçu (150 px, TextScaled) : la 1re animation d'attente (l'arme au repos)", max = 12, note = "1 mot : l'arme au repos, en attente" },
+	{ t = "IDLE 2", ou = "ClientLobby/Vitrine:944 bouton d'aperçu (150 px, TextScaled) : la 2e animation d'attente", max = 14, note = "même mot que « IDLE », suivi de 2" },
+	{ t = "FINISHER", ou = "ClientLobby/Vitrine:944 bouton doré d'aperçu (150 px, TextScaled) : le finisher du skin (le coup spécial qui élimine)", max = 14, note = "terme du jeu : gardé tel quel dans les langues à alphabet latin" },
+	{ t = "FINISHER 5+", ou = "ClientLobby/Vitrine:944 bouton doré d'aperçu (150 px, TextScaled) : le finisher spécial des séries de 5 kills ou plus (skins qui en ont un)", max = 16, note = "même mot que « FINISHER », puis 5+ (5 kills ou plus)" },
+	{ t = "KILL STREAK", ou = "ClientLobby/Vitrine:1075 titre doré au-dessus des boutons 1 à 5 (TextSize 18) ; ClientLobby/Vitrine:1000 texte « en cours » pendant l'aperçu d'une série (à côté du numéro)", max = 24, note = "même vocabulaire que « BEST KILL STREAK » / « STREAK » ; le numéro 1 à 5 est écrit à part" },
+	{ t = "GET IT", ou = "ClientLobby/Vitrine:1155 gros bouton bleu en bas à droite quand on n'a pas le skin mais qu'on peut aller l'obtenir (240 px)", max = 14, note = "1-2 mots : mène à la caisse / au passe / à la boutique ; même verbe que « HOW TO GET: »" },
+	{ t = "PREVIEWS UNAVAILABLE", ou = "ClientLobby/Vitrine:1044 sous le titre PREVIEW quand les animations du jeu ne sont pas chargées (336 px, 2 lignes, TextSize 16)", max = 44, note = "PREVIEW = même traduction que « PREVIEW »" },
+	{ t = "DRAG TO ROTATE  -  PINCH TO ZOOM", ou = "ClientLobby/Vitrine:1349 ligne d'aide en bas de la vitrine (téléphone / tactile ; 520 px, TextSize 15)", max = 64, note = "une ligne ; garder les deux espaces autour du tiret ; pinch = pincer avec deux doigts" },
+	{ t = "DRAG TO ROTATE  -  SCROLL TO ZOOM", ou = "ClientLobby/Vitrine:1349 ligne d'aide en bas de la vitrine (PC / souris ; 520 px, TextSize 15)", max = 64, note = "une ligne ; même début que « DRAG TO ROTATE  -  PINCH TO ZOOM » ; scroll = molette" },
+	{ t = "Battle Pass", ou = "ClientLobby/Inventaire:368 et ClientLobby/Vitrine:176 « où l'avoir » d'un skin du passe sans palier connu (HOW TO GET: ... ; aussi collé après « Comes with the {1} Sheriff. »)", max = 24, note = "même traduction que « BATTLE PASS », en minuscules/majuscules normales" },
+	{ t = "Crates", ou = "ClientLobby/Inventaire:376 et ClientLobby/Vitrine:177 « où l'avoir » d'un skin de caisse quand aucune caisse n'est trouvée (secours)", max = 20, note = "même mot que « CRATES » ; reste très rare" },
+	{ t = "ERROR", ou = "ClientLobby/Vitrine:1225 sous le bouton EQUIP si l'action échoue (le serveur répond « Error » ; en majuscules)", max = 24, note = "même sens que « Error » (rare)" },
+	{ t = "NOT OWNED", ou = "ClientLobby/Vitrine:1225 sous le bouton EQUIP si le serveur répond « Not owned » (en majuscules ; rare)", max = 24, note = "même sens que « Not owned »" },
+	{ t = "SLOW DOWN", ou = "ClientLobby/Vitrine:1225 sous le bouton EQUIP si le serveur répond « Slow down » (trop d'actions ; en majuscules ; rare)", max = 24, note = "même sens que « Slow down »" },
+	{ t = "CONNECTION PROBLEM", ou = "ClientLobby/Vitrine:1225 sous le bouton EQUIP si la connexion au serveur échoue (Etat.lua : « Connection problem » ; en majuscules ; rare)", max = 30, note = "même sens que « Connection problem »" },
 }

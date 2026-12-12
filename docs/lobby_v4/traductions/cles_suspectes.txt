@@ -1,0 +1,20 @@
+CLES PEUT-ETRE MORTES (NON RETIREES : dans le doute, on garde)
+Vérifié le 2026-12-12 : aucune de ces phrases n'est écrite telle quelle dans src/ (grep). Elles ne coûtent rien.
+Si le pilote veut un dernier ménage, ce sont les premières à regarder.
+
+Come back in {1} for day {2}!
+TODAY YOU GOT: {1}  /  TODAY YOU GOT: {#1} COINS  /  TODAY YOU GOT: +{#1} XP  /  TODAY YOU GOT: {1} + {#2} COINS
+Your first gift is on its way!
+Vote for the map below!  {1}   (le code écrit « Vote for the map below. » : ArenaMenu.client.lua:2068)
+{1} / {2} XP to tier {3}
+{1} / {2} XP to +{3} coins
+MAX TIER!   (le code écrit « MAX TIER » sans point d'exclamation : BarrePasse.client.lua:575)
+EARN IT FOR FREE
+GET COINS
+Check the odds below before you open.
+WHAT'S INSIDE  -  ODDS
+CHRISTMAS 2026  #{1} / {2}   (le code colle la marque et le numéro en plusieurs morceaux : LobbyCommun.lua:210)
+
+NE PAS RETIRER (faux positifs de la recherche) : les rangs « GOLD II »... (assemblés par le code), les textes
+RichText avec <font>, les modèles à {1} / {2} assemblés par le code.
+Liste brute complète : lancer outils/cles_mortes.py (97 clés sans phrase identique dans le code, dont beaucoup de faux positifs).
