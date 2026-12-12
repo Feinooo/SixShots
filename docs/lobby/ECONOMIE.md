@@ -513,7 +513,9 @@ Règles :
   `ArePaidRandomItemsRestricted`). Ces joueurs ne peuvent pas acheter de caisse avec des pièces non plus, mais
   achètent certains skins directement en pièces (colonne `direct` de `C.RARETES`, voir section 3).
 - Les prix en Robux du code (`C.PRODUITS`) doivent être les mêmes que ceux des produits côté Roblox : les 4 caisses
-  (Outlaw 99, Bounty 249, Vault 599, Christmas 799) ont changé, à mettre à jour par Open Cloud.
+  (Outlaw 99, Bounty 249, Vault 599, Christmas 799) et les descriptions des 5 packs de pièces (800 / 1 700 / 3 600 /
+  8 500 / 18 000) + des 2 Premium (Wyrmfire au palier 50) ont été **mis à jour par Open Cloud le 2026-12-12**
+  (relu ensuite : les 15 produits collent au code).
 
 ## 8. Contrôles faits et points tranchés (2026-12-12)
 
