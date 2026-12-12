@@ -302,6 +302,36 @@ function E.migrer(joueur, d)
 		d.skins.Hollyquill = true
 		d.exemplaires.Hollyquill = num
 	end
+	-- (2026-12-12, LOBBY v2) le passe a changé (plus lent, objets déplacés, WYRMFIRE au 50 premium). Le palier atteint
+	-- (niveau) est gardé tel quel. Un palier DÉJÀ RÉCLAMÉ dont la nouvelle récompense est un objet pas encore possédé
+	-- le donne tout de suite : personne ne perd ce qu'il a déjà gagné en avançant.
+	if (tonumber(d.versionPasse) or 0) < 2 then
+		local function objets(r, f)
+			if type(r) ~= "table" then return end
+			if r.t == "objet" then f(r.id) end
+			if r.t == "lot" then for _, x in ipairs(r.liste) do objets(x, f) end end
+		end
+		for _, piste in ipairs({ { C.PASSE.GRATUIT, pa.rf }, { C.PASSE.PREMIUM, pa.rp } }) do
+			for k, v in pairs(piste[2]) do
+				if v then
+					objets(piste[1][tonumber(k) or 0], function(id)
+						if C.OBJET[id] and not E.possede(d, id) then d.skins[id] = true end
+					end)
+				end
+			end
+		end
+		d.versionPasse = 2
+	end
+end
+
+-- (2026-12-12) MODE CLASSÉ FERMÉ jusqu'à une date (C.CLASSE.OUVERTURE). En Studio, l'action Test « ouvertureClasse »
+-- pose l'attribut ReplicatedStorage.OuvertureClasseTest (heure unix) pour essayer l'ouverture sans toucher au réglage.
+function E.classeOuverture()
+	local t = STUDIO and ReplicatedStorage:GetAttribute("OuvertureClasseTest")
+	return tonumber(t) or C.classeOuverture()
+end
+function E.classeOuverte()
+	return os.time() >= E.classeOuverture()
 end
 
 ---------------------------------------------------------------------------
@@ -340,6 +370,7 @@ function E.publier(joueur)
 			ok = (niv >= C.CLASSE.PALIER_MIN or ctx.estAdmin(joueur)), file = ctx.classe and ctx.classe.enFile(joueur) or nil },
 		off = d.offres, x2 = E.x2[joueur] == true, restr = E.restreint[joueur] == true,
 		bj = (d.jourBonus.date == aujourdhui()) and math.max(0, C.ECO.BONUS_JOUR - d.jourBonus.n) or C.ECO.BONUS_JOUR,
+		adm = ctx.estAdmin(joueur) or nil, -- admin : peut entrer dans le classé avant son ouverture (tests)
 	}
 	joueur:SetAttribute("Lobby", HttpService:JSONEncode(etat))
 end
@@ -355,6 +386,7 @@ function E.publierGlobal()
 		noel = { actif = C.noelActif(), fin = C.finNoel(), restants = math.max(0, limite - E.limite.n), limite = limite },
 		manquants = manquants, ids = C.ID_PRODUITS, file = ctx.classe and ctx.classe.nbFile or 0,
 		classeServeur = ctx.classe and ctx.classe.estServeurClasse or nil,
+		classeOuverture = E.classeOuverture(), -- heure unix d'ouverture du classé (compte à rebours des menus)
 	}))
 end
 
@@ -633,7 +665,9 @@ function E.connexion(joueur, d)
 	if cx.date == aujourdhui() then return end
 	local jour = (math.floor(tonumber(cx.jour) or 0) % #C.CONNEXION) + 1
 	local r = C.CONNEXION[jour]
-	if r.noel and C.noelActif() then r = r.noel end
+	-- (2026-12-12) la CHRISTMAS CRATE X2 seulement pendant Noël ET tant qu'il reste des HOLLYQUILL (sinon la version
+	-- normale du 10e jour : BOUNTY CRATE)
+	if r.noel and C.noelActif() and E.limite.n < (E.limiteTest or C.NOEL.LIMITE) then r = r.noel end
 	local lignes = E.donner(joueur, d, r)
 	cx.jour, cx.date, cx.vu = jour, aujourdhui(), false
 	cx.lignes = lignes
@@ -651,7 +685,7 @@ local function appliquerProduit(joueur, d, produit)
 		E.donner(joueur, d, { t = "pieces", n = produit.n }, lignes)
 	elseif produit.type == "premium" or produit.type == "premiumPlus" then
 		if d.passe.premium then
-			E.donner(joueur, d, { t = "pieces", n = 4000 }, lignes) -- déjà premium (ne devrait pas arriver) : rendu en pièces
+			E.donner(joueur, d, { t = "pieces", n = C.ECO.PIECES_PREMIUM_DOUBLE }, lignes) -- déjà premium (ne devrait pas arriver) : rendu en pièces
 		else
 			d.passe.premium = true
 			table.insert(lignes, { t = "premium" })
@@ -676,7 +710,7 @@ local function appliquerProduit(joueur, d, produit)
 	if produit.unique then d.offres[produit.cle] = true end
 	return lignes, ouverture
 end
--- +n paliers (sans dépasser 50 ; au-delà : 400 pièces par palier)
+-- +n paliers (sans dépasser 50 ; au-delà : C.ECO.PIECES_PALIER_EN_TROP pièces par palier)
 function E.donnerPaliers(joueur, d, n, lignes)
 	local reste = 0
 	for _ = 1, n do
@@ -687,7 +721,7 @@ function E.donnerPaliers(joueur, d, n, lignes)
 		end
 	end
 	if d.niveau >= C.PASSE.PALIERS_MAX then d.xp = 0 end
-	if reste > 0 then E.donner(joueur, d, { t = "pieces", n = reste * 400 }, lignes) end
+	if reste > 0 then E.donner(joueur, d, { t = "pieces", n = reste * C.ECO.PIECES_PALIER_EN_TROP }, lignes) end
 	table.insert(lignes, { t = "paliers", n = n, niv = d.niveau })
 	task.defer(function()
 		ctx.R.Niveau:FireClient(joueur, d.niveau, 0)
@@ -806,6 +840,7 @@ A.Ouvrir = function(joueur, d, caisseId, mode)
 	if not c then return false, "?" end
 	if joueur:GetAttribute("EnArene") then return false, "Finish your match first" end
 	if mode == "pieces" then
+		if c.gagnable or not c.prix then return false, "This crate can only be won" end
 		if E.restreint[joueur] then return false, "Crates can't be bought in your country" end
 		if not E.caisseDisponible(caisseId) then return false, "This crate is no longer available" end
 		if d.pieces < c.prix then return false, "Not enough coins" end
@@ -926,6 +961,13 @@ A.Test = function(joueur, d, quoi, valeur)
 		if ctx.classe then ctx.classe.simuler(joueur, tonumber(valeur) or 1) end
 	elseif quoi == "rp" then
 		d.classe.rp = math.max(0, math.floor(tonumber(valeur) or C.CLASSE.RP_DEPART))
+	elseif quoi == "ouvertureClasse" then
+		-- (2026-12-12) essai de l'ouverture du classé : valeur = secondes à partir de maintenant (0 = ouvert tout de
+		-- suite, 30 = dans 30 s) ; nil = retour au vrai réglage C.CLASSE.OUVERTURE
+		local s = tonumber(valeur)
+		ReplicatedStorage:SetAttribute("OuvertureClasseTest", s and (os.time() + s) or nil)
+		E.publierGlobal()
+		for _, j in ipairs(Players:GetPlayers()) do if ctx.donnees[j] then ctx.publier(j) end end
 	else
 		return false, "?"
 	end

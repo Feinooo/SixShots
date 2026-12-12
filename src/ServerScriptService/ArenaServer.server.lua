@@ -3289,8 +3289,8 @@ local function majClassements()
 	if RunService:IsStudio() and ServerStorage:GetAttribute("TestClassements") then
 		for cle in pairs(CLASSEMENTS) do
 			local liste = {}
-			for i = 1, 40 do
-				table.insert(liste, { r = i, n = "TestPlayer" .. i, v = (cle == "classe") and (2600 - i * 45) or ((41 - i) * 7), u = -i })
+			for i = 1, 100 do
+				table.insert(liste, { r = i, n = "TestPlayer" .. i, v = (cle == "classe") and (5600 - i * 45) or ((101 - i) * 7), u = -i })
 			end
 			cacheClassements[cle] = liste
 		end

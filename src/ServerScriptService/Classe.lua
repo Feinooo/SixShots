@@ -79,6 +79,12 @@ function Cl.rejoindre(joueur)
 	if Cl.estServeurClasse then return false, "Already in ranked" end
 	local d = ctx.donnees[joueur]
 	if not d then return false, "Loading..." end
+	-- (2026-12-12) le classé est FERMÉ jusqu'à C.CLASSE.OUVERTURE (compte à rebours dans les menus) ; les admins
+	-- peuvent y entrer avant pour tester. En Studio, l'attribut ReplicatedStorage.OuvertureClasseTest remplace la date.
+	local ouverture = (STUDIO and tonumber(ReplicatedStorage:GetAttribute("OuvertureClasseTest"))) or C.classeOuverture()
+	if os.time() < ouverture and not ctx.estAdmin(joueur) then
+		return false, "Ranked opens soon"
+	end
 	if d.niveau < C.CLASSE.PALIER_MIN and not ctx.estAdmin(joueur) then
 		return false, "Ranked unlocks at tier " .. C.CLASSE.PALIER_MIN
 	end

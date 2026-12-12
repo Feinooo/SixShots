@@ -1,34 +1,118 @@
 # Économie du lobby (Six Shots / SixShot Revolvers)
 
-2026-12-11, mission LOBBY. Tous les chiffres viennent de `src/ReplicatedStorage/LobbyCommun.lua` (`C.ECO`,
-`C.RARETES`, `C.CAISSES`, `C.PASSE`, `C.CONNEXION`, `C.PRODUITS`, `C.CLASSE`). Changer un chiffre là-bas change
-le jeu ET l'affichage des menus.
+2026-12-12, mission LOBBY v2 (première version : 2026-12-11). Tous les chiffres viennent de
+`src/ReplicatedStorage/LobbyCommun.lua` (`C.ECO`, `C.RARETES`, `C.CAISSES`, `C.PASSE`, `C.CONNEXION`,
+`C.PRODUITS`, `C.CLASSE`). Changer un chiffre là-bas change le jeu ET l'affichage des menus.
+
+Les calculs de ce document sont refaits par un petit script (lit les deux versions du fichier : celle d'avant, dans
+git, et celle d'après). Hypothèses de temps : **cycle = 4,6 min par partie** (4 min de match + vote + chargement), donc
+13,04 parties par heure ; **partie typique** = 6 kills dont 2 à la tête, 4e place ; **bonne partie** = 12 kills dont
+4 à la tête, 1er.
+
+## 0. Avant / après (2026-12-12)
+
+### En un coup d'œil
+
+| | Avant | Après |
+|---|---|---|
+| Partie typique (pièces / XP) | 95 / 150 | **54** / 150 |
+| Bonne partie (pièces / XP) | 215 / 330 | **118** / 330 |
+| Pièces par heure de jeu (partie typique) | 1 239 | **704** (-43 %) |
+| Kills payés au maximum par partie | 25 | **20** |
+| Duel classé perdu / gagné (pièces) | 30 / 90 | **20 / 55** |
+| STARTER CRATE | 250 pièces (≈ 12 min de jeu) | **300** (≈ 26 min) |
+| OUTLAW CRATE | 800 (≈ 39 min) | **1 500** (≈ 2 h 08) |
+| BOUNTY CRATE | 2 000 (≈ 1 h 37) | **4 000** (≈ 5 h 41) |
+| LEGEND VAULT | 5 000 (≈ 4 h 02) | **10 000** (≈ 14 h 12) |
+| CHRISTMAS CRATE | 1 500 pièces ou 119 R$, HOLLYQUILL 0,5 % (≈ 1 h 13) | **15 000** pièces ou **799** R$, HOLLYQUILL **0,2 %** (≈ 21 h 18) |
+| Doublons rendus (STANDARD ... MYTHIC) | 40 / 90 / 220 / 600 / 1 500 / 3 500 | **20 / 50 / 120 / 350 / 900 / 2 000** |
+| Part du prix rendue en doublons (si on a tout) | 31 à 42 % (Noël : 21 %) | **9 à 19 %** (Noël : 1,1 %) |
+| Passe : coût du palier n -> n+1 | 150 + 25 x (n-1) | **min(150 + 75 x (n-1), 2 250)** |
+| Passe : XP pour tout finir | 36 750 | **79 800** |
+| Passe : parties / heures de jeu | 245 parties, 18,8 h | **532 parties, 40,8 h** |
+| Passe : jours à 1 h par jour (avec bonus du jour) | 15,3 | **33,2** |
+| Passe : jours à 30 min par jour | 25,7 | **55,9** |
+| Piste gratuite | 7 150 pièces, 20 caisses (7 Starter, 8 Outlaw, 4 Bounty, 1 Vault) | **5 700 pièces, 14 caisses** (6 Starter, 5 Outlaw, 2 Bounty, 1 Vault) |
+| Piste premium | 8 450 pièces, 8 objets, le palier 50 = OBSIDIAN EMBER | **6 600 pièces, 9 objets, le palier 50 = WYRMFIRE** (toujours aucune caisse) |
+| WYRMFIRE | dans les caisses BOUNTY et VAULT | **seulement au palier 50 de la piste premium** |
+| Pièces de départ (palier 1, offert à tous) | 400 | **200** |
+| 1re caisse d'un nouveau joueur | palier 4 (≈ 2 à 4 parties), ou achat tout de suite avec les 400 pièces de départ | **palier 2 (1 partie)** |
+| Connexion, 10 jours | 1 650 pièces + 650 XP + 3 caisses | **800 pièces + 800 XP + 3 caisses** |
+| Connexion, jour 10 pendant Noël | CHRISTMAS CRATE + 500 pièces | **CHRISTMAS CRATE X2 + 250 pièces** (tant qu'il reste des HOLLYQUILL) |
+| Après le palier 50 | 2 000 XP = 150 pièces | **2 250 XP = 100 pièces** |
+| Packs de pièces (R$ : 49 / 99 / 199 / 449 / 899) | 500 / 1 200 / 2 800 / 7 500 / 17 000 | **800 / 1 700 / 3 600 / 8 500 / 18 000** |
+| Caisses en Robux (Starter / Outlaw / Bounty / Vault / Christmas) | 20 / 65 / 160 / 399 / 119 | **20 / 99 / 249 / 599 / 799** |
+| Pièces par Robux | 10 à 19 (caisses : 12,5) | **16 à 20** (caisses : 15 à 19 ; Christmas : 18,8) |
+| Premium déjà possédé / palier en trop (rendu en pièces) | 4 000 / 400 | **6 000 / 500** |
+| Skin shop (pays restreints), STANDARD ... MYTHIC | 150 / 400 / 1 000 / 2 500 / 6 000 / 14 000 | **300 / 750 / 2 000 / 5 000 / 12 000 / 25 000** |
+| Mode classé | ouvert dès le palier 5 | **fermé jusqu'au 2026-12-23 17:00 UTC** (proposé), puis palier 5 |
+
+### Pourquoi ces choix
+
+- **Les pièces étaient trop faciles** (retour du user). Deux leviers en même temps : les kills rapportent environ
+  deux fois moins (partie typique 95 -> 54) ET les caisses du haut coûtent deux fois plus cher. Résultat : une
+  OUTLAW CRATE demande 2 h au lieu de 39 min, une LEGEND VAULT 14 h au lieu de 4 h. L'XP ne bouge pas (seul le
+  plafond de kills payés passe de 25 à 20) : le passe a son propre réglage, plus bas.
+- **La progression du passe était trop rapide** (retour du user) : 19 h de jeu, 15 jours à 1 h par jour
+  avant. Maintenant 41 h, **un peu plus d'un mois à 1 h par jour** (33 jours), 2 mois à 30 min par jour. Les premiers
+  paliers restent rapides (le palier 2 en 1 partie, pour ne pas décourager un nouveau joueur) ; le coût monte de 75 XP
+  par palier jusqu'à 2 250 XP (15 parties, 69 min) au palier 29, puis ne bouge plus : **à la fin, environ un palier
+  par heure de jeu**, ce qui est lisible pour le joueur.
+- **La 1re caisse arrive vite** : le palier 2 de la piste gratuite donne une STARTER CRATE. Un nouveau joueur ouvre
+  donc sa première caisse après sa première partie (avec le bonus du jour, 2 kills suffisent pour monter au palier 2).
+  La STARTER CRATE passe à 300 pièces pour que cette caisse offerte vaille le coup : avec les 200 pièces du départ, la
+  2e caisse s'achète après 2 parties.
+- **Piste gratuite : moins de caisses** (14 au lieu de 20) car chaque caisse vaut maintenant 1,2 à 2 fois plus cher.
+  Valeur au prix des caisses : 27 300 pièces (avant 21 150).
+- **WYRMFIRE = le grand objectif du passe premium** : il quitte les caisses (BOUNTY et VAULT) et ne s'obtient qu'au
+  palier 50 de la piste premium. Les 4 autres camos cachés se décalent (Sakura 10, Jade 20, Damascus 30, Obsidian
+  Ember 40). La piste premium n'a toujours aucune caisse (rien d'aléatoire acheté avec des Robux : règle d'origine, gardée le
+  2026-12-12 ; une BOUNTY au palier 25 avait été essayée puis retirée, car le Premium Pass serait devenu un achat
+  aléatoire). Le palier 25 donne **400 pièces**, le plus gros palier de pièces de la piste.
+- **Doublons divisés par 1,7 à 2** (20 / 50 / 120 / 350 / 900 / 2 000) : les pièces étant plus rares, rendre autant
+  qu'avant rendrait les caisses trop faciles à « rentabiliser ». Une caisse ne rend jamais plus de 19 % de son prix,
+  même quand on possède tout.
+- **Skin shop x2 environ** (pays où les caisses payantes sont interdites) : le prix suit l'inflation des pièces.
+- **Robux : 16 à 20 pièces par Robux partout** : les packs sont plus gros et les caisses en Robux plus chères pour que
+  « acheter des pièces puis ouvrir la caisse » et « acheter la caisse » coûtent à peu près pareil. Plus le pack est
+  gros, meilleur est le taux.
+- **CHRISTMAS CRATE très très rare** (demande du user) : HOLLYQUILL 0,2 % (avant 0,5 %), et un prix qui suit la
+  LEGEND VAULT (10 000 pièces / 599 R$) : **15 000 pièces ou 799 R$**, soit ≈ 19 pièces par Robux (décidé le
+  2026-12-12 ; au départ 25 000 / 249 R$, soit 100 pièces par Robux).
+  Pour que les joueurs réguliers aient quand même une chance, le **cadeau du jour 10** devient une
+  **CHRISTMAS CRATE X2** (HOLLYQUILL 0,4 %, FROSTBITE doublé à 10 %), jamais achetable.
+- **Cadeaux de connexion recalés** sur la nouvelle économie (moins de pièces, plus d'XP) et le jour 10 reste la
+  grosse récompense.
+- **Classé fermé** jusqu'à une date réglable (`C.CLASSE.OUVERTURE`) avec un compte à rebours partout ; les admins
+  peuvent y entrer avant pour tester.
 
 ## 1. Ce qu'on gagne en jouant
 
 Mode normal :
 
-| Action | Pièces | XP |
-|---|---|---|
-| Kill (bot ou joueur) | 10 | 15 |
-| Kill à la tête (en plus) | +5 | +5 |
-| Partie finie (au moins 90 s de présence) | 25 | 50 |
-| 1re / 2e / 3e place | +50 / +30 / +15 | +80 / +40 / +20 |
+| Action | Pièces (avant) | Pièces (après) | XP |
+|---|---|---|---|
+| Kill (bot ou joueur) | 10 | **5** | 15 |
+| Kill à la tête (en plus) | +5 | **+2** | +5 |
+| Partie finie (au moins 90 s de présence) | 25 | **20** | 50 |
+| 1re / 2e / 3e place | +50 / +30 / +15 | **+30 / +20 / +10** | +80 / +40 / +20 |
 
 Mode classé :
 
-| Action | Pièces | XP |
-|---|---|---|
-| Duel fini | 30 | 60 |
-| Duel gagné | +60 | +80 |
+| Action | Pièces (avant) | Pièces (après) | XP |
+|---|---|---|---|
+| Duel fini | 30 | **20** | 60 |
+| Duel gagné (en plus) | +60 | **+35** | +80 |
 
-- **Bonus du jour** : les 3 premières parties finies de la journée (UTC) donnent l'XP x2.
+- **Bonus du jour** : les 3 premières parties finies de la journée (UTC) donnent l'XP x2 (kills compris, normal ou
+  classé).
 - **Game pass 2X COINS** : pièces x2, mais seulement celles gagnées en jouant (pas celles du passe, des cadeaux ni
-  des doublons).
-- **Après le palier 50** : toutes les 2 000 XP, 150 pièces.
+  des doublons). Il ramène par exemple la VAULT à ≈ 7 h de jeu. Il se rembourse en ≈ 8 jours à 1 h par jour.
+- **Après le palier 50** : toutes les 2 250 XP, 100 pièces (avant 2 000 XP / 150 pièces). Même rapport qu'avant :
+  environ 12 % de ce que rapportent les mêmes parties en pièces de jeu.
 
 **Rien de farmable** :
-- Au-delà de 25 kills dans une partie, les kills ne rapportent plus rien.
+- Au-delà de **20 kills** dans une partie (avant 25), les kills ne rapportent plus rien (ni pièces ni XP).
 - Les récompenses de fin demandent 90 s de présence dans le match et d'être en file (pas d'AFK au menu).
 - Quitter puis revenir ne redonne rien : la présence et les kills payés sont comptés par match.
 - Les mannequins d'admin ne comptent pas.
@@ -37,154 +121,339 @@ Mode classé :
   - jamais de bots ;
   - quitter un duel commencé = défaite.
 
-**Partie typique** (6 kills dont 2 à la tête, 4e place) = **95 pièces et 150 XP**, pour environ 4,6 min (4 min de
-match + vote + chargement).
+**Parties de référence** (cycle 4,6 min) :
+
+| | Avant | Après |
+|---|---|---|
+| Partie typique (6 kills dont 2 têtes, 4e place) | 95 pièces, 150 XP | **54 pièces**, 150 XP |
+| Bonne partie (12 kills dont 4 têtes, 1er) | 215 pièces, 330 XP | **118 pièces**, 330 XP |
+| Partie au plafond (tous les kills payés à la tête, 1er) | 450 pièces, 630 XP (25 kills) | **190 pièces**, 530 XP (20 kills) |
+| Par heure de jeu, parties typiques | 1 239 pièces, 1 957 XP | **704 pièces**, 1 957 XP |
+| Par heure, bonnes parties | 2 804 pièces, 4 304 XP | **1 539 pièces**, 4 304 XP |
+| Duel classé perdu / gagné | 30 pièces + 60 XP / 90 pièces + 140 XP | **20 pièces + 60 XP / 55 pièces + 140 XP** |
+
+Détail de la partie typique : 6 x 5 + 2 x 2 + 20 = 54 pièces ; 6 x 15 + 2 x 5 + 50 = 150 XP.
+Bonne partie : 12 x 5 + 4 x 2 + 20 + 30 = 118 pièces ; 12 x 15 + 4 x 5 + 50 + 80 = 330 XP.
 
 ## 2. Passe de combat (SEASON 1) = niveau du joueur
 
 - 50 paliers, et le niveau du joueur = son palier.
-- Le palier 1 est offert à tous (ses deux récompenses).
-- Coût du palier n -> n+1 : `150 + 25 x (n - 1)` XP.
+- Le palier 1 est offert à tous (ses deux récompenses : 50 + 150 = **200 pièces** de départ).
+- Coût du palier n -> n+1 : **`min(150 + 75 x (n - 1), 2 250)` XP** (avant `150 + 25 x (n - 1)`).
+- Il n'y a pas de date de fin de saison dans le code.
 
-| Palier | XP pour monter | Parties typiques |
+| Palier n -> n+1 | Avant : XP (parties) | Après : XP | Après : parties typiques | Après : minutes |
+|---|---|---|---|---|
+| 1 -> 2 | 150 (1) | 150 | 1 | 4,6 |
+| 2 -> 3 | 175 (1,2) | 225 | 1,5 | 6,9 |
+| 5 -> 6 | 250 (1,7) | 450 | 3 | 13,8 |
+| 10 -> 11 | 375 (2,5) | 825 | 5,5 | 25 |
+| 15 -> 16 | 500 (3,3) | 1 200 | 8 | 37 |
+| 20 -> 21 | 625 (4,2) | 1 575 | 10,5 | 48 |
+| 25 -> 26 | 750 (5) | 1 950 | 13 | 60 |
+| 29 -> 30 jusqu'à 49 -> 50 | 850 à 1 350 (5,7 à 9) | **2 250** (plafond) | **15** | **69** |
+
+**Tout le passe (1 -> 50)** :
+- Avant : 36 750 XP = 245 parties typiques = 18,8 h.
+- **Après : 79 800 XP = 532 parties typiques = 40,8 h** (avec de bonnes parties à 330 XP : 242 parties, 18,5 h).
+
+Temps de jeu cumulé pour atteindre un palier (parties typiques, sans bonus du jour) :
+
+| Palier atteint | 2 | 5 | 10 | 20 | 30 | 40 | 50 |
+|---|---|---|---|---|---|---|---|
+| Avant | 5 min | 23 min | 1 h 09 | 3 h 38 | 7 h 25 | 12 h 28 | 18 h 47 |
+| **Après** | 5 min | 32 min | 2 h 04 | 8 h 01 | 17 h 47 | 29 h 17 | **40 h 47** |
+
+**Joueur régulier** (bonus du jour compris : les 3 premières parties de la journée valent 300 XP au lieu de 150) :
+
+| | Avant | Après |
 |---|---|---|
-| 2 | 175 | 1,2 |
-| 10 | 375 | 2,5 |
-| 25 | 750 | 5 |
-| 40 | 1 125 | 7,5 |
-| 49 -> 50 | 1 350 | 9 |
+| 1 h par jour (13 parties, 2 407 XP par jour) | 15,3 jours | **33,2 jours** |
+| 30 min par jour (6,5 parties, 1 428 XP par jour) | 25,7 jours | **55,9 jours** |
+| Dernier palier (2 250 XP) à 1 h par jour | 0,56 jour | **0,93 jour** (≈ 1 palier par jour) |
+| Dernier palier à 30 min par jour | 0,95 jour | **1,6 jour** |
 
-**Tout le passe (1 -> 50) = 36 750 XP = 245 parties typiques ≈ 18,8 h de jeu.** À 1 h par jour avec le bonus du
-jour : ≈ 2 400 XP par jour, donc **≈ 15 jours (≈ 15 h)**.
+**Une session d'une heure (13 parties typiques), combien de paliers ?** Paliers entiers, puis avancement dans le
+suivant. « Bonus » = la 1re session de la journée (3 parties à XP x2, 2 407 XP) ; « sans bonus » = une session suivante
+(1 957 XP).
 
-**Piste gratuite** :
-- 7 150 pièces ;
-- 20 caisses : 7 Starter, 8 Outlaw, 4 Bounty, 1 Legend Vault ;
-- les 4 skins de base Frontier, Marshal, Ironclad, Tactical (paliers 2 / 6 / 10 / 15) ;
-- le camo Sunset (palier 20) ;
-- les couteaux Ranger, Sandstorm, Midnight, Ember.
-- Palier 50 = Legend Vault + 1 000 pièces.
+| Début de session | Avant : bonus | Avant : sans bonus | Après : bonus | Après : sans bonus |
+|---|---|---|---|---|
+| Début du passe (palier 1) | 9 paliers (+42 %) | 8 (+16 %) | **6** (+64 %) | **5** (+87 %) |
+| Milieu (palier 25) | 3 (+10 %) | 2 (+54 %) | **1** (+23 %) | **1** (+0 %) |
+| Fin (palier 45) | 1 (+91 %) | 1 (+55 %) | **1** (+7 %) | **0** (+87 %) |
 
-**Piste premium** (399 R$) :
-- 8 450 pièces ;
-- les camos cachés Sakura (10), Jade (25), Damascus (40) ;
-- les couteaux Sovereign, Venom, Nebula, Solar Flare.
-- **Palier 50 = OBSIDIAN EMBER + 1 500 pièces** (gros palier final).
-- **Aucune caisse** : rien d'aléatoire n'est acheté avec des Robux via le passe.
+**Le mode classé se débloque au palier 5** : 1 050 XP cumulés, soit 7 parties typiques (32 min), ou 4 parties le
+premier jour grâce au bonus du jour (avant : 750 XP, 5 parties).
+
+### Piste gratuite (toujours accessible)
+
+- **5 700 pièces** (avant 7 150) ;
+- **14 caisses** : 6 STARTER (paliers 2, 8, 17, 22, 28, 37), 5 OUTLAW (12, 24, 33, 42, 47), 2 BOUNTY (30, 40) et la
+  LEGEND VAULT au palier 50 ; valeur au prix des caisses : **27 300 pièces** (avant 21 150) ; avec les pièces, 33 000 ;
+- les 4 skins de base **Frontier (3), Marshal (6), Ironclad (10), Tactical (15)** ;
+- le camo caché **Sunset (20)** ;
+- les couteaux **Ranger (14), Sandstorm (25), Midnight (35), Ember (44)** ;
+- palier 50 = **LEGEND VAULT + 500 pièces**.
+- Plus de grand trou : au plus ≈ 3,5 h entre deux caisses ou objets (30 -> 33, 37 -> 40, 44 -> 47, 47 -> 50). Le
+  palier 47 (une OUTLAW CRATE) a bouché l'ancien trou 44 -> 50 (6,9 h).
+
+### Piste premium (399 R$)
+
+- **6 600 pièces** (avant 8 450), dont **400 au palier 25** ;
+- les camos cachés **Sakura (10), Jade (20), Damascus (30), Obsidian Ember (40)** ;
+- les couteaux **Sovereign (5), Venom (15), Nebula (35), Solar Flare (45)** ;
+- **palier 50 = WYRMFIRE** (le grand objectif, mis en avant dans le menu du passe) ;
+- **aucune caisse** : rien d'aléatoire n'est acheté avec des Robux via le passe ;
+- le palier 1 (150 pièces) est offert à tous, même sans le pass.
+- Le plus grand trou sans objet : 20 -> 30 (9,8 h ; Jade puis Damascus), compensé par les 400 pièces du palier 25.
+  Les autres sont de 1,5 à 5,8 h.
 
 Les 5 camos cachés sont donc tous dans le passe : Sunset en gratuit, Sakura / Jade / Damascus / Obsidian Ember en
-premium.
+premium. Le WYRMFIRE s'ajoute en palier 50 premium (ceux qui l'avaient déjà le gardent).
+
+La liste complète des 50 paliers est en annexe (fin du document).
 
 ## 3. Caisses
 
-Prix en pièces, et temps de jeu pour se les offrir (partie typique de 95 pièces) :
+Prix en pièces, et temps de jeu pour se les offrir (cycle 4,6 min ; « bonne » = parties à 118 pièces ; « 2X COINS » =
+game pass) :
 
-| Caisse | Prix | Parties | Temps de jeu |
-|---|---|---|---|
-| STARTER CRATE | 250 | ≈ 3 | ≈ 12 min |
-| OUTLAW CRATE | 800 | ≈ 8,5 | ≈ 40 min |
-| BOUNTY CRATE | 2 000 | ≈ 21 | ≈ 1 h 40 |
-| LEGEND VAULT | 5 000 | ≈ 53 | ≈ 4 h |
-| CHRISTMAS CRATE (événement) | 1 500 | ≈ 16 | ≈ 1 h 15 |
+| Caisse | Prix avant -> après | Avant : parties, temps | Après : parties typiques | Après : temps | Après : bonnes parties | Après : avec 2X COINS |
+|---|---|---|---|---|---|---|
+| STARTER CRATE | 250 -> **300** | 2,6 ; 12 min | 5,6 | **26 min** | 11 min | 13 min |
+| OUTLAW CRATE | 800 -> **1 500** | 8,4 ; 39 min | 27,8 | **2 h 08** | 58 min | 1 h 04 |
+| BOUNTY CRATE | 2 000 -> **4 000** | 21 ; 1 h 37 | 74 | **5 h 41** | 2 h 36 | 2 h 50 |
+| LEGEND VAULT | 5 000 -> **10 000** | 53 ; 4 h 02 | 185 | **14 h 12** | 6 h 30 | 7 h 06 |
+| CHRISTMAS CRATE (événement) | 1 500 -> **15 000** | 16 ; 1 h 13 | 278 | **21 h 18** | 9 h 45 | 10 h 39 |
+| CHRISTMAS CRATE X2 | (n'existait pas) | | jamais achetable | | | |
 
 Tous les skins viennent des caisses, sauf :
-- le passe (skins de base, camos cachés, couteaux du passe) ;
+- le passe (skins de base, camos cachés, couteaux du passe, **WYRMFIRE**) ;
 - le skin de départ Service ;
 - l'offre STARTER PACK (couteau Rookie).
 
+Le WYRMFIRE n'est plus dans aucune caisse ni dans le skin shop.
+
 **Doublons** : un objet déjà possédé est rendu en pièces, selon sa rareté.
 
-| Rareté | Pièces rendues |
-|---|---|
-| STANDARD | 40 |
-| UNCOMMON | 90 |
-| RARE | 220 |
-| EPIC | 600 |
-| LEGENDARY | 1 500 |
-| MYTHIC | 3 500 |
+| Rareté | Avant | Après | Skin shop (pays restreints) avant -> après |
+|---|---|---|---|
+| STANDARD | 40 | **20** | 150 -> 300 |
+| UNCOMMON | 90 | **50** | 400 -> 750 |
+| RARE | 220 | **120** | 1 000 -> 2 000 |
+| EPIC | 600 | **350** | 2 500 -> 5 000 |
+| LEGENDARY | 1 500 | **900** | 6 000 -> 12 000 |
+| MYTHIC | 3 500 | **2 000** | 14 000 -> 25 000 |
 
 Un HOLLYQUILL n'est jamais en double : un joueur qui l'a déjà ne peut plus le tirer, et sa part va aux autres objets.
 
+**Une caisse n'est jamais rentable.** Pièces rendues en moyenne par une caisse **si on possède déjà tout**
+(somme chance x doublon), comparées au prix :
+
+| Caisse | Avant | Après |
+|---|---|---|
+| STARTER CRATE | 105 sur 250 (42 %) | **57 sur 300 (19,1 %)** |
+| OUTLAW CRATE | 288 sur 800 (36 %) | **165 sur 1 500 (11,0 %)** |
+| BOUNTY CRATE | 755 sur 2 000 (38 %) | **440 sur 4 000 (11,0 %)** |
+| LEGEND VAULT | 1 540 sur 5 000 (31 %) | **900 sur 10 000 (9,0 %)** |
+| CHRISTMAS CRATE | 319 sur 1 500 (21 %) | **162 sur 15 000 (1,1 %)** |
+| CHRISTMAS CRATE X2 | - | **204 (1,4 % du prix de la CHRISTMAS CRATE)** |
+
+**Skin shop** (seulement dans les pays où les caisses payantes sont interdites ; les skins source « caisse », et les
+skins de Noël sauf HOLLYQUILL tant que l'événement dure) : le prix direct est 4 à 14 fois moins cher que le coût
+moyen pour tomber sur CET objet par les caisses (par exemple EPIC 5 000 contre ≈ 33 000 en OUTLAW CRATE). C'est voulu :
+ces joueurs ne peuvent pas acheter de caisse. Le WYRMFIRE n'y est pas.
+
 **Chances** (affichées dans le jeu AVANT tout achat, et recalculées quand un objet devient impossible à obtenir :
-HOLLYQUILL épuisé, ou pas encore installé). Chaque objet d'une rareté a la même part :
+HOLLYQUILL épuisé, ou pas encore installé). **Chaque objet d'une rareté a la même part** de la chance de cette
+rareté. Chaque caisse fait bien 100 % (et la somme des chances par objet aussi).
 
-### STARTER CRATE (250 pièces)
+### STARTER CRATE (300 pièces, 20 R$)
 
-| Rareté | Chance de la rareté | Objets (chance de chacun) |
+| Rareté (chance) | Objet | Chance de l'objet |
 |---|---|---|
-| EPIC | 3.0 % | Gold, Cyber, couteau Toxic, couteau Royal (0.75 % chacun) |
-| RARE | 17.0 % | Carbon, Heritage, couteau Cobra, couteau Ruby, couteau Glacier (3.4 % chacun) |
-| UNCOMMON | 35.0 % | Desert Tan, Arctic, couteau Navy, couteau Rustbelt, couteau Bone (7.0 % chacun) |
-| STANDARD | 45.0 % | Stock, couteau Graphite, couteau Field Olive (15.0 % chacun) |
+| **EPIC** (3 %) | Gold | 0,75 % |
+|  | Cyber | 0,75 % |
+|  | couteau Toxic | 0,75 % |
+|  | couteau Royal | 0,75 % |
+| **RARE** (17 %) | Carbon | 3,4 % |
+|  | Heritage | 3,4 % |
+|  | couteau Cobra | 3,4 % |
+|  | couteau Ruby | 3,4 % |
+|  | couteau Glacier | 3,4 % |
+| **UNCOMMON** (35 %) | Desert Tan | 7 % |
+|  | Arctic | 7 % |
+|  | couteau Navy | 7 % |
+|  | couteau Rustbelt | 7 % |
+|  | couteau Bone | 7 % |
+| **STANDARD** (45 %) | Stock | 15 % |
+|  | couteau Graphite | 15 % |
+|  | couteau Field Olive | 15 % |
+| **Total** | 17 objets | **100 %** |
 
-### OUTLAW CRATE (800 pièces)
+### OUTLAW CRATE (1 500 pièces, 99 R$)
 
-| Rareté | Chance de la rareté | Objets (chance de chacun) |
+| Rareté (chance) | Objet | Chance de l'objet |
 |---|---|---|
-| LEGENDARY | 4.0 % | Void, Gaia, couteau Inferno, couteau Gilded Edge (1.0 % chacun) |
-| EPIC | 18.0 % | Gold, Cyber, couteau Toxic, couteau Royal (4.5 % chacun) |
-| RARE | 38.0 % | Carbon, Heritage, couteau Cobra, couteau Ruby, couteau Glacier (7.6 % chacun) |
-| UNCOMMON | 40.0 % | Desert Tan, Arctic, couteau Navy, couteau Rustbelt, couteau Bone (8.0 % chacun) |
+| **LEGENDARY** (4 %) | Void | 1 % |
+|  | Gaia | 1 % |
+|  | couteau Inferno | 1 % |
+|  | couteau Gilded Edge | 1 % |
+| **EPIC** (18 %) | Gold | 4,5 % |
+|  | Cyber | 4,5 % |
+|  | couteau Toxic | 4,5 % |
+|  | couteau Royal | 4,5 % |
+| **RARE** (38 %) | Carbon | 7,6 % |
+|  | Heritage | 7,6 % |
+|  | couteau Cobra | 7,6 % |
+|  | couteau Ruby | 7,6 % |
+|  | couteau Glacier | 7,6 % |
+| **UNCOMMON** (40 %) | Desert Tan | 8 % |
+|  | Arctic | 8 % |
+|  | couteau Navy | 8 % |
+|  | couteau Rustbelt | 8 % |
+|  | couteau Bone | 8 % |
+| **Total** | 18 objets | **100 %** |
 
-### BOUNTY CRATE (2000 pièces)
+### BOUNTY CRATE (4 000 pièces, 249 R$)
 
-| Rareté | Chance de la rareté | Objets (chance de chacun) |
+(MYTHIC : 7 objets au lieu de 8 depuis que le WYRMFIRE n'y est plus.)
+
+| Rareté (chance) | Objet | Chance de l'objet |
 |---|---|---|
-| MYTHIC | 5.0 % | RGX Cyber, RGX Crimson, RGX Cobalt, RGX Gold, RGX Violet, Water Gun, Wyrmfire, couteau Phantom (0.62 % chacun) |
-| LEGENDARY | 18.0 % | Void, Gaia, couteau Inferno, couteau Gilded Edge (4.5 % chacun) |
-| EPIC | 37.0 % | Gold, Cyber, couteau Toxic, couteau Royal (9.2 % chacun) |
-| RARE | 40.0 % | Carbon, Heritage, couteau Cobra, couteau Ruby, couteau Glacier (8.0 % chacun) |
+| **MYTHIC** (5 %) | RGX Cyber | 0,71 % |
+|  | RGX Crimson | 0,71 % |
+|  | RGX Cobalt | 0,71 % |
+|  | RGX Gold | 0,71 % |
+|  | RGX Violet | 0,71 % |
+|  | Water Gun | 0,71 % |
+|  | couteau Phantom | 0,71 % |
+| **LEGENDARY** (18 %) | Void | 4,5 % |
+|  | Gaia | 4,5 % |
+|  | couteau Inferno | 4,5 % |
+|  | couteau Gilded Edge | 4,5 % |
+| **EPIC** (37 %) | Gold | 9,25 % |
+|  | Cyber | 9,25 % |
+|  | couteau Toxic | 9,25 % |
+|  | couteau Royal | 9,25 % |
+| **RARE** (40 %) | Carbon | 8 % |
+|  | Heritage | 8 % |
+|  | couteau Cobra | 8 % |
+|  | couteau Ruby | 8 % |
+|  | couteau Glacier | 8 % |
+| **Total** | 20 objets | **100 %** |
 
-### LEGEND VAULT (5000 pièces)
+### LEGEND VAULT (10 000 pièces, 599 R$)
 
-| Rareté | Chance de la rareté | Objets (chance de chacun) |
+| Rareté (chance) | Objet | Chance de l'objet |
 |---|---|---|
-| MYTHIC | 20.0 % | RGX Cyber, RGX Crimson, RGX Cobalt, RGX Gold, RGX Violet, Water Gun, Wyrmfire, couteau Phantom (2.5 % chacun) |
-| LEGENDARY | 40.0 % | Void, Gaia, couteau Inferno, couteau Gilded Edge (10.0 % chacun) |
-| EPIC | 40.0 % | Gold, Cyber, couteau Toxic, couteau Royal (10.0 % chacun) |
+| **MYTHIC** (20 %) | RGX Cyber | 2,86 % |
+|  | RGX Crimson | 2,86 % |
+|  | RGX Cobalt | 2,86 % |
+|  | RGX Gold | 2,86 % |
+|  | RGX Violet | 2,86 % |
+|  | Water Gun | 2,86 % |
+|  | couteau Phantom | 2,86 % |
+| **LEGENDARY** (40 %) | Void | 10 % |
+|  | Gaia | 10 % |
+|  | couteau Inferno | 10 % |
+|  | couteau Gilded Edge | 10 % |
+| **EPIC** (40 %) | Gold | 10 % |
+|  | Cyber | 10 % |
+|  | couteau Toxic | 10 % |
+|  | couteau Royal | 10 % |
+| **Total** | 15 objets | **100 %** |
 
-### CHRISTMAS CRATE (1500 pièces)
+### CHRISTMAS CRATE (15 000 pièces, 799 R$, jusqu'au 6 janvier 2027)
 
-| Rareté | Chance de la rareté | Objets (chance de chacun) |
+| Rareté (chance) | Objet | Chance de l'objet |
 |---|---|---|
-| LIMITED | 0.50 % | Hollyquill (0.50 % chacun) |
-| LEGENDARY | 6.5 % | Frostbite (6.5 % chacun) |
-| EPIC | 18.0 % | Candy Cane, couteau Aurora (9.0 % chacun) |
-| RARE | 35.0 % | couteau Tinsel, couteau Evergreen (17.5 % chacun) |
-| UNCOMMON | 40.0 % | couteau Peppermint, couteau Gingerbread (20.0 % chacun) |
+| **LIMITED** (0,2 %) | Hollyquill | 0,2 % |
+| **LEGENDARY** (5 %) | Frostbite | 5 % |
+| **EPIC** (15 %) | Candy Cane | 7,5 % |
+|  | couteau Aurora | 7,5 % |
+| **RARE** (34,8 %) | couteau Tinsel | 17,4 % |
+|  | couteau Evergreen | 17,4 % |
+| **UNCOMMON** (45 %) | couteau Peppermint | 22,5 % |
+|  | couteau Gingerbread | 22,5 % |
+| **Total** | 8 objets | **100 %** |
 
+### CHRISTMAS CRATE X2 (jamais achetable : cadeau du jour 10 pendant Noël)
+
+Mêmes 8 objets. Le HOLLYQUILL passe à 0,4 % (x2) et le FROSTBITE à 10 % (x2) ; les EPIC ne changent pas ; il y a
+moins de communs.
+
+| Rareté (chance) | Objet | Chance de l'objet |
+|---|---|---|
+| **LIMITED** (0,4 %) | Hollyquill | 0,4 % |
+| **LEGENDARY** (10 %) | Frostbite | 10 % |
+| **EPIC** (15 %) | Candy Cane | 7,5 % |
+|  | couteau Aurora | 7,5 % |
+| **RARE** (34,6 %) | couteau Tinsel | 17,3 % |
+|  | couteau Evergreen | 17,3 % |
+| **UNCOMMON** (40 %) | couteau Peppermint | 20 % |
+|  | couteau Gingerbread | 20 % |
+| **Total** | 8 objets | **100 %** |
 
 ## 4. HOLLYQUILL : 100 exemplaires dans tout le jeu
 
-- Seule source : la CHRISTMAS CRATE (0,5 %, soit en moyenne 1 caisse sur 200).
+- Sources : la CHRISTMAS CRATE (0,2 %, en moyenne 1 caisse sur 500) et la CHRISTMAS CRATE X2 du cadeau du jour 10
+  (0,4 %, en moyenne 1 sur 250). Avant : 0,5 %, 1 sur 200.
+- **Chance d'avoir au moins un HOLLYQUILL en ouvrant N caisses** :
+
+| N caisses ouvertes | CHRISTMAS CRATE (0,2 %) | CHRISTMAS CRATE X2 (0,4 %) | (avant : 0,5 %) |
+|---|---|---|---|
+| 1 | 0,20 % | 0,40 % | 0,50 % |
+| 10 | 1,98 % | 3,93 % | 4,89 % |
+| 100 | 18,14 % | 33,02 % | 39,42 % |
+
+- Un joueur connecté tous les jours reçoit 2 caisses X2 d'ici la fin de l'événement (jours 10 et 20) : environ
+  **0,8 %** de chance d'avoir un HOLLYQUILL par ce chemin.
+- Pour que les 100 exemplaires partent, il faudrait ouvrir ≈ 50 000 caisses normales (ou 25 000 X2) : en pratique ils
+  ne partiront pas tous. C'est voulu (« très très rare »).
 - Le compteur est commun à tous les serveurs (DataStore `SS_Limites_v1`) et réservé par UpdateAsync, donc **jamais
   de 101e**, même si deux joueurs ouvrent en même temps.
 - Chaque exemplaire porte « CHRISTMAS 2026  #37 / 100 ».
-- Quand les 100 sont partis, sa part de chance va aux autres objets de la caisse (affiché).
+- Quand les 100 sont partis, sa part de chance va aux autres objets de la caisse (affiché), et le cadeau du jour 10
+  redevient la BOUNTY CRATE.
 - **Date de fin** de l'événement : `C.NOEL.FIN` = 6 janvier 2027 à 00:00 UTC. À confirmer par le user.
-- Après cette date, la caisse n'est plus vendue ni donnée ; celles déjà gagnées restent ouvrables.
+- Après cette date, la caisse n'est plus vendue ni donnée ; celles déjà gagnées (normales ou X2) restent ouvrables.
+- La CHRISTMAS CRATE en pièces : 15 000 pièces = 21 h 18 de jeu typique (10 h 39 avec 2X COINS). Un joueur à 1 h par
+  jour atteint 15 000 pièces vers le **jour 17** (28 décembre ; jeu + pièces du passe gratuit + connexion, sans rien
+  dépenser d'autre), vers le jour 10 avec 2X COINS : d'ici au 6 janvier (25 jours, ≈ 23 000 pièces) il peut s'en offrir
+  **une**. Le chemin le plus courant reste la X2 du jour 10.
 
 ## 5. Récompenses de connexion (10 jours)
 
-Une récompense par jour (UTC). Un jour raté ne remet rien à zéro.
+Une récompense par jour (UTC). Un jour raté ne remet rien à zéro (on reprend au jour suivant de la série). Après le
+10e jour, on recommence au 1er.
 
-| Jour | Récompense |
-|---|---|
-| 1 | 100 pièces |
-| 2 | 150 pièces |
-| 3 | STARTER CRATE |
-| 4 | 200 pièces |
-| 5 | +250 XP |
-| 6 | OUTLAW CRATE |
-| 7 | 300 pièces |
-| 8 | +400 XP |
-| 9 | 400 pièces |
-| **10** | **BOUNTY CRATE + 500 pièces** (pendant Noël : CHRISTMAS CRATE + 500) |
+| Jour | Avant | Après |
+|---|---|---|
+| 1 | 100 pièces | 50 pièces |
+| 2 | 150 pièces | 75 pièces |
+| 3 | STARTER CRATE | STARTER CRATE |
+| 4 | 200 pièces | 100 pièces |
+| 5 | +250 XP | +300 XP |
+| 6 | OUTLAW CRATE | 125 pièces |
+| 7 | 300 pièces | OUTLAW CRATE |
+| 8 | +400 XP | +500 XP |
+| 9 | 400 pièces | 200 pièces |
+| **10** | **BOUNTY CRATE + 500 pièces** (pendant Noël : CHRISTMAS CRATE + 500) | **BOUNTY CRATE + 250 pièces** (pendant Noël, tant qu'il reste des HOLLYQUILL : **CHRISTMAS CRATE X2 + 250**) |
+
+**Total sur 10 jours** : 800 pièces (avant 1 650) + 800 XP (avant 650) + STARTER + OUTLAW + BOUNTY (ou X2). En
+comptant les caisses à leur prix : **6 600 pièces** (avant 4 700), soit 94 % de ce que rapporte 1 h de jeu par jour
+pendant 10 jours (avant : 38 %). La BOUNTY CRATE du jour 10 pèse à elle seule 4 000 des 6 600.
 
 ## 6. Mode classé
 
 - Duel 1 contre 1 entre vrais joueurs, premier à 7 kills (4 min au plus ; égalité = nul).
-- Débloqué au palier 5.
+- Débloqué au palier 5 du passe (≈ 7 parties).
+- **Fermé jusqu'à `C.CLASSE.OUVERTURE`** : proposé **2026-12-23 à 17:00 UTC (18:00 en France)**, à confirmer par le
+  user. Compte à rebours partout (« RANKED OPENS IN 10 DAYS »). Les admins peuvent y entrer avant (tests).
+- Récompenses : duel fini 20 pièces + 60 XP ; duel gagné +35 pièces + 80 XP (avant 30 / +60 pièces).
+  Le bonus du jour (XP x2) et le game pass 2X COINS s'appliquent aussi.
 - Points RP façon Elo :
   - départ 1 000 ;
   - K = 40, et 60 pour les 5 premiers duels ;
@@ -204,31 +473,135 @@ Chaque rang sauf SIXSHOOTER a 3 divisions (III -> II -> I).
 
 ## 7. Produits Robux (cosmétiques seulement)
 
-| Produit | Contenu | Robux |
-|---|---|---|
-| Pocket of Coins | 500 pièces | 49 |
-| Bag of Coins | 1 200 pièces | 99 |
-| Sack of Coins | 2 800 pièces | 199 |
-| Chest of Coins | 7 500 pièces | 449 |
-| Mountain of Coins | 17 000 pièces | 899 |
-| Premium Pass | piste premium du passe | 399 |
-| Premium Pass + 10 Tiers | premium + 10 paliers | 649 |
-| +1 Tier | 1 palier | 35 |
-| +10 Tiers | 10 paliers | 279 |
-| Starter Crate | 1 caisse | 20 |
-| Outlaw Crate | 1 caisse | 65 |
-| Bounty Crate | 1 caisse | 160 |
-| Legend Vault | 1 caisse | 399 |
-| Christmas Crate | 1 caisse (pendant Noël) | 119 |
-| Starter Pack | 1 500 pièces + Outlaw Crate + couteau Rookie (une fois) | 99 |
-| 2X Coins (game pass) | pièces gagnées en jouant x2 | 299 |
+| Produit | Contenu | Robux avant -> après | Pièces par Robux (avant -> après) |
+|---|---|---|---|
+| Pocket of Coins | 800 pièces (avant 500) | 49 | 10,2 -> **16,3** |
+| Bag of Coins | 1 700 pièces (avant 1 200) | 99 | 12,1 -> **17,2** |
+| Sack of Coins | 3 600 pièces (avant 2 800) | 199 | 14,1 -> **18,1** |
+| Chest of Coins | 8 500 pièces (avant 7 500) | 449 | 16,7 -> **18,9** |
+| Mountain of Coins | 18 000 pièces (avant 17 000) | 899 | 18,9 -> **20,0** |
+| Premium Pass | piste premium du passe | 399 | |
+| Premium Pass + 10 Tiers | premium + 10 paliers | 649 | |
+| +1 Tier | 1 palier | 35 | |
+| +10 Tiers | 10 paliers | 279 | |
+| Starter Crate | 1 caisse (300 pièces) | 20 | 12,5 -> **15,0** |
+| Outlaw Crate | 1 caisse (1 500 pièces) | 65 -> **99** | 12,3 -> **15,2** |
+| Bounty Crate | 1 caisse (4 000 pièces) | 160 -> **249** | 12,5 -> **16,1** |
+| Legend Vault | 1 caisse (10 000 pièces) | 399 -> **599** | 12,5 -> **16,7** |
+| Christmas Crate | 1 caisse (15 000 pièces), pendant Noël | 119 -> **799** | 12,6 -> **18,8** |
+| Starter Pack | 1 500 pièces + Outlaw Crate + couteau Rookie (une fois) | 99 | 23 -> **30** (valeur en pièces 3 000) |
+| 2X Coins (game pass) | pièces gagnées en jouant x2 | 299 | |
+
+Cohérence packs / caisses : pour s'offrir le prix en pièces d'une caisse avec les packs les moins chers, il faut
+Starter 49 R$ (le plus petit pack, qui donne 2,7 caisses), Outlaw 98 R$, Bounty 245 R$, Vault 547 R$, Christmas 842 R$ ; les caisses en Robux coûtent 20 / 99 / 249 /
+599 / 799 R$. Les deux chemins sont donc à moins de 10 % l'un de l'autre (avant, l'OUTLAW et la BOUNTY en Robux étaient 18 à 34 %
+moins chères que les mêmes pièces en packs). La CHRISTMAS CRATE est maintenant dans la même ligne (799 R$ en caisse contre 842 R$ en packs ; au prix de départ
+25 000 pièces / 249 R$, elle était 5 fois moins chère en Robux qu'en packs).
+
+Passe en Robux : les 49 paliers à acheter coûtent 4 x « +10 Tiers » + 9 x « +1 Tier » = 1 431 R$, ou 5 x « +10 Tiers »
+= 1 395 R$ (le palier en trop est rendu en 500 pièces) ; avec le Premium Pass : ≈ 1 794 R$ pour tout.
 
 Règles :
 - **Jamais payé sans recevoir, jamais reçu deux fois** : chaque reçu est noté dans la sauvegarde du joueur
   (`recus[PurchaseId]`) AVANT de répondre « accordé » à Roblox. Si l'écriture rate, Roblox reproposera le reçu plus
   tard.
-- Premium déjà possédé -> 4 000 pièces. Paliers au-delà de 50 -> 400 pièces chacun.
+- Premium déjà possédé -> **6 000 pièces** (`PIECES_PREMIUM_DOUBLE`, 15 pièces par Robux). Paliers au-delà de 50 -> **500 pièces** chacun
+  (`PIECES_PALIER_EN_TROP`, 14 pièces par Robux).
+- La CHRISTMAS CRATE X2 n'a pas de produit : elle ne s'achète jamais (`gagnable = true`, ni pièces ni Robux).
 - **Objets aléatoires payants** (caisses, paliers, Starter Pack) : les chances sont affichées avant l'achat, et ces
   produits sont cachés aux joueurs des pays où c'est interdit (`PolicyService:GetPolicyInfoForPlayerAsync`,
-  `ArePaidRandomItemsRestricted`). Ces joueurs peuvent acheter les caisses avec des pièces, et certains skins
-  directement en pièces (colonne `direct` de `C.RARETES`).
+  `ArePaidRandomItemsRestricted`). Ces joueurs ne peuvent pas acheter de caisse avec des pièces non plus, mais
+  achètent certains skins directement en pièces (colonne `direct` de `C.RARETES`, voir section 3).
+- Les prix en Robux du code (`C.PRODUITS`) doivent être les mêmes que ceux des produits côté Roblox : les 4 caisses
+  (Outlaw 99, Bounty 249, Vault 599, Christmas 799) ont changé, à mettre à jour par Open Cloud.
+
+## 8. Contrôles faits et points tranchés (2026-12-12)
+
+**Contrôles passés** (script sur le fichier du dépôt) :
+- les 6 caisses ont des chances qui font **100 %** par rareté (45+35+17+3 ; 40+38+18+4 ; 40+37+18+5 ; 40+40+20 ;
+  0,2+5+15+34,8+45 ; 0,4+10+15+34,6+40) ET par objet ;
+- chaque rareté d'une caisse a au moins un objet, et chaque objet d'une caisse a une rareté qui a une chance ;
+- les deux pistes du passe ont **50 entrées** ; tous les objets cités existent dans `C.OBJETS` ; aucun objet en
+  double dans le passe ; aucun objet à la fois en caisse et dans le passe ; aucune caisse dans la piste premium ;
+- tous les objets « passe » sont dans une piste, tous les objets « caisse » ou « noel » sont dans une caisse, le
+  WYRMFIRE n'est dans aucune caisse ;
+- aucune caisse n'est rentable (retour maximal 19,1 %, STARTER) ;
+- tous les produits Robux ont un ID ; les 5 caisses en Robux visent une caisse qui existe ;
+- 56 objets dans le catalogue, avant comme après.
+
+**Points tranchés le 2026-12-12** (aucun n'était une erreur de données) :
+1. **CHRISTMAS CRATE, pièces contre Robux** : DÉCIDÉ, **15 000 pièces et 799 R$** (avant 25 000 pièces / 249 R$, soit
+   100 pièces par Robux ; maintenant ≈ 19, comme les packs et la LEGEND VAULT 10 000 / 599). Le HOLLYQUILL reste à
+   0,2 %, donc toujours « très très rare ». Un joueur à 1 h par jour peut s'en offrir une vers le jour 17.
+2. **Cadeaux de connexion** (6 600 pièces par cycle de 10 jours, caisses au prix, soit 94 % de 1 h de jeu par jour ;
+   avant 38 % ; le jour 10 en fait 61 %) : DÉCIDÉ, **gardés tels quels** (le jour 10 est le grand jour de la série).
+3. **Trous dans les pistes** : DÉCIDÉ. Gratuite, trou bouché : **palier 47 = OUTLAW CRATE** (au lieu de 300 pièces ; le
+   trou 44 -> 50 de 6,9 h n'existe plus). Premium : **palier 25 = 400 pièces** (au lieu de 200 ; pas de caisse, car le
+   Premium Pass ne doit rien avoir d'aléatoire ; le trou d'objets 20 -> 30 de 9,8 h reste, avec ces 400 pièces au
+   milieu).
+4. **Paliers en Robux** (35 R$ / 279 R$) alors que le passe est 2,2 fois plus long : DÉCIDÉ, **inchangés exprès**.
+5. **Remboursements en pièces** : DÉCIDÉ, **Premium déjà possédé = 6 000 pièces** (15 par Robux) et **palier en trop =
+   500 pièces** (14 par Robux), proches de la valeur des packs (16 à 20).
+6. **STARTER PACK = même prix que l'OUTLAW CRATE (99 R$)** : DÉCIDÉ, **gardé** (c'est l'offre de départ : 3 000
+   pièces de valeur, 30 pièces par Robux contre 20 au mieux en packs).
+7. **XP** : le plafond de kills payés passe de 25 à 20, donc l'XP d'une partie à plus de 20 kills baisse (630 -> 530
+   au maximum). DÉCIDÉ : le commentaire de `C.ECO` le dit maintenant.
+
+**Encore à surveiller** :
+- **HOLLYQUILL** : à 0,2 % les 100 exemplaires ne partiront pas (voir section 4). Au mieux quelques-uns pour toute
+  la durée de l'événement, selon le nombre de joueurs.
+
+## Annexe : les 50 paliers du passe (SEASON 1)
+
+| Palier | Piste gratuite | Piste premium |
+|---|---|---|
+| 1 | 50 pièces | 150 pièces |
+| 2 | STARTER CRATE | 50 pièces |
+| 3 | skin Frontier | 50 pièces |
+| 4 | 75 pièces | 75 pièces |
+| 5 | 75 pièces | couteau Sovereign |
+| 6 | skin Marshal | 75 pièces |
+| 7 | 100 pièces | 75 pièces |
+| 8 | STARTER CRATE | 100 pièces |
+| 9 | 100 pièces | 100 pièces |
+| 10 | skin Ironclad | skin Sakura |
+| 11 | 100 pièces | 100 pièces |
+| 12 | OUTLAW CRATE | 100 pièces |
+| 13 | 125 pièces | 100 pièces |
+| 14 | couteau Ranger | 125 pièces |
+| 15 | skin Tactical | couteau Venom |
+| 16 | 125 pièces | 125 pièces |
+| 17 | STARTER CRATE | 125 pièces |
+| 18 | 150 pièces | 125 pièces |
+| 19 | 150 pièces | 150 pièces |
+| 20 | skin Sunset | skin Jade |
+| 21 | 150 pièces | 150 pièces |
+| 22 | STARTER CRATE | 150 pièces |
+| 23 | 175 pièces | 150 pièces |
+| 24 | OUTLAW CRATE | 150 pièces |
+| 25 | couteau Sandstorm | 400 pièces |
+| 26 | 175 pièces | 150 pièces |
+| 27 | 200 pièces | 150 pièces |
+| 28 | STARTER CRATE | 175 pièces |
+| 29 | 200 pièces | 175 pièces |
+| 30 | BOUNTY CRATE | skin Damascus |
+| 31 | 200 pièces | 175 pièces |
+| 32 | 225 pièces | 175 pièces |
+| 33 | OUTLAW CRATE | 175 pièces |
+| 34 | 225 pièces | 175 pièces |
+| 35 | couteau Midnight | couteau Nebula |
+| 36 | 250 pièces | 200 pièces |
+| 37 | STARTER CRATE | 200 pièces |
+| 38 | 250 pièces | 200 pièces |
+| 39 | 250 pièces | 200 pièces |
+| 40 | BOUNTY CRATE | skin Obsidian Ember |
+| 41 | 275 pièces | 200 pièces |
+| 42 | OUTLAW CRATE | 200 pièces |
+| 43 | 275 pièces | 225 pièces |
+| 44 | couteau Ember | 225 pièces |
+| 45 | 300 pièces | couteau Solar Flare |
+| 46 | 300 pièces | 225 pièces |
+| 47 | OUTLAW CRATE | 250 pièces |
+| 48 | 350 pièces | 250 pièces |
+| 49 | 350 pièces | 250 pièces |
+| 50 | LEGEND VAULT + 500 pièces | skin Wyrmfire |

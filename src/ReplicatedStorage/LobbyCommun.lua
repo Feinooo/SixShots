@@ -12,12 +12,15 @@ local C = {}
 ---------------------------------------------------------------------------
 -- CHIFFRES DE L'ÉCONOMIE (pièces et XP gagnés en jouant)
 ---------------------------------------------------------------------------
+-- (2026-12-12, LOBBY v2) le user trouvait les pièces trop faciles : les kills rapportent moins ET les caisses du haut
+-- coûtent plus cher (calcul : docs/lobby/ECONOMIE.md). Partie typique : 95 -> 54 pièces. L'XP ne change pas (sauf
+-- au-delà de 20 kills : le plafond des kills payés passe de 25 à 20).
 C.ECO = {
 	-- mode normal (par kill : bot ou joueur ; mannequins d'admin exclus)
-	PIECES_KILL = 10, PIECES_TETE = 5,      -- + 5 si headshot
-	KILLS_PAYES_MAX = 25,                   -- au-delà, les kills d'une partie ne rapportent plus de pièces ni d'XP (anti-farm)
-	PIECES_FIN = 25,                        -- partie finie (présent au moins PRESENCE_MIN secondes dans le match)
-	PIECES_PLACE = { 50, 30, 15 },          -- 1er, 2e, 3e
+	PIECES_KILL = 5, PIECES_TETE = 2,       -- + 2 si headshot (avant 10 + 5)
+	KILLS_PAYES_MAX = 20,                   -- au-delà, les kills d'une partie ne rapportent plus de pièces ni d'XP (anti-farm)
+	PIECES_FIN = 20,                        -- partie finie (présent au moins PRESENCE_MIN secondes dans le match)
+	PIECES_PLACE = { 30, 20, 10 },          -- 1er, 2e, 3e
 	XP_KILL = 15, XP_TETE = 5,
 	XP_FIN = 50,
 	XP_PLACE = { 80, 40, 20 },
@@ -25,10 +28,12 @@ C.ECO = {
 	-- bonus du jour : les BONUS_JOUR premières parties finies de la journée (UTC) donnent XP x2
 	BONUS_JOUR = 3,
 	-- mode classé
-	PIECES_CLASSE_FIN = 30, PIECES_CLASSE_VICTOIRE = 60,
+	PIECES_CLASSE_FIN = 20, PIECES_CLASSE_VICTOIRE = 35,
 	XP_CLASSE_FIN = 60, XP_CLASSE_VICTOIRE = 80,
 	-- après le palier 50 : toutes les XP_BONUS XP, BONUS_PIECES pièces
-	XP_BONUS = 2000, BONUS_PIECES = 150,
+	XP_BONUS = 2250, BONUS_PIECES = 100,
+	-- achats Robux en trop (rendus en pièces) : Premium déjà possédé, paliers au-delà de 50
+	PIECES_PREMIUM_DOUBLE = 6000, PIECES_PALIER_EN_TROP = 500, -- (≈ la valeur des packs de pièces)
 	-- game pass 2X COINS : multiplie les pièces gagnées EN JOUANT (pas celles du passe, des récompenses ou des doublons)
 	MULT_X2 = 2,
 }
@@ -38,12 +43,13 @@ C.ECO = {
 -- d'arme du HUD colorent par prix) ; doublon = pièces rendues pour un objet déjà possédé.
 ---------------------------------------------------------------------------
 C.RARETES = {
-	{ id = "STANDARD",  nom = "STANDARD",  couleur = Color3.fromRGB(125, 132, 146), prixEq = 0,     doublon = 40,   direct = 150 },
-	{ id = "UNCOMMON",  nom = "UNCOMMON",  couleur = Color3.fromRGB(80, 195, 110),  prixEq = 300,   doublon = 90,   direct = 400 },
-	{ id = "RARE",      nom = "RARE",      couleur = Color3.fromRGB(70, 140, 255),  prixEq = 1000,  doublon = 220,  direct = 1000 },
-	{ id = "EPIC",      nom = "EPIC",      couleur = Color3.fromRGB(165, 90, 245),  prixEq = 3000,  doublon = 600,  direct = 2500 },
-	{ id = "LEGENDARY", nom = "LEGENDARY", couleur = Color3.fromRGB(255, 165, 40),  prixEq = 8000,  doublon = 1500, direct = 6000 },
-	{ id = "MYTHIC",    nom = "MYTHIC",    couleur = Color3.fromRGB(43, 255, 110),  prixEq = 12000, doublon = 3500, direct = 14000 },
+	-- (2026-12-12) doublons et skin shop recalés sur la nouvelle économie (pièces plus rares, caisses plus chères)
+	{ id = "STANDARD",  nom = "STANDARD",  couleur = Color3.fromRGB(125, 132, 146), prixEq = 0,     doublon = 20,   direct = 300 },
+	{ id = "UNCOMMON",  nom = "UNCOMMON",  couleur = Color3.fromRGB(80, 195, 110),  prixEq = 300,   doublon = 50,   direct = 750 },
+	{ id = "RARE",      nom = "RARE",      couleur = Color3.fromRGB(70, 140, 255),  prixEq = 1000,  doublon = 120,  direct = 2000 },
+	{ id = "EPIC",      nom = "EPIC",      couleur = Color3.fromRGB(165, 90, 245),  prixEq = 3000,  doublon = 350,  direct = 5000 },
+	{ id = "LEGENDARY", nom = "LEGENDARY", couleur = Color3.fromRGB(255, 165, 40),  prixEq = 8000,  doublon = 900,  direct = 12000 },
+	{ id = "MYTHIC",    nom = "MYTHIC",    couleur = Color3.fromRGB(43, 255, 110),  prixEq = 12000, doublon = 2000, direct = 25000 },
 	-- au-dessus de tout : HOLLYQUILL seul (100 exemplaires numérotés). Dégradé rouge / or / vert sapin.
 	{ id = "LIMITED",   nom = "LIMITED",   couleur = Color3.fromRGB(255, 46, 86),   prixEq = 20000, doublon = 0,    direct = nil,
 		degrade = { Color3.fromRGB(255, 46, 86), Color3.fromRGB(255, 196, 70), Color3.fromRGB(46, 214, 120) } },
@@ -94,7 +100,9 @@ C.OBJETS = {
 	{ id = "RGX_Gold",    type = "sheriff", nom = "RGX Gold",    rarete = "MYTHIC", source = "caisse", couteau = true },
 	{ id = "RGX_Violet",  type = "sheriff", nom = "RGX Violet",  rarete = "MYTHIC", source = "caisse", couteau = true },
 	{ id = "WaterGun",    type = "sheriff", nom = "Water Gun",   rarete = "MYTHIC", source = "caisse", couteau = true },
-	{ id = "Wyrmfire",    type = "sheriff", nom = "Wyrmfire",    rarete = "MYTHIC", source = "caisse" },
+	-- (2026-12-12) le WYRMFIRE ne s'obtient QUE au palier 50 de la piste PREMIUM du passe (ni caisse, ni skin shop,
+	-- ni offre ; acheter des paliers en Robux pour y arriver reste permis). Ceux qui l'ont déjà le gardent.
+	{ id = "Wyrmfire",    type = "sheriff", nom = "Wyrmfire",    rarete = "MYTHIC", source = "passe" },
 	-- NOËL 2026 (CHRISTMAS CRATE seulement, jusqu'à la fin de l'événement)
 	{ id = "CandyCane",  type = "sheriff", nom = "Candy Cane", rarete = "EPIC",      source = "noel", couteau = true },
 	{ id = "Frostbite",  type = "sheriff", nom = "Frostbite",  rarete = "LEGENDARY", source = "noel", couteau = true },
@@ -203,27 +211,37 @@ C.NOM_COUTEAU_CLASSIC = "Classic"
 -- épuisé, ou unique et déjà possédé) sort de la liste : sa part revient aux autres (C.chances). Toujours 100 %.
 -- prix en pièces ; produit = clé du produit Robux (C.PRODUITS) qui ouvre la même caisse.
 ---------------------------------------------------------------------------
+-- (2026-12-12, LOBBY v2) prix revus (Starter 250 -> 300, Outlaw 800 -> 1 500, Bounty 2 000 -> 4 000, Vault 5 000 ->
+-- 10 000) ; le Wyrmfire sort des caisses (passe premium seulement) ; la CHRISTMAS CRATE devient très très rare.
+-- gagnable = true : jamais achetable (ni pièces ni Robux), seulement gagnée (cadeau du 10e jour).
+-- base = id de la caisse dont elle prend le modèle 3D et l'image (avec un badge « X2 »).
 C.CAISSES = {
-	{ id = "Starter", nom = "STARTER CRATE", prix = 250, produit = "CAISSE_STARTER", couleur = c3(80, 195, 110),
+	{ id = "Starter", nom = "STARTER CRATE", prix = 300, produit = "CAISSE_STARTER", couleur = c3(80, 195, 110),
 		accroche = "A great first crate", chances = { STANDARD = 45, UNCOMMON = 35, RARE = 17, EPIC = 3 },
 		objets = { "Stock", "K_Graphite", "K_Olive", "Tan", "Arctic", "K_Navy", "K_Rust", "K_Bone",
 			"Carbon", "Heritage", "K_Cobra", "K_Ruby", "K_Glacier", "Gold", "Cyber", "K_Toxic", "K_Royal" } },
-	{ id = "Outlaw", nom = "OUTLAW CRATE", prix = 800, produit = "CAISSE_OUTLAW", couleur = c3(70, 140, 255),
+	{ id = "Outlaw", nom = "OUTLAW CRATE", prix = 1500, produit = "CAISSE_OUTLAW", couleur = c3(70, 140, 255),
 		accroche = "Rare and Epic skins", chances = { UNCOMMON = 40, RARE = 38, EPIC = 18, LEGENDARY = 4 },
 		objets = { "Tan", "Arctic", "K_Navy", "K_Rust", "K_Bone", "Carbon", "Heritage", "K_Cobra", "K_Ruby", "K_Glacier",
 			"Gold", "Cyber", "K_Toxic", "K_Royal", "Void", "Gaia", "K_Inferno", "K_Gilded" } },
-	{ id = "Bounty", nom = "BOUNTY CRATE", prix = 2000, produit = "CAISSE_BOUNTY", couleur = c3(165, 90, 245),
+	{ id = "Bounty", nom = "BOUNTY CRATE", prix = 4000, produit = "CAISSE_BOUNTY", couleur = c3(165, 90, 245),
 		accroche = "Chance of a Mythic", chances = { RARE = 40, EPIC = 37, LEGENDARY = 18, MYTHIC = 5 },
 		objets = { "Carbon", "Heritage", "K_Cobra", "K_Ruby", "K_Glacier", "Gold", "Cyber", "K_Toxic", "K_Royal",
 			"Void", "Gaia", "K_Inferno", "K_Gilded", "RGX_Green", "RGX_Crimson", "RGX_Cobalt", "RGX_Gold", "RGX_Violet",
-			"WaterGun", "Wyrmfire", "K_Phantom" } },
-	{ id = "Vault", nom = "LEGEND VAULT", prix = 5000, produit = "CAISSE_VAULT", couleur = c3(255, 165, 40),
+			"WaterGun", "K_Phantom" } },
+	{ id = "Vault", nom = "LEGEND VAULT", prix = 10000, produit = "CAISSE_VAULT", couleur = c3(255, 165, 40),
 		accroche = "Epic or better, every time", chances = { EPIC = 40, LEGENDARY = 40, MYTHIC = 20 },
 		objets = { "Gold", "Cyber", "K_Toxic", "K_Royal", "Void", "Gaia", "K_Inferno", "K_Gilded", "RGX_Green", "RGX_Crimson",
-			"RGX_Cobalt", "RGX_Gold", "RGX_Violet", "WaterGun", "Wyrmfire", "K_Phantom" } },
+			"RGX_Cobalt", "RGX_Gold", "RGX_Violet", "WaterGun", "K_Phantom" } },
 	-- NOËL 2026 : seule source du bundle HOLLYQUILL (100 exemplaires dans tout le jeu). evenement = "noel".
-	{ id = "Noel", nom = "CHRISTMAS CRATE", prix = 1500, produit = "CAISSE_NOEL", couleur = c3(255, 46, 86), evenement = "noel",
-		accroche = "Only 100 HOLLYQUILL in the whole game", chances = { LIMITED = 0.5, LEGENDARY = 6.5, EPIC = 18, RARE = 35, UNCOMMON = 40 },
+	-- (2026-12-12) TRÈS TRÈS RARE (demande du user) : 15 000 pièces ou 799 R$, HOLLYQUILL 0,2 % (avant 1 500 / 119 R$ / 0,5 %).
+	{ id = "Noel", nom = "CHRISTMAS CRATE", prix = 15000, produit = "CAISSE_NOEL", couleur = c3(255, 46, 86), evenement = "noel",
+		accroche = "Only 100 HOLLYQUILL in the whole game", chances = { LIMITED = 0.2, LEGENDARY = 5, EPIC = 15, RARE = 34.8, UNCOMMON = 45 },
+		objets = { "Hollyquill", "Frostbite", "CandyCane", "K_Aurora", "K_Tinsel", "K_Evergreen", "K_Peppermint", "K_Gingerbread" } },
+	-- CHRISTMAS CRATE X2 : le cadeau du 10e jour pendant Noël. Mêmes objets, chances propres (affichées) : HOLLYQUILL
+	-- x2 (0,4 %) et FROSTBITE x2 (10 %), EPIC inchangé, moins de commun. Jamais achetable.
+	{ id = "NoelX2", nom = "CHRISTMAS CRATE X2", gagnable = true, x2 = true, base = "Noel", couleur = c3(255, 196, 70), evenement = "noel",
+		accroche = "2X HOLLYQUILL CHANCE", chances = { LIMITED = 0.4, LEGENDARY = 10, EPIC = 15, RARE = 34.6, UNCOMMON = 40 },
 		objets = { "Hollyquill", "Frostbite", "CandyCane", "K_Aurora", "K_Tinsel", "K_Evergreen", "K_Peppermint", "K_Gingerbread" } },
 }
 C.CAISSE = {}
@@ -294,9 +312,13 @@ end
 -- Récompenses : { t = "pieces", n = 100 } | { t = "objet", id = "Frontier" } | { t = "caisse", id = "Starter", n = 1 }
 -- PISTE PREMIUM : aucune caisse (rien d'aléatoire acheté avec des Robux).
 ---------------------------------------------------------------------------
-C.PASSE = { NOM = "SEASON 1", PALIERS_MAX = 50 }
+-- (2026-12-12, LOBBY v2) PLUS LENT (le user trouvait la progression trop rapide) : avant 150 + 25 (n-1), 36 750 XP en
+-- tout (~19 h de jeu) ; maintenant 150 + 75 (n-1) plafonné à 2 250, 79 800 XP en tout (~41 h de jeu, ~1 mois à 1 h
+-- par jour). Les premiers paliers restent rapides (le 2 en ~1 partie) ; à la fin, ~1 palier par heure de jeu.
+-- OBJECTIF = la récompense finale mise en avant dans le menu du passe : le WYRMFIRE, palier 50 de la piste premium.
+C.PASSE = { NOM = "SEASON 1", PALIERS_MAX = 50, OBJECTIF = { piste = "P", palier = 50, id = "Wyrmfire" } }
 function C.coutPalier(n)
-	return 150 + 25 * (math.max(1, n) - 1)
+	return math.min(150 + 75 * (math.max(1, n) - 1), 2250)
 end
 function C.xpTotalPour(palier)
 	local t = 0
@@ -306,31 +328,35 @@ end
 local function P(n) return { t = "pieces", n = n } end
 local function O(id) return { t = "objet", id = id } end
 local function K(id, n) return { t = "caisse", id = id, n = n or 1 } end
+-- (2026-12-12) gratuit : moins de caisses (6 Starter, 5 Outlaw, 2 Bounty + la Vault au 50) ; la 1re caisse arrive vite
+-- (palier 2) pour que les nouveaux ouvrent leur première caisse dès la 1re partie.
 C.PASSE.GRATUIT = {
-	P(100), O("Frontier"), P(100), K("Starter"), P(150), O("Marshal"), P(150), K("Starter"), P(200), O("Ironclad"),
-	P(200), K("Outlaw"), P(200), O("K_Ranger"), O("Tactical"), P(250), K("Starter"), P(250), K("Outlaw"), O("Sunset"),
-	P(250), K("Starter"), P(300), K("Outlaw"), O("K_Sandstorm"), P(300), K("Starter"), P(300), K("Outlaw"), K("Bounty"),
-	P(350), K("Starter"), P(350), K("Outlaw"), O("K_Midnight"), P(400), K("Outlaw"), P(400), K("Starter"), K("Bounty"),
-	P(450), K("Outlaw"), P(450), O("K_Ember"), K("Bounty"), P(500), K("Outlaw"), P(500), K("Bounty"),
-	{ t = "lot", liste = { K("Vault"), P(1000) } },
+	P(50), K("Starter"), O("Frontier"), P(75), P(75), O("Marshal"), P(100), K("Starter"), P(100), O("Ironclad"),        -- 1-10
+	P(100), K("Outlaw"), P(125), O("K_Ranger"), O("Tactical"), P(125), K("Starter"), P(150), P(150), O("Sunset"),     -- 11-20
+	P(150), K("Starter"), P(175), K("Outlaw"), O("K_Sandstorm"), P(175), P(200), K("Starter"), P(200), K("Bounty"),   -- 21-30
+	P(200), P(225), K("Outlaw"), P(225), O("K_Midnight"), P(250), K("Starter"), P(250), P(250), K("Bounty"),          -- 31-40
+	P(275), K("Outlaw"), P(275), O("K_Ember"), P(300), P(300), K("Outlaw"), P(350), P(350),                           -- 41-49
+	{ t = "lot", liste = { K("Vault"), P(500) } },                                                                     -- 50
 }
+-- premium : le WYRMFIRE seul au 50 (le grand objectif) ; Obsidian Ember passe au 40, Damascus au 30, Jade au 20.
 C.PASSE.PREMIUM = {
-	P(300), P(100), P(100), P(100), O("K_Sovereign"), P(100), P(100), P(100), P(100), O("Sakura"),
-	P(100), P(125), P(125), P(125), O("K_Venom"), P(125), P(125), P(150), P(150), P(150),
-	P(150), P(150), P(150), P(150), O("Jade"), P(150), P(150), P(175), P(175), O("K_Nebula"),
-	P(175), P(175), P(175), P(200), P(200), P(200), P(200), P(200), P(200), O("Damascus"),
-	P(200), P(200), P(225), P(225), O("K_Solar"), P(225), P(225), P(250), P(250),
-	{ t = "lot", liste = { O("Obsidian"), P(1500) } },
+	P(150), P(50), P(50), P(75), O("K_Sovereign"), P(75), P(75), P(100), P(100), O("Sakura"),                         -- 1-10
+	P(100), P(100), P(100), P(125), O("K_Venom"), P(125), P(125), P(125), P(150), O("Jade"),                          -- 11-20
+	P(150), P(150), P(150), P(150), P(400), P(150), P(150), P(175), P(175), O("Damascus"),                            -- 21-30
+	P(175), P(175), P(175), P(175), O("K_Nebula"), P(200), P(200), P(200), P(200), O("Obsidian"),                     -- 31-40
+	P(200), P(200), P(225), P(225), O("K_Solar"), P(225), P(250), P(250), P(250),                                     -- 41-49
+	O("Wyrmfire"),                                                                                                     -- 50
 }
 
 ---------------------------------------------------------------------------
 -- RÉCOMPENSES DE CONNEXION : 10 jours. Donnée à la première connexion de chaque jour (UTC). Un jour raté ne remet
 -- rien à zéro (on reprend au jour suivant de la série). Après le 10e jour, on recommence au 1er.
--- Pendant Noël, le 10e jour donne la CHRISTMAS CRATE au lieu de la BOUNTY CRATE.
+-- (2026-12-12) le 10e jour donne la CHRISTMAS CRATE X2 pendant Noël TANT QU'IL RESTE des HOLLYQUILL ; sinon (Noël
+-- fini, ou les 100 partis) la BOUNTY CRATE. Montants revus avec la nouvelle économie.
 ---------------------------------------------------------------------------
 C.CONNEXION = {
-	P(100), P(150), K("Starter"), P(200), { t = "xp", n = 250 }, K("Outlaw"), P(300), { t = "xp", n = 400 }, P(400),
-	{ t = "lot", liste = { K("Bounty"), P(500) }, noel = { t = "lot", liste = { K("Noel"), P(500) } } },
+	P(50), P(75), K("Starter"), P(100), { t = "xp", n = 300 }, P(125), K("Outlaw"), { t = "xp", n = 500 }, P(200),
+	{ t = "lot", liste = { K("Bounty"), P(250) }, noel = { t = "lot", liste = { K("NoelX2"), P(250) } } },
 }
 
 ---------------------------------------------------------------------------
@@ -340,20 +366,22 @@ C.CONNEXION = {
 -- affichées avant l'achat, caché dans les pays où c'est interdit).
 ---------------------------------------------------------------------------
 C.PRODUITS = {
-	{ cle = "COINS_1", nom = "Pocket of Coins", type = "pieces", n = 500, robux = 49 },
-	{ cle = "COINS_2", nom = "Bag of Coins", type = "pieces", n = 1200, robux = 99 },
-	{ cle = "COINS_3", nom = "Sack of Coins", type = "pieces", n = 2800, robux = 199 },
-	{ cle = "COINS_4", nom = "Chest of Coins", type = "pieces", n = 7500, robux = 449 },
-	{ cle = "COINS_5", nom = "Mountain of Coins", type = "pieces", n = 17000, robux = 899 },
+	-- (2026-12-12) packs plus gros et caisses du haut plus chères en Robux : ~16 à 20 pièces par Robux partout, pour
+	-- que « acheter des pièces » et « acheter la caisse » restent cohérents avec les nouveaux prix en pièces.
+	{ cle = "COINS_1", nom = "Pocket of Coins", type = "pieces", n = 800, robux = 49 },
+	{ cle = "COINS_2", nom = "Bag of Coins", type = "pieces", n = 1700, robux = 99 },
+	{ cle = "COINS_3", nom = "Sack of Coins", type = "pieces", n = 3600, robux = 199 },
+	{ cle = "COINS_4", nom = "Chest of Coins", type = "pieces", n = 8500, robux = 449 },
+	{ cle = "COINS_5", nom = "Mountain of Coins", type = "pieces", n = 18000, robux = 899 },
 	{ cle = "PASS_PREMIUM", nom = "Premium Pass", type = "premium", robux = 399, unique = true },
 	{ cle = "PASS_PREMIUM_PLUS", nom = "Premium Pass + 10 Tiers", type = "premiumPlus", n = 10, robux = 649, unique = true, aleatoire = true },
 	{ cle = "PALIER_1", nom = "+1 Tier", type = "paliers", n = 1, robux = 35, aleatoire = true },
 	{ cle = "PALIER_10", nom = "+10 Tiers", type = "paliers", n = 10, robux = 279, aleatoire = true },
 	{ cle = "CAISSE_STARTER", nom = "Starter Crate", type = "caisse", id = "Starter", robux = 20, aleatoire = true },
-	{ cle = "CAISSE_OUTLAW", nom = "Outlaw Crate", type = "caisse", id = "Outlaw", robux = 65, aleatoire = true },
-	{ cle = "CAISSE_BOUNTY", nom = "Bounty Crate", type = "caisse", id = "Bounty", robux = 160, aleatoire = true },
-	{ cle = "CAISSE_VAULT", nom = "Legend Vault", type = "caisse", id = "Vault", robux = 399, aleatoire = true },
-	{ cle = "CAISSE_NOEL", nom = "Christmas Crate", type = "caisse", id = "Noel", robux = 119, aleatoire = true },
+	{ cle = "CAISSE_OUTLAW", nom = "Outlaw Crate", type = "caisse", id = "Outlaw", robux = 99, aleatoire = true },
+	{ cle = "CAISSE_BOUNTY", nom = "Bounty Crate", type = "caisse", id = "Bounty", robux = 249, aleatoire = true },
+	{ cle = "CAISSE_VAULT", nom = "Legend Vault", type = "caisse", id = "Vault", robux = 599, aleatoire = true },
+	{ cle = "CAISSE_NOEL", nom = "Christmas Crate", type = "caisse", id = "Noel", robux = 799, aleatoire = true },
 	{ cle = "STARTER_PACK", nom = "Starter Pack", type = "pack", robux = 99, unique = true, aleatoire = true,
 		liste = { P(1500), K("Outlaw"), O("K_Rookie") } },
 	{ cle = "X2_COINS", nom = "2X Coins", type = "gamepass", robux = 299 },
@@ -386,7 +414,15 @@ C.CLASSE = {
 	PALIER_MIN = 5,                             -- débloqué au palier 5 du passe
 	KILLS_VICTOIRE = 7, DUREE = 240,
 	MEME_ADVERSAIRE_MAX = 3,                    -- plus de 3 duels en 1 h contre le même joueur : plus de RP ni de récompenses
+	-- (2026-12-12) RÉGLAGE FACILE : le classé est FERMÉ jusqu'à cette date (heure UNIVERSELLE, UTC), avec un compte à
+	-- rebours partout (« RANKED OPENS IN 10 DAYS »). Proposé : 2026-12-23 17:00 UTC (18:00 en France), à confirmer
+	-- par le user. Les admins peuvent y entrer avant (tests).
+	OUVERTURE = { annee = 2026, mois = 12, jour = 23, heure = 17 },
 }
+function C.classeOuverture()
+	local o = C.CLASSE.OUVERTURE
+	return DateTime.fromUniversalTime(o.annee, o.mois, o.jour, o.heure, 0, 0).UnixTimestamp
+end
 C.RANGS = {
 	{ id = "IRON",       nom = "IRON",       min = 0,    couleur = c3(140, 132, 126) },
 	{ id = "BRONZE",     nom = "BRONZE",     min = 700,  couleur = c3(205, 127, 70) },
