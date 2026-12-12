@@ -173,6 +173,8 @@ local RARETES = {
 -- (2026-12-10) rareté ÉCRITE dans la fiche du skin (bundles) : au-dessus de toutes les autres, quel que soit le prix
 local RARETES_NOMMEES = {
 	Exclusive = { Color3.fromRGB(255, 46, 86), "EXCLUSIVE", { Color3.fromRGB(255, 46, 86), Color3.fromRGB(255, 196, 70), Color3.fromRGB(46, 214, 120) } },
+	-- (2026-12-12, LOBBY v3) WYRMFIRE : récompense finale du passe de combat de la saison 1 (même look que C.RARETE.SEASON1)
+	Season1 = { Color3.fromRGB(255, 70, 200), "SEASON 1", { Color3.fromRGB(0, 214, 255), Color3.fromRGB(255, 70, 200), Color3.fromRGB(255, 214, 64) } },
 }
 local function infosRarete(prix, rarete)
 	local nommee = rarete and RARETES_NOMMEES[rarete]

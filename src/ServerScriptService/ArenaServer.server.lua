@@ -241,7 +241,8 @@ local SKINS = {
 	-- (FinisherWyrmfire : « INCINÉRATION », « WYRM'S MAW » à 5 kills). Modèle « CouleursFixes » (ses textures).
 	-- couteauBase = true : son couteau = le couteau de base (CONFIG.COUTEAU_BASE), il ne prend pas les couleurs du skin.
 	-- Les couleurs ci-dessous ne servent qu'à l'interface.
-	{ id = "Wyrmfire", nom = "Wyrmfire", prix = 15000, niveau = 1, famille = "Wyrmfire", profil = "Wyrmfire", finisher = "Wyrmfire", couteauBase = true,
+	-- (2026-12-12, LOBBY v3) rareté écrite « Season1 » : SEASON 1 (récompense finale du passe), cartes d'arme en dégradé
+	{ id = "Wyrmfire", nom = "Wyrmfire", prix = 15000, niveau = 1, famille = "Wyrmfire", profil = "Wyrmfire", finisher = "Wyrmfire", couteauBase = true, rarete = "Season1",
 		modele = "SheriffMesh_Wyrmfire", corps = Color3.fromRGB(104, 62, 50), matCorps = "Slate", crosse = Color3.fromRGB(128, 30, 26),
 		matCrosse = "Fabric", detail = Color3.fromRGB(206, 134, 58), accent = Color3.fromRGB(255, 110, 24) },
 	-- BUNDLE EXCLUSIF « HOLLYQUILL » (Noël 2026, le « hérisson de Noël » : docs/hollyquill) : Sheriff ET couteau à lui,
@@ -5925,7 +5926,14 @@ end)
 
 R.Jouer.OnServerEvent:Connect(function(joueur, pret)
 	pret = pret == true
-	if joueur:GetAttribute("Pret") == pret then return end
+	if joueur:GetAttribute("Pret") == pret then
+		-- (2026-12-12, LOBBY v3) déjà inscrit mais encore au lobby pendant un match (ex. inscrit pendant l'écran de
+		-- fin) : PLAY ou le portail le font entrer tout de suite (avant : rien ne se passait, il devait annuler)
+		if pret and manche.etat == "Match" and not joueur:GetAttribute("EnArene") and not combattants[joueur.Character] then
+			task.spawn(faireApparaitre, joueur)
+		end
+		return
+	end
 	joueur:SetAttribute("Pret", pret)
 	joueursPrets()
 	if pret and manche.etat == "Match" then
@@ -5936,6 +5944,10 @@ R.Jouer.OnServerEvent:Connect(function(joueur, pret)
 end)
 
 local function demarrerMatch(carte)
+	-- (2026-12-12, LOBBY v3) BUG « les bots ne bougent plus quand je lance une game » : la pause admin des bots (F5,
+	-- qui est aussi la touche Play de Studio) restait active, sans qu'on le voie, pour TOUS les matchs suivants du
+	-- serveur. Elle ne vaut plus que pour le match en cours : chaque nouveau match repart avec des bots qui bougent.
+	ReplicatedStorage:SetAttribute("BotsEnPause", nil)
 	LOBBY.E.debutMatch() -- (2026-12-11, mission LOBBY) compteurs de récompenses du match
 	LOBBY.CL.debutMatch()
 	manche.numero += 1

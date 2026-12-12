@@ -37,7 +37,8 @@ RE.CouteauTouche = dossierRemotes:WaitForChild("CouteauTouche", 10) -- (2026-12-
 local modeles = ReplicatedStorage:WaitForChild("ArenaModeles")
 
 -- MODE ADMIN (tests) : F2 = invincible oui / non, F3 = poser un mannequin immobile là où on vise (Maj+F3 = mannequin invulnérable), F4 = retirer les
--- mannequins, F5 = bots en pause (immobiles, ne tirent plus), F6 = debug des balles (trajets client / serveur),
+-- mannequins, F5 = bots en pause (immobiles, ne tirent plus ; seulement jusqu'au match suivant, avec un bandeau
+-- « BOTS PAUSED » au milieu de l'écran), F6 = debug des balles (trajets client / serveur),
 -- F8 = balles au ralenti (F7 est pris par Roblox). Seulement si le serveur t'a donné l'attribut « Admin »
 -- (en Studio : toujours ; en jeu publié : CONFIG.ADMIN.IDS du serveur). Petit texte en haut à gauche.
 do
@@ -58,8 +59,25 @@ do
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.TextStrokeTransparency = 0.6
 	label.Parent = gui
+	-- (2026-12-12, LOBBY v3) bandeau BIEN VISIBLE tant que les bots sont en pause (avant : seulement le petit texte
+	-- gris ci-dessus, on ne voyait pas que la pause était restée active). La pause s'efface à chaque nouveau match.
+	local bandeau = Instance.new("TextLabel")
+	bandeau.Name = "BotsEnPause"
+	bandeau.AnchorPoint = Vector2.new(0.5, 0)
+	bandeau.Position = UDim2.new(0.5, 0, 0, 158)
+	bandeau.Size = UDim2.fromOffset(340, 40)
+	bandeau.BackgroundColor3 = Color3.fromRGB(30, 22, 34)
+	bandeau.BackgroundTransparency = 0.15
+	bandeau.Font = Enum.Font.FredokaOne
+	bandeau.TextSize = 26
+	bandeau.TextColor3 = Color3.fromRGB(255, 202, 24)
+	bandeau.Text = "BOTS PAUSED"
+	bandeau.Visible = false
+	Instance.new("UICorner", bandeau).CornerRadius = UDim.new(0, 12)
+	bandeau.Parent = gui
 	gui.Parent = joueur:WaitForChild("PlayerGui")
 	local function majAdmin()
+		bandeau.Visible = ReplicatedStorage:GetAttribute("BotsEnPause") == true
 		label.Visible = joueur:GetAttribute("Admin") == true
 		local on = joueur:GetAttribute("Invincible") == true
 		label.Text = (on and "ADMIN - GOD MODE ON (F2)" or "ADMIN - GOD MODE OFF (F2)")
@@ -1998,21 +2016,23 @@ local function majCarteArme(nomArme)
 	end
 	s.couleur = couleurRarete(tonumber(prix) or 0)
 	-- (2026-12-10) rareté écrite (bundles) : « Exclusive » = au-dessus de toutes, barre en dégradé rouge / or / vert sapin
-	local exclusif = outil:GetAttribute("RareteSkin") == "Exclusive"
-	if exclusif then s.couleur = Color3.fromRGB(255, 46, 86) end
-	s.barre.BackgroundColor3 = exclusif and Color3.new(1, 1, 1) or s.couleur
+	-- (2026-12-12, LOBBY v3) « Season1 » (WYRMFIRE, récompense finale du passe de la saison 1) : dégradé cyan / rose / or
+	local nommee = ({
+		Exclusive = { Color3.fromRGB(255, 46, 86), Color3.fromRGB(255, 196, 70), Color3.fromRGB(46, 214, 120) },
+		Season1 = { Color3.fromRGB(255, 70, 200), Color3.fromRGB(0, 214, 255), Color3.fromRGB(255, 214, 64) },
+	})[outil:GetAttribute("RareteSkin") or ""]
+	if nommee then s.couleur = nommee[1] end
+	s.barre.BackgroundColor3 = nommee and Color3.new(1, 1, 1) or s.couleur
 	do
 		local g = s.barre:FindFirstChild("DegradeRarete")
-		if exclusif and not g then
+		if g then g:Destroy() end
+		if nommee then
 			g = Instance.new("UIGradient")
 			g.Name = "DegradeRarete"
 			g.Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 46, 86)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 196, 70)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(46, 214, 120)),
+				ColorSequenceKeypoint.new(0, nommee[1]), ColorSequenceKeypoint.new(0.5, nommee[2]), ColorSequenceKeypoint.new(1, nommee[3]),
 			})
 			g.Parent = s.barre
-		elseif not exclusif and g then
-			g:Destroy()
 		end
 	end
 	s.nom.Text = s.defaut

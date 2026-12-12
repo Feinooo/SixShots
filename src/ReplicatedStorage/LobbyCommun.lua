@@ -53,6 +53,12 @@ C.RARETES = {
 	-- au-dessus de tout : HOLLYQUILL seul (100 exemplaires numérotés). Dégradé rouge / or / vert sapin.
 	{ id = "LIMITED",   nom = "LIMITED",   couleur = Color3.fromRGB(255, 46, 86),   prixEq = 20000, doublon = 0,    direct = nil,
 		degrade = { Color3.fromRGB(255, 46, 86), Color3.fromRGB(255, 196, 70), Color3.fromRGB(46, 214, 120) } },
+	-- (2026-12-12, LOBBY v3) rareté à part du WYRMFIRE : « SEASON 1 », la récompense finale du passe de combat de la
+	-- saison 1 (palier 50 de la piste premium, nulle part ailleurs). Dégradé cyan / rose / or (« holographique »),
+	-- différent du LIMITED (rouge / or / vert sapin). Ajoutée EN DERNIER pour garder les rangs 1..7 des autres (tables
+	-- par rang de l'ouverture des caisses) ; elle ne sort d'aucune caisse et n'est pas au skin shop.
+	{ id = "SEASON1",   nom = "SEASON 1",  couleur = Color3.fromRGB(255, 70, 200),  prixEq = 15000, doublon = 2000, direct = nil,
+		degrade = { Color3.fromRGB(0, 214, 255), Color3.fromRGB(255, 70, 200), Color3.fromRGB(255, 214, 64) } },
 }
 C.RARETE = {}
 for i, r in ipairs(C.RARETES) do
@@ -102,7 +108,7 @@ C.OBJETS = {
 	{ id = "WaterGun",    type = "sheriff", nom = "Water Gun",   rarete = "MYTHIC", source = "caisse", couteau = true },
 	-- (2026-12-12) le WYRMFIRE ne s'obtient QUE au palier 50 de la piste PREMIUM du passe (ni caisse, ni skin shop,
 	-- ni offre ; acheter des paliers en Robux pour y arriver reste permis). Ceux qui l'ont déjà le gardent.
-	{ id = "Wyrmfire",    type = "sheriff", nom = "Wyrmfire",    rarete = "MYTHIC", source = "passe" },
+	{ id = "Wyrmfire",    type = "sheriff", nom = "Wyrmfire",    rarete = "SEASON1", source = "passe" },
 	-- NOËL 2026 (CHRISTMAS CRATE seulement, jusqu'à la fin de l'événement)
 	{ id = "CandyCane",  type = "sheriff", nom = "Candy Cane", rarete = "EPIC",      source = "noel", couteau = true },
 	{ id = "Frostbite",  type = "sheriff", nom = "Frostbite",  rarete = "LEGENDARY", source = "noel", couteau = true },
@@ -356,7 +362,8 @@ C.PASSE.PREMIUM = {
 ---------------------------------------------------------------------------
 C.CONNEXION = {
 	P(50), P(75), K("Starter"), P(100), { t = "xp", n = 300 }, P(125), K("Outlaw"), { t = "xp", n = 500 }, P(200),
-	{ t = "lot", liste = { K("Bounty"), P(250) }, noel = { t = "lot", liste = { K("NoelX2"), P(250) } } },
+	-- (2026-12-12, LOBBY v3) pendant Noël (et tant qu'il reste des HOLLYQUILL) : 5 CHRISTMAS CRATE X2, sans pièces
+	{ t = "lot", liste = { K("Bounty"), P(250) }, noel = { t = "lot", liste = { K("NoelX2", 5) } } },
 }
 
 ---------------------------------------------------------------------------

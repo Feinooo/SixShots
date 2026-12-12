@@ -161,15 +161,9 @@ function M.init(contexte)
 			if string.sub(nom, 1, 15) == "Marqueur_Spawn_" then
 				table.insert(spawns, p)
 			elseif string.sub(nom, 1, 14) == "Marqueur_Zone_" then
-				local zone = string.sub(nom, 15)
-				local def = M.ZONES[zone]
-				if def and def.panneau then
-					-- invite : le client ouvre le menu (ProximityPromptService côté client, attribut « Panneau »)
-					local pr = nouveau("ProximityPrompt", { ActionText = "Open", ObjectText = def.texte, HoldDuration = 0,
-						MaxActivationDistance = 11, RequiresLineOfSight = false, KeyboardKeyCode = Enum.KeyCode.E,
-						Style = Enum.ProximityPromptStyle.Default }, p)
-					pr:SetAttribute("Panneau", def.panneau)
-				end
+				-- (2026-12-12, LOBBY v3) plus AUCUNE invite « E » dans le lobby (demande du user) : les menus s'ouvrent
+				-- par la barre du bas, et pour BOUTIQUE / INVENTAIRE / PASSE / CAISSES en marchant sur le rond au sol
+				-- devant le stand (côté client : ClientLobby/Zones.lua)
 			elseif string.sub(nom, 1, 9) == "Enseigne_" then
 				local def = M.ZONES[string.sub(nom, 10)]
 				if def and not DESSINE_PAR_CLIENT[nom] then enseigne(p, def) end

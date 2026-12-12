@@ -297,10 +297,38 @@ function M.init(ctx)
 	construireRangee(ctx, U)
 
 	local remJouer = ReplicatedStorage:WaitForChild("ArenaRemotes"):WaitForChild("Jouer")
+	-- inscrit à la partie mais encore au lobby pendant un match (ex. inscrit pendant l'écran de fin)
+	local function inscritAuLobbyPendantMatch()
+		return joueur:GetAttribute("Pret") == true and ReplicatedStorage:GetAttribute("Etat") == "Match"
+			and not joueur:GetAttribute("EnArene")
+	end
 	function M.jouer(veut)
-		if veut == nil then veut = not joueur:GetAttribute("Pret") end
 		if ReplicatedStorage:GetAttribute("ServeurClasse") then return end
+		if veut == nil then
+			-- (2026-12-12, LOBBY v3) inscrit mais encore au lobby pendant un match : PLAY le fait ENTRER (avant : CANCEL)
+			if inscritAuLobbyPendantMatch() then veut = true else veut = not joueur:GetAttribute("Pret") end
+		end
 		remJouer:FireServer(veut == true)
+	end
+	-- (2026-12-12, LOBBY v3) le joueur passe le PORTAIL PLAY (appelé par Zones.lua) : match en cours = il entre tout
+	-- de suite ; vote / attente / écran de fin = il est inscrit à la prochaine (un message clair dit ce qui se passe)
+	local dernierPortail = 0
+	function M.entrerPortail()
+		if ReplicatedStorage:GetAttribute("ServeurClasse") then return end
+		if os.clock() - dernierPortail < 1.5 then return end
+		dernierPortail = os.clock()
+		local etat = ReplicatedStorage:GetAttribute("Etat") or "Attente"
+		local dejaInscrit = joueur:GetAttribute("Pret") == true
+		M.jouer(true)
+		if etat == "Match" then
+			ctx.toast("Jumping into the match!", true)
+		elseif etat == "Vote" then
+			ctx.toast(dejaInscrit and "Vote for the map!" or "You're in! Vote for the map!", true)
+		elseif etat == "Fin" then
+			ctx.toast("You're in! The next match starts soon.", true)
+		else
+			ctx.toast(dejaInscrit and "Finding a match..." or "You're in! Finding a match...", true)
+		end
 	end
 	U.jouer.Activated:Connect(function() M.jouer() end)
 
@@ -373,6 +401,10 @@ function M.init(ctx)
 			if serveurClasse then
 				majJouer("duel", "RANKED DUEL")
 				statut = (etat == "Match") and "Duel live!" or "Waiting for your opponent..."
+			elseif pret and inscritAuLobbyPendantMatch() then
+				-- (2026-12-12, LOBBY v3) inscrit mais encore au lobby pendant le match : un clic et il entre
+				majJouer("jouer", "JOIN MATCH")
+				statut = "Match live on " .. tostring(ReplicatedStorage:GetAttribute("Carte") or "") .. ((fin > 0) and ("  -  " .. mmss) or "")
 			elseif pret then
 				majJouer("annuler", "CANCEL")
 				if etat == "Vote" then
@@ -385,7 +417,8 @@ function M.init(ctx)
 					statut = "Finding a match..."
 				end
 			else
-				majJouer("jouer", "PLAY")
+				-- (2026-12-12, LOBBY v3) match en cours : le bouton dit clairement qu'on le rejoint tout de suite
+				majJouer("jouer", (etat == "Match") and "JOIN MATCH" or "PLAY")
 				if etat == "Match" then
 					statut = "Match live on " .. tostring(ReplicatedStorage:GetAttribute("Carte") or "") .. ((fin > 0) and ("  -  " .. mmss) or "")
 				elseif etat == "Vote" then

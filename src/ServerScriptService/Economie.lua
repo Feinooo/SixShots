@@ -853,6 +853,25 @@ A.Ouvrir = function(joueur, d, caisseId, mode)
 	if not res then return false, msg end
 	return true, res
 end
+-- (2026-12-12, LOBBY v3) ouvre n caisses DÉJÀ POSSÉDÉES d'un coup (les 5 CHRISTMAS CRATE X2 du 10e jour) : jamais
+-- d'achat ici. Renvoie la liste des résultats (même format que Ouvrir), dans l'ordre des tirages.
+A.OuvrirLot = function(joueur, d, caisseId, n)
+	if not C.CAISSE[caisseId] then return false, "?" end
+	if joueur:GetAttribute("EnArene") then return false, "Finish your match first" end
+	n = math.floor(tonumber(n) or 0)
+	if n < 1 or n > 5 then return false, "?" end
+	if (d.caisses[caisseId] or 0) < n then return false, "You don't have this crate" end
+	local liste = {}
+	for _ = 1, n do
+		local res, msg = E.ouvrir(joueur, d, caisseId)
+		if not res then
+			if #liste == 0 then return false, msg end
+			break
+		end
+		table.insert(liste, res)
+	end
+	return true, liste
+end
 A.Reclamer = function(joueur, d, piste, n)
 	n = math.floor(tonumber(n) or 0)
 	local liste = (piste == "P") and C.PASSE.PREMIUM or C.PASSE.GRATUIT
