@@ -1268,7 +1268,9 @@ local function creerBouton()
 	guiBouton.Name = "ArenaAdminBouton"
 	guiBouton.ResetOnSpawn = false
 	guiBouton.IgnoreGuiInset = true
-	guiBouton.DisplayOrder = 55
+	-- (2026-12-12, LOBBY v4) sous les menus du lobby (6) : un menu ouvert le recouvre au lieu d'avoir le bouton par-dessus
+	-- son titre ; reste au-dessus du HUD du match (1). Le panneau admin, lui, reste tout en haut (56).
+	guiBouton.DisplayOrder = 4
 	guiBouton.Parent = joueur:WaitForChild("PlayerGui")
 	local clavier = UserInputService.KeyboardEnabled
 	local largeur = clavier and 128 or 100
