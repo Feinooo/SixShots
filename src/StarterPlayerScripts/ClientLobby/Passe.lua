@@ -912,8 +912,7 @@ function M.init(contexte)
 		if construit and P.ouvert() == "passe" then rafraichir() end
 	end)
 	-- nouveau palier : bandeau dans le lobby (gardé pour le retour au lobby si on est en match)
-	Et.surEvt("palier", function(t)
-		local niv = tonumber(t.niv) or Et.niveau()
+	local function annoncerPalier(niv)
 		if ctx.dansLobby() then
 			if P.ouvert() == "passe" then
 				S.son("Palier") -- le passe est déjà sous les yeux : juste le son (la frise se met à jour toute seule)
@@ -922,6 +921,17 @@ function M.init(contexte)
 			end
 		else
 			palierEnAttente = niv
+		end
+	end
+	Et.surEvt("palier", function(t)
+		local niv = tonumber(t.niv) or Et.niveau()
+		-- (v4, agent OUVERTURE) palier passé grâce à l'XP d'un lot de caisse : l'annonce vient APRÈS la révélation
+		-- (Ouverture.differer attend la fin de l'ouverture ; sans ouverture en cours : tout de suite, 0,45 s plus tard)
+		local Ou = ctx.modules.Ouverture
+		if Ou and type(Ou.differer) == "function" then
+			Ou.differer(function() annoncerPalier(niv) end)
+		else
+			annoncerPalier(niv)
 		end
 	end)
 	-- bonus du palier 50 (des pièces toutes les C.ECO.XP_BONUS XP)

@@ -1,0 +1,6 @@
+[
+ {
+  "old_string": "\tTexte_Pop = \"rbxassetid://92449861183856\",\n}",
+  "new_string": "\tTexte_Pop = \"rbxassetid://92449861183856\",\n\t-- (2026-12-12, LOBBY v4, agent OUVERTURE) 5 sons maison de l'ouverture v4 (audio/lobby_v4/ouverture/ouverture_v4_sons.py) :\n\t-- ids à remplir après l'envoi ; vides = Ouverture joue un son déjà en ligne à la place (rien ne casse)\n\tCaisse_Declic = \"\", Lot_Pieces = \"\", Lot_XP = \"\",\n\tLot_Caisse = \"\", Recap_Carte = \"\",\n}"
+ }
+]

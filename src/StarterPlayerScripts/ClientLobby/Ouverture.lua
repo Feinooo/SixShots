@@ -33,6 +33,25 @@
 	      M.ouvrirLot(caisseId, n) -> ok, message : ouvre n (1..5) caisses POSSÉDÉES (action OuvrirLot) et joue le lot.
 	      M.enCours() ; M.outils (caisse 3D v3 pour le menu des caisses : Effets, animations, projection, étoiles).
 	Pendant un match (ou si une autre ouverture est à l'écran), l'ouverture attend son tour.
+
+	v4 (2026-12-12, LOBBY v4, agent OUVERTURE ; contrat docs/lobby_v4/CONTRAT_OUVERTURE_V4.md, notes
+	docs/lobby_v4/ouverture/COMPTE_RENDU.md) :
+	  - LOTS (docs/lobby_v4/menage/FORMAT_LOTS.md) : une caisse peut donner des pièces, de l'XP ou une autre caisse
+	    (res.lot = { t = "pieces" | "xp" | "caisse", n, id }). Même suspense, même couleur de rareté ; à la révélation,
+	    l'ICÔNE du lot (pièces qui jaillissent en tournant comme une pièce lancée, médaille d'XP, la caisse gagnée en 3D)
+	    à la place de l'arme ; pas de NEW / DUPLICATE ; « Added to your crates! » + bouton OPEN IT pour une caisse ;
+	    les pièces filent vers le compteur. Un palier franchi grâce à l'XP s'annonce APRÈS la révélation
+	    (M.differer : le bandeau du passe attend la fin de l'ouverture).
+	  - suspense mieux rythmé : la serrure CÈDE (LB_Caisse_Declic, la caisse se fige, la lumière déborde, le son de la
+	    tension se tait) 0,30 s avant le CLAC dès RARE ; volumes dosés selon la rareté (table DOSAGE) ;
+	  - révélation plus forte, couleur de la rareté partout : socle de lumière sous l'objet, lueur aux bords de l'écran
+	    (EPIC et plus), reflet qui balaie le nom, étincelles dès RARE ;
+	  - bouton VIEW : la vitrine façon Valorant (module Vitrine) pour le skin qu'on vient d'avoir ;
+	  - récapitulatif d'OPEN ALL plus lisible : les caisses s'effacent, chaque objet en grand sur sa lumière, une carte
+	    claire par objet (nom, rareté, NEW! / +pièces / caisse ajoutée), le TOTAL gagné en haut, BEST! sur le meilleur ;
+	  - fluide : les gerbes de particules sont étalées sur quelques images (jamais 100 cadres créés d'un coup).
+	  M.differer(f) : lance f après l'ouverture en cours (ou tout de suite s'il n'y en a pas) ; M.debutDemande() /
+	  M.finDemande() : une ouverture part au serveur (Caisses) ; M.outils.iconeLot / decrire (menu des caisses).
 ]]
 
 local Players = game:GetService("Players")
@@ -152,19 +171,34 @@ local REG = {
 	NB_SECOUSSES = { 3, 3, 4, 5, 6, 7, 8, 8 },          -- par rang
 	-- pause entre la dernière secousse et le CLAC ; LEGENDARY et plus : la caisse se retient (la montée du son de
 	-- révélation commence pendant ce temps : 0,23 / 0,61 / 0,80 s avant l'objet, qui sort 0,15 s après le CLAC)
-	TENUE = { 0.22, 0.22, 0.24, 0.26, 0.42, 0.66, 0.86, 0.70 },
+	-- (v4) RARE / EPIC : 0,40 / 0,44 (au lieu de 0,24 / 0,26) : la place du DÉCLIC (la serrure cède 0,30 s avant le
+	-- CLAC, la caisse se fige, silence) ; STANDARD / UNCOMMON restent courts
+	TENUE = { 0.22, 0.22, 0.40, 0.44, 0.42, 0.66, 0.86, 0.70 },
 	DECALAGE_REV = 0.15,
 	-- « ting » de la fente : la, si, do#, ré, mi, fa#, la (ré majeur) ; lot : la note de la rareté de chaque caisse
 	FENTE_VITESSES = { 1, 1.1225, 1.2599, 1.3348, 1.4983, 1.6818, 2.0 },
 	SKIP_MIN = 0.35,                                    -- on peut passer après 0,35 s (pas de double-clic accidentel)
 }
 local TYPES_ANIM = { rotation = true, oscillation = true, translation = true }
+-- (v4) DOSAGE des sons selon le rang de la rareté (facteur de S.son ; 0,6 = le volume de base des LB_) : un objet
+-- commun ne fait pas trembler les murs, un MYTHIC si
+REG.DOSAGE = {
+	OUVERTURE = { 0.44, 0.47, 0.51, 0.55, 0.58, 0.6, 0.6, 0.6 },  -- CLAC + whoosh du couvercle
+	TENSION = { 0.42, 0.46, 0.52, 0.56, 0.6, 0.6, 0.6, 0.6 },     -- la tension sous les secousses
+	CHOC = { 0.86, 0.88, 0.92, 0.96, 1.0, 1.0, 1.0, 1.0 },        -- x (0,55 -> 1,0) x 0,6 sur chaque secousse
+	DECLIC = { 0, 0, 0.5, 0.56, 0.6, 0.5, 0.45, 0.5 },            -- la serrure cède (0 = pas de déclic ; MYTHIC et plus :
+	                                                              -- plus bas, la montée du son de révélation arrive)
+}
+-- sons NEUFS de la v4 (audio/lobby_v4/ouverture) : joués s'ils sont dans S.SONS, sinon un son déjà en ligne
+REG.SECOURS_V4 = { Lot_Pieces = "Doublon", Lot_XP = "Reclamer", Lot_Caisse = "Caisse_Choc", Recap_Carte = "Texte_Pop" }
+REG.AVANCE_DECLIC = 0.30   -- LB_Caisse_Declic : son inspiration s'arrête 0,30 s après son début = le CLAC
 
 local scene = nil      -- l'ouverture d'UNE caisse à l'écran
 local sceneLot = nil   -- l'ouverture d'un LOT à l'écran
 local attente = {}     -- ouvertures en attente : { res, opts } ou { lot, opts }
 local mesNumeros = {}  -- numéros d'exemplaires sortis de MES caisses (pas de bandeau d'annonce pour moi)
 local bandeauActuel = nil
+local Diff = { enVol = 0, liste = {}, attente = false } -- (v4) ouvertures en route ; fonctions à lancer après
 local fermer, jouerSuivante -- (déclarées plus bas)
 
 ---------------------------------------------------------------------------
@@ -189,6 +223,11 @@ function Son.neuf(nom, vitesse, volume, secours, vSecours, volSecours)
 	if Son.existe(nom) then return Son.jouer(nom, vitesse, volume) end
 	if secours then return Son.jouer(secours, vSecours or vitesse, volSecours or volume) end
 	return nil
+end
+
+-- son NEUF de la v4 : joué s'il est installé, sinon son secours de SECOURS_V4 (ou rien)
+function Son.v4(nom, vitesse, volume)
+	return Son.neuf(nom, vitesse, volume, REG.SECOURS_V4[nom])
 end
 
 -- coupe un son (fondu court) ; le CLAC du couvercle masque la coupure
@@ -249,6 +288,69 @@ local function nsq(...)
 end
 
 ---------------------------------------------------------------------------
+-- (v4) LOTS : pièces, XP ou caisse qui sortent d'une caisse (docs/lobby_v4/menage/FORMAT_LOTS.md). Tout est lu avec
+-- prudence : le code marche aussi avant le ménage du catalogue (C.LOT / C.estLot / C.nomEntree absents).
+---------------------------------------------------------------------------
+local Lots = {}
+
+-- un id de lot ? (toujours « L_... », jamais un id de skin)
+function Lots.estId(id)
+	if type(id) ~= "string" then return false end
+	if type(C.estLot) == "function" then
+		local ok, r = pcall(C.estLot, id)
+		if ok then return r == true end
+	end
+	return string.sub(id, 1, 2) == "L_"
+end
+
+-- la récompense d'un lot du catalogue (ou nil)
+function Lots.recompense(id)
+	local def = type(C.LOT) == "table" and C.LOT[id or ""] or nil
+	return (type(def) == "table" and type(def.r) == "table") and def.r or nil
+end
+
+-- nom affiché d'une entrée (skin ou lot), en MAJUSCULES
+function Lots.nom(id, r)
+	if type(r) == "table" then return C.texteRecompense(r) end
+	if type(C.nomEntree) == "function" then
+		local ok, n = pcall(C.nomEntree, id)
+		if ok and type(n) == "string" and n ~= "" then return n end
+	end
+	local o = C.OBJET[id or ""]
+	if o then return string.upper(o.nom) end
+	local rl = Lots.recompense(id)
+	if rl then return C.texteRecompense(rl) end
+	return string.upper(tostring(id or "?"))
+end
+
+-- ce qui est sorti : { lot = récompense ou nil, objet = skin ou nil, rarete = id de rareté, nom = texte }
+function Lots.decrire(res)
+	local id = res.id
+	local lot = type(res.lot) == "table" and res.lot or nil
+	if not lot and Lots.estId(id) then lot = Lots.recompense(id) or { t = "?" } end
+	local o = (not lot) and C.OBJET[id or ""] or nil
+	local def = type(C.LOT) == "table" and C.LOT[id or ""] or nil
+	local rid = res.rarete or (type(def) == "table" and def.rarete) or (o and o.rarete) or "STANDARD"
+	return { lot = lot, objet = o, rarete = rid, nom = Lots.nom(id, lot and lot.t ~= "?" and lot or nil) }
+end
+
+-- image du tas de pièces selon le montant (mêmes seuils que les cartes de Style)
+function Lots.imagePieces(n)
+	n = tonumber(n) or 0
+	if n < 200 then return "pieces_1" elseif n < 500 then return "pieces_2" elseif n < 1500 then return "pieces_3"
+	elseif n < 5000 then return "pieces_4" end
+	return "pieces_5"
+end
+
+-- (v4) ouvertures parties au serveur : le bandeau du palier (XP d'un lot) attend leur réponse
+function M.debutDemande()
+	Diff.enVol += 1
+end
+function M.finDemande()
+	Diff.enVol = math.max(0, Diff.enVol - 1)
+end
+
+---------------------------------------------------------------------------
 -- PARTICULES 2D (sc = une scène : { effets, nbPart, fini })
 ---------------------------------------------------------------------------
 -- o = { depart, arrivee (UDim2), couleur, taille, rond, duree, tour, fin (taille finale, x), transp, style }
@@ -269,10 +371,12 @@ local function particule(sc, o)
 	end)
 end
 
--- gerbe de n particules qui partent du point (cx, cy) (fractions de l'écran)
+-- gerbe de n particules qui partent du point (cx, cy) (fractions de l'écran). (v4) Au-delà de 14, la gerbe est
+-- étalée sur quelques images (14 par image) : jamais une rafale de créations qui fait sauter une image sur téléphone.
+REG.PAR_IMAGE = 14
 local function eclat(sc, n, couleurs, force, cx, cy)
 	cx, cy = cx or 0.5, cy or Y_CENTRE
-	for i = 1, n do
+	local function un(i)
 		local a = math.random() * math.pi * 2
 		local d = (130 + math.random() * 330) * (force or 1)
 		particule(sc, {
@@ -280,6 +384,16 @@ local function eclat(sc, n, couleurs, force, cx, cy)
 			couleur = couleurs[(i % #couleurs) + 1], taille = math.random(6, 15), rond = (i % 3 == 0),
 			duree = 0.55 + math.random() * 0.75, tour = math.random(-240, 240),
 		})
+	end
+	for i = 1, math.min(n, REG.PAR_IMAGE) do un(i) end
+	if n > REG.PAR_IMAGE then
+		task.spawn(function()
+			for i = REG.PAR_IMAGE + 1, n do
+				if (i - 1) % REG.PAR_IMAGE == 0 then task.wait() end
+				if sc.fini then return end
+				un(i)
+			end
+		end)
 	end
 end
 
@@ -387,8 +501,8 @@ end
 function Fx.confettis(sc, pos, n, couleurs, force)
 	if sc.fini or not pos then return end
 	sc.confettis = sc.confettis or {}
-	for i = 1, n do
-		if #sc.confettis >= 90 then break end
+	local function un(i)
+		if sc.fini or #sc.confettis >= 90 then return end
 		local w, h = math.random(8, 14), math.random(14, 22)
 		local f = S.cadre(sc.effets, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(pos.X, pos.Y), Size = UDim2.fromOffset(w, h),
 			BackgroundColor3 = couleurs[(i % #couleurs) + 1], ZIndex = 6 })
@@ -396,6 +510,16 @@ function Fx.confettis(sc, pos, n, couleurs, force)
 		local v = (420 + math.random() * 520) * (force or 1)
 		table.insert(sc.confettis, { f = f, x = 0, y = 0, px = pos.X, py = pos.Y, vx = math.cos(a) * v, vy = math.sin(a) * v,
 			r = math.random(0, 360), vr = math.random(-540, 540), w = w, h = h, ph = math.random() * 6, vie = 2.2 + math.random() * 0.8 })
+	end
+	-- (v4) étalés sur quelques images, comme les gerbes
+	for i = 1, math.min(n, REG.PAR_IMAGE) do un(i) end
+	if n > REG.PAR_IMAGE then
+		task.spawn(function()
+			for i = REG.PAR_IMAGE + 1, n do
+				if (i - 1) % REG.PAR_IMAGE == 0 then task.wait() end
+				un(i)
+			end
+		end)
 	end
 end
 
@@ -595,6 +719,63 @@ local function flash(sc, couleur, force, duree)
 	sc.flash.BackgroundColor3 = couleur
 	sc.flash.BackgroundTransparency = 1 - (force or 0.8)
 	S.tween(sc.flash, duree or 0.5, { BackgroundTransparency = 1 })
+end
+
+-- (v4) SOCLE DE LUMIÈRE : une nappe ovale de la couleur de la rareté sous l'objet révélé (il « se pose » dessus)
+function Fx.socle(parent, couleur, pos, largeur, z)
+	local s = S.cadre(parent, { Name = "Socle", AnchorPoint = Vector2.new(0.5, 0.5), Position = pos, Size = UDim2.fromOffset(largeur, largeur * 0.2),
+		BackgroundTransparency = 1, ZIndex = z, Visible = false })
+	local ech = Instance.new("UIScale")
+	ech.Scale = 0.2
+	ech.Parent = s
+	local couches = {}
+	for i, def in ipairs({ { 1, 0.55 }, { 0.62, 0.35 }, { 0.3, 0.1 } }) do
+		local c = S.cadre(s, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(def[1], def[1]),
+			BackgroundColor3 = i == 3 and BLANC or couleur, BackgroundTransparency = 1, ZIndex = z })
+		local coin = Instance.new("UICorner")
+		coin.CornerRadius = UDim.new(0.5, 0)
+		coin.Parent = c
+		local g = Instance.new("UIGradient")
+		g.Transparency = nsq(0, 1, 0.5, 0, 1, 1)
+		g.Parent = c
+		table.insert(couches, { cadre = c, transp = def[2] })
+	end
+	return { cadre = s, ech = ech, couches = couches }
+end
+
+function Fx.allumerSocle(so, duree)
+	if not so then return end
+	so.cadre.Visible = true
+	S.tween(so.ech, duree or 0.4, { Scale = 1 }, Enum.EasingStyle.Back)
+	for _, c in ipairs(so.couches) do S.tween(c.cadre, duree or 0.4, { BackgroundTransparency = c.transp }) end
+end
+
+-- (v4) LUEUR AUX BORDS DE L'ÉCRAN (EPIC et plus) : 4 bandes de la couleur de la rareté qui se fondent vers le centre
+function Fx.bords(sc, couleur)
+	local b = S.cadre(sc.fond, { Name = "Bords", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 2 })
+	local liste = {}
+	local defs = {
+		{ UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.2), 90 },             -- haut
+		{ UDim2.fromScale(0, 0.8), UDim2.fromScale(1, 0.2), -90 },          -- bas
+		{ UDim2.fromScale(0, 0), UDim2.fromScale(0.14, 1), 0 },             -- gauche
+		{ UDim2.fromScale(0.86, 0), UDim2.fromScale(0.14, 1), 180 },        -- droite
+	}
+	for _, d in ipairs(defs) do
+		local f = S.cadre(b, { Position = d[1], Size = d[2], BackgroundColor3 = couleur, BackgroundTransparency = 1, ZIndex = 2 })
+		local g = Instance.new("UIGradient")
+		g.Rotation = d[3]
+		g.Transparency = nsq(0, 0.15, 1, 1)
+		g.Parent = f
+		table.insert(liste, f)
+	end
+	sc.bords = liste
+end
+
+function Fx.pulserBords(sc, force, duree)
+	for _, f in ipairs(sc.bords or {}) do
+		f.BackgroundTransparency = 1 - force
+		S.tween(f, duree or 1.2, { BackgroundTransparency = 1 - force * 0.35 }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -1168,8 +1349,8 @@ local function majNeons(sc, couleur, quoi)
 end
 
 ---------------------------------------------------------------------------
--- L'OBJET (aperçu 3D qui tourne) : bundle = Sheriff ET couteau côte à côte ; skin de Sheriff avec son couteau =
--- petit aperçu du couteau dans le coin
+-- L'OBJET (aperçu 3D qui tourne) : bundle = Sheriff ET couteau côte à côte ; (v4) lot = son icône (ou la caisse
+-- gagnée en 3D)
 ---------------------------------------------------------------------------
 -- plaque de secours (modèle pas installé) : la couleur de la rareté + « SHERIFF » / « KNIFE »
 local function plaque(parent, rid, genre, taille)
@@ -1205,6 +1386,89 @@ local function vueArme(parent, genre, id, rid, opts, etiquette, taillePlaque)
 	return ap
 end
 
+-- (v4) ICÔNE D'UN LOT (r = { t = "pieces" | "xp" | "caisse", n, id }) dans un carré de « taille » px :
+-- tas de pièces (image pieces_1..5), médaille d'XP cyan, image de la caisse gagnée (ou une caisse dessinée).
+-- Renvoie { cadre, visuel } ; « visuel » est ce qui se retourne comme une pièce lancée (Size.X qui varie).
+function Lots.icone(parent, r, taille, z)
+	z = z or parent.ZIndex
+	local cadre = S.cadre(parent, { Name = "IconeLot", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(taille, taille), BackgroundTransparency = 1, ZIndex = z })
+	local visuel
+	local t = type(r) == "table" and r.t or "?"
+	if t == "pieces" then
+		local img = S.img(Lots.imagePieces(r.n))
+		if img then
+			visuel = S.image(cadre, { Image = img, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1),
+				ScaleType = Enum.ScaleType.Fit, ZIndex = z })
+		else
+			visuel = S.icPiece(cadre, math.floor(taille * 0.7), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = z })
+		end
+	elseif t == "xp" then
+		visuel = S.cadre(cadre, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.78, 0.78),
+			BackgroundColor3 = S.THEME and S.THEME.cyan or Color3.fromRGB(70, 210, 255), ZIndex = z })
+		S.arrondi(visuel, taille)
+		S.contour(visuel, math.max(2, math.floor(taille / 26)), ENCRE, 0)
+		local anneau = S.cadre(visuel, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.74, 0.74),
+			BackgroundColor3 = Color3.fromRGB(150, 236, 255), BackgroundTransparency = 0.35, ZIndex = z })
+		S.arrondi(anneau, taille)
+		local tx = txt(visuel, { Size = UDim2.fromScale(1, 1), Text = "XP", TextScaled = true, TextColor3 = BLANC, ZIndex = z + 1 }, math.max(2, taille / 40))
+		S.marge(tx, math.floor(taille * 0.17), math.floor(taille * 0.17), math.floor(taille * 0.17), math.floor(taille * 0.17))
+	elseif t == "caisse" then
+		local c = C.CAISSE[r.id or ""]
+		local img = S.img("caisse_" .. tostring(r.id)) or (c and c.base and S.img("caisse_" .. c.base))
+		if img then
+			visuel = S.image(cadre, { Image = img, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1),
+				ScaleType = Enum.ScaleType.Fit, ZIndex = z })
+		else
+			-- caisse dessinée : un coffre de sa couleur, un couvercle plus clair et une serrure dorée
+			local coul = c and c.couleur or OR
+			visuel = S.cadre(cadre, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromScale(0.86, 0.6),
+				BackgroundColor3 = coul, ZIndex = z })
+			S.arrondi(visuel, math.floor(taille * 0.08))
+			S.contour(visuel, math.max(2, math.floor(taille / 30)), ENCRE, 0)
+			local cv = S.cadre(visuel, { Size = UDim2.fromScale(1, 0.34), BackgroundColor3 = coul:Lerp(BLANC, 0.3), ZIndex = z })
+			S.arrondi(cv, math.floor(taille * 0.08))
+			S.contour(cv, math.max(2, math.floor(taille / 30)), ENCRE, 0)
+			local se = S.cadre(visuel, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.36), Size = UDim2.fromScale(0.16, 0.3),
+				BackgroundColor3 = OR, ZIndex = z + 1 })
+			S.arrondi(se, math.floor(taille * 0.03))
+			S.contour(se, 2, ENCRE, 0)
+		end
+	else
+		visuel = S.cadre(cadre, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.7, 0.7),
+			BackgroundColor3 = CARTE, ZIndex = z })
+		S.arrondi(visuel, math.floor(taille * 0.12))
+		txt(visuel, { Size = UDim2.fromScale(1, 1), Text = "?", TextSize = math.floor(taille / 3), ZIndex = z + 1 }, 2)
+	end
+	return { cadre = cadre, visuel = visuel, largeur = visuel.Size }
+end
+
+-- (v4) l'objet d'un LOT : la caisse gagnée en 3D (elle tourne), sinon l'icône ; tout se pose sur le socle
+function Lots.creerObjet(sc, cadreObj)
+	local r = sc.lot
+	if r.t == "caisse" then
+		local c = C.CAISSE[r.id or ""]
+		if c then
+			local vp = Instance.new("ViewportFrame")
+			vp.Name = "CaisseGagnee"
+			vp.Size = UDim2.fromScale(1, 1)
+			vp.BackgroundTransparency = 1
+			vp.Ambient = Color3.fromRGB(175, 175, 188)
+			vp.LightColor = BLANC
+			vp.LightDirection = Vector3.new(-0.35, -1, -0.55)
+			vp.Parent = cadreObj
+			local okP, d3 = pcall(preparerCaisse3D, vp, c, lireEffets(modeleSource(c), c), 1.45)
+			if okP and d3 then
+				sc.caisseGagnee = d3
+				return
+			end
+			vp:Destroy()
+		end
+	end
+	local taille = r.t == "caisse" and 300 or 260
+	sc.iconeLot = Lots.icone(cadreObj, r, taille, 4)
+end
+
 local function creerObjet(sc)
 	local o = sc.objet
 	local r = sc.rareteInfo
@@ -1213,6 +1477,12 @@ local function creerObjet(sc)
 	local ech = Instance.new("UIScale")
 	ech.Parent = cadreObj
 	sc.objetCadre, sc.objetEch = cadreObj, ech
+	-- (v4) socle de lumière de la couleur de la rareté, sous l'objet
+	sc.socle = Fx.socle(sc.monde, lumiere(r), UDim2.fromScale(0.5, Y_CENTRE + 0.13), 560, 3)
+	if sc.lot then
+		Lots.creerObjet(sc, cadreObj)
+		return
+	end
 	-- BUNDLE (HOLLYQUILL) : le Sheriff ET son couteau, deux grands aperçus côte à côte
 	if o and o.bundle then
 		sc.bundle = true
@@ -1232,30 +1502,8 @@ local function creerObjet(sc)
 	else
 		plaque(cadreObj, r.id, genre)
 	end
-	-- couteau assorti (skins de Sheriff qui viennent avec leur couteau)
-	if o and o.type == "sheriff" and o.couteau and S.modeleArme("Knife", o.id) then
-		local petit = panneau(cadreObj, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.fromScale(0.3, 0.36),
-			BackgroundColor3 = FOND, BackgroundTransparency = 0.2, ZIndex = 2 })
-		local cadreK = S.cadre(petit, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
-		S.arrondi(cadreK, 16)
-		local trK = Instance.new("UIStroke")
-		trK.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		trK.Thickness = 2
-		trK.Color = lumiere(r)
-		trK.Transparency = 0.2
-		trK.Parent = cadreK
-		local vp2 = Instance.new("ViewportFrame")
-		vp2.Position = UDim2.fromOffset(4, 4)
-		vp2.Size = UDim2.new(1, -8, 1, -30)
-		vp2.BackgroundTransparency = 1
-		vp2.Parent = petit
-		sc.apercuK = S.apercuArme(vp2, "Knife", o.id, { angle = 15 })
-		local lbl = txt(petit, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.new(1, -8, 0, 22),
-			Text = "+ MATCHING KNIFE", TextSize = 14, TextColor3 = OR, TextScaled = true })
-		local lim = Instance.new("UITextSizeConstraint")
-		lim.MaxTextSize = 14
-		lim.Parent = lbl
-	end
+	-- (v4) plus de « + MATCHING KNIFE » : depuis le ménage, les skins de Sheriff n'ont plus de couteau assorti à part
+	-- (ils prennent le couteau Classic) ; le HOLLYQUILL est un BUNDLE (plus haut)
 end
 
 ---------------------------------------------------------------------------
@@ -1300,17 +1548,30 @@ local function creerTextes(sc)
 		AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Visible = false })
 	local l = S.liste(ligne, 10, true)
 	l.VerticalAlignment = Enum.VerticalAlignment.Center
-	local genre = (o and o.type == "couteau") and "KNIFE" or ((o and o.bundle) and "BUNDLE: SHERIFF + KNIFE" or "SHERIFF")
-	txt(ligne, { Size = UDim2.fromOffset(0, 38), AutomaticSize = Enum.AutomaticSize.X, Text = genre, TextSize = 20, TextColor3 = GRIS, LayoutOrder = 1 }, 2)
+	-- (v4) un lot n'a que sa rareté (pas de « SHERIFF » / « KNIFE »)
+	if not sc.lot then
+		local genre = (o and o.type == "couteau") and "KNIFE" or ((o and o.bundle) and "BUNDLE: SHERIFF + KNIFE" or "SHERIFF")
+		txt(ligne, { Size = UDim2.fromOffset(0, 38), AutomaticSize = Enum.AutomaticSize.X, Text = genre, TextSize = 20, TextColor3 = GRIS, LayoutOrder = 1 }, 2)
+	end
 	etiquetteRarete(ligne, r.id, { LayoutOrder = 2 })
 	sc.ligne = ligne
 	sc.ligneEch = Instance.new("UIScale")
 	sc.ligneEch.Parent = ligne
 	-- nom de l'objet (plus c'est rare, plus c'est grand)
 	local nom = txt(textes, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.718), Size = UDim2.new(1, -40, 0, 66),
-		Text = o and string.upper(o.nom) or tostring(sc.res.id), TextSize = 46 + math.min(r.rang, 7) * 3, Visible = false }, 3)
+		Text = sc.nomAffiche or tostring(sc.res.id), TextSize = 46 + math.min(r.rang, 7) * 3, Visible = false }, 3)
 	if r.degrade then
 		S.peindreRarete(nom, r.id, "TextColor3")
+	elseif r.rang >= 4 then
+		-- (v4) EPIC et plus : un reflet blanc balaie le nom (UIGradient qui glisse ; voir afficherTextes)
+		local base = r.couleur:Lerp(BLANC, 0.45)
+		nom.TextColor3 = BLANC
+		local g = Instance.new("UIGradient")
+		g.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, base), ColorSequenceKeypoint.new(0.42, base), ColorSequenceKeypoint.new(0.5, BLANC),
+			ColorSequenceKeypoint.new(0.58, base), ColorSequenceKeypoint.new(1, base) })
+		g.Offset = Vector2.new(-1, 0)
+		g.Parent = nom
+		sc.refletNom = g
 	elseif r.rang >= 3 then
 		nom.TextColor3 = r.couleur:Lerp(BLANC, 0.45)
 	end
@@ -1368,14 +1629,34 @@ local function estEquipe(sc)
 	return sc.objet ~= nil and (sc.equipeLocal == true or estEquipeObjet(sc.objet))
 end
 
+-- (v4) la vitrine façon Valorant (module Vitrine, agent VITRINE) : nil si elle n'est pas installée
+function Lots.vitrine()
+	local V = ctx.modules.Vitrine
+	return (type(V) == "table" and type(V.ouvrir) == "function") and V or nil
+end
+
+-- (v4) la caisse gagnée par un lot (ou nil)
+function Lots.caisseDu(sc)
+	return sc.lot and sc.lot.t == "caisse" and C.CAISSE[sc.lot.id or ""] or nil
+end
+
 local function majBoutons(sc)
 	if sc.fini or not sc.bEquip then return end
 	local o = sc.objet
-	sc.bEquip.Visible = o ~= nil
-	if o then
-		local equipe = estEquipe(sc)
-		griser(sc.bEquip, equipe or sc.occupe == true, equipe and "EQUIPPED" or (o.bundle and "EQUIP BOTH" or "EQUIP"))
+	local gagnee = Lots.caisseDu(sc)
+	if gagnee then
+		-- (v4) caisse gagnée : OPEN IT (pas dans un lot : la suite du lot d'abord ; pas si c'est la même caisse :
+		-- OPEN ANOTHER s'en charge)
+		sc.bEquip.Visible = not sc.opts.dansLot and Et.caisses(gagnee.id) > 0 and not (sc.caisse and sc.caisse.id == gagnee.id)
+		griser(sc.bEquip, sc.occupe == true, "OPEN IT")
+	else
+		sc.bEquip.Visible = o ~= nil
+		if o then
+			local equipe = estEquipe(sc)
+			griser(sc.bEquip, equipe or sc.occupe == true, equipe and "EQUIPPED" or (o.bundle and "EQUIP BOTH" or "EQUIP"))
+		end
 	end
+	if sc.bVoir then sc.bVoir.Visible = o ~= nil and not sc.opts.dansLot and Lots.vitrine() ~= nil end
 	if sc.opts.dansLot then
 		sc.bEncore.Visible = false
 		sc.bCotes.Visible = false
@@ -1404,7 +1685,41 @@ local function equiperObjet(o)
 	return ok
 end
 
+-- (v4) OPEN IT : ouvre tout de suite la caisse gagnée (gratuite : elle est dans le stock)
+function Lots.ouvrirGagnee(sc)
+	local c = Lots.caisseDu(sc)
+	if sc.occupe or sc.fini or not c or Et.caisses(c.id) <= 0 then return end
+	sc.occupe = true
+	majBoutons(sc)
+	M.debutDemande()
+	local ok, res = Et.action("Ouvrir", c.id, "gratuite")
+	M.finDemande()
+	sc.occupe = false
+	if ok and type(res) == "table" then
+		-- (même si l'écran a été fermé entre-temps : la caisse est ouverte, on la montre)
+		fermer(sc, true)
+		M.jouer(res, { mode = "gratuite", cotesVues = false })
+	elseif not sc.fini then
+		P.toast(type(res) == "string" and res or "Try again", false)
+		majBoutons(sc)
+	end
+end
+
+-- (v4) VIEW : la vitrine du skin qu'on vient d'avoir (retour : le panneau des caisses)
+function Lots.voir(sc)
+	local o = sc.objet
+	local V = Lots.vitrine()
+	if sc.fini or not o or not V then return end
+	fermer(sc, true)
+	local ok, err = pcall(V.ouvrir, o.id, { arme = o.type == "couteau" and "couteau" or "sheriff", retour = "caisses" })
+	if not ok then warn("[LOBBY] vitrine : " .. tostring(err)) end
+end
+
 local function equiper(sc)
+	if Lots.caisseDu(sc) then
+		Lots.ouvrirGagnee(sc)
+		return
+	end
 	local o = sc.objet
 	if sc.occupe or sc.fini or not o or estEquipe(sc) then return end
 	sc.occupe = true
@@ -1435,7 +1750,9 @@ local function encore(sc)
 	local function lancer()
 		if sc.occupe or sc.fini then return end
 		sc.occupe = true
+		M.debutDemande()
 		local ok, res = Et.action("Ouvrir", c.id, mode)
+		M.finDemande()
 		sc.occupe = false
 		if ok and type(res) == "table" then
 			fermer(sc, true)
@@ -1460,11 +1777,16 @@ local function creerBoutons(sc)
 	l.VerticalAlignment = Enum.VerticalAlignment.Center
 	local bundle = sc.objet ~= nil and sc.objet.bundle == true
 	local dansLot = sc.opts.dansLot == true
-	sc.bEquip = bouton("Vert", barre, bundle and "EQUIP BOTH" or "EQUIP", { Size = UDim2.fromOffset(bundle and 240 or 200, h), LayoutOrder = 1, TextSize = 24, ZIndex = 5 })
-	sc.bEncore = bouton("Bleu", barre, "OPEN ANOTHER", { Size = UDim2.fromOffset(350, h), LayoutOrder = 2, TextSize = 21, ZIndex = 5 })
-	sc.bCotes = bouton("Gris", barre, "ODDS", { Size = UDim2.fromOffset(120, h), LayoutOrder = 3, TextSize = 21, ZIndex = 5 })
+	sc.bEquip = bouton("Vert", barre, bundle and "EQUIP BOTH" or "EQUIP", { Size = UDim2.fromOffset(bundle and 230 or 190, h), LayoutOrder = 1, TextSize = 24, ZIndex = 5 })
+	-- (v4) VIEW : la vitrine du skin (seulement si le module Vitrine est là, jamais pour un lot)
+	if sc.objet and not dansLot then
+		sc.bVoir = bouton("Or", barre, "VIEW", { Size = UDim2.fromOffset(130, h), LayoutOrder = 2, TextSize = 22, ZIndex = 5 })
+		sc.bVoir.Activated:Connect(function() Lots.voir(sc) end)
+	end
+	sc.bEncore = bouton("Bleu", barre, "OPEN ANOTHER", { Size = UDim2.fromOffset(350, h), LayoutOrder = 3, TextSize = 21, ZIndex = 5 })
+	sc.bCotes = bouton("Gris", barre, "ODDS", { Size = UDim2.fromOffset(110, h), LayoutOrder = 4, TextSize = 21, ZIndex = 5 })
 	sc.bFermer = bouton(dansLot and "Bleu" or "Gris", barre, dansLot and "CONTINUE" or "CLOSE",
-		{ Size = UDim2.fromOffset(dansLot and 220 or 150, h), LayoutOrder = 4, TextSize = 22, ZIndex = 5 })
+		{ Size = UDim2.fromOffset(dansLot and 220 or 140, h), LayoutOrder = 5, TextSize = 22, ZIndex = 5 })
 	sc.boutons = barre
 	sc.bEquip.Activated:Connect(function() equiper(sc) end)
 	sc.bEncore.Activated:Connect(function() encore(sc) end)
@@ -1488,6 +1810,43 @@ end
 ---------------------------------------------------------------------------
 -- LA RÉVÉLATION
 ---------------------------------------------------------------------------
+-- (v4) n pièces filent de l'objet vers le compteur de pièces du HUD (haut centre) : doublon et lot de pièces
+function Lots.volPieces(sc, n)
+	for i = 1, n do
+		task.delay(i * 0.035, function()
+			if sc.fini then return end
+			local p = S.icPiece(sc.effets, 24, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, math.random(-70, 70), Y_CENTRE, math.random(-50, 50)) })
+			S.tween(p, 0.65, { Position = UDim2.new(0.5, -40, 0, 30) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			task.delay(0.67, function() p:Destroy() end)
+		end)
+	end
+end
+
+-- (v4) un LOT vient de sortir : sa pilule (pas de NEW! ni de DUPLICATE), son son, et ce qu'il fait
+function Lots.anim(sc)
+	if sc.fini then return end
+	local t = sc.lot.t
+	if t == "pieces" then
+		Son.v4("Lot_Pieces", 1, 0.55)
+		S.icPiece(sc.sous, 30, { LayoutOrder = 1 })
+		pilule(sc.sous, "Added to your coins!", Color3.fromRGB(206, 128, 18), 2)
+		Lots.volPieces(sc, 14)
+	elseif t == "xp" then
+		Son.v4("Lot_XP", 1, 0.55)
+		pilule(sc.sous, "Battle Pass XP!", Color3.fromRGB(24, 140, 196), 1)
+		local cyan = S.THEME and S.THEME.cyan or Color3.fromRGB(70, 210, 255)
+		eclat(sc, 16, { cyan, BLANC, cyan:Lerp(BLANC, 0.5) }, 0.65)
+	elseif t == "caisse" then
+		Son.v4("Lot_Caisse", 1, 0.55)
+		pilule(sc.sous, "Added to your crates!", VERT, 1)
+	else
+		return
+	end
+	sc.sous.Visible = true
+	sc.sousEch.Scale = 0.3
+	S.tween(sc.sousEch, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
+end
+
 -- la rareté tombe d'en haut avec un « pop », puis le nom
 local function afficherTextes(sc)
 	if sc.fini then return end
@@ -1504,7 +1863,19 @@ local function afficherTextes(sc)
 		sc.nomEch.Scale = 0.4
 		S.tween(sc.nomEch, 0.4, { Scale = 1 }, Enum.EasingStyle.Back)
 		Son.neuf("Texte_Pop", 1.12, 0.6)
-		if r.id == "LIMITED" then
+		-- (v4) EPIC et plus : le reflet balaie le nom, puis repasse toutes les 2,4 s
+		if sc.refletNom then
+			task.spawn(function()
+				while not sc.fini do
+					sc.refletNom.Offset = Vector2.new(-1, 0)
+					S.tween(sc.refletNom, 0.75, { Offset = Vector2.new(1, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+					task.wait(2.4)
+				end
+			end)
+		end
+		if sc.lot then
+			Lots.anim(sc)
+		elseif r.id == "LIMITED" then
 			sc.titre.Text = "LIMITED EDITION"
 			sc.titre.TextColor3 = OR
 		elseif not sc.res.doublon then
@@ -1528,15 +1899,7 @@ local function doublonAnim(sc)
 	sc.sous.Visible = true
 	sc.sousEch.Scale = 0.3
 	S.tween(sc.sousEch, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
-	for i = 1, 12 do
-		task.delay(i * 0.035, function()
-			if sc.fini then return end
-			local p = S.icPiece(sc.effets, 24, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, math.random(-70, 70), Y_CENTRE, math.random(-50, 50)) })
-			-- vers le compteur de pièces du HUD (haut centre)
-			S.tween(p, 0.65, { Position = UDim2.new(0.5, -40, 0, 30) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-			task.delay(0.67, function() p:Destroy() end)
-		end)
-	end
+	Lots.volPieces(sc, 12)
 	task.spawn(function()
 		local t0 = os.clock()
 		while not sc.fini do
@@ -1620,6 +1983,7 @@ local function reveler(sc)
 	sc.objetEch.Scale = 0.15
 	S.tween(sc.objetEch, 0.5, { Scale = 1 }, Enum.EasingStyle.Back)
 	sc.vitesse = 900 + rang * 60
+	if sc.caisseGagnee then sc.vitesse = 520 end   -- (v4) une caisse gagnée tourne moins vite qu'une arme
 	-- la lumière (plus c'est rare, plus c'est grand)
 	flash(sc, coul, math.min(0.95, 0.5 + rang * 0.06), 0.45 + rang * 0.07)
 	sc.trem = math.max(sc.trem, parRang(TREMBLEMENT, rang))
@@ -1639,8 +2003,13 @@ local function reveler(sc)
 	end
 	Fx.anneau(sc, centre, coul:Lerp(BLANC, 0.3), 500 + rang * 90, 0.55)
 	if rang >= 5 then task.delay(0.12, function() Fx.anneau(sc, centre, coul, 1200, 0.7) end) end
+	-- (v4) le socle de lumière s'allume sous l'objet ; EPIC et plus : les bords de l'écran s'embrasent
+	Fx.allumerSocle(sc.socle, 0.45)
+	if sc.bords then Fx.pulserBords(sc, math.min(0.85, 0.35 + rang * 0.07), 1.3) end
 	sc.couleurEtincelle = coul
-	sc.etincelles = rang >= 5
+	-- (v4) étincelles dès RARE (moins serrées sous LEGENDARY)
+	sc.etincelles = rang >= 3
+	sc.periodeEtincelle = rang >= 5 and 0.07 or 0.16
 	if limited then sc.neige = true end
 	task.delay(sc.saute and 0.05 or 0.16, function() afficherTextes(sc) end)
 	task.delay(sc.saute and 0.5 or parRang(DELAI_BOUTONS, rang), function() montrerBoutons(sc) end)
@@ -1701,7 +2070,7 @@ local function secousse(sc, i, k)
 	end
 	eclat(sc, 3 + i, { sc.couleurFuite, BLANC }, 0.3 + 0.1 * k, p.X, p.Y)
 	task.delay(0.12, function()
-		if not sc.fini and not sc.tPop then teinterHalo(sc, sc.couleurFuite, 0.3 + 0.3 * k, 0.3) end
+		if not sc.fini and not sc.tPop and not sc.fige then teinterHalo(sc, sc.couleurFuite, 0.3 + 0.3 * k, 0.3) end
 	end)
 end
 
@@ -1731,13 +2100,41 @@ local function tenir(sc)
 	end)
 end
 
+-- (v4) LA SERRURE CÈDE : cli-clac + inspiration (LB_Caisse_Declic, 0,30 s avant le CLAC), la serrure saute d'un
+-- cran, la lumière déborde. fige = la caisse s'immobilise net et la tension se tait (RARE / EPIC) ; sinon (tenue de
+-- LEGENDARY et plus) elle continue de se débattre.
+local function declic(sc, fige)
+	if sc.fini or sc.saute then return end
+	local r = sc.rareteInfo
+	local rang = math.clamp(r.rang, 1, 8)
+	local vol = parRang(REG.DOSAGE.DECLIC, rang)
+	if vol > 0 then Son.neuf("Caisse_Declic", 1, vol) end
+	local coul = lumiere(r)
+	sc.declic = os.clock() - sc.t0
+	if fige then
+		sc.fige = true
+		Son.couper(sc.sonTension, 0.12)
+		sc.sonTension = nil
+		sc.fuite = 1.25
+		sc.couleurFuite = coul
+		majNeons(sc, coul, "fente")
+	end
+	flash(sc, coul, 0.22, 0.25)
+	teinterHalo(sc, coul, 1, 0.12)
+	S.tween(sc.haloEch, 0.3, { Scale = 1.12 }, Enum.EasingStyle.Back)
+	if sc.bords then Fx.pulserBords(sc, 0.25, 0.5) end
+	local p = sc.ptFenteA and sc.ptFenteB and (sc.ptFenteA + sc.ptFenteB) / 2 or Vector2.new(0.5, Y_CENTRE + 0.05)
+	eclat(sc, 8, { coul, BLANC }, 0.4, p.X, p.Y)
+	sc.trem = math.max(sc.trem, 3)
+end
+
 local function ouvrirCouvercle(sc)
 	sc.tPop = os.clock() - sc.t0
 	Son.couper(sc.sonTension, 0.06)
 	sc.sonTension = nil
-	son("Caisse_Ouverture")
 	local r = sc.rareteInfo
 	local rang = math.clamp(r.rang, 1, 8)
+	son("Caisse_Ouverture", 1, parRang(REG.DOSAGE.OUVERTURE, rang))
 	local coul = lumiere(r)
 	sc.vibre = 0
 	flash(sc, coul, 0.42 + 0.04 * math.min(rang, 7), 0.4)
@@ -1784,20 +2181,26 @@ local function derouler(sc)
 		if not attendre(sc, ti) then break end
 		local k = (i - 1) / math.max(1, #ts - 1)
 		if i == 1 then
-			sc.sonTension = Son.neuf("Caisse_Tension", 1, 0.6)
+			sc.sonTension = Son.neuf("Caisse_Tension", 1, parRang(REG.DOSAGE.TENSION, rang))
 			if not avecChoc then son("Caisse_Secousse") end
 		end
-		if avecChoc then son("Caisse_Choc", 0.96 + 0.14 * k, 0.6 * (0.55 + 0.45 * k)) end
+		if avecChoc then son("Caisse_Choc", 0.96 + 0.14 * k, 0.6 * (0.55 + 0.45 * k) * parRang(REG.DOSAGE.CHOC, rang)) end
 		if i >= 2 then
 			local v = REG.FENTE_VITESSES[math.min(i - 1, #REG.FENTE_VITESSES)]
 			Son.neuf("Fente_Note", v, 0.6 * (0.6 + 0.4 * k), "Roulette_Tic", 0.95 + 0.04 * i, 0.6)
 		end
 		secousse(sc, i, k)
 	end
-	-- LEGENDARY et plus : la tenue (la montée du son de révélation commence pendant ce temps)
+	-- LEGENDARY et plus : la tenue (la montée du son de révélation commence pendant ce temps) ; la serrure cède au
+	-- début de la tenue. (v4) RARE / EPIC : la serrure cède 0,30 s avant le CLAC et la caisse se FIGE (silence)
 	local nomSon = sonRevele(r)
 	local av = AVANCE_SON[nomSon]
-	if rang >= 5 and attendre(sc, ts[#ts] + 0.12) then tenir(sc) end
+	if rang >= 5 and attendre(sc, ts[#ts] + 0.12) then
+		declic(sc, false)
+		tenir(sc)
+	elseif rang >= 3 and rang < 5 and attendre(sc, tPop - REG.AVANCE_DECLIC) then
+		declic(sc, true)
+	end
 	if av and attendre(sc, tPop + REG.DECALAGE_REV - av) then
 		sc.sonJoue = true
 		sc.sonRevele = son(nomSon)
@@ -1830,6 +2233,13 @@ local function etapeCaisse(sc, t, dt)
 		if s < 0.2 then saut = math.sin(s / 0.2 * math.pi) * sc.choc.f * 6 end
 	end
 	if sc.vibre > 0 then w += (math.random() * 2 - 1) * sc.vibre end
+	-- (v4) la serrure a cédé (RARE / EPIC) : la caisse s'immobilise net, le couvercle reste entrouvert
+	local fige = sc.fige and not sc.tPop
+	if fige then
+		local k = math.exp(-(t - (sc.declic or t)) * 18)
+		w *= k
+		saut *= k
+	end
 	if sc.tPop then
 		local sp = t - sc.tPop
 		if sp < 0.3 then saut += math.sin(sp / 0.3 * math.pi) * 0.5 end
@@ -1853,7 +2263,7 @@ local function etapeCaisse(sc, t, dt)
 			ang = math.rad(106) * outBack(math.clamp((t - sc.tPop) / 0.34, 0, 1))
 		else
 			-- le couvercle se soulève à chaque secousse ; pendant la tenue il claque sans cesse
-			ang = math.abs(w) * 0.9 + (sc.tenue and (0.05 + 0.04 * math.abs(math.sin(t * 31))) or 0)
+			ang = math.abs(w) * 0.9 + (sc.tenue and (0.05 + 0.04 * math.abs(math.sin(t * 31))) or 0) + (fige and 0.07 or 0)
 		end
 		poserCaisse(d3, { w = w, saut = saut, ang = ang, tau = sc.tau, tauGel = sc.tauGel, instants = sc.instants,
 			sP = sc.tPop and (t - sc.tPop) or nil,
@@ -1870,7 +2280,7 @@ local function etapeLumiere(sc, t)
 	local I = 0
 	if not sc.revele and not sc.tPop then
 		I = sc.fuite or 0
-		if sc.choc and not sc.tenue then I *= 0.55 + 0.45 * math.exp(-(t - sc.choc.t) * 5) end
+		if sc.choc and not sc.tenue and not sc.fige then I *= 0.55 + 0.45 * math.exp(-(t - sc.choc.t) * 5) end
 	end
 	local coul = sc.couleurFuite or BLANC_NEON
 	if sc.fuiteDegrade or sc.neonsDefilent then
@@ -1908,7 +2318,7 @@ local function etapeParticules(sc, t, dt)
 		sc.tAmbiance = t
 		Fx.ambiance(sc, sc.ptCentre or Vector2.new(0.5, Y_CENTRE), sc.fx)
 	end
-	if sc.etincelles and t - sc.tEtincelle > 0.07 then
+	if sc.etincelles and t - sc.tEtincelle > (sc.periodeEtincelle or 0.07) then
 		sc.tEtincelle = t
 		etincelle(sc)
 	end
@@ -1917,6 +2327,15 @@ local function etapeParticules(sc, t, dt)
 		flocon(sc)
 	end
 	Fx.majConfettis(sc, dt)
+end
+
+-- (v4) icône d'un lot qui tourne : largeur = |cos| (une pièce lancée) tant que la vitesse est grande, puis pleine
+function Lots.majIcone(ic, angle, vitesse, t)
+	local k = math.clamp((vitesse - 60) / 700, 0, 1)
+	local f = 1 - k * (1 - math.abs(math.cos(math.rad(angle))))
+	local b = ic.largeur
+	ic.visuel.Size = UDim2.new(b.X.Scale * f, b.X.Offset * f, b.Y.Scale, b.Y.Offset)
+	ic.cadre.Position = UDim2.new(0.5, 0, 0.5, math.sin(t * 2.2) * 6)
 end
 
 local function etape(sc, dt)
@@ -1942,6 +2361,13 @@ local function etape(sc, dt)
 			else
 				sc.apercuK.placer(20 - sc.angle * 0.6)
 			end
+		end
+		-- (v4) lot : l'icône se retourne comme une pièce lancée tant qu'elle tourne vite, puis flotte ; la caisse
+		-- gagnée tourne sur elle-même
+		if sc.iconeLot then Lots.majIcone(sc.iconeLot, sc.angle, sc.vitesse, t) end
+		local d3 = sc.caisseGagnee
+		if d3 then
+			poserCaisse(d3, { tau = t, racine = CFrame.new(d3.centre) * CFrame.fromAxisAngle(d3.haut, math.rad(sc.angle)) * CFrame.new(-d3.centre) })
 		end
 	end
 	etapeParticules(sc, t, dt)
@@ -1981,11 +2407,14 @@ local function creerFond(sc, nom)
 end
 
 local function creerScene(res, opts)
-	local o = C.OBJET[res.id or ""]
-	local r = infoRarete(res.rarete or (o and o.rarete))
+	-- (v4) skin OU lot (pièces, XP, caisse) : Lots.decrire lit les deux
+	local d = Lots.decrire(res)
+	local o = d.objet
+	local r = infoRarete(d.rarete)
 	local c = C.CAISSE[res.caisse or ""]
-	local sc = { res = res, opts = opts or {}, objet = o, rareteInfo = r, caisse = c, t0 = os.clock(), trem = 0, vibre = 0, tau = 0,
-		nbPart = 0, angle = 0, vitesse = 38, tEtincelle = 0, tNeige = 0, tEclat = 0, tAmbiance = 0, rayons = {}, connexions = {}, confettis = {} }
+	local sc = { res = res, opts = opts or {}, objet = o, lot = d.lot, nomAffiche = d.nom, rareteInfo = r, caisse = c, t0 = os.clock(), trem = 0,
+		vibre = 0, tau = 0, nbPart = 0, angle = 0, vitesse = 38, tEtincelle = 0, tNeige = 0, tEclat = 0, tAmbiance = 0, rayons = {}, connexions = {},
+		confettis = {} }
 	sc.couleurEtincelle = lumiere(r)
 	sc.fx = lireEffets(modeleSource(c), c)
 	local fond = creerFond(sc, "OuvertureCaisse")
@@ -2005,6 +2434,7 @@ local function creerScene(res, opts)
 	sc.flash = S.cadre(fond, { Name = "Flash", Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLANC, BackgroundTransparency = 1, ZIndex = 3 })
 	creerRayons(sc, parRang(NB_RAYONS, r.rang), lumiere(r))
 	creerHalo(sc)
+	if r.rang >= 4 then Fx.bords(sc, lumiere(r)) end   -- (v4) EPIC et plus : lueur aux bords de l'écran
 	-- la caisse : 3D si le modèle existe, sinon 2D
 	sc.caisseCadre = S.cadre(sc.monde, { Name = "Caisse", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, Y_CENTRE + 0.03),
 		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3 })
@@ -2099,8 +2529,7 @@ function M.jouer(res, opts)
 		warn("[LOBBY] ouverture : " .. tostring(sc))
 		local reste = ctx.gui:FindFirstChild("OuvertureCaisse")
 		if reste then reste:Destroy() end
-		local o = C.OBJET[res.id]
-		P.toast("You got " .. (o and string.upper(o.nom) or res.id) .. "!", true)
+		P.toast("You got " .. Lots.decrire(res).nom .. "!", true)
 		return
 	end
 	scene = sc
@@ -2137,10 +2566,68 @@ function M.enCours()
 	return scene ~= nil or sceneLot ~= nil
 end
 
+-- (v4) une ouverture est-elle à l'écran, en route (réponse du serveur attendue) ou en file dans le lobby ?
+function Lots.occupee()
+	return scene ~= nil or sceneLot ~= nil or Diff.enVol > 0 or (#attente > 0 and ctx.dansLobby())
+end
+
+-- (v4) lance f APRÈS l'ouverture en cours : rien à l'écran ni en route depuis 0,45 s (le délai couvre aussi un
+-- événement « palier » arrivé une fraction de seconde AVANT le résultat de l'ouverture). Sert au bandeau
+-- « TIER n UNLOCKED » quand l'XP d'un lot fait passer un palier : il vient après la révélation, jamais avant.
+function M.differer(f)
+	if type(f) ~= "function" then return end
+	table.insert(Diff.liste, f)
+	if Diff.attente then return end
+	Diff.attente = true
+	task.spawn(function()
+		local debut, libreDepuis = os.clock(), nil
+		while os.clock() - debut < 120 do   -- (sécurité : jamais plus de 2 min d'attente)
+			if Lots.occupee() then
+				libreDepuis = nil
+			else
+				libreDepuis = libreDepuis or os.clock()
+				if os.clock() - libreDepuis >= 0.45 then break end
+			end
+			task.wait(0.1)
+		end
+		Diff.attente = false
+		local liste = Diff.liste
+		Diff.liste = {}
+		for _, g in ipairs(liste) do
+			task.spawn(function()
+				local ok, err = pcall(g)
+				if not ok then warn("[LOBBY] ouverture (après) : " .. tostring(err)) end
+			end)
+		end
+	end)
+end
+
 ---------------------------------------------------------------------------
 -- LE LOT : 2 à 5 caisses d'un coup (OPEN ALL, cadeau du 10e jour)
 ---------------------------------------------------------------------------
 local Lot = {}
+
+-- (v4) LUEUR DOUCE : 3 disques très transparents empilés (pas de bord dur, pas de gros cercle qui déborde sur les
+-- caisses voisines comme en v3) ; teinterLueur(l, couleur, force, duree) : force 1 = lueur normale
+REG.TRANSP_LUEUR = { 0.9, 0.84, 0.76 }
+function Lot.lueur(parent, couleur, props)
+	local f = S.cadre(parent, { Name = "Lueur", BackgroundTransparency = 1 })
+	appliquer(f, props)
+	Instance.new("UIAspectRatioConstraint").Parent = f
+	local couches = {}
+	for i, k in ipairs({ 1, 0.7, 0.44 }) do
+		couches[i] = rond(S.cadre(f, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(k, k),
+			BackgroundColor3 = couleur, BackgroundTransparency = 1, ZIndex = f.ZIndex }))
+	end
+	return { cadre = f, couches = couches }
+end
+
+function Lot.teinterLueur(lu, couleur, force, duree)
+	for i, c in ipairs(lu.couches) do
+		local but = { BackgroundColor3 = couleur, BackgroundTransparency = math.clamp(1 - (1 - REG.TRANSP_LUEUR[i]) * force, 0, 1) }
+		if duree and duree > 0 then S.tween(c, duree, but) else appliquer(c, but) end
+	end
+end
 
 function Lot.attendre(sl, instant)
 	while not sl.saute and not sl.fini and (os.clock() - sl.t0) < instant do
@@ -2157,10 +2644,10 @@ function Lot.creerSlot(sl, it, k, n, pas)
 	ech.Scale = 0.01
 	ech.Parent = slot
 	it.slot, it.ech, it.x, it.angle, it.vitesse = slot, ech, x, math.random(0, 359), 40
-	-- halo derrière la caisse (il prend la couleur de la rareté à l'ouverture)
-	it.halo = rond(S.cadre(slot, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromScale(1.15, 1.15),
-		BackgroundColor3 = sl.fx.signature, BackgroundTransparency = 0.9, ZIndex = 1 }))
-	Instance.new("UIAspectRatioConstraint").Parent = it.halo
+	-- lueur douce derrière la caisse (elle prend la couleur de la rareté à l'ouverture)
+	it.halo = Lot.lueur(slot, sl.fx.signature, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55),
+		Size = UDim2.fromScale(0.95, 0.95), ZIndex = 1 })
+	Lot.teinterLueur(it.halo, sl.fx.signature, 0.7)
 	local vp = Instance.new("ViewportFrame")
 	vp.Size = UDim2.fromScale(1, 1)
 	vp.BackgroundTransparency = 1
@@ -2186,11 +2673,16 @@ function Lot.creerSlot(sl, it, k, n, pas)
 	oe.Parent = obj
 	it.objetCadre, it.objetEch = obj, oe
 	local o = it.objet
-	local genre = (o and o.type == "couteau") and "Knife" or "Sheriff"
-	if o then
-		it.apercu = vueArme(obj, genre, o.id, it.rareteInfo.id, { recul = 1.05 }, nil, 110)
+	if it.lot then
+		-- (v4) lot : son icône (une caisse gagnée en image ici, pas en 3D : 5 caisses 3D d'un coup, c'est assez)
+		it.iconeLot = Lots.icone(obj, it.lot, 120, 4)
 	else
-		plaque(obj, it.rareteInfo.id, genre, 110)
+		local genre = (o and o.type == "couteau") and "Knife" or "Sheriff"
+		if o then
+			it.apercu = vueArme(obj, genre, o.id, it.rareteInfo.id, { recul = 1.05 }, nil, 110)
+		else
+			plaque(obj, it.rareteInfo.id, genre, 110)
+		end
 	end
 	it.tag = etiquetteRarete(slot, it.rareteInfo.id, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.96), Visible = false, ZIndex = 5 }, 17)
 	it.tagEch = Instance.new("UIScale")
@@ -2201,9 +2693,9 @@ function Lot.creer(liste, opts)
 	local c = C.CAISSE[liste[1].caisse or ""]
 	local items = {}
 	for i, res in ipairs(liste) do
-		local o = C.OBJET[res.id or ""]
-		local r = infoRarete(res.rarete or (o and o.rarete))
-		table.insert(items, { res = res, objet = o, rareteInfo = r, rang = r.rang, i = i })
+		local d = Lots.decrire(res)   -- (v4) skin ou lot
+		local r = infoRarete(d.rarete)
+		table.insert(items, { res = res, objet = d.objet, lot = d.lot, nom = d.nom, rareteInfo = r, rang = r.rang, i = i })
 	end
 	-- la meilleure en dernier (à droite)
 	table.sort(items, function(a, b)
@@ -2267,7 +2759,7 @@ function Lot.ouvrirSlot(sl, it, fort, avecSon)
 	Fx.colonne(sl, p, coul, 60 + rang * 12, 0.7)
 	eclat(sl, 6 + rang * 3, r.degrade or { coul, BLANC }, 0.35 + rang * 0.06, p.X, p.Y)
 	if rang >= 3 then Fx.anneau(sl, p, coul, 160 + rang * 40, 0.45) end
-	S.tween(it.halo, 0.25, { BackgroundColor3 = coul, BackgroundTransparency = math.max(0.55, 0.85 - rang * 0.04) })
+	Lot.teinterLueur(it.halo, coul, math.min(1.3, 0.75 + rang * 0.08), 0.25)
 	if fort then
 		flash(sl, coul, math.min(0.8, 0.35 + rang * 0.06), 0.5)
 		sl.trem = math.max(sl.trem, parRang(TREMBLEMENT, rang) * 0.8 + 3)
@@ -2297,7 +2789,8 @@ function Lot.tenir(sl, it)
 	local coul = lumiere(it.rareteInfo)
 	it.tenue = true
 	it.lumiere = 1.1
-	S.tween(it.halo, 0.5, { BackgroundColor3 = coul, BackgroundTransparency = 0.6, Size = UDim2.fromScale(1.7, 1.7) })
+	Lot.teinterLueur(it.halo, coul, 1.5, 0.5)
+	S.tween(it.halo.cadre, 0.5, { Size = UDim2.fromScale(1.25, 1.25) })
 	S.tween(sl.teinte, 0.5, { BackgroundColor3 = coul, BackgroundTransparency = 0.84 })
 	S.tween(it.ech, 0.5, { Scale = 1.1 })
 	local t0 = os.clock()
@@ -2447,14 +2940,23 @@ function Lot.equiper(sl, it)
 	Lot.majBoutons(sl)
 end
 
--- une carte du récapitulatif : nom, rareté, NEW! ou +X COINS, numéro (HOLLYQUILL), EQUIP
+-- (v4) texte et couleur du statut d'un lot (carte du récapitulatif)
+function Lots.statut(r)
+	if r.t == "pieces" then return "Added to your coins!", PIECE end
+	if r.t == "xp" then return "Battle Pass XP!", S.THEME and S.THEME.cyan or Color3.fromRGB(70, 210, 255) end
+	if r.t == "caisse" then return "Added to your crates!", VERT end
+	return "", GRIS
+end
+
+-- une carte du récapitulatif (v4, plus claire) : bande de la couleur de la rareté en haut, nom, rareté, statut
+-- (NEW! / +X COINS / ce que fait le lot), numéro (HOLLYQUILL), EQUIP seulement pour un skin pas encore équipé
 function Lot.carte(sl, it, meilleur)
 	local r = it.rareteInfo
 	local o = it.objet
-	local carte = panneau(sl.monde, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(it.x, 0.575), Size = UDim2.fromScale(sl.pas * 0.94, 0.25), ZIndex = 4 })
+	local carte = panneau(sl.monde, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(it.x, 0.6), Size = UDim2.fromScale(sl.pas * 0.94, 0.235), ZIndex = 4 })
 	local tr = Instance.new("UIStroke")
 	tr.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	tr.Thickness = meilleur and 4 or 3
+	tr.Thickness = meilleur and 4 or 2.5
 	tr.Color = r.degrade and BLANC or lumiere(r)
 	tr.Parent = carte
 	if r.degrade then
@@ -2464,15 +2966,19 @@ function Lot.carte(sl, it, meilleur)
 		g.Color = ColorSequence.new(pts)
 		g.Parent = tr
 	end
+	-- bande de la rareté en haut de la carte
+	local bande = S.cadre(carte, { Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 7), ZIndex = 5 })
+	S.arrondi(bande, 4)
+	S.peindreRarete(bande, r.id)
 	local ech = Instance.new("UIScale")
 	ech.Scale = 0.3
 	ech.Parent = carte
 	S.tween(ech, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
-	local dedans = S.cadre(carte, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 5 })
-	S.marge(dedans, 6, 6, 6, 6)
-	local l = S.liste(dedans, 3, false, Enum.HorizontalAlignment.Center)
+	local dedans = S.cadre(carte, { Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 1, -10), BackgroundTransparency = 1, ZIndex = 5 })
+	S.marge(dedans, 4, 6, 6, 6)
+	local l = S.liste(dedans, 4, false, Enum.HorizontalAlignment.Center)
 	l.VerticalAlignment = Enum.VerticalAlignment.Center
-	local nom = txt(dedans, { Size = UDim2.new(1, 0, 0, 24), Text = o and string.upper(o.nom) or tostring(it.res.id), TextSize = 22, TextScaled = true,
+	local nom = txt(dedans, { Size = UDim2.new(1, 0, 0, 26), Text = it.nom or tostring(it.res.id), TextSize = 22, TextScaled = true,
 		LayoutOrder = 1, ZIndex = 5 }, 2)
 	local lim = Instance.new("UITextSizeConstraint")
 	lim.MaxTextSize = 22
@@ -2483,7 +2989,13 @@ function Lot.carte(sl, it, meilleur)
 		nom.TextColor3 = r.couleur:Lerp(BLANC, 0.45)
 	end
 	etiquetteRarete(dedans, r.id, { LayoutOrder = 2, ZIndex = 5 }, 14)
-	if it.res.doublon then
+	if it.lot then
+		local texte, couleur = Lots.statut(it.lot)
+		local st = txt(dedans, { Size = UDim2.new(1, 0, 0, 20), Text = texte, TextScaled = true, TextColor3 = couleur, LayoutOrder = 3, ZIndex = 5 }, 1.5)
+		local lst = Instance.new("UITextSizeConstraint")
+		lst.MaxTextSize = 16
+		lst.Parent = st
+	elseif it.res.doublon then
 		local ligne = S.cadre(dedans, { Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1, LayoutOrder = 3, ZIndex = 5 })
 		local ll = S.liste(ligne, 4, true, Enum.HorizontalAlignment.Center)
 		ll.VerticalAlignment = Enum.VerticalAlignment.Center
@@ -2497,13 +3009,13 @@ function Lot.carte(sl, it, meilleur)
 		txt(dedans, { Size = UDim2.new(1, 0, 0, 20), Text = "#" .. tostring(it.res.numero) .. " / " .. tostring(C.NOEL.LIMITE), TextSize = 18,
 			TextColor3 = OR, LayoutOrder = 4, ZIndex = 5 }, 1.5)
 	end
-	if o then
+	if o and not estEquipeObjet(o) then
 		it.bEquip = bouton("Vert", dedans, o.bundle and "EQUIP BOTH" or "EQUIP", { Size = UDim2.new(1, -6, 0, S.tactile() and 44 or 38), TextSize = 17,
 			LayoutOrder = 5, ZIndex = 6 })
 		it.bEquip.Activated:Connect(function() Lot.equiper(sl, it) end)
 	end
 	if meilleur then
-		local ruban = S.cadre(carte, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, -2), Size = UDim2.fromOffset(0, 26),
+		local ruban = S.cadre(carte, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, -4), Size = UDim2.fromOffset(0, 26),
 			AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = OR, ZIndex = 7 })
 		S.arrondi(ruban, 13)
 		S.contour(ruban, 2, ENCRE, 0)
@@ -2550,21 +3062,57 @@ function Lot.montrerBoutons(sl)
 	S.tween(barre, 0.3, { Position = UDim2.fromScale(0.5, 0.905) }, Enum.EasingStyle.Back)
 end
 
--- le récapitulatif des caisses du lot
+-- (v4) une pastille du total, en haut du récapitulatif : icône + montant (sans mots : rien à traduire)
+function Lot.pastilleTotal(parent, ordre, icone, texte, couleur)
+	local f = S.cadre(parent, { Size = UDim2.fromOffset(0, 42), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = FOND, BackgroundTransparency = 0.08,
+		LayoutOrder = ordre, ZIndex = 4 })
+	S.arrondi(f, 21)
+	S.contour(f, 2.5, ENCRE, 0)
+	S.marge(f, 0, 14, 0, 8)
+	local l = S.liste(f, 6, true)
+	l.VerticalAlignment = Enum.VerticalAlignment.Center
+	local ic = Lots.icone(f, icone, 34, 4)
+	ic.cadre.AnchorPoint = Vector2.new(0, 0)
+	ic.cadre.LayoutOrder = 1
+	txt(f, { Size = UDim2.fromOffset(0, 42), AutomaticSize = Enum.AutomaticSize.X, Text = texte, TextSize = 24, TextColor3 = couleur, LayoutOrder = 2, ZIndex = 4 }, 2)
+	return f
+end
+
+-- le récapitulatif des caisses du lot (v4) : les caisses s'effacent, chaque objet se pose au centre de sa lumière,
+-- une carte claire par objet, le TOTAL gagné en haut (pièces, XP, caisses)
 function Lot.recap(sl)
 	if sl.fini or sl.recapFait then return end
 	sl.recapFait = true
 	Son.couper(sl.sonTension, 0.06)
 	sl.sonTension = nil
 	local items = sl.items
-	local total = 0
+	local tot = { pieces = 0, xp = 0, caisses = 0, idCaisse = nil }
 	for _, it in ipairs(items) do
 		if not it.ouvert then Lot.ouvrirSlot(sl, it, false, false) end
-		if it.res.doublon then total += math.floor(tonumber(it.res.pieces) or 0) end
+		local r = it.lot
+		if r then
+			local n = math.floor(tonumber(r.n) or 0)
+			if r.t == "pieces" then
+				tot.pieces += n
+			elseif r.t == "xp" then
+				tot.xp += n
+			elseif r.t == "caisse" then
+				tot.caisses += math.max(1, n)
+				tot.idCaisse = tot.idCaisse or r.id
+			end
+		elseif it.res.doublon then
+			tot.pieces += math.floor(tonumber(it.res.pieces) or 0)
+		end
 	end
 	for _, it in ipairs(items) do
-		S.tween(it.slot, 0.4, { Position = UDim2.fromScale(it.x, 0.33) })
-		S.tween(it.ech, 0.4, { Scale = 0.9 })
+		S.tween(it.slot, 0.4, { Position = UDim2.fromScale(it.x, 0.37) })
+		S.tween(it.ech, 0.4, { Scale = 0.85 })
+		if it.c3 then S.tween(it.c3.vp, 0.35, { ImageTransparency = 1 }) end
+		if it.img then S.tween(it.img, 0.35, { ImageTransparency = 1 }) end
+		S.tween(it.objetCadre, 0.4, { Position = UDim2.fromScale(0.5, 0.48) }, Enum.EasingStyle.Back)
+		S.tween(it.objetEch, 0.4, { Scale = 1.08 }, Enum.EasingStyle.Back)
+		S.tween(it.halo.cadre, 0.4, { Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromScale(1.05, 1.05) })
+		it.tag.Visible = false -- (la rareté passe sur la carte)
 	end
 	local best = items[#items]
 	for k, it in ipairs(items) do
@@ -2572,11 +3120,35 @@ function Lot.recap(sl)
 			if sl.fini then return end
 			Lot.carte(sl, it, it == best and best.rang >= 4)
 			Lot.majBoutons(sl)
-			Son.neuf("Texte_Pop", 0.95 + 0.04 * k, 0.6)
+			Son.v4("Recap_Carte", 0.95 + 0.05 * k, 0.6)
 		end)
 	end
-	if total > 0 then
-		task.delay(0.25 + 0.09 * #items, function() if not sl.fini then son("Doublon") end end)
+	-- le total, en haut
+	local nbTot = (tot.pieces > 0 and 1 or 0) + (tot.xp > 0 and 1 or 0) + (tot.caisses > 0 and 1 or 0)
+	if nbTot > 0 then
+		task.delay(0.25 + 0.09 * #items, function()
+			if sl.fini then return end
+			local rangee = S.cadre(sl.fond, { Name = "Total", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.15), Size = UDim2.fromOffset(0, 44),
+				AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, ZIndex = 4 })
+			local l = S.liste(rangee, 10, true)
+			l.VerticalAlignment = Enum.VerticalAlignment.Center
+			if tot.pieces > 0 then Lot.pastilleTotal(rangee, 1, { t = "pieces", n = tot.pieces }, "+" .. C.formater(tot.pieces), PIECE) end
+			if tot.xp > 0 then
+				Lot.pastilleTotal(rangee, 2, { t = "xp", n = tot.xp }, "+" .. C.formater(tot.xp) .. " XP", S.THEME and S.THEME.cyan or Color3.fromRGB(70, 210, 255))
+			end
+			if tot.caisses > 0 then Lot.pastilleTotal(rangee, 3, { t = "caisse", id = tot.idCaisse, n = tot.caisses }, "x" .. tot.caisses, VERT) end
+			local e = Instance.new("UIScale")
+			e.Scale = 0.4
+			e.Parent = rangee
+			S.tween(e, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+			if tot.pieces > 0 then
+				Son.v4("Lot_Pieces", 1, 0.5)
+			elseif tot.xp > 0 then
+				Son.v4("Lot_XP", 1, 0.5)
+			else
+				Son.v4("Lot_Caisse", 1, 0.5)
+			end
+		end)
 	end
 	task.delay(0.35 + 0.09 * #items, function() Lot.montrerBoutons(sl) end)
 end
@@ -2618,10 +3190,11 @@ function Lot.etape(sl, dt)
 		local coul = it.couleurFuite or BLANC_NEON
 		if it.rareteInfo.id == "LIMITED" and it.couleurFuite ~= BLANC_NEON and it.couleurFuite then coul = couleurDegrade(t, it.rareteInfo) end
 		Fx.majFuite(it.fuiteObj, sl.monde, it.ptA, it.ptB, I * 0.8, coul, t)
-		if it.apercu and it.objetCadre.Visible then
+		if (it.apercu or it.iconeLot) and it.objetCadre.Visible then
 			it.vitesse += (40 - it.vitesse) * math.min(1, dt * 2.4)
 			it.angle = (it.angle + it.vitesse * dt) % 360
-			it.apercu.placer(it.angle)
+			if it.apercu then it.apercu.placer(it.angle) end
+			if it.iconeLot then Lots.majIcone(it.iconeLot, it.angle, it.vitesse, t + it.i) end
 		end
 	end
 	if not sl.recapFait and t - sl.tAmbiance > 0.14 then
@@ -2726,7 +3299,7 @@ function M.jouerLot(liste, opts)
 end
 
 -- ouvre n (1..5) caisses POSSÉDÉES d'un coup (action OuvrirLot, jamais d'achat) et joue le lot ; -> ok, message
-function M.ouvrirLot(caisseId, n)
+function Lot.ouvrirInterne(caisseId, n)
 	local nb = Et.caisses(caisseId)
 	n = math.min(math.clamp(math.floor(tonumber(n) or 1), 1, 5), nb)
 	if n <= 0 then return false, "You don't have this crate" end
@@ -2758,6 +3331,18 @@ function M.ouvrirLot(caisseId, n)
 		end
 	end
 	return false, res
+end
+
+function M.ouvrirLot(caisseId, n)
+	-- (v4) la demande est « en route » : un bandeau de palier attend la révélation (M.differer)
+	M.debutDemande()
+	local ok, a, b = pcall(Lot.ouvrirInterne, caisseId, n)
+	M.finDemande()
+	if not ok then
+		warn("[LOBBY] ouverture du lot (demande) : " .. tostring(a))
+		return false, "Try again"
+	end
+	return a, b
 end
 
 ---------------------------------------------------------------------------
@@ -2823,6 +3408,11 @@ M.outils = {
 	neons = majNeonsD3,        -- neons(d3, couleur, "fente" | "corps" | nil)
 	etoile = Fx.etoile,        -- etoile(sc, pos, couleur, taille, duree) ; sc = { effets, nbPart, fini }
 	ambiance = Fx.ambiance,    -- ambiance(sc, pos, fx)
+	-- (v4) lots (docs/lobby_v4/menage/FORMAT_LOTS.md)
+	iconeLot = function(parent, r, taille, z) return Lots.icone(parent, r, taille, z) end, -- -> { cadre, visuel }
+	decrire = Lots.decrire,    -- decrire(res ou { id }) -> { lot, objet, rarete, nom }
+	estLot = Lots.estId,       -- estLot(id)
+	nom = Lots.nom,            -- nom(id) : nom affiché en MAJUSCULES (skin ou lot)
 }
 
 ---------------------------------------------------------------------------

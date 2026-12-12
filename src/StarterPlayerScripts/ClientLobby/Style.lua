@@ -831,6 +831,10 @@ S.SONS = {
 	Caisse_Choc = "rbxassetid://119933386617840", Caisse_Tension = "rbxassetid://121607437688370",
 	Fente_Note = "rbxassetid://108811725820040", Caisse_Pop = "rbxassetid://72074344466788",
 	Texte_Pop = "rbxassetid://92449861183856",
+	-- (2026-12-12, LOBBY v4, agent OUVERTURE) 5 sons maison de l'ouverture v4 (audio/lobby_v4/ouverture/ouverture_v4_sons.py) :
+	-- (vide = Ouverture joue un son déjà en ligne à la place : rien ne casse)
+	Caisse_Declic = "rbxassetid://94319933817791", Lot_Pieces = "rbxassetid://106451440878731", Lot_XP = "rbxassetid://99248927814989",
+	Lot_Caisse = "rbxassetid://129242378947417", Recap_Carte = "rbxassetid://97402250167689",
 }
 -- volumes à part (les 2 sons de secours) ; les autres : 0,6
 local VOLUMES = { clic = 0.2, achat = 0.34 }

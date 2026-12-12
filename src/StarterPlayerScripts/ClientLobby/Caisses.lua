@@ -22,6 +22,16 @@
 	de temps en temps en laissant fuir sa lumière, étoiles à ses points d'éclat, paillettes / flocons / braises selon
 	son ambiance, elle trépigne quand la souris est sur OPEN), reflet qui balaie les boutons OPEN, gros « x5 » quand
 	on en a plusieurs et OPEN ALL (5) (action OuvrirLot : Ouverture.ouvrirLot, jamais d'achat). M.ouvrirTout(id).
+	v4 (2026-12-12, LOBBY v4, agent OUVERTURE ; contrat docs/lobby_v4/CONTRAT_OUVERTURE_V4.md, notes
+	docs/lobby_v4/ouverture/COMPTE_RENDU.md) :
+	  - le CONTENU vient du catalogue (action Cotes = C.chances) : skins ET LOTS (pièces, XP, caisse ; FORMAT_LOTS.md),
+	    chacun avec son icône, son nom (C.nomEntree), sa rareté et son % ; en haut, une barre qui montre la part de
+	    chaque rareté ; en bas, TOTAL 100% (règle Roblox des objets payants au hasard : tout est montré avant l'achat) ;
+	  - un SKIN de la liste se touche : la vitrine façon Valorant s'ouvre (ctx.modules.Vitrine.ouvrir, retour ici ;
+	    petite pastille VIEW) ; jamais pour un lot ; rien ne casse si la vitrine n'est pas là ;
+	  - TOP PRIZE (la plus rare de la caisse) en haut du héros ; prix sur chaque vignette ; ombre sous la caisse 3D ;
+	  - une ouverture qui part au serveur le dit à Ouverture (debutDemande / finDemande : le bandeau d'un palier gagné
+	    par l'XP d'un lot attend la révélation).
 ]]
 
 local RunService = game:GetService("RunService")
@@ -368,6 +378,17 @@ local function animerHeros(t, dt)
 	end
 	q.saut, q.ang, q.w = saut, ang, w
 	a.outils.poser(d3, q)
+	-- (v4) l'ombre reste au sol (sous le dessous de la caisse au repos) ; plus la caisse est haute, plus elle est petite
+	if U.ombre and U.heros then
+		local p = a.outils.projeter(a.vp, d3.bas, U.heros)
+		U.ombre.Visible = p ~= nil
+		if p then
+			local haut = math.clamp(saut + chute * 2.5, 0, 1)
+			U.ombre.Position = UDim2.fromScale(p.X, p.Y)
+			U.ombreEch.Scale = 1 - 0.45 * haut
+			U.ombre.BackgroundTransparency = 0.5 + 0.35 * haut
+		end
+	end
 	-- néons qui respirent ; ceux de la fente s'allument quand le couvercle s'entrouvre
 	local respire = 0.5 + 0.5 * math.sin(t * 2.6)
 	a.outils.neons(d3, a.fx.neons:Lerp(BLANC, 0.1 + 0.25 * respire), "corps")
@@ -438,6 +459,71 @@ local function chargerCotes(id, force)
 	end)
 end
 
+-- (v4) l'entrée des chances est-elle un LOT (pièces, XP, caisse) ? (FORMAT_LOTS : x.lot = true, ids « L_... »)
+local function estLot(x)
+	if x.lot == true then return true end
+	if type(C.estLot) == "function" then
+		local ok, r = pcall(C.estLot, x.id)
+		if ok then return r == true end
+	end
+	return type(x.id) == "string" and string.sub(x.id, 1, 2) == "L_"
+end
+
+-- (v4) récompense d'un lot du catalogue ({ t, n, id }), ou nil
+local function recompenseLot(id)
+	local def = type(C.LOT) == "table" and C.LOT[id or ""] or nil
+	return (type(def) == "table" and type(def.r) == "table") and def.r or nil
+end
+
+-- (v4) nom affiché d'une entrée (skin ou lot), en MAJUSCULES
+local function nomEntree(id)
+	if type(C.nomEntree) == "function" then
+		local ok, n = pcall(C.nomEntree, id)
+		if ok and type(n) == "string" and n ~= "" then return n end
+	end
+	local o = C.OBJET[id or ""]
+	if o then return string.upper(o.nom) end
+	local r = recompenseLot(id)
+	if r then return C.texteRecompense(r) end
+	return tostring(id)
+end
+
+-- (v4) la vitrine façon Valorant (module Vitrine, agent VITRINE) : nil si elle n'est pas installée
+local function vitrine()
+	local V = ctx.modules.Vitrine
+	return (type(V) == "table" and type(V.ouvrir) == "function") and V or nil
+end
+
+-- (v4) montre un skin dans la vitrine (retour : ce panneau) ; jamais un lot
+local function voirSkin(id)
+	local o = C.OBJET[id or ""]
+	local V = vitrine()
+	if not o or not V then return end
+	local ok, err = pcall(V.ouvrir, id, { arme = o.type == "couteau" and "couteau" or "sheriff", retour = "caisses" })
+	if not ok then warn("[LOBBY] vitrine : " .. tostring(err)) end
+end
+
+-- (v4) une ligne de la liste : cliquable (TextButton) ou non (Frame), mêmes propriétés
+local function ligneCliquable(props, auClic)
+	local f
+	if auClic then
+		f = Instance.new("TextButton")
+		f.Text = ""
+		f.AutoButtonColor = false
+		f.BorderSizePixel = 0
+		appliquer(f, props)
+		f.Parent = U.liste
+		f.Activated:Connect(function()
+			son("clic")
+			auClic()
+		end)
+		essayer(S.survol, f, 1.02)
+	else
+		f = S.cadre(U.liste, props)
+	end
+	return f
+end
+
 -- titre d'une rareté : pastille + total (« EPIC        15% »)
 local function ligneRarete(rid, total, ordre)
 	local f = S.cadre(U.liste, { Size = UDim2.new(1, -4, 0, 30), BackgroundTransparency = 1, LayoutOrder = ordre })
@@ -453,44 +539,108 @@ local function ligneRarete(rid, total, ordre)
 	table.insert(rangees, f)
 end
 
--- un objet : petit aperçu 3D, nom (+ BUNDLE / OWNED), %
+-- un objet : petit aperçu 3D (lot : son icône), nom (+ BUNDLE / OWNED / ce que fait le lot), % ; (v4) un skin se
+-- touche pour le voir dans la vitrine (pastille VIEW)
 local function ligneObjet(x, ordre)
-	local o = C.OBJET[x.id]
+	local lot = estLot(x)
+	local o = (not lot) and C.OBJET[x.id] or nil
 	local h = S.tactile() and 52 or 48
 	local coul = S.couleurRarete(x.rarete)
-	local f = S.cadre(U.liste, { Size = UDim2.new(1, -4, 0, h), BackgroundColor3 = x.possede and Color3.fromRGB(36, 62, 46) or CARTE, LayoutOrder = ordre })
+	local cliquable = o ~= nil and vitrine() ~= nil
+	local f = ligneCliquable({ Size = UDim2.new(1, -4, 0, h), BackgroundColor3 = x.possede and Color3.fromRGB(36, 62, 46) or CARTE, LayoutOrder = ordre },
+		cliquable and function() voirSkin(x.id) end or nil)
 	S.arrondi(f, 10)
 	local barre = S.cadre(f, { Position = UDim2.fromOffset(0, 7), Size = UDim2.new(0, 4, 1, -14) })
 	S.arrondi(barre, 2)
 	S.peindreRarete(barre, x.rarete)
 	local fondAp = S.cadre(f, { Position = UDim2.fromOffset(10, 4), Size = UDim2.new(0, 68, 1, -8), BackgroundColor3 = coul:Lerp(CARTE, 0.7) })
 	S.arrondi(fondAp, 8)
-	local genre = (o and o.type == "couteau") and "Knife" or "Sheriff"
-	local vp = Instance.new("ViewportFrame")
-	vp.Size = UDim2.fromScale(1, 1)
-	vp.BackgroundTransparency = 1
-	vp.Parent = fondAp
-	if not (o and S.apercuArme(vp, genre, x.id)) then
-		vp:Destroy()
-		txt(fondAp, { Size = UDim2.fromScale(1, 1), Text = genre == "Knife" and "KNIFE" or "SHERIFF", TextSize = 11, TextColor3 = GRIS })
+	local rl = lot and recompenseLot(x.id) or nil
+	if lot then
+		-- (v4) icône du lot : tas de pièces, médaille d'XP, la caisse (outils d'Ouverture : mêmes icônes qu'à l'ouverture)
+		local outils = outilsOuverture()
+		local ok = rl ~= nil and outils ~= nil and outils.iconeLot ~= nil and pcall(outils.iconeLot, fondAp, rl, h - 12, fondAp.ZIndex)
+		if not ok then
+			txt(fondAp, { Size = UDim2.fromScale(1, 1), Text = "?", TextSize = 20, TextColor3 = GRIS })
+		end
+	else
+		local genre = (o and o.type == "couteau") and "Knife" or "Sheriff"
+		local vp = Instance.new("ViewportFrame")
+		vp.Size = UDim2.fromScale(1, 1)
+		vp.BackgroundTransparency = 1
+		vp.Parent = fondAp
+		if not (o and S.apercuArme(vp, genre, x.id)) then
+			vp:Destroy()
+			txt(fondAp, { Size = UDim2.fromScale(1, 1), Text = genre == "Knife" and "KNIFE" or "SHERIFF", TextSize = 11, TextColor3 = GRIS })
+		end
 	end
-	-- sous-ligne : bundle, déjà possédé
+	-- sous-ligne : bundle, déjà possédé ; lot : ce qu'il fait
 	local info, couleurInfo = nil, GRIS
-	if o and o.bundle then info, couleurInfo = "BUNDLE: SHERIFF + KNIFE", OR end
-	if x.possede then
-		local r = C.RARETE[x.rarete]
-		info, couleurInfo = "OWNED - duplicate gives " .. C.formater(r and r.doublon or 0) .. " coins", VERT_CLAIR
+	if lot then
+		if rl and rl.t == "xp" then
+			info, couleurInfo = "Battle Pass XP", S.THEME and S.THEME.cyan or Color3.fromRGB(70, 210, 255)
+		elseif rl and rl.t == "caisse" then
+			info, couleurInfo = "A free crate to open", VERT_CLAIR
+		end
+	else
+		if o and o.bundle then info, couleurInfo = "BUNDLE: SHERIFF + KNIFE", OR end
+		if x.possede then
+			local r = C.RARETE[x.rarete]
+			info, couleurInfo = "OWNED - duplicate gives " .. C.formater(r and r.doublon or 0) .. " coins", VERT_CLAIR
+		end
 	end
-	txt(f, { Position = UDim2.fromOffset(88, info and 4 or 0), Size = UDim2.new(1, -170, 0, info and 24 or h), Text = o and string.upper(o.nom) or tostring(x.id),
+	local large = cliquable and 230 or 170
+	txt(f, { Position = UDim2.fromOffset(88, info and 4 or 0), Size = UDim2.new(1, -large, 0, info and 24 or h), Text = nomEntree(x.id),
 		TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd })
 	if info then
-		txt(f, { Position = UDim2.fromOffset(88, 26), Size = UDim2.new(1, -170, 0, 16), Text = info, TextSize = 12, TextColor3 = couleurInfo,
+		txt(f, { Position = UDim2.fromOffset(88, 26), Size = UDim2.new(1, -large, 0, 16), Text = info, TextSize = 12, TextColor3 = couleurInfo,
 			TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, 1)
+	end
+	if cliquable then
+		local voir = S.cadre(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -90, 0.5, 0), Size = UDim2.fromOffset(52, 24), BackgroundColor3 = BLEU })
+		S.arrondi(voir, 12)
+		S.contour(voir, 1.5, ENCRE, 0)
+		txt(voir, { Size = UDim2.fromScale(1, 1), Text = "VIEW", TextSize = 13 }, 1)
 	end
 	txt(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(74, 26),
 		Text = C.formaterPct(tonumber(x.pct) or 0), TextSize = 18, TextColor3 = coul:Lerp(BLANC, 0.35), TextXAlignment = Enum.TextXAlignment.Right })
 	table.insert(rangees, f)
 end
+
+-- (v4) barre de la part de chaque rareté (de la plus commune, à gauche, à la plus rare) : on voit d'un coup d'oeil
+-- ce qui sort souvent et ce qui est rare
+local function barreRaretes(raretes, totaux, ordre)
+	local f = S.cadre(U.liste, { Size = UDim2.new(1, -4, 0, 14), BackgroundColor3 = CARTE, LayoutOrder = ordre, ClipsDescendants = true })
+	S.arrondi(f, 7)
+	S.liste(f, 0, true)
+	for i, rid in ipairs(raretes) do
+		local seg = S.cadre(f, { Size = UDim2.new(math.max(0, totaux[rid] or 0) / 100, 0, 1, 0), LayoutOrder = i })
+		local lim = Instance.new("UISizeConstraint")
+		lim.MinSize = Vector2.new(5, 0)
+		lim.Parent = seg
+		S.peindreRarete(seg, rid)
+	end
+	table.insert(rangees, f)
+end
+
+-- (v4) dernière ligne : TOTAL (la somme des chances affichées : 100%)
+local function ligneTotal(total, ordre)
+	local f = S.cadre(U.liste, { Size = UDim2.new(1, -4, 0, 32), BackgroundTransparency = 1, LayoutOrder = ordre })
+	S.cadre(f, { Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = GRIS, BackgroundTransparency = 0.6 })
+	txt(f, { Position = UDim2.fromOffset(10, 4), Size = UDim2.new(0.5, 0, 1, -4), Text = "TOTAL", TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left })
+	txt(f, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 4), Size = UDim2.new(0.5, 0, 1, -4), Text = C.formaterPct(total),
+		TextSize = 18, TextXAlignment = Enum.TextXAlignment.Right })
+	table.insert(rangees, f)
+end
+
+-- (v4) petite ligne d'aide en haut de la liste
+local function ligneAide(texte, ordre)
+	local t = txt(U.liste, { Size = UDim2.new(1, -4, 0, 18), Text = texte, TextSize = 13, TextColor3 = GRIS, TextXAlignment = Enum.TextXAlignment.Left,
+		LayoutOrder = ordre }, 1)
+	table.insert(rangees, t)
+end
+
+local majTop -- (v4, plus bas) TOP PRIZE du héros
 
 afficherCotes = function(id)
 	for _, f in ipairs(rangees) do f:Destroy() end
@@ -509,9 +659,12 @@ afficherCotes = function(id)
 		U.reessayer.Visible = true
 		return
 	end
-	local tri = {}
-	for _, x in ipairs(e.liste) do
-		if type(x) == "table" and x.id and x.rarete then table.insert(tri, x) end
+	local tri, place = {}, {}
+	for i, x in ipairs(e.liste) do
+		if type(x) == "table" and x.id and x.rarete then
+			table.insert(tri, x)
+			place[x] = i
+		end
 	end
 	if #tri == 0 then
 		U.cotesEtat.Text = "Nothing can come out of this crate right now."
@@ -526,13 +679,24 @@ afficherCotes = function(id)
 		if ra ~= rb then return ra > rb end
 		local pa, pb = tonumber(a.pct) or 0, tonumber(b.pct) or 0
 		if pa ~= pb then return pa > pb end
-		return tostring(a.id) < tostring(b.id)
+		-- (v4) à égalité : l'ordre du serveur (C.chances : les skins avant les lots, puis l'ordre du catalogue)
+		return (place[a] or 0) < (place[b] or 0)
 	end)
-	local totaux = {}
+	local totaux, raretes, somme, skins = {}, {}, 0, 0
 	for _, x in ipairs(tri) do
+		if not totaux[x.rarete] then table.insert(raretes, 1, x.rarete) end -- (tri : la plus rare d'abord -> commune d'abord ici)
 		totaux[x.rarete] = (totaux[x.rarete] or 0) + (tonumber(x.pct) or 0)
+		somme += tonumber(x.pct) or 0
+		if not estLot(x) and C.OBJET[x.id] then skins += 1 end
 	end
-	local n, derniere = 0, nil
+	-- (v4) la barre des raretés, l'aide (s'il y a un skin à voir), puis la liste, puis le TOTAL
+	barreRaretes(raretes, totaux, 1)
+	local n = 1
+	if skins > 0 and vitrine() then
+		n += 1
+		ligneAide(S.tactile() and "Tap a skin to see it up close." or "Click a skin to see it up close.", n)
+	end
+	local derniere = nil
 	for _, x in ipairs(tri) do
 		if x.rarete ~= derniere then
 			derniere = x.rarete
@@ -542,6 +706,8 @@ afficherCotes = function(id)
 		n += 1
 		ligneObjet(x, n)
 	end
+	ligneTotal(math.floor(somme * 100 + 0.5) / 100, n + 1)
+	if majTop then majTop(id, tri) end
 end
 
 -- le cadre des chances clignote (on arrive par un lien ODDS)
@@ -560,6 +726,35 @@ local function pulserCotes()
 	end)
 end
 
+-- (v4) TOP PRIZE : la plus rare de la caisse (un skin d'abord s'il y en a un à cette rareté) ; pas pour Noël (VERY RARE
+-- et HOLLYQUILL LEFT le disent déjà)
+majTop = function(id, tri)
+	if not U.top or id ~= selection then return end
+	local c = C.CAISSE[id or ""]
+	U.topCaisse = id
+	if not c or c.evenement == "noel" or #tri == 0 then
+		U.top.Visible = false
+		return
+	end
+	local function rang(x) return C.RARETE[x.rarete] and C.RARETE[x.rarete].rang or 0 end
+	local meilleur = tri[1]
+	for _, x in ipairs(tri) do
+		if rang(x) < rang(meilleur) then break end
+		if not estLot(x) and C.OBJET[x.id] then
+			meilleur = x
+			break
+		end
+	end
+	local skin = (not estLot(meilleur)) and C.OBJET[meilleur.id] ~= nil
+	local coul = S.couleurRarete(meilleur.rarete)
+	U.topNom.Text = nomEntree(meilleur.id)
+	U.topNom.TextColor3 = coul:Lerp(BLANC, 0.3)
+	U.topTrait.Color = coul
+	U.topId = skin and meilleur.id or nil
+	U.topVoir.Visible = skin and vitrine() ~= nil
+	U.top.Visible = true
+end
+
 ---------------------------------------------------------------------------
 -- MISES À JOUR
 ---------------------------------------------------------------------------
@@ -575,6 +770,7 @@ local function majTuiles()
 		local n = Et.caisses(id)
 		tu.compteur.Visible = n > 0
 		tu.compteurTexte.Text = "x" .. n
+		if tu.prix then tu.prix.Visible = vendue(tu.caisse) and not Et.restreint() end
 		local choisi = id == selection
 		if tu.noel then
 			tu.sel.Thickness = choisi and 4 or 2
@@ -610,8 +806,9 @@ local function majHeros()
 	local noel = c.evenement == "noel"
 	U.cadreNoel.Visible = noel
 	U.tresRare.Visible = noel and not c.x2
-	-- la place du nom : plus étroite quand la colonne de Noël est à droite
-	local large = noel and 280 or 170
+	-- la place du nom : plus étroite quand la colonne d'infos est à droite ((v4) TOP PRIZE : toujours)
+	local large = 280
+	if U.top and U.topCaisse ~= c.id then U.top.Visible = false end
 	U.nom.Size = UDim2.new(1, -large, 0, 34)
 	U.accroche.Size = UDim2.new(1, -large, 0, 32)
 	local n = Et.caisses(c.id)
@@ -649,6 +846,7 @@ local function majVisuel()
 	end
 	apercu = nil
 	local c = C.CAISSE[selection or ""]
+	if U.ombre then U.ombre.Visible = false end -- (v4 : remise par animerHeros si la caisse est en 3D)
 	if not c then return end
 	local vp = Instance.new("ViewportFrame")
 	vp.Size = UDim2.fromScale(1, 1)
@@ -711,6 +909,9 @@ majActions = function()
 		msg = ""
 	elseif c.gagnable then
 		msg, coul = "Win it on day 10 of Daily Rewards!", OR
+	elseif tonumber(c.prix) == nil then
+		-- (v4) caisse jamais vendue (la STARTER depuis le ménage) : on la gagne
+		msg, coul = "Win it in the Battle Pass and Daily Rewards!", OR
 	elseif restreint then
 		msg, coul = "Crates can't be bought in your country. Earn them in the Battle Pass and Daily Rewards!", OR
 	elseif not enVente then
@@ -759,15 +960,17 @@ local function ouvrirCaisse(id, mode)
 	end
 	occupe = true
 	majActions()
+	local O = ctx.modules.Ouverture
+	-- (v4) la demande est « en route » : le bandeau d'un palier (XP d'un lot) attendra la révélation
+	if O and O.debutDemande then O.debutDemande() end
 	local ok, res = Et.action("Ouvrir", id, mode)
+	if O and O.finDemande then O.finDemande() end
 	occupe = false
 	if ok and type(res) == "table" then
-		local O = ctx.modules.Ouverture
 		if O and O.jouer then
 			O.jouer(res, { mode = mode, cotesVues = true })
 		else
-			local o = C.OBJET[res.id or ""]
-			P.toast("You got " .. (o and string.upper(o.nom) or "a new skin") .. "!", true)
+			P.toast("You got " .. nomEntree(res.id) .. "!", true)
 		end
 		-- objets possédés changés : chances rechargées
 		if estOuvert then chargerCotes(id, true) end
@@ -901,6 +1104,15 @@ local function construireTuile(c)
 	if c.x2 then
 		badge(carte, "X2", OR, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 4), ZIndex = 3 })
 	end
+	-- (v4) le prix en pièces, en haut à droite (caché dans les pays où on n'achète pas : voir majTuiles)
+	local prix = nil
+	if tonumber(c.prix) and not c.gagnable then
+		prix = pilule(carte, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(0, 20), ZIndex = 3 })
+		S.marge(prix, 0, 6, 0, 4)
+		S.icPiece(prix, 14, { LayoutOrder = 1, ZIndex = 3 })
+		txt(prix, { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = C.formater(c.prix), TextSize = 12, TextColor3 = PIECE,
+			LayoutOrder = 2, ZIndex = 3 }, 1)
+	end
 	-- caisses gagnées à ouvrir
 	local compteur = pilule(carte, { Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(0, 22), ZIndex = 3, Visible = false }, VERT)
 	local compteurTexte = txt(compteur, { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = "", TextSize = 14, ZIndex = 3 })
@@ -909,7 +1121,7 @@ local function construireTuile(c)
 		son("clic")
 		choisir(c.id)
 	end)
-	local tu = { bouton = b, ech = ech, sel = sel, noel = noel, compteur = compteur, compteurTexte = compteurTexte }
+	local tu = { bouton = b, ech = ech, sel = sel, noel = noel, compteur = compteur, compteurTexte = compteurTexte, prix = prix, caisse = c }
 	tuiles[c.id] = tu
 	-- survol (souris) : la vignette se soulève un peu
 	b.MouseEnter:Connect(function()
@@ -931,6 +1143,38 @@ local function construireInfos(h)
 	degradeNoel(U.tresRare)
 	U.tresRare.BackgroundColor3 = BLANC
 	txt(U.tresRare, { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = "VERY RARE", TextSize = 16, ZIndex = 3 }, 2)
+	-- (v4) TOP PRIZE : la plus rare de la caisse (touchée : la vitrine si c'est un skin)
+	local top = Instance.new("TextButton")
+	top.Name = "TopPrize"
+	top.Text = ""
+	top.AutoButtonColor = false
+	top.BorderSizePixel = 0
+	top.Size = UDim2.fromOffset(0, S.tactile() and 44 or 34)
+	top.AutomaticSize = Enum.AutomaticSize.X
+	top.BackgroundColor3 = FOND
+	top.BackgroundTransparency = 0.08
+	top.LayoutOrder = 2
+	top.ZIndex = 3
+	top.Visible = false
+	top.Parent = infos
+	S.arrondi(top, 22)
+	U.topTrait = S.contour(top, 2, OR, 0)
+	S.marge(top, 0, 12, 0, 12)
+	local lt = S.liste(top, 6, true)
+	lt.VerticalAlignment = Enum.VerticalAlignment.Center
+	txt(top, { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = "TOP PRIZE", TextSize = 12, TextColor3 = GRIS, LayoutOrder = 1,
+		ZIndex = 3 }, 1)
+	U.topNom = txt(top, { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = "", TextSize = 17, LayoutOrder = 2, ZIndex = 3 }, 2)
+	U.topVoir = S.cadre(top, { Size = UDim2.fromOffset(44, 20), BackgroundColor3 = BLEU, LayoutOrder = 3, ZIndex = 3, Visible = false })
+	S.arrondi(U.topVoir, 10)
+	txt(U.topVoir, { Size = UDim2.fromScale(1, 1), Text = "VIEW", TextSize = 12, ZIndex = 3 }, 1)
+	top.Activated:Connect(function()
+		if U.topId and vitrine() then
+			son("clic")
+			voirSkin(U.topId)
+		end
+	end)
+	U.top = top
 	U.possede = pilule(infos, { LayoutOrder = 3, Size = UDim2.fromOffset(0, 28), ZIndex = 3 }, VERT)
 	U.possedeTexte = txt(U.possede, { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = "", TextSize = 15, ZIndex = 3 })
 	-- « HOLLYQUILL LEFT  87 / 100 »
@@ -1004,6 +1248,16 @@ local function construireHeros(gauche)
 		S.arrondi(cercle, 999)
 		table.insert(U.cercles, cercle)
 	end
+	-- (v4) ombre douce sous la caisse 3D (elle rétrécit quand la caisse saute ; placée par animerHeros)
+	U.ombre = S.cadre(h, { Name = "Ombre", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromScale(0.34, 0.045), BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 1, ZIndex = 1, Visible = false })
+	S.arrondi(U.ombre, 999)
+	local gO = Instance.new("UIGradient")
+	gO.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.2), NumberSequenceKeypoint.new(0.7, 0.2),
+		NumberSequenceKeypoint.new(1, 1) })
+	gO.Parent = U.ombre
+	U.ombreEch = Instance.new("UIScale")
+	U.ombreEch.Parent = U.ombre
 	-- la caisse
 	U.visuel = S.cadre(h, { Position = UDim2.fromOffset(10, yVis), Size = UDim2.new(1, -20, 1, -(yVis + bas)), BackgroundTransparency = 1, ZIndex = 2 })
 	-- effets 2D de la caisse vivante (étoiles d'éclat, paillettes, flocons...) : par-dessus, découpés au héros
