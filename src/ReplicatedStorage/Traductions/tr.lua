@@ -218,8 +218,8 @@ return {
 		["NEXT VOTE IN {1}s"] = "SONRAKİ OYLAMA: {1}sn",
 
 		-- ADMIN / MANNEQUINS (visible seulement par les admins)
-		["ADMIN - GOD MODE ON (F2)"] = "ADMİN - ÖLÜMSÜZLÜK AÇIK (F2)",
-		["ADMIN - GOD MODE OFF (F2)"] = "ADMİN - ÖLÜMSÜZLÜK KAPALI (F2)",
+		["ADMIN - GOD MODE ON"] = "ADMİN - ÖLÜMSÜZLÜK AÇIK",
+		["ADMIN - GOD MODE OFF"] = "ADMİN - ÖLÜMSÜZLÜK KAPALI",
 		["F3 DUMMY  -  SHIFT+F3 SHIELDED DUMMY  -  F4 REMOVE DUMMIES  -  F5 BOTS {1}"] = "F3 MANKEN  -  SHIFT+F3 KALKANLI MANKEN  -  F4 MANKENLERİ SİL  -  F5 BOTLAR {1}",
 		["F6 BULLET DEBUG {1}  -  F8 SLOW BULLETS {2}"] = "F6 MERMİ DEBUG {1}  -  F8 YAVAŞ MERMİ {2}",
 		["ACTIVE"] = "AKTİF",

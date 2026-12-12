@@ -218,8 +218,8 @@ return {
 		["NEXT VOTE IN {1}s"] = "下次投票：{1} 秒",
 
 		-- ADMIN / MANNEQUINS (admins seulement)
-		["ADMIN - GOD MODE ON (F2)"] = "管理员 - 无敌模式 开启 (F2)",
-		["ADMIN - GOD MODE OFF (F2)"] = "管理员 - 无敌模式 关闭 (F2)",
+		["ADMIN - GOD MODE ON"] = "管理员 - 无敌模式 开启",
+		["ADMIN - GOD MODE OFF"] = "管理员 - 无敌模式 关闭",
 		["F3 DUMMY  -  SHIFT+F3 SHIELDED DUMMY  -  F4 REMOVE DUMMIES  -  F5 BOTS {1}"] = "F3 假人  -  SHIFT+F3 护盾假人  -  F4 移除假人  -  F5 机器人 {1}",
 		["F6 BULLET DEBUG {1}  -  F8 SLOW BULLETS {2}"] = "F6 子弹调试 {1}  -  F8 慢速子弹 {2}",
 		["ACTIVE"] = "运行中",

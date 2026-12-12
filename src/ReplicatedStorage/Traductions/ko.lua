@@ -218,8 +218,8 @@ return {
 		["NEXT VOTE IN {1}s"] = "{1}초 후 다음 투표",
 
 		-- ADMIN / MANNEQUINS (admins seulement)
-		["ADMIN - GOD MODE ON (F2)"] = "관리자 - 무적 모드 켜짐 (F2)",
-		["ADMIN - GOD MODE OFF (F2)"] = "관리자 - 무적 모드 꺼짐 (F2)",
+		["ADMIN - GOD MODE ON"] = "관리자 - 무적 모드 켜짐",
+		["ADMIN - GOD MODE OFF"] = "관리자 - 무적 모드 꺼짐",
 		["F3 DUMMY  -  SHIFT+F3 SHIELDED DUMMY  -  F4 REMOVE DUMMIES  -  F5 BOTS {1}"] = "F3 더미  -  SHIFT+F3 보호막 더미  -  F4 더미 제거  -  F5 봇 {1}",
 		["F6 BULLET DEBUG {1}  -  F8 SLOW BULLETS {2}"] = "F6 탄환 디버그 {1}  -  F8 느린 탄환 {2}",
 		["ACTIVE"] = "활성",

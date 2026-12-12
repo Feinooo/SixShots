@@ -13,12 +13,12 @@
 	    (vrai tirage : l'ouverture complète se joue avec Ouverture.jouer).
 	  - ITEMS : donner / retirer n'importe quel objet du catalogue (skins de Sheriff, couteaux, bundle). HOLLYQUILL = copie admin
 	    HORS des 100 (pas de numéro, confirmation) ; WYRMFIRE = « Only from Battle Pass tier 50. Give anyway? ».
-	  - MATCH : lancer maintenant, finir, map suivante, pause des bots (état PAUSED / ACTIVE, le match en cours
-	    seulement), message à tout le serveur.
+	  - MATCH : GOD MODE (invincible : toi seulement, RemoteEvent ArenaRemotes.Admin), lancer maintenant, finir, map
+	    suivante, pause des bots (état PAUSED / ACTIVE, le match en cours seulement), message à tout le serveur.
 	  - INFO : HOLLYQUILL restants, Noël, MODE_TESTEUR, ouverture du classé, historique des actions (tous les admins).
-	Ouverture : le bouton rouge ADMIN en haut à gauche (à droite des boutons Roblox), au lobby et en match. PAS de
-	raccourci clavier (F7 est pris par Roblox). En match sur PC, la souris est bloquée : touche M (menu) pour la
-	libérer, puis ADMIN. Le panneau est dans son propre ScreenGui (au-dessus des menus et du vote).
+	Ouverture : touche F2 (2026-12-12, demande du user ; elle libère aussi la souris en match ; avant, F2 = invincible,
+	devenu le bouton GOD MODE) ou le bouton rouge ADMIN en haut à gauche (à droite des boutons Roblox), au lobby et en
+	match. Le panneau est dans son propre ScreenGui (au-dessus des menus et du vote).
 	Pour TOUS les joueurs : le bandeau « ANNOUNCEMENT » quand un admin écrit à tout le serveur.
 	Textes du panneau : anglais, réservés aux admins, pas traduits (sauf « ANNOUNCEMENT », vu de tous).
 ]]
@@ -26,6 +26,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GuiService = game:GetService("GuiService")
+local UserInputService = game:GetService("UserInputService")
 local HttpService = game:GetService("HttpService")
 local RunService = game:GetService("RunService")
 
@@ -554,7 +555,17 @@ local function majInfos()
 end
 
 local NOMS_ETATS = { Attente = "WAITING FOR PLAYERS", Vote = "MAP VOTE", Match = "MATCH", Fin = "END OF MATCH" }
+local function majDieu()
+	if not U.vDieu then return end
+	local on = joueur:GetAttribute("Invincible") == true
+	U.vDieu.Text = on and "ON" or "OFF"
+	U.vDieu.TextColor3 = on and S.THEME.dore or S.THEME.gris
+	U.bDieuOn.Visible = not on
+	U.bDieuOff.Visible = on
+end
+
 local function majManche()
+	majDieu()
 	if not U.vManche then return end
 	local e = ReplicatedStorage:GetAttribute("Etat") or "Attente"
 	local fin = tonumber(ReplicatedStorage:GetAttribute("Fin")) or 0
@@ -921,6 +932,18 @@ local function pageManche(page)
 	local sc = defil(page)
 	U.nonBranche = note(sc, "", 0)
 	-- la manche
+	-- (2026-12-12) invincibilité de l'admin (avant : touche F2, devenue la touche du panneau)
+	local c0, r0, v0 = rubrique(sc, "GOD MODE (YOU)", 0, S.THEME.dore)
+	U.vDieu = v0
+	local function dieu(on)
+		local re = ReplicatedStorage:FindFirstChild("ArenaRemotes") and ReplicatedStorage.ArenaRemotes:FindFirstChild("Admin")
+		if not re then statut("Not connected to the server", false) return end
+		re:FireServer(on)
+		statut(on and "God mode ON: you take no damage" or "God mode OFF", true)
+	end
+	U.bDieuOn = bouton(r0, "GOD MODE ON", S.THEME.dore, function() dieu(true) end, { LayoutOrder = 1 })
+	U.bDieuOff = bouton(r0, "GOD MODE OFF", S.THEME.grisBouton, function() dieu(false) end, { LayoutOrder = 2 })
+	note(c0, "Invincible: you take no damage (bullets, knife, barrels). Only for you. In Studio it starts ON.", 3)
 	local c1, r1, v1 = rubrique(sc, "MATCH", 1, S.THEME.vertHaut)
 	U.vManche = v1
 	U.bLancer = bouton(r1, "START NOW", S.THEME.vertHaut, function() agir("manche", "lancer") end, { LayoutOrder = 1 })
@@ -1200,7 +1223,9 @@ local function creerBouton()
 	guiBouton.IgnoreGuiInset = true
 	guiBouton.DisplayOrder = 55
 	guiBouton.Parent = joueur:WaitForChild("PlayerGui")
-	local b = S.boutonAction(guiBouton, "ADMIN", S.THEME.rouge, { Name = "BoutonAdmin", Size = UDim2.fromOffset(100, 44), TextSize = 19 })
+	local clavier = UserInputService.KeyboardEnabled
+	local largeur = clavier and 128 or 100
+	local b = S.boutonAction(guiBouton, clavier and "ADMIN  F2" or "ADMIN", S.THEME.rouge, { Name = "BoutonAdmin", Size = UDim2.fromOffset(largeur, 44), TextSize = 19 })
 	b:SetAttribute("SansSon", true) -- ouvrir / fermer jouent leur son
 	b.Activated:Connect(function()
 		if etat.ouvert then fermer() else ouvrir() end
@@ -1212,10 +1237,10 @@ local function creerBouton()
 		local r = GuiService.TopbarInset
 		if r.Width >= 140 and r.Height >= 30 then
 			local h = math.clamp(r.Height - 8, 36, 48)
-			b.Size = UDim2.fromOffset(100, h)
+			b.Size = UDim2.fromOffset(largeur, h)
 			b.Position = UDim2.fromOffset(r.Min.X + 8, r.Min.Y + math.floor((r.Height - h) / 2))
 		else
-			b.Size = UDim2.fromOffset(100, 44)
+			b.Size = UDim2.fromOffset(largeur, 44)
 			b.Position = UDim2.fromOffset(14, 112)
 		end
 	end
@@ -1265,6 +1290,16 @@ function M.init(contexte)
 	end
 	joueur:GetAttributeChangedSignal("Admin"):Connect(majAdmin)
 	majAdmin()
+	-- (2026-12-12) touche F2 = ouvrir / fermer le panneau (pas en tapant dans une case ; mais F2 ferme toujours)
+	UserInputService.InputBegan:Connect(function(input, gpe)
+		if input.KeyCode ~= Enum.KeyCode.F2 or joueur:GetAttribute("Admin") ~= true then return end
+		if etat.ouvert then
+			fermer()
+		elseif not gpe then
+			ouvrir()
+		end
+	end)
+	joueur:GetAttributeChangedSignal("Invincible"):Connect(majDieu)
 	-- en match, un autre menu qui se ferme remet UIOuverte à false : on la garde vraie tant que le panneau est ouvert
 	joueur:GetAttributeChangedSignal("UIOuverte"):Connect(function()
 		if forceSouris and etat.ouvert and not ctx.dansLobby() and joueur:GetAttribute("UIOuverte") ~= true then

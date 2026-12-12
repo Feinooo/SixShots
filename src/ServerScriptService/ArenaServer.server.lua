@@ -143,13 +143,13 @@ local CONFIG = {
 	MAJ_CLASSEMENTS = 120,               -- secondes entre deux mises à jour des top 100
 
 	-- MODE ADMIN (pour tester tranquillement) : en Studio tout le monde est admin, en jeu publié seulement ces UserId.
-	-- Admin invincible = ne prend aucun dégât. F2 en jeu l'active / le coupe.
+	-- Admin invincible = ne prend aucun dégât. Le bouton GOD MODE du panneau admin (F2) l'active / le coupe.
 	-- TOUT_DEBLOQUE : les admins (Studio + IDS) peuvent équiper TOUS les skins gratuitement (rien n'est sauvegardé comme acheté)
 	ADMIN = { IDS = { 1582569757 }, INVINCIBLE_EN_STUDIO = true, TOUT_DEBLOQUE = true },
 	-- (2026-12-11) MODE TESTEUR (le user publie le jeu pour des testeurs : « mets tous les skins gratuits pour qu'ils
 	-- puissent les tester, et la sélection de maps, n'importe laquelle ») : TOUS les joueurs peuvent équiper tous les
 	-- skins du LOADOUT (rien n'est sauvegardé comme acheté : à false, chacun retrouve ses skins à lui) et ont les
-	-- boutons de choix de map au-dessus du vote. Les autres outils admin (F2, mannequins, pause des bots) restent admin.
+	-- boutons de choix de map au-dessus du vote. Les autres outils admin (panneau F2, mannequins, pause des bots) restent admin.
 	-- À REMETTRE À false POUR LA VRAIE SORTIE.
 	MODE_TESTEUR = true,
 
@@ -338,7 +338,7 @@ local R = {
 	CouteauTouche = remote("CouteauTouche"), -- (2026-12-09 soir) le client a vu sa lame traverser un adversaire : le serveur vérifie
 }
 
--- MODE ADMIN : attributs joueur « Admin » et « Invincible » (le client affiche l'état et envoie F2)
+-- MODE ADMIN : attributs joueur « Admin » et « Invincible » (le client affiche l'état ; le bouton GOD MODE du panneau admin envoie R.Admin)
 local function estAdmin(joueur)
 	return RunService:IsStudio() or table.find(CONFIG.ADMIN.IDS, joueur.UserId) ~= nil
 end

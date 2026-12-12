@@ -36,13 +36,12 @@ RE.Glisse = dossierRemotes:WaitForChild("Glisse", 10) -- (on prévient le serveu
 RE.CouteauTouche = dossierRemotes:WaitForChild("CouteauTouche", 10) -- (2026-12-09 soir) notre lame a traversé un adversaire
 local modeles = ReplicatedStorage:WaitForChild("ArenaModeles")
 
--- MODE ADMIN (tests) : F2 = invincible oui / non, F3 = poser un mannequin immobile là où on vise (Maj+F3 = mannequin invulnérable), F4 = retirer les
+-- MODE ADMIN (tests) : (2026-12-12) F2 = panneau admin (ClientLobby/Admin ; l'invincibilité = bouton GOD MODE du panneau), F3 = poser un mannequin immobile là où on vise (Maj+F3 = mannequin invulnérable), F4 = retirer les
 -- mannequins, F5 = bots en pause (immobiles, ne tirent plus ; seulement jusqu'au match suivant, avec un bandeau
 -- « BOTS PAUSED » au milieu de l'écran), F6 = debug des balles (trajets client / serveur),
 -- F8 = balles au ralenti (F7 est pris par Roblox). Seulement si le serveur t'a donné l'attribut « Admin »
 -- (en Studio : toujours ; en jeu publié : CONFIG.ADMIN.IDS du serveur). Petit texte en haut à gauche.
 do
-	local remoteAdmin = dossierRemotes:WaitForChild("Admin", 10)
 	local remoteTest = dossierRemotes:WaitForChild("AdminTest", 10)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "ArenaAdmin"
@@ -80,7 +79,7 @@ do
 		bandeau.Visible = ReplicatedStorage:GetAttribute("BotsEnPause") == true
 		label.Visible = joueur:GetAttribute("Admin") == true
 		local on = joueur:GetAttribute("Invincible") == true
-		label.Text = (on and "ADMIN - GOD MODE ON (F2)" or "ADMIN - GOD MODE OFF (F2)")
+		label.Text = (on and "ADMIN - GOD MODE ON" or "ADMIN - GOD MODE OFF")
 			.. "\nF3 DUMMY  -  SHIFT+F3 SHIELDED DUMMY  -  F4 REMOVE DUMMIES  -  F5 BOTS " .. (ReplicatedStorage:GetAttribute("BotsEnPause") and "PAUSED" or "ACTIVE")
 			.. "\nF6 BULLET DEBUG " .. (joueur:GetAttribute("DebugBalles") and "ON" or "OFF")
 			.. "  -  F8 SLOW BULLETS " .. (((ReplicatedStorage:GetAttribute("TempsBalles") or 1) < 1) and "ON" or "OFF")
@@ -95,9 +94,8 @@ do
 	UserInputService.InputBegan:Connect(function(input, gpe)
 		if gpe or not joueur:GetAttribute("Admin") then return end
 		local k = input.KeyCode
-		if k == Enum.KeyCode.F2 and remoteAdmin then
-			remoteAdmin:FireServer(not joueur:GetAttribute("Invincible"))
-		elseif remoteTest and k == Enum.KeyCode.F3 then
+		-- (F2 = panneau admin : géré par ClientLobby/Admin)
+		if remoteTest and k == Enum.KeyCode.F3 then
 			-- Maj+F3 = mannequin INVULNÉRABLE (bouclier + contour bleu permanents, pour voir le rendu)
 			local maj = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
 			remoteTest:FireServer(maj and "mannequinProtege" or "mannequin", workspace.CurrentCamera.CFrame.LookVector)

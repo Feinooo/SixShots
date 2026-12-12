@@ -218,8 +218,8 @@ return {
 		["NEXT VOTE IN {1}s"] = "次の投票まで{1}秒",
 
 		-- ADMIN / MANNEQUINS (admins seulement)
-		["ADMIN - GOD MODE ON (F2)"] = "管理者 - 無敵モード ON (F2)",
-		["ADMIN - GOD MODE OFF (F2)"] = "管理者 - 無敵モード OFF (F2)",
+		["ADMIN - GOD MODE ON"] = "管理者 - 無敵モード ON",
+		["ADMIN - GOD MODE OFF"] = "管理者 - 無敵モード OFF",
 		["F3 DUMMY  -  SHIFT+F3 SHIELDED DUMMY  -  F4 REMOVE DUMMIES  -  F5 BOTS {1}"] = "F3 ダミー  -  SHIFT+F3 シールド付きダミー  -  F4 ダミー削除  -  F5 BOT {1}",
 		["F6 BULLET DEBUG {1}  -  F8 SLOW BULLETS {2}"] = "F6 弾道デバッグ {1}  -  F8 スロー弾 {2}",
 		["ACTIVE"] = "稼働中",

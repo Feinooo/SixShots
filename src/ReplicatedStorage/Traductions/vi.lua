@@ -218,8 +218,8 @@ return {
 		["NEXT VOTE IN {1}s"] = "BẦU CHỌN TIẾP SAU {1}s",
 
 		-- ADMIN / MANNEQUINS (visible seulement par les admins)
-		["ADMIN - GOD MODE ON (F2)"] = "ADMIN - BẤT TỬ BẬT (F2)",
-		["ADMIN - GOD MODE OFF (F2)"] = "ADMIN - BẤT TỬ TẮT (F2)",
+		["ADMIN - GOD MODE ON"] = "ADMIN - BẤT TỬ BẬT",
+		["ADMIN - GOD MODE OFF"] = "ADMIN - BẤT TỬ TẮT",
 		["F3 DUMMY  -  SHIFT+F3 SHIELDED DUMMY  -  F4 REMOVE DUMMIES  -  F5 BOTS {1}"] = "F3 HÌNH NỘM  -  SHIFT+F3 HÌNH NỘM CÓ KHIÊN  -  F4 XÓA HÌNH NỘM  -  F5 BOT {1}",
 		["F6 BULLET DEBUG {1}  -  F8 SLOW BULLETS {2}"] = "F6 DEBUG ĐẠN {1}  -  F8 ĐẠN CHẬM {2}",
 		["ACTIVE"] = "HOẠT ĐỘNG",

@@ -263,8 +263,8 @@ return {
 	---------------------------------------------------------------------------
 	-- ADMIN / MANNEQUINS (visible seulement par les admins)
 	---------------------------------------------------------------------------
-	{ t = "ADMIN - GOD MODE ON (F2)", ou = "ArenaJeu:65 texte admin en haut à gauche (1re ligne)", max = 34, note = "admin ; F2 = touche" },
-	{ t = "ADMIN - GOD MODE OFF (F2)", ou = "ArenaJeu:65 texte admin en haut à gauche (1re ligne)", max = 34, note = "admin ; F2 = touche" },
+	{ t = "ADMIN - GOD MODE ON", ou = "ArenaJeu:65 texte admin en haut à gauche (1re ligne)", max = 34, note = "admin ; état du bouton GOD MODE du panneau admin" },
+	{ t = "ADMIN - GOD MODE OFF", ou = "ArenaJeu:65 texte admin en haut à gauche (1re ligne)", max = 34, note = "admin ; état du bouton GOD MODE du panneau admin" },
 	{ t = "F3 DUMMY  -  SHIFT+F3 SHIELDED DUMMY  -  F4 REMOVE DUMMIES  -  F5 BOTS {1}", ou = "ArenaJeu:66 texte admin (2e ligne)", max = 90, note = "admin ; {1} = PAUSED ou ACTIVE (traduisibles) ; F3, SHIFT, F4, F5 = touches" },
 	{ t = "F6 BULLET DEBUG {1}  -  F8 SLOW BULLETS {2}", ou = "ArenaJeu:67-68 texte admin (3e ligne)", max = 56, note = "admin ; {1}, {2} = ON ou OFF (traduisibles)" },
 	{ t = "ACTIVE", ou = "ArenaJeu:66 texte admin (bots actifs)", max = 10, note = "admin" },

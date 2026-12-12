@@ -218,8 +218,8 @@ return {
 		["NEXT VOTE IN {1}s"] = "ГОЛОСОВАНИЕ ЧЕРЕЗ {1}с",
 
 		-- ADMIN / MANNEQUINS (visible seulement par les admins)
-		["ADMIN - GOD MODE ON (F2)"] = "АДМИН - БЕССМЕРТИЕ ВКЛ (F2)",
-		["ADMIN - GOD MODE OFF (F2)"] = "АДМИН - БЕССМЕРТИЕ ВЫКЛ (F2)",
+		["ADMIN - GOD MODE ON"] = "АДМИН - БЕССМЕРТИЕ ВКЛ",
+		["ADMIN - GOD MODE OFF"] = "АДМИН - БЕССМЕРТИЕ ВЫКЛ",
 		["F3 DUMMY  -  SHIFT+F3 SHIELDED DUMMY  -  F4 REMOVE DUMMIES  -  F5 BOTS {1}"] = "F3 МАНЕКЕН  -  SHIFT+F3 МАНЕКЕН СО ЩИТОМ  -  F4 УБРАТЬ МАНЕКЕНЫ  -  F5 БОТЫ: {1}",
 		["F6 BULLET DEBUG {1}  -  F8 SLOW BULLETS {2}"] = "F6 ОТЛАДКА ПУЛЬ {1}  -  F8 МЕДЛЕННЫЕ ПУЛИ {2}",
 		["ACTIVE"] = "АКТИВНЫ",

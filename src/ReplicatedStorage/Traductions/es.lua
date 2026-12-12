@@ -245,8 +245,8 @@ return {
 		---------------------------------------------------------------------------
 		-- ADMIN / MANNEQUINS (visible seulement par les admins)
 		---------------------------------------------------------------------------
-		["ADMIN - GOD MODE ON (F2)"] = "ADMIN - MODO DIOS ACTIVADO (F2)",
-		["ADMIN - GOD MODE OFF (F2)"] = "ADMIN - MODO DIOS DESACTIVADO (F2)",
+		["ADMIN - GOD MODE ON"] = "ADMIN - MODO DIOS ACTIVADO",
+		["ADMIN - GOD MODE OFF"] = "ADMIN - MODO DIOS DESACTIVADO",
 		["F3 DUMMY  -  SHIFT+F3 SHIELDED DUMMY  -  F4 REMOVE DUMMIES  -  F5 BOTS {1}"] = "F3 MANIQUÍ  -  SHIFT+F3 MANIQUÍ CON ESCUDO  -  F4 QUITAR MANIQUÍES  -  F5 BOTS {1}",
 		["F6 BULLET DEBUG {1}  -  F8 SLOW BULLETS {2}"] = "F6 DEPURAR BALAS {1}  -  F8 BALAS LENTAS {2}",
 		["ACTIVE"] = "ACTIVOS",

@@ -218,8 +218,8 @@ return {
 		["NEXT VOTE IN {1}s"] = "โหวตครั้งต่อไปใน {1} วิ",
 
 		-- ADMIN / MANNEQUINS (admins seulement)
-		["ADMIN - GOD MODE ON (F2)"] = "แอดมิน - โหมดอมตะ เปิด (F2)",
-		["ADMIN - GOD MODE OFF (F2)"] = "แอดมิน - โหมดอมตะ ปิด (F2)",
+		["ADMIN - GOD MODE ON"] = "แอดมิน - โหมดอมตะ เปิด",
+		["ADMIN - GOD MODE OFF"] = "แอดมิน - โหมดอมตะ ปิด",
 		["F3 DUMMY  -  SHIFT+F3 SHIELDED DUMMY  -  F4 REMOVE DUMMIES  -  F5 BOTS {1}"] = "F3 หุ่นซ้อม  -  SHIFT+F3 หุ่นซ้อมมีโล่  -  F4 ลบหุ่นซ้อม  -  F5 บอท {1}",
 		["F6 BULLET DEBUG {1}  -  F8 SLOW BULLETS {2}"] = "F6 ดีบักกระสุน {1}  -  F8 กระสุนช้า {2}",
 		["ACTIVE"] = "ทำงาน",
