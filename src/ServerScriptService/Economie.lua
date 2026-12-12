@@ -617,14 +617,15 @@ local function tirer(joueur, d, caisseId, exclure)
 	return liste[#liste] and liste[#liste].id or nil
 end
 -- ouvre une caisse (déjà payée ou gagnée : le compte d.caisses est décrémenté ici). Renvoie le résultat ou nil, msg.
-function E.ouvrir(joueur, d, caisseId)
+-- horsCompte = true (panneau admin, OPEN FREE) : un HOLLYQUILL qui sort ne prend PAS un des 100 (pas de numéro)
+function E.ouvrir(joueur, d, caisseId, horsCompte)
 	if (d.caisses[caisseId] or 0) <= 0 then return nil, "No crate" end
 	d.caisses[caisseId] -= 1
 	local exclure = {}
 	local id = tirer(joueur, d, caisseId, exclure)
 	local numero
 	local o = id and C.OBJET[id]
-	if o and o.limite then
+	if o and o.limite and not horsCompte then
 		numero = E.reserverExemplaire(joueur)
 		if not numero then
 			-- épuisé entre-temps (ou panne) : on retire depuis les chances sans lui

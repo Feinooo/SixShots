@@ -12,8 +12,9 @@
 	  - Données : mêmes champs `d` et mêmes fonctions qu'Economie (E.donnerXp, E.ouvrir, E.reserverExemplaire,
 	    E.connexion, E.annoncer, E.ecrireDonnees). On ne touche jamais aux données d'un joueur dont le chargement a
 	    raté (ctx.chargeOk) : une écriture écraserait sa vraie sauvegarde.
-	  - HOLLYQUILL (100 exemplaires) : le donner consomme un VRAI exemplaire (numéro écrit, annonce), échoue proprement
-	    s'il n'en reste plus, un seul joueur à la fois, jamais retiré (le registre des 100 le lui rendrait). WYRMFIRE
+	  - HOLLYQUILL : (2026-12-12, décision du user) un HOLLYQUILL donné par l'admin (ou sorti d'un OPEN FREE) NE COMPTE
+	    PAS dans les 100 : pas de numéro, rien dans le registre, pas d'annonce, le compteur ne bouge pas. Il peut donc
+	    aller à tous / à un joueur hors ligne, et être retiré ; un VRAI exemplaire numéroté, lui, ne se retire pas. WYRMFIRE
 	    (palier 50 premium seulement) : demande une confirmation (drapeau « confirme » envoyé après la question du
 	    panneau « Only from Battle Pass tier 50. Give anyway? »).
 	  - Chaque action : print("[ADMIN] ...") + historique des 60 dernières (qui, quoi, à qui, quand) montré au panneau.
@@ -211,17 +212,11 @@ DEF.objet = { tous = true, horsLigne = true,
 	appliquer = function(j, d, id)
 		if E.possede(d, id) then return false, "Already owned" end
 		local o = C.OBJET[id]
-		if o.limite then
-			-- un VRAI exemplaire numéroté (registre des 100, tous serveurs) : jamais un 101e
-			local numero = E.reserverExemplaire(j)
-			if not numero then return false, "No " .. nomObjet(id) .. " left (or the save is down): nothing given" end
-			d.skins[id] = true
-			d.exemplaires[id] = numero
-			task.spawn(E.ecrireDonnees, j, d, false) -- écrit tout de suite (comme une caisse qui le donne)
-			E.annoncer(j, id, numero)
-			return true, "gave " .. nomObjet(id) .. " #" .. numero .. " / " .. C.NOEL.LIMITE, nomObjet(id)
-		end
 		d.skins[id] = true
+		if o.limite then
+			-- (2026-12-12, décision du user) cadeau de l'admin = hors des 100 : pas de numéro, pas de registre, pas d'annonce
+			return true, "gave " .. nomObjet(id) .. " (admin copy, not one of the " .. C.NOEL.LIMITE .. ")", nomObjet(id)
+		end
 		return true, "gave " .. nomObjet(id), nomObjet(id)
 	end }
 
@@ -229,13 +224,14 @@ DEF.retirer = { tous = false, horsLigne = false,
 	valider = function(id)
 		local o = chaine(id) and C.OBJET[id]
 		if not o then return false, "Unknown item" end
-		if o.limite then return false, "Numbered copy: it can't be removed" end
 		if id == ctx.CONFIG.SKIN_DEPART or id == C.COUTEAU_CLASSIC then return false, "Everyone has this one" end
 		return true, id
 	end,
 	texte = function(id) return "removed " .. nomObjet(id) end,
 	appliquer = function(j, d, id)
 		if d.skins[id] ~= true then return false, "Not owned" end
+		-- un VRAI exemplaire numéroté (registre des 100) ne se retire pas : le registre le lui rendrait
+		if C.OBJET[id].limite and d.exemplaires[id] then return false, "Real numbered copy #" .. tostring(d.exemplaires[id]) .. ": it can't be removed" end
 		d.skins[id] = nil
 		d.exemplaires[id] = nil
 		-- s'il l'avait en main : retour au skin de départ / au couteau Classic (sauf mode testeur)
@@ -352,7 +348,6 @@ local function donner(admin, quoi, cible, a, b)
 	if not def then return false, "?" end
 	local okV, va, vb = def.valider(a, b)
 	if not okV then return false, va end
-	local o = quoi == "objet" and C.OBJET[va] or nil
 
 	-- joueur hors ligne choisi par son UserId
 	local hl = chaine(cible, 24) and string.match(cible, "^hl(%d+)$")
@@ -360,7 +355,6 @@ local function donner(admin, quoi, cible, a, b)
 		local uid = entier(tonumber(hl), 1, 9e15)
 		if not uid then return false, "Bad User ID" end
 		if not def.horsLigne then return false, "Not for offline players: they must be on this server" end
-		if o and o.limite then return false, "Numbered item: the player must be on this server" end
 		-- il est sur ce serveur : donné tout de suite (dans Studio on passe quand même par la boîte, pour la tester)
 		if Players:GetPlayerByUserId(uid) and not STUDIO then
 			cible = uid
@@ -374,7 +368,6 @@ local function donner(admin, quoi, cible, a, b)
 		liste, mode = { admin }, "un"
 	elseif cible == "tous" then
 		if not def.tous then return false, "Not for EVERYONE: pick one player" end
-		if o and o.limite then return false, "Numbered item: one player at a time" end
 		if os.clock() - (dernierTous[admin] or -99) < LIM.PAUSE_TOUS then return false, "Wait a second" end
 		dernierTous[admin] = os.clock()
 		liste, mode = Players:GetPlayers(), "tous"
@@ -546,8 +539,8 @@ A.boiteVider = function(admin, uid)
 	return true, n .. " gift(s) cancelled"
 end
 
--- ouvre n'importe quelle caisse GRATUITEMENT pour soi (vrai tirage, vraies chances ; un HOLLYQUILL qui sort est un
--- vrai exemplaire). Le panneau joue ensuite l'ouverture complète (Ouverture.jouer) avec les résultats.
+-- ouvre n'importe quelle caisse GRATUITEMENT pour soi (vrai tirage, vraies chances ; un HOLLYQUILL qui sort ne compte
+-- PAS dans les 100 : décision du user, 2026-12-12). Le panneau joue ensuite l'ouverture complète avec les résultats.
 A.ouvrir = function(admin, caisseId, n)
 	local c = chaine(caisseId) and C.CAISSE[caisseId]
 	if not c then return false, "Unknown crate" end
@@ -559,7 +552,7 @@ A.ouvrir = function(admin, caisseId, n)
 	local liste, noms = {}, {}
 	for _ = 1, n do
 		d.caisses[caisseId] = (tonumber(d.caisses[caisseId]) or 0) + 1
-		local res = E.ouvrir(admin, d, caisseId)
+		local res = E.ouvrir(admin, d, caisseId, true) -- true = hors des 100 (cadeau de l'admin)
 		if not res then
 			-- tirage impossible (rien ne peut sortir) : la caisse ajoutée est reprise
 			d.caisses[caisseId] = math.max(0, (tonumber(d.caisses[caisseId]) or 1) - 1)
@@ -713,8 +706,7 @@ function M.joueurCharge(joueur)
 				local def = DEF[cadeau.q]
 				local okV, va, vb = false, nil, nil
 				if def and def.horsLigne then okV, va, vb = def.valider(cadeau.a, cadeau.b) end
-				local o = cadeau.q == "objet" and okV and C.OBJET[va]
-				if okV and not (o and o.limite) then
+				if okV then
 					local ok, r1, r2, r3 = pcall(def.appliquer, joueur, d, va, vb)
 					if ok and r1 then
 						noter(nil, "(offline gift from " .. tostring(cadeau.par) .. ") " .. tostring(r2), joueur.Name)

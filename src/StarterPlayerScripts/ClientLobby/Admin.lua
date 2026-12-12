@@ -434,7 +434,7 @@ local function majJoueur()
 	U.vRp.Text = (cd and cd.rp) and (C.formater(cd.rp) .. " RP  -  " .. C.rangDe(cd.rp).texte) or ""
 	local aide
 	if m == "tous" then
-		aide = "EVERYONE: coins, XP, premium, crates and items (not numbered items). Each player gets a message."
+		aide = "EVERYONE: coins, XP, premium, crates and items. Each player gets a message."
 	elseif m == "hl" then
 		aide = "OFFLINE PLAYER: coins, XP, tier, premium, crates, items and RP wait in their mailbox and are given at their next join."
 	elseif etat.cible == "moi" then
@@ -502,17 +502,17 @@ majObjet = function()
 	if not installe then table.insert(lignes, "NOT INSTALLED in this game: it can't be given.") end
 	local inf = etat.donnees and etat.donnees.infos
 	if o.limite then
-		table.insert(lignes, "NUMBERED: giving it uses 1 of the " .. tostring(inf and inf.hlMax or C.NOEL.LIMITE) .. " real copies ("
-			.. tostring(inf and inf.hl or "?") .. " left). One player on this server at a time. It can't be removed.")
+		table.insert(lignes, "ADMIN COPY: it does NOT count in the " .. tostring(inf and inf.hlMax or C.NOEL.LIMITE)
+			.. " numbered copies (no number, the counter doesn't move). Asks you to confirm.")
 	elseif passeSeulement(id) then
 		table.insert(lignes, "Only from Battle Pass tier 50 (premium). Giving it asks you to confirm.")
 	end
 	local m = modeCible()
 	if cd then table.insert(lignes, inv[id] and "The target OWNS it." or "The target doesn't have it.") end
 	U.infoObjet.Text = table.concat(lignes, "\n")
-	local donnable = installe and not (cd and inv[id]) and not (o.limite and m ~= "un")
+	local donnable = installe and not (cd and inv[id])
 	S.desactiver(U.bDonnerObjet, not donnable)
-	local retirable = m == "un" and cd ~= nil and inv[id] == true and not o.limite and o.source ~= "depart" and id ~= C.COUTEAU_CLASSIC
+	local retirable = m == "un" and cd ~= nil and inv[id] == true and o.source ~= "depart" and id ~= C.COUTEAU_CLASSIC
 	S.desactiver(U.bRetirerObjet, not retirable)
 end
 
@@ -709,13 +709,9 @@ local function donnerObjet()
 	if not o then return end
 	local nom = string.upper(o.nom)
 	if o.limite then
-		if modeCible() ~= "un" then
-			statut(nom .. ": pick ONE player on this server", false)
-			return
-		end
 		local inf = etat.donnees and etat.donnees.infos
-		confirmer("NUMBERED ITEM", "This uses 1 of the " .. tostring(inf and inf.hlMax or C.NOEL.LIMITE) .. " real " .. nom .. " copies ("
-			.. tostring(inf and inf.hl or "?") .. " left) and it can't be taken back. Give it to " .. texteCible() .. "?", "GIVE", function()
+		confirmer(nom, "Admin copy: it does NOT count in the " .. tostring(inf and inf.hlMax or C.NOEL.LIMITE) .. " numbered "
+			.. nom .. " copies (no number). Give it to " .. texteCible() .. "?", "GIVE", function()
 			envoyer("objet", id, true)
 		end)
 	elseif passeSeulement(id) then
@@ -830,7 +826,7 @@ end
 
 local function pageCaisses(page)
 	local sc = defil(page)
-	note(sc, "GIVE = to the target.  OPEN FREE = you open it now, with the real odds, and the crate opening plays. A HOLLYQUILL that drops is one of the 100 real copies.", 0)
+	note(sc, "GIVE = to the target.  OPEN FREE = you open it now, with the real odds, and the crate opening plays. A HOLLYQUILL that drops here does NOT count in the 100.", 0)
 	U.vCaisses = {}
 	U.boutonsOuvrir = {}
 	for i, c in ipairs(C.CAISSES) do
@@ -965,7 +961,7 @@ local function pageInfos(page)
 	local sc = defil(page)
 	local c1, _, v1 = rubrique(sc, "HOLLYQUILL LEFT", 1, C.RARETE.LIMITED and C.RARETE.LIMITED.couleur or S.THEME.rouge)
 	U.vHolly = v1
-	note(c1, "Numbered copies left in the whole game (all servers). Giving one here, or a drop from OPEN FREE, uses a real copy.", 3)
+	note(c1, "Numbered copies left in the whole game (all servers). Admin gifts and OPEN FREE drops don't use them.", 3)
 	local c2, _, v2 = rubrique(sc, "CHRISTMAS EVENT", 2, S.THEME.rouge)
 	U.vNoel = v2
 	U.nNoel = note(c2, "", 3)

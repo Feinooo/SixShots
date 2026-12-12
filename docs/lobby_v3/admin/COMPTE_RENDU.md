@@ -90,3 +90,12 @@
 ```lua
 	task.spawn(LOBBY.A.joueurCharge, joueur) -- (2026-12-12, LOBBY v3) cadeaux admin reçus hors ligne
 ```
+
+## Décision du user (2026-12-12) : HOLLYQUILL donné par l'admin = hors des 100
+- Donner un HOLLYQUILL (ou en tirer un avec OPEN FREE) ne prend PLUS un des 100 exemplaires : pas de numéro, rien
+  dans le registre, pas d'annonce, le compteur « HOLLYQUILL RESTANTS » ne bouge pas.
+- Il peut donc aller à TOUS, à un joueur hors ligne, et être retiré. Un VRAI exemplaire numéroté (sorti d'une vraie
+  caisse) reste impossible à retirer.
+- WYRMFIRE : pas de limite de 100 ; le donner demande toujours une confirmation.
+- Vérifié en Play : don -> possédé, sans numéro, 100/100 ; retrait OK ; OPEN FREE forcé -> sans numéro, 100/100 ;
+  caisse normale -> #1, 99 restants ; retrait du #1 refusé.
