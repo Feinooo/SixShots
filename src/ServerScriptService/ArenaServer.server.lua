@@ -333,6 +333,7 @@ local R = {
 	Admin = remote("Admin"), AdminTest = remote("AdminTest"),
 	Actif = remote("Actif"), -- le client prévient quand on touche une touche / l'écran (détection AFK)
 	Glisse = remote("Glisse"), -- le client dit quand il glisse : les AUTRES clients dessinent sa pose de glissade
+	GlisseLobby = remote("GlisseLobby"), -- (LOBBY v3) glissade « pingouin » du lobby : les autres clients la dessinent
 	Finisher = remote("Finisher"), -- effet de kill du skin du Sheriff (Gaia) : chaque client le dessine (script Finishers)
 	CouteauTouche = remote("CouteauTouche"), -- (2026-12-09 soir) le client a vu sa lame traverser un adversaire : le serveur vérifie
 }
@@ -5870,6 +5871,30 @@ end
 -- Les kills/morts du match restent gardés (scores par joueur), même après un passage au lobby.
 -- GLISSADE D'UN JOUEUR : son client prévient quand il commence / arrête de glisser -> attribut « Glisse » sur son
 -- perso, répliqué à tout le monde ; chaque client dessine alors la pose de glissade et ses effets (PosesPersos)
+-- (2026-12-12, LOBBY v3) glissade du lobby : attribut « GlisseLobby » ("glisse" / "bonk" / nil) sur le perso, au lobby
+-- seulement ; 12 messages par seconde au plus (« fini » passe toujours). Dans un do : pas de nouvelle locale du script.
+do
+	local compteGlisseLobby = {}
+	R.GlisseLobby.OnServerEvent:Connect(function(joueur, valeur)
+		local s = math.floor(os.clock())
+		local c = compteGlisseLobby[joueur]
+		if not c or c.s ~= s then
+			c = { s = s, n = 0 }
+			compteGlisseLobby[joueur] = c
+		end
+		c.n += 1
+		if c.n > 12 and valeur ~= nil then return end
+		local perso = joueur.Character
+		if not perso then return end
+		local hum = perso:FindFirstChildOfClass("Humanoid")
+		local v = nil
+		if (valeur == "glisse" or valeur == "bonk") and hum and hum.Health > 0 and not joueur:GetAttribute("EnArene") then
+			v = valeur
+		end
+		if perso:GetAttribute("GlisseLobby") ~= v then perso:SetAttribute("GlisseLobby", v) end
+	end)
+	Players.PlayerRemoving:Connect(function(joueur) compteGlisseLobby[joueur] = nil end)
+end
 R.Glisse.OnServerEvent:Connect(function(joueur, glisse)
 	local perso = joueur.Character
 	if not perso then return end
