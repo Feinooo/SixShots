@@ -663,6 +663,39 @@ return {
 
 		-- LOBBY v2 : DIVERS (marque des exemplaires limités)
 		["CHRISTMAS 2026"] = "クリスマス 2026",
+		---------------------------------------------------------------------------
+		-- LOBBY v2 (2026-12-12) : HUD, vote, inventaire, passe, jours, boutique, caisses, classé, classements, lobby, messages du serveur
+		---------------------------------------------------------------------------
+		["Vote for the map!"] = "マップに投票しよう！",
+		["OPENS IN"] = "オープンまで",
+		["BUNDLE"] = "セット",
+		["{#1}D {#2}H"] = "{#1}日 {#2}時間",
+		["{#1}H {#2}M"] = "{#1}時間 {#2}分",
+		["XP TO NEXT TIER"] = "次のティアまでXP",
+		["XP PER MATCH"] = "1試合あたりのXP",
+		["ONLY IN THE BATTLE PASS"] = "バトルパス限定",
+		["EQUIP BOTH"] = "両方装備",
+		["BUNDLE: SHERIFF + KNIFE"] = "セット：SHERIFF + ナイフ",
+		["NEXT GIFT IN"] = "次のプレゼントまで",
+		["VERY RARE"] = "超レア",
+		["CHRISTMAS CRATE X2"] = "クリスマスクレート X2",
+		["2X HOLLYQUILL CHANCE"] = "HOLLYQUILL確率2倍",
+		["HOLLYQUILL LEFT"] = "HOLLYQUILL 残り",
+		["ENDS IN"] = "終了まで",
+		["Win it on day 10 of Daily Rewards!"] = "デイリー報酬の10日目に手に入る！",
+		["R$ {#1}"] = "R$ {#1}",
+		["The leaderboard starts when Ranked opens."] = "ランクが始まるとランキングも始まります。",
+		["1 vs 1 duels against real players."] = "本物のプレイヤーと1対1デュエル。",
+		["Climb from IRON to SIXSHOOTER."] = "アイアンからSIXSHOOTERまで駆け上がろう。",
+		["Get ready: reach tier {#1}!"] = "準備しよう：ティア{#1}に到達！",
+		["You're ready! See you there."] = "準備OK！ そこで会おう。",
+		["ADMIN: ENTER ANYWAY"] = "管理者：それでも参加",
+		["Ranked opens soon"] = "ランクはもうすぐ開始",
+		["TOP 100  -  ALL SERVERS"] = "TOP 100  -  全サーバー",
+		["RANKED IS OPEN!"] = "ランクがオープン！",
+		["ONLY {#1} HOLLYQUILL"] = "HOLLYQUILL {#1}個限定",
+		["TIER {#1} PREMIUM: {2}"] = "ティア{#1} プレミアム：{2}",
+		["This crate can only be won"] = "このクレートは買えません。勝ち取ろう！",
 	},
 	bots = {
 		-- début de partie

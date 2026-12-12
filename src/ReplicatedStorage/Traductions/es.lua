@@ -712,6 +712,39 @@ return {
 		-- LOBBY v2 : DIVERS (marque des exemplaires limités)
 		---------------------------------------------------------------------------
 		["CHRISTMAS 2026"] = "NAVIDAD 2026",
+		---------------------------------------------------------------------------
+		-- LOBBY v2 (2026-12-12) : HUD, vote, inventaire, passe, jours, boutique, caisses, classé, classements, lobby, messages du serveur
+		---------------------------------------------------------------------------
+		["Vote for the map!"] = "¡Vota el mapa!",
+		["OPENS IN"] = "ABRE EN",
+		["BUNDLE"] = "PAQUETE",
+		["{#1}D {#2}H"] = "{#1}D {#2}H",
+		["{#1}H {#2}M"] = "{#1}H {#2}M",
+		["XP TO NEXT TIER"] = "XP AL SIGUIENTE NIVEL",
+		["XP PER MATCH"] = "XP POR PARTIDA",
+		["ONLY IN THE BATTLE PASS"] = "SOLO EN EL PASE DE BATALLA",
+		["EQUIP BOTH"] = "EQUIPAR AMBOS",
+		["BUNDLE: SHERIFF + KNIFE"] = "PAQUETE: SHERIFF + CUCHILLO",
+		["NEXT GIFT IN"] = "PRÓXIMO REGALO EN",
+		["VERY RARE"] = "MUY RARO",
+		["CHRISTMAS CRATE X2"] = "CAJA NAVIDEÑA X2",
+		["2X HOLLYQUILL CHANCE"] = "2X PROBABILIDAD DE HOLLYQUILL",
+		["HOLLYQUILL LEFT"] = "HOLLYQUILL QUEDAN",
+		["ENDS IN"] = "TERMINA EN",
+		["Win it on day 10 of Daily Rewards!"] = "¡Gánala el día 10 de los premios diarios!",
+		["R$ {#1}"] = "R$ {#1}",
+		["The leaderboard starts when Ranked opens."] = "La clasificación empieza cuando abra Ranked.",
+		["1 vs 1 duels against real players."] = "Duelos 1 vs 1 contra jugadores reales.",
+		["Climb from IRON to SIXSHOOTER."] = "Sube de HIERRO a SIXSHOOTER.",
+		["Get ready: reach tier {#1}!"] = "¡Prepárate: llega al nivel {#1}!",
+		["You're ready! See you there."] = "¡Todo listo! Nos vemos allí.",
+		["ADMIN: ENTER ANYWAY"] = "ADMIN: ENTRAR IGUAL",
+		["Ranked opens soon"] = "Ranked abre pronto",
+		["TOP 100  -  ALL SERVERS"] = "TOP 100  -  MUNDIAL",
+		["RANKED IS OPEN!"] = "¡RANKED ESTÁ ABIERTO!",
+		["ONLY {#1} HOLLYQUILL"] = "SOLO {#1} HOLLYQUILL",
+		["TIER {#1} PREMIUM: {2}"] = "NIVEL {#1} PREMIUM: {2}",
+		["This crate can only be won"] = "Esta caja no se compra: ¡se gana!",
 	},
 	bots = {
 		-- début de partie

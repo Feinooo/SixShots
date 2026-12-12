@@ -661,6 +661,39 @@ return {
 
 		-- LOBBY v2 : DIVERS (marque des exemplaires limités)
 		["CHRISTMAS 2026"] = "ŚWIĘTA 2026",
+		---------------------------------------------------------------------------
+		-- LOBBY v2 (2026-12-12) : HUD, vote, inventaire, passe, jours, boutique, caisses, classé, classements, lobby, messages du serveur
+		---------------------------------------------------------------------------
+		["Vote for the map!"] = "Zagłosuj na mapę!",
+		["OPENS IN"] = "OTWARCIE ZA",
+		["BUNDLE"] = "PAKIET",
+		["{#1}D {#2}H"] = "{#1}D {#2}H",
+		["{#1}H {#2}M"] = "{#1}H {#2}MIN",
+		["XP TO NEXT TIER"] = "XP DO NASTĘPNEGO STOPNIA",
+		["XP PER MATCH"] = "XP ZA MECZ",
+		["ONLY IN THE BATTLE PASS"] = "TYLKO W KARNECIE BOJOWYM",
+		["EQUIP BOTH"] = "WYBIERZ OBA",
+		["BUNDLE: SHERIFF + KNIFE"] = "PAKIET: SHERIFF + NÓŻ",
+		["NEXT GIFT IN"] = "NASTĘPNY PREZENT ZA",
+		["VERY RARE"] = "BARDZO RZADKI",
+		["CHRISTMAS CRATE X2"] = "SKRZYNIA ŚWIĄTECZNA X2",
+		["2X HOLLYQUILL CHANCE"] = "2X WIĘKSZA SZANSA NA HOLLYQUILL",
+		["HOLLYQUILL LEFT"] = "HOLLYQUILL ZOSTAŁO",
+		["ENDS IN"] = "KONIEC ZA",
+		["Win it on day 10 of Daily Rewards!"] = "Wygraj ją w 10. dniu nagród dziennych!",
+		["R$ {#1}"] = "R$ {#1}",
+		["The leaderboard starts when Ranked opens."] = "Ranking ruszy, gdy otworzy się tryb rankingowy.",
+		["1 vs 1 duels against real players."] = "Pojedynki 1 vs 1 z prawdziwymi graczami.",
+		["Climb from IRON to SIXSHOOTER."] = "Wspinaj się od ŻELAZA do SIXSHOOTER.",
+		["Get ready: reach tier {#1}!"] = "Przygotuj się: osiągnij stopień {#1}!",
+		["You're ready! See you there."] = "Wszystko gotowe! Do zobaczenia tam.",
+		["ADMIN: ENTER ANYWAY"] = "ADMIN: WEJDŹ MIMO TO",
+		["Ranked opens soon"] = "Tryb rankingowy otworzy się wkrótce",
+		["TOP 100  -  ALL SERVERS"] = "TOP 100  -  WSZYSTKIE SERWERY",
+		["RANKED IS OPEN!"] = "TRYB RANKINGOWY JEST OTWARTY!",
+		["ONLY {#1} HOLLYQUILL"] = "TYLKO {#1} HOLLYQUILL",
+		["TIER {#1} PREMIUM: {2}"] = "STOPIEŃ {#1} PREMIUM: {2}",
+		["This crate can only be won"] = "Tej skrzyni nie kupisz, można ją tylko wygrać!",
 	},
 	bots = {
 		-- début de partie

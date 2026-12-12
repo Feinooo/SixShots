@@ -661,6 +661,39 @@ return {
 
 		-- LOBBY v2 : DIVERS (marque des exemplaires limités)
 		["CHRISTMAS 2026"] = "NATAL 2026",
+		---------------------------------------------------------------------------
+		-- LOBBY v2 (2026-12-12) : HUD, vote, inventaire, passe, jours, boutique, caisses, classé, classements, lobby, messages du serveur
+		---------------------------------------------------------------------------
+		["Vote for the map!"] = "Pilih map-nya!",
+		["OPENS IN"] = "BUKA DALAM",
+		["BUNDLE"] = "PAKET",
+		["{#1}D {#2}H"] = "{#1}HR {#2}J",
+		["{#1}H {#2}M"] = "{#1}J {#2}M",
+		["XP TO NEXT TIER"] = "XP KE TIER BERIKUTNYA",
+		["XP PER MATCH"] = "XP PER MATCH",
+		["ONLY IN THE BATTLE PASS"] = "HANYA DI BATTLE PASS",
+		["EQUIP BOTH"] = "PAKAI KEDUANYA",
+		["BUNDLE: SHERIFF + KNIFE"] = "PAKET: SHERIFF + PISAU",
+		["NEXT GIFT IN"] = "HADIAH BERIKUTNYA DALAM",
+		["VERY RARE"] = "SANGAT LANGKA",
+		["CHRISTMAS CRATE X2"] = "PETI NATAL X2",
+		["2X HOLLYQUILL CHANCE"] = "PELUANG HOLLYQUILL 2X",
+		["HOLLYQUILL LEFT"] = "SISA HOLLYQUILL",
+		["ENDS IN"] = "SISA WAKTU",
+		["Win it on day 10 of Daily Rewards!"] = "Menangkan di hari ke-10 Hadiah Harian!",
+		["R$ {#1}"] = "R$ {#1}",
+		["The leaderboard starts when Ranked opens."] = "Peringkat dimulai saat Ranked dibuka.",
+		["1 vs 1 duels against real players."] = "Duel 1 vs 1 melawan pemain asli.",
+		["Climb from IRON to SIXSHOOTER."] = "Naik dari BESI sampai SIXSHOOTER.",
+		["Get ready: reach tier {#1}!"] = "Bersiaplah: capai tier {#1}!",
+		["You're ready! See you there."] = "Sudah siap! Sampai jumpa di sana.",
+		["ADMIN: ENTER ANYWAY"] = "ADMIN: TETAP MASUK",
+		["Ranked opens soon"] = "Ranked segera dibuka",
+		["TOP 100  -  ALL SERVERS"] = "TOP 100  -  SEMUA SERVER",
+		["RANKED IS OPEN!"] = "RANKED SUDAH DIBUKA!",
+		["ONLY {#1} HOLLYQUILL"] = "HANYA {#1} HOLLYQUILL",
+		["TIER {#1} PREMIUM: {2}"] = "TIER {#1} PREMIUM: {2}",
+		["This crate can only be won"] = "Peti ini tidak bisa dibeli, hanya bisa dimenangkan!",
 	},
 	bots = {
 		-- début de partie

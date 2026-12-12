@@ -712,6 +712,39 @@ return {
 		-- LOBBY v2 : DIVERS (marque des exemplaires limités)
 		---------------------------------------------------------------------------
 		["CHRISTMAS 2026"] = "WEIHNACHTEN 2026",
+		---------------------------------------------------------------------------
+		-- LOBBY v2 (2026-12-12) : HUD, vote, inventaire, passe, jours, boutique, caisses, classé, classements, lobby, messages du serveur
+		---------------------------------------------------------------------------
+		["Vote for the map!"] = "Stimm für die Map ab!",
+		["OPENS IN"] = "ÖFFNET IN",
+		["BUNDLE"] = "PAKET",
+		["{#1}D {#2}H"] = "{#1}T {#2}H",
+		["{#1}H {#2}M"] = "{#1}H {#2}MIN",
+		["XP TO NEXT TIER"] = "XP BIS ZUR NÄCHSTEN STUFE",
+		["XP PER MATCH"] = "XP PRO MATCH",
+		["ONLY IN THE BATTLE PASS"] = "NUR IM BATTLE PASS",
+		["EQUIP BOTH"] = "BEIDE AUSRÜSTEN",
+		["BUNDLE: SHERIFF + KNIFE"] = "PAKET: SHERIFF + MESSER",
+		["NEXT GIFT IN"] = "NÄCHSTES GESCHENK IN",
+		["VERY RARE"] = "SEHR SELTEN",
+		["CHRISTMAS CRATE X2"] = "WEIHNACHTSKISTE X2",
+		["2X HOLLYQUILL CHANCE"] = "2X HOLLYQUILL-CHANCE",
+		["HOLLYQUILL LEFT"] = "HOLLYQUILL ÜBRIG",
+		["ENDS IN"] = "ENDET IN",
+		["Win it on day 10 of Daily Rewards!"] = "Gewinne sie an Tag 10 der Tagesbelohnungen!",
+		["R$ {#1}"] = "R$ {#1}",
+		["The leaderboard starts when Ranked opens."] = "Die Bestenliste startet, wenn Ranked öffnet.",
+		["1 vs 1 duels against real players."] = "1-vs-1-Duelle gegen echte Spieler.",
+		["Climb from IRON to SIXSHOOTER."] = "Steig von EISEN bis SIXSHOOTER auf.",
+		["Get ready: reach tier {#1}!"] = "Mach dich bereit: Erreiche Stufe {#1}!",
+		["You're ready! See you there."] = "Du bist bereit! Wir sehen uns dort.",
+		["ADMIN: ENTER ANYWAY"] = "ADMIN: TROTZDEM BEITRETEN",
+		["Ranked opens soon"] = "Ranked öffnet bald",
+		["TOP 100  -  ALL SERVERS"] = "TOP 100  -  ALLE SERVER",
+		["RANKED IS OPEN!"] = "RANKED IST OFFEN!",
+		["ONLY {#1} HOLLYQUILL"] = "NUR {#1} HOLLYQUILL",
+		["TIER {#1} PREMIUM: {2}"] = "STUFE {#1} PREMIUM: {2}",
+		["This crate can only be won"] = "Diese Kiste kann man nicht kaufen, nur gewinnen!",
 	},
 	bots = {
 		-- début de partie

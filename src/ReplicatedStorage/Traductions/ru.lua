@@ -661,6 +661,39 @@ return {
 
 		-- LOBBY v2 : DIVERS (marque des exemplaires limités)
 		["CHRISTMAS 2026"] = "РОЖДЕСТВО 2026",
+		---------------------------------------------------------------------------
+		-- LOBBY v2 (2026-12-12) : HUD, vote, inventaire, passe, jours, boutique, caisses, classé, classements, lobby, messages du serveur
+		---------------------------------------------------------------------------
+		["Vote for the map!"] = "Голосуй за карту!",
+		["OPENS IN"] = "ОТКРОЕТСЯ ЧЕРЕЗ",
+		["BUNDLE"] = "НАБОР",
+		["{#1}D {#2}H"] = "{#1}Д {#2}Ч",
+		["{#1}H {#2}M"] = "{#1}Ч {#2}МИН",
+		["XP TO NEXT TIER"] = "XP ДО СЛЕДУЮЩЕГО ЭТАПА",
+		["XP PER MATCH"] = "XP ЗА МАТЧ",
+		["ONLY IN THE BATTLE PASS"] = "ТОЛЬКО В БОЕВОМ ПРОПУСКЕ",
+		["EQUIP BOTH"] = "ВЫБРАТЬ ОБА",
+		["BUNDLE: SHERIFF + KNIFE"] = "НАБОР: SHERIFF + НОЖ",
+		["NEXT GIFT IN"] = "СЛЕДУЮЩИЙ ПОДАРОК ЧЕРЕЗ",
+		["VERY RARE"] = "ОЧЕНЬ РЕДКИЙ",
+		["CHRISTMAS CRATE X2"] = "РОЖДЕСТВЕНСКИЙ КЕЙС X2",
+		["2X HOLLYQUILL CHANCE"] = "ШАНС НА HOLLYQUILL X2",
+		["HOLLYQUILL LEFT"] = "HOLLYQUILL ОСТАЛОСЬ",
+		["ENDS IN"] = "КОНЕЦ ЧЕРЕЗ",
+		["Win it on day 10 of Daily Rewards!"] = "Выиграй его на 10-й день ежедневных наград!",
+		["R$ {#1}"] = "R$ {#1}",
+		["The leaderboard starts when Ranked opens."] = "Таблица лидеров заработает, когда откроется рейтинг.",
+		["1 vs 1 duels against real players."] = "Дуэли 1 на 1 с живыми игроками.",
+		["Climb from IRON to SIXSHOOTER."] = "Поднимайся от ЖЕЛЕЗА до SIXSHOOTER.",
+		["Get ready: reach tier {#1}!"] = "Готовься: достигни этапа {#1}!",
+		["You're ready! See you there."] = "Всё готово! Увидимся там.",
+		["ADMIN: ENTER ANYWAY"] = "АДМИН: ВОЙТИ ВСЁ РАВНО",
+		["Ranked opens soon"] = "Рейтинг скоро откроется",
+		["TOP 100  -  ALL SERVERS"] = "ТОП-100  -  ВСЕ СЕРВЕРЫ",
+		["RANKED IS OPEN!"] = "РЕЙТИНГ ОТКРЫТ!",
+		["ONLY {#1} HOLLYQUILL"] = "ВСЕГО {#1} HOLLYQUILL",
+		["TIER {#1} PREMIUM: {2}"] = "ЭТАП {#1} ПРЕМИУМ: {2}",
+		["This crate can only be won"] = "Этот кейс нельзя купить, его можно только выиграть!",
 	},
 	bots = {
 		-- début de partie

@@ -663,6 +663,39 @@ return {
 
 		-- LOBBY v2 : DIVERS (marque des exemplaires limités)
 		["CHRISTMAS 2026"] = "크리스마스 2026",
+		---------------------------------------------------------------------------
+		-- LOBBY v2 (2026-12-12) : HUD, vote, inventaire, passe, jours, boutique, caisses, classé, classements, lobby, messages du serveur
+		---------------------------------------------------------------------------
+		["Vote for the map!"] = "맵에 투표하세요!",
+		["OPENS IN"] = "오픈까지",
+		["BUNDLE"] = "번들",
+		["{#1}D {#2}H"] = "{#1}일 {#2}시간",
+		["{#1}H {#2}M"] = "{#1}시간 {#2}분",
+		["XP TO NEXT TIER"] = "다음 티어까지 XP",
+		["XP PER MATCH"] = "매치당 XP",
+		["ONLY IN THE BATTLE PASS"] = "배틀패스 전용",
+		["EQUIP BOTH"] = "둘 다 장착",
+		["BUNDLE: SHERIFF + KNIFE"] = "번들: SHERIFF + 칼",
+		["NEXT GIFT IN"] = "다음 선물까지",
+		["VERY RARE"] = "매우 희귀",
+		["CHRISTMAS CRATE X2"] = "크리스마스 상자 X2",
+		["2X HOLLYQUILL CHANCE"] = "HOLLYQUILL 확률 2배",
+		["HOLLYQUILL LEFT"] = "HOLLYQUILL 남음",
+		["ENDS IN"] = "종료까지",
+		["Win it on day 10 of Daily Rewards!"] = "일일 보상 10일차에 받을 수 있어요!",
+		["R$ {#1}"] = "R$ {#1}",
+		["The leaderboard starts when Ranked opens."] = "랭크가 열리면 랭킹이 시작돼요.",
+		["1 vs 1 duels against real players."] = "진짜 플레이어와 1대1 결투.",
+		["Climb from IRON to SIXSHOOTER."] = "아이언부터 SIXSHOOTER까지 올라가세요.",
+		["Get ready: reach tier {#1}!"] = "준비하세요: 티어 {#1}에 도달!",
+		["You're ready! See you there."] = "준비 완료! 거기서 만나요.",
+		["ADMIN: ENTER ANYWAY"] = "관리자: 그래도 입장",
+		["Ranked opens soon"] = "랭크가 곧 열려요",
+		["TOP 100  -  ALL SERVERS"] = "TOP 100  -  전체 서버",
+		["RANKED IS OPEN!"] = "랭크가 열렸어요!",
+		["ONLY {#1} HOLLYQUILL"] = "HOLLYQUILL 단 {#1}개",
+		["TIER {#1} PREMIUM: {2}"] = "티어 {#1} 프리미엄: {2}",
+		["This crate can only be won"] = "이 상자는 살 수 없어요. 이겨서 얻으세요!",
 	},
 	bots = {
 		-- début de partie

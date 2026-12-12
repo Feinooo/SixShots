@@ -661,6 +661,39 @@ return {
 
 		-- LOBBY v2 : DIVERS (marque des exemplaires limités)
 		["CHRISTMAS 2026"] = "GIÁNG SINH 2026",
+		---------------------------------------------------------------------------
+		-- LOBBY v2 (2026-12-12) : HUD, vote, inventaire, passe, jours, boutique, caisses, classé, classements, lobby, messages du serveur
+		---------------------------------------------------------------------------
+		["Vote for the map!"] = "Bầu chọn map đi!",
+		["OPENS IN"] = "MỞ SAU",
+		["BUNDLE"] = "GÓI",
+		["{#1}D {#2}H"] = "{#1}N {#2}G",
+		["{#1}H {#2}M"] = "{#1}G {#2}P",
+		["XP TO NEXT TIER"] = "XP ĐẾN BẬC TIẾP THEO",
+		["XP PER MATCH"] = "XP MỖI TRẬN",
+		["ONLY IN THE BATTLE PASS"] = "CHỈ CÓ TRONG THẺ CHIẾN ĐẤU",
+		["EQUIP BOTH"] = "TRANG BỊ CẢ HAI",
+		["BUNDLE: SHERIFF + KNIFE"] = "GÓI: SHERIFF + DAO",
+		["NEXT GIFT IN"] = "QUÀ TIẾP THEO SAU",
+		["VERY RARE"] = "RẤT HIẾM",
+		["CHRISTMAS CRATE X2"] = "RƯƠNG GIÁNG SINH X2",
+		["2X HOLLYQUILL CHANCE"] = "TỈ LỆ HOLLYQUILL X2",
+		["HOLLYQUILL LEFT"] = "HOLLYQUILL CÒN",
+		["ENDS IN"] = "KẾT THÚC SAU",
+		["Win it on day 10 of Daily Rewards!"] = "Giành nó vào ngày thứ 10 của Quà hằng ngày!",
+		["R$ {#1}"] = "R$ {#1}",
+		["The leaderboard starts when Ranked opens."] = "Bảng xếp hạng bắt đầu khi Xếp hạng mở.",
+		["1 vs 1 duels against real players."] = "Đấu 1 vs 1 với người chơi thật.",
+		["Climb from IRON to SIXSHOOTER."] = "Leo từ SẮT lên SIXSHOOTER.",
+		["Get ready: reach tier {#1}!"] = "Chuẩn bị nào: đạt bậc {#1}!",
+		["You're ready! See you there."] = "Sẵn sàng rồi! Hẹn gặp ở đó.",
+		["ADMIN: ENTER ANYWAY"] = "ADMIN: VẪN VÀO",
+		["Ranked opens soon"] = "Xếp hạng sắp mở",
+		["TOP 100  -  ALL SERVERS"] = "TOP 100  -  MỌI MÁY CHỦ",
+		["RANKED IS OPEN!"] = "XẾP HẠNG ĐÃ MỞ!",
+		["ONLY {#1} HOLLYQUILL"] = "CHỈ {#1} HOLLYQUILL",
+		["TIER {#1} PREMIUM: {2}"] = "BẬC {#1} PREMIUM: {2}",
+		["This crate can only be won"] = "Rương này không mua được, chỉ có thể thắng!",
 	},
 	bots = {
 		-- début de partie

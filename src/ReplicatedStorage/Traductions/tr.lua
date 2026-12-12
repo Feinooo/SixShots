@@ -661,6 +661,39 @@ return {
 
 		-- LOBBY v2 : DIVERS (marque des exemplaires limités)
 		["CHRISTMAS 2026"] = "NOEL 2026",
+		---------------------------------------------------------------------------
+		-- LOBBY v2 (2026-12-12) : HUD, vote, inventaire, passe, jours, boutique, caisses, classé, classements, lobby, messages du serveur
+		---------------------------------------------------------------------------
+		["Vote for the map!"] = "Haritaya oy ver!",
+		["OPENS IN"] = "AÇILIŞA KALAN",
+		["BUNDLE"] = "PAKET",
+		["{#1}D {#2}H"] = "{#1}G {#2}SA",
+		["{#1}H {#2}M"] = "{#1}SA {#2}DK",
+		["XP TO NEXT TIER"] = "SONRAKİ KADEMEYE XP",
+		["XP PER MATCH"] = "MAÇ BAŞINA XP",
+		["ONLY IN THE BATTLE PASS"] = "SADECE SAVAŞ BİLETİNDE",
+		["EQUIP BOTH"] = "İKİSİNİ DE KUŞAN",
+		["BUNDLE: SHERIFF + KNIFE"] = "PAKET: SHERIFF + BIÇAK",
+		["NEXT GIFT IN"] = "SONRAKİ HEDİYEYE KALAN",
+		["VERY RARE"] = "ÇOK NADİR",
+		["CHRISTMAS CRATE X2"] = "NOEL SANDIĞI X2",
+		["2X HOLLYQUILL CHANCE"] = "2 KAT HOLLYQUILL ŞANSI",
+		["HOLLYQUILL LEFT"] = "KALAN HOLLYQUILL",
+		["ENDS IN"] = "BİTİŞ:",
+		["Win it on day 10 of Daily Rewards!"] = "Günlük ödüllerde 10. günde kazan!",
+		["R$ {#1}"] = "R$ {#1}",
+		["The leaderboard starts when Ranked opens."] = "Sıralama, Dereceli açılınca başlar.",
+		["1 vs 1 duels against real players."] = "Gerçek oyunculara karşı 1 vs 1 düellolar.",
+		["Climb from IRON to SIXSHOOTER."] = "DEMİR'den SIXSHOOTER'a tırman.",
+		["Get ready: reach tier {#1}!"] = "Hazırlan: {#1}. kademeye ulaş!",
+		["You're ready! See you there."] = "Hazırsın! Orada görüşürüz.",
+		["ADMIN: ENTER ANYWAY"] = "ADMİN: YİNE DE GİR",
+		["Ranked opens soon"] = "Dereceli yakında açılıyor",
+		["TOP 100  -  ALL SERVERS"] = "İLK 100  -  TÜM SUNUCULAR",
+		["RANKED IS OPEN!"] = "DERECELİ AÇIK!",
+		["ONLY {#1} HOLLYQUILL"] = "SADECE {#1} HOLLYQUILL",
+		["TIER {#1} PREMIUM: {2}"] = "KADEME {#1} PREMİUM: {2}",
+		["This crate can only be won"] = "Bu sandık satın alınmaz, sadece kazanılır!",
 	},
 	bots = {
 		-- début de partie

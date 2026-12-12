@@ -663,6 +663,39 @@ return {
 
 		-- LOBBY v2 : DIVERS (marque des exemplaires limités)
 		["CHRISTMAS 2026"] = "คริสต์มาส 2026",
+		---------------------------------------------------------------------------
+		-- LOBBY v2 (2026-12-12) : HUD, vote, inventaire, passe, jours, boutique, caisses, classé, classements, lobby, messages du serveur
+		---------------------------------------------------------------------------
+		["Vote for the map!"] = "โหวตแผนที่เลย!",
+		["OPENS IN"] = "เปิดใน",
+		["BUNDLE"] = "บันเดิล",
+		["{#1}D {#2}H"] = "{#1}วัน {#2}ชม.",
+		["{#1}H {#2}M"] = "{#1}ชม. {#2}นาที",
+		["XP TO NEXT TIER"] = "XP ถึงขั้นถัดไป",
+		["XP PER MATCH"] = "XP ต่อแมตช์",
+		["ONLY IN THE BATTLE PASS"] = "มีเฉพาะในแบทเทิลพาส",
+		["EQUIP BOTH"] = "สวมใส่ทั้งคู่",
+		["BUNDLE: SHERIFF + KNIFE"] = "บันเดิล: SHERIFF + มีด",
+		["NEXT GIFT IN"] = "ของขวัญถัดไปใน",
+		["VERY RARE"] = "หายากมาก",
+		["CHRISTMAS CRATE X2"] = "กล่องคริสต์มาส X2",
+		["2X HOLLYQUILL CHANCE"] = "โอกาสได้ HOLLYQUILL 2 เท่า",
+		["HOLLYQUILL LEFT"] = "HOLLYQUILL เหลือ",
+		["ENDS IN"] = "จบใน",
+		["Win it on day 10 of Daily Rewards!"] = "รับได้ในวันที่ 10 ของรางวัลรายวัน!",
+		["R$ {#1}"] = "R$ {#1}",
+		["The leaderboard starts when Ranked opens."] = "กระดานอันดับจะเริ่มเมื่อแรงก์เปิด",
+		["1 vs 1 duels against real players."] = "ดวล 1 ต่อ 1 กับผู้เล่นจริง",
+		["Climb from IRON to SIXSHOOTER."] = "ไต่จากไอรอนไปถึง SIXSHOOTER",
+		["Get ready: reach tier {#1}!"] = "เตรียมตัวให้พร้อม: ไปให้ถึงขั้น {#1}!",
+		["You're ready! See you there."] = "พร้อมแล้ว! เจอกันที่นั่น",
+		["ADMIN: ENTER ANYWAY"] = "แอดมิน: เข้าเลย",
+		["Ranked opens soon"] = "แรงก์จะเปิดเร็ว ๆ นี้",
+		["TOP 100  -  ALL SERVERS"] = "TOP 100  -  ทุกเซิร์ฟเวอร์",
+		["RANKED IS OPEN!"] = "แรงก์เปิดแล้ว!",
+		["ONLY {#1} HOLLYQUILL"] = "มีแค่ {#1} HOLLYQUILL",
+		["TIER {#1} PREMIUM: {2}"] = "ขั้น {#1} พรีเมียม: {2}",
+		["This crate can only be won"] = "กล่องนี้ซื้อไม่ได้ ต้องชนะมาเท่านั้น!",
 	},
 	bots = {
 		-- début de partie

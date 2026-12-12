@@ -663,6 +663,39 @@ return {
 
 		-- LOBBY v2 : DIVERS (marque des exemplaires limités)
 		["CHRISTMAS 2026"] = "2026 圣诞",
+		---------------------------------------------------------------------------
+		-- LOBBY v2 (2026-12-12) : HUD, vote, inventaire, passe, jours, boutique, caisses, classé, classements, lobby, messages du serveur
+		---------------------------------------------------------------------------
+		["Vote for the map!"] = "为地图投票！",
+		["OPENS IN"] = "距开启",
+		["BUNDLE"] = "礼包",
+		["{#1}D {#2}H"] = "{#1}天 {#2}时",
+		["{#1}H {#2}M"] = "{#1}时 {#2}分",
+		["XP TO NEXT TIER"] = "升下一阶所需经验",
+		["XP PER MATCH"] = "每场经验",
+		["ONLY IN THE BATTLE PASS"] = "仅限战斗通行证",
+		["EQUIP BOTH"] = "同时装备",
+		["BUNDLE: SHERIFF + KNIFE"] = "礼包：SHERIFF + 刀",
+		["NEXT GIFT IN"] = "距下次礼物",
+		["VERY RARE"] = "非常稀有",
+		["CHRISTMAS CRATE X2"] = "圣诞箱 X2",
+		["2X HOLLYQUILL CHANCE"] = "HOLLYQUILL 概率翻倍",
+		["HOLLYQUILL LEFT"] = "HOLLYQUILL 剩余",
+		["ENDS IN"] = "距结束",
+		["Win it on day 10 of Daily Rewards!"] = "在每日奖励第 10 天获得！",
+		["R$ {#1}"] = "R$ {#1}",
+		["The leaderboard starts when Ranked opens."] = "排位开启后排行榜才开始。",
+		["1 vs 1 duels against real players."] = "与真人玩家 1 对 1 决斗。",
+		["Climb from IRON to SIXSHOOTER."] = "从黑铁一路打到 SIXSHOOTER。",
+		["Get ready: reach tier {#1}!"] = "准备好：达到第 {#1} 阶！",
+		["You're ready! See you there."] = "准备就绪！那里见。",
+		["ADMIN: ENTER ANYWAY"] = "管理员：仍然进入",
+		["Ranked opens soon"] = "排位即将开启",
+		["TOP 100  -  ALL SERVERS"] = "前 100 名  -  全服",
+		["RANKED IS OPEN!"] = "排位已开启！",
+		["ONLY {#1} HOLLYQUILL"] = "限量 {#1} 个 HOLLYQUILL",
+		["TIER {#1} PREMIUM: {2}"] = "第 {#1} 阶 高级：{2}",
+		["This crate can only be won"] = "这个箱子不能购买，只能赢取！",
 	},
 	bots = {
 		-- début de partie
