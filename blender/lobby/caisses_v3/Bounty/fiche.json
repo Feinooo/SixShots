@@ -1,0 +1,413 @@
+{
+  "id": "Bounty",
+  "nom_jeu": "BOUNTY CRATE",
+  "version": "v3 « même base, plus belle » (2026-12-12)",
+  "unites": "1 unité Blender = 1 stud. Roblox (x, y, z) = Blender (x, z, -y) : l'avant de la caisse regarde +Z dans Roblox (-Y dans Blender). Si l'import n'arrive pas à la bonne taille, multiplier par taille_studs.x / largeur importée (contrôle : distance Charniere_A-Charniere_B ci-dessous).",
+  "taille_studs": {
+    "x_largeur": 4.504,
+    "y_hauteur": 3.428,
+    "z_profondeur": 3.548
+  },
+  "changements_v3": [
+    "même silhouette, même gabarit, même charnière que la v2 (mêmes marqueurs de base)",
+    "Serrure = le moyeu d'or au trou de serrure ; l'étoile de shérif devient Anim_Etoile (elle SUIT la Serrure : attribut Suit = \"Serrure\", ou le champ suit de son animation)",
+    "nouvelles pièces : Anim_Rosettes_C (texturée), Neon_Arches_C (suit le couvercle), Neon_Cabochons (corps)",
+    "nouveaux marqueurs : Marqueur_Pivot_Rosettes_C, Marqueur_Pivot_Etoile, Marqueur_Eclat_1_C.._6, Marqueur_Lueur, Marqueur_Jaillissement",
+    "textures refaites (même atlas 1024 pour toutes les pièces texturées)"
+  ],
+  "pieces": {
+    "Corps": {
+      "triangles": 3066,
+      "role": "fixe (tout ce qui ne bouge pas)",
+      "centre_blender": [
+        0.0,
+        0.04,
+        0.952
+      ]
+    },
+    "Neon_Interieur": {
+      "triangles": 12,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        0.0,
+        0.54
+      ]
+    },
+    "Neon_Fente": {
+      "triangles": 32,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        0.0,
+        1.756
+      ]
+    },
+    "Couvercle": {
+      "triangles": 3816,
+      "role": "s'ouvre autour de la charnière",
+      "centre_blender": [
+        0.0,
+        -0.038,
+        2.619
+      ]
+    },
+    "Anim_Etoile": {
+      "triangles": 720,
+      "role": "pièce animée (voir animations), texturée avec l'atlas",
+      "suit": "Serrure",
+      "centre_blender": [
+        0.0,
+        -1.653,
+        1.734
+      ]
+    },
+    "Serrure": {
+      "triangles": 244,
+      "role": "saute à l'ouverture (moyeu au trou de serrure)",
+      "centre_blender": [
+        0.0,
+        -1.761,
+        1.665
+      ]
+    },
+    "Neon_Gemme_C": {
+      "triangles": 78,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Couvercle",
+      "centre_blender": [
+        0.0,
+        -1.143,
+        3.139
+      ]
+    },
+    "Neon_Gemmes_C": {
+      "triangles": 76,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Couvercle",
+      "centre_blender": [
+        0.0,
+        0.0,
+        2.44
+      ]
+    },
+    "Anim_Rosettes_C": {
+      "triangles": 192,
+      "role": "pièce animée (voir animations), texturée avec l'atlas",
+      "suit": "Couvercle",
+      "centre_blender": [
+        0.0,
+        0.0,
+        2.44
+      ]
+    },
+    "Neon_Arches_C": {
+      "triangles": 264,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Couvercle",
+      "centre_blender": [
+        0.0,
+        0.0,
+        2.485
+      ]
+    },
+    "Neon_Cabochons": {
+      "triangles": 92,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        -1.629,
+        0.99
+      ]
+    }
+  },
+  "marqueurs_blender": {
+    "Marqueur_Charniere_A": [
+      1.23,
+      1.56,
+      1.785
+    ],
+    "Marqueur_Charniere_B": [
+      -1.23,
+      1.56,
+      1.785
+    ],
+    "Marqueur_Centre": [
+      -0.0,
+      0.0,
+      1.7141
+    ],
+    "Marqueur_Dessous": [
+      -0.0,
+      0.0,
+      0.0
+    ],
+    "Marqueur_Avant": [
+      -0.0,
+      -2.52,
+      1.7141
+    ],
+    "Marqueur_Pivot_Rosettes_C": [
+      -0.0,
+      0.0,
+      2.44
+    ],
+    "Marqueur_Pivot_Etoile": [
+      -0.0,
+      -1.674,
+      1.665
+    ],
+    "Marqueur_Eclat_1_C": [
+      -0.0,
+      -1.2549,
+      3.2879
+    ],
+    "Marqueur_Eclat_2": [
+      -0.0,
+      -1.701,
+      2.385
+    ],
+    "Marqueur_Eclat_3_C": [
+      -2.17,
+      0.0,
+      2.82
+    ],
+    "Marqueur_Eclat_4": [
+      -1.93,
+      -1.68,
+      1.03
+    ],
+    "Marqueur_Eclat_5_C": [
+      -2.0,
+      -0.8327,
+      3.1165
+    ],
+    "Marqueur_Eclat_6": [
+      2.22,
+      -1.52,
+      1.73
+    ],
+    "Marqueur_Lueur": [
+      -0.0,
+      -2.22,
+      2.385
+    ],
+    "Marqueur_Jaillissement": [
+      -0.0,
+      0.0,
+      0.59
+    ]
+  },
+  "marqueurs_roblox": {
+    "Marqueur_Charniere_A": [
+      1.23,
+      1.785,
+      -1.56
+    ],
+    "Marqueur_Charniere_B": [
+      -1.23,
+      1.785,
+      -1.56
+    ],
+    "Marqueur_Centre": [
+      -0.0,
+      1.7141,
+      -0.0
+    ],
+    "Marqueur_Dessous": [
+      -0.0,
+      0.0,
+      -0.0
+    ],
+    "Marqueur_Avant": [
+      -0.0,
+      1.7141,
+      2.52
+    ],
+    "Marqueur_Pivot_Rosettes_C": [
+      -0.0,
+      2.44,
+      -0.0
+    ],
+    "Marqueur_Pivot_Etoile": [
+      -0.0,
+      1.665,
+      1.674
+    ],
+    "Marqueur_Eclat_1_C": [
+      -0.0,
+      3.2879,
+      1.2549
+    ],
+    "Marqueur_Eclat_2": [
+      -0.0,
+      2.385,
+      1.701
+    ],
+    "Marqueur_Eclat_3_C": [
+      -2.17,
+      2.82,
+      -0.0
+    ],
+    "Marqueur_Eclat_4": [
+      -1.93,
+      1.03,
+      1.68
+    ],
+    "Marqueur_Eclat_5_C": [
+      -2.0,
+      3.1165,
+      0.8327
+    ],
+    "Marqueur_Eclat_6": [
+      2.22,
+      1.73,
+      1.52
+    ],
+    "Marqueur_Lueur": [
+      -0.0,
+      2.385,
+      2.22
+    ],
+    "Marqueur_Jaillissement": [
+      -0.0,
+      0.59,
+      -0.0
+    ]
+  },
+  "charniere": {
+    "axe": "Marqueur_Charniere_A -> Marqueur_Charniere_B",
+    "axe_roblox": [
+      -1.0,
+      0.0,
+      -0.0
+    ],
+    "distance_A_B_studs": 2.46,
+    "ouverture": "rotation POSITIVE (main droite) autour de l'axe A -> B, pivot = Marqueur_Charniere_A : le bord avant du couvercle monte puis part vers l'arrière. Roblox : pivot = CFrame.new(A.Position) ; couvercle.CFrame = pivot * CFrame.fromAxisAngle((B.Position - A.Position).Unit, math.rad(angle)) * pivot:Inverse() * couvercleFerme",
+    "angle_rendu_ouverte_deg": 110,
+    "angle_max_sans_collision_deg": 180,
+    "pieces_qui_tournent": [
+      "Couvercle",
+      "Neon_Gemme_C",
+      "Neon_Gemmes_C",
+      "Anim_Rosettes_C",
+      "Neon_Arches_C"
+    ]
+  },
+  "serrure": "moyeu d'or au trou de serrure, au centre de l'étoile de shérif (Anim_Etoile, qui le suit) posée sur la jointure avant : ils sautent ensemble avant l'ouverture",
+  "animations": [
+    {
+      "piece": "Anim_Rosettes_C",
+      "pivot": "Marqueur_Pivot_Rosettes_C",
+      "axe_roblox": [
+        1,
+        0,
+        0
+      ],
+      "type": "rotation",
+      "angle": 360,
+      "duree": 10,
+      "vitesse": 36,
+      "moment": "attente",
+      "va_et_vient": false,
+      "suit": "Couvercle",
+      "note": "les 2 rosaces d'or rayonnantes des flancs du couvercle (une seule pièce) tournent lentement autour de l'axe gauche-droite de la caisse qui passe par leurs 2 centres (tour complet en 10 s, sans fin). Les gemmes Neon_Gemmes_C au centre restent fixes (rondes : ça ne se voit pas). Elles suivent le couvercle à l'ouverture."
+    },
+    {
+      "piece": "Anim_Etoile",
+      "pivot": "Marqueur_Pivot_Etoile",
+      "axe_roblox": [
+        0,
+        0,
+        1
+      ],
+      "type": "rotation",
+      "angle": 720,
+      "duree": 1.3,
+      "moment": "secousses",
+      "va_et_vient": false,
+      "suit": "Serrure",
+      "note": "l'étoile de shérif (avec ses 5 boules) tourne comme le cadran d'un coffre pendant les secousses (2 tours qui ralentissent), autour de l'axe avant de la caisse ; le moyeu au trou de serrure (Serrure) reste droit devant elle. Puis l'étoile s'envole AVEC la Serrure (suit = Serrure)."
+    }
+  ],
+  "effets": {
+    "couleur_signature": [
+      150,
+      70,
+      245
+    ],
+    "couleur_secondaire": [
+      255,
+      200,
+      70
+    ],
+    "eclats": [
+      "Marqueur_Eclat_1_C",
+      "Marqueur_Eclat_2",
+      "Marqueur_Eclat_3_C",
+      "Marqueur_Eclat_4",
+      "Marqueur_Eclat_5_C",
+      "Marqueur_Eclat_6"
+    ],
+    "note_eclats": "étincelles (petite croix blanche-or qui grossit puis s'éteint, ~0,3 s, de temps en temps, jamais toutes ensemble) : 1_C = table de la gemme du dôme, 2 = boule du haut de l'étoile, 3_C = rayon du haut de la rosace gauche, 4 = cabochon avant gauche, 5_C = haut de l'arche gauche, 6 = coin d'or avant droit. Suffixe _C = suit le couvercle.",
+    "lueur": "Marqueur_Lueur",
+    "note_lueur": "devant la caisse, à hauteur du couvercle (0,8 stud devant la face avant) : lumière douce couleur_signature qui baigne l'or et la gemme (portée ~8 studs, faible).",
+    "jaillissement": "Marqueur_Jaillissement",
+    "ambiance": "En attente : de fines paillettes d'or et quelques petites étoiles violettes qui montent doucement autour du coffre, la lueur violette posée devant, et les étincelles sur l'or et les gemmes (coffre de prime précieux, calme mais riche). À l'ouverture : une gerbe de paillettes d'or et d'étoiles qui jaillit du fond velours avec un éclair blanc puis la couleur de la rareté ; les rosaces des flancs peuvent accélérer un instant."
+  },
+  "textures": {
+    "Couleur": "Bounty_Couleur.png",
+    "Normale": "Bounty_Normale.png",
+    "Rugosite": "Bounty_Rugosite.png",
+    "Metal": "Bounty_Metal.png",
+    "sur": [
+      "Corps",
+      "Couvercle",
+      "Serrure",
+      "Anim_Etoile",
+      "Anim_Rosettes_C"
+    ],
+    "note": "un seul atlas 1024 pour les pièces texturées (SurfaceAppearance identique) ; normale tangente OpenGL (Y+) ; Metal <= 0,2 partout (or 0,10, boutons du velours 0,2 : l'or est peint) ; les Neon_* n'ont pas de texture",
+    "studs_par_pixel": 0.0228
+  },
+  "accent_vitrine": [
+    165,
+    90,
+    245
+  ],
+  "triangles_total": 8592,
+  "verification_reimport_fbx": {
+    "objets": [
+      "Anim_Etoile",
+      "Anim_Rosettes_C",
+      "Corps",
+      "Couvercle",
+      "Marqueur_Avant",
+      "Marqueur_Centre",
+      "Marqueur_Charniere_A",
+      "Marqueur_Charniere_B",
+      "Marqueur_Dessous",
+      "Marqueur_Eclat_1_C",
+      "Marqueur_Eclat_2",
+      "Marqueur_Eclat_3_C",
+      "Marqueur_Eclat_4",
+      "Marqueur_Eclat_5_C",
+      "Marqueur_Eclat_6",
+      "Marqueur_Jaillissement",
+      "Marqueur_Lueur",
+      "Marqueur_Pivot_Etoile",
+      "Marqueur_Pivot_Rosettes_C",
+      "Neon_Arches_C",
+      "Neon_Cabochons",
+      "Neon_Fente",
+      "Neon_Gemme_C",
+      "Neon_Gemmes_C",
+      "Neon_Interieur",
+      "Serrure"
+    ],
+    "distance_charnieres": 2.46
+  }
+}

@@ -1,0 +1,551 @@
+{
+  "id": "Noel",
+  "nom_jeu": "CHRISTMAS CRATE",
+  "version": "v3 (mission LOBBY v3, 2026-12-12) : même base que la v2",
+  "description": "Coffret de Noël royal (même base que la v2) : socle vert sapin et or sur pieds boules avec un liseré lumineux (Neon_Socle), coffret en laque rouge « bonbon » à filigrane d'or en relief (cadres + flocons), une émeraude taillée sertie d'or au coeur de chaque flocon, pilastres dorés à perles d'or, marche dorée perlée, couvercle coiffé de 4 coussins de neige qui coulent sur les bords + glaçons, ruban doré en croix, gros noeud doré à 4 boucles avec un flocon de cristal de glace qui tourne (Anim_Flocon_C) autour d'un coeur lumineux (Neon_Coeur_C), 2 brins de houx avec un grelot doré qui se balance (Anim_Grelot_G_C, Anim_Grelot_D_C), étoile-fermoir dorée à coeur de rubis (Serrure), liseré lumineux sous le couvercle (Neon_Fente), fond lumineux (Neon_Interieur). Modèle symétrique gauche/droite (les deux moitiés partagent l'atlas).",
+  "unites": "1 unité Blender = 1 stud. Roblox (x, y, z) = Blender (x, z, -y) : l'avant de la caisse regarde +Z dans Roblox (-Y dans Blender). Si l'import n'arrive pas à la bonne taille, multiplier par taille_studs.x / largeur importée (contrôle : distance Charniere_A-Charniere_B = 3,2).",
+  "taille_studs": {
+    "x_largeur": 4.879,
+    "y_hauteur": 4.667,
+    "z_profondeur": 3.938
+  },
+  "pieces": {
+    "Corps": {
+      "triangles": 2812,
+      "role": "fixe (tout ce qui ne bouge pas)",
+      "centre_blender": [
+        0.0,
+        0.0,
+        1.31
+      ]
+    },
+    "Neon_Socle": {
+      "triangles": 160,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        0.0,
+        0.25
+      ]
+    },
+    "Neon_Interieur": {
+      "triangles": 76,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        0.0,
+        0.6
+      ]
+    },
+    "Neon_Fente": {
+      "triangles": 160,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        0.0,
+        2.227
+      ]
+    },
+    "Couvercle": {
+      "triangles": 6036,
+      "role": "s'ouvre autour de la charnière (avec le noeud, la neige, les glaçons, le houx)",
+      "centre_blender": [
+        0.0,
+        0.005,
+        3.469
+      ]
+    },
+    "Anim_Flocon_C": {
+      "triangles": 544,
+      "role": "pièce animée (voir animations) ; texturée (même atlas)",
+      "suit": "Couvercle",
+      "centre_blender": [
+        0.0,
+        -0.49,
+        3.72
+      ]
+    },
+    "Neon_Coeur_C": {
+      "triangles": 44,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Couvercle",
+      "centre_blender": [
+        0.0,
+        -0.49,
+        3.72
+      ]
+    },
+    "Anim_Grelot_G_C": {
+      "triangles": 160,
+      "role": "pièce animée (voir animations) ; texturée (même atlas)",
+      "suit": "Couvercle",
+      "centre_blender": [
+        -0.64,
+        -0.7,
+        3.381
+      ]
+    },
+    "Anim_Grelot_D_C": {
+      "triangles": 160,
+      "role": "pièce animée (voir animations) ; texturée (même atlas)",
+      "suit": "Couvercle",
+      "centre_blender": [
+        0.64,
+        -0.7,
+        3.381
+      ]
+    },
+    "Serrure": {
+      "triangles": 490,
+      "role": "saute à l'ouverture (étoile-fermoir)",
+      "centre_blender": [
+        0.0,
+        -1.885,
+        2.334
+      ]
+    }
+  },
+  "marqueurs_blender": {
+    "Marqueur_Charniere_A": [
+      1.6,
+      1.75,
+      2.28
+    ],
+    "Marqueur_Charniere_B": [
+      -1.6,
+      1.75,
+      2.28
+    ],
+    "Marqueur_Centre": [
+      -0.0,
+      0.0,
+      2.3335
+    ],
+    "Marqueur_Dessous": [
+      -0.0,
+      0.0,
+      0.0
+    ],
+    "Marqueur_Avant": [
+      -0.0,
+      -2.6,
+      1.54
+    ],
+    "Marqueur_Pivot_Flocon_C": [
+      -0.0,
+      -0.49,
+      3.72
+    ],
+    "Marqueur_Pivot_Grelot_G_C": [
+      -0.64,
+      -0.7,
+      3.3477
+    ],
+    "Marqueur_Pivot_Grelot_D_C": [
+      0.64,
+      -0.7,
+      3.3517
+    ],
+    "Marqueur_Lueur": [
+      -0.0,
+      -0.8,
+      3.7
+    ],
+    "Marqueur_Jaillissement": [
+      -0.0,
+      0.0,
+      0.68
+    ],
+    "Marqueur_Eclat_1_C": [
+      -1.0696,
+      -0.2394,
+      4.647
+    ],
+    "Marqueur_Eclat_2_C": [
+      -0.0,
+      -0.6,
+      3.72
+    ],
+    "Marqueur_Eclat_3": [
+      -2.1575,
+      -1.6075,
+      1.94
+    ],
+    "Marqueur_Eclat_4": [
+      1.045,
+      -1.66,
+      1.385
+    ],
+    "Marqueur_Eclat_5_C": [
+      0.64,
+      -0.75,
+      3.5047
+    ],
+    "Marqueur_Eclat_6": [
+      -1.2,
+      -1.74,
+      0.4
+    ]
+  },
+  "marqueurs_roblox": {
+    "Marqueur_Charniere_A": [
+      1.6,
+      2.28,
+      -1.75
+    ],
+    "Marqueur_Charniere_B": [
+      -1.6,
+      2.28,
+      -1.75
+    ],
+    "Marqueur_Centre": [
+      -0.0,
+      2.3335,
+      -0.0
+    ],
+    "Marqueur_Dessous": [
+      -0.0,
+      0.0,
+      -0.0
+    ],
+    "Marqueur_Avant": [
+      -0.0,
+      1.54,
+      2.6
+    ],
+    "Marqueur_Pivot_Flocon_C": [
+      -0.0,
+      3.72,
+      0.49
+    ],
+    "Marqueur_Pivot_Grelot_G_C": [
+      -0.64,
+      3.3477,
+      0.7
+    ],
+    "Marqueur_Pivot_Grelot_D_C": [
+      0.64,
+      3.3517,
+      0.7
+    ],
+    "Marqueur_Lueur": [
+      -0.0,
+      3.7,
+      0.8
+    ],
+    "Marqueur_Jaillissement": [
+      -0.0,
+      0.68,
+      -0.0
+    ],
+    "Marqueur_Eclat_1_C": [
+      -1.0696,
+      4.647,
+      0.2394
+    ],
+    "Marqueur_Eclat_2_C": [
+      -0.0,
+      3.72,
+      0.6
+    ],
+    "Marqueur_Eclat_3": [
+      -2.1575,
+      1.94,
+      1.6075
+    ],
+    "Marqueur_Eclat_4": [
+      1.045,
+      1.385,
+      1.66
+    ],
+    "Marqueur_Eclat_5_C": [
+      0.64,
+      3.5047,
+      0.75
+    ],
+    "Marqueur_Eclat_6": [
+      -1.2,
+      0.4,
+      1.74
+    ]
+  },
+  "charniere": {
+    "axe": "Marqueur_Charniere_A -> Marqueur_Charniere_B",
+    "axe_roblox": [
+      -1.0,
+      0.0,
+      -0.0
+    ],
+    "distance_A_B_studs": 3.2,
+    "ouverture": "rotation POSITIVE (main droite) autour de l'axe A -> B, pivot = Marqueur_Charniere_A : le bord avant du couvercle monte puis part vers l'arrière. Roblox : pivot = CFrame.new(A.Position) ; couvercle.CFrame = pivot * CFrame.fromAxisAngle((B.Position - A.Position).Unit, math.rad(angle)) * pivot:Inverse() * couvercleFerme",
+    "angle_rendu_ouverte_deg": 110,
+    "angle_max_sans_collision_deg": 180,
+    "pieces_qui_tournent": [
+      "Couvercle",
+      "Neon_Coeur_C",
+      "Anim_Flocon_C",
+      "Anim_Grelot_G_C",
+      "Anim_Grelot_D_C"
+    ]
+  },
+  "serrure": "étoile-fermoir dorée à coeur de rubis, posée sur la fente à l'avant (sur la gâche dorée du coffret) : elle saute (en tournoyant) avant l'ouverture",
+  "animations": [
+    {
+      "piece": "Anim_Flocon_C",
+      "type": "rotation",
+      "angle": 360,
+      "duree": 8.0,
+      "vitesse": 45,
+      "moment": "attente",
+      "va_et_vient": false,
+      "note": "le flocon de glace tourne lentement dans son plan, en boucle (vitesse = 360/8 degrés par seconde, lue telle quelle par le code actuel)",
+      "pivot": "Marqueur_Pivot_Flocon_C",
+      "axe_roblox": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "piece": "Anim_Flocon_C",
+      "type": "rotation",
+      "angle": 720,
+      "duree": 1.2,
+      "moment": "secousses",
+      "va_et_vient": false,
+      "note": "il tourbillonne pendant les secousses",
+      "pivot": "Marqueur_Pivot_Flocon_C",
+      "axe_roblox": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "piece": "Anim_Flocon_C",
+      "type": "rotation",
+      "angle": 540,
+      "duree": 1.0,
+      "moment": "ouverture",
+      "va_et_vient": false,
+      "note": "dernier tourbillon pendant que le couvercle s'ouvre (ralentit à la fin)",
+      "pivot": "Marqueur_Pivot_Flocon_C",
+      "axe_roblox": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "piece": "Neon_Coeur_C",
+      "type": "rotation",
+      "angle": 360,
+      "duree": 8.0,
+      "vitesse": 45,
+      "moment": "attente",
+      "va_et_vient": false,
+      "note": "le flocon de glace tourne lentement dans son plan, en boucle (vitesse = 360/8 degrés par seconde, lue telle quelle par le code actuel) (le coeur lumineux tourne avec le flocon : même réglage)",
+      "pivot": "Marqueur_Pivot_Flocon_C",
+      "axe_roblox": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "piece": "Neon_Coeur_C",
+      "type": "rotation",
+      "angle": 720,
+      "duree": 1.2,
+      "moment": "secousses",
+      "va_et_vient": false,
+      "note": "il tourbillonne pendant les secousses (le coeur lumineux tourne avec le flocon : même réglage)",
+      "pivot": "Marqueur_Pivot_Flocon_C",
+      "axe_roblox": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "piece": "Neon_Coeur_C",
+      "type": "rotation",
+      "angle": 540,
+      "duree": 1.0,
+      "moment": "ouverture",
+      "va_et_vient": false,
+      "note": "dernier tourbillon pendant que le couvercle s'ouvre (ralentit à la fin) (le coeur lumineux tourne avec le flocon : même réglage)",
+      "pivot": "Marqueur_Pivot_Flocon_C",
+      "axe_roblox": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "oscillation",
+      "angle": 12.0,
+      "duree": 2.4,
+      "moment": "attente",
+      "va_et_vient": true,
+      "phase": 0.0,
+      "note": "le grelot dodeline doucement de gauche à droite (pivot = son centre : sa base ronde tourne sur elle-même dans la neige, seul l'anneau du haut se balance) ; phase = décalage en fraction de période (les 2 grelots ne bougent pas ensemble)",
+      "piece": "Anim_Grelot_G_C",
+      "pivot": "Marqueur_Pivot_Grelot_G_C",
+      "axe_roblox": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "oscillation",
+      "angle": 26,
+      "duree": 0.28,
+      "moment": "secousses",
+      "va_et_vient": true,
+      "phase": 0.0,
+      "note": "il tinte vite pendant les secousses (bon moment pour un son de grelots)",
+      "piece": "Anim_Grelot_G_C",
+      "pivot": "Marqueur_Pivot_Grelot_G_C",
+      "axe_roblox": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "oscillation",
+      "angle": 12.0,
+      "duree": 2.4,
+      "moment": "attente",
+      "va_et_vient": true,
+      "phase": 0.5,
+      "note": "le grelot dodeline doucement de gauche à droite (pivot = son centre : sa base ronde tourne sur elle-même dans la neige, seul l'anneau du haut se balance) ; phase = décalage en fraction de période (les 2 grelots ne bougent pas ensemble)",
+      "piece": "Anim_Grelot_D_C",
+      "pivot": "Marqueur_Pivot_Grelot_D_C",
+      "axe_roblox": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "oscillation",
+      "angle": 26,
+      "duree": 0.28,
+      "moment": "secousses",
+      "va_et_vient": true,
+      "phase": 0.5,
+      "note": "il tinte vite pendant les secousses (bon moment pour un son de grelots)",
+      "piece": "Anim_Grelot_D_C",
+      "pivot": "Marqueur_Pivot_Grelot_D_C",
+      "axe_roblox": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "effets": {
+    "couleur_signature": [
+      255,
+      46,
+      86
+    ],
+    "couleur_secondaire": [
+      255,
+      196,
+      70
+    ],
+    "couleur_neons_attente": [
+      255,
+      205,
+      96
+    ],
+    "eclats": [
+      "Marqueur_Eclat_1_C",
+      "Marqueur_Eclat_2_C",
+      "Marqueur_Eclat_3",
+      "Marqueur_Eclat_4",
+      "Marqueur_Eclat_5_C",
+      "Marqueur_Eclat_6"
+    ],
+    "lueur": "Marqueur_Lueur",
+    "jaillissement": "Marqueur_Jaillissement",
+    "ambiance": "En attente : quelques flocons de neige qui tombent doucement autour de la caisse et de petites paillettes d'or qui scintillent sur les Marqueur_Eclat_* ; lumière douce or chaud (255, 205, 96) au Marqueur_Lueur. À l'ouverture : un jaillissement de lumière de la couleur de la rareté depuis Marqueur_Jaillissement, une gerbe de flocons blancs, de confettis rouges et verts et de paillettes d'or, et un tintement de grelots pendant les secousses.",
+    "note_neons": "Les néons en attente (lobby et menu) rendent mieux en OR CHAUD (couleur_neons_attente) qu'en rouge : sur la laque rouge, un néon rose-rouge se perd. À l'ouverture, tous les Neon_* prennent la couleur de la rareté sortie."
+  },
+  "suit": {
+    "Anim_Flocon_C": "Couvercle (il s'ouvre avec le couvercle : appliquer la même rotation de charnière à la pièce ET à son pivot ; l'axe du flocon tourne aussi avec le couvercle)",
+    "Neon_Coeur_C": "Couvercle (centré sur le pivot du flocon ; il tourne avec lui, voir animations)",
+    "Anim_Grelot_G_C": "Couvercle (pivot Marqueur_Pivot_Grelot_G_C, qui suit aussi le couvercle)",
+    "Anim_Grelot_D_C": "Couvercle (pivot Marqueur_Pivot_Grelot_D_C, qui suit aussi le couvercle)",
+    "Marqueur_Eclat_*_C": "Couvercle",
+    "Neon_Fente": "Corps",
+    "Neon_Interieur": "Corps",
+    "Neon_Socle": "Corps"
+  },
+  "textures": {
+    "Couleur": "Noel_Couleur.png",
+    "Normale": "Noel_Normale.png",
+    "Rugosite": "Noel_Rugosite.png",
+    "Metal": "Noel_Metal.png",
+    "sur": [
+      "Corps",
+      "Couvercle",
+      "Serrure",
+      "Anim_Flocon_C",
+      "Anim_Grelot_G_C",
+      "Anim_Grelot_D_C"
+    ],
+    "note": "un seul atlas 1024 pour les 6 pièces texturées (SurfaceAppearance identique) ; normale tangente OpenGL (Y+) ; Metal <= 0,3 (l'or est peint) ; les Neon_* n'ont pas de texture",
+    "studs_par_pixel": 0.0146
+  },
+  "accent_vitrine": [
+    255,
+    196,
+    70
+  ],
+  "grelots_balancement_libre_deg": {
+    "G": 30,
+    "D": 30,
+    "contacts_flocon": 0
+  },
+  "triangles_total": 10642,
+  "verification_fbx": {
+    "objets": [
+      "Anim_Flocon_C",
+      "Anim_Grelot_D_C",
+      "Anim_Grelot_G_C",
+      "Corps",
+      "Couvercle",
+      "Marqueur_Avant",
+      "Marqueur_Centre",
+      "Marqueur_Charniere_A",
+      "Marqueur_Charniere_B",
+      "Marqueur_Dessous",
+      "Marqueur_Eclat_1_C",
+      "Marqueur_Eclat_2_C",
+      "Marqueur_Eclat_3",
+      "Marqueur_Eclat_4",
+      "Marqueur_Eclat_5_C",
+      "Marqueur_Eclat_6",
+      "Marqueur_Jaillissement",
+      "Marqueur_Lueur",
+      "Marqueur_Pivot_Flocon_C",
+      "Marqueur_Pivot_Grelot_D_C",
+      "Marqueur_Pivot_Grelot_G_C",
+      "Neon_Coeur_C",
+      "Neon_Fente",
+      "Neon_Interieur",
+      "Neon_Socle",
+      "Serrure"
+    ],
+    "distance_charnieres": 3.2,
+    "triangles": 10641
+  }
+}

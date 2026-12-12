@@ -647,9 +647,10 @@ end
 -- menu_* : icônes de la rangée du HUD (blender/lobby/icones_v2, envoyées le 2026-12-12 ; "" = secours dessiné)
 S.IMAGES = {
 	piece = "rbxassetid://98898174432560", pieces_1 = "rbxassetid://80051302926316", pieces_2 = "rbxassetid://80441816546409", pieces_3 = "rbxassetid://94572158506145", pieces_4 = "rbxassetid://138655490534230", pieces_5 = "rbxassetid://135627676111691",
-	caisse_Starter = "rbxassetid://138666959158894", caisse_Outlaw = "rbxassetid://132669343850944",
-	caisse_Bounty = "rbxassetid://126681802361256", caisse_Vault = "rbxassetid://139204657857194",
-	caisse_Noel = "rbxassetid://123869107462469",
+	-- (2026-12-12, LOBBY v3) icônes des caisses v3
+	caisse_Starter = "rbxassetid://102852652487078", caisse_Outlaw = "rbxassetid://122894034401546",
+	caisse_Bounty = "rbxassetid://116774302211204", caisse_Vault = "rbxassetid://111243800276607",
+	caisse_Noel = "rbxassetid://131724751467634",
 	rang_IRON = "rbxassetid://118732757537544", rang_BRONZE = "rbxassetid://96141139942655", rang_SILVER = "rbxassetid://126136258905002", rang_GOLD = "rbxassetid://75171132172601", rang_PLATINUM = "rbxassetid://118809059487970", rang_DIAMOND = "rbxassetid://90571312914108", rang_SIXSHOOTER = "rbxassetid://132264967055524",
 	passe_premium = "rbxassetid://139918989137217", passe_gratuit = "rbxassetid://139719736119500", saut_1 = "rbxassetid://118246844339861", saut_10 = "rbxassetid://122128579433672", starter_pack = "rbxassetid://114679042741693", x2_pieces = "rbxassetid://107489774976773",
 	cadeau = "rbxassetid://136457847952410", cadeau_gros = "rbxassetid://79569198554932", mode_normal = "rbxassetid://97300830098782", mode_classe = "rbxassetid://133493233317171",

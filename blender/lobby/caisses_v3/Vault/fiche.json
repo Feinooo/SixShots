@@ -1,0 +1,446 @@
+{
+  "id": "Vault",
+  "nom_jeu": "LEGEND VAULT",
+  "version": "v3 (lobby v3, 2026-12-12) : même base que la v2, matières / détails / éclat poussés",
+  "unites": "1 unité Blender = 1 stud. Roblox (x, y, z) = Blender (x, z, -y) : l'avant de la caisse regarde +Z dans Roblox (-Y dans Blender). Si l'import n'arrive pas à la bonne taille, multiplier par taille_studs.x / largeur importée (contrôle : distance Charniere_A-Charniere_B ci-dessous).",
+  "taille_studs": {
+    "x_largeur": 4.538,
+    "y_hauteur": 3.39,
+    "z_profondeur": 3.545
+  },
+  "pieces": {
+    "Corps": {
+      "triangles": 4470,
+      "role": "fixe (tout ce qui ne bouge pas)",
+      "centre_blender": [
+        0.0,
+        0.085,
+        1.247
+      ]
+    },
+    "Neon_Interieur": {
+      "triangles": 76,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        0.0,
+        0.6
+      ]
+    },
+    "Neon_Cabochons": {
+      "triangles": 312,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        0.0,
+        1.2
+      ]
+    },
+    "Neon_Cadran": {
+      "triangles": 224,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        -1.45,
+        1.23
+      ]
+    },
+    "Anim_Cadran": {
+      "triangles": 680,
+      "role": "pièce animée texturée (voir animations), fixe sinon",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        -1.608,
+        1.37
+      ]
+    },
+    "Neon_Coeur": {
+      "triangles": 100,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        -0.0,
+        -1.705,
+        1.23
+      ]
+    },
+    "Couvercle": {
+      "triangles": 1352,
+      "role": "s'ouvre autour de la charnière",
+      "centre_blender": [
+        0.0,
+        0.02,
+        2.71
+      ]
+    },
+    "Neon_Plateau_C": {
+      "triangles": 160,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Couvercle",
+      "centre_blender": [
+        0.0,
+        0.0,
+        2.856
+      ]
+    },
+    "Neon_Gemme_C": {
+      "triangles": 70,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Couvercle",
+      "centre_blender": [
+        0.0,
+        0.0,
+        3.18
+      ]
+    },
+    "Anim_Couronne_C": {
+      "triangles": 384,
+      "role": "pièce animée texturée (voir animations), fixe sinon",
+      "suit": "Couvercle",
+      "centre_blender": [
+        0.0,
+        0.0,
+        3.082
+      ]
+    },
+    "Neon_Ecusson_C": {
+      "triangles": 94,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Couvercle",
+      "centre_blender": [
+        0.0,
+        -1.618,
+        2.64
+      ]
+    },
+    "Serrure": {
+      "triangles": 584,
+      "role": "suit le couvercle, puis saute à l'ouverture",
+      "centre_blender": [
+        0.0,
+        -1.61,
+        2.32
+      ]
+    },
+    "Neon_Fente": {
+      "triangles": 160,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        0.0,
+        2.343
+      ]
+    }
+  },
+  "marqueurs_blender": {
+    "Marqueur_Charniere_A": [
+      1.7,
+      1.64,
+      2.35
+    ],
+    "Marqueur_Charniere_B": [
+      -1.7,
+      1.64,
+      2.35
+    ],
+    "Marqueur_Centre": [
+      -0.0,
+      0.0,
+      1.695
+    ],
+    "Marqueur_Dessous": [
+      -0.0,
+      0.0,
+      0.0
+    ],
+    "Marqueur_Avant": [
+      -0.0,
+      -2.42,
+      1.16
+    ],
+    "Marqueur_Pivot_Cadran": [
+      -0.0,
+      -1.46,
+      1.23
+    ],
+    "Marqueur_Pivot_Couronne": [
+      -0.0,
+      0.0,
+      3.08
+    ],
+    "Marqueur_Eclat_1_C": [
+      -0.0,
+      0.0,
+      3.39
+    ],
+    "Marqueur_Eclat_2_C": [
+      -0.0,
+      -1.678,
+      2.64
+    ],
+    "Marqueur_Eclat_3": [
+      -0.0,
+      -1.752,
+      1.23
+    ],
+    "Marqueur_Eclat_4": [
+      -2.0784,
+      -1.4584,
+      1.2
+    ],
+    "Marqueur_Eclat_5": [
+      2.0784,
+      -1.4584,
+      1.2
+    ],
+    "Marqueur_Eclat_6": [
+      0.287,
+      -1.615,
+      1.9229
+    ],
+    "Marqueur_Lueur": [
+      -0.0,
+      -2.32,
+      2.4
+    ],
+    "Marqueur_Jaillissement": [
+      -0.0,
+      0.0,
+      0.64
+    ]
+  },
+  "marqueurs_roblox": {
+    "Marqueur_Charniere_A": [
+      1.7,
+      2.35,
+      -1.64
+    ],
+    "Marqueur_Charniere_B": [
+      -1.7,
+      2.35,
+      -1.64
+    ],
+    "Marqueur_Centre": [
+      -0.0,
+      1.695,
+      -0.0
+    ],
+    "Marqueur_Dessous": [
+      -0.0,
+      0.0,
+      -0.0
+    ],
+    "Marqueur_Avant": [
+      -0.0,
+      1.16,
+      2.42
+    ],
+    "Marqueur_Pivot_Cadran": [
+      -0.0,
+      1.23,
+      1.46
+    ],
+    "Marqueur_Pivot_Couronne": [
+      -0.0,
+      3.08,
+      -0.0
+    ],
+    "Marqueur_Eclat_1_C": [
+      -0.0,
+      3.39,
+      -0.0
+    ],
+    "Marqueur_Eclat_2_C": [
+      -0.0,
+      2.64,
+      1.678
+    ],
+    "Marqueur_Eclat_3": [
+      -0.0,
+      1.23,
+      1.752
+    ],
+    "Marqueur_Eclat_4": [
+      -2.0784,
+      1.2,
+      1.4584
+    ],
+    "Marqueur_Eclat_5": [
+      2.0784,
+      1.2,
+      1.4584
+    ],
+    "Marqueur_Eclat_6": [
+      0.287,
+      1.9229,
+      1.615
+    ],
+    "Marqueur_Lueur": [
+      -0.0,
+      2.4,
+      2.32
+    ],
+    "Marqueur_Jaillissement": [
+      -0.0,
+      0.64,
+      -0.0
+    ]
+  },
+  "charniere": {
+    "axe": "Marqueur_Charniere_A -> Marqueur_Charniere_B",
+    "axe_roblox": [
+      -1.0,
+      0.0,
+      -0.0
+    ],
+    "distance_A_B_studs": 3.4,
+    "ouverture": "rotation POSITIVE (main droite) autour de l'axe A -> B, pivot = Marqueur_Charniere_A : le bord avant du couvercle monte puis part vers l'arrière. Roblox : pivot = CFrame.new(A.Position) ; couvercle.CFrame = pivot * CFrame.fromAxisAngle((B.Position - A.Position).Unit, math.rad(angle)) * pivot:Inverse() * couvercleFerme",
+    "angle_rendu_ouverte_deg": 110,
+    "angle_max_sans_collision_deg": 180,
+    "pieces_qui_tournent": [
+      "Couvercle",
+      "Neon_Plateau_C",
+      "Neon_Gemme_C",
+      "Anim_Couronne_C",
+      "Neon_Ecusson_C"
+    ]
+  },
+  "serrure": "2 moraillons dorés à cheval sur la fente (à gauche et à droite de la porte), UNE seule pièce Serrure : elle suit le couvercle pendant les secousses puis s'envole à l'ouverture. Sous chaque moraillon, une gâche sombre reste sur le Corps.",
+  "animations": [
+    {
+      "piece": "Anim_Couronne_C",
+      "pivot": "Marqueur_Pivot_Couronne",
+      "axe_roblox": [
+        0,
+        1,
+        0
+      ],
+      "type": "rotation",
+      "angle": 360,
+      "duree": 12,
+      "vitesse": 30,
+      "moment": "attente",
+      "va_et_vient": false,
+      "suit": "Couvercle",
+      "note": "couronne-soleil d'or (anneau + 8 rayons) autour de la gemme du couvercle : un tour en 12 s, en boucle, sur la vitrine, dans le menu ET pendant l'ouverture (elle suit le couvercle : suffixe _C + champ suit). Rien ne la touche en tournant (rayons au-dessus du plateau). Idée dopamine pour le code : pendant les secousses, elle accélère (x4), puis à l'ouverture un dernier tour rapide qui ralentit."
+    },
+    {
+      "piece": "Anim_Cadran",
+      "pivot": "Marqueur_Pivot_Cadran",
+      "axe_roblox": [
+        0,
+        0,
+        1
+      ],
+      "type": "oscillation",
+      "angle": 50,
+      "duree": 5,
+      "moment": "attente",
+      "va_et_vient": true,
+      "note": "volant de la porte en attente : il cherche la combinaison (+-25° aller-retour, doux, 5 s). Le code actuel ignore les types autres que « rotation » : sans code, le volant reste fixe en attente. ATTENTION : même pièce que l'entrée suivante -> le code doit additionner les angles des 2 entrées (ou prendre celle du moment en cours), sinon la dernière écrase la première."
+    },
+    {
+      "piece": "Anim_Cadran",
+      "pivot": "Marqueur_Pivot_Cadran",
+      "axe_roblox": [
+        0,
+        0,
+        1
+      ],
+      "type": "rotation",
+      "angle": 720,
+      "duree": 1.3,
+      "moment": "secousses",
+      "va_et_vient": false,
+      "note": "pendant les secousses : 2 tours de volant qui ralentissent (comme la v2). Neon_Coeur (au centre) est rond : il reste fixe sans que ça se voie."
+    }
+  ],
+  "effets": {
+    "couleur_signature": [
+      255,
+      150,
+      28
+    ],
+    "couleur_secondaire": [
+      255,
+      226,
+      120
+    ],
+    "eclats": [
+      "Marqueur_Eclat_1_C",
+      "Marqueur_Eclat_2_C",
+      "Marqueur_Eclat_3",
+      "Marqueur_Eclat_4",
+      "Marqueur_Eclat_5",
+      "Marqueur_Eclat_6"
+    ],
+    "eclats_detail": "1_C = sommet de la gemme du couvercle, 2_C = gemme de l'écusson, 3 = coeur du volant, 4 / 5 = cabochons des colonnes avant (gauche / droite), 6 = boulon haut-droit de la porte. « _C » = suit le couvercle.",
+    "lueur": "Marqueur_Lueur",
+    "lueur_detail": "0,9 stud devant la porte, à hauteur du couvercle : PointLight chaude (255,170,60), Range ~8, Brightness ~1,2, Shadows off.",
+    "jaillissement": "Marqueur_Jaillissement",
+    "ambiance": "Attente : de fines paillettes d'or qui montent lentement autour du coffre et quelques braises orange qui flottent (la chaleur d'un trésor), la couronne-soleil qui tourne, une étincelle de temps en temps sur les gemmes. Ouverture : un geyser de lumière dorée depuis le fond, une pluie de paillettes d'or et de petites pièces, et un anneau d'onde orange qui s'élargit au sol."
+  },
+  "textures": {
+    "Couleur": "Vault_Couleur.png",
+    "Normale": "Vault_Normale.png",
+    "Rugosite": "Vault_Rugosite.png",
+    "Metal": "Vault_Metal.png",
+    "sur": [
+      "Corps",
+      "Couvercle",
+      "Serrure",
+      "Anim_Cadran",
+      "Anim_Couronne_C"
+    ],
+    "note": "un seul atlas 1024 pour les 5 pièces texturées (SurfaceAppearance identique) ; normale tangente OpenGL (Y+) ; Metal <= 0,3 partout (l'or est PEINT : reflets, point d'éclat et arêtes claires sont dans la couleur) ; les Neon_* n'ont pas de texture",
+    "studs_par_pixel": 0.0218
+  },
+  "accent_vitrine": [
+    255,
+    165,
+    40
+  ],
+  "triangles_total": 8666,
+  "reimport_fbx": {
+    "objets": [
+      "Anim_Cadran.001",
+      "Anim_Couronne_C.001",
+      "Corps.001",
+      "Couvercle.001",
+      "Marqueur_Avant.001",
+      "Marqueur_Centre.001",
+      "Marqueur_Charniere_A.001",
+      "Marqueur_Charniere_B.001",
+      "Marqueur_Dessous.001",
+      "Marqueur_Eclat_1_C.001",
+      "Marqueur_Eclat_2_C.001",
+      "Marqueur_Eclat_3.001",
+      "Marqueur_Eclat_4.001",
+      "Marqueur_Eclat_5.001",
+      "Marqueur_Eclat_6.001",
+      "Marqueur_Jaillissement.001",
+      "Marqueur_Lueur.001",
+      "Marqueur_Pivot_Cadran.001",
+      "Marqueur_Pivot_Couronne.001",
+      "Neon_Cabochons.001",
+      "Neon_Cadran.001",
+      "Neon_Coeur.001",
+      "Neon_Ecusson_C.001",
+      "Neon_Fente.001",
+      "Neon_Gemme_C.001",
+      "Neon_Interieur.001",
+      "Neon_Plateau_C.001",
+      "Serrure.001"
+    ],
+    "taille": [
+      4.538,
+      3.545,
+      3.39
+    ]
+  }
+}
