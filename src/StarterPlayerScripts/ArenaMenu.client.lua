@@ -2142,7 +2142,8 @@ RunService:BindToRenderStep("ArenaMenuCamera", Enum.RenderPriority.Camera.Value 
 	if enArene then return end
 	-- (2026-12-11, mission LOBBY) lobby où l'on marche : caméra normale qui suit le perso
 	if modeLobby() then
-		if camera.CameraType == Enum.CameraType.Scriptable then
+		-- (LOBBY v4) la vitrine d'armes du lobby (attribut local « VitrineOuverte ») tient la caméra : on la lui laisse
+		if camera.CameraType == Enum.CameraType.Scriptable and joueur:GetAttribute("VitrineOuverte") ~= true then
 			camera.CameraType = Enum.CameraType.Custom
 			camera.FieldOfView = 70
 			local hum = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")

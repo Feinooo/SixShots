@@ -15,6 +15,11 @@
 	Le serveur décide de tout (action Equiper) : ce panneau n'affiche que Et.etat.
 	Arguments d'ouverture (facultatifs) : ctx.ouvrir("inventaire", { onglet = "sheriff" | "couteau" | "caisses",
 	id = "<id d'objet à montrer>" }).
+	(2026-12-12, LOBBY v4, agent VITRINE) : un CLIC SUR UNE ARME ouvre la VITRINE (Vitrine.lua, « comme sur Valorant » :
+	l'arme en grand, ses animations, ses sons, ses finishers ; EQUIP / GET IT dedans) ; BACK y ramène ici, sur cette
+	arme. Les 5 RGX ne font plus qu'UNE carte (pastilles de couleur en haut à gauche ; elle montre le RGX équipé, sinon
+	celui choisi, sinon un possédé) : on change de couleur dans la vitrine. Bouton PREVIEW (et un simple tap sur l'arme
+	qui tourne) dans le héros ; « OWNED x / y » en haut à droite. M.commentObtenir(id, genre) sert aussi à la vitrine.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -41,6 +46,12 @@ local BLANC = Color3.new(1, 1, 1)
 local OR = Color3.fromRGB(255, 196, 40)
 local BLEU = Color3.fromRGB(60, 140, 255)
 local VERT = Color3.fromRGB(110, 215, 45)
+-- (LOBBY v4) les 5 RGX = UNE carte (clé = le 1er RGX du catalogue) ; couleurs des pastilles si le modèle n'a pas AccentRGX
+local RGX_COULEURS = {
+	RGX_Green = Color3.fromRGB(43, 255, 110), RGX_Crimson = Color3.fromRGB(255, 36, 66), RGX_Cobalt = Color3.fromRGB(30, 144, 255),
+	RGX_Gold = Color3.fromRGB(255, 208, 38), RGX_Violet = Color3.fromRGB(184, 51, 255),
+}
+local rgxCle = nil
 
 local selectionner, changerOnglet, majTout -- (déclarées plus bas)
 
@@ -252,6 +263,50 @@ local function marque(id)
 	return C.texteExemplaire(num)
 end
 
+-- (LOBBY v4) RGX : les 5 couleurs installées, dans l'ordre du catalogue
+local function estRGX(id) return type(id) == "string" and string.sub(id, 1, 4) == "RGX_" end
+
+local function listeRGX()
+	local res = {}
+	for _, o in ipairs(C.OBJETS) do
+		if o.type == "sheriff" and estRGX(o.id) and Et.installe(o.id) then table.insert(res, o.id) end
+	end
+	return res
+end
+
+local function couleurRGX(id)
+	local dossier = ReplicatedStorage:FindFirstChild("ArenaModeles")
+	local m = dossier and dossier:FindFirstChild("Sheriff_" .. tostring(id))
+	local c = m and m:GetAttribute("AccentRGX")
+	return typeof(c) == "Color3" and c or RGX_COULEURS[id] or BLANC
+end
+
+-- l'id que montre une carte : la carte RGX montre le RGX équipé, sinon celui choisi, sinon un possédé, sinon le 1er
+local function idMontre(genre, id)
+	if genre ~= "sheriff" or id ~= rgxCle then return id end
+	local eq = equipe("sheriff")
+	if estRGX(eq) and Et.installe(eq) then return eq end
+	local sel = selection.sheriff
+	if estRGX(sel) and Et.installe(sel) then return sel end
+	local liste = listeRGX()
+	for _, x in ipairs(liste) do
+		if possede("sheriff", x) then return x end
+	end
+	return liste[1] or id
+end
+
+-- (LOBBY v4) la vitrine d'armes (Vitrine.lua) ; BACK rouvre l'inventaire sur cette arme. false = pas de vitrine
+local function vitrineDispo()
+	local V = ctx.modules.Vitrine
+	return V ~= nil and type(V.ouvrir) == "function"
+end
+
+local function ouvrirVitrine(genre, id)
+	if not vitrineDispo() then return false end
+	local ok, res = pcall(ctx.modules.Vitrine.ouvrir, id, { arme = genre, retour = "inventaire", retourArgs = { onglet = genre, id = id } })
+	return ok and res == true
+end
+
 ---------------------------------------------------------------------------
 -- D'OÙ VIENT UN OBJET (« HOW TO GET », seulement dans le détail de la carte choisie)
 ---------------------------------------------------------------------------
@@ -421,30 +476,74 @@ local function carteStandard(parent, id, surClic, couteau)
 	return carteSecours(parent, id, surClic)
 end
 
-local function creerCarte(genre, id, parent)
-	local c = { genre = genre, id = id, rarete = rareteDe(genre, id), etat = nil, sel = nil }
-	-- onglet KNIFE : le couteau assorti d'un skin de Sheriff (ou le Classic) a l'id du skin -> genre « Knife »
-	c.carte = carteStandard(parent, id, function() selectionner(genre, id) end, genre == "couteau")
-	c.cadre = c.carte.cadre
+-- marques à nous sur une carte (refaites si la carte se reconstruit : carte RGX qui change de couleur)
+local function ajouterMarques(c)
 	-- pastille EQUIPPED (haut droite : le haut gauche est pris par la pastille BUNDLE du HOLLYQUILL)
 	c.equipe = etiquette(c.cadre, "EQUIPPED", VERT, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 6), Visible = false, ZIndex = 30 })
+	c.points = nil
+	if c.genre ~= "sheriff" or c.id ~= rgxCle then return end
+	-- carte RGX : une pastille par couleur (pleine = possédée ; contour blanc = celle montrée)
+	local liste = listeRGX()
+	if #liste < 2 then return end
+	local f = S.cadre(c.cadre, { Name = "Variantes", Position = UDim2.fromOffset(9, 9), Size = UDim2.fromOffset(0, 14), AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 1, ZIndex = 30 })
+	local l = S.liste(f, 4, true)
+	l.VerticalAlignment = Enum.VerticalAlignment.Center
+	c.points = {}
+	for i, x in ipairs(liste) do
+		local pt = rond(S.cadre(f, { Name = x, LayoutOrder = i, Size = UDim2.fromOffset(12, 12), BackgroundColor3 = couleurRGX(x), ZIndex = 31 }))
+		local tr = S.contour(pt, 1.5, encre(), 0)
+		c.points[x] = { cadre = pt, trait = tr }
+	end
+end
+
+local function majPoints(c, montre)
+	if not c.points then return end
+	for x, pt in pairs(c.points) do
+		pt.cadre.BackgroundTransparency = equipable("sheriff", x) and 0 or 0.6
+		pt.trait.Color = (x == montre) and BLANC or encre()
+		pt.trait.Thickness = (x == montre) and 2 or 1.5
+	end
+end
+
+local function creerCarte(genre, id, parent)
+	local montre = idMontre(genre, id)
+	local c = { genre = genre, id = id, idAff = montre, rarete = rareteDe(genre, montre), etat = nil, sel = nil }
+	-- onglet KNIFE : le couteau assorti d'un skin de Sheriff (ou le Classic) a l'id du skin -> genre « Knife »
+	-- (LOBBY v4) clic = la VITRINE de cette arme (sans module Vitrine : on la choisit seulement, comme avant)
+	c.carte = carteStandard(parent, montre, function()
+		local idC = c.idAff or id
+		selection[genre] = idC
+		if not ouvrirVitrine(genre, idC) then selectionner(genre, idC) end
+	end, genre == "couteau")
+	c.cadre = c.carte.cadre
+	ajouterMarques(c)
 	return c
 end
 
 local function majCarte(c, idChoisi)
-	local id, genre = c.id, c.genre
+	local genre = c.genre
+	local id = idMontre(genre, c.id) -- (carte RGX : la couleur montrée)
 	c.cadre.Visible = Et.installe(id)
 	local estEquipe = equipe(genre) == id
 	local aMoi = possede(genre, id)
 	local peut = equipable(genre, id)
 	local etat = (not peut) and "verrouille" or false
-	local sel = idChoisi == id
-	-- maj de la carte : etat et selection ensemble (une clé absente = effacée), seulement quand l'un des deux change
-	if c.etat ~= etat or c.sel ~= sel then
+	local sel = idChoisi == id or (c.points ~= nil and estRGX(idChoisi))
+	if c.idAff ~= id then
+		-- carte RGX qui change de couleur : la carte se refait (et nos marques avec)
+		c.idAff, c.rarete = id, rareteDe(genre, id)
+		c.etat, c.sel = etat, sel
+		if c.carte.maj then c.carte.maj({ id = id, etat = etat, selection = sel }) end
+		if c.equipe then c.equipe:Destroy() end
+		ajouterMarques(c)
+	elseif c.etat ~= etat or c.sel ~= sel then
+		-- maj de la carte : etat et selection ensemble (une clé absente = effacée), seulement quand l'un des deux change
 		c.etat, c.sel = etat, sel
 		if c.carte.maj then c.carte.maj({ etat = etat, selection = sel }) end
 	end
 	c.equipe.Visible = estEquipe
+	majPoints(c, id)
 	-- ordre : équipée, possédées, débloquées (testeur), autres ; puis de la plus rare à la plus commune ; puis le catalogue
 	local o = C.OBJET[id]
 	local r = C.RARETE[c.rarete] or C.RARETES[1]
@@ -531,6 +630,14 @@ local function construireHeros(zone)
 	local aide = texte(h, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 10), Size = UDim2.fromOffset(150, 16), Text = "DRAG TO SPIN", TextSize = 12,
 		TextTransparency = 0.25, TextXAlignment = Enum.TextXAlignment.Right }, 1)
 	aide.ZIndex = 3
+	-- (LOBBY v4) la vitrine de l'arme choisie (animations, sons, finishers) : bouton PREVIEW, ou un simple tap sur l'arme
+	U.bApercu = bouton("Bleu", h, "PREVIEW", { Name = "Apercu", Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(S.tactile() and 150 or 136, hB),
+		TextSize = 19, ZIndex = 4 })
+	U.bApercu.Activated:Connect(function()
+		local genre = onglet
+		local id = selection[genre]
+		if id and genre ~= "caisses" then ouvrirVitrine(genre, id) end
+	end)
 	-- boutons (un seul visible à la fois, sauf le HOLLYQUILL : EQUIP + EQUIP BOTH)
 	local taille = S.tactile() and 20 or 22
 	U.bEquiper, U.sEquiper = boutonDans("Vert", U.rangee, "EQUIP", nil, taille)
@@ -587,6 +694,7 @@ local function construireHeros(zone)
 		if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
 			tourne.glisse = true
 			tourne.x = input.Position.X
+			tourne.chemin, tourne.t0 = 0, os.clock() -- (un tap court sans glisser = la vitrine)
 		end
 	end)
 	UserInputService.InputChanged:Connect(function(input)
@@ -596,12 +704,15 @@ local function construireHeros(zone)
 			local dx = input.Position.X - tourne.x
 			tourne.x = input.Position.X
 			tourne.angle = (tourne.angle - dx * 0.7) % 360
+			tourne.chemin = (tourne.chemin or 0) + math.abs(dx)
 		end
 	end)
 	UserInputService.InputEnded:Connect(function(input)
 		local t = input.UserInputType
 		if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
+			local tap = tourne.glisse and (tourne.chemin or 0) < 8 and os.clock() - (tourne.t0 or 0) < 0.35
 			tourne.glisse = false
+			if tap and P.ouvert() == "inventaire" and onglet ~= "caisses" and selection[onglet] then ouvrirVitrine(onglet, selection[onglet]) end
 		end
 	end)
 end
@@ -652,6 +763,7 @@ local function majHeros()
 	local estEquipe = equipe(genre) == id
 	local peut = equipable(genre, id)
 	local bundle = o ~= nil and o.bundle == true
+	U.bApercu.Visible = vitrineDispo()
 	U.nom.Text = string.upper(nomObjet(genre, id))
 	U.bundle.Visible = bundle
 	-- détail de la carte choisie : marque d'exemplaire (HOLLYQUILL possédé) ou HOW TO GET (pas à lui)
@@ -847,8 +959,18 @@ local function construire(contenu)
 		if synchro or not construit then return end
 		changerOnglet(GENRES[i], true)
 	end, { Position = UDim2.new(), Size = UDim2.new(1, -260, 0, hHaut) })
-	U.testeur = etiquette(contenu, "TESTER MODE: everything unlocked", Color3.fromRGB(255, 132, 0), { AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, 0, 0, hHaut / 2), Visible = false, ZIndex = 5 })
+	-- (LOBBY v4) en haut à droite : TESTER MODE (seulement en mode testeur) puis « OWNED 5 / 14 » de l'onglet
+	local coin = S.cadre(contenu, { Name = "CoinHaut", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0, hHaut / 2), Size = UDim2.fromOffset(0, 28),
+		AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, ZIndex = 5 })
+	local lc = S.liste(coin, 10, true, Enum.HorizontalAlignment.Right)
+	lc.VerticalAlignment = Enum.VerticalAlignment.Center
+	U.testeur = etiquette(coin, "TESTER MODE: everything unlocked", Color3.fromRGB(255, 132, 0), { LayoutOrder = 1, Visible = false, ZIndex = 5 })
+	U.compte = S.cadre(coin, { Name = "Compte", LayoutOrder = 2, Size = UDim2.fromOffset(0, 28), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, ZIndex = 5 })
+	local lcc = S.liste(U.compte, 6, true)
+	lcc.VerticalAlignment = Enum.VerticalAlignment.Center
+	texte(U.compte, { LayoutOrder = 1, Size = UDim2.fromOffset(0, 28), AutomaticSize = Enum.AutomaticSize.X, Text = "OWNED", TextSize = 16,
+		TextColor3 = Color3.fromRGB(176, 186, 210), ZIndex = 5 }, 1.2)
+	U.compteNb = texte(U.compte, { LayoutOrder = 2, Size = UDim2.fromOffset(0, 28), AutomaticSize = Enum.AutomaticSize.X, Text = "", TextSize = 20, ZIndex = 5 }, 1.5)
 	local y = hHaut + 12
 	local zone = S.cadre(contenu, { Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 1, -y), BackgroundTransparency = 1 })
 	construireHeros(zone)
@@ -876,10 +998,26 @@ majTout = function()
 		U.barre.badge(3, total > 0 and tostring(total) or nil)
 	end
 	U.testeur.Visible = Et.etat.tout == true
+	U.compte.Visible = onglet ~= "caisses"
 	if onglet == "caisses" then
 		majCaisses()
 		return
 	end
+	-- « OWNED x / y » : chaque skin compte (les 5 RGX aussi), seulement ceux qui sont installés
+	local total, aMoi = 0, 0
+	local liste = (onglet == "sheriff") and {} or IDS.couteau
+	if onglet == "sheriff" then
+		for _, o in ipairs(C.OBJETS) do
+			if o.type == "sheriff" then table.insert(liste, o.id) end
+		end
+	end
+	for _, x in ipairs(liste) do
+		if Et.installe(x) then
+			total += 1
+			if possede(onglet, x) then aMoi += 1 end
+		end
+	end
+	U.compteNb.Text = tostring(aMoi) .. " / " .. tostring(total)
 	-- la sélection doit être montrable (installée)
 	local sel = selection[onglet]
 	if not sel or not Et.installe(sel) then selection[onglet] = equipe(onglet) end
@@ -914,13 +1052,27 @@ changerOnglet = function(nom, depuisBarre)
 	majTout()
 end
 
+-- (LOBBY v4) « où l'avoir » d'un objet (texte, { texte, nom du panneau, args } ou nil) : la vitrine s'en sert aussi
+M.commentObtenir = commentObtenir
+
 function M.init(contexte)
 	ctx = contexte
 	C, S, Et, P = ctx.C, ctx.S, ctx.Et, ctx.P
 	-- ids montrables, dans l'ordre du catalogue (le Classic en premier pour les couteaux)
 	IDS.sheriff, IDS.couteau = {}, { C.COUTEAU_CLASSIC }
+	rgxCle = nil
 	for _, o in ipairs(C.OBJETS) do
-		if o.type == "sheriff" then table.insert(IDS.sheriff, o.id) end
+		if o.type == "sheriff" then
+			-- (LOBBY v4) les 5 RGX : une seule carte, à la place du 1er
+			if estRGX(o.id) then
+				if not rgxCle then
+					rgxCle = o.id
+					table.insert(IDS.sheriff, o.id)
+				end
+			else
+				table.insert(IDS.sheriff, o.id)
+			end
+		end
 		if o.type == "couteau" or (o.type == "sheriff" and o.couteau) then table.insert(IDS.couteau, o.id) end
 	end
 	P.enregistrer("inventaire", {

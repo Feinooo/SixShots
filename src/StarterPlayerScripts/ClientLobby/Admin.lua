@@ -1295,6 +1295,11 @@ local function creerBouton()
 	end
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(placer)
 	placer()
+	-- (2026-12-12, LOBBY v4) la vitrine d'armes (attribut local « VitrineOuverte ») montre une scène 3D plein écran : le
+	-- bouton passait par-dessus son titre -> caché tant qu'elle est ouverte (F2 marche toujours)
+	local function majVitrine() guiBouton.Enabled = joueur:GetAttribute("VitrineOuverte") ~= true end
+	joueur:GetAttributeChangedSignal("VitrineOuverte"):Connect(majVitrine)
+	majVitrine()
 end
 
 ---------------------------------------------------------------------------

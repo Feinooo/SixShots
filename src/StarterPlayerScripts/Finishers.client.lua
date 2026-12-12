@@ -1478,7 +1478,9 @@ end
 -- RÉCEPTION + BOUCLE
 ---------------------------------------------------------------------------
 -- (9e valeur, 2026-12-10 : l'arme du coup, "Sheriff" / "Knife" / "Baril" : le ragdoll pousse autrement après un baril)
-remote.OnClientEvent:Connect(function(nom, modele, impact, posTueur, tete, couleur, tueur, serie, arme)
+-- (LOBBY v4) le lancement est rangé dans lancerFinisher (mêmes lignes qu'avant) : le remote du serveur l'appelle comme
+-- avant, et la vitrine d'armes du lobby aussi (ci-dessous, ReplicatedStorage.ServiceVitrine), sur son mannequin
+local function lancerFinisher(nom, modele, impact, posTueur, tete, couleur, tueur, serie, arme)
 	if (nom ~= "Gaia" and nom ~= "RGX" and nom ~= "Eau" and nom ~= "Couteau" and nom ~= "Ragdoll" and nom ~= "Hollyquill"
 		and nom ~= "CouteauHollyquill" and nom ~= "Wyrmfire")
 		or typeof(modele) ~= "Instance" or not modele.Parent then return end
@@ -1501,6 +1503,44 @@ remote.OnClientEvent:Connect(function(nom, modele, impact, posTueur, tete, coule
 		warn("[SIX SHOTS] Finisher " .. nom .. " : " .. tostring(err))
 		task.delay(tCache, function() cacherCorps(modele) end)
 	end
+end
+remote.OnClientEvent:Connect(lancerFinisher)
+
+-- (LOBBY v4) VITRINE D'ARMES DU LOBBY : le MÊME lancement que le remote, sur le mannequin de la vitrine (un clone local),
+-- le tueur étant le joueur local. Rien ne change pour le match.
+task.spawn(function()
+	local m = ReplicatedStorage:FindFirstChild("ServiceVitrine")
+	local ok, service = pcall(function() return m and require(m) end)
+	if not ok or type(service) ~= "table" then return end
+	service.finishers = {
+		-- nom = "Gaia" | "RGX" | "Eau" | "Couteau" | "Ragdoll" | "Hollyquill" | "CouteauHollyquill" | "Wyrmfire"
+		lancer = function(nom, modele, impact, posTueur, tete, couleur, serie, arme)
+			local avant = #actifs
+			lancerFinisher(nom, modele, impact, posTueur, tete, couleur, joueur, serie, arme)
+			-- tueur immobile : le flux du RGX file vers posTueur (le perso du lobby est loin de la vitrine)
+			for i = avant + 1, #actifs do
+				if actifs[i].modele == modele then actifs[i].persoTueur = nil end
+			end
+		end,
+		-- arrête tout de suite les finishers joués sur ce corps (comme leur fin normale)
+		arreter = function(modele)
+			for i = #actifs, 1, -1 do
+				local f = actifs[i]
+				if f.modele == modele then
+					pcall(cacherCorps, f.modele)
+					pcall(function() f.dossier:Destroy() end)
+					table.remove(actifs, i)
+				end
+			end
+		end,
+		actif = function(modele)
+			for _, f in ipairs(actifs) do
+				if f.modele == modele then return true end
+			end
+			return false
+		end,
+		nombre = function() return #actifs end,
+	}
 end)
 
 RunService.RenderStepped:Connect(function(dt)

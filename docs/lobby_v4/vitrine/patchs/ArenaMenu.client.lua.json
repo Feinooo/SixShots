@@ -1,0 +1,6 @@
+[
+ {
+  "old_string": "\tif modeLobby() then\n\t\tif camera.CameraType == Enum.CameraType.Scriptable then\n",
+  "new_string": "\tif modeLobby() then\n\t\t-- (LOBBY v4) la vitrine d'armes du lobby (attribut local « VitrineOuverte ») tient la caméra : on la lui laisse\n\t\tif camera.CameraType == Enum.CameraType.Scriptable and joueur:GetAttribute(\"VitrineOuverte\") ~= true then\n"
+ }
+]

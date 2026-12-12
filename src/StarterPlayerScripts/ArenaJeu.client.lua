@@ -4198,7 +4198,7 @@ end
 local function construireVue(outil)
 	-- le couteau sort TOUT DE SUITE (comme la vidéo du user) : l'arme d'avant disparaît d'un coup, sans descendre
 	detruireVue(outil.Name ~= "Knife")
-	if not S.enArene then return end
+	if not S.enArene and not S.vitrine then return end -- (LOBBY v4) S.vitrine : vitrine d'armes du lobby (ReplicatedStorage.ServiceVitrine)
 	local modele = modeles:FindFirstChild(outil.Name .. "_" .. tostring(outil:GetAttribute("Skin"))) or outil
 	local handle = modele:FindFirstChild("Handle")
 	if not handle then return end
@@ -4901,7 +4901,7 @@ end
 local afficherToucheLocal -- défini plus bas (après nombreDegat)
 
 local function tirer()
-	if not S.outil or S.outil.Name ~= "Sheriff" or not enMatch() then return end
+	if not S.outil or S.outil.Name ~= "Sheriff" or not (enMatch() or S.vitrine) then return end -- (LOBBY v4 : + vitrine du lobby, sans réseau)
 	local t = os.clock()
 	if t - S.dernierTir < CFG.cadence or S.rechargeDebut then return end
 	if gesteBloque() then return end -- le gun n'est pas encore calé dans la main
@@ -4939,10 +4939,13 @@ local function tirer()
 	local dir = devier(camera.CFrame.LookVector, ecartActuel())
 	-- c'est NOTRE écran qui décide du touché (hitbox Arène des revolvers, testerTir) ; le serveur vérifie avec
 	-- les hitbox replacées à l'heure du tir. Retour (hitmarker, son, chiffre) tout de suite, sans attendre.
-	local touche = testerTir(origine, dir, CFG.portee)
+	-- (LOBBY v4) vitrine d'armes du lobby (S.vitrine) : le même tir à l'écran, sans test de touché ni serveur
+	local touche = (not S.vitrine) and testerTir(origine, dir, CFG.portee) or nil
 	-- (dernier argument : OÙ on voyait la partie touchée, pour la 2e chance du serveur si sa remontée dans le temps rate)
-	RE.Tir:FireServer(origine, dir, touche and touche.partie or nil, touche and touche.zone or nil, workspace:GetServerTimeNow(),
-		touche and touche.partie.Position or nil)
+	if not S.vitrine then
+		RE.Tir:FireServer(origine, dir, touche and touche.partie or nil, touche and touche.zone or nil, workspace:GetServerTimeNow(),
+			touche and touche.partie.Position or nil)
+	end
 	if touche and afficherToucheLocal then afficherToucheLocal(touche) end
 	local kick = S.vise and 0.03 or 0.045
 	S.pitch += kick
@@ -5183,7 +5186,7 @@ do
 end
 
 local function couteau()
-	if not S.outil or S.outil.Name ~= "Knife" or not enMatch() then return end
+	if not S.outil or S.outil.Name ~= "Knife" or not (enMatch() or S.vitrine) then return end -- (LOBBY v4 : + vitrine du lobby, sans réseau)
 	if gesteBloque() then return end -- le couteau est encore en l'air
 	couperPetitLancer()
 	local t = os.clock()
@@ -5202,9 +5205,11 @@ local function couteau()
 	S.coteCoup = -S.coteCoup
 	S.numCoup = (S.numCoup or 0) % 2 + 1 -- coups 1, 2, 1, 2... (COUPS_COUTEAU, déclarée plus bas dans le script)
 	-- le touché d'un adversaire se décide pendant que la lame de CE coup balaie l'écran (bloc « LE TOUCHÉ SUIT LA LAME »)
-	S.coupTest = { debut = t, num = S.numCoup }
+	-- (LOBBY v4) vitrine d'armes du lobby (S.vitrine) : le même coup à l'écran, sans test de touché ni serveur
+	S.coupTest = (not S.vitrine) and { debut = t, num = S.numCoup } or nil
 	S.coupSons = {} -- le son du coup part au bon moment du geste (voir le bloc COUP DE COUTEAU)
 	S.inspectDebut = nil
+	if S.vitrine then return end
 	local perso = joueur.Character
 	local hrp = perso and perso:FindFirstChild("HumanoidRootPart")
 	RE.Couteau:FireServer(camera.CFrame.LookVector, workspace:GetServerTimeNow(), hrp and hrp.Position or camera.CFrame.Position)
@@ -5825,23 +5830,28 @@ joueur:GetAttributeChangedSignal("Balles"):Connect(function()
 	S.balles = joueur:GetAttribute("Balles") or S.balles
 	majMunitions()
 end)
+-- (LOBBY v4) le début de la recharge est rangé dans S.debutRecharge (mêmes lignes qu'avant) : la vitrine d'armes du
+-- lobby le rejoue sans serveur ; en match, c'est toujours l'attribut « Recharge » du serveur qui l'appelle
+S.debutRecharge = function()
+	S.rechargeDebut = os.clock()
+	S.rechargeDepart = S.balles
+	-- la recharge annule la visée : il faudra recliquer pour viser une fois la recharge finie
+	S.viseMaintenu = false
+	S.viseMobile = false
+	S.ballesAffichees = S.balles
+	S.douillesEjectees = false
+	S.ejecterMaintenant = false
+	S.inspectDebut = nil
+	if not (S.vue and S.vue.estRGX) then
+		jouerSon("recharge")
+		task.delay(CFG.recharge * 0.75, function()
+			if S.rechargeDebut then jouerSon("recharge") end
+		end)
+	end
+end
 joueur:GetAttributeChangedSignal("Recharge"):Connect(function()
 	if joueur:GetAttribute("Recharge") then
-		S.rechargeDebut = os.clock()
-		S.rechargeDepart = S.balles
-		-- la recharge annule la visée : il faudra recliquer pour viser une fois la recharge finie
-		S.viseMaintenu = false
-		S.viseMobile = false
-		S.ballesAffichees = S.balles
-		S.douillesEjectees = false
-		S.ejecterMaintenant = false
-		S.inspectDebut = nil
-		if not (S.vue and S.vue.estRGX) then
-			jouerSon("recharge")
-			task.delay(CFG.recharge * 0.75, function()
-				if S.rechargeDebut then jouerSon("recharge") end
-			end)
-		end
+		S.debutRecharge()
 	else
 		S.rechargeDebut = nil
 		local avant = S.ballesAffichees
@@ -5866,6 +5876,8 @@ end)
 -- MODE ARÈNE / MENU + PERSONNAGE
 ---------------------------------------------------------------------------
 local function appliquerMode()
+	-- (LOBBY v4) la vitrine d'armes du lobby se ferme d'abord : la vue FPS, la caméra et l'état d'ArenaJeu reviennent
+	if S.vitrine and S.fermerVitrine then pcall(S.fermerVitrine) end
 	S.enArene = joueur:GetAttribute("EnArene") == true
 	UI.combat.Visible = S.enArene and not S.mort
 	UI.haut.Visible = S.enArene
@@ -6284,7 +6296,9 @@ afficherToucheLocal = function(touche)
 	nombreDegat(touche.point, tete and HITBOX.DEGATS_TETE or HITBOX.DEGATS_CORPS, tete)
 end
 
-RE.Touche.OnClientEvent:Connect(function(tete, tue, degats, point, arme)
+-- (LOBBY v4) la réaction à un touché est rangée dans S.reactionTouche (mêmes lignes qu'avant) : la vitrine d'armes du
+-- lobby la rejoue pour ses kills de démonstration ; en match, c'est toujours le remote du serveur qui l'appelle
+S.reactionTouche = function(tete, tue, degats, point, arme)
 	if arme == "Sheriff" then
 		-- déjà affiché au moment du tir (afficherToucheLocal)
 		if tue then
@@ -6316,6 +6330,9 @@ RE.Touche.OnClientEvent:Connect(function(tete, tue, degats, point, arme)
 		S.recul = math.max(S.recul, 1.5)
 	end
 	if point and degats then nombreDegat(point, degats, tete) end
+end
+RE.Touche.OnClientEvent:Connect(function(tete, tue, degats, point, arme)
+	S.reactionTouche(tete, tue, degats, point, arme)
 end)
 
 RE.Degat.OnClientEvent:Connect(function(position, degats)
@@ -6339,37 +6356,40 @@ RE.KillFeed.OnClientEvent:Connect(ajouterKillFeed)
 -- ReplicatedStorage.FinisherCouteau), la coupe HORIZONTALE (GESTES.coupFinisher) ; sa lame passe le milieu de l'écran
 -- à 0,50 s, quand le corps est coupé. Jamais si on a refrappé, changé d'arme ou qu'un geste bloque entre-temps : rien
 -- n'est bloqué, et un clic pendant la coupe la remplace aussitôt (fondu depuis la pose en cours).
+-- (LOBBY v4) la coupe est rangée dans S.coupeFinisher(modele, recu) (mêmes lignes qu'avant) : la vitrine d'armes du
+-- lobby la rejoue pour son finisher de démonstration ; en match, c'est toujours le remote « Finisher » qui l'appelle
+S.coupeFinisher = function(modele, recu)
+	if S.mort or not S.outil or S.outil.Name ~= "Knife" or not S.vue or S.vue.type ~= "Knife" then return end
+	if (S.dernierCouteau or 0) > recu or gesteBloque() then return end
+	local t = os.clock()
+	S.coupDepart = S.coupDebut and S.coupActuel or nil
+	S.coupStable = ((S.coupDepart and S.coupDepart.stable) or 0) > 0
+	S.coupDebut = t
+	S.coupGel = nil
+	S.inspectDebut = nil
+	if S.geste and (S.geste.def.annulable or S.geste.def.coupable) then S.geste.annuleA = S.geste.annuleA or t end
+	S.numCoup = 3 -- (COUPS_COUTEAU[3] = GESTES.coupFinisher)
+	S.coupSons = {}
+	-- HAUTEUR : le corps ne peut se séparer qu'à la taille (pièces R15) -> c'est la LAME qui vient à la taille, à
+	-- l'écran (mesuré en jeu : à 5 studs la taille du corps affaissé est à 80 % de la hauteur de l'écran, la main
+	-- de la coupe à 57 %). Le module du finisher a posé sur le corps le point de la coupe ; 1 unité de piste en
+	-- hauteur = 12,5 % de l'écran à ce moment-là (mesuré en jeu) et le milieu de la lame passe 3 % au-dessus de
+	-- la main. Limité pour garder la main dans l'écran.
+	S.coupDecalY = 0
+	local pc = typeof(modele) == "Instance" and modele:GetAttribute("CoupeCouteau")
+	if typeof(pc) == "Vector3" then
+		local cam = workspace.CurrentCamera
+		local p, devant = cam:WorldToViewportPoint(pc)
+		if devant then S.coupDecalY = math.clamp((0.565 - (p.Y / cam.ViewportSize.Y + 0.03)) / 0.125, -2.4, 0.6) end
+	end
+end
 task.spawn(function()
 	local r = dossierRemotes:WaitForChild("Finisher", 30)
 	if not r then return end
 	r.OnClientEvent:Connect(function(nom, modele, _, _, _, _, tueur)
 		if (nom ~= "Couteau" and nom ~= "CouteauHollyquill") or tueur ~= joueur then return end -- (2026-12-11 : + coupe givrée)
 		local recu = os.clock()
-		task.delay(0.30, function()
-			if S.mort or not S.outil or S.outil.Name ~= "Knife" or not S.vue or S.vue.type ~= "Knife" then return end
-			if (S.dernierCouteau or 0) > recu or gesteBloque() then return end
-			local t = os.clock()
-			S.coupDepart = S.coupDebut and S.coupActuel or nil
-			S.coupStable = ((S.coupDepart and S.coupDepart.stable) or 0) > 0
-			S.coupDebut = t
-			S.coupGel = nil
-			S.inspectDebut = nil
-			if S.geste and (S.geste.def.annulable or S.geste.def.coupable) then S.geste.annuleA = S.geste.annuleA or t end
-			S.numCoup = 3 -- (COUPS_COUTEAU[3] = GESTES.coupFinisher)
-			S.coupSons = {}
-			-- HAUTEUR : le corps ne peut se séparer qu'à la taille (pièces R15) -> c'est la LAME qui vient à la taille, à
-			-- l'écran (mesuré en jeu : à 5 studs la taille du corps affaissé est à 80 % de la hauteur de l'écran, la main
-			-- de la coupe à 57 %). Le module du finisher a posé sur le corps le point de la coupe ; 1 unité de piste en
-			-- hauteur = 12,5 % de l'écran à ce moment-là (mesuré en jeu) et le milieu de la lame passe 3 % au-dessus de
-			-- la main. Limité pour garder la main dans l'écran.
-			S.coupDecalY = 0
-			local pc = typeof(modele) == "Instance" and modele:GetAttribute("CoupeCouteau")
-			if typeof(pc) == "Vector3" then
-				local cam = workspace.CurrentCamera
-				local p, devant = cam:WorldToViewportPoint(pc)
-				if devant then S.coupDecalY = math.clamp((0.565 - (p.Y / cam.ViewportSize.Y + 0.03)) / 0.125, -2.4, 0.6) end
-			end
-		end)
+		task.delay(0.30, function() S.coupeFinisher(modele, recu) end)
 	end)
 end)
 
@@ -7712,7 +7732,7 @@ local function impulsion(r, lineaire, angulaire, masse)
 end
 
 RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, function(dt)
-	if not S.enArene then return end
+	if not S.enArene and not S.vitrine then return end -- (LOBBY v4 : + la vue FPS de la vitrine d'armes du lobby)
 	dt = math.min(dt, 0.1)
 	S.recul *= math.exp(-dt * 14)
 	S.bloom *= math.exp(-dt * 5)
@@ -7723,10 +7743,10 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 
 	local perso = joueur.Character
 	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
-	local hrp = perso and perso:FindFirstChild("HumanoidRootPart")
+	local hrp = (not S.vitrine) and perso and perso:FindFirstChild("HumanoidRootPart") or nil -- (LOBBY v4 : vitrine = sans perso)
 	local fige = ReplicatedStorage:GetAttribute("Etat") == "Fin"
 
-	if S.uiOuverte or S.mort then -- (mort : souris libre pour cliquer sur BACK TO LOBBY)
+	if S.uiOuverte or S.mort or S.vitrine then -- (mort : souris libre pour cliquer sur BACK TO LOBBY ; LOBBY v4 : vitrine)
 		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 		UserInputService.MouseIconEnabled = true
 	else
@@ -7827,7 +7847,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	-- tout de suite partait EN L'AIR et effaçait l'élan du slide-jump. Pendant 0,25 s après un saut = en l'air.
 	-- (Pas toute la chute : en retombant, le sol est vu juste avant de toucher et la glissade doit partir SANS attendre.)
 	local etatHum = hum and hum:GetState()
-	S.auSol = hum ~= nil and hum.FloorMaterial ~= Enum.Material.Air and etatHum ~= Enum.HumanoidStateType.Jumping
+	S.auSol = (S.vitrine ~= nil) or hum ~= nil and hum.FloorMaterial ~= Enum.Material.Air and etatHum ~= Enum.HumanoidStateType.Jumping -- (LOBBY v4 : vitrine)
 		and os.clock() - (S.sautDebut or 0) > 0.25
 	if S.auSol then S.dernierSol = os.clock() end -- (marge « au sol » : à pleine vitesse le sol « clignote » sur les bosses)
 	-- atterrissage : plus on est resté longtemps en l'air, plus les bras encaissent
@@ -7859,7 +7879,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 
 	-- rotation de la caméra
 	local delta = Vector2.zero
-	if not S.uiOuverte and not S.mort then
+	if not S.uiOuverte and not S.mort and not S.vitrine then
 		delta = UserInputService:GetMouseDelta() + S.toucheDelta
 		local facteur = 0.0022 * (REG.sensi or 1) * (S.vise and (REG.sensiVisee or 0.7) or 1)
 		S.yaw -= delta.X * facteur
@@ -8001,6 +8021,12 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		local coupKill = CFrame.Angles(0.03 * kick, 0, 0.022 * kick * S.killCote)
 		camera.CFrame = CFrame.new(pos) * CFrame.Angles(0, S.yaw, 0) * CFrame.Angles(S.pitch, 0, 0) * secousse * inclinaison * penche * coupKill
 			* ((S.geste and S.cameraGeste) or CFrame.new()) -- (2026-12-11) la caméra suit le geste (sortie du Sheriff)
+	elseif S.vitrine and S.vitrine.camCF then
+		-- (LOBBY v4) vitrine d'armes du lobby : la caméra fixe de sa scène + le recul, les secousses, le coup du kill et
+		-- le mouvement de geste du match (mêmes formules que ci-dessus)
+		camera.CFrame = S.vitrine.camCF * CFrame.Angles(0, S.yaw, 0) * CFrame.Angles(S.pitch, 0, 0)
+			* CFrame.Angles(math.sin(os.clock() * 60) * 0.004 * S.secousse, math.cos(os.clock() * 55) * 0.004 * S.secousse, 0)
+			* CFrame.Angles(0.03 * kick, 0, 0.022 * kick * S.killCote) * ((S.geste and S.cameraGeste) or CFrame.new())
 	elseif S.mort and UI.mort.Visible then
 		cameraSpectateur(dt)
 	end
@@ -8012,7 +8038,9 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	-- petit zoom « punch » sur un kill (appliqué par-dessus, sans fausser le lissage)
 	camera.FieldOfView = S.fovBase * (1 - 0.07 * kick)
 
-	for _, p in ipairs(S.partsPerso) do p.LocalTransparencyModifier = 1 end
+	if not S.vitrine then -- (LOBBY v4 : la vitrine ne cache pas le perso du lobby)
+		for _, p in ipairs(S.partsPerso) do p.LocalTransparencyModifier = 1 end
+	end
 
 	-- réticule
 	local vs = camera.ViewportSize
@@ -8752,6 +8780,21 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			end
 		end
 	end
+end)
+
+-- (LOBBY v4) VITRINE D'ARMES DU LOBBY « comme la collection de Valorant » (ClientLobby/Vitrine.lua) : elle APPELLE le
+-- code du match (vue FPS, GESTES, sons, effets) grâce à ce petit service partagé (ReplicatedStorage.ServiceVitrine).
+-- Tout est rangé dans une fonction : aucun local de plus au niveau du script (limite des 200 registres).
+task.spawn(function()
+	local m = ReplicatedStorage:FindFirstChild("ServiceVitrine")
+	local ok, service = pcall(function() return m and require(m) end)
+	if not ok or type(service) ~= "table" then return end
+	service.jeu = {
+		S = S, GESTES = GESTES, CFG = CFG, REG = REG, animsSkins = animsSkins, modeles = modeles,
+		jouerGeste = jouerGeste, construireVue = construireVue, detruireVue = detruireVue,
+		equiper = equiper, desequiper = desequiper, inspecter = inspecter, tirer = tirer, couteau = couteau,
+		jouerSon = jouerSon, jouerSonKill = jouerSonKill, gesteBloque = gesteBloque,
+	}
 end)
 
 print("[SIX SHOTS] Jeu prêt.")

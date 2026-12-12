@@ -5238,6 +5238,30 @@ creerMannequin = function(sol, protege)
 	table.insert(mannequins, fiche)
 end
 
+-- (2026-12-12, LOBBY v4) MANNEQUIN DE LA VITRINE D'ARMES du lobby (ClientLobby/Vitrine.lua) : un R15 aux couleurs des
+-- mannequins d'entraînement, rangé dans ReplicatedStorage.MannequinVitrine ; chaque client le COPIE (copie locale)
+-- pour y jouer les finishers de démonstration. Construit une fois, au démarrage, sans rien bloquer.
+task.spawn(function()
+	if ReplicatedStorage:FindFirstChild("MannequinVitrine") then return end
+	local desc = Instance.new("HumanoidDescription")
+	local peau = Color3.fromRGB(205, 205, 210)
+	desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = peau, peau, peau
+	desc.TorsoColor = Color3.fromRGB(215, 70, 60)
+	desc.LeftLegColor, desc.RightLegColor = Color3.fromRGB(60, 60, 70), Color3.fromRGB(60, 60, 70)
+	local ok, m = pcall(function() return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15) end)
+	if not ok or not m then
+		warn("[SIX SHOTS] Mannequin de la vitrine impossible à créer : " .. tostring(m))
+		return
+	end
+	local animate = m:FindFirstChild("Animate")
+	if animate then animate:Destroy() end
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("BasePart") then d.Anchored = true end
+	end
+	m.Name = "MannequinVitrine"
+	m.Parent = ReplicatedStorage
+end)
+
 R.AdminTest.OnServerEvent:Connect(function(joueur, action, regard)
 	-- (2026-12-11) MODE TESTEUR : le choix de la map est ouvert à tous (le reste reste admin)
 	if not estAdmin(joueur) and not (CONFIG.MODE_TESTEUR and action == "choisirCarte") then return end
