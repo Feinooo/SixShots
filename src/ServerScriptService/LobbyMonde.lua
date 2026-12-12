@@ -206,6 +206,37 @@ function M.init(contexte)
 			end
 		end)
 	end
+	-- (2026-12-12, LOBBY v4) PORTAIL PLAY FERMÉ tant qu'aucune partie n'est lancée (demande du user) : une barrière
+	-- invisible bouche l'ouverture et devient SOLIDE hors match (attente, vote, fin) ; pendant le match elle s'efface
+	-- et le passage fait rejoindre la partie (côté client : Zones -> Hud.entrerPortail). Pièce Portail_Jouer_Barriere
+	-- du lobby v4 ; secours (lobby v3) : construite sur le plan Portail_Jouer_Vortex, épaissie à 3 studs.
+	do
+		local barriere = marqueurs:FindFirstChild("Portail_Jouer_Barriere")
+		if not (barriere and barriere:IsA("BasePart")) then
+			barriere = nil
+			local v = marqueurs:FindFirstChild("Portail_Jouer_Vortex")
+			if v and v:IsA("BasePart") then
+				local s = v.Size
+				local mini = math.min(s.X, s.Y, s.Z)
+				barriere = Instance.new("Part")
+				barriere.Name = "Portail_Jouer_Barriere"
+				barriere.Size = Vector3.new(s.X == mini and 3 or s.X + 1, s.Y == mini and 3 or s.Y + 1, s.Z == mini and 3 or s.Z + 1)
+				barriere.CFrame = v.CFrame
+				barriere.Parent = marqueurs
+			end
+		end
+		if barriere then
+			barriere.Transparency = 1
+			barriere.Anchored = true
+			barriere.CanQuery, barriere.CanTouch = false, false
+			local function majBarriere()
+				local ouvert = ReplicatedStorage:GetAttribute("Etat") == "Match" or ReplicatedStorage:GetAttribute("ServeurClasse") == true
+				barriere.CanCollide = not ouvert
+			end
+			majBarriere()
+			ReplicatedStorage:GetAttributeChangedSignal("Etat"):Connect(majBarriere)
+		end
+	end
 	-- lumière proposée par le lobby (attributs du modèle, lus par le client hors match)
 	print("[LOBBY] Lobby installé (" .. #spawns .. " apparitions).")
 end

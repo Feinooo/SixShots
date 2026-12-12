@@ -313,22 +313,29 @@ function M.init(ctx)
 	-- (2026-12-12, LOBBY v3) le joueur passe le PORTAIL PLAY (appelé par Zones.lua) : match en cours = il entre tout
 	-- de suite ; vote / attente / écran de fin = il est inscrit à la prochaine (un message clair dit ce qui se passe)
 	local dernierPortail = 0
+	-- (2026-12-12, LOBBY v4) le portail est FERMÉ tant qu'aucune partie n'est lancée (demande du user) : y entrer ne
+	-- lance rien ; un petit message dit de cliquer sur PLAY (le bouton PLAY reste LE moyen de lancer une partie)
+	local dernierFerme = 0
+	function M.portailFerme()
+		if os.clock() - dernierFerme < 2.5 then return end
+		dernierFerme = os.clock()
+		S.son("Refus")
+		local etat = ReplicatedStorage:GetAttribute("Etat") or "Attente"
+		if joueur:GetAttribute("Pret") == true then
+			ctx.toast(etat == "Vote" and "Vote for the map! The portal opens when the match starts." or "You're in! The portal opens when the match starts.", true)
+		else
+			ctx.toast("The portal opens when a match starts. Press PLAY!", false)
+		end
+	end
+
 	function M.entrerPortail()
 		if ReplicatedStorage:GetAttribute("ServeurClasse") then return end
+		local etat = ReplicatedStorage:GetAttribute("Etat") or "Attente"
+		if etat ~= "Match" then M.portailFerme() return end
 		if os.clock() - dernierPortail < 1.5 then return end
 		dernierPortail = os.clock()
-		local etat = ReplicatedStorage:GetAttribute("Etat") or "Attente"
-		local dejaInscrit = joueur:GetAttribute("Pret") == true
 		M.jouer(true)
-		if etat == "Match" then
-			ctx.toast("Jumping into the match!", true)
-		elseif etat == "Vote" then
-			ctx.toast(dejaInscrit and "Vote for the map!" or "You're in! Vote for the map!", true)
-		elseif etat == "Fin" then
-			ctx.toast("You're in! The next match starts soon.", true)
-		else
-			ctx.toast(dejaInscrit and "Finding a match..." or "You're in! Finding a match...", true)
-		end
+		ctx.toast("Jumping into the match!", true)
 	end
 	U.jouer.Activated:Connect(function() M.jouer() end)
 

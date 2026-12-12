@@ -517,8 +517,10 @@ local function majPortails()
 		if v.gui then
 			local cible
 			if cle == "jouer" then
+				-- (2026-12-12, LOBBY v4) FERMÉ tant qu'aucune partie n'est lancée (attente, vote, fin) ; ouvert et vert
+				-- pendant le match (demande du user). Le serveur rend la barrière solide hors match (LobbyMonde).
 				local direct = ReplicatedStorage:GetAttribute("Etat") == "Match" and ReplicatedStorage:GetAttribute("ServeurClasse") ~= true
-				cible = direct and "direct" or "jouer"
+				cible = direct and "direct" or "ferme"
 			else
 				cible = classeOuverte() and "classe" or "ferme"
 			end
@@ -601,6 +603,18 @@ local function entrerPortail(v)
 	if maintenant - v.dernier < 1.5 then return end
 	if v.cle == "jouer" then
 		if ReplicatedStorage:GetAttribute("ServeurClasse") == true then return end
+		-- (2026-12-12, LOBBY v4) portail fermé (aucune partie lancée) : rien ne se lance, un petit message dit quoi faire
+		if ReplicatedStorage:GetAttribute("Etat") ~= "Match" then
+			v.dernier = maintenant
+			local hud = ctx.modules.Hud
+			if hud and type(hud.portailFerme) == "function" then
+				pcall(hud.portailFerme)
+			else
+				S.son("Refus")
+				P.toast("The portal opens when a match starts. Press PLAY!", false)
+			end
+			return
+		end
 		v.dernier = maintenant
 		S.son("Portail")
 		v.flashT = maintenant
@@ -708,13 +722,14 @@ local function majEcran()
 		local carte = tostring(ReplicatedStorage:GetAttribute("Carte") or "")
 		ligne = (carte ~= "") and ("Match live on " .. string.upper(carte)) or "STEP IN TO PLAY!"
 	elseif etat == "Vote" then
+		-- (2026-12-12, LOBBY v4) hors match le portail est FERMÉ : on dit de cliquer sur PLAY
 		theme, titre = "vote", "MAP VOTE"
-		ligne = pret and "Vote for the map!" or "STEP IN TO PLAY!"
+		ligne = pret and "Vote for the map!" or "PRESS PLAY TO JOIN!"
 	elseif etat == "Fin" then
 		titre = "NEXT MATCH SOON"
-		ligne = pret and "Next match starts soon..." or "STEP IN TO PLAY!"
+		ligne = pret and "Next match starts soon..." or "PRESS PLAY TO JOIN!"
 	else
-		ligne = pret and "Finding a match..." or "STEP IN TO PLAY!"
+		ligne = pret and "Finding a match..." or "PRESS PLAY TO START!"
 	end
 	local coul = THEMES[theme]
 	ecrire(e.titre, titre)
