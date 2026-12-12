@@ -1,54 +1,130 @@
 --[[
-	SIX SHOTS — LOBBY : OUVERTURE D'UNE CAISSE (ModuleScript, enfant du LocalScript ClientLobby) — 2026-12-11,
-	mission LOBBY. Contrat : docs/lobby/CONTRAT_UI.md (agent E2). Notes : docs/lobby/UI_E2.md.
+	SIX SHOTS — LOBBY : OUVERTURE D'UNE CAISSE (ModuleScript, enfant du LocalScript ClientLobby)
+	v1 2026-12-11 (mission LOBBY) ; v2 2026-12-12 (mission LOBBY v2 « façon Arène », lot UI-C : nouvelle DA, nouveaux
+	modèles de caisses, néons « _C », pièces Anim_*, HOLLYQUILL = Sheriff ET couteau).
+	Contrats : docs/lobby_v2/CONTRAT_UI_V2.md (§4 UI-C) + docs/lobby/CONTRAT_UI.md. Notes : docs/lobby_v2/UI_C.md.
 
 	LE grand moment du jeu, en plein écran par-dessus les menus (ce n'est pas un panneau) :
-	  1. la caisse (modèle 3D ReplicatedStorage.LobbyCaisses.<id> : Corps / Couvercle / Serrure / Neon_* / marqueurs,
-	     voir docs/lobby/CONTRAT_CAISSES_ICONES.md ; sinon son image S.img("caisse_<id>") ; sinon une caisse dessinée)
-	     tremble 3 fois, de plus en plus fort (son Caisse_Secousse) ;
+	  1. la caisse (modèle 3D ReplicatedStorage.LobbyCaisses.<id> — la X2 prend celui de « base » — : Corps /
+	     Couvercle / Serrure / Neon_* / Marqueur_* ; un néon (ou une pièce) dont le nom finit par « _C » suit le
+	     couvercle ; sinon son image S.img("caisse_<id>") ; sinon une caisse dessinée) tremble 3 fois, de plus en plus
+	     fort (son Caisse_Secousse). Les pièces Anim_* décrites par l'attribut JSON « Animations » du modèle tournent
+	     au bon moment (« secousses », « ouverture », « attente ») ;
 	  2. ses néons, d'abord blancs, montent l'échelle des raretés couleur par couleur (Roulette_Tic) et s'arrêtent
 	     sur la vraie couleur au dernier moment ;
 	  3. le couvercle saute (Caisse_Ouverture), la serrure s'envole, éclat de lumière de la couleur de la rareté ;
 	  4. l'objet jaillit en grand et tourne (aperçu 3D), sa rareté, son nom (Revele_<Rareté>), « NEW! » ou
 	     « DUPLICATE +220 COINS » (Doublon). Plus c'est rare, plus c'est grand : rayons, particules, tremblement.
-	     HOLLYQUILL : écran LIMITED (dégradé rouge / or / vert, neige, étincelles sur les carillons, et la marque
-	     « CHRISTMAS 2026  #37 / 100 » qui tombe sur la grosse cloche finale du son).
-	  On passe l'animation en touchant l'écran (ou Échap) après la 1re seconde. Boutons EQUIP, OPEN ANOTHER (+ ODDS
-	  quand c'est payant), CLOSE.
-	Sons calés sur les instants mesurés dans audio/lobby/SONS.md : Standard à Epic, l'objet apparaît sur la 1re note ;
-	Legendary : son lancé 0,23 s avant (le « TAAA ») ; Mythic : 0,61 s avant (l'explosion) ; Limited : 0,80 s avant
-	(l'accord), grosse cloche à 2,45 s.
+	     HOLLYQUILL (bundle) : écran LIMITED (dégradé rouge / or / vert, neige, étincelles sur les carillons), le
+	     SHERIFF ET le COUTEAU côte à côte (deux aperçus 3D), la marque « CHRISTMAS 2026  #37 / 100 » qui tombe sur la
+	     grosse cloche du son, et EQUIP BOTH.
+	  On passe l'animation en touchant l'écran (ou Échap) après la 1re seconde. Boutons EQUIP (EQUIP BOTH),
+	  OPEN ANOTHER (+ ODDS quand c'est payant), CLOSE.
+	Sons calés sur audio/lobby/SONS.md : Standard à Epic, l'objet apparaît sur la 1re note ; Legendary : son lancé
+	0,23 s avant ; Mythic : 0,61 s avant ; Limited : 0,80 s avant (l'accord), grosse cloche à 2,45 s.
 	+ le bandeau doré « maya2093 unboxed HOLLYQUILL #37 / 100! » pour tout le serveur (événement « annonce »).
 
 	API : M.jouer(res, opts) ; res = résultat de l'action Ouvrir { caisse, id, rarete, doublon, pieces, numero } ;
-	      opts = { mode = "pieces" | "gratuite" } (facultatif). Pendant un match (ou si une autre ouverture est à
-	      l'écran), l'ouverture attend son tour. M.enCours() -> vrai si une ouverture est à l'écran.
+	      opts = { mode = "pieces" | "gratuite", cotesVues = bool } (facultatif). Pendant un match (ou si une autre
+	      ouverture est à l'écran), l'ouverture attend son tour. M.enCours() -> vrai si une ouverture est à l'écran.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local HttpService = game:GetService("HttpService")
 
 local joueur = Players.LocalPlayer
 
 local M = {}
 
-local ctx, C, S, Et, P, T
+local ctx, C, S, Et, P
+
+---------------------------------------------------------------------------
+-- DA « Arène » : outils de Style v2 (UI-A) avec un secours propre si l'un manque encore
+---------------------------------------------------------------------------
+local POLICE = Enum.Font.FredokaOne
+local ENCRE = Color3.fromRGB(22, 24, 38)
+local FOND = Color3.fromRGB(26, 30, 44)
+local CARTE = Color3.fromRGB(40, 46, 66)
+local VERT = Color3.fromRGB(110, 210, 40)
+local BLEU = Color3.fromRGB(60, 140, 255)
+local GRIS = Color3.fromRGB(176, 184, 206)
+local PIECE = Color3.fromRGB(255, 200, 40)
+local BLANC = Color3.new(1, 1, 1)
+local COULEURS_BOUTON = { Vert = VERT, Bleu = BLEU, Or = Color3.fromRGB(255, 196, 40), Gris = Color3.fromRGB(74, 82, 108) }
+
+local function appliquer(o, props)
+	for k, v in pairs(props or {}) do o[k] = v end
+	return o
+end
+
+local function essayer(f, ...)
+	if type(f) ~= "function" then return nil end
+	local ok, r = pcall(f, ...)
+	if ok then return r end
+	warn("[LOBBY] Style : " .. tostring(r))
+	return nil
+end
+
+local function trait(t, ep, couleur)
+	local s = t:FindFirstChildOfClass("UIStroke")
+	if not s then s = S.contourTexte(t, ep or 1.5, couleur or ENCRE, 0) end
+	s.Thickness = ep or 1.5
+	s.Color = couleur or ENCRE
+	s.Transparency = 0
+	return s
+end
+
+local function txt(parent, props, ep)
+	local t = S.texte(parent, props)
+	t.Font = POLICE
+	trait(t, ep or 1.5)
+	return t
+end
+
+local function panneau(parent, props)
+	local f = essayer(S.panneauSombre, parent, props)
+	if not f then
+		f = S.cadre(parent, { BackgroundColor3 = FOND, BackgroundTransparency = 0.1 })
+		S.arrondi(f, 16)
+	end
+	return appliquer(f, props)
+end
+
+local function bouton(genre, parent, texte, props)
+	local b = essayer(S["bouton" .. genre], parent, texte, props)
+	if not b then
+		b = S.boutonAction(parent, texte, COULEURS_BOUTON[genre], props)
+		b.Font = POLICE
+		b.TextColor3 = genre == "Or" and ENCRE or BLANC
+	end
+	return b
+end
+
+local function griser(b, oui, texte)
+	if type(S.desactiver) == "function" then
+		local ok = pcall(S.desactiver, b, oui, texte)
+		if ok then return end
+	end
+	if texte then b.Text = texte end
+	b.AutoButtonColor = false
+	b.BackgroundTransparency = oui and 0.5 or 0
+	b.TextTransparency = oui and 0.4 or 0
+end
 
 ---------------------------------------------------------------------------
 -- RÉGLAGES DE LA MISE EN SCÈNE
 ---------------------------------------------------------------------------
 local Z_SCENE = 70          -- au-dessus des panneaux (30-33), sous la confirmation (80) et le toast (90)
 local Z_BANDEAU = 74        -- bandeau d'annonce d'un HOLLYQUILL
-local Y_ANNONCE_LOBBY = 194 -- sous le bloc PLAY / RANKED du Hud et sous le bandeau de file du classé
-local Y_ANNONCE_MATCH = 196 -- sous le classement du haut et le bandeau du HUD de combat
-local BLANC = Color3.new(1, 1, 1)
-local NOIR = Color3.new(0, 0, 0)
+local Y_ANNONCE_LOBBY = 140 -- lobby : sous les pilules du haut (pièces, palier) et sous le bandeau de file du classé
+local Y_ANNONCE_MATCH = 196 -- match : sous le classement du haut et le bandeau du HUD de combat
 local BLANC_NEON = Color3.fromRGB(236, 242, 255)
 local OR = Color3.fromRGB(255, 196, 70)
--- néons posés sur le couvercle (ils tournent avec lui) : « suit » des fiche.json de blender/lobby/caisses/<Id>/.
--- Un néon enfant du Couvercle, ou avec l'attribut Suit = "Couvercle", le suit aussi.
+-- néons posés sur le couvercle (v1) ; en v2, tout nom qui finit par « _C » suit le couvercle (comme un enfant du
+-- Couvercle, ou l'attribut Suit = "Couvercle")
 local SUIT_COUVERCLE = { Neon_Gemme = true, Neon_Bandes_C = true }
 local SON_REVELE = {
 	STANDARD = "Revele_Standard", UNCOMMON = "Revele_Uncommon", RARE = "Revele_Rare", EPIC = "Revele_Epic",
@@ -217,9 +293,9 @@ end
 ---------------------------------------------------------------------------
 -- LA CAISSE EN 3D (ReplicatedStorage.LobbyCaisses.<id>)
 ---------------------------------------------------------------------------
-local function modeleSource(id)
+local function modeleSource(c)
 	local dossier = ReplicatedStorage:FindFirstChild("LobbyCaisses")
-	return dossier and dossier:FindFirstChild(id or "") or nil
+	return dossier and dossier:FindFirstChild(c.base or c.id) or nil
 end
 
 local function sousNomme(d, racine, nom)
@@ -236,14 +312,78 @@ local function etendue(cf, taille, dir)
 	return math.abs(cf.RightVector:Dot(dir)) * taille.X + math.abs(cf.UpVector:Dot(dir)) * taille.Y + math.abs(cf.LookVector:Dot(dir)) * taille.Z
 end
 
--- copie la caisse et range ses pièces : corps (fixe), couvercle (tourne), serrure (s'envole), néons, marqueurs
+-- « Serrure » / « Couvercle » (quelle que soit la casse), sinon nil
+local function normaliserSuit(s)
+	if type(s) ~= "string" then return nil end
+	local b = string.lower(s)
+	if b == "serrure" then return "Serrure" end
+	if b == "couvercle" then return "Couvercle" end
+	return nil
+end
+
+-- ce que suit une pièce : attribut Suit, puis la Serrure (nom ou ancêtre), puis le couvercle (nom ou ancêtre
+-- Couvercle, néons posés dessus, suffixe « _C ») ; nil = le corps
+local function suitDe(d, m, nom)
+	local s = normaliserSuit(d:GetAttribute("Suit"))
+	if s then return s end
+	if nom == "Serrure" or sousNomme(d, m, "Serrure") then return "Serrure" end
+	if nom == "Couvercle" or sousNomme(d, m, "Couvercle") or SUIT_COUVERCLE[nom] == true or string.sub(nom, -2) == "_C" then
+		return "Couvercle"
+	end
+	return nil
+end
+
+-- attribut JSON « Animations » : [{ piece, pivot, axe (ou axe_roblox), type = "rotation", angle, moment,
+-- suit = "Serrure" | "Couvercle" (facultatif : la pièce suit aussi ce mouvement, pivot compris) }]
+local function lireAnimations(src)
+	local brut = src:GetAttribute("Animations")
+	if type(brut) ~= "string" or brut == "" then return {} end
+	local ok, t = pcall(function() return HttpService:JSONDecode(brut) end)
+	if not ok or type(t) ~= "table" then return {} end
+	if t.piece ~= nil then t = { t } end
+	local res = {}
+	for _, a in ipairs(t) do
+		if type(a) == "table" and type(a.piece) == "string" and (a.type == nil or a.type == "rotation") then
+			local axe = a.axe or a.axe_roblox
+			local v = Vector3.yAxis
+			if type(axe) == "table" and tonumber(axe[1]) and tonumber(axe[2]) and tonumber(axe[3]) then
+				local w = Vector3.new(tonumber(axe[1]), tonumber(axe[2]), tonumber(axe[3]))
+				if w.Magnitude > 0.001 then v = w.Unit end
+			end
+			table.insert(res, { piece = a.piece, pivot = a.pivot, axe = v, angle = tonumber(a.angle) or 360,
+				moment = tostring(a.moment or "attente"), vitesse = tonumber(a.vitesse), suit = normaliserSuit(a.suit) })
+		end
+	end
+	return res
+end
+
+-- nom de la pièce animée à laquelle appartient d (elle-même ou un ancêtre), ou nil
+local function pieceAnimee(d, racine, noms)
+	if noms[d.Name] then return d.Name end
+	local a = d.Parent
+	while a and a ~= racine do
+		if noms[a.Name] then return a.Name end
+		a = a.Parent
+	end
+	return nil
+end
+
+-- copie la caisse et range ses pièces : corps (fixe), couvercle (tourne), serrure (s'envole), néons, marqueurs,
+-- pièces animées
 local function copierCaisse(src)
 	local m = Instance.new("Model")
 	for _, ch in ipairs(src:GetChildren()) do
 		local ok, copie = pcall(function() return ch:Clone() end)
 		if ok and copie then copie.Parent = m end
 	end
-	local d3 = { modele = m, corps = {}, couvercle = {}, serrure = {}, neons = {}, marqueurs = {} }
+	local defs = lireAnimations(src)
+	local noms, suitDef = {}, {}
+	for _, a in ipairs(defs) do
+		noms[a.piece] = true
+		if a.suit then suitDef[a.piece] = a.suit end
+	end
+	local d3 = { modele = m, corps = {}, couvercle = {}, serrure = {}, neons = {}, marqueurs = {}, anims = {} }
+	local partsAnim = {}
 	for _, d in ipairs(m:GetDescendants()) do
 		if d:IsA("LuaSourceContainer") or d:IsA("ProximityPrompt") or d:IsA("Sound") or d:IsA("ParticleEmitter")
 			or d:IsA("JointInstance") or d:IsA("WeldConstraint") then
@@ -256,10 +396,17 @@ local function copierCaisse(src)
 				d.Transparency = 1
 				d3.marqueurs[nom] = d
 			elseif d.Transparency < 0.99 then
-				local e = { part = d, base = d.CFrame }
-				if nom == "Serrure" or sousNomme(d, m, "Serrure") then
+				local e = { part = d, base = d.CFrame, transp = d.Transparency }
+				local suit = suitDe(d, m, nom)
+				local anim = pieceAnimee(d, m, noms)
+				if anim then
+					-- le champ « suit » de la déf d'animation passe avant les règles de nom
+					e.suit = suitDef[anim] or suit
+					partsAnim[anim] = partsAnim[anim] or {}
+					table.insert(partsAnim[anim], e)
+				elseif suit == "Serrure" then
 					table.insert(d3.serrure, e)
-				elseif nom == "Couvercle" or sousNomme(d, m, "Couvercle") or SUIT_COUVERCLE[nom] or d:GetAttribute("Suit") == "Couvercle" then
+				elseif suit == "Couvercle" then
 					table.insert(d3.couvercle, e)
 				else
 					table.insert(d3.corps, e)
@@ -272,6 +419,43 @@ local function copierCaisse(src)
 			end
 		end
 	end
+	-- pièces animées : pivot (marqueur nommé, sinon leur centre), axe dans le repère du modèle
+	local rot = src:GetPivot().Rotation
+	for _, a in ipairs(defs) do
+		local parts = partsAnim[a.piece]
+		if parts and #parts > 0 then
+			local somme = Vector3.zero
+			for _, e in ipairs(parts) do somme += e.base.Position end
+			local pivot = somme / #parts
+			if type(a.pivot) == "string" then
+				local mk = m:FindFirstChild(a.pivot, true)
+				if mk and mk:IsA("BasePart") then
+					pivot = mk.Position
+				elseif mk and mk:IsA("Attachment") then
+					pivot = mk.WorldPosition
+				end
+			end
+			table.insert(d3.anims, { parts = parts, pivot = pivot, axe = rot:VectorToWorldSpace(a.axe), angle = a.angle,
+				moment = a.moment, vitesse = a.vitesse })
+		end
+	end
+	-- centre de la serrure (ses pièces, sinon les pièces animées qui la suivent) : son envol tourne autour
+	local somme, n = Vector3.zero, 0
+	for _, e in ipairs(d3.serrure) do
+		somme += e.base.Position
+		n += 1
+	end
+	if n == 0 then
+		for _, a in ipairs(d3.anims) do
+			for _, e in ipairs(a.parts) do
+				if e.suit == "Serrure" then
+					somme += e.base.Position
+					n += 1
+				end
+			end
+		end
+	end
+	d3.centreSerrure = n > 0 and somme / n or nil
 	return d3
 end
 
@@ -285,7 +469,7 @@ local function cadrerCaisse(d3, vp)
 		local v = centre - mk.Marqueur_Dessous.Position
 		if v.Magnitude > 0.05 then haut = v.Unit end
 	end
-	local avant = Vector3.zAxis -- (l'avant des caisses regarde +Z dans Roblox : fiche.json)
+	local avant = Vector3.zAxis -- (l'avant des caisses regarde +Z dans Roblox)
 	if mk.Marqueur_Avant then
 		local v = mk.Marqueur_Avant.Position - centre
 		v -= haut * v:Dot(haut)
@@ -323,8 +507,8 @@ local function cadrerCaisse(d3, vp)
 	vp.CurrentCamera = cam
 end
 
-local function preparerCaisse3D(vp, id)
-	local src = modeleSource(id)
+local function preparerCaisse3D(vp, c)
+	local src = modeleSource(c)
 	if not src then return nil end
 	local d3 = copierCaisse(src)
 	if #d3.corps + #d3.couvercle == 0 then
@@ -335,6 +519,21 @@ local function preparerCaisse3D(vp, id)
 	d3.modele.Parent = vp
 	d3.vp = vp
 	return d3
+end
+
+-- angle (degrés) d'une pièce animée à l'instant t
+local function angleAnim(sc, a, t)
+	if a.moment == "secousses" then
+		local k = math.clamp((t - 0.35) / 1.3, 0, 1)
+		return a.angle * (1 - (1 - k) ^ 2)
+	elseif a.moment == "ouverture" then
+		if not sc.tPop then return 0 end
+		local k = math.clamp((t - sc.tPop) / 0.55, 0, 1)
+		return a.angle * (1 - (1 - k) ^ 3)
+	end
+	-- « attente » : tourne doucement en boucle
+	local v = a.vitesse or (math.clamp(math.abs(a.angle) / 4, 15, 120) * (a.angle < 0 and -1 or 1))
+	return (t * v) % 360
 end
 
 -- w = roulis de la secousse (radians), saut = petit bond (0..1)
@@ -352,18 +551,34 @@ local function majCaisse3D(sc, t, w, saut)
 	local globC = glob * rotC
 	for _, e in ipairs(d3.corps) do e.part.CFrame = glob * e.base end
 	for _, e in ipairs(d3.couvercle) do e.part.CFrame = globC * e.base end
+	-- la serrure (et tout ce qui la suit) : avec le couvercle, puis elle s'envole au saut en tournant sur elle-même
+	-- et s'efface ; un seul mouvement pour toutes ses pièces
+	local globS, fondu = globC, nil
+	if sc.tPop then
+		local s = math.min(t - sc.tPop, 0.7)
+		local p0 = d3.centreSerrure or d3.centre
+		local dep = d3.haut * (d3.hauteur * (2.6 * s - 4 * s * s)) + d3.avant * (d3.hauteur * 1.5 * s)
+		local tour = CFrame.new(p0) * CFrame.fromAxisAngle(d3.lateral, s * 11) * CFrame.new(-p0)
+		globS = glob * CFrame.new(dep) * tour
+		fondu = math.clamp((s - 0.2) / 0.3, 0, 1)
+	end
 	for _, e in ipairs(d3.serrure) do
-		if sc.tPop then
-			local s = t - sc.tPop
-			if s < 0.7 then
-				local p0 = e.base.Position
-				local dep = d3.haut * (d3.hauteur * (2.6 * s - 4 * s * s)) + d3.avant * (d3.hauteur * 1.5 * s)
-				local tour = CFrame.new(p0) * CFrame.fromAxisAngle(d3.lateral, s * 11) * CFrame.new(-p0)
-				e.part.CFrame = glob * CFrame.new(dep) * tour * e.base
-				e.part.Transparency = math.clamp((s - 0.2) / 0.3, 0, 1)
+		e.part.CFrame = globS * e.base
+		if fondu then e.part.Transparency = e.transp + (1 - e.transp) * fondu end
+	end
+	-- pièces animées : leur rotation (pivot dans le repère d'origine) puis le mouvement de ce qu'elles suivent, qui
+	-- emporte aussi le pivot
+	for _, a in ipairs(d3.anims) do
+		local r = CFrame.new(a.pivot) * CFrame.fromAxisAngle(a.axe, math.rad(angleAnim(sc, a, t))) * CFrame.new(-a.pivot)
+		for _, e in ipairs(a.parts) do
+			local suivi = glob
+			if e.suit == "Couvercle" then
+				suivi = globC
+			elseif e.suit == "Serrure" then
+				suivi = globS
+				if fondu then e.part.Transparency = e.transp + (1 - e.transp) * fondu end
 			end
-		else
-			e.part.CFrame = globC * e.base
+			e.part.CFrame = suivi * r * e.base
 		end
 	end
 end
@@ -384,8 +599,8 @@ local function creerCaisse2D(sc, c)
 	d2.lueur = S.cadre(racine, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 460), Size = UDim2.fromOffset(330, 330),
 		BackgroundColor3 = BLANC_NEON, BackgroundTransparency = 0.82, ZIndex = 1 })
 	S.arrondi(d2.lueur, 330)
-	local couleur = c and c.couleur or T.accent
-	local img = c and S.img("caisse_" .. c.id)
+	local couleur = c and c.couleur or OR
+	local img = c and S.img("caisse_" .. (c.base or c.id))
 	if img then
 		d2.image = S.image(racine, { Image = img, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 450),
 			Size = UDim2.fromOffset(320, 320), ZIndex = 2 })
@@ -393,31 +608,31 @@ local function creerCaisse2D(sc, c)
 		d2.imageEch.Parent = d2.image
 		return
 	end
-	-- caisse dessinée : corps, planches, coins de métal, bande de néon, couvercle, serrure
+	-- caisse dessinée : corps, planches, coins, bande de néon, couvercle, serrure
 	local corps = S.cadre(racine, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, 560), Size = UDim2.fromOffset(290, 170),
-		BackgroundColor3 = couleur:Lerp(NOIR, 0.38), ZIndex = 2 })
-	S.arrondi(corps, 12)
-	S.contour(corps, 3, NOIR, 0)
+		BackgroundColor3 = couleur:Lerp(ENCRE, 0.35), ZIndex = 2 })
+	S.arrondi(corps, 14)
+	S.contour(corps, 3, ENCRE, 0)
 	for i = 1, 2 do
-		S.cadre(corps, { Position = UDim2.new(0, 0, i / 3, -2), Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = NOIR, BackgroundTransparency = 0.6, ZIndex = 3 })
+		S.cadre(corps, { Position = UDim2.new(0, 0, i / 3, -2), Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = ENCRE, BackgroundTransparency = 0.6, ZIndex = 3 })
 	end
 	for _, x in ipairs({ 0, 1 }) do
 		local coin = S.cadre(corps, { AnchorPoint = Vector2.new(x, 0), Position = UDim2.fromScale(x, 0), Size = UDim2.new(0, 24, 1, 0),
 			BackgroundColor3 = Color3.fromRGB(72, 78, 96), ZIndex = 4 })
-		S.arrondi(coin, 8)
+		S.arrondi(coin, 10)
 	end
 	d2.neon = S.cadre(corps, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 16), Size = UDim2.new(1, -64, 0, 12),
 		BackgroundColor3 = BLANC_NEON, ZIndex = 5 })
 	S.arrondi(d2.neon, 6)
 	d2.couvercle = S.cadre(racine, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, 396), Size = UDim2.fromOffset(312, 64),
 		BackgroundColor3 = couleur, ZIndex = 6 })
-	S.arrondi(d2.couvercle, 12)
-	S.contour(d2.couvercle, 3, NOIR, 0)
-	S.cadre(d2.couvercle, { Position = UDim2.new(0, 0, 1, -14), Size = UDim2.new(1, 0, 0, 14), BackgroundColor3 = NOIR, BackgroundTransparency = 0.62, ZIndex = 7 })
+	S.arrondi(d2.couvercle, 14)
+	S.contour(d2.couvercle, 3, ENCRE, 0)
+	S.cadre(d2.couvercle, { Position = UDim2.new(0, 0, 1, -14), Size = UDim2.new(1, 0, 0, 14), BackgroundColor3 = ENCRE, BackgroundTransparency = 0.62, ZIndex = 7 })
 	d2.serrure = S.cadre(racine, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 396), Size = UDim2.fromOffset(46, 52),
 		BackgroundColor3 = OR, ZIndex = 8 })
-	S.arrondi(d2.serrure, 9)
-	S.contour(d2.serrure, 3, NOIR, 0)
+	S.arrondi(d2.serrure, 10)
+	S.contour(d2.serrure, 3, ENCRE, 0)
 	local trou = S.cadre(d2.serrure, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.56), Size = UDim2.fromOffset(10, 20),
 		BackgroundColor3 = Color3.fromRGB(46, 32, 10), ZIndex = 9 })
 	S.arrondi(trou, 5)
@@ -466,8 +681,42 @@ local function majNeons(sc, couleur)
 end
 
 ---------------------------------------------------------------------------
--- L'OBJET (aperçu 3D qui tourne ; + son couteau assorti pour les skins de Sheriff qui en ont un)
+-- L'OBJET (aperçu 3D qui tourne) : bundle = Sheriff ET couteau côte à côte ; skin de Sheriff avec son couteau =
+-- petit aperçu du couteau dans le coin
 ---------------------------------------------------------------------------
+-- plaque de secours (modèle pas installé) : la couleur de la rareté + « SHERIFF » / « KNIFE »
+local function plaque(parent, rid, genre)
+	local p = S.cadre(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(240, 240) })
+	S.arrondi(p, 28)
+	S.contour(p, 4, ENCRE, 0)
+	S.peindreRarete(p, rid)
+	local dedans = S.cadre(p, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -28, 1, -28),
+		BackgroundColor3 = FOND, BackgroundTransparency = 0.15 })
+	S.arrondi(dedans, 20)
+	txt(dedans, { Size = UDim2.fromScale(1, 1), Text = genre == "Knife" and "KNIFE" or "SHERIFF", TextSize = 30 }, 2)
+	return p
+end
+
+-- un aperçu 3D dans un cadre (avec son étiquette « SHERIFF » / « KNIFE » dessous si demandé)
+local function vueArme(parent, genre, id, rid, opts, etiquette)
+	local vp = Instance.new("ViewportFrame")
+	vp.Size = etiquette and UDim2.new(1, 0, 1, -34) or UDim2.fromScale(1, 1)
+	vp.BackgroundTransparency = 1
+	vp.Parent = parent
+	local ap = S.apercuArme(vp, genre, id, opts)
+	if ap then
+		vp.Ambient = Color3.fromRGB(190, 190, 200)
+	else
+		vp:Destroy()
+		plaque(parent, rid, genre)
+	end
+	if etiquette then
+		txt(parent, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(1, 0, 0, 30),
+			Text = etiquette, TextSize = 24, TextColor3 = OR }, 2)
+	end
+	return ap
+end
+
 local function creerObjet(sc)
 	local o = sc.objet
 	local r = sc.rareteInfo
@@ -476,43 +725,45 @@ local function creerObjet(sc)
 	local ech = Instance.new("UIScale")
 	ech.Parent = cadreObj
 	sc.objetCadre, sc.objetEch = cadreObj, ech
-	local vp = Instance.new("ViewportFrame")
-	vp.Size = UDim2.fromScale(1, 1)
-	vp.BackgroundTransparency = 1
-	vp.Parent = cadreObj
-	local genre = (o and o.type == "couteau") and "Knife" or "Sheriff"
-	local ap = o and S.apercuArme(vp, genre, o.id, { recul = 1.02 }) or nil
-	if ap then
-		vp.Ambient = Color3.fromRGB(190, 190, 200)
-		sc.apercu = ap
-	else
-		-- secours (modèle pas encore installé) : une plaque de la couleur de la rareté
-		vp:Destroy()
-		local plaque = S.cadre(cadreObj, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(240, 240) })
-		S.arrondi(plaque, 28)
-		S.contour(plaque, 4, NOIR, 0)
-		S.peindreRarete(plaque, r.id)
-		local dedans = S.cadre(plaque, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -28, 1, -28),
-			BackgroundColor3 = T.fond, BackgroundTransparency = 0.15 })
-		S.arrondi(dedans, 20)
-		local t = S.texte(dedans, { Size = UDim2.fromScale(1, 1), Text = genre == "Knife" and "KNIFE" or "SHERIFF", Font = S.F.titre, TextSize = 30 })
-		S.contourTexte(t, 2, NOIR, 0)
+	-- BUNDLE (HOLLYQUILL) : le Sheriff ET son couteau, deux grands aperçus côte à côte
+	if o and o.bundle then
+		sc.bundle = true
+		cadreObj.Size = UDim2.fromScale(0.84, 0.44)
+		local gauche = S.cadre(cadreObj, { Size = UDim2.new(0.58, -10, 1, 0), BackgroundTransparency = 1 })
+		local droite = S.cadre(cadreObj, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.42, -10, 1, 0),
+			BackgroundTransparency = 1 })
+		txt(cadreObj, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.58, 0, 0.45, 0), Size = UDim2.fromOffset(40, 50),
+			Text = "+", TextSize = 46, TextColor3 = OR }, 3)
+		sc.apercu = vueArme(gauche, "Sheriff", o.id, r.id, { recul = 1.02 }, "SHERIFF")
+		sc.apercuK = vueArme(droite, "Knife", o.id, r.id, { recul = 1.05, angle = 25 }, "KNIFE")
+		return
 	end
-	-- couteau assorti (skins de Sheriff qui viennent avec leur couteau : bundle, Noël, passe)
+	local genre = (o and o.type == "couteau") and "Knife" or "Sheriff"
+	if o then
+		sc.apercu = vueArme(cadreObj, genre, o.id, r.id, { recul = 1.02 }, nil)
+	else
+		plaque(cadreObj, r.id, genre)
+	end
+	-- couteau assorti (skins de Sheriff qui viennent avec leur couteau)
 	if o and o.type == "sheriff" and o.couteau and S.modeleArme("Knife", o.id) then
-		local petit = S.cadre(cadreObj, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.fromScale(0.3, 0.36),
-			BackgroundColor3 = T.fond, BackgroundTransparency = 0.2, ZIndex = 2 })
-		S.arrondi(petit, 12)
-		S.contour(petit, 2, lumiere(r), 0.2)
+		local petit = panneau(cadreObj, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.fromScale(0.3, 0.36),
+			BackgroundColor3 = FOND, BackgroundTransparency = 0.2, ZIndex = 2 })
+		local cadreK = S.cadre(petit, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+		S.arrondi(cadreK, 16)
+		local trK = Instance.new("UIStroke")
+		trK.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		trK.Thickness = 2
+		trK.Color = lumiere(r)
+		trK.Transparency = 0.2
+		trK.Parent = cadreK
 		local vp2 = Instance.new("ViewportFrame")
 		vp2.Position = UDim2.fromOffset(4, 4)
 		vp2.Size = UDim2.new(1, -8, 1, -30)
 		vp2.BackgroundTransparency = 1
 		vp2.Parent = petit
 		sc.apercuK = S.apercuArme(vp2, "Knife", o.id, { angle = 15 })
-		local lbl = S.texte(petit, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.new(1, -8, 0, 22),
-			Text = "+ MATCHING KNIFE", Font = S.F.titre, TextSize = 14, TextColor3 = T.accent, TextScaled = true })
-		S.contourTexte(lbl, 1.5, NOIR, 0)
+		local lbl = txt(petit, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.new(1, -8, 0, 22),
+			Text = "+ MATCHING KNIFE", TextSize = 14, TextColor3 = OR, TextScaled = true })
 		local lim = Instance.new("UITextSizeConstraint")
 		lim.MaxTextSize = 14
 		lim.Parent = lbl
@@ -524,23 +775,21 @@ end
 ---------------------------------------------------------------------------
 local function etiquetteRarete(parent, rid, props)
 	local r = infoRarete(rid)
-	local f = S.cadre(parent, { Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X })
-	for k, v in pairs(props or {}) do f[k] = v end
-	S.arrondi(f, 8)
-	S.contour(f, 2.5, NOIR, 0)
+	local f = S.cadre(parent, { Size = UDim2.fromOffset(0, 36), AutomaticSize = Enum.AutomaticSize.X })
+	appliquer(f, props)
+	S.arrondi(f, 18)
 	S.peindreRarete(f, r.id)
-	S.marge(f, 0, 16, 0, 16)
-	local t = S.texte(f, { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = r.nom, Font = S.F.titre, TextSize = 20, TextColor3 = BLANC })
-	S.contourTexte(t, 2, NOIR, 0)
+	S.marge(f, 0, 18, 0, 18)
+	txt(f, { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = r.nom, TextSize = 21, TextColor3 = BLANC }, 2)
 	return f
 end
 
-local function pilule(parent, texte, fond, couleurTexte, ordre)
-	local f = S.cadre(parent, { Size = UDim2.fromOffset(0, 38), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = fond, LayoutOrder = ordre or 1 })
-	S.arrondi(f, 10)
-	S.contour(f, 2.5, NOIR, 0)
-	S.marge(f, 0, 16, 0, 16)
-	S.texte(f, { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = texte, Font = S.F.titre, TextSize = 22, TextColor3 = couleurTexte or T.noir })
+-- pilule « NEW! » / « DUPLICATE »
+local function pilule(parent, texte, fond, ordre)
+	local f = S.cadre(parent, { Size = UDim2.fromOffset(0, 40), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = fond, LayoutOrder = ordre or 1 })
+	S.arrondi(f, 20)
+	S.marge(f, 0, 18, 0, 18)
+	txt(f, { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = texte, TextSize = 22, TextColor3 = BLANC }, 2)
 	return f
 end
 
@@ -551,27 +800,23 @@ local function creerTextes(sc)
 	local textes = S.cadre(sc.fond, { Name = "Textes", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 4 })
 	sc.textes = textes
 	-- nom de la caisse en haut
-	local titre = S.texte(textes, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.075), Size = UDim2.new(1, -40, 0, 36),
-		Text = c and c.nom or "CRATE", Font = S.F.titre, TextSize = 30, TextColor3 = c and c.couleur:Lerp(BLANC, 0.3) or T.texte })
-	S.contourTexte(titre, 2.5, NOIR, 0)
+	local titre = txt(textes, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.075), Size = UDim2.new(1, -40, 0, 40),
+		Text = c and c.nom or "CRATE", TextSize = 34, TextColor3 = c and c.couleur:Lerp(BLANC, 0.35) or BLANC }, 2.5)
 	sc.titre = titre
 	-- ligne « SHERIFF [EPIC] »
-	local ligne = S.cadre(textes, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.645), Size = UDim2.fromOffset(0, 36),
+	local ligne = S.cadre(textes, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.645), Size = UDim2.fromOffset(0, 38),
 		AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Visible = false })
 	local l = S.liste(ligne, 10, true)
 	l.VerticalAlignment = Enum.VerticalAlignment.Center
-	local genre = (o and o.type == "couteau") and "KNIFE" or ((o and o.bundle) and "SHERIFF + KNIFE" or "SHERIFF")
-	local genreTxt = S.texte(ligne, { Size = UDim2.fromOffset(0, 36), AutomaticSize = Enum.AutomaticSize.X, Text = genre, Font = S.F.titre, TextSize = 18,
-		TextColor3 = T.gris, LayoutOrder = 1 })
-	S.contourTexte(genreTxt, 2, NOIR, 0.2)
+	local genre = (o and o.type == "couteau") and "KNIFE" or ((o and o.bundle) and "BUNDLE: SHERIFF + KNIFE" or "SHERIFF")
+	txt(ligne, { Size = UDim2.fromOffset(0, 38), AutomaticSize = Enum.AutomaticSize.X, Text = genre, TextSize = 20, TextColor3 = GRIS, LayoutOrder = 1 }, 2)
 	etiquetteRarete(ligne, r.id, { LayoutOrder = 2 })
 	sc.ligne = ligne
 	sc.ligneEch = Instance.new("UIScale")
 	sc.ligneEch.Parent = ligne
 	-- nom de l'objet (plus c'est rare, plus c'est grand)
-	local nom = S.texte(textes, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.718), Size = UDim2.new(1, -40, 0, 66),
-		Text = o and string.upper(o.nom) or tostring(sc.res.id), Font = S.F.titre, TextSize = 44 + r.rang * 3, Visible = false })
-	S.contourTexte(nom, 3, NOIR, 0)
+	local nom = txt(textes, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.718), Size = UDim2.new(1, -40, 0, 66),
+		Text = o and string.upper(o.nom) or tostring(sc.res.id), TextSize = 46 + r.rang * 3, Visible = false }, 3)
 	if r.degrade then
 		S.peindreRarete(nom, r.id, "TextColor3")
 	elseif r.rang >= 3 then
@@ -581,7 +826,7 @@ local function creerTextes(sc)
 	sc.nomEch = Instance.new("UIScale")
 	sc.nomEch.Parent = nom
 	-- « NEW! » ou « DUPLICATE +220 COINS »
-	local sous = S.cadre(textes, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.795), Size = UDim2.fromOffset(0, 40),
+	local sous = S.cadre(textes, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.795), Size = UDim2.fromOffset(0, 42),
 		AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Visible = false })
 	local ls = S.liste(sous, 8, true)
 	ls.VerticalAlignment = Enum.VerticalAlignment.Center
@@ -590,29 +835,30 @@ local function creerTextes(sc)
 	sc.sousEch.Parent = sous
 	-- LIMITED : la marque de l'exemplaire (« CHRISTMAS 2026  #37 / 100 »)
 	if r.degrade then
-		local marque = S.texte(textes, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.79), Size = UDim2.new(1, -40, 0, 42),
-			Text = "", Font = S.F.titre, TextSize = 34, TextColor3 = T.premium, Visible = false })
-		S.contourTexte(marque, 3, NOIR, 0)
+		local marque = txt(textes, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.79), Size = UDim2.new(1, -40, 0, 44),
+			Text = "", TextSize = 36, TextColor3 = OR, Visible = false }, 3)
 		local me = Instance.new("UIScale")
 		me.Parent = marque
-		local ms = S.texte(textes, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.838), Size = UDim2.new(1, -40, 0, 24),
-			Text = "Only " .. tostring(C.NOEL.LIMITE) .. " in the whole game!", Font = S.F.titre, TextSize = 18, Visible = false })
-		S.contourTexte(ms, 2, NOIR, 0)
+		local ms = txt(textes, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.84), Size = UDim2.new(1, -40, 0, 26),
+			Text = "Only " .. tostring(C.NOEL.LIMITE) .. " in the whole game!", TextSize = 20, Visible = false }, 2)
 		sc.marque, sc.marqueEch, sc.marqueSous = marque, me, ms
 	end
 	-- « TAP TO SKIP »
-	sc.indice = S.texte(textes, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.new(1, 0, 0, 22),
-		Text = S.tactile() and "TAP TO SKIP" or "CLICK TO SKIP", Font = S.F.titre, TextSize = 15, TextColor3 = T.gris, TextTransparency = 1 })
+	sc.indice = txt(textes, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.new(1, 0, 0, 24),
+		Text = S.tactile() and "TAP TO SKIP" or "CLICK TO SKIP", TextSize = 17, TextColor3 = GRIS, TextTransparency = 1 })
+	sc.indiceTrait = trait(sc.indice, 1.5)
+	sc.indiceTrait.Transparency = 1
 end
 
 ---------------------------------------------------------------------------
--- BOUTONS : EQUIP / OPEN ANOTHER (+ ODDS) / CLOSE
+-- BOUTONS : EQUIP (EQUIP BOTH) / OPEN ANOTHER (+ ODDS) / CLOSE
 ---------------------------------------------------------------------------
 -- peut-on rouvrir la même caisse ? "gratuite" (il en a une), "pieces" (assez de pièces), ou nil
 local function modeEncore(caisseId)
 	local c = C.CAISSE[caisseId or ""]
 	if not c then return nil end
 	if Et.caisses(c.id) > 0 then return "gratuite" end
+	if c.gagnable or tonumber(c.prix) == nil then return nil end
 	if Et.restreint() or Et.etat.p == nil then return nil end
 	if c.evenement == "noel" and not Et.noelActif() then return nil end
 	if Et.pieces() >= c.prix then return "pieces" end
@@ -624,24 +870,26 @@ local function estEquipe(sc)
 	if not o then return false end
 	if sc.equipeLocal then return true end
 	if o.type == "couteau" then return Et.etat.eqK == o.id end
+	if o.bundle then return Et.etat.eqS == o.id and Et.etat.eqK == o.id end
 	return Et.etat.eqS == o.id
 end
 
 local function majBoutons(sc)
 	if sc.fini or not sc.bEquip then return end
-	local equipe = estEquipe(sc)
-	sc.bEquip.Visible = sc.objet ~= nil
-	sc.bEquip.Text = equipe and "EQUIPPED" or "EQUIP"
-	sc.bEquip.BackgroundColor3 = equipe and T.carte2 or T.cyan
-	sc.bEquip.TextColor3 = equipe and T.gris or T.noir
+	local o = sc.objet
+	sc.bEquip.Visible = o ~= nil
+	if o then
+		local equipe = estEquipe(sc)
+		griser(sc.bEquip, equipe or sc.occupe == true, equipe and "EQUIPPED" or (o.bundle and "EQUIP BOTH" or "EQUIP"))
+	end
 	local c = sc.caisse
 	local mode = modeEncore(c and c.id)
 	sc.bEncore.Visible = mode ~= nil
 	sc.bCotes.Visible = mode == "pieces"
 	if mode == "gratuite" then
-		sc.bEncore.Text = "OPEN ANOTHER  -  FREE (" .. tostring(Et.caisses(c.id)) .. ")"
+		griser(sc.bEncore, false, "OPEN ANOTHER  -  FREE (" .. tostring(Et.caisses(c.id)) .. ")")
 	elseif mode == "pieces" then
-		sc.bEncore.Text = "OPEN ANOTHER  -  " .. C.formater(c.prix) .. " COINS"
+		griser(sc.bEncore, false, "OPEN ANOTHER  -  " .. C.formater(c.prix) .. " COINS")
 	end
 end
 
@@ -651,7 +899,8 @@ local function equiper(sc)
 	sc.occupe = true
 	local genre = o.type == "couteau" and "couteau" or "sheriff"
 	local ok, msg = Et.action("Equiper", genre, o.id)
-	if ok and o.bundle then Et.action("Equiper", "couteau", o.id) end
+	-- bundle : le couteau aussi (EQUIP BOTH)
+	if ok and o.bundle then ok, msg = Et.action("Equiper", "couteau", o.id) end
 	sc.occupe = false
 	if sc.fini then return end
 	if ok then
@@ -673,7 +922,7 @@ local function encore(sc)
 		return
 	end
 	-- règle Roblox : on n'achète pas sans avoir vu les chances. Ouverture lancée d'ailleurs que le panneau CRATES
-	-- (achat Robux, cadeau) : on y passe d'abord, chances en évidence, le bouton OPEN est juste au-dessus.
+	-- (achat Robux, cadeau) : on y passe d'abord, chances en évidence, le bouton OPEN est juste à côté.
 	local cotesVues = sc.opts.cotesVues == true
 	if mode == "pieces" and not cotesVues then
 		fermer(sc, true)
@@ -701,21 +950,16 @@ local function encore(sc)
 end
 
 local function creerBoutons(sc)
-	local h = S.tactile() and 56 or 52
+	local h = S.tactile() and 58 or 54
 	local barre = S.cadre(sc.fond, { Name = "Boutons", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.905),
-		Size = UDim2.new(1, -40, 0, h + 8), BackgroundTransparency = 1, ZIndex = 5, Visible = false })
-	local l = S.liste(barre, 12, true, Enum.HorizontalAlignment.Center)
+		Size = UDim2.new(1, -40, 0, h + 12), BackgroundTransparency = 1, ZIndex = 5, Visible = false })
+	local l = S.liste(barre, 14, true, Enum.HorizontalAlignment.Center)
 	l.VerticalAlignment = Enum.VerticalAlignment.Center
-	local function bouton(texte, couleur, ordre, couleurTexte)
-		local b = S.boutonAction(barre, texte, couleur, { Size = UDim2.fromOffset(0, h), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = ordre,
-			TextSize = 19, TextColor3 = couleurTexte or T.noir })
-		S.marge(b, 0, 20, 0, 20)
-		return b
-	end
-	sc.bEquip = bouton("EQUIP", T.cyan, 1)
-	sc.bEncore = bouton("OPEN ANOTHER", T.accent, 2)
-	sc.bCotes = bouton("ODDS", T.carte2, 3, T.texte)
-	sc.bFermer = bouton("CLOSE", T.carte2, 4, T.texte)
+	local bundle = sc.objet ~= nil and sc.objet.bundle == true
+	sc.bEquip = bouton("Vert", barre, bundle and "EQUIP BOTH" or "EQUIP", { Size = UDim2.fromOffset(bundle and 240 or 200, h), LayoutOrder = 1, TextSize = 24, ZIndex = 5 })
+	sc.bEncore = bouton("Bleu", barre, "OPEN ANOTHER", { Size = UDim2.fromOffset(350, h), LayoutOrder = 2, TextSize = 21, ZIndex = 5 })
+	sc.bCotes = bouton("Gris", barre, "ODDS", { Size = UDim2.fromOffset(120, h), LayoutOrder = 3, TextSize = 21, ZIndex = 5 })
+	sc.bFermer = bouton("Gris", barre, "CLOSE", { Size = UDim2.fromOffset(150, h), LayoutOrder = 4, TextSize = 22, ZIndex = 5 })
 	sc.boutons = barre
 	sc.bEquip.Activated:Connect(function() equiper(sc) end)
 	sc.bEncore.Activated:Connect(function() encore(sc) end)
@@ -749,9 +993,9 @@ local function afficherTextes(sc)
 	S.tween(sc.nomEch, 0.4, { Scale = 1 }, Enum.EasingStyle.Back)
 	if r.degrade then
 		sc.titre.Text = "LIMITED EDITION"
-		sc.titre.TextColor3 = T.premium
+		sc.titre.TextColor3 = OR
 	elseif not sc.res.doublon then
-		pilule(sc.sous, "NEW!", T.vert, T.noir, 1)
+		pilule(sc.sous, "NEW!", VERT, 1)
 		sc.sous.Visible = true
 		sc.sousEch.Scale = 0.3
 		S.tween(sc.sousEch, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
@@ -763,11 +1007,10 @@ local function doublonAnim(sc)
 	if sc.fini then return end
 	son("Doublon")
 	local n = math.floor(tonumber(sc.res.pieces) or 0)
-	pilule(sc.sous, "DUPLICATE", T.carte2, T.texte, 1)
-	S.icPiece(sc.sous, 28, { LayoutOrder = 2 })
-	local montant = S.texte(sc.sous, { Size = UDim2.fromOffset(0, 40), AutomaticSize = Enum.AutomaticSize.X, Text = "+0 COINS", Font = S.F.titre,
-		TextSize = 28, TextColor3 = T.piece, LayoutOrder = 3 })
-	S.contourTexte(montant, 2.5, NOIR, 0)
+	pilule(sc.sous, "DUPLICATE", CARTE, 1)
+	S.icPiece(sc.sous, 30, { LayoutOrder = 2 })
+	local montant = txt(sc.sous, { Size = UDim2.fromOffset(0, 42), AutomaticSize = Enum.AutomaticSize.X, Text = "+0 COINS", TextSize = 30,
+		TextColor3 = PIECE, LayoutOrder = 3 }, 2.5)
 	sc.sous.Visible = true
 	sc.sousEch.Scale = 0.3
 	S.tween(sc.sousEch, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
@@ -775,7 +1018,8 @@ local function doublonAnim(sc)
 		task.delay(i * 0.035, function()
 			if sc.fini then return end
 			local p = S.icPiece(sc.effets, 24, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, math.random(-70, 70), Y_CENTRE, math.random(-50, 50)) })
-			S.tween(p, 0.65, { Position = UDim2.new(0, 150, 0, 34) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			-- vers le compteur de pièces du HUD (haut centre)
+			S.tween(p, 0.65, { Position = UDim2.new(0.5, -40, 0, 30) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 			task.delay(0.67, function() p:Destroy() end)
 		end)
 	end
@@ -996,11 +1240,17 @@ local function etape(sc, dt)
 	for _, r in ipairs(sc.rayons) do r.cadre.Rotation = r.base + t * 9 end
 	if sc.degradeFond then sc.degradeFond.Rotation = (t * 30) % 360 end
 	-- l'objet tourne (vite à l'apparition, puis doucement)
-	if sc.revele and sc.apercu then
+	if sc.revele then
 		sc.vitesse += (38 - sc.vitesse) * math.min(1, dt * 2.4)
 		sc.angle = (sc.angle + sc.vitesse * dt) % 360
-		sc.apercu.placer(sc.angle)
-		if sc.apercuK then sc.apercuK.placer(20 - sc.angle * 0.6) end
+		if sc.apercu then sc.apercu.placer(sc.angle) end
+		if sc.apercuK then
+			if sc.bundle then
+				sc.apercuK.placer(sc.angle + 25)
+			else
+				sc.apercuK.placer(20 - sc.angle * 0.6)
+			end
+		end
 	end
 	if sc.etincelles and t - sc.tEtincelle > 0.07 then
 		sc.tEtincelle = t
@@ -1012,7 +1262,9 @@ local function etape(sc, dt)
 	end
 	if sc.indice then
 		local visible = (not sc.revele) and t >= 1
-		sc.indice.TextTransparency = visible and (0.35 + 0.3 * math.sin(t * 4)) or 1
+		local tr = visible and (0.35 + 0.3 * math.sin(t * 4)) or 1
+		sc.indice.TextTransparency = tr
+		if sc.indiceTrait then sc.indiceTrait.Transparency = tr end
 	end
 end
 
@@ -1032,7 +1284,7 @@ local function creerScene(res, opts)
 	fond.Text = ""
 	fond.AutoButtonColor = false
 	fond.BorderSizePixel = 0
-	fond.BackgroundColor3 = Color3.fromRGB(7, 9, 16)
+	fond.BackgroundColor3 = Color3.fromRGB(12, 14, 24)
 	fond.BackgroundTransparency = 0.04
 	fond.Size = UDim2.fromScale(1, 1)
 	fond.ZIndex = Z_SCENE
@@ -1073,7 +1325,7 @@ local function creerScene(res, opts)
 	vp.LightColor = BLANC
 	vp.LightDirection = Vector3.new(-0.35, -1, -0.55)
 	vp.Parent = sc.caisseCadre
-	sc.c3 = c and preparerCaisse3D(vp, c.id) or nil
+	sc.c3 = c and preparerCaisse3D(vp, c) or nil
 	if not sc.c3 then
 		vp:Destroy()
 		creerCaisse2D(sc, c)
@@ -1189,23 +1441,27 @@ local function bandeauAnnonce(t)
 	if bandeauActuel then bandeauActuel:Destroy() end
 	local y = ctx.dansLobby() and Y_ANNONCE_LOBBY or Y_ANNONCE_MATCH
 	local b = S.cadre(ctx.gui, { Name = "AnnonceLimited", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -90),
-		Size = UDim2.fromOffset(0, 52), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = T.fond, BackgroundTransparency = 0.04, ZIndex = Z_BANDEAU })
-	S.arrondi(b, 12)
-	local trait = S.contour(b, 3, BLANC, 0)
+		Size = UDim2.fromOffset(0, 54), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = FOND, BackgroundTransparency = 0.04, ZIndex = Z_BANDEAU })
+	S.arrondi(b, 18)
+	-- liseré rouge / or / vert
+	local tr = Instance.new("UIStroke")
+	tr.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	tr.Thickness = 3
+	tr.Color = BLANC
+	tr.Parent = b
 	local d = C.RARETE.LIMITED.degrade
 	local g = Instance.new("UIGradient")
 	g.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, d[1]), ColorSequenceKeypoint.new(0.5, d[2]), ColorSequenceKeypoint.new(1, d[3]) })
-	g.Parent = trait
+	g.Parent = tr
 	S.marge(b, 0, 22, 0, 22)
 	local l = S.liste(b, 12, true)
 	l.VerticalAlignment = Enum.VerticalAlignment.Center
 	for i = 1, 3, 2 do
-		local losange = S.cadre(b, { Size = UDim2.fromOffset(14, 14), Rotation = 45, LayoutOrder = i })
+		local losange = S.cadre(b, { Size = UDim2.fromOffset(14, 14), Rotation = 45, LayoutOrder = i, ZIndex = Z_BANDEAU })
 		S.peindreRarete(losange, "LIMITED")
 	end
-	local txt = S.texte(b, { Size = UDim2.fromOffset(0, 52), AutomaticSize = Enum.AutomaticSize.X, Text = texte, Font = S.F.titre, TextSize = 20,
-		TextColor3 = T.premium, LayoutOrder = 2 })
-	S.contourTexte(txt, 2, NOIR, 0)
+	txt(b, { Size = UDim2.fromOffset(0, 54), AutomaticSize = Enum.AutomaticSize.X, Text = texte, TextSize = 22, TextColor3 = OR,
+		LayoutOrder = 2, ZIndex = Z_BANDEAU }, 2)
 	bandeauActuel = b
 	S.tween(b, 0.4, { Position = UDim2.new(0.5, 0, 0, y) }, Enum.EasingStyle.Back)
 	son("Reclamer", 1.1, 0.4)
@@ -1225,7 +1481,8 @@ end
 function M.init(contexte)
 	ctx = contexte
 	C, S, Et, P = ctx.C, ctx.S, ctx.Et, ctx.P
-	T = S.THEME
+	POLICE = S.POLICE or POLICE
+	ENCRE = S.ENCRE or ENCRE
 	-- caisse achetée en Robux : le serveur l'a ouverte, on joue l'ouverture
 	Et.surEvt("ouverture", function(t)
 		if type(t.res) == "table" then M.jouer(t.res, nil) end
@@ -1234,7 +1491,7 @@ function M.init(contexte)
 		local ok, err = pcall(bandeauAnnonce, t)
 		if not ok then warn("[LOBBY] annonce : " .. tostring(err)) end
 	end)
-	-- pièces / caisses qui changent : le bouton OPEN ANOTHER suit
+	-- pièces / caisses / équipement qui changent : les boutons suivent
 	Et.surChange(function()
 		if scene and scene.boutonsVisibles then majBoutons(scene) end
 	end)

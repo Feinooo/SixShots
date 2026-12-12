@@ -1,13 +1,18 @@
 --[[
-	SIX SHOTS — LOBBY : BOUTIQUE (ModuleScript, enfant du LocalScript ClientLobby) — 2026-12-11, mission LOBBY (E1)
-	Panneau « boutique » (SHOP), onglets :
-	  - COINS : les 5 packs de pièces (« +20% MORE », « BEST VALUE ») ;
-	  - PASS : Premium Pass (aperçus des skins), PREMIUM + 10 TIERS, +1 TIER, +10 TIERS, lien vers le passe ;
+	SIX SHOTS — LOBBY : BOUTIQUE (ModuleScript, enfant du LocalScript ClientLobby)
+	v2 du 2026-12-12 (mission LOBBY v2, lot UI-B) : DA d'Arène, « juste milieu ». Contrats : docs/lobby/CONTRAT_UI.md,
+	docs/lobby_v2/CONTRAT_UI_V2.md. Compte rendu : docs/lobby_v2/UI_B.md.
+	Panneau « boutique » (SHOP) : peu d'onglets, de grosses cartes, un prix, un bouton.
+	  - COINS : les 5 packs de pièces (« +10% MORE », « BEST VALUE » calculés depuis C.PRODUITS) ;
+	  - PASS : la carte PREMIUM PASS (le WYRMFIRE du palier 50 en grand + les autres skins en petit), à côté
+	    PREMIUM + 10 TIERS, +1 TIER, +10 TIERS et OPEN BATTLE PASS ;
+	  - CRATES : les caisses en Robux, prix + bouton ODDS côte à côte ; la CHRISTMAS CRATE (très rare) en premier, plus
+	    large et dorée pendant Noël (VERY RARE, HOLLYQUILL LEFT x / 100) ;
 	  - OFFERS : STARTER PACK (une seule fois) et le game pass 2X COINS ;
-	  - CRATES : les caisses en Robux, avec un bouton ODDS à côté de chaque prix (panneau « caisses ») ;
-	  - SKIN SHOP (seulement si Et.restreint() : pays où les objets aléatoires payants sont interdits ; CRATES est alors
-	    caché) : achat direct en pièces des skins des caisses et de Noël (sauf le HOLLYQUILL), action AcheterDirect.
-	Prix Robux écrits « R$ 99 ». Un produit pas Et.produitVisible est caché (ou marqué OWNED s'il est déjà pris).
+	  - SKIN SHOP (seulement si Et.restreint() : pays où les objets aléatoires payants sont interdits ; il prend la place
+	    de CRATES) : achat direct en pièces des skins des caisses et de Noël (sauf le HOLLYQUILL), action AcheterDirect.
+	Prix Robux écrits « R$ 99 », tous lus dans C.PRODUITS (aucun chiffre en dur). Un produit pas Et.produitVisible est
+	caché (ou marqué OWNED s'il est déjà pris).
 	RÈGLE ROBLOX : tout produit « aleatoire » (caisses, paliers, Starter Pack...) passe par la FICHE D'ACHAT
 	(M.ficheAchat) : ce qu'on reçoit + les chances en % de chaque objet de chaque caisse (action Cotes) AVANT le bouton
 	BUY (qui reste grisé tant que les chances ne sont pas affichées).
@@ -17,7 +22,7 @@
 	Écoute Et.surEvt("achat") (écran THANK YOU, gardé pour le retour au lobby si on est en match) et la fin d'achat
 	du game pass 2X COINS. Arguments d'ouverture : ctx.ouvrir("boutique", { onglet = "pieces" | "passe" | "offres" |
 	"caisses" | "skins" }) ; les noms des onglets (« COINS », « PASS », « OFFERS », « CRATES », « SKIN SHOP ») marchent
-	aussi. Contrat : docs/lobby/CONTRAT_UI.md.
+	aussi.
 ]]
 
 local Players = game:GetService("Players")
@@ -31,20 +36,37 @@ local U = {}
 local construit = false
 local onglet = "pieces"
 local occupe = false
+local synchro = false
 local signatures = {}      -- [page] = état qui a servi à la construire (on ne la refait que s'il change)
 local cartesSkins = {}     -- [id] = carte du SKIN SHOP (créées une seule fois)
 local merciEnAttente = {}  -- achats reçus pendant un match (écran THANK YOU au retour dans le lobby)
 local PREMIUM = { skins = {}, couteaux = 0, pieces = 0 }
+local OBJ_ID = "Wyrmfire"  -- l'objectif du passe (C.PASSE.OBJECTIF.id)
+local OBJ_PALIER = 50      -- son palier (C.PASSE.OBJECTIF.palier)
 local NOIR = Color3.new(0, 0, 0)
 local BLANC = Color3.new(1, 1, 1)
+local OR = Color3.fromRGB(255, 196, 40)
+local BLEU = Color3.fromRGB(60, 140, 255)
+local VERT = Color3.fromRGB(110, 215, 45)
+local ROUGE = Color3.fromRGB(255, 70, 80)
+local GRIS = Color3.fromRGB(170, 180, 204)
+local CARTE = Color3.fromRGB(40, 46, 66)
+local PIECE = Color3.fromRGB(255, 200, 40)
 
-local ONGLETS = {
+-- onglets : CRATES (normal) ou SKIN SHOP (pays restreints) à la même place
+local ONGLETS_N = {
 	{ id = "pieces", texte = "COINS" },
 	{ id = "passe", texte = "PASS" },
-	{ id = "offres", texte = "OFFERS" },
 	{ id = "caisses", texte = "CRATES" },
-	{ id = "skins", texte = "SKIN SHOP" },
+	{ id = "offres", texte = "OFFERS" },
 }
+local ONGLETS_R = {
+	{ id = "pieces", texte = "COINS" },
+	{ id = "passe", texte = "PASS" },
+	{ id = "skins", texte = "SKIN SHOP" },
+	{ id = "offres", texte = "OFFERS" },
+}
+local PAGES = { "pieces", "passe", "caisses", "offres", "skins" }
 local ALIAS = {
 	pieces = "pieces", coins = "pieces", passe = "passe", pass = "passe", offres = "offres", offers = "offres",
 	caisses = "caisses", crates = "caisses", skins = "skins", ["skin shop"] = "skins", skinshop = "skins",
@@ -53,12 +75,14 @@ local ALIAS = {
 local changerOnglet, majPage, majSkins -- (déclarées plus bas)
 
 ---------------------------------------------------------------------------
--- OUTILS
+-- STYLE (Style.lua du lot UI-A : S.titre, S.panneauSombre, S.boutonVert... ; petit secours si une fonction manque)
 ---------------------------------------------------------------------------
-local function hBouton() return S.tactile() and 48 or 40 end
+local function encre() return S.ENCRE or Color3.fromRGB(22, 24, 38) end
+local function police() return S.POLICE or Enum.Font.FredokaOne end
+local function hBouton() return S.tactile() and 48 or 42 end
 
 local function tailleMax(t, max, min)
-	local c = Instance.new("UITextSizeConstraint")
+	local c = t:FindFirstChildOfClass("UITextSizeConstraint") or Instance.new("UITextSizeConstraint")
 	c.MaxTextSize = max
 	c.MinTextSize = min or 8
 	c.Parent = t
@@ -66,12 +90,163 @@ local function tailleMax(t, max, min)
 end
 
 local function rond(o)
-	local c = Instance.new("UICorner")
+	local c = o:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0.5, 0)
 	c.Parent = o
 	return o
 end
 
+local function texte(parent, props, ep)
+	local t = S.texte(parent, props)
+	t.Font = police()
+	if ep ~= 0 then S.contourTexte(t, ep or 1.5, encre(), 0) end
+	return t
+end
+
+local function titre(parent, txt, props)
+	if S.titre then return S.titre(parent, txt, props) end
+	local t = texte(parent, { Text = txt, TextSize = 28 }, 2)
+	for k, v in pairs(props or {}) do t[k] = v end
+	return t
+end
+
+local function panneau(parent, props)
+	if S.panneauSombre then return S.panneauSombre(parent, props) end
+	local f = S.cadre(parent, { BackgroundColor3 = Color3.fromRGB(26, 30, 44), BackgroundTransparency = 0.1 })
+	for k, v in pairs(props or {}) do f[k] = v end
+	S.arrondi(f, 16)
+	return f
+end
+
+local function bouton(sorte, parent, txt, props)
+	local f = S["bouton" .. sorte]
+	if f then return f(parent, txt, props) end
+	local coul = ({ Vert = VERT, Bleu = BLEU, Or = OR, Gris = Color3.fromRGB(70, 76, 96) })[sorte]
+	local b = S.boutonAction(parent, txt, coul, props)
+	b.Font = police()
+	return b
+end
+
+local function boutonDans(sorte, parent, txt, propsSupport, taille)
+	local sup = S.cadre(parent, { BackgroundTransparency = 1 })
+	for k, v in pairs(propsSupport or {}) do sup[k] = v end
+	local b = bouton(sorte, sup, txt, { Size = UDim2.fromScale(1, 1), TextSize = taille or 20 })
+	-- texte qui rétrécit s'il est trop long (prix, traductions), jamais plus grand que « taille »
+	b.TextScaled = true
+	tailleMax(b, taille or 20, 9)
+	S.marge(b, 0, 8, 0, 8)
+	return b, sup
+end
+
+local function desactiver(b, oui, txt)
+	if S.desactiver then
+		S.desactiver(b, oui, txt)
+		return
+	end
+	if txt then b.Text = txt end
+	b.AutoButtonColor = false
+	b.BackgroundTransparency = oui and 0.45 or 0
+	b.TextTransparency = oui and 0.35 or 0
+end
+
+local function badge(parent, txt, couleur, props)
+	if S.badge then return S.badge(parent, txt, couleur, props) end
+	local f = S.cadre(parent, { Size = UDim2.fromOffset(28, 28), BackgroundColor3 = couleur or ROUGE, ZIndex = 20 })
+	for k, v in pairs(props or {}) do f[k] = v end
+	rond(f)
+	S.contour(f, 2, encre(), 0)
+	texte(f, { Size = UDim2.fromScale(1, 1), Text = txt, TextSize = 14, ZIndex = f.ZIndex + 1 }, 1.2)
+	return f
+end
+
+local function etiquette(parent, txt, couleur, props)
+	local f = S.cadre(parent, { Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = couleur, ZIndex = 20 })
+	for k, v in pairs(props or {}) do f[k] = v end
+	rond(f)
+	S.contour(f, 1.5, encre(), 0)
+	S.marge(f, 0, 10, 0, 10)
+	local t = texte(f, { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = txt, TextSize = 14, ZIndex = f.ZIndex + 1 }, 1.2)
+	return f, t
+end
+
+-- cadre à bord dégradé (cartes mises en valeur) : renvoie le bord et le panneau sombre dedans
+local function carteBordee(parent, couleurs, props)
+	local bord = S.cadre(parent, { BackgroundColor3 = BLANC })
+	for k, v in pairs(props or {}) do bord[k] = v end
+	S.arrondi(bord, 18)
+	local pts = {}
+	for i, c in ipairs(couleurs) do
+		table.insert(pts, ColorSequenceKeypoint.new((i - 1) / math.max(1, #couleurs - 1), c))
+	end
+	local g = Instance.new("UIGradient")
+	g.Rotation = 90
+	g.Color = ColorSequence.new(pts)
+	g.Parent = bord
+	local dedans = panneau(bord, { Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6) })
+	dedans.BackgroundTransparency = 0
+	return bord, dedans
+end
+local DEG_OR = { Color3.fromRGB(255, 226, 110), OR, Color3.fromRGB(230, 120, 30) }
+local DEG_NOEL = { Color3.fromRGB(255, 70, 100), OR, Color3.fromRGB(46, 214, 120) }
+
+-- barre d'onglets (S.onglets ; secours : pilules simples) -> { cadre, choisir(i), badge(i, texte|nil) }
+local function barreOnglets(parent, liste, surChoix, props)
+	if S.onglets then return S.onglets(parent, liste, surChoix, props) end
+	local hB = hBouton()
+	local cadre = S.cadre(parent, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, hB) })
+	for k, v in pairs(props or {}) do cadre[k] = v end
+	local l = S.liste(cadre, 8, true)
+	l.VerticalAlignment = Enum.VerticalAlignment.Center
+	local boutons = {}
+	local api = { cadre = cadre }
+	function api.choisir(i)
+		for k, b in ipairs(boutons) do
+			b.BackgroundColor3 = (k == i) and VERT or CARTE
+		end
+	end
+	function api.badge() end
+	for i, nom in ipairs(liste) do
+		local b = S.bouton(cadre, { LayoutOrder = i, Size = UDim2.fromOffset(0, hB), AutomaticSize = Enum.AutomaticSize.X, Text = nom, TextSize = 18,
+			AutoButtonColor = false, BackgroundColor3 = CARTE })
+		b.Font = police()
+		S.marge(b, 0, 20, 0, 20)
+		rond(b)
+		b.Activated:Connect(function()
+			S.son("clic")
+			api.choisir(i)
+			surChoix(i, nom)
+		end)
+		boutons[i] = b
+	end
+	api.choisir(1)
+	return api
+end
+
+-- carte d'objet standard (S.carteObjet ; secours simple)
+local function carteObjet(parent, id, props)
+	if S.carteObjet then return S.carteObjet(parent, id, props) end
+	local o = C.OBJET[id]
+	local f = panneau(parent, { Size = props.Size or UDim2.fromScale(1, 1), Position = props.Position or UDim2.new() })
+	local vp = Instance.new("ViewportFrame")
+	vp.Position = UDim2.fromOffset(6, 6)
+	vp.Size = UDim2.new(1, -12, 1, -36)
+	vp.BackgroundTransparency = 1
+	vp.Parent = f
+	S.apercuArme(vp, (o and o.type == "couteau") and "Knife" or "Sheriff", id)
+	local n = texte(f, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -8), Size = UDim2.new(1, -12, 0, 22), Text = o and string.upper(o.nom) or tostring(id),
+		TextScaled = true })
+	tailleMax(n, 16, 8)
+	if o then
+		local barre = S.cadre(f, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.new(1, -20, 0, 4) })
+		S.arrondi(barre, 2)
+		S.peindreRarete(barre, o.rarete)
+	end
+	return { cadre = f, maj = function() end }
+end
+
+---------------------------------------------------------------------------
+-- OUTILS
+---------------------------------------------------------------------------
 local function robux(cle) return "R$ " .. tostring(Et.prixRobux(cle)) end
 
 local function aplatir(r, dest)
@@ -83,44 +258,16 @@ local function aplatir(r, dest)
 	end
 end
 
--- dégradé fixe (fond des grandes cartes)
-local function degrade(objet, couleurs, rotation)
-	local pts = {}
-	for i, c in ipairs(couleurs) do
-		table.insert(pts, ColorSequenceKeypoint.new((i - 1) / math.max(1, #couleurs - 1), c))
-	end
-	local g = Instance.new("UIGradient")
-	g.Color = ColorSequence.new(pts)
-	g.Rotation = rotation or 90
-	g.Parent = objet
-	return g
-end
-
--- ruban posé à cheval sur le haut d'une carte
-local function ruban(parent, texte, couleur, largeur)
-	local r = S.cadre(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(largeur or 0.86, 0, 0, 28),
-		BackgroundColor3 = couleur, ZIndex = 4 })
-	S.arrondi(r, 8)
-	S.contour(r, 2, NOIR, 0)
-	local t = S.texte(r, { Position = UDim2.fromOffset(6, 0), Size = UDim2.new(1, -12, 1, 0), Text = texte, Font = S.F.titre, TextScaled = true, TextColor3 = S.THEME.noir })
-	tailleMax(t, 15, 8)
-	return r, t
-end
-
--- tampon « OWNED » / « PREMIUM ACTIVE » à la place d'un bouton d'achat
-local function tampon(parent, texte, props)
-	local f = S.cadre(parent, { BackgroundColor3 = S.THEME.carte2 })
-	for k, v in pairs(props or {}) do f[k] = v end
-	S.arrondi(f, 10)
-	S.contour(f, 2.5, S.THEME.vert, 0)
-	local t = S.texte(f, { Size = UDim2.fromScale(1, 1), Text = texte, Font = S.F.titre, TextScaled = true, TextColor3 = S.THEME.vert })
-	tailleMax(t, 20, 9)
-	S.contourTexte(t, 1.5, NOIR, 0.2)
-	return f
+-- anneau (contour) posé sur une carte, sans toucher au style de la carte
+local function anneau(parent, couleur, ep)
+	local a = S.cadre(parent, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 25 })
+	S.arrondi(a, 16)
+	S.contour(a, ep or 3, couleur, 0)
+	return a
 end
 
 ---------------------------------------------------------------------------
--- DESSINS (secours quand une image n'est pas encore envoyée)
+-- DESSINS (images du lobby ; secours dessinés si une image n'est pas encore envoyée)
 ---------------------------------------------------------------------------
 local function carre(parent, s)
 	local f = S.cadre(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(s or 1, s or 1), BackgroundTransparency = 1 })
@@ -136,11 +283,9 @@ local function piece(parent, x, y, taille)
 	if id then
 		o = S.image(parent, { Image = id })
 	else
-		o = rond(S.cadre(parent, { BackgroundColor3 = S.THEME.piece }))
+		o = rond(S.cadre(parent, { BackgroundColor3 = PIECE }))
 		S.contour(o, 2, Color3.fromRGB(206, 104, 24), 0)
-		local centre = rond(S.cadre(o, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.62, 0.62), BackgroundColor3 = Color3.fromRGB(255, 232, 120) }))
-		S.contour(centre, 1.5, Color3.fromRGB(230, 150, 40), 0.1)
-		rond(S.cadre(o, { Position = UDim2.fromScale(0.2, 0.16), Size = UDim2.fromScale(0.2, 0.14), BackgroundColor3 = BLANC, BackgroundTransparency = 0.35 }))
+		rond(S.cadre(o, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.62, 0.62), BackgroundColor3 = Color3.fromRGB(255, 232, 120) }))
 	end
 	o.AnchorPoint = Vector2.new(0.5, 0.5)
 	o.Position = UDim2.fromScale(x, y)
@@ -157,7 +302,7 @@ local TAS = {
 }
 -- tas de pièces (niveau 1..5 : du petit tas à la montagne) ; images pieces_1..5 si elles sont envoyées
 local function tasPieces(parent, n, niveau)
-	niveau = niveau or (n < 200 and 1 or (n < 400 and 2 or (n < 700 and 3 or (n < 2000 and 4 or 5))))
+	niveau = niveau or (n < 200 and 1 or (n < 800 and 2 or (n < 2000 and 3 or (n < 6000 and 4 or 5))))
 	niveau = math.clamp(niveau, 1, 5)
 	local img = S.img("pieces_" .. niveau)
 	if img then return S.image(parent, { Image = img, Size = UDim2.fromScale(1, 1) }) end
@@ -166,40 +311,42 @@ local function tasPieces(parent, n, niveau)
 	return c
 end
 
+-- caisse : son image (celle de sa caisse « base » pour la X2) ou une caisse dessinée à sa couleur
 local function dessinCaisse(parent, id)
-	local img = S.img("caisse_" .. tostring(id))
-	if img then
-		return S.image(parent, { Image = img, Size = UDim2.fromScale(1, 1) })
-	end
 	local cai = C.CAISSE[id]
-	local coul = cai and cai.couleur or S.THEME.gris
-	local boite = S.cadre(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromScale(0.86, 0.8), BackgroundColor3 = coul:Lerp(NOIR, 0.4) })
-	local ratio = Instance.new("UIAspectRatioConstraint")
-	ratio.AspectRatio = 1.3
-	ratio.Parent = boite
-	S.arrondi(boite, 6)
-	S.contour(boite, 2, NOIR, 0)
-	local couv = S.cadre(boite, { Size = UDim2.fromScale(1, 0.36), BackgroundColor3 = coul, ZIndex = 1 })
-	S.arrondi(couv, 6)
-	S.contour(couv, 2, NOIR, 0)
-	S.arrondi(S.cadre(couv, { Position = UDim2.fromScale(0.06, 0.18), Size = UDim2.fromScale(0.88, 0.14), BackgroundColor3 = BLANC, BackgroundTransparency = 0.65 }), 2)
-	local sangle = (id == "Noel") and Color3.fromRGB(46, 214, 120) or coul:Lerp(NOIR, 0.62)
-	for _, x in ipairs({ 0.22, 0.78 }) do
-		S.cadre(boite, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(x, 0), Size = UDim2.fromScale(0.1, 1), BackgroundColor3 = sangle, ZIndex = 2 })
+	local base = (cai and cai.base) or id
+	local img = S.img("caisse_" .. tostring(base))
+	local o
+	if img then
+		o = S.image(parent, { Image = img, Size = UDim2.fromScale(1, 1) })
+	else
+		local caiB = C.CAISSE[base] or cai
+		local coul = caiB and caiB.couleur or GRIS
+		o = S.cadre(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromScale(0.86, 0.66), BackgroundColor3 = coul:Lerp(NOIR, 0.4) })
+		S.arrondi(o, 8)
+		S.contour(o, 2, encre(), 0)
+		local couv = S.cadre(o, { Size = UDim2.fromScale(1, 0.36), BackgroundColor3 = coul })
+		S.arrondi(couv, 8)
+		local sangle = (base == "Noel") and Color3.fromRGB(46, 214, 120) or coul:Lerp(NOIR, 0.62)
+		for _, x in ipairs({ 0.22, 0.78 }) do
+			S.cadre(o, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(x, 0), Size = UDim2.fromScale(0.1, 1), BackgroundColor3 = sangle, ZIndex = 2 })
+		end
 	end
-	local serrure = S.cadre(boite, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.36), Size = UDim2.fromScale(0.15, 0.26), BackgroundColor3 = S.THEME.accent, ZIndex = 3 })
-	S.arrondi(serrure, 3)
-	S.contour(serrure, 1.5, NOIR, 0)
-	return boite
+	if cai and cai.x2 then
+		badge(parent, "X2", OR, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), ZIndex = 8 })
+	end
+	return o
 end
 
-local function badgeTexte(parent, texte, couleur)
+-- badge rond avec un texte court (« XP », « +10 »)
+local function rondTexte(parent, txt, couleur)
 	local c = carre(parent, 0.8)
 	c.BackgroundTransparency = 0
 	c.BackgroundColor3 = couleur
-	S.arrondi(c, 10)
-	S.contour(c, 2.5, NOIR, 0)
-	S.texte(c, { Position = UDim2.fromScale(0.08, 0.22), Size = UDim2.fromScale(0.84, 0.56), Text = texte, Font = S.F.titre, TextScaled = true, TextColor3 = S.THEME.noir })
+	rond(c)
+	S.contour(c, 2.5, encre(), 0)
+	local t = titre(c, txt, { Position = UDim2.fromScale(0.12, 0.22), Size = UDim2.fromScale(0.76, 0.56), TextScaled = true })
+	tailleMax(t, 60, 8)
 	return c
 end
 
@@ -213,39 +360,45 @@ local function dessinX2(parent)
 		piece(c, 0.4, 0.5, 0.6)
 		piece(c, 0.6, 0.38, 0.6)
 	end
-	local t = S.texte(c, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.84), Size = UDim2.fromScale(0.8, 0.34), Text = "2X",
-		Font = S.F.titre, TextScaled = true, TextColor3 = S.THEME.accent, ZIndex = 3 })
-	S.contourTexte(t, 3, NOIR, 0)
+	local t = titre(c, "2X", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.84), Size = UDim2.fromScale(0.8, 0.34), TextScaled = true,
+		TextColor3 = OR, ZIndex = 3 })
+	tailleMax(t, 80, 10)
 	return c
+end
+
+-- aperçu 3D d'un objet (ou son nom en secours)
+local function apercuObjet(parent, id)
+	local o = C.OBJET[id]
+	local vp = Instance.new("ViewportFrame")
+	vp.Size = UDim2.fromScale(1, 1)
+	vp.BackgroundTransparency = 1
+	vp.Parent = parent
+	local e = S.apercuArme(vp, (o and o.type == "couteau") and "Knife" or "Sheriff", id)
+	if not e then
+		local t = titre(parent, o and string.upper(o.nom) or "?", { Size = UDim2.fromScale(1, 1), TextScaled = true, TextColor3 = S.couleurRarete(o and o.rarete) })
+		tailleMax(t, 20, 8)
+	end
+	return vp, e
 end
 
 -- icône d'une récompense ou d'une ligne reçue (parent a déjà sa taille)
 local function iconeRecompense(parent, r)
 	if type(r) ~= "table" then return end
 	if r.t == "objet" then
-		local o = C.OBJET[r.id]
-		local vp = Instance.new("ViewportFrame")
-		vp.Size = UDim2.fromScale(1, 1)
-		vp.BackgroundTransparency = 1
-		vp.Parent = parent
-		if not S.apercuArme(vp, (o and o.type == "couteau") and "Knife" or "Sheriff", r.id) then
-			local t = S.texte(parent, { Size = UDim2.fromScale(1, 1), Text = o and string.upper(o.nom) or "?", Font = S.F.titre, TextScaled = true,
-				TextWrapped = true, TextColor3 = S.couleurRarete(o and o.rarete) })
-			tailleMax(t, 18, 8)
-		end
+		apercuObjet(parent, r.id)
 	elseif r.t == "caisse" then
 		dessinCaisse(parent, r.id)
 	elseif r.t == "pieces" then
 		tasPieces(parent, tonumber(r.n) or 0)
 	elseif r.t == "xp" then
-		badgeTexte(parent, "XP", S.THEME.cyan)
+		rondTexte(parent, "XP", Color3.fromRGB(56, 204, 255))
 	elseif r.t == "premium" then
 		local img = S.img("passe_premium")
-		if img then S.image(parent, { Image = img, Size = UDim2.fromScale(1, 1) }) else badgeTexte(parent, "PREMIUM", S.THEME.premium) end
+		if img then S.image(parent, { Image = img, Size = UDim2.fromScale(1, 1) }) else rondTexte(parent, "PREMIUM", OR) end
 	elseif r.t == "paliers" then
 		local n = tonumber(r.n) or 1
 		local img = S.img(n >= 10 and "saut_10" or "saut_1")
-		if img then S.image(parent, { Image = img, Size = UDim2.fromScale(1, 1) }) else badgeTexte(parent, "+" .. n, S.THEME.cyan) end
+		if img then S.image(parent, { Image = img, Size = UDim2.fromScale(1, 1) }) else rondTexte(parent, "+" .. n, BLEU) end
 	elseif r.t == "x2" then
 		dessinX2(parent)
 	elseif r.t == "lot" then
@@ -284,25 +437,26 @@ local function resumer(lignes, apercu)
 					it.couleurSous = it.couleur
 				elseif l.doublon then
 					it.sous = "DUPLICATE: +" .. C.formater(tonumber(l.pieces) or 0) .. " COINS"
-					it.couleurSous = S.THEME.orange
+					it.couleurSous = Color3.fromRGB(255, 132, 0)
 				else
 					it.sous = "NEW!"
-					it.couleurSous = S.THEME.vert
+					it.couleurSous = VERT
 					it.nouveau = o.id
 					local num = o.limite and Et.exemplaire(o.limite)
 					if num then
 						it.sous = C.texteExemplaire(num)
-						it.couleurSous = S.THEME.accent
+						it.couleurSous = OR
 					end
 				end
 				table.insert(items, it)
 			elseif l.t == "premium" then
-				table.insert(autres, { r = l, texte = "PREMIUM PASS", sous = apercu and "All Premium rewards" or "UNLOCKED!", couleurSous = S.THEME.premium, couleur = S.THEME.premium })
+				table.insert(autres, { r = l, texte = "PREMIUM PASS", sous = apercu and "All Premium rewards" or "UNLOCKED!", couleurSous = OR, couleur = OR })
 			elseif l.t == "paliers" then
-				table.insert(autres, { r = l, texte = "+" .. (tonumber(l.n) or 0) .. " TIERS", sous = (apercu and "TO TIER " or "NOW TIER ") .. tostring(tonumber(l.niv) or Et.niveau()),
-					couleurSous = S.THEME.cyan, couleur = S.THEME.cyan })
+				local n = tonumber(l.n) or 0
+				table.insert(autres, { r = l, texte = (n == 1) and "+1 TIER" or ("+" .. n .. " TIERS"),
+					sous = (apercu and "TO TIER " or "NOW TIER ") .. tostring(tonumber(l.niv) or Et.niveau()), couleurSous = BLEU, couleur = BLEU })
 			elseif l.t == "x2" then
-				table.insert(autres, { r = l, texte = "2X COINS", sous = "FOREVER!", couleurSous = S.THEME.vert, couleur = S.THEME.accent })
+				table.insert(autres, { r = l, texte = "2X COINS", sous = "FOREVER!", couleurSous = VERT, couleur = OR })
 			end
 		end
 	end
@@ -314,38 +468,35 @@ local function resumer(lignes, apercu)
 		local cai = C.CAISSE[id]
 		local n = caisses[id]
 		table.insert(res, { r = { t = "caisse", id = id, n = n }, texte = (n > 1 and (n .. "x ") or "") .. cai.nom, caisse = id,
-			sous = apercu and "ODDS BELOW" or "READY TO OPEN", couleurSous = S.THEME.cyan, couleur = cai.couleur })
+			sous = apercu and "ODDS BELOW" or "READY TO OPEN", couleurSous = BLEU, couleur = cai.couleur })
 	end
 	if pieces > 0 then
-		table.insert(res, { r = { t = "pieces", n = pieces }, texte = C.formater(pieces) .. " COINS", couleur = S.THEME.piece })
+		table.insert(res, { r = { t = "pieces", n = pieces }, texte = C.formater(pieces) .. " COINS", couleur = PIECE })
 	end
 	if xp > 0 then
-		table.insert(res, { r = { t = "xp", n = xp }, texte = "+" .. C.formater(xp) .. " XP", couleur = S.THEME.cyan })
+		table.insert(res, { r = { t = "xp", n = xp }, texte = "+" .. C.formater(xp) .. " XP", couleur = Color3.fromRGB(56, 204, 255) })
 	end
 	return res
 end
 
 -- une carte de gain (la cellule de la grille donne sa taille)
-local function pastilleGain(parent, it, ordre, anime)
-	local f = S.cadre(parent, { LayoutOrder = ordre, BackgroundColor3 = S.THEME.carte })
-	S.arrondi(f, 12)
-	S.contour(f, 2.5, it.couleur or NOIR, it.couleur and 0.05 or 0.1)
-	local zone = S.cadre(f, { Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 0.56, -6), BackgroundColor3 = (it.couleur or S.THEME.carte2):Lerp(S.THEME.carte2, 0.7) })
-	S.arrondi(zone, 9)
-	iconeRecompense(S.cadre(zone, { Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8), BackgroundTransparency = 1 }), it.r)
+local function carteGain(parent, it, ordre, anime)
+	local f = panneau(parent, { LayoutOrder = ordre })
+	local zone = S.cadre(f, { Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0.58, -8), BackgroundTransparency = 1 })
+	iconeRecompense(zone, it.r)
 	if it.rarete then
-		local barre = S.cadre(zone, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.new(1, -12, 0, 3), ZIndex = 3 })
+		local barre = S.cadre(f, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.58, 2), Size = UDim2.new(1, -24, 0, 4) })
 		S.arrondi(barre, 2)
 		S.peindreRarete(barre, it.rarete)
 	end
-	local nom = S.texte(f, { Position = UDim2.new(0, 6, 0.56, 4), Size = UDim2.new(1, -12, 0.22, -4), Text = it.texte or "", Font = S.F.titre, TextScaled = true, TextWrapped = true })
-	tailleMax(nom, 16, 8)
-	S.contourTexte(nom, 1.5, NOIR, 0.1)
-	local sous = S.texte(f, { Position = UDim2.new(0, 6, 0.78, 0), Size = UDim2.new(1, -12, 0.22, -6), Text = it.sous or "", Font = S.F.titre, TextScaled = true,
-		TextWrapped = true, TextColor3 = it.couleurSous or S.THEME.gris })
-	tailleMax(sous, 13, 7)
+	if it.couleur then anneau(f, it.couleur, 2) end
+	local nom = texte(f, { Position = UDim2.new(0, 6, 0.58, 8), Size = UDim2.new(1, -12, 0.2, -6), Text = it.texte or "", TextScaled = true, TextWrapped = true })
+	tailleMax(nom, 17, 8)
+	local sous = texte(f, { Position = UDim2.new(0, 6, 0.78, 0), Size = UDim2.new(1, -12, 0.22, -8), Text = it.sous or "", TextScaled = true, TextWrapped = true,
+		TextColor3 = it.couleurSous or GRIS }, 1.2)
+	tailleMax(sous, 14, 7)
 	if anime then
-		local e = Instance.new("UIScale")
+		local e = f:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
 		e.Scale = 0
 		e.Parent = f
 		TweenService:Create(e, TweenInfo.new(0.38, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.18 + 0.07 * ordre), { Scale = 1 }):Play()
@@ -360,39 +511,37 @@ local function voile(z, transparence)
 	fond.AutoButtonColor = false
 	fond.BorderSizePixel = 0
 	fond.BackgroundColor3 = Color3.fromRGB(6, 8, 14)
-	fond.BackgroundTransparency = transparence or 0.3
+	fond.BackgroundTransparency = transparence or 0.35
 	fond.Size = UDim2.fromScale(1, 1)
 	fond.ZIndex = z
 	fond.Parent = ctx.gui
 	return fond
 end
 
--- boîte centrée (échelle, limitée en taille), avec liseré de couleur et petite animation d'entrée
-local function boite(parent, couleur, maxL, maxH)
-	local b = S.cadre(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.94, 0.9),
-		BackgroundColor3 = S.THEME.fond, Active = true, ZIndex = 2 })
+-- boîte centrée (échelle, limitée en taille), petite animation d'entrée
+local function boite(parent, maxL, maxH)
+	local b = panneau(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.8, 0.86), ZIndex = 2 })
+	b.Active = true
+	b.BackgroundTransparency = 0.02
 	local lim = Instance.new("UISizeConstraint")
 	lim.MaxSize = Vector2.new(maxL, maxH)
 	lim.Parent = b
-	S.arrondi(b, 16)
-	S.contour(b, 3, NOIR, 0)
-	S.arrondi(S.cadre(b, { Position = UDim2.fromOffset(18, 0), Size = UDim2.new(1, -36, 0, 4), BackgroundColor3 = couleur }), 2)
-	local e = Instance.new("UIScale")
-	e.Scale = 0.75
+	local e = b:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
+	e.Scale = 0.8
 	e.Parent = b
-	S.tween(e, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+	S.tween(e, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
 	return b
 end
 
 ---------------------------------------------------------------------------
 -- ÉCRAN DES GAINS (« THANK YOU! », récompenses du passe...)
 ---------------------------------------------------------------------------
-function M.ecranGains(titre, sousTitre, lignes)
+function M.ecranGains(titreEcran, sousTitre, lignes)
 	local items = resumer(type(lignes) == "table" and lignes or {}, false)
 	if #items == 0 then return end
 	local hB = hBouton()
 	if U.gains and U.gains.Parent then U.gains:Destroy() end
-	local fond = voile(86, 0.2)
+	local fond = voile(86, 0.25)
 	U.gains = fond
 	local function fermer()
 		if fond.Parent then fond:Destroy() end
@@ -402,7 +551,7 @@ function M.ecranGains(titre, sousTitre, lignes)
 	local rayons = {}
 	for k = 1, 6 do
 		local r = S.cadre(centre, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(90, 1500),
-			BackgroundColor3 = S.THEME.accent, BackgroundTransparency = 0.55, Rotation = k * 30 })
+			BackgroundColor3 = OR, BackgroundTransparency = 0.6, Rotation = k * 30 })
 		local g = Instance.new("UIGradient")
 		g.Rotation = 90
 		g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.25), NumberSequenceKeypoint.new(1, 1) })
@@ -417,25 +566,24 @@ function M.ecranGains(titre, sousTitre, lignes)
 			task.wait(1 / 30)
 		end
 	end)
-	local b = boite(fond, S.THEME.accent, 780, 560)
+	local b = boite(fond, 780, 560)
 	-- titre qui rebondit
-	local t = S.texte(b, { Position = UDim2.fromOffset(20, 16), Size = UDim2.new(1, -40, 0, 50), Text = titre or "YOU GOT", Font = S.F.titre, TextScaled = true, TextColor3 = S.THEME.accent })
+	local t = titre(b, titreEcran or "YOU GOT", { Position = UDim2.fromOffset(20, 16), Size = UDim2.new(1, -40, 0, 50), TextScaled = true, TextColor3 = OR, ZIndex = 3 })
 	tailleMax(t, 46, 16)
-	S.contourTexte(t, 3, NOIR, 0)
 	local te = Instance.new("UIScale")
 	te.Scale = 1.5
 	te.Parent = t
 	TweenService:Create(te, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.1), { Scale = 1 }):Play()
-	local st = S.texte(b, { Position = UDim2.fromOffset(20, 68), Size = UDim2.new(1, -40, 0, 22), Text = sousTitre or "", Font = S.F.gras, TextScaled = true, TextColor3 = S.THEME.gris })
+	local st = texte(b, { Position = UDim2.fromOffset(20, 68), Size = UDim2.new(1, -40, 0, 22), Text = sousTitre or "", TextScaled = true, TextColor3 = GRIS, ZIndex = 3 }, 1)
 	tailleMax(st, 17, 9)
 	-- les gains
-	local zone = S.defilante(b, { Position = UDim2.fromOffset(16, 98), Size = UDim2.new(1, -32, 1, -(98 + hB + 30)) })
+	local zone = S.defilante(b, { Position = UDim2.fromOffset(16, 98), Size = UDim2.new(1, -32, 1, -(98 + hB + 30)), ZIndex = 3 })
 	S.marge(zone, 8, 4, 8, 4)
-	local g = S.grille(zone, UDim2.fromOffset(156, 186), UDim2.fromOffset(12, 12))
+	local g = S.grille(zone, UDim2.fromOffset(156, 190), UDim2.fromOffset(12, 12))
 	g.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	for i, it in ipairs(items) do pastilleGain(zone, it, i, true) end
+	for i, it in ipairs(items) do carteGain(zone, it, i, true) end
 	-- boutons : une action utile (ouvrir la caisse / voir l'arme) + AWESOME!
-	local bas = S.cadre(b, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -32, 0, hB + 8), BackgroundTransparency = 1 })
+	local bas = S.cadre(b, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -32, 0, hB + 8), BackgroundTransparency = 1, ZIndex = 3 })
 	local l = S.liste(bas, 12, true, Enum.HorizontalAlignment.Center)
 	l.VerticalAlignment = Enum.VerticalAlignment.Center
 	local caisse, objet
@@ -444,19 +592,19 @@ function M.ecranGains(titre, sousTitre, lignes)
 		objet = objet or it.nouveau
 	end
 	if caisse then
-		local b2 = S.boutonAction(bas, "OPEN CRATE", S.THEME.texte, { LayoutOrder = 1, Size = UDim2.fromOffset(220, hB + 8), TextSize = 20 })
+		local b2 = boutonDans("Bleu", bas, "OPEN CRATE", { LayoutOrder = 1, Size = UDim2.fromOffset(220, hB + 8) }, 20)
 		b2.Activated:Connect(function()
 			fermer()
 			ctx.ouvrir("caisses", { caisse = caisse })
 		end)
 	elseif objet then
-		local b2 = S.boutonAction(bas, "SEE IT", S.THEME.texte, { LayoutOrder = 1, Size = UDim2.fromOffset(220, hB + 8), TextSize = 20 })
+		local b2 = boutonDans("Bleu", bas, "SEE IT", { LayoutOrder = 1, Size = UDim2.fromOffset(220, hB + 8) }, 20)
 		b2.Activated:Connect(function()
 			fermer()
 			ctx.ouvrir("inventaire", { id = objet })
 		end)
 	end
-	local ok = S.boutonAction(bas, "AWESOME!", S.THEME.accent, { LayoutOrder = 2, Size = UDim2.fromOffset(220, hB + 8), TextSize = 22 })
+	local ok = boutonDans("Vert", bas, "AWESOME!", { LayoutOrder = 2, Size = UDim2.fromOffset(220, hB + 8) }, 22)
 	ok.Activated:Connect(fermer)
 	fond.Activated:Connect(fermer)
 end
@@ -482,7 +630,7 @@ local function contenuProduit(p)
 			if prem then aplatir(C.PASSE.PREMIUM[k], lignes) end
 		end
 		local reste = n - (fin - niv)
-		if reste > 0 then table.insert(lignes, { t = "pieces", n = reste * 400 }) end
+		if reste > 0 then table.insert(lignes, { t = "pieces", n = reste * (tonumber(C.ECO.PIECES_PALIER_EN_TROP) or 0) }) end
 		sous = "Tier " .. niv .. " -> " .. fin .. ". Then claim these rewards in the Battle Pass."
 		if p.type == "premiumPlus" then sous = sous .. " Premium rewards of your old tiers too!" end
 	elseif p.type == "caisse" then
@@ -495,32 +643,30 @@ local function contenuProduit(p)
 	return lignes, sous
 end
 
--- grille des chances d'une caisse (action Cotes : { { id, rarete, pct, possede }, ... })
+-- liste compacte des chances d'une caisse (action Cotes : { { id, rarete, pct, possede }, ... })
 local function afficherCotes(parent, liste)
 	local g = S.grille(parent, UDim2.new(1 / 3, -8, 0, 32), UDim2.fromOffset(8, 6))
 	g.SortOrder = Enum.SortOrder.LayoutOrder
 	for i, e in ipairs(liste) do
 		if type(e) == "table" then
 			local o = C.OBJET[e.id]
-			local f = S.cadre(parent, { LayoutOrder = i, BackgroundColor3 = S.THEME.carte2 })
-			S.arrondi(f, 6)
+			local f = S.cadre(parent, { LayoutOrder = i, BackgroundColor3 = CARTE })
+			S.arrondi(f, 8)
 			local barre = S.cadre(f, { Size = UDim2.new(0, 6, 1, 0) })
 			S.arrondi(barre, 3)
 			S.peindreRarete(barre, e.rarete)
-			local nom = S.texte(f, { Position = UDim2.fromOffset(13, 0), Size = UDim2.new(1, -84, 1, 0), Text = (o and string.upper(o.nom) or tostring(e.id)) .. (e.possede and "  (OWNED)" or ""),
-				Font = S.F.gras, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = e.possede and S.THEME.gris or S.THEME.texte })
-			tailleMax(nom, 13, 7)
-			local pct = S.texte(f, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 0), Size = UDim2.new(0, 66, 1, 0), Text = C.formaterPct(tonumber(e.pct) or 0),
-				Font = S.F.titre, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = S.couleurRarete(e.rarete):Lerp(BLANC, 0.35) })
-			S.contourTexte(pct, 1, NOIR, 0.3)
+			local nom = texte(f, { Position = UDim2.fromOffset(13, 0), Size = UDim2.new(1, -84, 1, 0), Text = (o and string.upper(o.nom) or tostring(e.id)) .. (e.possede and "  (OWNED)" or ""),
+				TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = e.possede and GRIS or BLANC }, 1)
+			tailleMax(nom, 14, 7)
+			local pct = texte(f, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 0), Size = UDim2.new(0, 66, 1, 0), Text = C.formaterPct(tonumber(e.pct) or 0),
+				TextSize = 15, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = S.couleurRarete(e.rarete):Lerp(BLANC, 0.35) }, 1.2)
+			pct.TextScaled = false
 		end
 	end
 end
 
-local function titreSection(parent, texte, ordre)
-	local t = S.texte(parent, { LayoutOrder = ordre, Size = UDim2.new(1, 0, 0, 26), Text = texte, Font = S.F.titre, TextSize = 18, TextColor3 = S.THEME.accent,
-		TextXAlignment = Enum.TextXAlignment.Left })
-	S.contourTexte(t, 1.5, NOIR, 0.1)
+local function titreSection(parent, txt, ordre)
+	local t = texte(parent, { LayoutOrder = ordre, Size = UDim2.new(1, 0, 0, 26), Text = txt, TextSize = 19, TextColor3 = OR, TextXAlignment = Enum.TextXAlignment.Left }, 1.5)
 	return t
 end
 
@@ -538,23 +684,21 @@ function M.ficheAchat(cle)
 	end
 	local hB = hBouton()
 	fermerFiche()
-	local fond = voile(84, 0.3)
+	local fond = voile(84, 0.35)
 	U.fiche = fond
-	local b = boite(fond, S.THEME.vert, 820, 640)
-	local titre = S.texte(b, { Position = UDim2.fromOffset(20, 14), Size = UDim2.new(1, -220, 0, 36), Text = string.upper(p.nom), Font = S.F.titre, TextScaled = true,
-		TextXAlignment = Enum.TextXAlignment.Left })
-	tailleMax(titre, 30, 12)
-	S.contourTexte(titre, 2, NOIR, 0)
-	local prix = S.texte(b, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -20, 0, 14), Size = UDim2.fromOffset(180, 36), Text = robux(cle), Font = S.F.titre,
-		TextScaled = true, TextColor3 = S.THEME.vert, TextXAlignment = Enum.TextXAlignment.Right })
-	tailleMax(prix, 30, 12)
-	S.contourTexte(prix, 2, NOIR, 0)
+	local b = boite(fond, 840, 640)
+	local t = titre(b, string.upper(p.nom), { Position = UDim2.fromOffset(20, 14), Size = UDim2.new(1, -220, 0, 38), TextScaled = true,
+		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 })
+	tailleMax(t, 32, 12)
+	local prix = titre(b, robux(cle), { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -20, 0, 14), Size = UDim2.fromOffset(180, 38), TextScaled = true,
+		TextColor3 = VERT, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3 })
+	tailleMax(prix, 32, 12)
 	local lignes, sous = contenuProduit(p)
-	local st = S.texte(b, { Position = UDim2.fromOffset(20, 52), Size = UDim2.new(1, -40, 0, 22), Text = sous or "", Font = S.F.gras, TextScaled = true,
-		TextColor3 = S.THEME.gris, TextXAlignment = Enum.TextXAlignment.Left })
+	local st = texte(b, { Position = UDim2.fromOffset(20, 54), Size = UDim2.new(1, -40, 0, 22), Text = sous or "", TextScaled = true, TextColor3 = GRIS,
+		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 }, 1)
 	tailleMax(st, 16, 8)
 	-- contenu qui défile
-	local zone = S.defilante(b, { Position = UDim2.fromOffset(14, 82), Size = UDim2.new(1, -28, 1, -(82 + hB + 30)) })
+	local zone = S.defilante(b, { Position = UDim2.fromOffset(14, 84), Size = UDim2.new(1, -28, 1, -(84 + hB + 30)), ZIndex = 3 })
 	S.liste(zone, 10)
 	S.marge(zone, 4, 10, 6, 6)
 	local ordre = 0
@@ -566,8 +710,8 @@ function M.ficheAchat(cle)
 	if #items > 0 then
 		titreSection(zone, "YOU GET", suivant())
 		local gr = S.cadre(zone, { LayoutOrder = suivant(), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 })
-		S.grille(gr, UDim2.fromOffset(128, 152), UDim2.fromOffset(10, 10))
-		for i, it in ipairs(items) do pastilleGain(gr, it, i, false) end
+		S.grille(gr, UDim2.fromOffset(128, 156), UDim2.fromOffset(10, 10))
+		for i, it in ipairs(items) do carteGain(gr, it, i, false) end
 	end
 	-- les chances de chaque caisse du produit
 	local ids = {}
@@ -582,16 +726,14 @@ function M.ficheAchat(cle)
 	local achat
 	local function pret()
 		if achat and aCharger <= 0 and fond.Parent then
-			achat.Text = "BUY  " .. robux(cle)
-			achat.BackgroundColor3 = S.THEME.vert
-			achat.TextColor3 = S.THEME.noir
+			desactiver(achat, false, "BUY  " .. robux(cle))
 		end
 	end
 	for _, id in ipairs(ids) do
 		local cai = C.CAISSE[id]
 		titreSection(zone, (cai and cai.nom or tostring(id)) .. "  -  ODDS", suivant())
 		local gr = S.cadre(zone, { LayoutOrder = suivant(), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 })
-		local attente = S.texte(gr, { Size = UDim2.new(1, 0, 0, 26), Text = "Loading the odds...", Font = S.F.gras, TextSize = 15, TextColor3 = S.THEME.gris })
+		local attente = texte(gr, { Size = UDim2.new(1, 0, 0, 26), Text = "Loading the odds...", TextSize = 16, TextColor3 = GRIS }, 1)
 		task.spawn(function()
 			local ok, res = Et.action("Cotes", id)
 			if not fond.Parent then return end
@@ -601,27 +743,23 @@ function M.ficheAchat(cle)
 				aCharger -= 1
 				pret()
 			else
-				S.texte(gr, { Size = UDim2.new(1, 0, 0, 26), Text = "Could not load the odds. Close and try again.", Font = S.F.gras, TextSize = 15, TextColor3 = S.THEME.rouge })
+				texte(gr, { Size = UDim2.new(1, 0, 0, 26), Text = "Could not load the odds. Close and try again.", TextSize = 16, TextColor3 = ROUGE }, 1)
 			end
 		end)
 	end
 	if #ids > 0 then
-		local note = S.texte(zone, { LayoutOrder = suivant(), Size = UDim2.new(1, 0, 0, 22), Text = "A duplicate gives you coins back.", Font = S.F.gras, TextSize = 14,
-			TextColor3 = S.THEME.gris, TextXAlignment = Enum.TextXAlignment.Left })
-		tailleMax(note, 14, 8)
+		local note = texte(zone, { LayoutOrder = suivant(), Size = UDim2.new(1, 0, 0, 22), Text = "A duplicate gives you coins back.", TextSize = 15,
+			TextColor3 = GRIS, TextXAlignment = Enum.TextXAlignment.Left }, 1)
+		tailleMax(note, 15, 8)
 	end
 	-- boutons
-	local bas = S.cadre(b, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, hB + 8), BackgroundTransparency = 1 })
-	local annuler = S.bouton(bas, { Size = UDim2.new(0.4, -6, 1, 0), Text = "CANCEL", TextSize = 20, AutoButtonColor = false })
-	S.arrondi(annuler, 10)
-	S.contour(annuler, 2, NOIR, 0.1)
-	S.survol(annuler)
-	achat = S.boutonAction(bas, "LOADING ODDS...", S.THEME.carte2, { Position = UDim2.new(0.4, 6, 0, 0), Size = UDim2.new(0.6, -6, 1, 0), TextSize = 22, TextColor3 = S.THEME.gris })
+	local bas = S.cadre(b, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, hB + 8), BackgroundTransparency = 1, ZIndex = 3 })
+	local annuler = boutonDans("Gris", bas, "CANCEL", { Size = UDim2.new(0.4, -6, 1, 0) }, 20)
+	local sAchat
+	achat, sAchat = boutonDans("Vert", bas, "LOADING ODDS...", { Position = UDim2.new(0.4, 6, 0, 0), Size = UDim2.new(0.6, -6, 1, 0) }, 22)
+	desactiver(achat, true, "LOADING ODDS...")
 	pret()
-	annuler.Activated:Connect(function()
-		S.son("clic")
-		fermerFiche()
-	end)
+	annuler.Activated:Connect(fermerFiche)
 	achat.Activated:Connect(function()
 		if aCharger > 0 then
 			P.toast("Wait for the odds to load", false)
@@ -632,6 +770,7 @@ function M.ficheAchat(cle)
 		if not ok then P.toast(tostring(msg or "Error"), false) end
 	end)
 	fond.Activated:Connect(fermerFiche)
+	return sAchat
 end
 
 -- achat d'un produit Robux : fiche si le produit a une part de hasard, sinon la fenêtre Roblox tout de suite
@@ -647,46 +786,38 @@ local function acheter(cle)
 end
 
 ---------------------------------------------------------------------------
--- PAGE COINS
+-- PAGE COINS : 5 grosses cartes (tas de pièces, montant, un prix)
 ---------------------------------------------------------------------------
 local function cartePieces(parent, i, p, bonus, nb, meilleur)
 	local hB = hBouton()
-	local f = S.cadre(parent, { LayoutOrder = i, Size = UDim2.new(1 / nb, -12, 1, -24), BackgroundColor3 = meilleur and Color3.fromRGB(62, 50, 20) or S.THEME.carte })
-	S.arrondi(f, 14)
-	S.contour(f, meilleur and 3 or 2, meilleur and S.THEME.accent or NOIR, meilleur and 0 or 0.1)
-	degrade(f, { BLANC, Color3.fromRGB(170, 175, 190) }, 90)
+	local f = panneau(parent, { LayoutOrder = i, Size = UDim2.new(1 / nb, -14, 1, -26) })
 	if meilleur then
-		ruban(f, "BEST VALUE", S.THEME.accent)
+		anneau(f, OR, 3)
+		etiquette(f, "BEST VALUE", OR, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), ZIndex = 26 })
 	elseif bonus > 0 then
-		ruban(f, "+" .. bonus .. "% MORE", S.THEME.vert)
+		etiquette(f, "+" .. bonus .. "% MORE", VERT, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), ZIndex = 26 })
 	end
-	-- bas de la carte (du bas vers le haut) : bouton, nom, « COINS », montant
-	local b = S.boutonAction(f, robux(p.cle), S.THEME.vert, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.new(1, -20, 0, hB + 8), TextSize = 22 })
+	-- du bas vers le haut : le prix, « COINS », le montant ; l'image prend le reste
+	local b = boutonDans("Vert", f, robux(p.cle), { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.new(1, -20, 0, hB + 8) }, 22)
 	b.Activated:Connect(function() acheter(p.cle) end)
-	local y = 12 + hB + 8 + 8
-	local nom = S.texte(f, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -y), Size = UDim2.new(1, -16, 0, 18), Text = p.nom, Font = S.F.gras,
-		TextScaled = true, TextColor3 = S.THEME.gris })
-	tailleMax(nom, 14, 8)
-	y += 20
-	S.texte(f, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -y), Size = UDim2.new(1, -16, 0, 16), Text = "COINS", Font = S.F.titre, TextSize = 13 })
-	y += 16
-	local montant = S.texte(f, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -y), Size = UDim2.new(1, -16, 0, 42), Text = C.formater(p.n), Font = S.F.titre,
-		TextScaled = true, TextColor3 = S.THEME.piece })
+	local y = 12 + hB + 8 + 6
+	texte(f, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -y), Size = UDim2.new(1, -16, 0, 18), Text = "COINS", TextSize = 15, TextColor3 = GRIS }, 1)
+	y += 18
+	local montant = titre(f, C.formater(p.n), { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -y), Size = UDim2.new(1, -16, 0, 42), TextScaled = true,
+		TextColor3 = PIECE })
 	tailleMax(montant, 40, 14)
-	S.contourTexte(montant, 2.5, NOIR, 0)
-	y += 48
-	-- image du tas de pièces (de plus en plus gros)
-	local zone = S.cadre(f, { Position = UDim2.fromOffset(12, 26), Size = UDim2.new(1, -24, 1, -(26 + y)), BackgroundTransparency = 1 })
-	tasPieces(zone, p.n, i)
+	y += 46
+	local zone = S.cadre(f, { Position = UDim2.fromOffset(12, 22), Size = UDim2.new(1, -24, 1, -(22 + y)), BackgroundTransparency = 1 })
+	local c = carre(zone, 1)
+	tasPieces(c, p.n, i)
 end
 
 local function pagePieces(page)
-	local l = S.liste(page, 12, true, Enum.HorizontalAlignment.Center)
+	local l = S.liste(page, 14, true, Enum.HorizontalAlignment.Center)
 	l.VerticalAlignment = Enum.VerticalAlignment.Center
 	local packs = {}
-	for i = 1, 5 do
-		local p = C.PRODUIT["COINS_" .. i]
-		if p then table.insert(packs, p) end
+	for _, p in ipairs(C.PRODUITS) do
+		if p.type == "pieces" then table.insert(packs, p) end
 	end
 	if #packs == 0 then return end
 	local base = packs[1].n / math.max(1, packs[1].robux)
@@ -703,93 +834,98 @@ local function pagePieces(page)
 end
 
 ---------------------------------------------------------------------------
--- PAGE PASS
+-- PAGE PASS : la carte PREMIUM PASS (le WYRMFIRE en héros) + les paliers à acheter
 ---------------------------------------------------------------------------
 local INFOS_PASSE = {
-	PASS_PREMIUM_PLUS = { titre = "PREMIUM + 10 TIERS", texte = "The Premium Pass and 10 tiers right away!", saut = 10 },
-	PALIER_1 = { titre = "+1 TIER", texte = "Jump to the next tier now.", saut = 1 },
-	PALIER_10 = { titre = "+10 TIERS", texte = "Jump 10 tiers right away!", saut = 10 },
+	PASS_PREMIUM_PLUS = { titre = "PREMIUM + 10 TIERS", image = { t = "premium" } },
+	PALIER_1 = { titre = "+1 TIER", image = { t = "paliers", n = 1 } },
+	PALIER_10 = { titre = "+10 TIERS", image = { t = "paliers", n = 10 } },
 }
 
 local function cartePremium(page)
 	local hB = hBouton()
 	local prem = Et.etat.prem == true
-	local f = S.cadre(page, { Size = UDim2.new(0.5, -8, 1, 0), BackgroundColor3 = BLANC })
-	S.arrondi(f, 14)
-	S.contour(f, 3, S.THEME.premium, 0)
-	degrade(f, { Color3.fromRGB(104, 44, 176), Color3.fromRGB(62, 24, 112), Color3.fromRGB(36, 16, 64) }, 60)
-	local t = S.texte(f, { Position = UDim2.fromOffset(18, 14), Size = UDim2.new(1, -36, 0, 40), Text = "PREMIUM PASS", Font = S.F.titre, TextScaled = true,
-		TextColor3 = S.THEME.premium, TextXAlignment = Enum.TextXAlignment.Left })
+	local _, c = carteBordee(page, DEG_OR, { Size = UDim2.new(0.56, -8, 1, 0) })
+	local t = titre(c, "PREMIUM PASS", { Position = UDim2.fromOffset(18, 12), Size = UDim2.new(1, -36, 0, 40), TextScaled = true, TextColor3 = OR,
+		TextXAlignment = Enum.TextXAlignment.Left })
 	tailleMax(t, 38, 14)
-	S.contourTexte(t, 3, NOIR, 0)
-	local st = S.texte(f, { Position = UDim2.fromOffset(18, 56), Size = UDim2.new(1, -36, 0, 20), Text = C.PASSE.NOM .. "  -  a reward on every tier!", Font = S.F.titre,
-		TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left })
-	tailleMax(st, 16, 8)
-	S.contourTexte(st, 1.5, NOIR, 0.2)
-	-- les skins de Sheriff de la piste premium (2 x 2)
-	local grille = S.cadre(f, { Position = UDim2.fromOffset(16, 86), Size = UDim2.new(1, -32, 1, -(86 + 40 + hB + 26)), BackgroundTransparency = 1 })
-	local gl = Instance.new("UIGridLayout")
-	gl.CellSize = UDim2.new(0.5, -6, 0.5, -6)
-	gl.CellPadding = UDim2.fromOffset(12, 12)
-	gl.SortOrder = Enum.SortOrder.LayoutOrder
-	gl.Parent = grille
-	for i, id in ipairs(PREMIUM.skins) do
-		local o = C.OBJET[id]
-		local cell = S.cadre(grille, { LayoutOrder = i, BackgroundColor3 = NOIR, BackgroundTransparency = 0.5 })
-		S.arrondi(cell, 10)
-		local vp = Instance.new("ViewportFrame")
-		vp.Position = UDim2.fromOffset(4, 4)
-		vp.Size = UDim2.new(1, -8, 1, -28)
-		vp.BackgroundTransparency = 1
-		vp.Parent = cell
-		S.apercuArme(vp, "Sheriff", id)
-		local n = S.texte(cell, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -6), Size = UDim2.new(1, -16, 0, 18), Text = o and string.upper(o.nom) or id,
-			Font = S.F.titre, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = S.couleurRarete(o and o.rarete):Lerp(BLANC, 0.4) })
-		tailleMax(n, 15, 8)
-		S.contourTexte(n, 1.5, NOIR, 0.1)
-	end
-	local plus = S.texte(f, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 18, 1, -(hB + 26)), Size = UDim2.new(1, -36, 0, 32),
-		Text = "+ " .. PREMIUM.couteaux .. " knives and " .. C.formater(PREMIUM.pieces) .. " coins!", Font = S.F.titre, TextScaled = true, TextColor3 = S.THEME.accent })
-	tailleMax(plus, 20, 9)
-	S.contourTexte(plus, 2, NOIR, 0)
+	local st = texte(c, { Position = UDim2.fromOffset(18, 52), Size = UDim2.new(1, -36, 0, 20), Text = C.PASSE.NOM .. "  -  a reward on every tier!", TextScaled = true,
+		TextXAlignment = Enum.TextXAlignment.Left }, 1.2)
+	tailleMax(st, 17, 8)
+	-- bas (du bas vers le haut) : achat, couteaux et pièces, les autres skins en petit ; le WYRMFIRE prend le reste
+	local y = 14
 	if prem then
-		tampon(f, "PREMIUM ACTIVE", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, hB + 10) })
+		local tag = boutonDans("Gris", c, "PREMIUM ACTIVE", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -y), Size = UDim2.new(1, -28, 0, hB + 8) }, 20)
+		desactiver(tag, true, "PREMIUM ACTIVE")
 	elseif Et.produitVisible("PASS_PREMIUM") then
-		local b = S.boutonAction(f, "GET PREMIUM  " .. robux("PASS_PREMIUM"), S.THEME.premium, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14),
-			Size = UDim2.new(1, -28, 0, hB + 10), TextSize = 22 })
+		local b = boutonDans("Or", c, "GET PREMIUM  " .. robux("PASS_PREMIUM"), { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -y),
+			Size = UDim2.new(1, -28, 0, hB + 8) }, 22)
 		b.Activated:Connect(function() acheter("PASS_PREMIUM") end)
+	end
+	y += hB + 8 + 8
+	local plus = texte(c, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -y), Size = UDim2.new(1, -28, 0, 24),
+		Text = "+ " .. PREMIUM.couteaux .. " knives and " .. C.formater(PREMIUM.pieces) .. " coins!", TextScaled = true, TextColor3 = Color3.fromRGB(255, 226, 120) }, 1.5)
+	tailleMax(plus, 20, 9)
+	y += 24 + 6
+	-- les autres skins de Sheriff de la piste premium (petits aperçus)
+	local autres = {}
+	for _, id in ipairs(PREMIUM.skins) do
+		if id ~= OBJ_ID then table.insert(autres, id) end
+	end
+	if #autres > 0 then
+		local rang = S.cadre(c, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -y), Size = UDim2.new(1, -28, 0, 64), BackgroundTransparency = 1 })
+		local l = S.liste(rang, 8, true, Enum.HorizontalAlignment.Center)
+		l.VerticalAlignment = Enum.VerticalAlignment.Center
+		for i, id in ipairs(autres) do
+			local o = C.OBJET[id]
+			local cell = S.cadre(rang, { LayoutOrder = i, Size = UDim2.new(1 / #autres, -8, 1, 0), BackgroundColor3 = CARTE, BackgroundTransparency = 0.2 })
+			S.arrondi(cell, 10)
+			if o then
+				local barre = S.cadre(cell, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.new(1, -14, 0, 3), ZIndex = 2 })
+				S.arrondi(barre, 2)
+				S.peindreRarete(barre, o.rarete)
+			end
+			apercuObjet(cell, id)
+		end
+		y += 64 + 8
+	end
+	-- le héros : le WYRMFIRE (palier 50 premium), avec TIER 50 et ONLY IN THE BATTLE PASS
+	local o = C.OBJET[OBJ_ID]
+	local heros = S.cadre(c, { Position = UDim2.fromOffset(14, 78), Size = UDim2.new(1, -28, 1, -(78 + y)), BackgroundTransparency = 1 })
+	if o then
+		local halo = rond(S.cadre(heros, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.7, 0.7),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = S.couleurRarete(o.rarete), BackgroundTransparency = 0.8 }))
+		halo.ZIndex = 1
+		local vp = S.cadre(heros, { Size = UDim2.new(1, 0, 1, -28), BackgroundTransparency = 1 })
+		apercuObjet(vp, OBJ_ID)
+		local ligne = S.cadre(heros, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(1, 0, 0, 26), BackgroundTransparency = 1 })
+		local l = S.liste(ligne, 8, true, Enum.HorizontalAlignment.Center)
+		l.VerticalAlignment = Enum.VerticalAlignment.Center
+		etiquette(ligne, "TIER " .. tostring(OBJ_PALIER), OR, { LayoutOrder = 1, ZIndex = 3 })
+		texte(ligne, { LayoutOrder = 2, Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, Text = string.upper(o.nom), TextSize = 22 }, 2)
+		texte(ligne, { LayoutOrder = 3, Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, Text = "ONLY IN THE BATTLE PASS", TextSize = 14,
+			TextColor3 = Color3.fromRGB(255, 226, 120) }, 1.2)
 	end
 end
 
 local function ligneOffre(parent, ordre, cle)
 	local info = INFOS_PASSE[cle]
 	local hB = hBouton()
-	local f = S.cadre(parent, { LayoutOrder = ordre, Size = UDim2.new(1, 0, 0, 110), BackgroundColor3 = S.THEME.carte })
-	S.arrondi(f, 12)
-	S.contour(f, 2, NOIR, 0.1)
-	local ic = S.cadre(f, { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(94, 94), BackgroundColor3 = S.THEME.carte2 })
-	S.arrondi(ic, 10)
-	if cle == "PASS_PREMIUM_PLUS" and S.img("passe_premium") then
-		iconeRecompense(ic, { t = "premium" })
-	else
-		iconeRecompense(ic, { t = "paliers", n = info.saut })
-	end
-	local t = S.texte(f, { Position = UDim2.fromOffset(114, 14), Size = UDim2.new(1, -(114 + 166), 0, 30), Text = info.titre, Font = S.F.titre, TextScaled = true,
-		TextXAlignment = Enum.TextXAlignment.Left })
+	local f = panneau(parent, { LayoutOrder = ordre, Size = UDim2.new(1, 0, 0, hB + 30) })
+	local ic = S.cadre(f, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0), Size = UDim2.fromOffset(hB + 16, hB + 16), BackgroundTransparency = 1 })
+	iconeRecompense(ic, info.image)
+	local t = titre(f, info.titre, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, hB + 36, 0.5, 0), Size = UDim2.new(1, -(hB + 36 + 170), 0, 30),
+		TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left })
 	tailleMax(t, 24, 10)
-	S.contourTexte(t, 2, NOIR, 0.1)
-	local d = S.texte(f, { Position = UDim2.fromOffset(114, 48), Size = UDim2.new(1, -(114 + 166), 0, 48), Text = info.texte, Font = S.F.gras, TextScaled = true,
-		TextWrapped = true, TextColor3 = S.THEME.gris, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top })
-	tailleMax(d, 16, 8)
-	local b = S.boutonAction(f, robux(cle), S.THEME.vert, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(148, hB + 8), TextSize = 20 })
+	local b = boutonDans("Vert", f, robux(cle), { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(150, hB + 6) }, 20)
 	b.Activated:Connect(function() acheter(cle) end)
 end
 
 local function pagePasse(page)
 	local hB = hBouton()
 	cartePremium(page)
-	local dr = S.cadre(page, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.5, -8, 1, 0), BackgroundTransparency = 1 })
-	S.liste(dr, 10)
+	local dr = S.cadre(page, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.44, -8, 1, 0), BackgroundTransparency = 1 })
+	S.liste(dr, 12)
 	local nb = 0
 	for i, cle in ipairs({ "PASS_PREMIUM_PLUS", "PALIER_1", "PALIER_10" }) do
 		if Et.produitVisible(cle) then
@@ -798,88 +934,76 @@ local function pagePasse(page)
 		end
 	end
 	if nb == 0 then
-		local t = S.texte(dr, { LayoutOrder = 5, Size = UDim2.new(1, 0, 0, 60), Text = (Et.niveau() >= C.PASSE.PALIERS_MAX) and "You reached the MAX TIER. Well done!"
-			or "Play matches to earn XP and climb tiers!", Font = S.F.titre, TextScaled = true, TextWrapped = true, TextColor3 = S.THEME.gris })
+		local t = texte(dr, { LayoutOrder = 5, Size = UDim2.new(1, 0, 0, 60), Text = (Et.niveau() >= C.PASSE.PALIERS_MAX) and "You reached the MAX TIER. Well done!"
+			or "Play matches to earn XP and climb tiers!", TextScaled = true, TextWrapped = true, TextColor3 = GRIS }, 1)
 		tailleMax(t, 20, 10)
 	end
-	local voir = S.boutonAction(dr, "OPEN BATTLE PASS", S.THEME.premium, { LayoutOrder = 10, Size = UDim2.new(1, 0, 0, hB + 10), TextSize = 20 })
+	local voir = boutonDans("Bleu", dr, "OPEN BATTLE PASS", { LayoutOrder = 10, Size = UDim2.new(1, 0, 0, hB + 8) }, 20)
 	voir.Activated:Connect(function() ctx.ouvrir("passe") end)
 end
 
 ---------------------------------------------------------------------------
--- PAGE OFFERS
+-- PAGE OFFERS : STARTER PACK + 2X COINS
 ---------------------------------------------------------------------------
 local function carteStarter(parent, p, pris)
 	local hB = hBouton()
-	local f = S.cadre(parent, { LayoutOrder = 1, Size = UDim2.new(0.5, -8, 1, -16), BackgroundColor3 = BLANC })
-	S.arrondi(f, 14)
-	S.contour(f, 3, S.THEME.accent, 0)
-	degrade(f, { Color3.fromRGB(44, 120, 214), Color3.fromRGB(26, 50, 108), Color3.fromRGB(18, 26, 54) }, 90)
-	if not pris then ruban(f, "ONE TIME ONLY", S.THEME.rouge, 0.6) end
-	local t = S.texte(f, { Position = UDim2.fromOffset(18, 22), Size = UDim2.new(1, -36, 0, 40), Text = "STARTER PACK", Font = S.F.titre, TextScaled = true, TextColor3 = S.THEME.accent })
+	local bord, f = carteBordee(parent, { Color3.fromRGB(110, 190, 255), BLEU, Color3.fromRGB(40, 70, 200) }, { LayoutOrder = 1, Size = UDim2.new(0.5, -10, 1, -20) })
+	if not pris then etiquette(bord, "ONE TIME ONLY", ROUGE, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), ZIndex = 26 }) end
+	local t = titre(f, "STARTER PACK", { Position = UDim2.fromOffset(18, 18), Size = UDim2.new(1, -36, 0, 40), TextScaled = true, TextColor3 = OR })
 	tailleMax(t, 38, 14)
-	S.contourTexte(t, 3, NOIR, 0)
-	local st = S.texte(f, { Position = UDim2.fromOffset(18, 64), Size = UDim2.new(1, -36, 0, 20), Text = "The best way to start!", Font = S.F.titre, TextScaled = true })
-	tailleMax(st, 17, 8)
-	S.contourTexte(st, 1.5, NOIR, 0.2)
-	-- le contenu du pack
+	local st = texte(f, { Position = UDim2.fromOffset(18, 60), Size = UDim2.new(1, -36, 0, 20), Text = "The best way to start!", TextScaled = true }, 1.2)
+	tailleMax(st, 18, 8)
+	-- le contenu du pack (icônes + nom court)
 	local liste = {}
 	for _, r in ipairs(p.liste or {}) do aplatir(r, liste) end
-	local rang = S.cadre(f, { Position = UDim2.fromOffset(16, 96), Size = UDim2.new(1, -32, 1, -(96 + hB + 36)), BackgroundTransparency = 1 })
+	local rang = S.cadre(f, { Position = UDim2.fromOffset(14, 92), Size = UDim2.new(1, -28, 1, -(92 + hB + 30)), BackgroundTransparency = 1 })
 	local l = S.liste(rang, 10, true, Enum.HorizontalAlignment.Center)
 	l.VerticalAlignment = Enum.VerticalAlignment.Center
 	for i, r in ipairs(liste) do
-		local cell = S.cadre(rang, { LayoutOrder = i, Size = UDim2.new(1 / math.max(1, #liste), -8, 1, 0), BackgroundColor3 = NOIR, BackgroundTransparency = 0.5 })
-		S.arrondi(cell, 10)
-		local z = S.cadre(cell, { Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 1, -54), BackgroundTransparency = 1 })
-		iconeRecompense(z, r)
+		local cell = S.cadre(rang, { LayoutOrder = i, Size = UDim2.new(1 / math.max(1, #liste), -10, 1, 0), BackgroundColor3 = CARTE, BackgroundTransparency = 0.2 })
+		S.arrondi(cell, 12)
+		local z = S.cadre(cell, { Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 1, -50), BackgroundTransparency = 1 })
+		iconeRecompense(carre(z, 1), r)
 		local o = r.t == "objet" and C.OBJET[r.id] or nil
 		local txt = C.texteRecompense(r) .. (o and (o.type == "couteau" and " KNIFE" or " SHERIFF") or "")
-		local n = S.texte(cell, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -8), Size = UDim2.new(1, -12, 0, 38), Text = txt, Font = S.F.titre,
-			TextScaled = true, TextWrapped = true })
+		local n = texte(cell, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -8), Size = UDim2.new(1, -12, 0, 36), Text = txt, TextScaled = true,
+			TextWrapped = true }, 1.2)
 		tailleMax(n, 16, 8)
-		S.contourTexte(n, 1.5, NOIR, 0.1)
 		if o then
-			local barre = S.cadre(cell, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -48), Size = UDim2.new(1, -16, 0, 3) })
+			local barre = S.cadre(cell, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -46), Size = UDim2.new(1, -16, 0, 3) })
 			S.arrondi(barre, 2)
 			S.peindreRarete(barre, o.rarete)
 		end
 	end
 	if pris then
-		tampon(f, "OWNED", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, hB + 10) })
+		local tag = boutonDans("Gris", f, "OWNED", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, hB + 8) }, 20)
+		desactiver(tag, true, "OWNED")
 	else
-		local b = S.boutonAction(f, "BUY  " .. robux(p.cle), S.THEME.vert, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, hB + 10), TextSize = 22 })
+		local b = boutonDans("Vert", f, "BUY  " .. robux(p.cle), { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, hB + 8) }, 22)
 		b.Activated:Connect(function() acheter(p.cle) end)
 	end
 end
 
 local function carteX2(parent, p, possede)
 	local hB = hBouton()
-	local f = S.cadre(parent, { LayoutOrder = 2, Size = UDim2.new(0.5, -8, 1, -16), BackgroundColor3 = BLANC })
-	S.arrondi(f, 14)
-	S.contour(f, 3, S.THEME.accent, 0)
-	degrade(f, { Color3.fromRGB(150, 96, 14), Color3.fromRGB(84, 50, 10), Color3.fromRGB(40, 26, 10) }, 90)
-	local t = S.texte(f, { Position = UDim2.fromOffset(18, 22), Size = UDim2.new(1, -36, 0, 40), Text = "2X COINS", Font = S.F.titre, TextScaled = true, TextColor3 = S.THEME.accent })
+	local _, f = carteBordee(parent, DEG_OR, { LayoutOrder = 2, Size = UDim2.new(0.5, -10, 1, -20) })
+	local t = titre(f, "2X COINS", { Position = UDim2.fromOffset(18, 18), Size = UDim2.new(1, -36, 0, 40), TextScaled = true, TextColor3 = OR })
 	tailleMax(t, 38, 14)
-	S.contourTexte(t, 3, NOIR, 0)
-	local st = S.texte(f, { Position = UDim2.fromOffset(18, 64), Size = UDim2.new(1, -36, 0, 20), Text = "Win double coins in every match. Forever!", Font = S.F.titre, TextScaled = true })
-	tailleMax(st, 17, 8)
-	S.contourTexte(st, 1.5, NOIR, 0.2)
-	local z = S.cadre(f, { Position = UDim2.fromOffset(16, 96), Size = UDim2.new(1, -32, 1, -(96 + hB + 64)), BackgroundTransparency = 1 })
+	local st = texte(f, { Position = UDim2.fromOffset(18, 60), Size = UDim2.new(1, -36, 0, 20), Text = "Win double coins in every match. Forever!", TextScaled = true }, 1.2)
+	tailleMax(st, 18, 8)
+	local z = S.cadre(f, { Position = UDim2.fromOffset(16, 92), Size = UDim2.new(1, -32, 1, -(92 + hB + 30)), BackgroundTransparency = 1 })
 	dessinX2(z)
-	local note = S.texte(f, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 18, 1, -(hB + 32)), Size = UDim2.new(1, -36, 0, 20),
-		Text = "Doubles the coins you win by playing.", Font = S.F.gras, TextScaled = true, TextColor3 = S.THEME.gris })
-	tailleMax(note, 14, 8)
 	if possede then
-		tampon(f, "OWNED", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, hB + 10) })
+		local tag = boutonDans("Gris", f, "OWNED", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, hB + 8) }, 20)
+		desactiver(tag, true, "OWNED")
 	else
-		local b = S.boutonAction(f, "BUY  " .. robux(p.cle), S.THEME.vert, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, hB + 10), TextSize = 22 })
+		local b = boutonDans("Vert", f, "BUY  " .. robux(p.cle), { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, hB + 8) }, 22)
 		b.Activated:Connect(function() acheter(p.cle) end)
 	end
 end
 
 local function pageOffres(page)
-	local l = S.liste(page, 16, true, Enum.HorizontalAlignment.Center)
+	local l = S.liste(page, 20, true, Enum.HorizontalAlignment.Center)
 	l.VerticalAlignment = Enum.VerticalAlignment.Center
 	local sp = C.PRODUIT.STARTER_PACK
 	local pris = type(Et.etat.off) == "table" and Et.etat.off.STARTER_PACK == true
@@ -889,53 +1013,49 @@ local function pageOffres(page)
 end
 
 ---------------------------------------------------------------------------
--- PAGE CRATES (Robux) : prix + bouton ODDS obligatoire à côté de chaque prix
+-- PAGE CRATES (Robux) : image, nom, un prix + ODDS (chances AVANT l'achat) ; la CHRISTMAS CRATE mise en valeur
 ---------------------------------------------------------------------------
-local function carteCaisseShop(parent, i, cai, nb)
+local function carteCaisseShop(parent, i, cai, poids)
 	local hB = hBouton()
 	local noel = cai.evenement == "noel"
-	local f = S.cadre(parent, { LayoutOrder = i, Size = UDim2.new(1 / nb, -12, 1, -24), BackgroundColor3 = noel and Color3.fromRGB(70, 22, 36) or S.THEME.carte })
-	S.arrondi(f, 14)
-	S.contour(f, noel and 3 or 2.5, noel and S.THEME.accent or cai.couleur, 0)
+	local bord, f
 	if noel then
-		local r = ruban(f, "CHRISTMAS EVENT", BLANC)
-		S.peindreRarete(r, "LIMITED")
+		bord, f = carteBordee(parent, DEG_NOEL, { LayoutOrder = i, Size = UDim2.new(poids, -14, 1, -26) })
+		etiquette(bord, "VERY RARE", ROUGE, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), ZIndex = 26 })
+	else
+		f = panneau(parent, { LayoutOrder = i, Size = UDim2.new(poids, -14, 1, -26) })
 	end
-	-- du bas vers le haut : ouvrir avec des pièces, prix Robux + ODDS, compteur de Noël, accroche, nom, image
+	-- du bas vers le haut : prix + ODDS, (Noël : HOLLYQUILL restants), accroche, nom ; l'image prend le reste
 	local y = 12
-	local pieces = S.boutonAction(f, "OPEN: " .. C.formater(cai.prix) .. " COINS", S.THEME.texte, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -y),
-		Size = UDim2.new(1, -20, 0, hB), TextSize = 14 })
-	pieces.Activated:Connect(function() ctx.ouvrir("caisses", { caisse = cai.id }) end)
-	y += hB + 8
-	local rangee = S.cadre(f, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -y), Size = UDim2.new(1, -20, 0, hB + 4), BackgroundTransparency = 1 })
-	local prix = S.boutonAction(rangee, robux(cai.produit), S.THEME.vert, { Size = UDim2.new(0.6, -4, 1, 0), TextSize = 18 })
+	local rangee = S.cadre(f, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -y), Size = UDim2.new(1, -20, 0, hB + 6), BackgroundTransparency = 1 })
+	local prix = boutonDans("Vert", rangee, robux(cai.produit), { Size = UDim2.new(0.6, -4, 1, 0) }, 19)
 	prix.Activated:Connect(function() acheter(cai.produit) end)
-	local odds = S.boutonAction(rangee, "ODDS", S.THEME.cyan, { Position = UDim2.new(0.6, 4, 0, 0), Size = UDim2.new(0.4, -4, 1, 0), TextSize = 15 })
+	local odds = boutonDans("Bleu", rangee, "ODDS", { Position = UDim2.new(0.6, 4, 0, 0), Size = UDim2.new(0.4, -4, 1, 0) }, 16)
 	odds.Activated:Connect(function() ctx.ouvrir("caisses", { caisse = cai.id, cotes = true }) end)
-	y += hB + 4 + 8
+	y += hB + 6 + 8
 	if noel then
 		local g = type(Et.global.noel) == "table" and Et.global.noel or {}
 		local reste, lim = tonumber(g.restants), tonumber(g.limite) or C.NOEL.LIMITE
 		local txt = (reste and reste <= 0) and "HOLLYQUILL: SOLD OUT" or ("HOLLYQUILL LEFT: " .. (reste and tostring(reste) or "?") .. " / " .. lim)
-		local c = S.texte(f, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -y), Size = UDim2.new(1, -20, 0, 18), Text = txt, Font = S.F.titre,
-			TextScaled = true, TextColor3 = S.THEME.accent })
-		tailleMax(c, 14, 7)
-		S.contourTexte(c, 1.5, NOIR, 0)
-		y += 22
+		local c = texte(f, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -y), Size = UDim2.new(1, -20, 0, 20), Text = txt, TextScaled = true,
+			TextColor3 = OR }, 1.5)
+		tailleMax(c, 16, 7)
+		y += 24
 	end
-	local acc = S.texte(f, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -y), Size = UDim2.new(1, -20, 0, 32), Text = cai.accroche or "", Font = S.F.gras,
-		TextScaled = true, TextWrapped = true, TextColor3 = S.THEME.gris })
-	tailleMax(acc, 14, 7)
+	local acc = texte(f, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -y), Size = UDim2.new(1, -20, 0, 18), Text = cai.accroche or "", TextScaled = true,
+		TextColor3 = GRIS }, 1)
+	tailleMax(acc, 15, 7)
+	y += 20
+	local nom = titre(f, cai.nom, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -y), Size = UDim2.new(1, -20, 0, 30), TextScaled = true })
+	tailleMax(nom, 24, 9)
 	y += 34
-	local nom = S.texte(f, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -y), Size = UDim2.new(1, -20, 0, 26), Text = cai.nom, Font = S.F.titre,
-		TextScaled = true })
-	tailleMax(nom, 20, 9)
-	S.contourTexte(nom, 2, NOIR, 0)
-	y += 30
-	local haut = noel and 24 or 14
-	local zone = S.cadre(f, { Position = UDim2.fromOffset(10, haut), Size = UDim2.new(1, -20, 1, -(haut + y)), BackgroundColor3 = cai.couleur:Lerp(S.THEME.carte2, 0.7) })
-	S.arrondi(zone, 10)
-	dessinCaisse(zone, cai.id)
+	local haut = noel and 18 or 12
+	local zone = S.cadre(f, { Position = UDim2.fromOffset(10, haut), Size = UDim2.new(1, -20, 1, -(haut + y)), BackgroundTransparency = 1 })
+	-- halo de la couleur de la caisse derrière l'image
+	local halo = rond(S.cadre(zone, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.85, 0.85),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = cai.couleur, BackgroundTransparency = 0.8 }))
+	halo.ZIndex = 1
+	dessinCaisse(carre(zone, 1), cai.id)
 end
 
 local function pageCaisses(page)
@@ -947,13 +1067,19 @@ local function pageCaisses(page)
 		if cai.evenement ~= "noel" and cai.produit and Et.produitVisible(cai.produit) then table.insert(liste, cai) end
 	end
 	if #liste == 0 then
-		local t = S.texte(page, { Size = UDim2.fromScale(1, 1), Text = "No crates for sale right now.", Font = S.F.titre, TextSize = 22, TextColor3 = S.THEME.gris })
-		S.contourTexte(t, 1.5, NOIR, 0.2)
+		local t = texte(page, { Size = UDim2.fromScale(1, 1), Text = "No crates for sale right now.", TextSize = 22, TextColor3 = GRIS }, 1.5)
+		t.TextScaled = false
 		return
 	end
-	local l = S.liste(page, 12, true, Enum.HorizontalAlignment.Center)
+	-- la CHRISTMAS CRATE compte pour 1,4 carte (plus large)
+	local total = 0
+	for _, cai in ipairs(liste) do total += (cai.evenement == "noel") and 1.4 or 1 end
+	local l = S.liste(page, 14, true, Enum.HorizontalAlignment.Center)
 	l.VerticalAlignment = Enum.VerticalAlignment.Center
-	for i, cai in ipairs(liste) do carteCaisseShop(page, i, cai, #liste) end
+	for i, cai in ipairs(liste) do
+		local poids = ((cai.evenement == "noel") and 1.4 or 1) / total
+		carteCaisseShop(page, i, cai, poids)
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -995,51 +1121,34 @@ end
 
 local function carteSkin(parent, o)
 	local hB = hBouton()
-	local couleur = S.couleurRarete(o.rarete)
 	local c = { o = o }
-	local f = S.cadre(parent, { BackgroundColor3 = S.THEME.carte, Visible = false })
-	S.arrondi(f, 10)
-	c.trait = S.contour(f, 2, NOIR, 0.2)
+	local f = S.cadre(parent, { BackgroundTransparency = 1, Visible = false })
 	c.cadre = f
-	local fondVp = S.cadre(f, { Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 100), BackgroundColor3 = couleur:Lerp(S.THEME.carte2, 0.7) })
-	S.arrondi(fondVp, 8)
-	local vp = Instance.new("ViewportFrame")
-	vp.Size = UDim2.fromScale(1, 1)
-	vp.BackgroundTransparency = 1
-	vp.Parent = fondVp
-	if not S.apercuArme(vp, o.type == "couteau" and "Knife" or "Sheriff", o.id) then
-		tailleMax(S.texte(fondVp, { Size = UDim2.fromScale(1, 1), Text = string.upper(o.nom), Font = S.F.titre, TextScaled = true, TextColor3 = couleur }), 16, 8)
-	end
-	local genre = S.cadre(f, { Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = NOIR,
-		BackgroundTransparency = 0.35, ZIndex = 2 })
-	S.arrondi(genre, 4)
-	S.marge(genre, 0, 6, 0, 6)
-	S.texte(genre, { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = o.type == "couteau" and "KNIFE" or "SHERIFF", Font = S.F.titre, TextSize = 10,
-		TextColor3 = S.THEME.gris })
-	local nom = S.texte(f, { Position = UDim2.fromOffset(10, 114), Size = UDim2.new(1, -20, 0, 20), Text = string.upper(o.nom), Font = S.F.titre, TextScaled = true,
-		TextXAlignment = Enum.TextXAlignment.Left })
-	tailleMax(nom, 16, 9)
-	S.contourTexte(nom, 1.5, NOIR, 0.2)
-	S.pastilleRarete(f, o.rarete, { Position = UDim2.fromOffset(10, 138) })
-	S.icPiece(f, 18, { Position = UDim2.fromOffset(10, 163) })
+	carteObjet(f, o.id, { Size = UDim2.new(1, 0, 1, -(hB + 30)) })
+	-- prix (pièce + nombre) puis le bouton
+	local ligne = S.cadre(f, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -(hB + 4)), Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1 })
+	local l = S.liste(ligne, 4, true, Enum.HorizontalAlignment.Center)
+	l.VerticalAlignment = Enum.VerticalAlignment.Center
+	S.icPiece(ligne, 20, { LayoutOrder = 1 })
 	local prix = C.RARETE[o.rarete] and C.RARETE[o.rarete].direct or 0
-	local p = S.texte(f, { Position = UDim2.fromOffset(34, 162), Size = UDim2.new(1, -44, 0, 20), Text = C.formater(prix), Font = S.F.titre, TextSize = 17,
-		TextColor3 = S.THEME.piece, TextXAlignment = Enum.TextXAlignment.Left })
-	S.contourTexte(p, 1.5, NOIR, 0)
+	texte(ligne, { LayoutOrder = 2, Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, Text = C.formater(prix), TextSize = 18, TextColor3 = PIECE }, 1.5)
 	c.prix = prix
-	c.bouton = S.boutonAction(f, "BUY", S.THEME.accent, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, -16, 0, hB), TextSize = 17 })
-	c.bouton.Activated:Connect(function() acheterSkin(o) end)
+	c.bAcheter, c.sAcheter = boutonDans("Vert", f, "BUY", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(1, 0, 0, hB) }, 18)
+	c.bAcheter.Activated:Connect(function() acheterSkin(o) end)
+	c.anneau = anneau(f, VERT, 2)
+	c.anneau.Size = UDim2.new(1, 0, 1, -(hB + 30))
+	c.anneau.Visible = false
 	return c
 end
 
 local function construireSkins(page)
-	local note = S.texte(page, { Size = UDim2.new(1, 0, 0, 26), Text = "Crates can't be bought in your country, so you can buy skins here with coins!",
-		Font = S.F.gras, TextScaled = true, TextColor3 = S.THEME.gris, TextXAlignment = Enum.TextXAlignment.Left })
+	local hB = hBouton()
+	local note = texte(page, { Size = UDim2.new(1, 0, 0, 24), Text = "Crates can't be bought in your country, so you can buy skins here with coins!",
+		TextScaled = true, TextColor3 = GRIS, TextXAlignment = Enum.TextXAlignment.Left }, 1)
 	tailleMax(note, 16, 8)
-	local g = S.defilante(page, { Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 1, -34), BackgroundColor3 = S.THEME.noir, BackgroundTransparency = 0.45 })
-	S.arrondi(g, 12)
-	S.marge(g, 10, 10, 10, 10)
-	local gl = S.grille(g, UDim2.fromOffset(156, 196 + hBouton()), UDim2.fromOffset(10, 10))
+	local g = S.defilante(page, { Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, 0, 1, -32) })
+	S.marge(g, 6, 8, 10, 8)
+	local gl = S.grille(g, UDim2.fromOffset(150, 178 + hB + 30), UDim2.fromOffset(12, 14))
 	gl.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	for _, o in ipairs(C.OBJETS) do
 		if enVenteDirecte(o) then cartesSkins[o.id] = carteSkin(g, o) end
@@ -1054,17 +1163,14 @@ majSkins = function()
 		local o = c.o
 		c.cadre.Visible = Et.installe(id) and (o.source ~= "noel" or Et.noelActif())
 		local aMoi = Et.possede(id)
-		local b = c.bouton
 		if aMoi then
-			b.Text, b.BackgroundColor3, b.TextColor3 = "OWNED", S.THEME.carte2, S.THEME.vert
-			c.trait.Color, c.trait.Transparency = S.THEME.vert, 0.3
+			desactiver(c.bAcheter, true, "OWNED")
 		elseif pieces < c.prix then
-			b.Text, b.BackgroundColor3, b.TextColor3 = "NEED " .. C.formater(c.prix - pieces), S.THEME.carte2, S.THEME.gris
-			c.trait.Color, c.trait.Transparency = NOIR, 0.2
+			desactiver(c.bAcheter, true, "NEED " .. C.formater(c.prix - pieces))
 		else
-			b.Text, b.BackgroundColor3, b.TextColor3 = "BUY", S.THEME.accent, S.THEME.noir
-			c.trait.Color, c.trait.Transparency = NOIR, 0.2
+			desactiver(c.bAcheter, false, "BUY")
 		end
+		c.anneau.Visible = aMoi
 		-- les possédés à la fin ; puis du moins cher au plus cher
 		local r = C.RARETE[o.rarete] or C.RARETES[1]
 		c.cadre.LayoutOrder = (aMoi and 100000 or 0) + r.rang * 1000 + o.ordre
@@ -1091,16 +1197,37 @@ local function signature(nom)
 		tostring(g.restants), table.concat(off, ",") }, "|")
 end
 
+-- barre d'onglets : refaite si le joueur passe en « pays restreint » (CRATES <-> SKIN SHOP)
+local function construireBarre()
+	local restr = Et.restreint()
+	if U.barre and U.barreRestr == restr then return end
+	if U.barre and U.barre.cadre then U.barre.cadre:Destroy() end
+	U.barreRestr = restr
+	U.listeOnglets = restr and ONGLETS_R or ONGLETS_N
+	local noms = {}
+	for i, def in ipairs(U.listeOnglets) do noms[i] = def.texte end
+	U.barre = barreOnglets(U.haut, noms, function(i)
+		if synchro or not construit then return end
+		local def = U.listeOnglets[i]
+		if def then changerOnglet(def.id, true) end
+	end, { Position = UDim2.new(), Size = UDim2.new(1, -250, 1, 0) })
+	U.ongletBarre = nil
+end
+
 local function appliquerOnglets()
+	construireBarre()
 	local restr = Et.restreint()
 	if onglet == "caisses" and restr then onglet = "skins" end
 	if onglet == "skins" and not restr then onglet = "caisses" end
-	U.onglets.caisses.Visible = not restr
-	U.onglets.skins.Visible = restr
-	for k, b in pairs(U.onglets) do
-		local actif = k == onglet
-		b.BackgroundColor3 = actif and S.THEME.vert or S.THEME.carte2
-		b.TextColor3 = actif and S.THEME.noir or S.THEME.texte
+	local idx = 1
+	for i, def in ipairs(U.listeOnglets) do
+		if def.id == onglet then idx = i end
+	end
+	if U.ongletBarre ~= idx then
+		U.ongletBarre = idx
+		synchro = true
+		U.barre.choisir(idx)
+		synchro = false
 	end
 	for k, p in pairs(U.pages) do p.Visible = k == onglet end
 end
@@ -1124,47 +1251,40 @@ majPage = function()
 	end
 end
 
-changerOnglet = function(nom)
+changerOnglet = function(nom, depuisBarre)
 	onglet = ALIAS[string.lower(tostring(nom or ""))] or onglet
+	if depuisBarre then
+		for i, def in ipairs(U.listeOnglets or {}) do
+			if def.id == onglet then U.ongletBarre = i end
+		end
+	end
 	majPage()
 end
 
 local function construire(contenu)
 	local hB = hBouton()
 	local hHaut = hB + 8
-	local haut = S.cadre(contenu, { Size = UDim2.new(1, 0, 0, hHaut), BackgroundTransparency = 1 })
-	local ong = S.cadre(haut, { Size = UDim2.new(1, -230, 1, 0), BackgroundTransparency = 1 })
-	local l = S.liste(ong, 8, true)
-	l.VerticalAlignment = Enum.VerticalAlignment.Center
-	U.onglets = {}
-	for i, def in ipairs(ONGLETS) do
-		local b = S.bouton(ong, { LayoutOrder = i, Size = UDim2.fromOffset(def.id == "skins" and 150 or 124, hB), Text = def.texte, TextSize = 17, AutoButtonColor = false })
-		S.arrondi(b, 10)
-		S.contour(b, 2, NOIR, 0.1)
-		S.survol(b)
-		b.Activated:Connect(function()
-			S.son("clic")
-			changerOnglet(def.id)
-		end)
-		U.onglets[def.id] = b
-	end
-	-- solde de pièces
-	local solde = S.cadre(haut, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(210, hB), BackgroundColor3 = S.THEME.carte })
-	S.arrondi(solde, 10)
-	S.contour(solde, 2, NOIR, 0.1)
-	S.icPiece(solde, 24, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 12, 0.5, 0) })
-	U.solde = S.texte(solde, { Position = UDim2.fromOffset(44, 0), Size = UDim2.new(1, -56, 1, 0), Text = "0", Font = S.F.titre, TextScaled = true,
-		TextColor3 = S.THEME.piece, TextXAlignment = Enum.TextXAlignment.Right })
-	tailleMax(U.solde, 24, 10)
-	S.contourTexte(U.solde, 2, NOIR, 0)
+	U.haut = S.cadre(contenu, { Size = UDim2.new(1, 0, 0, hHaut), BackgroundTransparency = 1 })
+	-- solde de pièces (haut droite)
+	local solde = S.cadre(U.haut, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(0, hB - 4),
+		AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(26, 30, 44), BackgroundTransparency = 0.1 })
+	rond(solde)
+	S.marge(solde, 0, 18, 0, 8)
+	local ls = S.liste(solde, 8, true)
+	ls.VerticalAlignment = Enum.VerticalAlignment.Center
+	S.icPiece(solde, hB - 14, { LayoutOrder = 1 })
+	U.solde = titre(solde, "0", { LayoutOrder = 2, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextColor3 = PIECE })
+	U.solde.TextScaled = false
+	U.solde.TextSize = 24
 	-- pages
-	local y = hHaut + 12
+	local y = hHaut + 18
 	local zp = S.cadre(contenu, { Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 1, -y), BackgroundTransparency = 1 })
 	U.pages = {}
-	for _, def in ipairs(ONGLETS) do
-		U.pages[def.id] = S.cadre(zp, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
+	for _, id in ipairs(PAGES) do
+		U.pages[id] = S.cadre(zp, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
 	end
 	construit = true
+	construireBarre()
 end
 
 ---------------------------------------------------------------------------
@@ -1182,6 +1302,10 @@ end
 function M.init(contexte)
 	ctx = contexte
 	C, S, Et, P = ctx.C, ctx.S, ctx.Et, ctx.P
+	if type(C.PASSE.OBJECTIF) == "table" then
+		OBJ_ID = C.PASSE.OBJECTIF.id or OBJ_ID
+		OBJ_PALIER = tonumber(C.PASSE.OBJECTIF.palier) or C.PASSE.PALIERS_MAX
+	end
 	-- ce que débloque la piste premium (carte PREMIUM PASS)
 	local plat = {}
 	for _, r in ipairs(C.PASSE.PREMIUM) do aplatir(r, plat) end
@@ -1196,9 +1320,10 @@ function M.init(contexte)
 	end
 
 	P.enregistrer("boutique", {
-		titre = "SHOP", largeur = 1150, hauteur = 740, couleur = S.THEME.vert,
+		titre = "SHOP", icone = "menu_boutique", largeur = 1180, hauteur = 720, couleur = VERT,
 		construire = function(contenu) construire(contenu) end,
 		ouvrir = function(args)
+			if not construit then return end
 			if type(args) == "table" and args.onglet then
 				changerOnglet(args.onglet)
 			else

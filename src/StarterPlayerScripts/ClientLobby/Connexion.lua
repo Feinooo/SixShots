@@ -1,13 +1,17 @@
 --[[
-	SIX SHOTS — LOBBY : RÉCOMPENSES DE CONNEXION (ModuleScript, enfant du LocalScript ClientLobby) — 2026-12-11,
-	mission LOBBY (E1)
-	Panneau « connexion » (DAILY REWARDS) : 10 cases (jour 1 à 10). Jours passés cochés (assombris), jour actuel mis
-	en avant (TODAY, contour doré), le suivant marqué NEXT, le 10e en GROS à droite (cadeau doré ; pendant Noël la
-	CHRISTMAS CRATE : C.CONNEXION[10].noel). En bas : ce qu'on a reçu aujourd'hui, « Come back in 5h 12m for day 4! »
-	(compte à rebours vers cx.prochain, heure du serveur) et « Miss a day? No problem, your streak keeps going. ».
-	S'ouvre TOUT SEUL à l'arrivée si cx.vu == false (son « Jour », « Jour10 » le 10e jour) : montre ce qui vient d'être
-	reçu (action Jour -> lignes) puis appelle VuJour à la fermeture. Bouton OPEN CRATE si une caisse vient d'être reçue.
-	Contrat : docs/lobby/CONTRAT_UI.md.
+	SIX SHOTS — LOBBY : RÉCOMPENSES DE CONNEXION (ModuleScript, enfant du LocalScript ClientLobby)
+	v2 du 2026-12-12 (mission LOBBY v2, lot UI-B) : DA d'Arène, « juste milieu ». Contrats : docs/lobby/CONTRAT_UI.md,
+	docs/lobby_v2/CONTRAT_UI_V2.md. Compte rendu : docs/lobby_v2/UI_B.md.
+	Panneau « connexion » (DAILY REWARDS) :
+	  - à gauche, les 10 jours en 2 rangées de 5 : jours passés cochés (assombris), jour actuel mis en avant (TODAY,
+	    contour doré, un peu plus gros), le suivant marqué NEXT, le 10e doré ;
+	  - à droite, le JOUR 10 EN GRAND (le but, comme l'objectif du passe) : pendant Noël et tant qu'il reste des
+	    HOLLYQUILL, la CHRISTMAS CRATE X2 (id « NoelX2 » : image de la caisse de Noël + badge X2, « 2X HOLLYQUILL
+	    CHANCE », ODDS -> ses chances) ; sinon la BOUNTY CRATE. Ce qu'il donne vient de C.CONNEXION[10] (.noel) ;
+	  - en bas : « NEXT GIFT IN » + compte à rebours (S.compteARebours, vers cx.prochain, heure du serveur), une petite
+	    ligne qui rassure, OPEN CRATE (si une caisse vient d'être reçue) et COLLECT! / OK.
+	S'ouvre TOUT SEUL à l'arrivée si cx.vu == false (son « Jour », « Jour10 » le 10e jour) : action Jour, la case du jour
+	saute, puis VuJour à la fermeture.
 ]]
 
 local M = {}
@@ -21,15 +25,24 @@ local autoFait = false    -- ouverture automatique déjà faite (ou panneau déj
 local attenteAuto = false
 local jeton = 0           -- change à chaque ouverture / fermeture (arrête le compte à rebours)
 local recu = nil          -- lignes reçues aujourd'hui (action Jour)
+local NB_JOURS = 10
+local L_DIX = 280         -- largeur de la grande carte du jour 10
 local NOIR = Color3.new(0, 0, 0)
 local BLANC = Color3.new(1, 1, 1)
-local NB_JOURS = 10
+local OR = Color3.fromRGB(255, 196, 40)
+local BLEU = Color3.fromRGB(60, 140, 255)
+local VERT = Color3.fromRGB(110, 215, 45)
+local GRIS = Color3.fromRGB(170, 180, 204)
 
 ---------------------------------------------------------------------------
--- OUTILS
+-- STYLE (Style.lua du lot UI-A : S.titre, S.panneauSombre, S.boutonVert... ; petit secours si une fonction manque)
 ---------------------------------------------------------------------------
+local function encre() return S.ENCRE or Color3.fromRGB(22, 24, 38) end
+local function police() return S.POLICE or Enum.Font.FredokaOne end
+local function hBouton() return S.tactile() and 48 or 42 end
+
 local function tailleMax(t, max, min)
-	local c = Instance.new("UITextSizeConstraint")
+	local c = t:FindFirstChildOfClass("UITextSizeConstraint") or Instance.new("UITextSizeConstraint")
 	c.MaxTextSize = max
 	c.MinTextSize = min or 8
 	c.Parent = t
@@ -37,16 +50,112 @@ local function tailleMax(t, max, min)
 end
 
 local function rond(o)
-	local c = Instance.new("UICorner")
+	local c = o:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0.5, 0)
 	c.Parent = o
 	return o
 end
 
--- récompense du jour d ; le 10e jour pendant Noël = la version de Noël
+local function texte(parent, props, ep)
+	local t = S.texte(parent, props)
+	t.Font = police()
+	if ep ~= 0 then S.contourTexte(t, ep or 1.5, encre(), 0) end
+	return t
+end
+
+local function titre(parent, txt, props)
+	if S.titre then return S.titre(parent, txt, props) end
+	local t = texte(parent, { Text = txt, TextSize = 28 }, 2)
+	for k, v in pairs(props or {}) do t[k] = v end
+	return t
+end
+
+local function panneau(parent, props)
+	if S.panneauSombre then return S.panneauSombre(parent, props) end
+	local f = S.cadre(parent, { BackgroundColor3 = Color3.fromRGB(26, 30, 44), BackgroundTransparency = 0.1 })
+	for k, v in pairs(props or {}) do f[k] = v end
+	S.arrondi(f, 16)
+	return f
+end
+
+local function bouton(sorte, parent, txt, props)
+	local f = S["bouton" .. sorte]
+	if f then return f(parent, txt, props) end
+	local coul = ({ Vert = VERT, Bleu = BLEU, Or = OR, Gris = Color3.fromRGB(70, 76, 96) })[sorte]
+	local b = S.boutonAction(parent, txt, coul, props)
+	b.Font = police()
+	return b
+end
+
+local function boutonDans(sorte, parent, txt, propsSupport, taille)
+	local sup = S.cadre(parent, { BackgroundTransparency = 1 })
+	for k, v in pairs(propsSupport or {}) do sup[k] = v end
+	local b = bouton(sorte, sup, txt, { Size = UDim2.fromScale(1, 1), TextSize = taille or 20 })
+	-- texte qui rétrécit s'il est trop long (traductions), jamais plus grand que « taille »
+	b.TextScaled = true
+	tailleMax(b, taille or 20, 9)
+	S.marge(b, 0, 8, 0, 8)
+	return b, sup
+end
+
+local function desactiver(b, oui, txt)
+	if S.desactiver then
+		S.desactiver(b, oui, txt)
+		return
+	end
+	if txt then b.Text = txt end
+	b.AutoButtonColor = false
+	b.BackgroundTransparency = oui and 0.45 or 0
+	b.TextTransparency = oui and 0.35 or 0
+end
+
+local function badge(parent, txt, couleur, props)
+	if S.badge then return S.badge(parent, txt, couleur, props) end
+	local f = S.cadre(parent, { Size = UDim2.fromOffset(30, 30), BackgroundColor3 = couleur or Color3.fromRGB(255, 70, 80), ZIndex = 20 })
+	for k, v in pairs(props or {}) do f[k] = v end
+	rond(f)
+	S.contour(f, 2, encre(), 0)
+	texte(f, { Size = UDim2.fromScale(1, 1), Text = txt, TextSize = 14, ZIndex = f.ZIndex + 1 }, 1.2)
+	return f
+end
+
+local function etiquette(parent, txt, couleur, props)
+	local f = S.cadre(parent, { Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = couleur, ZIndex = 20 })
+	for k, v in pairs(props or {}) do f[k] = v end
+	rond(f)
+	S.contour(f, 1.5, encre(), 0)
+	S.marge(f, 0, 9, 0, 9)
+	local t = texte(f, { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = txt, TextSize = 13, ZIndex = f.ZIndex + 1 }, 1.2)
+	return f, t
+end
+
+-- « 9D 14H », « 13H 05M », « 04:59 » (S.compteARebours de Style ; secours identique)
+local function compte(s)
+	if S.compteARebours then return S.compteARebours(s) end
+	s = math.max(0, math.floor(s))
+	local j = math.floor(s / 86400)
+	local h = math.floor((s % 86400) / 3600)
+	local m = math.floor((s % 3600) / 60)
+	if j >= 1 then return string.format("%dD %02dH", j, h) end
+	if h >= 1 then return string.format("%dH %02dM", h, m) end
+	return string.format("%02d:%02d", m, s % 60)
+end
+
+---------------------------------------------------------------------------
+-- OUTILS
+---------------------------------------------------------------------------
+-- reste-t-il des HOLLYQUILL ? (restants inconnu : on suppose que oui, le serveur décide)
+local function noelDispo()
+	if not Et.noelActif() then return false end
+	local g = type(Et.global.noel) == "table" and Et.global.noel or {}
+	local r = tonumber(g.restants)
+	return r == nil or r > 0
+end
+
+-- récompense du jour d ; le 10e jour pendant Noël (s'il reste des HOLLYQUILL) = la version de Noël
 local function recompenseJour(d)
 	local r = C.CONNEXION[d]
-	if type(r) == "table" and r.noel and Et.noelActif() then return r.noel end
+	if type(r) == "table" and r.noel and noelDispo() then return r.noel end
 	return r
 end
 
@@ -61,30 +170,30 @@ local function caisseDe(r)
 	return nil
 end
 
-local function resumeTexte(lignes)
-	local morceaux = {}
-	for _, l in ipairs(lignes) do
-		if type(l) == "table" and (l.t == "pieces" or l.t == "xp" or l.t == "caisse") then
-			table.insert(morceaux, C.texteRecompense(l))
-		elseif type(l) == "table" and l.t == "objet" then
-			local o = C.OBJET[l.id]
-			table.insert(morceaux, o and string.upper(o.nom) or tostring(l.id))
+local function piecesDe(r)
+	if type(r) ~= "table" then return 0 end
+	if r.t == "pieces" then return tonumber(r.n) or 0 end
+	local n = 0
+	if r.t == "lot" then
+		for _, x in ipairs(r.liste or {}) do
+			if x.t == "pieces" then n += tonumber(x.n) or 0 end
 		end
 	end
-	return table.concat(morceaux, " + ")
+	return n
 end
 
--- « 5h 12m » / « 12m 30s »
-local function duree(s)
-	s = math.max(0, math.floor(s))
-	local h = math.floor(s / 3600)
-	local m = math.floor((s % 3600) / 60)
-	if h > 0 then return h .. "h " .. m .. "m" end
-	return m .. "m " .. (s % 60) .. "s"
+-- texte court d'une case (un lot : juste le nom de sa caisse, les pièces sont en pastille)
+local function texteCase(r)
+	if type(r) == "table" and r.t == "lot" then
+		local id = caisseDe(r)
+		local cai = id and C.CAISSE[id]
+		if cai then return cai.nom end
+	end
+	return C.texteRecompense(r)
 end
 
 ---------------------------------------------------------------------------
--- DESSINS (secours quand une image n'est pas encore envoyée)
+-- DESSINS (images du lobby ; secours dessinés si une image n'est pas encore envoyée)
 ---------------------------------------------------------------------------
 local function carre(parent, s)
 	local f = S.cadre(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(s or 1, s or 1), BackgroundTransparency = 1 })
@@ -100,11 +209,9 @@ local function piece(parent, x, y, taille)
 	if id then
 		o = S.image(parent, { Image = id })
 	else
-		o = rond(S.cadre(parent, { BackgroundColor3 = S.THEME.piece }))
+		o = rond(S.cadre(parent, { BackgroundColor3 = Color3.fromRGB(255, 200, 40) }))
 		S.contour(o, 2, Color3.fromRGB(206, 104, 24), 0)
-		local centre = rond(S.cadre(o, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.62, 0.62), BackgroundColor3 = Color3.fromRGB(255, 232, 120) }))
-		S.contour(centre, 1.5, Color3.fromRGB(230, 150, 40), 0.1)
-		rond(S.cadre(o, { Position = UDim2.fromScale(0.2, 0.16), Size = UDim2.fromScale(0.2, 0.14), BackgroundColor3 = BLANC, BackgroundTransparency = 0.35 }))
+		rond(S.cadre(o, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.62, 0.62), BackgroundColor3 = Color3.fromRGB(255, 232, 120) }))
 	end
 	o.AnchorPoint = Vector2.new(0.5, 0.5)
 	o.Position = UDim2.fromScale(x, y)
@@ -120,7 +227,7 @@ local TAS = {
 	{ { 0.25, 0.74, 0.36 }, { 0.5, 0.74, 0.36 }, { 0.75, 0.74, 0.36 }, { 0.375, 0.5, 0.36 }, { 0.625, 0.5, 0.36 }, { 0.5, 0.27, 0.36 } },
 }
 local function tasPieces(parent, n)
-	local niveau = n < 200 and 1 or (n < 400 and 2 or (n < 700 and 3 or (n < 2000 and 4 or 5)))
+	local niveau = n < 100 and 1 or (n < 200 and 2 or (n < 500 and 3 or (n < 2000 and 4 or 5)))
 	local img = S.img("pieces_" .. niveau)
 	if img then return S.image(parent, { Image = img, Size = UDim2.fromScale(1, 1) }) end
 	local c = carre(parent, 1)
@@ -128,71 +235,73 @@ local function tasPieces(parent, n)
 	return c
 end
 
-local function dessinCaisse(parent, id)
-	local img = S.img("caisse_" .. tostring(id))
-	if img then
-		return S.image(parent, { Image = img, Size = UDim2.fromScale(1, 1) })
-	end
+-- caisse : son image (celle de sa caisse « base » pour la X2, + badge X2) ou une caisse dessinée
+local function dessinCaisse(parent, id, gros)
 	local cai = C.CAISSE[id]
-	local coul = cai and cai.couleur or S.THEME.gris
-	local boite = S.cadre(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromScale(0.86, 0.8), BackgroundColor3 = coul:Lerp(NOIR, 0.4) })
-	local ratio = Instance.new("UIAspectRatioConstraint")
-	ratio.AspectRatio = 1.3
-	ratio.Parent = boite
-	S.arrondi(boite, 5)
-	S.contour(boite, 2, NOIR, 0)
-	local couv = S.cadre(boite, { Size = UDim2.fromScale(1, 0.36), BackgroundColor3 = coul, ZIndex = 1 })
-	S.arrondi(couv, 5)
-	S.contour(couv, 2, NOIR, 0)
-	S.arrondi(S.cadre(couv, { Position = UDim2.fromScale(0.06, 0.18), Size = UDim2.fromScale(0.88, 0.14), BackgroundColor3 = BLANC, BackgroundTransparency = 0.65 }), 2)
-	local sangle = (id == "Noel") and Color3.fromRGB(46, 214, 120) or coul:Lerp(NOIR, 0.62)
-	for _, x in ipairs({ 0.22, 0.78 }) do
-		S.cadre(boite, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(x, 0), Size = UDim2.fromScale(0.1, 1), BackgroundColor3 = sangle, ZIndex = 2 })
+	local base = (cai and cai.base) or id
+	local img = S.img("caisse_" .. tostring(base))
+	local o
+	if img then
+		o = S.image(parent, { Image = img, Size = UDim2.fromScale(1, 1) })
+	else
+		local caiB = C.CAISSE[base] or cai
+		local coul = caiB and caiB.couleur or GRIS
+		o = S.cadre(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromScale(0.86, 0.66), BackgroundColor3 = coul:Lerp(NOIR, 0.4) })
+		S.arrondi(o, 8)
+		S.contour(o, 2, encre(), 0)
+		local couv = S.cadre(o, { Size = UDim2.fromScale(1, 0.36), BackgroundColor3 = coul })
+		S.arrondi(couv, 8)
+		local sangle = (base == "Noel") and Color3.fromRGB(46, 214, 120) or coul:Lerp(NOIR, 0.62)
+		for _, x in ipairs({ 0.22, 0.78 }) do
+			S.cadre(o, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(x, 0), Size = UDim2.fromScale(0.1, 1), BackgroundColor3 = sangle, ZIndex = 2 })
+		end
 	end
-	local serrure = S.cadre(boite, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.36), Size = UDim2.fromScale(0.15, 0.26), BackgroundColor3 = S.THEME.accent, ZIndex = 3 })
-	S.arrondi(serrure, 3)
-	S.contour(serrure, 1.5, NOIR, 0)
-	return boite
-end
-
-local function badgeTexte(parent, texte, couleur)
-	local c = carre(parent, 0.78)
-	c.BackgroundTransparency = 0
-	c.BackgroundColor3 = couleur
-	S.arrondi(c, 10)
-	S.contour(c, 2.5, NOIR, 0)
-	S.texte(c, { Position = UDim2.fromScale(0.1, 0.2), Size = UDim2.fromScale(0.8, 0.6), Text = texte, Font = S.F.titre, TextScaled = true, TextColor3 = S.THEME.noir })
-	return c
-end
-
--- cadeau : image « cadeau » / « cadeau_gros », ou un paquet dessiné (doré pour le gros)
-local function dessinCadeau(parent, gros)
-	local img = S.img(gros and "cadeau_gros" or "cadeau")
-	if img then return S.image(parent, { Image = img, Size = UDim2.fromScale(1, 1) }) end
-	local f = carre(parent, 0.94)
-	local coul = gros and Color3.fromRGB(255, 200, 60) or S.THEME.rouge
-	local ruban = gros and Color3.fromRGB(220, 40, 70) or S.THEME.accent
-	local boite = S.cadre(f, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.96), Size = UDim2.fromScale(0.74, 0.5), BackgroundColor3 = coul:Lerp(NOIR, 0.12), ZIndex = 1 })
-	S.arrondi(boite, 5)
-	S.contour(boite, 2.5, NOIR, 0)
-	S.cadre(boite, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0.2, 1), BackgroundColor3 = ruban })
-	local couv = S.cadre(f, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.18), BackgroundColor3 = coul, ZIndex = 2 })
-	S.arrondi(couv, 5)
-	S.contour(couv, 2.5, NOIR, 0)
-	S.cadre(couv, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0.18, 1), BackgroundColor3 = ruban })
-	S.arrondi(S.cadre(couv, { Position = UDim2.fromScale(0.05, 0.15), Size = UDim2.fromScale(0.3, 0.2), BackgroundColor3 = BLANC, BackgroundTransparency = 0.6 }), 2)
-	-- noeud : deux boucles + le centre
-	for _, s in ipairs({ -1, 1 }) do
-		local boucle = S.cadre(f, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + s * 0.12, 0.27), Size = UDim2.fromScale(0.22, 0.15),
-			Rotation = -s * 28, BackgroundColor3 = ruban, ZIndex = 3 })
-		S.arrondi(boucle, 6)
-		S.contour(boucle, 2, NOIR, 0)
+	if cai and cai.x2 then
+		local t = gros and 44 or 28
+		badge(parent, "X2", OR, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(t, t), ZIndex = 8 })
 	end
-	local centre = rond(S.cadre(f, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.31), Size = UDim2.fromScale(0.11, 0.11), BackgroundColor3 = ruban, ZIndex = 4 }))
-	S.contour(centre, 2, NOIR, 0)
-	return f
+	return o
 end
 
+-- icône d'une récompense dans parent (qui a déjà sa taille)
+local function iconeRecompense(parent, r, gros)
+	if type(r) ~= "table" then return end
+	if r.t == "caisse" then
+		dessinCaisse(parent, r.id, gros)
+	elseif r.t == "pieces" then
+		tasPieces(parent, tonumber(r.n) or 0)
+	elseif r.t == "xp" then
+		local c = carre(parent, 0.8)
+		c.BackgroundTransparency = 0
+		c.BackgroundColor3 = Color3.fromRGB(56, 204, 255)
+		rond(c)
+		S.contour(c, 2.5, encre(), 0)
+		local t = titre(c, "XP", { Position = UDim2.fromScale(0.15, 0.2), Size = UDim2.fromScale(0.7, 0.6), TextScaled = true })
+		tailleMax(t, 60, 10)
+	elseif r.t == "lot" then
+		local id = caisseDe(r)
+		if id then
+			dessinCaisse(parent, id, gros)
+		else
+			tasPieces(parent, piecesDe(r))
+		end
+		local n = piecesDe(r)
+		if id and n > 0 then
+			local p = S.cadre(parent, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.fromOffset(0, gros and 28 or 22),
+				AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(26, 30, 44), ZIndex = 8 })
+			rond(p)
+			S.contour(p, 1.5, OR, 0)
+			S.marge(p, 0, 8, 0, 4)
+			local l = S.liste(p, 4, true)
+			l.VerticalAlignment = Enum.VerticalAlignment.Center
+			S.icPiece(p, gros and 20 or 16, { LayoutOrder = 1, ZIndex = 9 })
+			texte(p, { LayoutOrder = 2, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = "+" .. C.formater(n), TextSize = gros and 17 or 13,
+				TextColor3 = Color3.fromRGB(255, 214, 80), ZIndex = 9 }, 1.2)
+		end
+	end
+end
+
+-- coche blanche dans un rond vert (taille en pixels)
 local function trait(parent, x1, y1, x2, y2, ep, couleur)
 	local dx, dy = x2 - x1, y2 - y1
 	local f = S.cadre(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset((x1 + x2) / 2, (y1 + y2) / 2),
@@ -202,8 +311,8 @@ local function trait(parent, x1, y1, x2, y2, ep, couleur)
 end
 
 local function coche(parent, taille, props)
-	local f = rond(S.cadre(parent, { Size = UDim2.fromOffset(taille, taille), BackgroundColor3 = S.THEME.vert }))
-	S.contour(f, 2.5, NOIR, 0)
+	local f = rond(S.cadre(parent, { Size = UDim2.fromOffset(taille, taille), BackgroundColor3 = VERT }))
+	S.contour(f, 2.5, encre(), 0)
 	local ep = math.max(3, math.floor(taille * 0.14))
 	trait(f, taille * 0.26, taille * 0.52, taille * 0.43, taille * 0.69, ep, BLANC)
 	trait(f, taille * 0.43, taille * 0.69, taille * 0.75, taille * 0.33, ep, BLANC)
@@ -211,27 +320,12 @@ local function coche(parent, taille, props)
 	return f
 end
 
-local function iconeRecompense(parent, r)
-	if type(r) ~= "table" then return end
-	if r.t == "caisse" then
-		dessinCaisse(parent, r.id)
-	elseif r.t == "pieces" then
-		tasPieces(parent, tonumber(r.n) or 0)
-	elseif r.t == "xp" then
-		badgeTexte(parent, "XP", S.THEME.cyan)
-	elseif r.t == "lot" then
-		local id = caisseDe(r)
-		if id then dessinCaisse(parent, id) else dessinCadeau(parent, true) end
-	end
-end
-
 -- petites étincelles qui partent du centre d'une case
 local function eclat(parent, couleur)
 	for i = 1, 12 do
 		local a = (i / 12) * math.pi * 2
 		local p = S.cadre(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromOffset(11, 11), Rotation = 45,
-			BackgroundColor3 = couleur, ZIndex = 7 })
-		S.contour(p, 1.5, NOIR, 0.2)
+			BackgroundColor3 = couleur, ZIndex = 30 })
 		local dist = 70 + (i % 3) * 22
 		S.tween(p, 0.75, { Position = UDim2.new(0.5, math.cos(a) * dist, 0.45, math.sin(a) * dist), BackgroundTransparency = 1, Size = UDim2.fromOffset(4, 4) })
 		task.delay(0.8, function() p:Destroy() end)
@@ -241,155 +335,167 @@ end
 ---------------------------------------------------------------------------
 -- CONSTRUCTION
 ---------------------------------------------------------------------------
--- éléments communs à toutes les cases : voile + coche (passé), étiquette TODAY / NEXT, petite coche « reçu »
-local function communs(c, f, grand)
-	c.voile = S.cadre(f, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = NOIR, BackgroundTransparency = 0.45, Visible = false, ZIndex = 4 })
-	S.arrondi(c.voile, grand and 14 or 12)
-	c.coche = coche(f, grand and 64 or 44, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Visible = false, ZIndex = 5 })
-	-- étiquette à cheval sur le bord du haut, jamais plus large que la case (sur téléphone en portrait elle cachait « DAY N »)
-	c.etiquette = S.cadre(f, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0.82, 0, 0, 20), BackgroundColor3 = S.THEME.accent,
-		Visible = false, ZIndex = 6 })
-	local borne = Instance.new("UISizeConstraint")
-	borne.MaxSize = Vector2.new(90, 20)
-	borne.Parent = c.etiquette
-	S.arrondi(c.etiquette, 7)
-	S.contour(c.etiquette, 2, NOIR, 0)
-	c.etiquetteTxt = S.texte(c.etiquette, { Size = UDim2.new(1, -6, 1, -2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Text = "TODAY", Font = S.F.titre, TextScaled = true, TextColor3 = S.THEME.noir })
-	tailleMax(c.etiquetteTxt, 13, 7)
-	-- coche « reçu » en pastille sur le coin (à cheval sur le bord), pour ne pas cacher « DAY N »
-	c.recu = coche(f, 24, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -4, 0, 2), Visible = false, ZIndex = 7 })
-	c.ech = Instance.new("UIScale")
-	c.ech.Parent = f
-end
-
+-- une case de la grille (jours 1 à 10)
 local function construireCase(parent, d)
-	local r = C.CONNEXION[d]
-	local c = { d = d }
-	local f = S.cadre(parent, { LayoutOrder = d, BackgroundColor3 = S.THEME.carte })
-	S.arrondi(f, 12)
-	c.trait = S.contour(f, 2, NOIR, 0.15)
+	local c = { d = d, cle = nil }
+	local f = panneau(parent, { LayoutOrder = d })
 	c.cadre = f
-	c.bandeau = S.cadre(f, { Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 0, 24), BackgroundColor3 = S.THEME.carte2 })
-	S.arrondi(c.bandeau, 8)
-	c.jour = S.texte(c.bandeau, { Size = UDim2.fromScale(1, 1), Text = "DAY " .. d, Font = S.F.titre, TextSize = 15 })
-	local zone = S.cadre(f, { Position = UDim2.fromOffset(8, 36), Size = UDim2.new(1, -16, 1, -(36 + 42)), BackgroundTransparency = 1 })
-	iconeRecompense(zone, r)
-	c.texte = S.texte(f, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -6), Size = UDim2.new(1, -12, 0, 34), Text = C.texteRecompense(r),
-		Font = S.F.titre, TextScaled = true, TextWrapped = true })
-	tailleMax(c.texte, 15, 8)
-	S.contourTexte(c.texte, 1.5, NOIR, 0.15)
-	communs(c, f, false)
+	c.ech = f:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
+	c.ech.Parent = f
+	-- le jour 10 : fond doré (le but)
+	if d == NB_JOURS then
+		local g = S.cadre(f, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = OR, BackgroundTransparency = 0.72 })
+		S.arrondi(g, 16)
+	end
+	c.jour = texte(f, { Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 22), Text = "DAY " .. d, TextSize = 17,
+		TextColor3 = d == NB_JOURS and OR or BLANC }, 1.5)
+	c.zone = S.cadre(f, { Position = UDim2.fromOffset(10, 30), Size = UDim2.new(1, -20, 1, -(30 + 32)), BackgroundTransparency = 1 })
+	c.texte = texte(f, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -6), Size = UDim2.new(1, -12, 0, 24), Text = "", TextScaled = true, TextWrapped = true })
+	tailleMax(c.texte, 15, 7)
+	-- états : voile + coche (passé), anneau (aujourd'hui / prochain), étiquette TODAY / NEXT à cheval sur le haut
+	c.voile = S.cadre(f, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = NOIR, BackgroundTransparency = 0.45, Visible = false, ZIndex = 10 })
+	S.arrondi(c.voile, 16)
+	c.coche = coche(f, 40, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), Visible = false, ZIndex = 11 })
+	c.anneau = S.cadre(f, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 12 })
+	S.arrondi(c.anneau, 16)
+	c.trait = S.contour(c.anneau, 3, OR, 0)
+	local etiq, etiqTxt = etiquette(f, "TODAY", OR, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), Visible = false, ZIndex = 14 })
+	c.etiquette, c.etiquetteTxt = etiq, etiqTxt
 	return c
 end
 
--- le 10e jour, en grand (cadeau doré ; Christmas Crate pendant Noël)
-local function construireGros(parent)
-	local c = { d = 10, noel = nil }
-	local f = S.cadre(parent, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.26, -6, 1, 0), BackgroundColor3 = BLANC })
-	S.arrondi(f, 14)
-	c.trait = S.contour(f, 3, S.THEME.accent, 0)
-	c.cadre = f
-	c.degrade = Instance.new("UIGradient")
-	c.degrade.Rotation = 90
-	c.degrade.Parent = f
-	-- halo clair derrière le cadeau
-	rond(S.cadre(f, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.fromScale(0.86, 0.86), SizeConstraint = Enum.SizeConstraint.RelativeXX,
-		BackgroundColor3 = BLANC, BackgroundTransparency = 0.78 }))
-	c.bandeau = S.cadre(f, { Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 28), BackgroundColor3 = NOIR, BackgroundTransparency = 0.25 })
-	S.arrondi(c.bandeau, 8)
-	c.jour = S.texte(c.bandeau, { Size = UDim2.fromScale(1, 1), Text = "DAY 10", Font = S.F.titre, TextSize = 18, TextColor3 = S.THEME.accent })
-	c.titreGros = S.texte(f, { Position = UDim2.fromOffset(8, 40), Size = UDim2.new(1, -16, 0, 26), Text = "BIG GIFT!", Font = S.F.titre, TextScaled = true })
-	tailleMax(c.titreGros, 24, 10)
-	S.contourTexte(c.titreGros, 2.5, NOIR, 0)
-	c.zone = S.cadre(f, { Position = UDim2.fromOffset(12, 70), Size = UDim2.new(1, -24, 1, -(70 + 70)), BackgroundTransparency = 1 })
-	c.texte = S.texte(f, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -10), Size = UDim2.new(1, -16, 0, 54), Text = "", Font = S.F.titre,
-		TextScaled = true, TextWrapped = true })
-	tailleMax(c.texte, 18, 9)
-	S.contourTexte(c.texte, 2, NOIR, 0)
-	communs(c, f, true)
-	return c
+-- (re)dessine l'icône et le texte d'une case (seulement si sa récompense change : le jour 10 pendant / après Noël)
+local function majContenu(c)
+	local r = recompenseJour(c.d)
+	local cle = tostring(caisseDe(r)) .. ":" .. tostring(piecesDe(r)) .. ":" .. tostring(type(r) == "table" and r.t)
+	if c.cle == cle then return end
+	c.cle = cle
+	for _, ch in ipairs(c.zone:GetChildren()) do ch:Destroy() end
+	iconeRecompense(c.zone, r, false)
+	c.texte.Text = texteCase(r)
 end
 
-local function construireBas(contenu, h, hB)
-	local bas = S.cadre(contenu, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, h), BackgroundColor3 = S.THEME.carte })
-	S.arrondi(bas, 12)
-	S.contour(bas, 2, NOIR, 0.1)
-	local larg = 470 -- place des boutons à droite
-	U.recu = S.texte(bas, { Position = UDim2.fromOffset(18, 10), Size = UDim2.new(1, -(18 + larg), 0, 30), Text = "", Font = S.F.titre, TextScaled = true,
-		TextColor3 = S.THEME.accent, TextXAlignment = Enum.TextXAlignment.Left })
-	tailleMax(U.recu, 26, 10)
-	S.contourTexte(U.recu, 2, NOIR, 0)
-	U.recuEch = Instance.new("UIScale")
-	U.recuEch.Parent = U.recu
-	U.retour = S.texte(bas, { Position = UDim2.fromOffset(18, 44), Size = UDim2.new(1, -(18 + larg), 0, 28), Text = "", Font = S.F.titre, TextScaled = true,
+-- le jour 10 en grand (à droite) : cadre doré + panneau sombre dedans
+local function construireDix(zone)
+	local hB = hBouton()
+	local bord = S.cadre(zone, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, L_DIX, 1, 0), BackgroundColor3 = BLANC })
+	S.arrondi(bord, 18)
+	U.dixDegrade = Instance.new("UIGradient")
+	U.dixDegrade.Rotation = 90
+	U.dixDegrade.Parent = bord
+	local c = panneau(bord, { Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6) })
+	c.BackgroundTransparency = 0
+	U.dix = c
+	-- haut : DAY 10 + BIG GIFT! / CHRISTMAS GIFT!
+	local t = titre(c, "DAY " .. NB_JOURS, { Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -28, 0, 34), TextScaled = true, TextColor3 = OR,
 		TextXAlignment = Enum.TextXAlignment.Left })
-	tailleMax(U.retour, 20, 9)
-	S.contourTexte(U.retour, 1.5, NOIR, 0.1)
-	U.note = S.texte(bas, { Position = UDim2.fromOffset(18, 76), Size = UDim2.new(1, -(18 + larg), 0, 22), Text = "Miss a day? No problem, your streak keeps going.",
-		Font = S.F.gras, TextScaled = true, TextColor3 = S.THEME.gris, TextXAlignment = Enum.TextXAlignment.Left })
-	tailleMax(U.note, 15, 8)
-	local bt = S.cadre(bas, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(450, hB + 14), BackgroundTransparency = 1 })
-	local l = S.liste(bt, 12, true, Enum.HorizontalAlignment.Right)
-	l.VerticalAlignment = Enum.VerticalAlignment.Center
-	U.ouvrirCaisse = S.boutonAction(bt, "OPEN CRATE", S.THEME.texte, { LayoutOrder = 1, Size = UDim2.fromOffset(210, hB + 14), TextSize = 20, Visible = false })
-	U.ok = S.boutonAction(bt, "COLLECT!", S.THEME.accent, { LayoutOrder = 2, Size = UDim2.fromOffset(210, hB + 14), TextSize = 22 })
+	tailleMax(t, 32, 12)
+	U.dixAuj = etiquette(c, "TODAY", OR, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 16), Visible = false, ZIndex = 5 })
+	U.dixSous = texte(c, { Position = UDim2.fromOffset(14, 44), Size = UDim2.new(1, -28, 0, 20), Text = "", TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = GRIS }, 1.2)
+	tailleMax(U.dixSous, 17, 8)
+	-- bas (du bas vers le haut) : ODDS, accroche, nom de la caisse ; l'image prend le reste
+	local y = 12
+	U.dixOdds, U.sDixOdds = boutonDans("Bleu", c, "ODDS", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -y), Size = UDim2.new(1, -28, 0, hB) }, 18)
+	U.dixOdds.Activated:Connect(function()
+		local id = caisseDe(recompenseJour(NB_JOURS))
+		if id then ctx.ouvrir("caisses", { caisse = id, cotes = true }) end
+	end)
+	y += hB + 8
+	U.dixAcc = texte(c, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -y), Size = UDim2.new(1, -24, 0, 22), Text = "", TextScaled = true,
+		TextColor3 = Color3.fromRGB(255, 226, 120) }, 1.5)
+	tailleMax(U.dixAcc, 18, 8)
+	y += 22 + 2
+	U.dixNom = titre(c, "", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -y), Size = UDim2.new(1, -24, 0, 34), TextScaled = true })
+	tailleMax(U.dixNom, 30, 10)
+	y += 34 + 4
+	U.dixImg = S.cadre(c, { Position = UDim2.fromOffset(16, 70), Size = UDim2.new(1, -32, 1, -(70 + y)), BackgroundTransparency = 1 })
+	U.dixCle = nil
+end
+
+local function majDix()
+	local r = recompenseJour(NB_JOURS)
+	local id = caisseDe(r)
+	local cle = tostring(id) .. ":" .. tostring(piecesDe(r))
+	if U.dixCle ~= cle then
+		U.dixCle = cle
+		for _, ch in ipairs(U.dixImg:GetChildren()) do ch:Destroy() end
+		local z = carre(U.dixImg, 1)
+		iconeRecompense(z, r, true)
+		local cai = id and C.CAISSE[id]
+		U.dixNom.Text = cai and cai.nom or C.texteRecompense(r)
+		U.dixAcc.Text = cai and (cai.accroche or "") or ""
+		U.sDixOdds.Visible = id ~= nil
+		local noel = cai ~= nil and cai.evenement == "noel"
+		U.dixSous.Text = noel and "CHRISTMAS GIFT!" or "BIG GIFT!"
+		if noel then
+			U.dixDegrade.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 70, 100)), ColorSequenceKeypoint.new(0.5, OR),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(46, 214, 120)) })
+		else
+			U.dixDegrade.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 226, 110)), ColorSequenceKeypoint.new(0.5, OR),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(230, 120, 30)) })
+		end
+	end
+end
+
+local function construireBas(contenu, hBas, hB)
+	local bas = S.cadre(contenu, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, hBas), BackgroundTransparency = 1 })
+	-- droite : OPEN CRATE + COLLECT! / OK
+	local lB = S.tactile() and 190 or 210
+	U.ok, U.sOk = boutonDans("Vert", bas, "COLLECT!", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(lB, hB + 8) }, 22)
+	U.ouvrirCaisse, U.sOuvrirCaisse = boutonDans("Bleu", bas, "OPEN CRATE", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -(lB + 12), 0.5, 0),
+		Size = UDim2.fromOffset(lB, hB + 8), Visible = false }, 20)
 	U.ok.Activated:Connect(function() P.fermer() end)
 	U.ouvrirCaisse.Activated:Connect(function()
 		if U.caisseRecue then ctx.ouvrir("caisses", { caisse = U.caisseRecue }) end
 	end)
-	-- écran étroit (téléphone tenu droit) : boutons plus petits et textes à la place qui reste (sinon ils étaient coupés)
-	local function disposer()
-		-- largeur en unités de l'interface (l'écran entier a une échelle globale : on la retire avec la hauteur connue)
-		local a = bas.AbsoluteSize
-		local etroit = a.X > 0 and a.Y > 0 and a.X * (h / a.Y) < 640
-		local lb = etroit and 118 or 210
-		local nb = U.ouvrirCaisse.Visible and 2 or 1
-		local reserve = etroit and (nb * (lb + 12) + 8) or larg
-		for _, b in ipairs({ U.ouvrirCaisse, U.ok }) do
-			b.Size = UDim2.fromOffset(lb, hB + 14)
-			b.TextSize = etroit and 15 or (b == U.ok and 22 or 20)
-		end
-		bt.Size = UDim2.fromOffset(etroit and nb * (lb + 12) or 450, hB + 14)
-		for _, t in ipairs({ U.recu, U.retour, U.note }) do
-			t.Size = UDim2.new(1, -(18 + reserve), 0, t.Size.Y.Offset) -- (ne pas toucher TextWrapped : le mettre à false coupe TextScaled)
-			local c = t:FindFirstChildOfClass("UITextSizeConstraint")
-			if c then
-				if c:GetAttribute("Min") == nil then c:SetAttribute("Min", c.MinTextSize) end
-				c.MinTextSize = etroit and 6 or c:GetAttribute("Min")
-			end
-		end
-	end
-	bas:GetPropertyChangedSignal("AbsoluteSize"):Connect(disposer)
-	U.ouvrirCaisse:GetPropertyChangedSignal("Visible"):Connect(disposer)
-	disposer()
+	-- gauche : NEXT GIFT IN + compte à rebours ; petite ligne qui rassure
+	local g = S.cadre(bas, { Size = UDim2.new(1, -(2 * lB + 36), 1, 0), BackgroundTransparency = 1 })
+	U.prochain = S.cadre(g, { Size = UDim2.new(1, 0, 0.6, 0), BackgroundTransparency = 1 })
+	local l = S.liste(U.prochain, 10, true)
+	l.VerticalAlignment = Enum.VerticalAlignment.Center
+	texte(U.prochain, { LayoutOrder = 1, Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, Text = "NEXT GIFT IN", TextSize = 18, TextColor3 = GRIS })
+	local pil = S.cadre(U.prochain, { LayoutOrder = 2, Size = UDim2.fromOffset(0, 32), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(26, 30, 44) })
+	rond(pil)
+	S.contour(pil, 2, OR, 0)
+	S.marge(pil, 0, 14, 0, 14)
+	U.compte = titre(pil, "--", { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextSize = 22, TextColor3 = OR })
+	U.compte.TextScaled = false -- (taille fixe : la pilule s'adapte au texte)
+	U.compte.TextSize = 22
+	U.pret = texte(g, { Size = UDim2.new(1, 0, 0.6, 0), Text = "", TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, Visible = false })
+	tailleMax(U.pret, 20, 9)
+	local note = texte(g, { Position = UDim2.fromScale(0, 0.62), Size = UDim2.new(1, 0, 0.32, 0), Text = "Miss a day? No problem, your streak keeps going.",
+		TextScaled = true, TextColor3 = GRIS, TextXAlignment = Enum.TextXAlignment.Left }, 1)
+	tailleMax(note, 15, 7)
 end
 
 local function construire(contenu)
-	local hB = S.tactile() and 48 or 40
-	local H_BAS = 112
+	local hB = hBouton()
+	local hBas = hB + 20
 	-- haut : phrase + série
-	local phrase = S.texte(contenu, { Position = UDim2.fromOffset(4, 2), Size = UDim2.new(1, -240, 0, 30), Text = "A free gift every day you play! Collect all 10.",
-		Font = S.F.titre, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left })
-	tailleMax(phrase, 20, 10)
-	S.contourTexte(phrase, 1.5, NOIR, 0.1)
-	local serie = S.cadre(contenu, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(220, 34), BackgroundColor3 = S.THEME.accent })
-	S.arrondi(serie, 9)
-	S.contour(serie, 2, NOIR, 0)
-	U.serie = S.texte(serie, { Size = UDim2.fromScale(1, 1), Text = "", Font = S.F.titre, TextSize = 17, TextColor3 = S.THEME.noir })
-	-- jours 1 à 9 (5 + 4) et le 10e en grand à droite
-	local zone = S.cadre(contenu, { Position = UDim2.fromOffset(0, 48), Size = UDim2.new(1, 0, 1, -(48 + H_BAS + 12)), BackgroundTransparency = 1 })
-	local gauche = S.cadre(zone, { Size = UDim2.new(0.74, -6, 1, 0), BackgroundTransparency = 1 })
+	local phrase = texte(contenu, { Position = UDim2.fromOffset(2, 0), Size = UDim2.new(1, -240, 0, 28), Text = "A free gift every day you play! Collect all 10.",
+		TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left }, 1.5)
+	tailleMax(phrase, 20, 9)
+	local serie, serieTxt = etiquette(contenu, "", OR, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(0, 28), ZIndex = 5 })
+	U.serie = serieTxt
+	U.serie.TextSize = 16
+	serie.Name = "Serie"
+	-- milieu : les 10 jours (2 rangées de 5) et le jour 10 en grand à droite
+	local y = 40
+	local zone = S.cadre(contenu, { Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 1, -(y + hBas + 10)), BackgroundTransparency = 1 })
+	local gauche = S.cadre(zone, { Size = UDim2.new(1, -(L_DIX + 16), 1, 0), BackgroundTransparency = 1 })
+	S.marge(gauche, 12, 4, 4, 4)
 	local g = Instance.new("UIGridLayout")
-	g.CellSize = UDim2.new(0.2, -8, 0.5, -5)
-	g.CellPadding = UDim2.fromOffset(10, 10)
+	g.CellSize = UDim2.new(0.2, -10, 0.5, -10)
+	g.CellPadding = UDim2.fromOffset(12, 14)
 	g.SortOrder = Enum.SortOrder.LayoutOrder
+	g.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	g.Parent = gauche
-	for d = 1, NB_JOURS - 1 do
+	for d = 1, NB_JOURS do
 		cases[d] = construireCase(gauche, d)
 	end
-	cases[NB_JOURS] = construireGros(zone)
-	construireBas(contenu, H_BAS, hB)
+	construireDix(zone)
+	construireBas(contenu, hBas, hB)
 	construit = true
 end
 
@@ -400,48 +506,19 @@ local function appliquer(c, etat)
 	c.etat = etat
 	c.voile.Visible = etat == "fait"
 	c.coche.Visible = etat == "fait"
-	c.recu.Visible = etat == "aujourdhui"
+	c.anneau.Visible = etat == "aujourdhui" or etat == "prochain" or c.d == NB_JOURS
 	c.etiquette.Visible = etat == "aujourdhui" or etat == "prochain"
-	local gros = c.d == NB_JOURS
 	if etat == "aujourdhui" then
-		c.etiquette.BackgroundColor3 = S.THEME.accent
+		c.etiquette.BackgroundColor3 = OR
 		c.etiquetteTxt.Text = "TODAY"
-		c.trait.Color, c.trait.Thickness, c.trait.Transparency = gros and BLANC or S.THEME.accent, 3.5, 0
+		c.trait.Color, c.trait.Thickness = OR, 4
 	elseif etat == "prochain" then
-		c.etiquette.BackgroundColor3 = S.THEME.cyan
+		c.etiquette.BackgroundColor3 = BLEU
 		c.etiquetteTxt.Text = "NEXT"
-		c.trait.Color, c.trait.Thickness, c.trait.Transparency = S.THEME.cyan, 3, 0
-	elseif gros then
-		c.trait.Color, c.trait.Thickness, c.trait.Transparency = S.THEME.accent, 3, 0
+		c.trait.Color, c.trait.Thickness = BLEU, 3
 	else
-		c.trait.Color, c.trait.Thickness, c.trait.Transparency = NOIR, 2, 0.15
+		c.trait.Color, c.trait.Thickness = OR, 2
 	end
-	if not gros then
-		local auj = etat == "aujourdhui"
-		c.cadre.BackgroundColor3 = auj and Color3.fromRGB(72, 60, 26) or S.THEME.carte
-		c.bandeau.BackgroundColor3 = auj and S.THEME.accent or S.THEME.carte2
-		c.jour.TextColor3 = auj and S.THEME.noir or S.THEME.texte
-	end
-end
-
--- le 10e jour : cadeau doré, ou la Christmas Crate pendant Noël (refait si l'événement change)
-local function majGros(c)
-	local noel = Et.noelActif()
-	if c.noel ~= noel then
-		c.noel = noel
-		for _, ch in ipairs(c.zone:GetChildren()) do ch:Destroy() end
-		if noel then
-			dessinCaisse(c.zone, "Noel")
-			c.degrade.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 70, 100)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 190, 70)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(40, 170, 100)) })
-			c.titreGros.Text = "CHRISTMAS GIFT!"
-		else
-			dessinCadeau(c.zone, true)
-			c.degrade.Color = ColorSequence.new(Color3.fromRGB(255, 216, 96), Color3.fromRGB(206, 122, 20))
-			c.titreGros.Text = "BIG GIFT!"
-		end
-	end
-	c.texte.Text = C.texteRecompense(recompenseJour(NB_JOURS))
 end
 
 local function cx()
@@ -457,14 +534,20 @@ local function majRetour()
 	local prochainT = tonumber(cx().prochain)
 	local jour = (jourActuel() % NB_JOURS) + 1
 	if not prochainT then
-		U.retour.Text = "Play every day to get all 10 gifts!"
+		U.prochain.Visible = false
+		U.pret.Visible = true
+		U.pret.Text = "Play every day to get all 10 gifts!"
 		return
 	end
 	local reste = prochainT - workspace:GetServerTimeNow()
 	if reste > 0 then
-		U.retour.Text = "Come back in " .. duree(reste) .. " for day " .. jour .. "!"
+		U.prochain.Visible = true
+		U.pret.Visible = false
+		U.compte.Text = compte(reste)
 	else
-		U.retour.Text = "Day " .. jour .. " is ready! Join the game again to get it."
+		U.prochain.Visible = false
+		U.pret.Visible = true
+		U.pret.Text = "Day " .. jour .. " is ready! Join the game again to get it."
 	end
 end
 
@@ -484,28 +567,25 @@ local function majTout()
 		else
 			etat = "futur"
 		end
+		majContenu(cases[d])
 		appliquer(cases[d], etat)
 	end
-	majGros(cases[NB_JOURS])
-	-- ce qu'on a reçu aujourd'hui
-	local texte
-	if recu and #recu > 0 then
-		texte = resumeTexte(recu)
-	elseif j > 0 then
-		texte = C.texteRecompense(recompenseJour(j))
-	end
-	U.recu.Text = texte and ("TODAY YOU GOT: " .. texte) or "Your first gift is on its way!"
+	majDix()
+	U.dixAuj.Visible = j == NB_JOURS
 	-- une caisse reçue aujourd'hui et pas encore ouverte : bouton OPEN CRATE
 	local idC
 	if recu then
 		for _, l in ipairs(recu) do
-			if type(l) == "table" and l.t == "caisse" then idC = l.id break end
+			if type(l) == "table" and l.t == "caisse" then
+				idC = l.id
+				break
+			end
 		end
 	end
 	if not idC and j > 0 then idC = caisseDe(recompenseJour(j)) end
 	U.caisseRecue = (idC and Et.caisses(idC) > 0) and idC or nil
-	U.ouvrirCaisse.Visible = U.caisseRecue ~= nil
-	U.ok.Text = aVoir and "COLLECT!" or "OK"
+	U.sOuvrirCaisse.Visible = U.caisseRecue ~= nil
+	desactiver(U.ok, false, aVoir and "COLLECT!" or "OK")
 	majRetour()
 end
 
@@ -515,11 +595,10 @@ local function reveler()
 	local c = cases[j]
 	if not c then return end
 	S.son(j == NB_JOURS and "Jour10" or "Jour")
-	c.ech.Scale = 0.45
+	c.ech.Scale = 0.5
 	S.tween(c.ech, 0.55, { Scale = 1 }, Enum.EasingStyle.Back)
-	eclat(c.cadre, S.THEME.accent)
-	U.recuEch.Scale = 0.6
-	S.tween(U.recuEch, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
+	eclat(c.cadre, OR)
+	if j == NB_JOURS then eclat(U.dix, OR) end
 end
 
 ---------------------------------------------------------------------------
@@ -550,10 +629,11 @@ function M.init(contexte)
 	C, S, Et, P = ctx.C, ctx.S, ctx.Et, ctx.P
 	NB_JOURS = #C.CONNEXION
 	P.enregistrer("connexion", {
-		titre = "DAILY REWARDS", largeur = 1060, hauteur = 650, couleur = S.THEME.rouge,
+		titre = "DAILY REWARDS", icone = "menu_connexion", largeur = 1100, hauteur = 680, couleur = Color3.fromRGB(255, 70, 80),
 		construire = function(contenu) construire(contenu) end,
 		ouvrir = function()
 			autoFait = true
+			if not construit then return end
 			aVoir = cx().vu == false
 			majTout()
 			jeton += 1

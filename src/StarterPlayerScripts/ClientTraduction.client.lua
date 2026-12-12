@@ -39,6 +39,9 @@ end
 local function verifierPlace(label)
 	task.defer(function()
 		if not label.Parent or label.TextScaled or ajuste[label] then return end
+		-- (2026-12-12, lobby v2) un label qui grandit tout seul (AutomaticSize) n'a pas encore sa nouvelle taille ici :
+		-- le passer en TextScaled le ferait couper en deux lignes (« AUJ / OUR ») au lieu de s'élargir
+		if label.AutomaticSize ~= Enum.AutomaticSize.None then return end
 		if label.TextFits then return end
 		ajuste[label] = { taille = label.TextSize }
 		local c = Instance.new("UITextSizeConstraint")

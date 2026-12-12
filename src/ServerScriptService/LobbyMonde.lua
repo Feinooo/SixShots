@@ -4,6 +4,9 @@
 	à la place de l'ancienne zone d'attente (CONFIG.PARC), écrit les ENSEIGNES (SurfaceGui, texte net), les 5
 	TABLEAUX DES CLASSEMENTS (top 10, mis à jour avec les classements), pose les INVITES des zones (ProximityPrompt :
 	le client ouvre le bon menu) et donne les points d'apparition. Sans MapLobby : rien ne change (ancien menu).
+	(2026-12-12, LOBBY v2) Les TABLEAUX (top 100 qui défilent + la ligne du joueur), l'enseigne RANKED (compte à
+	rebours) et les grands ÉCRANS (Ecran_*) sont dessinés CÔTÉ CLIENT (ClientLobby/Monde.lua) : le serveur ne les dessine
+	plus. Enseignes en Fredoka One (police unique des menus, DA d'Arène).
 	Marqueurs (dossier Marqueurs du modèle, Parts invisibles) : Marqueur_Spawn_i, Marqueur_Zone_<Zone>,
 	Portail_Jouer / Portail_Classe, Enseigne_<Zone>, Tableau_<Type>, Socle_Caisse_<id>, Deco_Caisse_i, Presentoir_Arme.
 ]]
@@ -20,6 +23,9 @@ local ctx
 local modele, marqueurs
 local spawns = {}
 local tableaux = {}
+-- (2026-12-12, LOBBY v2) tableaux des classements et enseigne RANKED dessinés par le client (Monde.lua)
+M.TABLEAUX_CLIENT = true
+local DESSINE_PAR_CLIENT = { Enseigne_Classe = true }
 
 -- textes des enseignes (anglais) et couleur d'accent de chaque zone
 M.ZONES = {
@@ -66,11 +72,11 @@ local function enseigne(part, def)
 	local hautTitre = def.sous and 0.66 or 0.9
 	local t = nouveau("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, def.sous and 0.08 or 0.05),
 		Size = UDim2.fromScale(0.9, hautTitre), BackgroundTransparency = 1, Text = def.texte, TextScaled = true,
-		Font = Enum.Font.GothamBlack, TextColor3 = Color3.new(1, 1, 1) }, fond)
+		Font = Enum.Font.FredokaOne, TextColor3 = Color3.new(1, 1, 1) }, fond)
 	contour(t, 4)
 	if def.sous then
 		local s = nouveau("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.94), Size = UDim2.fromScale(0.86, 0.22),
-			BackgroundTransparency = 1, Text = string.upper(def.sous), TextScaled = true, Font = Enum.Font.GothamBold, TextColor3 = def.couleur }, fond)
+			BackgroundTransparency = 1, Text = string.upper(def.sous), TextScaled = true, Font = Enum.Font.FredokaOne, TextColor3 = def.couleur }, fond)
 		contour(s, 2)
 	end
 end
@@ -107,6 +113,7 @@ local function tableau(part, def)
 end
 
 function M.majTableaux(cache)
+	if M.TABLEAUX_CLIENT then return end -- (2026-12-12) dessinés par le client (top 100)
 	for type, lignes in pairs(tableaux) do
 		local liste = cache[type] or {}
 		for i = 1, 10 do
@@ -165,8 +172,8 @@ function M.init(contexte)
 				end
 			elseif string.sub(nom, 1, 9) == "Enseigne_" then
 				local def = M.ZONES[string.sub(nom, 10)]
-				if def then enseigne(p, def) end
-			elseif string.sub(nom, 1, 8) == "Tableau_" then
+				if def and not DESSINE_PAR_CLIENT[nom] then enseigne(p, def) end
+			elseif string.sub(nom, 1, 8) == "Tableau_" and not M.TABLEAUX_CLIENT then
 				local def = TABLEAUX[string.sub(nom, 9)]
 				if def then tableau(p, def) end
 			end

@@ -1,127 +1,272 @@
 --[[
-	SIX SHOTS — LOBBY : HUD (ModuleScript, enfant de ClientLobby) — 2026-12-11, mission LOBBY
-	Ce qu'on voit en marchant dans le lobby :
-	  - en haut à gauche : le profil (nom, palier du passe = niveau, barre d'XP, pièces + bouton « + » vers la boutique) ;
-	  - en haut au centre : PLAY (partie normale avec les bots) et RANKED ; l'état de la file sous PLAY ;
-	  - à droite : les boutons des menus (INVENTORY, CRATES, BATTLE PASS, SHOP, REWARDS, LEADERBOARDS, SETTINGS), avec
-	    une pastille quand il y a quelque chose à réclamer. Gros boutons au doigt, loin du joystick et du saut.
+	SIX SHOTS — LOBBY : HUD (ModuleScript, enfant de ClientLobby)
+	2026-12-11 (mission LOBBY) ; 2026-12-12 (LOBBY v2 « façon Arène », lot UI-A) : ce qu'on voit en marchant, avec
+	BEAUCOUP D'AIR AU MILIEU (le centre de l'écran reste libre) :
+	  - haut centre : les pièces (pilule : pièce + nombre + « + » vers la boutique) et le palier du passe (TIER 12 +
+	    mini barre d'XP), compacts ;
+	  - à gauche : UN seul petit panneau sombre, l'objectif du moment (BATTLE PASS : palier / 50 + barre + le WYRMFIRE
+	    du palier 50 qui tourne) ;
+	  - bas centre : le gros bouton vert PLAY (son état dessus : « Finding a match... »...), à sa droite le bouton RANKED
+	    (cadenas + « OPENS IN » + compte à rebours tant que le classé est fermé) ; dessous, UNE rangée de 8 icônes avec
+	    leur nom (INVENTORY, CRATES, REWARDS, BATTLE PASS, RANKED, SHOP, LEADERBOARDS, SETTINGS) et leurs pastilles.
+	Téléphone (tenu à l'horizontale) : rien sous le joystick (bas gauche) ni sous le bouton SAUTER (bas droite).
+	Un panneau ouvert : PLAY et le panneau de gauche s'effacent (et la rangée au doigt) ; tout disparaît en match.
 	Les mêmes menus s'ouvrent aussi en marchant jusqu'aux zones du lobby (module Zones).
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 
 local joueur = Players.LocalPlayer
 
 local M = {}
 
-function M.init(ctx)
-	local S, Et, P, C = ctx.S, ctx.Et, ctx.P, ctx.C
-	local T = S.THEME
-	local tactile = S.tactile()
-	-- ZIndex 30 : au-dessus du voile (29) mais sous les panneaux (31) -> un panneau ouvert, un clic sur un autre menu
-	-- l'ouvre directement (avant, le voile prenait le clic et fermait seulement le panneau)
-	local racine = S.cadre(ctx.gui, { Name = "Hud", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 30 })
-	M.racine = racine
+-- rangée du bas : { panneau, nom affiché }
+local MENUS = {
+	{ "inventaire", "INVENTORY" },
+	{ "caisses", "CRATES" },
+	{ "connexion", "REWARDS" },
+	{ "passe", "BATTLE PASS" },
+	{ "classe", "RANKED" },
+	{ "boutique", "SHOP" },
+	{ "classements", "LEADERBOARDS" },
+	{ "reglages", "SETTINGS" },
+}
+-- cases de la rangée : largeur MINIMALE, hauteur, écart, taille de l'icône, taille du nom (la même pour tous), marge
+-- autour du nom. Au doigt un peu plus compacte : la rangée déborde moins sur la zone du joystick (bas gauche).
+local RANGEE_PC = { lMin = 84, h = 86, ecart = 4, icone = 60, nom = 15, marge = 14 }
+local RANGEE_DOIGT = { lMin = 74, h = 80, ecart = 2, icone = 54, nom = 14, marge = 8 }
+local MARGE_BAS = 8
+local H_JOUER = 66
 
-	-----------------------------------------------------------------------
-	-- PROFIL (haut gauche)
-	-----------------------------------------------------------------------
-	local profil = S.cadre(racine, { Position = UDim2.fromOffset(18, 16), Size = UDim2.fromOffset(330, 92), BackgroundColor3 = T.fond, BackgroundTransparency = 0.08 })
-	S.arrondi(profil, 12)
-	S.contour(profil, 2, Color3.new(0, 0, 0), 0.1)
-	S.arrondi(S.cadre(profil, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -24, 0, 3), BackgroundColor3 = T.cyan }), 2)
-	local photo = S.image(profil, { Position = UDim2.fromOffset(10, 12), Size = UDim2.fromOffset(52, 52), BackgroundTransparency = 0, BackgroundColor3 = T.carte2, ScaleType = Enum.ScaleType.Crop })
-	S.arrondi(photo, 10)
-	task.spawn(function()
-		local ok, img = pcall(function()
-			return Players:GetUserThumbnailAsync(joueur.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150)
-		end)
-		if ok then photo.Image = img end
+-- bouton transparent qui couvre tout son parent (pour rendre un cadre cliquable)
+local function zoneClic(S, parent, surClic)
+	local b = Instance.new("TextButton")
+	b.Name = "Clic"
+	b.Text = ""
+	b.BackgroundTransparency = 1
+	b.AutoButtonColor = false
+	b.Size = UDim2.fromScale(1, 1)
+	b.ZIndex = 20
+	b.Parent = parent
+	b.Activated:Connect(function()
+		S.son("clic")
+		surClic()
 	end)
-	S.texte(profil, { Position = UDim2.fromOffset(72, 10), Size = UDim2.new(1, -180, 0, 20), Text = joueur.DisplayName, Font = S.F.titre, TextSize = 17,
-		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd })
-	-- palier (losange jaune comme le LEVEL UP)
-	local palier = S.texte(profil, { Position = UDim2.fromOffset(72, 32), Size = UDim2.fromOffset(120, 18), Text = "TIER 1", Font = S.F.titre, TextSize = 14,
-		TextColor3 = T.accent, TextXAlignment = Enum.TextXAlignment.Left })
-	S.contourTexte(palier, 1.5, Color3.new(0, 0, 0), 0.2)
-	local fondXp = S.cadre(profil, { Position = UDim2.fromOffset(72, 54), Size = UDim2.new(1, -84, 0, 12), BackgroundColor3 = T.carte2 })
-	S.arrondi(fondXp, 6)
-	S.contour(fondXp, 1.5, Color3.new(0, 0, 0), 0.2)
-	local barreXp = S.cadre(fondXp, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = T.accent })
-	S.arrondi(barreXp, 6)
-	local texteXp = S.texte(profil, { Position = UDim2.fromOffset(72, 68), Size = UDim2.new(1, -84, 0, 16), Text = "", Font = S.F.gras, TextSize = 12,
-		TextColor3 = T.gris, TextXAlignment = Enum.TextXAlignment.Left })
-	-- pièces (haut droite du profil) + bouton « + »
-	local pieces = S.texte(profil, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -46, 0, 10), Size = UDim2.fromOffset(90, 22), Text = "0",
-		Font = S.F.titre, TextSize = 19, TextColor3 = T.piece, TextXAlignment = Enum.TextXAlignment.Right })
-	S.contourTexte(pieces, 1.6, Color3.new(0, 0, 0), 0.1)
-	S.icPiece(profil, 18, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 12) })
-	local plus = S.bouton(profil, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 10), Size = UDim2.fromOffset(20, 22), Text = "+",
-		TextSize = 16, BackgroundColor3 = T.vert, TextColor3 = T.noir, AutoButtonColor = false })
-	S.arrondi(plus, 6)
-	plus.Activated:Connect(function() S.son("clic") ctx.ouvrir("boutique", { onglet = "COINS" }) end)
+	return b
+end
 
-	-----------------------------------------------------------------------
-	-- PLAY / RANKED (haut centre)
-	-----------------------------------------------------------------------
-	local haut = S.cadre(racine, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 14), Size = UDim2.fromOffset(420, 112), BackgroundTransparency = 1 })
-	local jouer = S.boutonAction(haut, "PLAY", T.orange, { Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(250, 62), TextSize = 30, TextColor3 = Color3.new(1, 1, 1) })
-	S.contourTexte(jouer, 2.5, Color3.new(0, 0, 0), 0)
-	local classe = S.boutonAction(haut, "RANKED", T.violet, { Position = UDim2.fromOffset(262, 0), Size = UDim2.fromOffset(158, 62), TextSize = 22, TextColor3 = Color3.new(1, 1, 1) })
-	S.contourTexte(classe, 2.5, Color3.new(0, 0, 0), 0)
-	local statut = S.texte(haut, { Position = UDim2.fromOffset(0, 68), Size = UDim2.new(1, 0, 0, 40), Text = "", Font = S.F.titre, TextSize = 15,
-		TextWrapped = true, TextColor3 = Color3.new(1, 1, 1) })
-	S.contourTexte(statut, 1.8, Color3.new(0, 0, 0), 0)
-	local remJouer = ReplicatedStorage:WaitForChild("ArenaRemotes"):WaitForChild("Jouer")
-	function M.jouer(veut)
-		if veut == nil then veut = not joueur:GetAttribute("Pret") end
-		if ReplicatedStorage:GetAttribute("ServeurClasse") then return end
-		remJouer:FireServer(veut == true)
-	end
-	jouer.Activated:Connect(function() M.jouer() end)
-	classe.Activated:Connect(function() ctx.ouvrir("classe") end)
+-- pilule cliquable (même look que S.pill, mais c'est un bouton : tout le cadre se touche au doigt)
+local function pilule(S, parent, props)
+	local b = Instance.new("TextButton")
+	b.Name = "Pilule"
+	b.Text = ""
+	b.AutoButtonColor = false
+	b.BorderSizePixel = 0
+	b.BackgroundColor3 = S.THEME.pilule
+	b.BackgroundTransparency = 0.2
+	b.AutomaticSize = Enum.AutomaticSize.X
+	S.appliquer(b, props)
+	local coin = Instance.new("UICorner")
+	coin.CornerRadius = UDim.new(1, 0)
+	coin.Parent = b
+	S.contour(b, 1.5, Color3.new(1, 1, 1), 0.88)
+	S.marge(b, 0, 8, 0, 12)
+	local l = S.liste(b, 8, true, Enum.HorizontalAlignment.Center)
+	l.VerticalAlignment = Enum.VerticalAlignment.Center
+	S.survol(b, 1.04)
+	b.Parent = parent
+	return b
+end
 
-	-----------------------------------------------------------------------
-	-- BOUTONS DES MENUS (droite)
-	-----------------------------------------------------------------------
-	local colonne
-	if tactile then
-		-- téléphone / tablette : 2 colonnes en haut à droite, pour laisser libre le bouton SAUTER de Roblox (en bas à droite)
-		colonne = S.cadre(racine, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 92), Size = UDim2.fromOffset(2 * 150 + 8, 4 * 50 + 3 * 8), BackgroundTransparency = 1 })
-		local grille = Instance.new("UIGridLayout")
-		grille.CellSize = UDim2.fromOffset(150, 50)
-		grille.CellPadding = UDim2.fromOffset(8, 8)
-		grille.SortOrder = Enum.SortOrder.LayoutOrder
-		grille.Parent = colonne
+-- petite barre de progression (fond sombre + remplissage) ; renvoie le fond et le remplissage
+local function barre(S, parent, props, couleur)
+	local fond = S.cadre(parent, { BackgroundColor3 = Color3.fromRGB(10, 12, 22), BackgroundTransparency = 0.2 })
+	S.appliquer(fond, props)
+	S.arrondi(fond, 6)
+	S.contour(fond, 1.5, S.ENCRE, 0.2)
+	local plein = S.cadre(fond, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = couleur })
+	S.arrondi(plein, 6)
+	local g = Instance.new("UIGradient")
+	g.Rotation = 90
+	g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 190, 190))
+	g.Parent = plein
+	return fond, plein
+end
+
+---------------------------------------------------------------------------
+-- HAUT CENTRE : pièces + palier
+---------------------------------------------------------------------------
+local function construireHaut(ctx, U)
+	local S = ctx.S
+	local T = S.THEME
+	local h = U.tactile and 44 or 42
+	local haut = S.cadre(U.racine, { Name = "Haut", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12),
+		Size = UDim2.fromOffset(0, h), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1 })
+	local l = S.liste(haut, 10, true)
+	l.VerticalAlignment = Enum.VerticalAlignment.Center
+	U.haut = haut
+	-- pièces : tout se touche, et le « + » vert dit « en acheter »
+	local pPieces = pilule(S, haut, { Name = "Pieces", LayoutOrder = 1, Size = UDim2.fromOffset(130, h) })
+	S.icPiece(pPieces, 30, { LayoutOrder = 1 })
+	U.pieces = S.texte(pPieces, { Name = "Nombre", LayoutOrder = 2, Size = UDim2.fromOffset(0, 30), AutomaticSize = Enum.AutomaticSize.X,
+		Text = "0", TextSize = 24, TextColor3 = T.piece })
+	S.contourTexte(U.pieces, 2, S.ENCRE, 0)
+	local plus = S.cadre(pPieces, { Name = "Plus", LayoutOrder = 3, Size = UDim2.fromOffset(h - 12, h - 12), BackgroundColor3 = T.vertHaut })
+	local cp = Instance.new("UICorner")
+	cp.CornerRadius = UDim.new(0, 8)
+	cp.Parent = plus
+	local gp = Instance.new("UIGradient")
+	gp.Rotation = 90
+	gp.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(0.8, Color3.fromRGB(205, 205, 205)),
+		ColorSequenceKeypoint.new(0.82, Color3.fromRGB(150, 150, 150)), ColorSequenceKeypoint.new(1, Color3.fromRGB(140, 140, 140)) })
+	gp.Parent = plus
+	S.contour(plus, 2, T.vertFonce, 0)
+	local tPlus = S.texte(plus, { Size = UDim2.fromScale(1, 1), Text = "+", TextSize = 24 })
+	S.contourTexte(tPlus, 2, T.vertFonce, 0)
+	pPieces.Activated:Connect(function()
+		S.son("clic")
+		ctx.ouvrir("boutique", { onglet = "pieces" })
+	end)
+	-- palier du passe : « TIER 12 » + mini barre d'XP
+	local pPalier = pilule(S, haut, { Name = "Palier", LayoutOrder = 2, Size = UDim2.fromOffset(150, h) })
+	U.palier = S.texte(pPalier, { Name = "Palier", LayoutOrder = 1, Size = UDim2.fromOffset(0, 30), AutomaticSize = Enum.AutomaticSize.X,
+		Text = "TIER 1", TextSize = 20 })
+	S.contourTexte(U.palier, 2, S.ENCRE, 0)
+	local _, plein = barre(S, pPalier, { Name = "Xp", LayoutOrder = 2, Size = UDim2.fromOffset(72, 10) }, T.dore)
+	U.barreXp = plein
+	pPalier.Activated:Connect(function()
+		S.son("clic")
+		ctx.ouvrir("passe")
+	end)
+end
+
+---------------------------------------------------------------------------
+-- GAUCHE : l'objectif du moment (le passe, et le WYRMFIRE du palier 50)
+---------------------------------------------------------------------------
+local function construireObjectif(ctx, U)
+	local S, C = ctx.S, ctx.C
+	local T = S.THEME
+	local p = S.panneauSombre(U.racine, { Name = "Objectif", AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 14, U.tactile and 0.36 or 0.42, 0), Size = UDim2.fromOffset(290, 104) })
+	U.objectif = p
+	S.iconeMenu(p, "menu_passe", { Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(36, 36), ZIndex = 2 })
+	local titre = S.texte(p, { Position = UDim2.fromOffset(54, 10), Size = UDim2.new(1, -160, 0, 22), Text = "BATTLE PASS", TextSize = 19,
+		TextColor3 = T.dore, TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true, ZIndex = 2 })
+	local lim = Instance.new("UITextSizeConstraint")
+	lim.MaxTextSize = 19
+	lim.Parent = titre
+	S.contourTexte(titre, 1.8, S.ENCRE, 0)
+	U.objPalier = S.texte(p, { Position = UDim2.fromOffset(54, 34), Size = UDim2.new(1, -160, 0, 20), Text = "TIER 1 / 50", TextSize = 16,
+		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2 })
+	S.contourTexte(U.objPalier, 1.5, S.ENCRE, 0)
+	local _, plein = barre(S, p, { Position = UDim2.fromOffset(14, 68), Size = UDim2.new(1, -128, 0, 12), ZIndex = 2 }, T.violet)
+	U.objBarre = plein
+	-- la grande récompense : le WYRMFIRE (palier 50 premium), en 3D, qui tourne doucement
+	local but = C.PASSE.OBJECTIF or { id = "Wyrmfire", palier = 50 }
+	local o = C.OBJET[but.id or ""]
+	local vp = Instance.new("ViewportFrame")
+	vp.Name = "Objectif3D"
+	vp.AnchorPoint = Vector2.new(1, 0)
+	vp.Position = UDim2.new(1, -8, 0, 6)
+	vp.Size = UDim2.fromOffset(104, 70)
+	vp.BackgroundTransparency = 1
+	vp.ZIndex = 2
+	vp.Parent = p
+	U.objApercu = o and S.apercuArme(vp, "Sheriff", o.id, { angle = 20, recul = 1.0 }) or nil
+	if U.objApercu then
+		local nom = S.texte(p, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -8), Size = UDim2.fromOffset(104, 18),
+			Text = string.upper(o.nom), TextScaled = true, TextColor3 = S.couleurRarete(o.rarete), ZIndex = 3 })
+		local lim2 = Instance.new("UITextSizeConstraint")
+		lim2.MaxTextSize = 14
+		lim2.Parent = nom
+		S.contourTexte(nom, 1.5, S.ENCRE, 0)
 	else
-		colonne = S.cadre(racine, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 130), Size = UDim2.fromOffset(190, 420), BackgroundTransparency = 1 })
-		S.liste(colonne, 7)
+		-- pas de modèle : l'icône du passe premium à la place
+		vp:Destroy()
+		S.iconeMenu(p, "passe_premium", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -18, 0.5, 0), Size = UDim2.fromOffset(70, 70), ZIndex = 2 })
 	end
-	local BOUTONS = {
-		{ "inventaire", "INVENTORY", T.cyan },
-		{ "caisses", "CRATES", T.accent },
-		{ "passe", "BATTLE PASS", T.premium },
-		{ "boutique", "SHOP", T.vert },
-		{ "connexion", "REWARDS", T.rouge },
-		{ "classements", "LEADERBOARDS", Color3.fromRGB(70, 140, 255) },
-		{ "reglages", "SETTINGS", T.gris },
-	}
-	local pastilles = {}
-	for i, def in ipairs(BOUTONS) do
-		local b = S.bouton(colonne, { LayoutOrder = i, Size = UDim2.new(1, 0, 0, tactile and 46 or 44), Text = "", BackgroundColor3 = T.fond, BackgroundTransparency = 0.06, AutoButtonColor = false })
-		S.arrondi(b, 10)
-		S.contour(b, 2, Color3.new(0, 0, 0), 0.1)
-		S.arrondi(S.cadre(b, { Position = UDim2.fromOffset(0, 0), Size = UDim2.new(0, 7, 1, 0), BackgroundColor3 = def[3] }), 4)
-		local t = S.texte(b, { Position = UDim2.fromOffset(tactile and 14 or 18, 0), Size = UDim2.new(1, tactile and -18 or -24, 1, 0), Text = def[2], Font = S.F.titre,
-			TextSize = tactile and 15 or 16, TextXAlignment = Enum.TextXAlignment.Left })
-		S.contourTexte(t, 1.5, Color3.new(0, 0, 0), 0.25)
-		S.survol(b, 1.05)
-		local pastille = S.texte(b, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(24, 24), Text = "!",
-			Font = S.F.titre, TextSize = 14, BackgroundTransparency = 0, BackgroundColor3 = T.rouge, Visible = false, ZIndex = 4 })
-		S.arrondi(pastille, 12)
-		S.contour(pastille, 1.5, Color3.new(0, 0, 0), 0)
-		pastilles[def[1]] = pastille
+	zoneClic(S, p, function() ctx.ouvrir("passe") end)
+end
+
+---------------------------------------------------------------------------
+-- BAS CENTRE : PLAY + RANKED, puis la rangée des menus
+---------------------------------------------------------------------------
+local function construireJouer(ctx, U)
+	local S = ctx.S
+	local T = S.THEME
+	local zone = S.cadre(U.racine, { Name = "Jouer", AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -(MARGE_BAS + U.dim.h + 14)), Size = UDim2.fromOffset(300, H_JOUER), BackgroundTransparency = 1 })
+	U.zoneJouer = zone
+	U.jouer = S.boutonVert(zone, "PLAY", { Name = "Play", Size = UDim2.fromScale(1, 1), TextSize = 38 })
+	local coinJouer = U.jouer:FindFirstChild("Coin")
+	if coinJouer then coinJouer.CornerRadius = UDim.new(0, 16) end
+	-- état de la file, juste au-dessus de PLAY (caché quand il n'y a rien à dire)
+	U.statut = S.pill(zone, { Name = "Statut", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -10), Size = UDim2.fromOffset(0, 34), Visible = false })
+	U.statutTexte = S.texte(U.statut, { Size = UDim2.fromOffset(0, 28), AutomaticSize = Enum.AutomaticSize.X, Text = "", TextSize = 18 })
+	S.contourTexte(U.statutTexte, 1.5, S.ENCRE, 0)
+	-- RANKED, plus petit, à droite de PLAY
+	local c = S.boutonAction(zone, "", T.violet, { Name = "Ranked", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(1, 14, 0.5, 0),
+		Size = UDim2.fromOffset(178, 56) })
+	U.classe = c
+	U.cadenas = S.dessin(c, "cadenas", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 12, 0.5, 0), Size = UDim2.fromOffset(26, 26), ZIndex = 2 })
+	U.classeNom = S.texte(c, { Position = UDim2.fromOffset(46, 6), Size = UDim2.new(1, -54, 0, 24), Text = "RANKED", TextSize = 21,
+		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2 })
+	S.contourTexte(U.classeNom, 2, S.foncer(T.violet), 0)
+	local ligne = S.cadre(c, { Name = "Rebours", Position = UDim2.fromOffset(46, 30), Size = UDim2.new(1, -52, 0, 18), BackgroundTransparency = 1, ZIndex = 2 })
+	local l = S.liste(ligne, 5, true)
+	l.VerticalAlignment = Enum.VerticalAlignment.Center
+	U.classeLigne = ligne
+	local ouvre = S.texte(ligne, { LayoutOrder = 1, Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, Text = "OPENS IN",
+		TextSize = 13, TextColor3 = Color3.fromRGB(226, 214, 255), ZIndex = 2 })
+	S.contourTexte(ouvre, 1.2, S.foncer(T.violet), 0)
+	U.classeRebours = S.texte(ligne, { LayoutOrder = 2, Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, Text = "",
+		TextSize = 15, TextColor3 = T.dore, ZIndex = 2 })
+	S.contourTexte(U.classeRebours, 1.5, S.ENCRE, 0)
+	c.Activated:Connect(function() ctx.ouvrir("classe") end)
+end
+
+local function construireRangee(ctx, U)
+	local S, P = ctx.S, ctx.P
+	local D = U.dim
+	-- chaque case est assez large pour son nom écrit en D.nom (LEADERBOARDS tient en entier, même taille que les
+	-- autres) ; un nom traduit plus long rétrécit tout seul (TextScaled)
+	local largeurs, largeur = {}, 0
+	for i, def in ipairs(MENUS) do
+		local ok, t = pcall(function()
+			return TextService:GetTextSize(def[2], D.nom, S.POLICE, Vector2.new(1000, 100)).X
+		end)
+		largeurs[i] = math.max(D.lMin, math.ceil((ok and t or D.lMin) + D.marge))
+		largeur += largeurs[i] + (i > 1 and D.ecart or 0)
+	end
+	-- bande sombre discrète derrière les icônes (comme chez Arène)
+	local fond = S.panneauSombre(U.racine, { Name = "Menus", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -MARGE_BAS),
+		Size = UDim2.fromOffset(largeur + 16, D.h), BackgroundTransparency = 0.45 })
+	U.rangee = fond
+	local rangee = S.cadre(fond, { Name = "Rangee", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+	local l = S.liste(rangee, D.ecart, true, Enum.HorizontalAlignment.Center)
+	l.VerticalAlignment = Enum.VerticalAlignment.Center
+	U.pastilles, U.nomsMenus = {}, {}
+	for i, def in ipairs(MENUS) do
+		local b = Instance.new("TextButton")
+		b.Name = "Menu_" .. def[1]
+		b.Text = ""
+		b.AutoButtonColor = false
+		b.BackgroundTransparency = 1
+		b.LayoutOrder = i
+		b.Size = UDim2.fromOffset(largeurs[i], D.h)
+		b.Parent = rangee
+		S.iconeMenu(b, def[1], { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 1), Size = UDim2.fromOffset(D.icone, D.icone) })
+		local nom = S.texte(b, { Name = "Nom", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.new(1, -4, 0, D.nom + 3),
+			Text = def[2], TextScaled = true, ZIndex = 2 })
+		local lim = Instance.new("UITextSizeConstraint")
+		lim.MaxTextSize = D.nom
+		lim.Parent = nom
+		S.contourTexte(nom, 1.6, S.ENCRE, 0)
+		U.nomsMenus[def[1]] = nom
+		U.pastilles[def[1]] = S.badge(b, "!", S.THEME.rouge, { Position = UDim2.new(0.5, math.floor(D.icone / 2) - 4, 0, 8), Visible = false })
+		S.survol(b, 1.1)
 		b.Activated:Connect(function()
 			S.son("clic")
 			if def[1] == "reglages" then
@@ -132,57 +277,90 @@ function M.init(ctx)
 			end
 		end)
 	end
-	-- téléphone tenu DROIT (portrait) : PLAY / RANKED sous le profil, menus centrés en dessous (sinon tout se chevauche)
-	local function disposer()
-		local cam = workspace.CurrentCamera
-		local vp = cam and cam.ViewportSize or Vector2.new(16, 9)
-		local portrait = vp.Y > vp.X
-		haut.Position = UDim2.new(0.5, 0, 0, portrait and 120 or 14)
-		if tactile then
-			colonne.AnchorPoint = Vector2.new(portrait and 0.5 or 1, 0)
-			colonne.Position = portrait and UDim2.new(0.5, 0, 0, 236) or UDim2.new(1, -12, 0, 92)
-		end
+end
+
+---------------------------------------------------------------------------
+-- MISE EN PLACE
+---------------------------------------------------------------------------
+function M.init(ctx)
+	local S, Et, P, C = ctx.S, ctx.Et, ctx.P, ctx.C
+	local T = S.THEME
+	-- ZIndex 30 : au-dessus du voile (29) mais sous les panneaux (31) -> un panneau ouvert, un clic sur un autre menu
+	-- de la rangée l'ouvre directement
+	local racine = S.cadre(ctx.gui, { Name = "Hud", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 30 })
+	M.racine = racine
+	local U = { racine = racine, tactile = S.tactile() }
+	U.dim = U.tactile and RANGEE_DOIGT or RANGEE_PC
+	construireHaut(ctx, U)
+	construireObjectif(ctx, U)
+	construireJouer(ctx, U)
+	construireRangee(ctx, U)
+
+	local remJouer = ReplicatedStorage:WaitForChild("ArenaRemotes"):WaitForChild("Jouer")
+	function M.jouer(veut)
+		if veut == nil then veut = not joueur:GetAttribute("Pret") end
+		if ReplicatedStorage:GetAttribute("ServeurClasse") then return end
+		remJouer:FireServer(veut == true)
 	end
-	local connVp
-	local function suivreCamera()
-		if connVp then connVp:Disconnect() end
-		local cam = workspace.CurrentCamera
-		if cam then connVp = cam:GetPropertyChangedSignal("ViewportSize"):Connect(disposer) end
-		disposer()
-	end
-	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(suivreCamera)
-	suivreCamera()
+	U.jouer.Activated:Connect(function() M.jouer() end)
 
 	-- pastille : texte (nombre) ou nil pour la cacher ; les autres modules peuvent s'en servir
 	function M.pastille(nom, texte)
-		local p = pastilles[nom]
+		local p = U.pastilles[nom]
 		if not p then return end
 		p.Visible = texte ~= nil
-		if texte then p.Text = tostring(texte) end
+		if texte ~= nil then p.Text = tostring(texte) end
 	end
 
+	-- un panneau ouvert : on dégage PLAY et le panneau de gauche (et la rangée au doigt) ; le nom du menu ouvert en or
+	P.surChange(function(nomOuvert)
+		local ouvert = nomOuvert ~= nil
+		U.zoneJouer.Visible = not ouvert
+		U.objectif.Visible = not ouvert
+		U.rangee.Visible = not (ouvert and U.tactile)
+		for nom, lbl in pairs(U.nomsMenus) do
+			lbl.TextColor3 = (nom == nomOuvert) and T.dore or Color3.new(1, 1, 1)
+		end
+	end)
+
 	-----------------------------------------------------------------------
-	-- MISES À JOUR
+	-- MISES À JOUR (état du joueur)
 	-----------------------------------------------------------------------
 	local function majProfil(etat)
-		local niv = tonumber(etat.niv) or (joueur:GetAttribute("Niveau") or 1)
+		etat = type(etat) == "table" and etat or {}
+		local maxi = C.PASSE.PALIERS_MAX
+		local niv = math.clamp(tonumber(etat.niv) or (joueur:GetAttribute("Niveau") or 1), 1, maxi)
 		local xp, xpMax = tonumber(etat.xp) or 0, math.max(1, tonumber(etat.xpMax) or 100)
-		palier.Text = (niv >= C.PASSE.PALIERS_MAX) and "TIER 50  -  MAX" or ("TIER " .. niv)
-		barreXp.Size = UDim2.fromScale(math.clamp(xp / xpMax, 0, 1), 1)
-		texteXp.Text = (niv >= C.PASSE.PALIERS_MAX) and (S.formater(xp) .. " / " .. S.formater(xpMax) .. " XP to +" .. C.ECO.BONUS_PIECES .. " coins")
-			or (S.formater(xp) .. " / " .. S.formater(xpMax) .. " XP to tier " .. (niv + 1))
-		pieces.Text = S.formater(tonumber(etat.p) or (joueur:GetAttribute("Pieces") or 0))
+		U.pieces.Text = S.formater(tonumber(etat.p) or (joueur:GetAttribute("Pieces") or 0))
+		U.palier.Text = "TIER " .. niv
+		U.barreXp.Size = UDim2.fromScale(math.clamp(xp / xpMax, 0, 1), 1)
+		U.objPalier.Text = (niv >= maxi) and "TIER 50  -  MAX" or ("TIER " .. niv .. " / " .. maxi)
+		U.objBarre.Size = UDim2.fromScale(math.clamp(niv / maxi, 0, 1), 1)
 		local n = Et.aReclamer()
 		M.pastille("passe", n > 0 and n or nil)
 		local cai = 0
 		for _, k in pairs(type(etat.cai) == "table" and etat.cai or {}) do cai += tonumber(k) or 0 end
 		M.pastille("caisses", cai > 0 and cai or nil)
 		M.pastille("connexion", (type(etat.cx) == "table" and etat.cx.vu == false) and "!" or nil)
-		classe.Visible = not ReplicatedStorage:GetAttribute("ServeurClasse")
 	end
 	Et.surChange(function(etat) majProfil(etat) end)
 
-	-- état de la file (PLAY) : toutes les 0,25 s
+	-- textes changés seulement quand ils changent (le traducteur n'a pas à repasser toutes les 0,25 s)
+	local dernier = {}
+	local function ecrire(lbl, cle, texte)
+		if dernier[cle] == texte then return end
+		dernier[cle] = texte
+		lbl.Text = texte
+	end
+	local function majJouer(mode, texte)
+		if dernier.mode ~= mode then
+			dernier.mode = mode
+			U.jouer.BackgroundColor3 = (mode == "annuler") and T.rouge or (mode == "duel") and T.violet or T.vertHaut
+		end
+		ecrire(U.jouer, "jouer", texte)
+	end
+
+	-- état de la file (PLAY) et compte à rebours du classé : toutes les 0,25 s
 	task.spawn(function()
 		while true do
 			local pret = joueur:GetAttribute("Pret") == true
@@ -190,35 +368,67 @@ function M.init(ctx)
 			local fin = ReplicatedStorage:GetAttribute("Fin") or 0
 			local reste = math.max(0, math.ceil(fin - workspace:GetServerTimeNow()))
 			local mmss = string.format("%d:%02d", reste // 60, reste % 60)
-			if ReplicatedStorage:GetAttribute("ServeurClasse") then
-				jouer.Text = "RANKED DUEL"
-				statut.Text = etat == "Match" and "Duel live!" or "Waiting for your opponent..."
+			local serveurClasse = ReplicatedStorage:GetAttribute("ServeurClasse") == true
+			local statut = ""
+			if serveurClasse then
+				majJouer("duel", "RANKED DUEL")
+				statut = (etat == "Match") and "Duel live!" or "Waiting for your opponent..."
 			elseif pret then
-				jouer.Text = "CANCEL"
-				jouer.BackgroundColor3 = T.carte2
+				majJouer("annuler", "CANCEL")
 				if etat == "Vote" then
-					statut.Text = "Vote for the map below!  " .. mmss
+					statut = "Vote for the map!"
 				elseif etat == "Match" then
-					statut.Text = "Joining the match..."
+					statut = "Joining the match..."
 				elseif etat == "Fin" then
-					statut.Text = "Next match starts soon..."
+					statut = "Next match starts soon..."
 				else
-					statut.Text = "Finding a match..."
+					statut = "Finding a match..."
 				end
 			else
-				jouer.Text = "PLAY"
-				jouer.BackgroundColor3 = T.orange
+				majJouer("jouer", "PLAY")
 				if etat == "Match" then
-					statut.Text = "Match live on " .. tostring(ReplicatedStorage:GetAttribute("Carte") or "") .. ((fin > 0) and ("  -  " .. mmss) or "")
+					statut = "Match live on " .. tostring(ReplicatedStorage:GetAttribute("Carte") or "") .. ((fin > 0) and ("  -  " .. mmss) or "")
 				elseif etat == "Vote" then
-					statut.Text = "Map vote in progress"
-				else
-					statut.Text = ""
+					statut = "Map vote in progress"
 				end
+			end
+			ecrire(U.statutTexte, "statut", statut)
+			U.statut.Visible = statut ~= ""
+			-- RANKED : caché sur un serveur de duel ; cadenas + compte à rebours tant que c'est fermé
+			U.classe.Visible = not serveurClasse
+			local ouvert = S.classeOuverte()
+			U.cadenas.Visible = not ouvert
+			U.classeLigne.Visible = not ouvert
+			if ouvert then
+				U.classeNom.Position = UDim2.fromOffset(0, 0)
+				U.classeNom.Size = UDim2.fromScale(1, 1)
+				U.classeNom.TextXAlignment = Enum.TextXAlignment.Center
+				U.classeNom.TextSize = 24
+			else
+				U.classeNom.Position = UDim2.fromOffset(46, 6)
+				U.classeNom.Size = UDim2.new(1, -54, 0, 24)
+				U.classeNom.TextXAlignment = Enum.TextXAlignment.Left
+				U.classeNom.TextSize = 21
+				local d = S.dateOuvertureClasse() or 0
+				ecrire(U.classeRebours, "rebours", S.compteARebours(d - workspace:GetServerTimeNow()))
 			end
 			task.wait(0.25)
 		end
 	end)
+
+	-- le Wyrmfire du panneau de gauche tourne doucement (seulement quand on le voit)
+	if U.objApercu then
+		task.spawn(function()
+			local angle = 20
+			while true do
+				task.wait(1 / 20)
+				if racine.Visible and U.objectif.Visible then
+					angle = (angle + 1.6) % 360
+					U.objApercu.placer(angle)
+				end
+			end
+		end)
+	end
 
 	ctx.surMode(function(enLobby)
 		racine.Visible = enLobby

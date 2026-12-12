@@ -716,57 +716,159 @@ do
 	end
 end
 
--- vote de la map (barres de répartition + badge VOTED + hover)
+-- [UI-A v2] DÉBUT BLOC « DA + VOTE » (2026-12-12, mission LOBBY v2 façon Arène) ---------------------------------
+-- La DA d'« Arène des revolvers » pour le VOTE des maps et le panneau SETTINGS : une seule police (Fredoka One),
+-- textes blancs à contour sombre, panneaux bleu-gris très sombres arrondis avec un liseré clair, boutons « 3D »
+-- (dégradé + lèvre sombre + contour de la même teinte). Outils rangés dans la table DA (un seul local de plus).
+local DA = {}
+DA.POLICE = Enum.Font.FredokaOne
+DA.ENCRE = Color3.fromRGB(22, 24, 38)
+DA.C = {
+	panneau = Color3.fromRGB(26, 30, 44), carte = Color3.fromRGB(40, 46, 66), carte2 = Color3.fromRGB(58, 66, 94),
+	sombre = Color3.fromRGB(16, 18, 30), bleu = Color3.fromRGB(60, 140, 255), dore = Color3.fromRGB(255, 196, 40),
+	vert = Color3.fromRGB(140, 230, 50), vertFonce = Color3.fromRGB(32, 96, 20), gris = Color3.fromRGB(170, 180, 206),
+	grisBouton = Color3.fromRGB(84, 94, 128), rouge = Color3.fromRGB(255, 70, 80),
+}
+DA.RELIEF = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(238, 238, 238)),
+	ColorSequenceKeypoint.new(0.86, Color3.fromRGB(206, 206, 206)),
+	ColorSequenceKeypoint.new(0.875, Color3.fromRGB(150, 150, 150)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(138, 138, 138)),
+})
+-- icône de SETTINGS (même image que la rangée du lobby : blender/lobby/icones_v2/menu_reglages.png)
+DA.IMAGE_REGLAGES = "rbxassetid://109730080796096"
+-- écran tactile (boutons plus gros)
+function DA.tactile()
+	local ok, doigt = pcall(function() return UserInputService.PreferredInput.Name == "Touch" end)
+	if ok then return doigt end
+	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+end
+DA.estTactile = DA.tactile()
+-- props avec la police de la DA (+ valeurs par défaut) ; props gagne
+function DA.props(props, defauts)
+	local p = { Font = DA.POLICE }
+	for k, v in pairs(defauts or {}) do p[k] = v end
+	for k, v in pairs(props or {}) do p[k] = v end
+	return p
+end
+function DA.texte(parent, props) return texte(parent, DA.props(props)) end
+function DA.trait(o, ep) return contourTexte(o, ep or 1.5, DA.ENCRE, 0) end
+-- même teinte, beaucoup plus sombre (contour d'un bouton et de son texte)
+function DA.foncer(c)
+	local h, s, v = c:ToHSV()
+	return Color3.fromHSV(h, math.min(1, s * 1.08), v * 0.38)
+end
+-- coins entièrement ronds (pilule / rond)
+function DA.pilule(o)
+	local c = o:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
+	c.CornerRadius = UDim.new(1, 0)
+	c.Parent = o
+	return o
+end
+-- liseré clair très léger (au lieu d'un gros cadre noir)
+function DA.lisere(o, transparence)
+	return contour(o, 1.5, Color3.new(1, 1, 1), transparence or 0.88)
+end
+-- bouton « 3D » façon Arène (le son reste au code qui s'en sert, comme les autres boutons de ce script)
+function DA.bouton3D(parent, txt, couleur, props)
+	local b = bouton(parent, DA.props(props, { Text = txt or "", BackgroundColor3 = couleur, TextColor3 = Color3.new(1, 1, 1), AutoButtonColor = false, TextSize = 18 }))
+	arrondi(b, 12)
+	local g = Instance.new("UIGradient")
+	g.Rotation = 90
+	g.Color = DA.RELIEF
+	g.Parent = b
+	local bord = contour(b, 2, DA.foncer(b.BackgroundColor3), 0)
+	local tr = contourTexte(b, 1.5, DA.foncer(b.BackgroundColor3), 0)
+	b:GetPropertyChangedSignal("BackgroundColor3"):Connect(function()
+		bord.Color = DA.foncer(b.BackgroundColor3)
+		tr.Color = DA.foncer(b.BackgroundColor3)
+	end)
+	animerHover(b, 1.03)
+	return b
+end
+
+-- vote de la map façon Arène : en haut au centre, sous les pièces du HUD du lobby : « VOTE FOR THE NEXT MAP » + chrono
+-- doré, puis 2 ou 3 grandes vignettes (image de la map, numéro, nom, nombre de votes, barre des votes, VOTED)
 do
-	U.vote = cadre(U.menu, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(564, 208), BackgroundColor3 = THEME.fond, BackgroundTransparency = 0.08, Visible = false })
-	arrondi(U.vote, 12)
-	contour(U.vote, 2.5, Color3.new(0, 0, 0), 0.05)
-	U.voteTitre = texte(U.vote, { Position = UDim2.fromOffset(18, 12), Size = UDim2.new(1, -110, 0, 24), Text = "VOTE FOR THE NEXT MAP", Font = F.titre, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left })
-	U.voteChrono = texte(U.vote, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, 12), Size = UDim2.fromOffset(80, 24), Text = "", Font = F.titre, TextSize = 18, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Right })
+	local L, H, ECART = 212, 124, 12
+	U.vote = cadre(U.menu, { Name = "Vote", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 64),
+		Size = UDim2.fromOffset(3 * L + 2 * ECART, 44 + H), BackgroundTransparency = 1, Visible = false })
+	local entete = DA.pilule(cadre(U.vote, { Name = "Entete", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = DA.C.sombre, BackgroundTransparency = 0.15 }))
+	DA.lisere(entete)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 16)
+	pad.PaddingRight = UDim.new(0, 5)
+	pad.Parent = entete
+	local le = liste(entete, 10, true)
+	le.VerticalAlignment = Enum.VerticalAlignment.Center
+	U.voteTitre = DA.texte(entete, { LayoutOrder = 1, Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, Text = "VOTE FOR THE NEXT MAP", TextSize = 18 })
+	DA.trait(U.voteTitre, 1.5)
+	local chrono = DA.pilule(cadre(entete, { Name = "Chrono", LayoutOrder = 2, Size = UDim2.fromOffset(62, 26), BackgroundColor3 = DA.C.dore }))
+	U.voteChrono = DA.texte(chrono, { Size = UDim2.fromScale(1, 1), Text = "", TextSize = 18, TextColor3 = DA.ENCRE })
+	local rangee = cadre(U.vote, { Name = "Cartes", Position = UDim2.fromOffset(0, 44), Size = UDim2.new(1, 0, 0, H), BackgroundTransparency = 1 })
+	local lr = liste(rangee, ECART, true)
+	lr.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	U.cartesVote = {}
-	for i = 1, 2 do
-		local b = bouton(U.vote, { Position = UDim2.new((i - 1) * 0.5, i == 1 and 18 or 7, 0, 46), Size = UDim2.new(0.5, -25, 0, 144), Text = "", BackgroundColor3 = Color3.new(1, 1, 1), AutoButtonColor = false })
-		arrondi(b, 10)
+	for i = 1, 3 do
+		local b = bouton(rangee, { Name = "Carte" .. i, LayoutOrder = i, Size = UDim2.fromOffset(L, H), Text = "", BackgroundColor3 = Color3.new(1, 1, 1),
+			AutoButtonColor = false, Visible = i <= 2 })
+		arrondi(b, 12)
 		local grad = Instance.new("UIGradient")
 		grad.Rotation = 90
 		grad.Parent = b
-		local trait = contour(b, 3, Color3.new(0, 0, 0), 0.25)
-		animerHover(b, 1.02)
-		-- (2026-12-10) IMAGE DE LA MAP (vue aérienne en plongée, même cadrage pour les 6 maps : champ « image » de CARTES
-		-- côté serveur) ; voile sombre en bas pour lire le nom. Sans image : le dégradé de couleur de la map, comme avant.
+		local trait = contour(b, 2.5, Color3.new(1, 1, 1), 0.35)
+		animerHover(b, 1.04)
+		-- (2026-12-10) IMAGE DE LA MAP (vue aérienne, champ « image » de CARTES côté serveur) ; voile sombre en haut et en
+		-- bas pour lire les textes. Sans image : le dégradé de couleur de la map.
 		local apercu = Instance.new("ImageLabel")
 		apercu.Name = "ApercuMap"
 		apercu.BackgroundTransparency = 1
 		apercu.Size = UDim2.fromScale(1, 1)
 		apercu.ScaleType = Enum.ScaleType.Crop
 		apercu.Image = ""
-		apercu.ZIndex = 0
 		apercu.Parent = b
-		arrondi(apercu, 10)
-		local voileImg = arrondi(cadre(apercu, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(6, 8, 16), Visible = false }), 10)
+		arrondi(apercu, 12)
+		local voileImg = arrondi(cadre(apercu, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(6, 8, 16), Visible = false }), 12)
 		local gradVoile = Instance.new("UIGradient")
 		gradVoile.Rotation = 90
-		gradVoile.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(0.42, 1), NumberSequenceKeypoint.new(0.62, 0.55), NumberSequenceKeypoint.new(1, 0.12) })
+		gradVoile.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.62), NumberSequenceKeypoint.new(0.3, 1), NumberSequenceKeypoint.new(0.6, 0.72), NumberSequenceKeypoint.new(1, 0.12) })
 		gradVoile.Parent = voileImg
-		local badge = arrondi(cadre(b, { Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(62, 20), BackgroundColor3 = THEME.accent, Visible = false }), 5)
-		contour(badge, 1.5, Color3.new(0, 0, 0), 0.1)
-		texte(badge, { Size = UDim2.fromScale(1, 1), Text = "VOTED", Font = F.titre, TextSize = 11, TextColor3 = THEME.noir })
-		local nom = texte(b, { Position = UDim2.new(0, 14, 1, -74), Size = UDim2.new(1, -28, 0, 30), Text = "", Font = F.titre, TextSize = 24, TextXAlignment = Enum.TextXAlignment.Left })
-		contourTexte(nom, 2, Color3.new(0, 0, 0), 0.1)
-		local desc = texte(b, { Position = UDim2.new(0, 14, 1, -44), Size = UDim2.new(1, -28, 0, 18), Text = "", Font = F.gras, TextSize = 12, TextColor3 = Color3.fromRGB(235, 240, 250), TextXAlignment = Enum.TextXAlignment.Left })
-		local nbVotes = texte(b, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 10), Size = UDim2.fromOffset(100, 22), Text = "0 VOTES", Font = F.titre, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right })
-		contourTexte(nbVotes, 1.5, Color3.new(0, 0, 0), 0.2)
-		local fondBarre = arrondi(cadre(b, { Position = UDim2.new(0, 14, 1, -18), Size = UDim2.new(1, -28, 0, 7), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45 }), 4)
-		local barre = arrondi(cadre(fondBarre, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = THEME.accent }), 4)
+		-- numéro (petit carré blanc en haut à gauche) ; VOTED juste à côté ; nombre de votes en haut à droite
+		local num = arrondi(cadre(b, { Name = "Numero", Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 3 }), 7)
+		contour(num, 1.5, DA.ENCRE, 0.2)
+		DA.texte(num, { Size = UDim2.fromScale(1, 1), Text = tostring(i), TextSize = 16, TextColor3 = DA.ENCRE, ZIndex = 3 })
+		local badge = DA.pilule(cadre(b, { Name = "Vote", Position = UDim2.fromOffset(38, 9), Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundColor3 = DA.C.dore, Visible = false, ZIndex = 3 }))
+		local pb = Instance.new("UIPadding")
+		pb.PaddingLeft = UDim.new(0, 9)
+		pb.PaddingRight = UDim.new(0, 9)
+		pb.Parent = badge
+		DA.texte(badge, { Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, Text = "VOTED", TextSize = 13, TextColor3 = DA.ENCRE, ZIndex = 3 })
+		local nbVotes = DA.texte(b, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 9), Size = UDim2.fromOffset(90, 22), Text = "0 VOTES",
+			TextSize = 16, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3 })
+		DA.trait(nbVotes, 1.6)
+		-- nom de la map en bas à gauche
+		local nom = DA.texte(b, { Name = "Nom", Position = UDim2.new(0, 10, 1, -42), Size = UDim2.new(1, -20, 0, 28), Text = "", TextScaled = true,
+			TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 })
+		local limNom = Instance.new("UITextSizeConstraint")
+		limNom.MaxTextSize = 24
+		limNom.Parent = nom
+		DA.trait(nom, 2)
+		-- part des votes
+		local fondBarre = arrondi(cadre(b, { Position = UDim2.new(0, 10, 1, -11), Size = UDim2.new(1, -20, 0, 5), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, ZIndex = 3 }), 3)
+		local barre = arrondi(cadre(fondBarre, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = DA.C.dore, ZIndex = 3 }), 3)
 		b.Activated:Connect(function()
 			sonClic(1.35)
 			RE.Voter:FireServer(i)
 			U.monVote = i
 		end)
-		U.cartesVote[i] = { bouton = b, grad = grad, trait = trait, badge = badge, nom = nom, desc = desc, votes = nbVotes, barre = barre,
-			apercu = apercu, voileImg = voileImg }
+		U.cartesVote[i] = { bouton = b, grad = grad, trait = trait, badge = badge, nom = nom, votes = nbVotes, barre = barre,
+			apercu = apercu, voileImg = voileImg, num = num }
 	end
 end
+-- [UI-A v2] FIN BLOC « DA + VOTE »
 
 -- voile derrière les panneaux modaux (bloque les clics accidentels derrière + clic pour fermer)
 U.voileModal = bouton(gui, {
@@ -792,15 +894,18 @@ local function toast(msg, ok)
 	tweenToastStroke:Play()
 end
 
+-- [UI-A v2] DÉBUT BLOC « VOTE ADMIN » (apparence seulement : même logique qu'avant) ------------------------------
 -- (2026-12-10) SÉLECTION ADMIN DES MAPS (le user : « fais une sélection admin des cartes ») : pendant le vote, une rangée
--- de boutons au-dessus du vote, visible seulement pour les admins (attribut « Admin ») ; un clic = la partie démarre
--- tout de suite sur cette map (serveur : AdminTest « choisirCarte », liste des maps jouables = attribut « CartesAdmin »)
+-- de boutons SOUS les vignettes du vote, visible seulement pour les admins (attribut « Admin ») ; un clic = la partie
+-- démarre tout de suite sur cette map (serveur : AdminTest « choisirCarte », liste des maps jouables = attribut « CartesAdmin »)
 do
-	U.voteAdmin = cadre(U.menu, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -284), Size = UDim2.fromOffset(564, 60), BackgroundColor3 = THEME.fond, BackgroundTransparency = 0.08, Visible = false })
-	arrondi(U.voteAdmin, 10)
-	contour(U.voteAdmin, 2, Color3.new(0, 0, 0), 0.05)
-	U.voteAdminTitre = texte(U.voteAdmin, { Position = UDim2.fromOffset(14, 5), Size = UDim2.new(1, -28, 0, 16), Text = "ADMIN  -  PICK THE MAP (STARTS NOW)", Font = F.titre, TextSize = 11, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Left })
-	local rangee = cadre(U.voteAdmin, { Position = UDim2.fromOffset(10, 24), Size = UDim2.new(1, -20, 0, 28), BackgroundTransparency = 1 })
+	U.voteAdmin = cadre(U.menu, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 64 + 44 + 124 + 12), Size = UDim2.fromOffset(600, 64),
+		BackgroundColor3 = DA.C.panneau, BackgroundTransparency = 0.1, Visible = false })
+	arrondi(U.voteAdmin, 14)
+	DA.lisere(U.voteAdmin)
+	U.voteAdminTitre = DA.texte(U.voteAdmin, { Position = UDim2.fromOffset(14, 5), Size = UDim2.new(1, -28, 0, 18), Text = "ADMIN  -  PICK THE MAP (STARTS NOW)", TextSize = 14, TextColor3 = DA.C.dore, TextXAlignment = Enum.TextXAlignment.Left })
+	DA.trait(U.voteAdminTitre, 1.3)
+	local rangee = cadre(U.voteAdmin, { Position = UDim2.fromOffset(10, 26), Size = UDim2.new(1, -20, 0, 30), BackgroundTransparency = 1 })
 	local liste = Instance.new("UIListLayout")
 	liste.FillDirection = Enum.FillDirection.Horizontal
 	liste.HorizontalAlignment = Enum.HorizontalAlignment.Center
@@ -820,11 +925,17 @@ do
 		local n = math.max(1, #cartes)
 		for i, info in ipairs(cartes) do
 			local okC, couleur = pcall(Color3.fromHex, info.couleur or "")
-			if not okC then couleur = THEME.carte2 end
-			local b = bouton(rangee, { LayoutOrder = i, Size = UDim2.new(1 / n, -6 * (n - 1) / n, 1, 0), Text = info.nom or info.id, Font = F.titre, TextSize = 11, TextColor3 = Color3.new(1, 1, 1), BackgroundColor3 = couleur, AutoButtonColor = true })
-			arrondi(b, 6)
-			contour(b, 1.5, Color3.new(0, 0, 0), 0.15)
-			contourTexte(b, 1.5, Color3.new(0, 0, 0), 0.2)
+			if not okC then couleur = DA.C.carte2 end
+			local b = DA.bouton3D(rangee, info.nom or info.id, couleur, { LayoutOrder = i, Size = UDim2.new(1 / n, -6 * (n - 1) / n, 1, 0), TextSize = 13, TextScaled = true })
+			local lim = Instance.new("UITextSizeConstraint")
+			lim.MaxTextSize = 13
+			lim.Parent = b
+			local pad = Instance.new("UIPadding")
+			pad.PaddingLeft = UDim.new(0, 4)
+			pad.PaddingRight = UDim.new(0, 4)
+			pad.PaddingTop = UDim.new(0, 4)
+			pad.PaddingBottom = UDim.new(0, 5)
+			pad.Parent = b
 			b.Activated:Connect(function()
 				sonClic(1.35)
 				local r = dossierRemotes:FindFirstChild("AdminTest")
@@ -836,6 +947,7 @@ do
 		end
 	end
 end
+-- [UI-A v2] FIN BLOC « VOTE ADMIN »
 
 -- fabrique d'un panneau modal (style DA nette + animation d'ouverture)
 local echellesPanneaux = {}
@@ -1245,10 +1357,76 @@ U.choisirClassement = onglets(P.classements, { "KILLS", "BEST KILL STREAK", "BES
 	chargerClassement()
 end)
 
+-- [UI-A v2] DÉBUT BLOC « SETTINGS » (apparence façon Arène ; réglages, sauvegarde et logique identiques) ---------
 ---------------------------------------------------------------------------
 -- PANNEAU SETTINGS (toggles animés, fonds de test crosshair, preset AZERTY/QWERTY)
 ---------------------------------------------------------------------------
-P.reglages, U.fermerReglages = nouveauPanneau("SETTINGS", gui, 700, 570)
+-- (2026-12-12, LOBBY v2) même cadre que les menus du lobby : ~72 % x 78 % de l'écran (90 % au doigt), centré, icône +
+-- titre en haut à gauche, croix ronde rouge en haut à droite, onglets en pilules, une carte arrondie par réglage.
+do
+	local p = cadre(gui, { Name = "Reglages", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = DA.estTactile and UDim2.fromScale(0.9, 0.9) or UDim2.fromScale(0.72, 0.78), BackgroundColor3 = DA.C.panneau,
+		BackgroundTransparency = 0.04, Visible = false, ZIndex = 10, Active = true })
+	local limite = Instance.new("UISizeConstraint")
+	limite.MaxSize = Vector2.new(760, 600)
+	limite.Parent = p
+	arrondi(p, 18)
+	DA.lisere(p)
+	local g = Instance.new("UIGradient")
+	g.Rotation = 90
+	g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(196, 198, 210))
+	g.Parent = p
+	local ech = Instance.new("UIScale")
+	ech.Parent = p
+	echellesPanneaux[p] = ech
+	local icone = Instance.new("ImageLabel")
+	icone.Name = "Icone"
+	icone.BackgroundTransparency = 1
+	icone.Image = DA.IMAGE_REGLAGES
+	icone.ScaleType = Enum.ScaleType.Fit
+	icone.Position = UDim2.fromOffset(18, 12)
+	icone.Size = UDim2.fromOffset(48, 48)
+	icone.ZIndex = 11
+	icone.Parent = p
+	local t = DA.texte(p, { Name = "Titre", Position = UDim2.fromOffset(76, 14), Size = UDim2.new(1, -150, 0, 44), Text = "SETTINGS", TextSize = 32,
+		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 11 })
+	DA.trait(t, 2.2)
+	local taille = DA.estTactile and 50 or 44
+	local fermer = DA.pilule(DA.bouton3D(p, "X", DA.C.rouge, { Name = "Fermer", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 14),
+		Size = UDim2.fromOffset(taille, taille), TextSize = 24, ZIndex = 12 }))
+	P.reglages, U.fermerReglages = p, fermer
+end
+-- onglets en pilules (bleu = choisi) ; renvoie choisir(i), comme onglets()
+function DA.onglets(parent, noms, y, surChoix)
+	local h = DA.estTactile and 46 or 40
+	local barre = cadre(parent, { Name = "Onglets", Position = UDim2.fromOffset(24, y), Size = UDim2.new(1, -48, 0, h), BackgroundTransparency = 1, ZIndex = 11 })
+	local l = liste(barre, 8, true)
+	l.VerticalAlignment = Enum.VerticalAlignment.Center
+	local boutons = {}
+	local function choisir(i)
+		for j, b in ipairs(boutons) do
+			local actif = (j == i)
+			b.BackgroundColor3 = actif and DA.C.bleu or DA.C.carte
+			b.TextColor3 = actif and Color3.new(1, 1, 1) or DA.C.gris
+		end
+		surChoix(i)
+	end
+	for i, nom in ipairs(noms) do
+		local b = DA.pilule(DA.bouton3D(barre, nom, DA.C.carte, { Size = UDim2.fromOffset(0, h - 4), AutomaticSize = Enum.AutomaticSize.X,
+			TextSize = DA.estTactile and 18 or 17, TextColor3 = DA.C.gris, LayoutOrder = i, ZIndex = 11 }))
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft = UDim.new(0, 18)
+		pad.PaddingRight = UDim.new(0, 18)
+		pad.Parent = b
+		b.Activated:Connect(function()
+			sonClic(1.4)
+			choisir(i)
+		end)
+		boutons[i] = b
+	end
+	return choisir
+end
+
 local pages = {}
 local rafraichir = {}
 local rafraichirTouches = {}
@@ -1264,18 +1442,27 @@ end
 local ordreLigne = 0
 local function ligne(parent, libelle, hauteur)
 	ordreLigne += 1
-	local f = arrondi(cadre(parent, { Size = UDim2.new(1, -8, 0, hauteur or 46), BackgroundColor3 = THEME.carte, LayoutOrder = ordreLigne, ZIndex = 11 }), 8)
-	texte(f, { Position = UDim2.fromOffset(14, 0), Size = UDim2.new(0.45, -14, 1, 0), Text = libelle, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 12 })
+	local f = arrondi(cadre(parent, { Size = UDim2.new(1, -10, 0, hauteur or (DA.estTactile and 58 or 54)), BackgroundColor3 = DA.C.carte, LayoutOrder = ordreLigne, ZIndex = 11 }), 12)
+	DA.lisere(f, 0.93)
+	-- un libellé long (ou traduit plus long) passe sur 2 lignes / rétrécit au lieu de déborder
+	local lbl = DA.texte(f, { Name = "Libelle", Position = UDim2.fromOffset(16, 6), Size = UDim2.new(0.45, -16, 1, -12), Text = libelle, TextSize = 18,
+		TextScaled = true, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 12 })
+	local lim = Instance.new("UITextSizeConstraint")
+	lim.MaxTextSize = 18
+	lim.Parent = lbl
+	DA.trait(lbl, 1.4)
 	return f
 end
 
 local function curseur(parent, libelle, cle, mini, maxi, pas, format)
 	local f = ligne(parent, libelle)
-	local valeur = texte(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(56, 20), Font = F.titre, TextSize = 14, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 12 })
-	local piste = arrondi(cadre(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -84, 0.5, 0), Size = UDim2.new(0.42, 0, 0, 7), BackgroundColor3 = THEME.carte2, ZIndex = 12 }), 4)
-	local plein = arrondi(cadre(piste, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = THEME.accent, ZIndex = 12 }), 4)
-	local poignee = arrondi(cadre(piste, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 13 }), 8)
-	contour(poignee, 1.5, Color3.new(0, 0, 0), 0.25)
+	local valeur = DA.texte(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 0), Size = UDim2.fromOffset(62, 24), TextSize = 19, TextColor3 = DA.C.dore, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 12 })
+	DA.trait(valeur, 1.5)
+	local piste = arrondi(cadre(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -94, 0.5, 0), Size = UDim2.new(0.38, 0, 0, 10), BackgroundColor3 = DA.C.sombre, ZIndex = 12 }), 5)
+	contour(piste, 1.5, DA.ENCRE, 0.2)
+	local plein = arrondi(cadre(piste, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = DA.C.bleu, ZIndex = 12 }), 5)
+	local poignee = arrondi(cadre(piste, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 13 }), 12)
+	contour(poignee, 2, DA.ENCRE, 0)
 	local function maj()
 		local a = math.clamp((REG[cle] - mini) / (maxi - mini), 0, 1)
 		plein.Size = UDim2.fromScale(a, 1)
@@ -1295,8 +1482,8 @@ local function curseur(parent, libelle, cle, mini, maxi, pas, format)
 	end
 	local zone = Instance.new("TextButton")
 	zone.AnchorPoint = Vector2.new(0, 0.5)
-	zone.Position = UDim2.new(0, -8, 0.5, 0)
-	zone.Size = UDim2.new(1, 16, 0, 30)
+	zone.Position = UDim2.new(0, -12, 0.5, 0)
+	zone.Size = UDim2.new(1, 24, 0, DA.estTactile and 44 or 32)
 	zone.BackgroundTransparency = 1
 	zone.Text = ""
 	zone.ZIndex = 14
@@ -1321,14 +1508,19 @@ end
 
 local function interrupteur(parent, libelle, cle)
 	local f = ligne(parent, libelle)
-	local b = arrondi(bouton(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(56, 28), Text = "", AutoButtonColor = false, ZIndex = 12 }), 14)
-	contour(b, 1.5, Color3.new(0, 0, 0), 0.3)
-	local rond = arrondi(cadre(b, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 3, 0.5, 0), Size = UDim2.fromOffset(22, 22), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 13 }), 11)
+	local b = DA.pilule(bouton(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 0), Size = UDim2.fromOffset(64, 32), Text = "", AutoButtonColor = false, ZIndex = 12 }))
+	contour(b, 2, DA.ENCRE, 0.1)
+	local relief = Instance.new("UIGradient")
+	relief.Rotation = 90
+	relief.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(200, 200, 200))
+	relief.Parent = b
+	local rond = DA.pilule(cadre(b, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 3, 0.5, 0), Size = UDim2.fromOffset(26, 26), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 13 }))
+	contour(rond, 1.5, DA.ENCRE, 0.1)
 	local init = true
 	local function maj()
 		local actif = REG[cle] == true
-		local posCible = actif and UDim2.new(1, -25, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
-		local colCible = actif and THEME.accent or THEME.carte2
+		local posCible = actif and UDim2.new(1, -29, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
+		local colCible = actif and DA.C.vert or DA.C.sombre
 		if init then
 			b.BackgroundColor3 = colCible
 			rond.Position = posCible
@@ -1350,10 +1542,14 @@ end
 
 local function choix(parent, libelle, cle, options, afficher)
 	local f = ligne(parent, libelle)
-	local boite = cadre(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(210, 30), BackgroundTransparency = 1, ZIndex = 12 })
-	local g = arrondi(bouton(boite, { Size = UDim2.fromOffset(30, 30), Text = "<", TextSize = 16, ZIndex = 12 }), 6)
-	local d = arrondi(bouton(boite, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(30, 30), Text = ">", TextSize = 16, ZIndex = 12 }), 6)
-	local etiquette = texte(boite, { Position = UDim2.fromOffset(34, 0), Size = UDim2.new(1, -68, 1, 0), Font = F.titre, TextSize = 13, ZIndex = 12 })
+	local boite = cadre(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 0), Size = UDim2.fromOffset(250, 36), BackgroundTransparency = 1, ZIndex = 12 })
+	local g = DA.pilule(DA.bouton3D(boite, "<", DA.C.bleu, { Size = UDim2.fromOffset(36, 36), TextSize = 20, ZIndex = 12 }))
+	local d = DA.pilule(DA.bouton3D(boite, ">", DA.C.bleu, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(36, 36), TextSize = 20, ZIndex = 12 }))
+	local etiquette = DA.texte(boite, { Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -84, 1, 0), TextSize = 17, TextScaled = true, ZIndex = 12 })
+	local lim = Instance.new("UITextSizeConstraint")
+	lim.MaxTextSize = 17
+	lim.Parent = etiquette
+	DA.trait(etiquette, 1.4)
 	-- afficher (optionnel, 2026-12-11) : texte affiché pour une valeur (ex. nom de la langue au lieu de son code)
 	local function maj() etiquette.Text = afficher and afficher(REG[cle]) or string.upper(tostring(REG[cle])) end
 	local function decaler(n)
@@ -1370,12 +1566,13 @@ end
 
 local function couleurs(parent, libelle, cle, palette)
 	local f = ligne(parent, libelle)
-	local boite = cadre(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(#palette * 30, 24), BackgroundTransparency = 1, ZIndex = 12 })
-	liste(boite, 6, true)
+	local boite = cadre(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 0), Size = UDim2.fromOffset(#palette * 36 - 8, 32), BackgroundTransparency = 1, ZIndex = 12 })
+	local l = liste(boite, 8, true)
+	l.VerticalAlignment = Enum.VerticalAlignment.Center
 	local pastilles = {}
 	for i, hex in ipairs(palette) do
-		local b = arrondi(bouton(boite, { Size = UDim2.fromOffset(24, 24), Text = "", BackgroundColor3 = Color3.fromHex(hex), LayoutOrder = i, AutoButtonColor = false, ZIndex = 12 }), 6)
-		local s = contour(b, 2, Color3.new(1, 1, 1), 1)
+		local b = DA.pilule(bouton(boite, { Size = UDim2.fromOffset(28, 28), Text = "", BackgroundColor3 = Color3.fromHex(hex), LayoutOrder = i, AutoButtonColor = false, ZIndex = 12 }))
+		local s = contour(b, 2, DA.ENCRE, 0.1)
 		b.Activated:Connect(function()
 			sonClic(1.35)
 			REG[cle] = hex
@@ -1383,8 +1580,14 @@ local function couleurs(parent, libelle, cle, palette)
 		end)
 		pastilles[hex] = s
 	end
+	-- couleur choisie : anneau blanc épais
 	local function maj()
-		for hex, s in pairs(pastilles) do s.Transparency = (hex == REG[cle]) and 0 or 1 end
+		for hex, s in pairs(pastilles) do
+			local choisie = (hex == REG[cle])
+			s.Color = choisie and Color3.new(1, 1, 1) or DA.ENCRE
+			s.Thickness = choisie and 3 or 2
+			s.Transparency = choisie and 0 or 0.1
+		end
 	end
 	table.insert(rafraichir, maj)
 	maj()
@@ -1395,15 +1598,24 @@ local function majTouches()
 end
 
 local function ligneTouche(parent, action, libelle, ordre)
-	local f = ligne(parent, libelle, 40)
+	local f = ligne(parent, libelle, DA.estTactile and 52 or 48)
 	f.LayoutOrder = ordre
-	local b = arrondi(bouton(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(186, 28), Font = F.gras, TextSize = 12, ZIndex = 12 }), 6)
-	contour(b, 1.5, Color3.new(0, 0, 0), 0.3)
+	local b = DA.pilule(bouton(f, DA.props({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(210, 34), TextSize = 15, TextScaled = true, AutoButtonColor = false, ZIndex = 12 })))
+	local lim = Instance.new("UITextSizeConstraint")
+	lim.MaxTextSize = 15
+	lim.Parent = b
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 10)
+	pad.PaddingRight = UDim.new(0, 10)
+	pad.PaddingTop = UDim.new(0, 7)
+	pad.PaddingBottom = UDim.new(0, 7)
+	pad.Parent = b
+	contour(b, 1.5, DA.ENCRE, 0.1)
 	local function maj()
 		local enCapture = capture == action
 		b.Text = enCapture and "PRESS A KEY (ESC CANCEL)" or nomTouche(REG.touches[action])
-		b.BackgroundColor3 = enCapture and THEME.accent or THEME.carte2
-		b.TextColor3 = enCapture and THEME.noir or THEME.texte
+		b.BackgroundColor3 = enCapture and DA.C.dore or DA.C.sombre
+		b.TextColor3 = enCapture and DA.ENCRE or Color3.new(1, 1, 1)
 	end
 	b.Activated:Connect(function()
 		sonClic(1.15)
@@ -1450,13 +1662,20 @@ UserInputService.InputBegan:Connect(function(input)
 end)
 
 do
+	local yPages = 72 + (DA.estTactile and 46 or 40) + 14
 	for i = 1, 4 do
-		local page = zoneDefilante(P.reglages, 104)
+		local page = zoneDefilante(P.reglages, yPages)
 		page.Visible = false
-		liste(page, 6)
+		page.ScrollBarThickness = DA.estTactile and 3 or 5
+		page.ScrollBarImageTransparency = 0.35
+		liste(page, 8)
+		local marge = Instance.new("UIPadding")
+		marge.PaddingTop = UDim.new(0, 2)
+		marge.PaddingBottom = UDim.new(0, 8)
+		marge.Parent = page
 		pages[i] = page
 	end
-	U.choisirPage = onglets(P.reglages, { "GAMEPLAY", "CROSSHAIR", "AUDIO", "CONTROLS" }, 58, function(i)
+	U.choisirPage = DA.onglets(P.reglages, { "GAMEPLAY", "CROSSHAIR", "AUDIO", "CONTROLS" }, 72, function(i)
 		capture = nil
 		majTouches()
 		for j, page in ipairs(pages) do page.Visible = (j == i) end
@@ -1485,30 +1704,31 @@ do
 		{ "ORANGE", Color3.fromRGB(255, 140, 20), Color3.fromRGB(190, 82, 10) },
 		{ "DARK", Color3.fromRGB(48, 54, 72), Color3.fromRGB(24, 28, 38) },
 	}
-	local apercu = arrondi(cadre(pages[2], { Size = UDim2.new(1, -8, 0, 118), BackgroundColor3 = Color3.new(1, 1, 1), LayoutOrder = -1, ZIndex = 11 }), 8)
-	contour(apercu, 1.5, Color3.new(0, 0, 0), 0.3)
+	local apercu = arrondi(cadre(pages[2], { Size = UDim2.new(1, -10, 0, 130), BackgroundColor3 = Color3.new(1, 1, 1), LayoutOrder = -1, ZIndex = 11 }), 12)
+	DA.lisere(apercu, 0.8)
 	local grad = Instance.new("UIGradient")
 	grad.Color = ColorSequence.new(FONDS_TEST[1][2], FONDS_TEST[1][3])
 	grad.Rotation = 90
 	grad.Parent = apercu
-	local zoneViseur = cadre(apercu, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromOffset(100, 100), BackgroundTransparency = 1, ZIndex = 12 })
+	local zoneViseur = cadre(apercu, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.fromOffset(100, 100), BackgroundTransparency = 1, ZIndex = 12 })
 	-- sélecteur de fond en bas à droite de l'aperçu
-	local barreFonds = cadre(apercu, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -8), Size = UDim2.fromOffset(230, 22), BackgroundTransparency = 1, ZIndex = 13 })
-	local lf = liste(barreFonds, 4, true)
+	local barreFonds = cadre(apercu, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -8), Size = UDim2.fromOffset(320, 26), BackgroundTransparency = 1, ZIndex = 13 })
+	local lf = liste(barreFonds, 5, true)
 	lf.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	local btnsFond = {}
 	local function choisirFond(idx)
 		grad.Color = ColorSequence.new(FONDS_TEST[idx][2], FONDS_TEST[idx][3])
 		for j, b in ipairs(btnsFond) do
-			b.BackgroundColor3 = (j == idx) and THEME.accent or THEME.fond
-			b.TextColor3 = (j == idx) and THEME.noir or THEME.texte
+			b.BackgroundColor3 = (j == idx) and DA.C.dore or DA.C.sombre
+			b.TextColor3 = (j == idx) and DA.ENCRE or Color3.new(1, 1, 1)
 		end
 	end
 	for i, fd in ipairs(FONDS_TEST) do
-		local bf = arrondi(bouton(barreFonds, { Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, Text = fd[1], TextSize = 10, AutoButtonColor = false, LayoutOrder = i, ZIndex = 13 }), 5)
+		local bf = DA.pilule(bouton(barreFonds, DA.props({ Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, Text = fd[1], TextSize = 13, AutoButtonColor = false, LayoutOrder = i, ZIndex = 13 })))
+		contour(bf, 1.5, DA.ENCRE, 0.1)
 		local p = Instance.new("UIPadding")
-		p.PaddingLeft = UDim.new(0, 7)
-		p.PaddingRight = UDim.new(0, 7)
+		p.PaddingLeft = UDim.new(0, 10)
+		p.PaddingRight = UDim.new(0, 10)
 		p.Parent = bf
 		bf.Activated:Connect(function()
 			sonClic(1.4)
@@ -1530,7 +1750,8 @@ do
 	curseur(pages[2], "Thickness", "viseurEpaisseur", 1, 5, 1, function(v) return tostring(math.floor(v)) end)
 	interrupteur(pages[2], "Outline", "viseurContour")
 	interrupteur(pages[2], "Dynamic (opens when moving / shooting)", "viseurDynamique")
-	local resetViseur = arrondi(bouton(pages[2], { Size = UDim2.new(1, -8, 0, 38), Text = "RESET CROSSHAIR", TextSize = 13, BackgroundColor3 = THEME.carte2, LayoutOrder = 1000, ZIndex = 11 }), 8)
+	local hBouton = DA.estTactile and 50 or 46
+	local resetViseur = DA.bouton3D(pages[2], "RESET CROSSHAIR", DA.C.grisBouton, { Size = UDim2.new(1, -10, 0, hBouton), TextSize = 18, LayoutOrder = 1000, ZIndex = 11 })
 	resetViseur.Activated:Connect(function()
 		sonClic(1.1)
 		for _, cle in ipairs({ "viseurStyle", "viseurCouleur", "viseurTaille", "viseurEcart", "viseurEpaisseur", "viseurContour", "viseurDynamique" }) do
@@ -1545,13 +1766,13 @@ do
 	curseur(pages[3], "Music volume", "volMusique", 0, 1, 0.05, function(v) return math.floor(v * 100) .. "%" end)
 	curseur(pages[3], "Effects volume", "volEffets", 0, 1, 0.05, function(v) return math.floor(v * 100) .. "%" end)
 	if #MUSIQUES == 0 then
-		texte(pages[3], { Size = UDim2.new(1, -8, 0, 30), Text = "Music tracks coming soon.", Font = F.normal, TextSize = 12, TextColor3 = THEME.gris, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 1000, ZIndex = 11 })
+		DA.texte(pages[3], { Size = UDim2.new(1, -10, 0, 30), Text = "Music tracks coming soon.", TextSize = 15, TextColor3 = DA.C.gris, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 1000, ZIndex = 11 })
 	end
 
 	-- CONTROLS : presets QWERTY / AZERTY + liste complète + reset
-	local barrePresets = cadre(pages[4], { Size = UDim2.new(1, -8, 0, 36), BackgroundTransparency = 1, LayoutOrder = 0, ZIndex = 11 })
-	local btnQwerty = arrondi(bouton(barrePresets, { Size = UDim2.new(0.5, -4, 1, 0), Text = "PRESET: QWERTY (WASD)", TextSize = 12, BackgroundColor3 = THEME.carte2, ZIndex = 11 }), 8)
-	local btnAzerty = arrondi(bouton(barrePresets, { Position = UDim2.new(0.5, 4, 0, 0), Size = UDim2.new(0.5, -4, 1, 0), Text = "PRESET: AZERTY (ZQSD)", TextSize = 12, BackgroundColor3 = THEME.carte2, ZIndex = 11 }), 8)
+	local barrePresets = cadre(pages[4], { Size = UDim2.new(1, -10, 0, hBouton), BackgroundTransparency = 1, LayoutOrder = 0, ZIndex = 11 })
+	local btnQwerty = DA.bouton3D(barrePresets, "PRESET: QWERTY (WASD)", DA.C.bleu, { Size = UDim2.new(0.5, -5, 1, 0), TextSize = 16, ZIndex = 11 })
+	local btnAzerty = DA.bouton3D(barrePresets, "PRESET: AZERTY (ZQSD)", DA.C.bleu, { Position = UDim2.new(0.5, 5, 0, 0), Size = UDim2.new(0.5, -5, 1, 0), TextSize = 16, ZIndex = 11 })
 	btnQwerty.Activated:Connect(function()
 		sonClic(1.3)
 		REG.touches.Avancer, REG.touches.Reculer, REG.touches.Gauche, REG.touches.Droite, REG.touches.ArmeRapide = "W", "S", "A", "D", "Q"
@@ -1570,7 +1791,7 @@ do
 	end)
 
 	for i, a in ipairs(ACTIONS) do ligneTouche(pages[4], a[1], a[2], i) end
-	local reset = arrondi(bouton(pages[4], { Size = UDim2.new(1, -8, 0, 40), Text = "RESET TO DEFAULT", TextSize = 14, BackgroundColor3 = THEME.carte2, LayoutOrder = 1000, ZIndex = 11 }), 8)
+	local reset = DA.bouton3D(pages[4], "RESET TO DEFAULT", DA.C.grisBouton, { Size = UDim2.new(1, -10, 0, hBouton), TextSize = 18, LayoutOrder = 1000, ZIndex = 11 })
 	reset.Activated:Connect(function()
 		sonClic(1.1)
 		REG.touches = copie(DEFAUTS.touches)
@@ -1581,6 +1802,7 @@ do
 	end)
 	U.choisirPage(1)
 end
+-- [UI-A v2] FIN BLOC « SETTINGS »
 
 ---------------------------------------------------------------------------
 -- MENU PAUSE (en partie) : résumé du match + boutons nets
@@ -1833,37 +2055,55 @@ task.spawn(function()
 			U.voteAdminTitre.Text = (joueur:GetAttribute("Admin") == true) and "ADMIN  -  PICK THE MAP (STARTS NOW)" or "TEST MODE  -  PICK THE MAP (STARTS NOW)"
 			U.construireVoteAdmin()
 		end
+		-- [UI-A v2] DÉBUT BLOC « VOTE (mise à jour) » : 2 ou 3 vignettes selon VoteChoix ; mêmes données qu'avant
+		-- un panneau du lobby ouvert (INVENTORY, SHOP...) : le vote s'efface le temps qu'il est ouvert (sinon il passerait
+		-- par-dessus le panneau, l'écran du lobby étant sous celui-ci)
+		if U.vote.Visible and modeLobby() and joueur:GetAttribute("UIOuverte") == true then
+			U.vote.Visible = false
+			U.voteAdmin.Visible = false
+		end
 		if etat == "Vote" then
 			U.voteChrono.Text = mmss
 			local choixMaps = lireJSON("VoteChoix", {})
 			local nb = lireJSON("Votes", { 0, 0 })
-			local totalVotes = math.max(1, (nb[1] or 0) + (nb[2] or 0))
+			local nCartes = math.clamp(#choixMaps, 2, #U.cartesVote)
+			local somme = 0
+			for i = 1, nCartes do somme += tonumber(nb[i]) or 0 end
+			local totalVotes = math.max(1, somme)
 			for i, c in ipairs(U.cartesVote) do
+				c.bouton.Visible = i <= nCartes
 				local info = choixMaps[i]
-				if info then
-					c.nom.Text = info.nom
-					c.desc.Text = info.desc
+				if info and i <= nCartes then
+					c.nom.Text = tostring(info.nom or "")
 					local ok, couleur = pcall(Color3.fromHex, info.couleur)
-					if not ok then couleur = THEME.carte2 end
+					if not ok then couleur = DA.C.carte2 end
 					c.grad.Color = ColorSequence.new(couleur, couleur:Lerp(Color3.fromRGB(10, 12, 22), 0.62))
 					-- (2026-12-10) image de la map (si elle en a une)
 					local img = (type(info.image) == "string") and info.image or ""
 					if c.apercu.Image ~= img then c.apercu.Image = img end
 					c.voileImg.Visible = img ~= ""
 				end
-				local v = nb[i] or 0
+				local v = tonumber(nb[i]) or 0
 				c.votes.Text = tostring(v) .. ((v == 1) and " VOTE" or " VOTES")
-				local frac = ((nb[1] or 0) + (nb[2] or 0) > 0) and (v / totalVotes) or 0
+				local frac = (somme > 0) and (v / totalVotes) or 0
 				TweenService:Create(c.barre, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromScale(frac, 1) }):Play()
 				local choisi = (U.monVote == i)
-				local enTete = (reste <= 2) and (v > (nb[3 - i] or 0))
+				-- en tête (les 2 dernières secondes) : strictement plus de votes que chacune des autres
+				local autres = 0
+				for j = 1, nCartes do
+					if j ~= i then autres = math.max(autres, tonumber(nb[j]) or 0) end
+				end
+				local enTete = (reste <= 2) and (v > autres)
 				c.badge.Visible = choisi
-				c.trait.Color = (choisi or enTete) and THEME.accent or Color3.new(0, 0, 0)
-				c.trait.Transparency = (choisi or enTete) and 0 or 0.25
+				c.num.BackgroundColor3 = choisi and DA.C.dore or Color3.new(1, 1, 1)
+				c.trait.Color = (choisi or enTete) and DA.C.dore or Color3.new(1, 1, 1)
+				c.trait.Thickness = (choisi or enTete) and 3 or 2
+				c.trait.Transparency = (choisi or enTete) and 0 or 0.6
 			end
 		else
 			U.monVote = nil
 		end
+		-- [UI-A v2] FIN BLOC « VOTE (mise à jour) »
 		task.wait(0.2)
 	end
 end)

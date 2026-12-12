@@ -1,43 +1,89 @@
 --[[
-	SIX SHOTS — LOBBY : PANNEAUX (ModuleScript, enfant du LocalScript ClientLobby) — 2026-12-11, mission LOBBY
-	Un seul panneau ouvert à la fois (INVENTORY, BATTLE PASS, CRATES, SHOP, REWARDS, LEADERBOARDS, RANKED...),
-	même cadre pour tous (titre, bouton X, animation, grand sur téléphone), + messages rapides (toast) et une
-	fenêtre de confirmation. Les modules de menus enregistrent leur panneau ici (voir docs/lobby/CONTRAT_UI.md).
+	SIX SHOTS — LOBBY : PANNEAUX (ModuleScript, enfant du LocalScript ClientLobby)
+	2026-12-11 (mission LOBBY) ; 2026-12-12 (LOBBY v2 « façon Arène », lot UI-A) : nouvelle DA.
+	Un seul panneau ouvert à la fois (INVENTORY, BATTLE PASS, CRATES, SHOP, REWARDS, LEADERBOARDS, RANKED...), même
+	cadre pour tous : ~72 % x 78 % de l'écran (plus grand au doigt), centré, le lobby assombri derrière ; titre en haut à
+	gauche avec l'icône du menu ; croix ronde rouge en haut à droite ; Échap / clic hors du panneau / croix = ferme.
+	+ messages rapides (toast) et fenêtre de confirmation, dans la même DA.
+	API inchangée (docs/lobby/CONTRAT_UI.md) ; nouvelle option de P.enregistrer : icone = nom d'image de Style.IMAGES
+	(par défaut « menu_<nom du panneau> », avec un secours dessiné).
 ]]
 
 local Players = game:GetService("Players")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local joueur = Players.LocalPlayer
 
 local P = {}
 local S -- Style (donné par init)
-local panneaux = {}   -- [nom] = { cadre, contenu, def }
+local panneaux = {}   -- [nom] = { cadre, contenu, def, ech, titre, construit }
 local ouvert = nil
 local abonnes = {}
 
 P.gui = nil
 
+local TRANSPARENCE_VOILE = 0.42
+local Y_TOAST = -236 -- au-dessus du bouton PLAY du HUD
+-- centre du panneau : au milieu de la bande libre entre les pièces (haut) et la rangée des menus (bas) sur PC
+local function POSITION_PANNEAU(tactile)
+	return tactile and UDim2.fromScale(0.5, 0.5) or UDim2.new(0.5, 0, 0.5, -20)
+end
+
+-- message rapide : une pilule sombre (point vert = ok, rouge = refus) qui apparaît puis s'efface
+local function construireToast(gui)
+	local g = Instance.new("CanvasGroup")
+	g.Name = "Toast"
+	g.AnchorPoint = Vector2.new(0.5, 1)
+	g.Position = UDim2.new(0.5, 0, 1, Y_TOAST)
+	g.Size = UDim2.fromOffset(0, 48)
+	g.AutomaticSize = Enum.AutomaticSize.X
+	g.BackgroundColor3 = Color3.fromRGB(16, 18, 30)
+	g.BackgroundTransparency = 0.06
+	g.BorderSizePixel = 0
+	g.GroupTransparency = 1
+	g.Visible = false
+	g.ZIndex = 90
+	local coin = Instance.new("UICorner")
+	coin.CornerRadius = UDim.new(1, 0)
+	coin.Parent = g
+	S.marge(g, 0, 22, 0, 16)
+	local l = S.liste(g, 10, true)
+	l.VerticalAlignment = Enum.VerticalAlignment.Center
+	local point = S.cadre(g, { Name = "Point", LayoutOrder = 1, Size = UDim2.fromOffset(16, 16), BackgroundColor3 = S.THEME.vertHaut })
+	local c2 = Instance.new("UICorner")
+	c2.CornerRadius = UDim.new(1, 0)
+	c2.Parent = point
+	S.contour(point, 2, S.ENCRE, 0)
+	local lbl = S.texte(g, { Name = "Texte", LayoutOrder = 2, Size = UDim2.fromOffset(0, 32), AutomaticSize = Enum.AutomaticSize.X,
+		Text = "", TextSize = 20 })
+	local lim = Instance.new("UISizeConstraint")
+	lim.MaxSize = Vector2.new(820, 32)
+	lim.Parent = lbl
+	lbl.TextTruncate = Enum.TextTruncate.AtEnd
+	P.toastCadre = g
+	P.toastPoint = point
+	P.toastLbl = lbl
+	P.toastTrait = S.contourTexte(lbl, 1.5, S.ENCRE, 0)
+	g.Parent = gui
+end
+
 function P.init(gui, style)
 	P.gui = gui
 	S = style
-	-- voile derrière le panneau ouvert (clic dessus = fermer)
+	-- voile derrière le panneau ouvert (clic dessus = fermer) : le lobby reste deviné
 	P.voile = Instance.new("TextButton")
 	P.voile.Name = "Voile"
 	P.voile.Text = ""
 	P.voile.AutoButtonColor = false
-	P.voile.BackgroundColor3 = Color3.fromRGB(6, 8, 14)
+	P.voile.BorderSizePixel = 0
+	P.voile.BackgroundColor3 = Color3.fromRGB(8, 10, 20)
 	P.voile.BackgroundTransparency = 1
 	P.voile.Size = UDim2.fromScale(1, 1)
 	P.voile.Visible = false
 	P.voile.ZIndex = 29 -- sous le HUD (30) : ses menus restent cliquables quand un panneau est ouvert
 	P.voile.Parent = gui
 	P.voile.Activated:Connect(function() P.fermer() end)
-	-- toast
-	P.toastLbl = S.texte(gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -120), Size = UDim2.fromOffset(640, 34),
-		Text = "", Font = S.F.titre, TextSize = 20, TextTransparency = 1, ZIndex = 90 })
-	P.toastTrait = S.contourTexte(P.toastLbl, 2, Color3.new(0, 0, 0), 1)
+	construireToast(gui)
 	UserInputService.InputBegan:Connect(function(input, traite)
 		if traite then return end
 		if input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.ButtonB then
@@ -46,35 +92,42 @@ function P.init(gui, style)
 	end)
 end
 
--- def = { titre = "INVENTORY", largeur = 1100, hauteur = 720, couleur = Color3 (trait du haut),
---         construire = function(contenu, cadre) end (une fois), ouvrir = function(args) end, fermer = function() end }
--- Renvoie le cadre du contenu (sous le titre).
+-- def = { titre = "INVENTORY", largeur = 1150, hauteur = 740, couleur = Color3 (couleur du secours de l'icône),
+--         icone = "menu_inventaire" (facultatif), construire = function(contenu, cadre) end (une fois),
+--         ouvrir = function(args) end, fermer = function() end }
+-- Renvoie le cadre du contenu (sous le titre) et le cadre du panneau.
 function P.enregistrer(nom, def)
 	local tactile = S.tactile()
-	local cadre = S.cadre(P.gui, { Name = "Panneau_" .. nom, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52),
-		Size = tactile and UDim2.fromScale(0.98, 0.94) or UDim2.fromScale(0.92, 0.86), BackgroundColor3 = S.THEME.fond,
-		BackgroundTransparency = 0.02, Visible = false, ZIndex = 31 })
+	-- PC : 72 % de large, et en hauteur tout l'écran moins la bande des pièces (haut) et la rangée des menus (bas), qui
+	-- restent visibles et cliquables (sur grand écran : ~78 %, plafonné par largeur/hauteur). Doigt : 90 % x 90 %
+	-- (la rangée du bas se cache alors pendant qu'un panneau est ouvert).
+	local cadre = S.cadre(P.gui, { Name = "Panneau_" .. nom, AnchorPoint = Vector2.new(0.5, 0.5), Position = POSITION_PANNEAU(tactile),
+		Size = tactile and UDim2.fromScale(0.9, 0.9) or UDim2.new(0.72, 0, 1, -164), BackgroundColor3 = S.THEME.panneau,
+		BackgroundTransparency = 0.06, Visible = false, ZIndex = 31, Active = true })
 	local limite = Instance.new("UISizeConstraint")
-	limite.MaxSize = Vector2.new(def.largeur or 1100, def.hauteur or 720)
+	limite.MaxSize = Vector2.new(def.largeur or 1150, def.hauteur or 740)
 	limite.Parent = cadre
-	S.arrondi(cadre, 14)
-	S.contour(cadre, 2.5, Color3.new(0, 0, 0), 0.05)
-	S.arrondi(S.cadre(cadre, { Position = UDim2.fromOffset(18, 0), Size = UDim2.new(1, -36, 0, 3), BackgroundColor3 = def.couleur or S.THEME.accent, ZIndex = 32 }), 2)
+	S.arrondi(cadre, S.RAYON.panneau)
+	local lisere = S.contour(cadre, 1.5, Color3.new(1, 1, 1), 0.88)
+	lisere.Name = "Lisere"
+	-- le haut un peu plus clair que le bas (n'agit que sur le fond du panneau)
+	local g = Instance.new("UIGradient")
+	g.Rotation = 90
+	g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(196, 198, 210))
+	g.Parent = cadre
 	local ech = Instance.new("UIScale")
 	ech.Parent = cadre
-	local titre = S.texte(cadre, { Name = "Titre", Position = UDim2.fromOffset(24, 14), Size = UDim2.new(1, -110, 0, 34), Text = def.titre or nom,
-		Font = S.F.titre, TextSize = 26, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 32 })
-	S.contourTexte(titre, 2, Color3.new(0, 0, 0), 0.2)
-	local taille = tactile and 48 or 38
-	local fermer = S.bouton(cadre, { Name = "Fermer", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 12), Size = UDim2.fromOffset(taille, taille),
-		Text = "X", TextSize = 18, BackgroundColor3 = S.THEME.carte2, AutoButtonColor = false, ZIndex = 33 })
-	S.arrondi(fermer, 9)
-	S.contour(fermer, 1.5, Color3.new(0, 0, 0), 0.25)
-	fermer.MouseEnter:Connect(function() S.tween(fermer, 0.1, { BackgroundColor3 = S.THEME.rouge }) end)
-	fermer.MouseLeave:Connect(function() S.tween(fermer, 0.1, { BackgroundColor3 = S.THEME.carte2 }) end)
+	-- en-tête : icône + titre à gauche, croix ronde à droite
+	S.iconeMenu(cadre, def.icone or ("menu_" .. nom), { Name = "Icone", Position = UDim2.fromOffset(18, 12), Size = UDim2.fromOffset(48, 48), ZIndex = 32 }, def.couleur)
+	local titre = S.titre(cadre, def.titre or nom, { Name = "Titre", Position = UDim2.fromOffset(76, 14), Size = UDim2.new(1, -150, 0, 44),
+		TextSize = 32, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 32 })
+	local taille = tactile and 50 or 44
+	local fermer = S.boutonRond(cadre, "X", S.THEME.rouge, { Name = "Fermer", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 14),
+		Size = UDim2.fromOffset(taille, taille), TextSize = 24, ZIndex = 33 })
+	fermer:SetAttribute("SansSon", true) -- P.fermer joue déjà « Fermer »
 	fermer.Activated:Connect(function() P.fermer() end)
-	local contenu = S.cadre(cadre, { Name = "Contenu", Position = UDim2.fromOffset(16, 58), Size = UDim2.new(1, -32, 1, -72), BackgroundTransparency = 1, ZIndex = 32 })
-	panneaux[nom] = { cadre = cadre, contenu = contenu, def = def, ech = ech, titre = titre, construit = false }
+	local contenu = S.cadre(cadre, { Name = "Contenu", Position = UDim2.fromOffset(20, 72), Size = UDim2.new(1, -40, 1, -88), BackgroundTransparency = 1, ZIndex = 32 })
+	panneaux[nom] = { cadre = cadre, contenu = contenu, def = def, ech = ech, titre = titre, construit = false, pos = POSITION_PANNEAU(tactile) }
 	return contenu, cadre
 end
 
@@ -92,13 +145,19 @@ function P.ouvrir(nom, args)
 			if not ok then warn("[LOBBY] panneau " .. nom .. " : " .. tostring(err)) end
 		end
 	end
+	local dejaOuvert = (ouvert == nom)
 	ouvert = nom
 	p.cadre.Visible = true
 	P.voile.Visible = true
-	S.tween(P.voile, 0.15, { BackgroundTransparency = 0.45 })
-	p.ech.Scale = 0.93
-	S.tween(p.ech, 0.16, { Scale = 1 }, Enum.EasingStyle.Back)
-	S.son("Ouvrir")
+	if not dejaOuvert then
+		-- apparition douce et rapide : le voile s'assombrit, le panneau monte un peu en grandissant
+		S.tween(P.voile, 0.18, { BackgroundTransparency = TRANSPARENCE_VOILE })
+		p.cadre.Position = p.pos + UDim2.fromOffset(0, 16)
+		S.tween(p.cadre, 0.2, { Position = p.pos })
+		p.ech.Scale = 0.95
+		S.tween(p.ech, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
+		S.son("Ouvrir")
+	end
 	if p.def.ouvrir then
 		local ok, err = pcall(p.def.ouvrir, args)
 		if not ok then warn("[LOBBY] ouvrir " .. nom .. " : " .. tostring(err)) end
@@ -130,53 +189,68 @@ end
 -- f(nomOuvert ou nil) à chaque ouverture / fermeture
 function P.surChange(f) table.insert(abonnes, f) end
 
--- message rapide en bas de l'écran (vert = ok, rouge = refus)
-local tw1, tw2
+-- message rapide au-dessus du bouton PLAY (ok = true : point vert ; false : point rouge + son de refus)
+local jetonToast = 0
 function P.toast(texte, ok)
+	if not P.toastCadre then return end
+	jetonToast += 1
+	local mon = jetonToast
+	local g = P.toastCadre
 	P.toastLbl.Text = texte or ""
-	P.toastLbl.TextColor3 = ok and S.THEME.vert or S.THEME.rouge
-	P.toastLbl.TextTransparency = 0
-	P.toastTrait.Transparency = 0
-	if tw1 then tw1:Cancel() end
-	if tw2 then tw2:Cancel() end
-	local ti = TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 1.8)
-	tw1 = TweenService:Create(P.toastLbl, ti, { TextTransparency = 1 })
-	tw2 = TweenService:Create(P.toastTrait, ti, { Transparency = 1 })
-	tw1:Play()
-	tw2:Play()
+	P.toastLbl.TextColor3 = ok and Color3.new(1, 1, 1) or Color3.fromRGB(255, 150, 155)
+	P.toastPoint.BackgroundColor3 = ok and S.THEME.vertHaut or S.THEME.rouge
+	g.Visible = true
+	g.GroupTransparency = 1
+	g.Position = UDim2.new(0.5, 0, 1, Y_TOAST + 12)
+	S.tween(g, 0.16, { GroupTransparency = 0, Position = UDim2.new(0.5, 0, 1, Y_TOAST) })
 	if not ok then S.son("Refus") end
+	task.delay(2.2, function()
+		if mon ~= jetonToast then return end
+		local t = S.tween(g, 0.35, { GroupTransparency = 1 })
+		t.Completed:Connect(function()
+			if mon == jetonToast then g.Visible = false end
+		end)
+	end)
 end
 
 -- fenêtre « Are you sure? » ; surOui() si confirmé
 function P.confirmer(titre, texte, libelleOui, surOui)
+	local tactile = S.tactile()
 	local fond = Instance.new("TextButton")
+	fond.Name = "Confirmation"
 	fond.Text = ""
 	fond.AutoButtonColor = false
-	fond.BackgroundColor3 = Color3.new(0, 0, 0)
-	fond.BackgroundTransparency = 0.45
+	fond.BorderSizePixel = 0
+	fond.BackgroundColor3 = Color3.fromRGB(8, 10, 20)
+	fond.BackgroundTransparency = 0.4
 	fond.Size = UDim2.fromScale(1, 1)
 	fond.ZIndex = 80
 	fond.Parent = P.gui
-	local boite = S.cadre(fond, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(440, 230),
-		BackgroundColor3 = S.THEME.fond, ZIndex = 81, Active = true })
-	S.arrondi(boite, 14)
-	S.contour(boite, 2.5, Color3.new(0, 0, 0), 0)
-	local t = S.texte(boite, { Position = UDim2.fromOffset(20, 16), Size = UDim2.new(1, -40, 0, 30), Text = titre, Font = S.F.titre, TextSize = 24, ZIndex = 82 })
-	S.contourTexte(t, 2, Color3.new(0, 0, 0), 0.2)
-	S.texte(boite, { Position = UDim2.fromOffset(20, 54), Size = UDim2.new(1, -40, 0, 90), Text = texte, Font = S.F.gras, TextSize = 17,
+	local boite = S.panneauSombre(fond, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = tactile and UDim2.fromOffset(520, 272) or UDim2.fromOffset(470, 252), BackgroundTransparency = 0.03, ZIndex = 81, Active = true })
+	local ech = Instance.new("UIScale")
+	ech.Scale = 0.92
+	ech.Parent = boite
+	S.tween(ech, 0.18, { Scale = 1 }, Enum.EasingStyle.Back)
+	S.titre(boite, titre or "", { Position = UDim2.fromOffset(22, 16), Size = UDim2.new(1, -44, 0, 38), TextSize = 28, ZIndex = 82 })
+	S.texte(boite, { Position = UDim2.fromOffset(22, 60), Size = UDim2.new(1, -44, 1, -142), Text = texte or "", TextSize = 18,
 		TextWrapped = true, TextColor3 = S.THEME.gris, ZIndex = 82 })
-	local non = S.bouton(boite, { Position = UDim2.new(0, 20, 1, -68), Size = UDim2.new(0.5, -26, 0, 50), Text = "CANCEL", ZIndex = 82, AutoButtonColor = false })
-	S.arrondi(non, 10)
-	S.contour(non, 2, Color3.new(0, 0, 0), 0.1)
-	local oui = S.boutonAction(boite, libelleOui or "YES", S.THEME.accent, { Position = UDim2.new(0.5, 6, 1, -68), Size = UDim2.new(0.5, -26, 0, 50), ZIndex = 82 })
-	local function fermer() fond:Destroy() end
+	local hB = tactile and 56 or 52
+	local non = S.boutonGris(boite, "CANCEL", { Position = UDim2.new(0, 22, 1, -(hB + 18)), Size = UDim2.new(0.5, -28, 0, hB), TextSize = 20, ZIndex = 82 })
+	local oui = S.boutonVert(boite, libelleOui or "YES", { Position = UDim2.new(0.5, 6, 1, -(hB + 18)), Size = UDim2.new(0.5, -28, 0, hB), TextSize = 22, ZIndex = 82 })
+	local fini = false
+	local function fermer()
+		if fini then return end
+		fini = true
+		fond:Destroy()
+	end
 	fond.Activated:Connect(fermer)
-	non.Activated:Connect(function() S.son("clic") fermer() end)
+	non.Activated:Connect(fermer)
 	oui.Activated:Connect(function()
+		if fini then return end
 		fermer()
-		surOui()
+		if surOui then surOui() end
 	end)
-	S.survol(non)
 	return fond
 end
 
