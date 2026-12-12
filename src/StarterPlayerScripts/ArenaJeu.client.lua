@@ -36,30 +36,17 @@ RE.Glisse = dossierRemotes:WaitForChild("Glisse", 10) -- (on prévient le serveu
 RE.CouteauTouche = dossierRemotes:WaitForChild("CouteauTouche", 10) -- (2026-12-09 soir) notre lame a traversé un adversaire
 local modeles = ReplicatedStorage:WaitForChild("ArenaModeles")
 
--- MODE ADMIN (tests) : (2026-12-12) F2 = panneau admin (ClientLobby/Admin ; l'invincibilité = bouton GOD MODE du panneau), F3 = poser un mannequin immobile là où on vise (Maj+F3 = mannequin invulnérable), F4 = retirer les
--- mannequins, F5 = bots en pause (immobiles, ne tirent plus ; seulement jusqu'au match suivant, avec un bandeau
--- « BOTS PAUSED » au milieu de l'écran), F6 = debug des balles (trajets client / serveur),
--- F8 = balles au ralenti (F7 est pris par Roblox). Seulement si le serveur t'a donné l'attribut « Admin »
--- (en Studio : toujours ; en jeu publié : CONFIG.ADMIN.IDS du serveur). Petit texte en haut à gauche.
+-- MODE ADMIN : (2026-12-12, LOBBY v4) l'ancien petit texte jaune en haut à gauche (« ADMIN - GOD MODE ... F3 DUMMY
+-- ... F8 SLOW BULLETS ») et ses touches F3 à F8 sont SUPPRIMÉS (demande du user) : tout passe par le panneau admin
+-- (touche F2 / bouton rouge ADMIN, ClientLobby/Admin) : mannequins, retirer les mannequins, pause des bots, debug et
+-- ralenti des balles (onglet MATCH, rubrique TEST TOOLS). F5 était aussi la touche Play de Studio (bots figés en v3).
+-- Reste ici le bandeau « BOTS PAUSED » au milieu de l'écran, vu de TOUS les joueurs tant que les bots sont en pause.
 do
-	local remoteTest = dossierRemotes:WaitForChild("AdminTest", 10)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "ArenaAdmin"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 50
 	gui.IgnoreGuiInset = true
-	local label = Instance.new("TextLabel")
-	label.Position = UDim2.fromOffset(14, 58)
-	label.Size = UDim2.fromOffset(600, 48)
-	label.TextYAlignment = Enum.TextYAlignment.Top
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBold
-	label.TextSize = 12
-	label.TextXAlignment = Enum.TextXAlignment.Left
-	label.TextStrokeTransparency = 0.6
-	label.Parent = gui
-	-- (2026-12-12, LOBBY v3) bandeau BIEN VISIBLE tant que les bots sont en pause (avant : seulement le petit texte
-	-- gris ci-dessus, on ne voyait pas que la pause était restée active). La pause s'efface à chaque nouveau match.
 	local bandeau = Instance.new("TextLabel")
 	bandeau.Name = "BotsEnPause"
 	bandeau.AnchorPoint = Vector2.new(0.5, 0)
@@ -75,40 +62,11 @@ do
 	Instance.new("UICorner", bandeau).CornerRadius = UDim.new(0, 12)
 	bandeau.Parent = gui
 	gui.Parent = joueur:WaitForChild("PlayerGui")
-	local function majAdmin()
+	local function majBandeau()
 		bandeau.Visible = ReplicatedStorage:GetAttribute("BotsEnPause") == true
-		label.Visible = joueur:GetAttribute("Admin") == true
-		local on = joueur:GetAttribute("Invincible") == true
-		label.Text = (on and "ADMIN - GOD MODE ON" or "ADMIN - GOD MODE OFF")
-			.. "\nF3 DUMMY  -  SHIFT+F3 SHIELDED DUMMY  -  F4 REMOVE DUMMIES  -  F5 BOTS " .. (ReplicatedStorage:GetAttribute("BotsEnPause") and "PAUSED" or "ACTIVE")
-			.. "\nF6 BULLET DEBUG " .. (joueur:GetAttribute("DebugBalles") and "ON" or "OFF")
-			.. "  -  F8 SLOW BULLETS " .. (((ReplicatedStorage:GetAttribute("TempsBalles") or 1) < 1) and "ON" or "OFF")
-		label.TextColor3 = on and Color3.fromRGB(255, 200, 60) or Color3.fromRGB(170, 170, 175)
 	end
-	joueur:GetAttributeChangedSignal("Admin"):Connect(majAdmin)
-	joueur:GetAttributeChangedSignal("Invincible"):Connect(majAdmin)
-	ReplicatedStorage:GetAttributeChangedSignal("BotsEnPause"):Connect(majAdmin)
-	ReplicatedStorage:GetAttributeChangedSignal("TempsBalles"):Connect(majAdmin)
-	joueur:GetAttributeChangedSignal("DebugBalles"):Connect(majAdmin)
-	majAdmin()
-	UserInputService.InputBegan:Connect(function(input, gpe)
-		if gpe or not joueur:GetAttribute("Admin") then return end
-		local k = input.KeyCode
-		-- (F2 = panneau admin : géré par ClientLobby/Admin)
-		if remoteTest and k == Enum.KeyCode.F3 then
-			-- Maj+F3 = mannequin INVULNÉRABLE (bouclier + contour bleu permanents, pour voir le rendu)
-			local maj = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
-			remoteTest:FireServer(maj and "mannequinProtege" or "mannequin", workspace.CurrentCamera.CFrame.LookVector)
-		elseif remoteTest and k == Enum.KeyCode.F4 then
-			remoteTest:FireServer("retirer")
-		elseif remoteTest and k == Enum.KeyCode.F5 then
-			remoteTest:FireServer("pause")
-		elseif remoteTest and k == Enum.KeyCode.F6 then
-			remoteTest:FireServer("debug")
-		elseif remoteTest and k == Enum.KeyCode.F8 then
-			remoteTest:FireServer("ralenti")
-		end
-	end)
+	ReplicatedStorage:GetAttributeChangedSignal("BotsEnPause"):Connect(majBandeau)
+	majBandeau()
 end
 
 local CFG = { cadence = 0.42, recharge = 2, balles = 6, portee = 600, couteau = 0.55, killsVictoire = 0, dureeMatch = 240, reapparition = 3, vitesse = 16 }

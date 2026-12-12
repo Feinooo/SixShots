@@ -14,7 +14,10 @@
 	  - ITEMS : donner / retirer n'importe quel objet du catalogue (skins de Sheriff, couteaux, bundle). HOLLYQUILL = copie admin
 	    HORS des 100 (pas de numéro, confirmation) ; WYRMFIRE = « Only from Battle Pass tier 50. Give anyway? ».
 	  - MATCH : GOD MODE (invincible : toi seulement, RemoteEvent ArenaRemotes.Admin), lancer maintenant, finir, map
-	    suivante, pause des bots (état PAUSED / ACTIVE, le match en cours seulement), message à tout le serveur.
+	    suivante, pause des bots (état PAUSED / ACTIVE, le match en cours seulement), message à tout le serveur,
+	    TEST TOOLS (2026-12-12, LOBBY v4 : ce que faisaient les touches F3 à F8 de l'ancien texte jaune d'ArenaJeu,
+	    supprimé) : mannequin là où tu vises, mannequin protégé, retirer les mannequins, debug des balles, balles au
+	    ralenti (RemoteEvent ArenaRemotes.AdminTest, vérifié par le serveur).
 	  - INFO : HOLLYQUILL restants, Noël, MODE_TESTEUR, ouverture du classé, historique des actions (tous les admins).
 	Ouverture : touche F2 (2026-12-12, demande du user ; elle libère aussi la souris en match ; avant, F2 = invincible,
 	devenu le bouton GOD MODE) ou le bouton rouge ADMIN en haut à gauche (à droite des boutons Roblox), au lobby et en
@@ -564,6 +567,10 @@ local function majDieu()
 	U.bDieuOff.Visible = on
 end
 
+local function dansArene()
+	return joueur:GetAttribute("EnArene") == true
+end
+
 local function majManche()
 	majDieu()
 	if not U.vManche then return end
@@ -606,6 +613,16 @@ local function majManche()
 	U.vCarte.Text = (nomC and ("STARTING: " .. nomC)) or (nomP and ("NEXT: " .. nomP)) or "VOTE"
 	U.nonBranche.Text = (m and not m.branche) and "Match tools are not connected yet (the pilot writes the serveur hooks in ArenaServer). Bot pause works." or ""
 	U.nonBranche.Visible = U.nonBranche.Text ~= ""
+	-- (2026-12-12, LOBBY v4) outils de test (ex-touches F3 à F8)
+	if U.vTest then
+		local debugOn = joueur:GetAttribute("DebugBalles") == true
+		local ralentiOn = (tonumber(ReplicatedStorage:GetAttribute("TempsBalles")) or 1) < 1
+		U.vTest.Text = (debugOn and "DEBUG ON" or "DEBUG OFF") .. "  -  " .. (ralentiOn and "SLOW ON" or "SLOW OFF")
+		U.bDebug.Text = debugOn and "BULLET DEBUG: ON" or "BULLET DEBUG: OFF"
+		U.bRalenti.Text = ralentiOn and "SLOW BULLETS: ON" or "SLOW BULLETS: OFF"
+		S.desactiver(U.bMannequin, e ~= "Match" or not dansArene())
+		S.desactiver(U.bMannequinP, e ~= "Match" or not dansArene())
+	end
 end
 
 local function majDispo()
@@ -959,8 +976,38 @@ local function pageManche(page)
 	U.bPause = bouton(r2, "PAUSE BOTS", S.THEME.orange, function() agir("manche", "pause", true) end, { LayoutOrder = 1 })
 	U.bReprendre = bouton(r2, "RESUME BOTS", S.THEME.vertHaut, function() agir("manche", "pause", false) end, { LayoutOrder = 2, Visible = false })
 	note(c2, "Paused bots stand still and don't shoot. The pause only lasts for the current match: the bots move again at the next match.", 3)
+	-- (2026-12-12, LOBBY v4) outils de test : ce que faisaient les touches F3 à F8 de l'ancien texte admin jaune
+	local cT, rT, vT = rubrique(sc, "TEST TOOLS", 3, S.THEME.violet)
+	U.vTest = vT
+	local function test(action, regard)
+		local re = ReplicatedStorage:FindFirstChild("ArenaRemotes") and ReplicatedStorage.ArenaRemotes:FindFirstChild("AdminTest")
+		if not re then statut("Not connected to the server", false) return false end
+		re:FireServer(action, regard)
+		return true
+	end
+	local function mannequin(protege)
+		local cam = workspace.CurrentCamera
+		if not cam then return end
+		if test(protege and "mannequinProtege" or "mannequin", cam.CFrame.LookVector) then
+			statut(protege and "Shielded dummy placed where you aim" or "Dummy placed where you aim", true)
+		end
+	end
+	U.bMannequin = bouton(rT, "DUMMY", S.THEME.vertHaut, function() mannequin(false) end, { LayoutOrder = 1 })
+	U.bMannequinP = bouton(rT, "SHIELDED DUMMY", S.THEME.bleu, function() mannequin(true) end, { LayoutOrder = 2 })
+	bouton(rT, "REMOVE DUMMIES", S.THEME.rouge, function()
+		if test("retirer") then statut("Dummies removed", true) end
+	end, { LayoutOrder = 3 })
+	U.bDebug = bouton(rT, "BULLET DEBUG: OFF", S.THEME.grisBouton, function()
+		if test("debug") then statut("Bullet debug switched", true) end
+		task.delay(0.3, function() sur(majManche, "manche") end)
+	end, { LayoutOrder = 4 })
+	U.bRalenti = bouton(rT, "SLOW BULLETS: OFF", S.THEME.grisBouton, function()
+		if test("ralenti") then statut("Slow bullets switched", true) end
+		task.delay(0.3, function() sur(majManche, "manche") end)
+	end, { LayoutOrder = 5 })
+	note(cT, "DUMMY: a standing dummy where you aim (in a match only; SHIELDED = can't be hurt, to look at it). BULLET DEBUG: draws the bullet paths (client and server). SLOW BULLETS: bullets fly 10x slower, for everyone.", 3)
 	-- map suivante
-	local c3, r3, v3 = rubrique(sc, "NEXT MAP", 3, S.THEME.cyan)
+	local c3, r3, v3 = rubrique(sc, "NEXT MAP", 4, S.THEME.cyan)
 	U.vCarte = v3
 	for i, m in ipairs(cartesAdmin()) do
 		if type(m) == "table" and type(m.id) == "string" then
@@ -970,7 +1017,7 @@ local function pageManche(page)
 	bouton(r3, "BACK TO VOTE", S.THEME.grisBouton, function() agir("manche", "carte", "") end, { LayoutOrder = 99 })
 	note(c3, "During the vote: the match starts right away on that map. Otherwise: the next match skips the vote and uses that map.", 3)
 	-- message à tout le serveur
-	local c4, r4 = rubrique(sc, "MESSAGE TO EVERYONE", 4, S.THEME.dore)
+	local c4, r4 = rubrique(sc, "MESSAGE TO EVERYONE", 5, S.THEME.dore)
 	U.tbMessage = champ(r4, "Type a message (150 letters max)", 470, { LayoutOrder = 1 })
 	bouton(r4, "SEND", S.THEME.bleu, function()
 		local t = U.tbMessage.Text or ""
@@ -1232,7 +1279,7 @@ local function creerBouton()
 	end)
 	U.bouton = b
 	-- dans la barre du haut, juste à droite des boutons Roblox (GuiService.TopbarInset = la place libre de la barre) ;
-	-- secours sous le texte admin d'ArenaJeu
+	-- secours : en haut à gauche, sous les boutons Roblox (l'ancien texte admin d'ArenaJeu n'existe plus)
 	local function placer()
 		local r = GuiService.TopbarInset
 		if r.Width >= 140 and r.Height >= 30 then
@@ -1241,7 +1288,7 @@ local function creerBouton()
 			b.Position = UDim2.fromOffset(r.Min.X + 8, r.Min.Y + math.floor((r.Height - h) / 2))
 		else
 			b.Size = UDim2.fromOffset(largeur, 44)
-			b.Position = UDim2.fromOffset(14, 112)
+			b.Position = UDim2.fromOffset(14, 58)
 		end
 	end
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(placer)
