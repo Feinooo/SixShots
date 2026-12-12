@@ -142,6 +142,7 @@ Notions clés :
    - **classements** normal + classé (kills, meilleure série, victoires, meilleure suite de victoires) + RP, avec sa propre place ;
    - **tests Studio** : action `Test` de `ArenaRemotes.Lobby` (pièces, palier, jour, caisse, recu, limiteTest, forcer…), attributs `ServerStorage.TestAncien` / `TestClassements` / `TestClasse` (à ne pas laisser) ;
    - **vieux camos RGX** (Tan, Arctic, Carbon, Heritage, Gold, Cyber, Void) : ils avaient tous la même texture en match ; ils ont reçu leurs propres cartes PBR (chaîne des skins simples).
+   - **téléphone toujours à l'horizontale** (12-12, décision du user) : `StarterGui.ScreenOrientation = LandscapeSensor` (avant : `Sensor`, le jeu tournait en vertical). C'est une propriété de la place, **pas dans le dépôt**. Le lobby sait quand même s'afficher en vertical, mais les matchs n'ont jamais été adaptés au vertical.
 
 L'historique complet est dans `git log` (plus de 200 commits). La mémoire détaillée de Claude (plus de 100 Ko, commit par commit) existe côté Claude : demande au user ou à Claude de t'en extraire un passage précis si tu en as besoin.
 
