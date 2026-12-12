@@ -1,0 +1,13 @@
+# STARTER CRATE v2 (façon Arène) : compte rendu, 2026-12-12
+
+- **Direction** : la « première caisse », simple, robuste et sympathique. Planches peintes vert vif (couleur dominante, teintes alternées), cadre en bois miel aux gros arrondis, coins d'acier clair bombés + rivets, cerclage de 2 feuillards d'acier (alignés sur les charnières), poignées latérales, gros cadenas trapu au centre (trou de serrure modélisé, net de près). Pas d'or ni de gemme : c'est la moins riche des 5, ça se lit tout de suite.
+- **Script** : `caisse_Starter.py`, un seul fichier relançable. En direct : `construire("CV2_Starter", etapes=[...])`, déjà monté dans la scène `CV2_Starter` (aperçu sans textures). En headless : construction, UV, cuisson, textures numpy, FBX, fiche, rendus et icône (`-- --rapide` pour un essai).
+- **Livré** : `Caisse_Starter.fbx` (triangulé, réimport vérifié : distance Charnière A-B = 2,5), atlas 1024 `Starter_Couleur/_Normale (OpenGL)/_Rugosite/_Metal.png` (Metal <= 0,22), `fiche.json`, `icone_Starter.png` (512, transparent, contour ENCRE 12 px, 35 mm, azimut -35°, élévation 22°) et `rendus/` (vitrine, vitrine_sombre, ouverte, gros_plan, lobby, comparaison).
+- **Triangles** : 7 054 au total (Corps 3 138, Couvercle 3 008, Serrure 864, Neon_Fente 32, Neon_Interieur 12). Taille 4,49 x 3,39 x 3,71 studs (l x h x p ; le cadenas dépasse devant).
+- **Pièces** : `Corps` (avec les nœuds des charnières), `Couvercle` (avec le moraillon et son piton), `Serrure` (cadenas), `Neon_Fente` (liseré dans le jeu entre corps et couvercle, suit le Corps), `Neon_Interieur` (fond), marqueurs habituels. Charnière à l'arrière, ouverture libre jusqu'à 180° (contrôle BVH). Pas de pièce `Anim_*`.
+- **Auto-critique (5 tours)** : pochoir « barillet » retiré (coupé par les rainures, illisible) ; cadenas agrandi pour en faire le point focal ; ombre au sol teintée en 2 passes ; néon intérieur trop blanc, corrigé ; débord de texture entre îlots de l'atlas (bord gris sur les montants), corrigé ; pointillés du liseré dans l'arrondi du bois, corrigés ; cerclage ajouté pour coller au brief. Planche comparée aux 4 autres : même main, même lumière, progression lisible.
+
+**À vérifier en jeu**
+1. Le liseré `Neon_Fente` (jeu de 0,08 stud) doit bien briller entre le corps et le couvercle dans la vitrine du lobby.
+2. L'anse du cadenas passe DANS le piton du moraillon : pour le saut, le faire partir d'abord vers l'avant (+Z Roblox), puis vers le haut.
+3. Le rendu dans le ViewportFrame (menu, ouverture) : rien ne doit sortir noir (métal faible, couleur peinte). La densité est de 43 px/stud : correcte de loin, un peu douce en très gros plan.

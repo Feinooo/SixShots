@@ -1,0 +1,1775 @@
+# -*- coding: utf-8 -*-
+"""
+SixShot Revolvers -- LOBBY v2 « façon Arène » -- la caisse OUTLAW (OUTLAW CRATE, 1 500 pièces), 2026-12-12.
+Contrat : docs/lobby_v2/CONTRAT_CAISSES_V2.md ; règles Blender : docs/lobby_v2/REGLES_BLENDER.md.
+
+Caisse d'armes blindée, bleue, nerveuse : socle marine à pans coupés, sangles d'angle, ceinture argent rivetée,
+grenouillères (loquets) à levier, poignées latérales, couvercle à trappe blindée et chevrons lumineux, et une
+SERRURE en barillet de revolver (6 chambres) qui tourne pendant les secousses puis saute.
+
+DEUX façons de lancer ce MÊME script :
+  1) EN DIRECT dans le Blender du user (scène CV2_Outlaw, rien d'autre), par étapes courtes :
+       p = r"C:\\Users\\User\\Documents\\SixShots\\blender\\lobby\\caisses_v2\\Outlaw\\caisse_Outlaw.py"
+       exec(compile(open(p, encoding="utf-8").read(), p, "exec"), {"__name__": "direct", "ETAPES": ["socle"]})
+     étapes : socle, corps, facade, couvercle, serrure, assemblage (ETAPES absent = tout).
+     En direct : formes + matières d'aperçu seulement (pas d'UV, pas de bake, pas de rendu, pas d'opérateur).
+  2) EN ARRIÈRE-PLAN (headless) : construit, déplie les UV, cuit les cartes, peint l'atlas (numpy), exporte le FBX,
+     écrit fiche.json, fait les rendus et l'icône :
+       "C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe" -b --factory-startup -P <ce script> -- [options]
+     options : --rapide (aperçus peu échantillonnés, sans FBX ni fiche), --sans-cuisson (réutilise les textures
+     déjà écrites : la géométrie ne doit pas avoir changé), --rendus=vitrine,sombre,ouverte,gros_plan,lobby,icone,
+     comparaison,viewport (sous-ensemble), --sans-rendus.
+
+Unités : 1 unité Blender = 1 stud. Avant = -Y (Blender) ; Roblox (x, y, z) = Blender (x, z, -y).
+"""
+import bpy
+import bmesh
+import math
+import os
+import sys
+import json
+import time
+import numpy as np
+from mathutils import Vector, Matrix
+from mathutils.bvhtree import BVHTree
+
+ID = "Outlaw"
+NOM_JEU = "OUTLAW CRATE"
+SCENE = "CV2_Outlaw"
+PRE = "CV2_Outlaw_"
+DOSSIER = r"C:\Users\User\Documents\SixShots\blender\lobby\caisses_v2\Outlaw"
+V1_VITRINE = r"C:\Users\User\Documents\SixShots\blender\lobby\caisses\Outlaw\rendus\vitrine.png"
+RES = 1024
+ECH = 12.0                       # cartes de position : [-6, 6] studs -> [0, 1]
+ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+RAPIDE = "--rapide" in ARGS
+SANS_CUISSON = "--sans-cuisson" in ARGS
+SANS_RENDUS = "--sans-rendus" in ARGS
+TOUS_RENDUS = ["vitrine", "sombre", "ouverte", "gros_plan", "lobby", "icone", "comparaison", "viewport"]
+RENDUS = TOUS_RENDUS
+for _a in ARGS:
+    if _a.startswith("--rendus="):
+        RENDUS = [x for x in _a.split("=", 1)[1].split(",") if x]
+
+# ------------------------------------------------------------------------------------------------- DIMENSIONS
+X, Y, C = 1.94, 1.36, 0.36       # demi-largeur, demi-profondeur, pan coupé des angles (corps et couvercle)
+T = 0.30                         # épaisseur des parois
+HS = 0.38                        # haut du socle
+HC = 2.14                        # haut du corps
+GAP = 0.06                       # fente entre corps et couvercle
+HL = HC + GAP                    # bas du couvercle
+HT = 2.94                        # haut du couvercle (sans la trappe)
+Z_FOND = 0.55                    # fond lumineux de la caisse
+CEINT = (1.00, 1.32)             # ceinture argent
+ZS = HC + GAP / 2                # centre de la serrure (à cheval sur la fente)
+XL = 1.12                        # loquets à +-XL
+XH = 1.10                        # charnières à +-XH
+YAXE, ZAXE = Y + 0.12, HC + 0.03 # axe des charnières
+TRAPPE_BAS = (1.36, 0.86, 0.30)  # trappe blindée du couvercle (demi-l, demi-p, pan coupé) en bas / en haut
+TRAPPE_HAUT = (1.22, 0.72, 0.25)
+ZTB, ZTH = HT - 0.03, HT + 0.22
+RCH = 0.235                      # rayon du cercle des chambres du barillet
+YB0, YB1 = -Y - 0.36, -Y - 0.17  # barillet (avant, arrière)
+
+ACCENT = (70, 140, 255)          # RARE : couleur des néons sur la vitrine
+RARETE_OUVERTE = (255, 165, 40)  # LEGENDARY : couleur des néons sur le rendu « ouverte »
+ENCRE = (30, 22, 34)
+BROUILLON = r"C:\Users\User\AppData\Local\Temp\claude\s\785423791639\scratchpad"   # contrôles non livrés
+
+ZONES = ["Bleu", "Marine", "Argent", "Rivet", "Rebord", "Interieur", "Dessous", "Barillet", "Chambre",
+         "Neon_Interieur", "Neon_Fente", "Neon_Chevrons_C"]
+APERCU = {   # zone : (couleur sRGB, rugosité, métal) pour la prévisualisation en direct
+    "Bleu": ((34, 108, 238), 0.3, 0.0), "Marine": ((30, 52, 120), 0.4, 0.0), "Argent": ((200, 212, 232), 0.3, 0.25),
+    "Rivet": ((225, 232, 244), 0.28, 0.25), "Rebord": ((40, 64, 140), 0.5, 0.0), "Interieur": ((40, 64, 130), 0.6, 0.0),
+    "Dessous": ((18, 28, 64), 0.8, 0.0), "Barillet": ((196, 208, 230), 0.3, 0.25), "Chambre": ((14, 22, 56), 0.5, 0.0),
+}
+SUIT = {"Neon_Interieur": "Corps", "Neon_Fente": "Corps", "Neon_Chevrons_C": "Couvercle", "Anim_Barillet": "Serrure"}
+TEXTUREES = ["Corps", "Couvercle", "Serrure", "Anim_Barillet"]
+
+
+# ===================================================================================================  OUTILS
+def lin(c):
+    def f(v):
+        v = v / 255.0
+        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+    return (f(c[0]), f(c[1]), f(c[2]), 1.0)
+
+
+def c01(c):
+    return np.array(c[:3], np.float32) / 255.0
+
+
+def materiau(zone):
+    nom = PRE + "Z_" + zone
+    m = bpy.data.materials.get(nom)
+    if m is not None:
+        return m
+    m = bpy.data.materials.new(nom)
+    b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    if zone.startswith("Neon_"):
+        c = lin(ACCENT)
+        b.inputs["Base Color"].default_value = c
+        b.inputs["Emission Color"].default_value = c
+        b.inputs["Emission Strength"].default_value = 4.0
+        m.diffuse_color = c
+    else:
+        col, r, me = APERCU[zone]
+        b.inputs["Base Color"].default_value = lin(col)
+        b.inputs["Roughness"].default_value = r
+        b.inputs["Metallic"].default_value = me
+        m.diffuse_color = lin(col)
+    return m
+
+
+# ------------------------------------------------------------------------------------------ géométrie (bmesh)
+def _pt(p, a, axe):
+    if axe == "z":
+        return (p[0], p[1], a)
+    if axe == "x":
+        return (a, p[0], p[1])
+    return (p[0], a, p[1])          # axe "y" : profil dans (x, z)
+
+
+def inset(profil, t):
+    """décale un polygone CCW vers l'intérieur de t (t < 0 : vers l'extérieur)"""
+    n = len(profil)
+    res = []
+    for i in range(n):
+        p0, p1, p2 = Vector(profil[i - 1]), Vector(profil[i]), Vector(profil[(i + 1) % n])
+        d1, d2 = (p1 - p0).normalized(), (p2 - p1).normalized()
+        n1, n2 = Vector((-d1.y, d1.x)), Vector((-d2.y, d2.x))
+        a, b = p1 + n1 * t, p1 + n2 * t
+        den = d1.x * d2.y - d1.y * d2.x
+        if abs(den) < 1e-9:
+            res.append(a)
+        else:
+            s = ((b.x - a.x) * d2.y - (b.y - a.y) * d2.x) / den
+            res.append(a + d1 * s)
+    return [(v.x, v.y) for v in res]
+
+
+def rect(x, y, c=0.0):
+    if c <= 0:
+        return [(-x, -y), (x, -y), (x, y), (-x, y)]
+    return [(-x + c, -y), (x - c, -y), (x, -y + c), (x, y - c), (x - c, y), (-x + c, y), (-x, y - c), (-x, -y + c)]
+
+
+PROF = rect(X, Y, C)
+CAV = inset(PROF, T)
+CHANFREINS = [1, 3, 5, 7]           # indice i du pan coupé (sommets i, i+1) : avant-droit, arrière-droit, ...
+
+
+def bm_boite(x0, x1, y0, y1, z0, z1):
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts:
+        v.co = Vector((x0 if v.co.x < 0 else x1, y0 if v.co.y < 0 else y1, z0 if v.co.z < 0 else z1))
+    return bm
+
+
+def bm_prisme(profil, a0, a1, axe="z"):
+    bm = bmesh.new()
+    bas = [bm.verts.new(_pt(p, a0, axe)) for p in profil]
+    haut = [bm.verts.new(_pt(p, a1, axe)) for p in profil]
+    n = len(profil)
+    bm.faces.new(list(reversed(bas)))
+    bm.faces.new(haut)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((bas[i], bas[j], haut[j], haut[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.connect_verts_concave(bm, faces=bm.faces)
+    return bm
+
+
+def bm_loft(p0, z0, p1, z1):
+    """tronc entre deux profils (même nombre de points) : trappe à flancs inclinés"""
+    bm = bmesh.new()
+    bas = [bm.verts.new((p[0], p[1], z0)) for p in p0]
+    haut = [bm.verts.new((p[0], p[1], z1)) for p in p1]
+    n = len(p0)
+    bm.faces.new(list(reversed(bas)))
+    bm.faces.new(haut)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((bas[i], bas[j], haut[j], haut[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def bm_bande(ext, intr, a0, a1, axe="z", ferme=False, sans_interieur=False):
+    """volume entre deux polylignes (même nombre de points), extrudé de a0 à a1 ; ferme = anneau ;
+    sans_interieur : pas de face côté intr (elle est noyée dans le mur : triangles économisés)"""
+    bm = bmesh.new()
+    n = len(ext)
+    eb = [bm.verts.new(_pt(p, a0, axe)) for p in ext]
+    eh = [bm.verts.new(_pt(p, a1, axe)) for p in ext]
+    ib = [bm.verts.new(_pt(p, a0, axe)) for p in intr]
+    ih = [bm.verts.new(_pt(p, a1, axe)) for p in intr]
+    m = n if ferme else n - 1
+    for i in range(m):
+        j = (i + 1) % n
+        bm.faces.new((eb[i], eb[j], eh[j], eh[i]))
+        if not sans_interieur:
+            bm.faces.new((ih[i], ih[j], ib[j], ib[i]))
+        bm.faces.new((eh[i], eh[j], ih[j], ih[i]))
+        bm.faces.new((ib[i], ib[j], eb[j], eb[i]))
+    if not ferme:
+        bm.faces.new((eb[0], eh[0], ih[0], ib[0]))
+        bm.faces.new((eb[-1], ib[-1], ih[-1], eh[-1]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def bm_anneau(ext, intr, z0, z1, sans_interieur=False):
+    return bm_bande(ext, intr, z0, z1, "z", ferme=True, sans_interieur=sans_interieur)
+
+
+def bm_coque(profil, z0, z1, t):
+    """murs extérieurs + rebord du haut (sans fond : il est caché dans le socle)"""
+    inner = inset(profil, t)
+    bm = bmesh.new()
+    n = len(profil)
+    vb = [bm.verts.new((x, y, z0)) for x, y in profil]
+    vh = [bm.verts.new((x, y, z1)) for x, y in profil]
+    vi = [bm.verts.new((x, y, z1)) for x, y in inner]
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((vb[i], vb[j], vh[j], vh[i]))
+        bm.faces.new((vh[i], vh[j], vi[j], vi[i]))
+    return bm
+
+
+def bm_cuve(profil, z0, z1):
+    """murs intérieurs, normales vers l'intérieur (le fond est le néon)"""
+    bm = bmesh.new()
+    n = len(profil)
+    vb = [bm.verts.new((x, y, z0)) for x, y in profil]
+    vh = [bm.verts.new((x, y, z1)) for x, y in profil]
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((vb[j], vb[i], vh[i], vh[j]))
+    return bm
+
+
+def bm_cyl(c, axe, r, L, n=12, r2=None, sans_bas=False):
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=n, radius1=r,
+                          radius2=r if r2 is None else r2, depth=L)
+    if sans_bas:
+        f = min(bm.faces, key=lambda f: f.calc_center_median().z)
+        bm.faces.remove(f)
+    rot = Vector((0, 0, 1)).rotation_difference(Vector(axe).normalized()).to_matrix().to_4x4()
+    bmesh.ops.transform(bm, matrix=Matrix.Translation(Vector(c)) @ rot, verts=bm.verts)
+    return bm
+
+
+def bm_rivet(c, axe, r=0.075, h=0.055, n=8):
+    """tête de rivet bombée posée sur la surface (c = point de la surface, axe = normale)"""
+    a = Vector(axe).normalized()
+    return bm_cyl(Vector(c) + a * (h / 2 - 0.012), a, r, h + 0.024, n, r2=r * 0.6, sans_bas=True)
+
+
+def chanfreiner(bm, filtre, largeur, seg=1):
+    ed = [e for e in bm.edges if filtre(e)]
+    if ed:
+        bmesh.ops.bevel(bm, geom=ed, offset=largeur, offset_type="OFFSET", segments=seg, profile=0.5,
+                        affect="EDGES", clamp_overlap=True)
+    return bm
+
+
+def _v2(p):
+    return Vector((p[0], p[1]))
+
+
+def coin_points(O, i, a):
+    n = len(O)
+    Pa, Pb = _v2(O[i]), _v2(O[(i + 1) % n])
+    Pa2 = Pa + (_v2(O[i - 1]) - Pa).normalized() * a
+    Pb2 = Pb + (_v2(O[(i + 2) % n]) - Pb).normalized() * a
+    da = (Pa - _v2(O[i - 1])).normalized()
+    db = (_v2(O[(i + 2) % n]) - Pb).normalized()
+    return Pa2, Pa, Pb, Pb2, Vector((-da.y, da.x)), Vector((-db.y, db.x))   # + normales intérieures des 2 faces
+
+
+def coiffe(O, i, a, d, z0, z1):
+    """coiffe d'angle pleine (pan coupé + ailes de longueur a, profondeur d vers l'intérieur)"""
+    Pa2, Pa, Pb, Pb2, na, nb = coin_points(O, i, a)
+    poly = [Pa2, Pa, Pb, Pb2, Pb2 + nb * d, Pa2 + na * d]
+    return bm_prisme([(p.x, p.y) for p in poly], z0, z1)
+
+
+def sangle(e, ti, i, a, z0, z1):
+    """sangle d'angle (bande qui épouse le pan coupé) : débord e, ancrée de ti dans le mur, ailes a"""
+    Oe, Oi = inset(PROF, -e), inset(PROF, ti)
+    Pa2, Pa, Pb, Pb2, na, nb = coin_points(Oe, i, a)
+    w = e + ti
+    ext = [Pa2, Pa, Pb, Pb2]
+    intr = [Pa2 + na * w, _v2(Oi[i]), _v2(Oi[(i + 1) % len(Oi)]), Pb2 + nb * w]
+    return bm_bande([(p.x, p.y) for p in ext], [(p.x, p.y) for p in intr], z0, z1, sans_interieur=True)
+
+
+def milieu_pan(e, i):
+    """centre et normale extérieure du pan coupé i de l'octogone décalé de e"""
+    O = inset(PROF, -e)
+    Pa, Pb = _v2(O[i]), _v2(O[(i + 1) % len(O)])
+    d = (Pb - Pa).normalized()
+    return (Pa + Pb) / 2, Vector((d.y, -d.x, 0.0))
+
+
+# ------------------------------------------------------------------------------- pièces (accumulées par étape)
+ACC = {}
+
+
+def ajouter(piece, bm, zone, biseau=0.0, seg=2, angle=35, zones_faces=None, lisse=True, lissage=50, filtre=None):
+    """ajoute une partie à la pièce : biseau (bmesh, limite par angle), zones par face, arêtes vives au-delà
+    de « lissage » degrés ; les normales pondérées sont calculées sur la pièce entière."""
+    bm.normal_update()
+    if biseau > 0:
+        ed = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(angle)
+              and (filtre is None or filtre(e))]
+        if ed:
+            bmesh.ops.bevel(bm, geom=ed, offset=biseau, offset_type="OFFSET", segments=seg, profile=0.5,
+                            affect="EDGES", clamp_overlap=True)
+    bm.normal_update()
+    zi = ZONES.index(zone)
+    for f in bm.faces:
+        z = zones_faces(f) if zones_faces else None
+        f.material_index = ZONES.index(z) if z else zi
+        f.smooth = lisse
+    for e in bm.edges:
+        if len(e.link_faces) == 2:
+            e.smooth = lisse and e.calc_face_angle(0.0) < math.radians(lissage)
+        else:
+            e.smooth = False
+    me = bpy.data.meshes.new(PRE + "tmp")
+    bm.to_mesh(me)
+    bm.free()
+    if piece not in ACC:
+        ACC[piece] = bmesh.new()
+    ACC[piece].from_mesh(me)
+    bpy.data.meshes.remove(me)
+
+
+def normales_ponderees(me, expo=2.0):
+    """normales « pondérées par l'aire » (comme le modificateur Weighted Normal) : les grandes faces restent
+    plates, les biseaux s'arrondissent. Calcul numpy, sans opérateur (marche dans le Blender du user)."""
+    n = len(me.polygons)
+    if n == 0:
+        return
+    me.polygons.foreach_set("use_smooth", [True] * n)
+    pn = np.empty(n * 3, np.float32)
+    me.polygons.foreach_get("normal", pn)
+    pn = pn.reshape(n, 3)
+    pa = np.empty(n, np.float32)
+    me.polygons.foreach_get("area", pa)
+    lt = np.empty(n, np.int32)
+    me.polygons.foreach_get("loop_total", lt)
+    nl = len(me.loops)
+    lv = np.empty(nl, np.int32)
+    me.loops.foreach_get("vertex_index", lv)
+    lp = np.repeat(np.arange(n), lt)
+    grp, ng = me.calc_smooth_groups(use_bitflags=False)
+    g = np.asarray(grp, np.int64)[lp]
+    cle = lv.astype(np.int64) * (int(ng) + 2) + g
+    _, inv = np.unique(cle, return_inverse=True)
+    inv = inv.ravel()
+    w = (np.maximum(pa, 1e-9) ** expo)[lp]
+    acc = np.zeros((inv.max() + 1, 3))
+    np.add.at(acc, inv, pn[lp] * w[:, None])
+    ln = acc[inv]
+    ln /= np.maximum(np.linalg.norm(ln, axis=1, keepdims=True), 1e-12)
+    me.normals_split_custom_set([tuple(v) for v in ln])
+
+
+def collection():
+    sc = bpy.data.scenes.get(SCENE)
+    if sc is None:
+        sc = bpy.data.scenes.new(SCENE)
+    coll = bpy.data.collections.get(SCENE)
+    if coll is None:
+        coll = bpy.data.collections.new(SCENE)
+    if sc.collection.children.get(coll.name) is None:
+        sc.collection.children.link(coll)
+    return sc, coll
+
+
+def supprimer(o):
+    me = o.data if o.type == "MESH" else None
+    bpy.data.objects.remove(o, do_unlink=True)
+    if me is not None and me.users == 0:
+        bpy.data.meshes.remove(me)
+
+
+def poser_etape(coll, etape):
+    for o in list(coll.objects):
+        if o.name.startswith(PRE) and o.name.endswith("__" + etape):
+            supprimer(o)
+    for piece, bm in ACC.items():
+        nom = PRE + piece + "__" + etape
+        me = bpy.data.meshes.new(nom)
+        bm.to_mesh(me)
+        bm.free()
+        for z in ZONES:
+            me.materials.append(materiau(z))
+        normales_ponderees(me)
+        o = bpy.data.objects.new(nom, me)
+        coll.objects.link(o)
+    ACC.clear()
+
+
+def marqueur(coll, nom, pos):
+    bm = bm_boite(-0.05, 0.05, -0.05, 0.05, -0.05, 0.05)
+    bmesh.ops.translate(bm, vec=Vector(pos), verts=bm.verts)
+    me = bpy.data.meshes.new(PRE + nom)
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(materiau("Dessous"))
+    o = bpy.data.objects.new(PRE + nom, me)
+    coll.objects.link(o)
+    o.hide_render = True
+    return o
+
+
+def assembler(coll):
+    groupes = {}
+    for o in list(coll.objects):
+        if o.name.startswith(PRE) and "__" in o.name:
+            groupes.setdefault(o.name[len(PRE):].split("__")[0], []).append(o)
+    for o in list(coll.objects):         # anciens objets finaux + marqueurs
+        if o.name.startswith(PRE) and "__" not in o.name:
+            supprimer(o)
+    for piece, lst in groupes.items():
+        bm = bmesh.new()
+        for o in sorted(lst, key=lambda o: o.name):
+            bm.from_mesh(o.data)
+        me = bpy.data.meshes.new(PRE + piece)
+        bm.to_mesh(me)
+        bm.free()
+        for z in ZONES:
+            me.materials.append(materiau(z))
+        normales_ponderees(me)
+        o = bpy.data.objects.new(PRE + piece, me)
+        coll.objects.link(o)
+        for x in lst:
+            supprimer(x)
+    # marqueurs
+    pts = [o.matrix_world @ v.co for o in coll.objects if o.type == "MESH" for v in o.data.vertices]
+    zmin, zmax = min(p.z for p in pts), max(p.z for p in pts)
+    for nom, p in (("Marqueur_Charniere_A", (XH + 0.24, YAXE, ZAXE)), ("Marqueur_Charniere_B", (-XH - 0.24, YAXE, ZAXE)),
+                   ("Marqueur_Centre", (0, 0, (zmin + zmax) / 2)), ("Marqueur_Dessous", (0, 0, zmin)),
+                   ("Marqueur_Avant", (0, -Y - 1.0, HT / 2)), ("Marqueur_Pivot_Barillet", (0, (YB0 + YB1) / 2, ZS))):
+        marqueur(coll, nom, p)
+
+
+# ===================================================================================================  LES ÉTAPES
+def dessous(f):
+    return "Dessous" if f.normal.z < -0.99 else None
+
+
+def etape_socle():
+    # socle marine à pans coupés, haut chanfreiné
+    bm = bm_prisme(inset(PROF, -0.10), 0.0, HS)
+    chanfreiner(bm, lambda e: all(abs(v.co.z - HS) < 1e-4 for v in e.verts), 0.09)
+    ajouter("Corps", bm, "Marine", 0.035, 2, zones_faces=dessous)
+    # coiffes d'angle argent (bas)
+    O = inset(PROF, -0.15)
+    for i in CHANFREINS:
+        bm = coiffe(O, i, 0.26, 0.45, 0.0, HS + 0.16)
+        chanfreiner(bm, lambda e: all(abs(v.co.z - (HS + 0.16)) < 1e-4 for v in e.verts), 0.07)
+        ajouter("Corps", bm, "Argent", 0.045, 2, zones_faces=dessous)
+
+
+def etape_corps():
+    # coque bleue (murs + rebord marine) et intérieur
+    ajouter("Corps", bm_coque(PROF, HS - 0.06, HC, T), "Bleu", 0.07, 3,
+            zones_faces=lambda f: "Rebord" if f.normal.z > 0.99 else None)
+    ajouter("Corps", bm_cuve(CAV, Z_FOND, HC), "Interieur", 0.0, lissage=30)
+    ajouter("Neon_Interieur", bm_prisme(CAV, Z_FOND - 0.04, Z_FOND), "Neon_Interieur", lisse=False)
+    ajouter("Neon_Fente", bm_anneau(inset(PROF, 0.05), inset(PROF, T - 0.06), HC - 0.03, HL - 0.012),
+            "Neon_Fente", lisse=False)
+    # ceinture argent
+    ajouter("Corps", bm_anneau(inset(PROF, -0.06), inset(PROF, 0.03), CEINT[0], CEINT[1], True), "Argent", 0.035, 2)
+    # sangles d'angle marine + rivets
+    for i in CHANFREINS:
+        ajouter("Corps", sangle(0.085, 0.03, i, 0.24, HS - 0.02, HC - 0.06), "Marine", 0.04, 1)
+        c, nrm = milieu_pan(0.085, i)
+        for z in (0.70, 1.76):
+            ajouter("Corps", bm_rivet((c.x, c.y, z), nrm, 0.075), "Rivet", 0.022, 1, angle=50, lissage=60)
+    # rivets de la ceinture
+    zc = (CEINT[0] + CEINT[1]) / 2
+    for x in (-0.72, 0.72):
+        for s in (-1, 1):
+            ajouter("Corps", bm_rivet((x, s * (Y + 0.06), zc), (0, s, 0), 0.07), "Rivet", 0.022, 1, angle=50,
+                    lissage=60)
+    for y in (-0.42, 0.42):
+        for s in (-1, 1):
+            ajouter("Corps", bm_rivet((s * (X + 0.06), y, zc), (s, 0, 0), 0.07), "Rivet", 0.022, 1, angle=50,
+                    lissage=60)
+
+
+def etape_facade():
+    yf = -Y
+    for xs in (-XL, XL):
+        # embase argent + levier marine + axe
+        ajouter("Corps", bm_boite(xs - 0.25, xs + 0.25, yf - 0.07, yf + 0.02, 1.46, 1.98), "Argent", 0.04, 2)
+        lev = [(xs - 0.17, 1.50), (xs + 0.17, 1.50), (xs + 0.12, HC), (xs - 0.12, HC)]
+        ajouter("Corps", bm_prisme(lev, yf - 0.18, yf - 0.06, axe="y"), "Marine", 0.035, 2)
+        ajouter("Corps", bm_cyl((xs, yf - 0.115, 1.60), (1, 0, 0), 0.075, 0.46, 10), "Argent", 0.02, 1, angle=40)
+    # poignées latérales : pattes marine + barre argent
+    for s in (-1, 1):
+        for yy in (-0.52, 0.52):
+            x0, x1 = sorted((s * (X - 0.02), s * (X + 0.17)))
+            ajouter("Corps", bm_boite(x0, x1, yy - 0.11, yy + 0.11, 1.50, 1.84), "Marine", 0.045, 1)
+        ajouter("Corps", bm_cyl((s * (X + 0.19), 0, 1.67), (0, 1, 0), 0.08, 1.30, 12), "Argent", 0.03, 1)
+    # charnières (côté corps) : pattes + nœuds extérieurs
+    for xs in (-XH, XH):
+        ajouter("Corps", bm_boite(xs - 0.24, xs + 0.24, Y - 0.02, Y + 0.08, HC - 0.44, HC - 0.06), "Marine", 0.035, 1)
+        for s in (-1, 1):
+            x0, x1 = sorted((xs + s * 0.125, xs + s * 0.24))
+            ajouter("Corps", bm_cyl(((x0 + x1) / 2, YAXE, ZAXE), (1, 0, 0), 0.12, x1 - x0, 12), "Argent", 0.02, 1)
+
+
+def etape_couvercle():
+    # bloc du couvercle (bleu), haut chanfreiné
+    bm = bm_prisme(PROF, HL, HT)
+    chanfreiner(bm, lambda e: all(abs(v.co.z - HT) < 1e-4 for v in e.verts), 0.16)
+    ajouter("Couvercle", bm, "Bleu", 0.06, 3, zones_faces=dessous)
+    # bandeau marine du bas du couvercle
+    ajouter("Couvercle", bm_anneau(inset(PROF, -0.06), inset(PROF, 0.03), HL, HL + 0.24, True), "Marine", 0.035, 2,
+            zones_faces=dessous)
+    # sangles d'angle (suite de celles du corps) + coiffes argent
+    O = inset(PROF, -0.11)
+    for i in CHANFREINS:
+        ajouter("Couvercle", sangle(0.085, 0.03, i, 0.24, HL, HT - 0.26), "Marine", 0.04, 1, zones_faces=dessous)
+        bm = coiffe(O, i, 0.30, 0.62, HT - 0.36, HT + 0.07)
+        chanfreiner(bm, lambda e: all(abs(v.co.z - (HT + 0.07)) < 1e-4 for v in e.verts), 0.09)
+        ajouter("Couvercle", bm, "Argent", 0.045, 2, zones_faces=dessous)
+    # trappe blindée marine (flancs inclinés) + rivets
+    ajouter("Couvercle", bm_loft(rect(*TRAPPE_BAS), ZTB, rect(*TRAPPE_HAUT), ZTH), "Marine", 0.04, 2)
+    for x in (-0.98, 0.98):
+        for y in (-0.48, 0.48):
+            ajouter("Couvercle", bm_rivet((x, y, ZTH), (0, 0, 1), 0.065), "Rivet", 0.022, 1, angle=50, lissage=60)
+    # chevrons lumineux (pointent vers l'avant)
+    for y0 in (-0.64, -0.10):
+        w, h, th = 0.84, 0.40, 0.21
+        chev = [(-w, y0 + h), (0, y0), (w, y0 + h), (w, y0 + h + th), (0, y0 + th), (-w, y0 + h + th)]
+        ajouter("Neon_Chevrons_C", bm_prisme(chev, ZTH - 0.01, ZTH + 0.03), "Neon_Chevrons_C", lisse=False)
+    # gâches des loquets (argent) avec leur bec
+    yf = -Y
+    for xs in (-XL, XL):
+        ajouter("Couvercle", bm_boite(xs - 0.2, xs + 0.2, yf - 0.11, yf + 0.0, HL, HL + 0.36), "Argent", 0.04, 2,
+                zones_faces=dessous)
+        ajouter("Couvercle", bm_boite(xs - 0.13, xs + 0.13, yf - 0.19, yf - 0.08, HL, HL + 0.10), "Argent", 0.03, 2,
+                zones_faces=dessous)
+    # charnières (côté couvercle) : patte + nœud central
+    for xs in (-XH, XH):
+        ajouter("Couvercle", bm_boite(xs - 0.11, xs + 0.11, Y - 0.03, Y + 0.10, HL + 0.04, HL + 0.42), "Marine", 0.035,
+                1, zones_faces=dessous)
+        ajouter("Couvercle", bm_cyl((xs, YAXE, ZAXE), (1, 0, 0), 0.12, 0.23, 12), "Argent", 0.02, 1)
+
+
+def profil_barillet(R=0.40, n=36, creux=0.075, larg=0.24):
+    """cercle à 6 cannelures (entre les chambres) : la silhouette d'un barillet de revolver"""
+    pts = []
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        r = R
+        for f in range(6):
+            af = math.radians(60 * f)          # cannelures à 0, 60, ... ; chambres à 30 + 60k... (voir chambres)
+            d = math.atan2(math.sin(a - af), math.cos(a - af))
+            if abs(d) < larg:
+                r -= creux * (math.cos(d / larg * math.pi / 2) ** 2)
+        pts.append((r * math.cos(a), ZS + r * math.sin(a)))
+    return pts
+
+
+def angles_chambres():
+    return [math.radians(30 + 60 * k) for k in range(6)]
+
+
+def etape_serrure():
+    yf = -Y
+    # plaque hexagonale argent à cheval sur la fente + 2 pênes latéraux
+    hexa = [(0.53 * math.cos(math.radians(60 * k)), ZS + 0.53 * math.sin(math.radians(60 * k))) for k in range(6)]
+    ajouter("Serrure", bm_prisme(hexa, yf - 0.17, yf - 0.01, axe="y"), "Argent", 0.045, 3)
+    for s in (-1, 1):
+        ajouter("Serrure", bm_cyl((s * 0.60, yf - 0.09, ZS), (1, 0, 0), 0.07, 0.22, 10), "Argent", 0.02, 1,
+                angle=40)
+    # barillet (pièce animée) : 6 cannelures, 6 chambres, axe central
+    prof = profil_barillet()
+    ajouter("Anim_Barillet", bm_prisme(prof, YB1, YB0, axe="y"), "Barillet", 0.045, 2, angle=40, lissage=40,
+            filtre=lambda e: all(v.co.y < YB0 + 0.01 for v in e.verts))
+    for a in angles_chambres():
+        cx, cz = RCH * math.cos(a), ZS + RCH * math.sin(a)
+        ajouter("Anim_Barillet", bm_cyl((cx, YB0 - 0.004, cz), (0, -1, 0), 0.084, 0.02, 10, sans_bas=True), "Chambre", 0.0)
+    ajouter("Anim_Barillet", bm_cyl((0, YB0 - 0.025, ZS), (0, -1, 0), 0.08, 0.07, 10, r2=0.058), "Argent", 0.015, 1,
+            angle=40)
+
+
+ETAPES_ORDRE = [("socle", etape_socle), ("corps", etape_corps), ("facade", etape_facade),
+                ("couvercle", etape_couvercle), ("serrure", etape_serrure)]
+
+
+def construire(nom_scene=SCENE, etapes=None):
+    """construit la caisse dans la scène nom_scene (collection du même nom). Marche en direct ET en headless :
+    pas d'opérateur, pas de contexte, seulement des données à préfixe CV2_Outlaw_."""
+    assert nom_scene == SCENE
+    sc, coll = collection()
+    voulues = etapes or [e for e, _ in ETAPES_ORDRE] + ["assemblage"]
+    for nom, fn in ETAPES_ORDRE:
+        if nom in voulues:
+            t0 = time.time()
+            ACC.clear()
+            fn()
+            poser_etape(coll, nom)
+            print("   étape %-10s %.2f s" % (nom, time.time() - t0))
+    if "assemblage" in voulues:
+        assembler(coll)
+    tri = {}
+    for o in coll.objects:
+        if o.type == "MESH" and "Marqueur" not in o.name:
+            tri[o.name] = sum(len(p.vertices) - 2 for p in o.data.polygons)
+    print("   triangles :", tri, "TOTAL", sum(tri.values()))
+    return sc, coll
+
+
+# ===================================================================================================  HEADLESS
+# --------------------------------------------------------------------------------------------- UV + cuisson
+def gpu(sc):
+    sc.render.engine = "CYCLES"
+    try:
+        cp = bpy.context.preferences.addons["cycles"].preferences
+        for backend in ("OPTIX", "CUDA"):
+            try:
+                cp.compute_device_type = backend
+                cp.get_devices()
+                ok = False
+                for d in cp.devices:
+                    d.use = d.type != "CPU"
+                    ok = ok or d.use
+                if ok:
+                    sc.cycles.device = "GPU"
+                    return backend
+            except Exception:
+                continue
+    except Exception:
+        pass
+    sc.cycles.device = "CPU"
+    return "CPU"
+
+
+def _mode_edition(objs, fn):
+    vl = bpy.context.view_layer
+    for o in bpy.context.scene.objects:
+        o.select_set(False)
+    for o in objs:
+        o.select_set(True)
+    vl.objects.active = objs[0]
+    with bpy.context.temp_override(active_object=objs[0], object=objs[0], selected_objects=objs,
+                                   selected_editable_objects=objs, objects_in_mode=objs):
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        fn()
+        bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def _ilots(bm, uvl):
+    parent = list(range(len(bm.faces)))
+
+    def trouver(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+    bm.faces.ensure_lookup_table()
+    for e in bm.edges:
+        if len(e.link_faces) != 2:
+            continue
+        f1, f2 = e.link_faces
+        ok = True
+        for v in e.verts:
+            l1 = next(l for l in f1.loops if l.vert == v)
+            l2 = next(l for l in f2.loops if l.vert == v)
+            if (l1[uvl].uv - l2[uvl].uv).length > 1e-5:
+                ok = False
+        if ok:
+            a, b = trouver(f1.index), trouver(f2.index)
+            if a != b:
+                parent[a] = b
+    groupes = {}
+    for f in bm.faces:
+        groupes.setdefault(trouver(f.index), []).append(f)
+    return list(groupes.values())
+
+
+def uv_atlas(tex):
+    """UN atlas pour les pièces texturées ; le dessous de la caisse et l'intérieur reçoivent moins de place"""
+    _mode_edition(tex, lambda: bpy.ops.uv.smart_project(angle_limit=math.radians(50), island_margin=0.002,
+                                                        area_weight=0.0, correct_aspect=True,
+                                                        scale_to_bounds=False))
+    for o in tex:
+        # la serrure-barillet est la pièce qu'on regarde : plus de pixels pour elle
+        k_obj = 1.7 if o.name.endswith(("Serrure", "Anim_Barillet")) else 1.0
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        uvl = bm.loops.layers.uv.active
+        for ilot in _ilots(bm, uvl):
+            k = 1.0
+            for idx, f in enumerate(ilot):
+                z = ZONES[f.material_index]
+                kf = {"Interieur": 0.6, "Dessous": 0.45}.get(z, 1.0)
+                if f.normal.z < -0.7 and f.calc_center_median().z < 0.2:
+                    kf = 0.25
+                k = kf if idx == 0 else max(k, kf)
+            k *= k_obj
+            if k != 1.0:
+                uvs = [l[uvl] for f in ilot for l in f.loops]
+                c = sum((u.uv for u in uvs), Vector((0, 0))) / len(uvs)
+                for u in uvs:
+                    u.uv = c + (u.uv - c) * k
+        bm.to_mesh(o.data)
+        bm.free()
+    _mode_edition(tex, lambda: bpy.ops.uv.pack_islands(rotate=True, rotate_method="ANY", scale=True,
+                                                       margin_method="FRACTION", margin=0.004, shape_method="CONCAVE"))
+
+
+def taille_texel(tex):
+    r = []
+    for o in tex:
+        me = o.data
+        uv = me.uv_layers.active.data
+        for p in me.polygons:
+            if p.normal.z < -0.7:
+                continue
+            pts = [uv[i].uv for i in p.loop_indices]
+            a = 0.0
+            for k in range(1, len(pts) - 1):
+                a += abs((pts[k] - pts[0]).cross(pts[k + 1] - pts[0])) / 2
+            if a > 1e-9 and p.area > 1e-6:
+                r.append(p.area / a)
+    return math.sqrt(float(np.median(r))) / RES
+
+
+def _passe(m, zid, quoi, img):
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Strength"].default_value = 1.0
+    nt.links.new(em.outputs[0], out.inputs["Surface"])
+    t = nt.nodes.new("ShaderNodeTexImage")
+    t.image = img
+    nt.nodes.active = t
+    if quoi == "id":
+        em.inputs["Color"].default_value = (zid / 255.0, 0, 0, 1)
+    elif quoi == "pos":
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        vm = nt.nodes.new("ShaderNodeVectorMath")
+        vm.operation = "MULTIPLY_ADD"
+        vm.inputs[1].default_value = (1 / ECH, 1 / ECH, 1 / ECH)
+        vm.inputs[2].default_value = (0.5, 0.5, 0.5)
+        nt.links.new(tc.outputs["Object"], vm.inputs[0])
+        nt.links.new(vm.outputs[0], em.inputs["Color"])
+    elif quoi == "nor":
+        g = nt.nodes.new("ShaderNodeNewGeometry")
+        vm = nt.nodes.new("ShaderNodeVectorMath")
+        vm.operation = "MULTIPLY_ADD"
+        vm.inputs[1].default_value = (0.5, 0.5, 0.5)
+        vm.inputs[2].default_value = (0.5, 0.5, 0.5)
+        nt.links.new(g.outputs["True Normal"], vm.inputs[0])
+        nt.links.new(vm.outputs[0], em.inputs["Color"])
+    elif quoi == "bord":
+        g = nt.nodes.new("ShaderNodeNewGeometry")
+        bv = nt.nodes.new("ShaderNodeBevel")
+        bv.samples = 8
+        bv.inputs["Radius"].default_value = 0.03
+        d = nt.nodes.new("ShaderNodeVectorMath")
+        d.operation = "DOT_PRODUCT"
+        nt.links.new(bv.outputs["Normal"], d.inputs[0])
+        nt.links.new(g.outputs["True Normal"], d.inputs[1])
+        mm = nt.nodes.new("ShaderNodeMath")
+        mm.operation = "SUBTRACT"
+        mm.inputs[0].default_value = 1.0
+        nt.links.new(d.outputs["Value"], mm.inputs[1])
+        nt.links.new(mm.outputs[0], em.inputs["Color"])
+
+
+def cuire_donnees(sc, tex, groupes_ecartes):
+    """cartes de données (float) : zone, position, normale vraie, normale lissée, arêtes, AO. Pendant l'AO, le
+    couvercle et la serrure sont éloignés (rien de noir n'apparaît quand ils bougent)."""
+    gpu(sc)
+    sc.render.bake.margin = 12
+    vl = bpy.context.view_layer
+    for o in sc.objects:
+        o.select_set(False)
+    for o in tex:
+        o.select_set(True)
+    vl.objects.active = tex[0]
+    mats = []
+    for o in tex:
+        for s in o.material_slots:
+            if s.material and s.material not in mats:
+                mats.append(s.material)
+    res = {}
+    for quoi, typ, ech in (("id", "EMIT", 1), ("pos", "EMIT", 1), ("nor", "EMIT", 1), ("bord", "EMIT", 48),
+                           ("ao", "AO", 192), ("aoc", "AO", 128)):
+        t0 = time.time()
+        img = bpy.data.images.new("D_" + quoi, RES, RES, alpha=False, float_buffer=True)
+        img.colorspace_settings.name = "Non-Color"
+        for m in mats:
+            _passe(m, ZONES.index(m.name[len(PRE) + 2:]) + 1, quoi, img)
+        sc.cycles.samples = ech
+        sc.world.light_settings.distance = 0.07 if quoi == "aoc" else 0.7     # aoc : creux tout proches (jonctions)
+        if quoi == "ao":
+            for k, g in enumerate(groupes_ecartes):
+                for o in g:
+                    o.matrix_world = Matrix.Translation((0, 0, 40 + 40 * k)) @ o.matrix_world
+        bpy.ops.object.bake(type=typ, margin=12, margin_type="EXTEND", use_clear=True)
+        if quoi == "ao":
+            for g in groupes_ecartes:
+                for o in g:
+                    o.matrix_world = Matrix.Identity(4)
+        a = np.empty(RES * RES * 4, np.float32)
+        img.pixels.foreach_get(a)
+        res[quoi] = a.reshape(RES, RES, 4)
+        bpy.data.images.remove(img)
+        print("   cuisson %-5s %.1f s" % (quoi, time.time() - t0))
+    return res
+
+
+# ------------------------------------------------------------------------------------------ peinture (numpy)
+def sstep(a, b, x):
+    t = np.clip((x - a) / (b - a), 0.0, 1.0)
+    return t * t * (3 - 2 * t)
+
+
+def mix(a, b, t):
+    t = np.asarray(t, np.float32)
+    a = np.asarray(a, np.float32)
+    b = np.asarray(b, np.float32)
+    if t.ndim == 1:
+        t = t[:, None]
+    return a * (1 - t) + b * t
+
+
+class Toile:
+    def __init__(self, P, N, B, AO, AOC):
+        self.P, self.N, self.B, self.AO, self.AOC = P, N, B, AO, AOC
+        n = len(P)
+        self.C = np.zeros((n, 3), np.float32)
+        self.R = np.full(n, 0.35, np.float32)
+        self.M = np.zeros(n, np.float32)
+        self.H = np.zeros(n, np.float32)
+
+
+H_TOTAL = 3.2
+
+
+def f_peint(Tl, base, haut, ombre, arete, dessus=None, rugo=0.32, metal=0.0, grad=(0.0, H_TOTAL), ao=0.6,
+            arete_force=0.8, haut_bord=0.55):
+    """peinture vernie cartoon : dégradé vertical doux, dessus plus clair, arêtes claires peintes (surtout les
+    arêtes du haut, qui « prennent » la lumière), occlusion teintée (vers une ombre saturée, jamais vers le noir)"""
+    z = Tl.P[:, 2]
+    t = sstep(0.0, 1.0, (z - grad[0]) / (grad[1] - grad[0]))
+    C = mix(c01(base)[None, :], c01(haut)[None, :], t)
+    if dessus is not None:
+        C = mix(C, c01(dessus)[None, :], sstep(0.6, 0.97, Tl.N[:, 2]))
+    # arêtes : carte « bord » (fines) + biseaux / pans tournés vers le haut (ils « prennent » la lumière)
+    nz = Tl.N[:, 2]
+    biseau_haut = sstep(0.15, 0.40, nz) * (1 - sstep(0.86, 0.97, nz))
+    convexe = sstep(0.80, 0.95, Tl.AOC)                     # arête saillante (pas une jonction entre deux pièces)
+    e = np.clip(np.clip(Tl.B * 2.6, 0, 1) * 0.7 * convexe + biseau_haut * haut_bord, 0, 1) * np.clip(Tl.AO * 1.3, 0, 1) ** 2
+    C = mix(C, c01(arete)[None, :], e * arete_force)
+    k = 1 - ao * (1 - np.clip(Tl.AO, 0, 1))
+    C = mix(c01(ombre)[None, :], C, k)
+    Tl.C[:] = C
+    Tl.R[:] = rugo - 0.06 * e
+    Tl.M[:] = metal
+    Tl.H[:] = 0.0
+
+
+def motif_chambres(Tl):
+    """anneau clair autour de chaque chambre + cercle gravé, sur la face avant du barillet"""
+    m = (Tl.N[:, 1] < -0.8).astype(np.float32)
+    px, pz = Tl.P[:, 0], Tl.P[:, 2] - ZS
+    a = np.zeros_like(px)
+    g = np.zeros_like(px)
+    for ang in angles_chambres():
+        d = np.hypot(px - RCH * math.cos(ang), pz - RCH * math.sin(ang))
+        a = np.maximum(a, (1 - sstep(0.108, 0.118, d)) * sstep(0.080, 0.088, d))
+    rr = np.hypot(px, pz)
+    g = (1 - sstep(0.006, 0.012, np.abs(rr - 0.375)))
+    a, g = a * m, g * m
+    Tl.C[:] = mix(Tl.C, c01((248, 252, 255))[None, :], a * 0.95)
+    Tl.C[:] = mix(Tl.C, c01((60, 78, 130))[None, :], g * 0.8)
+    Tl.H[:] = Tl.H + 0.006 * a - 0.008 * g
+
+
+def motif_trappe(Tl):
+    """filet gravé autour du dessus de la trappe (plaque blindée)"""
+    m = ((Tl.N[:, 2] > 0.9) & (Tl.P[:, 2] > ZTH - 0.05)).astype(np.float32)
+    x1, y1, c1 = TRAPPE_HAUT
+    x, y = np.abs(Tl.P[:, 0]), np.abs(Tl.P[:, 1])
+    d = np.maximum(np.maximum(x - x1, y - y1), (x + y - (x1 + y1 - c1)) / math.sqrt(2))
+    ligne = (1 - sstep(0.010, 0.018, np.abs(d + 0.085))) * m
+    clair = (1 - sstep(0.006, 0.014, np.abs(d + 0.06))) * m
+    Tl.C[:] = mix(Tl.C, c01((10, 18, 52))[None, :], ligne * 0.9)
+    Tl.C[:] = mix(Tl.C, c01((80, 120, 220))[None, :], clair * 0.6)
+    Tl.H[:] = Tl.H - 0.012 * ligne
+
+
+def motif_dessous_couvercle(Tl):
+    """dessous du couvercle (vu en grand à l'ouverture) : cadre gravé + emblème barillet en bleu clair"""
+    m = ((Tl.N[:, 2] < -0.9) & (Tl.P[:, 2] > HL - 0.05) & (Tl.P[:, 2] < HL + 0.05)).astype(np.float32)
+    x, y = np.abs(Tl.P[:, 0]), np.abs(Tl.P[:, 1])
+    d = np.maximum(np.maximum(x - X, y - Y), (x + y - (X + Y - C)) / math.sqrt(2))
+    cadre = (1 - sstep(0.012, 0.022, np.abs(d + 0.20))) * m
+    px, py = Tl.P[:, 0], Tl.P[:, 1]
+    r = np.hypot(px, py)
+    disque = (1 - sstep(0.60, 0.615, r))
+    trou = np.zeros_like(r)
+    for k in range(6):
+        a = math.radians(30 + 60 * k)
+        trou = np.maximum(trou, 1 - sstep(0.115, 0.13, np.hypot(px - 0.36 * math.cos(a), py - 0.36 * math.sin(a))))
+    axe = 1 - sstep(0.085, 0.10, r)
+    emb = np.clip(disque - trou, 0, 1) * m
+    Tl.C[:] = mix(Tl.C, c01((70, 128, 240))[None, :], emb * 0.85)
+    Tl.C[:] = mix(Tl.C, c01((14, 34, 104))[None, :], np.maximum(trou * m * disque, axe * m) * 0.9)
+    Tl.C[:] = mix(Tl.C, c01((10, 26, 84))[None, :], cadre * 0.9)
+    Tl.H[:] = Tl.H + 0.01 * emb - 0.012 * cadre
+
+
+def motif_ceinture(Tl):
+    """deux filets gravés le long de la ceinture argent (corps seulement)"""
+    m = ((np.abs(Tl.N[:, 2]) < 0.5) & (Tl.P[:, 2] > CEINT[0] - 0.05) & (Tl.P[:, 2] < CEINT[1] + 0.05)).astype(np.float32)
+    z = Tl.P[:, 2]
+    ligne = np.zeros_like(z)
+    for zz in (CEINT[0] + 0.07, CEINT[1] - 0.07):
+        ligne = np.maximum(ligne, 1 - sstep(0.006, 0.012, np.abs(z - zz)))
+    ligne *= m
+    Tl.C[:] = mix(Tl.C, c01((96, 112, 150))[None, :], ligne * 0.75)
+    Tl.H[:] = Tl.H - 0.008 * ligne
+
+
+def motif_panneaux(Tl):
+    """plaques de blindage peintes sur les pans bas (entre socle et ceinture) : filet sombre + plaque un peu plus claire"""
+    z = Tl.P[:, 2]
+    vert = np.abs(Tl.N[:, 2]) < 0.3
+    face = vert & (np.abs(Tl.N[:, 1]) > 0.9)
+    cote = vert & (np.abs(Tl.N[:, 0]) > 0.9)
+    lim = np.where(face, X - C - 0.24 - 0.13, Y - C - 0.24 - 0.13)
+    t = np.where(face, np.abs(Tl.P[:, 0]), np.abs(Tl.P[:, 1]))
+    z0, z1 = HS + 0.13, CEINT[0] - 0.12
+    d = np.maximum(np.maximum(t - lim, z0 - z), z - z1)          # < 0 dans la plaque
+    m = ((face | cote) & (z > HS) & (z < CEINT[0])).astype(np.float32)
+    filet = (1 - sstep(0.010, 0.020, np.abs(d))) * m
+    plaque = (1 - sstep(-0.02, 0.0, d)) * m
+    Tl.C[:] = mix(Tl.C, Tl.C * 1.10 + 0.02, plaque * 0.8)
+    Tl.C[:] = mix(Tl.C, c01((8, 30, 110))[None, :], filet * 0.85)
+    Tl.H[:] = Tl.H - 0.012 * filet + 0.004 * plaque
+
+
+def motif_reflet(Tl):
+    """reflet peint : une bande claire douce en haut des grands pans bleus verticaux (vernis brillant)"""
+    m = (np.abs(Tl.N[:, 2]) < 0.3).astype(np.float32)
+    z = Tl.P[:, 2]
+    corps = sstep(HC - 0.42, HC - 0.16, z) * (1 - sstep(HC - 0.12, HC - 0.04, z)) * (z < HC + 0.01)
+    couv = sstep(HL + 0.30, HL + 0.42, z) * (1 - sstep(HT - 0.22, HT - 0.12, z)) * (z > HL)
+    r = (corps * 0.5 + couv * 0.35) * m
+    Tl.C[:] = mix(Tl.C, c01((120, 182, 255))[None, :], r * 0.55)
+
+
+SPECS = {
+    "Bleu": dict(base=(20, 84, 226), haut=(42, 120, 252), dessus=(40, 118, 250), ombre=(6, 22, 104),
+                 arete=(128, 190, 255), rugo=0.30, haut_bord=0.40, motifs=[motif_reflet, motif_panneaux]),
+    "Marine": dict(base=(8, 36, 112), haut=(14, 62, 170), dessus=(20, 70, 182), ombre=(3, 10, 42),
+                   arete=(84, 138, 240), rugo=0.42, haut_bord=0.45, motifs=[motif_trappe]),
+    "Argent": dict(base=(108, 126, 164), haut=(170, 186, 218), dessus=(178, 194, 226), ombre=(36, 48, 86),
+                   arete=(236, 244, 255), rugo=0.32, metal=0.2, haut_bord=0.45, motifs=[motif_ceinture]),
+    "Rivet": dict(base=(150, 168, 202), haut=(212, 222, 242), dessus=(226, 234, 250), ombre=(50, 62, 104),
+                  arete=(255, 255, 255), rugo=0.28, metal=0.2, ao=0.4),
+    "Rebord": dict(base=(26, 54, 140), haut=(34, 66, 162), dessus=(36, 70, 170), ombre=(8, 16, 54),
+                   arete=(100, 150, 235), rugo=0.45),
+    "Interieur": dict(base=(60, 150, 246), haut=(16, 66, 172), ombre=(4, 20, 64), arete=(110, 160, 240), rugo=0.6,
+                      grad=(Z_FOND, HC), ao=0.4, arete_force=0.3, haut_bord=0.0),
+    "Dessous": dict(base=(20, 50, 146), haut=(30, 70, 184), ombre=(6, 14, 50), arete=(80, 130, 220), rugo=0.6,
+                    grad=(0.0, 3.0), ao=0.3, arete_force=0.3, haut_bord=0.0, motifs=[motif_dessous_couvercle]),
+    "Barillet": dict(base=(132, 152, 190), haut=(204, 218, 242), dessus=(220, 230, 248), ombre=(40, 52, 92),
+                     arete=(250, 252, 255), rugo=0.28, metal=0.2, grad=(ZS - 0.45, ZS + 0.45),
+                     motifs=[motif_chambres]),
+    "Chambre": dict(base=(8, 16, 48), haut=(22, 36, 88), ombre=(4, 8, 24), arete=(60, 90, 160), rugo=0.5,
+                    grad=(ZS - 0.35, ZS + 0.35), ao=0.2, arete_force=0.2, haut_bord=0.0),
+}
+
+
+def _voisin(a, dy, dx):
+    return np.roll(np.roll(a, -dy, axis=0), -dx, axis=1)
+
+
+def flou_continu(img, P, valide, s, n=2):
+    out = img.copy()
+    for _ in range(n):
+        acc = out * 1.0
+        poids = np.ones_like(out)
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            ok = valide & _voisin(valide, dy, dx) & (np.linalg.norm(_voisin(P, dy, dx) - P, axis=-1) < 3 * s)
+            acc = acc + np.where(ok, _voisin(out, dy, dx), 0)
+            poids = poids + ok
+        out = acc / poids
+    return out
+
+
+def normale_depuis_hauteur(H, P, valide, s):
+    def grad(axis):
+        d = (0, 1) if axis == 1 else (1, 0)
+        hp, hm = _voisin(H, *d), _voisin(H, -d[0], -d[1])
+        pp, pm = _voisin(P, *d), _voisin(P, -d[0], -d[1])
+        vp, vm = _voisin(valide, *d), _voisin(valide, -d[0], -d[1])
+        okp = vp & (np.linalg.norm(pp - P, axis=-1) < 3 * s)
+        okm = vm & (np.linalg.norm(pm - P, axis=-1) < 3 * s)
+        return np.where(okp & okm, (hp - hm) / (2 * s), np.where(okp, (hp - H) / s, np.where(okm, (H - hm) / s, 0)))
+    gx, gy = grad(1), grad(0)
+    n = np.stack([-gx, -gy, np.ones_like(H)], axis=-1)
+    n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    return n * 0.5 + 0.5
+
+
+def dilater(img, valide, n):
+    out = img.copy()
+    v = valide.copy()
+    for _ in range(n):
+        acc = np.zeros_like(out)
+        cnt = np.zeros(v.shape, np.float32)
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            vv = _voisin(v, dy, dx)
+            acc += np.where(vv[..., None], _voisin(out, dy, dx), 0)
+            cnt += vv
+        neuf = (~v) & (cnt > 0)
+        out[neuf] = acc[neuf] / cnt[neuf][:, None]
+        v = v | neuf
+    return out
+
+
+def peindre(D, tex_s):
+    Z = np.rint(D["id"][..., 0] * 255).astype(np.int32)
+    P = (D["pos"][..., :3] - 0.5) * ECH
+    def unit(a):
+        a = a * 2 - 1
+        return a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-6)
+    N = unit(D["nor"][..., :3])
+    valide = Z > 0
+    B = flou_continu(D["bord"][..., 0], P, valide, tex_s, 2)
+    AO = flou_continu(np.clip(D["ao"][..., 0], 0, 1), P, valide, tex_s, 2)
+    AOC = flou_continu(np.clip(D["aoc"][..., 0], 0, 1), P, valide, tex_s, 2)
+    C = np.zeros((RES, RES, 3), np.float32)
+    R = np.full((RES, RES), 0.5, np.float32)
+    M = np.zeros((RES, RES), np.float32)
+    H = np.zeros((RES, RES), np.float32)
+    for zid in np.unique(Z[valide]):
+        z = ZONES[int(zid) - 1]
+        sp = dict(SPECS.get(z, dict(base=(255, 0, 255), haut=(255, 0, 255), ombre=(0, 0, 0), arete=(255, 255, 255))))
+        motifs = sp.pop("motifs", [])
+        msk = Z == zid
+        Tl = Toile(P[msk], N[msk], B[msk], AO[msk], AOC[msk])
+        f_peint(Tl, **sp)
+        for mf in motifs:
+            mf(Tl)
+        C[msk], R[msk], M[msk], H[msk] = Tl.C, Tl.R, Tl.M, Tl.H
+    Nrm = normale_depuis_hauteur(H, P, valide, tex_s)
+    C, R, M, Nrm = [dilater(x, valide, 24) for x in (C, R[..., None], M[..., None], Nrm)]
+    return np.clip(C, 0, 1), np.clip(R[..., 0], 0.04, 1), np.clip(M[..., 0], 0, 1), Nrm
+
+
+def sauver_png(chemin, rgb, srgb=True, alpha=None):
+    h, w = rgb.shape[:2]
+    img = bpy.data.images.new(os.path.basename(chemin), w, h, alpha=alpha is not None, float_buffer=False)
+    img.colorspace_settings.name = "sRGB" if srgb else "Non-Color"
+    px = np.ones((h, w, 4), np.float32)
+    px[..., :3] = np.clip(rgb, 0, 1)
+    if alpha is not None:
+        px[..., 3] = np.clip(alpha, 0, 1)
+    img.pixels.foreach_set(px.ravel())
+    img.filepath_raw = chemin
+    img.file_format = "PNG"
+    img.save()
+    bpy.data.images.remove(img)
+
+
+def lire_png(chemin):
+    """-> tableau (h, w, 4) float 0-1, ligne 0 = bas de l'image (convention Blender)"""
+    im = bpy.data.images.load(chemin, check_existing=False)
+    w, h = im.size
+    a = np.empty(w * h * 4, np.float32)
+    im.pixels.foreach_get(a)
+    bpy.data.images.remove(im)
+    return a.reshape(h, w, 4)
+
+
+def mat_cuit():
+    m = bpy.data.materials.new(PRE + "Caisse")
+    nt = m.node_tree
+    b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+
+    def tex(suffixe, nc):
+        t = nt.nodes.new("ShaderNodeTexImage")
+        t.image = bpy.data.images.load(os.path.join(DOSSIER, "%s_%s.png" % (ID, suffixe)), check_existing=False)
+        t.image.colorspace_settings.name = "Non-Color" if nc else "sRGB"
+        return t
+    nt.links.new(tex("Couleur", False).outputs[0], b.inputs["Base Color"])
+    nt.links.new(tex("Metal", True).outputs[0], b.inputs["Metallic"])
+    nt.links.new(tex("Rugosite", True).outputs[0], b.inputs["Roughness"])
+    nm = nt.nodes.new("ShaderNodeNormalMap")
+    nt.links.new(tex("Normale", True).outputs[0], nm.inputs["Color"])
+    nt.links.new(nm.outputs[0], b.inputs["Normal"])
+    return m
+
+
+def mat_neon(nom, couleur, force):
+    m = bpy.data.materials.get(nom) or bpy.data.materials.new(nom)
+    b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    c = lin(couleur)
+    b.inputs["Base Color"].default_value = c
+    b.inputs["Emission Color"].default_value = c
+    b.inputs["Emission Strength"].default_value = force
+    b.inputs["Roughness"].default_value = 0.3
+    return m
+
+
+def un_seul_materiau(o, m):
+    o.data.materials.clear()
+    o.data.materials.append(m)
+    o.data.polygons.foreach_set("material_index", [0] * len(o.data.polygons))
+
+
+# ------------------------------------------------------------------------------------------- charnière
+def mat_ouverture(angle_deg):
+    A, B = Vector((XH + 0.24, YAXE, ZAXE)), Vector((-XH - 0.24, YAXE, ZAXE))
+    axe = (B - A).normalized()
+    return Matrix.Translation(A) @ Matrix.Rotation(math.radians(angle_deg), 4, axe) @ Matrix.Translation(-A)
+
+
+def suit(nom):
+    if nom == "Couvercle" or SUIT.get(nom) == "Couvercle":
+        return "Couvercle"
+    if nom == "Serrure" or SUIT.get(nom) == "Serrure":
+        return "Serrure"
+    return "Corps"
+
+
+def bvh(objs, M=None, exclure=None):
+    vs, fs = [], []
+    for o in objs:
+        me = o.data
+        base = len(vs)
+        for v in me.vertices:
+            p = o.matrix_world @ v.co
+            vs.append(M @ p if M is not None else p)
+        for p in me.polygons:
+            if exclure and exclure(o.matrix_world @ p.center):
+                continue
+            fs.append([base + i for i in p.vertices])
+    return BVHTree.FromPolygons(vs, fs)
+
+
+def angle_max_libre(objs):
+    A = Vector((XH + 0.24, YAXE, ZAXE))
+    axe = Vector((-1, 0, 0))
+
+    def pres_axe(c):
+        d = (c - A) - axe * (c - A).dot(axe)
+        return d.length < 0.32
+    fixes = [o for n, o in objs.items() if suit(n) == "Corps" and not n.startswith("Marqueur")]
+    mobiles = [o for n, o in objs.items() if suit(n) == "Couvercle"]
+    t_fixe = bvh(fixes, exclure=pres_axe)
+    dernier = 0
+    for ang in range(5, 181, 5):
+        t_mob = bvh(mobiles, M=mat_ouverture(ang), exclure=pres_axe)
+        if t_fixe.overlap(t_mob):
+            break
+        dernier = ang
+    return dernier
+
+
+def collisions_repos(objs):
+    """pièces qui se traversent au repos (contrôle : la serrure doit seulement toucher le couvercle)"""
+    noms = [n for n in objs if not n.startswith("Marqueur")]
+    arbres = {n: bvh([objs[n]]) for n in noms}
+    r = []
+    for i, a in enumerate(noms):
+        for b in noms[i + 1:]:
+            if arbres[a].overlap(arbres[b]):
+                r.append((a, b))
+    return r
+
+
+# ---------------------------------------------------------------------------------------------- rendus
+def boite(objs):
+    pts = [o.matrix_world @ v.co for o in objs for v in o.data.vertices]
+    return (Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))),
+            Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts))), pts)
+
+
+def direction(az, el):
+    a, e = math.radians(az), math.radians(el)
+    return Vector((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)))
+
+
+def camera(sc, coll, dirv, lens, remplir, res, objs, cible=None, decal=(0.0, 0.0)):
+    from bpy_extras.object_utils import world_to_camera_view
+    sc.render.resolution_x, sc.render.resolution_y = res
+    sc.render.resolution_percentage = 100
+    cd = bpy.data.cameras.new("Studio_Cam")
+    cd.lens = lens
+    cd.sensor_fit = "AUTO"
+    cam = bpy.data.objects.new("Studio_Cam", cd)
+    coll.objects.link(cam)
+    sc.camera = cam
+    mn, mx, pts = boite(objs)
+    c = Vector(cible) if cible is not None else (mn + mx) / 2
+    d = Vector(dirv).normalized()
+    dist = (mx - mn).length * lens / 30.0
+    cd.clip_start, cd.clip_end = 0.05, 600
+    for _ in range(10):
+        cam.location = c + d * dist
+        cam.rotation_euler = (c - cam.location).to_track_quat("-Z", "Y").to_euler()
+        bpy.context.view_layer.update()
+        pr = [world_to_camera_view(sc, cam, p) for p in pts]
+        x0, x1 = min(p.x for p in pr), max(p.x for p in pr)
+        y0, y1 = min(p.y for p in pr), max(p.y for p in pr)
+        cx, cy = (x0 + x1) / 2 - 0.5 - decal[0], (y0 + y1) / 2 - 0.5 - decal[1]
+        asp = res[1] / res[0]
+        cd.shift_x += cx * (1.0 if res[0] >= res[1] else res[0] / res[1])
+        cd.shift_y += cy * (asp if res[0] >= res[1] else 1.0)
+        k = max((x1 - x0) / remplir[0], (y1 - y0) / remplir[1])
+        dist *= 0.35 + 0.65 * k
+    return cam
+
+
+def lampe(coll, nom, pos, vise, energie, taille, couleur=(1, 1, 1), typ="AREA"):
+    d = bpy.data.lights.new(nom, typ)
+    d.energy = energie
+    d.color = couleur
+    if typ == "AREA":
+        d.size = taille
+        d.shape = "DISK"
+    elif typ == "SUN":
+        d.angle = math.radians(taille)
+    else:
+        d.shadow_soft_size = taille
+    o = bpy.data.objects.new(nom, d)
+    coll.objects.link(o)
+    o.location = pos
+    o.rotation_euler = (Vector(vise) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
+    return o
+
+
+def monde(sc, haut, bas=None, force=1.0):
+    w = sc.world
+    nt = w.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputWorld")
+    bg = nt.nodes.new("ShaderNodeBackground")
+    nt.links.new(bg.outputs[0], out.inputs[0])
+    if bas is None:
+        bg.inputs["Color"].default_value = lin(haut)
+    else:
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        ramp = nt.nodes.new("ShaderNodeValToRGB")
+        nt.links.new(tc.outputs["Generated"], sep.inputs[0])
+        nt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
+        ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[1].position = 0.45, 0.8
+        ramp.color_ramp.elements[0].color = lin(bas)
+        ramp.color_ramp.elements[1].color = lin(haut)
+        nt.links.new(ramp.outputs[0], bg.inputs["Color"])
+    bg.inputs["Strength"].default_value = force
+
+
+def cyclo(coll, sol, mur, rugo=0.55, hauteur_degrade=(0.0, 7.0), damier=None, avec_mur=True):
+    """fond studio : sol + mur courbe derrière (pas d'horizon visible) ; couleur sol -> mur selon la hauteur.
+    damier = (clair, fonce, pas) : sol quadrillé (rendu « lobby »)."""
+    bm = bmesh.new()
+    if avec_mur:
+        prof = [(-60.0, 0.0)]
+        R, y0 = 9.0, 7.0
+        for k in range(0, 13):
+            a = math.radians(-90 + 90 * k / 12)
+            prof.append((y0 + R * math.cos(a), R + R * math.sin(a)))
+        prof.append((y0 + R, 60.0))
+    else:
+        prof = [(-300.0, 0.0), (300.0, 0.0)]
+    rangs = []
+    for x in ((-80.0, 80.0) if avec_mur else (-300.0, 300.0)):
+        rangs.append([bm.verts.new((x, y, z)) for (y, z) in prof])
+    for i in range(len(prof) - 1):
+        bm.faces.new((rangs[0][i], rangs[1][i], rangs[1][i + 1], rangs[0][i + 1]))
+    for f in bm.faces:
+        f.smooth = True
+    me = bpy.data.meshes.new("Studio_Cyclo")
+    bm.to_mesh(me)
+    bm.free()
+    m = bpy.data.materials.new("Studio_Cyclo")
+    nt = m.node_tree
+    b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    b.inputs["Roughness"].default_value = rugo
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Position"], sep.inputs[0])
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = hauteur_degrade
+    nt.links.new(sep.outputs["Z"], mr.inputs["Value"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = lin(sol)
+    ramp.color_ramp.elements[1].color = lin(mur)
+    nt.links.new(mr.outputs[0], ramp.inputs["Fac"])
+    if damier:
+        ck = nt.nodes.new("ShaderNodeTexChecker")
+        ck.inputs["Color1"].default_value = lin(damier[0])
+        ck.inputs["Color2"].default_value = lin(damier[1])
+        ck.inputs["Scale"].default_value = 1.0
+        mp = nt.nodes.new("ShaderNodeVectorMath")
+        mp.operation = "SCALE"
+        mp.inputs["Scale"].default_value = 1.0 / damier[2]
+        nt.links.new(geo.outputs["Position"], mp.inputs[0])
+        nt.links.new(mp.outputs[0], ck.inputs["Vector"])
+        mx = nt.nodes.new("ShaderNodeMix")
+        mx.data_type = "RGBA"
+        nt.links.new(mr.outputs[0], mx.inputs["Factor"])
+        nt.links.new(ck.outputs["Color"], mx.inputs[6])
+        mx.inputs[7].default_value = lin(mur)
+        nt.links.new(mx.outputs[2], b.inputs["Base Color"])
+    else:
+        nt.links.new(ramp.outputs[0], b.inputs["Base Color"])
+    me.materials.append(m)
+    o = bpy.data.objects.new("Studio_Cyclo", me)
+    coll.objects.link(o)
+    return o
+
+
+def nettoyer_studio(coll):
+    for o in list(coll.objects):
+        if o.name.startswith(("Studio_", "Lueur")):
+            bpy.data.objects.remove(o, do_unlink=True)
+
+
+def regler_rendu(sc, ech, transparent=False):
+    dev = gpu(sc)
+    sc.cycles.samples = ech
+    sc.cycles.use_denoising = True
+    try:
+        sc.cycles.denoiser = "OPTIX" if dev == "OPTIX" else "OPENIMAGEDENOISE"
+    except TypeError:
+        pass
+    sc.cycles.max_bounces = 8
+    sc.cycles.sample_clamp_indirect = 4.0
+    sc.view_settings.view_transform = "Standard"
+    sc.view_settings.look = "None"
+    sc.view_settings.exposure = 0.0
+    sc.render.film_transparent = transparent
+    sc.render.image_settings.file_format = "PNG"
+    sc.render.image_settings.color_mode = "RGBA" if transparent else "RGB"
+
+
+def rendre(sc, chemin):
+    os.makedirs(os.path.dirname(chemin), exist_ok=True)
+    sc.render.filepath = chemin
+    t0 = time.time()
+    bpy.ops.render.render(write_still=True)
+    print("   rendu %.1f s -> %s" % (time.time() - t0, chemin))
+
+
+def neons(objs, couleur, force):
+    for n, o in objs.items():
+        if n.startswith("Neon_"):
+            un_seul_materiau(o, mat_neon("Studio_Neon_" + n, couleur, force))
+
+
+def poser_couvercle(objs, angle):
+    M = mat_ouverture(angle)
+    for n, o in objs.items():
+        if suit(n) == "Couvercle":
+            o.matrix_world = M
+
+
+def eclairage_studio(coll, c, cle=2000, appoint=800, contour=2400, dessus=120, froid=(0.72, 0.84, 1.0)):
+    """clé en haut à gauche (vue de la caméra 3/4 gauche), appoint doux à droite, contour froid à droite-arrière"""
+    lampe(coll, "Studio_Cle", c + direction(-78, 52) * 11, c, cle, 5.5, (1.0, 0.97, 0.92))
+    lampe(coll, "Studio_Appoint", c + direction(38, 14) * 12, c, appoint, 8.0, (0.94, 0.96, 1.0))
+    lampe(coll, "Studio_Contour", c + direction(100, 18) * 10, c, contour, 3.0, froid)
+    lampe(coll, "Studio_Dessus", c + Vector((0.0, 1.5, 9.0)), c, dessus, 8.0)
+
+
+AZ, EL = -35.0, 22.0   # caméra commune aux 5 caisses (contrat)
+FOND_CLAIR = dict(bas=(222, 234, 255), haut=(108, 172, 255), halo=(255, 255, 255), halo_force=0.5)
+FOND_SOMBRE = dict(bas=(20, 24, 40), haut=(7, 9, 16), halo=(36, 62, 130), halo_force=0.55)
+
+
+def sol_ombre(coll):
+    """sol invisible qui ne garde que l'ombre (attrape-ombre) : le fond est composé ensuite en numpy"""
+    bm = bm_boite(-80, 80, -80, 80, -0.01, 0.0)
+    me = bpy.data.meshes.new("Studio_Sol")
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new("Studio_Sol", me)
+    coll.objects.link(o)
+    o.is_shadow_catcher = True
+    return o
+
+
+def composer(brut, cible, bas, haut, halo, halo_force=0.5, centre=(0.5, 0.52), rayon=0.42, masque=None,
+             ombre=0.5, teinte=(0.45, 0.55, 0.85)):
+    """rendu transparent (caisse + ombre) posé sur un fond dégradé + halo doux derrière la caisse ;
+    masque = alpha de la caisse seule : l'ombre est séparée, adoucie et teintée"""
+    A = lire_png(brut)
+    h, w = A.shape[:2]
+    yy = (np.arange(h, dtype=np.float32) + 0.5)[:, None] / h            # 0 = bas de l'image
+    xx = (np.arange(w, dtype=np.float32) + 0.5)[None, :] / w
+    t = sstep(0.0, 1.0, yy * 1.15 - 0.1)
+    bg = c01(bas)[None, None, :] * (1 - t[..., None]) + c01(haut)[None, None, :] * t[..., None]
+    bg = np.broadcast_to(bg, (h, w, 3)).copy()
+    d = np.hypot((xx - centre[0]) * (w / h), yy - centre[1]) / rayon
+    g = np.clip(1 - d, 0, 1) ** 1.6 * halo_force
+    bg = bg * (1 - g[..., None]) + c01(halo)[None, None, :] * g[..., None]
+    a = A[..., 3:4]
+    if masque is None:
+        out = A[..., :3] * a + bg * (1 - a)
+    else:
+        ac = np.clip(lire_png(masque)[..., 3:4], 0, 1)
+        sh = np.clip((a - ac) / np.maximum(1 - ac, 1e-4), 0, 1) * ombre
+        bg = bg * (1 - sh * (1 - np.array(teinte, np.float32)[None, None, :]))
+        prem = A[..., :3] * a                                 # ce que la caisse apporte (prémultiplié)
+        out = prem * (ac / np.maximum(a, 1e-4)) + bg * (1 - ac)
+        os.remove(masque)
+    sauver_png(cible, out, True)
+    os.remove(brut)
+
+
+def rendu_compose(sc, coll, chemin, fond, ombre=0.5):
+    brut = chemin[:-4] + "_brut.png"
+    rendre(sc, brut)
+    # masque : la caisse seule (sans sol attrape-ombre), peu d'échantillons
+    sol = coll.objects.get("Studio_Sol")
+    ech, dn = sc.cycles.samples, sc.cycles.use_denoising
+    sol.hide_render = True
+    sc.cycles.samples, sc.cycles.use_denoising = 16, False
+    msk = chemin[:-4] + "_masque.png"
+    rendre(sc, msk)
+    sol.hide_render = False
+    sc.cycles.samples, sc.cycles.use_denoising = ech, dn
+    composer(brut, chemin, fond["bas"], fond["haut"], fond["halo"], fond["halo_force"], masque=msk, ombre=ombre)
+
+
+def studio(sc, coll, c, sombre=False, cle=2000, contour=2400):
+    nettoyer_studio(coll)
+    sol_ombre(coll)
+    if sombre:
+        monde(sc, (40, 52, 90), force=0.35)
+    else:
+        monde(sc, (150, 180, 236), force=0.3)
+    eclairage_studio(coll, c, cle=cle, contour=contour)
+
+
+def rendus(sc, coll, objs):
+    visibles = [o for n, o in objs.items() if not n.startswith("Marqueur")]
+    mn, mx, _ = boite(visibles)
+    c = (mn + mx) / 2
+    ech = 32 if RAPIDE else 128
+    R = os.path.join(DOSSIER, "rendus")
+    os.makedirs(R, exist_ok=True)
+
+    if "vitrine" in RENDUS:
+        regler_rendu(sc, ech, transparent=True)
+        studio(sc, coll, c)
+        neons(objs, ACCENT, 1.8)
+        camera(sc, coll, direction(AZ, EL), 50, (0.55, 0.74), (1920, 1080), visibles)
+        rendu_compose(sc, coll, os.path.join(R, "vitrine.png"), FOND_CLAIR)
+
+    if "sombre" in RENDUS:
+        regler_rendu(sc, ech, transparent=True)
+        studio(sc, coll, c, sombre=True, contour=3600)
+        neons(objs, ACCENT, 1.8)
+        camera(sc, coll, direction(AZ, EL), 50, (0.55, 0.74), (1920, 1080), visibles)
+        rendu_compose(sc, coll, os.path.join(R, "vitrine_sombre.png"), FOND_SOMBRE, ombre=0.7)
+
+    if "ouverte" in RENDUS:
+        regler_rendu(sc, ech, transparent=True)
+        studio(sc, coll, c, sombre=True, cle=1500, contour=3200)
+        poser_couvercle(objs, 110)
+        for n in ("Serrure", "Anim_Barillet"):
+            objs[n].hide_render = True
+        neons(objs, RARETE_OUVERTE, 4.0)
+        rc = tuple(lin(RARETE_OUVERTE)[:3])
+        ci = Vector((0, 0, Z_FOND + 0.5))
+        lampe(coll, "Lueur_Jaillit", ci + Vector((0, -0.3, 2.6)), ci + Vector((0, 0, 5)), 45, 1.6, rc, typ="POINT")
+        vis2 = [o for n, o in objs.items() if not n.startswith("Marqueur") and n not in ("Serrure", "Anim_Barillet")]
+        camera(sc, coll, direction(AZ + 5, 34), 50, (0.56, 0.80), (1920, 1080), vis2)
+        fond = dict(FOND_SOMBRE, halo=(120, 80, 30), halo_force=0.5)
+        rendu_compose(sc, coll, os.path.join(R, "ouverte.png"), fond, ombre=0.7)
+        poser_couvercle(objs, 0)
+        for n in ("Serrure", "Anim_Barillet"):
+            objs[n].hide_render = False
+
+    if "gros_plan" in RENDUS:
+        regler_rendu(sc, ech, transparent=True)
+        studio(sc, coll, c)
+        neons(objs, ACCENT, 1.8)
+        cible = [objs["Serrure"], objs["Anim_Barillet"]]
+        cam = camera(sc, coll, direction(-24, 14), 85, (0.34, 0.5), (1920, 1080), cible)
+        cam.data.dof.use_dof = True
+        cam.data.dof.focus_distance = (cam.location - Vector((0, YB0, ZS))).length
+        cam.data.dof.aperture_fstop = 4.0
+        rendu_compose(sc, coll, os.path.join(R, "gros_plan.png"), FOND_CLAIR)
+
+    if "lobby" in RENDUS:
+        nettoyer_studio(coll)
+        regler_rendu(sc, ech)
+        monde(sc, (118, 182, 255), (226, 238, 255), force=1.0)
+        cyclo(coll, (240, 244, 252), (188, 196, 246), rugo=0.7, hauteur_degrade=(0.0, 14.0),
+              damier=((244, 247, 255), (206, 222, 248), 4.0), avec_mur=False)
+        lampe(coll, "Studio_Soleil", c + direction(-55, 58) * 20, c, 4.2, 2.0, (1.0, 0.97, 0.9), typ="SUN")
+        sc.view_settings.exposure = -0.35
+        neons(objs, ACCENT, 1.8)
+        camera(sc, coll, direction(AZ, 18), 35, (0.36, 0.5), (1920, 1080), visibles)
+        rendre(sc, os.path.join(R, "lobby.png"))
+
+    if "viewport" in RENDUS:     # contrôle : lumière plate façon ViewportFrame (ambiante + 1 directionnelle, pas de reflets)
+        nettoyer_studio(coll)
+        regler_rendu(sc, 24)
+        monde(sc, (150, 150, 150), force=0.9)
+        cyclo(coll, (7, 9, 16), (7, 9, 16), rugo=1.0)
+        lampe(coll, "Studio_Soleil", c + direction(-40, 50) * 20, c, 2.2, 1.0, typ="SUN")
+        neons(objs, ACCENT, 1.8)
+        sc.view_settings.exposure = 0.0
+        camera(sc, coll, direction(AZ + 10, 26), 50, (0.5, 0.68), (960, 540), visibles)
+        rendre(sc, os.path.join(BROUILLON, "outlaw_viewport.png"))
+
+    if "icone" in RENDUS:
+        nettoyer_studio(coll)
+        regler_rendu(sc, 48 if RAPIDE else 192, transparent=True)
+        monde(sc, (150, 176, 230), force=0.5)
+        lampe(coll, "Studio_Cle", c + direction(-80, 55) * 11, c, 1900, 5.5, (1.0, 0.97, 0.92))
+        lampe(coll, "Studio_Appoint", c + direction(20, 10) * 12, c, 700, 8.0)
+        lampe(coll, "Studio_Contour", c + direction(100, 18) * 10, c, 3200, 3.0, (0.7, 0.83, 1.0))
+        neons(objs, ACCENT, 1.8)
+        camera(sc, coll, direction(AZ, EL), 35, (0.86, 0.85), (1024, 1024), visibles)
+        brut = os.path.join(R, "_icone_brute.png")
+        rendre(sc, brut)
+        icone(brut, os.path.join(DOSSIER, "icone_%s.png" % ID))
+        os.remove(brut)
+
+    if "comparaison" in RENDUS and os.path.exists(V1_VITRINE):
+        v2 = os.path.join(R, "vitrine.png")
+        if os.path.exists(v2):
+            a, b = lire_png(V1_VITRINE), lire_png(v2)
+            def demi(x):
+                h, w = x.shape[:2]
+                return x[:h // 2 * 2, :w // 2 * 2, :3].reshape(h // 2, 2, w // 2, 2, 3).mean(axis=(1, 3))
+            a, b = demi(a), demi(b)
+            sep = np.full((a.shape[0], 8, 3), 0.1, np.float32)
+            sauver_png(os.path.join(R, "comparaison.png"), np.concatenate([a, sep, b], axis=1), True)
+    nettoyer_studio(coll)
+
+
+def distance_px(masque, rmax):
+    """distance (px) au pixel True le plus proche (exacte jusqu'à rmax) - repris de icones.py"""
+    H, W = masque.shape
+    idx = np.arange(W, dtype=np.float32)[None, :].repeat(H, 0)
+    g = np.where(masque, idx, -1e6)
+    gauche = np.maximum.accumulate(g, axis=1)
+    d = np.where(masque, idx, 1e6)
+    droite = np.minimum.accumulate(d[:, ::-1], axis=1)[:, ::-1]
+    dx = np.minimum(idx - gauche, droite - idx)
+    cap = rmax + 2
+    dx = np.minimum(dx, cap)
+    dx2 = dx * dx
+    best = dx2.copy()
+    for dy in range(1, int(math.ceil(cap)) + 1):
+        dd = dy * dy
+        np.minimum(best[dy:], dx2[:-dy] + dd, out=best[dy:])
+        np.minimum(best[:-dy], dx2[dy:] + dd, out=best[:-dy])
+    return np.sqrt(best)
+
+
+def icone(source, cible, contour=12.0):
+    """rendu 1024 transparent -> contour ENCRE de 12 px (à 512) -> réduction 2x -> 512 x 512"""
+    A = lire_png(source)
+    rgb, a = A[..., :3], A[..., 3]
+    Rr = contour * 2
+    oa = np.clip(Rr + 0.5 - distance_px(a > 0.5, Rr + 1), 0, 1)
+    enc = c01(ENCRE)[None, None, :]
+    fa = a + oa * (1 - a)
+    frgb = (rgb * a[..., None] + enc * (oa * (1 - a))[..., None]) / np.maximum(fa, 1e-6)[..., None]
+    pm = (frgb * fa[..., None]).reshape(512, 2, 512, 2, 3).mean(axis=(1, 3))
+    aa = fa.reshape(512, 2, 512, 2).mean(axis=(1, 3))
+    out = pm / np.maximum(aa, 1e-6)[..., None]
+    out[aa < 1e-4] = 0
+    sauver_png(cible, out, True, aa)
+
+
+# ------------------------------------------------------------------------------------------- export + fiche
+def exporter_fbx(sc, objs, chemin):
+    vl = bpy.context.view_layer
+    for o in sc.objects:
+        o.select_set(False)
+    liste = list(objs.values())
+    for o in liste:
+        o.select_set(True)
+    vl.objects.active = liste[0]
+    for o in liste:
+        md = o.modifiers.new("Triangule", "TRIANGULATE")
+        md.quad_method, md.ngon_method, md.keep_custom_normals = "FIXED", "CLIP", True
+    bpy.ops.export_scene.fbx(filepath=chemin, use_selection=True, object_types={"MESH"}, use_mesh_modifiers=True,
+                             mesh_smooth_type="FACE", use_tspace=True, apply_unit_scale=True,
+                             apply_scale_options="FBX_SCALE_ALL", axis_forward="-Z", axis_up="Y", path_mode="STRIP")
+    for o in liste:
+        o.modifiers.remove(o.modifiers["Triangule"])
+    print("   FBX", chemin, os.path.getsize(chemin), "octets")
+
+
+def verifier_fbx(chemin, objs):
+    """réimporte le FBX dans une scène jetable et compare tailles + triangles"""
+    avant = set(bpy.data.objects)
+    bpy.ops.import_scene.fbx(filepath=chemin)
+    neufs = [o for o in bpy.data.objects if o not in avant]
+    r = {}
+    for o in neufs:
+        if o.type != "MESH":
+            continue
+        mn, mx, _ = boite([o])
+        r[o.name] = (round(mx.x - mn.x, 3), round(mx.y - mn.y, 3), round(mx.z - mn.z, 3),
+                     sum(len(p.vertices) - 2 for p in o.data.polygons))
+    for o in neufs:
+        bpy.data.objects.remove(o, do_unlink=True)
+    return r
+
+
+def vers_roblox(p):
+    return [round(p[0], 4), round(p[2], 4), round(-p[1], 4)]
+
+
+def ecrire_fiche(objs, angle_libre, tex_s, collisions, fbx_ok):
+    pieces = {n: o for n, o in objs.items() if not n.startswith("Marqueur")}
+    mn, mx, _ = boite(list(pieces.values()))
+    tri = {n: sum(len(p.vertices) - 2 for p in o.data.polygons) for n, o in pieces.items()}
+    mk = {n: list(sum((v.co for v in o.data.vertices), Vector()) / len(o.data.vertices))
+          for n, o in objs.items() if n.startswith("Marqueur")}
+    A, B = Vector(mk["Marqueur_Charniere_A"]), Vector(mk["Marqueur_Charniere_B"])
+    fiche = {
+        "id": ID, "nom_jeu": NOM_JEU, "version": "v2 (LOBBY v2 façon Arène, 2026-12-12)",
+        "unites": "1 unité Blender = 1 stud. Roblox (x, y, z) = Blender (x, z, -y) : l'avant de la caisse regarde +Z "
+                  "dans Roblox (-Y dans Blender). Contrôle d'échelle : distance Charniere_A-Charniere_B ci-dessous.",
+        "taille_studs": {"x_largeur": round(mx.x - mn.x, 3), "y_hauteur": round(mx.z - mn.z, 3),
+                         "z_profondeur": round(mx.y - mn.y, 3)},
+        "pieces": {},
+        "marqueurs_blender": {n: [round(x, 4) for x in p] for n, p in mk.items()},
+        "marqueurs_roblox": {n: vers_roblox(p) for n, p in mk.items()},
+        "charniere": {
+            "axe": "Marqueur_Charniere_A -> Marqueur_Charniere_B",
+            "axe_roblox": vers_roblox(list((B - A).normalized())),
+            "distance_A_B_studs": round((B - A).length, 3),
+            "ouverture": "rotation POSITIVE (main droite) autour de l'axe A -> B, pivot = Marqueur_Charniere_A : le bord "
+                         "avant du couvercle monte puis part vers l'arrière. Roblox : pivot = CFrame.new(A.Position) ; "
+                         "couvercle.CFrame = pivot * CFrame.fromAxisAngle((B.Position - A.Position).Unit, "
+                         "math.rad(angle)) * pivot:Inverse() * couvercleFerme",
+            "angle_rendu_ouverte_deg": 110,
+            "angle_max_sans_collision_deg": angle_libre,
+            "pieces_qui_tournent": [n for n in pieces if suit(n) == "Couvercle"],
+        },
+        "serrure": "plaque hexagonale argent à cheval sur la fente (+ 2 pênes) ; le barillet Anim_Barillet est posé "
+                   "dessus et part AVEC elle quand elle saute (à ranger sous Serrure dans Roblox, ou à traiter comme "
+                   "la Serrure dans le code d'ouverture)",
+        "animations": [{"piece": "Anim_Barillet", "pivot": "Marqueur_Pivot_Barillet", "axe_roblox": [0, 0, 1],
+                        "type": "rotation", "angle": 720, "moment": "secousses", "suit": "Serrure",
+                        "note": "barillet de revolver à 6 chambres : il tourne par crans pendant les secousses "
+                                "(idéal : 6 crans de 60° avec un petit clic chacun, ou 720° en douceur), puis saute "
+                                "avec la Serrure ; symétrique tous les 60°."}],
+        "textures": {"Couleur": "%s_Couleur.png" % ID, "Normale": "%s_Normale.png" % ID,
+                     "Rugosite": "%s_Rugosite.png" % ID, "Metal": "%s_Metal.png" % ID, "sur": TEXTUREES,
+                     "note": "un seul atlas 1024 pour les 4 pièces texturées (SurfaceAppearance identique) ; normale "
+                             "tangente OpenGL (Y+) ; métal <= 0,25 (lisible dans un ViewportFrame) ; les Neon_* n'ont "
+                             "pas de texture",
+                     "studs_par_pixel": round(tex_s, 4)},
+        "accent_vitrine": list(ACCENT),
+        "triangles_total": sum(tri.values()),
+        "controles": {"collisions_au_repos": [list(x) for x in collisions], "fbx_reimporte": fbx_ok},
+    }
+    for n, o in pieces.items():
+        e = {"triangles": tri[n]}
+        if n == "Corps":
+            e["role"] = "fixe (tout ce qui ne bouge pas)"
+        elif n == "Couvercle":
+            e["role"] = "s'ouvre autour de la charnière"
+        elif n == "Serrure":
+            e["role"] = "saute à l'ouverture"
+        elif n.startswith("Anim_"):
+            e["role"] = "pièce animée (voir animations)"
+            e["suit"] = SUIT[n]
+        else:
+            e["role"] = "Neon : le jeu choisit la couleur (rareté)"
+            e["suit"] = SUIT.get(n, "Corps")
+        pmn, pmx, _ = boite([o])
+        e["centre_blender"] = [round(x, 3) for x in (pmn + pmx) / 2]
+        fiche["pieces"][n] = e
+    with open(os.path.join(DOSSIER, "fiche.json"), "w", encoding="utf-8") as f:
+        json.dump(fiche, f, ensure_ascii=False, indent=2)
+    return fiche
+
+
+def principal():
+    t0 = time.time()
+    sc = bpy.context.scene
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o, do_unlink=True)
+    sc.name = SCENE
+    if sc.world is None:
+        sc.world = bpy.data.worlds.new(PRE + "Monde")
+    sc, coll = construire(SCENE)
+    objs = {}
+    for o in list(coll.objects):
+        n = o.name[len(PRE):]
+        o.name = n
+        o.data.name = n
+        objs[n] = o
+    tex = [objs[n] for n in TEXTUREES]
+    uv_atlas(tex)
+    s = taille_texel(tex)
+    print("   texel : %.4f stud/px (%.0f px/stud)" % (s, 1 / s))
+    textures_la = all(os.path.exists(os.path.join(DOSSIER, "%s_%s.png" % (ID, k)))
+                      for k in ("Couleur", "Normale", "Rugosite", "Metal"))
+    if not (SANS_CUISSON and textures_la):
+        groupes = [[o for n, o in objs.items() if suit(n) == "Couvercle"],
+                   [o for n, o in objs.items() if suit(n) == "Serrure"]]
+        D = cuire_donnees(sc, tex, groupes)
+        Cc, Rr, Mm, Nn = peindre(D, s)
+        sauver_png(os.path.join(DOSSIER, ID + "_Couleur.png"), Cc, True)
+        sauver_png(os.path.join(DOSSIER, ID + "_Rugosite.png"), np.repeat(Rr[..., None], 3, -1), False)
+        sauver_png(os.path.join(DOSSIER, ID + "_Metal.png"), np.repeat(Mm[..., None], 3, -1), False)
+        sauver_png(os.path.join(DOSSIER, ID + "_Normale.png"), Nn, False)
+    mc = mat_cuit()
+    for n, o in objs.items():
+        if n in TEXTUREES:
+            un_seul_materiau(o, mc)
+        elif n.startswith("Neon_"):
+            un_seul_materiau(o, mat_neon("Neon", ACCENT, 4.0))
+        else:
+            un_seul_materiau(o, mat_neon("Marqueur", (40, 40, 40), 0.0))
+    angle = angle_max_libre(objs)
+    col = collisions_repos(objs)
+    print("   ouverture libre jusqu'à %d° ; pièces qui se touchent au repos : %s" % (angle, col))
+    if not RAPIDE:
+        chemin = os.path.join(DOSSIER, "Caisse_%s.fbx" % ID)
+        exporter_fbx(sc, objs, chemin)
+        rf = verifier_fbx(chemin, objs)
+        print("   réimport FBX :", rf)
+        f = ecrire_fiche(objs, angle, s, col, rf)
+        print("   fiche : %s, %d triangles" % (json.dumps(f["taille_studs"]), f["triangles_total"]))
+    if not SANS_RENDUS:
+        rendus(sc, coll, objs)
+    print("   %s fini en %.0f s" % (ID, time.time() - t0))
+
+
+if __name__ == "direct":
+    construire(SCENE, globals().get("ETAPES"))
+elif __name__ == "__main__":
+    principal()

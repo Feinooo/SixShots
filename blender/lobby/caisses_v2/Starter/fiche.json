@@ -1,0 +1,165 @@
+{
+  "id": "Starter",
+  "nom_jeu": "STARTER CRATE",
+  "version": "v2 façon Arène (2026-12-12)",
+  "unites": "1 unité Blender = 1 stud. Roblox (x, y, z) = Blender (x, z, -y) : l'avant de la caisse regarde +Z dans Roblox (-Y dans Blender). Si l'import n'arrive pas à la bonne taille, multiplier par taille_studs.x_largeur / largeur importée (contrôle : distance Charniere_A-Charniere_B).",
+  "taille_studs": {
+    "x_largeur": 4.49,
+    "y_hauteur": 3.39,
+    "z_profondeur": 3.707
+  },
+  "pieces": {
+    "Corps": {
+      "triangles": 3138,
+      "role": "fixe (tout ce qui ne bouge pas)",
+      "centre_blender": [
+        0.0,
+        0.045,
+        1.072
+      ]
+    },
+    "Couvercle": {
+      "triangles": 3008,
+      "role": "s'ouvre autour de la charnière (avec le moraillon)",
+      "centre_blender": [
+        0.0,
+        -0.116,
+        2.545
+      ]
+    },
+    "Serrure": {
+      "triangles": 864,
+      "role": "saute à l'ouverture (cadenas)",
+      "centre_blender": [
+        0.0,
+        -1.791,
+        1.45
+      ]
+    },
+    "Neon_Fente": {
+      "triangles": 32,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        0.0,
+        2.016
+      ]
+    },
+    "Neon_Interieur": {
+      "triangles": 12,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        0.0,
+        0.24
+      ]
+    }
+  },
+  "marqueurs_blender": {
+    "Marqueur_Charniere_A": [
+      1.25,
+      1.64,
+      2.04
+    ],
+    "Marqueur_Charniere_B": [
+      -1.25,
+      1.64,
+      2.04
+    ],
+    "Marqueur_Centre": [
+      -0.0,
+      0.0,
+      1.6675
+    ],
+    "Marqueur_Dessous": [
+      -0.0,
+      0.0,
+      0.0
+    ],
+    "Marqueur_Avant": [
+      -0.0,
+      -2.61,
+      1.6675
+    ]
+  },
+  "marqueurs_roblox": {
+    "Marqueur_Charniere_A": [
+      1.25,
+      2.04,
+      -1.64
+    ],
+    "Marqueur_Charniere_B": [
+      -1.25,
+      2.04,
+      -1.64
+    ],
+    "Marqueur_Centre": [
+      -0.0,
+      1.6675,
+      -0.0
+    ],
+    "Marqueur_Dessous": [
+      -0.0,
+      0.0,
+      -0.0
+    ],
+    "Marqueur_Avant": [
+      -0.0,
+      1.6675,
+      2.61
+    ]
+  },
+  "charniere": {
+    "axe": "Marqueur_Charniere_A -> Marqueur_Charniere_B",
+    "axe_roblox": [
+      -1.0,
+      0.0,
+      -0.0
+    ],
+    "distance_A_B_studs": 2.5,
+    "ouverture": "rotation POSITIVE (main droite) autour de l'axe A -> B, pivot = Marqueur_Charniere_A : le bord avant du couvercle monte puis part vers l'arrière. Roblox : pivot = CFrame.new(A.Position) ; couvercle.CFrame = pivot * CFrame.fromAxisAngle((B.Position - A.Position).Unit, math.rad(angle)) * pivot:Inverse() * couvercleFerme",
+    "angle_rendu_ouverte_deg": 110,
+    "angle_max_sans_collision_deg": 180,
+    "pieces_qui_tournent": [
+      "Couvercle"
+    ]
+  },
+  "serrure": "cadenas d'acier trapu dont l'anse passe dans le piton du moraillon (le moraillon est sur le Couvercle) : il saute (et peut tourner) avant que le couvercle s'ouvre",
+  "animations": [],
+  "textures": {
+    "Couleur": "Starter_Couleur.png",
+    "Normale": "Starter_Normale.png",
+    "Rugosite": "Starter_Rugosite.png",
+    "Metal": "Starter_Metal.png",
+    "sur": [
+      "Corps",
+      "Couvercle",
+      "Serrure"
+    ],
+    "note": "un seul atlas 1024 pour les 3 pièces (SurfaceAppearance identique) ; normale tangente OpenGL (Y+) ; Metal <= 0,22 partout ; les Neon_* n'ont pas de texture",
+    "studs_par_pixel": 0.0234
+  },
+  "accent_vitrine": [
+    80,
+    195,
+    110
+  ],
+  "triangles_total": 7054,
+  "controle_fbx": {
+    "distance_A_B_reimport": 2.5,
+    "objets": [
+      "Corps.001",
+      "Couvercle.001",
+      "Marqueur_Avant.001",
+      "Marqueur_Centre.001",
+      "Marqueur_Charniere_A.001",
+      "Marqueur_Charniere_B.001",
+      "Marqueur_Dessous.001",
+      "Neon_Fente.001",
+      "Neon_Interieur.001",
+      "Serrure.001"
+    ]
+  }
+}

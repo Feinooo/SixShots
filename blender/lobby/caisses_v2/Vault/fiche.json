@@ -1,0 +1,251 @@
+{
+  "id": "Vault",
+  "nom_jeu": "LEGEND VAULT",
+  "version": "v2 (lobby v2 façon Arène, 2026-12-12)",
+  "unites": "1 unité Blender = 1 stud. Roblox (x, y, z) = Blender (x, z, -y) : l'avant de la caisse regarde +Z dans Roblox (-Y dans Blender). Si l'import n'arrive pas à la bonne taille, multiplier par taille_studs.x / largeur importée (contrôle : distance Charniere_A-Charniere_B ci-dessous).",
+  "taille_studs": {
+    "x_largeur": 4.538,
+    "y_hauteur": 3.35,
+    "z_profondeur": 3.545
+  },
+  "pieces": {
+    "Corps": {
+      "triangles": 4102,
+      "role": "fixe (tout ce qui ne bouge pas)",
+      "centre_blender": [
+        0.0,
+        0.085,
+        1.247
+      ]
+    },
+    "Neon_Interieur": {
+      "triangles": 76,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        0.0,
+        0.6
+      ]
+    },
+    "Neon_Cadran": {
+      "triangles": 224,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        -1.45,
+        1.23
+      ]
+    },
+    "Anim_Cadran": {
+      "triangles": 680,
+      "role": "pièce animée (voir animations), fixe sinon",
+      "centre_blender": [
+        0.0,
+        -1.608,
+        1.37
+      ]
+    },
+    "Neon_Coeur": {
+      "triangles": 100,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        -0.0,
+        -1.705,
+        1.23
+      ]
+    },
+    "Couvercle": {
+      "triangles": 1500,
+      "role": "s'ouvre autour de la charnière",
+      "centre_blender": [
+        0.0,
+        0.06,
+        2.727
+      ]
+    },
+    "Neon_Plateau_C": {
+      "triangles": 160,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Couvercle",
+      "centre_blender": [
+        0.0,
+        0.0,
+        2.856
+      ]
+    },
+    "Neon_Gemme_C": {
+      "triangles": 46,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Couvercle",
+      "centre_blender": [
+        0.0,
+        0.0,
+        3.165
+      ]
+    },
+    "Serrure": {
+      "triangles": 584,
+      "role": "suit le couvercle, puis saute à l'ouverture",
+      "centre_blender": [
+        0.0,
+        -1.61,
+        2.32
+      ]
+    },
+    "Neon_Fente": {
+      "triangles": 160,
+      "role": "Neon : le jeu choisit la couleur (rareté)",
+      "suit": "Corps",
+      "centre_blender": [
+        0.0,
+        0.0,
+        2.343
+      ]
+    }
+  },
+  "marqueurs_blender": {
+    "Marqueur_Charniere_A": [
+      1.7,
+      1.64,
+      2.35
+    ],
+    "Marqueur_Charniere_B": [
+      -1.7,
+      1.64,
+      2.35
+    ],
+    "Marqueur_Centre": [
+      -0.0,
+      0.0,
+      1.675
+    ],
+    "Marqueur_Dessous": [
+      -0.0,
+      0.0,
+      0.0
+    ],
+    "Marqueur_Avant": [
+      -0.0,
+      -2.42,
+      1.16
+    ],
+    "Marqueur_Pivot_Cadran": [
+      -0.0,
+      -1.46,
+      1.23
+    ]
+  },
+  "marqueurs_roblox": {
+    "Marqueur_Charniere_A": [
+      1.7,
+      2.35,
+      -1.64
+    ],
+    "Marqueur_Charniere_B": [
+      -1.7,
+      2.35,
+      -1.64
+    ],
+    "Marqueur_Centre": [
+      -0.0,
+      1.675,
+      -0.0
+    ],
+    "Marqueur_Dessous": [
+      -0.0,
+      0.0,
+      -0.0
+    ],
+    "Marqueur_Avant": [
+      -0.0,
+      1.16,
+      2.42
+    ],
+    "Marqueur_Pivot_Cadran": [
+      -0.0,
+      1.23,
+      1.46
+    ]
+  },
+  "charniere": {
+    "axe": "Marqueur_Charniere_A -> Marqueur_Charniere_B",
+    "axe_roblox": [
+      -1.0,
+      0.0,
+      -0.0
+    ],
+    "distance_A_B_studs": 3.4,
+    "ouverture": "rotation POSITIVE (main droite) autour de l'axe A -> B, pivot = Marqueur_Charniere_A : le bord avant du couvercle monte puis part vers l'arrière. Roblox : pivot = CFrame.new(A.Position) ; couvercle.CFrame = pivot * CFrame.fromAxisAngle((B.Position - A.Position).Unit, math.rad(angle)) * pivot:Inverse() * couvercleFerme",
+    "angle_rendu_ouverte_deg": 110,
+    "angle_max_sans_collision_deg": 180,
+    "pieces_qui_tournent": [
+      "Couvercle",
+      "Neon_Plateau_C",
+      "Neon_Gemme_C"
+    ]
+  },
+  "serrure": "2 moraillons dorés à cheval sur la fente (à gauche et à droite de la porte), UNE seule pièce Serrure : elle suit le couvercle pendant les secousses puis s'envole à l'ouverture. Sous chaque moraillon, une gâche sombre reste sur le Corps.",
+  "animations": [
+    {
+      "piece": "Anim_Cadran",
+      "pivot": "Marqueur_Pivot_Cadran",
+      "axe_roblox": [
+        0,
+        0,
+        1
+      ],
+      "type": "rotation",
+      "angle": 720,
+      "moment": "secousses",
+      "note": "volant de la porte (cadran gradué + 3 branches à boule), axe = normale de la face avant. Il peut aussi tourner lentement en attente sur la vitrine (ex. 360° en 8 s, aller-retour). Neon_Coeur (au centre) est rond : il reste fixe sans que ça se voie."
+    }
+  ],
+  "textures": {
+    "Couleur": "Vault_Couleur.png",
+    "Normale": "Vault_Normale.png",
+    "Rugosite": "Vault_Rugosite.png",
+    "Metal": "Vault_Metal.png",
+    "sur": [
+      "Corps",
+      "Couvercle",
+      "Serrure",
+      "Anim_Cadran"
+    ],
+    "note": "un seul atlas 1024 pour les 4 pièces (SurfaceAppearance identique) ; normale tangente OpenGL (Y+) ; Metal <= 0,3 partout (l'or est PEINT) ; les Neon_* n'ont pas de texture",
+    "studs_par_pixel": 0.019
+  },
+  "accent_vitrine": [
+    255,
+    165,
+    40
+  ],
+  "triangles_total": 7632,
+  "reimport_fbx": {
+    "objets": [
+      "Anim_Cadran.001",
+      "Corps.001",
+      "Couvercle.001",
+      "Marqueur_Avant.001",
+      "Marqueur_Centre.001",
+      "Marqueur_Charniere_A.001",
+      "Marqueur_Charniere_B.001",
+      "Marqueur_Dessous.001",
+      "Marqueur_Pivot_Cadran.001",
+      "Neon_Cadran.001",
+      "Neon_Coeur.001",
+      "Neon_Fente.001",
+      "Neon_Gemme_C.001",
+      "Neon_Interieur.001",
+      "Neon_Plateau_C.001",
+      "Serrure.001"
+    ],
+    "taille": [
+      4.538,
+      3.545,
+      3.35
+    ]
+  }
+}
