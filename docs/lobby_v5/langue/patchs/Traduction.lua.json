@@ -1,0 +1,38 @@
+[
+ {
+  "old_string": "\tVoir StarterPlayerScripts.ClientTraduction (applique tout ça à l'interface) et docs/traduction/LISEZMOI.md.\n]]",
+  "new_string": "\tVoir StarterPlayerScripts.ClientTraduction (applique tout ça à l'interface) et docs/traduction/LISEZMOI.md.\n\t(2026-12-13, LOBBY v5, « langue dès l'entrée »)\n\t- T.localeDuCompte(joueur) / T.langueDuCompte(joueur) : LA façon de connaître la langue du compte (menu, traduction,\n\t  écran de chargement). Dans Studio seulement, l'attribut « TestLocale » (sur le joueur ou sur ReplicatedStorage, ex.\n\t  \"es-es\", \"ja-jp\", \"nl-nl\") remplace la langue du compte : tester plusieurs langues sans changer celle de Studio.\n\t- Un dictionnaire qui n'est pas encore arrivé (réseau lent) n'est plus « absent pour toute la session » : on réessaie\n\t  (T.dico, T.attendre). Plus d'attente bloquante de 10 s à la lecture du module.\n]]"
+ },
+ {
+  "old_string": "local ReplicatedStorage = game:GetService(\"ReplicatedStorage\")\n",
+  "new_string": "local ReplicatedStorage = game:GetService(\"ReplicatedStorage\")\nlocal RunService = game:GetService(\"RunService\")\nlocal LocalizationService = game:GetService(\"LocalizationService\")\n"
+ },
+ {
+  "old_string": "\tlocal base = string.match(locale, \"^(%a+)\") or \"en\"\n\tif T.NOMS[base] then return base end\n\treturn \"en\"",
+  "new_string": "\tlocal base = string.match(locale, \"^(%a+)\") or \"en\"\n\tif base == \"in\" then base = \"id\" end -- ancien code ISO de l'indonésien\n\tif base ~= \"auto\" and T.NOMS[base] then return base end\n\treturn \"en\""
+ },
+ {
+  "old_string": "end\n\n---------------------------------------------------------------------------\n-- DICTIONNAIRES (chargés à la première utilisation, puis gardés)",
+  "new_string": "end\n\n-- (LOBBY v5) locale du compte Roblox du joueur (ex. \"es-es\", \"pt-br\"), jamais vide.\n-- Ordre : attribut de test (Studio SEULEMENT) > Player.LocaleId (langue choisie dans le compte, c'est elle qui sert\n-- à localiser le contenu des jeux) > LocalizationService.RobloxLocaleId > \"en-us\".\n-- Le test « TestLocale » est ignoré hors de Studio : impossible de s'en servir en ligne.\nfunction T.localeDuCompte(joueur)\n\tif RunService:IsStudio() then\n\t\tlocal test = joueur and joueur:GetAttribute(\"TestLocale\")\n\t\tif type(test) ~= \"string\" or test == \"\" then test = ReplicatedStorage:GetAttribute(\"TestLocale\") end\n\t\tif type(test) == \"string\" and test ~= \"\" then return test end\n\tend\n\tlocal ok, l = pcall(function() return joueur and joueur.LocaleId end)\n\tif ok and type(l) == \"string\" and l ~= \"\" then return l end\n\tlocal ok2, r = pcall(function() return LocalizationService.RobloxLocaleId end)\n\tif ok2 and type(r) == \"string\" and r ~= \"\" then return r end\n\treturn \"en-us\"\nend\n\n-- (LOBBY v5) code de langue du jeu du compte du joueur (\"es\", \"zh-tw\"... ; \"en\" si la langue n'est pas dans la liste)\nfunction T.langueDuCompte(joueur)\n\treturn T.depuisLocale(T.localeDuCompte(joueur))\nend\n\n---------------------------------------------------------------------------\n-- DICTIONNAIRES (chargés à la première utilisation, puis gardés)"
+ },
+ {
+  "old_string": "---------------------------------------------------------------------------\nlocal dossier = ReplicatedStorage:WaitForChild(\"Traductions\", 10)\nlocal dicos = {}\n",
+  "new_string": "---------------------------------------------------------------------------\n-- (LOBBY v5) plus de WaitForChild(..., 10) bloquant ici : si le dossier arrivait après 10 s (réseau lent), « dossier »\n-- restait vide et plus rien n'était traduit de toute la session. On le cherche à chaque besoin (voir dico).\nlocal dossier = nil\nlocal dicos = {}\nlocal echecs = {} -- code -> { n = nombre d'échecs, t = heure du dernier, definitif = true si le module est cassé }\n"
+ },
+ {
+  "old_string": "\nlocal function dico(code)\n\tif dicos[code] ~= nil then return dicos[code] or nil end\n\tlocal mod = dossier and dossier:FindFirstChild(code)\n\tif not mod or not mod:IsA(\"ModuleScript\") then\n\t\tdicos[code] = false\n\t\treturn nil",
+  "new_string": "\n-- (LOBBY v5) dictionnaire compilé de la langue `code`, ou nil s'il n'est pas (encore) là. Un échec n'est plus définitif :\n-- le dossier ou le module peut arriver tard (réseau lent) ; on réessaie au plus une fois toutes les 0,5 s. Seul un\n-- module qui plante à la lecture 3 fois de suite est abandonné.\nlocal function dico(code)\n\tlocal d = dicos[code]\n\tif d then return d end\n\tlocal e = echecs[code]\n\tif e and (e.definitif or os.clock() - e.t < 0.5) then return nil end\n\tif not dossier or not dossier.Parent then dossier = ReplicatedStorage:FindFirstChild(\"Traductions\") end\n\tlocal mod = dossier and dossier:FindFirstChild(code)\n\tif not mod or not mod:IsA(\"ModuleScript\") then\n\t\techecs[code] = { n = (e and e.n or 0) + 1, t = os.clock() }\n\t\treturn nil"
+ },
+ {
+  "old_string": "\tif not ok then\n\t\twarn(\"[TRADUCTION] dictionnaire \" .. code .. \" illisible : \" .. tostring(brut))\n\t\tdicos[code] = false\n\t\treturn nil\n\tend\n\tdicos[code] = compiler(brut)",
+  "new_string": "\tif not ok then\n\t\tlocal n = (e and e.n or 0) + 1\n\t\techecs[code] = { n = n, t = os.clock(), definitif = n >= 3 }\n\t\tif n == 1 or n >= 3 then warn(\"[TRADUCTION] dictionnaire \" .. code .. \" illisible : \" .. tostring(brut)) end\n\t\treturn nil\n\tend\n\techecs[code] = nil\n\tdicos[code] = compiler(brut)"
+ },
+ {
+  "old_string": "T.dico = dico\n",
+  "new_string": "T.dico = dico\n\n-- (LOBBY v5) vrai si la langue est prête à traduire (l'anglais n'a pas besoin de dictionnaire)\nfunction T.pret(code)\n\treturn code == nil or code == \"en\" or dicos[code] ~= nil\nend\n\n-- (LOBBY v5) attend (yield) que le dictionnaire de `code` soit chargé, au plus `delai` secondes (10 par défaut) ;\n-- renvoie vrai s'il est prêt. À appeler depuis un thread (task.spawn), jamais depuis un gestionnaire d'image.\nfunction T.attendre(code, delai)\n\tif T.pret(code) or not T.NOMS[code] then return true end\n\tlocal fin = os.clock() + (tonumber(delai) or 10)\n\twhile true do\n\t\tif dico(code) then return true end\n\t\tif os.clock() >= fin then return false end\n\t\ttask.wait(0.25)\n\tend\nend\n"
+ },
+ {
+  "old_string": "end\n\n---------------------------------------------------------------------------\n-- PHRASES DU CHAT DES BOTS",
+  "new_string": "end\n\n-- (LOBBY v5) vrai si le dictionnaire de `code` a une entrée pour ce texte, même quand la traduction est identique à\n-- l'anglais (« OK », « XP »...). Sert à l'audit des textes sans traduction (ClientTraduction, Studio).\nfunction T.aEntree(texte, code)\n\tlocal d = dico(code)\n\treturn d ~= nil and type(texte) == \"string\" and traduireAvec(d, texte) ~= nil\nend\n\n---------------------------------------------------------------------------\n-- PHRASES DU CHAT DES BOTS"
+ }
+]

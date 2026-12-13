@@ -118,6 +118,10 @@ end)
 local sauvegardePrevue = false
 local function publierReglages(sauver)
 	joueur:SetAttribute("ReglagesActifs", HttpService:JSONEncode(REG))
+	-- (2026-12-13, LOBBY v5) langue du jeu : publiée SEULEMENT quand les réglages sauvés du joueur sont connus (le serveur
+	-- pose ReglagesSauves, même vide). Avant, le « auto » par défaut passait devant et la langue basculait à l'arrivée
+	-- de la sauvegarde. ClientTraduction lit cet attribut (et plus ReglagesActifs).
+	if type(joueur:GetAttribute("ReglagesSauves")) == "string" then joueur:SetAttribute("LangueReglage", REG.langue) end
 	majMusique()
 	if sauver and not sauvegardePrevue then
 		sauvegardePrevue = true
@@ -1707,7 +1711,8 @@ do
 		local Traduction = require(ReplicatedStorage:WaitForChild("Traduction"))
 		choix(pages[1], "Language", "langue", Traduction.CODES, function(code)
 			if code == "auto" then
-				return "AUTO (" .. (Traduction.NOMS[Traduction.depuisLocale(joueur.LocaleId)] or "ENGLISH") .. ")"
+				-- (LOBBY v5) même source que ClientTraduction (LocaleId, repli RobloxLocaleId, « TestLocale » en Studio)
+				return "AUTO (" .. (Traduction.NOMS[Traduction.langueDuCompte(joueur)] or "ENGLISH") .. ")"
 			end
 			return Traduction.NOMS[code] or string.upper(tostring(code))
 		end)

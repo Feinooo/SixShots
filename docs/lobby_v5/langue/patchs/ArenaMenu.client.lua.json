@@ -1,0 +1,10 @@
+[
+ {
+  "old_string": "\tjoueur:SetAttribute(\"ReglagesActifs\", HttpService:JSONEncode(REG))\n\tmajMusique()",
+  "new_string": "\tjoueur:SetAttribute(\"ReglagesActifs\", HttpService:JSONEncode(REG))\n\t-- (2026-12-13, LOBBY v5) langue du jeu : publiée SEULEMENT quand les réglages sauvés du joueur sont connus (le serveur\n\t-- pose ReglagesSauves, même vide). Avant, le « auto » par défaut passait devant et la langue basculait à l'arrivée\n\t-- de la sauvegarde. ClientTraduction lit cet attribut (et plus ReglagesActifs).\n\tif type(joueur:GetAttribute(\"ReglagesSauves\")) == \"string\" then joueur:SetAttribute(\"LangueReglage\", REG.langue) end\n\tmajMusique()"
+ },
+ {
+  "old_string": "\t\t\tif code == \"auto\" then\n\t\t\t\treturn \"AUTO (\" .. (Traduction.NOMS[Traduction.depuisLocale(joueur.LocaleId)] or \"ENGLISH\") .. \")\"\n\t\t\tend",
+  "new_string": "\t\t\tif code == \"auto\" then\n\t\t\t\t-- (LOBBY v5) même source que ClientTraduction (LocaleId, repli RobloxLocaleId, « TestLocale » en Studio)\n\t\t\t\treturn \"AUTO (\" .. (Traduction.NOMS[Traduction.langueDuCompte(joueur)] or \"ENGLISH\") .. \")\"\n\t\t\tend"
+ }
+]

@@ -20,9 +20,17 @@
 	- Pas de traduction trouvée : le texte reste en anglais.
 	Le réglage « Language » (SETTINGS > GAMEPLAY) vaut "auto" (= langue du compte Roblox) ou un code ci-dessous.
 	Voir StarterPlayerScripts.ClientTraduction (applique tout ça à l'interface) et docs/traduction/LISEZMOI.md.
+	(2026-12-13, LOBBY v5, « langue dès l'entrée »)
+	- T.localeDuCompte(joueur) / T.langueDuCompte(joueur) : LA façon de connaître la langue du compte (menu, traduction,
+	  écran de chargement). Dans Studio seulement, l'attribut « TestLocale » (sur le joueur ou sur ReplicatedStorage, ex.
+	  "es-es", "ja-jp", "nl-nl") remplace la langue du compte : tester plusieurs langues sans changer celle de Studio.
+	- Un dictionnaire qui n'est pas encore arrivé (réseau lent) n'est plus « absent pour toute la session » : on réessaie
+	  (T.dico, T.attendre). Plus d'attente bloquante de 10 s à la lecture du module.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local LocalizationService = game:GetService("LocalizationService")
 
 local T = {}
 
@@ -63,7 +71,8 @@ function T.depuisLocale(locale)
 		return "zh-cn"
 	end
 	local base = string.match(locale, "^(%a+)") or "en"
-	if T.NOMS[base] then return base end
+	if base == "in" then base = "id" end -- ancien code ISO de l'indonésien
+	if base ~= "auto" and T.NOMS[base] then return base end
 	return "en"
 end
 
@@ -73,11 +82,36 @@ function T.resoudre(reglage, locale)
 	return T.depuisLocale(locale)
 end
 
+-- (LOBBY v5) locale du compte Roblox du joueur (ex. "es-es", "pt-br"), jamais vide.
+-- Ordre : attribut de test (Studio SEULEMENT) > Player.LocaleId (langue choisie dans le compte, c'est elle qui sert
+-- à localiser le contenu des jeux) > LocalizationService.RobloxLocaleId > "en-us".
+-- Le test « TestLocale » est ignoré hors de Studio : impossible de s'en servir en ligne.
+function T.localeDuCompte(joueur)
+	if RunService:IsStudio() then
+		local test = joueur and joueur:GetAttribute("TestLocale")
+		if type(test) ~= "string" or test == "" then test = ReplicatedStorage:GetAttribute("TestLocale") end
+		if type(test) == "string" and test ~= "" then return test end
+	end
+	local ok, l = pcall(function() return joueur and joueur.LocaleId end)
+	if ok and type(l) == "string" and l ~= "" then return l end
+	local ok2, r = pcall(function() return LocalizationService.RobloxLocaleId end)
+	if ok2 and type(r) == "string" and r ~= "" then return r end
+	return "en-us"
+end
+
+-- (LOBBY v5) code de langue du jeu du compte du joueur ("es", "zh-tw"... ; "en" si la langue n'est pas dans la liste)
+function T.langueDuCompte(joueur)
+	return T.depuisLocale(T.localeDuCompte(joueur))
+end
+
 ---------------------------------------------------------------------------
 -- DICTIONNAIRES (chargés à la première utilisation, puis gardés)
 ---------------------------------------------------------------------------
-local dossier = ReplicatedStorage:WaitForChild("Traductions", 10)
+-- (LOBBY v5) plus de WaitForChild(..., 10) bloquant ici : si le dossier arrivait après 10 s (réseau lent), « dossier »
+-- restait vide et plus rien n'était traduit de toute la session. On le cherche à chaque besoin (voir dico).
+local dossier = nil
 local dicos = {}
+local echecs = {} -- code -> { n = nombre d'échecs, t = heure du dernier, definitif = true si le module est cassé }
 
 local function echapperMotif(s)
 	return (string.gsub(s, "[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"))
@@ -110,23 +144,49 @@ local function compiler(brut)
 	return d
 end
 
+-- (LOBBY v5) dictionnaire compilé de la langue `code`, ou nil s'il n'est pas (encore) là. Un échec n'est plus définitif :
+-- le dossier ou le module peut arriver tard (réseau lent) ; on réessaie au plus une fois toutes les 0,5 s. Seul un
+-- module qui plante à la lecture 3 fois de suite est abandonné.
 local function dico(code)
-	if dicos[code] ~= nil then return dicos[code] or nil end
+	local d = dicos[code]
+	if d then return d end
+	local e = echecs[code]
+	if e and (e.definitif or os.clock() - e.t < 0.5) then return nil end
+	if not dossier or not dossier.Parent then dossier = ReplicatedStorage:FindFirstChild("Traductions") end
 	local mod = dossier and dossier:FindFirstChild(code)
 	if not mod or not mod:IsA("ModuleScript") then
-		dicos[code] = false
+		echecs[code] = { n = (e and e.n or 0) + 1, t = os.clock() }
 		return nil
 	end
 	local ok, brut = pcall(require, mod)
 	if not ok then
-		warn("[TRADUCTION] dictionnaire " .. code .. " illisible : " .. tostring(brut))
-		dicos[code] = false
+		local n = (e and e.n or 0) + 1
+		echecs[code] = { n = n, t = os.clock(), definitif = n >= 3 }
+		if n == 1 or n >= 3 then warn("[TRADUCTION] dictionnaire " .. code .. " illisible : " .. tostring(brut)) end
 		return nil
 	end
+	echecs[code] = nil
 	dicos[code] = compiler(brut)
 	return dicos[code]
 end
 T.dico = dico
+
+-- (LOBBY v5) vrai si la langue est prête à traduire (l'anglais n'a pas besoin de dictionnaire)
+function T.pret(code)
+	return code == nil or code == "en" or dicos[code] ~= nil
+end
+
+-- (LOBBY v5) attend (yield) que le dictionnaire de `code` soit chargé, au plus `delai` secondes (10 par défaut) ;
+-- renvoie vrai s'il est prêt. À appeler depuis un thread (task.spawn), jamais depuis un gestionnaire d'image.
+function T.attendre(code, delai)
+	if T.pret(code) or not T.NOMS[code] then return true end
+	local fin = os.clock() + (tonumber(delai) or 10)
+	while true do
+		if dico(code) then return true end
+		if os.clock() >= fin then return false end
+		task.wait(0.25)
+	end
+end
 
 ---------------------------------------------------------------------------
 -- TRADUIRE UN TEXTE
@@ -213,6 +273,13 @@ end
 -- vrai si le texte a une traduction dans cette langue
 function T.connu(texte, code)
 	return T.traduire(texte, code) ~= texte
+end
+
+-- (LOBBY v5) vrai si le dictionnaire de `code` a une entrée pour ce texte, même quand la traduction est identique à
+-- l'anglais (« OK », « XP »...). Sert à l'audit des textes sans traduction (ClientTraduction, Studio).
+function T.aEntree(texte, code)
+	local d = dico(code)
+	return d ~= nil and type(texte) == "string" and traduireAvec(d, texte) ~= nil
 end
 
 ---------------------------------------------------------------------------

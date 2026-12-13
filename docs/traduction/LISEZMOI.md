@@ -10,6 +10,17 @@
 - Langues : auto (langue du compte Roblox), en, fr, es, pt, de, it, pl, tr, ru, id, vi, th, ja, ko, zh-cn, zh-tw.
 - Réglage : SETTINGS > GAMEPLAY > Language (`REG.langue`, sauvegardé avec les autres réglages).
   La langue réelle est publiée dans l'attribut local du joueur `Langue`.
+- **Langue dès l'entrée (LOBBY v5, 2026-12-13)** : la langue du compte vient de `Traduction.localeDuCompte(joueur)`
+  (`Player.LocaleId`, repli `LocalizationService.RobloxLocaleId`, anglais si la langue n'est pas l'une des 15). Le réglage du
+  joueur (« auto » ou un code) est publié par ArenaMenu dans l'attribut local `LangueReglage` SEULEMENT quand ses réglages
+  sauvés sont connus (pas de bascule visible). ClientTraduction met `AutoLocalize = false` sur tout texte suivi et sur chaque
+  ScreenGui (la traduction automatique de Roblox ne se mélange jamais à la nôtre), retraduit tout si un dictionnaire arrive
+  tard, et pose l'attribut local `LangueOk` quand la langue est prête (écran `ReplicatedFirst.ChargementLangue`, facultatif).
+  `SansTraduction = true` sur un objet ou un ScreenGui : tout son contenu est ignoré (panneau admin).
+- **Tester dans Studio** : `game.ReplicatedStorage:SetAttribute("TestLocale", "es-es")` avant Play (ou
+  `joueur:SetAttribute("TestLocale", "ja-jp")` pendant Play) remplace la langue du compte, SEULEMENT dans Studio (ignoré en
+  ligne). Retirer avec `:SetAttribute("TestLocale", nil)`. Audit des textes sans traduction : `joueur:SetAttribute("AuditerLangue", true)`
+  (liste dans la sortie ; ouvrir d'abord les menus du lobby, qui se construisent à l'ouverture).
 - Liste des textes source : `docs/traduction/textes_source.lua` (texte exact, où on le voit, longueur conseillée).
 
 ### Ajouter un texte
