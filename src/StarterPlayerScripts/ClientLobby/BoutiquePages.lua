@@ -976,7 +976,9 @@ local function diapo(f, o)
 		end)
 	end
 	-- visuel à droite
-	local v = S.cadre(f, { Name = "Visuel", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -20, 0.5, -10), Size = UDim2.new(0.46, -20, 1, -40), BackgroundTransparency = 1, ZIndex = 2 })
+	-- (sous la rangée flèches + points de la bannière, en haut à droite : 10 + 40 + 8)
+	local v = S.cadre(f, { Name = "Visuel", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -20, 1, -14), Size = UDim2.new(0.46, -20, 1, -(14 + 58)), BackgroundTransparency = 1,
+		ZIndex = 2 })
 	if o.visuel then
 		local ok, err = pcall(o.visuel, v)
 		if not ok then warn("[LOBBY] boutique (diapo " .. tostring(o.titre) .. ") : " .. tostring(err)) end

@@ -604,11 +604,28 @@ function D.arme3D(zone, id, groupe, opts)
 		return nil
 	end
 	-- (S.apercuArme règle Ambient / lumière ; on garde les siennes)
+	-- Cadrage (retour du pilote 2026-12-13 : canon du RGX coupé à droite dans les cartes COLORS) : S.apercuArme fait
+	-- tenir l'arme dans la HAUTEUR du cadre (champ vertical) ; dans un cadre plus haut que large, la largeur visible est
+	-- plus petite et le canon sortait. On recule la caméra du rapport hauteur / largeur (+ 12 % de marge pour le
+	-- balancement et la perspective), recalculé à chaque image et quand le cadre change de taille.
+	local angle = opts.angle or 18
+	local function placer(a)
+		angle = a
+		local k = 1
+		local sz = vp.AbsoluteSize
+		if sz.X > 1 and sz.Y > 1 then k = math.max(1, 1.12 * sz.Y / sz.X) end
+		local rot = CFrame.fromAxisAngle(e.haut, math.rad(a))
+		local dir = rot:VectorToWorldSpace(-e.regard)
+		e.cam.CFrame = CFrame.lookAt(e.centre + dir * e.d * k, e.centre, e.haut)
+	end
+	e.placer = placer
+	placer(angle)
+	vp:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() placer(angle) end)
 	if groupe and opts.fixe ~= true then
 		local base = opts.angle or 18
 		local amp = opts.amplitude or 22
 		local phase = math.random() * 6
-		D.animer(groupe, vp, function(t) e.placer(base + math.sin(t * 0.6 + phase) * amp) end)
+		D.animer(groupe, vp, function(t) placer(base + math.sin(t * 0.6 + phase) * amp) end)
 	end
 	return vp, e
 end
@@ -764,11 +781,12 @@ function D.banniere(parent, props, diapos, groupe)
 			enCours = false
 		end)
 	end
-	-- flèches + points (en bas au centre : ils ne cachent rien de l'offre)
+	-- flèches + points EN HAUT À DROITE (retour du pilote 2026-12-13 : en bas au centre, ils couvraient le 2e bouton de
+	-- l'offre). Les boutons des diapos sont en bas à gauche et leur visuel commence sous cette rangée (BoutiquePages).
 	if n > 1 then
 		local tactile = S.tactile()
 		local h = tactile and 40 or 34
-		local nav = cadreVide(cadre, { Name = "Nav", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.fromOffset(0, h),
+		local nav = cadreVide(cadre, { Name = "Nav", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 10), Size = UDim2.fromOffset(0, h),
 			AutomaticSize = Enum.AutomaticSize.X, ZIndex = 40 })
 		local l = S.liste(nav, 4, true)
 		l.VerticalAlignment = Enum.VerticalAlignment.Center

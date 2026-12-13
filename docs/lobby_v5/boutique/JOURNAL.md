@@ -37,3 +37,8 @@ Contrat : `docs/lobby_v5/CONTRAT_BOUTIQUE.md`. Fichiers à moi : `src/StarterPla
   vérifiés complets. Le pilote signale l'API couleurs de l'INVENTAIRE (ctx.modules.Inventaire) : je m'en sers.
 - 2026-12-13 : COLORS branché sur l'INVENTAIRE ; carte large de la luck permanente ; écarts entre cartes ; plaque VIP
   aux teintes de TitreVIP ; noms de caisses laissés tels quels (traduits par le dictionnaire) ; compte rendu écrit.
+- 2026-12-13 (retour du pilote après Play, PC 1096x548) : 3 corrections. 1) Bannière : flèches + points en haut à
+  droite (ils couvraient le bouton CHANCES), visuel des diapos décalé dessous. 2) Rail : pastille « NEW » plus petite,
+  sur le bord haut du bouton (elle mangeait la fin de « COLORS »). 3) D.arme3D : la caméra recule du rapport
+  hauteur / largeur du cadre (+12 %), recalculé à chaque image et au changement de taille (canon du RGX coupé à droite).
+  IDs de D.IMAGES remplis par le pilote : gardés.

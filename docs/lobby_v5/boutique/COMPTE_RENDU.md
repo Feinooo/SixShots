@@ -33,3 +33,5 @@ VIP aux teintes de TitreVIP.
 sans/avec, total 100 % ; pays restreint simulé : LUCK cachée, SKIN SHOP ; VIP (`ServerStorage.TestVIP = true`) : OWNED ; COLORS sans / avec RGX Cyber ; THANK YOU après un achat de luck ; fluidité (une boucle). Test : côté client, `for
 _, n in {"Boutique","BoutiqueDeco","BoutiquePages"} do print(n, game.Players.LocalPlayer.PlayerScripts.ClientLobby:FindFirstChild(n) ~= nil) end`. **Captures attendues** : FEATURED, CRATES, LUCK (sans / avec luck), fiche DETAILS, VIP,
 COLORS, COINS, OFFERS, THANK YOU luck.
+
+**Corrections après le Play du pilote (2026-12-13).** Flèches + points de la bannière en haut à droite (plus sur les boutons) ; pastille « NEW » du rail petite, sur le bord haut du bouton (ne couvre plus le mot) ; armes 3D cadrées en entier quel que soit le format du cadre (COLORS : canon du RGX plus coupé).

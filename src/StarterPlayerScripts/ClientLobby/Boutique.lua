@@ -1457,7 +1457,16 @@ local function construireRail()
 		local z = S.cadre(b, { Name = "Icone", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -42, 0.5, 0), Size = UDim2.fromOffset(32, 32), BackgroundTransparency = 1 })
 		iconeRubrique(z, r.id)
 		if r.neuve then
-			local p = D.puce(b, "NEW", ROUGE, { Name = "Pastille", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 4, 0.5, 0), Size = UDim2.fromOffset(0, 20), ZIndex = 8 }, 12)
+			-- (retour du pilote 2026-12-13 : à droite au milieu, elle mangeait la fin de « COLORS ») : petite, centrée à 3 px
+			-- du HAUT du bouton, au coin droit ; le mot est centré plus bas (zone de texte = milieu ± 13, S.uneLigne), il
+			-- n'est jamais couvert, même traduit. Positions comptées dans la zone de texte (marges : droite 10, haut h/2 - 13).
+			local p = D.puce(b, "NEW", ROUGE, { Name = "Pastille", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 6, 0, 16 - h / 2), Size = UDim2.fromOffset(0, 16),
+				ZIndex = 8 }, 10)
+			local pad = p:FindFirstChildOfClass("UIPadding")
+			if pad then
+				pad.PaddingLeft = UDim.new(0, 6)
+				pad.PaddingRight = UDim.new(0, 6)
+			end
 			p.Visible = not vus[r.id]
 		end
 		b.Activated:Connect(function()

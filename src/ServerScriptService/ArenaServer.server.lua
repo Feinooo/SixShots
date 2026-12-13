@@ -177,6 +177,13 @@ local LOBBY = {
 }
 -- serveur de DUEL classé : pas de bots, premier à 7 kills (règles du jeu inchangées)
 LOBBY.CL.configurer(CONFIG)
+-- (2026-12-13, LOBBY v5, agent PODIUM) podium du lobby = les 3 meilleurs du dernier match (module facultatif
+-- ServerScriptService.LobbyPodiumServeur ; absent ou en erreur : LOBBY.P = {} et rien ne change). Pas de local ici.
+LOBBY.P = (function()
+	local m = script.Parent:FindFirstChild("LobbyPodiumServeur")
+	local ok, r = pcall(function() return m and require(m) end)
+	return (ok and type(r) == "table") and r or {}
+end)()
 
 -- Skins (le couteau prend les mêmes couleurs). mat* = nom d'un Enum.Material.
 -- Champs en plus des SKINS SIMPLES (2026-12-10, voir docs/skins_simples/CONTRAT.md et AJOUTER_UN_SKIN.md) :
@@ -3326,6 +3333,7 @@ task.spawn(function()
 	while true do
 		pcall(majClassements)
 		pcall(LOBBY.M.majTableaux, cacheClassements) -- (2026-12-11, mission LOBBY) tableaux du lobby
+		if LOBBY.P.classement then pcall(LOBBY.P.classement, cacheClassements) end -- (LOBBY v5) podium : top 3 des kills avant tout match
 		task.wait(CONFIG.MAJ_CLASSEMENTS)
 	end
 end)
@@ -3661,7 +3669,7 @@ local function enregistrer(modele, infos)
 		infos.joueur:SetAttribute("Serie", 0)
 	end
 	if not scores[infos.cle] and not infos.mannequin then
-		scores[infos.cle] = { nom = infos.nom, kills = 0, morts = 0, bot = infos.bot ~= nil, userId = infos.joueur and infos.joueur.UserId or nil }
+		scores[infos.cle] = { nom = infos.nom, kills = 0, morts = 0, bot = infos.bot ~= nil, idBot = infos.bot, userId = infos.joueur and infos.joueur.UserId or nil } -- (LOBBY v5) idBot : avatar du bot pour le podium
 		publierScores()
 	end
 	if infos.mannequin and infos.protege then
@@ -6049,6 +6057,8 @@ finirMatch = function()
 		if a.morts ~= b.morts then return a.morts < b.morts end
 		return a.t < b.t
 	end)
+	-- (2026-12-13, LOBBY v5, agent PODIUM) le podium du lobby montre les 3 meilleurs de ce match (avatars construits à part)
+	if LOBBY.P.finMatch then task.spawn(LOBBY.P.finMatch, liste, scores, manche.carte and manche.carte.nom or "") end
 	local departage -- comment une égalité en tête a été tranchée (affiché sur l'écran de fin)
 	if liste[1] and liste[2] and liste[1].kills > 0 and liste[1].kills == liste[2].kills then
 		departage = (liste[1].morts ~= liste[2].morts) and "morts" or "premier"
