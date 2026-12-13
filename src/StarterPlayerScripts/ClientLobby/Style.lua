@@ -1017,7 +1017,7 @@ local function decrireCarte(id, opts)
 		else
 			d.nom = o and string.upper(o.nom) or string.upper(tostring(cible))
 		end
-		d.rarete = o and o.rarete or "STANDARD"
+		d.rarete = o and o.rarete or "COMMON"
 		d.couleur = S.couleurRarete(d.rarete)
 		d.bundle = o ~= nil and o.bundle == true and not couteau
 		-- HOLLYQUILL possédé : toujours avec sa marque d'exemplaire

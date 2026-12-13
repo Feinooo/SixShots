@@ -1205,9 +1205,11 @@ local JAUNE_BALLE = Color3.fromRGB(255, 198, 45)
 local VIDE_BALLE = Color3.fromRGB(40, 42, 50)
 -- cartes d'armes : fond, et couleur de RARETÉ d'un skin d'après son prix (gris = de base ... orange = légendaire)
 local FOND_CARTE = Color3.fromRGB(34, 36, 44)
+-- (2026-12-13, LOBBY v5) = LobbyCommun.C.RARETES (COMMON gris, RARE vert, VERY RARE bleu, EPIC violet, LEGENDARY or,
+-- MYTHIC rouge), mêmes seuils prixEq ; avant, MYTHIC sortait en orange
 local RARETES = {
-	{ 0, Color3.fromRGB(125, 132, 146) }, { 300, Color3.fromRGB(80, 195, 110) }, { 1000, Color3.fromRGB(70, 140, 255) },
-	{ 3000, Color3.fromRGB(165, 90, 245) }, { 8000, Color3.fromRGB(255, 165, 40) },
+	{ 0, Color3.fromRGB(160, 168, 182) }, { 300, Color3.fromRGB(60, 205, 95) }, { 1000, Color3.fromRGB(50, 135, 255) },
+	{ 3000, Color3.fromRGB(165, 85, 255) }, { 8000, Color3.fromRGB(255, 170, 30) }, { 12000, Color3.fromRGB(255, 45, 70) },
 }
 local function couleurRarete(prix)
 	local c = RARETES[1][2]

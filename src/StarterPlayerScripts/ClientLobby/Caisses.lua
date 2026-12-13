@@ -1142,7 +1142,7 @@ local function construireInfos(h)
 	U.tresRare = pilule(infos, { LayoutOrder = 1, Size = UDim2.fromOffset(0, 28), ZIndex = 3 }, ROUGE)
 	degradeNoel(U.tresRare)
 	U.tresRare.BackgroundColor3 = BLANC
-	txt(U.tresRare, { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = "VERY RARE", TextSize = 16, ZIndex = 3 }, 2)
+	txt(U.tresRare, { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = "WINTER 2026", TextSize = 16, ZIndex = 3 }, 2)
 	-- (v4) TOP PRIZE : la plus rare de la caisse (touchée : la vitrine si c'est un skin)
 	local top = Instance.new("TextButton")
 	top.Name = "TopPrize"

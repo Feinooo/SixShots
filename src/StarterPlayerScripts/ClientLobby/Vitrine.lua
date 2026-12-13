@@ -137,9 +137,9 @@ local function nomAffiche(arme, id)
 end
 
 local function rareteDe(arme, id)
-	if estClassic(arme, id) then return "STANDARD" end
+	if estClassic(arme, id) then return "COMMON" end
 	local o = C.OBJET[id]
-	return o and o.rarete or "STANDARD"
+	return o and o.rarete or "COMMON"
 end
 
 local function equipe(arme)
@@ -1158,7 +1158,7 @@ local function majAction()
 		b.BackgroundColor3 = S.THEME.grisBouton
 		S.desactiver(b, true, "LOCKED")
 	end
-	-- exemplaire numéroté possédé (HOLLYQUILL : « CHRISTMAS 2026  #37 / 100 »)
+	-- exemplaire numéroté possédé (HOLLYQUILL : « WINTER 2026  #37 / 100 »)
 	local o = C.OBJET[id]
 	if aMoi and o and o.limite and Et.exemplaire then
 		local num = Et.exemplaire(id)

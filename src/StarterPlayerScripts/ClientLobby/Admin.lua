@@ -497,7 +497,7 @@ majObjet = function()
 			if ch:IsA("GuiObject") then ch:Destroy() end
 		end
 		S.pastilleRarete(U.rareteObjet, o.rarete, { LayoutOrder = 1 })
-		local genre = S.pastilleRarete(U.rareteObjet, "STANDARD", { LayoutOrder = 2 })
+		local genre = S.pastilleRarete(U.rareteObjet, "COMMON", { LayoutOrder = 2 })
 		local tg = genre:FindFirstChildOfClass("TextLabel")
 		if tg then tg.Text = (o.type == "couteau") and "KNIFE" or (o.bundle and "SHERIFF + KNIFE" or "SHERIFF") end
 	end

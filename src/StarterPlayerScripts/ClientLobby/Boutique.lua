@@ -1057,7 +1057,7 @@ local function carteCaisseShop(parent, i, cai, poids)
 	local bord, f
 	if noel then
 		bord, f = carteBordee(parent, DEG_NOEL, { LayoutOrder = i, Size = UDim2.new(poids, -14, 1, -26) })
-		etiquette(bord, "VERY RARE", ROUGE, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), ZIndex = 26 })
+		etiquette(bord, "WINTER 2026", ROUGE, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), ZIndex = 26 })
 	else
 		f = panneau(parent, { LayoutOrder = i, Size = UDim2.new(poids, -14, 1, -26) })
 	end

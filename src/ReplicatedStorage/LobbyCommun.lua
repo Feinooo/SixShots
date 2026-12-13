@@ -44,16 +44,21 @@ C.ECO = {
 ---------------------------------------------------------------------------
 C.RARETES = {
 	-- (2026-12-12) doublons et skin shop recalés sur la nouvelle économie (pièces plus rares, caisses plus chères)
-	{ id = "STANDARD",  nom = "STANDARD",  couleur = Color3.fromRGB(125, 132, 146), prixEq = 0,     doublon = 20,   direct = 300 },
-	{ id = "UNCOMMON",  nom = "UNCOMMON",  couleur = Color3.fromRGB(80, 195, 110),  prixEq = 300,   doublon = 50,   direct = 750 },
-	{ id = "RARE",      nom = "RARE",      couleur = Color3.fromRGB(70, 140, 255),  prixEq = 1000,  doublon = 120,  direct = 2000 },
-	{ id = "EPIC",      nom = "EPIC",      couleur = Color3.fromRGB(165, 90, 245),  prixEq = 3000,  doublon = 350,  direct = 5000 },
+	-- (2026-12-13, LOBBY v5) NOUVELLE ÉCHELLE (demande du user) : COMMON, RARE, VERY RARE, EPIC, LEGENDARY, MYTHIC (+ LIMITED
+	-- et SEASON 1 à part). Mêmes rangs 1..8 qu'avant (STANDARD -> COMMON, UNCOMMON -> RARE, RARE -> VERY RARE) : les tables
+	-- par rang (ouverture des caisses) et les chances des caisses ne bougent pas. Couleurs : une par rareté, la progression
+	-- se sent (gris, vert, bleu, violet, or, rouge) ; avant, UNCOMMON et MYTHIC étaient tous les deux verts.
+	{ id = "COMMON",    nom = "COMMON",    couleur = Color3.fromRGB(160, 168, 182), prixEq = 0,     doublon = 20,   direct = 300 },
+	{ id = "RARE",      nom = "RARE",      couleur = Color3.fromRGB(60, 205, 95),   prixEq = 300,   doublon = 50,   direct = 750 },
+	{ id = "VERY_RARE", nom = "VERY RARE", couleur = Color3.fromRGB(50, 135, 255),  prixEq = 1000,  doublon = 120,  direct = 2000 },
+	{ id = "EPIC",      nom = "EPIC",      couleur = Color3.fromRGB(165, 85, 255),  prixEq = 3000,  doublon = 350,  direct = 5000 },
 	-- (2026-12-12, LOBBY v4) doublon LEGENDARY 900 -> 2 500 et MYTHIC 2 000 -> 5 000 : un skin en double ne vaut jamais
 	-- moins que le lot de pièces de la même rareté dans la même caisse (2,500 COINS / 5,000 COINS)
-	{ id = "LEGENDARY", nom = "LEGENDARY", couleur = Color3.fromRGB(255, 165, 40),  prixEq = 8000,  doublon = 2500, direct = 12000 },
-	{ id = "MYTHIC",    nom = "MYTHIC",    couleur = Color3.fromRGB(43, 255, 110),  prixEq = 12000, doublon = 5000, direct = 25000 },
-	-- au-dessus de tout : HOLLYQUILL seul (100 exemplaires numérotés). Dégradé rouge / or / vert sapin.
-	{ id = "LIMITED",   nom = "LIMITED",   couleur = Color3.fromRGB(255, 46, 86),   prixEq = 20000, doublon = 0,    direct = nil,
+	{ id = "LEGENDARY", nom = "LEGENDARY", couleur = Color3.fromRGB(255, 170, 30),  prixEq = 8000,  doublon = 2500, direct = 12000 },
+	{ id = "MYTHIC",    nom = "MYTHIC",    couleur = Color3.fromRGB(255, 45, 70),   prixEq = 12000, doublon = 5000, direct = 25000 },
+	-- au-dessus de tout : HOLLYQUILL seul (100 exemplaires numérotés, « WINTER 2026 »). Dégradé rouge / or / vert sapin ;
+	-- couleur seule (rayons, lumières) = nacre, pour ne jamais ressembler au rouge du MYTHIC.
+	{ id = "LIMITED",   nom = "LIMITED",   couleur = Color3.fromRGB(255, 238, 205), prixEq = 20000, doublon = 0,    direct = nil,
 		degrade = { Color3.fromRGB(255, 46, 86), Color3.fromRGB(255, 196, 70), Color3.fromRGB(46, 214, 120) } },
 	-- (2026-12-12, LOBBY v3) rareté à part du WYRMFIRE : « SEASON 1 », la récompense finale du passe de combat de la
 	-- saison 1 (palier 50 de la piste premium, nulle part ailleurs). Dégradé cyan / rose / or (« holographique »),
@@ -84,11 +89,11 @@ end
 local c3 = Color3.fromRGB
 C.OBJETS = {
 	-- SHERIFF : de départ et skins de base (passe gratuit)
-	{ id = "Service",  type = "sheriff", nom = "Service",  rarete = "STANDARD", source = "depart" },
-	{ id = "Frontier", type = "sheriff", nom = "Frontier", rarete = "STANDARD", source = "passe" },
-	{ id = "Marshal",  type = "sheriff", nom = "Marshal",  rarete = "UNCOMMON", source = "passe" },
-	{ id = "Ironclad", type = "sheriff", nom = "Ironclad", rarete = "UNCOMMON", source = "passe" },
-	{ id = "Tactical", type = "sheriff", nom = "Tactical", rarete = "RARE",     source = "passe" },
+	{ id = "Service",  type = "sheriff", nom = "Service",  rarete = "COMMON", source = "depart" },
+	{ id = "Frontier", type = "sheriff", nom = "Frontier", rarete = "COMMON", source = "passe" },
+	{ id = "Marshal",  type = "sheriff", nom = "Marshal",  rarete = "RARE", source = "passe" },
+	{ id = "Ironclad", type = "sheriff", nom = "Ironclad", rarete = "RARE", source = "passe" },
+	{ id = "Tactical", type = "sheriff", nom = "Tactical", rarete = "VERY_RARE", source = "passe" },
 	-- skins des caisses : Gaia, le RGX (RGX Cyber) et ses 4 couleurs, le Water Gun
 	{ id = "Gaia",        type = "sheriff", nom = "Gaia",        rarete = "LEGENDARY", source = "caisse" },
 	{ id = "RGX_Green",   type = "sheriff", nom = "RGX Cyber",   rarete = "MYTHIC", source = "caisse" },
@@ -122,8 +127,8 @@ C.NOM_COUTEAU_CLASSIC = "Classic"
 -- format du passe ({ t = "pieces", n } / { t = "xp", n } / { t = "caisse", id, n } ; jamais objet ni lot). Jamais
 -- sauvegardés chez le joueur (ils deviennent tout de suite des pièces, de l'XP ou une caisse) : renommables sans
 -- migration. Rempli au chargement : type = "lot", ordre = 1000 + i (après les skins), nom (en bas du module).
--- RÈGLE DES RARETÉS (la même partout) : pièces < 200 STANDARD, < 500 UNCOMMON, < 1 000 RARE, < 2 500 EPIC,
--- < 5 000 LEGENDARY, sinon MYTHIC ; XP 300 / 750 / 1 500 = STANDARD / UNCOMMON / RARE ; caisses : OUTLAW EPIC,
+-- RÈGLE DES RARETÉS (la même partout) : pièces < 200 COMMON, < 500 RARE, < 1 000 VERY RARE, < 2 500 EPIC,
+-- < 5 000 LEGENDARY, sinon MYTHIC ; XP 300 / 750 / 1 500 = COMMON / RARE / VERY RARE ; caisses : OUTLAW EPIC,
 -- BOUNTY LEGENDARY, LEGEND VAULT MYTHIC. Un lot ne donne jamais une caisse de Noël ni la STARTER (pas vendue).
 ---------------------------------------------------------------------------
 local function lot(id, rarete, r) return { id = id, rarete = rarete, r = r } end
@@ -137,13 +142,13 @@ C.LOTS = {
 	lot("L_COINS_2000",   "EPIC",      { t = "pieces", n = 2000 }),
 	lot("L_COINS_1500",   "EPIC",      { t = "pieces", n = 1500 }),
 	lot("L_COINS_1000",   "EPIC",      { t = "pieces", n = 1000 }),
-	lot("L_COINS_750",    "RARE",      { t = "pieces", n = 750 }),
-	lot("L_COINS_600",    "RARE",      { t = "pieces", n = 600 }),
-	lot("L_COINS_300",    "UNCOMMON",  { t = "pieces", n = 300 }),
-	lot("L_COINS_100",    "STANDARD",  { t = "pieces", n = 100 }),
-	lot("L_XP_1500",      "RARE",      { t = "xp", n = 1500 }),
-	lot("L_XP_750",       "UNCOMMON",  { t = "xp", n = 750 }),
-	lot("L_XP_300",       "STANDARD",  { t = "xp", n = 300 }),
+	lot("L_COINS_750",    "VERY_RARE", { t = "pieces", n = 750 }),
+	lot("L_COINS_600",    "VERY_RARE", { t = "pieces", n = 600 }),
+	lot("L_COINS_300",    "RARE",      { t = "pieces", n = 300 }),
+	lot("L_COINS_100",    "COMMON",    { t = "pieces", n = 100 }),
+	lot("L_XP_1500",      "VERY_RARE", { t = "xp", n = 1500 }),
+	lot("L_XP_750",       "RARE",      { t = "xp", n = 750 }),
+	lot("L_XP_300",       "COMMON",    { t = "xp", n = 300 }),
 }
 C.LOT = {}
 for i, l in ipairs(C.LOTS) do
@@ -169,30 +174,35 @@ C.CAISSES = {
 	-- (2026-12-12, LOBBY v4) STARTER : plus vendue (sans skin, l'acheter serait une loterie de pièces) ; un cadeau du
 	-- passe gratuit (12 en tout) et de la connexion (jour 3) : pièces, XP (avance le passe) ou une vraie caisse.
 	{ id = "Starter", nom = "STARTER CRATE", couleur = c3(80, 195, 110),
-		accroche = "Coins, XP and crates", chances = { LEGENDARY = 0.5, EPIC = 3.5, RARE = 12, UNCOMMON = 32, STANDARD = 52 },
+		accroche = "Coins, XP and crates", chances = { LEGENDARY = 0.5, EPIC = 3.5, VERY_RARE = 12, RARE = 32, COMMON = 52 },
 		objets = { "L_CRATE_Bounty", "L_CRATE_Outlaw", "L_COINS_600", "L_XP_1500", "L_COINS_300", "L_XP_750", "L_COINS_100", "L_XP_300" } },
 	{ id = "Outlaw", nom = "OUTLAW CRATE", prix = 1500, produit = "CAISSE_OUTLAW", couleur = c3(70, 140, 255),
-		accroche = "Chance of GAIA", chances = { LEGENDARY = 2, EPIC = 10, RARE = 30, UNCOMMON = 58 },
+		accroche = "Chance of GAIA", chances = { LEGENDARY = 2, EPIC = 10, VERY_RARE = 30, RARE = 58 },
 		objets = { "Gaia", "L_CRATE_Bounty", "L_COINS_1000", "L_COINS_600", "L_COINS_300" } },
 	{ id = "Bounty", nom = "BOUNTY CRATE", prix = 4000, produit = "CAISSE_BOUNTY", couleur = c3(165, 90, 245),
-		accroche = "Chance of a Mythic", chances = { MYTHIC = 5, LEGENDARY = 9, EPIC = 36, RARE = 50 },
-		objets = { "RGX_Green", "RGX_Crimson", "RGX_Cobalt", "RGX_Gold", "RGX_Violet", "WaterGun", "L_CRATE_Vault",
+		-- (2026-12-13, LOBBY v5) les 4 couleurs du RGX sortent des caisses (10 Robux chacune, il faut le RGX Cyber) : chaque
+		-- entrée qui reste garde EXACTEMENT sa chance (RGX Cyber, Water Gun, LEGEND VAULT : 0,714 % chacun) ; la part
+		-- libérée (4 x 0,714 = 2,857 %) va au lot le plus commun de la caisse (750 COINS : 50 % -> 52,857 %).
+		accroche = "Chance of a Mythic", chances = { MYTHIC = 5 * 3 / 7, LEGENDARY = 9, EPIC = 36, VERY_RARE = 50 + 5 * 4 / 7 },
+		objets = { "RGX_Green", "WaterGun", "L_CRATE_Vault",
 			"Gaia", "L_COINS_2500", "L_COINS_1500", "L_COINS_750" } },
 	{ id = "Vault", nom = "LEGEND VAULT", prix = 10000, produit = "CAISSE_VAULT", couleur = c3(255, 165, 40),
-		accroche = "Best Mythic odds", chances = { MYTHIC = 20, LEGENDARY = 30, EPIC = 50 },
-		objets = { "RGX_Green", "RGX_Crimson", "RGX_Cobalt", "RGX_Gold", "RGX_Violet", "WaterGun", "L_COINS_5000",
+		-- (2026-12-13, LOBBY v5) sans les 4 couleurs du RGX : RGX Cyber, Water Gun et 5,000 COINS gardent 2,857 % chacun ;
+		-- la part libérée (11,43 %) va aux lots les plus communs (2,000 et 1,500 COINS : 25 % -> 30,71 % chacun).
+		accroche = "Best Mythic odds", chances = { MYTHIC = 20 * 3 / 7, LEGENDARY = 30, EPIC = 50 + 20 * 4 / 7 },
+		objets = { "RGX_Green", "WaterGun", "L_COINS_5000",
 			"Gaia", "L_COINS_4000", "L_COINS_2500", "L_COINS_2000", "L_COINS_1500" } },
 	-- NOËL 2026 : seule source du bundle HOLLYQUILL (100 exemplaires dans tout le jeu). evenement = "noel".
 	-- (2026-12-12) TRÈS TRÈS RARE (demande du user) : 15 000 pièces ou 799 R$, HOLLYQUILL 0,2 % (avant 1 500 / 119 R$ / 0,5 %).
 	-- (2026-12-12, LOBBY v4) le HOLLYQUILL est le seul skin ; le reste : une vraie caisse 1 fois sur 4 (LEGEND VAULT 4 %,
 	-- BOUNTY 12 %, OUTLAW 10 %) et des pièces. Quand les 100 sont partis, sa part revient aux autres (chances affichées).
 	{ id = "Noel", nom = "CHRISTMAS CRATE", prix = 15000, produit = "CAISSE_NOEL", couleur = c3(255, 46, 86), evenement = "noel",
-		accroche = "Only 100 HOLLYQUILL in the whole game", chances = { LIMITED = 0.2, MYTHIC = 4, LEGENDARY = 12, EPIC = 20, RARE = 30, UNCOMMON = 33.8 },
+		accroche = "Only 100 HOLLYQUILL in the whole game", chances = { LIMITED = 0.2, MYTHIC = 4, LEGENDARY = 12, EPIC = 20, VERY_RARE = 30, RARE = 33.8 },
 		objets = { "Hollyquill", "L_CRATE_Vault", "L_CRATE_Bounty", "L_CRATE_Outlaw", "L_COINS_1500", "L_COINS_750", "L_COINS_600", "L_COINS_300" } },
 	-- CHRISTMAS CRATE X2 : le cadeau du 10e jour pendant Noël. Mêmes entrées, chances propres (affichées) : HOLLYQUILL
 	-- x2 (0,4 %) et LEGEND VAULT x2 (8 %), le reste pareil, moins de 300 COINS. Jamais achetable.
 	{ id = "NoelX2", nom = "CHRISTMAS CRATE X2", gagnable = true, x2 = true, base = "Noel", couleur = c3(255, 196, 70), evenement = "noel",
-		accroche = "2X HOLLYQUILL CHANCE", chances = { LIMITED = 0.4, MYTHIC = 8, LEGENDARY = 12, EPIC = 20, RARE = 30, UNCOMMON = 29.6 },
+		accroche = "2X HOLLYQUILL CHANCE", chances = { LIMITED = 0.4, MYTHIC = 8, LEGENDARY = 12, EPIC = 20, VERY_RARE = 30, RARE = 29.6 },
 		objets = { "Hollyquill", "L_CRATE_Vault", "L_CRATE_Bounty", "L_CRATE_Outlaw", "L_COINS_1500", "L_COINS_750", "L_COINS_600", "L_COINS_300" } },
 }
 C.CAISSE = {}
@@ -207,7 +217,7 @@ C.NOEL = {
 	FIN = { annee = 2027, mois = 1, jour = 6, heure = 0 }, -- = la nuit du 5 au 6 janvier 2027 (00:00 UTC)
 	LIMITE = 100,                 -- exemplaires de HOLLYQUILL dans tout le jeu (tous serveurs)
 	CLE_LIMITE = "Hollyquill_Noel2026",
-	MARQUE = "CHRISTMAS 2026",    -- écrit sur chaque exemplaire (avec son numéro « #37 / 100 »)
+	MARQUE = "WINTER 2026",       -- écrit sur chaque exemplaire (avec son numéro « #37 / 100 ») ; (2026-12-13, LOBBY v5) avant « CHRISTMAS 2026 »
 }
 function C.finNoel()
 	local f = C.NOEL.FIN
@@ -472,7 +482,7 @@ function C.nomEntree(id)
 	local l = id ~= nil and C.LOT[id] or nil
 	return l and C.texteRecompense(l.r) or tostring(id)
 end
--- marque d'un exemplaire numéroté (« CHRISTMAS 2026  #37 / 100 »)
+-- marque d'un exemplaire numéroté (« WINTER 2026  #37 / 100 »)
 function C.texteExemplaire(numero)
 	return C.NOEL.MARQUE .. "  #" .. tostring(numero) .. " / " .. tostring(C.NOEL.LIMITE)
 end

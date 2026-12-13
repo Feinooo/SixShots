@@ -221,9 +221,9 @@ local function nomObjet(genre, id)
 end
 
 local function rareteDe(genre, id)
-	if estClassic(genre, id) then return "STANDARD" end
+	if estClassic(genre, id) then return "COMMON" end
 	local o = C.OBJET[id]
-	return o and o.rarete or "STANDARD"
+	return o and o.rarete or "COMMON"
 end
 
 local function equipe(genre)
@@ -254,7 +254,7 @@ local function equipable(genre, id)
 	return genre == "couteau" and dansListeCouteaux(id)
 end
 
--- marque d'un exemplaire numéroté possédé (HOLLYQUILL : « CHRISTMAS 2026  #37 / 100 ») ou nil
+-- marque d'un exemplaire numéroté possédé (HOLLYQUILL : « WINTER 2026  #37 / 100 ») ou nil
 local function marque(id)
 	local o = C.OBJET[id]
 	if not o or not o.limite or not Et.possede(id) then return nil end

@@ -163,16 +163,17 @@ local F = { titre = Enum.Font.GothamBlack, gras = Enum.Font.GothamBold, normal =
 
 -- même échelle de rareté que sur les cartes d'armes en jeu (ArenaJeu)
 local RARETES = {
-	{ 0, Color3.fromRGB(125, 132, 146), "STANDARD" },
-	{ 300, Color3.fromRGB(80, 195, 110), "UNCOMMON" },
-	{ 1000, Color3.fromRGB(70, 140, 255), "RARE" },
-	{ 3000, Color3.fromRGB(165, 90, 245), "EPIC" },
-	{ 8000, Color3.fromRGB(255, 165, 40), "LEGENDARY" },
-	{ 12000, Color3.fromRGB(43, 255, 110), "MYTHIC" },
+	-- (2026-12-13, LOBBY v5) nouvelle échelle (= LobbyCommun.C.RARETES, mêmes seuils prixEq)
+	{ 0, Color3.fromRGB(160, 168, 182), "COMMON" },
+	{ 300, Color3.fromRGB(60, 205, 95), "RARE" },
+	{ 1000, Color3.fromRGB(50, 135, 255), "VERY RARE" },
+	{ 3000, Color3.fromRGB(165, 85, 255), "EPIC" },
+	{ 8000, Color3.fromRGB(255, 170, 30), "LEGENDARY" },
+	{ 12000, Color3.fromRGB(255, 45, 70), "MYTHIC" },
 }
 -- (2026-12-10) rareté ÉCRITE dans la fiche du skin (bundles) : au-dessus de toutes les autres, quel que soit le prix
 local RARETES_NOMMEES = {
-	Exclusive = { Color3.fromRGB(255, 46, 86), "EXCLUSIVE", { Color3.fromRGB(255, 46, 86), Color3.fromRGB(255, 196, 70), Color3.fromRGB(46, 214, 120) } },
+	Exclusive = { Color3.fromRGB(255, 238, 205), "LIMITED", { Color3.fromRGB(255, 46, 86), Color3.fromRGB(255, 196, 70), Color3.fromRGB(46, 214, 120) } },
 	-- (2026-12-12, LOBBY v3) WYRMFIRE : récompense finale du passe de combat de la saison 1 (même look que C.RARETE.SEASON1)
 	Season1 = { Color3.fromRGB(255, 70, 200), "SEASON 1", { Color3.fromRGB(0, 214, 255), Color3.fromRGB(255, 70, 200), Color3.fromRGB(255, 214, 64) } },
 }
@@ -1146,7 +1147,7 @@ local function majSkins()
 			c.trait.Transparency = enApercu and 0 or 0.25
 		elseif s.exclusif then
 			-- (2026-12-10) bundle exclusif : pas en vente (prix et obtention décidés plus tard)
-			c.bouton.Text = "EXCLUSIVE"
+			c.bouton.Text = "LIMITED"
 			c.bouton.BackgroundColor3 = c.rareteCouleur:Lerp(THEME.carte2, 0.55)
 			c.bouton.TextColor3 = Color3.new(1, 1, 1)
 			c.bouton.AutoButtonColor = false

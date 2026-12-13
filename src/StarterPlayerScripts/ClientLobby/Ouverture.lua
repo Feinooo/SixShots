@@ -17,7 +17,7 @@
 	     onde de choc, éclats, étoiles aux points d'éclat ;
 	  5. l'objet JAILLIT de la caisse en tournant vite, confettis / rayons couleur rareté, la rareté puis le nom
 	     tombent avec un « pop » (LB_Texte_Pop), NEW! ou DUPLICATE +220 COINS. HOLLYQUILL (LIMITED) : son écran complet
-	     (dégradé rouge / or / vert, neige, carillons, marque « CHRISTMAS 2026  #37 / 100 », EQUIP BOTH).
+	     (dégradé rouge / or / vert, neige, carillons, marque « WINTER 2026  #37 / 100 », EQUIP BOTH).
 	  On passe l'animation en touchant l'écran (ou Échap) à tout moment (après 0,35 s).
 	LOT (« OPEN ALL ») : 2 à 5 caisses ensemble : elles tombent, tremblent ensemble, s'ouvrent l'une après l'autre en
 	  accélérant, la meilleure en dernier (LEGENDARY et plus : elle se retient d'abord ; LIMITED : son écran complet),
@@ -151,7 +151,7 @@ local OR = Color3.fromRGB(255, 196, 70)
 -- néons posés sur le couvercle (v1) ; en v2, tout nom qui finit par « _C » suit le couvercle
 local SUIT_COUVERCLE = { Neon_Gemme = true, Neon_Bandes_C = true }
 local SON_REVELE = {
-	STANDARD = "Revele_Standard", UNCOMMON = "Revele_Uncommon", RARE = "Revele_Rare", EPIC = "Revele_Epic",
+	COMMON = "Revele_Standard", RARE = "Revele_Uncommon", VERY_RARE = "Revele_Rare", EPIC = "Revele_Epic",
 	LEGENDARY = "Revele_Legendary", MYTHIC = "Revele_Mythic", LIMITED = "Revele_Limited",
 }
 -- avance du son de révélation sur l'apparition de l'objet (s) : sa montée joue avant (audio/lobby/SONS.md)
@@ -330,7 +330,7 @@ function Lots.decrire(res)
 	if not lot and Lots.estId(id) then lot = Lots.recompense(id) or { t = "?" } end
 	local o = (not lot) and C.OBJET[id or ""] or nil
 	local def = type(C.LOT) == "table" and C.LOT[id or ""] or nil
-	local rid = res.rarete or (type(def) == "table" and def.rarete) or (o and o.rarete) or "STANDARD"
+	local rid = res.rarete or (type(def) == "table" and def.rarete) or (o and o.rarete) or "COMMON"
 	return { lot = lot, objet = o, rarete = rid, nom = Lots.nom(id, lot and lot.t ~= "?" and lot or nil) }
 end
 
@@ -1586,7 +1586,7 @@ local function creerTextes(sc)
 	sc.sous = sous
 	sc.sousEch = Instance.new("UIScale")
 	sc.sousEch.Parent = sous
-	-- LIMITED : la marque de l'exemplaire (« CHRISTMAS 2026  #37 / 100 »)
+	-- LIMITED : la marque de l'exemplaire (« WINTER 2026  #37 / 100 »)
 	if r.id == "LIMITED" then
 		local marque = txt(textes, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.79), Size = UDim2.new(1, -40, 0, 44),
 			Text = "", TextSize = 36, TextColor3 = OR, Visible = false }, 3)
