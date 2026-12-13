@@ -7,6 +7,18 @@
 	(2026-12-12, LOBBY v2) Les TABLEAUX (top 100 qui défilent + la ligne du joueur), l'enseigne RANKED (compte à
 	rebours) et les grands ÉCRANS (Ecran_*) sont dessinés CÔTÉ CLIENT (ClientLobby/Monde.lua) : le serveur ne les dessine
 	plus. Enseignes en Fredoka One (police unique des menus, DA d'Arène).
+	(2026-12-13, LOBBY v5, agent MONDE : docs/lobby_v5/CONTRAT_MONDE.md, notes docs/lobby_v5/monde/COMPTE_RENDU.md)
+	  - le lobby v5 (ServerStorage.MapLobby_v5) passe devant la v4 (MapLobby) ; attribut ServerStorage « LobbyVersion »
+	    = 4 pour revenir à la v4 sans rien supprimer. Le modèle installé porte l'attribut « VersionLobby » (4 ou 5) que
+	    les clients lisent (lumière, ciel) ;
+	  - enseignes dans la DA « salon d'hiver » (docs/lobby_v5/DA.md) : bandeau graphite, liseré champagne fin, titre
+	    blanc chaud en police moderne, filet de lumière à la couleur du stand (attribut du marqueur « Fond » = false :
+	    pas de fond, le bandeau est déjà modélisé derrière) ;
+	  - après la fin de l'événement de Noël (C.NOEL.FIN), tout ce qui porte Secteur (ou Zone) = « Noel » est retiré
+	    (décor ET collisions), au lancement comme pendant la session ;
+	  - RETOUR AU LOBBY IMMÉDIAT (prompt §5) : un joueur du lobby qui se retrouve dehors (règle du PLAN v2 §4 : plus
+	    de 57 studs du centre à l'horizontale, sous le sol, au-dessus du dôme) est remis tout de suite sur une
+	    apparition. Jamais en match (EnArene / EntreeArene), jamais un perso du match, jamais un mort.
 	Marqueurs (dossier Marqueurs du modèle, Parts invisibles) : Marqueur_Spawn_i, Marqueur_Zone_<Zone>,
 	Portail_Jouer / Portail_Classe, Enseigne_<Zone>, Tableau_<Type>, Socle_Caisse_<id>, Deco_Caisse_i, Presentoir_Arme.
 ]]
@@ -26,6 +38,87 @@ local tableaux = {}
 -- (2026-12-12, LOBBY v2) tableaux des classements et enseigne RANKED dessinés par le client (Monde.lua)
 M.TABLEAUX_CLIENT = true
 local DESSINE_PAR_CLIENT = { Enseigne_Classe = true }
+
+-- (2026-12-13, LOBBY v5) DA « salon d'hiver » (docs/lobby_v5/DA.md) : la couleur de repère de chaque stand, en filet
+-- de lumière (jamais en grand aplat)
+local COULEURS_V5 = {
+	Jouer = Color3.fromRGB(80, 230, 120), Classe = Color3.fromRGB(160, 110, 255), Caisses = Color3.fromRGB(255, 200, 90),
+	Inventaire = Color3.fromRGB(90, 160, 255), Passe = Color3.fromRGB(60, 220, 255), Boutique = Color3.fromRGB(255, 196, 80),
+	Recompenses = Color3.fromRGB(255, 110, 120), Classements = Color3.fromRGB(205, 175, 125), Reglages = Color3.fromRGB(176, 186, 206),
+	Titre = Color3.fromRGB(205, 175, 125),
+}
+local GRAPHITE_HAUT, GRAPHITE_BAS = Color3.fromRGB(56, 61, 74), Color3.fromRGB(34, 37, 46)
+local CHAMPAGNE = Color3.fromRGB(205, 175, 125)
+local LETTRES = Color3.fromRGB(238, 214, 170) -- « lettres » de la palette (PLAN.md §7)
+local function police(famille, poids, secours)
+	local ok, f = pcall(Font.new, "rbxasset://fonts/families/" .. famille .. ".json", poids)
+	if ok and typeof(f) == "Font" then return f end
+	return Font.fromEnum(secours)
+end
+local POLICE_TITRE = police("Montserrat", Enum.FontWeight.Bold, Enum.Font.GothamBold)
+local POLICE_TEXTE = police("BuilderSans", Enum.FontWeight.SemiBold, Enum.Font.GothamMedium)
+
+-- (2026-12-13, LOBBY v5) quel lobby installer : MapLobby_v5 s'il est là (sauf ServerStorage.LobbyVersion = 4), sinon
+-- MapLobby. Version : attribut « VersionLobby » du modèle, sinon 5 pour MapLobby_v5 ou un modèle qui contient des
+-- pièces « LV5_ » (après le renommage du pilote), sinon 4.
+local function choisirSource()
+	local v5 = ServerStorage:FindFirstChild("MapLobby_v5")
+	local src = (v5 and ServerStorage:GetAttribute("LobbyVersion") ~= 4) and v5 or ServerStorage:FindFirstChild("MapLobby") or v5
+	if not src then return nil, nil end
+	local version = tonumber(src:GetAttribute("VersionLobby"))
+	if not version then
+		version = 4
+		if src == v5 then
+			version = 5
+		else
+			for _, d in ipairs(src:GetDescendants()) do
+				if string.sub(d.Name, 1, 4) == "LV5_" then
+					version = 5
+					break
+				end
+			end
+		end
+	end
+	return src, version
+end
+
+-- (2026-12-13, LOBBY v5) le décor de Noël (Secteur ou Zone = « Noel » : pièces, modèles, dossiers, collisions)
+local function noelEnCours()
+	local ok, r = pcall(C.noelActif)
+	return not ok or r == true
+end
+local function retirerNoel(racine)
+	local liste = {}
+	for _, d in ipairs(racine:GetDescendants()) do
+		if (d:IsA("BasePart") or d:IsA("Model") or d:IsA("Folder")) and (d:GetAttribute("Secteur") == "Noel" or d:GetAttribute("Zone") == "Noel") then
+			table.insert(liste, d)
+		end
+	end
+	for _, d in ipairs(liste) do
+		if d.Parent then d:Destroy() end
+	end
+	return #liste
+end
+
+-- (2026-12-13, LOBBY v5) « dehors » (docs/lobby_v5/lobby3d/PLAN.md v2 §4, fixé par LOBBY 3D) : repère Roblox
+-- relatif au centre du lobby (origine = PARC = centre du dessus du sol). L'intérieur va jusqu'à ~51 du centre (niches
+-- et couloir du portail PLAY compris : 50,5) ; les murs font 8 d'épaisseur ; le dôme ferme tout au-dessus.
+local RAYON_DEHORS = 57   -- plus loin du centre (à l'horizontale) : passé à travers ou par-dessus un mur
+local Y_SOUS = -8         -- plus bas : tombé sous le sol
+local Y_HAUT = 80         -- plus haut : au-dessus du dôme
+local versionLobby = 4    -- version du lobby installé (4 ou 5)
+local function dehors(loc)
+	return loc.X * loc.X + loc.Z * loc.Z > RAYON_DEHORS * RAYON_DEHORS or loc.Y < Y_SOUS or loc.Y > Y_HAUT
+end
+-- les persos nés AU LOBBY (EnArene faux à leur naissance : le serveur le pose avant LoadCharacter) ; un perso du
+-- match n'y est jamais (à la fin du match, l'ancien perso reste là-bas le temps que le nouveau naisse au lobby)
+local persosLobby = setmetatable({}, { __mode = "k" })
+local function suivreJoueur(joueur)
+	joueur.CharacterAdded:Connect(function(perso)
+		if joueur:GetAttribute("EnArene") ~= true then persosLobby[perso] = true end
+	end)
+	if joueur.Character and joueur:GetAttribute("EnArene") ~= true then persosLobby[joueur.Character] = true end
+end
 
 -- textes des enseignes (anglais) et couleur d'accent de chaque zone
 M.ZONES = {
@@ -64,20 +157,46 @@ local function surface(part, ppm)
 		PixelsPerStud = ppm or 40, LightInfluence = 0, Brightness = 1.6, AlwaysOnTop = false, MaxDistance = 400 }, part)
 end
 
+-- (2026-12-13, LOBBY v5) DA « salon d'hiver » (PLAN.md §6-7) : lettres champagne clair en Montserrat capitales, sans
+-- contour, filet de lumière à la couleur du stand, sous-titre discret (Builder Sans). Lobby v5 : le bandeau graphite et
+-- son cadre champagne sont modélisés, le code n'écrit que les lettres ; lobby v4 : le code dessine aussi la plaque
+-- graphite et le liseré. Attribut du marqueur « Fond » (true / false) : force l'un ou l'autre.
 local function enseigne(part, def)
-	local g = surface(part, 32)
-	local fond = nouveau("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(18, 22, 34), BackgroundTransparency = 0.05, BorderSizePixel = 0 }, g)
-	nouveau("UICorner", { CornerRadius = UDim.new(0.08, 0) }, fond)
-	nouveau("UIStroke", { Thickness = 10, Color = def.couleur, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, fond)
-	local hautTitre = def.sous and 0.66 or 0.9
-	local t = nouveau("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, def.sous and 0.08 or 0.05),
-		Size = UDim2.fromScale(0.9, hautTitre), BackgroundTransparency = 1, Text = def.texte, TextScaled = true,
-		Font = Enum.Font.FredokaOne, TextColor3 = Color3.new(1, 1, 1) }, fond)
-	contour(t, 4)
+	local pps = 40
+	local g = nouveau("SurfaceGui", { Name = "Enseigne", Face = Enum.NormalId.Front, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
+		PixelsPerStud = pps, LightInfluence = 0, Brightness = 1.25, AlwaysOnTop = false, MaxDistance = 400,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, part)
+	local coul = COULEURS_V5[string.sub(part.Name, 10)] or def.couleur
+	local hPx = math.max(20, part.Size.Y * pps)
+	local plaque = part:GetAttribute("Fond")
+	if type(plaque) ~= "boolean" then plaque = versionLobby < 5 end
+	local fond = nouveau("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = plaque and 0 or 1,
+		BorderSizePixel = 0 }, g)
+	nouveau("UICorner", { CornerRadius = UDim.new(0, math.floor(hPx * 0.1)) }, fond)
+	if plaque then
+		nouveau("UIGradient", { Rotation = 90, Color = ColorSequence.new(GRAPHITE_HAUT, GRAPHITE_BAS) }, fond)
+	end
+	if plaque then
+		-- liseré champagne, un peu en retrait du bord
+		local m = math.max(3, math.floor(hPx * 0.07))
+		local cadre = nouveau("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -2 * m, 1, -2 * m),
+			BackgroundTransparency = 1 }, fond)
+		nouveau("UICorner", { CornerRadius = UDim.new(0, math.floor(hPx * 0.06)) }, cadre)
+		nouveau("UIStroke", { Thickness = math.max(1.5, hPx * 0.022), Color = CHAMPAGNE, Transparency = 0.12, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, cadre)
+	end
+	local titre = def.sous == nil
+	nouveau("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, titre and 0.16 or 0.13),
+		Size = UDim2.fromScale(0.84, titre and 0.6 or 0.47), BackgroundTransparency = 1, Text = def.texte, TextScaled = true,
+		FontFace = POLICE_TITRE, TextColor3 = LETTRES }, fond)
+	-- le filet de lumière (couleur du stand), effacé aux deux bouts
+	local filet = nouveau("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, titre and 0.83 or 0.66),
+		Size = UDim2.new(titre and 0.5 or 0.34, 0, 0, math.max(2, math.floor(hPx * 0.035))), BackgroundColor3 = coul, BorderSizePixel = 0 }, fond)
+	nouveau("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0),
+		NumberSequenceKeypoint.new(0.8, 0), NumberSequenceKeypoint.new(1, 1) }) }, filet)
 	if def.sous then
-		local s = nouveau("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.94), Size = UDim2.fromScale(0.86, 0.22),
-			BackgroundTransparency = 1, Text = string.upper(def.sous), TextScaled = true, Font = Enum.Font.FredokaOne, TextColor3 = def.couleur }, fond)
-		contour(s, 2)
+		nouveau("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.88), Size = UDim2.fromScale(0.78, 0.16),
+			BackgroundTransparency = 1, Text = string.upper(def.sous), TextScaled = true, FontFace = POLICE_TEXTE,
+			TextColor3 = coul:Lerp(Color3.new(1, 1, 1), 0.3) }, fond)
 	end
 end
 
@@ -139,14 +258,23 @@ end
 
 function M.init(contexte)
 	ctx = contexte
-	local source = ServerStorage:FindFirstChild("MapLobby")
+	-- (2026-12-13, LOBBY v5) MapLobby_v5 s'il est là (repli : MapLobby)
+	local source, version = choisirSource()
 	if not source then
 		ReplicatedStorage:SetAttribute("LobbyMonde", false)
 		return
 	end
 	modele = source:Clone()
 	modele.Name = "Lobby"
+	modele:SetAttribute("VersionLobby", version) -- lu par les clients (lumière, ciel)
+	versionLobby = version
 	modele:PivotTo(CFrame.new(ctx.CONFIG.PARC))
+	-- (2026-12-13, LOBBY v5) l'événement de Noël est fini : son décor part avant même d'arriver dans le monde
+	local noelRetire = false
+	if not noelEnCours() then
+		noelRetire = true
+		retirerNoel(modele)
+	end
 	modele.Parent = workspace
 	marqueurs = modele:FindFirstChild("Marqueurs")
 	if not marqueurs then
@@ -237,8 +365,64 @@ function M.init(contexte)
 			ReplicatedStorage:GetAttributeChangedSignal("Etat"):Connect(majBarriere)
 		end
 	end
-	-- lumière proposée par le lobby (attributs du modèle, lus par le client hors match)
-	print("[LOBBY] Lobby installé (" .. #spawns .. " apparitions).")
+	-- (2026-12-13, LOBBY v5, agent MONDE) RETOUR AU LOBBY IMMÉDIAT (prompt §5) : toutes les 0,2 s, un joueur du lobby
+	-- (pas en match, pas en train d'y entrer, perso né au lobby, vivant) qui est dehors (au-delà des murs, sous le sol,
+	-- le dôme : règle du PLAN v2) est remis sur une apparition, sans élan. La glissade et le portail restent dedans
+	-- (couloir du portail PLAY : 50,5 du centre au plus). Et la fin de l'événement de Noël pendant la session : son
+	-- décor part (vérifié toutes les 30 s).
+	-- garde-fou : le centre des apparitions doit être près de l'origine du lobby (sinon le repère n'est pas celui du PLAN :
+	-- on ne renvoie personne plutôt que de renvoyer à tort)
+	local repereOk = false
+	if M.installe then
+		local somme = Vector3.zero
+		for _, sp in ipairs(spawns) do somme += modele:GetPivot():PointToObjectSpace(sp.Position) end
+		local c = somme / #spawns
+		repereOk = math.sqrt(c.X * c.X + c.Z * c.Z) < 20 and c.Y > -6 and c.Y < 10
+		if not repereOk then
+			warn("[LOBBY] retour au lobby COUPÉ : les apparitions ne sont pas autour de l'origine du lobby (" .. tostring(c) .. ")")
+		end
+	end
+	if repereOk then
+		Players.PlayerAdded:Connect(suivreJoueur)
+		for _, j in ipairs(Players:GetPlayers()) do suivreJoueur(j) end
+		task.spawn(function()
+			local tour, prevenu = 0, false
+			while modele and modele.Parent do
+				task.wait(0.2)
+				tour += 1
+				if not noelRetire and tour % 150 == 0 and not noelEnCours() then
+					noelRetire = true
+					print("[LOBBY] fin de l'événement de Noël : " .. retirerNoel(modele) .. " pièces de Noël retirées")
+				end
+				local origine = modele:GetPivot()
+				for _, joueur in ipairs(Players:GetPlayers()) do
+					local perso = joueur.Character
+					if perso and persosLobby[perso] and joueur:GetAttribute("EnArene") ~= true and joueur:GetAttribute("EntreeArene") ~= true then
+						local ok, err = pcall(function()
+							local hrp = perso:FindFirstChild("HumanoidRootPart")
+							local hum = perso:FindFirstChildOfClass("Humanoid")
+							if not (hrp and hum and hum.Health > 0 and not hrp.Anchored) then return end
+							if not dehors(origine:PointToObjectSpace(hrp.Position)) then return end
+							local cf = M.apparition()
+							if cf and not dehors(origine:PointToObjectSpace(cf.Position)) then
+								perso:PivotTo(cf)
+								hrp.AssemblyLinearVelocity = Vector3.zero
+								hrp.AssemblyAngularVelocity = Vector3.zero
+							elseif not prevenu then
+								prevenu = true
+								warn("[LOBBY] retour au lobby : apparition hors de l'intérieur (marqueurs Marqueur_Spawn_* ?)")
+							end
+						end)
+						if not ok and not prevenu then
+							prevenu = true
+							warn("[LOBBY] retour au lobby : " .. tostring(err))
+						end
+					end
+				end
+			end
+		end)
+	end
+	print("[LOBBY] Lobby v" .. tostring(version) .. " installé (" .. #spawns .. " apparitions).")
 end
 
 return M

@@ -123,8 +123,22 @@ local function surIndice(boite)
 	end
 end
 
+-- (2026-12-13, LOBBY v5, agent ADMIN) attribut « SansTraduction » = true sur un objet ou sur un de ses ancêtres (ex.
+-- le ScreenGui du panneau admin, en français pour tous les admins) : ce script ne le traduit ni ne le suit jamais.
+-- Complète surNouvelleInterface (plus bas) qui ne gère que l'attribut posé APRÈS coup sur des textes déjà suivis :
+-- ici, l'attribut posé AVANT l'arrivée dans PlayerGui et les textes créés plus tard (le panneau se construit à la 1re
+-- ouverture). Testé une fois par objet, à son arrivée.
+local function sansTraduction(obj)
+	local p = obj
+	while p and p ~= game do
+		if p:GetAttribute("SansTraduction") == true then return true end
+		p = p.Parent
+	end
+	return false
+end
+
 local function suivre(obj)
-	if suivis[obj] then return end
+	if suivis[obj] or sansTraduction(obj) then return end
 	if obj:IsA("TextLabel") or obj:IsA("TextButton") then
 		suivis[obj] = true
 		obj.AutoLocalize = false -- (LOBBY v5) la traduction de Roblox ne se mélange jamais à la nôtre, même sans traduction ici

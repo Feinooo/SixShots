@@ -2,21 +2,35 @@
 	SIX SHOTS — PANNEAU ADMIN, côté serveur (ModuleScript ServerScriptService.AdminLobby) — 2026-12-12, mission LOBBY v3
 	Demande du user : « un panneau admin, genre give de gold, buy n'importe quelle boîte, donner n'importe quoi à
 	n'importe qui, etc. ». Le panneau (StarterPlayerScripts.ClientLobby.Admin) envoie ses demandes ICI par la
-	RemoteFunction ArenaRemotes.AdminPanneau (le nom « Admin » est déjà pris : RemoteEvent du mode invincible F2).
+	RemoteFunction ArenaRemotes.AdminPanneau (le nom « Admin » est déjà pris : RemoteEvent du mode invincible).
+
+	(2026-12-13, LOBBY v5, docs/lobby_v5/admin) demandes du user : « mets en français le panneau admin » et « je veux
+	pouvoir réinitialiser ma progression dans le jeu : tu mets cette option dans mon panneau admin ».
+	  - Toutes les réponses de ce module (ligne d'état, historique, infos) sont EN FRANÇAIS (le panneau est en français
+	    pour tous les admins). Les termes du jeu (noms des caisses, rangs) passent par le dictionnaire français du jeu
+	    (ReplicatedStorage.Traduction) ; les noms des skins et des maps restent tels quels. Les messages envoyés aux
+	    JOUEURS (« Admin gift: ... ») restent en anglais : leur jeu les traduit dans leur langue.
+	  - REMISE À ZÉRO DE LA PROGRESSION (A.resetPreparer puis A.reset avec le code reçu : deux temps, jamais par
+	    erreur) : le profil redevient celui d'un NOUVEAU joueur. Ce qui est gardé et pourquoi : voir GARDER plus bas et
+	    docs/lobby_v5/admin/COMPTE_RENDU.md. Sa propre progression partout ; celle d'un autre joueur seulement dans
+	    Studio (profils de test : en jeu publié, un clic de trop effacerait pour de vrai les achats d'un joueur).
+	  - « VOIR COMME UN JOUEUR NORMAL » (A.vueNormale) : attribut serveur VueNormale de l'admin, le temps de la session
+	    (ni MODE_TESTEUR ni ADMIN.TOUT_DEBLOQUE pour ses skins : Economie.estTesteur le lit).
+	  - Outils de test : luck (E.donnerLuck / E.retirerLuck de l'agent ÉCONOMIE), VIP de test (A.vip).
 
 	SÉCURITÉ
 	  - CHAQUE appel vérifie ctx.estAdmin(joueur) ICI (Studio, ou UserId dans CONFIG.ADMIN.IDS ; le MODE_TESTEUR ne
 	    rend PAS admin). Sinon : refus, rien n'est fait.
 	  - Types et bornes vérifiés (nombres entiers stricts, plafonds, ids qui existent dans le catalogue, joueur cible
-	    présent), anti-rafale (8 appels / s par admin), rien n'est lu dans un attribut que le client peut écrire.
-	  - Données : mêmes champs `d` et mêmes fonctions qu'Economie (E.donnerXp, E.ouvrir, E.reserverExemplaire,
-	    E.connexion, E.annoncer, E.ecrireDonnees). On ne touche jamais aux données d'un joueur dont le chargement a
-	    raté (ctx.chargeOk) : une écriture écraserait sa vraie sauvegarde.
+	    présent), anti-rafale (8 appels / s par admin), rien n'est lu dans un attribut que le client peut écrire (les
+	    attributs VueNormale / VIP lus ici sont posés par le serveur : ceux qu'un client poserait restent chez lui).
+	  - Données : mêmes champs `d` et mêmes fonctions qu'Economie (E.donnerXp, E.ouvrir, E.migrer, E.connexion,
+	    E.ecrireDonnees). On ne touche jamais aux données d'un joueur dont le chargement a raté (ctx.chargeOk) : une
+	    écriture écraserait sa vraie sauvegarde.
 	  - HOLLYQUILL : (2026-12-12, décision du user) un HOLLYQUILL donné par l'admin (ou sorti d'un OPEN FREE) NE COMPTE
 	    PAS dans les 100 : pas de numéro, rien dans le registre, pas d'annonce, le compteur ne bouge pas. Il peut donc
-	    aller à tous / à un joueur hors ligne, et être retiré ; un VRAI exemplaire numéroté, lui, ne se retire pas. WYRMFIRE
-	    (palier 50 premium seulement) : demande une confirmation (drapeau « confirme » envoyé après la question du
-	    panneau « Only from Battle Pass tier 50. Give anyway? »).
+	    aller à tous / à un joueur hors ligne, et être retiré ; un VRAI exemplaire numéroté, lui, ne se retire pas (et
+	    une remise à zéro le garde). WYRMFIRE (palier 50 premium seulement) : demande une confirmation.
 	  - Chaque action : print("[ADMIN] ...") + historique des 60 dernières (qui, quoi, à qui, quand) montré au panneau.
 
 	JOUEUR HORS LIGNE (par son UserId) : boîte aux lettres (DataStore « AdminCadeaux », « AdminCadeaux_STUDIO » dans
@@ -25,7 +39,8 @@
 
 	ctx = { E = Economie, C = LobbyCommun, CONFIG, estAdmin, donnees, chargeOk, publier, sauvegarderAsync,
 	        dossierRemotes, evt (RemoteEvent LobbyEvt, facultatif),
-	        serveur = { etat, lancerMaintenant, finirMatch, choisirCarte, pauseBots } }  (docs/lobby_v3/admin)
+	        ordonnes (OrderedDataStores des top 100, facultatif), classementsEcrits (facultatif), classe (module Classe, facultatif),
+	        serveur = { etat, lancerMaintenant, finirMatch, choisirCarte, pauseBots } }  (docs/lobby_v3/admin, docs/lobby_v5/admin)
 ]]
 
 local Players = game:GetService("Players")
@@ -51,10 +66,18 @@ local LIM = {
 	BOITE = 25,                -- cadeaux en attente pour un joueur hors ligne
 	HISTORIQUE = 60,
 	PAR_SECONDE = 8,           -- appels par seconde et par admin (le panneau en fait ~1 par clic + 1 toutes les 2 s)
-	PAUSE_TOUS = 1.5,          -- s entre deux actions « EVERYONE »
+	PAUSE_TOUS = 1.5,          -- s entre deux actions « TOUT LE MONDE »
 	PAUSE_MESSAGE = 5,         -- s entre deux messages à tout le serveur
 	RECUS = 60,                -- ids de cadeaux hors ligne gardés dans d.adminRecus
+	LUCK_DUREE_MAX = 30 * 86400, -- luck temporaire donnée par l'admin : 30 jours au plus
+	RESET_VALIDITE = 120,      -- s pendant lesquelles le code de confirmation d'une remise à zéro reste bon
+	RESET_PAUSE = 10,          -- s entre deux remises à zéro par le même admin
 }
+
+-- (2026-12-13, LOBBY v5) noms des 9 top 100 (OrderedDataStore, clé = UserId) : SECOURS si ArenaServer ne passe pas
+-- ctx.ordonnes (mêmes noms que CLASSEMENTS dans ArenaServer)
+local STORES_CLASSEMENTS = { "SS_Kills_v1", "SS_MeilleureSerie_v1", "SS_MeilleureSuite_v1", "SS_Victoires_v1", "SS_Classe_v1",
+	"SS_ClasseKills_v1", "SS_ClasseSerie_v1", "SS_ClasseVictoires_v1", "SS_ClasseSuite_v1" }
 
 local boite            -- DataStore des cadeaux hors ligne
 local reAnnonce        -- RemoteEvent ArenaRemotes.AdminAnnonce : message d'un admin à tout le serveur
@@ -62,6 +85,9 @@ local historique = {}  -- { { t, qui, quoi, cible } }, le plus récent d'abord
 local appels = {}      -- [joueur] = heures des derniers appels (anti-rafale)
 local dernierTous, dernierMessage, refusVus = {}, {}, {}
 local dernierBoite = {} -- [admin] = heure du dernier accès à la boîte aux lettres (budget DataStore)
+local resets = {}      -- [admin] = { code, cible = Player, t } : remise à zéro préparée, en attente de confirmation
+local dernierReset = {} -- [admin] = heure de sa dernière remise à zéro
+local vipTest = {}     -- [joueur] = true | false : VIP DE TEST (sans toucher au vrai game pass) ; nil = le vrai
 
 ---------------------------------------------------------------------------
 -- OUTILS
@@ -75,9 +101,63 @@ end
 local function chaine(v, max)
 	return type(v) == "string" and #v > 0 and #v <= (max or 40)
 end
--- (2026-12-12, LOBBY v4) un skin ou un LOT (« 2,500 COINS », « BOUNTY CRATE » : historique des ouvertures)
+
+-- termes du jeu en français (dictionnaire du jeu ; chargé à la 1re demande, jamais au démarrage du serveur)
+local Tr = nil
+local function fr(texte)
+	if Tr == nil then
+		local ok, mod = pcall(function() return require(ReplicatedStorage:WaitForChild("Traduction", 5)) end)
+		Tr = (ok and type(mod) == "table") and mod or false
+	end
+	if not Tr then return texte end
+	local ok, res = pcall(Tr.traduire, texte, "fr")
+	return (ok and type(res) == "string") and res or texte
+end
+-- nombre à la française : « 2 500 », « -1 000 », « 1,5 »
+local function nb(n)
+	n = tonumber(n) or 0
+	if n ~= math.floor(n) then return (string.gsub(string.format("%.2f", n), "0+$", ""):gsub("%.$", ""):gsub("%.", ",")) end
+	return (string.gsub(C.formater(n), ",", " "))
+end
+local function pluriel(n, mot)
+	return nb(n) .. " " .. mot .. ((math.abs(tonumber(n) or 0) >= 2) and "s" or "")
+end
+-- durée lisible : « 5 min », « 2 h », « 3 j 4 h », « permanente »
+local function frDuree(s)
+	if s == "perm" then return "permanente" end
+	s = math.max(0, math.floor(tonumber(s) or 0))
+	local j, h, m = s // 86400, (s % 86400) // 3600, (s % 3600) // 60
+	if j > 0 then return j .. " j" .. (h > 0 and (" " .. h .. " h") or "") end
+	if h > 0 then return h .. " h" .. (m > 0 and (" " .. string.format("%02d", m) .. " min") or "") end
+	return math.max(1, m) .. " min"
+end
+local function nomCaisse(id)
+	local c = C.CAISSE[id]
+	return c and fr(c.nom) or tostring(id)
+end
+-- texte français d'une récompense (« 2 500 pièces », « +750 XP », « 5 x CAISSE DE PRIME », « GAIA »)
+local function frRecompense(r)
+	if type(r) ~= "table" then return "?" end
+	if r.t == "pieces" then return pluriel(r.n, "pièce") end
+	if r.t == "xp" then return "+" .. nb(r.n) .. " XP" end
+	if r.t == "caisse" then return ((r.n or 1) > 1 and (nb(r.n) .. " x ") or "") .. nomCaisse(r.id) end
+	if r.t == "objet" then
+		local o = C.OBJET[r.id]
+		return o and string.upper(o.nom) or tostring(r.id)
+	end
+	if r.t == "lot" then
+		local l = {}
+		for _, x in ipairs(r.liste or {}) do table.insert(l, frRecompense(x)) end
+		return table.concat(l, " + ")
+	end
+	return "?"
+end
+-- un skin ou un LOT (« GAIA », « 2 500 pièces », « CAISSE DE PRIME ») : historique des ouvertures
 local function nomObjet(id)
-	return C.nomEntree(id)
+	local o = C.OBJET[id]
+	if o then return string.upper(o.nom) end
+	local l = C.LOT[id]
+	return l and frRecompense(l.r) or tostring(id)
 end
 -- le grand objectif du passe (WYRMFIRE) : ne s'obtient qu'au palier 50 premium
 local function passeSeulement(id)
@@ -89,14 +169,36 @@ local function chargeOk(j)
 	return ctx.chargeOk ~= nil and ctx.chargeOk[j] == true and ctx.donnees[j] ~= nil
 end
 
+-- réponses des crochets de la boucle des manches (ArenaServer, en anglais) -> français
+local MANCHE_FR = {
+	{ "^Match starts now %(no vote%)$", "Le match commence maintenant (sans vote)" },
+	{ "^Match starts now$", "Le match commence maintenant" },
+	{ "^Not enough players ready %((%d+) / (%d+)%)$", "Pas assez de joueurs prêts (%1 / %2)" },
+	{ "^A match is already running$", "Un match est déjà en cours" },
+	{ "^No match running$", "Aucun match en cours" },
+	{ "^Match ended$", "Match terminé" },
+	{ "^Next map: vote$", "Prochaine map : au vote" },
+	{ "^Unknown map$", "Map inconnue" },
+	{ "^Next match: (.+)$", "Prochain match : %1" },
+	{ "^(.+) starts now$", "%1 commence maintenant" },
+}
+local function frManche(msg)
+	msg = tostring(msg or "")
+	for _, m in ipairs(MANCHE_FR) do
+		local res, n = string.gsub(msg, m[1], m[2])
+		if n > 0 then return res end
+	end
+	return msg
+end
+
 local function noter(admin, quoi, cible)
-	local e = { t = os.time(), qui = admin and admin.Name or "mailbox", quoi = tostring(quoi), cible = tostring(cible or "") }
+	local e = { t = os.time(), qui = admin and admin.Name or "boîte aux lettres", quoi = tostring(quoi), cible = tostring(cible or "") }
 	table.insert(historique, 1, e)
 	while #historique > LIM.HISTORIQUE do table.remove(historique) end
 	print(string.format("[ADMIN] %s -> %s : %s", e.qui, e.cible, e.quoi))
 end
 
--- message rapide chez un joueur (toast du lobby, visible aussi en match)
+-- message rapide chez un joueur (toast du lobby, visible aussi en match) : EN ANGLAIS (traduit par son jeu)
 local function prevenir(j, texte)
 	local re = ctx.evt or ctx.dossierRemotes:FindFirstChild("LobbyEvt")
 	if re and j and j.Parent then re:FireClient(j, { t = "message", texte = texte }) end
@@ -122,167 +224,230 @@ local function carteValide(id)
 	return nil
 end
 
+-- LUCK (agent ÉCONOMIE, docs/lobby_v5/economie/API.md) : branchée seulement si ses fonctions existent
+local function luckBranchee() return type(E.donnerLuck) == "function" end
+local function luckMax() return (C.LUCK and tonumber(C.LUCK.MAX)) or 2 end
+-- luck active d'un joueur (le plus fort du permanent et du temporaire en cours) ; 1 = aucune
+local function luckActive(d)
+	if type(d) ~= "table" or type(d.luck) ~= "table" then return 1 end
+	if type(C.luckActive) == "function" then
+		local ok, m = pcall(C.luckActive, d.luck, os.time())
+		if ok and tonumber(m) then return tonumber(m) end
+	end
+	local l, m = d.luck, 1
+	if tonumber(l.perm) then m = math.max(m, l.perm) end
+	if tonumber(l.temp) and tonumber(l.fin) and l.fin > os.time() then m = math.max(m, l.temp) end
+	return m
+end
+
 ---------------------------------------------------------------------------
 -- CE QUE LE PANNEAU SAIT DONNER
 -- valider(a, b) -> true, a, b (normalisés) | false, message ; texte(a, b) -> description pour l'historique ;
--- appliquer(j, d, a, b) -> true, description, cadeau (texte montré au joueur ou nil) | false, message.
--- tous = permis pour EVERYONE ; horsLigne = permis pour un joueur hors ligne (boîte aux lettres).
+-- appliquer(j, d, a, b) -> true, description, cadeau (texte ANGLAIS montré au joueur, ou nil) | false, message.
+-- tous = permis pour TOUT LE MONDE ; horsLigne = permis pour un joueur hors ligne (boîte aux lettres).
 ---------------------------------------------------------------------------
 local DEF = {}
 
 DEF.pieces = { tous = true, horsLigne = true,
 	valider = function(n)
 		n = entier(n, -LIM.PIECES, LIM.PIECES)
-		if not n or n == 0 then return false, "Coins: from -1,000,000 to 1,000,000 (not 0)" end
+		if not n or n == 0 then return false, "Pièces : de -1 000 000 à 1 000 000 (pas 0)" end
 		return true, n
 	end,
-	texte = function(n) return (n > 0 and "+" or "") .. C.formater(n) .. " coins" end,
+	texte = function(n) return (n > 0 and "+" or "") .. pluriel(n, "pièce") end,
 	appliquer = function(_, d, n)
 		local avant = tonumber(d.pieces) or 0
 		d.pieces = math.clamp(avant + n, 0, LIM.SOLDE_MAX)
 		local delta = d.pieces - avant
-		if delta == 0 then return false, n < 0 and "They have 0 coins" or "Coins already at the maximum" end
-		return true, (delta > 0 and "+" or "") .. C.formater(delta) .. " coins",
+		if delta == 0 then return false, n < 0 and "Il a déjà 0 pièce" or "Pièces déjà au maximum" end
+		return true, (delta > 0 and "+" or "") .. pluriel(delta, "pièce"),
 			delta > 0 and C.texteRecompense({ t = "pieces", n = delta }) or nil
 	end }
 
 DEF.xp = { tous = true, horsLigne = true,
 	valider = function(n)
 		n = entier(n, 1, LIM.XP)
-		if not n then return false, "XP: from 1 to 100,000" end
+		if not n then return false, "XP : de 1 à 100 000" end
 		return true, n
 	end,
-	texte = function(n) return "+" .. C.formater(n) .. " XP" end,
+	texte = function(n) return "+" .. nb(n) .. " XP" end,
 	appliquer = function(j, _, n)
 		E.donnerXp(j, n) -- paliers passés, bonus du palier 50, bandeau « TIER UNLOCKED » chez lui
-		local t = "+" .. C.formater(n) .. " XP"
-		return true, t, t
+		return true, "+" .. nb(n) .. " XP", "+" .. C.formater(n) .. " XP"
 	end }
 
 DEF.palier = { tous = false, horsLigne = true,
 	valider = function(n)
 		n = entier(n, 1, C.PASSE.PALIERS_MAX)
-		if not n then return false, "Tier: from 1 to " .. C.PASSE.PALIERS_MAX end
+		if not n then return false, "Palier : de 1 à " .. C.PASSE.PALIERS_MAX end
 		return true, n
 	end,
-	texte = function(n) return "tier set to " .. n end,
+	texte = function(n) return "palier mis à " .. n end,
 	appliquer = function(_, d, n)
 		d.niveau = n
 		d.xp = 0
-		return true, "tier set to " .. n
+		return true, "palier mis à " .. n
 	end }
 
 DEF.premium = { tous = true, horsLigne = true,
 	valider = function(oui)
-		if type(oui) ~= "boolean" then return false, "?" end
+		if type(oui) ~= "boolean" then return false, "Demande invalide" end
 		return true, oui
 	end,
-	texte = function(oui) return oui and "premium pass ON" or "premium pass OFF" end,
+	texte = function(oui) return oui and "passe premium ACTIVÉ" or "passe premium RETIRÉ" end,
 	appliquer = function(_, d, oui)
 		local avant = d.passe.premium == true
-		if avant == oui then return false, oui and "Already premium" or "Not premium" end
+		if avant == oui then return false, oui and "Déjà premium" or "Pas premium" end
 		d.passe.premium = oui
-		return true, oui and "premium pass ON" or "premium pass OFF", oui and "PREMIUM PASS" or nil
+		return true, oui and "passe premium ACTIVÉ" or "passe premium RETIRÉ", oui and "PREMIUM PASS" or nil
 	end }
 
 DEF.caisse = { tous = true, horsLigne = true,
 	valider = function(id, n)
-		if not (chaine(id) and C.CAISSE[id]) then return false, "Unknown crate" end
+		if not (chaine(id) and C.CAISSE[id]) then return false, "Caisse inconnue" end
 		n = entier(n, 1, LIM.CAISSES)
-		if not n then return false, "Crates: from 1 to " .. LIM.CAISSES end
+		if not n then return false, "Caisses : de 1 à " .. LIM.CAISSES end
 		return true, id, n
 	end,
-	texte = function(id, n) return "+" .. C.texteRecompense({ t = "caisse", id = id, n = n }) end,
+	texte = function(id, n) return "+" .. frRecompense({ t = "caisse", id = id, n = n }) end,
 	appliquer = function(_, d, id, n)
 		d.caisses[id] = (tonumber(d.caisses[id]) or 0) + n
-		local t = C.texteRecompense({ t = "caisse", id = id, n = n })
-		return true, "+" .. t, t
+		return true, "+" .. frRecompense({ t = "caisse", id = id, n = n }), C.texteRecompense({ t = "caisse", id = id, n = n })
 	end }
 
 DEF.objet = { tous = true, horsLigne = true,
 	valider = function(id, confirme)
 		local o = chaine(id) and C.OBJET[id]
-		if not o then return false, "Unknown item" end
-		if not E.installe(id) then return false, nomObjet(id) .. " is not installed in this game" end
+		if not o then return false, "Objet inconnu" end
+		if not E.installe(id) then return false, nomObjet(id) .. " n'est pas installé dans ce jeu" end
 		-- objet numéroté ou réservé au palier 50 premium : seulement après la question du panneau
-		if (o.limite or passeSeulement(id)) and confirme ~= true then return false, "Confirm first" end
+		if (o.limite or passeSeulement(id)) and confirme ~= true then return false, "Confirme d'abord" end
 		return true, id, confirme == true
 	end,
-	texte = function(id) return "gave " .. nomObjet(id) end,
+	texte = function(id) return "donné : " .. nomObjet(id) end,
 	appliquer = function(j, d, id)
-		if E.possede(d, id) then return false, "Already owned" end
+		if E.possede(d, id) then return false, "Déjà possédé" end
 		local o = C.OBJET[id]
 		d.skins[id] = true
 		if o.limite then
 			-- (2026-12-12, décision du user) cadeau de l'admin = hors des 100 : pas de numéro, pas de registre, pas d'annonce
-			return true, "gave " .. nomObjet(id) .. " (admin copy, not one of the " .. C.NOEL.LIMITE .. ")", nomObjet(id)
+			return true, "donné : " .. nomObjet(id) .. " (copie admin, hors des " .. C.NOEL.LIMITE .. ")", string.upper(o.nom)
 		end
-		return true, "gave " .. nomObjet(id), nomObjet(id)
+		return true, "donné : " .. nomObjet(id), string.upper(o.nom)
 	end }
 
 DEF.retirer = { tous = false, horsLigne = false,
 	valider = function(id)
 		local o = chaine(id) and C.OBJET[id]
-		if not o then return false, "Unknown item" end
-		if id == ctx.CONFIG.SKIN_DEPART or id == C.COUTEAU_CLASSIC then return false, "Everyone has this one" end
+		if not o then return false, "Objet inconnu" end
+		if id == ctx.CONFIG.SKIN_DEPART or id == C.COUTEAU_CLASSIC then return false, "Tout le monde a celui-là" end
 		return true, id
 	end,
-	texte = function(id) return "removed " .. nomObjet(id) end,
+	texte = function(id) return "retiré : " .. nomObjet(id) end,
 	appliquer = function(j, d, id)
-		if d.skins[id] ~= true then return false, "Not owned" end
+		if d.skins[id] ~= true then return false, "Pas possédé" end
 		-- un VRAI exemplaire numéroté (registre des 100) ne se retire pas : le registre le lui rendrait
-		if C.OBJET[id].limite and d.exemplaires[id] then return false, "Real numbered copy #" .. tostring(d.exemplaires[id]) .. ": it can't be removed" end
+		if C.OBJET[id].limite and d.exemplaires[id] then
+			return false, "Vrai exemplaire numéroté #" .. tostring(d.exemplaires[id]) .. " : impossible de le retirer"
+		end
 		d.skins[id] = nil
 		d.exemplaires[id] = nil
 		-- s'il l'avait en main : retour au skin de départ / au couteau Classic (sauf mode testeur)
 		if d.skin == id and not E.peutEquiperSheriff(j, d, id) then d.skin = ctx.CONFIG.SKIN_DEPART end
 		if d.couteau == id and not E.estTesteur(j) then d.couteau = C.COUTEAU_CLASSIC end
-		return true, "removed " .. nomObjet(id)
+		-- (2026-12-13, LOBBY v5) retirer la BASE d'un skin peut rendre une de ses couleurs équipée inéquipable (ÉCONOMIE)
+		if type(E.verifierEquipement) == "function" then pcall(E.verifierEquipement, j, d) end
+		return true, "retiré : " .. nomObjet(id)
 	end }
 
 DEF.resetPasse = { tous = false, horsLigne = false,
 	valider = function() return true end,
-	texte = function() return "battle pass claims reset" end,
+	texte = function() return "récompenses du passe à réclamer de nouveau" end,
 	appliquer = function(_, d)
 		d.passe.rf, d.passe.rp = {}, {}
-		return true, "battle pass claims reset"
+		return true, "récompenses du passe à réclamer de nouveau"
 	end }
 
 DEF.jourSuivant = { tous = false, horsLigne = false,
 	valider = function() return true end,
-	texte = function() return "daily reward: next day" end,
+	texte = function() return "cadeau du jour : jour suivant" end,
 	appliquer = function(j, d)
 		d.connexion.date = "" -- comme si on était le lendemain : la récompense suivante tombe tout de suite
 		E.connexion(j, d)
-		return true, "daily reward: day " .. tostring(d.connexion.jour) .. " given"
+		return true, "cadeau du jour : jour " .. tostring(d.connexion.jour) .. " donné"
 	end }
 
 DEF.jour = { tous = false, horsLigne = false,
 	valider = function(n)
 		n = entier(n, 1, #C.CONNEXION)
-		if not n then return false, "Day: from 1 to " .. #C.CONNEXION end
+		if not n then return false, "Jour : de 1 à " .. #C.CONNEXION end
 		return true, n
 	end,
-	texte = function(n) return "daily reward: day " .. n end,
+	texte = function(n) return "cadeau du jour : jour " .. n end,
 	appliquer = function(j, d, n)
 		d.connexion.jour = n - 1
 		d.connexion.date = ""
 		E.connexion(j, d)
-		return true, "daily reward: day " .. tostring(d.connexion.jour) .. " given"
+		return true, "cadeau du jour : jour " .. tostring(d.connexion.jour) .. " donné"
 	end }
 
 DEF.rp = { tous = false, horsLigne = true,
 	valider = function(n)
 		n = entier(n, 0, LIM.RP)
-		if not n then return false, "RP: from 0 to " .. C.formater(LIM.RP) end
+		if not n then return false, "RP : de 0 à " .. nb(LIM.RP) end
 		return true, n
 	end,
-	texte = function(n) return "ranked RP set to " .. C.formater(n) end,
+	texte = function(n) return "RP du classé mis à " .. nb(n) end,
 	appliquer = function(_, d, n)
 		d.classe.rp = n
 		d.classe.best = math.max(tonumber(d.classe.best) or 0, n)
 		d.rpClasse = n -- valeur du classement RANKED (comme Classe.finDuel)
-		return true, "ranked RP set to " .. C.formater(n)
+		return true, "RP du classé mis à " .. nb(n)
+	end }
+
+-- (2026-12-13, LOBBY v5) LUCK de test : mult (plus que x1, au plus C.LUCK.MAX), duree en secondes (30 s à 30 jours ;
+-- une temporaire donnée ici REMPLACE la temporaire en cours et commence maintenant) ou "perm" (remplace la
+-- permanente). E.donnerLuck (agent ÉCONOMIE, docs/lobby_v5/economie/API.md) : publie, sauvegarde, prévient le joueur.
+DEF.luck = { tous = true, horsLigne = true,
+	valider = function(mult, duree)
+		if not luckBranchee() then return false, "La luck n'est pas encore branchée (E.donnerLuck manque dans Economie)" end
+		if type(mult) ~= "number" or mult ~= mult or math.abs(mult) == math.huge then return false, "Multiplicateur invalide" end
+		mult = math.floor(mult * 100 + 0.5) / 100
+		if mult <= 1 or mult > luckMax() then return false, "Multiplicateur : plus que x1 et au plus x" .. nb(luckMax()) end
+		if duree ~= "perm" then
+			duree = entier(duree, 30, LIM.LUCK_DUREE_MAX)
+			if not duree then return false, "Durée : de 30 secondes à 30 jours, ou permanente" end
+		end
+		return true, mult, duree
+	end,
+	texte = function(mult, duree) return "luck x" .. nb(mult) .. " (" .. frDuree(duree) .. ")" end,
+	appliquer = function(j, d, mult, duree)
+		local ok, r, msg = pcall(E.donnerLuck, j, d, mult, duree)
+		if not ok then
+			warn("[ADMIN] E.donnerLuck : " .. tostring(r))
+			return false, "Erreur de la luck (voir la sortie du serveur)"
+		end
+		if r == false then return false, "Luck refusée par l'économie (" .. tostring(msg or "?") .. ")" end
+		-- pas de message « Admin gift » : E.donnerLuck prévient déjà le joueur (événement « luck », raison « admin »)
+		return true, "luck x" .. nb(mult) .. " (" .. frDuree(duree) .. ")"
+	end }
+
+DEF.retirerLuck = { tous = true, horsLigne = false,
+	valider = function()
+		if type(E.retirerLuck) ~= "function" then return false, "Retirer la luck n'est pas encore branché (E.retirerLuck manque)" end
+		return true
+	end,
+	texte = function() return "luck retirée" end,
+	appliquer = function(j, d)
+		local l = type(d.luck) == "table" and d.luck or {}
+		if luckActive(d) <= 1 and not tonumber(l.perm) and not tonumber(l.temp) then return false, "Aucune luck à retirer" end
+		local ok, r, msg = pcall(E.retirerLuck, j, d) -- quoi = nil : la permanente ET la temporaire
+		if not ok then
+			warn("[ADMIN] E.retirerLuck : " .. tostring(r))
+			return false, "Erreur de la luck (voir la sortie du serveur)"
+		end
+		if r == false then return false, "Luck : rien n'a été retiré (" .. tostring(msg or "?") .. ")" end
+		return true, "luck retirée (permanente et temporaire)"
 	end }
 
 ---------------------------------------------------------------------------
@@ -309,10 +474,10 @@ local function boiteLire(uid)
 end
 
 local function boiteAjouter(admin, uid, quoi, a, b)
-	if not boite then return false, "Offline gifts are not available (DataStore)" end
-	if boiteTropVite(admin) then return false, "Wait a second" end
+	if not boite then return false, "Les cadeaux hors ligne ne marchent pas ici (DataStore indisponible)" end
+	if boiteTropVite(admin) then return false, "Attends une seconde" end
 	local nom = nomDe(uid)
-	if not nom then return false, "No Roblox account with this ID" end
+	if not nom then return false, "Aucun compte Roblox avec cet ID" end
 	local cadeau = { id = HttpService:GenerateGUID(false), q = quoi, a = a, b = b, par = admin.Name, t = os.time() }
 	local plein = false
 	local ok, err = pcall(function()
@@ -331,21 +496,28 @@ local function boiteAjouter(admin, uid, quoi, a, b)
 	end)
 	if not ok then
 		warn("[ADMIN] boîte " .. uid .. " : " .. tostring(err))
-		return false, "Save problem, try again"
+		return false, "Problème de sauvegarde, réessaie"
 	end
-	if plein then return false, nom .. " already has " .. LIM.BOITE .. " gifts waiting" end
+	if plein then return false, nom .. " a déjà " .. LIM.BOITE .. " cadeaux en attente" end
 	local desc = DEF[quoi].texte(a, b)
-	noter(admin, desc .. " (offline, given at next join)", nom .. " #" .. uid)
-	return true, desc .. "  ->  " .. nom .. " (offline: given at their next join)"
+	noter(admin, desc .. " (hors ligne, donné à sa prochaine connexion)", nom .. " #" .. uid)
+	return true, desc .. "  ->  " .. nom .. " (hors ligne : donné à sa prochaine connexion)"
 end
 
 ---------------------------------------------------------------------------
--- DONNER (un joueur, EVERYONE, ou hors ligne)
+-- DONNER (un joueur, TOUT LE MONDE, ou hors ligne)
 -- cible = "moi" | "tous" | UserId d'un joueur de ce serveur (nombre) | "hl<UserId>" (joueur hors ligne)
 ---------------------------------------------------------------------------
+-- joueur de ce serveur désigné par la cible ("moi" ou son UserId) ; nil sinon
+local function joueurCible(admin, cible)
+	if cible == "moi" then return admin end
+	local uid = entier(cible, -9e15, 9e15)
+	return uid and uid ~= 0 and Players:GetPlayerByUserId(uid) or nil
+end
+
 local function donner(admin, quoi, cible, a, b)
 	local def = type(quoi) == "string" and DEF[quoi]
-	if not def then return false, "?" end
+	if not def then return false, "Demande inconnue" end
 	local okV, va, vb = def.valider(a, b)
 	if not okV then return false, va end
 
@@ -353,8 +525,8 @@ local function donner(admin, quoi, cible, a, b)
 	local hl = chaine(cible, 24) and string.match(cible, "^hl(%d+)$")
 	if hl then
 		local uid = entier(tonumber(hl), 1, 9e15)
-		if not uid then return false, "Bad User ID" end
-		if not def.horsLigne then return false, "Not for offline players: they must be on this server" end
+		if not uid then return false, "ID Roblox invalide" end
+		if not def.horsLigne then return false, "Pas pour un joueur hors ligne : il doit être sur ce serveur" end
 		-- il est sur ce serveur : donné tout de suite (dans Studio on passe quand même par la boîte, pour la tester)
 		if Players:GetPlayerByUserId(uid) and not STUDIO then
 			cible = uid
@@ -364,17 +536,14 @@ local function donner(admin, quoi, cible, a, b)
 	end
 
 	local liste, mode
-	if cible == "moi" then
-		liste, mode = { admin }, "un"
-	elseif cible == "tous" then
-		if not def.tous then return false, "Not for EVERYONE: pick one player" end
-		if os.clock() - (dernierTous[admin] or -99) < LIM.PAUSE_TOUS then return false, "Wait a second" end
+	if cible == "tous" then
+		if not def.tous then return false, "Pas pour TOUT LE MONDE : choisis un joueur" end
+		if os.clock() - (dernierTous[admin] or -99) < LIM.PAUSE_TOUS then return false, "Attends une seconde" end
 		dernierTous[admin] = os.clock()
 		liste, mode = Players:GetPlayers(), "tous"
 	else
-		local uid = entier(cible, -9e15, 9e15)
-		local j = uid and uid ~= 0 and Players:GetPlayerByUserId(uid)
-		if not j then return false, "This player is not on the server any more" end
+		local j = joueurCible(admin, cible)
+		if not j then return false, "Ce joueur n'est plus sur le serveur" end
 		liste, mode = { j }, "un"
 	end
 
@@ -392,21 +561,178 @@ local function donner(admin, quoi, cible, a, b)
 				if mode == "un" then noter(admin, r2, j.Name) end
 			else
 				nSaute += 1
-				erreur = ok and r2 or "Error"
+				erreur = ok and r2 or "Erreur (voir la sortie du serveur)"
 				if not ok then warn("[ADMIN] " .. quoi .. " : " .. tostring(r1)) end
 			end
 		else
 			nSaute += 1
-			erreur = "Their data did not load: nothing can be saved for them"
+			erreur = "Ses données n'ont pas chargé : rien ne peut être sauvegardé pour lui"
 		end
 	end
 	if mode == "un" then
-		if nOk == 0 then return false, tostring(erreur or "?") end
+		if nOk == 0 then return false, tostring(erreur or "Rien n'a été fait") end
 		return true, desc .. "  ->  " .. liste[1].Name
 	end
-	if nOk == 0 then return false, tostring(erreur or "Nobody") end
-	noter(admin, desc .. " (" .. nOk .. " players" .. (nSaute > 0 and (", " .. nSaute .. " skipped") or "") .. ")", "EVERYONE")
-	return true, desc .. "  ->  " .. nOk .. " players" .. (nSaute > 0 and ("  (" .. nSaute .. " skipped)") or "")
+	if nOk == 0 then return false, tostring(erreur or "Personne") end
+	local suite = nSaute > 0 and (", " .. nSaute .. " sauté" .. (nSaute > 1 and "s" or "")) or ""
+	noter(admin, desc .. " (" .. pluriel(nOk, "joueur") .. suite .. ")", "TOUT LE MONDE")
+	return true, desc .. "  ->  " .. pluriel(nOk, "joueur") .. (nSaute > 0 and ("  (" .. nSaute .. " sauté" .. (nSaute > 1 and "s" or "") .. ")") or "")
+end
+
+---------------------------------------------------------------------------
+-- VIP DE TEST (sans toucher au vrai game pass) et VUE « JOUEUR NORMAL »
+---------------------------------------------------------------------------
+-- VIP de test (agent ÉCONOMIE : E.basculerVIPTest(joueur, true | false | nil) garde d'accord l'attribut VIP, lu par
+-- tous les clients, et « vip » de l'attribut Lobby ; le vrai game pass n'est jamais touché) ; false si pas branché
+local function vipBranche() return type(E.basculerVIPTest) == "function" end
+local function estVip(j)
+	if type(E.estVIP) == "function" then
+		local ok, v = pcall(E.estVIP, j)
+		if ok then return v == true end
+	end
+	return j:GetAttribute("VIP") == true
+end
+
+---------------------------------------------------------------------------
+-- REMISE À ZÉRO DE LA PROGRESSION (2026-12-13, LOBBY v5)
+-- Le profil redevient celui d'un NOUVEAU joueur. GARDÉ (et pourquoi) :
+--   recus, adminRecus : reçus des achats Robux / des cadeaux hors ligne déjà livrés (sinon un reçu rejoué livrerait
+--                       une 2e fois) ;
+--   reglages          : ses réglages (langue, sensibilité, volume...) ;
+--   version*          : drapeaux de migration (sinon les migrations se rejouent sur un profil neuf) ;
+--   verrou            : la session de ce serveur (réécrite à chaque sauvegarde) ;
+--   un VRAI exemplaire numéroté (HOLLYQUILL #n) : il est au registre des 100 (tous serveurs) à son UserId ; la
+--                       migration le lui rendrait de toute façon, et le rendre au stock changerait le compteur global
+--                       de tous les serveurs -> il le garde, l'exemplaire ne revient pas dans le stock ;
+--   les game pass (2X COINS, VIP) : achats Roblox liés au compte, pas dans la sauvegarde (le créateur du jeu les
+--                       possède d'office).
+-- Tout le reste repart à zéro (champ inconnu compris : un nouveau joueur ne l'a pas). Un champ ajouté plus tard qui
+-- doit survivre à une remise à zéro : l'ajouter à GARDER.
+---------------------------------------------------------------------------
+local GARDER = { recus = true, adminRecus = true, reglages = true, verrou = true }
+local function garde(cle)
+	return GARDER[cle] == true or (type(cle) == "string" and string.sub(cle, 1, 7) == "version")
+end
+-- statistiques remises à 0 (mêmes champs que le chargement d'ArenaServer)
+local STATS = { "pieces", "xp", "kills", "morts", "victoires", "meilleureSerie", "suiteVictoires", "meilleureSuite", "seriePersistante" }
+
+-- vrais exemplaires numérotés : { [id] = numéro }
+local function numerotes(d)
+	local l = {}
+	for id, num in pairs(type(d.exemplaires) == "table" and d.exemplaires or {}) do
+		local o = C.OBJET[id]
+		if o and o.limite and tonumber(num) then l[id] = tonumber(num) end
+	end
+	return l
+end
+
+-- peut-on remettre ce joueur à zéro maintenant ? -> true | false, raison
+local function resetPermis(admin, j)
+	if not j or not j.Parent then return false, "Ce joueur n'est plus sur le serveur" end
+	if j ~= admin and not STUDIO then
+		return false, "Seulement TA progression (celle d'un autre joueur : seulement dans Studio, profils de test)"
+	end
+	if not chargeOk(j) then return false, "Ses données n'ont pas chargé : rien ne peut être sauvegardé" end
+	if ReplicatedStorage:GetAttribute("ServeurClasse") == true then return false, "Pas sur un serveur de duel classé" end
+	if j:GetAttribute("EnArene") == true then return false, "Reviens d'abord au lobby (pas pendant un match)" end
+	if ctx.classe and type(ctx.classe.enFile) == "function" and ctx.classe.enFile(j) then
+		return false, "Quitte d'abord la file du classé"
+	end
+	return true
+end
+
+-- ce qui sera perdu / gardé, avec SES chiffres (montré dans la fenêtre de confirmation)
+local function resumeReset(j, d)
+	local perdu, gardeL = {}, {}
+	local function p(t) table.insert(perdu, t) end
+	local function g(t) table.insert(gardeL, t) end
+	local num = numerotes(d)
+	local skins, nSkins = {}, 0
+	for _, o in ipairs(C.OBJETS) do
+		if d.skins[o.id] == true and o.id ~= ctx.CONFIG.SKIN_DEPART and not num[o.id] then
+			nSkins += 1
+			if #skins < 8 then table.insert(skins, string.upper(o.nom)) end
+		end
+	end
+	local nCaisses = 0
+	for _, n in pairs(d.caisses or {}) do nCaisses += math.max(0, tonumber(n) or 0) end
+	local nRecl = 0
+	for _, piste in ipairs({ d.passe.rf or {}, d.passe.rp or {} }) do
+		for _, v in pairs(piste) do if v then nRecl += 1 end end
+	end
+	p(pluriel(d.pieces or 0, "pièce") .. " -> 0")
+	p("Passe : palier " .. tostring(d.niveau) .. " (" .. nb(d.xp or 0) .. " XP) -> palier 1 ; "
+		.. pluriel(nRecl, "récompense") .. " réclamée" .. (nRecl >= 2 and "s" or "") .. " -> 0")
+	p("Passe premium : " .. (d.passe.premium and "OUI -> non (remets-le avec ACTIVER LE PREMIUM si besoin)" or "non"))
+	p("Skins : " .. (nSkins == 0 and "aucun en plus de Service" or (nSkins .. " (" .. table.concat(skins, ", ") .. (nSkins > #skins and ", ..." or "") .. ")"))
+		.. " -> Service seulement ; couteau -> Classic")
+	p("Caisses en attente : " .. nCaisses .. " -> 0")
+	local m = luckActive(d)
+	if m > 1 then p("Luck : x" .. nb(m) .. " active (achetée ou donnée) -> aucune") end
+	p("Stats : " .. pluriel(d.kills or 0, "kill") .. ", " .. pluriel(d.victoires or 0, "victoire") .. ", meilleure série " .. nb(d.meilleureSerie or 0)
+		.. ", kills à vie par arme -> 0")
+	local cl = d.classe or {}
+	p("Classé : " .. nb(cl.rp or 0) .. " RP, " .. pluriel(cl.n or 0, "duel") .. " -> " .. nb(C.CLASSE.RP_DEPART) .. " RP, 0 duel")
+	p("Cadeaux du jour : jour " .. tostring(d.connexion and d.connexion.jour or 0) .. " -> le jour 1 est donné tout de suite")
+	local offres = {}
+	for k, v in pairs(d.offres or {}) do if v then table.insert(offres, tostring(k)) end end
+	if #offres > 0 then p("Offres uniques déjà prises (" .. table.concat(offres, ", ") .. ") -> de nouveau proposées") end
+	p(STUDIO and "Top 100 : rien à retirer (Studio n'y écrit jamais)" or "Top 100 : tes lignes sont retirées (mise à jour en 2 min au plus)")
+	for id, n in pairs(num) do
+		g(string.upper(C.OBJET[id].nom) .. " #" .. n .. " / " .. C.NOEL.LIMITE .. " (vrai exemplaire numéroté : il reste à toi, il ne revient pas dans le stock)")
+	end
+	g("Tes réglages (langue, sensibilité, son...)")
+	g("Les reçus de tes achats Robux (un achat n'est jamais livré deux fois)")
+	g("Les game pass (2X COINS, VIP) : ils sont liés au compte Roblox, pas à la sauvegarde (le créateur du jeu a d'office les siens)")
+	if STUDIO then g("STUDIO : seul ton profil de test change ; ta vraie sauvegarde n'est pas touchée") end
+	return perdu, gardeL
+end
+
+-- retire ses lignes des 9 top 100 (jamais depuis Studio : ils montrent son VRAI profil)
+local function retirerClassements(j)
+	if STUDIO then return end
+	local uid = tostring(j.UserId)
+	local liste = {}
+	if type(ctx.ordonnes) == "table" then
+		for _, s in pairs(ctx.ordonnes) do table.insert(liste, s) end
+	else
+		for _, nom in ipairs(STORES_CLASSEMENTS) do
+			local ok, s = pcall(function() return DataStoreService:GetOrderedDataStore(nom) end)
+			if ok and s then table.insert(liste, s) end
+		end
+	end
+	for _, s in ipairs(liste) do
+		local ok, err = pcall(function() s:RemoveAsync(uid) end)
+		if not ok then warn("[ADMIN] top 100 : " .. tostring(err)) end
+	end
+end
+
+-- LA remise à zéro (données en mémoire -> chemin normal : migrer, connexion, publier, écrire)
+local function remettreAZero(j, d)
+	local num = numerotes(d)
+	-- 1) tout ce qui n'est pas GARDÉ disparaît (on vide la MÊME table : tout le serveur la voit pareil)
+	for k in pairs(d) do
+		if not garde(k) then d[k] = nil end
+	end
+	-- 2) le profil d'un joueur qui arrive (comme le chargement d'ArenaServer)
+	for _, champ in ipairs(STATS) do d[champ] = 0 end
+	d.niveau = 1
+	d.skins = { [ctx.CONFIG.SKIN_DEPART] = true }
+	d.exemplaires = {}
+	for id, n in pairs(num) do
+		d.skins[id] = true
+		d.exemplaires[id] = n
+	end
+	d.skin = ctx.CONFIG.SKIN_DEPART
+	d.couteau = C.COUTEAU_CLASSIC
+	d.killsArmes = {}
+	d.luck = {} -- (agent ÉCONOMIE) aucune luck ; d.couleursAnciennes est parti avec le reste (versionCouleurs gardé)
+	if type(d.reglages) ~= "string" then d.reglages = "" end
+	-- 3) les champs du lobby par défaut (passe, caisses, connexion, classé, offres, luck...) : la même migration qu'à
+	-- l'arrivée (les drapeaux version* sont gardés : rien n'est rejoué)
+	E.migrer(j, d)
+	-- 4) comme un nouveau joueur qui arrive : le cadeau du jour 1 (écran DAILY REWARDS)
+	E.connexion(j, d)
 end
 
 ---------------------------------------------------------------------------
@@ -432,7 +758,8 @@ end
 
 local function detail(j)
 	local d = ctx.donnees[j]
-	local r = { u = j.UserId, n = j.Name, dn = j.DisplayName, ok = chargeOk(j) or nil }
+	local r = { u = j.UserId, n = j.Name, dn = j.DisplayName, ok = chargeOk(j) or nil,
+		vip = estVip(j) or nil, vipT = vipTest[j], normal = j:GetAttribute("VueNormale") == true or nil }
 	if not d then return r end
 	local inv = {}
 	for _, o in ipairs(C.OBJETS) do
@@ -453,6 +780,20 @@ local function detail(j)
 	r.cai = cai
 	r.eqS = d.skin
 	r.eqK = d.couteau
+	r.ex = numerotes(d)
+	-- luck : multiplicateur actif, permanent, temporaire et secondes restantes (le client compte à rebours)
+	local l = type(d.luck) == "table" and d.luck or nil
+	r.luck = {
+		m = luckActive(d),
+		perm = l and tonumber(l.perm) or nil,
+		temp = (l and tonumber(l.temp) and tonumber(l.fin) and l.fin > os.time()) and tonumber(l.temp) or nil,
+		reste = (l and tonumber(l.fin) and l.fin > os.time()) and (l.fin - os.time()) or nil,
+	}
+	-- pays où les objets aléatoires payants sont interdits : sa luck ne s'applique pas (E.luckDe = 1)
+	if type(E.luckDe) == "function" and r.luck.m > 1 then
+		local ok, applique = pcall(E.luckDe, j, d)
+		if ok and tonumber(applique) and applique <= 1 then r.luck.bloque = true end
+	end
 	return r
 end
 
@@ -477,14 +818,14 @@ local function infos(admin, cible)
 		infos = {
 			hl = math.max(0, limite - (tonumber(E.limite and E.limite.n) or 0)), hlMax = limite,
 			noel = C.noelActif(), finNoel = C.finNoel(), testeur = ctx.CONFIG.MODE_TESTEUR == true,
+			toutDebloque = (ctx.CONFIG.ADMIN and ctx.CONFIG.ADMIN.TOUT_DEBLOQUE == true) or nil,
 			classe = okO and ouverture or nil, studio = STUDIO, boite = boite ~= nil,
+			-- (2026-12-13, LOBBY v5) outils de test : branchés ou pas (boutons grisés sinon)
+			luck = luckBranchee() or nil, luckR = (type(E.retirerLuck) == "function") or nil, luckMax = luckMax(),
+			vip = vipBranche() or nil, normal = admin:GetAttribute("VueNormale") == true or nil,
 		},
 	}
-	local j = (cible == "moi" and admin) or nil
-	if not j then
-		local uid = entier(cible, -9e15, 9e15)
-		j = uid and uid ~= 0 and Players:GetPlayerByUserId(uid) or nil
-	end
+	local j = joueurCible(admin, cible)
 	if j then res.cible = detail(j) end
 	return true, res
 end
@@ -505,18 +846,18 @@ end
 -- boîte d'un joueur hors ligne : son nom + les cadeaux qui l'attendent
 A.boite = function(admin, uid)
 	uid = entier(uid, 1, 9e15)
-	if not uid then return false, "Type a Roblox User ID (numbers only)" end
-	if boiteTropVite(admin) then return false, "Wait a second" end
+	if not uid then return false, "Tape un User ID Roblox (des chiffres seulement)" end
+	if boiteTropVite(admin) then return false, "Attends une seconde" end
 	local nom = nomDe(uid)
-	if not nom then return false, "No Roblox account with this ID" end
+	if not nom then return false, "Aucun compte Roblox avec cet ID" end
 	local l = boiteLire(uid)
-	if not l then return false, "Offline gifts are not available (DataStore)" end
+	if not l then return false, "Les cadeaux hors ligne ne marchent pas ici (DataStore indisponible)" end
 	local textes = {}
 	for _, c in ipairs(l) do
 		local def = type(c) == "table" and DEF[c.q]
 		if def then
 			local ok, t = pcall(def.texte, c.a, c.b)
-			table.insert(textes, (ok and t or "?") .. "  (by " .. tostring(c.par) .. ")")
+			table.insert(textes, (ok and t or "?") .. "  (par " .. tostring(c.par) .. ")")
 		end
 	end
 	return true, { u = uid, nom = nom, n = #l, liste = textes, ici = (Players:GetPlayerByUserId(uid) ~= nil and not STUDIO) or nil }
@@ -525,8 +866,8 @@ end
 -- vide la boîte d'un joueur hors ligne (cadeaux annulés)
 A.boiteVider = function(admin, uid)
 	uid = entier(uid, 1, 9e15)
-	if not uid or not boite then return false, "?" end
-	if boiteTropVite(admin) then return false, "Wait a second" end
+	if not uid or not boite then return false, "Demande invalide" end
+	if boiteTropVite(admin) then return false, "Attends une seconde" end
 	local n = 0
 	local ok = pcall(function()
 		boite:UpdateAsync(tostring(uid), function(v)
@@ -534,21 +875,21 @@ A.boiteVider = function(admin, uid)
 			return { l = {} }
 		end)
 	end)
-	if not ok then return false, "Save problem, try again" end
-	noter(admin, "cancelled " .. n .. " offline gift(s)", "#" .. uid)
-	return true, n .. " gift(s) cancelled"
+	if not ok then return false, "Problème de sauvegarde, réessaie" end
+	noter(admin, "annulé " .. pluriel(n, "cadeau") .. " hors ligne", "#" .. uid)
+	return true, pluriel(n, "cadeau") .. " annulé" .. (n >= 2 and "s" or "")
 end
 
--- ouvre n'importe quelle caisse GRATUITEMENT pour soi (vrai tirage, vraies chances ; un HOLLYQUILL qui sort ne compte
--- PAS dans les 100 : décision du user, 2026-12-12). Le panneau joue ensuite l'ouverture complète avec les résultats.
+-- ouvre n'importe quelle caisse GRATUITEMENT pour soi (vrai tirage, vraies chances, avec SA luck ; un HOLLYQUILL qui
+-- sort ne compte PAS dans les 100 : décision du user, 2026-12-12). Le panneau joue ensuite l'ouverture complète.
 A.ouvrir = function(admin, caisseId, n)
 	local c = chaine(caisseId) and C.CAISSE[caisseId]
-	if not c then return false, "Unknown crate" end
+	if not c then return false, "Caisse inconnue" end
 	n = entier(n, 1, LIM.OUVRIR)
-	if not n then return false, "1 to " .. LIM.OUVRIR .. " crates" end
-	if admin:GetAttribute("EnArene") then return false, "Go back to the lobby to open crates" end
+	if not n then return false, "De 1 à " .. LIM.OUVRIR .. " caisses" end
+	if admin:GetAttribute("EnArene") then return false, "Reviens au lobby pour ouvrir des caisses" end
 	local d = ctx.donnees[admin]
-	if not d or not chargeOk(admin) then return false, "Your data did not load" end
+	if not d or not chargeOk(admin) then return false, "Tes données n'ont pas chargé" end
 	local liste, noms = {}, {}
 	for _ = 1, n do
 		d.caisses[caisseId] = (tonumber(d.caisses[caisseId]) or 0) + 1
@@ -559,66 +900,167 @@ A.ouvrir = function(admin, caisseId, n)
 			break
 		end
 		table.insert(liste, res)
-		table.insert(noms, nomObjet(res.id) .. (res.numero and (" #" .. res.numero) or "") .. (res.doublon and " (duplicate)" or ""))
+		table.insert(noms, nomObjet(res.id) .. (res.numero and (" #" .. res.numero) or "") .. (res.doublon and " (doublon)" or ""))
 	end
-	if #liste == 0 then return false, "Nothing can drop from this crate right now" end
+	if #liste == 0 then return false, "Rien ne peut sortir de cette caisse pour l'instant" end
 	ctx.publier(admin)
-	noter(admin, "opened " .. #liste .. "x " .. c.nom .. " for free: " .. table.concat(noms, ", "), admin.Name)
+	noter(admin, "ouvert gratuitement " .. #liste .. " x " .. fr(c.nom) .. " : " .. table.concat(noms, ", "), admin.Name)
 	return true, liste
 end
 
--- outils de manche (crochets écrits par le pilote dans ArenaServer : ctx.serveur)
+-- outils de manche (crochets écrits par le pilote dans ArenaServer : ctx.serveur ; leurs réponses anglaises sont
+-- traduites ici)
 A.manche = function(admin, quoi, val)
 	local s = ctx.serveur or {}
 	if quoi == "pause" then
-		if type(val) ~= "boolean" then return false, "?" end
-		if val and ReplicatedStorage:GetAttribute("Etat") ~= "Match" then return false, "Bots can only be paused during a match" end
+		if type(val) ~= "boolean" then return false, "Demande invalide" end
+		if val and ReplicatedStorage:GetAttribute("Etat") ~= "Match" then return false, "Les bots ne se mettent en pause que pendant un match" end
 		if s.pauseBots then
 			s.pauseBots(val)
 		else
 			ReplicatedStorage:SetAttribute("BotsEnPause", val) -- secours si le crochet n'est pas encore écrit
 		end
-		noter(admin, val and "bots PAUSED (this match only)" or "bots ACTIVE", "SERVER")
-		return true, val and "Bots paused (this match only)" or "Bots active again"
+		noter(admin, val and "bots EN PAUSE (ce match seulement)" or "bots ACTIFS", "SERVEUR")
+		return true, val and "Bots en pause (ce match seulement)" or "Bots de nouveau actifs"
 	elseif quoi == "lancer" then
-		if not s.lancerMaintenant then return false, "Not connected yet (serveur.lancerMaintenant)" end
+		if not s.lancerMaintenant then return false, "Pas encore branché (serveur.lancerMaintenant)" end
 		local ok, msg = s.lancerMaintenant(admin)
-		if ok then noter(admin, "start the match now", "SERVER") end
-		return ok == true, tostring(msg or (ok and "Starting" or "?"))
+		if ok then noter(admin, "lancer le match maintenant", "SERVEUR") end
+		return ok == true, frManche(msg or (ok and "Match starts now" or "?"))
 	elseif quoi == "finir" then
-		if not s.finirMatch then return false, "Not connected yet (serveur.finirMatch)" end
+		if not s.finirMatch then return false, "Pas encore branché (serveur.finirMatch)" end
 		local ok, msg = s.finirMatch()
-		if ok then noter(admin, "ended the match", "SERVER") end
-		return ok == true, tostring(msg or (ok and "Match ended" or "?"))
+		if ok then noter(admin, "match terminé", "SERVEUR") end
+		return ok == true, frManche(msg or (ok and "Match ended" or "?"))
 	elseif quoi == "carte" then
-		if not s.choisirCarte then return false, "Not connected yet (serveur.choisirCarte)" end
-		if val ~= "" and not (chaine(val) and carteValide(val)) then return false, "Unknown map" end
+		if not s.choisirCarte then return false, "Pas encore branché (serveur.choisirCarte)" end
+		if val ~= "" and not (chaine(val) and carteValide(val)) then return false, "Map inconnue" end
 		local ok, msg = s.choisirCarte(val ~= "" and val or nil)
-		if ok then noter(admin, val ~= "" and ("next map: " .. carteValide(val).nom) or "next map: vote", "SERVER") end
-		return ok == true, tostring(msg or "?")
+		if ok then noter(admin, val ~= "" and ("map suivante : " .. tostring(carteValide(val).nom)) or "map suivante : au vote", "SERVEUR") end
+		return ok == true, frManche(msg or "?")
 	end
-	return false, "?"
+	return false, "Demande inconnue"
 end
 
 -- message à tout le serveur (filtré par Roblox : c'est un texte écrit par quelqu'un et lu par les autres)
 A.message = function(admin, texte)
-	if type(texte) ~= "string" or #texte > 800 then return false, "?" end
+	if type(texte) ~= "string" or #texte > 800 then return false, "Demande invalide" end
 	texte = string.gsub(texte, "%c", " ")
 	texte = string.gsub(texte, "^%s+", "")
 	texte = string.gsub(texte, "%s+$", "")
 	local n = utf8.len(texte)
-	if not n or n == 0 then return false, "Write a message first" end
-	if n > LIM.MESSAGE then return false, "Too long (" .. LIM.MESSAGE .. " letters max)" end
-	if os.clock() - (dernierMessage[admin] or -99) < LIM.PAUSE_MESSAGE then return false, "Wait a few seconds" end
+	if not n or n == 0 then return false, "Écris d'abord un message" end
+	if n > LIM.MESSAGE then return false, "Trop long (" .. LIM.MESSAGE .. " lettres au plus)" end
+	if os.clock() - (dernierMessage[admin] or -99) < LIM.PAUSE_MESSAGE then return false, "Attends quelques secondes" end
 	local okF, filtre = pcall(function()
 		local r = TextService:FilterStringAsync(texte, admin.UserId, Enum.TextFilterContext.PublicChat)
 		return r:GetNonChatStringForBroadcastAsync()
 	end)
-	if not okF or type(filtre) ~= "string" or filtre == "" then return false, "The message could not be checked, try again" end
+	if not okF or type(filtre) ~= "string" or filtre == "" then return false, "Le message n'a pas pu être vérifié, réessaie" end
 	dernierMessage[admin] = os.clock()
 	reAnnonce:FireAllClients({ texte = filtre })
-	noter(admin, "message: " .. filtre, "EVERYONE")
-	return true, "Message sent to everyone"
+	noter(admin, "message : " .. filtre, "TOUT LE MONDE")
+	return true, "Message envoyé à tout le monde"
+end
+
+-- (2026-12-13, LOBBY v5) VIP DE TEST d'un joueur de ce serveur : valeur = true (VIP), false (pas VIP, même avec le
+-- vrai game pass), nil = retour au vrai. Rien n'est sauvegardé ; le vrai game pass n'est jamais touché.
+A.vip = function(admin, cible, valeur)
+	if valeur ~= nil and type(valeur) ~= "boolean" then return false, "Demande invalide" end
+	if not vipBranche() then return false, "Le VIP n'est pas encore branché (E.basculerVIPTest manque dans Economie)" end
+	local j = joueurCible(admin, cible)
+	if not j then return false, "Choisis un joueur de ce serveur" end
+	local ok, err = pcall(E.basculerVIPTest, j, valeur)
+	if not ok then
+		warn("[ADMIN] E.basculerVIPTest : " .. tostring(err))
+		return false, "Erreur du VIP (voir la sortie du serveur)"
+	end
+	vipTest[j] = valeur
+	local t = (valeur == true and "VIP de test ACTIVÉ") or (valeur == false and "VIP de test COUPÉ (comme sans game pass)") or "VIP : retour au vrai game pass"
+	noter(admin, t, j.Name)
+	return true, t .. "  ->  " .. j.Name .. " (rien n'est sauvegardé)"
+end
+
+-- (2026-12-13, LOBBY v5) « VOIR COMME UN JOUEUR NORMAL » : pour CET admin, le temps de la session, ni MODE_TESTEUR ni
+-- ADMIN.TOUT_DEBLOQUE pour ses skins (Economie.estTesteur lit l'attribut serveur VueNormale). Ce qu'il ne possède
+-- pas ne peut plus rester équipé : retour à Service / au Classic, comme pour un joueur normal.
+local function vueNormale(admin, oui)
+	admin:SetAttribute("VueNormale", oui or nil)
+	local d = ctx.donnees[admin]
+	if not d then return end
+	if oui and chargeOk(admin) then
+		local change = false
+		if type(E.verifierEquipement) == "function" then
+			-- (agent ÉCONOMIE) même règle que partout : couleurs sans la base comprises
+			local ok, r = pcall(E.verifierEquipement, admin, d)
+			change = ok and r == true
+		end
+		if not E.peutEquiperSheriff(admin, d, d.skin or "") then
+			d.skin = ctx.CONFIG.SKIN_DEPART
+			change = true
+		end
+		if E.couteauModele(admin, d) ~= d.couteau then
+			d.couteau = C.COUTEAU_CLASSIC
+			change = true
+		end
+		if change then ctx.sauvegarderAsync(admin) end
+	end
+	ctx.publier(admin)
+end
+A.vueNormale = function(admin, oui)
+	if type(oui) ~= "boolean" then return false, "Demande invalide" end
+	vueNormale(admin, oui)
+	noter(admin, oui and "vue « joueur normal » ACTIVÉE" or "vue « joueur normal » COUPÉE", admin.Name)
+	return true, oui and "Vue « joueur normal » activée : tu ne vois et n'équipes que ce que tu possèdes (jusqu'à ta déconnexion)"
+		or "Vue « joueur normal » coupée : retour au mode testeur / tout débloqué"
+end
+
+-- (2026-12-13, LOBBY v5) REMISE À ZÉRO, 1er temps : vérifie, prépare un code à usage unique et renvoie ce qui sera
+-- perdu / gardé (avec ses chiffres). Rien n'est encore touché.
+A.resetPreparer = function(admin, cible)
+	local j = joueurCible(admin, cible)
+	if not j then return false, "Choisis TOI (ou, dans Studio, un joueur de ce serveur)" end
+	local ok, raison = resetPermis(admin, j)
+	if not ok then return false, raison end
+	local d = ctx.donnees[j]
+	local perdu, gardeL = resumeReset(j, d)
+	local code = HttpService:GenerateGUID(false)
+	resets[admin] = { code = code, cible = j, t = os.clock() }
+	return true, { code = code, nom = j.Name, dn = j.DisplayName, moi = (j == admin) or nil, studio = STUDIO or nil,
+		perdu = perdu, garde = gardeL }
+end
+
+-- 2e temps : seulement avec le code du 1er (moins de 2 min), après le bouton maintenu du panneau
+A.reset = function(admin, code)
+	local p = resets[admin]
+	resets[admin] = nil
+	if not p or type(code) ~= "string" or code ~= p.code then return false, "Confirmation invalide : recommence" end
+	if os.clock() - p.t > LIM.RESET_VALIDITE then return false, "La confirmation a expiré : recommence" end
+	if os.clock() - (dernierReset[admin] or -999) < LIM.RESET_PAUSE then return false, "Attends quelques secondes" end
+	local j = p.cible
+	local ok, raison = resetPermis(admin, j)
+	if not ok then return false, raison end
+	dernierReset[admin] = os.clock()
+	local d = ctx.donnees[j]
+	remettreAZero(j, d)
+	-- les menus ouverts se mettent à jour (attributs Pieces, Skins, KillStreakPersistant, KillsArmes, Lobby...)
+	ctx.publier(j)
+	local ecrit = E.ecrireDonnees(j, d, false)
+	-- top 100 : ses anciennes valeurs partent ; une 2e fois un peu plus tard (une sauvegarde déjà en route aurait pu
+	-- réécrire une vieille valeur entre-temps) ; la mémoire « déjà écrit » d'ArenaServer est oubliée
+	if type(ctx.classementsEcrits) == "table" then ctx.classementsEcrits[j] = nil end
+	task.spawn(retirerClassements, j)
+	if not STUDIO then
+		task.delay(20, function()
+			if type(ctx.classementsEcrits) == "table" and j.Parent then ctx.classementsEcrits[j] = nil end
+			retirerClassements(j)
+		end)
+	end
+	-- sa propre remise à zéro : « joueur normal » activé (sinon MODE_TESTEUR / TOUT_DEBLOQUE lui montrent tout débloqué
+	-- et le test trompe)
+	if j == admin then vueNormale(admin, true) end
+	noter(admin, "PROGRESSION REMISE À ZÉRO" .. (ecrit and "" or " (sauvegarde à la prochaine écriture)"), j.Name)
+	return true, { nom = j.Name, ecrit = ecrit or nil, normal = (j == admin) or nil }
 end
 
 ---------------------------------------------------------------------------
@@ -641,7 +1083,7 @@ function M.init(contexte)
 		if not ok then warn("[ADMIN] DataStore AdminCadeaux indisponible : " .. tostring(s)) end
 	end
 
-	-- (ne PAS toucher au RemoteEvent « Admin » d'ArenaServer : touches admin du match) ; réutilisés s'ils existent déjà
+	-- (ne PAS toucher au RemoteEvent « Admin » d'ArenaServer : invincibilité) ; réutilisés s'ils existent déjà
 	local function remote(classe, nom)
 		local r = ctx.dossierRemotes:FindFirstChild(nom)
 		if r and r:IsA(classe) then return r end
@@ -659,22 +1101,23 @@ function M.init(contexte)
 				refusVus[joueur] = true
 				warn("[ADMIN] refusé : " .. joueur.Name .. " (" .. joueur.UserId .. ") n'est pas admin")
 			end
-			return false, "Not allowed"
+			return false, "Refusé : tu n'es pas admin"
 		end
 		-- 2) action connue, pas de rafale
 		local f = type(action) == "string" and A[action]
-		if not f then return false, "?" end
-		if tropVite(joueur) then return false, "Slow down" end
+		if not f then return false, "Demande inconnue" end
+		if tropVite(joueur) then return false, "Doucement : trop de clics d'un coup" end
 		local ok, r1, r2 = pcall(f, joueur, ...)
 		if not ok then
 			warn("[ADMIN] " .. action .. " : " .. tostring(r1))
-			return false, "Error"
+			return false, "Erreur (voir la sortie du serveur)"
 		end
 		return r1, r2
 	end
 
 	Players.PlayerRemoving:Connect(function(j)
 		appels[j], dernierTous[j], dernierMessage[j], refusVus[j], dernierBoite[j] = nil, nil, nil, nil, nil
+		resets[j], dernierReset[j], vipTest[j] = nil, nil, nil
 	end)
 end
 
@@ -705,11 +1148,14 @@ function M.joueurCharge(joueur)
 				d.adminRecus[cadeau.id] = os.time()
 				local def = DEF[cadeau.q]
 				local okV, va, vb = false, nil, nil
-				if def and def.horsLigne then okV, va, vb = def.valider(cadeau.a, cadeau.b) end
+				if def and def.horsLigne then
+					local okP, a, b, c = pcall(def.valider, cadeau.a, cadeau.b)
+					if okP then okV, va, vb = a, b, c end
+				end
 				if okV then
 					local ok, r1, r2, r3 = pcall(def.appliquer, joueur, d, va, vb)
 					if ok and r1 then
-						noter(nil, "(offline gift from " .. tostring(cadeau.par) .. ") " .. tostring(r2), joueur.Name)
+						noter(nil, "(cadeau hors ligne de " .. tostring(cadeau.par) .. ") " .. tostring(r2), joueur.Name)
 						if r3 then table.insert(textes, r3) end
 					else
 						warn("[ADMIN] cadeau hors ligne " .. tostring(cadeau.q) .. " pour " .. joueur.Name .. " : " .. tostring(ok and r2 or r1))

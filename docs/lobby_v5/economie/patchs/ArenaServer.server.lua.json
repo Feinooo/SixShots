@@ -1,0 +1,10 @@
+[
+ {
+  "old_string": "\nlocal function familleSkin(id)\n\tid = tostring(id or CONFIG.SKIN_DEPART)\n\treturn (string.sub(id, 1, 4) == \"RGX_\") and \"RGX\" or id\nend\n",
+  "new_string": "\n-- (2026-12-13, LOBBY v5) règle générique de LobbyCommun (familleKills) : une COULEUR de skin compte avec son skin de\n-- base, le RGX garde sa clé « RGX » ; même résultat qu'avant pour tous les skins d'aujourd'hui (plus de « RGX_ » en dur)\nlocal function familleSkin(id)\n\treturn LOBBY.C.familleKills(tostring(id or CONFIG.SKIN_DEPART))\nend\n"
+ },
+ {
+  "old_string": "\n\t\tif s.profil == \"Basique\" and not s.camo then table.insert(basiques, s.id) end\n",
+  "new_string": "\n\t\t-- (2026-12-13, LOBBY v5) ni une couleur de skin (une future couleur d'un skin de base garderait son profil « Basique »)\n\t\tif s.profil == \"Basique\" and not s.camo and not LOBBY.C.estCouleur(s.id) then table.insert(basiques, s.id) end\n"
+ }
+]

@@ -1017,6 +1017,14 @@ end
 M.formaterCompteur = formaterCompteur
 function M.familleSkin(id)
 	id = tostring(id or game:GetService("ReplicatedStorage"):GetAttribute("SkinDepart") or "Service")
+	-- (2026-12-13, LOBBY v5) même règle que le serveur : LobbyCommun.familleKills (une couleur de skin compte avec son
+	-- skin de base ; le RGX garde « RGX »). Chargé à la 1re demande (champ du module : aucune variable locale de plus).
+	if M._lobbyCommun == nil then
+		local m = game:GetService("ReplicatedStorage"):FindFirstChild("LobbyCommun")
+		local ok, C = pcall(function() return m and require(m) end)
+		M._lobbyCommun = (ok and type(C) == "table" and type(C.familleKills) == "function") and C or false
+	end
+	if M._lobbyCommun then return M._lobbyCommun.familleKills(id) end
 	return (string.sub(id, 1, 4) == "RGX_") and "RGX" or id
 end
 local cacheKillsArmes = setmetatable({}, { __mode = "k" }) -- [joueur] = { brut = JSON, t = table décodée }

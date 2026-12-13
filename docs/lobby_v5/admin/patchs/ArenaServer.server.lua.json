@@ -1,0 +1,10 @@
+[
+ {
+  "old_string": "\tif CONFIG.MODE_TESTEUR or (CONFIG.ADMIN.TOUT_DEBLOQUE and estAdmin(joueur)) then\n",
+  "new_string": "\t-- (2026-12-13, LOBBY v5) même règle qu'Economie.estTesteur (MODE_TESTEUR, ou admin TOUT_DEBLOQUE, sauf « Voir comme\n\t-- un joueur normal » du panneau admin)\n\tif LOBBY.E.estTesteur(joueur) then\n"
+ },
+ {
+  "old_string": "\t\tpublier = publier, sauvegarderAsync = sauvegarderAsync, dossierRemotes = dossierRemotes,\n\t\tserveur = {\n",
+  "new_string": "\t\tpublier = publier, sauvegarderAsync = sauvegarderAsync, dossierRemotes = dossierRemotes,\n\t\t-- (2026-12-13, LOBBY v5) remise à zéro de la progression : ses lignes des top 100 sont retirées, la mémoire\n\t\t-- « déjà écrit » oubliée ; refusée s'il est dans la file du classé\n\t\tordonnes = ordonnes, classementsEcrits = classementsEcrits, classe = LOBBY.CL,\n\t\tserveur = {\n"
+ }
+]

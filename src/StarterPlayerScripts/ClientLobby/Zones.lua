@@ -4,6 +4,13 @@
 	2026-12-12 nuit (LOBBY v4, agent MONDE) : le PORTAIL PLAY FERMÉ / OUVERT en spectacle.
 	Contrats : docs/lobby_v4/CONTRAT_MONDE_V4.md (§1, §3) ; marqueurs : docs/lobby_v4/CONTRAT_LOBBY_V4.md (§2-§3) ;
 	avant : docs/lobby_v3/CONTRAT_MONDE_V3.md. Notes : docs/lobby_v4/monde/COMPTE_RENDU.md.
+	2026-12-13 (LOBBY v5, agent MONDE, docs/lobby_v5/CONTRAT_MONDE.md) : la DA « salon d'hiver » (docs/lobby_v5/DA.md,
+	docs/lobby_v5/lobby3d/PLAN.md §6-7) dans tout ce qui est dessiné ici : couleurs des stands de la DA, police moderne
+	(Montserrat / Builder Sans), plus de contours noirs, flèches fines, écran d'état graphite. Lobby v5 (attribut
+	VersionLobby = 5 de workspace.Lobby) : l'anneau lumineux et le cœur clair des ronds sont MODÉLISÉS, le code
+	n'ajoute que la vie (onde, cœur qui s'éclaire, nom du menu, étincelles, flèche) ; lobby v4 : le rond entier est
+	dessiné comme avant (attribut « Dessin » = « complet » / « leger » du marqueur Rond_<Zone> : force l'un ou l'autre).
+	Le bloc du pilote dans flashEcran (bug du réticule) est gardé tel quel.
 
 	Plus AUCUNE invite « E » : on marche, c'est tout.
 	  - 4 RONDS AU SOL (Rond_Boutique / _Inventaire / _Passe / _Caisses ; secours : un rond de 7,5 studs posé sur
@@ -73,38 +80,50 @@ local VORTEX_CACHE_FERME = nil   -- nil = automatique (caché derrière un iris 
 
 -- les ronds : zone (marqueurs), menu (Panneaux), nom affiché, couleur (celle des enseignes de la zone ; un attribut
 -- Color3 « Couleur » posé sur le marqueur Rond_<Zone> la remplace)
+-- (v5) couleurs de repère des stands de la DA (PLAN.md §7 : en filets de lumière)
 local RONDS = {
-	{ zone = "Boutique", menu = "boutique", nom = "SHOP", couleur = Color3.fromRGB(40, 225, 105) },
-	{ zone = "Inventaire", menu = "inventaire", nom = "INVENTORY", couleur = Color3.fromRGB(56, 204, 255) },
-	{ zone = "Passe", menu = "passe", nom = "BATTLE PASS", couleur = Color3.fromRGB(255, 196, 60) },
-	{ zone = "Caisses", menu = "caisses", nom = "CRATES", couleur = Color3.fromRGB(255, 202, 24) },
+	{ zone = "Boutique", menu = "boutique", nom = "SHOP", couleur = Color3.fromRGB(255, 196, 80) },
+	{ zone = "Inventaire", menu = "inventaire", nom = "INVENTORY", couleur = Color3.fromRGB(90, 160, 255) },
+	{ zone = "Passe", menu = "passe", nom = "BATTLE PASS", couleur = Color3.fromRGB(60, 220, 255) },
+	{ zone = "Caisses", menu = "caisses", nom = "CRATES", couleur = Color3.fromRGB(255, 200, 90) },
 }
 
--- couleurs des tourbillons : { fond, principale, claire, coeur }
+-- couleurs des tourbillons : { fond, principale, claire, coeur } (v5 : vert JOUER, violet + champagne CLASSÉ, fermé
+-- graphite bleuté, attente ambre chaud)
 local PALETTES = {
-	jouer = { Color3.fromRGB(196, 62, 14), Color3.fromRGB(255, 121, 38), Color3.fromRGB(255, 206, 64), Color3.fromRGB(255, 250, 228) },
-	direct = { Color3.fromRGB(34, 128, 20), Color3.fromRGB(140, 230, 50), Color3.fromRGB(212, 255, 140), Color3.fromRGB(246, 255, 232) },
-	classe = { Color3.fromRGB(76, 32, 176), Color3.fromRGB(150, 80, 255), Color3.fromRGB(255, 206, 90), Color3.fromRGB(255, 246, 222) },
-	ferme = { Color3.fromRGB(24, 18, 40), Color3.fromRGB(64, 48, 104), Color3.fromRGB(104, 88, 136), Color3.fromRGB(140, 128, 162) },
+	jouer = { Color3.fromRGB(122, 64, 26), Color3.fromRGB(240, 150, 70), Color3.fromRGB(250, 210, 150), Color3.fromRGB(255, 247, 232) },
+	direct = { Color3.fromRGB(18, 96, 56), Color3.fromRGB(80, 230, 120), Color3.fromRGB(184, 250, 204), Color3.fromRGB(240, 255, 244) },
+	classe = { Color3.fromRGB(62, 36, 140), Color3.fromRGB(160, 110, 255), Color3.fromRGB(236, 200, 132), Color3.fromRGB(255, 246, 226) },
+	ferme = { Color3.fromRGB(26, 29, 38), Color3.fromRGB(58, 64, 82), Color3.fromRGB(96, 104, 124), Color3.fromRGB(138, 146, 164) },
 }
 
 -- le voyant d'état : rouge = fermé, orange = vote (ça va ouvrir), vert = ouvert (violet pour le RANKED ouvert)
 local VOYANT = {
-	ferme = Color3.fromRGB(255, 52, 46), vote = Color3.fromRGB(255, 150, 20), direct = Color3.fromRGB(140, 230, 50),
-	classe = Color3.fromRGB(176, 120, 255),
+	ferme = Color3.fromRGB(255, 64, 60), vote = Color3.fromRGB(255, 160, 40), direct = Color3.fromRGB(80, 230, 120),
+	classe = Color3.fromRGB(160, 110, 255),
 }
 
--- écran d'état : couleur du titre et du bord selon ce qui se passe
+-- écran d'état : couleur du titre et du filet selon ce qui se passe
 local THEMES = {
-	direct = Color3.fromRGB(140, 230, 50), vote = Color3.fromRGB(255, 202, 24), jouer = Color3.fromRGB(255, 132, 0),
-	classe = Color3.fromRGB(176, 120, 255),
+	direct = Color3.fromRGB(80, 230, 120), vote = Color3.fromRGB(255, 200, 90), jouer = Color3.fromRGB(240, 166, 92),
+	classe = Color3.fromRGB(160, 110, 255),
 }
-local ROUGE_DIRECT = Color3.fromRGB(255, 56, 72)
-local GRIS_FERME = Color3.fromRGB(78, 70, 104)
-local FOND = Color3.fromRGB(18, 22, 34)
+local ROUGE_DIRECT = Color3.fromRGB(232, 64, 76)
+local GRIS_FERME = Color3.fromRGB(70, 76, 94)
+local FOND = Color3.fromRGB(33, 36, 45)          -- graphite (bas des plaques)
+local FOND_HAUT = Color3.fromRGB(55, 60, 73)     -- graphite (haut : satiné)
+local GRAPHITE = Color3.fromRGB(40, 44, 54)      -- texte posé sur un fond clair (cœur des ronds v5)
+local CHAMPAGNE = Color3.fromRGB(205, 175, 125)
 local BLANC = Color3.new(1, 1, 1)
-local ENCRE = Color3.fromRGB(22, 24, 38)
-local POLICE = Enum.Font.FredokaOne
+local LUMIERE = Color3.fromRGB(255, 243, 226)    -- blanc chaud des textes
+local ENCRE = Color3.fromRGB(16, 18, 24)         -- ombre fine et légère (jamais un gros contour noir)
+local function police(famille, poids, secours)
+	local ok, f = pcall(Font.new, "rbxasset://fonts/families/" .. famille .. ".json", poids)
+	if ok and typeof(f) == "Font" then return f end
+	return Font.fromEnum(secours)
+end
+local POLICE = police("BuilderSans", Enum.FontWeight.Bold, Enum.Font.GothamBold)
+local POLICE_TITRE = police("Montserrat", Enum.FontWeight.Bold, Enum.Font.GothamBold)
 -- la gamme de ré majeur sur la note du son « Fente_Note » (la) : une note par lame qui se retire
 local GAMME = { 1, 1.122, 1.26, 1.335, 1.498, 1.682, 2 }
 
@@ -165,12 +184,22 @@ local function surface(part, pps, eclat)
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling, ClipsDescendants = true, Adornee = part }, part)
 end
 
+-- (v5) texte du monde : Builder Sans gras (FontFace des props pour un titre), blanc chaud ; ep > 0 = ombre fine et
+-- légère (moitié de l'épaisseur demandée, translucide : plus de gros contour noir)
 local function texte(parent, props, ep)
-	local t = nouveau("TextLabel", { BackgroundTransparency = 1, BorderSizePixel = 0, Font = POLICE, TextScaled = true, TextColor3 = BLANC, Text = "" })
+	local t = nouveau("TextLabel", { BackgroundTransparency = 1, BorderSizePixel = 0, FontFace = POLICE, TextScaled = true, TextColor3 = LUMIERE, Text = "" })
 	for k, v in pairs(props) do t[k] = v end
-	if ep and ep > 0 then nouveau("UIStroke", { Thickness = ep, Color = ENCRE, LineJoinMode = Enum.LineJoinMode.Round }, t) end
+	if ep and ep > 0 then
+		nouveau("UIStroke", { Thickness = math.max(1, ep * 0.5), Color = ENCRE, Transparency = 0.5, LineJoinMode = Enum.LineJoinMode.Round }, t)
+	end
 	t.Parent = parent
 	return t
+end
+
+-- (v5) version du lobby installé (attribut VersionLobby de workspace.Lobby, posé par LobbyMonde ; défaut 4)
+local function versionLobby()
+	local l = workspace:FindFirstChild("Lobby")
+	return (l and tonumber(l:GetAttribute("VersionLobby"))) or 4
 end
 
 -- n'écrit que si le texte (anglais) change : la traduction remplace label.Text, on ne compare donc pas à lui
@@ -316,6 +345,21 @@ local function construireRond(r)
 	local plan = plaque("Rond_" .. r.def.zone, repereSol(r.centre + Vector3.new(0, 0.06, 0), r.versStand), Vector3.new(Dc, Dc, 0.05), dossier)
 	local g = surface(plan, PPS_ROND, 1.2)
 	r.gui, r.k = g, k
+	if r.leger then
+		-- (v5) l'anneau lumineux, le cercle champagne et le cœur clair sont MODÉLISÉS : le code n'ajoute que la vie.
+		-- Le cœur s'éclaire un peu (teinte du stand) à l'approche, une onde fine part de l'anneau.
+		r.fond = disque(g, k * 0.8, coul, 0.95, 2)
+		r.vague, r.traitVague = anneau(g, k, math.max(2, px * 0.012), coul, 0.5, 3)
+		-- le nom du menu en capitales graphite sur le cœur clair, un filet de lumière dessous
+		local groupe = nouveau("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1, ZIndex = 6 }, g)
+		r.echelle = nouveau("UIScale", { Scale = 1 }, groupe)
+		texte(groupe, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.47), Size = UDim2.fromScale(k * 0.58, k * 0.11),
+			Text = r.def.nom, TextColor3 = GRAPHITE, FontFace = POLICE_TITRE, ZIndex = 7 }, 0)
+		local f = nouveau("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.56), Size = UDim2.new(k * 0.3, 0, 0, math.max(2, px * 0.012)),
+			BackgroundColor3 = coul, BorderSizePixel = 0, ZIndex = 7 }, groupe)
+		nouveau("UIGradient", { Transparency = NumberSequence.new({ NSK(0, 1), NSK(0.2, 0), NSK(0.8, 0), NSK(1, 1) }) }, f)
+	else
 	-- halo doux (3 disques très transparents)
 	r.halos = { disque(g, 1, coul, 0.94, 1), disque(g, 0.9, coul, 0.91, 1), disque(g, 0.8, coul, 0.87, 1) }
 	-- centre teinté, vague qui s'élargit, anneau principal (avec un reflet blanc qui tourne), filet blanc intérieur
@@ -344,12 +388,13 @@ local function construireRond(r)
 	r.echelle = nouveau("UIScale", { Scale = 1 }, groupe)
 	local okIcone = pcall(S.iconeMenu, groupe, r.def.menu, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4),
 		Size = UDim2.fromScale(k * 0.34, k * 0.34), ZIndex = 6 })
-	texte(groupe, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, okIcone and 0.62 or 0.5), Size = UDim2.fromScale(k * 0.74, k * 0.16),
-		Text = r.def.nom, ZIndex = 7 }, math.max(2, px * 0.012))
+	texte(groupe, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, okIcone and 0.62 or 0.5), Size = UDim2.fromScale(k * 0.74, k * 0.15),
+		Text = r.def.nom, FontFace = POLICE_TITRE, ZIndex = 7 }, math.max(2, px * 0.012))
+	end
 	-- petites étincelles qui montent du rond
 	local base = plaque("Particules_" .. r.def.zone, CFrame.new(r.centre + Vector3.new(0, 0.12, 0)), Vector3.new(D * 0.72, 0.1, D * 0.72), dossier)
 	r.emetteur = nouveau("ParticleEmitter", {
-		Texture = TEXTURE_ETINCELLE, Rate = 4, Lifetime = NumberRange.new(1.3, 2.3), Speed = NumberRange.new(1.4, 2.8),
+		Texture = TEXTURE_ETINCELLE, Rate = 3, Lifetime = NumberRange.new(1.3, 2.3), Speed = NumberRange.new(1.4, 2.8),
 		SpreadAngle = Vector2.new(6, 6), EmissionDirection = Enum.NormalId.Top, Shape = Enum.ParticleEmitterShape.Box,
 		ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
 		Size = NumberSequence.new({ NSK(0, 0.05), NSK(0.25, 0.26), NSK(1, 0) }),
@@ -357,15 +402,14 @@ local function construireRond(r)
 		Color = ColorSequence.new(coul:Lerp(BLANC, 0.35), coul), LightEmission = 1, LightInfluence = 0,
 		Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-90, 90), Drag = 0.6, ZOffset = 0.2,
 	}, base)
-	-- flèche qui flotte au-dessus (un « V » à la couleur de la zone, sans bouton)
+	-- flèche qui flotte au-dessus (v5 : un chevron fin, lumineux, à la couleur de la zone ; plus de contour noir)
 	if FLECHE_RONDS then
-		local bb = nouveau("BillboardGui", { Name = "Fleche", Size = UDim2.fromScale(1.5, 1.5), StudsOffset = Vector3.new(0, 4.4, 0), LightInfluence = 0,
-			Brightness = 1.3, MaxDistance = 140, AlwaysOnTop = false, Active = false, Adornee = base }, base)
+		local bb = nouveau("BillboardGui", { Name = "Fleche", Size = UDim2.fromScale(1.3, 1.3), StudsOffset = Vector3.new(0, 4.4, 0), LightInfluence = 0,
+			Brightness = 1.2, MaxDistance = 140, AlwaysOnTop = false, Active = false, Adornee = base }, base)
 		for _, sens in ipairs({ -1, 1 }) do
 			local barre = nouveau("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + sens * 0.16, 0.42),
-				Size = UDim2.fromScale(0.5, 0.17), Rotation = -sens * 45, BackgroundColor3 = coul, BorderSizePixel = 0 }, bb)
+				Size = UDim2.fromScale(0.48, 0.09), Rotation = -sens * 45, BackgroundColor3 = coul:Lerp(BLANC, 0.25), BorderSizePixel = 0 }, bb)
 			nouveau("UICorner", { CornerRadius = UDim.new(0.5, 0) }, barre)
-			nouveau("UIStroke", { Thickness = 2, Color = ENCRE }, barre)
 		end
 		r.fleche = bb
 	end
@@ -387,7 +431,10 @@ local function poserRond(def, marqueurs, versPlace)
 	end
 	D = math.clamp(D, 4, 12)
 	local c = m and m:GetAttribute("Couleur")
-	local r = { def = def, centre = centre, R = D / 2, couleur = typeof(c) == "Color3" and c or def.couleur,
+	-- (v5) rond modélisé (lobby v5, sur son marqueur) : dessin léger ; rond de secours ou lobby v4 : dessin complet
+	local dessin = m and m:GetAttribute("Dessin")
+	local leger = m ~= nil and (dessin == "leger" or (dessin ~= "complet" and versionLobby() >= 5))
+	local r = { def = def, centre = centre, R = D / 2, couleur = typeof(c) == "Color3" and c or def.couleur, leger = leger,
 		versStand = centre - versPlace, dedans = false, proche = false, allume = 0, salve = -10, phase = hasard:NextNumber(0, 6) }
 	construireRond(r)
 	return r
@@ -396,14 +443,19 @@ end
 local function animerRond(r, t)
 	local a = r.allume
 	local s = 0.5 + 0.5 * math.sin(t * 2.4 + r.phase)
-	r.trait.Transparency = math.max(0, (1 - a) * (0.22 - 0.2 * s))
-	r.reflet.Rotation = (t * 80 + r.phase * 57) % 360
-	r.motif.Rotation = (t * (18 + 40 * a)) % 360
-	local hT = 0.94 - 0.03 * s - 0.06 * a
-	r.halos[1].BackgroundTransparency = hT
-	r.halos[2].BackgroundTransparency = hT - 0.03
-	r.halos[3].BackgroundTransparency = hT - 0.07
-	r.fond.BackgroundTransparency = 0.82 - 0.06 * s - 0.14 * a
+	if r.leger then
+		-- (v5) seulement le cœur qui s'éclaire à l'approche (l'anneau modélisé brille tout seul)
+		r.fond.BackgroundTransparency = 0.95 - 0.03 * s - 0.2 * a
+	else
+		r.trait.Transparency = math.max(0, (1 - a) * (0.22 - 0.2 * s))
+		r.reflet.Rotation = (t * 80 + r.phase * 57) % 360
+		r.motif.Rotation = (t * (18 + 40 * a)) % 360
+		local hT = 0.94 - 0.03 * s - 0.06 * a
+		r.halos[1].BackgroundTransparency = hT
+		r.halos[2].BackgroundTransparency = hT - 0.03
+		r.halos[3].BackgroundTransparency = hT - 0.07
+		r.fond.BackgroundTransparency = 0.82 - 0.06 * s - 0.14 * a
+	end
 	local p = (t * (0.5 + 0.7 * a) + r.phase) % 1
 	local tv = r.k * (1 + 0.3 * p)
 	r.vague.Size = UDim2.fromScale(tv, tv)
@@ -411,13 +463,13 @@ local function animerRond(r, t)
 	-- l'icône et le nom sautent un peu quand on vient de marcher dessus
 	local u = (t - r.salve) / 0.4
 	r.echelle.Scale = (u >= 0 and u < 1) and (1 + 0.2 * math.sin(math.pi * u)) or 1
-	local br = 1.15 + 0.25 * s + 0.75 * a
+	local br = r.leger and (1.05 + 0.1 * s + 0.3 * a) or (1.15 + 0.25 * s + 0.75 * a)
 	if math.abs(br - r.gui.Brightness) > 0.03 then r.gui.Brightness = br end
 	if r.fleche then
 		r.fleche.StudsOffset = Vector3.new(0, 4.3 + 0.35 * math.sin(t * (3 + 2 * a) + r.phase), 0)
 		r.fleche.Enabled = a < 0.5
 	end
-	local rate = 4 + 10 * a
+	local rate = 3 + 9 * a
 	if math.abs(r.emetteur.Rate - rate) > 0.5 then r.emetteur.Rate = rate end
 end
 
@@ -897,7 +949,8 @@ local function poserVoyants(v, pieces, versPlace)
 				local d = math.clamp(math.min(w, h), 0.5, 4)
 				local plan = plaque("Voyant", repereVertical(pos + n * 0.06, n), Vector3.new(d, d, 0.05), dossier)
 				local g = surface(plan, math.clamp(160 / d, 24, 100), 1.6)
-				disque(g, 1, ENCRE, 0, 1)
+				disque(g, 1, FOND, 0, 1) -- (v5) monture graphite, liseré champagne
+				anneau(g, 0.94, math.max(1.5, d * 2), CHAMPAGNE, 0.15, 2)
 				local lampe = disque(g, 0.78, VOYANT.ferme, 0, 2)
 				local reflet = disque(g, 0.26, BLANC, 0.4, 3)
 				reflet.Position = UDim2.fromScale(0.38, 0.36)
@@ -1142,7 +1195,7 @@ local function pilule(parent, couleur, bande)
 		Position = bande and UDim2.fromScale(0.015, 0.18) or UDim2.fromScale(0.03, 0.1),
 		Size = bande and UDim2.fromScale(0.11, 0.64) or UDim2.fromScale(0.16, 0.34) }, parent)
 	nouveau("UICorner", { CornerRadius = UDim.new(0.5, 0) }, f)
-	nouveau("UIStroke", { Thickness = 2, Color = ENCRE, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f)
+	nouveau("UIStroke", { Thickness = 1.5, Color = BLANC, Transparency = 0.7, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f) -- (v5) liseré fin
 	return f
 end
 
@@ -1151,13 +1204,20 @@ local function construireEcran(cf, w, h)
 	local g = surface(plan, PPS_ECRAN, 1.5)
 	local bande = (w / h) >= 4.5
 	local hpx = h * PPS_ECRAN
-	local ep = math.max(3, hpx * 0.05)
+	local ep = math.max(2, hpx * 0.022)
 	local e = { gui = g, bande = bande, popT = -10 }
-	-- fond sombre arrondi, bordé de la couleur de l'état (le trait est à l'extérieur : le fond est rentré d'autant)
+	-- (v5) plaque graphite satinée, liseré champagne fin, et un filet de lumière de la couleur de l'état tout autour
+	-- (le trait est à l'extérieur : le fond est rentré d'autant)
 	local fond = nouveau("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -2 * ep, 1, -2 * ep),
-		BackgroundColor3 = FOND, BackgroundTransparency = 0.04, BorderSizePixel = 0 }, g)
-	nouveau("UICorner", { CornerRadius = UDim.new(bande and 0.3 or 0.14, 0) }, fond)
+		BackgroundColor3 = BLANC, BorderSizePixel = 0 }, g)
+	nouveau("UICorner", { CornerRadius = UDim.new(bande and 0.3 or 0.1, 0) }, fond)
+	nouveau("UIGradient", { Rotation = 90, Color = ColorSequence.new(FOND_HAUT, FOND) }, fond)
 	e.bord = nouveau("UIStroke", { Thickness = ep, Color = THEMES.jouer, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, fond)
+	local mc = math.max(3, hpx * 0.035)
+	local cadre = nouveau("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -2 * mc, 1, -2 * mc),
+		BackgroundTransparency = 1, ZIndex = 0 }, fond)
+	nouveau("UICorner", { CornerRadius = UDim.new(bande and 0.3 or 0.08, 0) }, cadre)
+	nouveau("UIStroke", { Thickness = math.max(1, hpx * 0.008), Color = CHAMPAGNE, Transparency = 0.25, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, cadre)
 	local epT = math.max(2, hpx * (bande and 0.04 or 0.022))
 	-- pastille rouge « LIVE » (match en cours)
 	local pil = pilule(fond, ROUGE_DIRECT, bande)
@@ -1176,14 +1236,16 @@ local function construireEcran(cf, w, h)
 	if typeof(cad) == "Instance" then nouveau("UIAspectRatioConstraint", { AspectRatio = 1 }, cad) end
 	texte(pf, { Position = UDim2.fromScale(0.3, 0.14), Size = UDim2.fromScale(0.64, 0.72), Text = "CLOSED" }, 1.5)
 	e.piluleFerme = pf
+	local _ = epT -- (v5) plus de contour sur les textes de l'écran (fond sombre)
 	if bande then
-		e.titre = texte(fond, { Position = UDim2.fromScale(0.14, 0.1), Size = UDim2.fromScale(0.32, 0.8), TextXAlignment = Enum.TextXAlignment.Left }, epT)
-		e.ligne = texte(fond, { Position = UDim2.fromScale(0.47, 0.22), Size = UDim2.fromScale(0.38, 0.56), TextXAlignment = Enum.TextXAlignment.Left }, epT * 0.8)
-		e.chrono = texte(fond, { Position = UDim2.fromScale(0.86, 0.15), Size = UDim2.fromScale(0.12, 0.7) }, epT)
+		e.titre = texte(fond, { Position = UDim2.fromScale(0.14, 0.14), Size = UDim2.fromScale(0.32, 0.72), TextXAlignment = Enum.TextXAlignment.Left,
+			FontFace = POLICE_TITRE }, 0)
+		e.ligne = texte(fond, { Position = UDim2.fromScale(0.47, 0.24), Size = UDim2.fromScale(0.38, 0.52), TextXAlignment = Enum.TextXAlignment.Left }, 0)
+		e.chrono = texte(fond, { Position = UDim2.fromScale(0.86, 0.18), Size = UDim2.fromScale(0.12, 0.64) }, 0)
 	else
-		e.titre = texte(fond, { Position = UDim2.fromScale(0.2, 0.04), Size = UDim2.fromScale(0.6, 0.5) }, epT * 1.4)
-		e.chrono = texte(fond, { Position = UDim2.fromScale(0.81, 0.1), Size = UDim2.fromScale(0.16, 0.34) }, epT)
-		e.ligne = texte(fond, { Position = UDim2.fromScale(0.04, 0.58), Size = UDim2.fromScale(0.92, 0.32) }, epT)
+		e.titre = texte(fond, { Position = UDim2.fromScale(0.2, 0.08), Size = UDim2.fromScale(0.6, 0.42), FontFace = POLICE_TITRE }, 0)
+		e.chrono = texte(fond, { Position = UDim2.fromScale(0.81, 0.12), Size = UDim2.fromScale(0.16, 0.3) }, 0)
+		e.ligne = texte(fond, { Position = UDim2.fromScale(0.06, 0.6), Size = UDim2.fromScale(0.88, 0.26), TextColor3 = Color3.fromRGB(200, 204, 214) }, 0)
 	end
 	e.echelle = nouveau("UIScale", { Scale = 1 }, e.titre)
 	return e
@@ -1499,8 +1561,7 @@ end
 function M.init(contexte)
 	ctx = contexte
 	S, P = ctx.S, ctx.P
-	POLICE = S.POLICE or POLICE
-	ENCRE = S.ENCRE or ENCRE
+	-- (v5) le monde 3D garde SA DA (Montserrat / Builder Sans) : plus la police des menus (Style.POLICE = Fredoka)
 	task.spawn(function()
 		local lobby = workspace:WaitForChild("Lobby", 60)
 		if not lobby then return end

@@ -1,27 +1,30 @@
 --[[
 	SIX SHOTS — LOBBY : BOUTIQUE (ModuleScript, enfant du LocalScript ClientLobby)
-	v2 du 2026-12-12 (mission LOBBY v2, lot UI-B) : DA d'Arène, « juste milieu ». Contrats : docs/lobby/CONTRAT_UI.md,
-	docs/lobby_v2/CONTRAT_UI_V2.md. Compte rendu : docs/lobby_v2/UI_B.md.
-	Panneau « boutique » (SHOP) : peu d'onglets, de grosses cartes, un prix, un bouton.
-	  - COINS : les 5 packs de pièces (« +10% MORE », « BEST VALUE » calculés depuis C.PRODUITS) ;
-	  - PASS : la carte PREMIUM PASS (le WYRMFIRE du palier 50 en grand + les autres skins en petit), à côté
-	    PREMIUM + 10 TIERS, +1 TIER, +10 TIERS et OPEN BATTLE PASS ;
-	  - CRATES : les caisses en Robux, prix + bouton ODDS côte à côte ; la CHRISTMAS CRATE (très rare) en premier, plus
-	    large et dorée pendant Noël (VERY RARE, HOLLYQUILL LEFT x / 100) ;
-	  - OFFERS : STARTER PACK (une seule fois) et le game pass 2X COINS ;
-	  - SKIN SHOP (seulement si Et.restreint() : pays où les objets aléatoires payants sont interdits ; il prend la place
-	    de CRATES) : achat direct en pièces des skins des caisses et de Noël (sauf le HOLLYQUILL), action AcheterDirect.
-	Prix Robux écrits « R$ 99 », tous lus dans C.PRODUITS (aucun chiffre en dur). Un produit pas Et.produitVisible est
-	caché (ou marqué OWNED s'il est déjà pris).
-	RÈGLE ROBLOX : tout produit « aleatoire » (caisses, paliers, Starter Pack...) passe par la FICHE D'ACHAT
-	(M.ficheAchat) : ce qu'on reçoit + les chances en % de chaque objet de chaque caisse (action Cotes) AVANT le bouton
-	BUY (qui reste grisé tant que les chances ne sont pas affichées).
+	v2 du 2026-12-12 (mission LOBBY v2, lot UI-B) : DA d'Arène, « juste milieu ».
+	v5 du 2026-12-13 (mission LOBBY v5, agent BOUTIQUE ; contrat docs/lobby_v5/CONTRAT_BOUTIQUE.md, compte rendu
+	docs/lobby_v5/boutique/COMPTE_RENDU.md) : le menu SHOP devient la VITRINE du jeu (demande du user : « beaucoup plus
+	attractive »), dans la même grammaire que les autres menus (Style.lua) en plus riche :
+	  - un RAIL d'onglets à gauche (icône + mot) : FEATURED (accueil), CRATES (SKIN SHOP en pays restreint), LUCK, VIP,
+	    COLORS, PASS, COINS, OFFERS ; une rubrique sans rien à vendre ne s'affiche pas (ex. LUCK en pays restreint) ;
+	  - dans l'en-tête du panneau : le solde de pièces et, s'il y en a une, la LUCK active avec son minuteur ;
+	  - des cartes de tailles différentes selon l'importance, fonds dégradés teintés, liserés, reflets qui passent,
+	    halos, étincelles, rayons, les vraies caisses et les vraies armes en 3D, apparition et survol animés
+	    (briques : module BoutiqueDeco) ;
+	  - les rubriques neuves FEATURED (bannière qui tourne entre les offres phares), LUCK (formules, minuteur, fiche
+	    DETAILS avec les chances de chaque caisse sans / avec), VIP et COLORS (couleurs de skin à 10 R$) : module
+	    BoutiquePages.
+	Pages gardées (refaites au visuel) : COINS (5 packs, « +x% MORE », « BEST VALUE » calculés), PASS (PREMIUM PASS +
+	paliers), CRATES (les caisses en Robux, prix + ODDS ; la CHRISTMAS CRATE en grand pendant Noël), OFFERS (STARTER
+	PACK, 2X COINS, VIP), SKIN SHOP (pays où les caisses payantes sont interdites : skins en pièces, AcheterDirect).
+	Prix Robux tous lus dans C.PRODUITS (aucun chiffre en dur), écrits avec l'icône Robux maison (secours « R$ 99 »).
+	Un produit pas Et.produitVisible est caché (ou marqué OWNED s'il est déjà pris).
+	RÈGLE ROBLOX : tout produit « aleatoire » (caisses, paliers, Starter Pack, LUCK...) passe par la FICHE D'ACHAT
+	(M.ficheAchat ; la LUCK : sa fiche DETAILS) : ce qu'on reçoit + les chances en % AVANT le bouton BUY.
 	Écrans partagés (utilisés aussi par le module Passe) :
 	  - M.ecranGains(titre, sousTitre, lignes) : grand écran « THANK YOU! » / récompenses (lignes du serveur) ;
 	  - M.ficheAchat(cle) : fiche d'achat d'un produit Robux.
-	Écoute Et.surEvt("achat") (écran THANK YOU, gardé pour le retour au lobby si on est en match) et la fin d'achat
-	du game pass 2X COINS. Arguments d'ouverture : ctx.ouvrir("boutique", { onglet = "pieces" | "passe" | "offres" |
-	"caisses" | "skins" }) ; les noms des onglets (« COINS », « PASS », « OFFERS », « CRATES », « SKIN SHOP ») marchent
+	Arguments d'ouverture : ctx.ouvrir("boutique", { onglet = "vedette" | "caisses" | "luck" | "vip" | "couleurs" |
+	"passe" | "pieces" | "offres" | "skins" }) ; les noms anglais (« COINS », « CRATES », « LUCK », « COLORS »...) marchent
 	aussi.
 ]]
 
@@ -32,14 +35,15 @@ local TweenService = game:GetService("TweenService")
 local M = {}
 
 local C, S, Et, P, ctx
+local D, Pg -- BoutiqueDeco, BoutiquePages
 local U = {}
 local construit = false
-local onglet = "pieces"
+local onglet = "vedette"
 local occupe = false
-local synchro = false
 local signatures = {}      -- [page] = état qui a servi à la construire (on ne la refait que s'il change)
 local cartesSkins = {}     -- [id] = carte du SKIN SHOP (créées une seule fois)
 local merciEnAttente = {}  -- achats reçus pendant un match (écran THANK YOU au retour dans le lobby)
+local vus = {}             -- rubriques neuves déjà ouvertes (la pastille « NEW » s'en va)
 local PREMIUM = { skins = {}, couteaux = 0, pieces = 0 }
 local OBJ_ID = "Wyrmfire"  -- l'objectif du passe (C.PASSE.OBJECTIF.id)
 local OBJ_PALIER = 50      -- son palier (C.PASSE.OBJECTIF.palier)
@@ -52,30 +56,31 @@ local ROUGE = Color3.fromRGB(255, 70, 80)
 local GRIS = Color3.fromRGB(170, 180, 204)
 local CARTE = Color3.fromRGB(40, 46, 66)
 local PIECE = Color3.fromRGB(255, 200, 40)
+local LARGEUR_RAIL = 184
 
--- onglets : CRATES (normal) ou SKIN SHOP (pays restreints) à la même place
-local ONGLETS_N = {
-	{ id = "pieces", texte = "COINS" },
-	{ id = "passe", texte = "PASS" },
+-- rubriques du rail (dans l'ordre) ; neuve = pastille « NEW » tant qu'on ne l'a pas ouverte
+local RUBRIQUES = {
+	{ id = "vedette", texte = "FEATURED" },
 	{ id = "caisses", texte = "CRATES" },
-	{ id = "offres", texte = "OFFERS" },
-}
-local ONGLETS_R = {
-	{ id = "pieces", texte = "COINS" },
+	{ id = "luck", texte = "LUCK", neuve = true },
+	{ id = "vip", texte = "VIP", neuve = true },
+	{ id = "couleurs", texte = "COLORS", neuve = true },
 	{ id = "passe", texte = "PASS" },
-	{ id = "skins", texte = "SKIN SHOP" },
+	{ id = "pieces", texte = "COINS" },
 	{ id = "offres", texte = "OFFERS" },
 }
-local PAGES = { "pieces", "passe", "caisses", "offres", "skins" }
+local PAGES = { "vedette", "caisses", "skins", "luck", "vip", "couleurs", "passe", "pieces", "offres" }
 local ALIAS = {
+	vedette = "vedette", featured = "vedette", home = "vedette", accueil = "vedette",
 	pieces = "pieces", coins = "pieces", passe = "passe", pass = "passe", offres = "offres", offers = "offres",
 	caisses = "caisses", crates = "caisses", skins = "skins", ["skin shop"] = "skins", skinshop = "skins",
+	luck = "luck", chance = "luck", vip = "vip", couleurs = "couleurs", couleur = "couleurs", colors = "couleurs", colours = "couleurs",
 }
 
-local changerOnglet, majPage, majSkins -- (déclarées plus bas)
+local changerOnglet, majPage, majSkins, majAnim -- (déclarées plus bas)
 
 ---------------------------------------------------------------------------
--- STYLE (Style.lua du lot UI-A : S.titre, S.panneauSombre, S.boutonVert... ; petit secours si une fonction manque)
+-- STYLE (Style.lua : S.titre, S.panneauSombre, S.boutonVert... ; petit secours si une fonction manque)
 ---------------------------------------------------------------------------
 local function encre() return S.ENCRE or Color3.fromRGB(22, 24, 38) end
 local function police() return S.POLICE or Enum.Font.FredokaOne end
@@ -140,6 +145,14 @@ local function boutonDans(sorte, parent, txt, propsSupport, taille)
 	return b, sup
 end
 
+-- bouton de prix en Robux (icône maison) dans un support ; renvoie le bouton
+local function boutonPrixDans(parent, cle, propsSupport, sorte, prefixe, taille)
+	local sup = S.cadre(parent, { BackgroundTransparency = 1 })
+	S.appliquer(sup, propsSupport)
+	local b = D.boutonPrix(sup, Et.prixRobux(cle), { Size = UDim2.fromScale(1, 1) }, sorte, prefixe, taille)
+	return b, sup
+end
+
 -- (LOBBY v4) la vitrine du module VITRINE est-elle là ? (sinon : pas de « PREVIEW », rien ne casse)
 local function vitrineDispo()
 	local V = ctx and ctx.modules and ctx.modules.Vitrine
@@ -187,58 +200,9 @@ local function etiquette(parent, txt, couleur, props)
 	return f, t
 end
 
--- cadre à bord dégradé (cartes mises en valeur) : renvoie le bord et le panneau sombre dedans
-local function carteBordee(parent, couleurs, props)
-	local bord = S.cadre(parent, { BackgroundColor3 = BLANC })
-	for k, v in pairs(props or {}) do bord[k] = v end
-	S.arrondi(bord, 18)
-	local pts = {}
-	for i, c in ipairs(couleurs) do
-		table.insert(pts, ColorSequenceKeypoint.new((i - 1) / math.max(1, #couleurs - 1), c))
-	end
-	local g = Instance.new("UIGradient")
-	g.Rotation = 90
-	g.Color = ColorSequence.new(pts)
-	g.Parent = bord
-	local dedans = panneau(bord, { Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6) })
-	dedans.BackgroundTransparency = 0
-	return bord, dedans
-end
 local DEG_OR = { Color3.fromRGB(255, 226, 110), OR, Color3.fromRGB(230, 120, 30) }
 local DEG_NOEL = { Color3.fromRGB(255, 70, 100), OR, Color3.fromRGB(46, 214, 120) }
-
--- barre d'onglets (S.onglets ; secours : pilules simples) -> { cadre, choisir(i), badge(i, texte|nil) }
-local function barreOnglets(parent, liste, surChoix, props)
-	if S.onglets then return S.onglets(parent, liste, surChoix, props) end
-	local hB = hBouton()
-	local cadre = S.cadre(parent, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, hB) })
-	for k, v in pairs(props or {}) do cadre[k] = v end
-	local l = S.liste(cadre, 8, true)
-	l.VerticalAlignment = Enum.VerticalAlignment.Center
-	local boutons = {}
-	local api = { cadre = cadre }
-	function api.choisir(i)
-		for k, b in ipairs(boutons) do
-			b.BackgroundColor3 = (k == i) and VERT or CARTE
-		end
-	end
-	function api.badge() end
-	for i, nom in ipairs(liste) do
-		local b = S.bouton(cadre, { LayoutOrder = i, Size = UDim2.fromOffset(0, hB), AutomaticSize = Enum.AutomaticSize.X, Text = nom, TextSize = 18,
-			AutoButtonColor = false, BackgroundColor3 = CARTE })
-		b.Font = police()
-		S.marge(b, 0, 20, 0, 20)
-		rond(b)
-		b.Activated:Connect(function()
-			S.son("clic")
-			api.choisir(i)
-			surChoix(i, nom)
-		end)
-		boutons[i] = b
-	end
-	api.choisir(1)
-	return api
-end
+local DEG_BLEU = { Color3.fromRGB(110, 190, 255), BLEU, Color3.fromRGB(40, 70, 200) }
 
 -- carte d'objet standard (S.carteObjet ; secours simple)
 local function carteObjet(parent, id, props)
@@ -265,7 +229,6 @@ end
 ---------------------------------------------------------------------------
 -- OUTILS
 ---------------------------------------------------------------------------
-local function robux(cle) return "R$ " .. tostring(Et.prixRobux(cle)) end
 
 local function aplatir(r, dest)
 	if type(r) ~= "table" then return end
@@ -282,6 +245,78 @@ local function anneau(parent, couleur, ep)
 	S.arrondi(a, 16)
 	S.contour(a, ep or 3, couleur, 0)
 	return a
+end
+
+-- « 2 » / « 1.5 » (multiplicateur de luck)
+local function fmtMult(m)
+	m = tonumber(m) or 1
+	if math.abs(m - math.floor(m + 0.5)) < 0.001 then return tostring(math.floor(m + 0.5)) end
+	return string.format("%.1f", m)
+end
+-- « 2X LUCK » (texte de l'agent ÉCONOMIE s'il est là)
+local function texteLuck(m)
+	if type(C.texteLuck) == "function" then
+		local ok, t = pcall(C.texteLuck, m)
+		if ok and type(t) == "string" then return t end
+	end
+	return fmtMult(m) .. "X LUCK"
+end
+-- luck active du joueur (1 = aucune), secondes restantes du temporaire, et la table publiée
+local function luckActive()
+	if type(Et.luckActive) == "function" then
+		local ok, m = pcall(Et.luckActive)
+		if ok and tonumber(m) then return tonumber(m) end
+	end
+	local l = type(Et.etat.luck) == "table" and Et.etat.luck or nil
+	if l and l.bloque then return 1 end
+	return l and tonumber(l.m) or 1
+end
+local function luckRestante()
+	if type(Et.luckRestante) == "function" then
+		local ok, s = pcall(Et.luckRestante)
+		if ok and tonumber(s) then return math.max(0, tonumber(s)) end
+	end
+	local l = type(Et.etat.luck) == "table" and Et.etat.luck or nil
+	local fin = l and tonumber(l.fin)
+	if not fin then return 0 end
+	return math.max(0, fin - workspace:GetServerTimeNow())
+end
+local function luckTable()
+	if type(Et.luck) == "function" then
+		local ok, l = pcall(Et.luck)
+		if ok and type(l) == "table" then return l end
+	end
+	return type(Et.etat.luck) == "table" and Et.etat.luck or { m = 1 }
+end
+-- « 02:59:12 » (C.formaterDuree de l'agent ÉCONOMIE, sinon le même format ici)
+local function formaterDuree(s)
+	if type(C.formaterDuree) == "function" then
+		local ok, t = pcall(C.formaterDuree, s)
+		if ok and type(t) == "string" then return t end
+	end
+	s = math.max(0, math.floor(tonumber(s) or 0))
+	return string.format("%02d:%02d:%02d", s // 3600, (s % 3600) // 60, s % 60)
+end
+-- durée d'une formule : « 3 HOURS », « 1 DAY », « 3 DAYS », « 30 MIN »
+local function texteDuree(sec)
+	sec = math.floor(tonumber(sec) or 0)
+	if sec >= 86400 and sec % 86400 == 0 then
+		local j = sec // 86400
+		return j == 1 and "1 DAY" or (j .. " DAYS")
+	end
+	if sec >= 3600 and sec % 3600 == 0 then
+		local h = sec // 3600
+		return h == 1 and "1 HOUR" or (h .. " HOURS")
+	end
+	return math.max(1, math.floor(sec / 60 + 0.5)) .. " MIN"
+end
+-- le joueur local est-il VIP ?
+local function estVIP()
+	if type(Et.vip) == "function" then
+		local ok, v = pcall(Et.vip)
+		if ok then return v == true end
+	end
+	return Et.etat.vip == true or Players.LocalPlayer:GetAttribute("VIP") == true
 end
 
 ---------------------------------------------------------------------------
@@ -419,6 +454,10 @@ local function iconeRecompense(parent, r)
 		if img then S.image(parent, { Image = img, Size = UDim2.fromScale(1, 1) }) else rondTexte(parent, "+" .. n, BLEU) end
 	elseif r.t == "x2" then
 		dessinX2(parent)
+	elseif r.t == "luck" then
+		D.trefle(carre(parent, 0.9), {})
+	elseif r.t == "vip" then
+		D.plaqueVIP(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.42) })
 	elseif r.t == "lot" then
 		local liste = {}
 		aplatir(r, liste)
@@ -475,10 +514,17 @@ local function resumer(lignes, apercu)
 					sous = (apercu and "TO TIER " or "NOW TIER ") .. tostring(tonumber(l.niv) or Et.niveau()), couleurSous = BLEU, couleur = BLEU })
 			elseif l.t == "x2" then
 				table.insert(autres, { r = l, texte = "2X COINS", sous = "FOREVER!", couleurSous = VERT, couleur = OR })
+			elseif l.t == "luck" then
+				-- (LOBBY v5) luck : { t = "luck", m, duree (s ajoutées) | perm = true }
+				local m = tonumber(l.m) or 1
+				table.insert(autres, { r = l, texte = texteLuck(m), sous = (l.perm and "FOREVER!") or (tonumber(l.duree) and texteDuree(l.duree)) or "",
+					couleurSous = D.VERT_LUCK, couleur = D.VERT_LUCK, luck = true })
+			elseif l.t == "vip" then
+				table.insert(autres, { r = l, texte = "VIP", sous = "FOREVER!", couleurSous = D.CHAMPAGNE, couleur = D.CHAMPAGNE })
 			end
 		end
 	end
-	-- ordre : premium / paliers, objets, caisses, pièces, XP
+	-- ordre : premium / paliers / luck / VIP, objets, caisses, pièces, XP
 	local res = {}
 	for _, it in ipairs(autres) do table.insert(res, it) end
 	for _, it in ipairs(items) do table.insert(res, it) end
@@ -600,14 +646,15 @@ function M.ecranGains(titreEcran, sousTitre, lignes)
 	local g = S.grille(zone, UDim2.fromOffset(156, 190), UDim2.fromOffset(12, 12))
 	g.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	for i, it in ipairs(items) do carteGain(zone, it, i, true) end
-	-- boutons : une action utile (ouvrir la caisse / voir l'arme) + AWESOME!
+	-- boutons : une action utile (ouvrir la caisse / voir l'arme / les caisses après une luck) + AWESOME!
 	local bas = S.cadre(b, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -32, 0, hB + 8), BackgroundTransparency = 1, ZIndex = 3 })
 	local l = S.liste(bas, 12, true, Enum.HorizontalAlignment.Center)
 	l.VerticalAlignment = Enum.VerticalAlignment.Center
-	local caisse, objet
+	local caisse, objet, luck
 	for _, it in ipairs(items) do
 		caisse = caisse or it.caisse
 		objet = objet or it.nouveau
+		luck = luck or it.luck
 	end
 	if caisse then
 		local b2 = boutonDans("Bleu", bas, "OPEN CRATE", { LayoutOrder = 1, Size = UDim2.fromOffset(220, hB + 8) }, 20)
@@ -620,6 +667,12 @@ function M.ecranGains(titreEcran, sousTitre, lignes)
 		b2.Activated:Connect(function()
 			fermer()
 			ctx.ouvrir("inventaire", { id = objet })
+		end)
+	elseif luck then
+		local b2 = boutonDans("Bleu", bas, "SEE CRATES", { LayoutOrder = 1, Size = UDim2.fromOffset(220, hB + 8) }, 20)
+		b2.Activated:Connect(function()
+			fermer()
+			ctx.ouvrir("caisses")
 		end)
 	end
 	local ok = boutonDans("Vert", bas, "AWESOME!", { LayoutOrder = 2, Size = UDim2.fromOffset(220, hB + 8) }, 22)
@@ -661,7 +714,7 @@ local function contenuProduit(p)
 	return lignes, sous
 end
 
--- liste compacte des chances d'une caisse (action Cotes : { { id, rarete, pct, possede }, ... })
+-- liste compacte des chances d'une caisse (action Cotes : { { id, rarete, pct, possede, base }, ... })
 local function afficherCotes(parent, liste)
 	local g = S.grille(parent, UDim2.new(1 / 3, -8, 0, 32), UDim2.fromOffset(8, 6))
 	g.SortOrder = Enum.SortOrder.LayoutOrder
@@ -693,6 +746,8 @@ end
 local function fermerFiche()
 	if U.fiche and U.fiche.Parent then U.fiche:Destroy() end
 	U.fiche = nil
+	D.oublier("fiche")
+	if majAnim then majAnim() end
 end
 
 function M.ficheAchat(cle)
@@ -700,6 +755,11 @@ function M.ficheAchat(cle)
 	if not p then return end
 	if not Et.produitVisible(cle) then
 		P.toast("Not available", false)
+		return
+	end
+	-- (LOBBY v5) la LUCK a sa propre fiche : ce qu'elle change EN CHIFFRES pour chaque caisse, avant BUY
+	if p.type == "luck" and Pg and Pg.ficheLuck then
+		Pg.ficheLuck(cle)
 		return
 	end
 	local hB = hBouton()
@@ -710,9 +770,7 @@ function M.ficheAchat(cle)
 	local t = titre(b, string.upper(p.nom), { Position = UDim2.fromOffset(20, 14), Size = UDim2.new(1, -220, 0, 38), TextScaled = true,
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 })
 	tailleMax(t, 32, 12)
-	local prix = titre(b, robux(cle), { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -20, 0, 14), Size = UDim2.fromOffset(180, 38), TextScaled = true,
-		TextColor3 = VERT, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3 })
-	tailleMax(prix, 32, 12)
+	D.prix(b, Et.prixRobux(cle), { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -22, 0, 16), ZIndex = 3 }, 28, VERT)
 	local lignes, sous = contenuProduit(p)
 	local st = texte(b, { Position = UDim2.fromOffset(20, 54), Size = UDim2.new(1, -40, 0, 22), Text = sous or "", TextScaled = true, TextColor3 = GRIS,
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 }, 1)
@@ -733,7 +791,7 @@ function M.ficheAchat(cle)
 		S.grille(gr, UDim2.fromOffset(128, 156), UDim2.fromOffset(10, 10))
 		for i, it in ipairs(items) do carteGain(gr, it, i, false) end
 	end
-	-- les chances de chaque caisse du produit
+	-- les chances de chaque caisse du produit (avec la luck du joueur : le serveur les calcule)
 	local ids = {}
 	if p.type == "caisse" then
 		ids = { p.id }
@@ -746,12 +804,19 @@ function M.ficheAchat(cle)
 	local achat
 	local function pret()
 		if achat and aCharger <= 0 and fond.Parent then
-			desactiver(achat, false, "BUY  " .. robux(cle))
+			D.etatPrix(achat, nil)
 		end
 	end
+	local m = luckActive()
 	for _, id in ipairs(ids) do
 		local cai = C.CAISSE[id]
 		titreSection(zone, (cai and cai.nom or tostring(id)) .. "  -  ODDS", suivant())
+		if m > 1 then
+			-- (LOBBY v5) la luck active est déjà comptée dans ces chances : on le dit
+			local nl = texte(zone, { LayoutOrder = suivant(), Size = UDim2.new(1, 0, 0, 20), Text = "With your " .. texteLuck(m) .. " (already counted)", TextSize = 15,
+				TextColor3 = D.VERT_LUCK, TextXAlignment = Enum.TextXAlignment.Left }, 1.2)
+			tailleMax(nl, 15, 8)
+		end
 		local gr = S.cadre(zone, { LayoutOrder = suivant(), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 })
 		local attente = texte(gr, { Size = UDim2.new(1, 0, 0, 26), Text = "Loading the odds...", TextSize = 16, TextColor3 = GRIS }, 1)
 		task.spawn(function()
@@ -777,8 +842,8 @@ function M.ficheAchat(cle)
 	local annuler = boutonDans("Gris", bas, "CANCEL", { Size = UDim2.new(0.4, -6, 1, 0) }, 20)
 	annuler:SetAttribute("SonBouton", "Retour") -- (LOBBY v3) son « retour » (SonsBoutons)
 	local sAchat
-	achat, sAchat = boutonDans("Vert", bas, "LOADING ODDS...", { Position = UDim2.new(0.4, 6, 0, 0), Size = UDim2.new(0.6, -6, 1, 0) }, 22)
-	desactiver(achat, true, "LOADING ODDS...")
+	achat, sAchat = boutonPrixDans(bas, cle, { Position = UDim2.new(0.4, 6, 0, 0), Size = UDim2.new(0.6, -6, 1, 0) }, "Vert", "BUY", 22)
+	D.etatPrix(achat, aCharger > 0 and "LOADING ODDS..." or nil)
 	pret()
 	annuler.Activated:Connect(fermerFiche)
 	achat.Activated:Connect(function()
@@ -791,6 +856,7 @@ function M.ficheAchat(cle)
 		if not ok then P.toast(tostring(msg or "Error"), false) end
 	end)
 	fond.Activated:Connect(fermerFiche)
+	if majAnim then majAnim() end
 	return sAchat
 end
 
@@ -807,19 +873,26 @@ local function acheter(cle)
 end
 
 ---------------------------------------------------------------------------
--- PAGE COINS : 5 grosses cartes (tas de pièces, montant, un prix)
+-- PAGE COINS : 5 cartes qui grandissent avec le pack (la plus grosse : BEST VALUE dorée, rayons, étincelles)
 ---------------------------------------------------------------------------
-local function cartePieces(parent, i, p, bonus, nb, meilleur)
+local POIDS_PIECES = { 0.86, 0.93, 1, 1.08, 1.2 }
+local HAUTEURS_PIECES = { 0.8, 0.85, 0.9, 0.95, 1 }
+
+local function cartePieces(page, groupe, i, p, bonus, nb, meilleur, totalPoids)
 	local hB = hBouton()
-	local f = panneau(parent, { LayoutOrder = i, Size = UDim2.new(1 / nb, -14, 1, -26) })
+	local poids = POIDS_PIECES[math.min(i, #POIDS_PIECES)]
+	local haut = HAUTEURS_PIECES[math.min(i, #HAUTEURS_PIECES)]
+	local k = D.carte(page, { Name = "Pack_" .. i, LayoutOrder = i, Size = UDim2.new(poids / totalPoids, -12 * (nb - 1) / nb, haut, -16),
+		couleur = meilleur and OR or Color3.fromRGB(255, 186, 60):Lerp(Color3.fromRGB(120, 130, 160), 0.55 - 0.1 * i),
+		degrade = meilleur and DEG_OR or nil, reflet = true, etincelles = meilleur and 4 or (i >= 4 and 2 or 0), groupe = groupe })
+	local f = k.corps
 	if meilleur then
-		anneau(f, OR, 3)
-		etiquette(f, "BEST VALUE", OR, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), ZIndex = 26 })
+		D.puce(k.cadre, "BEST VALUE", OR, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), ZIndex = 26 })
 	elseif bonus > 0 then
-		etiquette(f, "+" .. bonus .. "% MORE", VERT, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), ZIndex = 26 })
+		D.puce(k.cadre, "+" .. bonus .. "% MORE", VERT, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), ZIndex = 26 })
 	end
 	-- du bas vers le haut : le prix, « COINS », le montant ; l'image prend le reste
-	local b = boutonDans("Vert", f, robux(p.cle), { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.new(1, -20, 0, hB + 8) }, 22)
+	local b = D.boutonPrix(f, p.robux, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.new(1, -20, 0, hB + 8) }, "Vert", nil, 24)
 	b.Activated:Connect(function() acheter(p.cle) end)
 	local y = 12 + hB + 8 + 6
 	texte(f, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -y), Size = UDim2.new(1, -16, 0, 18), Text = "COINS", TextSize = 15, TextColor3 = GRIS }, 1)
@@ -829,16 +902,20 @@ local function cartePieces(parent, i, p, bonus, nb, meilleur)
 	tailleMax(montant, 40, 14)
 	y += 46
 	local zone = S.cadre(f, { Position = UDim2.fromOffset(12, 22), Size = UDim2.new(1, -24, 1, -(22 + y)), BackgroundTransparency = 1 })
+	if meilleur then D.rayons(zone, OR, { ZIndex = 1, Size = UDim2.fromScale(1.5, 1.5) }, groupe, 10, 0.45) end
+	D.halo(zone, PIECE, { Size = UDim2.fromScale(1.1, 1.1), ZIndex = 1 }, groupe, 0.4)
 	local c = carre(zone, 1)
+	c.ZIndex = 2
 	tasPieces(c, p.n, i)
+	D.apparaitre(k.cadre, 0.04 * i)
 end
 
-local function pagePieces(page)
-	local l = S.liste(page, 14, true, Enum.HorizontalAlignment.Center)
-	l.VerticalAlignment = Enum.VerticalAlignment.Center
+local function pagePieces(page, groupe)
+	local l = S.liste(page, 12, true, Enum.HorizontalAlignment.Center)
+	l.VerticalAlignment = Enum.VerticalAlignment.Bottom
 	local packs = {}
 	for _, p in ipairs(C.PRODUITS) do
-		if p.type == "pieces" then table.insert(packs, p) end
+		if p.type == "pieces" and Et.produitVisible(p.cle) then table.insert(packs, p) end
 	end
 	if #packs == 0 then return end
 	local base = packs[1].n / math.max(1, packs[1].robux)
@@ -847,10 +924,12 @@ local function pagePieces(page)
 		local r = p.n / math.max(1, p.robux)
 		if r > ratioMax then ratioMax, meilleur = r, p.cle end
 	end
+	local total = 0
+	for i = 1, #packs do total += POIDS_PIECES[math.min(i, #POIDS_PIECES)] end
 	for i, p in ipairs(packs) do
 		-- bonus par rapport au 1er pack, arrondi à 5 %
 		local bonus = math.floor(((p.n / math.max(1, p.robux)) / base - 1) * 20 + 0.5) * 5
-		cartePieces(page, i, p, bonus, #packs, p.cle == meilleur and #packs > 1)
+		cartePieces(page, groupe, i, p, bonus, #packs, p.cle == meilleur and #packs > 1, total)
 	end
 end
 
@@ -858,34 +937,34 @@ end
 -- PAGE PASS : la carte PREMIUM PASS (le WYRMFIRE en héros) + les paliers à acheter
 ---------------------------------------------------------------------------
 local INFOS_PASSE = {
-	PASS_PREMIUM_PLUS = { titre = "PREMIUM + 10 TIERS", image = { t = "premium" } },
-	PALIER_1 = { titre = "+1 TIER", image = { t = "paliers", n = 1 } },
-	PALIER_10 = { titre = "+10 TIERS", image = { t = "paliers", n = 10 } },
+	PASS_PREMIUM_PLUS = { titre = "PREMIUM + 10 TIERS", sous = "The Premium Pass and 10 tiers right away!", image = { t = "premium" } },
+	PALIER_1 = { titre = "+1 TIER", sous = "Jump to the next tier now.", image = { t = "paliers", n = 1 } },
+	PALIER_10 = { titre = "+10 TIERS", sous = "Jump 10 tiers right away!", image = { t = "paliers", n = 10 } },
 }
 
-local function cartePremium(page)
+local function cartePremium(page, groupe)
 	local hB = hBouton()
 	local prem = Et.etat.prem == true
-	local _, c = carteBordee(page, DEG_OR, { Size = UDim2.new(0.56, -8, 1, 0) })
+	local k = D.carte(page, { Name = "Premium", Size = UDim2.new(0.56, -8, 1, 0), couleur = OR, degrade = DEG_OR, reflet = 6, etincelles = 3, groupe = groupe })
+	local c = k.corps
 	local t = titre(c, "PREMIUM PASS", { Position = UDim2.fromOffset(18, 12), Size = UDim2.new(1, -36, 0, 40), TextScaled = true, TextColor3 = OR,
-		TextXAlignment = Enum.TextXAlignment.Left })
+		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 })
 	tailleMax(t, 38, 14)
 	local st = texte(c, { Position = UDim2.fromOffset(18, 52), Size = UDim2.new(1, -36, 0, 20), Text = C.PASSE.NOM .. "  -  a reward on every tier!", TextScaled = true,
-		TextXAlignment = Enum.TextXAlignment.Left }, 1.2)
+		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 }, 1.2)
 	tailleMax(st, 17, 8)
-	-- bas (du bas vers le haut) : achat, couteaux et pièces, les autres skins en petit ; le WYRMFIRE prend le reste
+	-- bas (du bas vers le haut) : achat, pièces en plus, les autres skins en petit ; le WYRMFIRE prend le reste
 	local y = 14
 	if prem then
-		local tag = boutonDans("Gris", c, "PREMIUM ACTIVE", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -y), Size = UDim2.new(1, -28, 0, hB + 8) }, 20)
+		local tag = boutonDans("Gris", c, "PREMIUM ACTIVE", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -y), Size = UDim2.new(1, -28, 0, hB + 8), ZIndex = 3 }, 20)
 		desactiver(tag, true, "PREMIUM ACTIVE")
 	elseif Et.produitVisible("PASS_PREMIUM") then
-		local b = boutonDans("Or", c, "GET PREMIUM  " .. robux("PASS_PREMIUM"), { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -y),
-			Size = UDim2.new(1, -28, 0, hB + 8) }, 22)
+		local b = boutonPrixDans(c, "PASS_PREMIUM", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -y), Size = UDim2.new(1, -28, 0, hB + 8), ZIndex = 3 },
+			"Or", "GET PREMIUM", 22)
 		b.Activated:Connect(function() acheter("PASS_PREMIUM") end)
 	end
 	y += hB + 8 + 8
-	-- (LOBBY v4) ce qu'il y a EN PLUS sur la piste premium, lu dans C.PASSE (ménage des skins : plus de couteaux
-	-- au passe -> on ne parle que des pièces ; rien si la piste n'en a pas)
+	-- (LOBBY v4) ce qu'il y a EN PLUS sur la piste premium, lu dans C.PASSE
 	local txtPlus = nil
 	if PREMIUM.couteaux > 0 then
 		txtPlus = "+ " .. PREMIUM.couteaux .. " knives and " .. C.formater(PREMIUM.pieces) .. " coins!"
@@ -894,7 +973,7 @@ local function cartePremium(page)
 	end
 	if txtPlus then
 		local plus = texte(c, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -y), Size = UDim2.new(1, -28, 0, 24),
-			Text = txtPlus, TextScaled = true, TextColor3 = Color3.fromRGB(255, 226, 120) }, 1.5)
+			Text = txtPlus, TextScaled = true, TextColor3 = Color3.fromRGB(255, 226, 120), ZIndex = 3 }, 1.5)
 		tailleMax(plus, 20, 9)
 		y += 24 + 6
 	end
@@ -904,7 +983,7 @@ local function cartePremium(page)
 		if id ~= OBJ_ID then table.insert(autres, id) end
 	end
 	if #autres > 0 then
-		local rang = S.cadre(c, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -y), Size = UDim2.new(1, -28, 0, 64), BackgroundTransparency = 1 })
+		local rang = S.cadre(c, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -y), Size = UDim2.new(1, -28, 0, 64), BackgroundTransparency = 1, ZIndex = 3 })
 		local l = S.liste(rang, 8, true, Enum.HorizontalAlignment.Center)
 		l.VerticalAlignment = Enum.VerticalAlignment.Center
 		for i, id in ipairs(autres) do
@@ -917,55 +996,62 @@ local function cartePremium(page)
 				S.peindreRarete(barre, o.rarete)
 			end
 			apercuObjet(cell, id)
-			clicVitrine(cell, id) -- (LOBBY v4) un clic : sa vitrine
+			clicVitrine(cell, id)
 		end
 		y += 64 + 8
 	end
-	-- le héros : le WYRMFIRE (palier 50 premium), avec TIER 50 et ONLY IN THE BATTLE PASS
+	-- le héros : le WYRMFIRE (palier 50 premium), en 3D qui se balance, rayons de sa rareté derrière
 	local o = C.OBJET[OBJ_ID]
-	local heros = S.cadre(c, { Position = UDim2.fromOffset(14, 78), Size = UDim2.new(1, -28, 1, -(78 + y)), BackgroundTransparency = 1 })
+	local heros = S.cadre(c, { Position = UDim2.fromOffset(14, 78), Size = UDim2.new(1, -28, 1, -(78 + y)), BackgroundTransparency = 1, ZIndex = 2 })
 	if o then
-		local halo = rond(S.cadre(heros, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.7, 0.7),
-			SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = S.couleurRarete(o.rarete), BackgroundTransparency = 0.8 }))
-		halo.ZIndex = 1
-		local vp = S.cadre(heros, { Size = UDim2.new(1, 0, 1, -28), BackgroundTransparency = 1 })
-		apercuObjet(vp, OBJ_ID)
+		local coul = S.couleurRarete(o.rarete)
+		D.rayons(heros, coul, { Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(1.3, 1.3), ZIndex = 1 }, groupe, 9, 0.4)
+		D.halo(heros, coul, { Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.95, 0.95), ZIndex = 1 }, groupe, 0.5)
+		local vp = S.cadre(heros, { Size = UDim2.new(1, 0, 1, -28), BackgroundTransparency = 1, ZIndex = 2 })
+		D.arme3D(vp, OBJ_ID, groupe, { angle = 16, amplitude = 26, recul = 1.0 })
 		-- (LOBBY v4) un clic sur le WYRMFIRE : sa vitrine (ses animations, ses sons) ; « PREVIEW » le dit
 		if clicVitrine(vp, OBJ_ID) then
 			etiquette(heros, "PREVIEW", BLEU, { Position = UDim2.fromOffset(0, 0), ZIndex = 6 })
 		end
-		local ligne = S.cadre(heros, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(1, 0, 0, 26), BackgroundTransparency = 1 })
+		local ligne = S.cadre(heros, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(1, 0, 0, 26), BackgroundTransparency = 1, ZIndex = 3 })
 		local l = S.liste(ligne, 8, true, Enum.HorizontalAlignment.Center)
 		l.VerticalAlignment = Enum.VerticalAlignment.Center
 		etiquette(ligne, "TIER " .. tostring(OBJ_PALIER), OR, { LayoutOrder = 1, ZIndex = 3 })
-		texte(ligne, { LayoutOrder = 2, Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, Text = string.upper(o.nom), TextSize = 22 }, 2)
+		texte(ligne, { LayoutOrder = 2, Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, Text = string.upper(o.nom), TextSize = 22, ZIndex = 3 }, 2)
 		texte(ligne, { LayoutOrder = 3, Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, Text = "ONLY IN THE BATTLE PASS", TextSize = 14,
-			TextColor3 = Color3.fromRGB(255, 226, 120) }, 1.2)
+			TextColor3 = Color3.fromRGB(255, 226, 120), ZIndex = 3 }, 1.2)
 	end
+	D.apparaitre(k.cadre, 0)
 end
 
-local function ligneOffre(parent, ordre, cle)
+local function ligneOffre(parent, groupe, ordre, cle)
 	local info = INFOS_PASSE[cle]
 	local hB = hBouton()
-	local f = panneau(parent, { LayoutOrder = ordre, Size = UDim2.new(1, 0, 0, hB + 30) })
-	local ic = S.cadre(f, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0), Size = UDim2.fromOffset(hB + 16, hB + 16), BackgroundTransparency = 1 })
+	local k = D.carte(parent, { Name = "Ligne_" .. cle, LayoutOrder = ordre, Size = UDim2.new(1, 0, 0, hB + 46), couleur = cle == "PASS_PREMIUM_PLUS" and OR or Color3.fromRGB(150, 90, 255),
+		reflet = cle == "PASS_PREMIUM_PLUS" and 7 or nil, groupe = groupe, zoom = 1.015 })
+	local f = k.corps
+	local ic = S.cadre(f, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0), Size = UDim2.fromOffset(hB + 24, hB + 24), BackgroundTransparency = 1, ZIndex = 2 })
 	iconeRecompense(ic, info.image)
-	local t = titre(f, info.titre, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, hB + 36, 0.5, 0), Size = UDim2.new(1, -(hB + 36 + 170), 0, 30),
-		TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left })
+	local t = titre(f, info.titre, { Position = UDim2.new(0, hB + 44, 0, 10), Size = UDim2.new(1, -(hB + 44 + 176), 0, 28),
+		TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2 })
 	tailleMax(t, 24, 10)
-	local b = boutonDans("Vert", f, robux(cle), { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(150, hB + 6) }, 20)
+	local s = texte(f, { Position = UDim2.new(0, hB + 44, 0, 40), Size = UDim2.new(1, -(hB + 44 + 176), 0, 20), Text = info.sous, TextScaled = true,
+		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = GRIS, ZIndex = 2 }, 1)
+	tailleMax(s, 15, 8)
+	local b = boutonPrixDans(f, cle, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(156, hB + 6), ZIndex = 2 }, "Vert", nil, 22)
 	b.Activated:Connect(function() acheter(cle) end)
+	D.apparaitre(k.cadre, 0.06 * ordre)
 end
 
-local function pagePasse(page)
+local function pagePasse(page, groupe)
 	local hB = hBouton()
-	cartePremium(page)
+	cartePremium(page, groupe)
 	local dr = S.cadre(page, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.44, -8, 1, 0), BackgroundTransparency = 1 })
 	S.liste(dr, 12)
 	local nb = 0
 	for i, cle in ipairs({ "PASS_PREMIUM_PLUS", "PALIER_1", "PALIER_10" }) do
 		if Et.produitVisible(cle) then
-			ligneOffre(dr, i, cle)
+			ligneOffre(dr, groupe, i, cle)
 			nb += 1
 		end
 	end
@@ -979,122 +1065,160 @@ local function pagePasse(page)
 end
 
 ---------------------------------------------------------------------------
--- PAGE OFFERS : STARTER PACK + 2X COINS
+-- PAGE OFFERS : STARTER PACK + 2X COINS + VIP
 ---------------------------------------------------------------------------
-local function carteStarter(parent, p, pris)
+local function carteStarter(parent, groupe, p, pris, largeur)
 	local hB = hBouton()
-	local bord, f = carteBordee(parent, { Color3.fromRGB(110, 190, 255), BLEU, Color3.fromRGB(40, 70, 200) }, { LayoutOrder = 1, Size = UDim2.new(0.5, -10, 1, -20) })
-	if not pris then etiquette(bord, "ONE TIME ONLY", ROUGE, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), ZIndex = 26 }) end
-	local t = titre(f, "STARTER PACK", { Position = UDim2.fromOffset(18, 18), Size = UDim2.new(1, -36, 0, 40), TextScaled = true, TextColor3 = OR })
+	local k = D.carte(parent, { Name = "Starter", LayoutOrder = 1, Size = UDim2.new(largeur, -12, 1, -20), couleur = BLEU, degrade = not pris and DEG_BLEU or nil,
+		reflet = not pris, etincelles = pris and 0 or 3, groupe = groupe })
+	local f = k.corps
+	if not pris then D.puce(k.cadre, "ONE TIME ONLY", ROUGE, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), ZIndex = 26 }) end
+	local t = titre(f, "STARTER PACK", { Position = UDim2.fromOffset(18, 18), Size = UDim2.new(1, -36, 0, 40), TextScaled = true, TextColor3 = OR, ZIndex = 3 })
 	tailleMax(t, 38, 14)
-	local st = texte(f, { Position = UDim2.fromOffset(18, 60), Size = UDim2.new(1, -36, 0, 20), Text = "The best way to start!", TextScaled = true }, 1.2)
+	local st = texte(f, { Position = UDim2.fromOffset(18, 60), Size = UDim2.new(1, -36, 0, 20), Text = "The best way to start!", TextScaled = true, ZIndex = 3 }, 1.2)
 	tailleMax(st, 18, 8)
 	-- le contenu du pack (icônes + nom court)
 	local liste = {}
 	for _, r in ipairs(p.liste or {}) do aplatir(r, liste) end
-	local rang = S.cadre(f, { Position = UDim2.fromOffset(14, 92), Size = UDim2.new(1, -28, 1, -(92 + hB + 30)), BackgroundTransparency = 1 })
+	local rang = S.cadre(f, { Position = UDim2.fromOffset(14, 92), Size = UDim2.new(1, -28, 1, -(92 + hB + 30)), BackgroundTransparency = 1, ZIndex = 2 })
 	local l = S.liste(rang, 10, true, Enum.HorizontalAlignment.Center)
 	l.VerticalAlignment = Enum.VerticalAlignment.Center
 	for i, r in ipairs(liste) do
-		local cell = S.cadre(rang, { LayoutOrder = i, Size = UDim2.new(1 / math.max(1, #liste), -10, 1, 0), BackgroundColor3 = CARTE, BackgroundTransparency = 0.2 })
+		local cell = S.cadre(rang, { LayoutOrder = i, Size = UDim2.new(1 / math.max(1, #liste), -10, 1, 0), BackgroundColor3 = CARTE, BackgroundTransparency = 0.25 })
 		S.arrondi(cell, 12)
 		local z = S.cadre(cell, { Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 1, -50), BackgroundTransparency = 1 })
-		iconeRecompense(carre(z, 1), r)
+		D.halo(z, r.t == "caisse" and ((C.CAISSE[r.id] and C.CAISSE[r.id].couleur) or BLEU) or PIECE, { Size = UDim2.fromScale(1, 1), ZIndex = 1 }, groupe, 0.4)
+		if r.t == "caisse" then
+			D.caisse3D(carre(z, 1), r.id, groupe)
+		else
+			iconeRecompense(carre(z, 1), r)
+		end
 		local o = r.t == "objet" and C.OBJET[r.id] or nil
 		local txt = C.texteRecompense(r) .. (o and (o.type == "couteau" and " KNIFE" or " SHERIFF") or "")
 		local n = texte(cell, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -8), Size = UDim2.new(1, -12, 0, 36), Text = txt, TextScaled = true,
 			TextWrapped = true }, 1.2)
 		tailleMax(n, 16, 8)
-		if o then
-			local barre = S.cadre(cell, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -46), Size = UDim2.new(1, -16, 0, 3) })
-			S.arrondi(barre, 2)
-			S.peindreRarete(barre, o.rarete)
-		end
 	end
 	if pris then
-		local tag = boutonDans("Gris", f, "OWNED", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, hB + 8) }, 20)
+		local tag = boutonDans("Gris", f, "OWNED", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, hB + 8), ZIndex = 3 }, 20)
 		desactiver(tag, true, "OWNED")
 	else
-		local b = boutonDans("Vert", f, "BUY  " .. robux(p.cle), { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, hB + 8) }, 22)
+		local b = boutonPrixDans(f, p.cle, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, hB + 8), ZIndex = 3 }, "Vert", "BUY", 22)
 		b.Activated:Connect(function() acheter(p.cle) end)
 	end
+	D.apparaitre(k.cadre, 0)
 end
 
-local function carteX2(parent, p, possede)
+local function carteX2(parent, groupe, p, possede, largeur)
 	local hB = hBouton()
-	local _, f = carteBordee(parent, DEG_OR, { LayoutOrder = 2, Size = UDim2.new(0.5, -10, 1, -20) })
-	local t = titre(f, "2X COINS", { Position = UDim2.fromOffset(18, 18), Size = UDim2.new(1, -36, 0, 40), TextScaled = true, TextColor3 = OR })
+	local k = D.carte(parent, { Name = "X2", LayoutOrder = 2, Size = UDim2.new(largeur, -12, 1, -20), couleur = OR, degrade = not possede and DEG_OR or nil, reflet = not possede,
+		groupe = groupe })
+	local f = k.corps
+	local t = titre(f, "2X COINS", { Position = UDim2.fromOffset(18, 18), Size = UDim2.new(1, -36, 0, 40), TextScaled = true, TextColor3 = OR, ZIndex = 3 })
 	tailleMax(t, 38, 14)
-	local st = texte(f, { Position = UDim2.fromOffset(18, 60), Size = UDim2.new(1, -36, 0, 20), Text = "Win double coins in every match. Forever!", TextScaled = true }, 1.2)
+	local st = texte(f, { Position = UDim2.fromOffset(18, 60), Size = UDim2.new(1, -36, 0, 20), Text = "Win double coins in every match. Forever!", TextScaled = true, ZIndex = 3 }, 1.2)
 	tailleMax(st, 18, 8)
-	local z = S.cadre(f, { Position = UDim2.fromOffset(16, 92), Size = UDim2.new(1, -32, 1, -(92 + hB + 30)), BackgroundTransparency = 1 })
-	dessinX2(z)
+	local z = S.cadre(f, { Position = UDim2.fromOffset(16, 92), Size = UDim2.new(1, -32, 1, -(92 + hB + 30)), BackgroundTransparency = 1, ZIndex = 2 })
+	if not possede then D.rayons(z, OR, { ZIndex = 1, Size = UDim2.fromScale(1.2, 1.2) }, groupe, 8, 0.35) end
+	D.halo(z, PIECE, { Size = UDim2.fromScale(0.9, 0.9), ZIndex = 1 }, groupe, 0.45)
+	local d = dessinX2(z)
+	d.ZIndex = 2
 	if possede then
-		local tag = boutonDans("Gris", f, "OWNED", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, hB + 8) }, 20)
+		local tag = boutonDans("Gris", f, "OWNED", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, hB + 8), ZIndex = 3 }, 20)
 		desactiver(tag, true, "OWNED")
 	else
-		local b = boutonDans("Vert", f, "BUY  " .. robux(p.cle), { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, hB + 8) }, 22)
+		local b = boutonPrixDans(f, p.cle, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, hB + 8), ZIndex = 3 }, "Vert", "BUY", 22)
 		b.Activated:Connect(function() acheter(p.cle) end)
 	end
+	D.apparaitre(k.cadre, 0.06)
 end
 
-local function pageOffres(page)
-	local l = S.liste(page, 20, true, Enum.HorizontalAlignment.Center)
+local function pageOffres(page, groupe)
+	local l = S.liste(page, 16, true, Enum.HorizontalAlignment.Center)
 	l.VerticalAlignment = Enum.VerticalAlignment.Center
 	local sp = C.PRODUIT.STARTER_PACK
 	local pris = type(Et.etat.off) == "table" and Et.etat.off.STARTER_PACK == true
-	if sp and (pris or Et.produitVisible("STARTER_PACK")) then carteStarter(page, sp, pris) end
+	local avecStarter = sp ~= nil and (pris or Et.produitVisible("STARTER_PACK"))
 	local x2 = C.PRODUIT.X2_COINS
-	if x2 then carteX2(page, x2, Et.etat.x2 == true) end
+	local vip = C.PRODUIT.VIP
+	local n = (avecStarter and 1 or 0) + (x2 and 1 or 0) + (vip and 1 or 0)
+	if n == 0 then return end
+	local largeur = 1 / n
+	if avecStarter then carteStarter(page, groupe, sp, pris, n == 3 and 0.38 or largeur) end
+	local reste = n == 3 and (0.62 / 2) or largeur
+	if x2 then carteX2(page, groupe, x2, Et.etat.x2 == true, reste) end
+	if vip and Pg and Pg.carteVIP then Pg.carteVIP(page, groupe, reste, 3) end
 end
 
 ---------------------------------------------------------------------------
--- PAGE CRATES (Robux) : image, nom, un prix + ODDS (chances AVANT l'achat) ; la CHRISTMAS CRATE mise en valeur
+-- PAGE CRATES (Robux) : la vraie caisse en 3D, nom, accroche, gros lot, prix + ODDS (chances AVANT l'achat) ;
+-- la CHRISTMAS CRATE en grand pendant Noël
 ---------------------------------------------------------------------------
-local function carteCaisseShop(parent, i, cai, poids)
+-- la plus haute rareté qu'on peut gagner dans la caisse (« TOP PRIZE »)
+local function meilleureRarete(cai)
+	local best, rang = nil, 0
+	for _, id in ipairs(cai.objets or {}) do
+		local e = C.entree and C.entree(id) or C.OBJET[id]
+		local r = e and C.RARETE[e.rarete]
+		if r and r.rang > rang then best, rang = r.id, r.rang end
+	end
+	return best
+end
+
+local function carteCaisseShop(parent, groupe, i, cai, poids)
 	local hB = hBouton()
 	local noel = cai.evenement == "noel"
-	local bord, f
+	local degNoel = (C.RARETE.LIMITED and C.RARETE.LIMITED.degrade) or DEG_NOEL
+	local k = D.carte(parent, { Name = "Caisse_" .. cai.id, LayoutOrder = i, Size = UDim2.new(poids, -12, 1, -16), couleur = cai.couleur,
+		degrade = noel and degNoel or nil, reflet = true, etincelles = noel and 5 or 1, groupe = groupe, teinte = 0.22 })
+	local f = k.corps
 	if noel then
-		bord, f = carteBordee(parent, DEG_NOEL, { LayoutOrder = i, Size = UDim2.new(poids, -14, 1, -26) })
-		etiquette(bord, "WINTER 2026", ROUGE, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), ZIndex = 26 })
-	else
-		f = panneau(parent, { LayoutOrder = i, Size = UDim2.new(poids, -14, 1, -26) })
+		D.puce(k.cadre, C.NOEL.MARQUE or "WINTER 2026", ROUGE, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), ZIndex = 26 })
 	end
-	-- du bas vers le haut : prix + ODDS, (Noël : HOLLYQUILL restants), accroche, nom ; l'image prend le reste
+	-- du bas vers le haut : ODDS, prix, (Noël : HOLLYQUILL restants), accroche, nom ; la caisse 3D prend le reste
 	local y = 12
-	local rangee = S.cadre(f, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -y), Size = UDim2.new(1, -20, 0, hB + 6), BackgroundTransparency = 1 })
-	local prix = boutonDans("Vert", rangee, robux(cai.produit), { Size = UDim2.new(0.6, -4, 1, 0) }, 19)
-	prix.Activated:Connect(function() acheter(cai.produit) end)
-	local odds = boutonDans("Bleu", rangee, "ODDS", { Position = UDim2.new(0.6, 4, 0, 0), Size = UDim2.new(0.4, -4, 1, 0) }, 16)
+	local odds = boutonDans("Bleu", f, "ODDS", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -y), Size = UDim2.new(1, -20, 0, hB - 6), ZIndex = 3 }, 16)
 	odds.Activated:Connect(function() ctx.ouvrir("caisses", { caisse = cai.id, cotes = true }) end)
-	y += hB + 6 + 8
+	y += hB - 6 + 6
+	local prix = boutonPrixDans(f, cai.produit, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -y), Size = UDim2.new(1, -20, 0, hB + 4), ZIndex = 3 }, "Vert", nil, 22)
+	prix.Activated:Connect(function() acheter(cai.produit) end)
+	y += hB + 4 + 8
 	if noel then
 		local g = type(Et.global.noel) == "table" and Et.global.noel or {}
 		local reste, lim = tonumber(g.restants), tonumber(g.limite) or C.NOEL.LIMITE
 		local txt = (reste and reste <= 0) and "HOLLYQUILL: SOLD OUT" or ("HOLLYQUILL LEFT: " .. (reste and tostring(reste) or "?") .. " / " .. lim)
 		local c = texte(f, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -y), Size = UDim2.new(1, -20, 0, 20), Text = txt, TextScaled = true,
-			TextColor3 = OR }, 1.5)
-		tailleMax(c, 16, 7)
+			TextColor3 = OR, ZIndex = 3 }, 1.5)
+		tailleMax(c, 17, 7)
 		y += 24
 	end
 	local acc = texte(f, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -y), Size = UDim2.new(1, -20, 0, 18), Text = cai.accroche or "", TextScaled = true,
-		TextColor3 = GRIS }, 1)
+		TextColor3 = GRIS, ZIndex = 3 }, 1)
 	tailleMax(acc, 15, 7)
 	y += 20
-	local nom = titre(f, cai.nom, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -y), Size = UDim2.new(1, -20, 0, 30), TextScaled = true })
-	tailleMax(nom, 24, 9)
+	local nom = titre(f, cai.nom, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -y), Size = UDim2.new(1, -20, 0, 30), TextScaled = true, ZIndex = 3 })
+	tailleMax(nom, noel and 30 or 24, 9)
 	y += 34
-	local haut = noel and 18 or 12
-	local zone = S.cadre(f, { Position = UDim2.fromOffset(10, haut), Size = UDim2.new(1, -20, 1, -(haut + y)), BackgroundTransparency = 1 })
-	-- halo de la couleur de la caisse derrière l'image
-	local halo = rond(S.cadre(zone, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.85, 0.85),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = cai.couleur, BackgroundTransparency = 0.8 }))
-	halo.ZIndex = 1
-	dessinCaisse(carre(zone, 1), cai.id)
+	-- en haut : le gros lot (pastille de rareté) et la luck active (déjà comptée dans les chances)
+	local haut = S.cadre(f, { Position = UDim2.fromOffset(10, noel and 20 or 12), Size = UDim2.new(1, -20, 0, 24), BackgroundTransparency = 1, ZIndex = 4 })
+	local lh = S.liste(haut, 6, true)
+	lh.VerticalAlignment = Enum.VerticalAlignment.Center
+	lh.Wraps = true
+	local top = meilleureRarete(cai)
+	if top and S.pastilleRarete then S.pastilleRarete(haut, top, { LayoutOrder = 1, ZIndex = 4 }) end
+	local m = luckActive()
+	if m > 1 then D.puce(haut, texteLuck(m), D.VERT_LUCK, { LayoutOrder = 2, ZIndex = 4 }) end
+	local zh = (noel and 20 or 12) + 28
+	local zone = S.cadre(f, { Position = UDim2.fromOffset(10, zh), Size = UDim2.new(1, -20, 1, -(zh + y)), BackgroundTransparency = 1, ZIndex = 2 })
+	if noel then D.rayons(zone, OR, { ZIndex = 1, Size = UDim2.fromScale(1.45, 1.45) }, groupe, 7, 0.4) end
+	D.halo(zone, cai.couleur, { Size = UDim2.fromScale(1.05, 1.05), ZIndex = 1 }, groupe, 0.5)
+	local c3d = carre(zone, 1)
+	c3d.ZIndex = 2
+	D.caisse3D(c3d, cai.id, groupe, { recul = noel and 0.92 or 1.0 })
+	D.apparaitre(k.cadre, 0.05 * i)
 end
 
-local function pageCaisses(page)
+local function pageCaisses(page, groupe)
 	local liste = {}
 	for _, cai in ipairs(C.CAISSES) do
 		if cai.evenement == "noel" and cai.produit and Et.produitVisible(cai.produit) then table.insert(liste, cai) end
@@ -1107,14 +1231,18 @@ local function pageCaisses(page)
 		t.TextScaled = false
 		return
 	end
-	-- la CHRISTMAS CRATE compte pour 1,4 carte (plus large)
+	-- la CHRISTMAS CRATE compte pour 1,7 carte (la plus grande) ; sans elle, la LEGEND VAULT pour 1,25
+	local function poidsDe(cai)
+		if cai.evenement == "noel" then return 1.7 end
+		if cai.id == "Vault" then return 1.25 end
+		return 1
+	end
 	local total = 0
-	for _, cai in ipairs(liste) do total += (cai.evenement == "noel") and 1.4 or 1 end
-	local l = S.liste(page, 14, true, Enum.HorizontalAlignment.Center)
-	l.VerticalAlignment = Enum.VerticalAlignment.Center
+	for _, cai in ipairs(liste) do total += poidsDe(cai) end
+	local l = S.liste(page, 12, true, Enum.HorizontalAlignment.Center)
+	l.VerticalAlignment = Enum.VerticalAlignment.Bottom
 	for i, cai in ipairs(liste) do
-		local poids = ((cai.evenement == "noel") and 1.4 or 1) / total
-		carteCaisseShop(page, i, cai, poids)
+		carteCaisseShop(page, groupe, i, cai, poidsDe(cai) / total)
 	end
 end
 
@@ -1188,7 +1316,8 @@ local function construireSkins(page)
 	local gl = S.grille(g, UDim2.fromOffset(150, 178 + hB + 30), UDim2.fromOffset(12, 14))
 	gl.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	for _, o in ipairs(C.OBJETS) do
-		if enVenteDirecte(o) then cartesSkins[o.id] = carteSkin(g, o) end
+		-- (LOBBY v5) jamais les couleurs à 10 Robux (elles ne s'achètent qu'en Robux, rubrique COLORS)
+		if enVenteDirecte(o) and o.source ~= "couleur" then cartesSkins[o.id] = carteSkin(g, o) end
 	end
 	U.skinsConstruit = true
 end
@@ -1215,9 +1344,141 @@ majSkins = function()
 end
 
 ---------------------------------------------------------------------------
--- ONGLETS ET PAGES
+-- RUBRIQUES, RAIL, EN-TÊTE ET PAGES
 ---------------------------------------------------------------------------
-local CONSTRUCTEURS = { pieces = pagePieces, passe = pagePasse, offres = pageOffres, caisses = pageCaisses }
+-- la boîte à outils donnée au module BoutiquePages
+local B = {}
+
+local function constructeur(nom)
+	if nom == "pieces" then return pagePieces end
+	if nom == "passe" then return pagePasse end
+	if nom == "offres" then return pageOffres end
+	if nom == "caisses" then return pageCaisses end
+	if Pg then
+		if nom == "vedette" then return Pg.pageVedette end
+		if nom == "luck" then return Pg.pageLuck end
+		if nom == "vip" then return Pg.pageVip end
+		if nom == "couleurs" then return Pg.pageCouleurs end
+	end
+	return nil
+end
+
+-- une rubrique a-t-elle quelque chose à montrer pour ce joueur ?
+local function rubriqueVisible(id)
+	if id == "luck" then
+		if Et.restreint() then return false end
+		for _, p in ipairs(C.PRODUITS) do
+			if p.type == "luck" and C.ID_PRODUITS[p.cle] ~= nil and (Et.produitVisible(p.cle) or luckActive() > 1) then return true end
+		end
+		return false
+	end
+	if id == "vip" then return C.PRODUIT.VIP ~= nil end
+	if id == "couleurs" then return Pg ~= nil and Pg.aDesCouleurs ~= nil and Pg.aDesCouleurs() end
+	if id == "vedette" then return Pg ~= nil end
+	return true
+end
+
+local function listeRubriques()
+	local res = {}
+	local restr = Et.restreint()
+	for _, r in ipairs(RUBRIQUES) do
+		if r.id == "caisses" and restr then
+			table.insert(res, { id = "skins", texte = "SKIN SHOP" })
+		elseif rubriqueVisible(r.id) then
+			table.insert(res, r)
+		end
+	end
+	return res
+end
+
+-- icône d'une rubrique (cadre carré déjà placé)
+local function iconeRubrique(z, id)
+	if id == "vedette" then
+		local img = D.img("etincelle")
+		if img then
+			S.image(z, { Image = img, Size = UDim2.fromScale(1, 1), ImageColor3 = OR })
+		else
+			S.dessin(z, "gemme", { Size = UDim2.fromScale(1, 1) }, OR)
+		end
+	elseif id == "caisses" then
+		local img = S.img("caisse_Outlaw")
+		if img then S.image(z, { Image = img, Size = UDim2.fromScale(1, 1) }) else S.iconeMenu(z, "menu_caisses", { Size = UDim2.fromScale(1, 1) }) end
+	elseif id == "skins" then
+		S.iconeMenu(z, "menu_inventaire", { Size = UDim2.fromScale(1, 1) })
+	elseif id == "luck" then
+		D.trefle(z, { Size = UDim2.fromScale(1, 1) })
+	elseif id == "vip" then
+		D.plaqueVIP(z, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 8, 0.62, 0) })
+	elseif id == "couleurs" then
+		local couls = {}
+		if Pg and Pg.teintesCouleurs then couls = Pg.teintesCouleurs() end
+		D.pastilleCouleurs(z, couls, { Size = UDim2.fromScale(1, 1) })
+	elseif id == "passe" then
+		S.iconeMenu(z, "passe_premium", { Size = UDim2.fromScale(1, 1) })
+	elseif id == "pieces" then
+		S.iconeMenu(z, "pieces_3", { Size = UDim2.fromScale(1, 1) })
+	elseif id == "offres" then
+		S.iconeMenu(z, "starter_pack", { Size = UDim2.fromScale(1, 1) })
+	end
+end
+
+local function peindreRail()
+	for id, b in pairs(U.boutonsRail or {}) do
+		local on = id == onglet or (id == "caisses" and onglet == "skins")
+		b.BackgroundColor3 = on and S.THEME.bleu or S.THEME.carte
+		b.TextColor3 = on and BLANC or S.THEME.gris
+		local p = b:FindFirstChild("Pastille")
+		if p then p.Visible = not vus[id] end
+	end
+end
+
+-- le rail d'onglets (refait si les rubriques visibles changent : pays restreint, luck, couleurs...)
+local function construireRail()
+	local liste = listeRubriques()
+	local ids = {}
+	for _, r in ipairs(liste) do table.insert(ids, r.id) end
+	local sig = table.concat(ids, ",")
+	if U.railSig == sig then return end
+	U.railSig = sig
+	U.idsRail = ids
+	if U.rail then U.rail:Destroy() end
+	local tactile = S.tactile()
+	local h = tactile and 48 or 46
+	local rail = S.defilante(U.zoneRail, { Name = "Onglets", Size = UDim2.fromScale(1, 1), ScrollBarThickness = 0 })
+	S.marge(rail, 2, 4, 2, 2)
+	S.liste(rail, 6)
+	U.rail = rail
+	U.boutonsRail = {}
+	for i, r in ipairs(liste) do
+		local b = S.boutonAction(rail, r.texte, S.THEME.carte, { Name = "Onglet_" .. r.id, LayoutOrder = i, Size = UDim2.new(1, 0, 0, h), TextSize = 17,
+			TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = S.THEME.gris })
+		S.marge(b, 0, 10, 0, 50)
+		S.uneLigne(b, 17, 9)
+		local z = S.cadre(b, { Name = "Icone", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -42, 0.5, 0), Size = UDim2.fromOffset(32, 32), BackgroundTransparency = 1 })
+		iconeRubrique(z, r.id)
+		if r.neuve then
+			local p = D.puce(b, "NEW", ROUGE, { Name = "Pastille", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 4, 0.5, 0), Size = UDim2.fromOffset(0, 20), ZIndex = 8 }, 12)
+			p.Visible = not vus[r.id]
+		end
+		b.Activated:Connect(function()
+			if not construit then return end
+			changerOnglet(r.id)
+		end)
+		U.boutonsRail[r.id] = b
+	end
+	peindreRail()
+end
+
+-- les groupes d'animation actifs (seulement ce qu'on voit)
+majAnim = function()
+	local g = {}
+	if construit and P.ouvert() == "boutique" then
+		table.insert(g, "entete")
+		table.insert(g, "page_" .. onglet)
+	end
+	if U.fiche and U.fiche.Parent then table.insert(g, "fiche") end
+	D.activer(g)
+end
 
 -- l'état qui compte pour une page (elle n'est refaite que s'il change)
 local function signature(nom)
@@ -1230,42 +1491,23 @@ local function signature(nom)
 	end
 	table.sort(off)
 	local g = type(Et.global.noel) == "table" and Et.global.noel or {}
+	local l = luckTable()
+	local inv = type(e.inv) == "table" and table.concat(e.inv, ",") or ""
 	return table.concat({ nom, tostring(e.prem), tostring(e.x2), tostring(Et.restreint()), tostring(Et.niveau()), tostring(Et.noelActif()),
-		tostring(g.restants), table.concat(off, ",") }, "|")
-end
-
--- barre d'onglets : refaite si le joueur passe en « pays restreint » (CRATES <-> SKIN SHOP)
-local function construireBarre()
-	local restr = Et.restreint()
-	if U.barre and U.barreRestr == restr then return end
-	if U.barre and U.barre.cadre then U.barre.cadre:Destroy() end
-	U.barreRestr = restr
-	U.listeOnglets = restr and ONGLETS_R or ONGLETS_N
-	local noms = {}
-	for i, def in ipairs(U.listeOnglets) do noms[i] = def.texte end
-	U.barre = barreOnglets(U.haut, noms, function(i)
-		if synchro or not construit then return end
-		local def = U.listeOnglets[i]
-		if def then changerOnglet(def.id, true) end
-	end, { Position = UDim2.new(), Size = UDim2.new(1, -250, 1, 0) })
-	U.ongletBarre = nil
+		tostring(g.restants), table.concat(off, ","), tostring(l.m), tostring(l.perm), tostring(l.temp), tostring(l.fin), tostring(l.bloque),
+		tostring(estVIP()), inv, tostring(e.eqS), tostring(C.ID_PRODUITS.VIP) }, "|")
 end
 
 local function appliquerOnglets()
-	construireBarre()
+	construireRail()
 	local restr = Et.restreint()
 	if onglet == "caisses" and restr then onglet = "skins" end
 	if onglet == "skins" and not restr then onglet = "caisses" end
-	local idx = 1
-	for i, def in ipairs(U.listeOnglets) do
-		if def.id == onglet then idx = i end
-	end
-	if U.ongletBarre ~= idx then
-		U.ongletBarre = idx
-		synchro = true
-		U.barre.choisir(idx)
-		synchro = false
-	end
+	-- une rubrique qui n'est plus là (ex. LUCK en pays restreint) : retour à l'accueil
+	if not table.find(U.idsRail or {}, onglet) then onglet = (U.idsRail and U.idsRail[1]) or "pieces" end
+	if not constructeur(onglet) and onglet ~= "skins" then onglet = "pieces" end
+	vus[onglet] = true
+	peindreRail()
 	for k, p in pairs(U.pages) do p.Visible = k == onglet end
 end
 
@@ -1276,52 +1518,103 @@ majPage = function()
 	if onglet == "skins" then
 		if not U.skinsConstruit then construireSkins(U.pages.skins) end
 		majSkins()
+		majAnim()
 		return
 	end
 	local sig = signature(onglet)
 	if signatures[onglet] ~= sig then
 		signatures[onglet] = sig
 		local page = U.pages[onglet]
+		local groupe = "page_" .. onglet
+		D.oublier(groupe)
 		for _, ch in ipairs(page:GetChildren()) do ch:Destroy() end
-		local f = CONSTRUCTEURS[onglet]
-		if f then f(page) end
-	end
-end
-
-changerOnglet = function(nom, depuisBarre)
-	onglet = ALIAS[string.lower(tostring(nom or ""))] or onglet
-	if depuisBarre then
-		for i, def in ipairs(U.listeOnglets or {}) do
-			if def.id == onglet then U.ongletBarre = i end
+		local f = constructeur(onglet)
+		if f then
+			local ok, err = pcall(f, page, groupe)
+			if not ok then warn("[LOBBY] boutique (page " .. onglet .. ") : " .. tostring(err)) end
 		end
 	end
+	majAnim()
+end
+
+changerOnglet = function(nom)
+	onglet = ALIAS[string.lower(tostring(nom or ""))] or onglet
 	majPage()
 end
 
-local function construire(contenu)
-	local hB = hBouton()
-	local hHaut = hB + 8
-	U.haut = S.cadre(contenu, { Size = UDim2.new(1, 0, 0, hHaut), BackgroundTransparency = 1 })
-	-- solde de pièces (haut droite)
-	local solde = S.cadre(U.haut, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(0, hB - 4),
-		AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(26, 30, 44), BackgroundTransparency = 0.1 })
-	rond(solde)
-	S.marge(solde, 0, 18, 0, 8)
-	local ls = S.liste(solde, 8, true)
-	ls.VerticalAlignment = Enum.VerticalAlignment.Center
-	S.icPiece(solde, hB - 14, { LayoutOrder = 1 })
-	U.solde = titre(solde, "0", { LayoutOrder = 2, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextColor3 = PIECE })
+-- en-tête : la LUCK active (trèfle, x2, minuteur) et le solde de pièces, à gauche de la croix
+local function construireEntete(cadre)
+	local tactile = S.tactile()
+	local h = tactile and 46 or 42
+	local droite = tactile and 76 or 70
+	local zone = S.cadre(cadre, { Name = "EnteteBoutique", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -droite, 0, 15), Size = UDim2.fromOffset(0, h),
+		AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, ZIndex = 33 })
+	local l = S.liste(zone, 10, true)
+	l.VerticalAlignment = Enum.VerticalAlignment.Center
+	-- une pilule cliquable : un bouton transparent qui prend la taille de la pilule posée dedans
+	local function pilule(nom, ordre, props)
+		local b = S.bouton(zone, { Name = nom, LayoutOrder = ordre, Size = UDim2.fromOffset(0, h - 4), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1,
+			Text = "", AutoButtonColor = false, ZIndex = 33 })
+		local p = S.pill(b, { Size = UDim2.fromOffset(0, h - 4), ZIndex = 33 })
+		S.appliquer(p, props)
+		return b, p
+	end
+	-- luck active : trèfle, « 2X », minuteur (un clic : la rubrique LUCK)
+	local bl, pl = pilule("Luck", 1, { BackgroundColor3 = Color3.fromRGB(16, 52, 34), BackgroundTransparency = 0.05 })
+	bl.Visible = false
+	bl:SetAttribute("SonBouton", "Onglet")
+	local lis = pl:FindFirstChild("Lisere")
+	if lis then
+		lis.Color = D.VERT_LUCK
+		lis.Transparency = 0.2
+	end
+	D.trefle(pl, { LayoutOrder = 1, Size = UDim2.fromOffset(h - 14, h - 14), ZIndex = 34 })
+	local tl = texte(pl, { LayoutOrder = 2, Size = UDim2.fromOffset(0, h - 12), AutomaticSize = Enum.AutomaticSize.X, Text = "", TextSize = 20,
+		TextColor3 = Color3.fromRGB(170, 255, 170), ZIndex = 34 }, 2)
+	local tt = texte(pl, { LayoutOrder = 3, Size = UDim2.fromOffset(0, h - 12), AutomaticSize = Enum.AutomaticSize.X, Text = "", TextSize = 18, ZIndex = 34 }, 1.5)
+	bl.Activated:Connect(function()
+		if rubriqueVisible("luck") then changerOnglet("luck") end
+	end)
+	-- solde de pièces (un clic : la rubrique COINS)
+	local bs, solde = pilule("Solde", 2, nil)
+	bs:SetAttribute("SonBouton", "Onglet")
+	S.icPiece(solde, h - 16, { LayoutOrder = 1, ZIndex = 34 })
+	U.solde = titre(solde, "0", { LayoutOrder = 2, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextColor3 = PIECE, ZIndex = 34 })
 	U.solde.TextScaled = false
 	U.solde.TextSize = 24
-	-- pages
-	local y = hHaut + 18
-	local zp = S.cadre(contenu, { Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 1, -y), BackgroundTransparency = 1 })
+	bs.Activated:Connect(function() changerOnglet("pieces") end)
+	-- minuteur (chaque image ; le texte ne change que s'il bouge)
+	local dernier = ""
+	D.animer("entete", zone, function()
+		local m = luckActive()
+		local actif = m > 1
+		if bl.Visible ~= actif then bl.Visible = actif end
+		if not actif then return end
+		local reste = luckRestante()
+		local lt = luckTable()
+		-- le minuteur ne compte que si c'est la luck temporaire qui donne le multiplicateur actuel
+		local temp = reste > 0 and (tonumber(lt.temp) or m) >= m
+		local s = fmtMult(m) .. "|" .. (temp and formaterDuree(reste) or "")
+		if s ~= dernier then
+			dernier = s
+			tl.Text = fmtMult(m) .. "X"
+			tt.Text = temp and formaterDuree(reste) or ""
+			tt.Visible = temp
+		end
+	end)
+end
+
+local function construire(contenu, cadre)
+	U.zoneRail = S.cadre(contenu, { Name = "Rail", Size = UDim2.new(0, LARGEUR_RAIL, 1, 0), BackgroundTransparency = 1 })
+	local x = LARGEUR_RAIL + 16
+	local zp = S.cadre(contenu, { Name = "Pages", Position = UDim2.fromOffset(x, 0), Size = UDim2.new(1, -x, 1, 0), BackgroundTransparency = 1 })
 	U.pages = {}
 	for _, id in ipairs(PAGES) do
-		U.pages[id] = S.cadre(zp, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
+		U.pages[id] = S.cadre(zp, { Name = "Page_" .. id, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
 	end
+	construireEntete(cadre or contenu)
 	construit = true
-	construireBarre()
+	construireRail()
 end
 
 ---------------------------------------------------------------------------
@@ -1339,6 +1632,13 @@ end
 function M.init(contexte)
 	ctx = contexte
 	C, S, Et, P = ctx.C, ctx.S, ctx.Et, ctx.P
+	D = require(script.Parent:WaitForChild("BoutiqueDeco"))
+	D.init(S, C)
+	local mp = script.Parent:FindFirstChild("BoutiquePages")
+	if mp then
+		local ok, r = pcall(require, mp)
+		if ok and type(r) == "table" then Pg = r else warn("[LOBBY] BoutiquePages : " .. tostring(r)) end
+	end
 	if type(C.PASSE.OBJECTIF) == "table" then
 		OBJ_ID = C.PASSE.OBJECTIF.id or OBJ_ID
 		OBJ_PALIER = tonumber(C.PASSE.OBJECTIF.palier) or C.PASSE.PALIERS_MAX
@@ -1355,10 +1655,38 @@ function M.init(contexte)
 			if o and o.type == "couteau" then PREMIUM.couteaux += 1 end
 		end
 	end
+	-- la boîte à outils de BoutiquePages
+	B.ctx, B.C, B.S, B.Et, B.P, B.D = ctx, C, S, Et, P, D
+	B.texte, B.titre, B.tailleMax, B.carre, B.rond = texte, titre, tailleMax, carre, rond
+	B.boutonDans, B.boutonPrixDans, B.desactiver, B.etiquette = boutonDans, boutonPrixDans, desactiver, etiquette
+	B.acheter, B.hBouton, B.voile, B.boite, B.titreSection = acheter, hBouton, voile, boite, titreSection
+	B.luckActive, B.luckRestante, B.luckTable, B.texteLuck, B.fmtMult = luckActive, luckRestante, luckTable, texteLuck, fmtMult
+	B.formaterDuree, B.texteDuree, B.estVIP, B.tasPieces, B.dessinX2 = formaterDuree, texteDuree, estVIP, tasPieces, dessinX2
+	B.clicVitrine, B.vitrineDispo, B.iconeRecompense = clicVitrine, vitrineDispo, iconeRecompense
+	B.changerOnglet = function(nom) changerOnglet(nom) end
+	B.ficheAchat = function(cle) return M.ficheAchat(cle) end
+	B.fermerFiche = fermerFiche
+	B.ouvrirFiche = function(fond)
+		-- une fiche de BoutiquePages s'ouvre : elle prend la place de l'ancienne et anime le groupe « fiche »
+		fermerFiche()
+		U.fiche = fond
+		majAnim()
+	end
+	B.rubriqueVisible = rubriqueVisible
+	B.OR, B.BLEU, B.VERT, B.ROUGE, B.GRIS, B.CARTE, B.PIECE, B.BLANC = OR, BLEU, VERT, ROUGE, GRIS, CARTE, PIECE, BLANC
+	B.DEG_OR, B.DEG_NOEL, B.DEG_BLEU = DEG_OR, DEG_NOEL, DEG_BLEU
+	B.meilleureRarete = meilleureRarete
+	if Pg and Pg.init then
+		local ok, err = pcall(Pg.init, B)
+		if not ok then
+			warn("[LOBBY] BoutiquePages init : " .. tostring(err))
+			Pg = nil
+		end
+	end
 
 	P.enregistrer("boutique", {
 		titre = "SHOP", icone = "menu_boutique", largeur = 1180, hauteur = 720, couleur = VERT,
-		construire = function(contenu) construire(contenu) end,
+		construire = function(contenu, cadre) construire(contenu, cadre) end,
 		ouvrir = function(args)
 			if not construit then return end
 			if type(args) == "table" and args.onglet then
@@ -1369,6 +1697,8 @@ function M.init(contexte)
 		end,
 		fermer = function() end,
 	})
+	-- les animations : seulement quand la boutique (ou une de ses fiches) se voit
+	if P.surChange then P.surChange(function() majAnim() end) end
 	Et.surChange(function()
 		if construit and P.ouvert() == "boutique" then majPage() end
 	end)
@@ -1382,7 +1712,11 @@ function M.init(contexte)
 			table.insert(merciEnAttente, { cle = t.cle, lignes = lignes })
 		end
 	end)
-	-- game pass 2X COINS acheté
+	-- (LOBBY v5) la luck temporaire vient de finir (événement de l'agent ÉCONOMIE)
+	Et.surEvt("luck", function(t)
+		if type(t) == "table" and t.raison == "fin" and ctx.dansLobby() then P.toast("Your luck has ended", true) end
+	end)
+	-- game pass 2X COINS acheté (le VIP, lui, a son événement « achat » envoyé par le serveur)
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(qui, id, achete)
 		if qui ~= Players.LocalPlayer or not achete then return end
 		local idX2 = C.ID_PRODUITS.X2_COINS

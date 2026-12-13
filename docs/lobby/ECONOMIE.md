@@ -1,7 +1,8 @@
 # Économie du lobby (Six Shots / SixShot Revolvers)
 
-2026-12-12, mission LOBBY v2 (première version : 2026-12-11) ; **mise à jour LOBBY v4 (2026-12-12, nuit) : ménage des
-skins, section « LOBBY v4 » juste en dessous**. Tous les chiffres viennent de
+2026-12-12, mission LOBBY v2 (première version : 2026-12-11) ; **LOBBY v5 (2026-12-13) : raretés, couleurs à 10
+Robux, luck, VIP, section « LOBBY v5 » juste en dessous** ; **mise à jour LOBBY v4 (2026-12-12, nuit) : ménage des
+skins, section « LOBBY v4 » plus bas**. Tous les chiffres viennent de
 `src/ReplicatedStorage/LobbyCommun.lua` (`C.ECO`, `C.RARETES`, `C.CAISSES`, `C.PASSE`, `C.CONNEXION`,
 `C.PRODUITS`, `C.CLASSE`). Changer un chiffre là-bas change le jeu ET l'affichage des menus.
 
@@ -9,6 +10,174 @@ Les calculs de ce document sont refaits par un petit script (lit les deux versio
 git, et celle d'après). Hypothèses de temps : **cycle = 4,6 min par partie** (4 min de match + vote + chargement), donc
 13,04 parties par heure ; **partie typique** = 6 kills dont 2 à la tête, 4e place ; **bonne partie** = 12 kills dont
 4 à la tête, 1er.
+
+## LOBBY v5 (2026-12-13) : raretés, couleurs à 10 Robux, luck, VIP — À VALIDER PAR LE USER
+
+Agent ÉCONOMIE (le user ne suivait pas : choix faits à sa place, listés en v5.7). Code : patchs
+`docs/lobby_v5/economie/patchs/` (LobbyCommun, Economie, Etat, ArenaServer, ClientChatBots, ClientLobby, AnimsSkins) +
+`src/StarterPlayerScripts/ClientLobby/TitreVIP.lua`. API pour les autres agents : `docs/lobby_v5/economie/API.md`.
+Produits à créer : `docs/lobby_v5/economie/PRODUITS.md`. **Là où les sections plus bas (v4, v2/v3) contredisent
+celle-ci, c'est la v5 qui compte.** Gains en jouant, passe, connexion, prix des caisses, packs de pièces : inchangés.
+
+### v5.1 Raretés (pilote, commit 86be80c)
+
+Nouvelle échelle, mêmes rangs qu'avant (les chances des caisses ne bougent pas) : 1 COMMON (gris), 2 RARE (vert),
+3 VERY RARE (bleu), 4 EPIC (violet), 5 LEGENDARY (or), 6 MYTHIC (rouge), 7 LIMITED (HOLLYQUILL seul), 8 SEASON 1
+(WYRMFIRE seul, palier 50 premium). Ancien nom -> nouveau : STANDARD -> COMMON, UNCOMMON -> RARE, RARE -> VERY RARE.
+
+### v5.2 Couleurs de skin à 10 Robux
+
+- Une **couleur** = une variante d'un skin (aujourd'hui : RGX Crimson, Cobalt, Gold, Violet = couleurs du RGX Cyber).
+  Elle ne sort plus d'aucune caisse (le pilote les a retirées de BOUNTY et LEGEND VAULT, chaque autre entrée garde sa
+  chance au centième). Elle s'achète **10 Robux**, une fois, pour toujours, **seulement si on a le skin de base**
+  (achat direct, rien d'aléatoire : permis dans tous les pays). Équiper une couleur exige aussi la base.
+- Ceux qui avaient déjà une couleur la gardent ; s'ils l'ont **sans la base** (gagnée avant la v5), elle reste
+  équipable (migration `versionCouleurs = 1`, `d.couleursAnciennes`).
+- Les kills à vie d'une couleur comptent avec sa base (le RGX garde son compteur « RGX ») ; les bots n'ont jamais
+  une couleur.
+- **Ajouter une couleur plus tard** (ex. une couleur du Water Gun) :
+  1. `LobbyCommun` `C.OBJETS` : `{ id = "WaterGun_Ice", type = "sheriff", nom = "Water Gun Ice", rarete = <celle de la
+     base>, source = "couleur", base = "WaterGun", produit = "COULEUR_WaterGun_Ice", teinte = c3(...) }` (+ une
+     `teinte` sur la base si elle n'en a pas : la couleur de sa pastille).
+  2. `C.PRODUITS` : `{ cle = "COULEUR_WaterGun_Ice", nom = "Water Gun Ice", type = "couleur", objet = "WaterGun_Ice",
+     robux = 10, unique = true, description = "..." }` et `C.ID_PRODUITS.COULEUR_WaterGun_Ice = 0`.
+  3. Créer le developer product (10 R$) par Open Cloud et mettre son ID à la place du 0.
+  4. Le modèle `ArenaModeles.Sheriff_WaterGun_Ice` (Studio) et sa ligne dans `SKINS` (ArenaServer) avec `camo = true`
+     et la `famille` de la base. Rien d'autre : boutique, inventaire, achat, équipement et compteur suivent seuls.
+
+### v5.3 La luck des caisses
+
+- **Effet** : dans TOUTES les caisses et pour TOUTES les ouvertures (achetées, gagnées, OPEN ALL, admin), la part de
+  chaque rareté **LEGENDARY et au-dessus** (LEGENDARY, MYTHIC, LIMITED) est multipliée par la luck. La rareté **la
+  plus commune** de la caisse paie la différence (si un jour elle ne suffit pas : la suivante ; jamais de part
+  négative) ; total toujours 100 %. Les raretés du milieu ne bougent pas.
+- **Pas d'empilement** : la plus forte de la permanente et de la temporaire en cours s'applique. **Maximum x2**
+  (`C.LUCK.MAX`) : au-delà, la formule « seule la plus commune paie » ne tient plus partout (plafonds : NOËL X2 2,45,
+  LEGEND VAULT 2,59, CHRISTMAS 3,09, BOUNTY 5,74, OUTLAW 30, STARTER 105). Le serveur revérifie toutes les caisses au
+  démarrage (avertissement dans la sortie si une caisse changée ne passe plus).
+- **Temps réel** : une luck temporaire a une heure de fin, elle court aussi hors ligne. Rachetée pendant qu'elle
+  court : la durée s'ajoute, jusqu'à **30 jours** de temps restant (le surplus éventuel est rendu en pièces au
+  prorata, 15 pièces par Robux).
+- **Règles Roblox** (objets aléatoires payants) : la luck est expliquée en chiffres avant l'achat (description et
+  fiche DETAILS), les chances affichées sont celles du joueur quand elle est active (`E.cotes` : % avec luck + % sans
+  luck), elle est **cachée et refusée dans les pays où c'est interdit** (reçu éventuel rendu en pièces) et une luck
+  déjà possédée **ne s'y applique pas**.
+
+| produit | effet | prix | pourquoi ce prix |
+|---|---|---|---|
+| 2X Luck - 3 Hours | x2 pendant 3 h | 25 R$ | essai pas cher (une soirée d'ouvertures) |
+| 2X Luck - 1 Day | x2 pendant 24 h | 49 R$ | le prix d'un petit pack de pièces |
+| 2X Luck - 3 Days | x2 pendant 72 h | 99 R$ | meilleure valeur (1,4 R$ l'heure contre 8,3 pour 3 h) |
+| 1.5X Luck - Forever | x1,5 pour toujours | 299 R$ | même prix que 2X COINS (l'autre bonus permanent) |
+
+**Chances de chaque caisse sans luck, avec 1.5X et avec 2X** (calculées par la même formule que `C.chances`, toutes
+les entrées disponibles ; quand les 100 HOLLYQUILL sont partis, leur part revient aux autres comme avant) :
+
+**Starter**
+
+| entrée | rareté | sans luck | 1.5X | 2X |
+|---|---|---|---|---|
+| BOUNTY CRATE | LEGENDARY | 0,5 % | 0,75 % | 1 % |
+| OUTLAW CRATE | EPIC | 3,5 % | 3,5 % | 3,5 % |
+| 600 COINS | VERY RARE | 6 % | 6 % | 6 % |
+| 1,500 XP | VERY RARE | 6 % | 6 % | 6 % |
+| 300 COINS | RARE | 16 % | 16 % | 16 % |
+| 750 XP | RARE | 16 % | 16 % | 16 % |
+| 100 COINS | COMMON | 26 % | 25,875 % | 25,75 % |
+| 300 XP | COMMON | 26 % | 25,875 % | 25,75 % |
+
+**Outlaw**
+
+| entrée | rareté | sans luck | 1.5X | 2X |
+|---|---|---|---|---|
+| Gaia | LEGENDARY | 1 % | 1,5 % | 2 % |
+| BOUNTY CRATE | LEGENDARY | 1 % | 1,5 % | 2 % |
+| 1,000 COINS | EPIC | 10 % | 10 % | 10 % |
+| 600 COINS | VERY RARE | 30 % | 30 % | 30 % |
+| 300 COINS | RARE | 58 % | 57 % | 56 % |
+
+**Bounty**
+
+| entrée | rareté | sans luck | 1.5X | 2X |
+|---|---|---|---|---|
+| RGX Cyber | MYTHIC | 0,714 % | 1,071 % | 1,429 % |
+| Water Gun | MYTHIC | 0,714 % | 1,071 % | 1,429 % |
+| LEGEND VAULT | MYTHIC | 0,714 % | 1,071 % | 1,429 % |
+| Gaia | LEGENDARY | 4,5 % | 6,75 % | 9 % |
+| 2,500 COINS | LEGENDARY | 4,5 % | 6,75 % | 9 % |
+| 1,500 COINS | EPIC | 36 % | 36 % | 36 % |
+| 750 COINS | VERY RARE | 52,857 % | 47,286 % | 41,714 % |
+
+**Vault**
+
+| entrée | rareté | sans luck | 1.5X | 2X |
+|---|---|---|---|---|
+| RGX Cyber | MYTHIC | 2,857 % | 4,286 % | 5,714 % |
+| Water Gun | MYTHIC | 2,857 % | 4,286 % | 5,714 % |
+| 5,000 COINS | MYTHIC | 2,857 % | 4,286 % | 5,714 % |
+| Gaia | LEGENDARY | 10 % | 15 % | 20 % |
+| 4,000 COINS | LEGENDARY | 10 % | 15 % | 20 % |
+| 2,500 COINS | LEGENDARY | 10 % | 15 % | 20 % |
+| 2,000 COINS | EPIC | 30,714 % | 21,071 % | 11,429 % |
+| 1,500 COINS | EPIC | 30,714 % | 21,071 % | 11,429 % |
+
+**Noel**
+
+| entrée | rareté | sans luck | 1.5X | 2X |
+|---|---|---|---|---|
+| HOLLYQUILL | LIMITED | 0,2 % | 0,3 % | 0,4 % |
+| LEGEND VAULT | MYTHIC | 4 % | 6 % | 8 % |
+| BOUNTY CRATE | LEGENDARY | 12 % | 18 % | 24 % |
+| OUTLAW CRATE | EPIC | 10 % | 10 % | 10 % |
+| 1,500 COINS | EPIC | 10 % | 10 % | 10 % |
+| 750 COINS | VERY RARE | 15 % | 15 % | 15 % |
+| 600 COINS | VERY RARE | 15 % | 15 % | 15 % |
+| 300 COINS | RARE | 33,8 % | 25,7 % | 17,6 % |
+
+**NoelX2**
+
+| entrée | rareté | sans luck | 1.5X | 2X |
+|---|---|---|---|---|
+| HOLLYQUILL | LIMITED | 0,4 % | 0,6 % | 0,8 % |
+| LEGEND VAULT | MYTHIC | 8 % | 12 % | 16 % |
+| BOUNTY CRATE | LEGENDARY | 12 % | 18 % | 24 % |
+| OUTLAW CRATE | EPIC | 10 % | 10 % | 10 % |
+| 1,500 COINS | EPIC | 10 % | 10 % | 10 % |
+| 750 COINS | VERY RARE | 15 % | 15 % | 15 % |
+| 600 COINS | VERY RARE | 15 % | 15 % | 15 % |
+| 300 COINS | RARE | 29,6 % | 19,4 % | 9,2 % |
+
+En clair : avec 2X, un skin MYTHIC sort deux fois plus souvent (BOUNTY : RGX Cyber 0,714 % -> 1,429 %), le HOLLYQUILL
+aussi (0,2 % -> 0,4 %) ; ce sont les plus petits lots de pièces qui sortent moins. La valeur moyenne en pièces d'une
+caisse bouge peu (LEGEND VAULT, lots seuls : 1 868 -> 1 986 pièces) : la luck sert surtout à chasser les skins.
+
+### v5.4 Le VIP (game pass, 199 R$)
+
+Purement visuel, **rien qui aide à gagner** : une plaque « VIP » en laiton champagne au-dessus du pseudo, au lobby,
+vue par tout le monde (liseré où court une lumière, reflet qui passe, petits éclats ; cachée en match), et « [VIP] »
+doré devant le pseudo dans le chat. Prix : sous 2X COINS (299), parce qu'il ne rapporte rien. Disponible partout.
+
+**Autres avantages possibles (PAS activés, à décider par le user)** : une couleur de pseudo dorée au classement de fin
+de match ; une petite zone VIP au lobby (banquette, cordon de velours) ; une traînée champagne en passant le portail ;
+une émote de danse VIP au lobby ; un cadre doré autour de son portrait au tableau des scores ; un message « a VIP
+joined » discret. À éviter : une caisse gratuite par jour pour les VIP (ce serait un objet aléatoire payant) et tout
+bonus de combat.
+
+### v5.5 Tous les prix ajoutés en v5
+
+LUCK 25 / 49 / 99 / 299 R$ ; VIP 199 R$ (game pass) ; chaque couleur 10 R$. Rien d'autre ne change de prix.
+
+### v5.6 Données du joueur ajoutées
+
+`d.luck = { perm, temp, fin }`, `d.versionCouleurs`, `d.couleursAnciennes` (sauvegardés). Le VIP n'est pas
+sauvegardé (le game pass est revérifié à chaque arrivée).
+
+### v5.7 Choix faits à la place du user (à valider)
+
+Luck x2 maximum ; formules 2X 3 h / 1 j / 3 j + 1.5X pour toujours, prix ci-dessus ; durées qui s'ajoutent jusqu'à
+30 jours ; la luck ne touche que LEGENDARY et au-dessus ; luck en developer products (pas en game pass) ; VIP 199 R$,
+titre + tag de chat seulement ; couleur gardée sans la base pour les anciens joueurs ; un reçu de couleur déjà
+possédée rendu en 150 pièces.
 
 ## LOBBY v4 (2026-12-12, nuit) : ménage des skins, nouveau contenu des caisses et du passe — À VALIDER PAR LE USER
 

@@ -1,0 +1,6 @@
+[
+ {
+  "old_string": "\nfunction M.familleSkin(id)\n\tid = tostring(id or game:GetService(\"ReplicatedStorage\"):GetAttribute(\"SkinDepart\") or \"Service\")\n\treturn (string.sub(id, 1, 4) == \"RGX_\") and \"RGX\" or id\nend\n",
+  "new_string": "\nfunction M.familleSkin(id)\n\tid = tostring(id or game:GetService(\"ReplicatedStorage\"):GetAttribute(\"SkinDepart\") or \"Service\")\n\t-- (2026-12-13, LOBBY v5) même règle que le serveur : LobbyCommun.familleKills (une couleur de skin compte avec son\n\t-- skin de base ; le RGX garde « RGX »). Chargé à la 1re demande (champ du module : aucune variable locale de plus).\n\tif M._lobbyCommun == nil then\n\t\tlocal m = game:GetService(\"ReplicatedStorage\"):FindFirstChild(\"LobbyCommun\")\n\t\tlocal ok, C = pcall(function() return m and require(m) end)\n\t\tM._lobbyCommun = (ok and type(C) == \"table\" and type(C.familleKills) == \"function\") and C or false\n\tend\n\tif M._lobbyCommun then return M._lobbyCommun.familleKills(id) end\n\treturn (string.sub(id, 1, 4) == \"RGX_\") and \"RGX\" or id\nend\n"
+ }
+]

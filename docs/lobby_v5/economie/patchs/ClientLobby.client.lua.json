@@ -1,0 +1,6 @@
+[
+ {
+  "old_string": "\n\t\"SonsBoutons\", \"Admin\", \"Glisse\" }\n",
+  "new_string": "\n\t\"SonsBoutons\", \"Admin\", \"Glisse\", \"TitreVIP\" } -- (2026-12-13, LOBBY v5) TitreVIP : plaque VIP au-dessus des pseudos\n"
+ }
+]

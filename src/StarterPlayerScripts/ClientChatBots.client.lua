@@ -48,6 +48,16 @@ TextChatService.OnIncomingMessage = function(message)
 		p.PrefixText = string.format('<font color="#%s">%s:</font>', couleurNom(nom):ToHex(), echapper(nom))
 		return p
 	end
+	-- (2026-12-13, LOBBY v5, agent ÉCONOMIE) TAG VIP : un joueur qui a le game pass VIP (attribut « VIP » posé par le
+	-- serveur) a « [VIP] » doré devant son pseudo dans le chat (une seule fonction OnIncomingMessage possible : fusionnée
+	-- ici avec celle des bots). Purement visuel.
+	local source = message.TextSource
+	local auteur = source and Players:GetPlayerByUserId(source.UserId)
+	if auteur and auteur:GetAttribute("VIP") == true then
+		local p = Instance.new("TextChatMessageProperties")
+		p.PrefixText = '<font color="#F2CF7E"><b>[VIP]</b></font> ' .. message.PrefixText
+		return p
+	end
 	return nil
 end
 

@@ -1,0 +1,6 @@
+[
+ {
+  "old_string": "local function suivre(obj)\n\tif suivis[obj] then return end\n",
+  "new_string": "-- (2026-12-13, LOBBY v5, agent ADMIN) attribut « SansTraduction » = true sur un objet ou sur un de ses ancêtres (ex.\n-- le ScreenGui du panneau admin, en français pour tous les admins) : ce script ne le traduit ni ne le suit jamais.\n-- Complète surNouvelleInterface (plus bas) qui ne gère que l'attribut posé APRÈS coup sur des textes déjà suivis :\n-- ici, l'attribut posé AVANT l'arrivée dans PlayerGui et les textes créés plus tard (le panneau se construit à la 1re\n-- ouverture). Testé une fois par objet, à son arrivée.\nlocal function sansTraduction(obj)\n\tlocal p = obj\n\twhile p and p ~= game do\n\t\tif p:GetAttribute(\"SansTraduction\") == true then return true end\n\t\tp = p.Parent\n\tend\n\treturn false\nend\n\nlocal function suivre(obj)\n\tif suivis[obj] or sansTraduction(obj) then return end\n"
+ }
+]

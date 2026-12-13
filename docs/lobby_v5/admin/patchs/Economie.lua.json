@@ -1,0 +1,6 @@
+[
+ {
+  "old_string": "function E.estTesteur(joueur)\n\treturn ctx.CONFIG.MODE_TESTEUR == true",
+  "new_string": "function E.estTesteur(joueur)\n\t-- (2026-12-13, LOBBY v5, agent ADMIN) « Voir comme un joueur normal » (panneau admin, attribut VueNormale posé par\n\t-- le SERVEUR, ServerScriptService.AdminLobby) : ni MODE_TESTEUR ni TOUT_DEBLOQUE pour ce joueur, le temps de la session\n\tif typeof(joueur) == \"Instance\" and joueur:GetAttribute(\"VueNormale\") == true then return false end\n\treturn ctx.CONFIG.MODE_TESTEUR == true"
+ }
+]

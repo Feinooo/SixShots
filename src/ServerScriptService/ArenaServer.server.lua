@@ -254,9 +254,10 @@ local SKIN_PAR_ID = {}
 for _, s in ipairs(SKINS) do SKIN_PAR_ID[s.id] = s end
 -- (2026-12-09) « famille » d'un skin pour ses KILLS À VIE (compteur de l'écran du RGX) : les chromas RGX (RGX_Green,
 -- RGX_Crimson...) sont UNE même arme, donc un seul compteur ; les autres skins ont chacun le leur
+-- (2026-12-13, LOBBY v5) règle générique de LobbyCommun (familleKills) : une COULEUR de skin compte avec son skin de
+-- base, le RGX garde sa clé « RGX » ; même résultat qu'avant pour tous les skins d'aujourd'hui (plus de « RGX_ » en dur)
 local function familleSkin(id)
-	id = tostring(id or CONFIG.SKIN_DEPART)
-	return (string.sub(id, 1, 4) == "RGX_") and "RGX" or id
+	return LOBBY.C.familleKills(tostring(id or CONFIG.SKIN_DEPART))
 end
 local CYL = Enum.PartType.Cylinder
 local Y90 = CFrame.Angles(0, math.rad(90), 0)
@@ -3338,7 +3339,9 @@ local function publier(joueur)
 	joueur:SetAttribute("XpMax", xpMax(d.niveau))
 	joueur:SetAttribute("Skin", d.skin)
 	local visibles = d.skins
-	if CONFIG.MODE_TESTEUR or (CONFIG.ADMIN.TOUT_DEBLOQUE and estAdmin(joueur)) then
+	-- (2026-12-13, LOBBY v5) même règle qu'Economie.estTesteur (MODE_TESTEUR, ou admin TOUT_DEBLOQUE, sauf « Voir comme
+	-- un joueur normal » du panneau admin)
+	if LOBBY.E.estTesteur(joueur) then
 		-- mode admin « tout débloqué » (et MODE TESTEUR, 2026-12-11) : le menu voit tous les skins comme possédés
 		-- (d.skins, sauvegardé, ne change pas)
 		visibles = table.clone(d.skins)
@@ -5119,7 +5122,8 @@ local function creerIdentiteBot(i, pris, avatarsPris)
 	-- BASE (profil « Basique », jamais un camo) ; avant : le skin de départ pour tous les bots
 	local basiques = {}
 	for _, s in ipairs(SKINS) do
-		if s.profil == "Basique" and not s.camo then table.insert(basiques, s.id) end
+		-- (2026-12-13, LOBBY v5) ni une couleur de skin (une future couleur d'un skin de base garderait son profil « Basique »)
+		if s.profil == "Basique" and not s.camo and not LOBBY.C.estCouleur(s.id) then table.insert(basiques, s.id) end
 	end
 	return {
 		cle = "B" .. i,
@@ -6254,6 +6258,9 @@ do
 	LOBBY.A.init({
 		E = LOBBY.E, C = LOBBY.C, CONFIG = CONFIG, estAdmin = estAdmin, donnees = donnees, chargeOk = chargeOk,
 		publier = publier, sauvegarderAsync = sauvegarderAsync, dossierRemotes = dossierRemotes,
+		-- (2026-12-13, LOBBY v5) remise à zéro de la progression : ses lignes des top 100 sont retirées, la mémoire
+		-- « déjà écrit » oubliée ; refusée s'il est dans la file du classé
+		ordonnes = ordonnes, classementsEcrits = classementsEcrits, classe = LOBBY.CL,
 		serveur = {
 			etat = function()
 				return { prochaine = manche.prochaineCarte and manche.prochaineCarte.id or nil,

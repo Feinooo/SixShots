@@ -6,6 +6,15 @@
 	inconnu du catalogue = ignoré), un clic / toucher sur une arme exposée ouvre la VITRINE façon Valorant, les pièces
 	Anim_* du lobby v4 bougent, les caisses ont plus de vie (vague, lumière qui fuit, Noël plus précieuse), les armes
 	exposées saluent celui qui s'approche.
+	v5 2026-12-13 (mission LOBBY v5, agent MONDE, docs/lobby_v5/CONTRAT_MONDE.md ; notes docs/lobby_v5/monde/) :
+	  - la DA « salon d'hiver » (docs/lobby_v5/DA.md) dans tout ce qui est dessiné ici : plaques graphite satinées,
+	    liseré champagne fin, textes en police moderne (Montserrat pour les titres, Builder Sans pour le reste), blanc
+	    chaud, la couleur du stand en filet de lumière ; plus de Fredoka ni de contours noirs dans le monde 3D ;
+	  - les PIÈCES QUI VIVENT : les modules ClientLobby/LobbyFontaine, LobbyPodium, LobbyBoutique3D, LobbyNoel (et
+	    LobbyDome s'il existe) sont démarrés quand le lobby est là (M.demarrer(lobby, outils) / M.arreter(), format
+	    docs/lobby_v5/INTERFACES.md §5), chacun dans un pcall (une pièce qui plante ne casse rien). Leurs pièces
+	    Anim_<Piece>_* (et celles qu'ils listent dans PIECES_ANIMEES) ne sont plus animées ici (pas en double) ;
+	    les Anim_* des autres (Anim_Dome_* du dôme...) le sont toujours (attributs de leur Marqueur_Pivot_*).
 	Contrats : docs/lobby_v4/CONTRAT_MONDE_V4.md (§2, §3) + docs/lobby_v4/CONTRAT_LOBBY_V4.md (marqueurs) ;
 	avant : docs/lobby_v3/CONTRAT_MONDE_V3.md, docs/lobby_v2/CONTRAT_UI_V2.md (§4 UI-C).
 	Notes : docs/lobby_v4/monde/COMPTE_RENDU.md.
@@ -54,35 +63,54 @@ local M = {}
 local ctx, C, S, Et
 
 ---------------------------------------------------------------------------
--- DA « Arène » (affichages du monde : tout est dessiné ici, en proportions, Fredoka One)
+-- (v5) DA « salon d'hiver » (affichages du monde : tout est dessiné ici, en proportions) : plaques graphite satinées,
+-- liseré champagne fin, titres blanc chaud en Montserrat, textes en Builder Sans, la couleur du stand en filet de
+-- lumière. Les menus 2D (Style.lua) gardent leur DA.
 ---------------------------------------------------------------------------
-local POLICE = Enum.Font.FredokaOne
-local ENCRE = Color3.fromRGB(22, 24, 38)
-local FOND = Color3.fromRGB(18, 22, 34)
-local LIGNE_A = Color3.fromRGB(30, 36, 54)
-local LIGNE_B = Color3.fromRGB(38, 45, 68)
-local FOND_MOI = Color3.fromRGB(78, 62, 26)
-local OR = Color3.fromRGB(255, 196, 40)
-local GRIS = Color3.fromRGB(164, 176, 202)
+local function police(famille, poids, secours)
+	local ok, f = pcall(Font.new, "rbxasset://fonts/families/" .. famille .. ".json", poids)
+	if ok and typeof(f) == "Font" then return f end
+	return Font.fromEnum(secours)
+end
+local POLICE_TITRE = police("Montserrat", Enum.FontWeight.Bold, Enum.Font.GothamBold)    -- titres (capitales)
+local POLICE = police("BuilderSans", Enum.FontWeight.Bold, Enum.Font.GothamBold)          -- texte, chiffres
+local POLICE_FINE = police("BuilderSans", Enum.FontWeight.Medium, Enum.Font.GothamMedium) -- phrases, sous-titres
+local ENCRE = Color3.fromRGB(16, 18, 24)        -- ombre légère d'un texte posé sur le décor (jamais un gros contour)
+local FOND = Color3.fromRGB(33, 36, 45)         -- graphite (bas des plaques)
+local FOND_HAUT = Color3.fromRGB(55, 60, 73)    -- graphite (haut des plaques : satiné, pas un aplat)
+local LIGNE_A = Color3.fromRGB(43, 47, 58)
+local LIGNE_B = Color3.fromRGB(50, 55, 67)
+local FOND_MOI = Color3.fromRGB(78, 64, 42)     -- TA ligne : graphite chaud
+local OR = Color3.fromRGB(236, 200, 132)        -- or champagne lumineux (chiffres, accents)
+local CHAMPAGNE = Color3.fromRGB(205, 175, 125) -- liserés
+local LUMIERE = Color3.fromRGB(255, 243, 226)   -- blanc chaud des titres
+local GRIS = Color3.fromRGB(170, 174, 186)
 local BLANC = Color3.new(1, 1, 1)
-local VERT = Color3.fromRGB(110, 210, 40)
-local VIOLET = Color3.fromRGB(150, 80, 255)
-local VIOLET_CLAIR = Color3.fromRGB(196, 160, 255)
-local PODIUM = { Color3.fromRGB(255, 206, 40), Color3.fromRGB(214, 222, 236), Color3.fromRGB(224, 142, 76) }
+local VIOLET = Color3.fromRGB(160, 110, 255)    -- CLASSÉ (couleur de repère du stand)
+local VIOLET_CLAIR = Color3.fromRGB(204, 180, 255)
+local CYAN = Color3.fromRGB(60, 220, 255)       -- PASSE
+local PODIUM = { Color3.fromRGB(240, 206, 124), Color3.fromRGB(214, 220, 232), Color3.fromRGB(216, 152, 106) }
 
 local TABLEAUX = {
 	Classe = { titre = "RANKED", type = "classe", couleur = VIOLET },
-	Kills = { titre = "KILLS", type = "kills", couleur = Color3.fromRGB(255, 56, 72) },
-	Serie = { titre = "BEST STREAK", type = "serie", couleur = Color3.fromRGB(255, 132, 0) },
-	Victoires = { titre = "WINS", type = "victoiresTotal", couleur = Color3.fromRGB(255, 202, 24) },
-	SuiteVictoires = { titre = "WIN STREAK", type = "victoires", couleur = Color3.fromRGB(40, 225, 105) },
+	Kills = { titre = "KILLS", type = "kills", couleur = Color3.fromRGB(255, 96, 108) },
+	Serie = { titre = "BEST STREAK", type = "serie", couleur = Color3.fromRGB(255, 156, 78) },
+	Victoires = { titre = "WINS", type = "victoiresTotal", couleur = Color3.fromRGB(255, 204, 96) },
+	SuiteVictoires = { titre = "WIN STREAK", type = "victoires", couleur = Color3.fromRGB(80, 230, 120) },
+}
+
+-- (v5) les modules des pièces qui vivent (INTERFACES §5) : nom du module -> nom de la pièce (Anim_<Piece>_*)
+local PIECES = {
+	{ module = "LobbyFontaine", piece = "Fontaine" }, { module = "LobbyPodium", piece = "Podium" },
+	{ module = "LobbyBoutique3D", piece = "Boutique" }, { module = "LobbyNoel", piece = "Noel" },
+	{ module = "LobbyDome", piece = "Dome" },
 }
 
 ---------------------------------------------------------------------------
 -- RÉGLAGES
 ---------------------------------------------------------------------------
-local PPS_TABLEAU = 40       -- pixels par stud des tableaux (10 x 16 studs -> 400 x 640)
-local PPS_ECRAN = 40         -- grands écrans (20 x 11,25 studs -> 800 x 450)
+local PPS_TABLEAU = 40       -- pixels par stud des tableaux (v5 : 9 x 14,4 studs -> 360 x 576 ; v4 : 10 x 16)
+local PPS_ECRAN = 48         -- grands écrans (v5 : ~13 x 7,3 studs -> 624 x 350 ; v4 : 20 x 11,25 -> 960 x 540)
 local PPS_ENSEIGNE = 32      -- comme les enseignes du serveur
 local DISTANCE_MAX = 400     -- au-delà, les SurfaceGui ne sont plus dessinés
 local HAUTEUR_LIGNE = 34     -- (px) une ligne du top 100
@@ -131,6 +159,9 @@ local animsLobby = {}        -- pièces Anim_* du lobby v4 : { inst, P0, rel, mo
 local poseOrigine = setmetatable({}, { __mode = "k" }) -- [pièce Anim_*] = sa pose d'origine (celle du serveur)
 local prochaineVague = 0     -- heure (os.clock) de la prochaine vague sur les caisses
 local dernierClic = 0
+local piecesModules = {}     -- (v5) modules des pièces démarrés : { nom, mod }
+local animeesParModules = {} -- (v5) [« Anim_<Piece>_ »] = true (préfixes) et [nom exact] = true : animés par leur module
+local animeeParModule        -- (v5) fonction (plus bas)
 
 -- les 2 présentoirs « équipé » : genre du modèle (ArenaModeles.<genre>_<id>), échelle, vitesse de rotation (rad/s)
 local VITRINES = {
@@ -167,22 +198,50 @@ local function arrondi(o, r)
 	return nouveau("UICorner", { CornerRadius = r }, o)
 end
 
--- texte du monde : Fredoka One, TextScaled (taille max facultative), contour sombre (ep = 0 : sans contour)
+-- texte du monde : (v5) Builder Sans gras, blanc chaud, TextScaled (taille max facultative), SANS contour (les plaques
+-- sont sombres). ep : gardé pour la compatibilité, ignoré (un texte posé sur le décor met son ombre lui-même).
 local function texte(parent, props, ep, tailleMax)
-	local t = nouveau("TextLabel", { BackgroundTransparency = 1, Font = POLICE, TextScaled = true, TextColor3 = BLANC, Text = "" })
+	local _ = ep
+	local t = nouveau("TextLabel", { BackgroundTransparency = 1, FontFace = POLICE, TextScaled = true, TextColor3 = LUMIERE, Text = "" })
 	for k, v in pairs(props) do t[k] = v end
-	if ep ~= 0 then contour(t, ep or 3) end
 	if tailleMax then nouveau("UITextSizeConstraint", { MaxTextSize = tailleMax }, t) end
 	t.Parent = parent
 	return t
 end
 
--- cadre sombre arrondi (le fond d'un écran / tableau / enseigne)
-local function fondSombre(g, couleurBord, epBord, coin)
-	local f = nouveau("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = FOND, BackgroundTransparency = 0.04, BorderSizePixel = 0 }, g)
-	arrondi(f, UDim.new(coin or 0.05, 0))
-	local s = bord(f, epBord, couleurBord)
-	return f, s
+-- un titre (Montserrat, capitales)
+local function titre(parent, props, tailleMax)
+	local t = texte(parent, props, 0, tailleMax)
+	t.FontFace = POLICE_TITRE
+	return t
+end
+
+-- filet de lumière horizontal (couleur d'accent), effacé aux deux bouts
+local function filet(parent, couleur, pos, largeur, epPx)
+	local f = nouveau("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = pos, Size = UDim2.new(largeur, 0, 0, math.max(2, math.floor(epPx))),
+		BackgroundColor3 = couleur, BorderSizePixel = 0 }, parent)
+	nouveau("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.18, 0),
+		NumberSequenceKeypoint.new(0.82, 0), NumberSequenceKeypoint.new(1, 1) }) }, f)
+	return f
+end
+
+-- (v5) plaque d'un écran / tableau / enseigne : graphite satiné (dégradé), coins doux, liseré champagne fin un peu en
+-- retrait du bord, et (couleurAccent) un filet de lumière en haut à la couleur du stand. Renvoie la plaque (où l'on
+-- pose le contenu), le trait du liseré (UIStroke : on peut lui mettre un dégradé) et la hauteur en pixels.
+local function fondSombre(g, couleurAccent, epBord, coin)
+	local hPx = 400
+	if g.Adornee and g.Adornee:IsA("BasePart") then hPx = math.max(40, g.Adornee.Size.Y * g.PixelsPerStud) end
+	local f = nouveau("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLANC, BorderSizePixel = 0 }, g)
+	arrondi(f, UDim.new(coin or 0.04, 0))
+	nouveau("UIGradient", { Rotation = 90, Color = ColorSequence.new(FOND_HAUT, FOND) }, f)
+	local m = math.max(4, math.floor(hPx * 0.022))
+	local cadre = nouveau("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -2 * m, 1, -2 * m),
+		BackgroundTransparency = 1, ZIndex = 0 }, f)
+	arrondi(cadre, UDim.new(coin or 0.04, 0))
+	local s = bord(cadre, math.max(2, (epBord or 8) * 0.28), CHAMPAGNE)
+	s.Transparency = 0.12
+	if couleurAccent then filet(f, couleurAccent, UDim2.new(0.5, 0, 0, m + 1), 0.46, math.max(2, hPx * 0.008)) end
+	return f, s, hPx
 end
 
 -- lueur ovale douce (derrière un gros texte)
@@ -203,7 +262,7 @@ local function surface(part, pps)
 	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	g.PixelsPerStud = pps
 	g.LightInfluence = 0
-	g.Brightness = 1.6
+	g.Brightness = 1.2 -- (v5) sous le seuil du bloom du lobby (1,27) : textes nets
 	g.AlwaysOnTop = false
 	g.MaxDistance = DISTANCE_MAX
 	g.ResetOnSpawn = false
@@ -578,10 +637,10 @@ local function anneauSocle(part, taille, coul, groupe, precieuse)
 		arrondi(f, UDim.new(0.5, 0))
 		return f
 	end
-	rond(1, 0.9)
-	rond(0.9, 0.86)
+	rond(1, 0.93) -- (v5) halo plus discret, anneau plus fin : une LED, pas un trait de feutre
+	rond(0.9, 0.9)
 	local an = rond(k, 1)
-	local trait = bord(an, math.max(3, dA * 24 * 0.06), precieuse and BLANC or coul)
+	local trait = bord(an, math.max(2, dA * 24 * 0.035), precieuse and BLANC or coul)
 	local degrade = nil
 	if precieuse then
 		-- la plus précieuse : son anneau prend les couleurs du LIMITED (rouge / or / vert sapin) qui font le tour
@@ -590,7 +649,7 @@ local function anneauSocle(part, taille, coul, groupe, precieuse)
 			ColorSequenceKeypoint.new(0.66, d[3]), ColorSequenceKeypoint.new(1, d[1]) }) }, trait)
 	end
 	local fin = rond(k * 0.84, 1)
-	local sf = bord(fin, 2, BLANC)
+	local sf = bord(fin, 1.5, CHAMPAGNE)
 	sf.Transparency = 0.4
 	-- couronne de 16 tirets entre les deux anneaux (elle tourne lentement)
 	local couronne = nouveau("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(k * 0.92, k * 0.92),
@@ -599,7 +658,7 @@ local function anneauSocle(part, taille, coul, groupe, precieuse)
 	for i = 0, 15 do
 		local a = math.rad(i * 22.5)
 		local tiret = nouveau("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + 0.47 * math.cos(a), 0.5 + 0.47 * math.sin(a)),
-			Size = UDim2.fromScale(0.075, 0.024), Rotation = i * 22.5 + 90, BackgroundColor3 = clair, BackgroundTransparency = 0.2, BorderSizePixel = 0 }, couronne)
+			Size = UDim2.fromScale(0.06, 0.014), Rotation = i * 22.5 + 90, BackgroundColor3 = clair, BackgroundTransparency = 0.2, BorderSizePixel = 0 }, couronne)
 		arrondi(tiret, UDim.new(0.5, 0))
 	end
 	return g, couronne, degrade
@@ -1072,7 +1131,10 @@ local function installerCollection(part)
 	-- (v4) le cadenas plus grand, sous le nom (il était presque invisible)
 	local bb = nouveau("BillboardGui", { Name = "NomCollection", Size = UDim2.fromScale(5, 1.5), StudsOffset = Vector3.new(0, 2.15, 0), LightInfluence = 0,
 		MaxDistance = 70, AlwaysOnTop = false, Active = false, Adornee = h }, h)
-	local nom = texte(bb, { Size = UDim2.fromScale(1, 0.5), Text = "" }, 3)
+	local nom = titre(bb, { Size = UDim2.fromScale(1, 0.5), Text = "" })
+	-- (v5) posé sur le décor clair : une ombre fine et légère (pas un gros contour noir)
+	local ombre = contour(nom, 2, ENCRE)
+	ombre.Transparency = 0.35
 	local cad = essayer(S.dessin, bb, "cadenas", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.54),
 		Size = UDim2.fromScale(0.3, 0.44), Visible = false })
 	if typeof(cad) == "Instance" then
@@ -1162,11 +1224,11 @@ local function ligneTableau(b, i)
 	if l then return l end
 	local f = nouveau("Frame", { Size = UDim2.new(1, -14, 0, HAUTEUR_LIGNE), BackgroundColor3 = (i % 2 == 0) and LIGNE_A or LIGNE_B,
 		BorderSizePixel = 0, LayoutOrder = i }, b.liste)
-	arrondi(f, UDim.new(0.3, 0))
-	local s = bord(f, 2, OR)
+	arrondi(f, UDim.new(0.22, 0))
+	local s = bord(f, 2, CHAMPAGNE)
 	s.Transparency = 1
-	local r = texte(f, { Position = UDim2.fromScale(0.02, 0.12), Size = UDim2.fromScale(0.15, 0.76), Text = tostring(i),
-		TextColor3 = PODIUM[i] or GRIS }, i <= 3 and 2 or 0, 24)
+	local r = titre(f, { Position = UDim2.fromScale(0.02, 0.14), Size = UDim2.fromScale(0.15, 0.72), Text = tostring(i),
+		TextColor3 = PODIUM[i] or GRIS }, 22)
 	local n = texte(f, { Position = UDim2.fromScale(0.19, 0.14), Size = UDim2.fromScale(0.48, 0.72), TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd }, 0, 21)
 	local v = texte(f, { Position = UDim2.fromScale(0.68, 0.14), Size = UDim2.fromScale(0.3, 0.72), TextXAlignment = Enum.TextXAlignment.Right,
@@ -1247,11 +1309,14 @@ end
 
 local function creerTableau(part, def)
 	local g = surface(part, PPS_TABLEAU)
-	local fond = fondSombre(g, def.couleur, 8, 0.04)
-	texte(fond, { Position = UDim2.fromScale(0.05, 0.02), Size = UDim2.fromScale(0.9, 0.095), Text = def.titre, TextColor3 = def.couleur }, 4)
-	texte(fond, { Position = UDim2.fromScale(0.05, 0.118), Size = UDim2.fromScale(0.9, 0.038), Text = "TOP 100  -  ALL SERVERS", TextColor3 = GRIS }, 0)
-	local liste = nouveau("ScrollingFrame", { Position = UDim2.fromScale(0.04, 0.17), Size = UDim2.fromScale(0.92, 0.665), BackgroundTransparency = 1,
-		BorderSizePixel = 0, ScrollBarThickness = 8, ScrollBarImageColor3 = def.couleur, CanvasSize = UDim2.new(),
+	local fond, _, hPx = fondSombre(g, nil, 8, 0.035)
+	-- (v5) titre blanc chaud, filet de lumière à la couleur du tableau, sous-titre discret
+	titre(fond, { Position = UDim2.fromScale(0.06, 0.035), Size = UDim2.fromScale(0.88, 0.075), Text = def.titre })
+	filet(fond, def.couleur, UDim2.fromScale(0.5, 0.122), 0.42, hPx * 0.006)
+	texte(fond, { Position = UDim2.fromScale(0.06, 0.132), Size = UDim2.fromScale(0.88, 0.03), Text = "TOP 100  -  ALL SERVERS", TextColor3 = GRIS,
+		FontFace = POLICE_FINE }, 0)
+	local liste = nouveau("ScrollingFrame", { Position = UDim2.fromScale(0.04, 0.178), Size = UDim2.fromScale(0.92, 0.657), BackgroundTransparency = 1,
+		BorderSizePixel = 0, ScrollBarThickness = 5, ScrollBarImageColor3 = def.couleur, CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y, ElasticBehavior = Enum.ElasticBehavior.Never,
 		Active = true }, fond)
 	nouveau("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, liste)
@@ -1263,21 +1328,21 @@ local function creerTableau(part, def)
 	if def.type == "classe" then
 		local ferme = nouveau("Frame", { Position = UDim2.fromScale(0.04, 0.17), Size = UDim2.fromScale(0.92, 0.665), BackgroundTransparency = 1,
 			Visible = false }, fond)
-		lueur(ferme, VIOLET, UDim2.fromScale(0.5, 0.34), UDim2.fromScale(1.1, 0.34), 0.7)
-		texte(ferme, { Position = UDim2.fromScale(0, 0.12), Size = UDim2.fromScale(1, 0.09), Text = "OPENS IN", TextColor3 = GRIS }, 2)
-		b.compte = texte(ferme, { Position = UDim2.fromScale(0.04, 0.22), Size = UDim2.fromScale(0.92, 0.22), Text = "", TextColor3 = OR }, 4)
-		texte(ferme, { Position = UDim2.fromScale(0.06, 0.5), Size = UDim2.fromScale(0.88, 0.14), Text = "The leaderboard starts when Ranked opens.",
-			TextColor3 = GRIS, TextWrapped = true }, 0, 22)
+		lueur(ferme, VIOLET, UDim2.fromScale(0.5, 0.34), UDim2.fromScale(1.1, 0.34), 0.78)
+		titre(ferme, { Position = UDim2.fromScale(0, 0.12), Size = UDim2.fromScale(1, 0.07), Text = "OPENS IN", TextColor3 = VIOLET_CLAIR })
+		b.compte = titre(ferme, { Position = UDim2.fromScale(0.04, 0.21), Size = UDim2.fromScale(0.92, 0.2), Text = "", TextColor3 = LUMIERE })
+		texte(ferme, { Position = UDim2.fromScale(0.06, 0.5), Size = UDim2.fromScale(0.88, 0.13), Text = "The leaderboard starts when Ranked opens.",
+			TextColor3 = GRIS, TextWrapped = true, FontFace = POLICE_FINE }, 0, 22)
 		rangeeEmblemes(ferme, { Position = UDim2.fromScale(0, 0.72), Size = UDim2.fromScale(1, 0.12) })
 		b.ferme = ferme
 	end
 	-- TA ligne, toujours visible en bas
 	local moi = nouveau("Frame", { Position = UDim2.fromScale(0.04, 0.855), Size = UDim2.fromScale(0.92, 0.115), BackgroundColor3 = FOND_MOI,
 		BorderSizePixel = 0 }, fond)
-	arrondi(moi, UDim.new(0.25, 0))
-	bord(moi, 3, OR)
-	b.moiRang = texte(moi, { Position = UDim2.fromScale(0.03, 0.16), Size = UDim2.fromScale(0.2, 0.68), Text = "-", TextColor3 = OR }, 2)
-	texte(moi, { Position = UDim2.fromScale(0.25, 0.16), Size = UDim2.fromScale(0.36, 0.68), Text = "YOU", TextXAlignment = Enum.TextXAlignment.Left }, 2)
+	arrondi(moi, UDim.new(0.22, 0))
+	bord(moi, 2, CHAMPAGNE)
+	b.moiRang = titre(moi, { Position = UDim2.fromScale(0.03, 0.2), Size = UDim2.fromScale(0.2, 0.6), Text = "-", TextColor3 = OR })
+	titre(moi, { Position = UDim2.fromScale(0.25, 0.2), Size = UDim2.fromScale(0.36, 0.6), Text = "YOU", TextXAlignment = Enum.TextXAlignment.Left })
 	b.moiValeur = texte(moi, { Position = UDim2.fromScale(0.6, 0.16), Size = UDim2.fromScale(0.37, 0.68), Text = "-", TextColor3 = OR,
 		TextXAlignment = Enum.TextXAlignment.Right }, 2)
 	-- le joueur fait défiler lui-même : le défilement automatique se met en pause
@@ -1340,16 +1405,21 @@ end
 ---------------------------------------------------------------------------
 local function creerTableauPasse(part)
 	local g = surface(part, 30)
-	local fond = fondSombre(g, OR, 10, 0.06)
-	texte(fond, { Position = UDim2.fromScale(0.04, 0.05), Size = UDim2.fromScale(0.92, 0.2), Text = "BATTLE PASS  -  " .. tostring(C.PASSE.NOM),
-		TextColor3 = OR }, 3)
-	local niv = texte(fond, { Position = UDim2.fromScale(0.04, 0.28), Size = UDim2.fromScale(0.92, 0.26), Text = "TIER 1 / " .. tostring(C.PASSE.PALIERS_MAX) }, 3)
-	local barreFond = nouveau("Frame", { Position = UDim2.fromScale(0.06, 0.6), Size = UDim2.fromScale(0.88, 0.1), BackgroundColor3 = LIGNE_B,
+	local fond, _, hPx = fondSombre(g, CYAN, 10, 0.05)
+	-- (v5) titre en lettres champagne, palier en grand (blanc chaud), barre de progression fine à filet cyan
+	titre(fond, { Position = UDim2.fromScale(0.05, 0.08), Size = UDim2.fromScale(0.9, 0.15), Text = "BATTLE PASS  -  " .. tostring(C.PASSE.NOM),
+		TextColor3 = OR })
+	local niv = titre(fond, { Position = UDim2.fromScale(0.05, 0.29), Size = UDim2.fromScale(0.9, 0.24), Text = "TIER 1 / " .. tostring(C.PASSE.PALIERS_MAX) })
+	local barreFond = nouveau("Frame", { Position = UDim2.fromScale(0.07, 0.6), Size = UDim2.fromScale(0.86, 0.065), BackgroundColor3 = LIGNE_A,
 		BorderSizePixel = 0 }, fond)
 	arrondi(barreFond, UDim.new(0.5, 0))
-	local barre = nouveau("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = OR, BorderSizePixel = 0 }, barreFond)
+	local sb = bord(barreFond, math.max(1.5, hPx * 0.006), CHAMPAGNE)
+	sb.Transparency = 0.45
+	local barre = nouveau("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = BLANC, BorderSizePixel = 0 }, barreFond)
 	arrondi(barre, UDim.new(0.5, 0))
-	local suivant = texte(fond, { Position = UDim2.fromScale(0.04, 0.76), Size = UDim2.fromScale(0.92, 0.16), Text = "", TextColor3 = GRIS }, 2)
+	nouveau("UIGradient", { Color = ColorSequence.new(CYAN:Lerp(BLANC, 0.1), CYAN:Lerp(BLANC, 0.45)) }, barre)
+	local suivant = texte(fond, { Position = UDim2.fromScale(0.05, 0.75), Size = UDim2.fromScale(0.9, 0.14), Text = "", TextColor3 = GRIS,
+		FontFace = POLICE_FINE }, 0)
 	installes[part.Name] = { g }
 	local function maj()
 		local etat = Et.etat
@@ -1367,18 +1437,35 @@ local function creerTableauPasse(part)
 end
 
 ---------------------------------------------------------------------------
--- ENSEIGNE DU PORTAIL RANKED (gabarit des enseignes du serveur)
+-- ENSEIGNE DU PORTAIL RANKED (même dessin que les enseignes du serveur, LobbyMonde : lobby v5 = le bandeau graphite
+-- et son cadre sont modélisés, le code n'écrit que les lettres ; v4 = le code dessine aussi la plaque)
 ---------------------------------------------------------------------------
+local function versionLobby()
+	local l = workspace:FindFirstChild("Lobby")
+	return (l and tonumber(l:GetAttribute("VersionLobby"))) or 4
+end
+
 local function creerEnseigneClasse(part)
 	local g = surface(part, PPS_ENSEIGNE)
-	local fond = fondSombre(g, VIOLET, 10, 0.08)
-	texte(fond, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.08), Size = UDim2.fromScale(0.9, 0.62), Text = "RANKED" }, 4)
-	local sous = nouveau("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.94), Size = UDim2.fromScale(0.86, 0.22),
+	local plaque = part:GetAttribute("Fond")
+	if type(plaque) ~= "boolean" then plaque = versionLobby() < 5 end
+	local fond
+	if plaque then
+		fond = fondSombre(g, nil, 10, 0.1)
+	else
+		fond = nouveau("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, g)
+	end
+	local hPx = math.max(20, part.Size.Y * PPS_ENSEIGNE)
+	titre(fond, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.13), Size = UDim2.fromScale(0.84, 0.47), Text = "RANKED",
+		TextColor3 = OR })
+	filet(fond, VIOLET, UDim2.fromScale(0.5, 0.66), 0.34, hPx * 0.035)
+	local sous = nouveau("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.88), Size = UDim2.fromScale(0.78, 0.16),
 		BackgroundTransparency = 1 }, fond)
-	local ouvre = texte(sous, { Size = UDim2.fromScale(0.5, 1), Text = "OPENS IN", TextColor3 = VIOLET_CLAIR, TextXAlignment = Enum.TextXAlignment.Right }, 2)
-	local cpt = texte(sous, { Position = UDim2.fromScale(0.54, 0), Size = UDim2.fromScale(0.46, 1), Text = "", TextColor3 = OR,
-		TextXAlignment = Enum.TextXAlignment.Left }, 2)
-	local duels = texte(sous, { Size = UDim2.fromScale(1, 1), Text = "1 VS 1 DUELS", TextColor3 = VIOLET_CLAIR, Visible = false }, 2)
+	local ouvre = texte(sous, { Size = UDim2.fromScale(0.5, 1), Text = "OPENS IN", TextColor3 = VIOLET_CLAIR, TextXAlignment = Enum.TextXAlignment.Right,
+		FontFace = POLICE_FINE }, 0)
+	local cpt = texte(sous, { Position = UDim2.fromScale(0.54, 0), Size = UDim2.fromScale(0.46, 1), Text = "", TextColor3 = LUMIERE,
+		TextXAlignment = Enum.TextXAlignment.Left }, 0)
+	local duels = texte(sous, { Size = UDim2.fromScale(1, 1), Text = "1 VS 1 DUELS", TextColor3 = VIOLET_CLAIR, Visible = false, FontFace = POLICE_FINE }, 0)
 	installes[part.Name] = { g }
 	local function maj()
 		local ouvert = classeOuvert()
@@ -1395,22 +1482,25 @@ local function creerEnseigneClasse(part)
 end
 
 ---------------------------------------------------------------------------
--- GRANDS ÉCRANS
+-- GRANDS ÉCRANS (v5 : 11 x 6,2, à plat dans la frise ; même contenu, DA « salon d'hiver »)
 ---------------------------------------------------------------------------
 -- RANKED : « OPENS IN » + gros compte à rebours ; puis « RANKED IS OPEN! »
 local function creerEcranClasse(part)
 	local g = surface(part, PPS_ECRAN)
-	local fond = fondSombre(g, VIOLET, 14, 0.05)
-	lueur(fond, VIOLET, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.9, 0.5), 0.72)
-	texte(fond, { Position = UDim2.fromScale(0.05, 0.05), Size = UDim2.fromScale(0.9, 0.2), Text = "RANKED" }, 5)
+	local fond, _, hPx = fondSombre(g, VIOLET, 14, 0.04)
+	lueur(fond, VIOLET, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.9, 0.5), 0.8)
+	titre(fond, { Position = UDim2.fromScale(0.05, 0.08), Size = UDim2.fromScale(0.9, 0.15), Text = "RANKED", TextColor3 = OR })
+	filet(fond, VIOLET, UDim2.fromScale(0.5, 0.26), 0.3, hPx * 0.008)
 	local ferme = nouveau("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, fond)
-	texte(ferme, { Position = UDim2.fromScale(0.05, 0.28), Size = UDim2.fromScale(0.9, 0.1), Text = "OPENS IN", TextColor3 = GRIS }, 3)
-	local cpt = texte(ferme, { Position = UDim2.fromScale(0.05, 0.38), Size = UDim2.fromScale(0.9, 0.3), Text = "", TextColor3 = OR }, 6)
+	texte(ferme, { Position = UDim2.fromScale(0.05, 0.3), Size = UDim2.fromScale(0.9, 0.08), Text = "OPENS IN", TextColor3 = VIOLET_CLAIR,
+		FontFace = POLICE_FINE }, 0)
+	local cpt = titre(ferme, { Position = UDim2.fromScale(0.05, 0.39), Size = UDim2.fromScale(0.9, 0.27), Text = "", TextColor3 = LUMIERE })
 	local ouvert = nouveau("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false }, fond)
-	texte(ouvert, { Position = UDim2.fromScale(0.05, 0.32), Size = UDim2.fromScale(0.9, 0.26), Text = "RANKED IS OPEN!", TextColor3 = OR }, 6)
-	texte(ouvert, { Position = UDim2.fromScale(0.05, 0.58), Size = UDim2.fromScale(0.9, 0.11), Text = "1 VS 1 DUELS", TextColor3 = VIOLET_CLAIR }, 3)
-	texte(fond, { Position = UDim2.fromScale(0.05, 0.71), Size = UDim2.fromScale(0.9, 0.08), Text = "1 vs 1 duels against real players.", TextColor3 = BLANC }, 2)
-	rangeeEmblemes(fond, { Position = UDim2.fromScale(0.1, 0.81), Size = UDim2.fromScale(0.8, 0.14) })
+	titre(ouvert, { Position = UDim2.fromScale(0.05, 0.33), Size = UDim2.fromScale(0.9, 0.22), Text = "RANKED IS OPEN!", TextColor3 = LUMIERE })
+	texte(ouvert, { Position = UDim2.fromScale(0.05, 0.57), Size = UDim2.fromScale(0.9, 0.1), Text = "1 VS 1 DUELS", TextColor3 = VIOLET_CLAIR }, 0)
+	texte(fond, { Position = UDim2.fromScale(0.05, 0.7), Size = UDim2.fromScale(0.9, 0.075), Text = "1 vs 1 duels against real players.", TextColor3 = GRIS,
+		FontFace = POLICE_FINE }, 0)
+	rangeeEmblemes(fond, { Position = UDim2.fromScale(0.1, 0.8), Size = UDim2.fromScale(0.8, 0.13) })
 	installes[part.Name] = { g }
 	local function maj()
 		local o = classeOuvert()
@@ -1449,11 +1539,13 @@ end
 -- CHRISTMAS CRATE : l'image de la caisse, « ONLY 100 HOLLYQUILL », restants en direct, fin de l'événement
 local function creerEcranNoel(part)
 	local g = surface(part, PPS_ECRAN)
-	local fond, s = fondSombre(g, BLANC, 14, 0.05)
+	local fond, s = fondSombre(g, nil, 14, 0.04)
 	local d = C.RARETE.LIMITED and C.RARETE.LIMITED.degrade or { OR, OR, OR }
+	-- le liseré prend les couleurs du LIMITED (rouge / or / vert sapin), qui font le tour lentement
+	s.Transparency = 0
 	local grad = nouveau("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, d[1]), ColorSequenceKeypoint.new(0.5, d[2]),
 		ColorSequenceKeypoint.new(1, d[3]) }) }, s)
-	lueur(fond, d[1], UDim2.fromScale(0.25, 0.55), UDim2.fromScale(0.5, 0.7), 0.75)
+	lueur(fond, d[1], UDim2.fromScale(0.25, 0.55), UDim2.fromScale(0.5, 0.7), 0.8)
 	-- la caisse
 	local zone = nouveau("Frame", { Position = UDim2.fromScale(0.03, 0.08), Size = UDim2.fromScale(0.44, 0.84), BackgroundTransparency = 1 }, fond)
 	local animerCaisse = nil
@@ -1468,12 +1560,14 @@ local function creerEcranNoel(part)
 		end
 	end
 	-- les textes
-	texte(fond, { Position = UDim2.fromScale(0.49, 0.07), Size = UDim2.fromScale(0.48, 0.15), Text = "CHRISTMAS CRATE", TextColor3 = OR }, 5)
-	texte(fond, { Position = UDim2.fromScale(0.49, 0.23), Size = UDim2.fromScale(0.48, 0.09), Text = "ONLY " .. tostring(C.NOEL.LIMITE) .. " HOLLYQUILL" }, 3)
-	local gauche = texte(fond, { Position = UDim2.fromScale(0.49, 0.38), Size = UDim2.fromScale(0.48, 0.08), Text = "HOLLYQUILL LEFT", TextColor3 = GRIS }, 2)
-	local nombre = texte(fond, { Position = UDim2.fromScale(0.49, 0.46), Size = UDim2.fromScale(0.48, 0.2), Text = "", TextColor3 = OR }, 5)
-	local finTitre = texte(fond, { Position = UDim2.fromScale(0.49, 0.71), Size = UDim2.fromScale(0.48, 0.08), Text = "ENDS IN", TextColor3 = GRIS }, 2)
-	local fin = texte(fond, { Position = UDim2.fromScale(0.49, 0.79), Size = UDim2.fromScale(0.48, 0.13), Text = "" }, 4)
+	titre(fond, { Position = UDim2.fromScale(0.49, 0.09), Size = UDim2.fromScale(0.48, 0.12), Text = "CHRISTMAS CRATE", TextColor3 = OR })
+	texte(fond, { Position = UDim2.fromScale(0.49, 0.23), Size = UDim2.fromScale(0.48, 0.08), Text = "ONLY " .. tostring(C.NOEL.LIMITE) .. " HOLLYQUILL" }, 0)
+	local gauche = texte(fond, { Position = UDim2.fromScale(0.49, 0.38), Size = UDim2.fromScale(0.48, 0.07), Text = "HOLLYQUILL LEFT", TextColor3 = GRIS,
+		FontFace = POLICE_FINE }, 0)
+	local nombre = titre(fond, { Position = UDim2.fromScale(0.49, 0.46), Size = UDim2.fromScale(0.48, 0.18), Text = "", TextColor3 = LUMIERE })
+	local finTitre = texte(fond, { Position = UDim2.fromScale(0.49, 0.71), Size = UDim2.fromScale(0.48, 0.07), Text = "ENDS IN", TextColor3 = GRIS,
+		FontFace = POLICE_FINE }, 0)
+	local fin = titre(fond, { Position = UDim2.fromScale(0.49, 0.79), Size = UDim2.fromScale(0.48, 0.11), Text = "", TextColor3 = OR })
 	installes[part.Name] = { g }
 	local function maj()
 		local restants, limite, finT = infoNoel()
@@ -1481,13 +1575,17 @@ local function creerEcranNoel(part)
 		local epuise = restants ~= nil and restants <= 0
 		local tg = epuise and "HOLLYQUILL: SOLD OUT" or "HOLLYQUILL LEFT"
 		if gauche.Text ~= tg then gauche.Text = tg end
-		gauche.TextColor3 = epuise and Color3.fromRGB(255, 90, 100) or GRIS
+		gauche.TextColor3 = epuise and Color3.fromRGB(255, 110, 120) or GRIS
 		nombre.Visible = not epuise
 		local tn = restants and (tostring(math.max(0, math.floor(restants))) .. " / " .. tostring(limite)) or ("- / " .. tostring(limite))
 		if nombre.Text ~= tn then nombre.Text = tn end
 		finTitre.Visible = actif
 		local tf = actif and compte(finT - workspace:GetServerTimeNow()) or "EVENT OVER"
 		if fin.Text ~= tf then fin.Text = tf end
+		-- (v5) l'écran fait partie du décor de Noël (attribut Secteur = « Noel ») : il s'éteint après l'événement
+		-- (le serveur retire ce secteur à la fin ; ici, au cas où il resterait jusqu'au prochain lancement)
+		local cacher = (not actif) and part:GetAttribute("Secteur") == "Noel"
+		if g.Parent and fond.Visible == cacher then fond.Visible = not cacher end
 	end
 	ecrans[part.Name] = {
 		maj = maj,
@@ -1503,33 +1601,37 @@ end
 -- BATTLE PASS : le Wyrmfire (3D) qui tourne, « TIER 50 PREMIUM: WYRMFIRE », « ONLY IN THE BATTLE PASS »
 local function creerEcranPasse(part)
 	local g = surface(part, PPS_ECRAN)
-	local fond = fondSombre(g, OR, 14, 0.05)
+	local fond, _, hPx = fondSombre(g, CYAN, 14, 0.04)
 	local o = (C.PASSE and type(C.PASSE.OBJECTIF) == "table") and C.PASSE.OBJECTIF or { palier = 50, id = "Wyrmfire" }
 	local obj = C.OBJET[o.id or ""]
 	local r = obj and C.RARETE[obj.rarete or ""] or C.RARETE.MYTHIC
 	local coul = (r and r.couleur) or LUEUR_WYRMFIRE
-	lueur(fond, coul, UDim2.fromScale(0.27, 0.55), UDim2.fromScale(0.55, 0.75), 0.68)
+	lueur(fond, coul, UDim2.fromScale(0.27, 0.55), UDim2.fromScale(0.55, 0.75), 0.74)
 	-- le revolver
 	local zone = nouveau("Frame", { Position = UDim2.fromScale(0.02, 0.06), Size = UDim2.fromScale(0.5, 0.88), BackgroundTransparency = 1 }, fond)
 	local vp = nouveau("ViewportFrame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, zone)
 	local ap = essayer(S.apercuArme, vp, "Sheriff", o.id, { recul = 1.0 })
 	if not ap then
 		vp:Destroy()
-		texte(zone, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.9, 0.3),
-			Text = obj and string.upper(obj.nom) or tostring(o.id), TextColor3 = coul }, 5)
+		titre(zone, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.9, 0.24),
+			Text = obj and string.upper(obj.nom) or tostring(o.id), TextColor3 = coul })
 	end
 	-- les textes
-	texte(fond, { Position = UDim2.fromScale(0.52, 0.08), Size = UDim2.fromScale(0.45, 0.15), Text = "BATTLE PASS", TextColor3 = OR }, 5)
+	titre(fond, { Position = UDim2.fromScale(0.52, 0.1), Size = UDim2.fromScale(0.45, 0.12), Text = "BATTLE PASS", TextColor3 = OR })
+	filet(fond, CYAN, UDim2.fromScale(0.745, 0.245), 0.26, hPx * 0.008)
 	if r and r.nom then
-		local pilule = nouveau("Frame", { Position = UDim2.fromScale(0.62, 0.27), Size = UDim2.fromScale(0.25, 0.1), BackgroundColor3 = coul,
+		-- la rareté : pastille graphite, liseré et texte à sa couleur (pas d'aplat de couleur)
+		local pilule = nouveau("Frame", { Position = UDim2.fromScale(0.62, 0.3), Size = UDim2.fromScale(0.25, 0.09), BackgroundColor3 = LIGNE_A,
 			BorderSizePixel = 0 }, fond)
 		arrondi(pilule, UDim.new(0.5, 0))
-		texte(pilule, { Position = UDim2.fromScale(0.08, 0.1), Size = UDim2.fromScale(0.84, 0.8), Text = r.nom }, 2)
+		bord(pilule, math.max(1.5, hPx * 0.006), coul)
+		texte(pilule, { Position = UDim2.fromScale(0.08, 0.14), Size = UDim2.fromScale(0.84, 0.72), Text = r.nom, TextColor3 = coul:Lerp(BLANC, 0.25) }, 0)
 	end
 	local nom = obj and string.upper(obj.nom) or string.upper(tostring(o.id))
-	texte(fond, { Position = UDim2.fromScale(0.52, 0.43), Size = UDim2.fromScale(0.45, 0.13),
-		Text = "TIER " .. tostring(o.palier or 50) .. " PREMIUM: " .. nom }, 4)
-	texte(fond, { Position = UDim2.fromScale(0.52, 0.62), Size = UDim2.fromScale(0.45, 0.11), Text = "ONLY IN THE BATTLE PASS", TextColor3 = OR }, 3)
+	titre(fond, { Position = UDim2.fromScale(0.52, 0.45), Size = UDim2.fromScale(0.45, 0.11),
+		Text = "TIER " .. tostring(o.palier or 50) .. " PREMIUM: " .. nom, TextColor3 = LUMIERE })
+	texte(fond, { Position = UDim2.fromScale(0.52, 0.62), Size = UDim2.fromScale(0.45, 0.08), Text = "ONLY IN THE BATTLE PASS", TextColor3 = GRIS,
+		FontFace = POLICE_FINE }, 0)
 	installes[part.Name] = { g }
 	ecrans[part.Name] = {
 		animer = function(t)
@@ -1591,6 +1693,60 @@ local function mouvementsPivot(mk)
 	return res
 end
 
+---------------------------------------------------------------------------
+-- (v5) LES PIÈCES QUI VIVENT (docs/lobby_v5/INTERFACES.md §5) : ClientLobby/LobbyFontaine, LobbyPodium,
+-- LobbyBoutique3D, LobbyNoel (et LobbyDome s'il existe). Chacun : M.demarrer(lobby, outils) une fois le lobby là,
+-- M.arreter() quand il s'en va ; tout dans un pcall (une pièce qui plante ne casse ni les autres ni le lobby). Chaque
+-- module coupe lui-même ce qui coûte quand le joueur est en match (attribut EnArene). Ses pièces Anim_<Piece>_* (et
+-- les noms de sa liste PIECES_ANIMEES, s'il en a une) ne sont plus animées par Monde.
+---------------------------------------------------------------------------
+animeeParModule = function(nom)
+	if animeesParModules[nom] then return true end
+	for cle in pairs(animeesParModules) do
+		if string.sub(cle, -1) == "_" and string.sub(nom, 1, #cle) == cle then return true end
+	end
+	return false
+end
+
+local function arreterPieces()
+	for _, p in ipairs(piecesModules) do
+		if type(p.mod.arreter) == "function" then
+			local ok, err = pcall(p.mod.arreter)
+			if not ok then warn("[LOBBY] pièce " .. p.nom .. " (arrêt) : " .. tostring(err)) end
+		end
+	end
+	piecesModules = {}
+	animeesParModules = {}
+end
+
+local function demarrerPieces(lobby)
+	arreterPieces()
+	local outils = { Style = S, Etat = Et, C = C }
+	for _, def in ipairs(PIECES) do
+		local ms = script.Parent and script.Parent:FindFirstChild(def.module)
+		if ms and ms:IsA("ModuleScript") then
+			local okR, mod = pcall(require, ms)
+			if okR and type(mod) == "table" and type(mod.demarrer) == "function" then
+				local okD, err = pcall(mod.demarrer, lobby, outils)
+				if okD then
+					table.insert(piecesModules, { nom = def.module, mod = mod })
+					animeesParModules["Anim_" .. def.piece .. "_"] = true
+					if type(mod.PIECES_ANIMEES) == "table" then
+						for _, n in ipairs(mod.PIECES_ANIMEES) do
+							if type(n) == "string" then animeesParModules[n] = true end
+						end
+					end
+				else
+					warn("[LOBBY] pièce " .. def.module .. " (démarrage) : " .. tostring(err))
+					if type(mod.arreter) == "function" then pcall(mod.arreter) end
+				end
+			else
+				warn("[LOBBY] pièce " .. def.module .. " : " .. tostring(okR and "pas de M.demarrer" or mod))
+			end
+		end
+	end
+end
+
 local function installerAnimsLobby(lobby, marqueurs)
 	-- les pièces reprennent leur pose d'origine (l'animation les reposera)
 	for _, a in ipairs(animsLobby) do
@@ -1603,7 +1759,8 @@ local function installerAnimsLobby(lobby, marqueurs)
 	local pieces = {}
 	for _, d in ipairs(lobby:GetDescendants()) do
 		if string.sub(d.Name, 1, 5) == "Anim_" and (d:IsA("BasePart") or d:IsA("Model")) and not d:IsDescendantOf(marqueurs)
-			and not (d.Parent and string.sub(d.Parent.Name, 1, 5) == "Anim_") then -- (dans un Model Anim_ : c'est lui qui bouge)
+			and not (d.Parent and string.sub(d.Parent.Name, 1, 5) == "Anim_") -- (dans un Model Anim_ : c'est lui qui bouge)
+			and not animeeParModule(d.Name) then -- (v5) une pièce qui vit par son module : c'est lui qui l'anime
 			pieces[d.Name] = pieces[d.Name] or {}
 			table.insert(pieces[d.Name], d)
 		end
@@ -1873,8 +2030,7 @@ end
 function M.init(contexte)
 	ctx = contexte
 	C, S, Et = ctx.C, ctx.S, ctx.Et
-	POLICE = S.POLICE or POLICE
-	ENCRE = S.ENCRE or ENCRE
+	-- (v5) le monde 3D garde SA DA (Montserrat / Builder Sans) : plus la police des menus (Style.POLICE = Fredoka)
 	task.spawn(function()
 		local lobby = workspace:WaitForChild("Lobby", 60)
 		if not lobby then return end
@@ -1887,6 +2043,11 @@ function M.init(contexte)
 		centreLobby = lobby:GetPivot().Position
 		prochaineVague = os.clock() + 5
 		for _, p in ipairs(marqueurs:GetChildren()) do installer(p) end
+		-- (v5) les pièces qui vivent (modules), avant les Anim_* (leurs pièces ne sont pas animées en double)
+		demarrerPieces(lobby)
+		lobby.AncestryChanged:Connect(function()
+			if not lobby:IsDescendantOf(workspace) then arreterPieces() end
+		end)
 		-- (v4) les pièces animées du lobby ; une pièce ou un pivot qui arrive plus tard (streaming) : on reprend tout, une fois
 		local okA, errA = pcall(installerAnimsLobby, lobby, marqueurs)
 		if not okA then warn("[LOBBY] monde (pièces animées) : " .. tostring(errA)) end

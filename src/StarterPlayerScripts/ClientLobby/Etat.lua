@@ -86,8 +86,13 @@ function Et.possede(id)
 	return false
 end
 -- peut-il l'équiper ? (possédé, ou mode testeur / admin « tout débloqué »)
+-- (2026-12-13, LOBBY v5) une COULEUR de skin exige aussi son skin de base (sauf couleur gardée d'avant la v5 : Lobby.ca)
 function Et.equipable(id)
-	return Et.possede(id) or Et.etat.tout == true
+	if Et.etat.tout == true then return true end
+	if not Et.possede(id) then return false end
+	local base = C.baseDe and C.baseDe(id) or nil
+	if base and not Et.possede(base) and not table.find(type(Et.etat.ca) == "table" and Et.etat.ca or {}, id) then return false end
+	return true
 end
 function Et.installe(id)
 	for _, x in ipairs(Et.global.manquants or {}) do
@@ -122,6 +127,59 @@ function Et.restreint() return Et.etat.restr == true end
 function Et.noelActif() return type(Et.global.noel) == "table" and Et.global.noel.actif == true end
 
 ---------------------------------------------------------------------------
+-- (2026-12-13, LOBBY v5) LUCK, VIP, COULEURS DE SKIN (format : docs/lobby_v5/economie/API.md)
+---------------------------------------------------------------------------
+-- la luck publiée par le serveur : { m, perm, temp, fin, bloque } (m = 1 si aucune ; jamais nil)
+function Et.luck()
+	local l = type(Et.etat.luck) == "table" and Et.etat.luck or {}
+	return { m = tonumber(l.m) or 1, perm = tonumber(l.perm), temp = tonumber(l.temp), fin = tonumber(l.fin), bloque = l.bloque == true }
+end
+-- luck active MAINTENANT (heure du serveur) : passe à la suivante pile à la fin du minuteur, sans attendre le serveur
+function Et.luckActive()
+	local l = Et.luck()
+	if l.bloque then return 1 end
+	return C.luckActive(l, workspace:GetServerTimeNow())
+end
+-- secondes restantes de la luck temporaire (0 s'il n'y en a pas)
+function Et.luckRestante()
+	local l = Et.luck()
+	if not l.temp or not l.fin then return 0 end
+	return math.max(0, l.fin - workspace:GetServerTimeNow())
+end
+-- VIP : le joueur local / n'importe quel joueur (attribut « VIP » posé par le serveur)
+function Et.vip() return Et.etat.vip == true end
+function Et.estVIP(pl) return pl ~= nil and pl:GetAttribute("VIP") == true end
+-- ce qui ne peut pas sortir d'une caisse pour lui (même règle que le serveur : pas installé, HOLLYQUILL épuisé ou à lui)
+function Et.indispo()
+	return function(id)
+		if not Et.installe(id) then return true end
+		local o = C.OBJET[id]
+		if o and o.limite then
+			local n = Et.global.noel
+			if type(n) == "table" and (tonumber(n.restants) or 1) <= 0 then return true end
+			if Et.possede(id) then return true end
+		end
+		return false
+	end
+end
+-- chances d'une caisse calculées ici (fiche « DETAILS » de la luck : sans / avec) ; luck par défaut = la sienne.
+-- Les chances du menu des caisses restent celles du serveur (action « Cotes »).
+function Et.chances(caisseId, luck)
+	return C.chances(caisseId, Et.indispo(), luck or Et.luckActive())
+end
+-- état d'une couleur de skin : "equipable", "sansBase" (à lui sans la base : cadeau de l'admin), "achetable",
+-- "base" (il lui faut d'abord le skin de base), "indispo" (pas installée, pas de produit)
+function Et.etatCouleur(id)
+	local o = C.OBJET[id]
+	if not o or not o.base or not o.produit or not C.PRODUIT[o.produit] or not Et.installe(id) then return "indispo" end
+	if Et.possede(id) then return Et.equipable(id) and "equipable" or "sansBase" end
+	return Et.possede(o.base) and "achetable" or "base"
+end
+function Et.peutAcheterCouleur(id)
+	return C.peutAcheterCouleur(Et.possede, id)
+end
+
+---------------------------------------------------------------------------
 -- ACHATS ROBUX (cle = clé de LobbyCommun.PRODUITS)
 ---------------------------------------------------------------------------
 function Et.prixRobux(cle)
@@ -136,7 +194,13 @@ function Et.produitVisible(cle)
 	if p.aleatoire and Et.restreint() then return false end
 	if p.unique and type(Et.etat.off) == "table" and Et.etat.off[cle] then return false end
 	if (p.type == "premium" or p.type == "premiumPlus") and Et.etat.prem then return false end
-	if p.type == "gamepass" and Et.etat.x2 then return false end
+	-- (2026-12-13, LOBBY v5) chaque game pass n'est caché que s'il l'a déjà (avant : avoir 2X COINS cachait TOUS les game pass)
+	if p.type == "gamepass" and ((p.cle == "X2_COINS" and Et.etat.x2) or (p.cle == "VIP" and Et.etat.vip)) then return false end
+	-- (LOBBY v5) luck permanente : cachée s'il en a déjà une au moins aussi forte
+	if p.type == "luck" and p.perm and (Et.luck().perm or 1) >= (tonumber(p.mult) or 1) then return false end
+	-- (LOBBY v5) couleur : proposée tant qu'elle est installée et pas à lui (même sans la base : le menu dit alors
+	-- « GET <BASE> FIRST »)
+	if p.type == "couleur" and (not Et.installe(p.objet) or Et.possede(p.objet)) then return false end
 	if p.type == "caisse" and C.CAISSE[p.id] and C.CAISSE[p.id].evenement == "noel" and not Et.noelActif() then return false end
 	if p.type == "paliers" and Et.niveau() >= C.PASSE.PALIERS_MAX then return false end
 	return true
@@ -147,6 +211,14 @@ function Et.acheter(cle)
 	local id = C.ID_PRODUITS[cle]
 	if not p or not id or id == 0 then return false, "Coming soon" end
 	if not Et.produitVisible(cle) then return false, "Not available" end
+	-- (2026-12-13, LOBBY v5) couleur de skin : le SERVEUR vérifie la base et ouvre lui-même la fenêtre d'achat
+	if p.type == "couleur" then
+		return Et.action("AcheterCouleur", p.objet)
+	end
+	-- (LOBBY v5) luck temporaire : pas au-delà de 30 jours de temps restant
+	if p.type == "luck" and not p.perm and Et.luckRestante() + (tonumber(p.duree) or 0) > C.LUCK.DUREE_MAX then
+		return false, "You already have the most luck time (30 days)"
+	end
 	local ok, err = pcall(function()
 		if p.type == "gamepass" then
 			MarketplaceService:PromptGamePassPurchase(joueur, id)

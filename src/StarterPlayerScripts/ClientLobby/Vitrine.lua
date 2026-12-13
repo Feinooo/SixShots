@@ -26,6 +26,12 @@
 	    Finishers.client.lua (service.finishers.lancer), joués sur un MANNEQUIN (copie locale d'un R15) posé devant la
 	    caméra ; jamais sur le perso du joueur ;
 	  - les variantes RGX en PASTILLES, le nom, la rareté, comment l'avoir, GET IT (va au menu qui le donne), EQUIP.
+	(2026-12-13, LOBBY v5, agent INVENTAIRE ; docs/lobby_v5/inventaire/COMPTE_RENDU.md) : COULEURS DE SKIN génériques
+	(plus de « RGX_ » codé en dur) avec la règle de l'inventaire (ctx.modules.Inventaire : famille, couleur,
+	acheterCouleur, couleurPastille) : une pastille par couleur du skin (aperçu sur l'arme, même sans la posséder) ;
+	couleur pas à lui : prix « R$ 10 » + BUY (fenêtre d'achat Roblox), ou « GET <BASE> FIRST » s'il n'a pas le skin de
+	base ; à lui (avec la base) : EQUIP. Mode testeur : le vrai parcours d'achat + un EQUIP à côté. On entre ici depuis
+	l'inventaire par le bouton PREVIEW (et depuis les caisses, le passe, la boutique, le lobby, comme avant).
 	Pendant un aperçu, ArenaJeu dessine la vue FPS comme en match (S.vitrine = { camCF }) ; à la fermeture (ou si une
 	partie appelle le joueur, s'il meurt / réapparaît), tout revient comme avant : caméra, souris, contrôles, menus,
 	champs de l'état d'ArenaJeu, objets de la scène.
@@ -57,11 +63,6 @@ local DIST_HALO = 15                             -- le halo est à 15 studs derr
 local RETOUR_PLATEAU = 0.9                       -- s sans animation avant de revenir à l'arme qui tourne
 local ATTENTE_CIBLE = 0.45                       -- le mannequin apparaît, on le voit un instant, puis le coup part
 local ANIM_REPOS_MANNEQUIN = "rbxassetid://507766666" -- attente R15 de Roblox (déjà utilisée par ArenaMenu)
-local RGX_ORDRE = { "RGX_Green", "RGX_Crimson", "RGX_Cobalt", "RGX_Gold", "RGX_Violet" }
-local RGX_SECOURS = { -- (si le modèle n'a pas son attribut AccentRGX)
-	RGX_Green = Color3.fromRGB(43, 255, 110), RGX_Crimson = Color3.fromRGB(255, 36, 66), RGX_Cobalt = Color3.fromRGB(30, 144, 255),
-	RGX_Gold = Color3.fromRGB(255, 208, 38), RGX_Violet = Color3.fromRGB(184, 51, 255),
-}
 -- module de chaque finisher qui a une version spéciale (seuil SERIE_SPECIAL lu dans le module, comme le match)
 local MODULE_SPECIAL = { Eau = "FinisherEau", Hollyquill = "FinisherHollyquill", CouteauHollyquill = "FinisherHollyquill", Wyrmfire = "FinisherWyrmfire" }
 -- champs de l'état d'ArenaJeu (S) que la vitrine touche : sauvés à l'ouverture, rendus à la fermeture
@@ -126,8 +127,6 @@ local function modeleArme(genre, id)
 	return dossier and dossier:FindFirstChild(genre .. "_" .. tostring(id)) or nil
 end
 
-local function estRGX(id) return type(id) == "string" and string.sub(id, 1, 4) == "RGX_" end
-
 local function estClassic(arme, id) return arme == "couteau" and id == C.COUTEAU_CLASSIC end
 
 local function nomAffiche(arme, id)
@@ -160,7 +159,51 @@ local function possede(arme, id)
 	return false
 end
 
-local function equipable(arme, id) return possede(arme, id) or Et.etat.tout == true end
+---------------------------------------------------------------------------
+-- (LOBBY v5) COULEURS DE SKIN : la règle de l'inventaire (Inventaire.lua, M.famille / M.couleur / M.acheterCouleur /
+-- M.couleurPastille / M.achatEnCours), une seule pour les deux ; secours simples si l'inventaire ne l'a pas
+---------------------------------------------------------------------------
+local function appelInventaire(nom, ...)
+	local inv = ctx and ctx.modules.Inventaire
+	local f = inv and inv[nom]
+	if type(f) ~= "function" then return false, nil end
+	return pcall(f, ...)
+end
+
+-- la famille d'un skin : { base, couleur1, ... } (installées) ; { id } s'il n'a pas de couleurs
+local function famille(id)
+	local ok, r = appelInventaire("famille", id)
+	if ok and type(r) == "table" and #r > 0 then return r end
+	return { id }
+end
+
+-- nil (pas une couleur) ou { id, base, nomBase, produit, prix, aMoi, aBase, ok, peutAcheter } (possession réelle)
+local function infoCouleur(id)
+	local ok, r = appelInventaire("couleur", id)
+	if ok and type(r) == "table" then return r end
+	return nil
+end
+
+local function couleurPastille(id)
+	local ok, r = appelInventaire("couleurPastille", id, V.arme)
+	if ok and typeof(r) == "Color3" then return r end
+	local m = modeleArme(genreModele(V.arme), id)
+	local c = m and m:GetAttribute("AccentRGX")
+	return typeof(c) == "Color3" and c or BLANC
+end
+
+local function achatEnCours()
+	local ok, r = appelInventaire("achatEnCours")
+	return ok and r == true
+end
+
+-- peut-il l'équiper ? (possédé — une couleur : il faut aussi le skin de base — ou mode testeur)
+local function equipable(arme, id)
+	if Et.etat.tout == true then return true end
+	if not possede(arme, id) then return false end
+	local coul = infoCouleur(id)
+	return coul == nil or coul.ok == true
+end
 
 -- « où l'avoir » : le texte et le menu de l'inventaire (une seule règle pour les deux), sinon un secours simple
 local function obtenir(arme, id)
@@ -434,7 +477,7 @@ local function chargerPlateau()
 	local anims = J and J.animsSkins
 	if ecran and ecran:IsA("BasePart") and anims and anims.construireCompteur then
 		local kills = anims.killsArme and anims.killsArme(joueur, V.id) or 0
-		local accent = src:GetAttribute("AccentRGX") or RGX_SECOURS[V.id]
+		local accent = src:GetAttribute("AccentRGX") or couleurPastille(V.id)
 		if pcall(anims.construireCompteur, ecran, accent, kills) then p3.ecran = ecran end
 	end
 	V.p3 = p3
@@ -1085,46 +1128,62 @@ local function construireApercus()
 	end
 end
 
+-- (LOBBY v5) une pastille par couleur du skin montré (la famille de l'inventaire ; celles dont le modèle existe) :
+-- pleine = à lui, voilée + cadenas = pas à lui (l'aperçu marche quand même), contour blanc = celle montrée, point vert
+-- = l'équipée. Cliquer = voir cette couleur sur l'arme. Les boutons ne sont refaits que si la famille change ; sinon
+-- mis à jour sur place (une pastille détruite pendant son propre clic laisse le clic traverser vers ce qu'il y a dessous)
 local function majPastilles()
 	local liste = {}
-	if estRGX(V.id) then
-		for _, id in ipairs(RGX_ORDRE) do
-			if C.OBJET[id] and Et.installe(id) and modeleArme(genreModele(V.arme), id) then table.insert(liste, id) end
-		end
+	local genre = genreModele(V.arme)
+	for _, id in ipairs(famille(V.id)) do
+		if modeleArme(genre, id) then table.insert(liste, id) end
 	end
-	local zone = U.pastilles
-	for _, ch in ipairs(zone:GetChildren()) do
-		if ch:IsA("GuiObject") then ch:Destroy() end
-	end
+	U.nbPastilles = #liste
 	U.zonePastilles.Visible = #liste > 1
-	if #liste <= 1 then return end
-	local taille = tactile() and 60 or 44
-	for i, id in ipairs(liste) do
-		local m = modeleArme(genreModele(V.arme), id)
-		local coul = (m and m:GetAttribute("AccentRGX")) or RGX_SECOURS[id] or BLANC
-		local choisi = id == V.id
-		local b = S.bouton(zone, { Name = "Variante_" .. id, LayoutOrder = i, Size = UDim2.fromOffset(taille, taille), Text = "", AutoButtonColor = false,
-			BackgroundColor3 = S.ENCRE, BackgroundTransparency = 0.15 })
-		rond(b)
-		local trait = S.contour(b, choisi and 3 or 2, choisi and BLANC or S.ENCRE, 0)
-		trait.Thickness = choisi and 3 or 2
-		local pastille = rond(S.cadre(b, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.72, 0.72),
-			BackgroundColor3 = coul, BackgroundTransparency = possede("sheriff", id) and 0 or 0.45 }))
-		local g = Instance.new("UIGradient")
-		g.Rotation = 90
-		g.Color = ColorSequence.new(BLANC, Color3.fromRGB(170, 170, 170))
-		g.Parent = pastille
-		if choisi then
+	local sig = (#liste > 1) and (V.arme .. ":" .. table.concat(liste, ",")) or ""
+	if sig ~= U.sigPastilles then
+		U.sigPastilles = sig
+		U.boutonsPastilles = {}
+		for _, ch in ipairs(U.pastilles:GetChildren()) do
+			if ch:IsA("GuiObject") then ch:Destroy() end
+		end
+		local taille = tactile() and 60 or 44
+		for i, id in ipairs(sig ~= "" and liste or {}) do
+			local b = S.bouton(U.pastilles, { Name = "Variante_" .. id, LayoutOrder = i, Size = UDim2.fromOffset(taille, taille), Text = "", AutoButtonColor = false,
+				BackgroundColor3 = S.ENCRE, BackgroundTransparency = 0.15 })
+			rond(b)
+			local trait = S.contour(b, 2, S.ENCRE, 0)
+			local pastille = rond(S.cadre(b, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.72, 0.72),
+				BackgroundColor3 = couleurPastille(id) }))
+			local g = Instance.new("UIGradient")
+			g.Rotation = 90
+			g.Color = ColorSequence.new(BLANC, Color3.fromRGB(170, 170, 170))
+			g.Parent = pastille
 			local ech = Instance.new("UIScale")
-			ech.Scale = 1.12
 			ech.Parent = b
+			local cadenas = S.dessin(b, "cadenas", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 4, 1, 4), Size = UDim2.fromOffset(taille * 0.42, taille * 0.42),
+				ZIndex = 4, Visible = false })
+			local pt = rond(S.cadre(b, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(14, 14),
+				BackgroundColor3 = VERT, ZIndex = 4, Visible = false }))
+			S.contour(pt, 1.5, S.ENCRE, 0)
+			U.boutonsPastilles[id] = { trait = trait, interieur = pastille, echelle = ech, cadenas = cadenas, point = pt }
+			b.Activated:Connect(function()
+				if id ~= V.id then M.ouvrir(id, { arme = V.arme }) end
+			end)
 		end
-		if not possede(V.arme, id) and not (Et.etat.tout == true) then
-			S.dessin(b, "cadenas", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 4, 1, 4), Size = UDim2.fromOffset(taille * 0.42, taille * 0.42), ZIndex = 4 })
-		end
-		b.Activated:Connect(function()
-			if id ~= V.id then M.ouvrir(id, { arme = V.arme }) end
-		end)
+	end
+	if sig == "" then return end
+	-- état de chaque pastille (sur place)
+	local eq = equipe(V.arme)
+	for id, e in pairs(U.boutonsPastilles) do
+		local choisi = id == V.id
+		local aLui = possede(V.arme, id)
+		e.trait.Thickness = choisi and 3 or 2
+		e.trait.Color = choisi and BLANC or S.ENCRE
+		e.echelle.Scale = choisi and 1.12 or 1
+		e.interieur.BackgroundTransparency = aLui and 0 or 0.45
+		e.cadenas.Visible = not aLui
+		e.point.Visible = aLui and id == eq
 	end
 	local o = C.OBJET[V.id]
 	U.nomVariante.Text = o and string.upper(o.nom) or ""
@@ -1135,21 +1194,47 @@ local function majAction()
 	local estEq = equipe(arme) == id
 	local peut = equipable(arme, id)
 	local aMoi = possede(arme, id)
+	local coul = infoCouleur(id) -- (LOBBY v5) nil si ce n'est pas une couleur
 	local comment, aller = obtenir(arme, id)
 	local b = U.bAction
 	S.desactiver(b, false)
+	S.desactiver(U.bTesteur, false)
 	local etat, couleurEtat, detail = "", GRIS, ""
+	local mode, testeur = nil, false -- mode du bouton : "equiper" | "acheter" | "aller" | nil (rien)
 	if estEq then
 		etat, couleurEtat = "EQUIPPED", VERT
 		b.BackgroundColor3 = S.THEME.grisBouton
 		b.Text = "EQUIPPED"
 		S.desactiver(b, true, "EQUIPPED")
+	elseif coul and not coul.ok then
+		-- (LOBBY v5) une couleur pas (vraiment) à lui : BUY  R$ 10 s'il a le skin de base, sinon GET <BASE> FIRST (là où
+		-- on l'obtient). Mode testeur : ce vrai parcours reste visible, avec un EQUIP à côté (bTesteur)
+		etat, couleurEtat, detail = coul.aMoi and "OWNED" or "HOW TO GET:", coul.aMoi and VERT or OR, comment
+		if coul.aBase then
+			mode = "acheter"
+			b.BackgroundColor3 = S.THEME.vertHaut
+			local txt = "BUY  R$ " .. tostring(coul.prix)
+			if achatEnCours() then
+				S.desactiver(b, true, "...")
+			elseif not coul.peutAcheter then
+				S.desactiver(b, true, txt)
+			else
+				b.Text = txt
+			end
+		else
+			mode = "aller"
+			b.BackgroundColor3 = S.THEME.bleu
+			b.Text = "GET " .. string.upper(tostring(coul.nomBase)) .. " FIRST"
+		end
+		testeur = peut
 	elseif peut then
+		mode = "equiper"
 		etat, couleurEtat = aMoi and "OWNED" or "TESTER MODE", aMoi and VERT or Color3.fromRGB(255, 132, 0)
 		b.BackgroundColor3 = S.THEME.vertHaut
 		b.Text = V.occupe and "..." or "EQUIP"
 		if V.occupe then S.desactiver(b, true, "...") end
 	elseif aller then
+		mode = "aller"
 		etat, couleurEtat, detail = "HOW TO GET:", OR, comment
 		b.BackgroundColor3 = S.THEME.bleu
 		b.Text = "GET IT"
@@ -1157,6 +1242,15 @@ local function majAction()
 		etat, couleurEtat, detail = "HOW TO GET:", OR, comment
 		b.BackgroundColor3 = S.THEME.grisBouton
 		S.desactiver(b, true, "LOCKED")
+	end
+	U.modeAction = mode
+	-- (mode testeur, couleur pas à lui) EQUIP à gauche du bouton principal, qui rétrécit
+	local hB = hBouton()
+	U.bTesteur.Visible = testeur
+	b.Size = UDim2.fromOffset(testeur and 200 or 240, hB + 4)
+	if testeur then
+		U.bTesteur.Text = V.occupe and "..." or "EQUIP"
+		if V.occupe then S.desactiver(U.bTesteur, true, "...") end
 	end
 	-- exemplaire numéroté possédé (HOLLYQUILL : « WINTER 2026  #37 / 100 »)
 	local o = C.OBJET[id]
@@ -1170,6 +1264,14 @@ local function majAction()
 	U.detail.Visible = detail ~= ""
 end
 
+-- (LOBBY v5) prix d'une couleur qui n'est pas à lui (« R$ 10 »), à côté de sa rareté
+local function majPrix()
+	local coul = infoCouleur(V.id)
+	local voir = coul ~= nil and not coul.aMoi
+	U.prix.Visible = voir
+	if coul and voir then U.prixTxt.Text = "R$ " .. tostring(coul.prix) end
+end
+
 local function majEntete()
 	local arme, id = V.arme, V.id
 	U.nom.Text = string.upper(nomAffiche(arme, id))
@@ -1178,6 +1280,7 @@ local function majEntete()
 	U.genre.Text = (arme == "couteau") and "KNIFE" or "SHERIFF"
 	local comment = obtenir(arme, id)
 	U.source.Text = comment or ""
+	majPrix()
 	-- bundle (Sheriff + couteau) : on passe de l'un à l'autre
 	local o = C.OBJET[id]
 	local deux = o ~= nil and o.type == "sheriff" and (o.bundle == true or o.couteau == true)
@@ -1201,16 +1304,6 @@ majUIModeRef = function()
 	if not fps then marquerBouton(nil) end
 end
 
-local function majTout()
-	if not U.racine then return end
-	majEntete()
-	majAction()
-	majPastilles()
-	U.zonePastilles:SetAttribute("Voulu", U.zonePastilles.Visible)
-	construireApercus()
-	majUIModeRef()
-end
-
 local function equiperAffichee()
 	local arme, id = V.arme, V.id
 	if V.occupe or not id or equipe(arme) == id or not equipable(arme, id) then return end
@@ -1228,6 +1321,28 @@ local function equiperAffichee()
 	end)
 end
 
+-- (LOBBY v5) BUY d'une couleur : la fenêtre d'achat de Roblox (Inventaire.acheterCouleur : jamais sans la base, jamais
+-- deux fois de suite). La couleur livrée, Et.surChange repasse le bouton à EQUIP tout seul
+local function acheterAffichee()
+	local id = V.id
+	local inv = ctx.modules.Inventaire
+	if not id or not (inv and type(inv.acheterCouleur) == "function") then return end
+	task.spawn(function()
+		local okA, ok, msg = pcall(inv.acheterCouleur, id)
+		if not okA then ok, msg = false, "Error" end
+		if not V.ouvert or V.id ~= id or not U.racine then return end
+		majAction()
+		if not ok and msg then
+			U.etat.Text = tostring(msg)
+			U.etat.TextColor3 = S.THEME.rouge
+		end
+	end)
+	majAction() -- (« ... » pendant 1,5 s : l'achat vient de partir)
+	task.delay(1.55, function()
+		if V.ouvert and U.racine then pcall(majAction) end
+	end)
+end
+
 local function placerSelonEcran()
 	if not U.racine then return end
 	local cam = workspace.CurrentCamera
@@ -1240,25 +1355,38 @@ local function placerSelonEcran()
 	end
 	U.echelle.Scale = e
 	U.racine.Size = UDim2.fromScale(1 / e, 1 / e)
-	-- pastilles RGX : entre la colonne et le bloc d'action ; au-dessus du bloc s'il n'y a pas la place
+	-- pastilles des couleurs : entre la colonne et le bloc d'action ; en haut à droite s'il n'y a pas la place (sous
+	-- SHERIFF / KNIFE si le skin est un bundle)
 	local largeur = vs.X / e
 	local gauche = 24 + largeurColonne() + 12
 	local droite = largeur - 24 - 340 - 12
 	local taille = tactile() and 60 or 44
-	local besoin = 5 * taille + 4 * 14 + 20
+	local n = math.max(U.nbPastilles or 5, 2)
+	local besoin = n * taille + (n - 1) * 14 + 20
 	local milieu = (gauche + droite) / 2
 	if droite - gauche >= besoin then
 		U.zonePastilles.AnchorPoint = Vector2.new(0.5, 1)
 		U.zonePastilles.Position = UDim2.new(0, milieu, 1, -46)
 	else
-		-- (petit écran) en haut à droite : libre pour les RGX (pas de bundle SHERIFF / KNIFE)
+		local y = (U.bundle and U.bundle.Visible) and (18 + hBouton() + 10) or 14
 		U.zonePastilles.AnchorPoint = Vector2.new(1, 0)
-		U.zonePastilles.Position = UDim2.new(1, -24, 0, 14)
+		U.zonePastilles.Position = UDim2.new(1, -24, 0, y)
 	end
 	-- aide « glisser » entre la colonne et le bloc d'action ; nom moins large que l'écran moins le bloc SHERIFF / KNIFE
 	U.aide.Position = UDim2.new(0, milieu, 1, -14)
 	U.aide.Size = UDim2.fromOffset(math.max(220, droite - gauche), 20)
 	U.infos.Size = UDim2.fromOffset(math.max(260, largeur - U.xInfos - 24 - 288 - 12), hBouton() + 18)
+end
+
+local function majTout()
+	if not U.racine then return end
+	majEntete()
+	majAction()
+	majPastilles()
+	placerSelonEcran() -- (la place des pastilles dépend de leur nombre et du bundle)
+	U.zonePastilles:SetAttribute("Voulu", U.zonePastilles.Visible)
+	construireApercus()
+	majUIModeRef()
 end
 
 local function construireUI()
@@ -1315,6 +1443,8 @@ local function construireUI()
 	rond(genre)
 	S.marge(genre, 0, 10, 0, 10)
 	U.genre = texte(genre, { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = "SHERIFF", TextSize = 14, ZIndex = 6 }, 1.2)
+	-- (LOBBY v5) prix d'une couleur pas à lui
+	U.prix, U.prixTxt = S.etiquette(ligne, "R$ 10", S.THEME.vertHaut, { Name = "Prix", LayoutOrder = 3, Size = UDim2.fromOffset(0, 24), Visible = false, ZIndex = 5 })
 	U.nom = S.titre(infos, "", { Name = "Nom", Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, hB - 4), TextScaled = true,
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5 })
 	tailleMax(U.nom, tactile() and 40 or 46, 14)
@@ -1357,18 +1487,36 @@ local function construireUI()
 	tailleMax(U.detail, 16, 9)
 	U.bAction = S.boutonVert(bloc, "EQUIP", { Name = "Equip", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.fromOffset(240, hB + 4),
 		TextSize = 24, ZIndex = 5 })
+	-- (LOBBY v5) texte qui rétrécit s'il est long (« GET RGX CYBER FIRST », traductions)
+	S.marge(U.bAction, 0, 10, 0, 10)
+	if S.uneLigne then S.uneLigne(U.bAction, 24, 10) else U.bAction.TextScaled = true; tailleMax(U.bAction, 24, 10) end
+	-- (LOBBY v5) le bouton fait ce que majAction a décidé : EQUIP, BUY (couleur) ou GET IT / GET <BASE> FIRST
 	U.bAction.Activated:Connect(function()
 		if S.estDesactive and S.estDesactive(U.bAction) then return end
 		local arme, id = V.arme, V.id
-		if equipable(arme, id) then
+		local mode = U.modeAction
+		if mode == "equiper" then
 			equiperAffichee()
-			return
+		elseif mode == "acheter" then
+			acheterAffichee()
+		elseif mode == "aller" then
+			local _, aller = obtenir(arme, id)
+			if aller and aller.nom then
+				M.fermer(true)
+				ctx.ouvrir(aller.nom, aller.args)
+			elseif aller and aller.base then
+				M.ouvrir(aller.base, { arme = arme }) -- (le skin de base n'a pas de menu : on le montre)
+			end
 		end
-		local _, aller = obtenir(arme, id)
-		if aller and aller.nom then
-			M.fermer(true)
-			ctx.ouvrir(aller.nom, aller.args)
-		end
+	end)
+	-- (LOBBY v5, mode testeur) EQUIP d'une couleur qu'il n'a pas vraiment, à gauche du bouton principal
+	U.bTesteur = S.boutonVert(bloc, "EQUIP", { Name = "EquipTesteur", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -208, 1, 0),
+		Size = UDim2.fromOffset(128, hB + 4), TextSize = 22, Visible = false, ZIndex = 5 })
+	S.marge(U.bTesteur, 0, 8, 0, 8)
+	if S.uneLigne then S.uneLigne(U.bTesteur, 22, 10) else U.bTesteur.TextScaled = true; tailleMax(U.bTesteur, 22, 10) end
+	U.bTesteur.Activated:Connect(function()
+		if S.estDesactive and S.estDesactive(U.bTesteur) then return end
+		equiperAffichee()
 	end)
 	-- EN BAS AU MILIEU : ce qui se joue (pendant un aperçu ; le bas de l'écran est libre en vue FPS)
 	-- (S.pill range déjà ses enfants en ligne, avec ses marges)
@@ -1740,9 +1888,10 @@ function M.init(contexte)
 			if not ok then warn("[LOBBY] vitrine : " .. tostring(err)) end
 		end
 	end)
-	-- l'arme possédée / équipée change (EQUIP, achat, cadeau) : le bloc d'action suit
+	-- l'arme possédée / équipée change (EQUIP, achat, cadeau) : le bloc d'action suit (et le prix d'une couleur)
 	Et.surChange(function()
 		if V.ouvert and U.racine then
+			pcall(majPrix)
 			pcall(majAction)
 			pcall(majPastilles)
 			U.zonePastilles:SetAttribute("Voulu", U.zonePastilles.Visible)

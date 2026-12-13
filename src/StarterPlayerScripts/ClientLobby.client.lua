@@ -76,7 +76,7 @@ end)
 -- pas les autres de marcher
 -- (2026-12-12, LOBBY v3) + SonsBoutons (survol / clic de tous les boutons du lobby)
 local ORDRE = { "Hud", "Inventaire", "Vitrine", "Passe", "Caisses", "Ouverture", "Boutique", "Connexion", "Classements", "Classe", "Zones", "Monde", "Lumiere",
-	"SonsBoutons", "Admin", "Glisse" }
+	"SonsBoutons", "Admin", "Glisse", "TitreVIP" } -- (2026-12-13, LOBBY v5) TitreVIP : plaque VIP au-dessus des pseudos
 for _, nom in ipairs(ORDRE) do
 	local m = script:FindFirstChild(nom)
 	if m and m:IsA("ModuleScript") then

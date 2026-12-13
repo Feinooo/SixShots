@@ -1,0 +1,6 @@
+[
+ {
+  "old_string": "\n\t\tp.PrefixText = string.format('<font color=\"#%s\">%s:</font>', couleurNom(nom):ToHex(), echapper(nom))\n\t\treturn p\n\tend\n\treturn nil\nend\n",
+  "new_string": "\n\t\tp.PrefixText = string.format('<font color=\"#%s\">%s:</font>', couleurNom(nom):ToHex(), echapper(nom))\n\t\treturn p\n\tend\n\t-- (2026-12-13, LOBBY v5, agent ÉCONOMIE) TAG VIP : un joueur qui a le game pass VIP (attribut « VIP » posé par le\n\t-- serveur) a « [VIP] » doré devant son pseudo dans le chat (une seule fonction OnIncomingMessage possible : fusionnée\n\t-- ici avec celle des bots). Purement visuel.\n\tlocal source = message.TextSource\n\tlocal auteur = source and Players:GetPlayerByUserId(source.UserId)\n\tif auteur and auteur:GetAttribute(\"VIP\") == true then\n\t\tlocal p = Instance.new(\"TextChatMessageProperties\")\n\t\tp.PrefixText = '<font color=\"#F2CF7E\"><b>[VIP]</b></font> ' .. message.PrefixText\n\t\treturn p\n\tend\n\treturn nil\nend\n"
+ }
+]

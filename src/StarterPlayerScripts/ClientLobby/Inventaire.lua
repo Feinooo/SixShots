@@ -20,6 +20,18 @@
 	arme. Les 5 RGX ne font plus qu'UNE carte (pastilles de couleur en haut à gauche ; elle montre le RGX équipé, sinon
 	celui choisi, sinon un possédé) : on change de couleur dans la vitrine. Bouton PREVIEW (et un simple tap sur l'arme
 	qui tourne) dans le héros ; « OWNED x / y » en haut à droite. M.commentObtenir(id, genre) sert aussi à la vitrine.
+	(2026-12-13, LOBBY v5, agent INVENTAIRE ; contrat docs/lobby_v5/CONTRAT_INVENTAIRE.md, compte rendu
+	docs/lobby_v5/inventaire/COMPTE_RENDU.md) :
+	  - un CLIC SUR UNE ARME LA CHOISIT (elle s'affiche en grand dans le héros, avec EQUIP) : on l'équipe sans entrer
+	    dans la vitrine. Le bouton PREVIEW (« APERÇU ») est le SEUL chemin vers la vitrine (plus de clic sur la carte ni
+	    de tap sur l'arme qui tourne). BACK dans la vitrine ramène ici, sur l'arme regardée ;
+	  - COULEURS DE SKIN (génériques, plus de « RGX_ » codé en dur) : un skin de base et ses couleurs (C.baseDe /
+	    C.couleursDe de LobbyCommun) = UNE carte ; dans le héros, des PASTILLES cliquables : cliquer une couleur l'affiche
+	    sur l'arme (aperçu, même sans rien posséder) ; pas à lui : son prix « R$ 10 » et BUY (Et.acheter « COULEUR_<id> »),
+	    ou « GET <BASE> FIRST » s'il n'a pas le skin de base ; à lui (avec la base) : EQUIP. En MODE TESTEUR, le vrai
+	    parcours d'achat reste visible, avec un EQUIP en plus ;
+	  - la même règle sert à la vitrine (et à qui veut : Boutique...) : M.famille(id), M.couleur(id), M.acheterCouleur(id),
+	    M.couleurPastille(id, genre), M.baseDe(id), M.commentObtenir(id, genre).
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -32,26 +44,27 @@ local C, S, Et, P, ctx
 local U = {}                                                  -- éléments d'interface
 local GENRES = { "sheriff", "couteau", "caisses" }            -- ordre des onglets
 local NOMS_ONGLETS = { "SHERIFF", "KNIFE", "CRATES" }
-local cartes = { sheriff = {}, couteau = {} }                 -- [genre][id] = carte de la grille (créées une fois)
+local cartes = { sheriff = {}, couteau = {} }                 -- [genre][clé] = carte de la grille (créées une fois)
 local cartesCaisses = {}                                      -- cartes de l'onglet CRATES (refaites si les nombres changent)
-local IDS = { sheriff = {}, couteau = {} }                    -- ids montrables par onglet (ordre du catalogue)
+local IDS = { sheriff = {}, couteau = {} }                    -- clés des cartes par onglet (ordre du catalogue)
+-- (LOBBY v5) couleurs de skin : un skin de base et ses couleurs = UNE carte (clé = l'id de la base)
+local FAM = { sheriff = {}, couteau = {} }                    -- [genre][clé] = { base, couleur1, couleur2... } (2 et plus)
+local CARTE_DE = { sheriff = {}, couteau = {} }               -- [genre][id] = clé de la carte qui le montre
 local onglet = "sheriff"
-local selection = {}                                          -- [genre] = id choisi dans cet onglet
+local selection = {}                                          -- [genre] = id choisi dans cet onglet (une couleur aussi)
 local construit = false
 local occupe = false                                          -- une action Equiper est en cours
 local synchro = false                                         -- on change l'onglet de la barre nous-mêmes
+local achat = { jusqua = 0 }                                  -- (LOBBY v5) BUY d'une couleur : « ... » jusqu'à cet instant
+local baseConnue = false                                      -- un objet du catalogue a un champ « base » (sinon : repli RGX)
+local cachePastilles = {}                                     -- [genre:id] = couleur de sa pastille
 local tourne = { angle = 25, glisse = false, x = 0, conn = nil, etat = nil, cle = nil } -- rotation du héros
 local NOIR = Color3.new(0, 0, 0)
 local BLANC = Color3.new(1, 1, 1)
 local OR = Color3.fromRGB(255, 196, 40)
 local BLEU = Color3.fromRGB(60, 140, 255)
 local VERT = Color3.fromRGB(110, 215, 45)
--- (LOBBY v4) les 5 RGX = UNE carte (clé = le 1er RGX du catalogue) ; couleurs des pastilles si le modèle n'a pas AccentRGX
-local RGX_COULEURS = {
-	RGX_Green = Color3.fromRGB(43, 255, 110), RGX_Crimson = Color3.fromRGB(255, 36, 66), RGX_Cobalt = Color3.fromRGB(30, 144, 255),
-	RGX_Gold = Color3.fromRGB(255, 208, 38), RGX_Violet = Color3.fromRGB(184, 51, 255),
-}
-local rgxCle = nil
+local ORANGE = Color3.fromRGB(255, 132, 0)
 
 local selectionner, changerOnglet, majTout -- (déclarées plus bas)
 
@@ -248,10 +261,147 @@ local function dansListeCouteaux(id)
 	return false
 end
 
--- peut-il l'équiper ? (possédé, mode testeur, ou couteau donné par le serveur dans « couteaux »)
+---------------------------------------------------------------------------
+-- (LOBBY v5) COULEURS DE SKIN (« variantes » à 10 Robux, docs/lobby_v5/INTERFACES.md §2). Une seule règle, ici, pour
+-- l'inventaire, la vitrine et qui veut (M.couleur, M.famille...). Elle lit les aides de LobbyCommun (agent ÉCONOMIE,
+-- docs/lobby_v5/economie/API.md §1) : C.baseDe(id), C.couleursDe(baseId), C.peutAcheterCouleur(possede, id),
+-- objet.produit = "COULEUR_<id>", objet.teinte (couleur de la pastille), Lobby.ca (couleurs gardées d'avant la v5).
+---------------------------------------------------------------------------
+-- id du skin de base d'une couleur, ou nil (pas une couleur)
+local function baseDe(id)
+	if type(id) ~= "string" then return nil end
+	local b = nil
+	if type(C.baseDe) == "function" then
+		local ok, r = pcall(C.baseDe, id)
+		if ok then b = r end
+	else
+		local o = C.OBJET[id]
+		if o and type(o.base) == "string" then
+			b = o.base
+		elseif not baseConnue and string.sub(id, 1, 4) == "RGX_" and id ~= "RGX_Green" and C.OBJET.RGX_Green then
+			-- REPLI tant que LobbyCommun n'a pas les couleurs génériques : les 4 couleurs du RGX, base RGX Cyber
+			b = "RGX_Green"
+		end
+	end
+	if type(b) ~= "string" or b == id or not C.OBJET[b] then return nil end
+	return b
+end
+
+-- les couleurs d'un skin de base (ids, dans l'ordre voulu par le catalogue), sans la base
+local function couleursDe(base)
+	local res = {}
+	if type(base) ~= "string" then return res end
+	if type(C.couleursDe) == "function" then
+		local ok, l = pcall(C.couleursDe, base)
+		if ok and type(l) == "table" then
+			for _, e in ipairs(l) do
+				local x = type(e) == "table" and e.id or e
+				if type(x) == "string" and x ~= base and C.OBJET[x] and not table.find(res, x) then table.insert(res, x) end
+			end
+			return res
+		end
+	end
+	for _, o in ipairs(C.OBJETS) do
+		if o.id ~= base and baseDe(o.id) == base then table.insert(res, o.id) end
+	end
+	return res
+end
+
+-- la famille d'un skin (sa base puis ses couleurs, celles qui sont installées) ; { id } s'il n'a pas de couleurs
+local function famille(id)
+	if type(id) ~= "string" then return {} end
+	local base = baseDe(id) or id
+	local res = {}
+	if Et.installe(base) then table.insert(res, base) end
+	for _, x in ipairs(couleursDe(base)) do
+		if Et.installe(x) then table.insert(res, x) end
+	end
+	if #res < 2 then return { id } end
+	return res
+end
+
+-- clé du produit Robux d'une couleur et son prix (10 R$ si le produit n'est pas encore dans le catalogue)
+local function produitCouleur(id)
+	local o = C.OBJET[id]
+	local cle = (o and type(o.produit) == "string" and o.produit ~= "") and o.produit or ("COULEUR_" .. tostring(id))
+	local p = type(C.PRODUIT) == "table" and C.PRODUIT[cle] or nil
+	return cle, (p and tonumber(p.robux)) or 10
+end
+
+-- couleur gardée d'avant la v5 (gagnée comme un skin entier dans une caisse) : équipable même sans la base
+-- (Lobby.ca = liste d'ids, agent ÉCONOMIE, docs/lobby_v5/economie/API.md §1)
+local function couleurAncienne(id)
+	local l = Et.etat.ca
+	return type(l) == "table" and table.find(l, id) ~= nil
+end
+
+-- ce qu'il faut savoir pour acheter / équiper une couleur ; nil si ce n'est pas une couleur. Possession RÉELLE (le mode
+-- testeur ne compte pas) : aMoi (la couleur), aBase (le skin de base), ok (il peut l'équiper : la couleur et la base,
+-- ou une couleur gardée d'avant la v5)
+local function infoCouleur(id)
+	local base = baseDe(id)
+	if not base then return nil end
+	local ob = C.OBJET[base]
+	local cle, prix = produitCouleur(id)
+	local aMoi, aBase = Et.possede(id), Et.possede(base)
+	local peutAcheter = aBase and not aMoi
+	if type(C.peutAcheterCouleur) == "function" then
+		local ok, r = pcall(C.peutAcheterCouleur, Et.possede, id)
+		if ok and type(r) == "boolean" then peutAcheter = r end
+	end
+	return { id = id, base = base, nomBase = (ob and ob.nom) or base, produit = cle, prix = prix, aMoi = aMoi, aBase = aBase,
+		ok = aMoi and (aBase or couleurAncienne(id)), peutAcheter = peutAcheter }
+end
+
+-- couleur dominante (vive) d'un modèle : la teinte qui pèse le plus (taille x saturation ; néons x 4), ou nil
+local function couleurDominante(m)
+	local seaux = {}
+	for _, p in ipairs(m:GetDescendants()) do
+		if p:IsA("BasePart") and p.Transparency < 0.9 then
+			local c = p.Color
+			local h, s, v = c:ToHSV()
+			if s > 0.3 and v > 0.25 then
+				local poids = math.max(p.Size.X * p.Size.Y * p.Size.Z, 0.001) * s * v * (p.Material == Enum.Material.Neon and 4 or 1)
+				local k = math.floor(h * 12) % 12
+				local e = seaux[k] or { poids = 0, r = 0, g = 0, b = 0 }
+				e.poids += poids
+				e.r += c.R * poids
+				e.g += c.G * poids
+				e.b += c.B * poids
+				seaux[k] = e
+			end
+		end
+	end
+	local meilleur = nil
+	for _, e in pairs(seaux) do
+		if not meilleur or e.poids > meilleur.poids then meilleur = e end
+	end
+	if not meilleur or meilleur.poids <= 0 then return nil end
+	return Color3.new(meilleur.r / meilleur.poids, meilleur.g / meilleur.poids, meilleur.b / meilleur.poids)
+end
+
+-- couleur de la pastille d'un skin : champ « teinte » de l'objet, sinon attribut Teinte / AccentRGX du modèle, sinon
+-- sa couleur dominante (calculée une fois), sinon la couleur de sa rareté
+local function couleurPastille(id, genre)
+	local o = C.OBJET[id]
+	if o and typeof(o.teinte) == "Color3" then return o.teinte end
+	local cle = tostring(genre) .. ":" .. tostring(id)
+	if cachePastilles[cle] then return cachePastilles[cle] end
+	local m = S.modeleArme(genreModele(genre), id) or S.modeleArme("Sheriff", id)
+	local c = m and (m:GetAttribute("Teinte") or m:GetAttribute("AccentRGX"))
+	if typeof(c) ~= "Color3" and m then c = couleurDominante(m) end
+	if typeof(c) ~= "Color3" then c = S.couleurRarete((o and o.rarete) or "COMMON") end
+	cachePastilles[cle] = c
+	return c
+end
+
+-- peut-il l'équiper ? (possédé — une couleur : avec son skin de base, sauf couleur gardée d'avant la v5 —, mode
+-- testeur, ou couteau donné par le serveur dans « couteaux »)
 local function equipable(genre, id)
-	if possede(genre, id) or Et.etat.tout == true then return true end
-	return genre == "couteau" and dansListeCouteaux(id)
+	if Et.etat.tout == true then return true end
+	if not (possede(genre, id) or (genre == "couteau" and dansListeCouteaux(id))) then return false end
+	local base = baseDe(id)
+	return base == nil or Et.possede(base) or couleurAncienne(id)
 end
 
 -- marque d'un exemplaire numéroté possédé (HOLLYQUILL : « WINTER 2026  #37 / 100 ») ou nil
@@ -263,36 +413,81 @@ local function marque(id)
 	return C.texteExemplaire(num)
 end
 
--- (LOBBY v4) RGX : les 5 couleurs installées, dans l'ordre du catalogue
-local function estRGX(id) return type(id) == "string" and string.sub(id, 1, 4) == "RGX_" end
-
-local function listeRGX()
+-- les membres INSTALLÉS de la famille d'une carte (nil si la carte n'est pas une famille de couleurs)
+local function membres(genre, cle)
+	local fam = FAM[genre] and FAM[genre][cle]
+	if not fam then return nil end
 	local res = {}
-	for _, o in ipairs(C.OBJETS) do
-		if o.type == "sheriff" and estRGX(o.id) and Et.installe(o.id) then table.insert(res, o.id) end
+	for _, x in ipairs(fam) do
+		if Et.installe(x) then table.insert(res, x) end
 	end
 	return res
 end
 
-local function couleurRGX(id)
-	local dossier = ReplicatedStorage:FindFirstChild("ArenaModeles")
-	local m = dossier and dossier:FindFirstChild("Sheriff_" .. tostring(id))
-	local c = m and m:GetAttribute("AccentRGX")
-	return typeof(c) == "Color3" and c or RGX_COULEURS[id] or BLANC
+-- l'id que montre une carte : une famille de couleurs montre celle choisie (la même que le héros), sinon celle
+-- équipée, sinon une possédée, sinon la 1re (la base)
+local function idMontre(genre, cle)
+	local liste = membres(genre, cle)
+	if not liste then return cle end
+	local sel = selection[genre]
+	if sel and table.find(liste, sel) then return sel end
+	local eq = equipe(genre)
+	if table.find(liste, eq) then return eq end
+	for _, x in ipairs(liste) do
+		if possede(genre, x) then return x end
+	end
+	return liste[1] or cle
 end
 
--- l'id que montre une carte : la carte RGX montre le RGX équipé, sinon celui choisi, sinon un possédé, sinon le 1er
-local function idMontre(genre, id)
-	if genre ~= "sheriff" or id ~= rgxCle then return id end
-	local eq = equipe("sheriff")
-	if estRGX(eq) and Et.installe(eq) then return eq end
-	local sel = selection.sheriff
-	if estRGX(sel) and Et.installe(sel) then return sel end
-	local liste = listeRGX()
-	for _, x in ipairs(liste) do
-		if possede("sheriff", x) then return x end
+-- range les ids de chaque onglet en cartes : un skin de base et ses couleurs (du même onglet) = une carte
+local function construireIds()
+	baseConnue = false
+	for _, o in ipairs(C.OBJETS) do
+		if type(o.base) == "string" then
+			baseConnue = true
+			break
+		end
 	end
-	return liste[1] or id
+	for _, genre in ipairs({ "sheriff", "couteau" }) do
+		-- ids montrables, dans l'ordre du catalogue (le Classic en premier pour les couteaux)
+		local candidats, dans = {}, {}
+		if genre == "couteau" then
+			table.insert(candidats, C.COUTEAU_CLASSIC)
+			dans[C.COUTEAU_CLASSIC] = true
+		end
+		for _, o in ipairs(C.OBJETS) do
+			local montrable = (genre == "sheriff" and o.type == "sheriff")
+				or (genre == "couteau" and (o.type == "couteau" or (o.type == "sheriff" and o.couteau == true)))
+			if montrable and not dans[o.id] then
+				table.insert(candidats, o.id)
+				dans[o.id] = true
+			end
+		end
+		local ids, fam, carteDe = {}, {}, {}
+		for _, id in ipairs(candidats) do
+			local base = baseDe(id)
+			if base and dans[base] and not (genre == "couteau" and id == C.COUTEAU_CLASSIC) then
+				carteDe[id] = base
+				fam[base] = fam[base] or { base }
+				table.insert(fam[base], id)
+			else
+				carteDe[id] = id
+				table.insert(ids, id)
+			end
+		end
+		-- ordre des couleurs : celui de C.couleursDe (la base d'abord)
+		for base, liste in pairs(fam) do
+			local rangees = { base }
+			for _, x in ipairs(couleursDe(base)) do
+				if table.find(liste, x) then table.insert(rangees, x) end
+			end
+			for _, x in ipairs(liste) do
+				if not table.find(rangees, x) then table.insert(rangees, x) end
+			end
+			fam[base] = rangees
+		end
+		IDS[genre], FAM[genre], CARTE_DE[genre] = ids, fam, carteDe
+	end
 end
 
 -- (LOBBY v4) la vitrine d'armes (Vitrine.lua) ; BACK rouvre l'inventaire sur cette arme. false = pas de vitrine
@@ -347,14 +542,26 @@ local function caissesDe(id)
 	return res
 end
 
--- texte court « où l'avoir » + bouton proposé ({ texte, nom du panneau, args }) ou nil
-local function commentObtenir(id, genre)
+-- texte court « où l'avoir » + bouton proposé ({ texte, nom du panneau, args }) ou nil.
+-- (LOBBY v5) une COULEUR : « A color of RGX Cyber » (utilisable), « Buy this color for R$ 10 » (il a la base ; le bouton
+-- est BUY, pas de menu), « You need RGX Cyber first: <où avoir la base> » (bouton = celui de la base, ou { base = id }
+-- pour montrer la base quand elle n'a pas de menu). interne = true : appel pour la base (pas de 2e niveau).
+local function commentObtenir(id, genre, interne)
 	if estClassic(genre, id) then return "Everyone has it", nil end
 	local o = C.OBJET[id]
 	if not o then return "", nil end
 	local avant = ""
 	if genre == "couteau" and o.type == "sheriff" then
 		avant = "Comes with the " .. o.nom .. " Sheriff. "
+	end
+	local coul = (not interne) and infoCouleur(id) or nil
+	if coul then
+		if coul.ok then return avant .. "A color of " .. coul.nomBase, nil end
+		if coul.aBase then return avant .. "Buy this color for R$ " .. tostring(coul.prix), nil end
+		local ob = C.OBJET[coul.base]
+		local t, aller = commentObtenir(coul.base, (ob and ob.type == "couteau") and "couteau" or "sheriff", true)
+		local texte = (t ~= nil and t ~= "") and ("You need " .. coul.nomBase .. " first: " .. t) or ("You need " .. coul.nomBase .. " first")
+		return avant .. texte, aller or { texte = "", base = coul.base }
 	end
 	if o.source == "depart" then
 		return avant .. "Everyone has it", nil
@@ -392,6 +599,28 @@ local function commentObtenir(id, genre)
 		return avant .. "Starter Pack (Shop)", { texte = "GO TO SHOP", nom = "boutique", args = { onglet = "offres" } }
 	end
 	return avant, nil
+end
+
+-- (LOBBY v5) BUY d'une couleur (10 R$) : la fenêtre d'achat de Roblox (Et.acheter « COULEUR_<id> »). Jamais sans le skin
+-- de base, jamais deux fois de suite (le bouton affiche « ... » 1,5 s). Renvoie ok, message (message nil = rien à dire).
+-- Peut attendre (Et.acheter peut demander au serveur) : à appeler dans un task.spawn.
+local function acheterCouleur(id)
+	local info = infoCouleur(id)
+	if not info then return false, "Error" end
+	if info.aMoi or not info.aBase then return false, nil end
+	if not info.peutAcheter then return false, "Not available" end
+	if os.clock() < achat.jusqua then return false, nil end
+	achat.jusqua = os.clock() + 1.5
+	if construit and P.ouvert() == "inventaire" then majTout() end
+	task.delay(1.55, function()
+		if construit and P.ouvert() == "inventaire" then majTout() end
+	end)
+	local ok, msg = Et.acheter(info.produit)
+	if not ok then
+		achat.jusqua = 0
+		if construit and P.ouvert() == "inventaire" then majTout() end
+	end
+	return ok == true, msg
 end
 
 ---------------------------------------------------------------------------
@@ -476,22 +705,21 @@ local function carteStandard(parent, id, surClic, couteau)
 	return carteSecours(parent, id, surClic)
 end
 
--- marques à nous sur une carte (refaites si la carte se reconstruit : carte RGX qui change de couleur)
+-- marques à nous sur une carte (refaites si la carte se reconstruit : carte d'une famille qui change de couleur)
 local function ajouterMarques(c)
 	-- pastille EQUIPPED (haut droite : le haut gauche est pris par la pastille BUNDLE du HOLLYQUILL)
 	c.equipe = etiquette(c.cadre, "EQUIPPED", VERT, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 6), Visible = false, ZIndex = 30 })
 	c.points = nil
-	if c.genre ~= "sheriff" or c.id ~= rgxCle then return end
-	-- carte RGX : une pastille par couleur (pleine = possédée ; contour blanc = celle montrée)
-	local liste = listeRGX()
-	if #liste < 2 then return end
+	-- (LOBBY v5) famille de couleurs : un petit point par couleur (plein = possédée ; contour blanc = celle montrée)
+	local liste = membres(c.genre, c.id)
+	if not liste or #liste < 2 then return end
 	local f = S.cadre(c.cadre, { Name = "Variantes", Position = UDim2.fromOffset(9, 9), Size = UDim2.fromOffset(0, 14), AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundTransparency = 1, ZIndex = 30 })
 	local l = S.liste(f, 4, true)
 	l.VerticalAlignment = Enum.VerticalAlignment.Center
 	c.points = {}
 	for i, x in ipairs(liste) do
-		local pt = rond(S.cadre(f, { Name = x, LayoutOrder = i, Size = UDim2.fromOffset(12, 12), BackgroundColor3 = couleurRGX(x), ZIndex = 31 }))
+		local pt = rond(S.cadre(f, { Name = x, LayoutOrder = i, Size = UDim2.fromOffset(12, 12), BackgroundColor3 = couleurPastille(x, c.genre), ZIndex = 31 }))
 		local tr = S.contour(pt, 1.5, encre(), 0)
 		c.points[x] = { cadre = pt, trait = tr }
 	end
@@ -500,7 +728,7 @@ end
 local function majPoints(c, montre)
 	if not c.points then return end
 	for x, pt in pairs(c.points) do
-		pt.cadre.BackgroundTransparency = equipable("sheriff", x) and 0 or 0.6
+		pt.cadre.BackgroundTransparency = possede(c.genre, x) and 0 or 0.6
 		pt.trait.Color = (x == montre) and BLANC or encre()
 		pt.trait.Thickness = (x == montre) and 2 or 1.5
 	end
@@ -510,11 +738,9 @@ local function creerCarte(genre, id, parent)
 	local montre = idMontre(genre, id)
 	local c = { genre = genre, id = id, idAff = montre, rarete = rareteDe(genre, montre), etat = nil, sel = nil }
 	-- onglet KNIFE : le couteau assorti d'un skin de Sheriff (ou le Classic) a l'id du skin -> genre « Knife »
-	-- (LOBBY v4) clic = la VITRINE de cette arme (sans module Vitrine : on la choisit seulement, comme avant)
+	-- (LOBBY v5) clic = CHOISIR cette arme (le héros la montre, avec EQUIP) ; la vitrine ne s'ouvre que par PREVIEW
 	c.carte = carteStandard(parent, montre, function()
-		local idC = c.idAff or id
-		selection[genre] = idC
-		if not ouvrirVitrine(genre, idC) then selectionner(genre, idC) end
+		selectionner(genre, c.idAff or id)
 	end, genre == "couteau")
 	c.cadre = c.carte.cadre
 	ajouterMarques(c)
@@ -523,15 +749,16 @@ end
 
 local function majCarte(c, idChoisi)
 	local genre = c.genre
-	local id = idMontre(genre, c.id) -- (carte RGX : la couleur montrée)
+	local id = idMontre(genre, c.id) -- (famille de couleurs : la couleur montrée)
 	c.cadre.Visible = Et.installe(id)
 	local estEquipe = equipe(genre) == id
 	local aMoi = possede(genre, id)
 	local peut = equipable(genre, id)
 	local etat = (not peut) and "verrouille" or false
-	local sel = idChoisi == id or (c.points ~= nil and estRGX(idChoisi))
+	-- choisie : l'arme du héros est cette carte (ou une couleur de sa famille)
+	local sel = idChoisi ~= nil and CARTE_DE[genre][idChoisi] == c.id
 	if c.idAff ~= id then
-		-- carte RGX qui change de couleur : la carte se refait (et nos marques avec)
+		-- carte d'une famille qui change de couleur : la carte se refait (et nos marques avec)
 		c.idAff, c.rarete = id, rareteDe(genre, id)
 		c.etat, c.sel = etat, sel
 		if c.carte.maj then c.carte.maj({ id = id, etat = etat, selection = sel }) end
@@ -544,10 +771,22 @@ local function majCarte(c, idChoisi)
 	end
 	c.equipe.Visible = estEquipe
 	majPoints(c, id)
-	-- ordre : équipée, possédées, débloquées (testeur), autres ; puis de la plus rare à la plus commune ; puis le catalogue
-	local o = C.OBJET[id]
+	-- ordre : équipée, possédées, débloquées (testeur), autres ; puis de la plus rare à la plus commune ; puis le catalogue.
+	-- (LOBBY v5) une famille de couleurs compte pour tous ses membres et garde l'ordre de sa base : la carte ne saute
+	-- pas ailleurs dans la grille quand on clique une autre couleur
+	local eqG, aMoiG, peutG = estEquipe, aMoi, peut
+	local fam = c.points and membres(genre, c.id)
+	if fam then
+		local eq = equipe(genre)
+		for _, x in ipairs(fam) do
+			eqG = eqG or x == eq
+			aMoiG = aMoiG or possede(genre, x)
+			peutG = peutG or equipable(genre, x)
+		end
+	end
+	local o = C.OBJET[fam and c.id or id]
 	local r = C.RARETE[c.rarete] or C.RARETES[1]
-	local groupe = estEquipe and 0 or (aMoi and 1 or (peut and 2 or 3))
+	local groupe = eqG and 0 or (aMoiG and 1 or (peutG and 2 or 3))
 	local ordre = estClassic(genre, id) and 0 or (o and o.ordre or 999)
 	c.cadre.LayoutOrder = groupe * 100000 + (10 - r.rang) * 1000 + ordre
 end
@@ -589,12 +828,20 @@ local function creerHalo(parent)
 	return f, g
 end
 
+-- (LOBBY v5) la vue 3D du héros laisse la place à la rangée des couleurs quand l'arme en a
+local function placerVue(avecCouleurs)
+	local bas = U.yVue + (avecCouleurs and (U.hCouleurs + 10) or 0)
+	U.vp.Size = UDim2.new(1, -20, 1, -(30 + bas))
+	U.vpSecours.Size = U.vp.Size
+end
+
 local function construireHeros(zone)
 	local hB = hBouton()
 	local h = panneau(zone, { Size = UDim2.new(0.4, -8, 1, 0) })
 	U.heros = h
 	U.halo, U.haloDegrade = creerHalo(h)
-	-- bas du héros (du bas vers le haut) : boutons, détail, rareté, nom ; la vue 3D prend le reste
+	-- bas du héros (du bas vers le haut) : boutons, détail, rareté (+ prix d'une couleur), nom, couleurs ; la vue 3D
+	-- prend le reste
 	local yBoutons = 14
 	U.rangee = S.cadre(h, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -yBoutons), Size = UDim2.new(1, -28, 0, hB + 8), BackgroundTransparency = 1 })
 	local yDetail = yBoutons + hB + 8 + 8
@@ -612,25 +859,38 @@ local function construireHeros(zone)
 	l.VerticalAlignment = Enum.VerticalAlignment.Center
 	U.bundle = texte(U.ligne, { LayoutOrder = 2, Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = "BUNDLE: SHERIFF + KNIFE", TextSize = 15,
 		TextColor3 = OR, Visible = false })
+	-- (LOBBY v5) le prix d'une couleur qui n'est pas à lui (« R$ 10 »), à côté de sa rareté
+	U.prix, U.prixTxt = etiquette(U.ligne, "R$ 10", S.THEME.vertHaut or VERT, { Name = "Prix", LayoutOrder = 3, Visible = false, ZIndex = 3 })
+	U.prixTxt.TextSize = 14
 	local yNom = yLigne + 22 + 4
 	U.nom = titre(h, "", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -yNom), Size = UDim2.new(1, -32, 0, 40), TextScaled = true,
 		TextXAlignment = Enum.TextXAlignment.Left })
 	tailleMax(U.nom, 38, 14)
-	local yVue = yNom + 40 + 4
+	-- (LOBBY v5) les COULEURS du skin, sous l'arme : pastilles cliquables (aperçu sur l'arme, même sans la posséder) ;
+	-- elles défilent de côté s'il y en a beaucoup (le user en fera pour tous les skins)
+	U.hCouleurs = S.tactile() and 46 or 38
+	U.couleurs = S.defilante(h, { Name = "CouleursSkin", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -(yNom + 40 + 6)),
+		Size = UDim2.new(1, -24, 0, U.hCouleurs + 6), Visible = false, ZIndex = 3, ScrollBarThickness = 0 }, true)
+	S.marge(U.couleurs, 3, 4, 3, 4)
+	local lc = S.liste(U.couleurs, 10, true)
+	lc.VerticalAlignment = Enum.VerticalAlignment.Center
+	U.sigCouleurs = ""
+	U.yVue = yNom + 40 + 4
 	-- vue 3D qui tourne (glisser pour la tourner)
 	local vp = Instance.new("ViewportFrame")
 	vp.Position = UDim2.fromOffset(10, 30)
-	vp.Size = UDim2.new(1, -20, 1, -(30 + yVue))
 	vp.BackgroundTransparency = 1
 	vp.Active = true
 	vp.Parent = h
 	U.vp = vp
-	U.vpSecours = titre(h, "", { Position = UDim2.fromOffset(10, 30), Size = UDim2.new(1, -20, 1, -(30 + yVue)), TextScaled = true, Visible = false })
+	U.vpSecours = titre(h, "", { Position = UDim2.fromOffset(10, 30), TextScaled = true, Visible = false })
 	tailleMax(U.vpSecours, 30, 10)
+	placerVue(false)
 	local aide = texte(h, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 10), Size = UDim2.fromOffset(150, 16), Text = "DRAG TO SPIN", TextSize = 12,
 		TextTransparency = 0.25, TextXAlignment = Enum.TextXAlignment.Right }, 1)
 	aide.ZIndex = 3
-	-- (LOBBY v4) la vitrine de l'arme choisie (animations, sons, finishers) : bouton PREVIEW, ou un simple tap sur l'arme
+	-- la vitrine de l'arme choisie (animations, sons, finishers) : bouton PREVIEW (« APERÇU »). (LOBBY v5) C'est le SEUL
+	-- chemin vers la vitrine depuis l'inventaire (un clic sur une carte la choisit, un tap sur l'arme la fait tourner)
 	U.bApercu = bouton("Bleu", h, "PREVIEW", { Name = "Apercu", Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(S.tactile() and 150 or 136, hB),
 		TextSize = 19, ZIndex = 4 })
 	U.bApercu.Activated:Connect(function()
@@ -638,13 +898,17 @@ local function construireHeros(zone)
 		local id = selection[genre]
 		if id and genre ~= "caisses" then ouvrirVitrine(genre, id) end
 	end)
-	-- boutons (un seul visible à la fois, sauf le HOLLYQUILL : EQUIP + EQUIP BOTH)
+	-- boutons (un seul visible à la fois, sauf le HOLLYQUILL : EQUIP + EQUIP BOTH, et une couleur en mode testeur :
+	-- BUY / GET <BASE> FIRST + EQUIP)
 	local taille = S.tactile() and 20 or 22
 	U.bEquiper, U.sEquiper = boutonDans("Vert", U.rangee, "EQUIP", nil, taille)
 	U.bEquipe, U.sEquipe = boutonDans("Gris", U.rangee, "EQUIPPED", nil, taille)
 	U.bAller, U.sAller = boutonDans("Bleu", U.rangee, "SEE CRATES", nil, taille)
 	U.bVerrou, U.sVerrou = boutonDans("Gris", U.rangee, "LOCKED", nil, taille)
 	U.bLesDeux, U.sLesDeux = boutonDans("Or", U.rangee, "EQUIP BOTH", nil, taille)
+	-- (LOBBY v5) couleur pas à lui : BUY  R$ 10 (il a le skin de base) ou GET <BASE> FIRST (il ne l'a pas)
+	U.bAcheter, U.sAcheter = boutonDans("Vert", U.rangee, "BUY  R$ 10", nil, taille)
+	U.bBase, U.sBase = boutonDans("Bleu", U.rangee, "GET IT", nil, taille)
 	desactiver(U.bEquipe, true, "EQUIPPED")
 	desactiver(U.bVerrou, true, "LOCKED")
 	U.bEquiper.Activated:Connect(function()
@@ -686,15 +950,38 @@ local function construireHeros(zone)
 		local id = selection[genre]
 		if not id or genre == "caisses" then return end
 		local _, aller = commentObtenir(id, genre)
-		if aller then ctx.ouvrir(aller.nom, aller.args) end
+		if aller and aller.nom then ctx.ouvrir(aller.nom, aller.args) end
 	end)
-	-- glisser pour tourner (souris ou doigt)
+	-- (LOBBY v5) BUY d'une couleur : la fenêtre d'achat de Roblox (le serveur la livre ; le héros passe tout seul à EQUIP)
+	U.bAcheter.Activated:Connect(function()
+		local genre = onglet
+		local id = selection[genre]
+		if not id or genre == "caisses" or U.bAcheter:GetAttribute("Desactive") == true then return end
+		task.spawn(function()
+			local ok, msg = acheterCouleur(id)
+			if not ok and msg then P.toast(tostring(msg), false) end
+		end)
+	end)
+	-- (LOBBY v5) GET <BASE> FIRST : là où on obtient le skin de base (caisses, passe...) ; sinon on montre la base
+	U.bBase.Activated:Connect(function()
+		local genre = onglet
+		local id = selection[genre]
+		if not id or genre == "caisses" then return end
+		local info = infoCouleur(id)
+		if not info then return end
+		local _, aller = commentObtenir(id, genre)
+		if aller and aller.nom then
+			ctx.ouvrir(aller.nom, aller.args)
+		else
+			selectionner(genre, info.base)
+		end
+	end)
+	-- glisser pour tourner (souris ou doigt) ; (LOBBY v5) un simple tap n'ouvre plus la vitrine (bouton PREVIEW)
 	vp.InputBegan:Connect(function(input)
 		local t = input.UserInputType
 		if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
 			tourne.glisse = true
 			tourne.x = input.Position.X
-			tourne.chemin, tourne.t0 = 0, os.clock() -- (un tap court sans glisser = la vitrine)
 		end
 	end)
 	UserInputService.InputChanged:Connect(function(input)
@@ -704,22 +991,19 @@ local function construireHeros(zone)
 			local dx = input.Position.X - tourne.x
 			tourne.x = input.Position.X
 			tourne.angle = (tourne.angle - dx * 0.7) % 360
-			tourne.chemin = (tourne.chemin or 0) + math.abs(dx)
 		end
 	end)
 	UserInputService.InputEnded:Connect(function(input)
 		local t = input.UserInputType
 		if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
-			local tap = tourne.glisse and (tourne.chemin or 0) < 8 and os.clock() - (tourne.t0 or 0) < 0.35
 			tourne.glisse = false
-			if tap and P.ouvert() == "inventaire" and onglet ~= "caisses" and selection[onglet] then ouvrirVitrine(onglet, selection[onglet]) end
 		end
 	end)
 end
 
--- montre un seul support de bouton (ou deux pour le HOLLYQUILL)
+-- montre un seul support de bouton (ou deux : HOLLYQUILL, couleur en mode testeur)
 local function montrerBoutons(gauche, droite)
-	for _, s in ipairs({ U.sEquiper, U.sEquipe, U.sAller, U.sVerrou, U.sLesDeux }) do
+	for _, s in ipairs({ U.sEquiper, U.sEquipe, U.sAller, U.sVerrou, U.sLesDeux, U.sAcheter, U.sBase }) do
 		s.Visible = (s == gauche or s == droite)
 	end
 	if droite then
@@ -728,6 +1012,67 @@ local function montrerBoutons(gauche, droite)
 	elseif gauche then
 		placer(gauche, "plein")
 	end
+end
+
+-- (LOBBY v5) les pastilles de couleur du héros : pleine = à lui ; voilée + cadenas = pas à lui ; contour blanc = celle
+-- montrée ; point vert = l'équipée. Les boutons ne sont REFAITS que si la famille change (clic sur une autre carte) ;
+-- sinon (couleur choisie, équipée, possédée) ils sont mis à jour SUR PLACE. (2026-12-13, retour du pilote) Détruire
+-- la pastille cliquée pendant son propre clic laissait le clic « traverser » jusqu'au voile du panneau, qui fermait
+-- l'inventaire : la pastille cliquée ne doit jamais disparaître sous le doigt.
+local function majEtatPastillesHeros(genre, id)
+	local eq = equipe(genre)
+	for x, e in pairs(U.pastillesHeros or {}) do
+		local choisi = x == id
+		local aLui = possede(genre, x)
+		e.trait.Thickness = choisi and 3 or 2
+		e.trait.Color = choisi and BLANC or Color3.fromRGB(84, 94, 128)
+		e.interieur.BackgroundTransparency = aLui and 0 or 0.45
+		e.cadenas.Visible = not aLui
+		e.point.Visible = aLui and x == eq
+	end
+end
+
+local function majCouleursHeros(genre, id)
+	local cle = CARTE_DE[genre] and CARTE_DE[genre][id]
+	local liste = cle and membres(genre, cle) or nil
+	local voulu = liste ~= nil and #liste > 1
+	placerVue(voulu)
+	U.couleurs.Visible = voulu
+	-- structure = l'onglet et les membres de la famille (seule chose qui oblige à refaire les boutons)
+	local sig = voulu and (genre .. ":" .. table.concat(liste, ",")) or ""
+	if sig ~= U.sigCouleurs then
+		U.sigCouleurs = sig
+		U.pastillesHeros = {}
+		for _, ch in ipairs(U.couleurs:GetChildren()) do
+			if ch:IsA("GuiObject") then ch:Destroy() end
+		end
+		if voulu then
+			local t = U.hCouleurs
+			local tc = math.floor(t * 0.42)
+			for i, x in ipairs(liste) do
+				local b = S.bouton(U.couleurs, { Name = "Couleur_" .. x, LayoutOrder = i, Size = UDim2.fromOffset(t, t), Text = "", AutoButtonColor = false,
+					BackgroundColor3 = encre(), BackgroundTransparency = 0.15, ZIndex = 4 })
+				rond(b)
+				local trait = S.contour(b, 2, Color3.fromRGB(84, 94, 128), 0)
+				local p = rond(S.cadre(b, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.72, 0.72),
+					BackgroundColor3 = couleurPastille(x, genre), ZIndex = 5 }))
+				local g = Instance.new("UIGradient")
+				g.Rotation = 90
+				g.Color = ColorSequence.new(BLANC, Color3.fromRGB(170, 170, 170))
+				g.Parent = p
+				local cadenas = S.dessin(b, "cadenas", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 1, 1, 1), Size = UDim2.fromOffset(tc, tc), ZIndex = 6,
+					Visible = false })
+				local pt = rond(S.cadre(b, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(12, 12),
+					BackgroundColor3 = VERT, ZIndex = 6, Visible = false }))
+				S.contour(pt, 1.5, encre(), 0)
+				U.pastillesHeros[x] = { bouton = b, trait = trait, interieur = p, cadenas = cadenas, point = pt }
+				b.Activated:Connect(function()
+					if selection[genre] ~= x then selectionner(genre, x) end
+				end)
+			end
+		end
+	end
+	if voulu then majEtatPastillesHeros(genre, id) end
 end
 
 local function majHeros()
@@ -758,25 +1103,42 @@ local function majHeros()
 		end
 		if U.pastille then U.pastille:Destroy() end
 		U.pastille = S.pastilleRarete(U.ligne, rarete, { LayoutOrder = 1 })
+		-- (LOBBY v5) l'arme choisie arrive avec un petit rebond (on voit que le clic l'a choisie) ; S.apercuArme vide la
+		-- vue (ClearAllChildren) : l'échelle se refait à chaque fois
+		local ech = Instance.new("UIScale")
+		ech.Scale = 0.9
+		ech.Parent = U.vp
+		S.tween(ech, 0.22, { Scale = 1 }, Enum.EasingStyle.Back)
 	end
 	local o = C.OBJET[id]
 	local estEquipe = equipe(genre) == id
 	local peut = equipable(genre, id)
 	local bundle = o ~= nil and o.bundle == true
+	local coul = infoCouleur(id) -- (LOBBY v5) nil si ce n'est pas une couleur
 	U.bApercu.Visible = vitrineDispo()
 	U.nom.Text = string.upper(nomObjet(genre, id))
 	U.bundle.Visible = bundle
-	-- détail de la carte choisie : marque d'exemplaire (HOLLYQUILL possédé) ou HOW TO GET (pas à lui)
+	majCouleursHeros(genre, id)
+	-- (LOBBY v5) prix d'une couleur qui n'est pas à lui
+	local prix = coul ~= nil and not coul.aMoi
+	U.prix.Visible = prix
+	if prix then U.prixTxt.Text = "R$ " .. tostring(coul.prix) end
+	-- détail de la carte choisie : marque d'exemplaire (HOLLYQUILL possédé) ou HOW TO GET (pas à lui ; une couleur qu'il
+	-- ne peut pas vraiment utiliser : son prix, ou le skin de base qu'il lui faut)
 	local m = marque(id)
 	U.marque.Visible = m ~= nil
 	U.marque.Text = m or ""
+	local voir = ((not peut) or (coul ~= nil and not coul.ok)) and m == nil
 	local comment, aller = "", nil
-	if not peut then comment, aller = commentObtenir(id, genre) end
-	U.commentTitre.Visible = (not peut) and m == nil
-	U.comment.Visible = (not peut) and m == nil
+	if voir then comment, aller = commentObtenir(id, genre) end
+	local sansBase = coul ~= nil and coul.aMoi and not coul.aBase -- (couleur à lui, mais pas le skin de base)
+	U.commentTitre.Text = sansBase and "OWNED" or "HOW TO GET:"
+	U.commentTitre.TextColor3 = sansBase and VERT or OR
+	U.commentTitre.Visible = voir
+	U.comment.Visible = voir
 	U.comment.Text = comment
 	-- boutons
-	if bundle and peut then
+	if bundle and peut and (coul == nil or coul.ok) then
 		local autre = genre == "couteau" and "sheriff" or "couteau"
 		local autreFait = equipe(autre) == id or not equipable(autre, id)
 		if estEquipe and autreFait then
@@ -790,10 +1152,28 @@ local function majHeros()
 		desactiver(U.bEquiper, occupe, occupe and "..." or "EQUIP")
 	elseif estEquipe then
 		montrerBoutons(U.sEquipe)
+	elseif coul and not coul.ok then
+		-- (LOBBY v5) une couleur pas (vraiment) à lui : BUY  R$ 10, ou il lui faut d'abord le skin de base. En mode
+		-- testeur (tout débloqué) : EQUIP en plus, le vrai parcours d'achat reste visible (pour le tester)
+		local principal
+		if coul.aBase then
+			principal = U.sAcheter
+			local attente = os.clock() < achat.jusqua
+			desactiver(U.bAcheter, attente or not coul.peutAcheter, attente and "..." or ("BUY  R$ " .. tostring(coul.prix)))
+		else
+			principal = U.sBase
+			desactiver(U.bBase, false, "GET " .. string.upper(coul.nomBase) .. " FIRST")
+		end
+		if peut then
+			montrerBoutons(principal, U.sEquiper)
+			desactiver(U.bEquiper, occupe, occupe and "..." or "EQUIP")
+		else
+			montrerBoutons(principal)
+		end
 	elseif peut then
 		montrerBoutons(U.sEquiper)
 		desactiver(U.bEquiper, occupe, occupe and "..." or "EQUIP")
-	elseif aller then
+	elseif aller and aller.nom then
 		montrerBoutons(U.sAller)
 		desactiver(U.bAller, false, aller.texte)
 	else
@@ -964,7 +1344,7 @@ local function construire(contenu)
 		AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, ZIndex = 5 })
 	local lc = S.liste(coin, 10, true, Enum.HorizontalAlignment.Right)
 	lc.VerticalAlignment = Enum.VerticalAlignment.Center
-	U.testeur = etiquette(coin, "TESTER MODE: everything unlocked", Color3.fromRGB(255, 132, 0), { LayoutOrder = 1, Visible = false, ZIndex = 5 })
+	U.testeur = etiquette(coin, "TESTER MODE: everything unlocked", ORANGE, { LayoutOrder = 1, Visible = false, ZIndex = 5 })
 	U.compte = S.cadre(coin, { Name = "Compte", LayoutOrder = 2, Size = UDim2.fromOffset(0, 28), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, ZIndex = 5 })
 	local lcc = S.liste(U.compte, 6, true)
 	lcc.VerticalAlignment = Enum.VerticalAlignment.Center
@@ -1003,24 +1383,18 @@ majTout = function()
 		majCaisses()
 		return
 	end
-	-- « OWNED x / y » : chaque skin compte (les 5 RGX aussi), seulement ceux qui sont installés
+	-- « OWNED x / y » : chaque skin compte (chaque couleur aussi), seulement ceux qui sont installés
 	local total, aMoi = 0, 0
-	local liste = (onglet == "sheriff") and {} or IDS.couteau
-	if onglet == "sheriff" then
-		for _, o in ipairs(C.OBJETS) do
-			if o.type == "sheriff" then table.insert(liste, o.id) end
-		end
-	end
-	for _, x in ipairs(liste) do
+	for x in pairs(CARTE_DE[onglet]) do
 		if Et.installe(x) then
 			total += 1
 			if possede(onglet, x) then aMoi += 1 end
 		end
 	end
 	U.compteNb.Text = tostring(aMoi) .. " / " .. tostring(total)
-	-- la sélection doit être montrable (installée)
+	-- la sélection doit être montrable (installée, et dans cet onglet)
 	local sel = selection[onglet]
-	if not sel or not Et.installe(sel) then selection[onglet] = equipe(onglet) end
+	if not sel or not Et.installe(sel) or not CARTE_DE[onglet][sel] then selection[onglet] = equipe(onglet) end
 	for _, c in pairs(cartes[onglet]) do majCarte(c, selection[onglet]) end
 	majHeros()
 end
@@ -1053,28 +1427,29 @@ changerOnglet = function(nom, depuisBarre)
 end
 
 -- (LOBBY v4) « où l'avoir » d'un objet (texte, { texte, nom du panneau, args } ou nil) : la vitrine s'en sert aussi
+-- (args : id, genre "sheriff" | "couteau")
 M.commentObtenir = commentObtenir
+-- (LOBBY v5) COULEURS DE SKIN : la même règle pour la vitrine et les autres menus
+-- M.baseDe(id)               -> id du skin de base d'une couleur, ou nil
+-- M.famille(id)              -> { base, couleur1, ... } (installées) ; { id } si ce skin n'a pas de couleurs
+-- M.couleur(id)              -> nil (pas une couleur) ou { id, base, nomBase, produit, prix, aMoi, aBase, ok, peutAcheter }
+--                               (possession RÉELLE ; ok = il peut l'équiper pour de vrai)
+-- M.acheterCouleur(id)       -> ok, message : la fenêtre d'achat Roblox (10 R$), jamais sans la base (peut attendre)
+-- M.achatEnCours()           -> true pendant 1,5 s après un BUY (le bouton affiche « ... »)
+-- M.couleurPastille(id, genre) -> Color3 de sa pastille
+M.baseDe = function(id) return baseDe(id) end
+M.famille = function(id) return famille(id) end
+M.couleur = function(id) return infoCouleur(id) end
+M.acheterCouleur = function(id) return acheterCouleur(id) end
+M.achatEnCours = function() return os.clock() < achat.jusqua end
+M.couleurPastille = function(id, genre) return couleurPastille(id, genre) end
 
 function M.init(contexte)
 	ctx = contexte
 	C, S, Et, P = ctx.C, ctx.S, ctx.Et, ctx.P
-	-- ids montrables, dans l'ordre du catalogue (le Classic en premier pour les couteaux)
-	IDS.sheriff, IDS.couteau = {}, { C.COUTEAU_CLASSIC }
-	rgxCle = nil
-	for _, o in ipairs(C.OBJETS) do
-		if o.type == "sheriff" then
-			-- (LOBBY v4) les 5 RGX : une seule carte, à la place du 1er
-			if estRGX(o.id) then
-				if not rgxCle then
-					rgxCle = o.id
-					table.insert(IDS.sheriff, o.id)
-				end
-			else
-				table.insert(IDS.sheriff, o.id)
-			end
-		end
-		if o.type == "couteau" or (o.type == "sheriff" and o.couteau) then table.insert(IDS.couteau, o.id) end
-	end
+	-- cartes de chaque onglet, dans l'ordre du catalogue (le Classic en premier pour les couteaux) ; (LOBBY v5) un skin
+	-- de base et ses couleurs = une carte
+	construireIds()
 	P.enregistrer("inventaire", {
 		titre = "INVENTORY", icone = "menu_inventaire", largeur = 1180, hauteur = 720, couleur = Color3.fromRGB(56, 204, 255),
 		construire = function(contenu) construire(contenu) end,
