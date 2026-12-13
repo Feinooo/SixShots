@@ -4997,6 +4997,11 @@ end
 local function faireApparaitre(joueur)
 	if not joueur.Parent then return end
 	local enArene = manche.etat == "Match" and manche.carte ~= nil and joueur:GetAttribute("Pret") == true
+	-- (2026-12-13, LOBBY v5, bug du réticule) ENTRÉE depuis le lobby : « EntreeArene » dit au client que le perso du match
+	-- n'existe pas encore (chargement de la zone + LoadCharacter : jusqu'à quelques secondes en ligne). Le client ne prend
+	-- la vue FPS, le HUD et le réticule qu'une fois le NOUVEAU perso placé (avant : il les prenait sur l'ancien perso du
+	-- lobby, encore lancé dans la chambre du portail par la glissade). Pas pour une réapparition dans le match (mort).
+	joueur:SetAttribute("EntreeArene", (enArene and joueur:GetAttribute("EnArene") ~= true) or nil)
 	joueur:SetAttribute("EnArene", enArene)
 	if enArene then dernierActif[joueur] = os.clock() end
 	-- (2026-12-11, mission LOBBY) hors match : dans le LOBBY où l'on marche (LobbyMonde) s'il est installé
@@ -5007,13 +5012,16 @@ local function faireApparaitre(joueur)
 	end
 	joueur:LoadCharacter()
 	local perso = joueur.Character
-	if not perso then return end
-	local hrp = perso:WaitForChild("HumanoidRootPart", 5)
-	if not hrp then return end
+	local hrp = perso and perso:WaitForChild("HumanoidRootPart", 5)
+	if not hrp then
+		if joueur.Parent then joueur:SetAttribute("EntreeArene", nil) end
+		return
+	end
 	perso:PivotTo(cf)
 	if enArene then
 		enregistrer(perso, { joueur = joueur, nom = joueur.DisplayName, cle = "J" .. joueur.UserId })
 		donnerArmes(joueur, perso)
+		joueur:SetAttribute("EntreeArene", nil) -- (v5) le perso du match est placé et armé : le client prend la main
 		LOBBY.E.entreeArene(joueur) -- (2026-12-11) sa présence dans le match compte (récompenses de fin)
 	elseif not cfLobby then
 		hrp.Anchored = true

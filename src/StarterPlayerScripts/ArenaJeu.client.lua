@@ -5880,7 +5880,9 @@ end)
 local function appliquerMode()
 	-- (LOBBY v4) la vitrine d'armes du lobby se ferme d'abord : la vue FPS, la caméra et l'état d'ArenaJeu reviennent
 	if S.vitrine and S.fermerVitrine then pcall(S.fermerVitrine) end
-	S.enArene = joueur:GetAttribute("EnArene") == true
+	-- (2026-12-13, LOBBY v5, bug du réticule) pas de vue FPS / HUD / réticule tant que le serveur prépare le perso du
+	-- match (attribut EntreeArene) : avant, tout ça s'appliquait à l'ancien perso du lobby (écran bleu dans le portail)
+	S.enArene = joueur:GetAttribute("EnArene") == true and joueur:GetAttribute("EntreeArene") ~= true
 	UI.combat.Visible = S.enArene and not S.mort
 	UI.haut.Visible = S.enArene
 	majControles()
@@ -5894,12 +5896,103 @@ local function appliquerMode()
 end
 joueur:GetAttributeChangedSignal("EnArene"):Connect(appliquerMode)
 
+-- (2026-12-13, LOBBY v5) ÉCRAN D'ENTRÉE DANS LE MATCH. Pendant que le serveur prépare le perso du match (attribut
+-- EntreeArene, de 0,1 s en Studio à quelques secondes en ligne), un écran sombre avec le nom de la map couvre l'ancien
+-- perso du lobby ; il s'efface dès que le nouveau perso est placé et que la vue FPS a pris sa place.
+do
+	local tg = Instance.new("ScreenGui")
+	tg.Name = "ArenaTransition"
+	tg.IgnoreGuiInset = true
+	tg.ResetOnSpawn = false
+	tg.DisplayOrder = 19 -- sous le flash du portail du lobby (20), au-dessus de tout le reste
+	tg.Enabled = false
+	tg.Parent = joueur:WaitForChild("PlayerGui")
+	local fond = Instance.new("Frame")
+	fond.Size = UDim2.fromScale(1, 1)
+	fond.BackgroundColor3 = Color3.new(1, 1, 1)
+	fond.BorderSizePixel = 0
+	fond.Parent = tg
+	local deg = Instance.new("UIGradient")
+	deg.Rotation = 90
+	deg.Color = ColorSequence.new(Color3.fromRGB(30, 36, 56), Color3.fromRGB(9, 10, 17))
+	deg.Parent = fond
+	local nom = Instance.new("TextLabel")
+	nom.AnchorPoint = Vector2.new(0.5, 0.5)
+	nom.Position = UDim2.fromScale(0.5, 0.46)
+	nom.Size = UDim2.fromScale(0.7, 0.08)
+	nom.BackgroundTransparency = 1
+	nom.Font = F.titre
+	nom.TextScaled = true
+	nom.TextColor3 = Color3.fromRGB(240, 242, 248)
+	nom.Text = ""
+	nom.Parent = fond
+	local barre = Instance.new("Frame")
+	barre.AnchorPoint = Vector2.new(0.5, 0.5)
+	barre.Position = UDim2.fromScale(0.5, 0.54)
+	barre.Size = UDim2.new(0.06, 0, 0, 3)
+	barre.BackgroundColor3 = Color3.fromRGB(80, 230, 120)
+	barre.BorderSizePixel = 0
+	barre.Parent = fond
+	local pulse = TweenService:Create(barre, TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Size = UDim2.new(0.22, 0, 0, 3) })
+	local jeton = 0
+	local function fondu(alpha, duree)
+		local ti = TweenInfo.new(duree, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		TweenService:Create(fond, ti, { BackgroundTransparency = alpha }):Play()
+		TweenService:Create(nom, ti, { TextTransparency = alpha }):Play()
+		TweenService:Create(barre, ti, { BackgroundTransparency = alpha }):Play()
+	end
+	local function montrer()
+		jeton += 1
+		local j = jeton
+		local carte = ReplicatedStorage:GetAttribute("Carte")
+		nom.Text = type(carte) == "string" and string.upper(carte) or ""
+		if not tg.Enabled then
+			fond.BackgroundTransparency, nom.TextTransparency, barre.BackgroundTransparency = 1, 1, 1
+			tg.Enabled = true
+		end
+		fondu(0, 0.12)
+		pulse:Play()
+		task.delay(10, function() -- sécurité : jamais d'écran bloqué
+			if j == jeton and tg.Enabled then
+				fondu(1, 0.3)
+				task.delay(0.35, function() if j == jeton then tg.Enabled = false pulse:Cancel() end end)
+			end
+		end)
+	end
+	local function cacher()
+		jeton += 1
+		local j = jeton
+		if not tg.Enabled then return end
+		-- une image pour que la vue FPS soit en place sous l'écran, puis fondu
+		RunService.RenderStepped:Wait()
+		if j ~= jeton then return end
+		fondu(1, 0.3)
+		task.delay(0.35, function() if j == jeton then tg.Enabled = false pulse:Cancel() end end)
+	end
+	joueur:GetAttributeChangedSignal("EntreeArene"):Connect(function()
+		local entre = joueur:GetAttribute("EntreeArene") == true
+		if not entre then
+			-- le perso du match est déjà placé par le serveur : on prend son orientation tout de suite
+			local perso = joueur.Character
+			local hrp = perso and perso:FindFirstChild("HumanoidRootPart")
+			if hrp and joueur:GetAttribute("EnArene") == true then
+				local look = hrp.CFrame.LookVector
+				S.yaw = math.atan2(-look.X, -look.Z)
+				S.pitch = 0
+			end
+		end
+		appliquerMode()
+		if entre then montrer() else task.spawn(cacher) end
+	end)
+end
+
 local function surPerso(perso)
 	S.mort = false
 	S.serieKills = 0 -- nouveau perso (réapparition, nouveau match) : la série de sons de kill repart du 1er
 	S.serieKillsRGX = 0 -- (2026-12-09) idem pour la série RGX : chaque partie repart du 1er son
 	S.vol, S.padFin, S.boostCouteau = nil, nil, nil -- pas de vol de jump pad ni de boost hérités de l'ancien perso
 	S.glisse = nil
+	S.elan, S.glisseTampon, S.elanSlide = nil, nil, nil -- (LOBBY v5) ni l'élan d'une glissade de l'ancien perso
 	S.accroupi = false
 	S.accroupiMobile = false
 	S.viseMobile = false

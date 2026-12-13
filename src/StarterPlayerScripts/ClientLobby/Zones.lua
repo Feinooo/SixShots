@@ -1072,6 +1072,11 @@ local function flashEcran(couleur, fort)
 	local eclair = nouveau("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = clair, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 5 }, flashGui)
 	task.delay(fort and duree * 0.85 or 0, function()
 		if jeton ~= flashJeton or not eclair.Parent then return end
+		-- (2026-12-13, LOBBY v5, bug du réticule) l'anneau et les traînées s'effacent sous l'éclair : avant, ils restaient
+		-- jusqu'à 1,2 s au centre de l'écran, pile sur le réticule du match (« gros réticule vert »)
+		for _, o in ipairs(flashGui:GetChildren()) do
+			if o ~= eclair then o:Destroy() end
+		end
 		eclair.BackgroundTransparency = fort and 0.05 or 0.5
 		tw(eclair, fort and 0.5 or 0.35, { BackgroundTransparency = 1 }, Enum.EasingDirection.Out)
 	end)
