@@ -32,13 +32,14 @@ for _, nom in ipairs({ "Jouer", "Voter", "Reglages", "Boutique", "Classements" }
 end
 local modeles = ReplicatedStorage:WaitForChild("ArenaModeles")
 
--- Musiques du LOBBY (uniquement hors match) — pistes officielles APM Music sous licence Roblox
--- (« Spaghetti Western Tales » : guitares acoustique/électrique, basse et percussions posées, ~3 min chacune)
+-- Musiques du LOBBY (uniquement hors match) — pistes instrumentales officielles APM Music sous licence Roblox
+-- Ambiance joyeuse, dynamique et « dopamine » (funk/pop/cuivres/synthés pétillants), sans jamais devenir agressives.
 -- Le bouton Music et le curseur Music volume (SETTINGS > AUDIO) les contrôlent en direct.
 local MUSIQUES = {
-	"rbxassetid://9042767367", -- Cactus Blossoms (185 s) : western 60s solaire et détendu
-	"rbxassetid://9042767863", -- A New Stagecoach In Town (188 s) : downtempo guitare acoustique et nappes posées
-	"rbxassetid://9042768425", -- Silver Dollar (188 s) : guitare western de duel au coucher du soleil, percussions discrètes
+	"rbxassetid://9045800410", -- Some Happy for Ya (a) (108 s) : joyeux, rebondissant, handclaps, guitare funky, cuivres et synthés pétillants
+	"rbxassetid://9045800945", -- High Five Happy (a) (112 s) : solaire et positif, guitare, piano lumineux, arpèges synthé et claps
+	"rbxassetid://1839850639", -- Funky Moves (240 s) : groove pop/funk énergique avec cuivres entraînants
+	"rbxassetid://9045801721", -- Playful Shuffle (a) (107 s) : espiègle et sautillant, cuivres, piano pétillant, pizzicato et synthés
 }
 
 ---------------------------------------------------------------------------
@@ -101,12 +102,12 @@ musique.Name = "ArenaMusique"
 musique.Volume = 0
 musique.Parent = SoundService
 local MUS = {
-	index = math.random(0, math.max(0, #MUSIQUES - 1)),
+	index = 0,
 	tween = nil,
 	jeton = 0,
 	pauseId = 0,
 	enPausePiste = false,
-	VOL_BASE = 0.42, -- calibré sur des pistes APM masterisées : à volMusique = 0.4 -> ~0.17 (agréable en fond)
+	VOL_BASE = 0.48, -- calibré sur des pistes APM masterisées : à volMusique = 0.4 -> ~0.19 (pêchu mais agréable en fond)
 }
 local function chargementEnCours()
 	if joueur:GetAttribute("ChargementFini") == true then return false end
