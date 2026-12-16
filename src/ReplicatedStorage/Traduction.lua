@@ -18,7 +18,7 @@
 	- RichText : on essaie le texte entier, sinon chaque morceau entre les balises séparément ; texte sur plusieurs
 	  lignes : sinon chaque ligne séparément.
 	- Pas de traduction trouvée : le texte reste en anglais.
-	Le réglage « Language » (SETTINGS > GAMEPLAY) vaut "auto" (= langue du compte Roblox) ou un code ci-dessous.
+	Le réglage « Language » (SETTINGS > GAMEPLAY) vaut "en" par défaut (anglais dès le lancement), un code ci-dessous, ou "auto" (= langue du compte Roblox).
 	Voir StarterPlayerScripts.ClientTraduction (applique tout ça à l'interface) et docs/traduction/LISEZMOI.md.
 	(2026-12-13, LOBBY v5, « langue dès l'entrée »)
 	- T.localeDuCompte(joueur) / T.langueDuCompte(joueur) : LA façon de connaître la langue du compte (menu, traduction,
@@ -36,7 +36,6 @@ local T = {}
 
 -- ordre de la liste du réglage ; nom = nom de la langue DANS cette langue (jamais traduit)
 T.LANGUES = {
-	{ code = "auto", nom = "AUTO" },
 	{ code = "en", nom = "ENGLISH" },
 	{ code = "fr", nom = "FRANÇAIS" },
 	{ code = "es", nom = "ESPAÑOL" },
@@ -53,6 +52,7 @@ T.LANGUES = {
 	{ code = "ko", nom = "한국어" },
 	{ code = "zh-cn", nom = "简体中文" },
 	{ code = "zh-tw", nom = "繁體中文" },
+	{ code = "auto", nom = "AUTO" },
 }
 T.CODES = {}
 T.NOMS = {}
@@ -76,10 +76,11 @@ function T.depuisLocale(locale)
 	return "en"
 end
 
--- langue réelle d'un réglage ("auto" -> langue du compte Roblox)
+-- langue réelle d'un réglage ("en" par défaut ; "auto" -> langue du compte Roblox)
 function T.resoudre(reglage, locale)
-	if type(reglage) == "string" and reglage ~= "auto" and T.NOMS[reglage] then return reglage end
-	return T.depuisLocale(locale)
+	if reglage == "auto" then return T.depuisLocale(locale) end
+	if type(reglage) == "string" and T.NOMS[reglage] then return reglage end
+	return "en"
 end
 
 -- (LOBBY v5) locale du compte Roblox du joueur (ex. "es-es", "pt-br"), jamais vide.

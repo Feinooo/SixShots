@@ -140,9 +140,10 @@ local function langueDuCompte()
 	return MOTS[base] and base or "en"
 end
 
-local codeLangue = langueDuCompte()
-local pack = TEXTES[codeLangue] or TEXTES.en
-local motChargement = MOTS[codeLangue] or MOTS.en
+-- (2026-12-16) Le jeu démarre automatiquement en anglais au lancement (le joueur change ensuite dans SETTINGS).
+local codeLangue = "en"
+local pack = TEXTES.en
+local motChargement = MOTS.en
 
 -- événement d'hiver actif jusqu'au 6 janvier 2027 00:00 UTC (même date que LobbyCommun.NOEL.FIN)
 local noelActif = false

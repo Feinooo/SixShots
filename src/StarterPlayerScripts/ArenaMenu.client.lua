@@ -45,7 +45,8 @@ local DEFAUTS = {
 	viseurStyle = "Cross", viseurCouleur = "#FFFFFF", viseurTaille = 0.8, viseurEcart = 3, viseurEpaisseur = 2,
 	viseurContour = true, viseurDynamique = true,
 	musique = true, volMusique = 0.4, volEffets = 0.8,
-	langue = "auto", -- (2026-12-11) langue du jeu, appliquée par ClientTraduction ; "auto" = langue du compte Roblox
+	langue = "en", -- (2026-12-16) anglais par défaut dès le lancement ; modifiable ensuite dans SETTINGS > GAMEPLAY
+	langueManuelle = false, -- vrai dès que le joueur choisit une langue (migre l'ancien défaut "auto" -> "en")
 	touches = {
 		Tirer = "MouseButton1", Viser = "MouseButton2", Recharger = "R", Glisser = "LeftControl",
 		Inspecter = "T", Arme1 = "One", Arme2 = "Two", ArmeRapide = "Q", Sauter = "Space",
@@ -137,8 +138,12 @@ local function chargerSauves()
 	local brut = joueur:GetAttribute("ReglagesSauves")
 	if type(brut) == "string" and brut ~= "" and not reglagesCharges then
 		local ok, t = pcall(function() return HttpService:JSONDecode(brut) end)
-		if ok then
+		if ok and type(t) == "table" then
 			fusionner(t)
+			-- migration douce : l'ancien défaut était "auto" (avant le 2026-12-16). Sans choix manuel, on repart en anglais.
+			if t.langue == "auto" and t.langueManuelle ~= true then
+				REG.langue = "en"
+			end
 			reglagesCharges = true
 		end
 	end
@@ -1580,6 +1585,7 @@ local function choix(parent, libelle, cle, options, afficher)
 		sonClic(1.3)
 		local i = table.find(options, REG[cle]) or 1
 		REG[cle] = options[(i - 1 + n) % #options + 1]
+		if cle == "langue" then REG.langueManuelle = true end
 		changement()
 	end
 	g.Activated:Connect(function() decaler(-1) end)
