@@ -32,9 +32,13 @@ for _, nom in ipairs({ "Jouer", "Voter", "Reglages", "Boutique", "Classements" }
 end
 local modeles = ReplicatedStorage:WaitForChild("ArenaModeles")
 
--- Musiques : mets ici des sons de la Toolbox (onglet Audio), par exemple "rbxassetid://1234567890".
--- Elles tournent l'une après l'autre. Le bouton Music des paramètres les coupe.
+-- Musiques du LOBBY (uniquement hors match) — pistes officielles APM Music sous licence Roblox
+-- (« Spaghetti Western Tales » : guitares acoustique/électrique, basse et percussions posées, ~3 min chacune)
+-- Le bouton Music et le curseur Music volume (SETTINGS > AUDIO) les contrôlent en direct.
 local MUSIQUES = {
+	"rbxassetid://9042767367", -- Cactus Blossoms (185 s) : western 60s solaire et détendu
+	"rbxassetid://9042767863", -- A New Stagecoach In Town (188 s) : downtempo guitare acoustique et nappes posées
+	"rbxassetid://9042768425", -- Silver Dollar (188 s) : guitare western de duel au coucher du soleil, percussions discrètes
 }
 
 ---------------------------------------------------------------------------
@@ -91,28 +95,108 @@ local function fusionner(src)
 	end
 end
 
--- musique
+-- musique du lobby (uniquement au lobby : fondu doux à l'entrée/sortie d'arène + baisse discrète en vitrine / caisse)
 local musique = Instance.new("Sound")
 musique.Name = "ArenaMusique"
+musique.Volume = 0
 musique.Parent = SoundService
-local indexMusique = 0
-local function majMusique()
-	local v = REG.volMusique
-	if joueur:GetAttribute("EnArene") then v *= 0.5 end
-	musique.Volume = v
-	if REG.musique and #MUSIQUES > 0 then
+local MUS = {
+	index = math.random(0, math.max(0, #MUSIQUES - 1)),
+	tween = nil,
+	jeton = 0,
+	pauseId = 0,
+	enPausePiste = false,
+	VOL_BASE = 0.42, -- calibré sur des pistes APM masterisées : à volMusique = 0.4 -> ~0.17 (agréable en fond)
+}
+local function chargementEnCours()
+	if joueur:GetAttribute("ChargementFini") == true then return false end
+	local pg = joueur:FindFirstChild("PlayerGui")
+	return pg ~= nil and pg:FindFirstChild("CouvertureLangue") ~= nil
+end
+local function peutJouerMusiqueLobby()
+	if not REG.musique or #MUSIQUES == 0 then return false end
+	if (REG.volMusique or 0) <= 0.005 then return false end
+	if joueur:GetAttribute("EnArene") == true or joueur:GetAttribute("EntreeArene") == true then return false end
+	if ReplicatedStorage:GetAttribute("ServeurClasse") == true then return false end
+	if chargementEnCours() then return false end
+	return true
+end
+local function volumeCibleMusique()
+	local v = math.clamp(REG.volMusique or 0.4, 0, 1) * MUS.VOL_BASE
+	if joueur:GetAttribute("VitrineOuverte") == true or joueur:GetAttribute("OuvertureCaisse") == true then
+		v *= 0.22
+	end
+	return v
+end
+local function fondreMusique(cible, duree, apres)
+	if MUS.tween then pcall(function() MUS.tween:Cancel() end) MUS.tween = nil end
+	if duree <= 0.01 or math.abs(musique.Volume - cible) <= 0.002 then
+		musique.Volume = cible
+		if apres then apres() end
+		return
+	end
+	local tw = TweenService:Create(musique, TweenInfo.new(duree, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Volume = cible })
+	MUS.tween = tw
+	tw.Completed:Connect(function(st)
+		if MUS.tween == tw then MUS.tween = nil end
+		if st == Enum.PlaybackState.Completed and apres then apres() end
+	end)
+	tw:Play()
+end
+local function majMusique(rapide)
+	MUS.jeton += 1
+	local j = MUS.jeton
+	if peutJouerMusiqueLobby() then
+		local cible = volumeCibleMusique()
 		if not musique.IsPlaying then
-			indexMusique = indexMusique % #MUSIQUES + 1
-			musique.SoundId = MUSIQUES[indexMusique]
+			if MUS.enPausePiste then return end
+			MUS.index = MUS.index % #MUSIQUES + 1
+			musique.SoundId = MUSIQUES[MUS.index]
+			musique.TimePosition = 0
+			musique.Volume = 0
 			musique:Play()
+			fondreMusique(cible, 1.35)
+		else
+			fondreMusique(cible, rapide and 0.12 or 0.55)
 		end
 	else
-		musique:Stop()
+		MUS.enPausePiste = false
+		MUS.pauseId += 1
+		if musique.IsPlaying then
+			local duree = (joueur:GetAttribute("EnArene") == true or joueur:GetAttribute("EntreeArene") == true) and 0.65 or 0.3
+			fondreMusique(0, duree, function()
+				if MUS.jeton == j and not peutJouerMusiqueLobby() then
+					musique:Stop()
+				end
+			end)
+		else
+			if MUS.tween then pcall(function() MUS.tween:Cancel() end) MUS.tween = nil end
+			musique.Volume = 0
+		end
 	end
 end
 musique.Ended:Connect(function()
-	task.wait(1)
-	majMusique()
+	if not peutJouerMusiqueLobby() then return end
+	MUS.enPausePiste = true
+	MUS.pauseId += 1
+	local pid = MUS.pauseId
+	task.delay(2.5, function()
+		if MUS.pauseId ~= pid then return end
+		MUS.enPausePiste = false
+		if peutJouerMusiqueLobby() then majMusique(false) end
+	end)
+end)
+for _, attr in ipairs({ "EntreeArene", "VitrineOuverte", "OuvertureCaisse", "ChargementFini" }) do
+	joueur:GetAttributeChangedSignal(attr):Connect(function() majMusique(false) end)
+end
+task.spawn(function()
+	local pg = joueur:WaitForChild("PlayerGui", 10)
+	if not pg then return end
+	pg.ChildRemoved:Connect(function(c)
+		if c.Name == "CouvertureLangue" then majMusique(false) end
+	end)
+	task.wait(0.2)
+	majMusique(false)
 end)
 
 local sauvegardePrevue = false
@@ -122,7 +206,7 @@ local function publierReglages(sauver)
 	-- pose ReglagesSauves, même vide). Avant, le « auto » par défaut passait devant et la langue basculait à l'arrivée
 	-- de la sauvegarde. ClientTraduction lit cet attribut (et plus ReglagesActifs).
 	if type(joueur:GetAttribute("ReglagesSauves")) == "string" then joueur:SetAttribute("LangueReglage", REG.langue) end
-	majMusique()
+	majMusique(true)
 	if sauver and not sauvegardePrevue then
 		sauvegardePrevue = true
 		task.delay(1.5, function()
