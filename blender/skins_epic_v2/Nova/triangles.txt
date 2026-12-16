@@ -1,0 +1,19 @@
+Barillet                       3064
+Corps_Canon                    2428
+Corps_Carcasse                 2318
+Corps_Crosse                    792
+Corps_Orbite_1                  420
+Corps_Orbite_2                  420
+Corps_Orbite_Lueur              380
+Barillet_Lueur                  360
+Grue                            324
+Chien                           236
+Detente                         208
+Barillet_Cartouche_1            108
+Barillet_Cartouche_2            108
+Barillet_Cartouche_3            108
+Barillet_Cartouche_4            108
+Barillet_Cartouche_5            108
+Barillet_Cartouche_6            108
+TOTAL                         11598  (budget 5000-14500)
+ERREURS: 0

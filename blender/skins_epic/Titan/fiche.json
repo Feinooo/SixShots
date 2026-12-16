@@ -1,0 +1,53 @@
+{
+  "id": "Titan",
+  "nom": "Titan",
+  "prix": 3000,
+  "niveau": 1,
+  "famille": "Titan",
+  "profil": "Epic",
+  "finisher": "Epic",
+  "couteauBase": true,
+  "rarete": "EPIC",
+  "modele": "SheriffMesh_Titan",
+  "corps": [
+    84,
+    86,
+    92
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    58,
+    60,
+    66
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    224,
+    164,
+    46
+  ],
+  "accent": [
+    255,
+    174,
+    28
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur",
+    "Corps_Mobile_Lueur_G",
+    "Corps_Mobile_Lueur_D",
+    "Corps_Glissiere_Lueur",
+    "Corps_Noyau_Lueur"
+  ],
+  "couleurLueur": [
+    255,
+    174,
+    28
+  ],
+  "textures": {
+    "couleur": "Titan_Couleur.png",
+    "metal": "Titan_Metal.png",
+    "rugosite": "Titan_Rugosite.png",
+    "normale": "Titan_Normale.png"
+  }
+}

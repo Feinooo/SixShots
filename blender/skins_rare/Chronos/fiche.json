@@ -1,0 +1,52 @@
+{
+  "id": "Chronos",
+  "nom": "Chronos",
+  "prix": 1000,
+  "niveau": 1,
+  "famille": "Chronos",
+  "profil": "Rare",
+  "finisher": "Rare",
+  "couteauBase": true,
+  "rarete": "RARE",
+  "modele": "SheriffMesh_Chronos",
+  "corps": [
+    84,
+    118,
+    128
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    196,
+    190,
+    176
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    216,
+    178,
+    92
+  ],
+  "accent": [
+    46,
+    244,
+    208
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur",
+    "Corps_Mobile_Lueur_G",
+    "Corps_Mobile_Lueur_D",
+    "Corps_Glissiere_Lueur"
+  ],
+  "couleurLueur": [
+    46,
+    244,
+    208
+  ],
+  "textures": {
+    "couleur": "Chronos_Couleur.png",
+    "metal": "Chronos_Metal.png",
+    "rugosite": "Chronos_Rugosite.png",
+    "normale": "Chronos_Normale.png"
+  }
+}

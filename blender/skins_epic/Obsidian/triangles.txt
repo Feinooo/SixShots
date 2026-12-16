@@ -1,0 +1,22 @@
+Sheriff EPIC Tier 4 « Obsidian » — triangles par pièce
+   Barillet                     2368
+   Corps_Carcasse               1948
+   Corps_Canon                  1050
+   Barillet_Cartouches           888
+   Corps_Crosse                  740
+   Grue                          288
+   Chien                         204
+   Corps_Lueur                   160
+   Barillet_Lueur                144
+   Corps_Glissiere               128
+   Corps_Mobile_G                116
+   Corps_Mobile_D                116
+   Detente                       104
+   Corps_Noyau                    76
+   Corps_Glissiere_Lueur          24
+   Corps_Mobile_Lueur_G           12
+   Corps_Mobile_Lueur_D           12
+   Corps_Noyau_Lueur              12
+   TOTAL                        8390  (budget 4000-8500)
+
+VERIFICATION : 0 erreur(s), 8390 triangles

@@ -1,0 +1,52 @@
+{
+  "id": "Tempest",
+  "nom": "Tempest",
+  "prix": 1000,
+  "niveau": 1,
+  "famille": "Tempest",
+  "profil": "Rare",
+  "finisher": "Rare",
+  "couteauBase": true,
+  "rarete": "RARE",
+  "modele": "SheriffMesh_Tempest",
+  "corps": [
+    116,
+    134,
+    158
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    64,
+    76,
+    98
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    198,
+    128,
+    76
+  ],
+  "accent": [
+    56,
+    156,
+    255
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur",
+    "Corps_Mobile_Lueur_G",
+    "Corps_Mobile_Lueur_D",
+    "Corps_Glissiere_Lueur"
+  ],
+  "couleurLueur": [
+    56,
+    156,
+    255
+  ],
+  "textures": {
+    "couleur": "Tempest_Couleur.png",
+    "metal": "Tempest_Metal.png",
+    "rugosite": "Tempest_Rugosite.png",
+    "normale": "Tempest_Normale.png"
+  }
+}

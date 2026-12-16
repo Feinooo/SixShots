@@ -1,0 +1,1039 @@
+{
+ "piece": "Podium",
+ "fbx": "LV5_Podium.fbx",
+ "version": "v5-1 (2026-12-13)",
+ "repere": "Roblox, origine = centre de la place (dessus du sol à Y = 0) ; Blender (x, y, z) -> (x, z, -y)",
+ "pan": {
+  "cap": 130.0,
+  "apotheme": 48.0,
+  "u_centre": -0.876,
+  "note": "u relatif au centre du pan (u_centre) ; w vers la place"
+ },
+ "objets": {
+  "LV5_Podium_Bois": {
+   "famille": "bois",
+   "attributs": {},
+   "triangles": 580,
+   "centre_roblox": [
+    39.612,
+    8.71,
+    32.095
+   ],
+   "taille_roblox": [
+    8.613,
+    17.42,
+    10.224
+   ]
+  },
+  "LV5_Podium_Graphite": {
+   "famille": "graphite",
+   "attributs": {},
+   "triangles": 508,
+   "centre_roblox": [
+    36.631,
+    8.75,
+    29.555
+   ],
+   "taille_roblox": [
+    15.717,
+    17.7,
+    16.53
+   ]
+  },
+  "LV5_Podium_Ivoire": {
+   "famille": "ivoire",
+   "attributs": {},
+   "triangles": 1404,
+   "centre_roblox": [
+    37.753,
+    9.2,
+    30.376
+   ],
+   "taille_roblox": [
+    13.32,
+    18.6,
+    14.758
+   ]
+  },
+  "LV5_Podium_Champagne": {
+   "famille": "champagne",
+   "attributs": {},
+   "triangles": 3052,
+   "centre_roblox": [
+    36.436,
+    8.84,
+    29.361
+   ],
+   "taille_roblox": [
+    14.878,
+    17.12,
+    15.695
+   ]
+  },
+  "LV5_Podium_Led": {
+   "famille": "led_chaud",
+   "attributs": {},
+   "triangles": 676,
+   "centre_roblox": [
+    36.298,
+    8.977,
+    29.219
+   ],
+   "taille_roblox": [
+    15.091,
+    17.875,
+    15.9
+   ]
+  },
+  "LV5_Podium_Pierre": {
+   "famille": "pierre",
+   "attributs": {},
+   "triangles": 108,
+   "centre_roblox": [
+    36.327,
+    0.225,
+    29.248
+   ],
+   "taille_roblox": [
+    15.428,
+    0.15,
+    16.236
+   ]
+  },
+  "LV5_Podium_Halo_Led": {
+   "famille": "led_chaud",
+   "attributs": {
+    "Role": "Halo"
+   },
+   "triangles": 1152,
+   "centre_roblox": [
+    39.537,
+    7.35,
+    32.033
+   ],
+   "taille_roblox": [
+    5.311,
+    8.22,
+    6.319
+   ]
+  }
+ },
+ "collisions": [
+  {
+   "t": "box",
+   "c": [
+    37.697,
+    1.45,
+    30.488
+   ],
+   "s": [
+    4.9,
+    2.9,
+    4.75
+   ],
+   "r": [
+    0.0,
+    -130.0,
+    0.0
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "box",
+   "c": [
+    35.686,
+    1.45,
+    28.801
+   ],
+   "s": [
+    3.9,
+    2.9,
+    0.5
+   ],
+   "r": [
+    0.0,
+    -130.0,
+    0.0
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "cyl",
+   "c": [
+    37.131,
+    1.45,
+    27.468
+   ],
+   "h": 2.9,
+   "d": 1.0,
+   "s": [
+    2.9,
+    1.0,
+    1.0
+   ],
+   "r": [
+    0.0,
+    0.0,
+    90.0
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "cyl",
+   "c": [
+    34.624,
+    1.45,
+    30.455
+   ],
+   "h": 2.9,
+   "d": 1.0,
+   "s": [
+    2.9,
+    1.0,
+    1.0
+   ],
+   "r": [
+    0.0,
+    0.0,
+    90.0
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "box",
+   "c": [
+    40.954,
+    1.05,
+    27.151
+   ],
+   "s": [
+    4.2,
+    2.1,
+    4.05
+   ],
+   "r": [
+    0.0,
+    -130.0,
+    0.0
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "box",
+   "c": [
+    38.91,
+    1.05,
+    25.893
+   ],
+   "s": [
+    3.5,
+    2.1,
+    0.7
+   ],
+   "r": [
+    0.0,
+    -130.0,
+    0.0
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "cyl",
+   "c": [
+    40.303,
+    1.05,
+    24.777
+   ],
+   "h": 2.1,
+   "d": 1.4,
+   "s": [
+    2.1,
+    1.4,
+    1.4
+   ],
+   "r": [
+    0.0,
+    0.0,
+    90.0
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "box",
+   "c": [
+    34.976,
+    0.725,
+    34.275
+   ],
+   "s": [
+    4.2,
+    1.45,
+    4.05
+   ],
+   "r": [
+    0.0,
+    -130.0,
+    0.0
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "box",
+   "c": [
+    33.382,
+    0.725,
+    32.481
+   ],
+   "s": [
+    3.5,
+    1.45,
+    0.7
+   ],
+   "r": [
+    0.0,
+    -130.0,
+    0.0
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "cyl",
+   "c": [
+    32.525,
+    0.725,
+    34.046
+   ],
+   "h": 1.45,
+   "d": 1.4,
+   "s": [
+    1.45,
+    1.4,
+    1.4
+   ],
+   "r": [
+    0.0,
+    0.0,
+    90.0
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "box",
+   "c": [
+    42.016,
+    10.0,
+    23.995
+   ],
+   "s": [
+    1.7,
+    20.0,
+    1.08
+   ],
+   "r": [
+    0.0,
+    -130.0,
+    0.0
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "box",
+   "c": [
+    43.161,
+    8.0,
+    25.805
+   ],
+   "s": [
+    0.4,
+    16.0,
+    3.1
+   ],
+   "r": [
+    0.0,
+    -130.0,
+    0.0
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "box",
+   "c": [
+    32.053,
+    10.0,
+    35.869
+   ],
+   "s": [
+    1.7,
+    20.0,
+    1.08
+   ],
+   "r": [
+    0.0,
+    -130.0,
+    0.0
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "box",
+   "c": [
+    34.033,
+    8.0,
+    36.682
+   ],
+   "s": [
+    0.4,
+    16.0,
+    3.1
+   ],
+   "r": [
+    0.0,
+    -130.0,
+    0.0
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "box",
+   "c": [
+    37.034,
+    18.65,
+    29.932
+   ],
+   "s": [
+    17.2,
+    2.7,
+    1.08
+   ],
+   "r": [
+    0.0,
+    -130.0,
+    0.0
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "boxcf",
+   "c": [
+    33.695,
+    11.795,
+    36.285
+   ],
+   "s": [
+    2.995,
+    0.5,
+    4.13
+   ],
+   "cf": [
+    33.695,
+    11.795,
+    36.285,
+    0.125402,
+    -0.630437,
+    0.766044,
+    0.980785,
+    0.19509,
+    0.0,
+    -0.149448,
+    0.751325,
+    0.642788
+   ],
+   "r": [
+    -0.0,
+    50.0,
+    78.75
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "boxcf",
+   "c": [
+    34.381,
+    14.372,
+    35.467
+   ],
+   "s": [
+    2.995,
+    0.5,
+    4.13
+   ],
+   "cf": [
+    34.381,
+    14.372,
+    35.467,
+    0.357114,
+    -0.534458,
+    0.766044,
+    0.83147,
+    0.55557,
+    0.0,
+    -0.425591,
+    0.636943,
+    0.642788
+   ],
+   "r": [
+    -0.0,
+    50.0,
+    56.25
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "boxcf",
+   "c": [
+    35.649,
+    16.345,
+    33.956
+   ],
+   "s": [
+    2.995,
+    0.5,
+    4.13
+   ],
+   "cf": [
+    35.649,
+    16.345,
+    33.956,
+    0.534458,
+    -0.357114,
+    0.766044,
+    0.55557,
+    0.83147,
+    0.0,
+    -0.636943,
+    0.425591,
+    0.642788
+   ],
+   "r": [
+    -0.0,
+    50.0,
+    33.75
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "boxcf",
+   "c": [
+    37.306,
+    17.413,
+    31.981
+   ],
+   "s": [
+    2.995,
+    0.5,
+    4.13
+   ],
+   "cf": [
+    37.306,
+    17.413,
+    31.981,
+    0.630437,
+    -0.125402,
+    0.766044,
+    0.19509,
+    0.980785,
+    0.0,
+    -0.751325,
+    0.149448,
+    0.642788
+   ],
+   "r": [
+    -0.0,
+    50.0,
+    11.25
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "boxcf",
+   "c": [
+    39.099,
+    17.413,
+    29.844
+   ],
+   "s": [
+    2.995,
+    0.5,
+    4.13
+   ],
+   "cf": [
+    39.099,
+    17.413,
+    29.844,
+    0.630437,
+    0.125402,
+    0.766044,
+    -0.19509,
+    0.980785,
+    0.0,
+    -0.751325,
+    -0.149448,
+    0.642788
+   ],
+   "r": [
+    -0.0,
+    50.0,
+    -11.25
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "boxcf",
+   "c": [
+    40.756,
+    16.345,
+    27.87
+   ],
+   "s": [
+    2.995,
+    0.5,
+    4.13
+   ],
+   "cf": [
+    40.756,
+    16.345,
+    27.87,
+    0.534458,
+    0.357114,
+    0.766044,
+    -0.55557,
+    0.83147,
+    0.0,
+    -0.636943,
+    -0.425591,
+    0.642788
+   ],
+   "r": [
+    -0.0,
+    50.0,
+    -33.75
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "boxcf",
+   "c": [
+    42.024,
+    14.372,
+    26.358
+   ],
+   "s": [
+    2.995,
+    0.5,
+    4.13
+   ],
+   "cf": [
+    42.024,
+    14.372,
+    26.358,
+    0.357114,
+    0.534458,
+    0.766044,
+    -0.83147,
+    0.55557,
+    0.0,
+    -0.425591,
+    -0.636943,
+    0.642788
+   ],
+   "r": [
+    -0.0,
+    50.0,
+    -56.25
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "boxcf",
+   "c": [
+    42.71,
+    11.795,
+    25.541
+   ],
+   "s": [
+    2.995,
+    0.5,
+    4.13
+   ],
+   "cf": [
+    42.71,
+    11.795,
+    25.541,
+    0.125402,
+    0.630437,
+    0.766044,
+    -0.980785,
+    0.19509,
+    0.0,
+    -0.149448,
+    -0.751325,
+    0.642788
+   ],
+   "r": [
+    -0.0,
+    50.0,
+    -78.75
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "box",
+   "c": [
+    38.18,
+    0.15,
+    30.893
+   ],
+   "s": [
+    13.72,
+    0.3,
+    3.79
+   ],
+   "r": [
+    0.0,
+    -130.0,
+    0.0
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "box",
+   "c": [
+    35.728,
+    0.15,
+    28.836
+   ],
+   "s": [
+    16.6,
+    0.3,
+    2.61
+   ],
+   "r": [
+    0.0,
+    -130.0,
+    0.0
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "box",
+   "c": [
+    33.886,
+    0.15,
+    27.29
+   ],
+   "s": [
+    12.2,
+    0.3,
+    2.2
+   ],
+   "r": [
+    0.0,
+    -130.0,
+    0.0
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "cyl",
+   "c": [
+    38.649,
+    0.15,
+    23.325
+   ],
+   "h": 0.3,
+   "d": 4.4,
+   "s": [
+    0.3,
+    4.4,
+    4.4
+   ],
+   "r": [
+    0.0,
+    0.0,
+    90.0
+   ],
+   "zone": "Podium"
+  },
+  {
+   "t": "cyl",
+   "c": [
+    30.807,
+    0.15,
+    32.67
+   ],
+   "h": 0.3,
+   "d": 4.4,
+   "s": [
+    0.3,
+    4.4,
+    4.4
+   ],
+   "r": [
+    0.0,
+    0.0,
+    90.0
+   ],
+   "zone": "Podium"
+  }
+ ],
+ "collisions_note": "box : c = centre, s = Size, r = Orientation (degrés, rotation autour de Y seulement) ; cyl : VERTICAL, h = hauteur, d = diamètre (Part Shape Cylinder : Size = s = (h, d, d), Orientation r = (0, 0, 90)) ; boxcf : boîte tournée, cf = les 12 nombres de CFrame.new (x, y, z, R00..R22), s = Size, r = Orientation équivalente (ordre Y X Z).",
+ "marqueurs": [
+  {
+   "nom": "Marqueur_Podium_Place_1",
+   "pos": [
+    37.486,
+    2.8,
+    30.312
+   ],
+   "regard": [
+    -0.766,
+    0.0,
+    -0.6428
+   ],
+   "taille": [
+    2.0,
+    0.2,
+    2.0
+   ],
+   "attributs": {
+    "Rang": 1,
+    "Hauteur": 2.9
+   }
+  },
+  {
+   "nom": "Marqueur_Podium_Place_2",
+   "pos": [
+    40.667,
+    2.0,
+    26.91
+   ],
+   "regard": [
+    -0.8572,
+    0.0,
+    -0.515
+   ],
+   "taille": [
+    2.0,
+    0.2,
+    2.0
+   ],
+   "attributs": {
+    "Rang": 2,
+    "Hauteur": 2.1
+   }
+  },
+  {
+   "nom": "Marqueur_Podium_Place_3",
+   "pos": [
+    34.689,
+    1.35,
+    34.034
+   ],
+   "regard": [
+    -0.6561,
+    0.0,
+    -0.7547
+   ],
+   "taille": [
+    2.0,
+    0.2,
+    2.0
+   ],
+   "attributs": {
+    "Rang": 3,
+    "Hauteur": 1.45
+   }
+  },
+  {
+   "nom": "Marqueur_Podium_Plaque",
+   "pos": [
+    39.459,
+    13.05,
+    31.967
+   ],
+   "regard": [
+    -0.766,
+    0.0,
+    -0.6428
+   ],
+   "taille": [
+    6.0,
+    1.4,
+    0.05
+   ],
+   "attributs": {}
+  },
+  {
+   "nom": "Marqueur_Podium_Lumiere_Champion",
+   "pos": [
+    31.588,
+    17.2,
+    25.362
+   ],
+   "regard": [
+    0.4703,
+    -0.7894,
+    0.3946
+   ],
+   "taille": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "attributs": {}
+  },
+  {
+   "nom": "Marqueur_Podium_Lumiere_Scene",
+   "pos": [
+    29.29,
+    15.5,
+    23.434
+   ],
+   "regard": [
+    0.5174,
+    -0.7374,
+    0.4342
+   ],
+   "taille": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "attributs": {}
+  },
+  {
+   "nom": "Marqueur_Podium_Lumiere_Halo",
+   "pos": [
+    38.789,
+    7.65,
+    31.404
+   ],
+   "regard": [
+    -0.766,
+    0.0,
+    -0.6428
+   ],
+   "taille": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "attributs": {}
+  },
+  {
+   "nom": "Marqueur_Podium_Lumiere_Voute",
+   "pos": [
+    38.329,
+    16.85,
+    31.019
+   ],
+   "regard": [
+    -0.766,
+    0.0,
+    -0.6428
+   ],
+   "taille": [
+    6.0,
+    0.2,
+    3.0
+   ],
+   "attributs": {}
+  },
+  {
+   "nom": "Marqueur_Podium_Confettis",
+   "pos": [
+    37.793,
+    15.7,
+    30.569
+   ],
+   "regard": [
+    -0.766,
+    0.0,
+    -0.6428
+   ],
+   "taille": [
+    11.0,
+    0.4,
+    2.4
+   ],
+   "attributs": {}
+  }
+ ],
+ "marqueurs_note": "pos = centre de la Part ; regard = LookVector ; taille = Size (X le long de la droite du marqueur, Y haut, Z profondeur). Marqueur_Podium_Place_i : DESSUS de la Part = dessus de la marche (les pieds du champion) ; regard = où il regarde.",
+ "lumieres": [
+  {
+   "type": "SpotLight",
+   "marqueur": "Marqueur_Podium_Lumiere_Champion",
+   "couleur": [
+    255,
+    232,
+    200
+   ],
+   "portee": 26,
+   "luminosite": 3.2,
+   "angle": 30,
+   "face": "Front",
+   "ombres": true
+  },
+  {
+   "type": "SpotLight",
+   "marqueur": "Marqueur_Podium_Lumiere_Scene",
+   "couleur": [
+    226,
+    234,
+    255
+   ],
+   "portee": 26,
+   "luminosite": 1.3,
+   "angle": 70,
+   "face": "Front"
+  },
+  {
+   "type": "PointLight",
+   "marqueur": "Marqueur_Podium_Lumiere_Halo",
+   "couleur": [
+    255,
+    198,
+    132
+   ],
+   "portee": 9,
+   "luminosite": 1.6
+  },
+  {
+   "type": "SurfaceLight",
+   "marqueur": "Marqueur_Podium_Lumiere_Voute",
+   "couleur": [
+    255,
+    228,
+    196
+   ],
+   "portee": 14,
+   "luminosite": 0.7,
+   "angle": 110,
+   "face": "Bottom"
+  }
+ ],
+ "textures": {},
+ "textures_note": "aucune texture propre : SurfaceAppearance des familles du LOBBY 3D (LV5_terrazzo_* sur Pierre, LV5_bois_couleur sur Bois, LV5_champagne_* sur Champagne si voulu). UV des MeshParts = projection monde comme planche_v5.uv_monde : 1 tuile = 16 studs (pierre), 4 studs (bois, champagne, le reste).",
+ "niche": {
+  "u0": -8.176,
+  "u1": 6.424,
+  "z0": 0.0,
+  "z1": 17.9,
+  "prof": 3.2
+ },
+ "niche_note": "u0/u1 ABSOLUS dans le repère du pan (PLAN.md §0) ; le fond de la niche est à w = -prof.",
+ "points_hauts": {
+  "praticable_max": 2.9,
+  "note": "on tient au plus à 2,9 (dessus de la marche 1) ; le reste : colonnes jusqu'à 20 et plafond de la voûte (dessus fermé)"
+ },
+ "anciens_marqueurs_supprimes": [
+  "Marqueur_Pivot_Coupe_Podium",
+  "Anim_Coupe_Podium"
+ ],
+ "budget": {
+  "meshparts": 7,
+  "triangles": 7480,
+  "lumieres": 4
+ }
+}

@@ -52,6 +52,7 @@ return {
 		["Need {1} more"] = "Brakuje {1}",
 		["Click again ({1})"] = "Kliknij ponownie ({1})",
 		["STANDARD"] = "STANDARDOWY",
+		["COMMON"] = "POSPOLITY",
 		["UNCOMMON"] = "NIEPOSPOLITY",
 		["RARE"] = "RZADKI",
 		["EPIC"] = "EPICKI",

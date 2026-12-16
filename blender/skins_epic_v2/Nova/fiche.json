@@ -1,0 +1,53 @@
+{
+  "id": "Nova",
+  "nom": "Nova",
+  "prix": 3000,
+  "niveau": 1,
+  "famille": "Nova",
+  "profil": "Epic",
+  "finisher": "Epic_Nova",
+  "couteauBase": true,
+  "modele": "SheriffMesh_Nova",
+  "corps": [
+    112,
+    76,
+    168
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    58,
+    48,
+    96
+  ],
+  "matCrosse": "Fabric",
+  "detail": [
+    216,
+    222,
+    234
+  ],
+  "accent": [
+    255,
+    76,
+    224
+  ],
+  "lueur": [
+    255,
+    76,
+    224
+  ],
+  "vitre": null,
+  "textures": {
+    "couleur": "Nova_Couleur.png",
+    "metal": "Nova_Metal.png",
+    "rugosite": "Nova_Rugosite.png",
+    "normale": "Nova_Normale.png"
+  },
+  "titre": "Prisme Solaire",
+  "silhouette": "Goutte aérospatiale + couronne magnétique fendue + double anneau orbital",
+  "piecesArticulees": [
+    "Corps_Orbite_1",
+    "Corps_Orbite_2",
+    "Corps_Orbite_Lueur",
+    "Barillet_Lueur"
+  ]
+}

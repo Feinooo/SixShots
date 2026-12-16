@@ -1,0 +1,6 @@
+[
+ {
+  "old_string": "\tlocal outils = { Style = S, Etat = Et, C = C }\n",
+  "new_string": "\t-- (BOUTIQUE 3D) ouvrir = de quoi ouvrir un menu (clic sur l'écran de la boutique 3D -> la boutique, au bon onglet)\n\tlocal outils = { Style = S, Etat = Et, C = C, ouvrir = ctx and ctx.ouvrir or nil }\n"
+ }
+]

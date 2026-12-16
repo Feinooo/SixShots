@@ -1,0 +1,60 @@
+{
+  "id": "Kitsune",
+  "nom": "Kitsune",
+  "prix": 3000,
+  "niveau": 1,
+  "famille": "Kitsune",
+  "profil": "Epic",
+  "finisher": "Epic_Kitsune",
+  "couteauBase": true,
+  "modele": "SheriffMesh_Kitsune",
+  "corps": [
+    238,
+    232,
+    224
+  ],
+  "matCorps": "SmoothPlastic",
+  "crosse": [
+    80,
+    40,
+    50
+  ],
+  "matCrosse": "Wood",
+  "detail": [
+    198,
+    46,
+    56
+  ],
+  "accent": [
+    226,
+    184,
+    92
+  ],
+  "lueur": [
+    255,
+    76,
+    148
+  ],
+  "vitre": null,
+  "textures": {
+    "couleur": "Kitsune_Couleur.png",
+    "metal": "Kitsune_Metal.png",
+    "rugosite": "Kitsune_Rugosite.png",
+    "normale": "Kitsune_Normale.png"
+  },
+  "rarete": "EPIC",
+  "lueurs": [
+    "Corps_Oeil_Lueur",
+    "Barillet_Lueur"
+  ],
+  "couleurLueur": [
+    255,
+    76,
+    148
+  ],
+  "piecesArticulees": [
+    "Corps_Ofuda",
+    "Corps_Joue_G",
+    "Corps_Joue_D"
+  ]
+}

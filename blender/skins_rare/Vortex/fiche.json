@@ -1,0 +1,52 @@
+{
+  "id": "Vortex",
+  "nom": "Vortex",
+  "prix": 1000,
+  "niveau": 1,
+  "famille": "Vortex",
+  "profil": "Rare",
+  "finisher": "Rare",
+  "couteauBase": true,
+  "rarete": "RARE",
+  "modele": "SheriffMesh_Vortex",
+  "corps": [
+    126,
+    144,
+    146
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    62,
+    74,
+    74
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    66,
+    94,
+    92
+  ],
+  "accent": [
+    34,
+    248,
+    138
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur",
+    "Corps_Mobile_Lueur_G",
+    "Corps_Mobile_Lueur_D",
+    "Corps_Glissiere_Lueur"
+  ],
+  "couleurLueur": [
+    34,
+    248,
+    138
+  ],
+  "textures": {
+    "couleur": "Vortex_Couleur.png",
+    "metal": "Vortex_Metal.png",
+    "rugosite": "Vortex_Rugosite.png",
+    "normale": "Vortex_Normale.png"
+  }
+}

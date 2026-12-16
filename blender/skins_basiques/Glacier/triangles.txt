@@ -1,0 +1,14 @@
+Sheriff « Glacier » — triangles par pièce
+   Barillet                   2304
+   Corps_Carcasse             1814
+   Corps_Canon                1082
+   Barillet_Cartouches         792
+   Corps_Crosse                724
+   Grue                        304
+   Chien                       204
+   Detente                     104
+   Corps_Lueur                  96
+   Barillet_Lueur               72
+   TOTAL                      7496  (budget 4000-8500)
+
+VERIFICATION : 0 erreur(s), 7496 triangles

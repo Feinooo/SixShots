@@ -1,0 +1,20 @@
+Barillet                       2856
+Corps_Canon                    2580
+Corps_Crosse                   1828
+Corps_Carcasse                 1672
+Chien                           384
+Grue                            324
+Corps_Event_1                   288
+Corps_Event_2                   288
+Corps_Event_3                   288
+Corps_Foyer_Lueur               144
+Barillet_Lueur                  144
+Detente                         120
+Barillet_Cartouche_1            108
+Barillet_Cartouche_2            108
+Barillet_Cartouche_3            108
+Barillet_Cartouche_4            108
+Barillet_Cartouche_5            108
+Barillet_Cartouche_6            108
+TOTAL                         11564  (budget 5000-14500)
+ERREURS: 0

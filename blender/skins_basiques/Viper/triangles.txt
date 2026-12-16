@@ -1,0 +1,14 @@
+Sheriff « Viper » — triangles par pièce
+   Barillet                   2304
+   Corps_Carcasse             1790
+   Corps_Canon                 946
+   Barillet_Cartouches         792
+   Corps_Crosse                676
+   Grue                        304
+   Chien                       212
+   Detente                     104
+   Corps_Lueur                  80
+   Barillet_Lueur               72
+   TOTAL                      7280  (budget 4000-8500)
+
+VERIFICATION : 0 erreur(s), 7280 triangles

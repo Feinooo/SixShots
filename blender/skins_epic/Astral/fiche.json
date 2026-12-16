@@ -1,0 +1,53 @@
+{
+  "id": "Astral",
+  "nom": "Astral",
+  "prix": 3000,
+  "niveau": 1,
+  "famille": "Astral",
+  "profil": "Epic",
+  "finisher": "Epic",
+  "couteauBase": true,
+  "rarete": "EPIC",
+  "modele": "SheriffMesh_Astral",
+  "corps": [
+    62,
+    68,
+    114
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    50,
+    54,
+    92
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    226,
+    190,
+    96
+  ],
+  "accent": [
+    74,
+    232,
+    255
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur",
+    "Corps_Mobile_Lueur_G",
+    "Corps_Mobile_Lueur_D",
+    "Corps_Glissiere_Lueur",
+    "Corps_Noyau_Lueur"
+  ],
+  "couleurLueur": [
+    74,
+    232,
+    255
+  ],
+  "textures": {
+    "couleur": "Astral_Couleur.png",
+    "metal": "Astral_Metal.png",
+    "rugosite": "Astral_Rugosite.png",
+    "normale": "Astral_Normale.png"
+  }
+}

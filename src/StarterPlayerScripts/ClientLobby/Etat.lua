@@ -79,7 +79,6 @@ end
 function Et.pieces() return tonumber(Et.etat.p) or 0 end
 function Et.niveau() return tonumber(Et.etat.niv) or 1 end
 function Et.possede(id)
-	if id == C.COUTEAU_CLASSIC then return true end
 	for _, x in ipairs(Et.etat.inv or {}) do
 		if x == id then return true end
 	end

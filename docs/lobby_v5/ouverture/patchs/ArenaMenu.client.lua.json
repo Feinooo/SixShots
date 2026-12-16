@@ -1,0 +1,6 @@
+[
+  {
+    "old_string": "\t\tif camera.CameraType == Enum.CameraType.Scriptable and joueur:GetAttribute(\"VitrineOuverte\") ~= true then\n",
+    "new_string": "\t\t-- (LOBBY v5, agent OUVERTURE) l'ouverture des caisses en 3D (attribut local « OuvertureCaisse ») aussi\n\t\tif camera.CameraType == Enum.CameraType.Scriptable and joueur:GetAttribute(\"VitrineOuverte\") ~= true\n\t\t\tand joueur:GetAttribute(\"OuvertureCaisse\") ~= true then\n"
+  }
+]

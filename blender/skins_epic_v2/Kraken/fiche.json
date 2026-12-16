@@ -1,0 +1,66 @@
+{
+  "id": "Kraken",
+  "nom": "Kraken",
+  "prix": 3000,
+  "niveau": 1,
+  "famille": "Kraken",
+  "profil": "Epic",
+  "finisher": "Epic_Kraken",
+  "couteauBase": true,
+  "modele": "SheriffMesh_Kraken",
+  "corps": [
+    70,
+    116,
+    122
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    52,
+    68,
+    72
+  ],
+  "matCrosse": "Wood",
+  "detail": [
+    202,
+    152,
+    84
+  ],
+  "accent": [
+    28,
+    238,
+    224
+  ],
+  "lueur": [
+    28,
+    238,
+    224
+  ],
+  "vitre": [
+    140,
+    236,
+    232
+  ],
+  "textures": {
+    "couleur": "Kraken_Couleur.png",
+    "metal": "Kraken_Metal.png",
+    "rugosite": "Kraken_Rugosite.png",
+    "normale": "Kraken_Normale.png"
+  },
+  "rarete": "EPIC",
+  "lueurs": [
+    "Corps_Hublot_Lueur",
+    "Barillet_Lueur"
+  ],
+  "vitres": [
+    "Corps_Hublot_Vitre"
+  ],
+  "couleurLueur": [
+    28,
+    238,
+    224
+  ],
+  "piecesArticulees": [
+    "Corps_Aiguille",
+    "Corps_Valve"
+  ]
+}

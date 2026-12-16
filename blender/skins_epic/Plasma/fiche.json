@@ -1,0 +1,53 @@
+{
+  "id": "Plasma",
+  "nom": "Plasma",
+  "prix": 3000,
+  "niveau": 1,
+  "famille": "Plasma",
+  "profil": "Epic",
+  "finisher": "Epic",
+  "couteauBase": true,
+  "rarete": "EPIC",
+  "modele": "SheriffMesh_Plasma",
+  "corps": [
+    214,
+    218,
+    230
+  ],
+  "matCorps": "SmoothPlastic",
+  "crosse": [
+    64,
+    66,
+    84
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    82,
+    86,
+    108
+  ],
+  "accent": [
+    192,
+    68,
+    255
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur",
+    "Corps_Mobile_Lueur_G",
+    "Corps_Mobile_Lueur_D",
+    "Corps_Glissiere_Lueur",
+    "Corps_Noyau_Lueur"
+  ],
+  "couleurLueur": [
+    192,
+    68,
+    255
+  ],
+  "textures": {
+    "couleur": "Plasma_Couleur.png",
+    "metal": "Plasma_Metal.png",
+    "rugosite": "Plasma_Rugosite.png",
+    "normale": "Plasma_Normale.png"
+  }
+}

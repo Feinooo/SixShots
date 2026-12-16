@@ -1,0 +1,22 @@
+Sheriff EPIC Tier 4 « Specter » — triangles par pièce
+   Barillet                     2468
+   Corps_Carcasse               1956
+   Barillet_Cartouches           888
+   Corps_Canon                   846
+   Corps_Crosse                  676
+   Grue                          288
+   Chien                         204
+   Corps_Lueur                   160
+   Corps_Mobile_G                104
+   Corps_Mobile_D                104
+   Corps_Glissiere               104
+   Detente                       104
+   Barillet_Lueur                 72
+   Corps_Noyau                    64
+   Corps_Glissiere_Lueur          24
+   Corps_Noyau_Lueur              20
+   Corps_Mobile_Lueur_G           12
+   Corps_Mobile_Lueur_D           12
+   TOTAL                        8106  (budget 4000-8500)
+
+VERIFICATION : 0 erreur(s), 8106 triangles

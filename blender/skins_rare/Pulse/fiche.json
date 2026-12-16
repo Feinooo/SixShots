@@ -1,0 +1,52 @@
+{
+  "id": "Pulse",
+  "nom": "Pulse",
+  "prix": 1000,
+  "niveau": 1,
+  "famille": "Pulse",
+  "profil": "Rare",
+  "finisher": "Rare",
+  "couteauBase": true,
+  "rarete": "RARE",
+  "modele": "SheriffMesh_Pulse",
+  "corps": [
+    220,
+    224,
+    232
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    74,
+    80,
+    90
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    92,
+    98,
+    110
+  ],
+  "accent": [
+    142,
+    255,
+    44
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur",
+    "Corps_Mobile_Lueur_G",
+    "Corps_Mobile_Lueur_D",
+    "Corps_Glissiere_Lueur"
+  ],
+  "couleurLueur": [
+    142,
+    255,
+    44
+  ],
+  "textures": {
+    "couleur": "Pulse_Couleur.png",
+    "metal": "Pulse_Metal.png",
+    "rugosite": "Pulse_Rugosite.png",
+    "normale": "Pulse_Normale.png"
+  }
+}

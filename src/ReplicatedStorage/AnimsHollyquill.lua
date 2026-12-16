@@ -45,14 +45,14 @@ local SON = {
 	sortie = "rbxassetid://120057674048256",    -- HQ_Sortie (0,80 s, calé sur sortieSheriffHolly)
 	recharge = "rbxassetid://91292310319322",   -- HQ_Recharge (2,00 s, calé sur RECH)
 	inspect = "rbxassetid://82945583825211",    -- HQ_Inspect (3,60 s, calé sur inspectionSheriffHolly)
-	kills = { "rbxassetid://83978870566503", "rbxassetid://129309500960094", "rbxassetid://74498751464230",
-		"rbxassetid://138166398071445", "rbxassetid://89736049723554" }, -- HQ_Kill_1..5 (faits maison ; 1-4 refaits le 2026-12-11 : plus de différence d'un kill à l'autre)
+	kills = { "rbxassetid://95600198971894", "rbxassetid://133625422182036", "rbxassetid://93449939907217",
+		"rbxassetid://74564243464244", "rbxassetid://89736049723554" }, -- HQ_Kill_1..5 (1-4 refaits le 2026-12-15 : vrai crescendo mélodique, orchestral et dynamique)
 }
 -- volume de chaque son (x réglage « effets » du joueur)
--- (2026-12-10, audio/hollyquill/SONS.md) HQ_Tir_Couche est déjà 8 dB sous la détonation : MÊME Volume qu'elle ;
--- HQ_Tir_Meca au niveau de Basique_Tir_Meca (1,0) ; la montée de la série de kills est DANS les fichiers : même Volume pour les 5
+-- (2026-12-15, audio/hollyquill/SONS.md) HQ_Tir_Couche est déjà 8 dB sous la détonation : MÊME Volume qu'elle ;
+-- HQ_Tir_Meca au niveau de Basique_Tir_Meca (1,0) ; crescendo des kills dans les fichiers ET renforcé par VOL_KILL (1 -> 5)
 local VOL = { tir = 3.0, tirCouche = 3.0, tirMeca = 1.0, vide = 0.6, sortie = 0.9, recharge = 1.0, inspect = 0.8 }
-local VOL_KILL = { 1.3, 1.3, 1.3, 1.3, 1.3 }
+local VOL_KILL = { 1.15, 1.28, 1.42, 1.56, 1.72 }
 -- secours : sons sous licence déjà utilisés par le jeu (Pro Sound Effects, Audioscape)
 local PSE = {
 	TIR = "rbxassetid://128598607431847", CARILLON = "rbxassetid://97831431233822", CLIC = "rbxassetid://9116785204",
@@ -586,10 +586,10 @@ function M.offsets(info, vue, etat, t)
 		end
 	end
 
-	-- 7) kill (5e et plus) : pluie d'étincelles à l'étoile
+	-- 7) kill (crescendo 1 -> 5+) : pluie d'étincelles à l'étoile (et neige à partir du 4e kill)
 	if h.killT > 0 and unique(h, "killEtoile", h.killT) and h.etincelles then
-		h.etincelles:Emit((h.killRang >= 5) and 14 or 4)
-		if h.killRang >= 5 and h.neige then h.neige:Emit(10) end
+		h.etincelles:Emit((h.killRang >= 5) and 16 or (2 + h.killRang * 2))
+		if h.killRang >= 4 and h.neige then h.neige:Emit((h.killRang >= 5) and 10 or 4) end
 	end
 
 	local ex = {}

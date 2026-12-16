@@ -1,0 +1,52 @@
+{
+  "id": "Inferno",
+  "nom": "Inferno",
+  "prix": 1000,
+  "niveau": 1,
+  "famille": "Inferno",
+  "profil": "Rare",
+  "finisher": "Rare",
+  "couteauBase": true,
+  "rarete": "RARE",
+  "modele": "SheriffMesh_Inferno",
+  "corps": [
+    96,
+    92,
+    94
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    76,
+    68,
+    66
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    190,
+    120,
+    72
+  ],
+  "accent": [
+    255,
+    118,
+    28
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur",
+    "Corps_Mobile_Lueur_G",
+    "Corps_Mobile_Lueur_D",
+    "Corps_Glissiere_Lueur"
+  ],
+  "couleurLueur": [
+    255,
+    118,
+    28
+  ],
+  "textures": {
+    "couleur": "Inferno_Couleur.png",
+    "metal": "Inferno_Metal.png",
+    "rugosite": "Inferno_Rugosite.png",
+    "normale": "Inferno_Normale.png"
+  }
+}

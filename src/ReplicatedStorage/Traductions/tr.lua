@@ -52,6 +52,7 @@ return {
 		["Need {1} more"] = "{1} daha lazım",
 		["Click again ({1})"] = "Tekrar tıkla ({1})",
 		["STANDARD"] = "STANDART",
+		["COMMON"] = "SIRADAN",
 		["UNCOMMON"] = "SIRA DIŞI",
 		["RARE"] = "NADİR",
 		["EPIC"] = "DESTANSI",

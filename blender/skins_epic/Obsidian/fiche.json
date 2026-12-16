@@ -1,0 +1,53 @@
+{
+  "id": "Obsidian",
+  "nom": "Obsidian",
+  "prix": 3000,
+  "niveau": 1,
+  "famille": "Obsidian",
+  "profil": "Epic",
+  "finisher": "Epic",
+  "couteauBase": true,
+  "rarete": "EPIC",
+  "modele": "SheriffMesh_Obsidian",
+  "corps": [
+    62,
+    60,
+    68
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    54,
+    50,
+    56
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    174,
+    96,
+    62
+  ],
+  "accent": [
+    255,
+    86,
+    24
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur",
+    "Corps_Mobile_Lueur_G",
+    "Corps_Mobile_Lueur_D",
+    "Corps_Glissiere_Lueur",
+    "Corps_Noyau_Lueur"
+  ],
+  "couleurLueur": [
+    255,
+    86,
+    24
+  ],
+  "textures": {
+    "couleur": "Obsidian_Couleur.png",
+    "metal": "Obsidian_Metal.png",
+    "rugosite": "Obsidian_Rugosite.png",
+    "normale": "Obsidian_Normale.png"
+  }
+}

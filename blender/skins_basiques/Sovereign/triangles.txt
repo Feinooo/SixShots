@@ -1,0 +1,14 @@
+Sheriff « Sovereign » — triangles par pièce (B["compter"])
+   Barillet                   2508
+   Corps_Carcasse             1974
+   Corps_Canon                1662
+   Barillet_Cartouches         792
+   Corps_Crosse                688
+   Grue                        304
+   Chien                       228
+   Detente                     104
+   Corps_Lueur                  80
+   Barillet_Lueur               72
+   TOTAL                      8412  (budget 4000-8500)
+
+B["verifier"] : VERIFICATION : 0 erreur(s), 8412 triangles

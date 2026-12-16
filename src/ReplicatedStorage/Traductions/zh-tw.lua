@@ -52,6 +52,7 @@ return {
 		["Need {1} more"] = "還差 {1}",
 		["Click again ({1})"] = "再點一次（{1}）",
 		["STANDARD"] = "普通",
+		["COMMON"] = "普通",
 		["UNCOMMON"] = "精良",
 		["RARE"] = "稀有",
 		["EPIC"] = "史詩",

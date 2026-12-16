@@ -1,0 +1,53 @@
+VÉRIFICATIONS DU DÔME (dome.py -- verifs), LOBBY v5
+
+1. BUDGET
+   triangles : 23644 (budget <= 30 000) -> OK
+   MeshParts : 14 (budget <= 25) -> OK
+   plus gros MeshPart : 5760 triangles (<= 15 000) -> OK
+      Anim_Dome_Anneau2             808   (champagne)
+      Anim_Dome_Anneau2_Neon        192   (led_chaud)
+      Anim_Dome_Anneau3             680   (champagne)
+      Anim_Dome_Anneau3_Neon        160   (led_chaud)
+      Anim_Dome_Cristal              12   (givre)
+      Anim_Dome_Cristal_Coeur        12   (led_glace)
+      Dome_Bois                     512   (bois)
+      Dome_Champagne               4188   (champagne)
+      Dome_Givre                   2648   (givre)
+      Dome_Lumiere                 2080   (led_chaud)
+      Dome_Neige                   2652   (neige)
+      Dome_Nervures                5760   (graphite)
+      Dome_Structure               2156   (graphite)
+      Dome_Verre                   1784   (verre)
+   lumières : 6 marqueurs Lumiere_Toit_* (budget <= 6) -> OK
+   émetteurs de particules : 5 (1 par Part de zone ; <= 8 par pièce) ; flocons en même temps au plus : 710
+   textures : flocon.png 128 x 128 (<= 1024) ; ciel 6 x 1024 x 1024
+
+2. HAUTEURS (PLAN.md §2 de LOBBY 3D)
+   point le plus bas du dôme : z = 20.000 (rien sous 20) -> OK
+   r <= 45 et z < 24 dans la salle : Dome_Structure (z >= 20.00, au plus 0.32 devant la face du mur) : dans le plan du mur Jouer (apothème 44), pas au-dessus de la place -> OK pour le gabarit du sapin (cap 302, où le mur est à 50)
+   suspensions (tout ce qui pend, r < 40) : bas à z = 30.70 (>= 23) -> OK
+   dessous des nervures de la coupole : z >= 26.89 ; couronne (dessous) z = 25.55 ; bandeau vitré dès z = 20
+
+3. FERMETURE (collisions)
+   Col_Dome_Mur_Jouer             centre (-2.62, 48.35, 38.75) Blender, taille u 57.17 x w 6.30 x z 38.50 -> z 19.50 .. 58.00
+   Col_Dome_Mur_Classe            centre (34.39, 39.48, 38.75) Blender, taille u 31.89 x w 6.30 x z 38.50 -> z 19.50 .. 58.00
+   Col_Dome_Mur_Passe             centre (49.79, 16.18, 38.75) Blender, taille u 33.83 x w 6.30 x z 38.50 -> z 19.50 .. 58.00
+   Col_Dome_Mur_Boutique          centre (51.17, -11.16, 38.75) Blender, taille u 30.73 x w 6.30 x z 38.50 -> z 19.50 .. 58.00
+   Col_Dome_Mur_Podium            centre (40.75, -32.87, 38.75) Blender, taille u 25.60 x w 6.30 x z 38.50 -> z 19.50 .. 58.00
+   Col_Dome_Mur_T_Classe          centre (26.33, -45.29, 38.75) Blender, taille u 19.60 x w 6.30 x z 38.50 -> z 19.50 .. 58.00
+   Col_Dome_Mur_T_Kills           centre (12.66, -50.79, 38.75) Blender, taille u 15.63 x w 6.30 x z 38.50 -> z 19.50 .. 58.00
+   Col_Dome_Mur_T_Serie           centre (-0.00, -52.35, 38.75) Blender, taille u 15.63 x w 6.30 x z 38.50 -> z 19.50 .. 58.00
+   Col_Dome_Mur_T_Victoires       centre (-12.66, -50.79, 38.75) Blender, taille u 15.63 x w 6.30 x z 38.50 -> z 19.50 .. 58.00
+   Col_Dome_Mur_T_SuiteVictoires  centre (-26.33, -45.29, 38.75) Blender, taille u 19.60 x w 6.30 x z 38.50 -> z 19.50 .. 58.00
+   Col_Dome_Mur_Fontaine          centre (-40.75, -32.87, 38.75) Blender, taille u 25.60 x w 6.30 x z 38.50 -> z 19.50 .. 58.00
+   Col_Dome_Mur_Inventaire        centre (-51.73, -8.91, 38.75) Blender, taille u 35.36 x w 6.30 x z 38.50 -> z 19.50 .. 58.00
+   Col_Dome_Mur_Caisses_O         centre (-51.38, 17.75, 38.75) Blender, taille u 28.22 x w 6.30 x z 38.50 -> z 19.50 .. 58.00
+   Col_Dome_Mur_Caisses_N         centre (-37.76, 39.14, 38.75) Blender, taille u 30.29 x w 6.30 x z 38.50 -> z 19.50 .. 58.00
+   Col_Dome_Couvercle             centre (-0.56, -2.00, 56.50) Blender, taille u 119.65 x w 110.00 x z 3.00 -> z 55.00 .. 58.00
+   raccord : les 14 boîtes commencent à z = 19.5 (<= 19,8), w de -7.5 à -1.2 (dans l'épaisseur du mur, jamais côté salle ; aux coins elles débordent un peu DEHORS au-dessus du mur, sans gêne) -> OK
+   étanchéité : 60000 rayons tirés de l'intérieur (toutes hauteurs 0,5 -> 54,9, surtout autour de z 20 et sous le couvercle), murs de LOBBY 3D + dôme : 0 fuite(s) -> OK, aucune fente
+   tour complet au ras des murs (3 600 caps x 5 hauteurs dont 19,55 / 20,0 / 57) : 0 fuite(s) -> OK
+   personne ne tient sur une nervure : aucun visuel n'a de collision ; les seules collisions du dôme sont dans l'épaisseur des murs (au-dessus de 19,5) et le couvercle à z 55, hors d'atteinte (on tient au plus à 7,0 et on saute jusqu'à 15,7)
+   caméra : zoom max 20 studs (ArenaServer) ; les boîtes sont à >= 45 du centre et au-dessus de 19,5 : la caméra d'un joueur au sol ne les touche pas
+
+4. ORIENTATION DU CIEL : contrôle par reprojection (ciel.py -- controle), écart moyen 0,0026 / 0,0022 / 0,0016 (< 0,02 = bon) : rendus/ciel_controle.png

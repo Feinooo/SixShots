@@ -11,10 +11,9 @@ nombre de tiers d'octave 200 Hz-9 kHz à moins de 24 dB du plus fort.
 - **Tir** : lancer la détonation licenciée, HQ_Tir_Couche et HQ_Tir_Meca au même instant (attaques à 0,000).
   HQ_Tir_Couche est déjà 8 dB sous une détonation normalisée (crête -8 dBFS) : le jouer au MÊME Volume que la
   détonation. HQ_Tir_Meca est au niveau de Basique_Tir_Meca (même Volume que lui, ≈ 0,45 x la détonation).
-- **Série de kills HQ_Kill_1..5** : la montée est DANS les fichiers (sonie des 400 premières ms -11.5 -> -10.0 -> -8.6 -> -7.2 -> -6.4 ;
-  richesse 7 -> 7 -> 9 -> 10 -> 15) : même Volume
-  pour les 5 (comme Basique_Kill_1..5). 6e et plus : rejouer le 5 un peu plus aigu (PlaybackSpeed 1,06 / 1,12…
-  le carillon reste en do majeur à 1,122 = un ton).
+- **Série de kills HQ_Kill_1..5** : fort crescendo dans les fichiers (sonie des 400 premières ms -13.5 -> -11.3 -> -9.1 -> -7.4 -> -6.4 ;
+  richesse 4 -> 7 -> 9 -> 11 -> 15) renforcé par VOL_KILL progressif dans AnimsHollyquill (1,15 -> 1,72).
+  6e et plus : rejouer le 5 un peu plus aigu (PlaybackSpeed 1,03 / 1,06 / 1,09…).
 - **Swishs du couteau** : sommet à 0,040 s ; les lancer 40 ms AVANT l'instant où la lame passe (ou au milieu
   du geste, comme aujourd'hui) ; crête -3 dBFS, à régler à l'oreille contre les swishs actuels.
 - Si une animation est accélérée, régler PlaybackSpeed dans le même rapport.
@@ -145,34 +144,34 @@ nombre de tiers d'octave 200 Hz-9 kHz à moins de 24 dB du plus fort.
   - arrêt (clic + petite cloche) : **1.050** (demandé 1.050, écart +0 ms) — crête locale -2.0 dBFS
 
 ## HQ_Kill_1.wav
-- durée 0.70 s ; crête -1.0 dBFS ; RMS -15.4 dBFS (RMS des 150 premières ms -9.7 dBFS) ; sonie -13.9 ; richesse 7 ; centre 1582 Hz ; > 8 kHz 0.01 % ; > 10 kHz 0.000 %
-- référence de niveau : Basique_Kill_1 (crête -1, RMS150 -8,2, RMS -13,8, sonie 400 ms -10,7)
-- Kill 1 : « tchk » des piquants hérissés + tic de givre + petit poids, UNE cloche cristalline (sol), le plus discret.
-  - le kill (piquants hérissés + tic de givre + cloche) : **0.000** (demandé 0.000, écart +0 ms) — crête locale -1.0 dBFS
+- durée 0.65 s ; crête -2.5 dBFS ; RMS -16.5 dBFS (RMS des 150 premières ms -10.6 dBFS) ; sonie -15.6 ; richesse 4 ; centre 1120 Hz ; > 8 kHz 0.00 % ; > 10 kHz 0.000 %
+- référence de niveau : crescendo Hollyquill 1/5 (crête -2,5, sonie 400 ms -13,5 — discret, 1 note C6)
+- Kill 1 (le plus discret et grave) : léger « tchk » de piquants + givre fin + UNE cloche cristalline chaude (do C6) doublée boîte à musique.
+  - le kill (piquants hérissés + tic de givre + cloche) : **0.000** (demandé 0.000, écart +0 ms) — crête locale -2.5 dBFS
 
 ## HQ_Kill_2.wav
-- durée 0.85 s ; crête -1.0 dBFS ; RMS -15.2 dBFS (RMS des 150 premières ms -9.3 dBFS) ; sonie -13.0 ; richesse 7 ; centre 2428 Hz ; > 8 kHz 0.02 % ; > 10 kHz 0.001 %
-- référence de niveau : Basique_Kill_2 (crête -1, RMS150 -7,9, RMS -13,7, sonie 400 ms -9,4)
-- Kill 2 : DEUX cloches bien détachées (do puis sol aigu, 0,11 s) + une secousse de grelots.
-  - le kill (piquants hérissés + tic de givre + cloche) : **0.000** (demandé 0.000, écart +0 ms) — crête locale -1.0 dBFS
-  - note 2 (G7) : **0.110** (demandé 0.110, écart -0 ms) [repère interne] — crête locale -2.7 dBFS
+- durée 0.90 s ; crête -1.8 dBFS ; RMS -16.1 dBFS (RMS des 150 premières ms -12.6 dBFS) ; sonie -14.5 ; richesse 7 ; centre 1645 Hz ; > 8 kHz 0.00 % ; > 10 kHz 0.000 %
+- référence de niveau : crescendo Hollyquill 2/5 (crête -1,8, sonie 400 ms -11,3 : +2,2 dB, 2 notes E6->G6 + grelot)
+- Kill 2 (plus haut et plus fort) : DEUX cloches détachées en crescendo (mi E6 -> sol G6, 0,13 s) + première secousse de grelots sur le sol.
+  - le kill (piquants hérissés + tic de givre + cloche) : **0.000** (demandé 0.000, écart +0 ms) — crête locale -2.8 dBFS
+  - note 2 (G6) : **0.130** (demandé 0.130, écart +0 ms) [repère interne] — crête locale -1.8 dBFS
 
 ## HQ_Kill_3.wav
-- durée 1.05 s ; crête -1.0 dBFS ; RMS -14.5 dBFS (RMS des 150 premières ms -10.3 dBFS) ; sonie -12.2 ; richesse 9 ; centre 2585 Hz ; > 8 kHz 0.03 % ; > 10 kHz 0.001 %
-- référence de niveau : Basique_Kill_3 (crête -1, RMS150 -7,6, RMS -13,7, sonie 400 ms -8,7)
-- Kill 3 : TROIS cloches détachées do-mi-sol (0,10 s d'écart) + do chaud en dessous + glockenspiel sur le sol + grelots.
-  - le kill (piquants hérissés + tic de givre + cloche) : **0.000** (demandé 0.000, écart +0 ms) — crête locale -1.0 dBFS
-  - note 2 (E7) : **0.100** (demandé 0.100, écart -0 ms) [repère interne] — crête locale -3.1 dBFS
-  - note 3 (G7) : **0.207** (demandé 0.200, écart +7 ms) [repère interne] — crête locale -1.2 dBFS
+- durée 1.18 s ; crête -1.2 dBFS ; RMS -14.1 dBFS (RMS des 150 premières ms -12.6 dBFS) ; sonie -12.2 ; richesse 9 ; centre 2044 Hz ; > 8 kHz 0.01 % ; > 10 kHz 0.001 %
+- référence de niveau : crescendo Hollyquill 3/5 (crête -1,2, sonie 400 ms -9,1 : +2,2 dB, 3 notes G6->A6->C7 + corps + glock)
+- Kill 3 (plus large et rythmé) : TROIS cloches montantes (sol G6 -> la A6 -> do C7, 0,11 s) + do chaud C6 dessous + glockenspiel sur le C7 + 4 secousses de grelots + 7 paillettes.
+  - le kill (piquants hérissés + tic de givre + cloche) : **0.000** (demandé 0.000, écart +0 ms) — crête locale -2.7 dBFS
+  - note 2 (A6) : **0.110** (demandé 0.110, écart +0 ms) [repère interne] — crête locale -3.9 dBFS
+  - note 3 (C7) : **0.220** (demandé 0.220, écart +0 ms) [repère interne] — crête locale -1.2 dBFS
 
 ## HQ_Kill_4.wav
-- durée 1.30 s ; crête -1.0 dBFS ; RMS -13.4 dBFS (RMS des 150 premières ms -9.0 dBFS) ; sonie -11.1 ; richesse 10 ; centre 2662 Hz ; > 8 kHz 0.03 % ; > 10 kHz 0.002 %
-- référence de niveau : Basique_Kill_4 (crête -1, RMS150 -7,3, RMS -13,9, sonie 400 ms -7,8)
-- Kill 4 : QUATRE cloches détachées do-mi-sol-do suraigu (0,09 s) doublées au glockenspiel + do et sol chauds en dessous + grelots (5 secousses) + petit coup grave + paillettes.
-  - le kill (piquants hérissés + tic de givre + cloche) : **0.000** (demandé 0.000, écart +0 ms) — crête locale -1.4 dBFS
-  - note 2 (E7) : **0.092** (demandé 0.090, écart +2 ms) [repère interne] — crête locale -2.0 dBFS
-  - note 3 (G7) : **0.190** (demandé 0.180, écart +10 ms) [repère interne] — crête locale -2.3 dBFS
-  - note 4 (C8) : **0.271** (demandé 0.270, écart +1 ms) [repère interne] — crête locale -1.3 dBFS
+- durée 1.48 s ; crête -1.0 dBFS ; RMS -12.5 dBFS (RMS des 150 premières ms -10.5 dBFS) ; sonie -10.3 ; richesse 11 ; centre 2566 Hz ; > 8 kHz 0.03 % ; > 10 kHz 0.001 %
+- référence de niveau : crescendo Hollyquill 4/5 (crête -1,0, sonie 400 ms -7,4 : +1,7 dB vs Kill 3, 1,0 dB sous Kill 5)
+- Kill 4 (grand crescendo pré-Ace) : boum grave + grosse caisse feutrée + accord chaud C5-G5-C6 + QUATRE cloches fanfare montantes (do C7 -> ré D7 -> mi E7 -> sol G7, 0,095 s) doublées glockenspiel + couronne G6 + 6 secousses de grelots + pluie de 22 paillettes.
+  - le kill (piquants hérissés + tic de givre + cloche) : **0.000** (demandé 0.000, écart +0 ms) — crête locale -1.6 dBFS
+  - note 2 (D7) : **0.104** (demandé 0.095, écart +9 ms) [repère interne] — crête locale -2.5 dBFS
+  - note 3 (E7) : **0.190** (demandé 0.190, écart -0 ms) [repère interne] — crête locale -2.9 dBFS
+  - note 4 (G7) : **0.290** (demandé 0.290, écart +0 ms) [repère interne] — crête locale -1.1 dBFS
 
 ## HQ_Kill_5.wav
 - durée 1.70 s ; crête -1.0 dBFS ; RMS -12.0 dBFS (RMS des 150 premières ms -7.7 dBFS) ; sonie -10.1 ; richesse 15 ; centre 2223 Hz ; > 8 kHz 0.04 % ; > 10 kHz 0.003 %

@@ -1,0 +1,53 @@
+{
+  "id": "Seraph",
+  "nom": "Seraph",
+  "prix": 3000,
+  "niveau": 1,
+  "famille": "Seraph",
+  "profil": "Epic",
+  "finisher": "Epic",
+  "couteauBase": true,
+  "rarete": "EPIC",
+  "modele": "SheriffMesh_Seraph",
+  "corps": [
+    228,
+    224,
+    214
+  ],
+  "matCorps": "SmoothPlastic",
+  "crosse": [
+    54,
+    68,
+    108
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    234,
+    206,
+    134
+  ],
+  "accent": [
+    255,
+    224,
+    96
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur",
+    "Corps_Mobile_Lueur_G",
+    "Corps_Mobile_Lueur_D",
+    "Corps_Glissiere_Lueur",
+    "Corps_Noyau_Lueur"
+  ],
+  "couleurLueur": [
+    255,
+    224,
+    96
+  ],
+  "textures": {
+    "couleur": "Seraph_Couleur.png",
+    "metal": "Seraph_Metal.png",
+    "rugosite": "Seraph_Rugosite.png",
+    "normale": "Seraph_Normale.png"
+  }
+}

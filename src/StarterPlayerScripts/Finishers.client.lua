@@ -1475,19 +1475,81 @@ local function demarrerWyrm(modele, impact, posTueur, tete, couleur, tueur, seri
 end
 
 ---------------------------------------------------------------------------
+-- « RARE » (2026-12-15) : finisher Tier 3 Bleu (champ `finisher = "Rare"` de la fiche SKINS) :
+-- « IMPULSION CINÉTIQUE / ÉCLAT D'ÉNERGIE » (~1,65 s), teinté à la couleur signature de chaque arme : FinisherRare
+---------------------------------------------------------------------------
+local RARE_FIN = { module = nil, CACHE = 0.42 }
+task.defer(function()
+	local m = ReplicatedStorage:WaitForChild("FinisherRare", 15)
+	local ok, r = pcall(function() return m and require(m) end)
+	if RARE_FIN.module == nil and ok and r then RARE_FIN.module = r end
+end)
+local function moduleRare()
+	if RARE_FIN.module == nil then
+		local m = ReplicatedStorage:FindFirstChild("FinisherRare")
+		local ok, r = pcall(function() return m and require(m) end)
+		RARE_FIN.module = (ok and r) or false
+	end
+	return RARE_FIN.module
+end
+local function demarrerRare(modele, impact, posTueur, tete, couleur, tueur, serie)
+	local mod = moduleRare()
+	local f = mod and mod.demarrer(modele, impact, posTueur, tete, couleur, tueur, serie, dossierEffets)
+	if f then
+		table.insert(actifs, f)
+	else
+		task.delay(RARE_FIN.CACHE, function() cacherCorps(modele) end)
+	end
+end
+
+---------------------------------------------------------------------------
+-- « EPIC v2 » (2026-12-15) : 10 finishers uniques Tier 4 Violet (« Epic_<Id> ») :
+-- Astral, Obsidian, Seraph, Specter, Plasma, Kitsune, Kraken, Titan, Nova, Frostwyrm -> FinisherEpic
+---------------------------------------------------------------------------
+local EPIC_FIN = { module = nil, CACHE = 0.85 }
+local function estFinisherEpic(nom)
+	return nom == "Epic" or (type(nom) == "string" and string.sub(nom, 1, 5) == "Epic_")
+end
+task.defer(function()
+	local m = ReplicatedStorage:WaitForChild("FinisherEpic", 15)
+	local ok, r = pcall(function() return m and require(m) end)
+	if EPIC_FIN.module == nil and ok and r then EPIC_FIN.module = r end
+end)
+local function moduleEpic()
+	if EPIC_FIN.module == nil then
+		local m = ReplicatedStorage:FindFirstChild("FinisherEpic")
+		local ok, r = pcall(function() return m and require(m) end)
+		EPIC_FIN.module = (ok and r) or false
+	end
+	return EPIC_FIN.module
+end
+local function demarrerEpic(nom, modele, impact, posTueur, tete, couleur, tueur, serie)
+	local mod = moduleEpic()
+	local f = mod and mod.demarrer(nom, modele, impact, posTueur, tete, couleur, tueur, serie, dossierEffets)
+	if f then
+		table.insert(actifs, f)
+	else
+		local tC = (mod and mod.eclat and mod.eclat(nom)) or EPIC_FIN.CACHE
+		task.delay(tC, function() cacherCorps(modele) end)
+	end
+end
+
+---------------------------------------------------------------------------
 -- RÉCEPTION + BOUCLE
 ---------------------------------------------------------------------------
 -- (9e valeur, 2026-12-10 : l'arme du coup, "Sheriff" / "Knife" / "Baril" : le ragdoll pousse autrement après un baril)
 -- (LOBBY v4) le lancement est rangé dans lancerFinisher (mêmes lignes qu'avant) : le remote du serveur l'appelle comme
 -- avant, et la vitrine d'armes du lobby aussi (ci-dessous, ReplicatedStorage.ServiceVitrine), sur son mannequin
 local function lancerFinisher(nom, modele, impact, posTueur, tete, couleur, tueur, serie, arme)
+	local estEpic = estFinisherEpic(nom)
 	if (nom ~= "Gaia" and nom ~= "RGX" and nom ~= "Eau" and nom ~= "Couteau" and nom ~= "Ragdoll" and nom ~= "Hollyquill"
-		and nom ~= "CouteauHollyquill" and nom ~= "Wyrmfire")
+		and nom ~= "CouteauHollyquill" and nom ~= "Wyrmfire" and nom ~= "Rare" and not estEpic)
 		or typeof(modele) ~= "Instance" or not modele.Parent then return end
 	local torse = torseDe(modele)
 	if not torse then return end
 	local tCache = (nom == "RGX" and RGX.CONFIRME) or (nom == "Eau" and ((EAU.module and EAU.module.eclat(serie)) or EAU.ECLAT))
 		or ((nom == "Couteau" or nom == "CouteauHollyquill") and COUTEAU.CACHE) or (nom == "Ragdoll" and RAGDOLL.CACHE)
+		or (nom == "Rare" and RARE_FIN.CACHE) or (estEpic and ((moduleEpic() and moduleEpic().eclat and moduleEpic().eclat(nom)) or EPIC_FIN.CACHE))
 		or (nom == "Hollyquill" and ((moduleHolly() and moduleHolly().eclat(serie)) or HOLLY.CACHE))
 		or (nom == "Wyrmfire" and ((moduleWyrm() and moduleWyrm().eclat(serie)) or WYRM.CACHE)) or GAIA.ECLAT
 	local loin = (camera.CFrame.Position - torse.Position).Magnitude > DISTANCE_MAX
@@ -1495,10 +1557,12 @@ local function lancerFinisher(nom, modele, impact, posTueur, tete, couleur, tueu
 		task.delay(tCache, function() cacherCorps(modele) end)
 		return
 	end
-	local ok, err = pcall((nom == "RGX" and demarrerRGX) or (nom == "Eau" and demarrerEau) or (nom == "Couteau" and demarrerCouteau)
-		or (nom == "Ragdoll" and demarrerRagdoll) or (nom == "Hollyquill" and demarrerHolly)
-		or (nom == "CouteauHollyquill" and demarrerCouteauHolly) or (nom == "Wyrmfire" and demarrerWyrm) or demarrerGaia,
-		modele, impact, posTueur, tete, couleur, tueur, serie, arme)
+	local fn = (nom == "RGX" and demarrerRGX) or (nom == "Eau" and demarrerEau) or (nom == "Couteau" and demarrerCouteau)
+		or (nom == "Ragdoll" and demarrerRagdoll) or (nom == "Rare" and demarrerRare)
+		or (estEpic and function(...) return demarrerEpic(nom, ...) end)
+		or (nom == "Hollyquill" and demarrerHolly) or (nom == "CouteauHollyquill" and demarrerCouteauHolly)
+		or (nom == "Wyrmfire" and demarrerWyrm) or demarrerGaia
+	local ok, err = pcall(fn, modele, impact, posTueur, tete, couleur, tueur, serie, arme)
 	if not ok then
 		warn("[SIX SHOTS] Finisher " .. nom .. " : " .. tostring(err))
 		task.delay(tCache, function() cacherCorps(modele) end)

@@ -19,3 +19,9 @@ blender/watergun/rendus/
 
 # Polices copiées depuis Roblox pour les images de la page du jeu (Luckiest Guy / Fredoka One) : gardées en local
 page_jeu/polices/
+
+# Caches Python, sauvegardes Blender et dossiers temporaires d'export
+__pycache__/
+*.pyc
+*.blend1
+blender/Knife.fbm/

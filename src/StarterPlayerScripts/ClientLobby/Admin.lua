@@ -112,7 +112,7 @@ local function frReste(s)
 	return string.format("%d:%02d", s // 60, s % 60)
 end
 -- secours si le dictionnaire du jeu n'a pas (encore) le mot (ex. « COMMON », ajouté en v5)
-local RARETE_FR = { COMMON = "COMMUN", RARE = "RARE", VERY_RARE = "TRÈS RARE", EPIC = "ÉPIQUE", LEGENDARY = "LÉGENDAIRE",
+local RARETE_FR = { COMMON = "COMMUN", UNCOMMON = "PEU COMMUN", RARE = "RARE", EPIC = "ÉPIQUE", LEGENDARY = "LÉGENDAIRE",
 	MYTHIC = "MYTHIQUE", LIMITED = "LIMITÉ", SEASON1 = "SAISON 1" }
 local function nomRarete(id)
 	local r = C.RARETE[id or ""]

@@ -1,0 +1,49 @@
+{
+  "id": "Venom",
+  "nom": "Venom",
+  "prix": 500,
+  "niveau": 1,
+  "famille": "Venom",
+  "profil": "Basique",
+  "finisher": "Ragdoll",
+  "couteauBase": true,
+  "rarete": "RARE",
+  "modele": "SheriffMesh_Venom",
+  "corps": [
+    76,
+    92,
+    80
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    58,
+    66,
+    60
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    102,
+    108,
+    104
+  ],
+  "accent": [
+    96,
+    255,
+    64
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur"
+  ],
+  "couleurLueur": [
+    96,
+    255,
+    64
+  ],
+  "textures": {
+    "couleur": "Venom_Couleur.png",
+    "metal": "Venom_Metal.png",
+    "rugosite": "Venom_Rugosite.png",
+    "normale": "Venom_Normale.png"
+  }
+}

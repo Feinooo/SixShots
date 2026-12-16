@@ -52,6 +52,7 @@ return {
 		["Need {1} more"] = "あと{1}必要",
 		["Click again ({1})"] = "再クリック（{1}）",
 		["STANDARD"] = "スタンダード",
+		["COMMON"] = "コモン",
 		["UNCOMMON"] = "アンコモン",
 		["RARE"] = "レア",
 		["EPIC"] = "エピック",

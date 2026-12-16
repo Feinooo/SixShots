@@ -1,0 +1,1401 @@
+{
+ "piece": "Dome",
+ "fbx": "LV5_Dome.fbx",
+ "note": "agent DÔME, LOBBY v5. Repère Roblox (origine = centre de la place, dessus du sol à Y = 0). Tout est au-dessus de Y = 20. Aucun visuel n'a de collision ; la fermeture = « collisions » (14 boîtes dans l'épaisseur des murs, Y 19,5 -> 58, + un couvercle Y 55 -> 58), boîtes droites tournées autour de Y (r en degrés). Le verre et le givre ne portent PAS d'ombre (sinon la salle s'assombrit).",
+ "objets": {
+  "Dome_Verre": {
+   "famille": "verre",
+   "proprietes": {
+    "CastShadow": false,
+    "CanCollide": false,
+    "CanQuery": false,
+    "CanTouch": false,
+    "Transparency": 0.7
+   }
+  },
+  "Dome_Givre": {
+   "famille": "givre",
+   "proprietes": {
+    "CastShadow": false,
+    "CanCollide": false,
+    "CanQuery": false,
+    "CanTouch": false,
+    "Transparency": 0.25
+   }
+  },
+  "Dome_Structure": {
+   "famille": "graphite",
+   "proprietes": {
+    "CastShadow": true,
+    "CanCollide": false,
+    "CanQuery": false,
+    "CanTouch": false
+   }
+  },
+  "Dome_Bois": {
+   "famille": "bois",
+   "proprietes": {
+    "CastShadow": true,
+    "CanCollide": false,
+    "CanQuery": false,
+    "CanTouch": false
+   }
+  },
+  "Dome_Champagne": {
+   "famille": "champagne",
+   "proprietes": {
+    "CastShadow": true,
+    "CanCollide": false,
+    "CanQuery": false,
+    "CanTouch": false
+   }
+  },
+  "Dome_Lumiere": {
+   "famille": "led_chaud",
+   "proprietes": {
+    "CastShadow": false,
+    "CanCollide": false,
+    "CanQuery": false,
+    "CanTouch": false
+   }
+  },
+  "Dome_Nervures": {
+   "famille": "graphite",
+   "proprietes": {
+    "CastShadow": true,
+    "CanCollide": false,
+    "CanQuery": false,
+    "CanTouch": false
+   }
+  },
+  "Anim_Dome_Anneau2": {
+   "famille": "champagne",
+   "proprietes": {
+    "CastShadow": false,
+    "CanCollide": false,
+    "CanQuery": false,
+    "CanTouch": false
+   },
+   "anim": {
+    "marqueur": "Marqueur_Pivot_Dome_Anneau2",
+    "angle": 360.0,
+    "duree": 70.0
+   }
+  },
+  "Anim_Dome_Anneau2_Neon": {
+   "famille": "led_chaud",
+   "proprietes": {
+    "CastShadow": false,
+    "CanCollide": false,
+    "CanQuery": false,
+    "CanTouch": false
+   },
+   "anim": {
+    "marqueur": "Marqueur_Pivot_Dome_Anneau2_Neon",
+    "angle": 360.0,
+    "duree": 70.0
+   }
+  },
+  "Anim_Dome_Anneau3": {
+   "famille": "champagne",
+   "proprietes": {
+    "CastShadow": false,
+    "CanCollide": false,
+    "CanQuery": false,
+    "CanTouch": false
+   },
+   "anim": {
+    "marqueur": "Marqueur_Pivot_Dome_Anneau3",
+    "angle": -360.0,
+    "duree": 52.0
+   }
+  },
+  "Anim_Dome_Anneau3_Neon": {
+   "famille": "led_chaud",
+   "proprietes": {
+    "CastShadow": false,
+    "CanCollide": false,
+    "CanQuery": false,
+    "CanTouch": false
+   },
+   "anim": {
+    "marqueur": "Marqueur_Pivot_Dome_Anneau3_Neon",
+    "angle": -360.0,
+    "duree": 52.0
+   }
+  },
+  "Anim_Dome_Cristal": {
+   "famille": "givre",
+   "proprietes": {
+    "CastShadow": false,
+    "CanCollide": false,
+    "CanQuery": false,
+    "CanTouch": false,
+    "Transparency": 0.25
+   },
+   "anim": {
+    "marqueur": "Marqueur_Pivot_Dome_Cristal",
+    "angle": 360.0,
+    "duree": 36.0
+   }
+  },
+  "Anim_Dome_Cristal_Coeur": {
+   "famille": "led_glace",
+   "proprietes": {
+    "CastShadow": false,
+    "CanCollide": false,
+    "CanQuery": false,
+    "CanTouch": false
+   },
+   "anim": {
+    "marqueur": "Marqueur_Pivot_Dome_Cristal_Coeur",
+    "angle": 360.0,
+    "duree": 36.0
+   }
+  },
+  "Dome_Neige": {
+   "famille": "neige",
+   "proprietes": {
+    "CastShadow": false,
+    "CanCollide": false,
+    "CanQuery": false,
+    "CanTouch": false
+   }
+  }
+ },
+ "familles_conseils": {
+  "verre": {
+   "rgb": [
+    205,
+    228,
+    245
+   ],
+   "materiau": "Glass",
+   "transparence": 0.7
+  },
+  "givre": {
+   "rgb": [
+    228,
+    240,
+    250
+   ],
+   "materiau": "Glass",
+   "transparence": 0.25
+  },
+  "graphite": {
+   "rgb": [
+    40,
+    44,
+    54
+   ],
+   "materiau": "Metal"
+  },
+  "champagne": {
+   "rgb": [
+    205,
+    175,
+    125
+   ],
+   "materiau": "Metal"
+  },
+  "bois": {
+   "rgb": [
+    196,
+    156,
+    112
+   ],
+   "materiau": "Wood"
+  },
+  "led_chaud": {
+   "rgb": [
+    255,
+    214,
+    170
+   ],
+   "materiau": "Neon"
+  },
+  "led_glace": {
+   "rgb": [
+    140,
+    220,
+    255
+   ],
+   "materiau": "Neon"
+  },
+  "neige": {
+   "rgb": [
+    242,
+    246,
+    252
+   ],
+   "materiau": "Snow"
+  }
+ },
+ "collisions": [
+  {
+   "nom": "Col_Dome_Mur_Jouer",
+   "t": "box",
+   "c": [
+    -2.617,
+    38.75,
+    -48.35
+   ],
+   "s": [
+    57.169,
+    38.5,
+    6.3
+   ],
+   "r": [
+    0.0,
+    -0.0,
+    0.0
+   ]
+  },
+  {
+   "nom": "Col_Dome_Mur_Classe",
+   "t": "box",
+   "c": [
+    34.392,
+    38.75,
+    -39.48
+   ],
+   "s": [
+    31.892,
+    38.5,
+    6.3
+   ],
+   "r": [
+    0.0,
+    -40.0,
+    0.0
+   ]
+  },
+  {
+   "nom": "Col_Dome_Mur_Passe",
+   "t": "box",
+   "c": [
+    49.788,
+    38.75,
+    -16.177
+   ],
+   "s": [
+    33.829,
+    38.5,
+    6.3
+   ],
+   "r": [
+    0.0,
+    -72.0,
+    0.0
+   ]
+  },
+  {
+   "nom": "Col_Dome_Mur_Boutique",
+   "t": "box",
+   "c": [
+    51.17,
+    38.75,
+    11.16
+   ],
+   "s": [
+    30.728,
+    38.5,
+    6.3
+   ],
+   "r": [
+    0.0,
+    -104.0,
+    0.0
+   ]
+  },
+  {
+   "nom": "Col_Dome_Mur_Podium",
+   "t": "box",
+   "c": [
+    40.753,
+    38.75,
+    32.874
+   ],
+   "s": [
+    25.601,
+    38.5,
+    6.3
+   ],
+   "r": [
+    0.0,
+    -130.0,
+    0.0
+   ]
+  },
+  {
+   "nom": "Col_Dome_Mur_T_Classe",
+   "t": "box",
+   "c": [
+    26.331,
+    38.75,
+    45.29
+   ],
+   "s": [
+    19.603,
+    38.5,
+    6.3
+   ],
+   "r": [
+    0.0,
+    -152.0,
+    0.0
+   ]
+  },
+  {
+   "nom": "Col_Dome_Mur_T_Kills",
+   "t": "box",
+   "c": [
+    12.665,
+    38.75,
+    50.795
+   ],
+   "s": [
+    15.629,
+    38.5,
+    6.3
+   ],
+   "r": [
+    0.0,
+    -166.0,
+    0.0
+   ]
+  },
+  {
+   "nom": "Col_Dome_Mur_T_Serie",
+   "t": "box",
+   "c": [
+    -0.0,
+    38.75,
+    52.35
+   ],
+   "s": [
+    15.629,
+    38.5,
+    6.3
+   ],
+   "r": [
+    0.0,
+    -180.0,
+    0.0
+   ]
+  },
+  {
+   "nom": "Col_Dome_Mur_T_Victoires",
+   "t": "box",
+   "c": [
+    -12.665,
+    38.75,
+    50.795
+   ],
+   "s": [
+    15.629,
+    38.5,
+    6.3
+   ],
+   "r": [
+    0.0,
+    166.0,
+    0.0
+   ]
+  },
+  {
+   "nom": "Col_Dome_Mur_T_SuiteVictoires",
+   "t": "box",
+   "c": [
+    -26.331,
+    38.75,
+    45.29
+   ],
+   "s": [
+    19.603,
+    38.5,
+    6.3
+   ],
+   "r": [
+    0.0,
+    152.0,
+    0.0
+   ]
+  },
+  {
+   "nom": "Col_Dome_Mur_Fontaine",
+   "t": "box",
+   "c": [
+    -40.753,
+    38.75,
+    32.874
+   ],
+   "s": [
+    25.601,
+    38.5,
+    6.3
+   ],
+   "r": [
+    0.0,
+    130.0,
+    0.0
+   ]
+  },
+  {
+   "nom": "Col_Dome_Mur_Inventaire",
+   "t": "box",
+   "c": [
+    -51.73,
+    38.75,
+    8.914
+   ],
+   "s": [
+    35.358,
+    38.5,
+    6.3
+   ],
+   "r": [
+    0.0,
+    104.0,
+    0.0
+   ]
+  },
+  {
+   "nom": "Col_Dome_Mur_Caisses_O",
+   "t": "box",
+   "c": [
+    -51.377,
+    38.75,
+    -17.752
+   ],
+   "s": [
+    28.225,
+    38.5,
+    6.3
+   ],
+   "r": [
+    0.0,
+    70.0,
+    0.0
+   ]
+  },
+  {
+   "nom": "Col_Dome_Mur_Caisses_N",
+   "t": "box",
+   "c": [
+    -37.761,
+    38.75,
+    -39.137
+   ],
+   "s": [
+    30.288,
+    38.5,
+    6.3
+   ],
+   "r": [
+    0.0,
+    46.0,
+    0.0
+   ]
+  },
+  {
+   "nom": "Col_Dome_Couvercle",
+   "t": "box",
+   "c": [
+    -0.564,
+    56.5,
+    2.0
+   ],
+   "s": [
+    119.649,
+    3.0,
+    110.0
+   ],
+   "r": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ ],
+ "marqueurs": [
+  {
+   "nom": "Lumiere_Toit_1",
+   "pos": [
+    13.75,
+    33.6,
+    -23.816
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "attributs": {
+    "Portee": 24,
+    "Eclat": 0.9
+   }
+  },
+  {
+   "nom": "Lumiere_Toit_2",
+   "pos": [
+    27.5,
+    33.6,
+    -0.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "attributs": {
+    "Portee": 24,
+    "Eclat": 0.9
+   }
+  },
+  {
+   "nom": "Lumiere_Toit_3",
+   "pos": [
+    13.75,
+    33.6,
+    23.816
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "attributs": {
+    "Portee": 24,
+    "Eclat": 0.9
+   }
+  },
+  {
+   "nom": "Lumiere_Toit_4",
+   "pos": [
+    -13.75,
+    33.6,
+    23.816
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "attributs": {
+    "Portee": 24,
+    "Eclat": 0.9
+   }
+  },
+  {
+   "nom": "Lumiere_Toit_5",
+   "pos": [
+    -27.5,
+    33.6,
+    0.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "attributs": {
+    "Portee": 24,
+    "Eclat": 0.9
+   }
+  },
+  {
+   "nom": "Lumiere_Toit_6",
+   "pos": [
+    -13.75,
+    33.6,
+    -23.816
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "attributs": {
+    "Portee": 24,
+    "Eclat": 0.9
+   }
+  },
+  {
+   "nom": "Marqueur_Pivot_Dome_Anneau2",
+   "pos": [
+    0.0,
+    37.5,
+    -0.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "attributs": {
+    "Piece": "Anim_Dome_Anneau2",
+    "Axe": "0,1,0",
+    "Angle": 360.0,
+    "Duree": 70.0
+   }
+  },
+  {
+   "nom": "Marqueur_Pivot_Dome_Anneau2_Neon",
+   "pos": [
+    0.0,
+    37.5,
+    -0.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "attributs": {
+    "Piece": "Anim_Dome_Anneau2_Neon",
+    "Axe": "0,1,0",
+    "Angle": 360.0,
+    "Duree": 70.0
+   }
+  },
+  {
+   "nom": "Marqueur_Pivot_Dome_Anneau3",
+   "pos": [
+    0.0,
+    37.5,
+    -0.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "attributs": {
+    "Piece": "Anim_Dome_Anneau3",
+    "Axe": "0,1,0",
+    "Angle": -360.0,
+    "Duree": 52.0
+   }
+  },
+  {
+   "nom": "Marqueur_Pivot_Dome_Anneau3_Neon",
+   "pos": [
+    0.0,
+    37.5,
+    -0.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "attributs": {
+    "Piece": "Anim_Dome_Anneau3_Neon",
+    "Axe": "0,1,0",
+    "Angle": -360.0,
+    "Duree": 52.0
+   }
+  },
+  {
+   "nom": "Marqueur_Pivot_Dome_Cristal",
+   "pos": [
+    0.0,
+    37.5,
+    -0.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "attributs": {
+    "Piece": "Anim_Dome_Cristal",
+    "Axe": "0,1,0",
+    "Angle": 360.0,
+    "Duree": 36.0
+   }
+  },
+  {
+   "nom": "Marqueur_Pivot_Dome_Cristal_Coeur",
+   "pos": [
+    0.0,
+    37.5,
+    -0.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "attributs": {
+    "Piece": "Anim_Dome_Cristal_Coeur",
+    "Axe": "0,1,0",
+    "Angle": 360.0,
+    "Duree": 36.0
+   }
+  },
+  {
+   "nom": "Puits_Lumiere",
+   "pos": [
+    0.0,
+    34.8,
+    -0.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "taille": [
+    6.0,
+    0.2,
+    6.0
+   ],
+   "attributs": {}
+  },
+  {
+   "nom": "Marqueur_Dome_Neige_Haut",
+   "pos": [
+    0.0,
+    80.0,
+    2.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "taille": [
+    150.0,
+    1.0,
+    150.0
+   ],
+   "attributs": {}
+  },
+  {
+   "nom": "Marqueur_Dome_Neige_Nord",
+   "pos": [
+    0.0,
+    52.0,
+    -80.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "taille": [
+    190.0,
+    1.0,
+    34.0
+   ],
+   "attributs": {}
+  },
+  {
+   "nom": "Marqueur_Dome_Neige_Sud",
+   "pos": [
+    0.0,
+    52.0,
+    82.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "taille": [
+    190.0,
+    1.0,
+    34.0
+   ],
+   "attributs": {}
+  },
+  {
+   "nom": "Marqueur_Dome_Neige_Est",
+   "pos": [
+    80.0,
+    52.0,
+    1.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "taille": [
+    32.0,
+    1.0,
+    128.0
+   ],
+   "attributs": {}
+  },
+  {
+   "nom": "Marqueur_Dome_Neige_Ouest",
+   "pos": [
+    -82.0,
+    52.0,
+    1.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "taille": [
+    34.0,
+    1.0,
+    128.0
+   ],
+   "attributs": {}
+  }
+ ],
+ "lumieres": [],
+ "lumieres_note": "Les 6 lampes du dôme sont les marqueurs Lumiere_Toit_1..6 (attributs Portee = 24, Eclat = 0,9) : Lumiere.lua y pose déjà une PointLight chacun (et la cascade du retour de match). Ne PAS les doubler ici. Total du dôme : 6 lumières.",
+ "anims": [
+  {
+   "piece": "Anim_Dome_Anneau2",
+   "marqueur": "Marqueur_Pivot_Dome_Anneau2",
+   "axe_monde": [
+    0,
+    1,
+    0
+   ],
+   "angle": 360.0,
+   "duree": 70.0,
+   "pivot_pos": [
+    0.0,
+    37.5,
+    -0.0
+   ]
+  },
+  {
+   "piece": "Anim_Dome_Anneau2_Neon",
+   "marqueur": "Marqueur_Pivot_Dome_Anneau2_Neon",
+   "axe_monde": [
+    0,
+    1,
+    0
+   ],
+   "angle": 360.0,
+   "duree": 70.0,
+   "pivot_pos": [
+    0.0,
+    37.5,
+    -0.0
+   ]
+  },
+  {
+   "piece": "Anim_Dome_Anneau3",
+   "marqueur": "Marqueur_Pivot_Dome_Anneau3",
+   "axe_monde": [
+    0,
+    1,
+    0
+   ],
+   "angle": -360.0,
+   "duree": 52.0,
+   "pivot_pos": [
+    0.0,
+    37.5,
+    -0.0
+   ]
+  },
+  {
+   "piece": "Anim_Dome_Anneau3_Neon",
+   "marqueur": "Marqueur_Pivot_Dome_Anneau3_Neon",
+   "axe_monde": [
+    0,
+    1,
+    0
+   ],
+   "angle": -360.0,
+   "duree": 52.0,
+   "pivot_pos": [
+    0.0,
+    37.5,
+    -0.0
+   ]
+  },
+  {
+   "piece": "Anim_Dome_Cristal",
+   "marqueur": "Marqueur_Pivot_Dome_Cristal",
+   "axe_monde": [
+    0,
+    1,
+    0
+   ],
+   "angle": 360.0,
+   "duree": 36.0,
+   "pivot_pos": [
+    0.0,
+    37.5,
+    -0.0
+   ]
+  },
+  {
+   "piece": "Anim_Dome_Cristal_Coeur",
+   "marqueur": "Marqueur_Pivot_Dome_Cristal_Coeur",
+   "axe_monde": [
+    0,
+    1,
+    0
+   ],
+   "angle": 360.0,
+   "duree": 36.0,
+   "pivot_pos": [
+    0.0,
+    37.5,
+    -0.0
+   ]
+  }
+ ],
+ "effets": {
+  "explication": "Neige qui tombe DEHORS (vue à travers le verre). Une Part invisible (Anchored, CanCollide/CanQuery/CanTouch = false) par marqueur Marqueur_Dome_Neige_*, à sa taille, + un ParticleEmitter (EmissionDirection = Bottom, Shape = Box, ShapeStyle = Volume, ShapeInOut = Outward). Les particules ne touchent rien : la durée de vie est réglée pour qu'elles s'effacent avant le verre (Haut : de 80 à 55 au plus bas, au-dessus de la lanterne ; côtés : de 52 à ~15, hors des murs, vus par le bandeau vitré). ~650 flocons en même temps au plus. Couper à EnArene = true, reprendre au retour (au besoin moitié du débit sur téléphone).",
+  "emetteurs": [
+   {
+    "marqueur": "Marqueur_Dome_Neige_Haut",
+    "Rate": 40,
+    "Lifetime": [
+     4.2,
+     5.0
+    ],
+    "Speed": [
+     4.0,
+     5.0
+    ],
+    "Size": [
+     [
+      0,
+      0.9
+     ],
+     [
+      1,
+      0.75
+     ]
+    ],
+    "SpreadAngle": [
+     8,
+     8
+    ],
+    "Acceleration": [
+     0.6,
+     0,
+     0.3
+    ],
+    "Drag": 0.0,
+    "Transparency": [
+     [
+      0,
+      1
+     ],
+     [
+      0.08,
+      0.1
+     ],
+     [
+      0.8,
+      0.25
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "Color": [
+     236,
+     243,
+     255
+    ],
+    "LightEmission": 0.25,
+    "LightInfluence": 0.6,
+    "Rotation": [
+     0,
+     360
+    ],
+    "RotSpeed": [
+     -40,
+     40
+    ],
+    "Orientation": "FacingCamera",
+    "Texture": "textures/flocon.png"
+   },
+   {
+    "marqueur": "Marqueur_Dome_Neige_Nord",
+    "Rate": 20,
+    "Lifetime": [
+     6.5,
+     7.5
+    ],
+    "Speed": [
+     4.0,
+     5.0
+    ],
+    "Size": [
+     [
+      0,
+      0.7
+     ],
+     [
+      1,
+      0.6
+     ]
+    ],
+    "SpreadAngle": [
+     8,
+     8
+    ],
+    "Acceleration": [
+     0.6,
+     0,
+     0.3
+    ],
+    "Drag": 0.0,
+    "Transparency": [
+     [
+      0,
+      1
+     ],
+     [
+      0.08,
+      0.1
+     ],
+     [
+      0.8,
+      0.25
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "Color": [
+     236,
+     243,
+     255
+    ],
+    "LightEmission": 0.25,
+    "LightInfluence": 0.6,
+    "Rotation": [
+     0,
+     360
+    ],
+    "RotSpeed": [
+     -40,
+     40
+    ],
+    "Orientation": "FacingCamera",
+    "Texture": "textures/flocon.png"
+   },
+   {
+    "marqueur": "Marqueur_Dome_Neige_Sud",
+    "Rate": 20,
+    "Lifetime": [
+     6.5,
+     7.5
+    ],
+    "Speed": [
+     4.0,
+     5.0
+    ],
+    "Size": [
+     [
+      0,
+      0.7
+     ],
+     [
+      1,
+      0.6
+     ]
+    ],
+    "SpreadAngle": [
+     8,
+     8
+    ],
+    "Acceleration": [
+     0.6,
+     0,
+     0.3
+    ],
+    "Drag": 0.0,
+    "Transparency": [
+     [
+      0,
+      1
+     ],
+     [
+      0.08,
+      0.1
+     ],
+     [
+      0.8,
+      0.25
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "Color": [
+     236,
+     243,
+     255
+    ],
+    "LightEmission": 0.25,
+    "LightInfluence": 0.6,
+    "Rotation": [
+     0,
+     360
+    ],
+    "RotSpeed": [
+     -40,
+     40
+    ],
+    "Orientation": "FacingCamera",
+    "Texture": "textures/flocon.png"
+   },
+   {
+    "marqueur": "Marqueur_Dome_Neige_Est",
+    "Rate": 14,
+    "Lifetime": [
+     6.5,
+     7.5
+    ],
+    "Speed": [
+     4.0,
+     5.0
+    ],
+    "Size": [
+     [
+      0,
+      0.7
+     ],
+     [
+      1,
+      0.6
+     ]
+    ],
+    "SpreadAngle": [
+     8,
+     8
+    ],
+    "Acceleration": [
+     0.6,
+     0,
+     0.3
+    ],
+    "Drag": 0.0,
+    "Transparency": [
+     [
+      0,
+      1
+     ],
+     [
+      0.08,
+      0.1
+     ],
+     [
+      0.8,
+      0.25
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "Color": [
+     236,
+     243,
+     255
+    ],
+    "LightEmission": 0.25,
+    "LightInfluence": 0.6,
+    "Rotation": [
+     0,
+     360
+    ],
+    "RotSpeed": [
+     -40,
+     40
+    ],
+    "Orientation": "FacingCamera",
+    "Texture": "textures/flocon.png"
+   },
+   {
+    "marqueur": "Marqueur_Dome_Neige_Ouest",
+    "Rate": 14,
+    "Lifetime": [
+     6.5,
+     7.5
+    ],
+    "Speed": [
+     4.0,
+     5.0
+    ],
+    "Size": [
+     [
+      0,
+      0.7
+     ],
+     [
+      1,
+      0.6
+     ]
+    ],
+    "SpreadAngle": [
+     8,
+     8
+    ],
+    "Acceleration": [
+     0.6,
+     0,
+     0.3
+    ],
+    "Drag": 0.0,
+    "Transparency": [
+     [
+      0,
+      1
+     ],
+     [
+      0.08,
+      0.1
+     ],
+     [
+      0.8,
+      0.25
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "Color": [
+     236,
+     243,
+     255
+    ],
+    "LightEmission": 0.25,
+    "LightInfluence": 0.6,
+    "Rotation": [
+     0,
+     360
+    ],
+    "RotSpeed": [
+     -40,
+     40
+    ],
+    "Orientation": "FacingCamera",
+    "Texture": "textures/flocon.png"
+   }
+  ]
+ },
+ "textures": {
+  "bois": {
+   "note": "SurfaceAppearance LV5_bois_couleur de l'agent LOBBY 3D (tuile 4 studs) ; Dome_Bois a des UV polaires en studs / 4 (v = le long du cercle = le fil)"
+  },
+  "flocon": {
+   "couleur": "textures/flocon.png",
+   "usage": "Texture des émetteurs de neige"
+  }
+ },
+ "ciel": "ciel/ciel.json",
+ "triangles": {
+  "Dome_Verre": 1784,
+  "Dome_Givre": 2648,
+  "Dome_Structure": 2156,
+  "Dome_Bois": 512,
+  "Dome_Champagne": 4188,
+  "Dome_Lumiere": 2080,
+  "Dome_Nervures": 5760,
+  "Anim_Dome_Anneau2": 808,
+  "Anim_Dome_Anneau2_Neon": 192,
+  "Anim_Dome_Anneau3": 680,
+  "Anim_Dome_Anneau3_Neon": 160,
+  "Anim_Dome_Cristal": 12,
+  "Anim_Dome_Cristal_Coeur": 12,
+  "Dome_Neige": 2652
+ },
+ "cotes": {
+  "bandeau_vitre_z": [
+   20.0,
+   26.0
+  ],
+  "couronne_z": [
+   26.0,
+   27.4
+  ],
+  "pied_coupole": {
+   "r": 42.8,
+   "z": 27.6
+  },
+  "oculus": {
+   "r": 7.5,
+   "z": 50.0
+  },
+  "lanterne_sommet_z": 53.5,
+  "sculpture_centre_z": 37.5,
+  "rangs_resille": 15,
+  "noeuds_par_rang": 24
+ }
+}

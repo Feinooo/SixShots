@@ -1,0 +1,20 @@
+Sheriff RARE Tier 3 « Pulse » — triangles par pièce
+   Barillet                     2472
+   Corps_Carcasse               1956
+   Corps_Canon                   922
+   Barillet_Cartouches           888
+   Corps_Crosse                  676
+   Grue                          288
+   Corps_Glissiere               212
+   Chien                         204
+   Corps_Lueur                   160
+   Barillet_Lueur                144
+   Corps_Mobile_G                108
+   Corps_Mobile_D                108
+   Detente                       104
+   Corps_Mobile_Lueur_G           12
+   Corps_Mobile_Lueur_D           12
+   Corps_Glissiere_Lueur          12
+   TOTAL                        8278  (budget 4000-8500)
+
+VERIFICATION : 0 erreur(s), 8278 triangles

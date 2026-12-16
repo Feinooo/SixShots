@@ -1,0 +1,53 @@
+{
+  "id": "Frostwyrm",
+  "nom": "Frostwyrm",
+  "prix": 3000,
+  "niveau": 1,
+  "famille": "Frostwyrm",
+  "profil": "Epic",
+  "finisher": "Epic",
+  "couteauBase": true,
+  "rarete": "EPIC",
+  "modele": "SheriffMesh_Frostwyrm",
+  "corps": [
+    166,
+    194,
+    218
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    50,
+    68,
+    96
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    64,
+    98,
+    152
+  ],
+  "accent": [
+    96,
+    198,
+    255
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur",
+    "Corps_Mobile_Lueur_G",
+    "Corps_Mobile_Lueur_D",
+    "Corps_Glissiere_Lueur",
+    "Corps_Noyau_Lueur"
+  ],
+  "couleurLueur": [
+    96,
+    198,
+    255
+  ],
+  "textures": {
+    "couleur": "Frostwyrm_Couleur.png",
+    "metal": "Frostwyrm_Metal.png",
+    "rugosite": "Frostwyrm_Rugosite.png",
+    "normale": "Frostwyrm_Normale.png"
+  }
+}

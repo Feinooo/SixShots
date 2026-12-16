@@ -1,0 +1,49 @@
+{
+  "id": "Glacier",
+  "nom": "Glacier",
+  "prix": 500,
+  "niveau": 1,
+  "famille": "Glacier",
+  "profil": "Basique",
+  "finisher": "Ragdoll",
+  "couteauBase": true,
+  "rarete": "RARE",
+  "modele": "SheriffMesh_Glacier",
+  "corps": [
+    184,
+    206,
+    226
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    64,
+    86,
+    114
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    82,
+    134,
+    184
+  ],
+  "accent": [
+    72,
+    226,
+    255
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur"
+  ],
+  "couleurLueur": [
+    72,
+    226,
+    255
+  ],
+  "textures": {
+    "couleur": "Glacier_Couleur.png",
+    "metal": "Glacier_Metal.png",
+    "rugosite": "Glacier_Rugosite.png",
+    "normale": "Glacier_Normale.png"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "id": "Specter",
+  "nom": "Specter",
+  "prix": 3000,
+  "niveau": 1,
+  "famille": "Specter",
+  "profil": "Epic",
+  "finisher": "Epic_Specter",
+  "couteauBase": true,
+  "modele": "SheriffMesh_Specter",
+  "corps": [
+    78,
+    88,
+    96
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    54,
+    58,
+    66
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    174,
+    184,
+    192
+  ],
+  "accent": [
+    48,
+    255,
+    202
+  ],
+  "lueur": [
+    48,
+    255,
+    202
+  ],
+  "vitre": null,
+  "textures": {
+    "couleur": "Specter_Couleur.png",
+    "metal": "Specter_Metal.png",
+    "rugosite": "Specter_Rugosite.png",
+    "normale": "Specter_Normale.png"
+  },
+  "rarete": "EPIC",
+  "titre": "Ombre Tactique",
+  "lueurs": [
+    "Corps_Coeur_Lueur",
+    "Barillet_Lueur"
+  ],
+  "couleurLueur": [
+    48,
+    255,
+    202
+  ],
+  "piecesArticulees": [
+    "Corps_Silencieux",
+    "Corps_Capot"
+  ]
+}

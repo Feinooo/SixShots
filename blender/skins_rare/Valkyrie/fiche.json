@@ -1,0 +1,52 @@
+{
+  "id": "Valkyrie",
+  "nom": "Valkyrie",
+  "prix": 1000,
+  "niveau": 1,
+  "famille": "Valkyrie",
+  "profil": "Rare",
+  "finisher": "Rare",
+  "couteauBase": true,
+  "rarete": "RARE",
+  "modele": "SheriffMesh_Valkyrie",
+  "corps": [
+    214,
+    218,
+    228
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    74,
+    82,
+    98
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    214,
+    184,
+    118
+  ],
+  "accent": [
+    64,
+    214,
+    255
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur",
+    "Corps_Mobile_Lueur_G",
+    "Corps_Mobile_Lueur_D",
+    "Corps_Glissiere_Lueur"
+  ],
+  "couleurLueur": [
+    64,
+    214,
+    255
+  ],
+  "textures": {
+    "couleur": "Valkyrie_Couleur.png",
+    "metal": "Valkyrie_Metal.png",
+    "rugosite": "Valkyrie_Rugosite.png",
+    "normale": "Valkyrie_Normale.png"
+  }
+}

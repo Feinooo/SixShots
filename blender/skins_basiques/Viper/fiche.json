@@ -1,0 +1,49 @@
+{
+  "id": "Viper",
+  "nom": "Viper",
+  "prix": 500,
+  "niveau": 1,
+  "famille": "Viper",
+  "profil": "Basique",
+  "finisher": "Ragdoll",
+  "couteauBase": true,
+  "rarete": "RARE",
+  "modele": "SheriffMesh_Viper",
+  "corps": [
+    76,
+    80,
+    90
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    58,
+    66,
+    62
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    188,
+    156,
+    98
+  ],
+  "accent": [
+    36,
+    245,
+    182
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur"
+  ],
+  "couleurLueur": [
+    36,
+    245,
+    182
+  ],
+  "textures": {
+    "couleur": "Viper_Couleur.png",
+    "metal": "Viper_Metal.png",
+    "rugosite": "Viper_Rugosite.png",
+    "normale": "Viper_Normale.png"
+  }
+}

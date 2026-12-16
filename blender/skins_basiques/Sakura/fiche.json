@@ -1,0 +1,49 @@
+{
+  "id": "Sakura",
+  "nom": "Sakura",
+  "prix": 500,
+  "niveau": 1,
+  "famille": "Sakura",
+  "profil": "Basique",
+  "finisher": "Ragdoll",
+  "couteauBase": true,
+  "rarete": "RARE",
+  "modele": "SheriffMesh_Sakura",
+  "corps": [
+    226,
+    194,
+    208
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    76,
+    44,
+    62
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    218,
+    154,
+    148
+  ],
+  "accent": [
+    255,
+    112,
+    196
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur"
+  ],
+  "couleurLueur": [
+    255,
+    112,
+    196
+  ],
+  "textures": {
+    "couleur": "Sakura_Couleur.png",
+    "metal": "Sakura_Metal.png",
+    "rugosite": "Sakura_Rugosite.png",
+    "normale": "Sakura_Normale.png"
+  }
+}

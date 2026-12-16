@@ -435,8 +435,8 @@ local function clicCase(c)
 end
 
 local function construireCase(col, n, piste)
-	local r = (piste == "P" and C.PASSE.PREMIUM or C.PASSE.GRATUIT)[n]
-	local c = { n = n, piste = piste, r = r, etat = nil, etatCarte = nil, colonne = col.cadre }
+	local r = C.recompensePasse and C.recompensePasse(piste, n, Et.etat.st) or (piste == "P" and C.PASSE.PREMIUM or C.PASSE.GRATUIT)[n]
+	local c = { n = n, piste = piste, r = r, idAffiche = idCarte(r), etat = nil, etatCarte = nil, colonne = col.cadre }
 	local hCase = UDim2.new(1, 0, 0.5, -(H_ROND / 2 + 8))
 	local pos = piste == "P" and UDim2.fromOffset(0, 4) or UDim2.new(0, 0, 0.5, H_ROND / 2 + 4)
 	c.carte = carteStandard(col.cadre, idCarte(r), { Size = hCase, Position = pos, etat = "verrouille", surClic = function() clicCase(c) end })
@@ -459,6 +459,15 @@ local function construireCase(col, n, piste)
 end
 
 local function majCase(c, niv, prem)
+	if C.recompensePasse then
+		local r = C.recompensePasse(c.piste, c.n, Et.etat.st)
+		local nvId = idCarte(r)
+		if nvId ~= c.idAffiche then
+			c.r = r
+			c.idAffiche = nvId
+			if c.carte.maj then c.carte.maj({ id = nvId }) end
+		end
+	end
 	local e = etatCase(c.n, c.piste, niv, prem)
 	c.etat = e
 	local ec = ETAT_CARTE[e]

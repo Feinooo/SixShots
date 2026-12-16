@@ -1,0 +1,49 @@
+{
+  "id": "Cobalt",
+  "nom": "Cobalt",
+  "prix": 500,
+  "niveau": 1,
+  "famille": "Cobalt",
+  "profil": "Basique",
+  "finisher": "Ragdoll",
+  "couteauBase": true,
+  "rarete": "RARE",
+  "modele": "SheriffMesh_Cobalt",
+  "corps": [
+    74,
+    114,
+    192
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    54,
+    66,
+    94
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    186,
+    196,
+    212
+  ],
+  "accent": [
+    48,
+    178,
+    255
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur"
+  ],
+  "couleurLueur": [
+    48,
+    178,
+    255
+  ],
+  "textures": {
+    "couleur": "Cobalt_Couleur.png",
+    "metal": "Cobalt_Metal.png",
+    "rugosite": "Cobalt_Rugosite.png",
+    "normale": "Cobalt_Normale.png"
+  }
+}

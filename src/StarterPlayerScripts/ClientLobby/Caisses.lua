@@ -32,6 +32,13 @@
 	  - TOP PRIZE (la plus rare de la caisse) en haut du héros ; prix sur chaque vignette ; ombre sous la caisse 3D ;
 	  - une ouverture qui part au serveur le dit à Ouverture (debutDemande / finDemande : le bandeau d'un palier gagné
 	    par l'XP d'un lot attend la révélation).
+	v5 (2026-12-13, LOBBY v5, agent OUVERTURE ; contrat docs/lobby_v5/CONTRAT_OUVERTURE.md) : LA LUCK (agent ÉCONOMIE,
+	docs/lobby_v5/economie/API.md). Les chances du serveur (action Cotes) comprennent déjà la luck du joueur ; ici :
+	  - le bandeau « LUCK x2 ACTIVE » + le temps qui reste (ou PERMANENT), en haut des chances (rien sans luck, rien
+	    dans un pays où elle ne s'applique pas, rien si le serveur ne la publie pas encore) ;
+	  - sur chaque ligne touchée par la luck, l'ancien % barré au-dessus du nouveau (champ « base » des Cotes) ;
+	  - la luck change (achat, fin du minuteur, admin) : les chances sont redemandées tout de suite (événement « luck »
+	    du serveur, état publié, et le minuteur local à la seconde près) ; à la fin : « Your luck has ended ».
 ]]
 
 local RunService = game:GetService("RunService")
@@ -191,6 +198,7 @@ local reflets = {}          -- reflets qui balaient les boutons OPEN
 local rendu = nil           -- connexion RenderStepped (balancement)
 local jeton = 0             -- boucle du compte à rebours (une seule à la fois)
 local dernierRestants = nil -- compteur des HOLLYQUILL (épuisé : chances de Noël rechargées)
+local luckVue = nil         -- (v5) la luck vue au dernier contrôle (« 2|perm », « 1 »...) : elle change -> chances rechargées
 
 ---------------------------------------------------------------------------
 -- OUTILS
@@ -602,8 +610,15 @@ local function ligneObjet(x, ordre)
 		S.contour(voir, 1.5, ENCRE, 0)
 		txt(voir, { Size = UDim2.fromScale(1, 1), Text = "VIEW", TextSize = 13 }, 1)
 	end
-	txt(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(74, 26),
-		Text = C.formaterPct(tonumber(x.pct) or 0), TextSize = 18, TextColor3 = coul:Lerp(BLANC, 0.35), TextXAlignment = Enum.TextXAlignment.Right })
+	-- (v5) luck active : l'ancien % (sans luck, champ « base ») barré au-dessus du nouveau
+	local pct, base = tonumber(x.pct) or 0, tonumber(x.base)
+	local avecBase = base ~= nil and math.abs(base - pct) > 0.00001
+	txt(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, avecBase and 7 or 0), Size = UDim2.fromOffset(74, 26),
+		Text = C.formaterPct(pct), TextSize = 18, TextColor3 = coul:Lerp(BLANC, 0.35), TextXAlignment = Enum.TextXAlignment.Right })
+	if avecBase then
+		txt(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, -12), Size = UDim2.fromOffset(74, 16), RichText = true,
+			Text = "<s>" .. C.formaterPct(base) .. "</s>", TextSize = 13, TextColor3 = GRIS, TextXAlignment = Enum.TextXAlignment.Right }, 1)
+	end
 	table.insert(rangees, f)
 end
 
@@ -796,6 +811,26 @@ local function majFin()
 		U.finLbl.Text = "EVENT OVER"
 		U.finVal.Visible = false
 	end
+end
+
+-- (v5) la luck : le bandeau à jour (chaque seconde) ; elle a changé (achat, fin du minuteur, admin) -> les chances
+-- sont redemandées au serveur (les boutons d'achat attendent qu'elles soient affichées, comme toujours)
+local function majLuck()
+	local info = nil
+	local outils = outilsOuverture()
+	if U.luck then
+		local ok, r = pcall(U.luck.maj, Et)
+		info = ok and r or nil
+	elseif outils and type(outils.luck) == "function" then
+		local ok, r = pcall(outils.luck, Et)
+		info = ok and r or nil
+	end
+	local cle = info and (tostring(info.m) .. (info.perm and "|p" or "|t")) or "1"
+	if luckVue ~= nil and cle ~= luckVue then
+		cotes = {}
+		if estOuvert and selection then chargerCotes(selection, true) end
+	end
+	luckVue = cle
 end
 
 local function majHeros()
@@ -1297,6 +1332,12 @@ local function construireCotes(contenu)
 	U.reessayer.Activated:Connect(function()
 		if selection then chargerCotes(selection, true) end
 	end)
+	-- (v5) le bandeau de la luck, en haut à droite des chances (outils d'Ouverture : le même que pendant l'ouverture)
+	local outils = outilsOuverture()
+	if outils and type(outils.bandeauLuck) == "function" then
+		local ok, B = pcall(outils.bandeauLuck, bloc, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 10), ZIndex = 3 }, 28)
+		if ok and type(B) == "table" then U.luck = B end
+	end
 	-- surlignage quand on arrive par un lien ODDS
 	U.eclat = S.cadre(bloc, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 6, Visible = false })
 	S.arrondi(U.eclat, 16)
@@ -1349,6 +1390,7 @@ local function demarrerBoucles()
 	task.spawn(function()
 		while estOuvert and monJeton == jeton do
 			pcall(majFin)
+			pcall(majLuck)
 			task.wait(1)
 		end
 	end)
@@ -1373,6 +1415,8 @@ local function surOuvrir(args)
 			end
 		end
 	end
+	luckVue = nil
+	pcall(majLuck)
 	majVisuel()
 	choisir(selection)
 	if args.cotes then pulserCotes() end
@@ -1435,7 +1479,17 @@ function M.init(contexte)
 				if C.CAISSE.NoelX2 then chargerCotes("NoelX2", true) end
 			end
 		end
+		pcall(majLuck)
 		majTout()
+	end)
+	-- (v5) événement « luck » du serveur (achat, fin, admin) : chances redemandées ; à la fin, un petit message
+	Et.surEvt("luck", function(t)
+		if type(t) ~= "table" then return end
+		if t.raison == "fin" and ctx.dansLobby() then P.toast("Your luck has ended", true) end
+		cotes = {}
+		luckVue = nil
+		if construit and estOuvert and selection then chargerCotes(selection, true) end
+		pcall(majLuck)
 	end)
 end
 

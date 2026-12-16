@@ -1,0 +1,22 @@
+Sheriff EPIC Tier 4 « Astral » — triangles par pièce
+   Barillet                     2368
+   Corps_Carcasse               1956
+   Barillet_Cartouches           888
+   Corps_Canon                   776
+   Corps_Crosse                  676
+   Grue                          288
+   Chien                         212
+   Corps_Lueur                   160
+   Corps_Mobile_G                160
+   Corps_Mobile_D                160
+   Corps_Glissiere               104
+   Detente                       104
+   Corps_Noyau                    76
+   Barillet_Lueur                 72
+   Corps_Glissiere_Lueur          24
+   Corps_Mobile_Lueur_G           20
+   Corps_Mobile_Lueur_D           20
+   Corps_Noyau_Lueur               8
+   TOTAL                        8072  (budget 4000-8500)
+
+VERIFICATION : 0 erreur(s), 8072 triangles

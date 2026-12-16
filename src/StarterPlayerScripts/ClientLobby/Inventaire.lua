@@ -517,7 +517,8 @@ local function chercherPasse(id)
 		end
 		return false
 	end
-	for n, r in ipairs(C.PASSE.GRATUIT) do
+	for n = 1, #C.PASSE.GRATUIT do
+		local r = C.recompensePasse and C.recompensePasse("F", n, Et.etat.st) or C.PASSE.GRATUIT[n]
 		if contient(r) then return n, "F" end
 	end
 	for n, r in ipairs(C.PASSE.PREMIUM) do
@@ -562,6 +563,14 @@ local function commentObtenir(id, genre, interne)
 		local t, aller = commentObtenir(coul.base, (ob and ob.type == "couteau") and "couteau" or "sheriff", true)
 		local texte = (t ~= nil and t ~= "") and ("You need " .. coul.nomBase .. " first: " .. t) or ("You need " .. coul.nomBase .. " first")
 		return avant .. texte, aller or { texte = "", base = coul.base }
+	end
+	if C.estStarter and C.estStarter(o.id) then
+		if o.id == Et.etat.st then return avant .. "Starter weapon", nil end
+		local n, piste = chercherPasse(o.id)
+		if n then
+			return avant .. "Battle Pass tier " .. n .. (piste == "P" and " (Premium)" or ""), { texte = "OPEN BATTLE PASS", nom = "passe" }
+		end
+		return avant .. "Starter weapon", nil
 	end
 	if o.source == "depart" then
 		return avant .. "Everyone has it", nil

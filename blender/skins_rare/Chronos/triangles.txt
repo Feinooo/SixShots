@@ -1,0 +1,20 @@
+Sheriff RARE Tier 3 « Chronos » — triangles par pièce
+   Barillet                     2468
+   Corps_Carcasse               1960
+   Corps_Canon                   976
+   Barillet_Cartouches           888
+   Corps_Crosse                  692
+   Grue                          288
+   Corps_Glissiere               212
+   Chien                         196
+   Corps_Lueur                   160
+   Corps_Mobile_G                120
+   Corps_Mobile_D                120
+   Detente                       104
+   Barillet_Lueur                 72
+   Corps_Glissiere_Lueur          36
+   Corps_Mobile_Lueur_G           20
+   Corps_Mobile_Lueur_D           20
+   TOTAL                        8332  (budget 4000-8500)
+
+VERIFICATION : 0 erreur(s), 8332 triangles

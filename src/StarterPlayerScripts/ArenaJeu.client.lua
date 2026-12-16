@@ -1082,6 +1082,53 @@ local function jouerSonKill(auSheriff, auCouteau)
 			return false
 		end
 	end
+	-- (2026-12-15) TIER 3 RARE (profil « Rare » : Valkyrie, Tempest, Phantom, Inferno, Chronos, Ronin, Pulse, Eclipse) :
+	-- suite sonore crescendo 1 -> 5+ + flash cinétique (ailes & néons) sur l'arme en main
+	do
+		local rare = S.vue ~= nil and S.vue.type == "Sheriff" and S.vue.profil == "Rare"
+		if not rare and not (S.vue and S.vue.type == "Sheriff") then
+			local perso, sac = joueur.Character, joueur:FindFirstChildOfClass("Backpack")
+			local sh = (perso and perso:FindFirstChild("Sheriff")) or (sac and sac:FindFirstChild("Sheriff"))
+			rare = sh ~= nil and sh:GetAttribute("Profil") == "Rare"
+		end
+		if rare and animsSkins and animsSkins.killRare then
+			local ok, joue = pcall(animsSkins.killRare, S.vue, S.serieKillsRGX, REG.volEffets)
+			if ok and joue then
+				local k = S.serieKillsRGX
+				if k >= 5 then
+					S.secousse = math.max(S.secousse or 0, 0.65)
+				elseif k >= 2 then
+					S.secousse = math.max(S.secousse or 0, 0.14 * (k - 1))
+				end
+				return true
+			end
+		end
+	end
+	-- (2026-12-15) TIER 4 EPIC v2 (profil « Epic » : 10 signatures audio de kill propres à chaque skin)
+	do
+		local epic = S.vue ~= nil and S.vue.type == "Sheriff" and S.vue.profil == "Epic"
+		local epicId = epic and S.vue.skinId or nil
+		if not epic and not (S.vue and S.vue.type == "Sheriff") then
+			local perso, sac = joueur.Character, joueur:FindFirstChildOfClass("Backpack")
+			local sh = (perso and perso:FindFirstChild("Sheriff")) or (sac and sac:FindFirstChild("Sheriff"))
+			if sh and sh:GetAttribute("Profil") == "Epic" then
+				epic = true
+				epicId = sh:GetAttribute("Skin")
+			end
+		end
+		if epic and animsSkins and animsSkins.killEpic then
+			local ok, joue = pcall(animsSkins.killEpic, S.vue, S.serieKillsRGX, REG.volEffets, epicId)
+			if ok and joue then
+				local k = S.serieKillsRGX
+				if k >= 5 then
+					S.secousse = math.max(S.secousse or 0, 0.72)
+				elseif k >= 2 then
+					S.secousse = math.max(S.secousse or 0, 0.16 * (k - 1))
+				end
+				return true
+			end
+		end
+	end
 	-- (2026-12-10) SKINS DE BASE (profil « Basique », en main ou rangé dans le sac), sans touche de skin par-dessus.
 	-- (2026-12-10 soir, le user : « une série de 1 à 5 ») : la série de la partie, comme le RGX et le Water Gun
 	local basique = S.vue ~= nil and S.vue.type == "Sheriff" and S.vue.profil == "Basique"
@@ -1205,7 +1252,7 @@ local JAUNE_BALLE = Color3.fromRGB(255, 198, 45)
 local VIDE_BALLE = Color3.fromRGB(40, 42, 50)
 -- cartes d'armes : fond, et couleur de RARETÉ d'un skin d'après son prix (gris = de base ... orange = légendaire)
 local FOND_CARTE = Color3.fromRGB(34, 36, 44)
--- (2026-12-13, LOBBY v5) = LobbyCommun.C.RARETES (COMMON gris, RARE vert, VERY RARE bleu, EPIC violet, LEGENDARY or,
+-- (2026-12-15) = LobbyCommun.C.RARETES (COMMON gris, UNCOMMON vert, RARE bleu, EPIC violet, LEGENDARY or,
 -- MYTHIC rouge), mêmes seuils prixEq ; avant, MYTHIC sortait en orange
 local RARETES = {
 	{ 0, Color3.fromRGB(160, 168, 182) }, { 300, Color3.fromRGB(60, 205, 95) }, { 1000, Color3.fromRGB(50, 135, 255) },
@@ -4471,6 +4518,10 @@ local function construireVue(outil)
 		estHolly = modele:GetAttribute("Profil") == "Hollyquill", attributs = modele:GetAttributes(), rotModele = rotModele,
 		-- (2026-12-11) Wyrmfire (le revolver dragon, Sheriff seulement : couteau de base) : ses gestes (GESTES ...Wyrm)
 		estWyrm = outil.Name == "Sheriff" and modele:GetAttribute("Profil") == "Wyrmfire",
+		-- (2026-12-15) Tier 3 RARE (Valkyrie..Vortex, Sheriff seulement : couteau de base) : ailes/glissière cinétiques
+		estRare = outil.Name == "Sheriff" and modele:GetAttribute("Profil") == "Rare",
+		-- (2026-12-15) Tier 4 EPIC (Astral..Frostwyrm, Sheriff seulement : couteau de base) : double-cinétique + noyau rotatif
+		estEpic = outil.Name == "Sheriff" and modele:GetAttribute("Profil") == "Epic",
 	}
 	-- cache tout jusqu'au premier calcul de position (évite un flash à l'origine)
 	for _, piece in ipairs(parts) do piece.p.CFrame = camera.CFrame * CFrame.new(0, -50, 0) end
@@ -4483,6 +4534,12 @@ local function construireVue(outil)
 		if S.vue.estHolly then nomSortie = (outil.Name == "Knife") and "sortieCouteauHolly" or "sortieSheriffHolly" end
 		-- (2026-12-11) Wyrmfire : le dragon se dresse et FRAPPE (sortieSheriffWyrm)
 		if S.vue.estWyrm then nomSortie = "sortieSheriffWyrm" end
+		-- (2026-12-15) Tier 3 RARE : sortie cinétique nerveuse (déploiement ailes + glissière + vague néon)
+		if S.vue.estRare then nomSortie = "sortieSheriffRare" end
+		-- (2026-12-15) Tier 4 EPIC v2 : sortie 100 % sur mesure par skin (AnimsEpic.GESTES)
+		if S.vue.estEpic then
+			nomSortie = (animsSkins and animsSkins.nomSortieEpic and animsSkins.nomSortieEpic(S.vue.skinId)) or "sortieSheriffEpic"
+		end
 		jouerGeste(nomSortie, debut)
 	end
 end
@@ -4513,8 +4570,8 @@ local function equiper(outil)
 	S.outil = outil
 	S.coupDebut = nil
 	construireVue(outil)
-	-- couteau : ses sons sont joués par le geste de sortie lui-même ; RGX : son dédié joué par AnimsSkins
-	if outil.Name ~= "Knife" and not (S.vue and S.vue.estRGX) then jouerSon("sortir") end
+	-- couteau : ses sons sont joués par le geste de sortie lui-même ; RGX & Epic v2 : son dédié joué par AnimsSkins
+	if outil.Name ~= "Knife" and not (S.vue and (S.vue.estRGX or S.vue.estEpic)) then jouerSon("sortir") end
 	majMunitions()
 	-- RECHARGE AUTO (demande du user 2026-12-07) : on ressort le revolver à 0 balle (ex. vidé, couteau, retour) ->
 	-- il se recharge tout seul, juste après l'animation de sortie
@@ -4921,6 +4978,12 @@ local function tirer()
 			-- (2026-12-11) Wyrmfire : clic sec et petit souffle de fumée froide
 			pcall(animsSkins.sonWyrm, "vide", REG.volEffets)
 			S.vue.chien = 0
+		elseif S.vue and S.vue.estRare and animsSkins and animsSkins.sonRare then
+			pcall(animsSkins.sonRare, "vide", REG.volEffets)
+			S.vue.chien = 0
+		elseif S.vue and S.vue.estEpic and animsSkins and animsSkins.sonEpic then
+			pcall(animsSkins.sonEpic, "vide", REG.volEffets, S.vue.skinId)
+			S.vue.chien = 0
 		end
 		demanderRecharge()
 		return
@@ -4958,7 +5021,7 @@ local function tirer()
 	S.secousse = 0.5
 	if S.vue and S.vue.estEau then
 		jouerSon("tir", nil, 0.5, 1.2) -- Water Gun : la détonation du jeu en plus léger ; le coup de pression et l'eau viennent d'AnimsWaterGun
-	elseif not (S.vue and S.vue.estRGX) then
+	elseif not (S.vue and (S.vue.estRGX or S.vue.estRare or S.vue.estEpic)) then
 		jouerSon("tir")
 	end
 	local depart = (S.vue and S.vue.bout) and S.vue.bout.WorldPosition or origine
@@ -4966,6 +5029,14 @@ local function tirer()
 		local colRGX = S.vue.accentRGX or Color3.fromRGB(43, 255, 110)
 		lancerBalleVisu(origine, dir, depart, joueur.Character, colRGX:Lerp(Color3.new(1, 1, 1), 0.35))
 		flashRGX(depart, colRGX, (S.vue and S.vue.bout) and ECHELLE_VUE or 1)
+	elseif S.vue and S.vue.estRare and animsSkins and animsSkins.tirRare then
+		local colRare = S.vue.accentRGX or Color3.fromRGB(64, 214, 255)
+		lancerBalleVisu(origine, dir, depart, joueur.Character, colRare:Lerp(Color3.new(1, 1, 1), 0.35))
+		pcall(animsSkins.tirRare, depart, dir, (S.vue and S.vue.bout) and ECHELLE_VUE or 1, effetsLocaux, colRare, REG.volEffets)
+	elseif S.vue and S.vue.estEpic and animsSkins and animsSkins.tirEpic then
+		local colEpic = S.vue.accentRGX or Color3.fromRGB(165, 85, 255)
+		lancerBalleVisu(origine, dir, depart, joueur.Character, colEpic:Lerp(Color3.new(1, 1, 1), 0.38))
+		pcall(animsSkins.tirEpic, depart, dir, (S.vue and S.vue.bout) and ECHELLE_VUE or 1, effetsLocaux, colEpic, REG.volEffets, S.vue.skinId)
 	elseif S.vue and S.vue.estEau and animsSkins and animsSkins.tirEau then
 		-- Water Gun : traînée bleu clair + giclée d'eau sous pression au bout du canon (pas de flamme)
 		lancerBalleVisu(origine, dir, depart, joueur.Character, Color3.fromRGB(150, 232, 255))
@@ -5844,7 +5915,7 @@ S.debutRecharge = function()
 	S.douillesEjectees = false
 	S.ejecterMaintenant = false
 	S.inspectDebut = nil
-	if not (S.vue and S.vue.estRGX) then
+	if not (S.vue and (S.vue.estRGX or S.vue.estEpic)) then
 		jouerSon("recharge")
 		task.delay(CFG.recharge * 0.75, function()
 			if S.rechargeDebut then jouerSon("recharge") end
@@ -6119,6 +6190,26 @@ RE.Effet.OnClientEvent:Connect(function(type, modele, a, b, c)
 			if animsSkins.tirEauDistant then
 				local ok, joue = pcall(animsSkins.tirEauDistant, depart, REG.volEffets, effetsLocaux)
 				if ok and joue then return end
+			end
+		elseif outil and outil:GetAttribute("Profil") == "Rare" then
+			local colRare = outil:GetAttribute("AccentRGX") or Color3.fromRGB(64, 214, 255)
+			if typeof(a) == "Vector3" and typeof(b) == "Vector3" then
+				lancerBalleVisu(a, b, depart, modele, colRare:Lerp(Color3.new(1, 1, 1), 0.35))
+			end
+			if animsSkins and animsSkins.tirRareDistant then
+				pcall(animsSkins.tirRareDistant, depart, colRare, effetsLocaux)
+			else
+				flash(depart)
+			end
+		elseif outil and outil:GetAttribute("Profil") == "Epic" then
+			local colEpic = outil:GetAttribute("AccentRGX") or Color3.fromRGB(165, 85, 255)
+			if typeof(a) == "Vector3" and typeof(b) == "Vector3" then
+				lancerBalleVisu(a, b, depart, modele, colEpic:Lerp(Color3.new(1, 1, 1), 0.38))
+			end
+			if animsSkins and animsSkins.tirEpicDistant then
+				pcall(animsSkins.tirEpicDistant, depart, b, colEpic, effetsLocaux, outil:GetAttribute("Skin"))
+			else
+				flash(depart)
 			end
 		else
 			if typeof(a) == "Vector3" and typeof(b) == "Vector3" then lancerBalleVisu(a, b, depart, modele) end
@@ -7700,7 +7791,122 @@ local GESTES = {
 			{ 1.00, 0, 0, 0, 0, 0, 0 },
 		},
 	},
+	-- =======================================================================
+	-- TIER 3 RARE (2026-12-15 : Valkyrie, Tempest, Phantom, Inferno, Chronos, Ronin, Pulse, Eclipse)
+	-- =======================================================================
+	-- SORTIE CINÉTIQUE (0,68 s) : demi-tour nerveux, les ailes & la glissière se déploient en montée puis claquent en main
+	sortieSheriffRare = {
+		duree = 0.68, bloque = 0.36, cale = 0.48, chien = 0.54,
+		tour = { debut = 0.0, fin = 0.44, tours = 0.50 },
+		droite = {
+			{ 0.000, 0.52, -1.48, 0.32, 0.25, 0.40, 0.22, "vif" },
+			{ 0.180, 0.22, -0.42, 0.06, 0.08, 0.85, -0.05 },
+			{ 0.360, -0.10, -0.04, -0.06, 0.06, 0.92, -0.16 },
+			{ 0.500, 0.01, -0.03, 0.01, -0.06, 0.04, 0.03, "vif" },
+			{ 0.640, 0.00, 0.014, -0.01, 0.026, -0.01, -0.015, "tenu" },
+			{ 0.840, 0, -0.004, 0, -0.006, 0, 0 },
+			{ 1.000, 0, 0, 0, 0, 0, 0 },
+		},
+		camera = {
+			{ 0.00, 0, 0, 0, 0, 0, 0 },
+			{ 0.22, 0, 0, 0, -0.005, -0.003, -0.010 },
+			{ 0.52, 0, 0, 0, -0.010, 0, 0.004, "vif" },
+			{ 0.76, 0, 0, 0, 0.003, 0, -0.002, "tenu" },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+	},
+	-- INSPECTION CINÉTIQUE (T — 4,0 s) : présente le flanc gauche + ailes ouvertes & 2 tours de barillet, bascule
+	-- par-dessus (glissière reculée révélant le noyau lumineux), flanc droit, puis claquement sec de verrouillage !
+	inspectionSheriffRare = {
+		duree = 4.0,
+		barillet = { debut = 0.14, fin = 0.72, tours = 2 },
+		droite = {
+			{ 0.00, 0, 0, 0, 0, 0, 0, "tenu" },
+			{ 0.11, 0.08, 0.22, -0.48, 0.12, 0.86, -0.26 },
+			{ 0.36, 0.05, 0.25, -0.50, 0.16, 0.84, -0.30, "tenu" },
+			{ 0.50, -0.26, 0.30, -0.34, 0.68, 0.38, 0.72 },
+			{ 0.66, -0.38, 0.23, -0.30, 0.24, -0.56, 0.68 },
+			{ 0.75, -0.35, 0.24, -0.31, 0.26, -0.52, 0.64, "tenu" },
+			{ 0.82, -0.06, 0.05, -0.06, -0.05, 0.08, -0.06, "vif" },
+			{ 0.94, 0, 0, 0, 0, 0, 0 },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+	},
+	-- ATTENTE CINÉTIQUE (2,2 s) : légère inclinaison du poignet pendant que les volets & la glissière ventilent deux fois
+	attenteRare = {
+		duree = 2.2, bloque = 0, annulable = true,
+		droite = {
+			{ 0.00, 0, 0, 0, 0, 0, 0, "tenu" },
+			{ 0.22, 0.02, 0.04, -0.08, 0.08, 0.28, -0.14 },
+			{ 0.50, 0.00, 0.05, -0.10, 0.11, 0.30, -0.18, "tenu" },
+			{ 0.76, -0.03, 0.04, -0.06, 0.06, -0.12, 0.10 },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+	},
+	-- =======================================================================
+	-- TIER 4 EPIC (2026-12-15 : Astral, Obsidian, Seraph, Specter, Plasma, Kitsune, Kraken, Titan, Nova, Frostwyrm)
+	-- =======================================================================
+	-- SORTIE ÉPIQUE (0,74 s) : spin complet 360° + allumage en vague 5 temps + claquement ailes & spin-up du noyau
+	sortieSheriffEpic = {
+		duree = 0.74, bloque = 0.36, cale = 0.50, chien = 0.56,
+		tour = { debut = 0.0, fin = 0.46, tours = 1.00 },
+		droite = {
+			{ 0.000, 0.54, -1.52, 0.34, 0.28, 0.42, 0.24, "vif" },
+			{ 0.180, 0.20, -0.36, 0.04, 0.10, 0.90, -0.08 },
+			{ 0.380, -0.12, 0.02, -0.08, 0.10, 0.96, -0.20 },
+			{ 0.520, 0.01, -0.035, 0.01, -0.07, 0.05, 0.04, "vif" },
+			{ 0.660, 0.00, 0.018, -0.01, 0.030, -0.01, -0.018, "tenu" },
+			{ 0.850, 0, -0.005, 0, -0.007, 0, 0 },
+			{ 1.000, 0, 0, 0, 0, 0, 0 },
+		},
+		camera = {
+			{ 0.00, 0, 0, 0, 0, 0, 0 },
+			{ 0.22, 0, 0, 0, -0.006, -0.004, -0.013 },
+			{ 0.52, 0, 0, 0, -0.013, 0, 0.005, "vif" },
+			{ 0.78, 0, 0, 0, 0.004, 0, -0.002, "tenu" },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+	},
+	-- INSPECTION OVERDRIVE (T — 4,3 s) : flanc gauche + plongée dorsale face caméra sur le noyau gyroscopique en
+	-- lévitation/double-rotation entre les rails fendus + ailes 44° + 3 tours de barillet + verrouillage sec !
+	inspectionSheriffEpic = {
+		duree = 4.3,
+		barillet = { debut = 0.12, fin = 0.74, tours = 3 },
+		droite = {
+			{ 0.00, 0, 0, 0, 0, 0, 0, "tenu" },
+			{ 0.10, 0.09, 0.24, -0.50, 0.14, 0.90, -0.28 },
+			{ 0.30, 0.06, 0.27, -0.52, 0.18, 0.88, -0.32, "tenu" },
+			{ 0.44, -0.22, 0.36, -0.36, 0.82, 0.26, 0.68 },
+			{ 0.56, -0.24, 0.38, -0.34, 0.88, 0.18, 0.74, "tenu" },
+			{ 0.68, -0.40, 0.24, -0.30, 0.24, -0.60, 0.70 },
+			{ 0.76, -0.36, 0.25, -0.31, 0.26, -0.54, 0.66, "tenu" },
+			{ 0.83, -0.06, 0.05, -0.06, -0.06, 0.09, -0.07, "vif" },
+			{ 0.94, 0, 0, 0, 0, 0, 0 },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+	},
+	-- ATTENTE ÉPIQUE (2,5 s) : inclinaison double-face + purge réacteur et double battement d'ailes
+	attenteEpic = {
+		duree = 2.5, bloque = 0, annulable = true,
+		droite = {
+			{ 0.00, 0, 0, 0, 0, 0, 0, "tenu" },
+			{ 0.20, 0.03, 0.06, -0.10, 0.14, 0.34, -0.18 },
+			{ 0.48, -0.02, 0.08, -0.12, 0.22, 0.24, 0.14, "tenu" },
+			{ 0.76, -0.04, 0.05, -0.07, 0.08, -0.16, 0.12 },
+			{ 1.00, 0, 0, 0, 0, 0, 0 },
+		},
+	},
 }
+-- (2026-12-15) Fusion des 30 gestes Épiques v2 (10 sorties, 10 inspections, 10 attentes) exportés par AnimsEpic
+-- dans GESTES, sans aucun local supplémentaire au niveau du script (limite des 200 registres Luau).
+do
+	local gEpic = animsSkins and animsSkins.epic and animsSkins.epic.GESTES
+	if type(gEpic) == "table" then
+		for nomG, defG in pairs(gEpic) do
+			GESTES[nomG] = defG
+		end
+	end
+end
 -- les 4 coups de couteau joués à la suite au clic gauche (S.numCoup : 1 = A, 2 = B, 3 = C, 4 = D)
 local COUPS_COUTEAU = { GESTES.coupClip1, GESTES.coupClip2, GESTES.coupFinisher } -- (3 = la coupe du finisher)
 
@@ -8214,6 +8420,12 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		end
 		-- (2026-12-11) Wyrmfire : ses attentes à lui (le couteau de base garde les siennes)
 		if vue.estWyrm then choix = { "attenteWyrmFume", "attenteWyrmCroc" } end
+		-- (2026-12-15) Tier 3 RARE : flexion cinétique des ailes & de la glissière
+		if vue.estRare then choix = { "attenteRare", "attenteSheriffBarillet" } end
+		-- (2026-12-15) Tier 4 EPIC v2 : attente dédiée à chaque skin + barillet
+		if vue.estEpic then
+			choix = { (animsSkins and animsSkins.nomAttenteEpic and animsSkins.nomAttenteEpic(vue.skinId)) or "attenteEpic", "attenteSheriffBarillet" }
+		end
 		jouerGeste(choix[math.random(1, #choix)])
 		S.dernierInput = t
 		S.prochaineAttente = 8 + math.random() * 4
@@ -8404,7 +8616,10 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		end
 	elseif S.inspectDebut then
 		local defI = (vue.estRGX and GESTES.inspectionSheriffRGX) or (vue.estEau and GESTES.inspectionSheriffEau)
-			or (vue.estHolly and GESTES.inspectionSheriffHolly) or (vue.estWyrm and GESTES.inspectionSheriffWyrm) or GESTES.inspectionSheriff
+			or (vue.estHolly and GESTES.inspectionSheriffHolly) or (vue.estWyrm and GESTES.inspectionSheriffWyrm)
+			or (vue.estRare and GESTES.inspectionSheriffRare)
+			or (vue.estEpic and (GESTES[(animsSkins and animsSkins.nomInspectEpic and animsSkins.nomInspectEpic(vue.skinId)) or "inspectionSheriffEpic"] or GESTES.inspectionSheriffEpic))
+			or GESTES.inspectionSheriff
 		local duree = defI.duree
 		local p = (t - S.inspectDebut) / duree
 		if p >= 1 then
@@ -8422,11 +8637,18 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			-- le pouce fait rouler le barillet pendant la première pose
 			local b = defI.barillet
 			spin = (1 - (1 - seg(p, b.debut, b.fin)) ^ 2) * math.pi * 2 * b.tours
-			-- (2026-12-10) inspection avec un tour autour du doigt (Hollyquill) : part vite, ralentit, finit pile droit
+			-- (2026-12-10) inspection avec un tour autour du doigt (Hollyquill, Seraph, Kitsune) : part vite, ralentit, finit pile droit
 			local tr = defI.tour
 			if tr and p > tr.debut and p < tr.fin then
 				local u = (p - tr.debut) / (tr.fin - tr.debut)
 				tour = CFrame.new(DOIGT) * CFrame.Angles(-math.pi * 2 * tr.tours * (1 - u) ^ 2.2, 0, 0) * CFrame.new(-DOIGT)
+			end
+			-- (2026-12-15) inspection avec vrille axiale autour du canon (Nova) : douce au départ et à l'arrivée, tours entiers
+			local vr = defI.vrilleCanon
+			if vr and p > vr.debut and p < vr.fin then
+				local u = (p - vr.debut) / (vr.fin - vr.debut)
+				local c = S.centreBarillet or Vector3.new(0, 0.5, -0.42)
+				tour = (tour or CFrame.new()) * CFrame.new(c) * CFrame.Angles(0, 0, math.pi * 2 * vr.tours * (u * u * (3 - 2 * u))) * CFrame.new(-c)
 			end
 		end
 	end
@@ -8678,7 +8900,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		if def.chien and not g.faits.chien and pG >= def.chien then
 			g.faits.chien = true
 			vue.chienCible = 0.42 -- le pouce arme le chien
-			if not vue.estRGX then jouerSon("sortir", nil, 0.45) end
+			if not (vue.estRGX or vue.estEpic) then jouerSon("sortir", nil, 0.45) end
 		end
 	end
 	if inspectLancer then
@@ -8789,7 +9011,10 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	local extras
 	if animsSkins then
 		local defInspectAct = (vue.estRGX and GESTES.inspectionSheriffRGX) or (vue.estEau and GESTES.inspectionSheriffEau)
-			or (vue.estHolly and GESTES.inspectionSheriffHolly) or (vue.estWyrm and GESTES.inspectionSheriffWyrm) or GESTES.inspectionSheriff
+			or (vue.estHolly and GESTES.inspectionSheriffHolly) or (vue.estWyrm and GESTES.inspectionSheriffWyrm)
+			or (vue.estRare and GESTES.inspectionSheriffRare)
+			or (vue.estEpic and (GESTES[(animsSkins and animsSkins.nomInspectEpic and animsSkins.nomInspectEpic(vue.skinId)) or "inspectionSheriffEpic"] or GESTES.inspectionSheriffEpic))
+			or GESTES.inspectionSheriff
 		local ok, r = pcall(animsSkins.offsets, vue, {
 			centre = S.centreBarillet, tir = S.dernierTir, sortie = vue.debut,
 			volume = REG.volEffets, ads = ads,

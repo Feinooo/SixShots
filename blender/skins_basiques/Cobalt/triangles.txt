@@ -1,0 +1,14 @@
+Sheriff « Cobalt » — triangles par pièce
+   Barillet                   2380
+   Corps_Carcasse             1810
+   Corps_Canon                1120
+   Barillet_Cartouches         792
+   Corps_Crosse                676
+   Grue                        304
+   Chien                       204
+   Barillet_Lueur              144
+   Detente                     104
+   Corps_Lueur                  80
+   TOTAL                      7614  (budget 4000-8500)
+
+VERIFICATION : 0 erreur(s), 7614 triangles

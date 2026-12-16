@@ -1,0 +1,22 @@
+Sheriff EPIC Tier 4 « Plasma » — triangles par pièce
+   Barillet                     2472
+   Corps_Carcasse               1956
+   Corps_Canon                   910
+   Barillet_Cartouches           888
+   Corps_Crosse                  676
+   Grue                          288
+   Chien                         204
+   Corps_Lueur                   160
+   Barillet_Lueur                144
+   Corps_Mobile_G                108
+   Corps_Mobile_D                108
+   Corps_Glissiere               104
+   Detente                       104
+   Corps_Noyau                    92
+   Corps_Noyau_Lueur              28
+   Corps_Glissiere_Lueur          24
+   Corps_Mobile_Lueur_G           12
+   Corps_Mobile_Lueur_D           12
+   TOTAL                        8290  (budget 4000-8500)
+
+VERIFICATION : 0 erreur(s), 8290 triangles

@@ -1,0 +1,844 @@
+{
+ "piece": "Fontaine",
+ "fbx": "LV5_Fontaine.fbx",
+ "repere": "Roblox, origine = centre de la place (dessus du sol à Y = 0) ; Blender (x, y, z) -> Roblox (x, z, -y). Les sommets du FBX sont déjà à leur place dans ce repère. Le FBX contient aussi les 4 cubes d'orientation Marqueur_Origine (0,0,0), Marqueur_X (100,0,0), Marqueur_Y (0,100,0), Marqueur_Z (0,0,50) (coordonnées Blender), comme la v4.",
+ "pan": {
+  "cap": 230.0,
+  "apotheme": 48.0,
+  "u_mil": 0.876,
+  "recul_mur": 0.0,
+  "emprise": {
+   "largeur_le_long_du_mur": 17.8,
+   "vers_la_place": 10.7,
+   "hauteur": 17.0
+  }
+ },
+ "emprise_plan_v2": {
+  "u": [
+   -8.3,
+   10.0
+  ],
+  "w": [
+   -4.0,
+   11.0
+  ],
+  "z": [
+   -1.0,
+   19.0
+  ],
+  "occupe": {
+   "u": [
+    -8.024,
+    9.776
+   ],
+   "w": [
+    0.0,
+    10.7
+   ],
+   "z": [
+    0.0,
+    17.33
+   ]
+  },
+  "niche": null,
+  "trou_sol": null
+ },
+ "objets": {
+  "Fontaine_Ivoire": {
+   "famille": "ivoire",
+   "attributs": {
+    "Piece": "Fontaine"
+   }
+  },
+  "Fontaine_Graphite": {
+   "famille": "graphite",
+   "attributs": {
+    "Piece": "Fontaine"
+   }
+  },
+  "Fontaine_Champagne": {
+   "famille": "champagne",
+   "attributs": {
+    "Piece": "Fontaine"
+   }
+  },
+  "Fontaine_Pierre": {
+   "famille": "pierre",
+   "attributs": {
+    "Piece": "Fontaine"
+   }
+  },
+  "Fontaine_Led_Chaud": {
+   "famille": "led_chaud",
+   "attributs": {
+    "Piece": "Fontaine"
+   }
+  },
+  "Fontaine_Led_Glace": {
+   "famille": "led_glace",
+   "attributs": {
+    "Piece": "Fontaine"
+   }
+  },
+  "Fontaine_Bois": {
+   "famille": "bois",
+   "attributs": {
+    "Piece": "Fontaine"
+   }
+  }
+ },
+ "rendu_roblox": {
+  "Fontaine_Ivoire": "SmoothPlastic (236,232,224)",
+  "Fontaine_Graphite": "SmoothPlastic (40,44,54), Reflectance 0,08 (la dalle derrière l'eau doit briller)",
+  "Fontaine_Champagne": "Metal (205,175,125) (+ SurfaceAppearance LV5_champagne_* de LOBBY 3D si dispo)",
+  "Fontaine_Pierre": "SurfaceAppearance LV5_terrazzo_* de LOBBY 3D (sinon SmoothPlastic (200,200,204))",
+  "Fontaine_Led_Chaud": "Neon (255,214,170)",
+  "Fontaine_Led_Glace": "Neon (140,220,255) (sous l'eau : rigole et pied du muret avant)",
+  "Fontaine_Bois": "SurfaceAppearance LV5_bois_couleur de LOBBY 3D, tuile 4 (sinon WoodPlanks (196,156,112))"
+ },
+ "collisions": [
+  {
+   "t": "box",
+   "c": [
+    -36.854,
+    8.2,
+    29.781
+   ],
+   "s": [
+    10.0,
+    16.4,
+    1.25
+   ],
+   "r": [
+    0,
+    130.0,
+    0
+   ],
+   "role": "stele (colonne, dessus 16,4 hors d'atteinte)"
+  },
+  {
+   "t": "box",
+   "c": [
+    -33.244,
+    3.5,
+    32.528
+   ],
+   "s": [
+    1.15,
+    7.0,
+    0.75
+   ],
+   "r": [
+    0,
+    130.0,
+    0
+   ],
+   "role": "pied de la lame gauche"
+  },
+  {
+   "t": "box",
+   "c": [
+    -38.933,
+    3.5,
+    25.749
+   ],
+   "s": [
+    1.15,
+    7.0,
+    0.75
+   ],
+   "r": [
+    0,
+    130.0,
+    0
+   ],
+   "role": "pied de la lame droite"
+  },
+  {
+   "t": "box",
+   "c": [
+    -34.077,
+    0.125,
+    27.451
+   ],
+   "s": [
+    15.0,
+    0.25,
+    8.5
+   ],
+   "r": [
+    0,
+    130.0,
+    0
+   ],
+   "role": "fond du bassin"
+  },
+  {
+   "t": "box",
+   "c": [
+    -29.902,
+    0.13,
+    23.948
+   ],
+   "s": [
+    15.0,
+    0.26,
+    1.0
+   ],
+   "r": [
+    0,
+    130.0,
+    0
+   ],
+   "role": "fond de la rigole"
+  },
+  {
+   "t": "box",
+   "c": [
+    -30.554,
+    0.565,
+    24.494
+   ],
+   "s": [
+    15.0,
+    1.13,
+    0.7
+   ],
+   "r": [
+    0,
+    130.0,
+    0
+   ],
+   "role": "muret avant (fil d'eau)"
+  },
+  {
+   "t": "box",
+   "c": [
+    -29.328,
+    0.23,
+    23.466
+   ],
+   "s": [
+    17.8,
+    0.46,
+    0.5
+   ],
+   "r": [
+    0,
+    130.0,
+    0
+   ],
+   "role": "bordure avant"
+  },
+  {
+   "t": "box",
+   "c": [
+    -33.541,
+    0.37,
+    27.001
+   ],
+   "s": [
+    2.3,
+    0.74,
+    2.3
+   ],
+   "r": [
+    0,
+    130.0,
+    0
+   ],
+   "role": "medaillon"
+  },
+  {
+   "t": "box",
+   "c": [
+    -28.538,
+    0.71,
+    33.508
+   ],
+   "s": [
+    1.4,
+    1.42,
+    9.2
+   ],
+   "r": [
+    0,
+    130.0,
+    0
+   ],
+   "role": "banc gauche"
+  },
+  {
+   "t": "box",
+   "c": [
+    -24.632,
+    0.23,
+    30.229
+   ],
+   "s": [
+    1.4,
+    0.46,
+    1.0
+   ],
+   "r": [
+    0,
+    130.0,
+    0
+   ],
+   "role": "bordure gauche"
+  },
+  {
+   "t": "box",
+   "c": [
+    -33.009,
+    0.66,
+    34.714
+   ],
+   "s": [
+    2.5,
+    1.32,
+    0.8
+   ],
+   "r": [
+    0,
+    130.0,
+    0
+   ],
+   "role": "muret arriere gauche"
+  },
+  {
+   "t": "box",
+   "c": [
+    -39.08,
+    0.71,
+    20.945
+   ],
+   "s": [
+    1.4,
+    1.42,
+    9.2
+   ],
+   "r": [
+    0,
+    130.0,
+    0
+   ],
+   "role": "banc droit"
+  },
+  {
+   "t": "box",
+   "c": [
+    -35.173,
+    0.23,
+    17.666
+   ],
+   "s": [
+    1.4,
+    0.46,
+    1.0
+   ],
+   "r": [
+    0,
+    130.0,
+    0
+   ],
+   "role": "bordure droit"
+  },
+  {
+   "t": "box",
+   "c": [
+    -41.044,
+    0.66,
+    25.138
+   ],
+   "s": [
+    2.5,
+    1.32,
+    0.8
+   ],
+   "r": [
+    0,
+    130.0,
+    0
+   ],
+   "role": "muret arriere droit"
+  }
+ ],
+ "convention_collisions": "box : CFrame.new(c) * CFrame.Angles(0, math.rad(r[2]), 0), Size = s ; X = le long du mur, Y = haut, Z = vers la place. Toutes ancrées, invisibles.",
+ "marqueurs": [
+  {
+   "nom": "Marqueur_Fontaine_Eau",
+   "pos": [
+    -33.771,
+    1.15,
+    27.194
+   ],
+   "regard": [
+    0.766,
+    0.0,
+    -0.6428
+   ],
+   "taille": [
+    15.0,
+    0.05,
+    7.7
+   ],
+   "attributs": {
+    "Regard": "0.766,0,-0.6428",
+    "Taille": "15,0.05,7.7",
+    "Fond": -0.8879999999999999,
+    "Role": "surface du bassin (le fond = Fond studs plus bas)"
+   }
+  },
+  {
+   "nom": "Marqueur_Fontaine_Rigole",
+   "pos": [
+    -29.902,
+    0.36,
+    23.948
+   ],
+   "regard": [
+    0.766,
+    0.0,
+    -0.6428
+   ],
+   "taille": [
+    15.0,
+    0.05,
+    1.0
+   ],
+   "attributs": {
+    "Regard": "0.766,0,-0.6428",
+    "Taille": "15,0.05,1",
+    "Role": "surface de la rigole"
+   }
+  },
+  {
+   "nom": "Marqueur_Fontaine_Lame",
+   "pos": [
+    -36.452,
+    7.86,
+    29.444
+   ],
+   "regard": [
+    0.766,
+    0.0,
+    -0.6428
+   ],
+   "taille": [
+    7.2,
+    13.42,
+    0.05
+   ],
+   "attributs": {
+    "Regard": "0.766,0,-0.6428",
+    "Taille": "7.2,13.42,0.05",
+    "Role": "lame d'eau du mur (face avant vers la place)"
+   }
+  },
+  {
+   "nom": "Marqueur_Fontaine_Debord",
+   "pos": [
+    -30.239,
+    0.755,
+    24.231
+   ],
+   "regard": [
+    0.766,
+    0.0,
+    -0.6428
+   ],
+   "taille": [
+    15.0,
+    0.79,
+    0.05
+   ],
+   "attributs": {
+    "Regard": "0.766,0,-0.6428",
+    "Taille": "15,0.79,0.05",
+    "Role": "nappe du débordement (face avant vers la place)"
+   }
+  },
+  {
+   "nom": "Marqueur_Fontaine_Couronne",
+   "pos": [
+    -33.541,
+    1.15,
+    27.001
+   ],
+   "regard": [
+    0.766,
+    0.0,
+    -0.6428
+   ],
+   "taille": [
+    6.6,
+    0.1,
+    6.6
+   ],
+   "attributs": {
+    "Regard": "0.766,0,-0.6428",
+    "Taille": "6.6,0.1,6.6",
+    "RayonBuse": 0.86,
+    "RayonChute": 3.3,
+    "Hauteur": 5.0,
+    "HauteurSalve": 6.3,
+    "Torsion": 35.0,
+    "Nombre": 6,
+    "AngleDepart": 30.0,
+    "ChambreZ": -0.46,
+    "ChambreRayon": 0.19,
+    "Role": "centre du barillet au niveau de l'eau ; angle 0 = vers la place, 90 = vers la droite"
+   }
+  },
+  {
+   "nom": "Marqueur_Fontaine_Son",
+   "pos": [
+    -35.341,
+    2.4,
+    28.512
+   ],
+   "regard": [
+    0.766,
+    0.0,
+    -0.6428
+   ],
+   "taille": [
+    1,
+    1,
+    1
+   ],
+   "attributs": {
+    "Regard": "0.766,0,-0.6428",
+    "Taille": "1,1,1",
+    "Role": "son d'eau en boucle (AudioEmitter)"
+   }
+  },
+  {
+   "nom": "Marqueur_Fontaine_Lumiere_Source",
+   "pos": [
+    -36.337,
+    14.32,
+    29.347
+   ],
+   "regard": [
+    0.766,
+    0.0,
+    -0.6428
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "attributs": {
+    "Regard": "0.766,0,-0.6428",
+    "Taille": "0.4,0.4,0.4",
+    "Type": "SpotLight",
+    "Couleur": "255,214,170",
+    "Portee": 16,
+    "Luminosite": 2.4,
+    "Role": "lumière de la fontaine (ondule, coupée en match)",
+    "Angle": 75,
+    "Face": "Bottom"
+   }
+  },
+  {
+   "nom": "Marqueur_Fontaine_Lumiere_Bassin_G",
+   "pos": [
+    -30.199,
+    0.75,
+    30.985
+   ],
+   "regard": [
+    0.766,
+    0.0,
+    -0.6428
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "attributs": {
+    "Regard": "0.766,0,-0.6428",
+    "Taille": "0.4,0.4,0.4",
+    "Type": "PointLight",
+    "Couleur": "110,205,255",
+    "Portee": 11,
+    "Luminosite": 1.6,
+    "Role": "lumière de la fontaine (ondule, coupée en match)"
+   }
+  },
+  {
+   "nom": "Marqueur_Fontaine_Lumiere_Bassin_D",
+   "pos": [
+    -36.884,
+    0.75,
+    23.018
+   ],
+   "regard": [
+    0.766,
+    0.0,
+    -0.6428
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "attributs": {
+    "Regard": "0.766,0,-0.6428",
+    "Taille": "0.4,0.4,0.4",
+    "Type": "PointLight",
+    "Couleur": "110,205,255",
+    "Portee": 11,
+    "Luminosite": 1.6,
+    "Role": "lumière de la fontaine (ondule, coupée en match)"
+   }
+  },
+  {
+   "nom": "Marqueur_Fontaine_Lumiere_Couronne",
+   "pos": [
+    -33.541,
+    1.7,
+    27.001
+   ],
+   "regard": [
+    0.766,
+    0.0,
+    -0.6428
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "attributs": {
+    "Regard": "0.766,0,-0.6428",
+    "Taille": "0.4,0.4,0.4",
+    "Type": "PointLight",
+    "Couleur": "170,230,255",
+    "Portee": 9,
+    "Luminosite": 1.1,
+    "Role": "lumière de la fontaine (ondule, coupée en match)"
+   }
+  }
+ ],
+ "convention_marqueurs": "Part invisible en pos, tournée vers « regard » (CFrame.lookAt(pos, pos + regard)), Size = taille (X = le long du mur, Y = haut, Z = épaisseur vers la place). Les attributs Regard / Taille (texte « x,y,z ») redisent la même chose : le module s'en sert, il ne dépend donc que de pos.",
+ "lumieres": [
+  {
+   "type": "SpotLight",
+   "marqueur": "Marqueur_Fontaine_Lumiere_Source",
+   "couleur": [
+    255,
+    214,
+    170
+   ],
+   "portee": 16,
+   "luminosite": 2.4,
+   "angle": 75,
+   "face": "Bottom"
+  },
+  {
+   "type": "PointLight",
+   "marqueur": "Marqueur_Fontaine_Lumiere_Bassin_G",
+   "couleur": [
+    110,
+    205,
+    255
+   ],
+   "portee": 11,
+   "luminosite": 1.6
+  },
+  {
+   "type": "PointLight",
+   "marqueur": "Marqueur_Fontaine_Lumiere_Bassin_D",
+   "couleur": [
+    110,
+    205,
+    255
+   ],
+   "portee": 11,
+   "luminosite": 1.6
+  },
+  {
+   "type": "PointLight",
+   "marqueur": "Marqueur_Fontaine_Lumiere_Couronne",
+   "couleur": [
+    170,
+    230,
+    255
+   ],
+   "portee": 9,
+   "luminosite": 1.1
+  }
+ ],
+ "textures": {},
+ "textures_code": {
+  "note": "images d'eau faites maison, lues par LobbyFontaine.lua (table IMAGES en haut du module) : le pilote les envoie (type Image) et colle les IDs ; pas de SurfaceAppearance",
+  "ondes": "textures/eau_ondes.png",
+  "caustiques": "textures/eau_caustiques.png",
+  "lame": "textures/eau_lame.png",
+  "jet": "textures/eau_jet.png",
+  "goutte": "textures/goutte.png",
+  "ecume": "textures/ecume.png",
+  "brume": "textures/brume.png"
+ },
+ "son_code": {
+  "eau": "son/fontaine_eau.wav (fait maison, boucle 16 s ; table SONS du module)"
+ },
+ "triangles": {
+  "Fontaine_Ivoire": 756,
+  "Fontaine_Graphite": 584,
+  "Fontaine_Champagne": 3332,
+  "Fontaine_Pierre": 24,
+  "Fontaine_Led_Chaud": 108,
+  "Fontaine_Led_Glace": 24,
+  "Fontaine_Bois": 440
+ },
+ "jets": {
+  "angles": [
+   30.0,
+   90.0,
+   150.0,
+   210.0,
+   270.0,
+   330.0
+  ],
+  "bezier_pan": [
+   [
+    [
+     0.43,
+     5.695,
+     1.15
+    ],
+    [
+     1.284,
+     5.911,
+     7.817
+    ],
+    [
+     2.137,
+     6.128,
+     7.817
+    ],
+    [
+     2.991,
+     6.345,
+     1.15
+    ]
+   ],
+   [
+    [
+     0.86,
+     4.95,
+     1.15
+    ],
+    [
+     1.474,
+     4.319,
+     7.817
+    ],
+    [
+     2.089,
+     3.688,
+     7.817
+    ],
+    [
+     2.703,
+     3.057,
+     1.15
+    ]
+   ],
+   [
+    [
+     0.43,
+     4.205,
+     1.15
+    ],
+    [
+     0.191,
+     3.358,
+     7.817
+    ],
+    [
+     -0.048,
+     2.51,
+     7.817
+    ],
+    [
+     -0.288,
+     1.663,
+     1.15
+    ]
+   ],
+   [
+    [
+     -0.43,
+     4.205,
+     1.15
+    ],
+    [
+     -1.284,
+     3.989,
+     7.817
+    ],
+    [
+     -2.137,
+     3.772,
+     7.817
+    ],
+    [
+     -2.991,
+     3.555,
+     1.15
+    ]
+   ],
+   [
+    [
+     -0.86,
+     4.95,
+     1.15
+    ],
+    [
+     -1.474,
+     5.581,
+     7.817
+    ],
+    [
+     -2.089,
+     6.212,
+     7.817
+    ],
+    [
+     -2.703,
+     6.843,
+     1.15
+    ]
+   ],
+   [
+    [
+     -0.43,
+     5.695,
+     1.15
+    ],
+    [
+     -0.191,
+     6.542,
+     7.817
+    ],
+    [
+     0.048,
+     7.39,
+     7.817
+    ],
+    [
+     0.288,
+     8.237,
+     1.15
+    ]
+   ]
+  ]
+ }
+}

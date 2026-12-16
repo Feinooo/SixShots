@@ -1,0 +1,22 @@
+Sheriff EPIC Tier 4 « Seraph » — triangles par pièce
+   Barillet                     2368
+   Corps_Carcasse               1924
+   Barillet_Cartouches           888
+   Corps_Canon                   776
+   Corps_Crosse                  700
+   Grue                          288
+   Chien                         196
+   Corps_Mobile_G                184
+   Corps_Mobile_D                184
+   Corps_Lueur                   160
+   Corps_Glissiere               104
+   Detente                       104
+   Corps_Noyau                    76
+   Barillet_Lueur                 72
+   Corps_Glissiere_Lueur          24
+   Corps_Mobile_Lueur_G           12
+   Corps_Mobile_Lueur_D           12
+   Corps_Noyau_Lueur              12
+   TOTAL                        8084  (budget 4000-8500)
+
+VERIFICATION : 0 erreur(s), 8084 triangles

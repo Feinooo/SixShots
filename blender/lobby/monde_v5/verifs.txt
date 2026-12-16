@@ -1,0 +1,46 @@
+VÉRIFICATIONS DU LOBBY v5 (agent LOBBY 3D : verifs_v5.py), pièces lues : LOBBY, BOUTIQUE, DOME, FONTAINE, NOEL, PODIUM
+
+1. MARQUEURS (liste v4 incluse dans la v5)
+   Lumiere_Toit_1                   -> fourni par DOME
+   Lumiere_Toit_2                   -> fourni par DOME
+   Lumiere_Toit_3                   -> fourni par DOME
+   Lumiere_Toit_4                   -> fourni par DOME
+   Lumiere_Toit_5                   -> fourni par DOME
+   Lumiere_Toit_6                   -> fourni par DOME
+   Marqueur_Pivot_Etoile_Sapin      -> fourni par NOEL
+   Puits_Lumiere                    -> fourni par DOME
+   84 marqueurs v4, 69 chez moi, 8 chez les autres
+   ABSENTS de la v5 (à voir avec le pilote / MONDE) : Lumiere_Toit_10, Lumiere_Toit_11, Lumiere_Toit_12, Lumiere_Toit_7, Lumiere_Toit_8, Lumiere_Toit_9, Marqueur_Pivot_Coupe_Podium
+     PODIUM dit les avoir supprimés exprès : Marqueur_Pivot_Coupe_Podium, Anim_Coupe_Podium
+   noms en double entre pièces : aucun -> OK
+
+2. BUDGET (pièce Lobby)
+   MeshParts : 65 (<= 70) -> OK
+   triangles : 61004 (<= 80 000) -> OK
+   plus gros MeshPart : Champagne_Ouest 6180 triangles (<= 10 000) -> OK
+   collisions (Parts invisibles) : 95 ; marqueurs : 70
+   BOUTIQUE    10 MeshParts   14884 triangles   5 collisions
+   DOME        14 MeshParts   23644 triangles  15 collisions
+   FONTAINE     7 MeshParts    5268 triangles  14 collisions
+   NOEL        13 MeshParts   19486 triangles   6 collisions
+   PODIUM       7 MeshParts    7480 triangles  28 collisions
+   TOUT LE LOBBY : 116 MeshParts, 131766 triangles
+
+3. FERMETURE : dessus des collisions (règle : <= 7,0 ou >= 16,0, ou fermé à moins de 4 au-dessus)
+   saut 8.7 (JumpHeight 7,2 + 1,5 de marge), glissade 44 studs/s (portée ~12 en longueur, pas en hauteur)
+   163 collisions lues (LOBBY 95, BOUTIQUE 5, DOME 15, FONTAINE 14, NOEL 6, PODIUM 28)
+   -> OK : aucun dessus atteignable entre 7,0 et 16,0
+   plus haut point où l'on tient : 7.00 -> on saute au plus à 15.70 (< 16 : aucun dessus à 16 ou plus n'est atteignable)
+
+4. ÉTANCHÉITÉ : rayons tirés de l'intérieur (toutes les collisions : murs, dôme, pièces)
+   57456 rayons, 0 fuite(s) -> OK, aucune fente
+   règle de sortie retenue pour MONDE (repère du lobby) : distance horizontale > 57, y < -8 ou y > 80 -> remettre le joueur sur un Marqueur_Spawn_*
+
+5. CHEVAUCHEMENTS entre mes collisions et celles des autres (hors murs, que les pièces doublent exprès)
+   -> aucun chevauchement
+
+6. NOTES
+   - NOËL : ses festons (crochets z 18,55, w 0,45) passent devant ma gorge lumineuse (bandeau graphite w -0,35 -> 0,55, z 18,8 -> 19,47) : ils doivent pendre DEVANT le bandeau (w >= 0,6) ou s'accrocher à son nez (w 0,55) ; pas de collision, donc rien à craindre pour la fermeture.
+   - DÔME : ses 14 boîtes commencent à y = 19,5 dans l'épaisseur des murs ; raccord vérifié ci-dessus (4).
+   - NOËL : le sapin (collision rayon 5,6) passe à 0,05 de mon socle de Noël (rayon 3,85) et ses cadeaux à plus de 0,3 : pas de chevauchement, mais ni l'un ni l'autre ne doit grossir de ce côté.
+   - Lumiere_Toit_7..12 (v4) : le DÔME n'en pose que 6 (budget lumières) : le code doit tolérer leur absence.

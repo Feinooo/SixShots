@@ -717,7 +717,8 @@ local function remettreAZero(j, d)
 	-- 2) le profil d'un joueur qui arrive (comme le chargement d'ArenaServer)
 	for _, champ in ipairs(STATS) do d[champ] = 0 end
 	d.niveau = 1
-	d.skins = { [ctx.CONFIG.SKIN_DEPART] = true }
+	d.starter = nil
+	d.skins = {}
 	d.exemplaires = {}
 	for id, n in pairs(num) do
 		d.skins[id] = true

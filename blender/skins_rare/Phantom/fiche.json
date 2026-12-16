@@ -1,0 +1,52 @@
+{
+  "id": "Phantom",
+  "nom": "Phantom",
+  "prix": 1000,
+  "niveau": 1,
+  "famille": "Phantom",
+  "profil": "Rare",
+  "finisher": "Rare",
+  "couteauBase": true,
+  "rarete": "RARE",
+  "modele": "SheriffMesh_Phantom",
+  "corps": [
+    104,
+    108,
+    122
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    72,
+    74,
+    88
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    108,
+    98,
+    178
+  ],
+  "accent": [
+    148,
+    82,
+    255
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur",
+    "Corps_Mobile_Lueur_G",
+    "Corps_Mobile_Lueur_D",
+    "Corps_Glissiere_Lueur"
+  ],
+  "couleurLueur": [
+    148,
+    82,
+    255
+  ],
+  "textures": {
+    "couleur": "Phantom_Couleur.png",
+    "metal": "Phantom_Metal.png",
+    "rugosite": "Phantom_Rugosite.png",
+    "normale": "Phantom_Normale.png"
+  }
+}

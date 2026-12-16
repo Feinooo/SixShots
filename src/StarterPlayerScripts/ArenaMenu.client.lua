@@ -167,10 +167,10 @@ local F = { titre = Enum.Font.GothamBlack, gras = Enum.Font.GothamBold, normal =
 
 -- même échelle de rareté que sur les cartes d'armes en jeu (ArenaJeu)
 local RARETES = {
-	-- (2026-12-13, LOBBY v5) nouvelle échelle (= LobbyCommun.C.RARETES, mêmes seuils prixEq)
+	-- (2026-12-15) échelle à 6 niveaux (= LobbyCommun.C.RARETES, mêmes seuils prixEq)
 	{ 0, Color3.fromRGB(160, 168, 182), "COMMON" },
-	{ 300, Color3.fromRGB(60, 205, 95), "RARE" },
-	{ 1000, Color3.fromRGB(50, 135, 255), "VERY RARE" },
+	{ 300, Color3.fromRGB(60, 205, 95), "UNCOMMON" },
+	{ 1000, Color3.fromRGB(50, 135, 255), "RARE" },
 	{ 3000, Color3.fromRGB(165, 85, 255), "EPIC" },
 	{ 8000, Color3.fromRGB(255, 170, 30), "LEGENDARY" },
 	{ 12000, Color3.fromRGB(255, 45, 70), "MYTHIC" },
@@ -2149,7 +2149,9 @@ RunService:BindToRenderStep("ArenaMenuCamera", Enum.RenderPriority.Camera.Value 
 	-- (2026-12-11, mission LOBBY) lobby où l'on marche : caméra normale qui suit le perso
 	if modeLobby() then
 		-- (LOBBY v4) la vitrine d'armes du lobby (attribut local « VitrineOuverte ») tient la caméra : on la lui laisse
-		if camera.CameraType == Enum.CameraType.Scriptable and joueur:GetAttribute("VitrineOuverte") ~= true then
+		-- (LOBBY v5, agent OUVERTURE) l'ouverture des caisses en 3D (attribut local « OuvertureCaisse ») aussi
+		if camera.CameraType == Enum.CameraType.Scriptable and joueur:GetAttribute("VitrineOuverte") ~= true
+			and joueur:GetAttribute("OuvertureCaisse") ~= true then
 			camera.CameraType = Enum.CameraType.Custom
 			camera.FieldOfView = 70
 			local hum = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")

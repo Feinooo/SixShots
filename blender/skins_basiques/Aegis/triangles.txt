@@ -1,0 +1,14 @@
+Sheriff « Aegis » — triangles par pièce
+   Barillet                   2508
+   Corps_Carcasse             1826
+   Corps_Canon                1644
+   Barillet_Cartouches         792
+   Corps_Crosse                712
+   Grue                        304
+   Chien                       196
+   Detente                     104
+   Corps_Lueur                  80
+   Barillet_Lueur               72
+   TOTAL                      8238  (budget 4000-8500)
+
+VERIFICATION : 0 erreur(s), 8238 triangles

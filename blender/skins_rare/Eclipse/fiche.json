@@ -1,0 +1,52 @@
+{
+  "id": "Eclipse",
+  "nom": "Eclipse",
+  "prix": 1000,
+  "niveau": 1,
+  "famille": "Eclipse",
+  "profil": "Rare",
+  "finisher": "Rare",
+  "couteauBase": true,
+  "rarete": "RARE",
+  "modele": "SheriffMesh_Eclipse",
+  "corps": [
+    84,
+    82,
+    108
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    68,
+    66,
+    94
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    216,
+    154,
+    140
+  ],
+  "accent": [
+    255,
+    92,
+    214
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur",
+    "Corps_Mobile_Lueur_G",
+    "Corps_Mobile_Lueur_D",
+    "Corps_Glissiere_Lueur"
+  ],
+  "couleurLueur": [
+    255,
+    92,
+    214
+  ],
+  "textures": {
+    "couleur": "Eclipse_Couleur.png",
+    "metal": "Eclipse_Metal.png",
+    "rugosite": "Eclipse_Rugosite.png",
+    "normale": "Eclipse_Normale.png"
+  }
+}

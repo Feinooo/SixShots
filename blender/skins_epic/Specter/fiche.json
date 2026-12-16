@@ -1,0 +1,53 @@
+{
+  "id": "Specter",
+  "nom": "Specter",
+  "prix": 3000,
+  "niveau": 1,
+  "famille": "Specter",
+  "profil": "Epic",
+  "finisher": "Epic",
+  "couteauBase": true,
+  "rarete": "EPIC",
+  "modele": "SheriffMesh_Specter",
+  "corps": [
+    72,
+    82,
+    86
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    54,
+    60,
+    64
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    156,
+    170,
+    174
+  ],
+  "accent": [
+    44,
+    255,
+    198
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur",
+    "Corps_Mobile_Lueur_G",
+    "Corps_Mobile_Lueur_D",
+    "Corps_Glissiere_Lueur",
+    "Corps_Noyau_Lueur"
+  ],
+  "couleurLueur": [
+    44,
+    255,
+    198
+  ],
+  "textures": {
+    "couleur": "Specter_Couleur.png",
+    "metal": "Specter_Metal.png",
+    "rugosite": "Specter_Rugosite.png",
+    "normale": "Specter_Normale.png"
+  }
+}

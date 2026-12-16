@@ -1,0 +1,20 @@
+Barillet                       3768
+Corps_Canon                    3184
+Corps_Carcasse                 2176
+Corps_Crosse                   1548
+Corps_Valve                     376
+Chien                           352
+Grue                            324
+Detente                         192
+Corps_Aiguille                  164
+Barillet_Cartouche_1            108
+Barillet_Cartouche_2            108
+Barillet_Cartouche_3            108
+Barillet_Cartouche_4            108
+Barillet_Cartouche_5            108
+Barillet_Cartouche_6            108
+Corps_Hublot_Vitre               92
+Barillet_Lueur                   72
+Corps_Hublot_Lueur               60
+TOTAL                         12956  (budget 5000-14500)
+ERREURS: 0

@@ -1,0 +1,51 @@
+{
+  "id": "Titan",
+  "nom": "Titan",
+  "prix": 3000,
+  "niveau": 1,
+  "famille": "Titan",
+  "profil": "Epic",
+  "finisher": "Epic_Titan",
+  "couteauBase": true,
+  "modele": "SheriffMesh_Titan",
+  "corps": [
+    96,
+    100,
+    108
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    58,
+    60,
+    66
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    234,
+    170,
+    44
+  ],
+  "accent": [
+    255,
+    174,
+    34
+  ],
+  "lueur": [
+    255,
+    174,
+    34
+  ],
+  "vitre": null,
+  "textures": {
+    "couleur": "Titan_Couleur.png",
+    "metal": "Titan_Metal.png",
+    "rugosite": "Titan_Rugosite.png",
+    "normale": "Titan_Normale.png"
+  },
+  "titre": "Bélier Hydraulique",
+  "piecesArticulees": [
+    "Corps_Verin_G",
+    "Corps_Verin_D",
+    "Corps_Capot_Titan"
+  ]
+}

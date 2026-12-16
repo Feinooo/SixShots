@@ -1,0 +1,53 @@
+{
+  "id": "Nova",
+  "nom": "Nova",
+  "prix": 3000,
+  "niveau": 1,
+  "famille": "Nova",
+  "profil": "Epic",
+  "finisher": "Epic",
+  "couteauBase": true,
+  "rarete": "EPIC",
+  "modele": "SheriffMesh_Nova",
+  "corps": [
+    102,
+    70,
+    148
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    58,
+    48,
+    86
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    206,
+    212,
+    224
+  ],
+  "accent": [
+    255,
+    72,
+    232
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur",
+    "Corps_Mobile_Lueur_G",
+    "Corps_Mobile_Lueur_D",
+    "Corps_Glissiere_Lueur",
+    "Corps_Noyau_Lueur"
+  ],
+  "couleurLueur": [
+    255,
+    72,
+    232
+  ],
+  "textures": {
+    "couleur": "Nova_Couleur.png",
+    "metal": "Nova_Metal.png",
+    "rugosite": "Nova_Rugosite.png",
+    "normale": "Nova_Normale.png"
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "id": "Astral",
+  "nom": "Astral",
+  "prix": 3000,
+  "niveau": 1,
+  "famille": "Astral",
+  "profil": "Epic",
+  "finisher": "Epic_Astral",
+  "couteauBase": true,
+  "modele": "SheriffMesh_Astral",
+  "corps": [
+    54,
+    70,
+    128
+  ],
+  "matCorps": "SmoothPlastic",
+  "crosse": [
+    44,
+    52,
+    86
+  ],
+  "matCrosse": "Fabric",
+  "detail": [
+    228,
+    190,
+    102
+  ],
+  "accent": [
+    110,
+    232,
+    255
+  ],
+  "lueur": [
+    110,
+    232,
+    255
+  ],
+  "vitre": null,
+  "textures": {
+    "couleur": "Astral_Couleur.png",
+    "metal": "Astral_Metal.png",
+    "rugosite": "Astral_Rugosite.png",
+    "normale": "Astral_Normale.png"
+  },
+  "titre": "Astrolabe Céleste",
+  "sousTitre": "L'Horlogerie Céleste",
+  "piecesArticulees": [
+    "Corps_Astrolabe_Ext",
+    "Corps_Astrolabe_Int",
+    "Corps_Astrolabe_Lueur"
+  ],
+  "marqueursCustom": [
+    "AxeAstrolabe"
+  ]
+}

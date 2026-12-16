@@ -1,0 +1,49 @@
+{
+  "id": "Sovereign",
+  "nom": "Sovereign",
+  "prix": 500,
+  "niveau": 1,
+  "famille": "Sovereign",
+  "profil": "Basique",
+  "finisher": "Ragdoll",
+  "couteauBase": true,
+  "rarete": "RARE",
+  "modele": "SheriffMesh_Sovereign",
+  "corps": [
+    86,
+    98,
+    138
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    70,
+    40,
+    92
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    224,
+    178,
+    82
+  ],
+  "accent": [
+    168,
+    72,
+    255
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur"
+  ],
+  "couleurLueur": [
+    168,
+    72,
+    255
+  ],
+  "textures": {
+    "couleur": "Sovereign_Couleur.png",
+    "metal": "Sovereign_Metal.png",
+    "rugosite": "Sovereign_Rugosite.png",
+    "normale": "Sovereign_Normale.png"
+  }
+}

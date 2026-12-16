@@ -1,0 +1,54 @@
+{
+  "id": "Frostwyrm",
+  "nom": "Frostwyrm",
+  "prix": 3000,
+  "niveau": 1,
+  "famille": "Frostwyrm",
+  "profil": "Epic",
+  "finisher": "Epic_Frostwyrm",
+  "couteauBase": true,
+  "modele": "SheriffMesh_Frostwyrm",
+  "corps": [
+    172,
+    202,
+    230
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    194,
+    208,
+    222
+  ],
+  "matCrosse": "Slate",
+  "detail": [
+    66,
+    92,
+    132
+  ],
+  "accent": [
+    92,
+    208,
+    255
+  ],
+  "lueur": [
+    92,
+    208,
+    255
+  ],
+  "vitre": null,
+  "textures": {
+    "couleur": "Frostwyrm_Couleur.png",
+    "metal": "Frostwyrm_Metal.png",
+    "rugosite": "Frostwyrm_Rugosite.png",
+    "normale": "Frostwyrm_Normale.png"
+  },
+  "titre": "Croc Boréal",
+  "silhouette": "Lame givrée anguleuse + crocs latéraux pivotants + crête dorsale coulissante + pommeau cristal",
+  "piecesArticulees": [
+    "Corps_Croc_G",
+    "Corps_Croc_D",
+    "Corps_Crete",
+    "Corps_Givre_Lueur",
+    "Barillet_Lueur"
+  ]
+}

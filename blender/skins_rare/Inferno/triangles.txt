@@ -1,0 +1,20 @@
+Sheriff RARE Tier 3 « Inferno » — triangles par pièce
+   Barillet                     2468
+   Corps_Carcasse               1948
+   Corps_Canon                   954
+   Barillet_Cartouches           888
+   Corps_Crosse                  716
+   Grue                          288
+   Corps_Glissiere               256
+   Chien                         204
+   Corps_Lueur                   160
+   Barillet_Lueur                144
+   Corps_Mobile_G                108
+   Corps_Mobile_D                108
+   Detente                       104
+   Corps_Mobile_Lueur_G           12
+   Corps_Mobile_Lueur_D           12
+   Corps_Glissiere_Lueur          12
+   TOTAL                        8382  (budget 4000-8500)
+
+VERIFICATION : 0 erreur(s), 8382 triangles

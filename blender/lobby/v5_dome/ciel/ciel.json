@@ -1,0 +1,78 @@
+{
+ "piece": "Dome_Ciel",
+ "note": "Ciel du lobby v5 (agent DÔME) : heure bleue d'hiver, faite maison (ciel.py, Cycles procédural, aucune image d'ailleurs). Aurore discrète au NORD (au-dessus du portail PLAY), lueur pêche au SUD-OUEST par un col entre les montagnes, étoiles fines, montagnes enneigées tout autour. A appliquer côté client QUAND le joueur est au lobby (comme Lumiere.lua le fait déjà pour Lighting) et à remettre comme avant en match (EnArene = true). Les 6 PNG sont à téléverser (Images) puis à mettre en rbxassetid:// dans Sky.SkyboxXx.",
+ "convention": "Convention Roblox vérifiée (2 sources concordantes + contrôle par reprojection, écart moyen 0,002 : rendus/ciel_controle.png). Repère Roblox : Ft = regard -Z (= nord du lobby, vers le portail PLAY), Bk = +Z (sud), Lf = +X (est), Rt = -X (ouest), Up = +Y (haut de l'image vers +X), Dn = -Y (haut de l'image vers -X). Si en jeu l'aurore n'est pas au-dessus du portail PLAY : tourner avec Sky.SkyboxOrientation (Y en degrés) plutôt que de renommer les fichiers.",
+ "faces": {
+  "SkyboxFt": "Ciel_Ft.png",
+  "SkyboxBk": "Ciel_Bk.png",
+  "SkyboxLf": "Ciel_Lf.png",
+  "SkyboxRt": "Ciel_Rt.png",
+  "SkyboxUp": "Ciel_Up.png",
+  "SkyboxDn": "Ciel_Dn.png"
+ },
+ "taille_faces": [1024, 1024],
+ "Sky": {
+  "CelestialBodiesShown": false,
+  "StarCount": 0,
+  "SkyboxOrientation": [0, 0, 0],
+  "note": "pas de soleil ni de lune dessinés par Roblox : le ciel peint a déjà ses étoiles et sa lueur"
+ },
+ "Lighting": {
+  "Technology": "garder celle du jeu (Future conseillé : les globes et les filets lumineux en profitent)",
+  "ClockTime": 14.6,
+  "GeographicLatitude": 30,
+  "Brightness": 2.2,
+  "ColorShift_Top": [255, 238, 218],
+  "ColorShift_Bottom": [0, 0, 0],
+  "Ambient": [118, 112, 108],
+  "OutdoorAmbient": [150, 152, 168],
+  "EnvironmentDiffuseScale": 0.3,
+  "EnvironmentSpecularScale": 0.55,
+  "ExposureCompensation": 0.1,
+  "ShadowSoftness": 0.25,
+  "GlobalShadows": true,
+  "note": "Intérieur CLAIR et chaud (public jeune) : le soleil (invisible) passe par le verre, qui ne porte pas d'ombre, et les nervures dessinent la résille au sol. Le soleil haut ne colle pas tout à fait avec un ciel de crépuscule, mais on ne le voit pas (CelestialBodiesShown = false) et la salle reste lumineuse : c'est voulu."
+ },
+ "Atmosphere": {
+  "Density": 0.18,
+  "Offset": 0.1,
+  "Color": [205, 220, 242],
+  "Decay": [106, 128, 170],
+  "Glare": 0,
+  "Haze": 0.2,
+  "note": "léger : si l'horizon peint (montagnes, lueur) paraît délavé en jeu, descendre Haze à 0 puis Density à 0,1"
+ },
+ "ColorCorrection": {
+  "Brightness": 0.02,
+  "Contrast": 0.06,
+  "Saturation": 0.05,
+  "TintColor": [255, 250, 244]
+ },
+ "Bloom": {
+  "Intensity": 0.4,
+  "Size": 24,
+  "Threshold": 1.4,
+  "note": "seuls les Neon (filets, globes, anneaux de la sculpture) bavent un peu ; le verre et l'ivoire non"
+ },
+ "SunRays": {
+  "Enabled": false,
+  "Intensity": 0,
+  "note": "pas de rayons de soleil : le soleil n'est pas dans le ciel peint"
+ },
+ "variante_crepuscule": {
+  "note": "si le pilote préfère une salle plus « soirée » (moins lumineuse, plus dorée) : seulement ces valeurs changent",
+  "ClockTime": 16.9,
+  "Brightness": 1.6,
+  "ColorShift_Top": [255, 206, 166],
+  "Ambient": [128, 116, 110],
+  "OutdoorAmbient": [140, 136, 156],
+  "ExposureCompensation": 0.25
+ },
+ "verification_en_jeu": [
+  "Au centre du lobby, regarder le portail PLAY (vers -Z Roblox) : l'aurore verte/bleue doit être au-dessus de lui.",
+  "La lueur pêche doit être derrière à gauche (vers -X / +Z Roblox, côté FONTAINE / INVENTAIRE).",
+  "Regarder droit en l'air par l'oculus : ciel bleu nuit étoilé, sans couture entre les faces.",
+  "Aucune couture visible aux arêtes du cube (sinon une face est tournée : comparer avec rendus/ciel.png)."
+ ],
+ "source": "blender/lobby/v5_dome/ciel.py (blender -b --factory-startup -P ciel.py -- faces panorama)"
+}

@@ -1,0 +1,59 @@
+{
+  "id": "Seraph",
+  "nom": "Seraph",
+  "prix": 3000,
+  "niveau": 1,
+  "famille": "Seraph",
+  "profil": "Epic",
+  "finisher": "Epic_Seraph",
+  "couteauBase": true,
+  "modele": "SheriffMesh_Seraph",
+  "corps": [
+    236,
+    230,
+    218
+  ],
+  "matCorps": "SmoothPlastic",
+  "crosse": [
+    236,
+    230,
+    218
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    234,
+    202,
+    116
+  ],
+  "accent": [
+    255,
+    224,
+    118
+  ],
+  "lueur": [
+    255,
+    224,
+    118
+  ],
+  "vitre": null,
+  "textures": {
+    "couleur": "Seraph_Couleur.png",
+    "metal": "Seraph_Metal.png",
+    "rugosite": "Seraph_Rugosite.png",
+    "normale": "Seraph_Normale.png"
+  },
+  "titre": "Reliquaire Séraphique",
+  "sousTitre": "Porcelaine & Plumes d'Or",
+  "piecesArticulees": [
+    "Corps_Plume_G",
+    "Corps_Plume_D",
+    "Corps_Plume_Lueur_G",
+    "Corps_Plume_Lueur_D",
+    "Corps_Halo"
+  ],
+  "marqueursCustom": [
+    "AxePlume_G",
+    "AxePlume_D",
+    "AxeHalo"
+  ]
+}

@@ -1,0 +1,572 @@
+{
+  "Astral": [
+    {
+      "fichier": "E_Astral_Kill_1.wav",
+      "rang": 1,
+      "dur": 0.72,
+      "crete": -1.0,
+      "rms": -13.6,
+      "cent": 498.5,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Astral_Kill_2.wav",
+      "rang": 2,
+      "dur": 0.86,
+      "crete": -1.0,
+      "rms": -12.6,
+      "cent": 837.7,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Astral_Kill_3.wav",
+      "rang": 3,
+      "dur": 1.04,
+      "crete": -1.0,
+      "rms": -11.6,
+      "cent": 813.1,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Astral_Kill_4.wav",
+      "rang": 4,
+      "dur": 1.24,
+      "crete": -1.0,
+      "rms": -10.7,
+      "cent": 1138.1,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Astral_Kill_5.wav",
+      "rang": 5,
+      "dur": 1.7,
+      "crete": -1.0,
+      "rms": -9.7,
+      "cent": 1010.8,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    }
+  ],
+  "Obsidian": [
+    {
+      "fichier": "E_Obsidian_Kill_1.wav",
+      "rang": 1,
+      "dur": 0.72,
+      "crete": -1.0,
+      "rms": -12.96,
+      "cent": 306.9,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Obsidian_Kill_2.wav",
+      "rang": 2,
+      "dur": 0.86,
+      "crete": -1.0,
+      "rms": -12.6,
+      "cent": 482.9,
+      "hf": 0.001,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Obsidian_Kill_3.wav",
+      "rang": 3,
+      "dur": 1.04,
+      "crete": -1.0,
+      "rms": -11.6,
+      "cent": 642.9,
+      "hf": 0.001,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Obsidian_Kill_4.wav",
+      "rang": 4,
+      "dur": 1.24,
+      "crete": -1.0,
+      "rms": -11.14,
+      "cent": 671.3,
+      "hf": 0.001,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Obsidian_Kill_5.wav",
+      "rang": 5,
+      "dur": 1.7,
+      "crete": -1.0,
+      "rms": -9.7,
+      "cent": 509.1,
+      "hf": 0.001,
+      "clip": 0,
+      "ok": true
+    }
+  ],
+  "Seraph": [
+    {
+      "fichier": "E_Seraph_Kill_1.wav",
+      "rang": 1,
+      "dur": 0.72,
+      "crete": -1.0,
+      "rms": -13.6,
+      "cent": 387.5,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Seraph_Kill_2.wav",
+      "rang": 2,
+      "dur": 0.86,
+      "crete": -1.0,
+      "rms": -12.6,
+      "cent": 739.9,
+      "hf": 0.001,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Seraph_Kill_3.wav",
+      "rang": 3,
+      "dur": 1.04,
+      "crete": -1.0,
+      "rms": -11.6,
+      "cent": 889.4,
+      "hf": 0.001,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Seraph_Kill_4.wav",
+      "rang": 4,
+      "dur": 1.24,
+      "crete": -1.0,
+      "rms": -10.7,
+      "cent": 1386.2,
+      "hf": 0.004,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Seraph_Kill_5.wav",
+      "rang": 5,
+      "dur": 1.7,
+      "crete": -1.0,
+      "rms": -10.09,
+      "cent": 876.9,
+      "hf": 0.001,
+      "clip": 0,
+      "ok": true
+    }
+  ],
+  "Specter": [
+    {
+      "fichier": "E_Specter_Kill_1.wav",
+      "rang": 1,
+      "dur": 0.72,
+      "crete": -1.0,
+      "rms": -13.58,
+      "cent": 330.8,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Specter_Kill_2.wav",
+      "rang": 2,
+      "dur": 0.86,
+      "crete": -1.0,
+      "rms": -12.6,
+      "cent": 396.1,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Specter_Kill_3.wav",
+      "rang": 3,
+      "dur": 1.04,
+      "crete": -1.0,
+      "rms": -11.6,
+      "cent": 517.6,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Specter_Kill_4.wav",
+      "rang": 4,
+      "dur": 1.24,
+      "crete": -1.0,
+      "rms": -10.7,
+      "cent": 627.4,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Specter_Kill_5.wav",
+      "rang": 5,
+      "dur": 1.7,
+      "crete": -1.0,
+      "rms": -10.03,
+      "cent": 656.0,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    }
+  ],
+  "Plasma": [
+    {
+      "fichier": "E_Plasma_Kill_1.wav",
+      "rang": 1,
+      "dur": 0.72,
+      "crete": -1.0,
+      "rms": -13.6,
+      "cent": 251.2,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Plasma_Kill_2.wav",
+      "rang": 2,
+      "dur": 0.86,
+      "crete": -1.0,
+      "rms": -12.6,
+      "cent": 319.1,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Plasma_Kill_3.wav",
+      "rang": 3,
+      "dur": 1.04,
+      "crete": -1.0,
+      "rms": -11.6,
+      "cent": 509.4,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Plasma_Kill_4.wav",
+      "rang": 4,
+      "dur": 1.24,
+      "crete": -1.0,
+      "rms": -10.93,
+      "cent": 579.2,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Plasma_Kill_5.wav",
+      "rang": 5,
+      "dur": 1.7,
+      "crete": -1.0,
+      "rms": -9.7,
+      "cent": 538.3,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    }
+  ],
+  "Kitsune": [
+    {
+      "fichier": "E_Kitsune_Kill_1.wav",
+      "rang": 1,
+      "dur": 0.72,
+      "crete": -1.0,
+      "rms": -14.53,
+      "cent": 390.0,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Kitsune_Kill_2.wav",
+      "rang": 2,
+      "dur": 0.86,
+      "crete": -1.0,
+      "rms": -13.2,
+      "cent": 1091.7,
+      "hf": 0.001,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Kitsune_Kill_3.wav",
+      "rang": 3,
+      "dur": 1.04,
+      "crete": -1.0,
+      "rms": -11.79,
+      "cent": 976.2,
+      "hf": 0.001,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Kitsune_Kill_4.wav",
+      "rang": 4,
+      "dur": 1.24,
+      "crete": -1.0,
+      "rms": -11.04,
+      "cent": 920.7,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Kitsune_Kill_5.wav",
+      "rang": 5,
+      "dur": 1.7,
+      "crete": -1.0,
+      "rms": -10.41,
+      "cent": 688.6,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    }
+  ],
+  "Kraken": [
+    {
+      "fichier": "E_Kraken_Kill_1.wav",
+      "rang": 1,
+      "dur": 0.72,
+      "crete": -1.0,
+      "rms": -13.1,
+      "cent": 342.8,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Kraken_Kill_2.wav",
+      "rang": 2,
+      "dur": 0.86,
+      "crete": -1.0,
+      "rms": -12.09,
+      "cent": 463.3,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Kraken_Kill_3.wav",
+      "rang": 3,
+      "dur": 1.04,
+      "crete": -1.0,
+      "rms": -11.6,
+      "cent": 528.6,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Kraken_Kill_4.wav",
+      "rang": 4,
+      "dur": 1.24,
+      "crete": -1.0,
+      "rms": -10.7,
+      "cent": 619.2,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Kraken_Kill_5.wav",
+      "rang": 5,
+      "dur": 1.7,
+      "crete": -1.0,
+      "rms": -9.77,
+      "cent": 525.4,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    }
+  ],
+  "Titan": [
+    {
+      "fichier": "E_Titan_Kill_1.wav",
+      "rang": 1,
+      "dur": 0.72,
+      "crete": -1.0,
+      "rms": -13.6,
+      "cent": 362.3,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Titan_Kill_2.wav",
+      "rang": 2,
+      "dur": 0.86,
+      "crete": -1.0,
+      "rms": -12.6,
+      "cent": 318.4,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Titan_Kill_3.wav",
+      "rang": 3,
+      "dur": 1.04,
+      "crete": -1.0,
+      "rms": -11.6,
+      "cent": 411.7,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Titan_Kill_4.wav",
+      "rang": 4,
+      "dur": 1.24,
+      "crete": -1.0,
+      "rms": -10.86,
+      "cent": 469.0,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Titan_Kill_5.wav",
+      "rang": 5,
+      "dur": 1.7,
+      "crete": -1.0,
+      "rms": -9.7,
+      "cent": 376.1,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    }
+  ],
+  "Nova": [
+    {
+      "fichier": "E_Nova_Kill_1.wav",
+      "rang": 1,
+      "dur": 0.72,
+      "crete": -1.0,
+      "rms": -13.6,
+      "cent": 303.3,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Nova_Kill_2.wav",
+      "rang": 2,
+      "dur": 0.86,
+      "crete": -1.0,
+      "rms": -12.17,
+      "cent": 511.3,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Nova_Kill_3.wav",
+      "rang": 3,
+      "dur": 1.04,
+      "crete": -1.0,
+      "rms": -11.6,
+      "cent": 616.7,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Nova_Kill_4.wav",
+      "rang": 4,
+      "dur": 1.24,
+      "crete": -1.0,
+      "rms": -10.7,
+      "cent": 786.2,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Nova_Kill_5.wav",
+      "rang": 5,
+      "dur": 1.7,
+      "crete": -1.0,
+      "rms": -9.7,
+      "cent": 723.0,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    }
+  ],
+  "Frostwyrm": [
+    {
+      "fichier": "E_Frostwyrm_Kill_1.wav",
+      "rang": 1,
+      "dur": 0.72,
+      "crete": -1.0,
+      "rms": -13.6,
+      "cent": 849.1,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Frostwyrm_Kill_2.wav",
+      "rang": 2,
+      "dur": 0.86,
+      "crete": -1.0,
+      "rms": -12.6,
+      "cent": 804.9,
+      "hf": 0.0,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Frostwyrm_Kill_3.wav",
+      "rang": 3,
+      "dur": 1.04,
+      "crete": -1.0,
+      "rms": -11.6,
+      "cent": 1059.4,
+      "hf": 0.001,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Frostwyrm_Kill_4.wav",
+      "rang": 4,
+      "dur": 1.24,
+      "crete": -1.0,
+      "rms": -10.7,
+      "cent": 1276.3,
+      "hf": 0.001,
+      "clip": 0,
+      "ok": true
+    },
+    {
+      "fichier": "E_Frostwyrm_Kill_5.wav",
+      "rang": 5,
+      "dur": 1.7,
+      "crete": -1.0,
+      "rms": -10.36,
+      "cent": 958.1,
+      "hf": 0.001,
+      "clip": 0,
+      "ok": true
+    }
+  ]
+}

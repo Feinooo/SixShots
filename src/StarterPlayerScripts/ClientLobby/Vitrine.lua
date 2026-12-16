@@ -53,7 +53,20 @@ local service = nil -- ReplicatedStorage.ServiceVitrine (tableau partagé avec A
 ---------------------------------------------------------------------------
 -- RÉGLAGES
 ---------------------------------------------------------------------------
-local ORIGINE = Vector3.new(-4200, 2600, -4200) -- dessus du sol, sous l'oeil de la caméra (scène privée, loin de tout)
+-- (2026-12-16) scène privée locale placée au-dessus du perso (au lieu de -4200, 2600, -4200) : avec StreamingEnabled,
+-- la physique client ne simule les corps non ancrés (FinisherRagdoll) que dans le rayon de simulation du joueur.
+-- +115 studs au-dessus du perso = au-dessus du dôme du lobby (+80 studs), invisible du lobby et 100 % simulé en ragdoll.
+local ORIGINE_SECOURS = Vector3.new(0, 520, -3000)
+local ORIGINE = ORIGINE_SECOURS
+local function origineProche()
+	local perso = joueur.Character
+	local hrp = perso and (perso:FindFirstChild("HumanoidRootPart") or perso.PrimaryPart)
+	if hrp and hrp:IsA("BasePart") then
+		local p = hrp.Position
+		return Vector3.new(p.X, p.Y + 115, p.Z)
+	end
+	return ORIGINE_SECOURS
+end
 local OEIL = 4.55                                -- hauteur de l'oeil (comme en match : HumanoidRootPart + 1,55)
 local DIST_TIR = 11                              -- mannequin des kills au Sheriff (> 9 studs : le flux du RGX part vers nous)
 local DIST_COUTEAU = 5.2                         -- mannequin du couteau (la coupe du finisher est réglée pour ~5 studs)
@@ -255,10 +268,14 @@ local function attentesDe(genre, id)
 	local m = modeleArme(genre, id)
 	local holly = m ~= nil and m:GetAttribute("Profil") == "Hollyquill"
 	local wyrm = genre == "Sheriff" and m ~= nil and m:GetAttribute("Profil") == "Wyrmfire"
+	local rare = genre == "Sheriff" and m ~= nil and m:GetAttribute("Profil") == "Rare"
+	local epic = genre == "Sheriff" and m ~= nil and m:GetAttribute("Profil") == "Epic"
 	local noms
 	if genre == "Sheriff" then
+		local nomAttEpic = epic and ((J.animsSkins and J.animsSkins.nomAttenteEpic and J.animsSkins.nomAttenteEpic(id)) or ("attenteEpic_" .. tostring(id))) or nil
 		noms = (holly and { "attenteHollyEbroue", "attenteHollyBarillet" }) or (wyrm and { "attenteWyrmFume", "attenteWyrmCroc" })
-			or { "attenteSheriffTour", "attenteSheriffBarillet" }
+			or (epic and { nomAttEpic, "attenteSheriffBarillet" })
+			or (rare and { "attenteRare", "attenteSheriffBarillet" }) or { "attenteSheriffTour", "attenteSheriffBarillet" }
 	else
 		noms = holly and { "attenteCouteauHolly" } or { "attenteCouteauLancer", "attenteCouteauRoule" }
 	end
@@ -1818,7 +1835,8 @@ ouvrirInterne = function()
 	if c then pcall(function() c:Disable() end) end
 	joueur:SetAttribute("VitrineOuverte", true)
 	joueur:SetAttribute("UIOuverte", true)
-	-- la scène et l'arme
+	-- la scène et l'arme (placée dans le rayon physique du joueur pour que FinisherRagdoll tombe réellement au sol)
+	ORIGINE = origineProche()
 	construireScene()
 	chargerPlateau()
 	peindreScene()

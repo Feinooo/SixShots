@@ -113,7 +113,7 @@ function E.installe(id)
 end
 
 function E.possede(d, id)
-	if id == ctx.CONFIG.SKIN_DEPART or id == C.COUTEAU_CLASSIC then return true end
+	if id == (d.starter or ctx.CONFIG.SKIN_DEPART) then return true end
 	return d.skins[id] == true
 end
 
@@ -159,7 +159,7 @@ E.peutEquiperSheriff = peutEquiperSheriff
 function E.verifierEquipement(joueur, d)
 	local change = false
 	if not peutEquiperSheriff(joueur, d, d.skin or "") then
-		d.skin = ctx.CONFIG.SKIN_DEPART
+		d.skin = d.starter or ctx.CONFIG.SKIN_DEPART
 		change = true
 	end
 	if not peutEquiperCouteau(joueur, d, d.couteau or "") then
@@ -356,8 +356,14 @@ function E.migrer(joueur, d)
 	if type(d.couleursAnciennes) ~= "table" then d.couleursAnciennes = nil end
 	-- (LOBBY v5) LUCK : d.luck = { perm, temp, fin } (nombres valides) ; une luck temporaire finie est effacée
 	E.nettoyerLuck(d)
+	-- (2026-12-16) choix du Sheriff de départ (1 des 5 basiques)
+	if type(d.starter) == "string" and C.estStarter(d.starter) then
+		d.skins[d.starter] = true
+	else
+		d.starter = nil
+	end
 	-- le HOLLYQUILL n'est plus offert : on ne le garde équipé que s'il est possédé (ou en mode testeur)
-	if not peutEquiperSheriff(joueur, d, d.skin or "") then d.skin = ctx.CONFIG.SKIN_DEPART end
+	if not peutEquiperSheriff(joueur, d, d.skin or "") then d.skin = d.starter or ctx.CONFIG.SKIN_DEPART end
 	if not peutEquiperCouteau(joueur, d, d.couteau) then d.couteau = C.COUTEAU_CLASSIC end
 	-- exemplaire numéroté réservé mais pas enregistré (serveur tombé entre les deux) : on le rend
 	local num = E.limite.p[tostring(joueur.UserId)]
@@ -427,6 +433,7 @@ function E.publier(joueur)
 		prem = d.passe.premium, rf = liste(d.passe.rf), rp = liste(d.passe.rp),
 		inv = inv, couteaux = E.couteauxPossedes(joueur, d), tout = tout or nil,
 		eqS = d.skin, eqK = d.couteau, ex = d.exemplaires, cai = cai,
+		st = d.starter or false, -- (2026-12-16) Sheriff de départ choisi (false = doit encore choisir parmi les 5)
 		cx = { j = d.connexion.jour, vu = d.connexion.vu == true, prochain = prochainMinuitUTC() },
 		cl = { rp = cl.rp, n = cl.n, v = cl.v, d = cl.d, nul = cl.nul, best = cl.best,
 			k = cl.kills, sm = cl.serieMax, su = cl.suite, sum = cl.suiteMax,
@@ -1117,6 +1124,23 @@ A.Equiper = function(joueur, d, genre, id)
 	ctx.sauvegarderAsync(joueur)
 	return true, "Equipped"
 end
+-- (2026-12-16) choix du Sheriff de départ parmi les 5 basiques (offert + équipé immédiatement, une seule fois)
+A.ChoisirStarter = function(joueur, d, id)
+	if type(id) ~= "string" or not C.estStarter(id) then return false, "?" end
+	if not E.installe(id) then return false, "Not available" end
+	if type(d.starter) == "string" and C.estStarter(d.starter) then
+		return false, "Already chosen"
+	end
+	if id ~= ctx.CONFIG.SKIN_DEPART and (tonumber(d.kills) or 0) == 0 and (tonumber(d.niveau) or 1) <= 1 then
+		d.skins[ctx.CONFIG.SKIN_DEPART] = nil
+	end
+	d.starter = id
+	d.skins[id] = true
+	d.skin = id
+	ctx.publier(joueur)
+	ctx.sauvegarderAsync(joueur)
+	return true, id
+end
 A.Cotes = function(joueur, d, caisseId)
 	if not C.CAISSE[caisseId] then return false, "?" end
 	return true, E.cotes(joueur, caisseId)
@@ -1160,9 +1184,8 @@ A.OuvrirLot = function(joueur, d, caisseId, n)
 end
 A.Reclamer = function(joueur, d, piste, n)
 	n = math.floor(tonumber(n) or 0)
-	local liste = (piste == "P") and C.PASSE.PREMIUM or C.PASSE.GRATUIT
 	local fait = (piste == "P") and d.passe.rp or d.passe.rf
-	local r = liste[n]
+	local r = C.recompensePasse(piste, n, d.starter)
 	if not r then return false, "?" end
 	if n > d.niveau then return false, "Reach tier " .. n .. " first" end
 	if piste == "P" and not d.passe.premium and n ~= 1 then return false, "Premium Pass needed" end
@@ -1178,11 +1201,11 @@ A.ReclamerTout = function(joueur, d)
 	for n = 1, d.niveau do
 		if not d.passe.rf[tostring(n)] then
 			d.passe.rf[tostring(n)] = true
-			E.donner(joueur, d, C.PASSE.GRATUIT[n], lignes)
+			E.donner(joueur, d, C.recompensePasse("F", n, d.starter), lignes)
 		end
 		if (d.passe.premium or n == 1) and not d.passe.rp[tostring(n)] then
 			d.passe.rp[tostring(n)] = true
-			E.donner(joueur, d, C.PASSE.PREMIUM[n], lignes)
+			E.donner(joueur, d, C.recompensePasse("P", n, d.starter), lignes)
 		end
 	end
 	ctx.publier(joueur)
@@ -1300,6 +1323,8 @@ A.Test = function(joueur, d, quoi, valeur)
 	elseif quoi == "vip" then
 		-- (2026-12-13, LOBBY v5) VIP de test : valeur = true / false / nil (nil = le vrai game pass)
 		E.basculerVIPTest(joueur, valeur)
+	elseif quoi == "resetStarter" then
+		d.starter = nil
 	elseif quoi == "ouvertureClasse" then
 		-- (2026-12-12) essai de l'ouverture du classé : valeur = secondes à partir de maintenant (0 = ouvert tout de
 		-- suite, 30 = dans 30 s) ; nil = retour au vrai réglage C.CLASSE.OUVERTURE

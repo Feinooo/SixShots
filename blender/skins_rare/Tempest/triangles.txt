@@ -1,0 +1,20 @@
+Sheriff RARE Tier 3 « Tempest » — triangles par pièce
+   Barillet                     2472
+   Corps_Carcasse               1896
+   Barillet_Cartouches           888
+   Corps_Canon                   866
+   Corps_Crosse                  692
+   Grue                          288
+   Chien                         204
+   Corps_Lueur                   160
+   Corps_Glissiere               160
+   Barillet_Lueur                144
+   Corps_Mobile_G                132
+   Corps_Mobile_D                132
+   Detente                       104
+   Corps_Mobile_Lueur_G           12
+   Corps_Mobile_Lueur_D           12
+   Corps_Glissiere_Lueur          12
+   TOTAL                        8174  (budget 4000-8500)
+
+VERIFICATION : 0 erreur(s), 8174 triangles

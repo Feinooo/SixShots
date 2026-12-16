@@ -897,21 +897,24 @@ def attente_barillet():
 # Un carillon qui monte : chaque kill rejoue le même départ (sol) et AJOUTE une note de l'arpège de do (sol-do-mi-sol) ;
 # sous chaque kill : les piquants se hérissent d'un coup (« tchk » dense) + un tic de givre + un petit poids.
 KILL = {
-    # (2026-12-11, le user : « je veux entendre + la différence entre chaque kill du 1 au 4 ») : chaque kill a autant de
-    # notes que son rang, bien DÉTACHÉES (~0,1 s d'écart au lieu de 60-75 ms, qui se fondaient en une seule), la note du
-    # haut monte (sol -> sol aigu -> sol aigu -> do suraigu), et chaque palier ajoute une couche (grelots, do grave, coup
-    # grave, glockenspiel, paillettes) ; la sonie monte d'environ 1,4 dB par kill.
-    1: {"d": 0.70, "notes": (("G6", 0.000),)},
-    2: {"d": 0.85, "notes": (("C7", 0.000), ("G7", 0.110)),
-        "grelots": ((0.11, 0.55),)},
-    3: {"d": 1.05, "notes": (("C7", 0.000), ("E7", 0.100), ("G7", 0.200)),
-        "grelots": ((0.02, 0.7), (0.20, 0.8), (0.32, 0.35)), "dessous": (("C6", 0.004, 0.26),), "glock": ("G7",)},
-    4: {"d": 1.30, "notes": (("C7", 0.000), ("E7", 0.090), ("G7", 0.180), ("C8", 0.270)),
-        "grelots": ((0.02, 0.9), (0.11, 0.6), (0.20, 0.7), (0.29, 0.95), (0.42, 0.4)), "grave": 0.000,
-        "dessous": (("C6", 0.004, 0.30), ("G5", 0.008, 0.26)), "glock": ("C7", "E7", "G7", "C8"),
-        "scintille": (0.27, 0.8)},
-    5: {"d": 1.70
-, "accord": (("C5", 0.000), ("G5", 0.004), ("C6", 0.008), ("E6", 0.016), ("G6", 0.024),
+    # (2026-12-15, crescendo marqué 1 -> 4 -> 5) : chaque palier démarre PLUS HAUT dès la 1re note
+    # (C6 -> E6 -> G6 -> C7), ajoute une note bien détachée qui enfle à chaque frappe, enrichit l'orchestration
+    # (boîte à musique -> grelots -> corps chaud + glockenspiel + 3 grelots + paillettes -> boum grave + accord chaud
+    # + glockenspiel complet + cascade de grelots + pluie de paillettes) et grimpe de +2,2 dB par kill (+ VOL_KILL).
+    1: {"d": 0.65, "notes": (("C6", 0.000),), "boite": ("C6",)},
+    2: {"d": 0.90, "notes": (("E6", 0.000), ("G6", 0.130)),
+        "grelots": ((0.130, 0.72),)},
+    3: {"d": 1.18, "notes": (("G6", 0.000), ("A6", 0.110), ("C7", 0.220)),
+        "grelots": ((0.00, 0.48), (0.11, 0.68), (0.22, 0.92), (0.36, 0.35)),
+        "dessous": (("C6", 0.004, 0.34), ("C6", 0.220, 0.26)),
+        "glock": ("C7",), "scintille": (0.22, 0.55, 7, 0.18)},
+    4: {"d": 1.48, "notes": (("C7", 0.000), ("D7", 0.095), ("E7", 0.190), ("G7", 0.290)),
+        "grelots": ((0.00, 0.55), (0.095, 0.68), (0.190, 0.82), (0.290, 1.00), (0.43, 0.50), (0.58, 0.25)),
+        "grave": 0.000,
+        "dessous": (("C5", 0.002, 0.30), ("G5", 0.006, 0.24), ("C6", 0.010, 0.26), ("G6", 0.290, 0.40)),
+        "glock": ("C7", "D7", "E7", "G7"),
+        "scintille": (0.28, 0.85, 22, 0.34)},
+    5: {"d": 1.70, "accord": (("C5", 0.000), ("G5", 0.004), ("C6", 0.008), ("E6", 0.016), ("G6", 0.024),
                               ("C7", 0.034), ("E7", 0.046), ("G7", 0.060)),
         "reprise": (("A6", 0.23), ("C7", 0.24), ("E7", 0.250), ("G7", 0.260)),
         "grelots": ((0.05, 0.75), (0.15, 0.9), (0.25, 0.75), (0.35, 0.85), (0.45, 0.6), (0.55, 0.55), (0.65, 0.4),
@@ -928,36 +931,51 @@ def herisse_kill(g, d=0.5, force=1.0):
     return piquants(g, d, prof, 9000 * force, clarte=1.1, frot=0.35)
 
 
-KILL_DEC = {1: 0.22, 2: 0.28, 3: 0.34, 4: 0.42}         # tenue des cloches (s) : plus longue à chaque palier
+KILL_DEC = {1: 0.24, 2: 0.30, 3: 0.38, 4: 0.46}         # tenue des cloches (s) : plus longue à chaque palier
+KILL_ATTAQUE = {1: (0.34, 0.22, 0.32), 2: (0.42, 0.28, 0.42), 3: (0.50, 0.33, 0.52), 4: (0.56, 0.36, 0.56),
+                5: (0.465, 0.27, 0.50)}                 # (piquants, givre, corps) : attaque progressive
+KILL_NOTES_GAIN = {1: (0.80,), 2: (0.56, 0.84), 3: (0.48, 0.64, 0.88), 4: (0.44, 0.64, 0.78, 0.96)}
 
 
 def kill(nk):
     K = KILL[nk]
     d = K["d"]
     out = Mix(d)
-    t5 = 0.75 if nk == 5 else 1.0                       # au 5, l'accord porte l'attaque : transitoires plus discrets
-    out(herisse_kill(2900 + nk, min(d, 0.6)), 0, 0.62 * t5)                              # « tchk » des piquants
-    out(craquement_glace(2910 + nk, n=4, etale=0.012, pew=0.15, corps_=0.3), 0, 0.36 * t5)  # tic de givre
-    out(corps(200, 100, 0.025, 0.15), 0, 0.50)                                           # petit poids
-    for i, (nm, t) in enumerate(K.get("notes", ())):                                     # le carillon
-        out(cloche_cristal(hz(nm), d, KILL_DEC[nk], g=2920 + 10 * nk + i, frappe=0.3, brillance=1 + 0.08 * nk), t,
-            0.62 if i == 0 else (0.44 if nm == "G7" else 0.50))
-    for i, (nm, t, gn) in enumerate(K.get("dessous", ())):                              # notes graves chaudes (3, 4)
-        out(cloche_cristal(hz(nm), d, KILL_DEC[nk] + 0.08, g=2950 + 10 * nk + i, frappe=0.2, chaleur=0.35), t, gn)
+    g_piq, g_giv, g_cor = KILL_ATTAQUE[nk]
+    out(herisse_kill(2900 + nk, min(d, 0.6), 0.8 + 0.08 * nk), 0, g_piq)                 # « tchk » des piquants
+    out(craquement_glace(2910 + nk, n=4, etale=0.012, pew=0.15, corps_=0.3), 0, g_giv)   # tic de givre
+    f_cor = (210, 110, 0.022, 0.12) if nk == 1 else ((195, 95, 0.028, 0.18) if nk == 2 else
+                                                     ((175, 82, 0.040, 0.26) if nk == 3 else (200, 100, 0.025, 0.15)))
+    out(corps(*f_cor), 0, g_cor)                                                         # corps / poids progressif
+    if nk == 3:
+        out(mat(180, 1200, 0.010, 0.06, 0.001), 0, 0.28)                                 # premier vrai punch (kill 3)
+    notes_g = KILL_NOTES_GAIN.get(nk, ())
+    for i, (nm, t) in enumerate(K.get("notes", ())):                                     # le carillon en crescendo
+        gn = notes_g[i] if i < len(notes_g) else 0.65
+        out(cloche_cristal(hz(nm), d - t, KILL_DEC[nk] * (0.88 + 0.12 * i), g=2920 + 10 * nk + i,
+                           frappe=0.28 + 0.03 * nk, brillance=0.88 + 0.10 * nk), t, gn)
+    for i, nm in enumerate(K.get("boite", ())):                                          # boîte à musique intime (kill 1)
+        out(boite(hz(nm), d, 0.26, g=2945 + i), 0.001, 0.36)
+    for i, (nm, t, gn) in enumerate(K.get("dessous", ())):                               # notes graves chaudes (3, 4)
+        out(cloche_cristal(hz(nm), d - t, KILL_DEC[nk] + 0.10, g=2950 + 10 * nk + i, frappe=0.18, chaleur=0.36), t, gn)
     if "grelots" in K:                                                                   # grelots (2 à 5)
         if nk == 5:
-            out(grelots(d, K["grelots"], n=11, g=2935), 0, 0.90)                       # (le 5 : inchangé)
+            out(grelots(d, K["grelots"], n=11, g=2935), 0, 0.90)                         # (le 5 : inchangé)
         else:
-            out(grelots(d, K["grelots"], n=5 + nk, g=2930 + nk), 0, 0.30 + 0.16 * (nk - 2))
-    if "grave" in K and nk == 4:                                                         # petit coup grave
-        out(corps(140, 66, 0.06, 0.4), K["grave"], 0.62)
-        out(mat(150, 1100, 0.012, 0.08, 0.001), K["grave"], 0.50)
-    for i, nm in enumerate(K.get("glock", ())) if nk < 5 else ():                         # glockenspiel (3, 4)
+            nb_g = {2: 5, 3: 7, 4: 9}[nk]
+            gn_g = {2: 0.44, 3: 0.56, 4: 0.72}[nk]
+            out(grelots(d, K["grelots"], n=nb_g, g=2930 + nk), 0, gn_g)
+    if "grave" in K and nk == 4:                                                         # boum + grosse caisse (kill 4)
+        out(ws.boum_grave(0.68, 92, 48, 1.0, 0.17), K["grave"], 0.26)
+        out(corps(145, 65, 0.065, 0.42), K["grave"], 0.62)
+        out(mat(150, 1100, 0.013, 0.09, 0.001), K["grave"], 0.48)
+    for i, nm in enumerate(K.get("glock", ())) if nk < 5 else ():                        # glockenspiel (3, 4)
         t = dict(K["notes"])[nm]
-        out(glock(hz(nm), d - t, 0.32 + 0.05 * nk, g=2990 + 10 * nk + i, maillet=0.3), t + 0.002, 0.22 + 0.04 * nk)
-    if "scintille" in K and nk == 4:                                                      # paillettes (4)
-        a, b = K["scintille"]
-        out(paillettes(2995, d - a, 16, 0.0, 0.01, uniforme=True, decroit=b), a, 0.30)
+        gn_gl = 0.34 if nk == 3 else (0.22 + 0.06 * i + (0.04 if i == 3 else 0.0))
+        out(glock(hz(nm), d - t, 0.34 + 0.05 * nk, g=2990 + 10 * nk + i, maillet=0.28), t + 0.002, gn_gl)
+    if "scintille" in K and nk in (3, 4):                                                # paillettes (3 léger, 4 pluie)
+        a, b, nb_p, gn_p = K["scintille"]
+        out(paillettes(2990 + nk, d - a, nb_p, 0.0, 0.01, uniforme=True, decroit=b), a, gn_p)
     if nk == 5:                                                                          # grand accord de fête
         out(ws.boum_grave(1.0, 88, 46, 1.0, 0.22), 0, 0.36)
         out(corps(150, 70, 0.08, 0.5), 0, 0.36)
@@ -1359,14 +1377,14 @@ NIVEAUX = {
                               ref="pas de rôle existant : gestes d'arme comme WG_Inspect (crête -2, RMS -19,8), -1,5 dB"),
     "HQ_Attente_Barillet": dict(crete=-2.0, cible=("rms", -23.0), piece=PIECE_ARME, queue=0.10,
                                 ref="pas de rôle existant : gestes d'arme, entre Basique_Inspect et WG_Inspect"),
-    "HQ_Kill_1": dict(crete=-1.0, cible=("s400", -11.5), piece=PIECE_KILL, queue=0.10, satur=1.3, drive_max=4.5,
-                      baisser=True, ref="Basique_Kill_1 (crête -1, RMS150 -8,2, RMS -13,8, sonie 400 ms -10,7)"),
-    "HQ_Kill_2": dict(crete=-1.0, cible=("s400", -10.0), piece=PIECE_KILL, queue=0.10, satur=1.3, drive_max=4.5,
-                      baisser=True, ref="Basique_Kill_2 (crête -1, RMS150 -7,9, RMS -13,7, sonie 400 ms -9,4)"),
-    "HQ_Kill_3": dict(crete=-1.0, cible=("s400", -8.6), piece=PIECE_KILL, queue=0.12, satur=1.3, drive_max=4.5,
-                      baisser=True, ref="Basique_Kill_3 (crête -1, RMS150 -7,6, RMS -13,7, sonie 400 ms -8,7)"),
-    "HQ_Kill_4": dict(crete=-1.0, cible=("s400", -7.2), piece=PIECE_KILL, queue=0.14, satur=1.3, drive_max=4.5,
-                      baisser=True, ref="Basique_Kill_4 (crête -1, RMS150 -7,3, RMS -13,9, sonie 400 ms -7,8)"),
+    "HQ_Kill_1": dict(crete=-2.5, cible=("s400", -13.5), piece=PIECE_KILL, queue=0.10, satur=1.1, drive_max=3.0,
+                      baisser=True, ref="crescendo Hollyquill 1/5 (crête -2,5, sonie 400 ms -13,5 — discret, 1 note C6)"),
+    "HQ_Kill_2": dict(crete=-1.8, cible=("s400", -11.3), piece=PIECE_KILL, queue=0.10, satur=1.2, drive_max=3.5,
+                      baisser=True, ref="crescendo Hollyquill 2/5 (crête -1,8, sonie 400 ms -11,3 : +2,2 dB, 2 notes E6->G6 + grelot)"),
+    "HQ_Kill_3": dict(crete=-1.2, cible=("s400", -9.1), piece=PIECE_KILL, queue=0.12, satur=1.35, drive_max=4.0,
+                      baisser=True, ref="crescendo Hollyquill 3/5 (crête -1,2, sonie 400 ms -9,1 : +2,2 dB, 3 notes G6->A6->C7 + corps + glock)"),
+    "HQ_Kill_4": dict(crete=-1.0, cible=("s400", -7.4), piece=PIECE_KILL, queue=0.15, satur=1.45, drive_max=4.5,
+                      baisser=True, ref="crescendo Hollyquill 4/5 (crête -1,0, sonie 400 ms -7,4 : +1,7 dB vs Kill 3, 1,0 dB sous Kill 5)"),
     "HQ_Kill_5": dict(crete=-1.0, cible=("s400", -6.3), piece=PIECE_KILL, queue=0.20, satur=1.7, drive_max=5.0,
                       ref="Basique_Kill_5 (crête -1, RMS150 -7,0, RMS -13,6, sonie 400 ms -7,5) : sonie +1,2 dB, le plus "
                           "fort de la série"),
@@ -1639,11 +1657,10 @@ DESCRIPTIONS = {
                          "rythme, bouffée de neige douce, petit clic de fin.",
     "HQ_Attente_Barillet": "Attente : le barillet pomme de pin tourne (10 cliquets de bois qui ralentissent), s'arrête "
                            "(clic + petite cloche en sol).",
-    "HQ_Kill_1": "Kill 1 : « tchk » des piquants hérissés + tic de givre + petit poids, UNE cloche cristalline (sol), le plus discret.",
-    "HQ_Kill_2": "Kill 2 : DEUX cloches bien détachées (do puis sol aigu, 0,11 s) + une secousse de grelots.",
-    "HQ_Kill_3": "Kill 3 : TROIS cloches détachées do-mi-sol (0,10 s d'écart) + do chaud en dessous + glockenspiel sur le sol + grelots.",
-    "HQ_Kill_4": "Kill 4 : QUATRE cloches détachées do-mi-sol-do suraigu (0,09 s) doublées au glockenspiel + do et sol "
-                 "chauds en dessous + grelots (5 secousses) + petit coup grave + paillettes.",
+    "HQ_Kill_1": "Kill 1 (le plus discret et grave) : léger « tchk » de piquants + givre fin + UNE cloche cristalline chaude (do C6) doublée boîte à musique.",
+    "HQ_Kill_2": "Kill 2 (plus haut et plus fort) : DEUX cloches détachées en crescendo (mi E6 -> sol G6, 0,13 s) + première secousse de grelots sur le sol.",
+    "HQ_Kill_3": "Kill 3 (plus large et rythmé) : TROIS cloches montantes (sol G6 -> la A6 -> do C7, 0,11 s) + do chaud C6 dessous + glockenspiel sur le C7 + 4 secousses de grelots + 7 paillettes.",
+    "HQ_Kill_4": "Kill 4 (grand crescendo pré-Ace) : boum grave + grosse caisse feutrée + accord chaud C5-G5-C6 + QUATRE cloches fanfare montantes (do C7 -> ré D7 -> mi E7 -> sol G7, 0,095 s) doublées glockenspiel + couronne G6 + 6 secousses de grelots + pluie de 22 paillettes.",
     "HQ_Kill_5": "Kill 5 (le plus fort ; 6+ = le même un peu plus aigu) : coup grave + grosse caisse feutrée + accord "
                  "de fête de 8 cloches (do grave à sol aigu, égrené en 60 ms) qui repart à 0,23 (la-do-mi-sol), "
                  "10 grelots secoués 8 fois en rythme, pluie de paillettes jusqu'à 1,5 s.",
@@ -1767,12 +1784,11 @@ def ecrire_sons_md():
          "- **Tir** : lancer la détonation licenciée, HQ_Tir_Couche et HQ_Tir_Meca au même instant (attaques à 0,000).",
          "  HQ_Tir_Couche est déjà 8 dB sous une détonation normalisée (crête -8 dBFS) : le jouer au MÊME Volume que la",
          "  détonation. HQ_Tir_Meca est au niveau de Basique_Tir_Meca (même Volume que lui, ≈ 0,45 x la détonation).",
-         "- **Série de kills HQ_Kill_1..5** : la montée est DANS les fichiers (sonie des 400 premières ms %s ;"
+         "- **Série de kills HQ_Kill_1..5** : fort crescendo dans les fichiers (sonie des 400 premières ms %s ;"
          % " -> ".join("%.1f" % sonie(bs.lire_wav(os.path.join(SORTIE, "HQ_Kill_%d.wav" % k))[:N(0.4)]) for k in range(1, 6)),
-         "  richesse %s) : même Volume" % " -> ".join(str(richesse(bs.lire_wav(os.path.join(SORTIE, "HQ_Kill_%d.wav" % k))))
-                                                     for k in range(1, 6)),
-         "  pour les 5 (comme Basique_Kill_1..5). 6e et plus : rejouer le 5 un peu plus aigu (PlaybackSpeed 1,06 / 1,12…",
-         "  le carillon reste en do majeur à 1,122 = un ton).",
+         "  richesse %s) renforcé par VOL_KILL progressif dans AnimsHollyquill (1,15 -> 1,72)."
+         % " -> ".join(str(richesse(bs.lire_wav(os.path.join(SORTIE, "HQ_Kill_%d.wav" % k)))) for k in range(1, 6)),
+         "  6e et plus : rejouer le 5 un peu plus aigu (PlaybackSpeed 1,03 / 1,06 / 1,09…).",
          "- **Swishs du couteau** : sommet à 0,040 s ; les lancer 40 ms AVANT l'instant où la lame passe (ou au milieu",
          "  du geste, comme aujourd'hui) ; crête -3 dBFS, à régler à l'oreille contre les swishs actuels.",
          "- Si une animation est accélérée, régler PlaybackSpeed dans le même rapport.", ""]

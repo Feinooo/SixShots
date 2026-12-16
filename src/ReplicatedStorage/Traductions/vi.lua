@@ -52,6 +52,7 @@ return {
 		["Need {1} more"] = "Thiếu {1}",
 		["Click again ({1})"] = "Bấm lần nữa ({1})",
 		["STANDARD"] = "THƯỜNG",
+		["COMMON"] = "PHỔ BIẾN",
 		["UNCOMMON"] = "ÍT GẶP",
 		["RARE"] = "HIẾM",
 		["EPIC"] = "SỬ THI",

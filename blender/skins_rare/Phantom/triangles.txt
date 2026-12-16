@@ -1,0 +1,20 @@
+Sheriff RARE Tier 3 « Phantom » — triangles par pièce
+   Barillet                     2468
+   Corps_Carcasse               1884
+   Barillet_Cartouches           888
+   Corps_Canon                   714
+   Corps_Crosse                  676
+   Grue                          288
+   Chien                         212
+   Corps_Glissiere               200
+   Corps_Lueur                   160
+   Detente                       104
+   Corps_Mobile_G                 96
+   Corps_Mobile_D                 96
+   Barillet_Lueur                 72
+   Corps_Glissiere_Lueur          24
+   Corps_Mobile_Lueur_G           12
+   Corps_Mobile_Lueur_D           12
+   TOTAL                        7906  (budget 4000-8500)
+
+VERIFICATION : 0 erreur(s), 7906 triangles

@@ -1,0 +1,49 @@
+{
+  "id": "Crimsonite",
+  "nom": "Crimsonite",
+  "prix": 500,
+  "niveau": 1,
+  "famille": "Crimsonite",
+  "profil": "Basique",
+  "finisher": "Ragdoll",
+  "couteauBase": true,
+  "rarete": "RARE",
+  "modele": "SheriffMesh_Crimsonite",
+  "corps": [
+    84,
+    82,
+    92
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    58,
+    56,
+    66
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    174,
+    46,
+    60
+  ],
+  "accent": [
+    255,
+    48,
+    76
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur"
+  ],
+  "couleurLueur": [
+    255,
+    48,
+    76
+  ],
+  "textures": {
+    "couleur": "Crimsonite_Couleur.png",
+    "metal": "Crimsonite_Metal.png",
+    "rugosite": "Crimsonite_Rugosite.png",
+    "normale": "Crimsonite_Normale.png"
+  }
+}

@@ -1,0 +1,5957 @@
+{
+ "piece": "Lobby",
+ "fbx": "Map_Lobby_v5.fbx",
+ "version": "v5 (2026-12-13, agent LOBBY 3D)",
+ "repere": "Roblox, origine = centre de la place (dessus du sol à Y = 0), Y = haut ; Blender (x, y, z) -> (x, z, -y)",
+ "objets": {
+  "Pierre_Centre": {
+   "famille": "pierre",
+   "secteur": "Centre",
+   "attributs": {}
+  },
+  "Marbre_Centre": {
+   "famille": "marbre",
+   "secteur": "Centre",
+   "attributs": {}
+  },
+  "Neon_Chaud_Centre": {
+   "famille": "led_chaud",
+   "secteur": "Centre",
+   "attributs": {}
+  },
+  "Champagne_Centre": {
+   "famille": "champagne",
+   "secteur": "Centre",
+   "attributs": {}
+  },
+  "Joint_Nord": {
+   "famille": "joint",
+   "secteur": "Nord",
+   "attributs": {}
+  },
+  "Graphite_Nord": {
+   "famille": "graphite",
+   "secteur": "Nord",
+   "attributs": {}
+  },
+  "Neon_Chaud_Nord": {
+   "famille": "led_chaud",
+   "secteur": "Nord",
+   "attributs": {}
+  },
+  "Ivoire_Nord": {
+   "famille": "ivoire",
+   "secteur": "Nord",
+   "attributs": {}
+  },
+  "Champagne_Nord": {
+   "famille": "champagne",
+   "secteur": "Nord",
+   "attributs": {}
+  },
+  "Bois_Nord": {
+   "famille": "bois",
+   "secteur": "Nord",
+   "attributs": {}
+  },
+  "Neon_Jouer": {
+   "famille": "neon_jouer",
+   "secteur": "Nord",
+   "attributs": {}
+  },
+  "Portail_Jouer_Voyant": {
+   "famille": "neon_voyant",
+   "secteur": "Portail",
+   "attributs": {}
+  },
+  "Ecran_Nord": {
+   "famille": "ecran",
+   "secteur": "Nord",
+   "attributs": {}
+  },
+  "Vegetal_Nord": {
+   "famille": "vegetal",
+   "secteur": "Nord",
+   "attributs": {}
+  },
+  "Givre_Nord": {
+   "famille": "givre",
+   "secteur": "Nord",
+   "attributs": {}
+  },
+  "Portail_Jouer_Lame_1": {
+   "famille": "champagne",
+   "secteur": "Portail",
+   "attributs": {}
+  },
+  "Portail_Jouer_Lame_2": {
+   "famille": "ivoire",
+   "secteur": "Portail",
+   "attributs": {}
+  },
+  "Portail_Jouer_Lame_3": {
+   "famille": "champagne",
+   "secteur": "Portail",
+   "attributs": {}
+  },
+  "Portail_Jouer_Lame_4": {
+   "famille": "ivoire",
+   "secteur": "Portail",
+   "attributs": {}
+  },
+  "Portail_Jouer_Lame_5": {
+   "famille": "champagne",
+   "secteur": "Portail",
+   "attributs": {}
+  },
+  "Portail_Jouer_Lame_6": {
+   "famille": "ivoire",
+   "secteur": "Portail",
+   "attributs": {}
+  },
+  "Neon_Classe": {
+   "famille": "neon_classe",
+   "secteur": "Nord",
+   "attributs": {}
+  },
+  "Champagne_Grille": {
+   "famille": "champagne",
+   "secteur": "Grille",
+   "attributs": {}
+  },
+  "Neon_Grille": {
+   "famille": "neon_grille",
+   "secteur": "Grille",
+   "attributs": {}
+  },
+  "Joint_Est": {
+   "famille": "joint",
+   "secteur": "Est",
+   "attributs": {}
+  },
+  "Graphite_Est": {
+   "famille": "graphite",
+   "secteur": "Est",
+   "attributs": {}
+  },
+  "Neon_Chaud_Est": {
+   "famille": "led_chaud",
+   "secteur": "Est",
+   "attributs": {}
+  },
+  "Ivoire_Est": {
+   "famille": "ivoire",
+   "secteur": "Est",
+   "attributs": {}
+  },
+  "Champagne_Est": {
+   "famille": "champagne",
+   "secteur": "Est",
+   "attributs": {}
+  },
+  "Bois_Est": {
+   "famille": "bois",
+   "secteur": "Est",
+   "attributs": {}
+  },
+  "Ecran_Est": {
+   "famille": "ecran",
+   "secteur": "Est",
+   "attributs": {}
+  },
+  "Neon_Passe": {
+   "famille": "neon_passe",
+   "secteur": "Est",
+   "attributs": {}
+  },
+  "Givre_Est": {
+   "famille": "givre",
+   "secteur": "Est",
+   "attributs": {}
+  },
+  "Marbre_Est": {
+   "famille": "marbre",
+   "secteur": "Est",
+   "attributs": {}
+  },
+  "Vegetal_Est": {
+   "famille": "vegetal",
+   "secteur": "Est",
+   "attributs": {}
+  },
+  "Neon_Boutique": {
+   "famille": "neon_boutique",
+   "secteur": "Est",
+   "attributs": {}
+  },
+  "Joint_Sud": {
+   "famille": "joint",
+   "secteur": "Sud",
+   "attributs": {}
+  },
+  "Graphite_Sud": {
+   "famille": "graphite",
+   "secteur": "Sud",
+   "attributs": {}
+  },
+  "Neon_Chaud_Sud": {
+   "famille": "led_chaud",
+   "secteur": "Sud",
+   "attributs": {}
+  },
+  "Ivoire_Sud": {
+   "famille": "ivoire",
+   "secteur": "Sud",
+   "attributs": {}
+  },
+  "Champagne_Sud": {
+   "famille": "champagne",
+   "secteur": "Sud",
+   "attributs": {}
+  },
+  "Bois_Sud": {
+   "famille": "bois",
+   "secteur": "Sud",
+   "attributs": {}
+  },
+  "Ecran_Sud": {
+   "famille": "ecran",
+   "secteur": "Sud",
+   "attributs": {}
+  },
+  "Joint_Ouest": {
+   "famille": "joint",
+   "secteur": "Ouest",
+   "attributs": {}
+  },
+  "Graphite_Ouest": {
+   "famille": "graphite",
+   "secteur": "Ouest",
+   "attributs": {}
+  },
+  "Neon_Chaud_Ouest": {
+   "famille": "led_chaud",
+   "secteur": "Ouest",
+   "attributs": {}
+  },
+  "Ivoire_Ouest": {
+   "famille": "ivoire",
+   "secteur": "Ouest",
+   "attributs": {}
+  },
+  "Champagne_Ouest": {
+   "famille": "champagne",
+   "secteur": "Ouest",
+   "attributs": {}
+  },
+  "Bois_Ouest": {
+   "famille": "bois",
+   "secteur": "Ouest",
+   "attributs": {}
+  },
+  "Givre_Ouest": {
+   "famille": "givre",
+   "secteur": "Ouest",
+   "attributs": {}
+  },
+  "Verre_Ouest": {
+   "famille": "verre",
+   "secteur": "Ouest",
+   "attributs": {}
+  },
+  "Neon_Inventaire": {
+   "famille": "neon_inventaire",
+   "secteur": "Ouest",
+   "attributs": {}
+  },
+  "Anim_Soleil_Inventaire": {
+   "famille": "champagne",
+   "secteur": "Anim",
+   "attributs": {}
+  },
+  "Marbre_Ouest": {
+   "famille": "marbre",
+   "secteur": "Ouest",
+   "attributs": {}
+  },
+  "Vegetal_Ouest": {
+   "famille": "vegetal",
+   "secteur": "Ouest",
+   "attributs": {}
+  },
+  "Ecran_Ouest": {
+   "famille": "ecran",
+   "secteur": "Ouest",
+   "attributs": {}
+  },
+  "Neon_Starter": {
+   "famille": "neon_starter",
+   "secteur": "Ouest",
+   "attributs": {}
+  },
+  "Neon_Outlaw": {
+   "famille": "neon_outlaw",
+   "secteur": "Ouest",
+   "attributs": {}
+  },
+  "Graphite_Noel": {
+   "famille": "graphite",
+   "secteur": "Noel",
+   "attributs": {}
+  },
+  "Ivoire_Noel": {
+   "famille": "ivoire",
+   "secteur": "Noel",
+   "attributs": {}
+  },
+  "Champagne_Noel": {
+   "famille": "champagne",
+   "secteur": "Noel",
+   "attributs": {}
+  },
+  "Givre_Noel": {
+   "famille": "givre",
+   "secteur": "Noel",
+   "attributs": {}
+  },
+  "Neon_Noel": {
+   "famille": "neon_noel",
+   "secteur": "Noel",
+   "attributs": {}
+  },
+  "Neon_Bounty": {
+   "famille": "neon_bounty",
+   "secteur": "Ouest",
+   "attributs": {}
+  },
+  "Neon_Vault": {
+   "famille": "neon_vault",
+   "secteur": "Ouest",
+   "attributs": {}
+  }
+ },
+ "familles": {
+  "ivoire": {
+   "rgb": [
+    236,
+    228,
+    214
+   ],
+   "materiau": "SmoothPlastic",
+   "transparence": 0,
+   "reflexion": 0,
+   "texture_couleur": null,
+   "texture_rugosite": null,
+   "texture_metal": null,
+   "ombre": true
+  },
+  "joint": {
+   "rgb": [
+    138,
+    130,
+    120
+   ],
+   "materiau": "SmoothPlastic",
+   "transparence": 0,
+   "reflexion": 0,
+   "texture_couleur": null,
+   "texture_rugosite": null,
+   "texture_metal": null,
+   "ombre": true
+  },
+  "graphite": {
+   "rgb": [
+    40,
+    44,
+    54
+   ],
+   "materiau": "SmoothPlastic",
+   "transparence": 0,
+   "reflexion": 0,
+   "texture_couleur": null,
+   "texture_rugosite": null,
+   "texture_metal": null,
+   "ombre": true
+  },
+  "pierre": {
+   "rgb": [
+    200,
+    200,
+    204
+   ],
+   "materiau": "SmoothPlastic",
+   "transparence": 0,
+   "reflexion": 0,
+   "texture_couleur": "LV5_terrazzo_couleur.png",
+   "texture_rugosite": "LV5_terrazzo_rugosite.png",
+   "texture_metal": null,
+   "ombre": false
+  },
+  "marbre": {
+   "rgb": [
+    244,
+    242,
+    238
+   ],
+   "materiau": "SmoothPlastic",
+   "transparence": 0,
+   "reflexion": 0.05,
+   "texture_couleur": null,
+   "texture_rugosite": null,
+   "texture_metal": null,
+   "ombre": false
+  },
+  "champagne": {
+   "rgb": [
+    205,
+    175,
+    125
+   ],
+   "materiau": "Metal",
+   "transparence": 0,
+   "reflexion": 0,
+   "texture_couleur": "LV5_champagne_couleur.png",
+   "texture_rugosite": "LV5_champagne_rugosite.png",
+   "texture_metal": "LV5_champagne_metal.png",
+   "ombre": true
+  },
+  "bois": {
+   "rgb": [
+    196,
+    156,
+    112
+   ],
+   "materiau": "SmoothPlastic",
+   "transparence": 0,
+   "reflexion": 0,
+   "texture_couleur": "LV5_bois_couleur.png",
+   "texture_rugosite": null,
+   "texture_metal": null,
+   "ombre": true
+  },
+  "verre": {
+   "rgb": [
+    205,
+    228,
+    245
+   ],
+   "materiau": "Glass",
+   "transparence": 0.6,
+   "reflexion": 0,
+   "texture_couleur": null,
+   "texture_rugosite": null,
+   "texture_metal": null,
+   "ombre": false
+  },
+  "givre": {
+   "rgb": [
+    228,
+    240,
+    250
+   ],
+   "materiau": "Glass",
+   "transparence": 0.2,
+   "reflexion": 0,
+   "texture_couleur": null,
+   "texture_rugosite": null,
+   "texture_metal": null,
+   "ombre": false
+  },
+  "ecran": {
+   "rgb": [
+    14,
+    16,
+    22
+   ],
+   "materiau": "SmoothPlastic",
+   "transparence": 0,
+   "reflexion": 0.08,
+   "texture_couleur": null,
+   "texture_rugosite": null,
+   "texture_metal": null,
+   "ombre": true
+  },
+  "vegetal": {
+   "rgb": [
+    44,
+    86,
+    64
+   ],
+   "materiau": "SmoothPlastic",
+   "transparence": 0,
+   "reflexion": 0,
+   "texture_couleur": null,
+   "texture_rugosite": null,
+   "texture_metal": null,
+   "ombre": true
+  },
+  "led_chaud": {
+   "rgb": [
+    255,
+    214,
+    170
+   ],
+   "materiau": "Neon",
+   "transparence": 0,
+   "reflexion": 0,
+   "texture_couleur": null,
+   "texture_rugosite": null,
+   "texture_metal": null,
+   "ombre": false
+  },
+  "led_glace": {
+   "rgb": [
+    140,
+    220,
+    255
+   ],
+   "materiau": "Neon",
+   "transparence": 0,
+   "reflexion": 0,
+   "texture_couleur": null,
+   "texture_rugosite": null,
+   "texture_metal": null,
+   "ombre": false
+  },
+  "neon_jouer": {
+   "rgb": [
+    80,
+    230,
+    120
+   ],
+   "materiau": "Neon",
+   "transparence": 0,
+   "reflexion": 0,
+   "texture_couleur": null,
+   "texture_rugosite": null,
+   "ombre": false
+  },
+  "neon_voyant": {
+   "rgb": [
+    255,
+    64,
+    56
+   ],
+   "materiau": "Neon",
+   "transparence": 0,
+   "reflexion": 0,
+   "texture_couleur": null,
+   "texture_rugosite": null,
+   "ombre": false
+  },
+  "neon_classe": {
+   "rgb": [
+    160,
+    110,
+    255
+   ],
+   "materiau": "Neon",
+   "transparence": 0,
+   "reflexion": 0,
+   "texture_couleur": null,
+   "texture_rugosite": null,
+   "ombre": false
+  },
+  "neon_grille": {
+   "rgb": [
+    200,
+    150,
+    255
+   ],
+   "materiau": "Neon",
+   "transparence": 0,
+   "reflexion": 0,
+   "texture_couleur": null,
+   "texture_rugosite": null,
+   "ombre": false
+  },
+  "neon_passe": {
+   "rgb": [
+    60,
+    220,
+    255
+   ],
+   "materiau": "Neon",
+   "transparence": 0,
+   "reflexion": 0,
+   "texture_couleur": null,
+   "texture_rugosite": null,
+   "ombre": false
+  },
+  "neon_boutique": {
+   "rgb": [
+    255,
+    196,
+    80
+   ],
+   "materiau": "Neon",
+   "transparence": 0,
+   "reflexion": 0,
+   "texture_couleur": null,
+   "texture_rugosite": null,
+   "ombre": false
+  },
+  "neon_inventaire": {
+   "rgb": [
+    90,
+    160,
+    255
+   ],
+   "materiau": "Neon",
+   "transparence": 0,
+   "reflexion": 0,
+   "texture_couleur": null,
+   "texture_rugosite": null,
+   "ombre": false
+  },
+  "neon_starter": {
+   "rgb": [
+    80,
+    230,
+    120
+   ],
+   "materiau": "Neon",
+   "transparence": 0,
+   "reflexion": 0,
+   "texture_couleur": null,
+   "texture_rugosite": null,
+   "ombre": false
+  },
+  "neon_outlaw": {
+   "rgb": [
+    70,
+    150,
+    255
+   ],
+   "materiau": "Neon",
+   "transparence": 0,
+   "reflexion": 0,
+   "texture_couleur": null,
+   "texture_rugosite": null,
+   "ombre": false
+  },
+  "neon_noel": {
+   "rgb": [
+    255,
+    60,
+    80
+   ],
+   "materiau": "Neon",
+   "transparence": 0,
+   "reflexion": 0,
+   "texture_couleur": null,
+   "texture_rugosite": null,
+   "ombre": false
+  },
+  "neon_bounty": {
+   "rgb": [
+    185,
+    100,
+    255
+   ],
+   "materiau": "Neon",
+   "transparence": 0,
+   "reflexion": 0,
+   "texture_couleur": null,
+   "texture_rugosite": null,
+   "ombre": false
+  },
+  "neon_vault": {
+   "rgb": [
+    255,
+    165,
+    40
+   ],
+   "materiau": "Neon",
+   "transparence": 0,
+   "reflexion": 0,
+   "texture_couleur": null,
+   "texture_rugosite": null,
+   "ombre": false
+  }
+ },
+ "textures": {
+  "pierre": {
+   "couleur": "textures/LV5_terrazzo_couleur.png",
+   "rugosite": "textures/LV5_terrazzo_rugosite.png",
+   "tuile_studs": 10
+  },
+  "bois": {
+   "couleur": "textures/LV5_bois_couleur.png",
+   "tuile_studs": 4
+  },
+  "champagne": {
+   "couleur": "textures/LV5_champagne_couleur.png",
+   "rugosite": "textures/LV5_champagne_rugosite.png",
+   "metal": "textures/LV5_champagne_metal.png",
+   "tuile_studs": 4
+  }
+ },
+ "collisions": [
+  {
+   "t": "box",
+   "c": [
+    0.0,
+    -1.0,
+    2.0
+   ],
+   "s": [
+    124.0,
+    2.0,
+    116.0
+   ],
+   "r": [
+    0,
+    0,
+    0
+   ],
+   "fam": "pierre",
+   "zone": "Sol"
+  },
+  {
+   "t": "cyl",
+   "c": [
+    0.0,
+    0.5,
+    0.0
+   ],
+   "s": [
+    1.0,
+    30.0,
+    30.0
+   ],
+   "r": [
+    0,
+    0,
+    90
+   ],
+   "h": 1.0,
+   "d": 30.0,
+   "fam": "pierre",
+   "zone": "Place"
+  },
+  {
+   "t": "wedge",
+   "c": [
+    16.8,
+    0.5,
+    0.0
+   ],
+   "s": [
+    5.093,
+    1.0,
+    3.6
+   ],
+   "r": [
+    0,
+    -90.0,
+    0
+   ],
+   "fam": "marbre",
+   "zone": "Place"
+  },
+  {
+   "t": "wedge",
+   "c": [
+    16.228,
+    0.5,
+    -4.348
+   ],
+   "s": [
+    5.093,
+    1.0,
+    3.6
+   ],
+   "r": [
+    0,
+    -75.0,
+    0
+   ],
+   "fam": "marbre",
+   "zone": "Place"
+  },
+  {
+   "t": "wedge",
+   "c": [
+    14.549,
+    0.5,
+    -8.4
+   ],
+   "s": [
+    5.093,
+    1.0,
+    3.6
+   ],
+   "r": [
+    0,
+    -60.0,
+    0
+   ],
+   "fam": "marbre",
+   "zone": "Place"
+  },
+  {
+   "t": "wedge",
+   "c": [
+    11.879,
+    0.5,
+    -11.879
+   ],
+   "s": [
+    5.093,
+    1.0,
+    3.6
+   ],
+   "r": [
+    0,
+    -45.0,
+    0
+   ],
+   "fam": "marbre",
+   "zone": "Place"
+  },
+  {
+   "t": "wedge",
+   "c": [
+    8.4,
+    0.5,
+    -14.549
+   ],
+   "s": [
+    5.093,
+    1.0,
+    3.6
+   ],
+   "r": [
+    0,
+    -30.0,
+    0
+   ],
+   "fam": "marbre",
+   "zone": "Place"
+  },
+  {
+   "t": "wedge",
+   "c": [
+    4.348,
+    0.5,
+    -16.228
+   ],
+   "s": [
+    5.093,
+    1.0,
+    3.6
+   ],
+   "r": [
+    0,
+    -15.0,
+    0
+   ],
+   "fam": "marbre",
+   "zone": "Place"
+  },
+  {
+   "t": "wedge",
+   "c": [
+    0.0,
+    0.5,
+    -16.8
+   ],
+   "s": [
+    5.093,
+    1.0,
+    3.6
+   ],
+   "r": [
+    0,
+    0.0,
+    0
+   ],
+   "fam": "marbre",
+   "zone": "Place"
+  },
+  {
+   "t": "wedge",
+   "c": [
+    -4.348,
+    0.5,
+    -16.228
+   ],
+   "s": [
+    5.093,
+    1.0,
+    3.6
+   ],
+   "r": [
+    0,
+    15.0,
+    0
+   ],
+   "fam": "marbre",
+   "zone": "Place"
+  },
+  {
+   "t": "wedge",
+   "c": [
+    -8.4,
+    0.5,
+    -14.549
+   ],
+   "s": [
+    5.093,
+    1.0,
+    3.6
+   ],
+   "r": [
+    0,
+    30.0,
+    0
+   ],
+   "fam": "marbre",
+   "zone": "Place"
+  },
+  {
+   "t": "wedge",
+   "c": [
+    -11.879,
+    0.5,
+    -11.879
+   ],
+   "s": [
+    5.093,
+    1.0,
+    3.6
+   ],
+   "r": [
+    0,
+    45.0,
+    0
+   ],
+   "fam": "marbre",
+   "zone": "Place"
+  },
+  {
+   "t": "wedge",
+   "c": [
+    -14.549,
+    0.5,
+    -8.4
+   ],
+   "s": [
+    5.093,
+    1.0,
+    3.6
+   ],
+   "r": [
+    0,
+    60.0,
+    0
+   ],
+   "fam": "marbre",
+   "zone": "Place"
+  },
+  {
+   "t": "wedge",
+   "c": [
+    -16.228,
+    0.5,
+    -4.348
+   ],
+   "s": [
+    5.093,
+    1.0,
+    3.6
+   ],
+   "r": [
+    0,
+    75.0,
+    0
+   ],
+   "fam": "marbre",
+   "zone": "Place"
+  },
+  {
+   "t": "wedge",
+   "c": [
+    -16.8,
+    0.5,
+    0.0
+   ],
+   "s": [
+    5.093,
+    1.0,
+    3.6
+   ],
+   "r": [
+    0,
+    90.0,
+    0
+   ],
+   "fam": "marbre",
+   "zone": "Place"
+  },
+  {
+   "t": "wedge",
+   "c": [
+    -16.228,
+    0.5,
+    4.348
+   ],
+   "s": [
+    5.093,
+    1.0,
+    3.6
+   ],
+   "r": [
+    0,
+    105.0,
+    0
+   ],
+   "fam": "marbre",
+   "zone": "Place"
+  },
+  {
+   "t": "wedge",
+   "c": [
+    -14.549,
+    0.5,
+    8.4
+   ],
+   "s": [
+    5.093,
+    1.0,
+    3.6
+   ],
+   "r": [
+    0,
+    120.0,
+    0
+   ],
+   "fam": "marbre",
+   "zone": "Place"
+  },
+  {
+   "t": "wedge",
+   "c": [
+    -11.879,
+    0.5,
+    11.879
+   ],
+   "s": [
+    5.093,
+    1.0,
+    3.6
+   ],
+   "r": [
+    0,
+    135.0,
+    0
+   ],
+   "fam": "marbre",
+   "zone": "Place"
+  },
+  {
+   "t": "wedge",
+   "c": [
+    -8.4,
+    0.5,
+    14.549
+   ],
+   "s": [
+    5.093,
+    1.0,
+    3.6
+   ],
+   "r": [
+    0,
+    150.0,
+    0
+   ],
+   "fam": "marbre",
+   "zone": "Place"
+  },
+  {
+   "t": "wedge",
+   "c": [
+    -4.348,
+    0.5,
+    16.228
+   ],
+   "s": [
+    5.093,
+    1.0,
+    3.6
+   ],
+   "r": [
+    0,
+    165.0,
+    0
+   ],
+   "fam": "marbre",
+   "zone": "Place"
+  },
+  {
+   "t": "wedge",
+   "c": [
+    0.0,
+    0.5,
+    16.8
+   ],
+   "s": [
+    5.093,
+    1.0,
+    3.6
+   ],
+   "r": [
+    0,
+    180.0,
+    0
+   ],
+   "fam": "marbre",
+   "zone": "Place"
+  },
+  {
+   "t": "wedge",
+   "c": [
+    4.348,
+    0.5,
+    16.228
+   ],
+   "s": [
+    5.093,
+    1.0,
+    3.6
+   ],
+   "r": [
+    0,
+    -165.0,
+    0
+   ],
+   "fam": "marbre",
+   "zone": "Place"
+  },
+  {
+   "t": "wedge",
+   "c": [
+    8.4,
+    0.5,
+    14.549
+   ],
+   "s": [
+    5.093,
+    1.0,
+    3.6
+   ],
+   "r": [
+    0,
+    -150.0,
+    0
+   ],
+   "fam": "marbre",
+   "zone": "Place"
+  },
+  {
+   "t": "wedge",
+   "c": [
+    11.879,
+    0.5,
+    11.879
+   ],
+   "s": [
+    5.093,
+    1.0,
+    3.6
+   ],
+   "r": [
+    0,
+    -135.0,
+    0
+   ],
+   "fam": "marbre",
+   "zone": "Place"
+  },
+  {
+   "t": "wedge",
+   "c": [
+    14.549,
+    0.5,
+    8.4
+   ],
+   "s": [
+    5.093,
+    1.0,
+    3.6
+   ],
+   "r": [
+    0,
+    -120.0,
+    0
+   ],
+   "fam": "marbre",
+   "zone": "Place"
+  },
+  {
+   "t": "wedge",
+   "c": [
+    16.228,
+    0.5,
+    4.348
+   ],
+   "s": [
+    5.093,
+    1.0,
+    3.6
+   ],
+   "r": [
+    0,
+    -105.0,
+    0
+   ],
+   "fam": "marbre",
+   "zone": "Place"
+  },
+  {
+   "t": "box",
+   "c": [
+    -2.39,
+    9.0,
+    -51.0
+   ],
+   "s": [
+    50.455,
+    22.0,
+    2.0
+   ],
+   "r": [
+    0,
+    0.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    -17.609,
+    9.0,
+    -47.0
+   ],
+   "s": [
+    20.018,
+    22.0,
+    6.0
+   ],
+   "r": [
+    0,
+    0.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    0.0,
+    16.0,
+    -47.0
+   ],
+   "s": [
+    15.2,
+    8.0,
+    6.0
+   ],
+   "r": [
+    0,
+    0.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    15.219,
+    9.0,
+    -47.0
+   ],
+   "s": [
+    15.238,
+    22.0,
+    6.0
+   ],
+   "r": [
+    0,
+    0.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    35.996,
+    9.0,
+    -40.941
+   ],
+   "s": [
+    26.211,
+    22.0,
+    3.0
+   ],
+   "r": [
+    0,
+    -40.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    26.375,
+    9.0,
+    -43.792
+   ],
+   "s": [
+    7.806,
+    22.0,
+    5.0
+   ],
+   "r": [
+    0,
+    -40.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    33.424,
+    14.45,
+    -37.877
+   ],
+   "s": [
+    10.6,
+    11.1,
+    5.0
+   ],
+   "r": [
+    0,
+    -40.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    40.474,
+    9.0,
+    -31.961
+   ],
+   "s": [
+    7.806,
+    22.0,
+    5.0
+   ],
+   "r": [
+    0,
+    -40.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    -19.6,
+    0.8,
+    -41.7
+   ],
+   "s": [
+    2.8,
+    1.6,
+    1.6
+   ],
+   "r": [
+    0,
+    0.0,
+    0
+   ],
+   "fam": "graphite",
+   "zone": "Jouer"
+  },
+  {
+   "t": "box",
+   "c": [
+    19.6,
+    0.8,
+    -41.7
+   ],
+   "s": [
+    2.8,
+    1.6,
+    1.6
+   ],
+   "r": [
+    0,
+    0.0,
+    0
+   ],
+   "fam": "graphite",
+   "zone": "Jouer"
+  },
+  {
+   "t": "box",
+   "c": [
+    -10.7,
+    10.0,
+    -43.45
+   ],
+   "s": [
+    10.6,
+    20.0,
+    1.7
+   ],
+   "r": [
+    0,
+    0.0,
+    0
+   ],
+   "fam": "graphite",
+   "zone": "Jouer"
+  },
+  {
+   "t": "box",
+   "c": [
+    0.0,
+    15.5,
+    -43.45
+   ],
+   "s": [
+    10.8,
+    9.0,
+    1.7
+   ],
+   "r": [
+    0,
+    0.0,
+    0
+   ],
+   "fam": "graphite",
+   "zone": "Jouer"
+  },
+  {
+   "t": "box",
+   "c": [
+    10.7,
+    10.0,
+    -43.45
+   ],
+   "s": [
+    10.6,
+    20.0,
+    1.7
+   ],
+   "r": [
+    0,
+    0.0,
+    0
+   ],
+   "fam": "graphite",
+   "zone": "Jouer"
+  },
+  {
+   "t": "box",
+   "c": [
+    -6.55,
+    6.0,
+    -47.25
+   ],
+   "s": [
+    2.3,
+    12.0,
+    5.9
+   ],
+   "r": [
+    0,
+    0.0,
+    0
+   ],
+   "fam": "graphite",
+   "zone": "Jouer"
+  },
+  {
+   "t": "box",
+   "c": [
+    6.55,
+    6.0,
+    -47.25
+   ],
+   "s": [
+    2.3,
+    12.0,
+    5.9
+   ],
+   "r": [
+    0,
+    0.0,
+    0
+   ],
+   "fam": "graphite",
+   "zone": "Jouer"
+  },
+  {
+   "t": "box",
+   "c": [
+    26.957,
+    10.0,
+    -39.192
+   ],
+   "s": [
+    4.4,
+    20.0,
+    1.9
+   ],
+   "r": [
+    0,
+    -40.0,
+    0
+   ],
+   "fam": "graphite",
+   "zone": "Classe"
+  },
+  {
+   "t": "box",
+   "c": [
+    31.4,
+    14.1,
+    -35.464
+   ],
+   "s": [
+    7.2,
+    11.8,
+    1.9
+   ],
+   "r": [
+    0,
+    -40.0,
+    0
+   ],
+   "fam": "graphite",
+   "zone": "Classe"
+  },
+  {
+   "t": "box",
+   "c": [
+    35.843,
+    10.0,
+    -31.735
+   ],
+   "s": [
+    4.4,
+    20.0,
+    1.9
+   ],
+   "r": [
+    0,
+    -40.0,
+    0
+   ],
+   "fam": "graphite",
+   "zone": "Classe"
+  },
+  {
+   "t": "box",
+   "c": [
+    30.138,
+    4.45,
+    -40.961
+   ],
+   "s": [
+    1.8,
+    8.9,
+    4.9
+   ],
+   "r": [
+    0,
+    -40.0,
+    0
+   ],
+   "fam": "graphite",
+   "zone": "Classe"
+  },
+  {
+   "t": "box",
+   "c": [
+    37.032,
+    4.45,
+    -35.176
+   ],
+   "s": [
+    1.8,
+    8.9,
+    4.9
+   ],
+   "r": [
+    0,
+    -40.0,
+    0
+   ],
+   "fam": "graphite",
+   "zone": "Classe"
+  },
+  {
+   "t": "box",
+   "c": [
+    31.4,
+    4.3,
+    -35.464
+   ],
+   "s": [
+    7.3,
+    8.6,
+    1.9
+   ],
+   "r": [
+    0,
+    -40.0,
+    0
+   ],
+   "fam": "champagne",
+   "zone": "Grille"
+  },
+  {
+   "t": "box",
+   "c": [
+    49.455,
+    9.0,
+    -16.069
+   ],
+   "s": [
+    28.728,
+    22.0,
+    8.0
+   ],
+   "r": [
+    0,
+    -72.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    54.176,
+    9.0,
+    12.125
+   ],
+   "s": [
+    26.045,
+    22.0,
+    1.0
+   ],
+   "r": [
+    0,
+    -104.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    53.043,
+    9.0,
+    0.134
+   ],
+   "s": [
+    3.323,
+    22.0,
+    7.0
+   ],
+   "r": [
+    0,
+    -104.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    50.295,
+    16.65,
+    11.158
+   ],
+   "s": [
+    19.4,
+    6.7,
+    7.0
+   ],
+   "r": [
+    0,
+    -104.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    47.546,
+    9.0,
+    22.182
+   ],
+   "s": [
+    3.323,
+    22.0,
+    7.0
+   ],
+   "r": [
+    0,
+    -104.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    41.623,
+    9.0,
+    33.783
+   ],
+   "s": [
+    21.612,
+    22.0,
+    4.8
+   ],
+   "r": [
+    0,
+    -130.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    44.378,
+    9.0,
+    24.276
+   ],
+   "s": [
+    3.506,
+    22.0,
+    3.2
+   ],
+   "r": [
+    0,
+    -130.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    38.559,
+    18.95,
+    31.211
+   ],
+   "s": [
+    14.6,
+    2.1,
+    3.2
+   ],
+   "r": [
+    0,
+    -130.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    32.74,
+    9.0,
+    38.146
+   ],
+   "s": [
+    3.506,
+    22.0,
+    3.2
+   ],
+   "r": [
+    0,
+    -130.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "cyl",
+   "c": [
+    38.042,
+    3.45,
+    -12.361
+   ],
+   "s": [
+    6.9,
+    6.5,
+    6.5
+   ],
+   "r": [
+    0,
+    0,
+    90
+   ],
+   "h": 6.9,
+   "d": 6.5,
+   "fam": "ivoire",
+   "zone": "Passe"
+  },
+  {
+   "t": "box",
+   "c": [
+    40.38,
+    0.8,
+    -24.581
+   ],
+   "s": [
+    2.8,
+    1.6,
+    1.6
+   ],
+   "r": [
+    0,
+    -72.0,
+    0
+   ],
+   "fam": "graphite",
+   "zone": "Passe"
+  },
+  {
+   "t": "box",
+   "c": [
+    47.117,
+    0.8,
+    -3.848
+   ],
+   "s": [
+    2.8,
+    1.6,
+    1.6
+   ],
+   "r": [
+    0,
+    -72.0,
+    0
+   ],
+   "fam": "graphite",
+   "zone": "Passe"
+  },
+  {
+   "t": "box",
+   "c": [
+    25.93,
+    9.0,
+    45.107
+   ],
+   "s": [
+    16.424,
+    22.0,
+    8.0
+   ],
+   "r": [
+    0,
+    -152.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    12.58,
+    9.0,
+    50.455
+   ],
+   "s": [
+    12.987,
+    22.0,
+    8.0
+   ],
+   "r": [
+    0,
+    -166.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    0.0,
+    9.0,
+    52.0
+   ],
+   "s": [
+    12.987,
+    22.0,
+    8.0
+   ],
+   "r": [
+    0,
+    180.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    -12.58,
+    9.0,
+    50.455
+   ],
+   "s": [
+    12.987,
+    22.0,
+    8.0
+   ],
+   "r": [
+    0,
+    166.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    -25.93,
+    9.0,
+    45.107
+   ],
+   "s": [
+    16.424,
+    22.0,
+    8.0
+   ],
+   "r": [
+    0,
+    152.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    -40.397,
+    9.0,
+    32.754
+   ],
+   "s": [
+    21.612,
+    22.0,
+    8.0
+   ],
+   "r": [
+    0,
+    130.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    10.137,
+    0.75,
+    40.655
+   ],
+   "s": [
+    8.0,
+    1.5,
+    2.2
+   ],
+   "r": [
+    0,
+    -166.0,
+    0
+   ],
+   "fam": "bois",
+   "zone": "Classements"
+  },
+  {
+   "t": "box",
+   "c": [
+    -10.137,
+    0.75,
+    40.655
+   ],
+   "s": [
+    8.0,
+    1.5,
+    2.2
+   ],
+   "r": [
+    0,
+    166.0,
+    0
+   ],
+   "fam": "bois",
+   "zone": "Classements"
+  },
+  {
+   "t": "box",
+   "c": [
+    -54.816,
+    9.0,
+    9.972
+   ],
+   "s": [
+    30.533,
+    22.0,
+    0.8
+   ],
+   "r": [
+    0,
+    104.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    -47.433,
+    9.0,
+    23.051
+   ],
+   "s": [
+    1.582,
+    22.0,
+    7.2
+   ],
+   "r": [
+    0,
+    104.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    -49.438,
+    15.2,
+    15.006
+   ],
+   "s": [
+    15.0,
+    9.6,
+    7.2
+   ],
+   "r": [
+    0,
+    104.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    -52.94,
+    9.0,
+    0.96
+   ],
+   "s": [
+    13.952,
+    22.0,
+    7.2
+   ],
+   "r": [
+    0,
+    104.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    -52.996,
+    9.0,
+    -18.713
+   ],
+   "s": [
+    23.538,
+    22.0,
+    3.6
+   ],
+   "r": [
+    0,
+    70.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    -52.799,
+    9.0,
+    -7.559
+   ],
+   "s": [
+    2.71,
+    22.0,
+    4.4
+   ],
+   "r": [
+    0,
+    70.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    -51.446,
+    -1.05,
+    -11.276
+   ],
+   "s": [
+    5.2,
+    1.9,
+    4.4
+   ],
+   "r": [
+    0,
+    70.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    -51.446,
+    13.85,
+    -11.276
+   ],
+   "s": [
+    5.2,
+    12.3,
+    4.4
+   ],
+   "r": [
+    0,
+    70.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    -50.352,
+    9.0,
+    -14.283
+   ],
+   "s": [
+    1.2,
+    22.0,
+    4.4
+   ],
+   "r": [
+    0,
+    70.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    -49.257,
+    -1.05,
+    -17.29
+   ],
+   "s": [
+    5.2,
+    1.9,
+    4.4
+   ],
+   "r": [
+    0,
+    70.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    -49.257,
+    13.85,
+    -17.29
+   ],
+   "s": [
+    5.2,
+    12.3,
+    4.4
+   ],
+   "r": [
+    0,
+    70.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    -46.79,
+    9.0,
+    -24.068
+   ],
+   "s": [
+    9.228,
+    22.0,
+    4.4
+   ],
+   "r": [
+    0,
+    70.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    -39.644,
+    9.0,
+    -39.851
+   ],
+   "s": [
+    24.711,
+    22.0,
+    3.6
+   ],
+   "r": [
+    0,
+    46.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    -39.157,
+    9.0,
+    -34.597
+   ],
+   "s": [
+    17.828,
+    22.0,
+    4.4
+   ],
+   "r": [
+    0,
+    46.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    -31.159,
+    -1.05,
+    -42.879
+   ],
+   "s": [
+    5.2,
+    1.9,
+    4.4
+   ],
+   "r": [
+    0,
+    46.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    -31.159,
+    13.85,
+    -42.879
+   ],
+   "s": [
+    5.2,
+    12.3,
+    4.4
+   ],
+   "r": [
+    0,
+    46.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    -28.768,
+    9.0,
+    -45.355
+   ],
+   "s": [
+    1.683,
+    22.0,
+    4.4
+   ],
+   "r": [
+    0,
+    46.0,
+    0
+   ],
+   "fam": "mur",
+   "zone": "Enceinte"
+  },
+  {
+   "t": "box",
+   "c": [
+    -46.164,
+    5.2,
+    14.189
+   ],
+   "s": [
+    15.0,
+    10.4,
+    0.45
+   ],
+   "r": [
+    0,
+    104.0,
+    0
+   ],
+   "fam": "verre",
+   "zone": "Inventaire"
+  },
+  {
+   "t": "box",
+   "c": [
+    -47.053,
+    0.75,
+    1.013
+   ],
+   "s": [
+    7.2,
+    1.5,
+    2.2
+   ],
+   "r": [
+    0,
+    104.0,
+    0
+   ],
+   "fam": "bois",
+   "zone": "Inventaire"
+  },
+  {
+   "t": "box",
+   "c": [
+    -48.868,
+    0.8,
+    -4.203
+   ],
+   "s": [
+    2.8,
+    1.6,
+    1.6
+   ],
+   "r": [
+    0,
+    104.0,
+    0
+   ],
+   "fam": "graphite",
+   "zone": "Inventaire"
+  },
+  {
+   "t": "box",
+   "c": [
+    -49.59,
+    3.8,
+    -10.6
+   ],
+   "s": [
+    5.2,
+    7.8,
+    0.45
+   ],
+   "r": [
+    0,
+    70.0,
+    0
+   ],
+   "fam": "verre",
+   "zone": "Caisses"
+  },
+  {
+   "t": "box",
+   "c": [
+    -47.401,
+    3.8,
+    -16.614
+   ],
+   "s": [
+    5.2,
+    7.8,
+    0.45
+   ],
+   "r": [
+    0,
+    70.0,
+    0
+   ],
+   "fam": "verre",
+   "zone": "Caisses"
+  },
+  {
+   "t": "box",
+   "c": [
+    -29.738,
+    3.8,
+    -41.507
+   ],
+   "s": [
+    5.2,
+    7.8,
+    0.45
+   ],
+   "r": [
+    0,
+    46.0,
+    0
+   ],
+   "fam": "verre",
+   "zone": "Caisses"
+  },
+  {
+   "t": "cyl",
+   "c": [
+    -38.457,
+    3.35,
+    1.814
+   ],
+   "s": [
+    6.7,
+    7.0,
+    7.0
+   ],
+   "r": [
+    0,
+    0,
+    90
+   ],
+   "h": 6.7,
+   "d": 7.0,
+   "fam": "ivoire",
+   "zone": "Caisses"
+  },
+  {
+   "t": "cyl",
+   "c": [
+    -37.436,
+    3.35,
+    -8.988
+   ],
+   "s": [
+    6.7,
+    7.0,
+    7.0
+   ],
+   "r": [
+    0,
+    0,
+    90
+   ],
+   "h": 6.7,
+   "d": 7.0,
+   "fam": "ivoire",
+   "zone": "Caisses"
+  },
+  {
+   "t": "cyl",
+   "c": [
+    -29.682,
+    3.5,
+    -18.547
+   ],
+   "s": [
+    7.0,
+    7.7,
+    7.7
+   ],
+   "r": [
+    0,
+    0,
+    90
+   ],
+   "h": 7.0,
+   "d": 7.7,
+   "fam": "ivoire",
+   "zone": "Noel"
+  },
+  {
+   "t": "cyl",
+   "c": [
+    -24.489,
+    3.35,
+    -29.708
+   ],
+   "s": [
+    6.7,
+    7.0,
+    7.0
+   ],
+   "r": [
+    0,
+    0,
+    90
+   ],
+   "h": 6.7,
+   "d": 7.0,
+   "fam": "ivoire",
+   "zone": "Caisses"
+  },
+  {
+   "t": "cyl",
+   "c": [
+    -15.229,
+    3.35,
+    -35.36
+   ],
+   "s": [
+    6.7,
+    7.0,
+    7.0
+   ],
+   "r": [
+    0,
+    0,
+    90
+   ],
+   "h": 6.7,
+   "d": 7.0,
+   "fam": "ivoire",
+   "zone": "Caisses"
+  }
+ ],
+ "convention_collisions": "box : CFrame.new(c) * CFrame.fromOrientation(rad r), Size = s ; cyl : Part Cylinder, Size = s = (hauteur, diamètre, diamètre), r = (0, 0, 90) ; wedge : WedgePart, Size = s (largeur, hauteur, longueur), le côté HAUT vers son +Z local ; fam / zone = attributs",
+ "lumieres": [
+  {
+   "type": "PointLight",
+   "marqueur": "Marqueur_Lobby_Lumiere_Vitrine",
+   "couleur": [
+    255,
+    226,
+    190
+   ],
+   "portee": 14,
+   "luminosite": 1.3,
+   "ombres": false
+  }
+ ],
+ "spawns": [
+  {
+   "nom": "Marqueur_Spawn_1",
+   "pos": [
+    0.0,
+    1.0,
+    -7.6
+   ],
+   "pos_perso": [
+    0.0,
+    4.2,
+    -7.6
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "nom": "Marqueur_Spawn_2",
+   "pos": [
+    6.582,
+    1.0,
+    -3.8
+   ],
+   "pos_perso": [
+    6.582,
+    4.2,
+    -3.8
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "nom": "Marqueur_Spawn_3",
+   "pos": [
+    6.582,
+    1.0,
+    3.8
+   ],
+   "pos_perso": [
+    6.582,
+    4.2,
+    3.8
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "nom": "Marqueur_Spawn_4",
+   "pos": [
+    0.0,
+    1.0,
+    7.6
+   ],
+   "pos_perso": [
+    0.0,
+    4.2,
+    7.6
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "nom": "Marqueur_Spawn_5",
+   "pos": [
+    -6.582,
+    1.0,
+    3.8
+   ],
+   "pos_perso": [
+    -6.582,
+    4.2,
+    3.8
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "nom": "Marqueur_Spawn_6",
+   "pos": [
+    -6.582,
+    1.0,
+    -3.8
+   ],
+   "pos_perso": [
+    -6.582,
+    4.2,
+    -3.8
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "nom": "Marqueur_Spawn_7",
+   "pos": [
+    5.75,
+    1.0,
+    -9.959
+   ],
+   "pos_perso": [
+    5.75,
+    4.2,
+    -9.959
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "nom": "Marqueur_Spawn_8",
+   "pos": [
+    11.5,
+    1.0,
+    0.0
+   ],
+   "pos_perso": [
+    11.5,
+    4.2,
+    0.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "nom": "Marqueur_Spawn_9",
+   "pos": [
+    5.75,
+    1.0,
+    9.959
+   ],
+   "pos_perso": [
+    5.75,
+    4.2,
+    9.959
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "nom": "Marqueur_Spawn_10",
+   "pos": [
+    -5.75,
+    1.0,
+    9.959
+   ],
+   "pos_perso": [
+    -5.75,
+    4.2,
+    9.959
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "nom": "Marqueur_Spawn_11",
+   "pos": [
+    -11.5,
+    1.0,
+    0.0
+   ],
+   "pos_perso": [
+    -11.5,
+    4.2,
+    0.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "nom": "Marqueur_Spawn_12",
+   "pos": [
+    -5.75,
+    1.0,
+    -9.959
+   ],
+   "pos_perso": [
+    -5.75,
+    4.2,
+    -9.959
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  }
+ ],
+ "regard": [
+  0.0,
+  0.0,
+  -1.0
+ ],
+ "zones": {
+  "Jouer": {
+   "pos": [
+    0.0,
+    0.0,
+    -36.8
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  "Classe": {
+   "pos": [
+    27.961,
+    0.0,
+    -31.365
+   ],
+   "regard": [
+    0.6428,
+    0.0,
+    -0.766
+   ]
+  },
+  "Passe": {
+   "pos": [
+    30.814,
+    0.0,
+    -10.012
+   ],
+   "regard": [
+    0.9511,
+    0.0,
+    -0.309
+   ]
+  },
+  "Boutique": {
+   "pos": [
+    36.711,
+    0.0,
+    7.771
+   ],
+   "regard": [
+    0.9703,
+    0.0,
+    0.2419
+   ]
+  },
+  "Classements": {
+   "pos": [
+    0.0,
+    0.0,
+    39.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "Inventaire": {
+   "pos": [
+    -36.436,
+    0.0,
+    11.764
+   ],
+   "regard": [
+    -0.9703,
+    0.0,
+    0.2419
+   ]
+  },
+  "Caisses": {
+   "pos": [
+    -22.049,
+    0.0,
+    -13.778
+   ],
+   "regard": [
+    -0.848,
+    0.0,
+    -0.5299
+   ]
+  }
+ },
+ "portails": {
+  "Jouer": {
+   "centre": [
+    0.0,
+    4.0,
+    -41.0
+   ],
+   "taille": [
+    10.4,
+    8.0,
+    3.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  "Classe": {
+   "centre": [
+    33.232,
+    4.0,
+    -37.647
+   ],
+   "taille": [
+    7.0,
+    8.0,
+    3.0
+   ],
+   "regard": [
+    0.6428,
+    0.0,
+    -0.766
+   ]
+  }
+ },
+ "vortex": {
+  "Jouer": {
+   "pos": [
+    0.0,
+    4.6,
+    -44.25
+   ],
+   "taille": [
+    14.6,
+    14.6,
+    0.2
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "Classe": {
+   "pos": [
+    31.432,
+    3.4,
+    -35.502
+   ],
+   "taille": [
+    10.2,
+    10.2,
+    0.2
+   ],
+   "regard": [
+    -0.6428,
+    0.0,
+    0.766
+   ]
+  }
+ },
+ "ronds": {
+  "Passe": {
+   "pos": [
+    30.814,
+    -0.1,
+    -10.012
+   ],
+   "taille": [
+    7.6,
+    0.2,
+    7.6
+   ],
+   "regard": [
+    0.9511,
+    0.0,
+    -0.309
+   ],
+   "diametre": 7.6
+  },
+  "Boutique": {
+   "pos": [
+    36.711,
+    -0.1,
+    7.771
+   ],
+   "taille": [
+    7.6,
+    0.2,
+    7.6
+   ],
+   "regard": [
+    0.9703,
+    0.0,
+    0.2419
+   ],
+   "diametre": 7.6
+  },
+  "Inventaire": {
+   "pos": [
+    -36.436,
+    -0.1,
+    11.764
+   ],
+   "taille": [
+    7.6,
+    0.2,
+    7.6
+   ],
+   "regard": [
+    -0.9703,
+    0.0,
+    0.2419
+   ],
+   "diametre": 7.6
+  },
+  "Caisses": {
+   "pos": [
+    -22.049,
+    -0.1,
+    -13.778
+   ],
+   "taille": [
+    7.6,
+    0.2,
+    7.6
+   ],
+   "regard": [
+    -0.848,
+    0.0,
+    -0.5299
+   ],
+   "diametre": 7.6
+  }
+ },
+ "enseignes": {
+  "Jouer": {
+   "centre": [
+    0.0,
+    14.45,
+    -41.85
+   ],
+   "taille": [
+    18.0,
+    3.2
+   ],
+   "normale": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "surface": [
+    0.0,
+    14.45,
+    -42.0
+   ],
+   "texte": "PLAY",
+   "couleur": [
+    40,
+    44,
+    54
+   ],
+   "couleur_texte": [
+    238,
+    214,
+    170
+   ],
+   "couleur_repere": [
+    205,
+    175,
+    125
+   ],
+   "genre": "enseigne"
+  },
+  "Titre": {
+   "centre": [
+    0.0,
+    18.0,
+    -41.85
+   ],
+   "taille": [
+    30.0,
+    2.8
+   ],
+   "normale": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "surface": [
+    0.0,
+    18.0,
+    -42.0
+   ],
+   "texte": "SIXSHOT REVOLVERS",
+   "couleur": [
+    40,
+    44,
+    54
+   ],
+   "couleur_texte": [
+    238,
+    214,
+    170
+   ],
+   "couleur_repere": [
+    205,
+    175,
+    125
+   ],
+   "genre": "enseigne"
+  },
+  "Classe": {
+   "centre": [
+    30.307,
+    11.0,
+    -34.161
+   ],
+   "taille": [
+    14.0,
+    3.2
+   ],
+   "normale": [
+    -0.6428,
+    0.0,
+    0.766
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "surface": [
+    30.403,
+    11.0,
+    -34.276
+   ],
+   "texte": "RANKED",
+   "couleur": [
+    40,
+    44,
+    54
+   ],
+   "couleur_texte": [
+    238,
+    214,
+    170
+   ],
+   "couleur_repere": [
+    205,
+    175,
+    125
+   ],
+   "genre": "enseigne"
+  },
+  "Passe": {
+   "centre": [
+    44.937,
+    11.0,
+    -14.601
+   ],
+   "taille": [
+    18.0,
+    3.0
+   ],
+   "normale": [
+    -0.9511,
+    0.0,
+    0.309
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "surface": [
+    45.08,
+    11.0,
+    -14.647
+   ],
+   "texte": "BATTLE PASS",
+   "couleur": [
+    40,
+    44,
+    54
+   ],
+   "couleur_texte": [
+    238,
+    214,
+    170
+   ],
+   "couleur_repere": [
+    205,
+    175,
+    125
+   ],
+   "genre": "enseigne"
+  },
+  "Boutique": {
+   "centre": [
+    46.171,
+    16.9,
+    10.13
+   ],
+   "taille": [
+    16.0,
+    3.0
+   ],
+   "normale": [
+    -0.9703,
+    0.0,
+    -0.2419
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "surface": [
+    46.316,
+    16.9,
+    10.166
+   ],
+   "texte": "SHOP",
+   "couleur": [
+    40,
+    44,
+    54
+   ],
+   "couleur_texte": [
+    238,
+    214,
+    170
+   ],
+   "couleur_repere": [
+    205,
+    175,
+    125
+   ],
+   "genre": "enseigne"
+  },
+  "Classements": {
+   "centre": [
+    0.0,
+    16.6,
+    45.25
+   ],
+   "taille": [
+    26.0,
+    3.4
+   ],
+   "normale": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "surface": [
+    0.0,
+    16.6,
+    45.4
+   ],
+   "texte": "LEADERBOARDS",
+   "couleur": [
+    40,
+    44,
+    54
+   ],
+   "couleur_texte": [
+    238,
+    214,
+    170
+   ],
+   "couleur_repere": [
+    205,
+    175,
+    125
+   ],
+   "genre": "enseigne"
+  },
+  "Inventaire": {
+   "centre": [
+    -45.217,
+    15.85,
+    13.954
+   ],
+   "taille": [
+    16.0,
+    3.4
+   ],
+   "normale": [
+    0.9703,
+    0.0,
+    -0.2419
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "surface": [
+    -45.363,
+    15.85,
+    13.99
+   ],
+   "texte": "INVENTORY",
+   "couleur": [
+    40,
+    44,
+    54
+   ],
+   "couleur_texte": [
+    238,
+    214,
+    170
+   ],
+   "couleur_repere": [
+    205,
+    175,
+    125
+   ],
+   "genre": "enseigne"
+  },
+  "Caisses": {
+   "centre": [
+    -47.169,
+    15.85,
+    -14.401
+   ],
+   "taille": [
+    16.0,
+    3.4
+   ],
+   "normale": [
+    0.9397,
+    0.0,
+    0.342
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "surface": [
+    -47.31,
+    15.85,
+    -14.453
+   ],
+   "texte": "CRATES",
+   "couleur": [
+    40,
+    44,
+    54
+   ],
+   "couleur_texte": [
+    238,
+    214,
+    170
+   ],
+   "couleur_repere": [
+    205,
+    175,
+    125
+   ],
+   "genre": "enseigne"
+  }
+ },
+ "tableaux": {
+  "Passe": {
+   "centre": [
+    45.08,
+    5.2,
+    -14.647
+   ],
+   "taille": [
+    15.0,
+    7.6
+   ],
+   "normale": [
+    -0.9511,
+    0.0,
+    0.309
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "surface": [
+    45.223,
+    5.2,
+    -14.694
+   ],
+   "texte": "BATTLE PASS TIERS",
+   "couleur": [
+    14,
+    16,
+    22
+   ],
+   "couleur_texte": [
+    238,
+    214,
+    170
+   ],
+   "couleur_repere": [
+    60,
+    220,
+    255
+   ],
+   "genre": "tableau"
+  },
+  "Classe": {
+   "centre": [
+    22.14,
+    7.65,
+    41.64
+   ],
+   "taille": [
+    9.0,
+    12.2
+   ],
+   "normale": [
+    -0.4695,
+    0.0,
+    -0.8829
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "surface": [
+    22.211,
+    7.65,
+    41.772
+   ],
+   "texte": "TOP RANK",
+   "couleur": [
+    14,
+    16,
+    22
+   ],
+   "couleur_texte": [
+    238,
+    214,
+    170
+   ],
+   "couleur_repere": [
+    255,
+    200,
+    90
+   ],
+   "genre": "tableau"
+  },
+  "Kills": {
+   "centre": [
+    11.409,
+    7.65,
+    45.759
+   ],
+   "taille": [
+    9.0,
+    12.2
+   ],
+   "normale": [
+    -0.2419,
+    0.0,
+    -0.9703
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "surface": [
+    11.445,
+    7.65,
+    45.905
+   ],
+   "texte": "TOP KILLS",
+   "couleur": [
+    14,
+    16,
+    22
+   ],
+   "couleur_texte": [
+    238,
+    214,
+    170
+   ],
+   "couleur_repere": [
+    255,
+    200,
+    90
+   ],
+   "genre": "tableau"
+  },
+  "Serie": {
+   "centre": [
+    0.0,
+    7.65,
+    47.16
+   ],
+   "taille": [
+    9.0,
+    12.2
+   ],
+   "normale": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "surface": [
+    0.0,
+    7.65,
+    47.31
+   ],
+   "texte": "TOP STREAK",
+   "couleur": [
+    14,
+    16,
+    22
+   ],
+   "couleur_texte": [
+    238,
+    214,
+    170
+   ],
+   "couleur_repere": [
+    255,
+    200,
+    90
+   ],
+   "genre": "tableau"
+  },
+  "Victoires": {
+   "centre": [
+    -11.409,
+    7.65,
+    45.759
+   ],
+   "taille": [
+    9.0,
+    12.2
+   ],
+   "normale": [
+    0.2419,
+    0.0,
+    -0.9703
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "surface": [
+    -11.445,
+    7.65,
+    45.905
+   ],
+   "texte": "TOP WINS",
+   "couleur": [
+    14,
+    16,
+    22
+   ],
+   "couleur_texte": [
+    238,
+    214,
+    170
+   ],
+   "couleur_repere": [
+    255,
+    200,
+    90
+   ],
+   "genre": "tableau"
+  },
+  "SuiteVictoires": {
+   "centre": [
+    -22.14,
+    7.65,
+    41.64
+   ],
+   "taille": [
+    9.0,
+    12.2
+   ],
+   "normale": [
+    0.4695,
+    0.0,
+    -0.8829
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "surface": [
+    -22.211,
+    7.65,
+    41.772
+   ],
+   "texte": "TOP WIN STREAK",
+   "couleur": [
+    14,
+    16,
+    22
+   ],
+   "couleur_texte": [
+    238,
+    214,
+    170
+   ],
+   "couleur_repere": [
+    255,
+    200,
+    90
+   ],
+   "genre": "tableau"
+  }
+ },
+ "ecrans": {
+  "Classe": {
+   "centre": [
+    30.403,
+    15.95,
+    -34.276
+   ],
+   "taille": [
+    10.4,
+    5.85
+   ],
+   "normale": [
+    -0.6428,
+    0.0,
+    0.766
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "surface": [
+    30.5,
+    15.95,
+    -34.391
+   ],
+   "texte": "RANKED\nOPENS IN 10 DAYS",
+   "couleur": [
+    14,
+    16,
+    22
+   ],
+   "couleur_texte": [
+    238,
+    214,
+    170
+   ],
+   "couleur_repere": [
+    160,
+    110,
+    255
+   ],
+   "genre": "ecran"
+  },
+  "Passe": {
+   "centre": [
+    45.413,
+    15.875,
+    -14.756
+   ],
+   "taille": [
+    10.4,
+    5.85
+   ],
+   "normale": [
+    -0.9511,
+    0.0,
+    0.309
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "surface": [
+    45.556,
+    15.875,
+    -14.802
+   ],
+   "texte": "PREMIUM PASS\nWYRMFIRE",
+   "couleur": [
+    14,
+    16,
+    22
+   ],
+   "couleur_texte": [
+    238,
+    214,
+    170
+   ],
+   "couleur_repere": [
+    60,
+    220,
+    255
+   ],
+   "genre": "ecran"
+  },
+  "Noel": {
+   "centre": [
+    -31.272,
+    15.875,
+    -39.235
+   ],
+   "taille": [
+    10.4,
+    5.85
+   ],
+   "normale": [
+    0.7193,
+    0.0,
+    0.6947
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "surface": [
+    -31.38,
+    15.875,
+    -39.339
+   ],
+   "texte": "CHRISTMAS CRATE\nHOLLYQUILL BUNDLE",
+   "couleur": [
+    14,
+    16,
+    22
+   ],
+   "couleur_texte": [
+    238,
+    214,
+    170
+   ],
+   "couleur_repere": [
+    255,
+    60,
+    80
+   ],
+   "genre": "ecran"
+  }
+ },
+ "ecrans_portails": {
+  "Jouer_Ecran": {
+   "centre": [
+    12.2,
+    4.9,
+    -42.0
+   ],
+   "taille": [
+    6.4,
+    3.6
+   ],
+   "normale": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "haut": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "surface": [
+    12.2,
+    4.9,
+    -42.15
+   ],
+   "texte": "MATCH LIVE - JUMP IN!",
+   "couleur": [
+    14,
+    16,
+    22
+   ],
+   "couleur_texte": [
+    238,
+    214,
+    170
+   ],
+   "couleur_repere": [
+    80,
+    230,
+    120
+   ],
+   "genre": "ecran"
+  }
+ },
+ "socles": {
+  "Starter": {
+   "pos": [
+    -38.457,
+    3.2,
+    1.814
+   ],
+   "regard": [
+    0.9989,
+    0.0,
+    -0.0471
+   ]
+  },
+  "Outlaw": {
+   "pos": [
+    -37.436,
+    3.2,
+    -8.988
+   ],
+   "regard": [
+    0.9724,
+    0.0,
+    0.2334
+   ]
+  },
+  "Noel": {
+   "pos": [
+    -29.682,
+    2.3,
+    -18.547
+   ],
+   "regard": [
+    0.848,
+    0.0,
+    0.5299
+   ]
+  },
+  "Bounty": {
+   "pos": [
+    -24.489,
+    3.2,
+    -29.708
+   ],
+   "regard": [
+    0.6361,
+    0.0,
+    0.7716
+   ]
+  },
+  "Vault": {
+   "pos": [
+    -15.229,
+    3.2,
+    -35.36
+   ],
+   "regard": [
+    0.3955,
+    0.0,
+    0.9184
+   ]
+  }
+ },
+ "socle_wyrmfire": {
+  "pos": [
+   38.042,
+   5.4,
+   -12.361
+  ],
+  "regard": [
+   -0.9511,
+   0.0,
+   0.309
+  ]
+ },
+ "deco_caisses": [
+  {
+   "nom": "Deco_Caisse_1",
+   "pos": [
+    -51.54,
+    2.502,
+    -11.31
+   ],
+   "rotY": 250.0,
+   "type": "Starter",
+   "echelle": 0.85,
+   "taille": [
+    3.8249999999999997,
+    2.8049999999999997,
+    3.06
+   ],
+   "pile": 1,
+   "niveau": 0
+  },
+  {
+   "nom": "Deco_Caisse_2",
+   "pos": [
+    -51.499,
+    5.348,
+    -11.423
+   ],
+   "rotY": 257.0,
+   "type": "Outlaw",
+   "echelle": 0.85,
+   "taille": [
+    3.8249999999999997,
+    2.8049999999999997,
+    3.06
+   ],
+   "pile": 1,
+   "niveau": 1
+  },
+  {
+   "nom": "Deco_Caisse_3",
+   "pos": [
+    -49.351,
+    2.502,
+    -17.324
+   ],
+   "rotY": 250.0,
+   "type": "Bounty",
+   "echelle": 0.85,
+   "taille": [
+    3.8249999999999997,
+    2.8049999999999997,
+    3.06
+   ],
+   "pile": 2,
+   "niveau": 0
+  },
+  {
+   "nom": "Deco_Caisse_4",
+   "pos": [
+    -49.31,
+    5.348,
+    -17.437
+   ],
+   "rotY": 257.0,
+   "type": "Vault",
+   "echelle": 0.85,
+   "taille": [
+    3.8249999999999997,
+    2.8049999999999997,
+    3.06
+   ],
+   "pile": 2,
+   "niveau": 1
+  },
+  {
+   "nom": "Deco_Caisse_5",
+   "pos": [
+    -31.231,
+    2.502,
+    -42.949
+   ],
+   "rotY": 226.0,
+   "type": "Outlaw",
+   "echelle": 0.85,
+   "taille": [
+    3.8249999999999997,
+    2.8049999999999997,
+    3.06
+   ],
+   "pile": 3,
+   "niveau": 0
+  },
+  {
+   "nom": "Deco_Caisse_6",
+   "pos": [
+    -31.147,
+    5.348,
+    -43.035
+   ],
+   "rotY": 233.0,
+   "type": "Starter",
+   "echelle": 0.85,
+   "taille": [
+    3.8249999999999997,
+    2.8049999999999997,
+    3.06
+   ],
+   "pile": 3,
+   "niveau": 1
+  }
+ ],
+ "presentoir": {
+  "pos": [
+   -49.826,
+   5.9,
+   15.103
+  ],
+  "regard": [
+   0.9703,
+   0.0,
+   -0.2419
+  ]
+ },
+ "presentoirs": {
+  "Arme": {
+   "pos": [
+    -49.826,
+    5.9,
+    15.103
+   ],
+   "taille": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "regard": [
+    0.9703,
+    0.0,
+    -0.2419
+   ]
+  },
+  "Couteau": {
+   "pos": [
+    -47.525,
+    5.6,
+    19.785
+   ],
+   "taille": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "regard": [
+    0.9703,
+    0.0,
+    -0.2419
+   ]
+  },
+  "Collection": {
+   "pos": [
+    -49.993,
+    5.6,
+    9.888
+   ],
+   "taille": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "regard": [
+    0.9703,
+    0.0,
+    -0.2419
+   ]
+  }
+ },
+ "marqueurs": {
+  "Marqueur_Spawn_1": {
+   "pos": [
+    0.0,
+    1.0,
+    -7.6
+   ],
+   "taille": [
+    2.0,
+    1.0,
+    2.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  "Marqueur_Spawn_2": {
+   "pos": [
+    6.582,
+    1.0,
+    -3.8
+   ],
+   "taille": [
+    2.0,
+    1.0,
+    2.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  "Marqueur_Spawn_3": {
+   "pos": [
+    6.582,
+    1.0,
+    3.8
+   ],
+   "taille": [
+    2.0,
+    1.0,
+    2.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  "Marqueur_Spawn_4": {
+   "pos": [
+    0.0,
+    1.0,
+    7.6
+   ],
+   "taille": [
+    2.0,
+    1.0,
+    2.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  "Marqueur_Spawn_5": {
+   "pos": [
+    -6.582,
+    1.0,
+    3.8
+   ],
+   "taille": [
+    2.0,
+    1.0,
+    2.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  "Marqueur_Spawn_6": {
+   "pos": [
+    -6.582,
+    1.0,
+    -3.8
+   ],
+   "taille": [
+    2.0,
+    1.0,
+    2.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  "Marqueur_Spawn_7": {
+   "pos": [
+    5.75,
+    1.0,
+    -9.959
+   ],
+   "taille": [
+    2.0,
+    1.0,
+    2.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  "Marqueur_Spawn_8": {
+   "pos": [
+    11.5,
+    1.0,
+    0.0
+   ],
+   "taille": [
+    2.0,
+    1.0,
+    2.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  "Marqueur_Spawn_9": {
+   "pos": [
+    5.75,
+    1.0,
+    9.959
+   ],
+   "taille": [
+    2.0,
+    1.0,
+    2.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  "Marqueur_Spawn_10": {
+   "pos": [
+    -5.75,
+    1.0,
+    9.959
+   ],
+   "taille": [
+    2.0,
+    1.0,
+    2.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  "Marqueur_Spawn_11": {
+   "pos": [
+    -11.5,
+    1.0,
+    0.0
+   ],
+   "taille": [
+    2.0,
+    1.0,
+    2.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  "Marqueur_Spawn_12": {
+   "pos": [
+    -5.75,
+    1.0,
+    -9.959
+   ],
+   "taille": [
+    2.0,
+    1.0,
+    2.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  "Marqueur_Zone_Jouer": {
+   "pos": [
+    0.0,
+    0.0,
+    -36.8
+   ],
+   "taille": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  "Portail_Jouer": {
+   "pos": [
+    0.0,
+    4.0,
+    -41.0
+   ],
+   "taille": [
+    10.4,
+    8.0,
+    3.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  "Portail_Jouer_Vortex": {
+   "pos": [
+    0.0,
+    4.6,
+    -44.25
+   ],
+   "taille": [
+    14.6,
+    14.6,
+    0.2
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "attributs": {
+    "Rayon": 7.2,
+    "SousLeSol": 2.6
+   }
+  },
+  "Portail_Jouer_Barriere": {
+   "pos": [
+    0.0,
+    5.65,
+    -43.53
+   ],
+   "taille": [
+    11.0,
+    11.3,
+    0.7
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "Lumiere_Portail_Jouer": {
+   "pos": [
+    0.0,
+    5.6,
+    -41.4
+   ],
+   "taille": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "attributs": {
+    "Portee": 16
+   }
+  },
+  "Marqueur_Pivot_Lame_1": {
+   "pos": [
+    1.028,
+    16.355,
+    -43.35
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "regard": [
+    -0.0872,
+    -0.9962,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "attributs": {
+    "Lame": "Portail_Jouer_Lame_1",
+    "OuvertureAxe": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "OuvertureAngle": 50.0,
+    "OuvertureDuree": 0.9,
+    "OuvertureDecalage": 0.0
+   }
+  },
+  "Marqueur_Pivot_Lame_2": {
+   "pos": [
+    -9.666,
+    11.368,
+    -43.73
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "regard": [
+    0.8192,
+    -0.5736,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "attributs": {
+    "Lame": "Portail_Jouer_Lame_2",
+    "OuvertureAxe": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "OuvertureAngle": 50.0,
+    "OuvertureDuree": 0.9,
+    "OuvertureDecalage": 0.0
+   }
+  },
+  "Marqueur_Pivot_Lame_3": {
+   "pos": [
+    -10.694,
+    -0.387,
+    -43.35
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "regard": [
+    0.9063,
+    0.4226,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "attributs": {
+    "Lame": "Portail_Jouer_Lame_3",
+    "OuvertureAxe": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "OuvertureAngle": 50.0,
+    "OuvertureDuree": 0.9,
+    "OuvertureDecalage": 0.0
+   }
+  },
+  "Marqueur_Pivot_Lame_4": {
+   "pos": [
+    -1.028,
+    -7.155,
+    -43.73
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "regard": [
+    0.0872,
+    0.9962,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "attributs": {
+    "Lame": "Portail_Jouer_Lame_4",
+    "OuvertureAxe": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "OuvertureAngle": 50.0,
+    "OuvertureDuree": 0.9,
+    "OuvertureDecalage": 0.0
+   }
+  },
+  "Marqueur_Pivot_Lame_5": {
+   "pos": [
+    9.666,
+    -2.168,
+    -43.35
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "regard": [
+    -0.8192,
+    0.5736,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "attributs": {
+    "Lame": "Portail_Jouer_Lame_5",
+    "OuvertureAxe": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "OuvertureAngle": 50.0,
+    "OuvertureDuree": 0.9,
+    "OuvertureDecalage": 0.0
+   }
+  },
+  "Marqueur_Pivot_Lame_6": {
+   "pos": [
+    10.694,
+    9.587,
+    -43.73
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "regard": [
+    -0.9063,
+    -0.4226,
+    0.0
+   ],
+   "haut": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "attributs": {
+    "Lame": "Portail_Jouer_Lame_6",
+    "OuvertureAxe": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "OuvertureAngle": 50.0,
+    "OuvertureDuree": 0.9,
+    "OuvertureDecalage": 0.0
+   }
+  },
+  "Marqueur_Zone_Classe": {
+   "pos": [
+    27.961,
+    0.0,
+    -31.365
+   ],
+   "taille": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "regard": [
+    0.6428,
+    0.0,
+    -0.766
+   ]
+  },
+  "Portail_Classe": {
+   "pos": [
+    33.232,
+    4.0,
+    -37.647
+   ],
+   "taille": [
+    7.0,
+    8.0,
+    3.0
+   ],
+   "regard": [
+    0.6428,
+    0.0,
+    -0.766
+   ]
+  },
+  "Portail_Classe_Vortex": {
+   "pos": [
+    31.432,
+    3.4,
+    -35.502
+   ],
+   "taille": [
+    10.2,
+    10.2,
+    0.2
+   ],
+   "regard": [
+    -0.6428,
+    0.0,
+    0.766
+   ],
+   "attributs": {
+    "Rayon": 5.0,
+    "SousLeSol": 1.6
+   }
+  },
+  "Socle_Wyrmfire": {
+   "pos": [
+    38.042,
+    5.4,
+    -12.361
+   ],
+   "taille": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "regard": [
+    -0.9511,
+    0.0,
+    0.309
+   ]
+  },
+  "Rond_Passe": {
+   "pos": [
+    30.814,
+    -0.1,
+    -10.012
+   ],
+   "taille": [
+    7.6,
+    0.2,
+    7.6
+   ],
+   "regard": [
+    0.9511,
+    0.0,
+    -0.309
+   ],
+   "attributs": {
+    "Diametre": 7.6,
+    "Zone": "Passe",
+    "Menu": "passe"
+   }
+  },
+  "Marqueur_Zone_Passe": {
+   "pos": [
+    30.814,
+    0.0,
+    -10.012
+   ],
+   "taille": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "regard": [
+    0.9511,
+    0.0,
+    -0.309
+   ]
+  },
+  "Rond_Boutique": {
+   "pos": [
+    36.711,
+    -0.1,
+    7.771
+   ],
+   "taille": [
+    7.6,
+    0.2,
+    7.6
+   ],
+   "regard": [
+    0.9703,
+    0.0,
+    0.2419
+   ],
+   "attributs": {
+    "Diametre": 7.6,
+    "Zone": "Boutique",
+    "Menu": "boutique"
+   }
+  },
+  "Marqueur_Zone_Boutique": {
+   "pos": [
+    36.711,
+    0.0,
+    7.771
+   ],
+   "taille": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "regard": [
+    0.9703,
+    0.0,
+    0.2419
+   ]
+  },
+  "Marqueur_Zone_Classements": {
+   "pos": [
+    0.0,
+    0.0,
+    39.0
+   ],
+   "taille": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "Presentoir_Arme": {
+   "pos": [
+    -49.826,
+    5.9,
+    15.103
+   ],
+   "taille": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "regard": [
+    0.9703,
+    0.0,
+    -0.2419
+   ]
+  },
+  "Presentoir_Couteau": {
+   "pos": [
+    -47.525,
+    5.6,
+    19.785
+   ],
+   "taille": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "regard": [
+    0.9703,
+    0.0,
+    -0.2419
+   ]
+  },
+  "Presentoir_Collection": {
+   "pos": [
+    -49.993,
+    5.6,
+    9.888
+   ],
+   "taille": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "regard": [
+    0.9703,
+    0.0,
+    -0.2419
+   ]
+  },
+  "Marqueur_Pivot_Soleil_Inventaire": {
+   "pos": [
+    -52.446,
+    5.9,
+    15.756
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "regard": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "haut": [
+    0.9703,
+    0.0,
+    -0.2419
+   ],
+   "attributs": {
+    "Piece": "Anim_Soleil_Inventaire",
+    "Axe": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "Angle": 360.0,
+    "Deplacement": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Duree": 40.0,
+    "VaEtVient": false,
+    "Phase": 0.0
+   }
+  },
+  "Marqueur_Lobby_Lumiere_Vitrine": {
+   "pos": [
+    -49.05,
+    9.0,
+    14.909
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "regard": [
+    0.9703,
+    0.0,
+    -0.2419
+   ]
+  },
+  "Rond_Inventaire": {
+   "pos": [
+    -36.436,
+    -0.1,
+    11.764
+   ],
+   "taille": [
+    7.6,
+    0.2,
+    7.6
+   ],
+   "regard": [
+    -0.9703,
+    0.0,
+    0.2419
+   ],
+   "attributs": {
+    "Diametre": 7.6,
+    "Zone": "Inventaire",
+    "Menu": "inventaire"
+   }
+  },
+  "Marqueur_Zone_Inventaire": {
+   "pos": [
+    -36.436,
+    0.0,
+    11.764
+   ],
+   "taille": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "regard": [
+    -0.9703,
+    0.0,
+    0.2419
+   ]
+  },
+  "Deco_Caisse_1": {
+   "pos": [
+    -51.54,
+    2.502,
+    -11.31
+   ],
+   "taille": [
+    3.825,
+    2.805,
+    3.06
+   ],
+   "regard": [
+    0.9397,
+    0.0,
+    0.342
+   ],
+   "rotY": 250.0,
+   "attributs": {
+    "Type": "Starter",
+    "Echelle": 0.85,
+    "Pile": 1,
+    "Niveau": 0
+   }
+  },
+  "Deco_Caisse_2": {
+   "pos": [
+    -51.499,
+    5.348,
+    -11.423
+   ],
+   "taille": [
+    3.825,
+    2.805,
+    3.06
+   ],
+   "regard": [
+    0.9744,
+    0.0,
+    0.225
+   ],
+   "rotY": 257.0,
+   "attributs": {
+    "Type": "Outlaw",
+    "Echelle": 0.85,
+    "Pile": 1,
+    "Niveau": 1
+   }
+  },
+  "Deco_Caisse_3": {
+   "pos": [
+    -49.351,
+    2.502,
+    -17.324
+   ],
+   "taille": [
+    3.825,
+    2.805,
+    3.06
+   ],
+   "regard": [
+    0.9397,
+    0.0,
+    0.342
+   ],
+   "rotY": 250.0,
+   "attributs": {
+    "Type": "Bounty",
+    "Echelle": 0.85,
+    "Pile": 2,
+    "Niveau": 0
+   }
+  },
+  "Deco_Caisse_4": {
+   "pos": [
+    -49.31,
+    5.348,
+    -17.437
+   ],
+   "taille": [
+    3.825,
+    2.805,
+    3.06
+   ],
+   "regard": [
+    0.9744,
+    0.0,
+    0.225
+   ],
+   "rotY": 257.0,
+   "attributs": {
+    "Type": "Vault",
+    "Echelle": 0.85,
+    "Pile": 2,
+    "Niveau": 1
+   }
+  },
+  "Deco_Caisse_5": {
+   "pos": [
+    -31.231,
+    2.502,
+    -42.949
+   ],
+   "taille": [
+    3.825,
+    2.805,
+    3.06
+   ],
+   "regard": [
+    0.7193,
+    0.0,
+    0.6947
+   ],
+   "rotY": 226.0,
+   "attributs": {
+    "Type": "Outlaw",
+    "Echelle": 0.85,
+    "Pile": 3,
+    "Niveau": 0
+   }
+  },
+  "Deco_Caisse_6": {
+   "pos": [
+    -31.147,
+    5.348,
+    -43.035
+   ],
+   "taille": [
+    3.825,
+    2.805,
+    3.06
+   ],
+   "regard": [
+    0.7986,
+    0.0,
+    0.6018
+   ],
+   "rotY": 233.0,
+   "attributs": {
+    "Type": "Starter",
+    "Echelle": 0.85,
+    "Pile": 3,
+    "Niveau": 1
+   }
+  },
+  "Socle_Caisse_Starter": {
+   "pos": [
+    -38.457,
+    3.2,
+    1.814
+   ],
+   "taille": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "regard": [
+    0.9989,
+    0.0,
+    -0.0471
+   ],
+   "attributs": {
+    "Caisse": "Starter"
+   }
+  },
+  "Socle_Caisse_Outlaw": {
+   "pos": [
+    -37.436,
+    3.2,
+    -8.988
+   ],
+   "taille": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "regard": [
+    0.9724,
+    0.0,
+    0.2334
+   ],
+   "attributs": {
+    "Caisse": "Outlaw"
+   }
+  },
+  "Socle_Caisse_Noel": {
+   "pos": [
+    -29.682,
+    2.3,
+    -18.547
+   ],
+   "taille": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "regard": [
+    0.848,
+    0.0,
+    0.5299
+   ],
+   "attributs": {
+    "Caisse": "Noel"
+   }
+  },
+  "Socle_Caisse_Bounty": {
+   "pos": [
+    -24.489,
+    3.2,
+    -29.708
+   ],
+   "taille": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "regard": [
+    0.6361,
+    0.0,
+    0.7716
+   ],
+   "attributs": {
+    "Caisse": "Bounty"
+   }
+  },
+  "Socle_Caisse_Vault": {
+   "pos": [
+    -15.229,
+    3.2,
+    -35.36
+   ],
+   "taille": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "regard": [
+    0.3955,
+    0.0,
+    0.9184
+   ],
+   "attributs": {
+    "Caisse": "Vault"
+   }
+  },
+  "Rond_Caisses": {
+   "pos": [
+    -22.049,
+    -0.1,
+    -13.778
+   ],
+   "taille": [
+    7.6,
+    0.2,
+    7.6
+   ],
+   "regard": [
+    -0.848,
+    0.0,
+    -0.5299
+   ],
+   "attributs": {
+    "Diametre": 7.6,
+    "Zone": "Caisses",
+    "Menu": "caisses"
+   }
+  },
+  "Marqueur_Zone_Caisses": {
+   "pos": [
+    -22.049,
+    0.0,
+    -13.778
+   ],
+   "taille": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "regard": [
+    -0.848,
+    0.0,
+    -0.5299
+   ]
+  },
+  "Portail_Jouer_Ecran": {
+   "pos": [
+    12.2,
+    4.9,
+    -42.0
+   ],
+   "taille": [
+    6.4,
+    3.6,
+    0.2
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "Enseigne_Jouer": {
+   "pos": [
+    0.0,
+    14.45,
+    -41.85
+   ],
+   "taille": [
+    18.0,
+    3.2,
+    0.2
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "Enseigne_Titre": {
+   "pos": [
+    0.0,
+    18.0,
+    -41.85
+   ],
+   "taille": [
+    30.0,
+    2.8,
+    0.2
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "Enseigne_Classe": {
+   "pos": [
+    30.307,
+    11.0,
+    -34.161
+   ],
+   "taille": [
+    14.0,
+    3.2,
+    0.2
+   ],
+   "regard": [
+    -0.6428,
+    0.0,
+    0.766
+   ]
+  },
+  "Ecran_Classe": {
+   "pos": [
+    30.403,
+    15.95,
+    -34.276
+   ],
+   "taille": [
+    10.4,
+    5.85,
+    0.2
+   ],
+   "regard": [
+    -0.6428,
+    0.0,
+    0.766
+   ]
+  },
+  "Tableau_Passe": {
+   "pos": [
+    45.08,
+    5.2,
+    -14.647
+   ],
+   "taille": [
+    15.0,
+    7.6,
+    0.2
+   ],
+   "regard": [
+    -0.9511,
+    0.0,
+    0.309
+   ]
+  },
+  "Enseigne_Passe": {
+   "pos": [
+    44.937,
+    11.0,
+    -14.601
+   ],
+   "taille": [
+    18.0,
+    3.0,
+    0.2
+   ],
+   "regard": [
+    -0.9511,
+    0.0,
+    0.309
+   ]
+  },
+  "Ecran_Passe": {
+   "pos": [
+    45.413,
+    15.875,
+    -14.756
+   ],
+   "taille": [
+    10.4,
+    5.85,
+    0.2
+   ],
+   "regard": [
+    -0.9511,
+    0.0,
+    0.309
+   ]
+  },
+  "Enseigne_Boutique": {
+   "pos": [
+    46.171,
+    16.9,
+    10.13
+   ],
+   "taille": [
+    16.0,
+    3.0,
+    0.2
+   ],
+   "regard": [
+    -0.9703,
+    0.0,
+    -0.2419
+   ]
+  },
+  "Tableau_Classe": {
+   "pos": [
+    22.14,
+    7.65,
+    41.64
+   ],
+   "taille": [
+    9.0,
+    12.2,
+    0.2
+   ],
+   "regard": [
+    -0.4695,
+    0.0,
+    -0.8829
+   ]
+  },
+  "Tableau_Kills": {
+   "pos": [
+    11.409,
+    7.65,
+    45.759
+   ],
+   "taille": [
+    9.0,
+    12.2,
+    0.2
+   ],
+   "regard": [
+    -0.2419,
+    0.0,
+    -0.9703
+   ]
+  },
+  "Tableau_Serie": {
+   "pos": [
+    0.0,
+    7.65,
+    47.16
+   ],
+   "taille": [
+    9.0,
+    12.2,
+    0.2
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  "Tableau_Victoires": {
+   "pos": [
+    -11.409,
+    7.65,
+    45.759
+   ],
+   "taille": [
+    9.0,
+    12.2,
+    0.2
+   ],
+   "regard": [
+    0.2419,
+    0.0,
+    -0.9703
+   ]
+  },
+  "Tableau_SuiteVictoires": {
+   "pos": [
+    -22.14,
+    7.65,
+    41.64
+   ],
+   "taille": [
+    9.0,
+    12.2,
+    0.2
+   ],
+   "regard": [
+    0.4695,
+    0.0,
+    -0.8829
+   ]
+  },
+  "Enseigne_Classements": {
+   "pos": [
+    0.0,
+    16.6,
+    45.25
+   ],
+   "taille": [
+    26.0,
+    3.4,
+    0.2
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  "Enseigne_Inventaire": {
+   "pos": [
+    -45.217,
+    15.85,
+    13.954
+   ],
+   "taille": [
+    16.0,
+    3.4,
+    0.2
+   ],
+   "regard": [
+    0.9703,
+    0.0,
+    -0.2419
+   ]
+  },
+  "Enseigne_Caisses": {
+   "pos": [
+    -47.169,
+    15.85,
+    -14.401
+   ],
+   "taille": [
+    16.0,
+    3.4,
+    0.2
+   ],
+   "regard": [
+    0.9397,
+    0.0,
+    0.342
+   ]
+  },
+  "Ecran_Noel": {
+   "pos": [
+    -31.272,
+    15.875,
+    -39.235
+   ],
+   "taille": [
+    10.4,
+    5.85,
+    0.2
+   ],
+   "regard": [
+    0.7193,
+    0.0,
+    0.6947
+   ],
+   "attributs": {
+    "Secteur": "Noel"
+   }
+  }
+ },
+ "marqueurs_ailleurs": {
+  "DOME": [
+   "Lumiere_Toit_1..12",
+   "Puits_Lumiere"
+  ],
+  "PODIUM": [
+   "Marqueur_Pivot_Coupe_Podium"
+  ],
+  "NOEL": [
+   "Marqueur_Pivot_Etoile_Sapin"
+  ]
+ },
+ "neon": {
+  "jouer": [
+   80,
+   230,
+   120
+  ],
+  "voyant": [
+   255,
+   64,
+   56
+  ],
+  "classe": [
+   160,
+   110,
+   255
+  ],
+  "grille": [
+   200,
+   150,
+   255
+  ],
+  "passe": [
+   60,
+   220,
+   255
+  ],
+  "boutique": [
+   255,
+   196,
+   80
+  ],
+  "inventaire": [
+   90,
+   160,
+   255
+  ],
+  "starter": [
+   80,
+   230,
+   120
+  ],
+  "outlaw": [
+   70,
+   150,
+   255
+  ],
+  "noel": [
+   255,
+   60,
+   80
+  ],
+  "bounty": [
+   185,
+   100,
+   255
+  ],
+  "vault": [
+   255,
+   165,
+   40
+  ]
+ },
+ "demi": 50.99,
+ "rayon_enceinte": 51.63,
+ "interieur": {
+  "coins_roblox": [
+   [
+    22.238,
+    -44.0
+   ],
+   [
+    41.397,
+    -27.923
+   ],
+   [
+    49.904,
+    -1.743
+   ],
+   [
+    43.893,
+    22.365
+   ],
+   [
+    30.773,
+    38.001
+   ],
+   [
+    17.331,
+    45.148
+   ],
+   [
+    5.894,
+    48.0
+   ],
+   [
+    -5.894,
+    48.0
+   ],
+   [
+    -17.331,
+    45.148
+   ],
+   [
+    -30.773,
+    38.001
+   ],
+   [
+    -43.893,
+    22.365
+   ],
+   [
+    -50.99,
+    -6.097
+   ],
+   [
+    -43.35,
+    -27.088
+   ],
+   [
+    -27.018,
+    -44.0
+   ]
+  ],
+  "haut_murs": 20.0,
+  "sortie": {
+   "distance_horizontale": 57,
+   "y_bas": -8,
+   "y_haut": 80,
+   "note": "repère relatif à l'origine du lobby : dehors -> remettre sur un Marqueur_Spawn_*"
+  }
+ },
+ "portail_iris": {
+  "explication": "6 lames posées FERMÉES ; ouvrir = tourner chaque lame de OuvertureAngle degrés autour de l'axe OuvertureAxe (repère de son Marqueur_Pivot_Lame_i : axe Y = vers la place) : cf = Pivot.CFrame * CFrame.fromAxisAngle(axe, angle) * Pivot.CFrame:ToObjectSpace(lame0) ; v5 : les lames restent cachées dans le panneau-portail (rayon balayé <= 14,8 < panneau)",
+  "lames": [
+   {
+    "piece": "Portail_Jouer_Lame_1",
+    "pivot": "Marqueur_Pivot_Lame_1",
+    "pivot_pos": [
+     1.028,
+     16.355,
+     -43.35
+    ],
+    "axe_monde": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "angle": 50.0,
+    "duree": 0.9,
+    "decalage": 0.0
+   },
+   {
+    "piece": "Portail_Jouer_Lame_2",
+    "pivot": "Marqueur_Pivot_Lame_2",
+    "pivot_pos": [
+     -9.666,
+     11.368,
+     -43.73
+    ],
+    "axe_monde": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "angle": 50.0,
+    "duree": 0.9,
+    "decalage": 0.0
+   },
+   {
+    "piece": "Portail_Jouer_Lame_3",
+    "pivot": "Marqueur_Pivot_Lame_3",
+    "pivot_pos": [
+     -10.694,
+     -0.387,
+     -43.35
+    ],
+    "axe_monde": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "angle": 50.0,
+    "duree": 0.9,
+    "decalage": 0.0
+   },
+   {
+    "piece": "Portail_Jouer_Lame_4",
+    "pivot": "Marqueur_Pivot_Lame_4",
+    "pivot_pos": [
+     -1.028,
+     -7.155,
+     -43.73
+    ],
+    "axe_monde": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "angle": 50.0,
+    "duree": 0.9,
+    "decalage": 0.0
+   },
+   {
+    "piece": "Portail_Jouer_Lame_5",
+    "pivot": "Marqueur_Pivot_Lame_5",
+    "pivot_pos": [
+     9.666,
+     -2.168,
+     -43.35
+    ],
+    "axe_monde": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "angle": 50.0,
+    "duree": 0.9,
+    "decalage": 0.0
+   },
+   {
+    "piece": "Portail_Jouer_Lame_6",
+    "pivot": "Marqueur_Pivot_Lame_6",
+    "pivot_pos": [
+     10.694,
+     9.587,
+     -43.73
+    ],
+    "axe_monde": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "angle": 50.0,
+    "duree": 0.9,
+    "decalage": 0.0
+   }
+  ],
+  "barriere": {
+   "pos": [
+    0.0,
+    5.65,
+    -43.53
+   ],
+   "taille": [
+    11.0,
+    11.3,
+    0.7
+   ],
+   "regard": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "voyant": "Portail_Jouer_Voyant",
+  "couleurs_voyant": {
+   "ferme": [
+    255,
+    64,
+    56
+   ],
+   "ouvert": [
+    70,
+    235,
+    100
+   ],
+   "attente": [
+    255,
+    168,
+    70
+   ]
+  },
+  "lumiere": [
+   0.0,
+   5.6,
+   -41.4
+  ]
+ },
+ "anims": [
+  {
+   "marqueur": "Marqueur_Pivot_Soleil_Inventaire",
+   "piece": "Anim_Soleil_Inventaire",
+   "angle": 360.0,
+   "duree": 40.0,
+   "va_et_vient": false,
+   "pivot_pos": [
+    -52.446,
+    5.9,
+    15.756
+   ],
+   "axe_monde": [
+    0.9703,
+    0.0,
+    -0.2419
+   ]
+  }
+ ],
+ "pieces_speciales": {
+  "Portail_Jouer_Voyant": {
+   "fam": "neon_voyant",
+   "secteur": "Portail"
+  },
+  "Portail_Jouer_Lame_1": {
+   "fam": "champagne",
+   "secteur": "Portail"
+  },
+  "Portail_Jouer_Lame_2": {
+   "fam": "ivoire",
+   "secteur": "Portail"
+  },
+  "Portail_Jouer_Lame_3": {
+   "fam": "champagne",
+   "secteur": "Portail"
+  },
+  "Portail_Jouer_Lame_4": {
+   "fam": "ivoire",
+   "secteur": "Portail"
+  },
+  "Portail_Jouer_Lame_5": {
+   "fam": "champagne",
+   "secteur": "Portail"
+  },
+  "Portail_Jouer_Lame_6": {
+   "fam": "ivoire",
+   "secteur": "Portail"
+  },
+  "Champagne_Grille": {
+   "fam": "champagne",
+   "secteur": "Grille"
+  },
+  "Neon_Grille": {
+   "fam": "neon_grille",
+   "secteur": "Grille"
+  },
+  "Anim_Soleil_Inventaire": {
+   "fam": "champagne",
+   "secteur": "Anim"
+  },
+  "Graphite_Noel": {
+   "fam": "graphite",
+   "secteur": "Noel"
+  },
+  "Ivoire_Noel": {
+   "fam": "ivoire",
+   "secteur": "Noel"
+  },
+  "Champagne_Noel": {
+   "fam": "champagne",
+   "secteur": "Noel"
+  },
+  "Givre_Noel": {
+   "fam": "givre",
+   "secteur": "Noel"
+  },
+  "Neon_Noel": {
+   "fam": "neon_noel",
+   "secteur": "Noel"
+  }
+ },
+ "secteurs_noel": [
+  "Noel"
+ ],
+ "secteurs_grille": [
+  "Grille"
+ ],
+ "triangles": {
+  "Pierre_Centre": 564,
+  "Marbre_Centre": 1280,
+  "Neon_Chaud_Centre": 1024,
+  "Champagne_Centre": 5672,
+  "Joint_Nord": 96,
+  "Graphite_Nord": 1360,
+  "Neon_Chaud_Nord": 732,
+  "Ivoire_Nord": 276,
+  "Champagne_Nord": 4776,
+  "Bois_Nord": 288,
+  "Neon_Jouer": 144,
+  "Portail_Jouer_Voyant": 1104,
+  "Ecran_Nord": 24,
+  "Vegetal_Nord": 360,
+  "Givre_Nord": 376,
+  "Portail_Jouer_Lame_1": 444,
+  "Portail_Jouer_Lame_2": 440,
+  "Portail_Jouer_Lame_3": 444,
+  "Portail_Jouer_Lame_4": 444,
+  "Portail_Jouer_Lame_5": 440,
+  "Portail_Jouer_Lame_6": 444,
+  "Neon_Classe": 972,
+  "Champagne_Grille": 264,
+  "Neon_Grille": 576,
+  "Joint_Est": 108,
+  "Graphite_Est": 732,
+  "Neon_Chaud_Est": 240,
+  "Ivoire_Est": 592,
+  "Champagne_Est": 3616,
+  "Bois_Est": 504,
+  "Ecran_Est": 24,
+  "Neon_Passe": 1832,
+  "Givre_Est": 376,
+  "Marbre_Est": 512,
+  "Vegetal_Est": 360,
+  "Neon_Boutique": 840,
+  "Joint_Sud": 72,
+  "Graphite_Sud": 696,
+  "Neon_Chaud_Sud": 636,
+  "Ivoire_Sud": 528,
+  "Champagne_Sud": 372,
+  "Bois_Sud": 1764,
+  "Ecran_Sud": 60,
+  "Joint_Ouest": 264,
+  "Graphite_Ouest": 3552,
+  "Neon_Chaud_Ouest": 456,
+  "Ivoire_Ouest": 1660,
+  "Champagne_Ouest": 6180,
+  "Bois_Ouest": 996,
+  "Givre_Ouest": 1740,
+  "Verre_Ouest": 48,
+  "Neon_Inventaire": 1800,
+  "Anim_Soleil_Inventaire": 864,
+  "Marbre_Ouest": 512,
+  "Vegetal_Ouest": 180,
+  "Ecran_Ouest": 12,
+  "Neon_Starter": 1060,
+  "Neon_Outlaw": 1060,
+  "Graphite_Noel": 264,
+  "Ivoire_Noel": 256,
+  "Champagne_Noel": 256,
+  "Givre_Noel": 256,
+  "Neon_Noel": 1060,
+  "Neon_Bounty": 1060,
+  "Neon_Vault": 1060
+ },
+ "budget": {
+  "meshparts": 65,
+  "triangles": 61004,
+  "collisions": 95
+ }
+}

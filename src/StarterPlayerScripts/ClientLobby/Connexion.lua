@@ -698,8 +698,13 @@ local function essayerAuto()
 		attenteAuto = false
 		if autoFait or cx().vu ~= false then return end
 		if not ctx.dansLobby() then return end -- en match : on réessaiera au retour dans le lobby
-		if P.ouvert() ~= nil or (ctx.enAttente and ctx.enAttente()) then
-			essayerAuto() -- un autre menu est ouvert : on réessaie un peu plus tard
+		-- (2026-12-16) attend la fin de l'écran de chargement et du choix du Sheriff de départ avant Daily Rewards
+		local pl = game:GetService("Players").LocalPlayer
+		local pg = pl and pl:FindFirstChild("PlayerGui")
+		local enChargement = pl ~= nil and pl:GetAttribute("ChargementFini") ~= true and pg ~= nil and pg:FindFirstChild("CouvertureLangue") ~= nil
+		local choixEnCours = Et.etat.st == false or (pl ~= nil and pl:GetAttribute("ChoixDepartOuvert") == true)
+		if enChargement or choixEnCours or P.ouvert() ~= nil or (ctx.enAttente and ctx.enAttente()) then
+			essayerAuto() -- un autre écran est ouvert : on réessaie un peu plus tard
 			return
 		end
 		autoFait = true

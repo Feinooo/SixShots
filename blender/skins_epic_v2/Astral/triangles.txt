@@ -1,0 +1,20 @@
+Barillet                       3192
+Corps_Canon                    2480
+Corps_Carcasse                 2044
+Corps_Crosse                   1424
+Corps_Astrolabe_Ext             784
+Corps_Astrolabe_Int             504
+Chien                           460
+Grue                            324
+Detente                         140
+Barillet_Cartouche_1            108
+Barillet_Cartouche_2            108
+Barillet_Cartouche_3            108
+Barillet_Cartouche_4            108
+Barillet_Cartouche_5            108
+Barillet_Cartouche_6            108
+Corps_Lueur                     108
+Barillet_Lueur                   72
+Corps_Astrolabe_Lueur            36
+TOTAL                         12216  (budget 5000-14500)
+ERREURS: 0

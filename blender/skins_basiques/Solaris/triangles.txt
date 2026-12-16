@@ -1,0 +1,14 @@
+Sheriff « Solaris » — triangles par pièce
+   Barillet                   2508
+   Corps_Carcasse             1818
+   Corps_Canon                1184
+   Barillet_Cartouches         792
+   Corps_Crosse                688
+   Grue                        304
+   Chien                       196
+   Detente                     104
+   Corps_Lueur                  92
+   Barillet_Lueur               72
+   TOTAL                      7758  (budget 4000-8500)
+
+VERIFICATION : 0 erreur(s), 7758 triangles

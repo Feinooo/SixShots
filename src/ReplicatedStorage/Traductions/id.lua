@@ -52,6 +52,7 @@ return {
 		["Need {1} more"] = "Kurang {1}",
 		["Click again ({1})"] = "Klik lagi ({1})",
 		["STANDARD"] = "STANDAR",
+		["COMMON"] = "BIASA",
 		["UNCOMMON"] = "TAK BIASA",
 		["RARE"] = "LANGKA",
 		["EPIC"] = "EPIK",

@@ -52,6 +52,7 @@ return {
 		["Need {1} more"] = "{1} 더 필요",
 		["Click again ({1})"] = "한 번 더 클릭 ({1})",
 		["STANDARD"] = "일반",
+		["COMMON"] = "일반",
 		["UNCOMMON"] = "고급",
 		["RARE"] = "희귀",
 		["EPIC"] = "영웅",

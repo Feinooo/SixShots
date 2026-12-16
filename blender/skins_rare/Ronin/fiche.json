@@ -1,0 +1,52 @@
+{
+  "id": "Ronin",
+  "nom": "Ronin",
+  "prix": 1000,
+  "niveau": 1,
+  "famille": "Ronin",
+  "profil": "Rare",
+  "finisher": "Rare",
+  "couteauBase": true,
+  "rarete": "RARE",
+  "modele": "SheriffMesh_Ronin",
+  "corps": [
+    186,
+    56,
+    66
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    74,
+    70,
+    76
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    192,
+    198,
+    208
+  ],
+  "accent": [
+    255,
+    62,
+    94
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur",
+    "Corps_Mobile_Lueur_G",
+    "Corps_Mobile_Lueur_D",
+    "Corps_Glissiere_Lueur"
+  ],
+  "couleurLueur": [
+    255,
+    62,
+    94
+  ],
+  "textures": {
+    "couleur": "Ronin_Couleur.png",
+    "metal": "Ronin_Metal.png",
+    "rugosite": "Ronin_Rugosite.png",
+    "normale": "Ronin_Normale.png"
+  }
+}

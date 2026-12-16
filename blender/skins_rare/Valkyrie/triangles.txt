@@ -1,0 +1,20 @@
+Sheriff RARE Tier 3 « Valkyrie » — triangles par pièce
+   Barillet                     2544
+   Corps_Carcasse               1956
+   Corps_Canon                   920
+   Barillet_Cartouches           792
+   Corps_Crosse                  724
+   Grue                          288
+   Corps_Glissiere               236
+   Chien                         196
+   Corps_Lueur                   160
+   Corps_Mobile_G                116
+   Corps_Mobile_D                116
+   Detente                       104
+   Barillet_Lueur                 72
+   Corps_Mobile_Lueur_G           12
+   Corps_Mobile_Lueur_D           12
+   Corps_Glissiere_Lueur          12
+   TOTAL                        8260  (budget 4000-8500)
+
+VERIFICATION : 0 erreur(s), 8260 triangles

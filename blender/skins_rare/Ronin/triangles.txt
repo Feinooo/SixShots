@@ -1,0 +1,20 @@
+Sheriff RARE Tier 3 « Ronin » — triangles par pièce
+   Barillet                     2368
+   Corps_Carcasse               1956
+   Barillet_Cartouches           888
+   Corps_Canon                   736
+   Corps_Crosse                  724
+   Grue                          288
+   Chien                         212
+   Corps_Glissiere               168
+   Corps_Lueur                   160
+   Corps_Mobile_G                160
+   Corps_Mobile_D                160
+   Detente                       104
+   Barillet_Lueur                 72
+   Corps_Mobile_Lueur_G           12
+   Corps_Mobile_Lueur_D           12
+   Corps_Glissiere_Lueur          12
+   TOTAL                        8032  (budget 4000-8500)
+
+VERIFICATION : 0 erreur(s), 8032 triangles

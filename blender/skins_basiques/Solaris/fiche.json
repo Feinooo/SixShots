@@ -1,0 +1,49 @@
+{
+  "id": "Solaris",
+  "nom": "Solaris",
+  "prix": 500,
+  "niveau": 1,
+  "famille": "Solaris",
+  "profil": "Basique",
+  "finisher": "Ragdoll",
+  "couteauBase": true,
+  "rarete": "RARE",
+  "modele": "SheriffMesh_Solaris",
+  "corps": [
+    174,
+    106,
+    68
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    214,
+    198,
+    172
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    234,
+    188,
+    76
+  ],
+  "accent": [
+    255,
+    178,
+    42
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur"
+  ],
+  "couleurLueur": [
+    255,
+    178,
+    42
+  ],
+  "textures": {
+    "couleur": "Solaris_Couleur.png",
+    "metal": "Solaris_Metal.png",
+    "rugosite": "Solaris_Rugosite.png",
+    "normale": "Solaris_Normale.png"
+  }
+}

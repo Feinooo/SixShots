@@ -1,0 +1,20 @@
+Sheriff RARE Tier 3 « Zenith » — triangles par pièce
+   Barillet                     2472
+   Corps_Carcasse               1948
+   Corps_Canon                  1160
+   Barillet_Cartouches           888
+   Corps_Crosse                  724
+   Grue                          288
+   Chien                         196
+   Corps_Lueur                   160
+   Corps_Mobile_G                140
+   Corps_Mobile_D                140
+   Detente                       104
+   Corps_Glissiere                80
+   Barillet_Lueur                 72
+   Corps_Mobile_Lueur_G           16
+   Corps_Mobile_Lueur_D           16
+   Corps_Glissiere_Lueur          12
+   TOTAL                        8416  (budget 4000-8500)
+
+VERIFICATION : 0 erreur(s), 8416 triangles

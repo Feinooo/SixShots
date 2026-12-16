@@ -1,0 +1,549 @@
+{
+ "piece": "Boutique",
+ "fbx": "LV5_Boutique.fbx",
+ "version": "v5 (2026-12-13, agent BOUTIQUE 3D)",
+ "repere": "Roblox, origine = centre de la place (dessus du sol à Y = 0), Y = haut ; Blender (x, y, z) -> (x, z, -y)",
+ "emplacement": {
+  "cap": 104.0,
+  "apotheme": 48.0,
+  "u_centre": -1.341,
+  "centre_sol": [
+   46.899,
+   0,
+   10.311
+  ],
+  "vers_la_place": [
+   -0.9703,
+   0,
+   -0.2419
+  ],
+  "droite": [
+   -0.2419,
+   0,
+   0.9703
+  ],
+  "largeur": 22.0,
+  "hauteur": 15.0,
+  "avance_vers_la_place": 1.07,
+  "profondeur_niche": 6.8,
+  "repere_u": "u d'ici = 0 au milieu du pan ; u du PLAN (pied du pan) = u d'ici + u_centre"
+ },
+ "niche": {
+  "u0": -11.041,
+  "u1": 8.359,
+  "z0": 0.0,
+  "z1": 13.3,
+  "prof": 7.0
+ },
+ "objets": {
+  "Boutique_Graphite": {
+   "famille": "graphite"
+  },
+  "Boutique_Ivoire": {
+   "famille": "ivoire"
+  },
+  "Boutique_Champagne": {
+   "famille": "champagne"
+  },
+  "Boutique_Bois": {
+   "famille": "bois"
+  },
+  "Boutique_Verre": {
+   "famille": "verre"
+  },
+  "Boutique_Pierre": {
+   "famille": "pierre"
+  },
+  "Boutique_LedChaud": {
+   "famille": "led_chaud",
+   "attributs": {
+    "Ombre": false
+   }
+  },
+  "Neon_Boutique": {
+   "famille": "neon_boutique",
+   "attributs": {
+    "Ombre": false
+   }
+  },
+  "Boutique_Or": {
+   "famille": "or"
+  },
+  "Anim_Boutique_Halo": {
+   "famille": "champagne",
+   "attributs": {
+    "AnimePar": "LobbyBoutique3D",
+    "Pivot": "Marqueur_Pivot_Boutique_Halo"
+   }
+  }
+ },
+ "collisions": [
+  {
+   "t": "box",
+   "c": [
+    48.999,
+    8.0,
+    0.297
+   ],
+   "s": [
+    1.65,
+    16.0,
+    1.37
+   ],
+   "r": [
+    0,
+    256.0,
+    0
+   ],
+   "role": "montant_gauche"
+  },
+  {
+   "t": "box",
+   "c": [
+    44.051,
+    8.0,
+    20.139
+   ],
+   "s": [
+    1.65,
+    16.0,
+    1.37
+   ],
+   "r": [
+    0,
+    256.0,
+    0
+   ],
+   "role": "montant_droit"
+  },
+  {
+   "t": "box",
+   "c": [
+    46.525,
+    14.5,
+    10.218
+   ],
+   "s": [
+    18.8,
+    3.0,
+    1.37
+   ],
+   "r": [
+    0,
+    256.0,
+    0
+   ],
+   "role": "linteau"
+  },
+  {
+   "t": "box",
+   "c": [
+    46.413,
+    1.625,
+    10.19
+   ],
+   "s": [
+    18.8,
+    3.25,
+    0.96
+   ],
+   "r": [
+    0,
+    256.0,
+    0
+   ],
+   "role": "garde_corps"
+  },
+  {
+   "t": "box",
+   "c": [
+    46.413,
+    8.125,
+    10.19
+   ],
+   "s": [
+    18.8,
+    9.75,
+    0.4
+   ],
+   "r": [
+    0,
+    256.0,
+    0
+   ],
+   "role": "vitre_invisible"
+  }
+ ],
+ "marqueurs": [
+  {
+   "nom": "Marqueur_Boutique_Sol",
+   "pos": [
+    45.831,
+    14.0,
+    10.045
+   ],
+   "regard": [
+    -0.5409,
+    -0.8302,
+    -0.1349
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "attributs": {
+    "Role": "lumiere_sol",
+    "Stand": "Boutique"
+   }
+  },
+  {
+   "nom": "Marqueur_Boutique_Spot",
+   "pos": [
+    49.81,
+    12.7,
+    11.037
+   ],
+   "regard": [
+    -0.9703,
+    0.0,
+    -0.2419
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "attributs": {
+    "Role": "lumiere_vedette",
+    "Stand": "Boutique"
+   }
+  },
+  {
+   "nom": "Marqueur_Boutique_Lumiere",
+   "pos": [
+    48.063,
+    11.4,
+    10.601
+   ],
+   "regard": [
+    -0.9703,
+    0.0,
+    -0.2419
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "attributs": {
+    "Role": "lumiere_niche",
+    "Stand": "Boutique"
+   }
+  },
+  {
+   "nom": "Marqueur_Boutique_Ecran",
+   "pos": [
+    52.827,
+    9.4,
+    11.789
+   ],
+   "regard": [
+    -0.9703,
+    0.0,
+    -0.2419
+   ],
+   "taille": [
+    10.0,
+    5.625,
+    0.2
+   ],
+   "attributs": {
+    "Role": "ecran",
+    "Stand": "Boutique"
+   }
+  },
+  {
+   "nom": "Marqueur_Boutique_Etagere_G1",
+   "pos": [
+    54.068,
+    6.82,
+    4.292
+   ],
+   "regard": [
+    -0.9703,
+    0.0,
+    -0.2419
+   ],
+   "taille": [
+    3.15,
+    2.6,
+    1.7
+   ],
+   "attributs": {
+    "Role": "etagere",
+    "Cote": "G",
+    "Niveau": 1,
+    "Contenu": "caisse",
+    "Stand": "Boutique"
+   }
+  },
+  {
+   "nom": "Marqueur_Boutique_Etagere_G2",
+   "pos": [
+    54.068,
+    10.02,
+    4.292
+   ],
+   "regard": [
+    -0.9703,
+    0.0,
+    -0.2419
+   ],
+   "taille": [
+    3.15,
+    2.6,
+    1.7
+   ],
+   "attributs": {
+    "Role": "etagere",
+    "Cote": "G",
+    "Niveau": 2,
+    "Contenu": "caisse",
+    "Stand": "Boutique"
+   }
+  },
+  {
+   "nom": "Marqueur_Boutique_Etagere_D1",
+   "pos": [
+    50.403,
+    6.82,
+    18.992
+   ],
+   "regard": [
+    -0.9703,
+    0.0,
+    -0.2419
+   ],
+   "taille": [
+    3.15,
+    2.6,
+    1.7
+   ],
+   "attributs": {
+    "Role": "etagere",
+    "Cote": "D",
+    "Niveau": 1,
+    "Contenu": "arme",
+    "Stand": "Boutique"
+   }
+  },
+  {
+   "nom": "Marqueur_Boutique_Etagere_D2",
+   "pos": [
+    50.403,
+    10.02,
+    18.992
+   ],
+   "regard": [
+    -0.9703,
+    0.0,
+    -0.2419
+   ],
+   "taille": [
+    3.15,
+    2.6,
+    1.7
+   ],
+   "attributs": {
+    "Role": "etagere",
+    "Cote": "D",
+    "Niveau": 2,
+    "Contenu": "arme",
+    "Stand": "Boutique"
+   }
+  },
+  {
+   "nom": "Marqueur_Boutique_Vedette",
+   "pos": [
+    49.81,
+    4.8,
+    11.037
+   ],
+   "regard": [
+    -0.9703,
+    0.0,
+    -0.2419
+   ],
+   "taille": [
+    3.4,
+    3.4,
+    3.4
+   ],
+   "attributs": {
+    "Role": "vedette",
+    "Socle": 2.9,
+    "Stand": "Boutique"
+   }
+  },
+  {
+   "nom": "Marqueur_Pivot_Boutique_Halo",
+   "pos": [
+    49.81,
+    4.8,
+    11.037
+   ],
+   "regard": [
+    -0.9703,
+    0.0,
+    -0.2419
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "attributs": {
+    "Role": "pivot_halo",
+    "Inclinaison": 14.0,
+    "Stand": "Boutique",
+    "Piece": "Anim_Boutique_Halo"
+   }
+  },
+  {
+   "nom": "Marqueur_Boutique_Balayage",
+   "pos": [
+    46.297,
+    2.025,
+    10.161
+   ],
+   "regard": [
+    -0.9703,
+    0.0,
+    -0.2419
+   ],
+   "taille": [
+    18.5,
+    2.1,
+    0.1
+   ],
+   "attributs": {
+    "Role": "balayage",
+    "Stand": "Boutique"
+   }
+  }
+ ],
+ "lumieres": [
+  {
+   "type": "SpotLight",
+   "marqueur": "Marqueur_Boutique_Spot",
+   "couleur": [
+    255,
+    236,
+    214
+   ],
+   "portee": 14,
+   "luminosite": 3.0,
+   "angle": 48,
+   "face": "Bottom"
+  },
+  {
+   "type": "PointLight",
+   "marqueur": "Marqueur_Boutique_Lumiere",
+   "couleur": [
+    255,
+    214,
+    170
+   ],
+   "portee": 18,
+   "luminosite": 1.1
+  },
+  {
+   "type": "SurfaceLight",
+   "marqueur": "Marqueur_Boutique_Ecran",
+   "couleur": [
+    150,
+    190,
+    255
+   ],
+   "portee": 10,
+   "luminosite": 0.9,
+   "angle": 110,
+   "face": "Front"
+  },
+  {
+   "type": "SpotLight",
+   "marqueur": "Marqueur_Boutique_Sol",
+   "couleur": [
+    255,
+    196,
+    80
+   ],
+   "portee": 24,
+   "luminosite": 1.4,
+   "angle": 50,
+   "face": "Front"
+  }
+ ],
+ "textures": {},
+ "familles": {
+  "graphite": [
+   40,
+   44,
+   54
+  ],
+  "ivoire": [
+   236,
+   232,
+   224
+  ],
+  "champagne": [
+   205,
+   175,
+   125
+  ],
+  "bois": [
+   196,
+   156,
+   112
+  ],
+  "verre": [
+   205,
+   228,
+   245
+  ],
+  "pierre": [
+   200,
+   200,
+   204
+  ],
+  "led_chaud": [
+   255,
+   214,
+   170
+  ],
+  "neon_boutique": [
+   255,
+   196,
+   80
+  ],
+  "or": [
+   255,
+   200,
+   90
+  ]
+ },
+ "triangles": {
+  "Boutique_Graphite": 2820,
+  "Boutique_Ivoire": 1308,
+  "Boutique_Champagne": 3412,
+  "Boutique_Bois": 1804,
+  "Boutique_Verre": 220,
+  "Boutique_Pierre": 44,
+  "Boutique_LedChaud": 588,
+  "Neon_Boutique": 584,
+  "Boutique_Or": 3240,
+  "Anim_Boutique_Halo": 864
+ },
+ "module": "src/StarterPlayerScripts/ClientLobby/LobbyBoutique3D.lua"
+}

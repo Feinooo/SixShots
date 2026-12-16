@@ -1,0 +1,517 @@
+{
+ "piece": "Noel",
+ "fbx": "LV5_Noel.fbx",
+ "note": "agent NOËL, LOBBY v5. Tout est secteur Noel (à retirer après C.NOEL.FIN). Aucun visuel n'a de collision (CanCollide = false). Collisions : repère Roblox, degrés ; cyl = Part Cylinder (axe = X du Part) donc vertical = r [0, 0, 90], s = [hauteur, diamètre, diamètre].",
+ "objets": {
+  "Noel_Sapin": {
+   "famille": "noel_vert",
+   "secteur": "Noel",
+   "attributs": {
+    "Secteur": "Noel"
+   }
+  },
+  "Noel_Graphite": {
+   "famille": "graphite",
+   "secteur": "Noel",
+   "attributs": {
+    "Secteur": "Noel"
+   }
+  },
+  "Noel_Champagne": {
+   "famille": "champagne",
+   "secteur": "Noel",
+   "attributs": {
+    "Secteur": "Noel"
+   }
+  },
+  "Noel_Led": {
+   "famille": "led_chaud",
+   "secteur": "Noel",
+   "attributs": {
+    "Secteur": "Noel"
+   }
+  },
+  "Anim_Etoile_Sapin": {
+   "famille": "led_or",
+   "secteur": "Noel",
+   "attributs": {
+    "Secteur": "Noel"
+   }
+  },
+  "Anim_Noel_Lumieres_1": {
+   "famille": "led_chaud",
+   "secteur": "Noel",
+   "attributs": {
+    "Secteur": "Noel",
+    "Scintille": 1
+   }
+  },
+  "Anim_Noel_Lumieres_2": {
+   "famille": "led_chaud",
+   "secteur": "Noel",
+   "attributs": {
+    "Secteur": "Noel",
+    "Scintille": 2
+   }
+  },
+  "Anim_Noel_Lumieres_3": {
+   "famille": "led_chaud",
+   "secteur": "Noel",
+   "attributs": {
+    "Secteur": "Noel",
+    "Scintille": 3
+   }
+  },
+  "Noel_Rouge": {
+   "famille": "noel_rouge",
+   "secteur": "Noel",
+   "attributs": {
+    "Secteur": "Noel"
+   }
+  },
+  "Noel_Or": {
+   "famille": "or",
+   "secteur": "Noel",
+   "attributs": {
+    "Secteur": "Noel"
+   }
+  },
+  "Noel_Verre": {
+   "famille": "verre",
+   "secteur": "Noel",
+   "attributs": {
+    "Secteur": "Noel"
+   }
+  },
+  "Noel_Ivoire": {
+   "famille": "ivoire",
+   "secteur": "Noel",
+   "attributs": {
+    "Secteur": "Noel"
+   }
+  },
+  "Noel_Neige": {
+   "famille": "neige",
+   "secteur": "Noel",
+   "attributs": {
+    "Secteur": "Noel"
+   }
+  }
+ },
+ "familles_nouvelles": {
+  "neige": {
+   "rgb": [
+    242,
+    246,
+    252
+   ],
+   "materiau": "Snow"
+  },
+  "led_or": {
+   "rgb": [
+    255,
+    196,
+    110
+   ],
+   "materiau": "Neon"
+  }
+ },
+ "familles_conseils": {
+  "noel_vert": {
+   "rgb": [
+    22,
+    86,
+    56
+   ],
+   "materiau": "SmoothPlastic"
+  },
+  "noel_rouge": {
+   "rgb": [
+    165,
+    22,
+    38
+   ],
+   "materiau": "SmoothPlastic"
+  },
+  "or": {
+   "rgb": [
+    255,
+    200,
+    90
+   ],
+   "materiau": "Metal"
+  },
+  "champagne": {
+   "rgb": [
+    205,
+    175,
+    125
+   ],
+   "materiau": "Metal"
+  },
+  "verre": {
+   "rgb": [
+    205,
+    228,
+    245
+   ],
+   "materiau": "Glass",
+   "transparence": 0.6
+  },
+  "ivoire": {
+   "rgb": [
+    236,
+    232,
+    224
+   ],
+   "materiau": "SmoothPlastic"
+  },
+  "graphite": {
+   "rgb": [
+    40,
+    44,
+    54
+   ],
+   "materiau": "SmoothPlastic"
+  },
+  "neige": {
+   "rgb": [
+    242,
+    246,
+    252
+   ],
+   "materiau": "Snow"
+  },
+  "led_chaud": {
+   "rgb": [
+    255,
+    214,
+    170
+   ],
+   "materiau": "Neon"
+  },
+  "led_or": {
+   "rgb": [
+    255,
+    196,
+    110
+   ],
+   "materiau": "Neon"
+  }
+ },
+ "collisions": [
+  {
+   "t": "cyl",
+   "c": [
+    -37.738,
+    1.5,
+    -23.581
+   ],
+   "s": [
+    3.0,
+    9.0,
+    9.0
+   ],
+   "r": [
+    0,
+    0,
+    90
+   ],
+   "nom": "Col_Noel_Sapin",
+   "famille": "noel_vert",
+   "zone": "Noel",
+   "secteur": "Noel",
+   "attributs": {
+    "Secteur": "Noel",
+    "Zone": "Noel",
+    "Famille": "noel_vert"
+   }
+  },
+  {
+   "t": "cyl",
+   "c": [
+    -37.738,
+    12.425,
+    -23.581
+   ],
+   "s": [
+    18.85,
+    11.2,
+    11.2
+   ],
+   "r": [
+    0,
+    0,
+    90
+   ],
+   "nom": "Col_Noel_Sapin",
+   "famille": "noel_vert",
+   "zone": "Noel",
+   "secteur": "Noel",
+   "attributs": {
+    "Secteur": "Noel",
+    "Zone": "Noel",
+    "Famille": "noel_vert"
+   }
+  },
+  {
+   "t": "box",
+   "c": [
+    -31.516,
+    0.55,
+    -14.007
+   ],
+   "s": [
+    1.3,
+    1.1,
+    1.3
+   ],
+   "r": [
+    0,
+    -98.0,
+    0
+   ],
+   "nom": "Col_Noel_Cadeau",
+   "famille": "noel_rouge",
+   "zone": "Noel",
+   "secteur": "Noel",
+   "attributs": {
+    "Secteur": "Noel",
+    "Zone": "Noel",
+    "Famille": "noel_rouge"
+   }
+  },
+  {
+   "t": "box",
+   "c": [
+    -34.14,
+    0.4,
+    -15.975
+   ],
+   "s": [
+    1.0,
+    0.8,
+    1.0
+   ],
+   "r": [
+    0,
+    -172.0,
+    0
+   ],
+   "nom": "Col_Noel_Cadeau",
+   "famille": "ivoire",
+   "zone": "Noel",
+   "secteur": "Noel",
+   "attributs": {
+    "Secteur": "Noel",
+    "Zone": "Noel",
+    "Famille": "ivoire"
+   }
+  },
+  {
+   "t": "box",
+   "c": [
+    -26.53,
+    0.45,
+    -22.304
+   ],
+   "s": [
+    1.4,
+    0.9,
+    1.2
+   ],
+   "r": [
+    0,
+    78.0,
+    0
+   ],
+   "nom": "Col_Noel_Cadeau",
+   "famille": "graphite",
+   "zone": "Noel",
+   "secteur": "Noel",
+   "attributs": {
+    "Secteur": "Noel",
+    "Zone": "Noel",
+    "Famille": "graphite"
+   }
+  },
+  {
+   "t": "box",
+   "c": [
+    -29.504,
+    0.65,
+    -23.597
+   ],
+   "s": [
+    1.1,
+    1.3,
+    1.1
+   ],
+   "r": [
+    0,
+    76.0,
+    0
+   ],
+   "nom": "Col_Noel_Cadeau",
+   "famille": "noel_vert",
+   "zone": "Noel",
+   "secteur": "Noel",
+   "attributs": {
+    "Secteur": "Noel",
+    "Zone": "Noel",
+    "Famille": "noel_vert"
+   }
+  }
+ ],
+ "marqueurs": [
+  {
+   "nom": "Marqueur_Pivot_Etoile_Sapin",
+   "pos": [
+    -37.738,
+    20.3,
+    -23.581
+   ],
+   "regard": [
+    0.848,
+    0.0,
+    0.53
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "attributs": {
+    "Piece": "Anim_Etoile_Sapin",
+    "Axe": "0,1,0",
+    "Angle": 360,
+    "Duree": 26,
+    "Secteur": "Noel"
+   }
+  },
+  {
+   "nom": "Marqueur_Noel_Etoile",
+   "pos": [
+    -37.738,
+    20.3,
+    -23.581
+   ],
+   "regard": [
+    0.848,
+    0.0,
+    0.53
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "attributs": {
+    "Secteur": "Noel"
+   }
+  },
+  {
+   "nom": "Marqueur_Noel_Sapin",
+   "pos": [
+    -37.738,
+    10.0,
+    -23.581
+   ],
+   "regard": [
+    0.848,
+    0.0,
+    0.53
+   ],
+   "taille": [
+    9.0,
+    16.0,
+    9.0
+   ],
+   "attributs": {
+    "Secteur": "Noel",
+    "Hauteur": 21.85,
+    "Rayon": 5.8
+   }
+  },
+  {
+   "nom": "Marqueur_Noel_Cadeaux",
+   "pos": [
+    -33.498,
+    2.2,
+    -20.932
+   ],
+   "regard": [
+    0.848,
+    0.0,
+    0.53
+   ],
+   "taille": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "attributs": {
+    "Secteur": "Noel"
+   }
+  }
+ ],
+ "lumieres": [
+  {
+   "type": "PointLight",
+   "marqueur": "Marqueur_Noel_Sapin",
+   "couleur": [
+    255,
+    196,
+    140
+   ],
+   "portee": 22,
+   "luminosite": 0.9
+  },
+  {
+   "type": "PointLight",
+   "marqueur": "Marqueur_Noel_Etoile",
+   "couleur": [
+    255,
+    222,
+    175
+   ],
+   "portee": 14,
+   "luminosite": 1.4
+  },
+  {
+   "type": "PointLight",
+   "marqueur": "Marqueur_Noel_Cadeaux",
+   "couleur": [
+    255,
+    186,
+    130
+   ],
+   "portee": 11,
+   "luminosite": 0.8
+  }
+ ],
+ "textures": {
+  "Noel_Sapin": {
+   "couleur": "textures/Noel_Sapin_couleur.png"
+  }
+ },
+ "particules": {
+  "eclat": "textures/Noel_Eclat.png",
+  "note": "image (type Image) des éclats de LobbyNoel.lua : son id va dans IMAGES.eclat"
+ },
+ "triangles": {
+  "Noel_Sapin": 4696,
+  "Noel_Graphite": 556,
+  "Noel_Champagne": 4244,
+  "Noel_Led": 384,
+  "Anim_Etoile_Sapin": 104,
+  "Anim_Noel_Lumieres_1": 1560,
+  "Anim_Noel_Lumieres_2": 1448,
+  "Anim_Noel_Lumieres_3": 1536,
+  "Noel_Rouge": 1852,
+  "Noel_Or": 1472,
+  "Noel_Verre": 560,
+  "Noel_Ivoire": 74,
+  "Noel_Neige": 1000
+ }
+}

@@ -1,0 +1,20 @@
+Barillet                       3360
+Corps_Canon                    2192
+Corps_Carcasse                 1948
+Corps_Crosse                   1456
+Corps_Capot_Titan               472
+Corps_Verin_G                   356
+Corps_Verin_D                   356
+Grue                            324
+Chien                           264
+Corps_Manifold_Lueur            120
+Barillet_Cartouche_1            108
+Barillet_Cartouche_2            108
+Barillet_Cartouche_3            108
+Barillet_Cartouche_4            108
+Barillet_Cartouche_5            108
+Barillet_Cartouche_6            108
+Detente                          96
+Barillet_Lueur                   72
+TOTAL                         11664  (budget 5000-14500)
+ERREURS: 0

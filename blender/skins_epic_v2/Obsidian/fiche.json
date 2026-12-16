@@ -1,0 +1,51 @@
+{
+  "id": "Obsidian",
+  "nom": "Obsidian",
+  "prix": 3000,
+  "niveau": 1,
+  "famille": "Obsidian",
+  "profil": "Epic",
+  "finisher": "Epic_Obsidian",
+  "couteauBase": true,
+  "modele": "SheriffMesh_Obsidian",
+  "corps": [
+    72,
+    68,
+    78
+  ],
+  "matCorps": "Slate",
+  "crosse": [
+    54,
+    50,
+    56
+  ],
+  "matCrosse": "Fabric",
+  "detail": [
+    186,
+    110,
+    68
+  ],
+  "accent": [
+    255,
+    96,
+    26
+  ],
+  "lueur": [
+    255,
+    96,
+    26
+  ],
+  "vitre": null,
+  "textures": {
+    "couleur": "Obsidian_Couleur.png",
+    "metal": "Obsidian_Metal.png",
+    "rugosite": "Obsidian_Rugosite.png",
+    "normale": "Obsidian_Normale.png"
+  },
+  "titre": "Forge Basaltique",
+  "piecesArticulees": [
+    "Corps_Event_1",
+    "Corps_Event_2",
+    "Corps_Event_3"
+  ]
+}

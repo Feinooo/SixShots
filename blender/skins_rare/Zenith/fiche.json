@@ -1,0 +1,52 @@
+{
+  "id": "Zenith",
+  "nom": "Zenith",
+  "prix": 1000,
+  "niveau": 1,
+  "famille": "Zenith",
+  "profil": "Rare",
+  "finisher": "Rare",
+  "couteauBase": true,
+  "rarete": "RARE",
+  "modele": "SheriffMesh_Zenith",
+  "corps": [
+    76,
+    80,
+    92
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    66,
+    68,
+    78
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    228,
+    186,
+    88
+  ],
+  "accent": [
+    255,
+    204,
+    46
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur",
+    "Corps_Mobile_Lueur_G",
+    "Corps_Mobile_Lueur_D",
+    "Corps_Glissiere_Lueur"
+  ],
+  "couleurLueur": [
+    255,
+    204,
+    46
+  ],
+  "textures": {
+    "couleur": "Zenith_Couleur.png",
+    "metal": "Zenith_Metal.png",
+    "rugosite": "Zenith_Rugosite.png",
+    "normale": "Zenith_Normale.png"
+  }
+}

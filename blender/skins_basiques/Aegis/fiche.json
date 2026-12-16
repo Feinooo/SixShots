@@ -1,0 +1,49 @@
+{
+  "id": "Aegis",
+  "nom": "Aegis",
+  "prix": 500,
+  "niveau": 1,
+  "famille": "Aegis",
+  "profil": "Basique",
+  "finisher": "Ragdoll",
+  "couteauBase": true,
+  "rarete": "RARE",
+  "modele": "SheriffMesh_Aegis",
+  "corps": [
+    176,
+    184,
+    198
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    46,
+    92,
+    86
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    220,
+    176,
+    84
+  ],
+  "accent": [
+    64,
+    248,
+    212
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur"
+  ],
+  "couleurLueur": [
+    64,
+    248,
+    212
+  ],
+  "textures": {
+    "couleur": "Aegis_Couleur.png",
+    "metal": "Aegis_Metal.png",
+    "rugosite": "Aegis_Rugosite.png",
+    "normale": "Aegis_Normale.png"
+  }
+}

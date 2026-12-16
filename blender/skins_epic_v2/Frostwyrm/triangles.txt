@@ -1,0 +1,20 @@
+Barillet                       2960
+Corps_Carcasse                 2024
+Corps_Crosse                   1400
+Corps_Canon                    1252
+Corps_Crete                     396
+Grue                            324
+Corps_Croc_G                    318
+Corps_Croc_D                    318
+Chien                           268
+Detente                         168
+Barillet_Lueur                  168
+Barillet_Cartouche_1            108
+Barillet_Cartouche_2            108
+Barillet_Cartouche_3            108
+Barillet_Cartouche_4            108
+Barillet_Cartouche_5            108
+Barillet_Cartouche_6            108
+Corps_Givre_Lueur               100
+TOTAL                         10344  (budget 5000-14500)
+ERREURS: 0

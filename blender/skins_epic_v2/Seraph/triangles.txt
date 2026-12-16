@@ -1,0 +1,22 @@
+Barillet                       3384
+Corps_Carcasse                 1896
+Corps_Canon                    1832
+Corps_Crosse                   1532
+Grue                            324
+Chien                           268
+Corps_Plume_G                   244
+Corps_Plume_D                   244
+Corps_Halo                      232
+Detente                         140
+Barillet_Cartouche_1            108
+Barillet_Cartouche_2            108
+Barillet_Cartouche_3            108
+Barillet_Cartouche_4            108
+Barillet_Cartouche_5            108
+Barillet_Cartouche_6            108
+Barillet_Lueur                   72
+Corps_Lueur                      60
+Corps_Plume_Lueur_G              56
+Corps_Plume_Lueur_D              56
+TOTAL                         10988  (budget 5000-14500)
+ERREURS: 0

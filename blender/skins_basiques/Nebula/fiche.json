@@ -1,0 +1,49 @@
+{
+  "id": "Nebula",
+  "nom": "Nebula",
+  "prix": 500,
+  "niveau": 1,
+  "famille": "Nebula",
+  "profil": "Basique",
+  "finisher": "Ragdoll",
+  "couteauBase": true,
+  "rarete": "RARE",
+  "modele": "SheriffMesh_Nebula",
+  "corps": [
+    98,
+    76,
+    152
+  ],
+  "matCorps": "Metal",
+  "crosse": [
+    54,
+    48,
+    92
+  ],
+  "matCrosse": "SmoothPlastic",
+  "detail": [
+    184,
+    178,
+    214
+  ],
+  "accent": [
+    226,
+    78,
+    255
+  ],
+  "lueurs": [
+    "Corps_Lueur",
+    "Barillet_Lueur"
+  ],
+  "couleurLueur": [
+    226,
+    78,
+    255
+  ],
+  "textures": {
+    "couleur": "Nebula_Couleur.png",
+    "metal": "Nebula_Metal.png",
+    "rugosite": "Nebula_Rugosite.png",
+    "normale": "Nebula_Normale.png"
+  }
+}

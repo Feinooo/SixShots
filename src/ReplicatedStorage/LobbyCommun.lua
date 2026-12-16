@@ -17,11 +17,11 @@ local C = {}
 -- au-delà de 20 kills : le plafond des kills payés passe de 25 à 20).
 C.ECO = {
 	-- mode normal (par kill : bot ou joueur ; mannequins d'admin exclus)
-	PIECES_KILL = 5, PIECES_TETE = 2,       -- + 2 si headshot (avant 10 + 5)
-	KILLS_PAYES_MAX = 20,                   -- au-delà, les kills d'une partie ne rapportent plus de pièces ni d'XP (anti-farm)
+	PIECES_KILL = 5, PIECES_TETE = 2,       -- 5 corps / 7 tête, tout au long de la game (sans plafond)
+	KILLS_PAYES_MAX = math.huge,            -- (2026-12-16) plus de plafond de kills : pièces et XP sur chaque kill (prix des caisses ajustés en conséquence)
 	PIECES_FIN = 20,                        -- partie finie (présent au moins PRESENCE_MIN secondes dans le match)
 	PIECES_PLACE = { 30, 20, 10 },          -- 1er, 2e, 3e
-	XP_KILL = 15, XP_TETE = 5,
+	XP_KILL = 10, XP_TETE = 5,              -- (2026-12-16, Saison 1 - 60 jours) 10/kill sans plafond : ~9h tryhard, ~22h moyen (~30j à 30-45 min/j)
 	XP_FIN = 50,
 	XP_PLACE = { 80, 40, 20 },
 	PRESENCE_MIN = 90,                      -- secondes de présence dans le match pour les récompenses de fin
@@ -47,13 +47,12 @@ C.ECO = {
 ---------------------------------------------------------------------------
 C.RARETES = {
 	-- (2026-12-12) doublons et skin shop recalés sur la nouvelle économie (pièces plus rares, caisses plus chères)
-	-- (2026-12-13, LOBBY v5) NOUVELLE ÉCHELLE (demande du user) : COMMON, RARE, VERY RARE, EPIC, LEGENDARY, MYTHIC (+ LIMITED
-	-- et SEASON 1 à part). Mêmes rangs 1..8 qu'avant (STANDARD -> COMMON, UNCOMMON -> RARE, RARE -> VERY RARE) : les tables
-	-- par rang (ouverture des caisses) et les chances des caisses ne bougent pas. Couleurs : une par rareté, la progression
-	-- se sent (gris, vert, bleu, violet, or, rouge) ; avant, UNCOMMON et MYTHIC étaient tous les deux verts.
+	-- (2026-12-15) ÉCHELLE À 6 NIVEAUX (demande du user) : COMMON, UNCOMMON, RARE, EPIC, LEGENDARY, MYTHIC (+ LIMITED
+	-- et SEASON 1 à part). Mêmes rangs 1..8 qu'avant : les tables par rang (ouverture des caisses) et les chances des
+	-- caisses ne bougent pas. Progression couleur nette : gris, vert, bleu, violet, or, rouge.
 	{ id = "COMMON",    nom = "COMMON",    couleur = Color3.fromRGB(160, 168, 182), prixEq = 0,     doublon = 20,   direct = 300 },
-	{ id = "RARE",      nom = "RARE",      couleur = Color3.fromRGB(60, 205, 95),   prixEq = 300,   doublon = 50,   direct = 750 },
-	{ id = "VERY_RARE", nom = "VERY RARE", couleur = Color3.fromRGB(50, 135, 255),  prixEq = 1000,  doublon = 120,  direct = 2000 },
+	{ id = "UNCOMMON",  nom = "UNCOMMON",  couleur = Color3.fromRGB(60, 205, 95),   prixEq = 300,   doublon = 50,   direct = 750 },
+	{ id = "RARE",      nom = "RARE",      couleur = Color3.fromRGB(50, 135, 255),  prixEq = 1000,  doublon = 120,  direct = 2000 },
 	{ id = "EPIC",      nom = "EPIC",      couleur = Color3.fromRGB(165, 85, 255),  prixEq = 3000,  doublon = 350,  direct = 5000 },
 	-- (2026-12-12, LOBBY v4) doublon LEGENDARY 900 -> 2 500 et MYTHIC 2 000 -> 5 000 : un skin en double ne vaut jamais
 	-- moins que le lot de pièces de la même rareté dans la même caisse (2,500 COINS / 5,000 COINS)
@@ -97,12 +96,45 @@ end
 ---------------------------------------------------------------------------
 local c3 = Color3.fromRGB
 C.OBJETS = {
-	-- SHERIFF : de départ et skins de base (passe gratuit)
+	-- SHERIFF : les 5 skins de base (COMMON gris ; le joueur en choisit 1 à son entrée, les 4 autres sont dans le passe)
 	{ id = "Service",  type = "sheriff", nom = "Service",  rarete = "COMMON", source = "depart" },
 	{ id = "Frontier", type = "sheriff", nom = "Frontier", rarete = "COMMON", source = "passe" },
-	{ id = "Marshal",  type = "sheriff", nom = "Marshal",  rarete = "RARE", source = "passe" },
-	{ id = "Ironclad", type = "sheriff", nom = "Ironclad", rarete = "RARE", source = "passe" },
-	{ id = "Tactical", type = "sheriff", nom = "Tactical", rarete = "VERY_RARE", source = "passe" },
+	{ id = "Marshal",  type = "sheriff", nom = "Marshal",  rarete = "COMMON", source = "passe" },
+	{ id = "Ironclad", type = "sheriff", nom = "Ironclad", rarete = "COMMON", source = "passe" },
+	{ id = "Tactical", type = "sheriff", nom = "Tactical", rarete = "COMMON", source = "passe" },
+	-- (2026-12-14 -> 2026-12-15) Lot de 10 Sheriffs PEU COMMUN sculptés (UNCOMMON vert)
+	{ id = "Sovereign",   type = "sheriff", nom = "Sovereign",   rarete = "UNCOMMON", source = "caisse" },
+	{ id = "Glacier",     type = "sheriff", nom = "Glacier",     rarete = "UNCOMMON", source = "caisse" },
+	{ id = "Venom",       type = "sheriff", nom = "Venom",       rarete = "UNCOMMON", source = "caisse" },
+	{ id = "Solaris",     type = "sheriff", nom = "Solaris",     rarete = "UNCOMMON", source = "caisse" },
+	{ id = "Crimsonite",  type = "sheriff", nom = "Crimsonite",  rarete = "UNCOMMON", source = "caisse" },
+	{ id = "Sakura",      type = "sheriff", nom = "Sakura",      rarete = "UNCOMMON", source = "caisse" },
+	{ id = "Cobalt",      type = "sheriff", nom = "Cobalt",      rarete = "UNCOMMON", source = "caisse" },
+	{ id = "Viper",       type = "sheriff", nom = "Viper",       rarete = "UNCOMMON", source = "caisse" },
+	{ id = "Nebula",      type = "sheriff", nom = "Nebula",      rarete = "UNCOMMON", source = "caisse" },
+	{ id = "Aegis",       type = "sheriff", nom = "Aegis",       rarete = "UNCOMMON", source = "caisse" },
+	-- (2026-12-15) Lot de 10 Sheriffs RARE cinétiques (RARE bleu — ailes/glissière animées, néons réactifs, finisher Rare)
+	{ id = "Valkyrie",    type = "sheriff", nom = "Valkyrie",    rarete = "RARE", source = "caisse" },
+	{ id = "Tempest",     type = "sheriff", nom = "Tempest",     rarete = "RARE", source = "caisse" },
+	{ id = "Phantom",     type = "sheriff", nom = "Phantom",     rarete = "RARE", source = "caisse" },
+	{ id = "Inferno",     type = "sheriff", nom = "Inferno",     rarete = "RARE", source = "caisse" },
+	{ id = "Chronos",     type = "sheriff", nom = "Chronos",     rarete = "RARE", source = "caisse" },
+	{ id = "Ronin",       type = "sheriff", nom = "Ronin",       rarete = "RARE", source = "caisse" },
+	{ id = "Pulse",       type = "sheriff", nom = "Pulse",       rarete = "RARE", source = "caisse" },
+	{ id = "Eclipse",     type = "sheriff", nom = "Eclipse",     rarete = "RARE", source = "caisse" },
+	{ id = "Zenith",      type = "sheriff", nom = "Zenith",      rarete = "RARE", source = "caisse" },
+	{ id = "Vortex",      type = "sheriff", nom = "Vortex",      rarete = "RARE", source = "caisse" },
+	-- (2026-12-15) Lot de 10 Sheriffs ÉPIQUES (EPIC violet — double-cinétique + noyau gyroscopique rotatif + FinisherEpic)
+	{ id = "Astral",      type = "sheriff", nom = "Astral",      rarete = "EPIC", source = "caisse" },
+	{ id = "Obsidian",    type = "sheriff", nom = "Obsidian",    rarete = "EPIC", source = "caisse" },
+	{ id = "Seraph",      type = "sheriff", nom = "Seraph",      rarete = "EPIC", source = "caisse" },
+	{ id = "Specter",     type = "sheriff", nom = "Specter",     rarete = "EPIC", source = "caisse" },
+	{ id = "Plasma",      type = "sheriff", nom = "Plasma",      rarete = "EPIC", source = "caisse" },
+	{ id = "Kitsune",     type = "sheriff", nom = "Kitsune",     rarete = "EPIC", source = "caisse" },
+	{ id = "Kraken",      type = "sheriff", nom = "Kraken",      rarete = "EPIC", source = "caisse" },
+	{ id = "Titan",       type = "sheriff", nom = "Titan",       rarete = "EPIC", source = "caisse" },
+	{ id = "Nova",        type = "sheriff", nom = "Nova",        rarete = "EPIC", source = "caisse" },
+	{ id = "Frostwyrm",   type = "sheriff", nom = "Frostwyrm",   rarete = "EPIC", source = "caisse" },
 	-- skins des caisses : Gaia, le RGX (RGX Cyber), le Water Gun
 	{ id = "Gaia",        type = "sheriff", nom = "Gaia",        rarete = "LEGENDARY", source = "caisse" },
 	-- compteur = "RGX" : clé historique de ses kills à vie (ses couleurs comptent avec lui ; C.familleKills)
@@ -178,6 +210,14 @@ function C.familleKills(id)
 	local o = C.OBJET[base]
 	return (o and o.compteur) or base
 end
+-- (2026-12-16) LES 5 SHERIFFS DE DÉPART : le joueur en choisit 1 gratuitement à son entrée ; les 4 autres se débloquent
+-- dans la piste gratuite du passe (paliers 3, 6, 10, 15). Si le joueur a choisi Frontier/Marshal/Ironclad/Tactical au
+-- départ, ce palier lui donne Service à la place pour que les 5 restent tous obtenables sans doublon gâché.
+C.STARTERS = { "Service", "Frontier", "Marshal", "Ironclad", "Tactical" }
+C.STARTER = { Service = true, Frontier = true, Marshal = true, Ironclad = true, Tactical = true }
+function C.estStarter(id)
+	return type(id) == "string" and C.STARTER[id] == true
+end
 -- le couteau de base (« Classic ») : tout le monde l'a ; c'est le couteau des skins de base (Knife_Service)
 C.COUTEAU_CLASSIC = "Service"
 C.NOM_COUTEAU_CLASSIC = "Classic"
@@ -188,8 +228,8 @@ C.NOM_COUTEAU_CLASSIC = "Classic"
 -- format du passe ({ t = "pieces", n } / { t = "xp", n } / { t = "caisse", id, n } ; jamais objet ni lot). Jamais
 -- sauvegardés chez le joueur (ils deviennent tout de suite des pièces, de l'XP ou une caisse) : renommables sans
 -- migration. Rempli au chargement : type = "lot", ordre = 1000 + i (après les skins), nom (en bas du module).
--- RÈGLE DES RARETÉS (la même partout) : pièces < 200 COMMON, < 500 RARE, < 1 000 VERY RARE, < 2 500 EPIC,
--- < 5 000 LEGENDARY, sinon MYTHIC ; XP 300 / 750 / 1 500 = COMMON / RARE / VERY RARE ; caisses : OUTLAW EPIC,
+-- RÈGLE DES RARETÉS (la même partout) : pièces < 200 COMMON, < 500 UNCOMMON, < 1 000 RARE, < 2 500 EPIC,
+-- < 5 000 LEGENDARY, sinon MYTHIC ; XP 300 / 750 / 1 500 = COMMON / UNCOMMON / RARE ; caisses : OUTLAW EPIC,
 -- BOUNTY LEGENDARY, LEGEND VAULT MYTHIC. Un lot ne donne jamais une caisse de Noël ni la STARTER (pas vendue).
 ---------------------------------------------------------------------------
 local function lot(id, rarete, r) return { id = id, rarete = rarete, r = r } end
@@ -203,12 +243,12 @@ C.LOTS = {
 	lot("L_COINS_2000",   "EPIC",      { t = "pieces", n = 2000 }),
 	lot("L_COINS_1500",   "EPIC",      { t = "pieces", n = 1500 }),
 	lot("L_COINS_1000",   "EPIC",      { t = "pieces", n = 1000 }),
-	lot("L_COINS_750",    "VERY_RARE", { t = "pieces", n = 750 }),
-	lot("L_COINS_600",    "VERY_RARE", { t = "pieces", n = 600 }),
-	lot("L_COINS_300",    "RARE",      { t = "pieces", n = 300 }),
+	lot("L_COINS_750",    "RARE",      { t = "pieces", n = 750 }),
+	lot("L_COINS_600",    "RARE",      { t = "pieces", n = 600 }),
+	lot("L_COINS_300",    "UNCOMMON",  { t = "pieces", n = 300 }),
 	lot("L_COINS_100",    "COMMON",    { t = "pieces", n = 100 }),
-	lot("L_XP_1500",      "VERY_RARE", { t = "xp", n = 1500 }),
-	lot("L_XP_750",       "RARE",      { t = "xp", n = 750 }),
+	lot("L_XP_1500",      "RARE",      { t = "xp", n = 1500 }),
+	lot("L_XP_750",       "UNCOMMON",  { t = "xp", n = 750 }),
 	lot("L_XP_300",       "COMMON",    { t = "xp", n = 300 }),
 }
 C.LOT = {}
@@ -226,6 +266,8 @@ end
 ---------------------------------------------------------------------------
 -- (2026-12-12, LOBBY v2) prix revus (Starter 250 -> 300, Outlaw 800 -> 1 500, Bounty 2 000 -> 4 000, Vault 5 000 ->
 -- 10 000) ; le Wyrmfire sort des caisses (passe premium seulement) ; la CHRISTMAS CRATE devient très très rare.
+-- (2026-12-16) prix divisés par 2 proportionnellement (Outlaw 2 500 -> 1 250, Bounty 6 500 -> 3 250, Vault 16 000 ->
+-- 8 000, Christmas 25 000 -> 12 500) : ~3 h pour la Christmas Crate à 45 kills/partie sans 2X Coins (au lieu de ~6 h).
 -- (2026-12-12, LOBBY v4) ménage des skins : Gaia, les RGX et le Water Gun gardent EXACTEMENT leurs chances d'avant
 -- (Outlaw : Gaia 1 % ; Bounty : Gaia 4,5 %, chaque RGX / Water Gun 0,71 % ; Vault : Gaia 10 %, chaque RGX / Water Gun
 -- 2,86 % ; Noël : HOLLYQUILL 0,2 %, X2 0,4 %) ; les trous sont remplis par des LOTS. Calculs : docs/lobby/ECONOMIE.md.
@@ -235,19 +277,19 @@ C.CAISSES = {
 	-- (2026-12-12, LOBBY v4) STARTER : plus vendue (sans skin, l'acheter serait une loterie de pièces) ; un cadeau du
 	-- passe gratuit (12 en tout) et de la connexion (jour 3) : pièces, XP (avance le passe) ou une vraie caisse.
 	{ id = "Starter", nom = "STARTER CRATE", couleur = c3(80, 195, 110),
-		accroche = "Coins, XP and crates", chances = { LEGENDARY = 0.5, EPIC = 3.5, VERY_RARE = 12, RARE = 32, COMMON = 52 },
+		accroche = "Coins, XP and crates", chances = { LEGENDARY = 0.5, EPIC = 3.5, RARE = 12, UNCOMMON = 32, COMMON = 52 },
 		objets = { "L_CRATE_Bounty", "L_CRATE_Outlaw", "L_COINS_600", "L_XP_1500", "L_COINS_300", "L_XP_750", "L_COINS_100", "L_XP_300" } },
-	{ id = "Outlaw", nom = "OUTLAW CRATE", prix = 1500, produit = "CAISSE_OUTLAW", couleur = c3(70, 140, 255),
-		accroche = "Chance of GAIA", chances = { LEGENDARY = 2, EPIC = 10, VERY_RARE = 30, RARE = 58 },
+	{ id = "Outlaw", nom = "OUTLAW CRATE", prix = 1250, produit = "CAISSE_OUTLAW", couleur = c3(70, 140, 255),
+		accroche = "Chance of GAIA", chances = { LEGENDARY = 2, EPIC = 10, RARE = 30, UNCOMMON = 58 },
 		objets = { "Gaia", "L_CRATE_Bounty", "L_COINS_1000", "L_COINS_600", "L_COINS_300" } },
-	{ id = "Bounty", nom = "BOUNTY CRATE", prix = 4000, produit = "CAISSE_BOUNTY", couleur = c3(165, 90, 245),
+	{ id = "Bounty", nom = "BOUNTY CRATE", prix = 3250, produit = "CAISSE_BOUNTY", couleur = c3(165, 90, 245),
 		-- (2026-12-13, LOBBY v5) les 4 couleurs du RGX sortent des caisses (10 Robux chacune, il faut le RGX Cyber) : chaque
 		-- entrée qui reste garde EXACTEMENT sa chance (RGX Cyber, Water Gun, LEGEND VAULT : 0,714 % chacun) ; la part
 		-- libérée (4 x 0,714 = 2,857 %) va au lot le plus commun de la caisse (750 COINS : 50 % -> 52,857 %).
-		accroche = "Chance of a Mythic", chances = { MYTHIC = 5 * 3 / 7, LEGENDARY = 9, EPIC = 36, VERY_RARE = 50 + 5 * 4 / 7 },
+		accroche = "Chance of a Mythic", chances = { MYTHIC = 5 * 3 / 7, LEGENDARY = 9, EPIC = 36, RARE = 50 + 5 * 4 / 7 },
 		objets = { "RGX_Green", "WaterGun", "L_CRATE_Vault",
 			"Gaia", "L_COINS_2500", "L_COINS_1500", "L_COINS_750" } },
-	{ id = "Vault", nom = "LEGEND VAULT", prix = 10000, produit = "CAISSE_VAULT", couleur = c3(255, 165, 40),
+	{ id = "Vault", nom = "LEGEND VAULT", prix = 8000, produit = "CAISSE_VAULT", couleur = c3(255, 165, 40),
 		-- (2026-12-13, LOBBY v5) sans les 4 couleurs du RGX : RGX Cyber, Water Gun et 5,000 COINS gardent 2,857 % chacun ;
 		-- la part libérée (11,43 %) va aux lots les plus communs (2,000 et 1,500 COINS : 25 % -> 30,71 % chacun).
 		accroche = "Best Mythic odds", chances = { MYTHIC = 20 * 3 / 7, LEGENDARY = 30, EPIC = 50 + 20 * 4 / 7 },
@@ -257,13 +299,13 @@ C.CAISSES = {
 	-- (2026-12-12) TRÈS TRÈS RARE (demande du user) : 15 000 pièces ou 799 R$, HOLLYQUILL 0,2 % (avant 1 500 / 119 R$ / 0,5 %).
 	-- (2026-12-12, LOBBY v4) le HOLLYQUILL est le seul skin ; le reste : une vraie caisse 1 fois sur 4 (LEGEND VAULT 4 %,
 	-- BOUNTY 12 %, OUTLAW 10 %) et des pièces. Quand les 100 sont partis, sa part revient aux autres (chances affichées).
-	{ id = "Noel", nom = "CHRISTMAS CRATE", prix = 15000, produit = "CAISSE_NOEL", couleur = c3(255, 46, 86), evenement = "noel",
-		accroche = "Only 100 HOLLYQUILL in the whole game", chances = { LIMITED = 0.2, MYTHIC = 4, LEGENDARY = 12, EPIC = 20, VERY_RARE = 30, RARE = 33.8 },
+	{ id = "Noel", nom = "CHRISTMAS CRATE", prix = 12500, produit = "CAISSE_NOEL", couleur = c3(255, 46, 86), evenement = "noel",
+		accroche = "Only 100 HOLLYQUILL in the whole game", chances = { LIMITED = 0.2, MYTHIC = 4, LEGENDARY = 12, EPIC = 20, RARE = 30, UNCOMMON = 33.8 },
 		objets = { "Hollyquill", "L_CRATE_Vault", "L_CRATE_Bounty", "L_CRATE_Outlaw", "L_COINS_1500", "L_COINS_750", "L_COINS_600", "L_COINS_300" } },
 	-- CHRISTMAS CRATE X2 : le cadeau du 10e jour pendant Noël. Mêmes entrées, chances propres (affichées) : HOLLYQUILL
 	-- x2 (0,4 %) et LEGEND VAULT x2 (8 %), le reste pareil, moins de 300 COINS. Jamais achetable.
 	{ id = "NoelX2", nom = "CHRISTMAS CRATE X2", gagnable = true, x2 = true, base = "Noel", couleur = c3(255, 196, 70), evenement = "noel",
-		accroche = "2X HOLLYQUILL CHANCE", chances = { LIMITED = 0.4, MYTHIC = 8, LEGENDARY = 12, EPIC = 20, VERY_RARE = 30, RARE = 29.6 },
+		accroche = "2X HOLLYQUILL CHANCE", chances = { LIMITED = 0.4, MYTHIC = 8, LEGENDARY = 12, EPIC = 20, RARE = 30, UNCOMMON = 29.6 },
 		objets = { "Hollyquill", "L_CRATE_Vault", "L_CRATE_Bounty", "L_CRATE_Outlaw", "L_COINS_1500", "L_COINS_750", "L_COINS_600", "L_COINS_300" } },
 }
 C.CAISSE = {}
@@ -456,6 +498,15 @@ C.PASSE.PREMIUM = {
 	P(200), P(200), P(225), P(225), P(600), P(225), P(250), P(250), P(250),                                            -- 41-49
 	O("Wyrmfire"),                                                                                                     -- 50
 }
+-- (2026-12-16) récompense du palier n de la piste ("F" ou "P") adaptée au Sheriff de départ choisi par le joueur
+function C.recompensePasse(piste, n, starter)
+	local liste = (piste == "P") and C.PASSE.PREMIUM or C.PASSE.GRATUIT
+	local r = liste[n]
+	if piste ~= "P" and type(r) == "table" and r.t == "objet" and type(starter) == "string" and starter ~= "Service" and r.id == starter then
+		return O("Service")
+	end
+	return r
+end
 
 ---------------------------------------------------------------------------
 -- RÉCOMPENSES DE CONNEXION : 10 jours. Donnée à la première connexion de chaque jour (UTC). Un jour raté ne remet

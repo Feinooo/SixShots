@@ -64,6 +64,30 @@ do
 		warn("[SIX SHOTS] AnimsWyrmfire : " .. tostring(r))
 	end
 end
+-- (2026-12-15) Tier 3 RARE (profil « Rare » : Valkyrie..Vortex) :
+-- ailes/volets latéraux cinétiques, glissière de recul, néons réactifs, flash de bouche teinté et suite sonore dédiée.
+local Rare
+do
+	local m = script.Parent:WaitForChild("AnimsRare", 5)
+	local ok, r = pcall(function() return m and require(m) end)
+	if ok and type(r) == "table" then
+		Rare = r
+	elseif m then
+		warn("[SIX SHOTS] AnimsRare : " .. tostring(r))
+	end
+end
+-- (2026-12-15) Tier 4 EPIC (profil « Epic » : Astral..Frostwyrm) :
+-- double-cinétique + noyau gyroscopique rotatif continu (Corps_Noyau + contre-rotation), flash/anneau de tir et audio Épique.
+local Epic
+do
+	local m = script.Parent:WaitForChild("AnimsEpic", 5)
+	local ok, r = pcall(function() return m and require(m) end)
+	if ok and type(r) == "table" then
+		Epic = r
+	elseif m then
+		warn("[SIX SHOTS] AnimsEpic : " .. tostring(r))
+	end
+end
 
 local GAIA = {
 	prise = Vector3.new(0, 0.028, -0.014),
@@ -917,6 +941,8 @@ end
 -- API PUBLIQUE (COMPATIBLE GAIA + NOUVELLES FONCTIONS RGX)
 ---------------------------------------------------------------------------
 function M.nettoyer(vue)
+	if vue and vue.profil == "Rare" and Rare then pcall(Rare.nettoyer, vue) end
+	if vue and vue.profil == "Epic" and Epic then pcall(Epic.nettoyer, vue) end
 	if not (vue and vue._skin) then return end
 	if vue._skin.eau then pcall(Eau.nettoyer, vue._skin) end
 	if vue._skin.holly and Holly then pcall(Holly.nettoyer, vue._skin) end
@@ -1094,6 +1120,8 @@ function M.recharge(vue, p)
 	if vue.profil == "Hollyquill" and Holly then return Holly.recharge(p) end
 	-- (2026-12-11) Wyrmfire : son geste (le dragon expire la chaleur), sa bascule et ses tours de barillet
 	if vue.profil == "Wyrmfire" and Wyrm then return Wyrm.recharge(p) end
+	-- (2026-12-15) Tier 4 EPIC v2 : recharge compétitive 2.00 s personnalisée par skin
+	if vue.profil == "Epic" and Epic and Epic.recharge then return Epic.recharge(vue, p) end
 	vue._skin = vue._skin or analyser(vue)
 	local info = vue._skin
 	if info and info.eau then return Eau.recharge(p) end
@@ -1757,6 +1785,53 @@ function M.sonWyrm(cle, volume)
 	return Wyrm ~= nil and Wyrm.son(cle, volume) == true
 end
 
+-- (2026-12-15) TIER 3 RARE (AnimsRare) : kill crescendo + flash cinétique, flash/son de tir teinté, sons ponctuels
+function M.killRare(vue, rang, volume)
+	if not Rare then return false end
+	pcall(Rare.kill, (vue and vue.type == "Sheriff" and vue.profil == "Rare") and vue or nil, rang, volume)
+	return true
+end
+function M.tirRare(position, direction, echelle, parent, couleur, volume)
+	if Rare then Rare.tir(position, direction, echelle, parent, couleur, volume) end
+end
+function M.tirRareDistant(position, couleur, parent)
+	if Rare then Rare.tirDistant(position, couleur, parent) end
+end
+function M.sonRare(cle, volume)
+	if not Rare then return false end
+	Rare.son(cle, volume)
+	return true
+end
+
+-- (2026-12-15) TIER 4 EPIC v2 (AnimsEpic : 10 skins sur mesure — gestes, recharge, cinématiques, tirs & audio dédiés)
+M.epic = Epic
+function M.killEpic(vue, rang, volume, skinId)
+	if not Epic then return false end
+	local v = (vue and vue.type == "Sheriff" and vue.profil == "Epic") and vue or nil
+	pcall(Epic.kill, v, rang, volume, skinId or (v and v.skinId))
+	return true
+end
+function M.tirEpic(position, direction, echelle, parent, couleur, volume, skinId)
+	if Epic then Epic.tir(position, direction, echelle, parent, couleur, volume, skinId) end
+end
+function M.tirEpicDistant(position, direction, couleur, parent, skinId)
+	if Epic then Epic.tirDistant(position, direction, couleur, parent, skinId) end
+end
+function M.sonEpic(cle, volume, skinId)
+	if not Epic then return false end
+	Epic.son(cle, volume, skinId)
+	return true
+end
+function M.nomSortieEpic(skinId)
+	return (Epic and Epic.nomSortie and Epic.nomSortie(skinId)) or "sortieSheriffEpic"
+end
+function M.nomInspectEpic(skinId)
+	return (Epic and Epic.nomInspect and Epic.nomInspect(skinId)) or "inspectionSheriffEpic"
+end
+function M.nomAttenteEpic(skinId)
+	return (Epic and Epic.nomAttente and Epic.nomAttente(skinId)) or "attenteEpic"
+end
+
 function M.offsets(vue, etat, t)
 	-- (2026-12-10) bundle Hollyquill : Sheriff ET couteau (piquants, ampoules, barillet, grelot...)
 	if vue and vue.profil == "Hollyquill" and Holly then
@@ -1769,6 +1844,14 @@ function M.offsets(vue, etat, t)
 		vue._skin = vue._skin or analyser(vue)
 		-- (_skin.wyrm = l'état d'AnimsWyrmfire, posé par son preparer : ne PAS l'écraser, il sert aussi au nettoyage)
 		return Wyrm.offsets(vue._skin, vue, etat, t)
+	end
+	-- (2026-12-15) Tier 3 RARE (profil « Rare » : ailes/volets latéraux + glissière + néons réactifs)
+	if vue and vue.profil == "Rare" and Rare and vue.type == "Sheriff" then
+		return Rare.offsets(vue, etat, t)
+	end
+	-- (2026-12-15) Tier 4 EPIC (profil « Epic » : ailes + glissière fendue + noyau gyroscopique rotatif)
+	if vue and vue.profil == "Epic" and Epic and vue.type == "Sheriff" then
+		return Epic.offsets(vue, etat, t)
 	end
 	if not vue or vue.type ~= "Sheriff" or not etat.centre then return nil end
 	vue._skin = vue._skin or analyser(vue)

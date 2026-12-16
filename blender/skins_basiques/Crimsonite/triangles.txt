@@ -1,0 +1,14 @@
+Sheriff « Crimsonite » — triangles par pièce
+   Barillet                   2380
+   Corps_Carcasse             1810
+   Corps_Canon                1124
+   Barillet_Cartouches         792
+   Corps_Crosse                724
+   Grue                        304
+   Chien                       204
+   Corps_Lueur                 104
+   Detente                     104
+   Barillet_Lueur               72
+   TOTAL                      7618  (budget 4000-8500)
+
+VERIFICATION : 0 erreur(s), 7618 triangles
