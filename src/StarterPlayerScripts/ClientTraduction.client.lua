@@ -40,10 +40,11 @@ local annonce = false       -- « langue prête » déjà annoncé (attribut Lan
 local DELAI_REGLAGES = 4    -- secondes : au plus ça d'attente du réglage sauvé avant de s'en passer
 local DELAI_MAX = 9         -- secondes : filet de sécurité de LangueOk (l'écran de chargement ne retient jamais plus)
 
--- Réglage « Language » du joueur : "en" par défaut, un code de langue ou "auto".
+-- Réglage « Language » du joueur : "auto" ou un code de langue.
 -- (LOBBY v5) lu dans l'attribut local « LangueReglage », publié par ArenaMenu SEULEMENT quand les réglages sauvés du
--- joueur sont connus (le serveur pose ReglagesSauves, même vide). Tant qu'il n'existe pas : "en" (anglais au lancement).
--- Repli (si ArenaMenu ne le publiait jamais) : une fois l'attente finie, l'ancien chemin (ReglagesActifs).
+-- joueur sont connus : le "auto" par défaut d'avant l'arrivée de la sauvegarde ne passe plus devant (plus de bascule
+-- visible pour un joueur qui a choisi sa langue). Tant qu'il n'existe pas : "auto" = langue du compte. Repli (si ArenaMenu
+-- ne le publiait jamais) : une fois l'attente finie, l'ancien chemin (ReglagesActifs).
 local function reglageLangue()
 	local v = joueur:GetAttribute("LangueReglage")
 	if type(v) == "string" and v ~= "" then return v end
@@ -51,13 +52,10 @@ local function reglageLangue()
 		local brut = joueur:GetAttribute("ReglagesActifs")
 		if type(brut) == "string" and brut ~= "" then
 			local ok, t = pcall(function() return HttpService:JSONDecode(brut) end)
-			if ok and type(t) == "table" and type(t.langue) == "string" then
-				if t.langue == "auto" and t.langueManuelle ~= true then return "en" end
-				return t.langue
-			end
+			if ok and type(t) == "table" and type(t.langue) == "string" then return t.langue end
 		end
 	end
-	return "en"
+	return "auto"
 end
 
 -- le texte traduit ne tient pas : on le fait rétrécir (jamais grossir) ; remis comme avant en anglais

@@ -123,7 +123,7 @@ Aucune mécanique pay-to-win : les achats sont strictement cosmétiques ou liés
 
 ## Langues & Réglages
 
-- **16 langues supportées** : le jeu démarre **en anglais par défaut** dès le lancement, avec **15 traductions complètes** (`fr`, `es`, `pt`, `de`, `it`, `pl`, `tr`, `ru`, `id`, `vi`, `th`, `ja`, `ko`, `zh-cn`, `zh-tw`) et une option `AUTO` accessibles à tout moment dans `SETTINGS > GAMEPLAY`.
+- **16 langues supportées** : anglais par défaut + **15 traductions complètes** (`fr`, `es`, `pt`, `de`, `it`, `pl`, `tr`, `ru`, `id`, `vi`, `th`, `ja`, `ko`, `zh-cn`, `zh-tw`). Détection automatique dès l'écran de chargement à partir de la langue du compte Roblox, avec sélecteur manuel dans `SETTINGS`.
 - **Personnalisation complète** : réticule configurable (5 styles, 8 couleurs, taille, écart, épaisseur, contour, dynamique), FOV, sensibilité normale et visée, volumes musique/effets séparés, support tactile.
 
 ---
@@ -231,4 +231,4 @@ Les effets sonores maison (`audio/`) sont générés par synthèse Python (`nump
 
 ## Note
 
-Le code source et les commentaires sont rédigés en **français** ; le jeu démarre en **anglais** et peut être basculé en direct dans **15 autres langues** via les paramètres. Les fichiers propriétaires tiers (sons/polices/modèles d'origine externe) sont exclus du dépôt via `.gitignore`.
+Le code source et les commentaires sont rédigés en **français** ; les textes du jeu sont écrits en **anglais** et traduits automatiquement dans **15 autres langues**. Les fichiers propriétaires tiers (sons/polices/modèles d'origine externe) sont exclus du dépôt via `.gitignore`.
