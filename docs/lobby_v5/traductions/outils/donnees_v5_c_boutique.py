@@ -53,7 +53,7 @@ zh-cn=新颜色
 zh-tw=新顏色"""),
     K(COULEURS, "SEE COLORS", B + ":1081,1111 bouton de la bannière / de la carte COLORS de l'accueil FEATURED",
       16, note="même vocabulaire que « SEE CRATES »", tr="""
-fr=VOIR LES COULEURS
+fr=VOIR COULEURS
 es=VER COLORES
 pt=VER CORES
 de=FARBEN ANSEHEN
@@ -126,7 +126,7 @@ es=CONSIGUE {1} PRIMERO
 pt=PEGUE {1} PRIMEIRO
 de=HOL DIR ZUERST {1}
 it=PRENDI PRIMA {1}
-pl=NAJPIERW {1}
+pl=NAJPIERW ZDOBĄDŹ {1}
 tr=ÖNCE {1} AL
 ru=СНАЧАЛА ПОЛУЧИ {1}
 id=DAPATKAN {1} DULU
@@ -411,7 +411,7 @@ zh-cn=查看更多
 zh-tw=查看更多"""),
     K(VIP, "How others see you in the lobby", B + ":288 légende de l'aperçu de la page VIP",
       40, note="légende (une ligne) ; lobby = même mot que « BACK TO LOBBY »", tr="""
-fr=Comment les autres te voient dans le lobby
+fr=Comment les autres te voient au lobby
 es=Cómo te ven los demás en el lobby
 pt=Como os outros veem você no lobby
 de=So sehen dich die anderen in der Lobby
@@ -445,11 +445,11 @@ zh-cn=在大厅里头顶显示金色称号！
 zh-tw=在大廳裡頭頂顯示金色稱號！"""),
     K(VIP, "A golden VIP title over your head in the lobby", B + ":320 1re ligne d'avantage de la page VIP",
       50, note="ligne d'avantage (une ligne) ; VIP reste « VIP »", tr="""
-fr=Un titre VIP doré au-dessus de ta tête dans le lobby
+fr=Un titre VIP doré au-dessus de ta tête au lobby
 es=Un título VIP dorado sobre tu cabeza en el lobby
 pt=Um título VIP dourado sobre a sua cabeça no lobby
-de=Ein goldener VIP-Titel über deinem Kopf in der Lobby
-it=Un titolo VIP dorato sopra la tua testa nella lobby
+de=Goldener VIP-Titel über deinem Kopf in der Lobby
+it=Un titolo VIP dorato sopra la testa nella lobby
 pl=Złoty tytuł VIP nad głową w lobby
 tr=Lobide başının üstünde altın VIP unvanı
 ru=Золотой VIP-титул над головой в лобби
@@ -462,7 +462,7 @@ zh-cn=在大厅里头顶显示金色 VIP 称号
 zh-tw=在大廳裡頭頂顯示金色 VIP 稱號"""),
     K(VIP, "A golden VIP title over your head in the lobby. Everyone sees it!", B + ":1029 sous-titre de la bannière VIP de l'accueil FEATURED",
       70, note="même début que la clé précédente + une phrase ; sous-titre de bannière (une ou deux lignes)", tr="""
-fr=Un titre VIP doré au-dessus de ta tête dans le lobby. Tout le monde le voit !
+fr=Un titre VIP doré au-dessus de ta tête au lobby. Tous le voient !
 es=Un título VIP dorado sobre tu cabeza en el lobby. ¡Todos lo ven!
 pt=Um título VIP dourado sobre a sua cabeça no lobby. Todos veem!
 de=Ein goldener VIP-Titel über deinem Kopf in der Lobby. Alle sehen ihn!
@@ -659,7 +659,7 @@ pl=TOP ZABÓJSTW
 tr=EN ÇOK LEŞ
 ru=ТОП УБИЙСТВ
 id=KILL TERBANYAK
-vi=HẠ GỤC NHIỀU NHẤT
+vi=TOP HẠ GỤC
 th=คิลสูงสุด
 ja=キル数トップ
 ko=최다 킬

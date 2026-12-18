@@ -256,7 +256,7 @@ zh-tw={1}：傳說以上 {2} -> {3}"""),
     K(LUCK, "THE ODDS, CRATE BY CRATE", B + ":722 titre de section de la fiche DETAILS (tableaux des chances de chaque caisse)",
       32, note="titre de section (une ligne)", tr="""
 fr=LES CHANCES, CAISSE PAR CAISSE
-es=LAS PROBABILIDADES, CAJA POR CAJA
+es=LAS PROBABILIDADES POR CAJA
 pt=AS CHANCES, CAIXA POR CAIXA
 de=DIE CHANCEN, KISTE FÜR KISTE
 it=LE PROBABILITÀ, CASSA PER CASSA
@@ -272,7 +272,7 @@ zh-cn=逐个箱子的概率
 zh-tw=逐個箱子的機率"""),
     # --------------------------------------------------------------- phrases
     K(LUCK, "Luck makes LEGENDARY, MYTHIC and LIMITED prizes more likely in every crate.", B + ":760 texte de la carte « YOUR LUCK » (page LUCK)",
-      90, note="paragraphe (retour à la ligne automatique) ; LEGENDARY / MYTHIC / LIMITED = les noms de rareté de la langue (en majuscules)", tr="""
+      96, note="paragraphe (retour à la ligne automatique) ; LEGENDARY / MYTHIC / LIMITED = les noms de rareté de la langue (en majuscules)", tr="""
 fr=La chance rend les lots LÉGENDAIRES, MYTHIQUES et LIMITÉS plus probables dans chaque caisse.
 es=La suerte hace más probables los premios LEGENDARIOS, MÍTICOS y LIMITADOS en cada caja.
 pt=A sorte deixa os prêmios LENDÁRIOS, MÍTICOS e LIMITADOS mais prováveis em cada caixa.
@@ -290,7 +290,7 @@ zh-cn=幸运会让每个箱子里的传说、神话和限量奖品更容易出�
 zh-tw=幸運會讓每個箱子裡的傳說、神話和限量獎品更容易出現。"""),
     K(LUCK, "Luck makes LEGENDARY, MYTHIC and LIMITED prizes more likely in every crate. The most common prize of the crate gets less.", B + ":684 texte en haut de la fiche DETAILS",
       140, note="même début que la clé précédente + une phrase ; paragraphe (retour à la ligne automatique)", tr="""
-fr=La chance rend les lots LÉGENDAIRES, MYTHIQUES et LIMITÉS plus probables dans chaque caisse. Le lot le plus courant de la caisse devient moins fréquent.
+fr=La chance rend les lots LÉGENDAIRES, MYTHIQUES et LIMITÉS plus probables dans chaque caisse. Le lot le plus courant sort moins souvent.
 es=La suerte hace más probables los premios LEGENDARIOS, MÍTICOS y LIMITADOS en cada caja. El premio más común de la caja sale menos.
 pt=A sorte deixa os prêmios LENDÁRIOS, MÍTICOS e LIMITADOS mais prováveis em cada caixa. O prêmio mais comum da caixa sai menos.
 de=Glück macht LEGENDÄRE, MYTHISCHE und LIMITIERTE Preise in jeder Kiste wahrscheinlicher. Der häufigste Preis der Kiste kommt dafür seltener.
@@ -349,8 +349,8 @@ it=Comprare altro tempo si somma a quello rimasto (max 30 giorni).
 pl=Dokupiony czas dodaje się do pozostałego (maks. 30 dni).
 tr=Satın aldığın süre kalan süreye eklenir (en fazla 30 gün).
 ru=Купленное время прибавляется к оставшемуся (максимум 30 дней).
-id=Waktu tambahan yang dibeli akan ditambahkan ke sisa waktu (maks. 30 hari).
-vi=Mua thêm thời gian sẽ được cộng vào thời gian còn lại (tối đa 30 ngày).
+id=Waktu yang dibeli ditambahkan ke sisa waktu (maks. 30 hari).
+vi=Mua thêm thời gian sẽ cộng vào thời gian còn lại (tối đa 30 ngày).
 th=เวลาที่ซื้อเพิ่มจะบวกเข้ากับเวลาที่เหลือ (สูงสุด 30 วัน)
 ja=時間を買い足すと、残り時間に加算されるよ（最大30日）。
 ko=시간을 더 구매하면 남은 시간에 더해져요 (최대 30일).
@@ -375,7 +375,7 @@ zh-cn=你已拥有 {1}。幸运不会叠加，只会使用最强的一个。
 zh-tw=你已擁有 {1}。幸運不會疊加，只會使用最強的一個。"""),
     K(LUCK, "Lucks do not add up: the strongest one is used.", B + ":696 ligne grise de la fiche DETAILS quand on n'a pas de luck",
       60, note="paragraphe", tr="""
-fr=Les chances ne s'additionnent pas : la plus forte est utilisée.
+fr=Les chances ne se cumulent pas : seule la plus forte compte.
 es=Las suertes no se suman: se usa la más fuerte.
 pt=As sortes não se somam: vale a mais forte.
 de=Glücksboni addieren sich nicht: der stärkste zählt.
@@ -450,7 +450,7 @@ de=In jeder Kiste, die du öffnest – für immer!
 it=In ogni cassa che apri, per sempre!
 pl=W każdej otwieranej skrzyni, na zawsze!
 tr=Açtığın her sandıkta, sonsuza dek!
-ru=В каждом кейсе, который ты откроешь, навсегда!
+ru=В каждом кейсе, что откроешь, навсегда!
 id=Di setiap peti yang kamu buka, selamanya!
 vi=Ở mọi rương bạn mở, vĩnh viễn!
 th=ในทุกกล่องที่คุณเปิด ตลอดไป!
@@ -477,8 +477,8 @@ zh-cn=目前没有出售的幸运。
 zh-tw=目前沒有販售的幸運。"""),
     K(LUCK, "Better odds in every crate!", B + ":1125 sous-titre de la carte LUCK de l'accueil FEATURED",
       36, note="sous-titre court", tr="""
-fr=De meilleures chances dans chaque caisse !
-es=¡Mejores probabilidades en cada caja!
+fr=Plus de chances dans chaque caisse !
+es=¡Más probabilidades en cada caja!
 pt=Chances melhores em toda caixa!
 de=Bessere Chancen in jeder Kiste!
 it=Probabilità migliori in ogni cassa!
@@ -494,15 +494,15 @@ zh-cn=每个箱子的概率都更高！
 zh-tw=每個箱子的機率都更高！"""),
     K(LUCK, "Better odds in every crate, from 3 hours to forever!", B + ":1041 sous-titre de la bannière LUCK de l'accueil FEATURED",
       60, note="sous-titre de la grande bannière (une ou deux lignes)", tr="""
-fr=De meilleures chances dans chaque caisse, de 3 heures à vie !
-es=¡Mejores probabilidades en cada caja, por 3 horas o para siempre!
+fr=Plus de chances dans chaque caisse, de 3 h à vie !
+es=¡Más probabilidades en cada caja, de 3 h a siempre!
 pt=Chances melhores em toda caixa, por 3 horas ou para sempre!
 de=Bessere Chancen in jeder Kiste, von 3 Stunden bis dauerhaft!
 it=Probabilità migliori in ogni cassa, per 3 ore o per sempre!
 pl=Lepsze szanse w każdej skrzyni, od 3 godzin po wieczność!
 tr=Her sandıkta daha iyi oranlar, 3 saatten sonsuza dek!
 ru=Больше шансов в каждом кейсе: от 3 часов и до навсегда!
-id=Peluang lebih bagus di setiap peti, dari 3 jam sampai selamanya!
+id=Peluang lebih bagus di setiap peti, 3 jam sampai selamanya!
 vi=Tỉ lệ tốt hơn ở mọi rương, từ 3 giờ đến vĩnh viễn!
 th=อัตราดีขึ้นในทุกกล่อง ตั้งแต่ 3 ชั่วโมงไปจนถึงถาวร!
 ja=3時間から永久まで、どのクレートでも確率アップ！
@@ -512,14 +512,14 @@ zh-tw=每個箱子機率都更高，從 3 小時到永久！"""),
     K(LUCK, "Better odds for LEGENDARY and MYTHIC", "ClientLobby/LobbyBoutique3D:210 sous-titre de la vitrine 3D de la luck (écran de la boutique du lobby)",
       44, note="écran 3D de la boutique ; LEGENDARY / MYTHIC = les noms de rareté de la langue", tr="""
 fr=Meilleures chances de LÉGENDAIRE et MYTHIQUE
-es=Mejores probabilidades de LEGENDARIO y MÍTICO
+es=Más probabilidades de LEGENDARIO y MÍTICO
 pt=Mais chances de LENDÁRIO e MÍTICO
 de=Bessere Chancen auf LEGENDÄR und MYTHISCH
 it=Più probabilità di LEGGENDARIO e MITICO
 pl=Większa szansa na LEGENDARNY i MITYCZNY
 tr=EFSANEVİ ve MİTİK için daha iyi oranlar
 ru=Больше шансов на ЛЕГЕНДАРНЫЙ и МИФИЧЕСКИЙ
-id=Peluang lebih besar dapat LEGENDARIS dan MITIS
+id=Peluang lebih besar LEGENDARIS dan MITIS
 vi=Dễ ra HUYỀN THOẠI và THẦN THOẠI hơn
 th=โอกาสได้ตำนานและมิธิคมากขึ้น
 ja=レジェンドとミシックが出やすくなる
