@@ -467,6 +467,38 @@ end
 ---------------------------------------------------------------------------
 -- XP / PALIERS (le niveau du joueur = son palier du passe)
 ---------------------------------------------------------------------------
+-- (2026-12-18, LOBBY v5, agent OUVERTURE v2) le gros « LEVEL UP » (RE.Niveau, dessiné par le HUD du match) passait
+-- PAR-DESSUS l'ouverture des caisses quand l'XP d'un lot faisait monter de niveau : pendant une ouverture, il est
+-- RETENU (le dernier niveau seulement) et part quand le client envoie l'action « FinOuverture » (sécurité : 45 s)
+local RETENUE_MAX = 45
+E.retenueNiveau = setmetatable({}, { __mode = "k" })
+local function retenirNiveau(joueur)
+	local r = E.retenueNiveau[joueur]
+	if r then
+		r.fin = os.clock() + RETENUE_MAX
+		return
+	end
+	r = { fin = os.clock() + RETENUE_MAX }
+	E.retenueNiveau[joueur] = r
+	task.spawn(function()
+		while E.retenueNiveau[joueur] == r and os.clock() < r.fin do task.wait(1) end
+		if E.retenueNiveau[joueur] == r then E.libererNiveau(joueur) end
+	end)
+end
+function E.libererNiveau(joueur)
+	local r = E.retenueNiveau[joueur]
+	E.retenueNiveau[joueur] = nil
+	if r and r.niveau and joueur.Parent then ctx.R.Niveau:FireClient(joueur, r.niveau, 0) end
+end
+local function annoncerNiveau(joueur, niveau)
+	local r = E.retenueNiveau[joueur]
+	if r and os.clock() < r.fin then
+		r.niveau = niveau
+	else
+		ctx.R.Niveau:FireClient(joueur, niveau, 0)
+	end
+end
+
 function E.donnerXp(joueur, montant)
 	local d = donnees(joueur)
 	montant = math.floor(tonumber(montant) or 0)
@@ -487,7 +519,7 @@ function E.donnerXp(joueur, montant)
 	end
 	ctx.publier(joueur)
 	if monte > 0 then
-		ctx.R.Niveau:FireClient(joueur, d.niveau, 0)
+		annoncerNiveau(joueur, d.niveau)
 		evt(joueur, { t = "palier", niv = d.niveau, n = monte })
 	end
 	if bonus > 0 then evt(joueur, { t = "bonus", pieces = bonus * C.ECO.BONUS_PIECES }) end
@@ -704,6 +736,7 @@ end
 -- horsCompte = true (panneau admin, OPEN FREE) : un HOLLYQUILL qui sort ne prend PAS un des 100 (pas de numéro)
 function E.ouvrir(joueur, d, caisseId, horsCompte)
 	if (d.caisses[caisseId] or 0) <= 0 then return nil, "No crate" end
+	retenirNiveau(joueur) -- (v2) le LEVEL UP d'un lot d'XP attend la fin de l'ouverture (action FinOuverture)
 	d.caisses[caisseId] -= 1
 	local exclure = {}
 	local id = tirer(joueur, d, caisseId, exclure)
@@ -1007,7 +1040,7 @@ function E.donnerPaliers(joueur, d, n, lignes)
 	if reste > 0 then E.donner(joueur, d, { t = "pieces", n = reste * C.ECO.PIECES_PALIER_EN_TROP }, lignes) end
 	table.insert(lignes, { t = "paliers", n = n, niv = d.niveau })
 	task.defer(function()
-		ctx.R.Niveau:FireClient(joueur, d.niveau, 0)
+		annoncerNiveau(joueur, d.niveau) -- (v2 : retenu pendant une ouverture)
 		evt(joueur, { t = "palier", niv = d.niveau, n = n })
 	end)
 end
@@ -1140,6 +1173,11 @@ A.ChoisirStarter = function(joueur, d, id)
 	ctx.publier(joueur)
 	ctx.sauvegarderAsync(joueur)
 	return true, id
+end
+-- (2026-12-18, OUVERTURE v2) l'écran d'ouverture est fermé : le LEVEL UP retenu peut partir
+A.FinOuverture = function(joueur, d)
+	E.libererNiveau(joueur)
+	return true
 end
 A.Cotes = function(joueur, d, caisseId)
 	if not C.CAISSE[caisseId] then return false, "?" end

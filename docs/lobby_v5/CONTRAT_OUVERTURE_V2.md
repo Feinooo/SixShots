@@ -62,3 +62,15 @@ vérifier en Play.**
 - `docs/lobby_v5/ouverture_v2/JOURNAL.md` à jour après chaque étape ; à la fin `COMPTE_RENDU.md` (court) : défauts
   corrigés et comment, fichiers du dépôt modifiés (liste exacte), captures clés (chemins complets), textes nouveaux,
   problèmes restants.
+
+## AJOUT du pilote (2026-12-18, après l'agent INSTALLATION)
+- **Studio a changé d'id** : `60dfdb04-c119-4ccb-a3d0-f454c5d2d957` (même place 74278297522896). Le lobby v5 est installé
+  (voir `docs/lobby_v5/installation/COMPTE_RENDU.md` : packs PNG utilisés, `RobloxImports/packs_v5/`, décodeur).
+- **ÉTAPE 0, avant l'ouverture** : installe dans Studio les traductions du commit a3f5efc (les 15 dictionnaires
+  `src/ReplicatedStorage/Traductions/*.lua` -> ReplicatedStorage.Traductions.<code>, et
+  `src/ReplicatedFirst/ChargementLangue.client.lua` -> ReplicatedFirst.ChargementLangue), par pack comme l'agent
+  INSTALLATION. Vérifie les empreintes, puis en Play (français) : boutique (FEATURED, LUCK, COLORS, VIP), podium
+  (« LAST MATCH », « PLAY A MATCH TO BE HERE »), écran 3D de la boutique, choix du Sheriff de départ, écran de chargement
+  (TestLocale = fr, ja, th) : plus d'anglais là où une traduction existe. Captures `traductions_*`. Note ce qui reste en
+  anglais dans ton compte rendu (ne traduis pas toi-même).
+- Garde `ServerStorage.PiloteV5_Decodeur` (le pilote le supprimera à la fin).

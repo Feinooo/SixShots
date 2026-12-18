@@ -41,6 +41,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
+local Lighting = game:GetService("Lighting")
 
 local joueur = Players.LocalPlayer
 
@@ -504,6 +505,11 @@ function Ev.grandSaut(ss, it)
 	})
 	Sc.jaillir(st, slot, slot.pres, REG.MONTEE, parRang(REG.TOURS, rang))
 	Sc.cadrer(st, "presente", slot, 3.2)
+	-- (OUVERTURE v2) lumières « studio » sur l'objet, la caisse vide s'en va en étincelles (plus rien derrière les textes)
+	Sc.presenter(st, slot)
+	Tl.planifier(ss, ss.t + Sc.GEO.POOF, function()
+		if not ss.instant then jouer(ss, "OV5_Pop", 0.8, 0.3) end
+	end)
 	Sc.assombrir(st, 0)
 	Sc.fond(st, Out.lumiere(r), parRang(REG.FOND, rang), parRang(REG.RAYONS, rang))
 	st.bloomBonus = parRang(REG.BLOOM, rang)
@@ -592,6 +598,7 @@ function Ev.recap(ss)
 	Sc.fond(st, Out.lumiere(best.r), math.min(0.7, parRang(REG.FOND, best.rang)), (best.rang >= 4) and 0.5 or 0)
 	st.bloomBonus = 0.12
 	st.focus = nil
+	Sc.presenter(st, nil) -- (v2) les objets rangés, éclairés comme en vitrine
 	for k, it in ipairs(ss.items) do
 		if it.tag then
 			it.tag:Destroy()
@@ -739,7 +746,11 @@ end
 -- le bloc des textes du résultat (rareté, nom, ligne du dessous), sous l'objet
 function UI.bloc(ss)
 	if ss.bloc then return ss.bloc end
-	local b = S.cadre(ss.ui, { Name = "Resultat", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, S.tactile() and 0.56 or 0.585), Size = UDim2.new(1, -40, 0, 0),
+	-- (v2) juste sous la zone de l'objet (la caméra l'y tient entier) ; téléphone en paysage : à droite de l'objet
+	local mp = Sc.miseEnPage()
+	local b = S.cadre(ss.ui, { Name = "Resultat", AnchorPoint = mp.cote and Vector2.new(0.5, 0.5) or Vector2.new(0.5, 0),
+		Position = mp.cote and UDim2.fromScale(mp.texteX, mp.texteY) or UDim2.fromScale(0.5, mp.bas + 0.03),
+		Size = mp.cote and UDim2.fromScale(mp.texteL, 0) or UDim2.new(1, -40, 0, 0),
 		AutomaticSize = AY, BackgroundTransparency = 1, ZIndex = 5 })
 	S.liste(b, 6, false, Enum.HorizontalAlignment.Center)
 	ss.bloc = b
@@ -1433,6 +1444,18 @@ local function decrireItems(liste)
 	return items
 end
 
+-- (OUVERTURE v2) écrans qui passaient PAR-DESSUS l'ouverture (HUD du match et son LEVEL UP, barre du passe, bouton
+-- de glissade) : cachés le temps de l'ouverture, rendus tels quels après. Le bouton ADMIN se cache seul (Admin.lua) ;
+-- le LEVEL UP, lui, est RETENU par le serveur jusqu'à l'action « FinOuverture » envoyée à la fermeture (Economie)
+local CACHES_PENDANT = { "ArenaHUD", "BarrePasse", "BarrePasseZoneSure", "ArenaLobbyGlisse", "TouchGui" }
+-- (OUVERTURE v2) les halos du LOBBY (Lighting : Bloom, ArenaBloom, rayons du soleil) s'ajoutaient au réglage de
+-- l'ouverture (OuvertureBloom, sous la caméra) et brûlaient en blanc tout ce qui est clair (GAIA, neige de la caisse
+-- de Noël...) : éteints le temps de l'ouverture, rallumés après. Seul « Enabled » est touché (Lumiere.lua ne suit pas
+-- cette propriété : ses valeurs et celles du serveur restent intactes)
+local function effetCoupe(e)
+	return e:IsA("BloomEffect") or e:IsA("SunRaysEffect")
+end
+
 function Scn.prendre(ss)
 	local cam = workspace.CurrentCamera
 	ss.sauveCam = { cf = cam.CFrame, fov = cam.FieldOfView }
@@ -1440,6 +1463,22 @@ function Scn.prendre(ss)
 	if ctx.gui then
 		ss.guiAvant = ctx.gui.Enabled
 		ctx.gui.Enabled = false
+	end
+	ss.cachesAvant = {}
+	ss.effetsAvant = {}
+	for _, e in ipairs(Lighting:GetChildren()) do
+		if effetCoupe(e) and e.Enabled then
+			ss.effetsAvant[e] = true
+			e.Enabled = false
+		end
+	end
+	local pg = joueur:FindFirstChildOfClass("PlayerGui")
+	for _, nom in ipairs(pg and CACHES_PENDANT or {}) do
+		local g = pg:FindFirstChild(nom)
+		if g and g:IsA("ScreenGui") and g.Enabled then
+			ss.cachesAvant[g] = true
+			g.Enabled = false
+		end
 	end
 	local c = controles()
 	if c then pcall(function() c:Disable() end) end
@@ -1466,6 +1505,16 @@ function Scn.rendre(ss)
 		if c then pcall(function() c:Enable() end) end
 	end
 	if ctx.gui and ss.guiAvant ~= nil then ctx.gui.Enabled = ss.guiAvant end
+	for g in pairs(ss.cachesAvant or {}) do
+		if g.Parent then g.Enabled = true end
+	end
+	ss.cachesAvant = nil
+	for e in pairs(ss.effetsAvant or {}) do
+		if e.Parent then e.Enabled = true end
+	end
+	ss.effetsAvant = nil
+	-- (v2) le serveur peut maintenant envoyer le LEVEL UP qu'il gardait (XP d'un lot)
+	task.spawn(Et.action, "FinOuverture")
 	joueur:SetAttribute("OuvertureCaisse", nil)
 	joueur:SetAttribute("UIOuverte", P.ouvert() ~= nil)
 end
@@ -1862,9 +1911,21 @@ function M.init(contexte)
 	Et.surEvt("ouverture", function(t)
 		if type(t) == "table" and type(t.res) == "table" then M.jouer(t.res, nil) end
 	end)
+	-- (2026-12-18, OUVERTURE v2) TESTS DANS STUDIO SEULEMENT : rejouer un OPEN ALL sans cliquer (simulateur de
+	-- téléphone) : LobbyEvt:FireClient(joueur, { t = "ouvertureLot", liste = { res1, res2, ... } }) depuis le serveur.
+	-- Purement visuel (le serveur ne donne rien) ; ignoré hors de Studio.
+	if RunService:IsStudio() then
+		Et.surEvt("ouvertureLot", function(t)
+			if type(t) == "table" and type(t.liste) == "table" and #t.liste > 0 then M.jouerLot(t.liste, nil) end
+		end)
+	end
 	Et.surEvt("annonce", function(t)
-		local ok, err = pcall(bandeauAnnonce, t)
-		if not ok then warn("[LOBBY] annonce : " .. tostring(err)) end
+		local function montrer()
+			local ok, err = pcall(bandeauAnnonce, t)
+			if not ok then warn("[LOBBY] annonce : " .. tostring(err)) end
+		end
+		-- (v2) pendant mon ouverture, l'écran du lobby est caché : le bandeau attend la fin au lieu de se perdre
+		if occupee() then M.differer(montrer) else montrer() end
 	end)
 	-- pièces / caisses / équipement qui changent : les boutons et le compteur suivent
 	Et.surChange(function()

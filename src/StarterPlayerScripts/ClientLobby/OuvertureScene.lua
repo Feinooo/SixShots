@@ -43,6 +43,19 @@ local GEO = {
 	NB_CONFETTIS = 80,
 	NB_ETOILES = 10,
 	NB_ONDES = 4,
+	-- (OUVERTURE v2, 2026-12-18) image finale : l'objet ENTIER dans le haut de l'écran, les textes dessous, sans
+	-- rien derrière eux (la caisse ouverte s'en va en étincelles) ; fractions de l'écran
+	ZONE_HAUT = 0.10,          -- haut de la zone de l'objet (PC)
+	ZONE_HAUT_TACTILE = 0.13,  -- téléphone : les boutons de Roblox en haut
+	ZONE_BAS = 0.565,          -- bas de la zone de l'objet ; le bloc des textes commence juste dessous
+	DEMI_LARGEUR = 0.33,       -- l'objet tient dans +-33 % de la largeur autour du centre
+	-- petit écran en paysage (téléphone : moins de PETIT_ECRAN px de haut) : l'objet à GAUCHE, les textes à DROITE
+	-- (en dessous, ils passaient sous les boutons : tampon LIMITED coupé, vu sur Galaxy A06)
+	PETIT_ECRAN = 560,
+	COTE = { haut = 0.13, bas = 0.80, xc = 0.30, demiL = 0.2, texteX = 0.71, texteY = 0.46, texteL = 0.52 },
+	POOF = 0.38,               -- s de scène après le saut : la caisse vide disparaît en étincelles (avant les textes)
+	-- lumières une fois l'objet présenté (mesurées en Play : au-delà, le blanc de GAIA brûle)
+	LUM_PRES = { cle = 0.5, douche = 0.25, contre = 0.7, bloom = 0.05, seuil = 1.2 },
 }
 local PARC = ORIGINE - Vector3.new(0, 80, 0) -- là où attend ce qui n'est pas encore montré
 local TEX_ETINCELLE = "rbxasset://textures/particles/sparkles_main.dds"
@@ -218,7 +231,7 @@ local function construireSalle(st)
 	st.fond = F
 	-- lumières : clé (haut gauche devant, ombres), contre-jour couleur, appoint froid côté caméra, douche du projecteur
 	st.cle = lumiere(d, o + Vector3.new(-9, 15, 10), o + Vector3.new(0, 2, 0), "SpotLight",
-		{ Brightness = 2.2, Range = 40, Angle = 62, Shadows = true, Face = Enum.NormalId.Front, Color = Color3.fromRGB(255, 240, 226) })
+		{ Brightness = st.n > 1 and 1.2 or 2.2, Range = 40, Angle = 62, Shadows = true, Face = Enum.NormalId.Front, Color = Color3.fromRGB(255, 240, 226) })
 	st.contre = lumiere(d, o + Vector3.new(0, 6, -6), o + Vector3.new(0, 2, 0), "PointLight", { Brightness = 1.2, Range = 16, Color = CHAMPAGNE })
 	st.appoint = lumiere(d, o + Vector3.new(0, 7, 16), o, "PointLight", { Brightness = 0.55, Range = 40, Color = Color3.fromRGB(190, 205, 255) })
 	st.douche = lumiere(d, o + Vector3.new(0, GEO.PLAFOND - 1, 0), o, "SpotLight",
@@ -364,6 +377,8 @@ local function copierArme(st, genre, id, longueur)
 	local B = CFrame.fromMatrix(cf.Position, cf.LookVector, cf.UpVector)
 	local inv = B:Inverse()
 	local el = { modele = m, parts = {}, rels = {}, cfs = {}, L = math.max(taille2.X, taille2.Z, 0.5), inc = (genre == "Knife") and 0.32 or 0.1 }
+	-- hauteur vue de face, inclinaison comprise (cadrage de l'image finale)
+	el.H = taille2.Y * math.cos(el.inc) + el.L * math.sin(el.inc)
 	for _, d in ipairs(m:GetDescendants()) do
 		if d:IsA("BasePart") then
 			table.insert(el.parts, d)
@@ -421,19 +436,23 @@ end
 function Sc.objet(st, slot, desc, r)
 	local lotMode = st.n > 1
 	local longueur = lotMode and GEO.LONGUEUR_LOT or GEO.LONGUEUR
-	local obj = { elements = {}, mode = "cache", angle = 0, osc = 25, largeur = longueur }
+	local obj = { elements = {}, mode = "cache", angle = 0, osc = 25, largeur = longueur, hauteur = longueur * 0.7 }
 	slot.obj = obj
 	local o = desc.objet
 	local lot = desc.lot
 	if lot and lot.t == "pieces" then
 		obj.genre = "pieces"
-		piecesOr(st, obj, lotMode and 1.1 or 1.55)
+		local rayon = lotMode and 1.1 or 1.55
+		piecesOr(st, obj, rayon)
 		obj.osc = 35
+		obj.largeur = 2 * 2.6 + rayon * 0.6
+		obj.hauteur = rayon * 2 + 0.6
 	elseif lot and lot.t == "xp" then
 		obj.genre = "xp"
 		local rayon = lotMode and 1.1 or 1.55
+		obj.largeur, obj.hauteur = rayon * 2 + 0.8, rayon * 2 + 0.8
 		local p = piece(st.dossier, { Name = "Medaille", Shape = Enum.PartType.Cylinder, Size = Vector3.new(rayon * 0.2, rayon * 2, rayon * 2),
-			Color = Out.CYAN, Material = Enum.Material.SmoothPlastic, CastShadow = true, CFrame = CFrame.new(PARC) })
+			Color = Out.CYAN:Lerp(NOIR, 0.3), Material = Enum.Material.SmoothPlastic, CastShadow = true, CFrame = CFrame.new(PARC) })
 		faceTexte(p, Enum.NormalId.Left, "XP", BLANC, 6)
 		faceTexte(p, Enum.NormalId.Right, "XP", BLANC, 6)
 		table.insert(obj.elements, elementPart(p, CFrame.Angles(0, math.pi / 2, 0)))
@@ -449,7 +468,9 @@ function Sc.objet(st, slot, desc, r)
 			obj.q = { tau = 0, racine = CFrame.new(PARC) * obj.fc }
 			Caisse.poser(d3, obj.q)
 			obj.osc = 30
-			obj.largeur = d3.largeur
+			-- (v2) vue d'en haut et tournée : sa boîte à l'écran est plus grande que sa hauteur
+			obj.largeur = d3.largeur * 1.15
+			obj.hauteur = d3.hauteur * 1.35
 		end
 	elseif o then
 		obj.genre = "arme"
@@ -464,20 +485,24 @@ function Sc.objet(st, slot, desc, r)
 				table.insert(obj.elements, s1)
 				table.insert(obj.elements, k1)
 				obj.largeur = total
+				obj.hauteur = math.max(s1.H, k1.H)
 			elseif s1 or k1 then
 				table.insert(obj.elements, s1 or k1)
+				obj.largeur, obj.hauteur = (s1 or k1).L, (s1 or k1).H
 			end
 		else
 			local el = copierArme(st, o.type == "couteau" and "Knife" or "Sheriff", o.id, longueur)
 			if el then
 				table.insert(obj.elements, el)
 				obj.largeur = el.L
+				obj.hauteur = el.H
 			end
 		end
 	end
 	if #obj.elements == 0 and not obj.d3 then
 		-- secours : une plaque de la couleur de la rareté (SHERIFF / KNIFE / le nom du lot)
 		obj.genre = "plaque"
+		obj.largeur, obj.hauteur = lotMode and 2.2 or 3.4, lotMode and 2.8 or 4.2
 		local coul = Out.lumiere(r)
 		local p = piece(st.dossier, { Name = "Plaque", Size = Vector3.new(lotMode and 2.2 or 3.4, lotMode and 2.8 or 4.2, 0.18), Color = coul,
 			Material = Enum.Material.SmoothPlastic, CastShadow = true, CFrame = CFrame.new(PARC) })
@@ -769,6 +794,19 @@ local function demiChamps()
 	return tv, tv * aspect
 end
 
+-- (OUVERTURE v2) mise en page de l'image finale (Sc.vue « presente » ET le bloc des textes d'Ouverture) :
+-- PC / tablette = l'objet en haut (zone haut..bas), les textes dessous ; téléphone en paysage = côte à côte
+function Sc.miseEnPage()
+	local cam = workspace.CurrentCamera
+	local vs = cam and cam.ViewportSize or Vector2.new(1600, 900)
+	if vs.Y < GEO.PETIT_ECRAN and vs.X / math.max(1, vs.Y) >= 1.5 then
+		local c = GEO.COTE
+		return { cote = true, haut = c.haut, bas = c.bas, xc = c.xc, demiL = c.demiL, texteX = c.texteX, texteY = c.texteY, texteL = c.texteL }
+	end
+	local haut = (S and S.tactile and S.tactile()) and GEO.ZONE_HAUT_TACTILE or GEO.ZONE_HAUT
+	return { cote = false, haut = haut, bas = GEO.ZONE_BAS, xc = 0.5, demiL = GEO.DEMI_LARGEUR }
+end
+
 -- vue voulue (CFrame) : "intro", "caisse", "tenue" (+ proche), "presente" (l'objet), "rangee", "recap"
 function Sc.vue(st, mode, slot, proche)
 	local tv, th = demiChamps()
@@ -782,10 +820,21 @@ function Sc.vue(st, mode, slot, proche)
 		local d = 10.4 - 1.6 * (proche or 0)
 		return CFrame.lookAt(P + Vector3.new(0, 3.2 + 0.9 * d / 10, d), P + Vector3.new(0, h * 0.55, 0))
 	elseif mode == "presente" then
+		-- (OUVERTURE v2) l'objet ENTIER, au centre de sa zone (Sc.miseEnPage) : distance pour qu'il y tienne en
+		-- largeur et en hauteur, puis la caméra tourne (téléphone : objet à gauche) et s'incline pour l'y poser
 		local Q = slot.pres
-		local w = (slot.obj and slot.obj.largeur) or 5
-		local d = math.max(st.n > 1 and 9 or 11.2, (w / 2 + 1.1) / th, 3.4 / tv)
-		return CFrame.lookAt(Q + Vector3.new(0, 1.5, d), Q - Vector3.new(0, 0.85, 0))
+		local obj = slot.obj
+		local w = (obj and obj.largeur) or 5
+		local hg = (obj and obj.hauteur) or 3.6
+		local mp = Sc.miseEnPage()
+		local d = math.max((w * 0.5 + 0.3) / (2 * mp.demiL * th), (hg + 0.35) / (2 * (mp.bas - mp.haut) * tv), st.n > 1 and 6.5 or 8)
+		local alpha = math.atan(2 * tv * (0.5 - (mp.haut + mp.bas) / 2))
+		-- objet décalé à gauche (téléphone) : la caméra glisse sur le côté au lieu de tourner (le fond reste de face,
+		-- l'horizon reste droit), puis s'incline vers le bas
+		local dx = (0.5 - mp.xc) * 2 * th * d
+		local pos = Q + Vector3.new(dx, 0.12 * d, d)
+		local tangage = math.atan2(Q.Y - pos.Y, d) - alpha
+		return CFrame.new(pos) * CFrame.Angles(tangage, 0, 0)
 	end
 	-- la rangée (OPEN ALL) et le récapitulatif
 	local demi = (st.n - 1) * GEO.PAS / 2 + 3.4
@@ -858,7 +907,8 @@ end
 ---------------------------------------------------------------------------
 -- le projecteur s'allume (« clonk »)
 function Sc.allumer(st)
-	st.douche.Brightness = st.n > 1 and 1.6 or 2.6
+	-- (v2) OPEN ALL : 5 caisses claires sous un projecteur large, plus doux (elles finissaient toutes blanches)
+	st.douche.Brightness = st.n > 1 and 0.9 or 2.6
 	for _, slot in ipairs(st.slots) do slot.cone.Enabled = true end
 	st.allume = true
 end
@@ -889,7 +939,9 @@ function Sc.declic(st, slot, r, fort)
 	slot.declique = true
 	slot.I = 1.25
 	slot.Ibase = 0.75
-	if slot.d3 then Caisse.neons(slot.d3, slot.degrade and Out.couleurDegrade(st.t, r) or slot.couleur) end
+	-- (v2) néons de la caisse à la couleur de la rareté, un peu assombris (le gris clair de COMMON brûlait en blanc)
+	local cn = slot.couleur:Lerp(NOIR, ((r.rang or 1) <= 1 and 0.3 or 0) + (st.n > 1 and 0.2 or 0))
+	if slot.d3 then Caisse.neons(slot.d3, slot.degrade and Out.couleurDegrade(st.t, r) or cn) end
 	slot.gerbe.Color = sequenceCouleurs(couleursDe(r))
 	slot.fuite.Color = slot.gerbe.Color
 	slot.gerbe:Emit(fort and 12 or 6)
@@ -927,7 +979,7 @@ function Sc.ouvrir(st, slot, p)
 	slot.tenue = nil
 	slot.vibre = 0
 	slot.I = 2.4
-	slot.Ibase = 0.9
+	slot.Ibase = 0.4 -- (v2 : 0.9 éclairait l'objet par en dessous, couleur de la rareté, et le brûlait)
 	local pos = Sc.posCaisse(slot)
 	local couleurs = p.couleurs or { slot.couleur or BLANC }
 	slot.gerbe:Emit(p.eclats or 20)
@@ -991,13 +1043,32 @@ function Sc.deplacer(st, slot, vers, duree)
 	obj.saut = false
 end
 
--- la caisse disparaît dans une gerbe d'étincelles (récapitulatif d'OPEN ALL)
+-- (OUVERTURE v2) l'objet se présente (slot) ou le récapitulatif d'OPEN ALL (slot = nil) : les lumières passent en
+-- douceur au réglage « studio » (LUM_PRES : les matières se lisent, le blanc ne brûle plus), la clé vise l'objet ;
+-- la caisse ouverte, vide, s'en va en étincelles POOF s plus tard (rien derrière l'objet ni derrière les textes)
+function Sc.presenter(st, slot)
+	if st.fini then return end
+	st.presente = { slot = slot, t0 = st.t, cle = st.cle.Brightness, douche = st.douche.Brightness,
+		contreDe = st.contre.Parent.Position }
+	local q = slot and slot.pres or Vector3.new(ORIGINE.X, ORIGINE.Y + GEO.HAUT_SOCLE + 2.2, ORIGINE.Z)
+	st.cle.Parent.CFrame = CFrame.lookAt(q + Vector3.new(-7, 6, 11), q)
+	if slot and not slot.parti then slot.tPoof = st.t + GEO.POOF end
+end
+
+-- la caisse disparaît dans une gerbe d'étincelles (récapitulatif d'OPEN ALL ; une caisse : après le saut)
 function Sc.poof(st, slot)
 	if slot.parti then return end
 	slot.parti = true
+	slot.tPoof = nil
 	slot.gerbe:Emit(14)
 	slot.poussiere:Emit(8)
+	if slot.d3 and st.n == 1 then
+		local pos = Sc.posCaisse(slot)
+		Sc.etoile(st, pos + Vector3.new(0, 0.4, 0.6), (slot.couleur or BLANC):Lerp(BLANC, 0.5), 2.4, 0.4)
+		Sc.onde(st, pos, slot.couleur or BLANC, 7, 0.45)
+	end
 	if slot.d3 then slot.d3.modele.Parent = nil end
+	slot.cone.Enabled = false -- (v2) le cône du projecteur sur un socle vide faisait une colonne derrière les textes
 	slot.lueur.Brightness = 0
 	for _, r in ipairs(slot.rayons or {}) do r.b.Enabled = false end
 end
@@ -1012,6 +1083,7 @@ end
 -- UNE IMAGE
 ---------------------------------------------------------------------------
 local function majCaisse(st, slot, dt)
+	if slot.tPoof and st.t >= slot.tPoof then Sc.poof(st, slot) end
 	local d3 = slot.d3
 	local t = st.t
 	-- chute
@@ -1056,7 +1128,20 @@ local function majCaisse(st, slot, dt)
 		if d3 and not slot.parti then Caisse.neons(d3, coul) end
 	end
 	slot.lueur.Color = coul
-	slot.lueur.Brightness = slot.parti and 0 or (slot.I * (slot.declique and 3.2 or 2.2) * (0.9 + 0.1 * math.sin(t * 23)))
+	local kL = st.n > 1 and 0.5 or 1 -- (v2) OPEN ALL : 5 lueurs côte à côte, chacune plus douce
+	slot.lueur.Brightness = slot.parti and 0 or (slot.I * (slot.declique and 3.2 or 2.2) * kL * (0.9 + 0.1 * math.sin(t * 23)))
+	-- pilier de lumière : il s'efface en 1,4 s, MÊME caisse partie (v2 : sinon il restait figé à l'écran)
+	if slot.pilier then
+		local k = math.clamp((t - slot.tPilier) / 1.4, 0, 1)
+		slot.pilier.Width0 = 1.4 + 1.6 * k
+		slot.pilier.Width1 = 3.4 + 3 * k
+		slot.pilier.Transparency = NumberSequence.new(0.2 + 0.8 * k)
+		if slot.degrade then slot.pilier.Color = csq(coul) end
+		if k >= 1 then
+			slot.pilier:Destroy()
+			slot.pilier = nil
+		end
+	end
 	if not d3 or slot.parti then return end
 	-- pose de la caisse (le couvercle claque pendant les secousses, s'ouvre au saut)
 	local ang
@@ -1094,17 +1179,6 @@ local function majCaisse(st, slot, dt)
 			placerAttache(st, r.a, src + rot:VectorToWorldSpace(r.dir) * L)
 			r.b.Transparency = nsq(0, tr, 1, 1)
 			if slot.degrade then r.b.Color = csq(coul) end
-		end
-	end
-	if slot.pilier then
-		local k = math.clamp((t - slot.tPilier) / 1.4, 0, 1)
-		slot.pilier.Width0 = 1.4 + 1.6 * k
-		slot.pilier.Width1 = 3.4 + 3 * k
-		slot.pilier.Transparency = NumberSequence.new(0.2 + 0.8 * k)
-		if slot.degrade then slot.pilier.Color = csq(coul) end
-		if k >= 1 then
-			slot.pilier:Destroy()
-			slot.pilier = nil
 		end
 	end
 end
@@ -1178,12 +1252,26 @@ local function majPost(st, dtr)
 	st.cc.Contrast = 0.08 + s * 0.16
 	st.cc.Saturation = 0.08 + f * 0.25
 	st.cc.TintColor = BLANC:Lerp(st.flashCouleur, math.min(0.5, f * 0.55))
-	st.bloom.Intensity = 0.35 + f * 1.1 + st.bloomBonus
-	st.bloom.Threshold = 0.95 - f * 0.25
+	-- (OUVERTURE v2) une fois l'objet présenté (Sc.presenter), tout glisse en 0,6 s vers le réglage « studio »
+	local pr = st.presente
+	local kP = pr and outCubic(math.clamp((st.t - pr.t0) / 0.6, 0, 1)) or 0
+	local LP = GEO.LUM_PRES
+	local b0, s0 = 0.35, 0.95
+	if st.n > 1 then b0, s0 = 0.15, 1.05 end -- (v2) OPEN ALL : moins de halo sur la rangée
+	st.bloom.Intensity = (b0 + st.bloomBonus) * (1 - kP) + LP.bloom * kP + f * 1.1
+	st.bloom.Threshold = s0 * (1 - kP) + LP.seuil * kP - f * 0.25
 	-- lumières de la salle
 	local P = st.focus and st.focus.x or ORIGINE
-	st.contre.Parent.CFrame = CFrame.new(P + Vector3.new(0, 5, -5))
-	st.contre.Brightness = 1.1 + f * 3 + (st.focus and st.focus.declique and 1.6 or 0)
+	local posContre = P + Vector3.new(0, 5, -5)
+	if pr then
+		local q = pr.slot and pr.slot.pres or Vector3.new(ORIGINE.X, ORIGINE.Y + GEO.HAUT_SOCLE + 2.2, ORIGINE.Z)
+		posContre = pr.contreDe:Lerp(q + Vector3.new(0, 1.8, -3.4), kP)
+		st.cle.Brightness = pr.cle + (LP.cle - pr.cle) * kP
+		st.douche.Brightness = pr.douche + (LP.douche - pr.douche) * kP
+	end
+	st.contre.Parent.CFrame = CFrame.new(posContre)
+	local contre0 = 1.1 + (st.focus and st.focus.declique and 1.6 or 0)
+	st.contre.Brightness = contre0 * (1 - kP) + LP.contre * kP + f * 3 * (1 - 0.6 * kP)
 	for _, slot in ipairs(st.slots) do
 		local coul = slot.couleur or st.fx.neons
 		if slot.degrade and slot.r then coul = Out.couleurDegrade(st.t, slot.r) end

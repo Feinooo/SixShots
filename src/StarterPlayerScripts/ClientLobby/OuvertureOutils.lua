@@ -195,8 +195,11 @@ function O.bandeauLuck(parent, props, hauteur)
 		f.Visible = info ~= nil
 		if info then
 			local a, b = O.textesLuck(info)
-			if t1.Text ~= a then t1.Text = a end
-			if t2.Text ~= b then t2.Text = b end
+			-- (2026-12-18, OUVERTURE v2) comparé au DERNIER TEXTE ÉCRIT, pas à .Text : la traduction remplace
+			-- « LUCK x2 ACTIVE » par « CHANCE x2 ACTIVE » ; comparé à .Text, le bandeau réécrivait l'anglais à chaque
+			-- image et clignotait entre les deux langues (et sa largeur avec)
+			if B.a ~= a then B.a = a; t1.Text = a end
+			if B.b ~= b then B.b = b; t2.Text = b end
 		end
 		return info
 	end

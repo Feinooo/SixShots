@@ -1748,8 +1748,13 @@ local function creerBouton()
 	placer()
 	-- la vitrine d'armes (attribut local « VitrineOuverte ») montre une scène 3D plein écran : le bouton passait
 	-- par-dessus son titre -> caché tant qu'elle est ouverte (F2 marche toujours)
-	local function majVitrine() guiBouton.Enabled = joueur:GetAttribute("VitrineOuverte") ~= true end
+	-- (2026-12-18, OUVERTURE v2) pareil pendant l'ouverture des caisses (attribut local « OuvertureCaisse ») : le
+	-- bouton rouge restait par-dessus la révélation
+	local function majVitrine()
+		guiBouton.Enabled = joueur:GetAttribute("VitrineOuverte") ~= true and joueur:GetAttribute("OuvertureCaisse") ~= true
+	end
 	joueur:GetAttributeChangedSignal("VitrineOuverte"):Connect(majVitrine)
+	joueur:GetAttributeChangedSignal("OuvertureCaisse"):Connect(majVitrine)
 	majVitrine()
 end
 
@@ -1773,8 +1778,17 @@ function M.init(contexte)
 		local re = remotes:WaitForChild("AdminAnnonce", 60)
 		if re then
 			re.OnClientEvent:Connect(function(t)
-				local ok, err = pcall(montrerAnnonce, t)
-				if not ok then warn("[ADMIN] annonce : " .. tostring(err)) end
+				local function montrer()
+					local ok, err = pcall(montrerAnnonce, t)
+					if not ok then warn("[ADMIN] annonce : " .. tostring(err)) end
+				end
+				-- (2026-12-18, OUVERTURE v2) jamais par-dessus l'ouverture des caisses : elle attend la fin
+				local Ou = ctx and ctx.modules and ctx.modules.Ouverture
+				if Ou and type(Ou.enCours) == "function" and Ou.enCours() and type(Ou.differer) == "function" then
+					Ou.differer(montrer)
+				else
+					montrer()
+				end
 			end)
 		end
 	end)
