@@ -106,9 +106,14 @@ end
 local RAYON_DEHORS = 57   -- plus loin du centre (à l'horizontale) : passé à travers ou par-dessus un mur
 local Y_SOUS = -8         -- plus bas : tombé sous le sol
 local Y_HAUT = 80         -- plus haut : au-dessus du dôme
+-- (INSTALLATION 2026-12-18) v5 : personne ne tient plus haut que 7 (vérifs LOBBY 3D), un saut mène le centre du perso
+-- à ~17,2 au plus ; au-dessus de 21 (pieds vers 18, presque en haut des murs de 20), c'est un perso grimpé
+-- (joueurs empilés, bug de physique) : on le remet sur une apparition comme s'il était sorti
+local Y_HAUT_V5 = 21
 local versionLobby = 4    -- version du lobby installé (4 ou 5)
 local function dehors(loc)
-	return loc.X * loc.X + loc.Z * loc.Z > RAYON_DEHORS * RAYON_DEHORS or loc.Y < Y_SOUS or loc.Y > Y_HAUT
+	local haut = versionLobby >= 5 and Y_HAUT_V5 or Y_HAUT
+	return loc.X * loc.X + loc.Z * loc.Z > RAYON_DEHORS * RAYON_DEHORS or loc.Y < Y_SOUS or loc.Y > haut
 end
 -- les persos nés AU LOBBY (EnArene faux à leur naissance : le serveur le pose avant LoadCharacter) ; un perso du
 -- match n'y est jamais (à la fin du match, l'ancien perso reste là-bas le temps que le nouveau naisse au lobby)

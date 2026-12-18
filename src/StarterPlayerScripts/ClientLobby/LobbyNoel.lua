@@ -27,10 +27,10 @@ local SoundService = game:GetService("SoundService")
 local M = {}
 
 -- image faite maison (blender/lobby/v5_noel/textures/Noel_Eclat.png, type Image) : « rbxassetid://<id> »
-local IMAGES = { eclat = "" }
+local IMAGES = { eclat = "rbxassetid://121186810971506" } -- Noel_Eclat.png (INSTALLATION 2026-12-18)
 -- son fait maison (blender/lobby/v5_noel/sons/Noel_Clochettes.wav, type Audio) : « rbxassetid://<id> » ; l'attribut
 -- « SonId » du marqueur Marqueur_Noel_Sapin passe devant s'il est rempli
-local SONS = { clochettes = "" }
+local SONS = { clochettes = "rbxassetid://110945945161361" } -- Noel_Clochettes.wav (INSTALLATION 2026-12-18)
 local ECLAT_SECOURS = "rbxasset://textures/particles/sparkles_main.dds" -- texture d'éclat fournie avec Roblox
 
 ---------------------------------------------------------------------------
@@ -134,6 +134,11 @@ end
 -- CONSTRUCTION (lumières, éclats, son)
 ---------------------------------------------------------------------------
 local function trouverLumieres()
+	-- (INSTALLATION 2026-12-18) appelée de nouveau quand un marqueur arrive ou revient (streaming) : nos anciennes
+	-- lumières partent d'abord (pas de doublon)
+	for _, x in ipairs(E.lumieres or {}) do
+		if x.nous and x.l.Parent and x.l.Parent.Parent == E.dossier then x.l.Parent:Destroy() end
+	end
 	E.lumieres = {}
 	for _, def in ipairs(LUMIERES) do
 		local mk = chercher(def.marqueur)
@@ -150,7 +155,11 @@ local function trouverLumieres()
 				pl.Parent = p
 				l, nous = pl, true
 			end
-			table.insert(E.lumieres, { l = l, base = l.Brightness, etait = l.Enabled, nous = nous, def = def })
+			-- luminosité d'origine retenue par lumière (une lumière retrouvée en pleine respiration ne dérive pas)
+			E.basesLum = E.basesLum or setmetatable({}, { __mode = "k" })
+			local base = E.basesLum[l] or l.Brightness
+			E.basesLum[l] = base
+			table.insert(E.lumieres, { l = l, base = base, etait = l.Enabled, nous = nous, def = def })
 		end
 	end
 end
@@ -182,7 +191,12 @@ local function emetteur(part, props)
 end
 
 local function creerEclats()
+	-- (INSTALLATION 2026-12-18) peut être rappelée quand les marqueurs arrivent après coup (streaming) : on repart à zéro
+	for _, e in ipairs(E.emetteurs or {}) do
+		if e.pe.Parent and e.pe.Parent.Parent == E.dossier then e.pe.Parent:Destroy() end
+	end
 	E.emetteurs = {}
+	E.eclatsEtoile = nil
 	local leger = E.leger and 0.5 or 1
 	local mkE = chercher("Marqueur_Noel_Etoile")
 	if mkE and mkE:IsA("BasePart") then
@@ -201,6 +215,7 @@ local function creerEclats()
 				style = Enum.ParticleEmitterShapeStyle.Surface, debit = debit * leger })
 		end
 	end
+	E.eclatsComplets = (mkE ~= nil and mkE:IsA("BasePart")) and (mkS ~= nil and mkS:IsA("BasePart"))
 end
 
 local function brancher(source, cible)
@@ -254,6 +269,34 @@ local function creerSon()
 		s.Parent = part
 		E.son.sound = s
 	end
+end
+
+-- (INSTALLATION 2026-12-18, vu en Play) le jeu est en StreamingEnabled : au démarrage, Anim_Noel_Lumieres_1 peut être
+-- là AVANT les marqueurs (construction sans éclats ni carillon, jamais refaite), et pendant un match le lobby part puis
+-- revient (lumières des marqueurs perdues). Revérifié toutes les 5 s dans le lobby : on complète ce qui manque.
+local function completer()
+	local mkS = chercher("Marqueur_Noel_Sapin")
+	if mkS and mkS:IsA("BasePart") then E.centre = mkS.Position end
+	if not E.eclatsComplets and (mkS or chercher("Marqueur_Noel_Etoile")) then
+		creerEclats()
+		for _, e in ipairs(E.emetteurs) do e.pe.Enabled = E.actif == true end
+	end
+	if not E.son and mkS then creerSon() end
+	local refaire = false
+	local vus = {}
+	for _, x in ipairs(E.lumieres or {}) do
+		if not x.l.Parent then refaire = true end
+		vus[x.def.marqueur] = true
+	end
+	if not refaire then
+		for _, def in ipairs(LUMIERES) do
+			if not vus[def.marqueur] then
+				local mk = chercher(def.marqueur)
+				if mk and mk:IsA("BasePart") then refaire = true break end
+			end
+		end
+	end
+	if refaire then trouverLumieres() end
 end
 
 local function jouerCarillon()
@@ -390,6 +433,7 @@ local function activer(oui)
 						break
 					end
 				end
+				completer()
 			end
 			local d = distanceSapin()
 			if d > DISTANCE_MAX then return end

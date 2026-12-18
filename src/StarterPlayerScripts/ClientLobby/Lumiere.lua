@@ -54,7 +54,11 @@ local TEXTURE_DOUCE = "rbxasset://textures/particles/smoke_main.dds"
 
 -- (v5) les 6 faces de la skybox d'hiver de l'agent DÔME (blender/lobby/v5_dome/ciel/), à remplir par le pilote après
 -- l'envoi ("rbxassetid://..."). Un attribut du même nom sur workspace.Lobby passe devant.
-local CIEL_V5 = { SkyboxBk = "", SkyboxDn = "", SkyboxFt = "", SkyboxLf = "", SkyboxRt = "", SkyboxUp = "" }
+-- (INSTALLATION 2026-12-18) envoyés par Open Cloud ; l'installeur pose aussi les mêmes en attributs de MapLobby_v5
+local CIEL_V5 = {
+	SkyboxBk = "rbxassetid://89182986058722", SkyboxDn = "rbxassetid://117740612226937", SkyboxFt = "rbxassetid://115029159718882",
+	SkyboxLf = "rbxassetid://77952189782978", SkyboxRt = "rbxassetid://78107389681345", SkyboxUp = "rbxassetid://96013800934661",
+}
 local FACES = { "SkyboxBk", "SkyboxDn", "SkyboxFt", "SkyboxLf", "SkyboxRt", "SkyboxUp" }
 
 -- (v5) la neige dehors (repère du lobby, ROBLOX, relatif à son origine = centre du dessus du sol ; studs) : chaque
@@ -85,7 +89,7 @@ local NEIGE_DEBIT = 0.8
 local NEIGE_TACTILE = 0.5
 -- la texture du flocon de l'agent DÔME (blender/lobby/v5_dome/textures/flocon.png) une fois envoyée par le pilote
 -- (« rbxassetid://... ») ; vide = texture douce du moteur. Un attribut « TextureNeige » de workspace.Lobby passe devant.
-local NEIGE_TEXTURE = ""
+local NEIGE_TEXTURE = "rbxassetid://106226094323017" -- flocon.png (INSTALLATION 2026-12-18)
 local NEIGE_TAILLE = 0.34        -- taille d'un flocon (studs)
 local NEIGE_COULEUR = Color3.fromRGB(236, 243, 255)
 

@@ -29,17 +29,17 @@ local M = {}
 
 -- images faites maison (blender/lobby/v5_fontaine/textures/*.png, type Image) : « rbxassetid://<id> »
 local IMAGES = {
-	ondes = "",       -- eau_ondes.png
-	caustiques = "",  -- eau_caustiques.png
-	lame = "",        -- eau_lame.png
-	jet = "",         -- eau_jet.png
-	goutte = "",      -- goutte.png
-	ecume = "",       -- ecume.png
-	brume = "",       -- brume.png
+	ondes = "rbxassetid://76409803382275",       -- eau_ondes.png
+	caustiques = "rbxassetid://74933504361349",  -- eau_caustiques.png
+	lame = "rbxassetid://105784939415686",        -- eau_lame.png
+	jet = "rbxassetid://109096178459833",         -- eau_jet.png
+	goutte = "rbxassetid://76375155087684",      -- goutte.png
+	ecume = "rbxassetid://125320960969095",       -- ecume.png
+	brume = "rbxassetid://81515222917728",       -- brume.png
 }
 -- son d'eau en boucle (blender/lobby/v5_fontaine/son/fontaine_eau.wav, fait maison) ; l'attribut « SonId » du
 -- marqueur Marqueur_Fontaine_Son passe devant s'il est rempli
-local SONS = { eau = "" }
+local SONS = { eau = "rbxassetid://73228481779035" } -- fontaine_eau.wav (INSTALLATION 2026-12-18)
 
 ---------------------------------------------------------------------------
 -- RÉGLAGES
@@ -47,7 +47,7 @@ local SONS = { eau = "" }
 local COULEUR_EAU = Color3.fromRGB(64, 170, 225)
 local TRANSPARENCE_EAU = 0.45
 local REFLET_EAU = 0.12
-local SENS_CHUTE = 1          -- 1 : OffsetStudsV qui augmente = l'eau descend ; si elle MONTE en jeu, mettre -1
+local SENS_CHUTE = -1         -- (INSTALLATION 2026-12-18, vérifié en jeu) OffsetStudsV qui augmente fait MONTER la texture d'une face Front : -1 = l'eau descend
 local VOLUME = 0.55           -- multiplié par le volume des effets du joueur
 local GROUPE_AUDIO = "FontaineLobby"
 local PERIODE_SALVE = 14      -- secondes entre deux salves

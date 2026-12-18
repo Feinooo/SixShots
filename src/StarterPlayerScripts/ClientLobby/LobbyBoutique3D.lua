@@ -37,6 +37,7 @@ local DUREE_DIAPO = 5.5          -- secondes par offre à l'écran
 local DUREE_TRANSITION = 0.55
 local PX_STUD = 56               -- finesse de l'écran (10 x 5,6 studs -> 560 x 315 px)
 local DISTANCE_MAX = 170         -- au-delà (caméra), plus rien ne bouge
+local DISTANCE_CLIC_ECRAN = 60    -- (studs) portée du clic sur l'écran (caméra -> écran)
 local IMAGES_PAR_S = 30
 local VITESSE_VEDETTE = 24       -- degrés par seconde
 local FLOTTE_VEDETTE = 0.16      -- studs (haut / bas)
@@ -576,20 +577,65 @@ local function construireEcran()
 	lp.Padding = UDim.new(0, 6)
 	lp.Parent = points
 	-- clic / doigt : la boutique s'ouvre au bon onglet (seulement si Monde nous donne de quoi l'ouvrir)
+	-- (INSTALLATION 2026-12-18, vérifié en Play) un bouton DANS la SurfaceGui ne reçoit jamais le clic : le marqueur
+	-- n'est pas « visable » (CanQuery = false) et la vitre invisible de la boutique (collision, donc toujours visable)
+	-- arrête le rayon. On teste donc nous-mêmes le rayon caméra -> plan de l'écran ; seul un clic / toucher franc
+	-- compte (pas un glissé de caméra), jamais un clic déjà pris par un menu.
 	local ouvrir = E.outils and E.outils.ouvrir
 	if type(ouvrir) == "function" then
-		pcall(function() gui.Active = true end)
-		local b = Instance.new("TextButton")
-		b.Size = UDim2.fromScale(1, 1)
-		b.BackgroundTransparency = 1
-		b.Text = ""
-		b.AutoButtonColor = false
-		b.Selectable = false
-		b.ZIndex = 10
-		b.Parent = gui
 		local monE = E
-		connecter(b.Activated, function()
-			if E ~= monE or not E.actif then return end
+		local appuis = {}
+		local function surEcran(pos)
+			local cam = workspace.CurrentCamera
+			if not (cam and mk.Parent) then return false end
+			local r = cam:ScreenPointToRay(pos.X, pos.Y)
+			local cf = mk.CFrame
+			local n = cf.LookVector -- la face Front (celle de la SurfaceGui)
+			local den = r.Direction:Dot(n)
+			if den > -0.05 then return false end -- écran vu de dos ou par la tranche
+			local d = (cf.Position - r.Origin):Dot(n) / den
+			if d <= 0 or d > DISTANCE_CLIC_ECRAN then return false end
+			local p = cf:PointToObjectSpace(r.Origin + r.Direction * d)
+			if not (math.abs(p.X) <= mk.Size.X / 2 and math.abs(p.Y) <= mk.Size.Y / 2) then return false end
+			-- rien de VISIBLE entre la caméra et l'écran (les vitres invisibles et le verre très clair ne comptent pas)
+			local params = RaycastParams.new()
+			params.FilterType = Enum.RaycastFilterType.Exclude
+			local ignores = { mk }
+			if joueur.Character then table.insert(ignores, joueur.Character) end
+			local origine, reste = r.Origin, d - 0.3
+			for _ = 1, 6 do
+				params.FilterDescendantsInstances = ignores
+				local h = workspace:Raycast(origine, r.Direction * reste, params)
+				if not h then return true end
+				local inst = h.Instance
+				if inst.Transparency < 0.9 and inst.LocalTransparencyModifier < 0.9 then return false end
+				table.insert(ignores, inst)
+				local fait = (h.Position - origine).Magnitude
+				origine, reste = h.Position, reste - fait
+				if reste <= 0 then return true end
+			end
+			return false
+		end
+		local function cle(input)
+			return input.UserInputType == Enum.UserInputType.Touch and input or "souris"
+		end
+		connecter(UserInputService.InputBegan, function(input, traite)
+			local ty = input.UserInputType
+			if ty ~= Enum.UserInputType.MouseButton1 and ty ~= Enum.UserInputType.Touch then return end
+			if traite then
+				appuis[cle(input)] = nil
+				return
+			end
+			appuis[cle(input)] = { p = input.Position, t = os.clock() }
+		end)
+		connecter(UserInputService.InputEnded, function(input)
+			local ty = input.UserInputType
+			if ty ~= Enum.UserInputType.MouseButton1 and ty ~= Enum.UserInputType.Touch then return end
+			local a = appuis[cle(input)]
+			appuis[cle(input)] = nil
+			if not a or E ~= monE or not E.actif then return end
+			if os.clock() - a.t > 0.45 or (input.Position - a.p).Magnitude > 14 then return end
+			if not surEcran(input.Position) then return end
 			local onglet = (E.diapo and E.diapo.onglet) or "offres"
 			local ok, err = pcall(ouvrir, "boutique", { onglet = onglet })
 			if not ok then warn("[LOBBY] boutique 3D (ouvrir) : " .. tostring(err)) end

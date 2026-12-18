@@ -33,6 +33,25 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 LOBBY = os.path.dirname(ICI)
 SORTIE = os.path.join(ICI, "lobby_installer.lua")
 REFS = os.path.join(ICI, "refs_pieces.json")
+
+
+# (INSTALLATION 2026-12-18) IDs des images envoyées par Open Cloud (user 1582569757) : gardés ICI pour qu'une
+# régénération de lobby_installer.lua ne les perde pas (journal : docs/lobby_v5/installation/JOURNAL.md)
+IDS_IMAGES = {
+    "LV5_bois_couleur.png": "rbxassetid://90926561269110",
+    "LV5_champagne_couleur.png": "rbxassetid://123119118948826",
+    "LV5_champagne_metal.png": "rbxassetid://100650242433606",
+    "LV5_champagne_rugosite.png": "rbxassetid://118502048114391",
+    "LV5_terrazzo_couleur.png": "rbxassetid://100966189164888",
+    "LV5_terrazzo_rugosite.png": "rbxassetid://114204248483363",
+    "Noel_Sapin_couleur.png": "rbxassetid://112105440940458",
+}
+IDS_CIEL = {
+    "SkyboxBk": "rbxassetid://89182986058722", "SkyboxDn": "rbxassetid://117740612226937",
+    "SkyboxFt": "rbxassetid://115029159718882", "SkyboxLf": "rbxassetid://77952189782978",
+    "SkyboxRt": "rbxassetid://78107389681345", "SkyboxUp": "rbxassetid://96013800934661",
+}
+ID_NEIGE = "rbxassetid://106226094323017"
 try:
     import bpy
     import mathutils
@@ -321,8 +340,10 @@ def generer(pieces, refs):
             ", ".join(lstr(a) if a else "false" for a in an),
             ",\n\t\t\t".join(b["objs"]), ",\n\t\t\t".join(b["cols"]), ",\n\t\t\t".join(b["marqs"]),
             ",\n\t\t\t".join(b["lums"])))
-    img_lua = ",\n\t".join('[%s] = ""' % lstr(i) for i in sorted(images))
-    lua = GABARIT.replace("__IMAGES__", img_lua).replace("__FAMILLES__", ",\n\t".join(fam_lua)) \
+    img_lua = ",\n\t".join('[%s] = %s' % (lstr(i), lstr(IDS_IMAGES.get(i, ""))) for i in sorted(images))
+    ciel_lua = ", ".join('%s = %s' % (k, lstr(IDS_CIEL.get(k, ""))) for k in ("SkyboxBk", "SkyboxDn", "SkyboxFt", "SkyboxLf", "SkyboxRt", "SkyboxUp"))
+    lua = GABARIT.replace("__IMAGES__", img_lua).replace("__CIEL__", ciel_lua).replace("__NEIGE__", lstr(ID_NEIGE)) \
+        .replace("__FAMILLES__", ",\n\t".join(fam_lua)) \
         .replace("__PIECES__", ",\n".join(pieces_lua))
     assert "__" not in lua.replace("__index", ""), "gabarit mal rempli"
     open(SORTIE, "w", encoding="utf-8").write(lua)
@@ -344,8 +365,8 @@ local IMAGES = {
 }
 -- ciel du DÔME (blender/lobby/v5_dome/ciel/Ciel_*.png) et flocon (v5_dome/textures/flocon.png) : attributs du
 -- modèle lus par Lumiere.lua (agent MONDE) ; vide = rien n'est posé
-local CIEL = { SkyboxBk = "", SkyboxDn = "", SkyboxFt = "", SkyboxLf = "", SkyboxRt = "", SkyboxUp = "" }
-local TEXTURE_NEIGE = ""
+local CIEL = { __CIEL__ }
+local TEXTURE_NEIGE = __NEIGE__
 -- ===================================================================================================================
 
 -- familles (DA) : couleur, matériau, transparence, reflet, ombre portée, images de la SurfaceAppearance

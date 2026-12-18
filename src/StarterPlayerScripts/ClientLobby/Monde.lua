@@ -1721,7 +1721,8 @@ end
 
 local function demarrerPieces(lobby)
 	arreterPieces()
-	local outils = { Style = S, Etat = Et, C = C }
+	-- (BOUTIQUE 3D) ouvrir = de quoi ouvrir un menu (clic sur l'écran de la boutique 3D -> la boutique, au bon onglet)
+	local outils = { Style = S, Etat = Et, C = C, ouvrir = ctx and ctx.ouvrir or nil }
 	for _, def in ipairs(PIECES) do
 		local ms = script.Parent and script.Parent:FindFirstChild(def.module)
 		if ms and ms:IsA("ModuleScript") then

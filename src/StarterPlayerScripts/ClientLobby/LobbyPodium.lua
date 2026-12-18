@@ -598,6 +598,12 @@ local function chaqueImage()
 			if hrp then table.insert(pos, hrp.Position) end
 		end
 		for _, c in ipairs(E.champions or {}) do
+			-- (INSTALLATION 2026-12-18, vu en Play) le Humanoid d'une copie remet CanCollide = true sur UpperTorso /
+			-- LowerTorso quand elle entre dans le jeu : on pouvait monter sur les épaules du n°1 (7,2) puis sur la
+			-- voûte du podium (13,3). On recoupe ici, 4 fois par seconde.
+			for _, part in ipairs(c.parties) do
+				if part.CanCollide then part.CanCollide = false end
+			end
 			local dessus = false
 			for _, p in ipairs(pos) do
 				local dh = Vector3.new(p.X - c.pieds.X, 0, p.Z - c.pieds.Z).Magnitude

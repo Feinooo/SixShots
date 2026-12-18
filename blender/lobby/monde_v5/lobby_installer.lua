@@ -6,18 +6,18 @@ local SS = game:GetService("ServerStorage")
 -- ====== À REMPLIR PAR LE PILOTE après envoi des images (Asset Manager / Creator Hub) : "rbxassetid://123..." ======
 -- (vide = repli sans image : couleur + matériau Roblox de la famille)
 local IMAGES = {
-	["LV5_bois_couleur.png"] = "",
-	["LV5_champagne_couleur.png"] = "",
-	["LV5_champagne_metal.png"] = "",
-	["LV5_champagne_rugosite.png"] = "",
-	["LV5_terrazzo_couleur.png"] = "",
-	["LV5_terrazzo_rugosite.png"] = "",
-	["Noel_Sapin_couleur.png"] = "",
+	["LV5_bois_couleur.png"] = "rbxassetid://90926561269110",
+	["LV5_champagne_couleur.png"] = "rbxassetid://123119118948826",
+	["LV5_champagne_metal.png"] = "rbxassetid://100650242433606",
+	["LV5_champagne_rugosite.png"] = "rbxassetid://118502048114391",
+	["LV5_terrazzo_couleur.png"] = "rbxassetid://100966189164888",
+	["LV5_terrazzo_rugosite.png"] = "rbxassetid://114204248483363",
+	["Noel_Sapin_couleur.png"] = "rbxassetid://112105440940458",
 }
 -- ciel du DÔME (blender/lobby/v5_dome/ciel/Ciel_*.png) et flocon (v5_dome/textures/flocon.png) : attributs du
 -- modèle lus par Lumiere.lua (agent MONDE) ; vide = rien n'est posé
-local CIEL = { SkyboxBk = "", SkyboxDn = "", SkyboxFt = "", SkyboxLf = "", SkyboxRt = "", SkyboxUp = "" }
-local TEXTURE_NEIGE = ""
+local CIEL = { SkyboxBk = "rbxassetid://89182986058722", SkyboxDn = "rbxassetid://117740612226937", SkyboxFt = "rbxassetid://115029159718882", SkyboxLf = "rbxassetid://77952189782978", SkyboxRt = "rbxassetid://78107389681345", SkyboxUp = "rbxassetid://96013800934661" }
+local TEXTURE_NEIGE = "rbxassetid://106226094323017"
 -- ===================================================================================================================
 
 -- familles (DA) : couleur, matériau, transparence, reflet, ombre portée, images de la SurfaceAppearance
