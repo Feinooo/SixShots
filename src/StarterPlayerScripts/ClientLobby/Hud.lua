@@ -335,6 +335,11 @@ function M.init(ctx)
 	end
 	function M.jouer(veut)
 		if ReplicatedStorage:GetAttribute("ServeurClasse") then return end
+		-- (2026-12-18, FIN DE PARTIE) partie automatique, hors match : seul PLAY NOW (pendant le compte à rebours) sert
+		if ReplicatedStorage:GetAttribute("PartieAuto") == true and ReplicatedStorage:GetAttribute("Etat") ~= "Match" then
+			if ReplicatedStorage:GetAttribute("Etat") == "Vote" and joueur:GetAttribute("PartirVite") ~= true then remJouer:FireServer(true) end
+			return
+		end
 		if veut == nil then
 			-- (2026-12-12, LOBBY v3) inscrit mais encore au lobby pendant un match : PLAY le fait ENTRER (avant : CANCEL)
 			if inscritAuLobbyPendantMatch() then veut = true else veut = not joueur:GetAttribute("Pret") end
@@ -352,6 +357,11 @@ function M.init(ctx)
 		dernierFerme = os.clock()
 		S.son("Refus")
 		local etat = ReplicatedStorage:GetAttribute("Etat") or "Attente"
+		-- (2026-12-18, FIN DE PARTIE) partie automatique : le match part tout seul, le portail s'ouvre à ce moment-là
+		if ReplicatedStorage:GetAttribute("PartieAuto") == true then
+			ctx.toast(etat == "Vote" and "Vote for the map! The portal opens when the match starts." or "Next match starts soon...", true)
+			return
+		end
 		if joueur:GetAttribute("Pret") == true then
 			ctx.toast(etat == "Vote" and "Vote for the map! The portal opens when the match starts." or "You're in! The portal opens when the match starts.", true)
 		else
@@ -421,7 +431,8 @@ function M.init(ctx)
 	local function majJouer(mode, texte)
 		if dernier.mode ~= mode then
 			dernier.mode = mode
-			U.jouer.BackgroundColor3 = (mode == "annuler") and T.rouge or (mode == "duel") and T.violet or T.vertHaut
+			-- (2026-12-18, FIN DE PARTIE) « pret » = READY grisé (partie automatique : on part tout seul)
+			U.jouer.BackgroundColor3 = (mode == "annuler") and T.rouge or (mode == "duel") and T.violet or (mode == "pret") and T.grisBouton or T.vertHaut
 			-- (LOBBY v3) CANCEL joue le son « retour » (SonsBoutons)
 			U.jouer:SetAttribute("SonBouton", (mode == "annuler") and "Retour" or nil)
 		end
@@ -441,6 +452,19 @@ function M.init(ctx)
 			if serveurClasse then
 				majJouer("duel", "RANKED DUEL")
 				statut = (etat == "Match") and "Duel live!" or "Waiting for your opponent..."
+			elseif ReplicatedStorage:GetAttribute("PartieAuto") == true and etat ~= "Match" then
+				-- (2026-12-18, FIN DE PARTIE) PARTIE AUTOMATIQUE : le match part tout seul à la fin du compte à rebours.
+				-- PLAY NOW = « je suis prêt » (tout le monde prêt : départ dans 5 s), puis READY grisé
+				if etat == "Vote" and joueur:GetAttribute("PartirVite") ~= true then
+					majJouer("jouer", "PLAY NOW")
+				else
+					majJouer("pret", "READY")
+				end
+				if etat == "Vote" then
+					statut = (ReplicatedStorage:GetAttribute("DepartRetenu") == true) and "Waiting for players..." or ("Next match in " .. mmss)
+				else
+					statut = "Next match starts soon..."
+				end
 			elseif pret and inscritAuLobbyPendantMatch() then
 				-- (2026-12-12, LOBBY v3) inscrit mais encore au lobby pendant le match : un clic et il entre
 				majJouer("jouer", "JOIN MATCH")

@@ -900,6 +900,17 @@ return {
 		["Starter equipped: {1}"] = "Başlangıç silahı kuşanıldı: {1}",
 		["Starter weapon"] = "Başlangıç silahı",
 		["Already chosen"] = "Zaten seçildi",
+		-- (2026-12-18, FIN DE PARTIE) partie automatique + cinématique de fin
+		["PLAY NOW"] = "HEMEN OYNA",
+		["READY"] = "HAZIR",
+		["Next match in {1}"] = "Sonraki maça {1} kaldı",
+		["Waiting for players..."] = "Oyuncular bekleniyor...",
+		["The match starts when you're done!"] = "İşin bitince maç başlayacak!",
+		["Match started! You'll join when you're done."] = "Maç başladı! İşin bitince katılacaksın.",
+		["MATCH STARTS IN"] = "MAÇ BAŞLIYOR",
+		["NEXT MATCH"] = "SONRAKİ MAÇ",
+		["SKIP"] = "ATLA",
+		["SKIP {#1}/{#2}"] = "ATLA {#1}/{#2}",
 		-- divers lobby v5 (mot VIP seul, ligne « en plus » de la carte PREMIUM PASS)
 		["VIP"] = "VIP",
 		["+ {#1} knives and {#2} coins!"] = "+ {#1} bıçak ve {#2} altın!",

@@ -900,6 +900,17 @@ return {
 		["Starter equipped: {1}"] = "Senjata awal dipakai: {1}",
 		["Starter weapon"] = "Senjata awal",
 		["Already chosen"] = "Sudah dipilih",
+		-- (2026-12-18, FIN DE PARTIE) partie automatique + cinématique de fin
+		["PLAY NOW"] = "AYO MAIN!",
+		["READY"] = "SIAP",
+		["Next match in {1}"] = "Match berikutnya dalam {1}",
+		["Waiting for players..."] = "Menunggu pemain...",
+		["The match starts when you're done!"] = "Match dimulai saat kamu selesai!",
+		["Match started! You'll join when you're done."] = "Match sudah mulai! Kamu ikut begitu selesai.",
+		["MATCH STARTS IN"] = "MATCH DIMULAI DALAM",
+		["NEXT MATCH"] = "MATCH BERIKUTNYA",
+		["SKIP"] = "LEWATI",
+		["SKIP {#1}/{#2}"] = "LEWATI {#1}/{#2}",
 		-- divers lobby v5 (mot VIP seul, ligne « en plus » de la carte PREMIUM PASS)
 		["VIP"] = "VIP",
 		["+ {#1} knives and {#2} coins!"] = "+ {#1} pisau dan {#2} koin!",

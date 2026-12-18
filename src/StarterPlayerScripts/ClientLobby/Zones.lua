@@ -1302,6 +1302,21 @@ local function majEcran()
 		titre = pret and "GET READY!" or "PRESS PLAY!"
 		ligne = pret and "Finding a match..." or "OPENS WHEN A MATCH STARTS"
 	end
+	-- (2026-12-18, FIN DE PARTIE) partie automatique : plus de « PRESS PLAY » (le match part tout seul à la fin du compte à rebours)
+	if ReplicatedStorage:GetAttribute("PartieAuto") == true and ReplicatedStorage:GetAttribute("ServeurClasse") ~= true and etat ~= "Match" then
+		if etat == "Vote" then
+			titre = "NEXT MATCH"
+			if ReplicatedStorage:GetAttribute("DepartRetenu") == true then
+				ligne, chrono = "Waiting for players...", ""
+			else
+				ligne = "Vote for the map!"
+			end
+		elseif etat == "Fin" then
+			titre, ligne = "NEXT MATCH SOON", "Next match starts soon..."
+		else
+			titre, ligne, chrono = "GET READY!", "Next match starts soon...", ""
+		end
+	end
 	local coul = THEMES[theme]
 	if e.theme ~= nil and e.theme ~= theme then e.popT = os.clock() end
 	e.theme = theme

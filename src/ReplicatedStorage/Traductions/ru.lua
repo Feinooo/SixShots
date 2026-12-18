@@ -900,6 +900,17 @@ return {
 		["Starter equipped: {1}"] = "Стартовое оружие выбрано: {1}",
 		["Starter weapon"] = "Стартовое оружие",
 		["Already chosen"] = "Уже выбрано",
+		-- (2026-12-18, FIN DE PARTIE) partie automatique + cinématique de fin
+		["PLAY NOW"] = "В БОЙ!",
+		["READY"] = "ГОТОВ",
+		["Next match in {1}"] = "Следующий матч через {1}",
+		["Waiting for players..."] = "Ожидание игроков...",
+		["The match starts when you're done!"] = "Матч начнётся, когда ты закончишь!",
+		["Match started! You'll join when you're done."] = "Матч начался! Ты войдёшь, как только закончишь.",
+		["MATCH STARTS IN"] = "МАТЧ НАЧНЁТСЯ ЧЕРЕЗ",
+		["NEXT MATCH"] = "СЛЕДУЮЩИЙ МАТЧ",
+		["SKIP"] = "ПРОПУСК",
+		["SKIP {#1}/{#2}"] = "ПРОПУСК {#1}/{#2}",
 		-- divers lobby v5 (mot VIP seul, ligne « en plus » de la carte PREMIUM PASS)
 		["VIP"] = "VIP",
 		["+ {#1} knives and {#2} coins!"] = "+ {#1} ножей и {#2} монет!",

@@ -902,6 +902,17 @@ return {
 		["Starter equipped: {1}"] = "สวมใส่อาวุธเริ่มต้นแล้ว: {1}",
 		["Starter weapon"] = "อาวุธเริ่มต้น",
 		["Already chosen"] = "เลือกแล้ว",
+		-- (2026-12-18, FIN DE PARTIE) partie automatique + cinématique de fin
+		["PLAY NOW"] = "เล่นเลย",
+		["READY"] = "พร้อมแล้ว",
+		["Next match in {1}"] = "แมตช์ถัดไปในอีก {1}",
+		["Waiting for players..."] = "กำลังรอผู้เล่น...",
+		["The match starts when you're done!"] = "แมตช์จะเริ่มเมื่อคุณทำเสร็จ!",
+		["Match started! You'll join when you're done."] = "แมตช์เริ่มแล้ว! คุณจะเข้าร่วมเมื่อทำเสร็จ",
+		["MATCH STARTS IN"] = "แมตช์จะเริ่มในอีก",
+		["NEXT MATCH"] = "แมตช์ถัดไป",
+		["SKIP"] = "ข้าม",
+		["SKIP {#1}/{#2}"] = "ข้าม {#1}/{#2}",
 		-- divers lobby v5 (mot VIP seul, ligne « en plus » de la carte PREMIUM PASS)
 		["VIP"] = "VIP",
 		["+ {#1} knives and {#2} coins!"] = "+ มีด {#1} เล่ม และ {#2} เหรียญ!",

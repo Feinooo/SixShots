@@ -134,6 +134,8 @@ local function majFiltre()
 	if cam then table.insert(liste, cam) end
 	local bots = workspace:FindFirstChild("ArenaBots")
 	if bots then table.insert(liste, bots) end
+	-- (2026-12-18, FIN DE PARTIE) les bots qui se promènent au lobby (on les traverse : pas de « bonk » contre eux)
+	if workspace:FindFirstChild("LobbyBots") then table.insert(liste, workspace.LobbyBots) end
 	paramsSol.FilterDescendantsInstances = liste
 end
 

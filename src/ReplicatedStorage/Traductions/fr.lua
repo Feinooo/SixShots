@@ -951,6 +951,17 @@ return {
 		-- bandeau de luck de l'ouverture des caisses (OuvertureOutils : peut encore changer)
 		["LUCK x{#1} ACTIVE"] = "CHANCE x{#1} ACTIVE",
 		["PERMANENT"] = "PERMANENT",
+		-- (2026-12-18, FIN DE PARTIE) partie automatique + cinématique de fin
+		["PLAY NOW"] = "J'Y VAIS !",
+		["READY"] = "PRÊT",
+		["Next match in {1}"] = "Prochain match dans {1}",
+		["Waiting for players..."] = "En attente des joueurs...",
+		["The match starts when you're done!"] = "Le match part quand tu as fini !",
+		["Match started! You'll join when you're done."] = "Match lancé ! Tu le rejoins dès que tu as fini.",
+		["MATCH STARTS IN"] = "LE MATCH COMMENCE DANS",
+		["NEXT MATCH"] = "PROCHAIN MATCH",
+		["SKIP"] = "PASSER",
+		["SKIP {#1}/{#2}"] = "PASSER {#1}/{#2}",
 		-- divers lobby v5 (mot VIP seul, ligne « en plus » de la carte PREMIUM PASS)
 		["VIP"] = "VIP",
 		["+ {#1} knives and {#2} coins!"] = "+ {#1} couteaux et {#2} pièces !",

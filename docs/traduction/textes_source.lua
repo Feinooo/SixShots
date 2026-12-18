@@ -18,6 +18,7 @@
 	  et à la fin d'un texte ou d'un morceau RichText (« PRESS  » = « PRESS »).
 	- (2026-12-12, LOBBY v4) section « LOBBY v4 » en bas : textes ajoutés (portail, ouverture, accroches, TEST TOOLS du panneau admin, vitrine) ; retirés : ancien texte admin jaune, couteaux assortis, caisse STARTER dans les listes de skins.
 	- (2026-12-18, LOBBY v5) section « LOBBY v5 » en bas : luck, VIP, couleurs à 10 R$, FEATURED, podium, WINTER 2026, ouverture des caisses, choix du Sheriff de départ.
+	- (2026-12-18, FIN DE PARTIE) section « FIN DE PARTIE » en bas : partie automatique (PLAY NOW, READY, chronos, MATCH STARTS IN...) + cinématique de fin (SKIP).
 ]]
 
 return {
@@ -974,4 +975,19 @@ return {
 	-- divers lobby v5 (mot VIP seul, ligne « en plus » de la carte PREMIUM PASS)
 	{ t = "VIP", ou = "ClientLobby/BoutiquePages:263,1029,1119 + Boutique:66,523 + LobbyBoutique3D:196,341 + TitreVIP:109 + LobbyCommun:567,684 : onglet VIP, titre, bouton, tableau 3D, titre doré au-dessus du pseudo  [lignes vérifiées le 2026-12-18 : LobbyCommun:567, LobbyCommun:684, Economie:880, Economie:1412]", max = 8, note = "même mot dans toutes les langues (entrée gardée pour que l'audit des langues ne le signale pas)" },
 	{ t = "+ {#1} knives and {#2} coins!", ou = "ClientLobby/Boutique:970 ligne « en plus » de la carte PREMIUM PASS quand la piste premium donne des couteaux ({#1} = nombre de couteaux, {#2} = pièces)  [lignes vérifiées le 2026-12-18 : Boutique:970]", max = 40, note = "le texte anglais écrit toujours « knives » (même pour 1) ; une seule ligne, TextScaled" },
+
+	---------------------------------------------------------------------------
+	-- FIN DE PARTIE (2026-12-18) : partie automatique (bouton PLAY NOW / READY, pastilles du chrono, gros 5-4-3-2-1) + cinématique de fin (bouton SKIP)
+	-- Sources : docs/fin_de_partie/partie_auto/TEXTES.md et docs/fin_de_partie/cinematique/TEXTES.md. Traductions : docs/fin_de_partie/traductions/PATCH.md
+	---------------------------------------------------------------------------
+	{ t = "PLAY NOW", ou = "ClientLobby/Hud gros bouton vert du lobby pendant le compte à rebours avant le match (« je suis prêt, partons »)", max = 12, note = "bouton 300 px, TextSize 38 ; même bouton que « PLAY » mais avec un autre texte : choisir un mot court qui n'est pas simplement « PLAY »" },
+	{ t = "READY", ou = "ClientLobby/Hud même bouton, grisé, après PLAY NOW (et pendant l'écran de fin / l'attente) : on part tout seul", max = 10, note = "bouton grisé, même taille que PLAY NOW" },
+	{ t = "Next match in {1}", ou = "ClientLobby/Hud pastille au-dessus du bouton PLAY + pilule en haut au centre (menu ouvert)", max = 28, note = "{1} = chrono « 0:32 » (m:ss)" },
+	{ t = "Waiting for players...", ou = "ClientLobby/Hud pastille + pilule du haut + écran du portail PLAY : départ retenu (tout le monde occupé / absent)", max = 28 },
+	{ t = "The match starts when you're done!", ou = "ClientLobby/Hud pilule du haut, pour un joueur OCCUPÉ (ouverture de caisse, achat) quand on l'attend", max = 40, note = "« you're done » = tu as fini ce que tu fais (pas la fin d'un match)" },
+	{ t = "Match started! You'll join when you're done.", ou = "ClientLobby/Hud pilule du haut, pour un joueur resté occupé au départ du match (il rejoint dès qu'il a fini)", max = 50, note = "« you're done » = tu as fini ce que tu fais" },
+	{ t = "MATCH STARTS IN", ou = "au-dessus du GROS 5-4-3-2-1 au milieu de l'écran, juste avant le départ", max = 24, note = "texte 32 ; le chiffre est un autre label juste en dessous : la phrase doit se lire « ... » + chiffre" },
+	{ t = "NEXT MATCH", ou = "titre de l'écran 3D du portail PLAY pendant le compte à rebours", max = 16 },
+	{ t = "SKIP", ou = "bouton en bas à droite de la cinématique de fin (passer la scène)", max = 8, note = "bouton ~120 px, s'élargit un peu : mot très court" },
+	{ t = "SKIP {#1}/{#2}", ou = "le même bouton quand plusieurs joueurs regardent la cinématique : votes / spectateurs, ex. « SKIP 1/3 »", max = 16, note = "{#1} et {#2} = nombres (votes, spectateurs) ; le mot SKIP doit être le même que celui de « SKIP »" },
 }

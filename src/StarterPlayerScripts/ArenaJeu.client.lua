@@ -6998,6 +6998,19 @@ RE.Fin.OnClientEvent:Connect(function(data)
 	S.serieKillsRGX = 0
 	UI.mort.Visible = false
 	UI.tableau.Visible = false
+	-- (2026-12-18, FIN DE PARTIE) la cinématique des deux premiers (StarterPlayerScripts.CinematiqueFinClient) remplace
+	-- cet écran : si elle est installée, on attend que le serveur dise si ce joueur la regarde (attribut joueur
+	-- « CinematiqueFin » : "prep" = il la prépare, "oui" = elle se joue) ; sinon, l'écran de fin habituel.
+	if ReplicatedStorage:GetAttribute("CinematiqueFinActive") then
+		local debutAttente = os.clock()
+		while joueur:GetAttribute("CinematiqueFin") == nil and os.clock() - debutAttente < 1.5 do task.wait() end
+		while joueur:GetAttribute("CinematiqueFin") == "prep" and os.clock() - debutAttente < 6 do task.wait() end
+		if joueur:GetAttribute("CinematiqueFin") == "oui" then
+			S.finId = {}
+			UI.fin.Visible = false
+			return
+		end
+	end
 	for _, c in ipairs(UI.finListe:GetChildren()) do
 		if c:IsA("Frame") then c:Destroy() end
 	end

@@ -103,6 +103,8 @@ remote.OnClientEvent:Connect(function(nom, cle, variante, param)
 	-- bulle au-dessus du bot s'il est en vie dans l'arène
 	local bots = workspace:FindFirstChild("ArenaBots")
 	local modele = bots and bots:FindFirstChild(nom)
+	-- (2026-12-18, FIN DE PARTIE) ou au lobby (partie automatique : les bots s'y promènent)
+	if not modele and workspace:FindFirstChild("LobbyBots") then modele = workspace.LobbyBots:FindFirstChild(nom) end
 	local tete = modele and modele:FindFirstChild("Head")
 	local hum = modele and modele:FindFirstChildOfClass("Humanoid")
 	if tete and hum and hum.Health > 0 then

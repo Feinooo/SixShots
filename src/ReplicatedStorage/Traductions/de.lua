@@ -951,6 +951,17 @@ return {
 		["Starter equipped: {1}"] = "Startwaffe ausgerüstet: {1}",
 		["Starter weapon"] = "Startwaffe",
 		["Already chosen"] = "Schon gewählt",
+		-- (2026-12-18, FIN DE PARTIE) partie automatique + cinématique de fin
+		["PLAY NOW"] = "LOS GEHT'S!",
+		["READY"] = "BEREIT",
+		["Next match in {1}"] = "Nächstes Match in {1}",
+		["Waiting for players..."] = "Warte auf Spieler...",
+		["The match starts when you're done!"] = "Das Match startet, wenn du fertig bist!",
+		["Match started! You'll join when you're done."] = "Match läuft! Du bist dabei, sobald du fertig bist.",
+		["MATCH STARTS IN"] = "MATCH STARTET IN",
+		["NEXT MATCH"] = "NÄCHSTES MATCH",
+		["SKIP"] = "SKIP",
+		["SKIP {#1}/{#2}"] = "SKIP {#1}/{#2}",
 		-- divers lobby v5 (mot VIP seul, ligne « en plus » de la carte PREMIUM PASS)
 		["VIP"] = "VIP",
 		["+ {#1} knives and {#2} coins!"] = "+ {#1} Messer und {#2} Münzen!",

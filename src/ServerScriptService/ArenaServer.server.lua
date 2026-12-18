@@ -184,6 +184,14 @@ LOBBY.P = (function()
 	local ok, r = pcall(function() return m and require(m) end)
 	return (ok and type(r) == "table") and r or {}
 end)()
+-- (2026-12-18, FIN DE PARTIE, agent partie_auto) PARTIE AUTOMATIQUE + BOTS AU LOBBY + appel de la cinématique de fin
+-- (module ServerScriptService.PartieAuto ; absent ou en erreur : LOBBY.PA = {} et tout marche comme avant). Pas de local ici.
+LOBBY.PA = (function()
+	local m = script.Parent:FindFirstChild("PartieAuto")
+	local ok, r = pcall(function() return m and require(m) end)
+	if not ok then warn("[SIX SHOTS] PartieAuto : " .. tostring(r)) end
+	return (ok and type(r) == "table") and r or {}
+end)()
 
 -- Skins (le couteau prend les mêmes couleurs). mat* = nom d'un Enum.Material.
 -- Champs en plus des SKINS SIMPLES (2026-12-10, voir docs/skins_simples/CONTRAT.md et AJOUTER_UN_SKIN.md) :
@@ -4936,7 +4944,10 @@ surMort = function(fiche)
 			sk.tKill = os.clock() -- égalité à la fin : devant, celui qui a atteint ce score le premier
 		end
 		tueur.serie = (tueur.serie or 0) + 1
-		if sk then sk.serie = tueur.serie end
+		if sk then
+			sk.serie = tueur.serie
+			sk.meilleure = math.max(sk.meilleure or 0, tueur.serie) -- (2026-12-18) meilleure série du match (cinématique de fin)
+		end
 		if tueur.joueur then
 			tueur.joueur:SetAttribute("Serie", tueur.serie)
 			local dt = donnees[tueur.joueur]
@@ -5994,6 +6005,7 @@ end)
 R.Reapparaitre.OnServerEvent:Connect(function(joueur)
 	local perso = joueur.Character
 	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
+	if manche.etat == "Fin" then return end -- (2026-12-18, FIN DE PARTIE) pendant la fin (cinématique), personne ne réapparaît
 	if not joueur:GetAttribute("EnArene") or (hum and hum.Health > 0) then return end
 	if perso and perso:GetAttribute("Reapparition") then return end
 	if perso then perso:SetAttribute("Reapparition", true) end
@@ -6011,7 +6023,8 @@ task.spawn(function()
 		task.wait(1)
 		local now = os.clock()
 		for _, j in ipairs(Players:GetPlayers()) do
-			if j:GetAttribute("EnArene") and j:GetAttribute("Pret") and now - (dernierActif[j] or now) > CONFIG.AFK then
+			-- (2026-12-18, FIN DE PARTIE) seulement en match : pendant la fin (cinématique) personne n'est renvoyé au lobby
+			if manche.etat == "Match" and j:GetAttribute("EnArene") and j:GetAttribute("Pret") and now - (dernierActif[j] or now) > CONFIG.AFK then
 				dernierActif[j] = now
 				j:SetAttribute("Pret", false)
 				joueursPrets()
@@ -6040,6 +6053,9 @@ end)
 
 R.Jouer.OnServerEvent:Connect(function(joueur, pret)
 	pret = pret == true
+	-- (2026-12-18, FIN DE PARTIE) partie automatique : au lobby PLAY = « PLAY NOW » (prêt à partir) ; pendant la fin, ni
+	-- entrée ni retour au lobby (cinématique) ; en match : comme avant (JOIN MATCH, bouton LOBBY)
+	if LOBBY.PA.surJouer and LOBBY.PA.surJouer(joueur, pret) then return end
 	if joueur:GetAttribute("Pret") == pret then
 		-- (2026-12-12, LOBBY v3) déjà inscrit mais encore au lobby pendant un match (ex. inscrit pendant l'écran de
 		-- fin) : PLAY ou le portail le font entrer tout de suite (avant : rien ne se passait, il devait annuler)
@@ -6079,14 +6095,18 @@ local function demarrerMatch(carte)
 	publierScores()
 	local prets = joueursPrets()
 	for _, j in ipairs(prets) do task.spawn(faireApparaitre, j) end
-	local nbBots = math.max(0, CONFIG.REMPLIR_AVEC_BOTS - #prets)
+	-- (2026-12-18, FIN DE PARTIE) les joueurs occupés au départ (ils suivent dès qu'ils ont fini) comptent déjà
+	local nbBots = math.max(0, CONFIG.REMPLIR_AVEC_BOTS - #prets - ((LOBBY.PA.nbDifferes and LOBBY.PA.nbDifferes()) or 0))
 	local pris, avatarsPris = {}, {}
 	for _, j in ipairs(Players:GetPlayers()) do
 		pris[string.lower(j.Name)] = true
 		pris[string.lower(j.DisplayName)] = true
 	end
 	for i = 1, nbBots do
-		local id = creerIdentiteBot(i, pris, avatarsPris)
+		-- (2026-12-18, FIN DE PARTIE) partie automatique : les MÊMES bots que ceux qui se promenaient au lobby
+		local okId, id = false, nil
+		if LOBBY.PA.identiteBot then okId, id = pcall(LOBBY.PA.identiteBot, i, pris, avatarsPris) end
+		if not okId or type(id) ~= "table" then id = creerIdentiteBot(i, pris, avatarsPris) end
 		pris[string.lower(id.nom)] = true
 		task.spawn(apparaitreBot, id)
 	end
@@ -6117,7 +6137,10 @@ finirMatch = function()
 		return a.t < b.t
 	end)
 	-- (2026-12-13, LOBBY v5, agent PODIUM) le podium du lobby montre les 3 meilleurs de ce match (avatars construits à part)
-	if LOBBY.P.finMatch then task.spawn(LOBBY.P.finMatch, liste, scores, manche.carte and manche.carte.nom or "") end
+	-- (2026-12-18, FIN DE PARTIE) classement gardé pour la cinématique de fin (PartieAuto.finDeMatch) ; le podium du lobby ne
+	-- montre plus que les VRAIS joueurs (les bots se promènent au lobby : on ne verrait pas deux fois le même)
+	manche.classement = liste
+	if LOBBY.P.finMatch then task.spawn(LOBBY.P.finMatch, (LOBBY.PA.sansBots and LOBBY.PA.sansBots(liste)) or liste, scores, manche.carte and manche.carte.nom or "") end
 	local departage -- comment une égalité en tête a été tranchée (affiché sur l'écran de fin)
 	if liste[1] and liste[2] and liste[1].kills > 0 and liste[1].kills == liste[2].kills then
 		departage = (liste[1].morts ~= liste[2].morts) and "morts" or "premier"
@@ -6181,10 +6204,18 @@ end
 
 task.spawn(function()
 	while true do
+		-- (2026-12-18, FIN DE PARTIE) PARTIE AUTOMATIQUE (module PartieAuto) : plus de bouton PLAY à attendre, il suffit d'un
+		-- joueur vraiment chargé (Player.Presence) ; serveur classé ou module absent : comme avant
+		local auto = LOBBY.PA.actif ~= nil and LOBBY.PA.actif() == true
 		-- attente : il faut des joueurs qui ont cliqué sur JOUER
-		while #joueursPrets() < minimumPrets() do
+		while not auto and #joueursPrets() < minimumPrets() do
 			if manche.etat ~= "Attente" then definirEtat("Attente") end
 			task.wait(0.5)
+			auto = LOBBY.PA.actif ~= nil and LOBBY.PA.actif() == true
+		end
+		if auto then
+			local okA, errA = pcall(LOBBY.PA.attendreJoueurs)
+			if not okA then warn("[SIX SHOTS] PartieAuto.attendreJoueurs : " .. tostring(errA)) task.wait(1) end
 		end
 		-- vote entre 2 maps au hasard
 		local dispo = {}
@@ -6214,13 +6245,21 @@ task.spawn(function()
 			{ id = choixVote[2].id, nom = choixVote[2].nom, desc = choixVote[2].desc, couleur = choixVote[2].couleur, image = choixVote[2].image },
 		}))
 		publierVotes()
-		definirEtat("Vote", CONFIG.DUREE_VOTE)
-		local fin = os.clock() + CONFIG.DUREE_VOTE
 		local assez = true
-		while os.clock() < fin do
-			task.wait(0.25)
-			if #joueursPrets() < minimumPrets() then assez = false break end
-			if manche.choixAdmin then break end -- (2026-12-10) un admin a choisi la map : on y va tout de suite
+		if auto then
+			-- (2026-12-18, FIN DE PARTIE) compte à rebours au lobby + vote, PLAY NOW, joueurs occupés ; rend la main au départ
+			-- (ceux qui partent ont Pret = true) ou false s'il n'y a plus personne
+			local okL, r = pcall(LOBBY.PA.phaseLobby)
+			if not okL then warn("[SIX SHOTS] PartieAuto.phaseLobby : " .. tostring(r)) task.wait(1) end
+			assez = okL and r == true
+		else
+			definirEtat("Vote", CONFIG.DUREE_VOTE)
+			local fin = os.clock() + CONFIG.DUREE_VOTE
+			while os.clock() < fin do
+				task.wait(0.25)
+				if #joueursPrets() < minimumPrets() then assez = false break end
+				if manche.choixAdmin then break end -- (2026-12-10) un admin a choisi la map : on y va tout de suite
+			end
 		end
 		if assez then
 			local c = publierVotes()
@@ -6244,8 +6283,12 @@ task.spawn(function()
 				finirMatch()
 			end
 			manche.verrou = nil
-			task.wait(CONFIG.DUREE_FIN)
+			-- (2026-12-18, FIN DE PARTIE) cinématique de fin (ServerScriptService.CinematiqueFinServeur) AVANT le retour au lobby :
+			-- les persos restent en place jusqu'à sa fin ; sans elle (ou sans PartieAuto) : l'écran de fin de DUREE_FIN s, comme avant
+			local okF = LOBBY.PA.finDeMatch ~= nil and pcall(LOBBY.PA.finDeMatch, manche)
+			if not okF then task.wait(CONFIG.DUREE_FIN) end
 			retourMenu()
+			if LOBBY.PA.retourLobby then pcall(LOBBY.PA.retourLobby) end -- (2026-12-18) plus personne d'inscrit, les bots reviennent
 			LOBBY.CL.apresFin() -- (2026-12-11, mission LOBBY) duel classé fini : retour au jeu normal
 		end
 	end
@@ -6290,6 +6333,8 @@ local function surJoueur(joueur)
 			end
 			task.delay(CONFIG.REAPPARITION, function()
 				if not joueur.Parent or joueur.Character ~= perso then return end
+				-- (2026-12-18, FIN DE PARTIE) mort juste avant la fin : il reste là pendant la cinématique ; retourMenu le ramène au lobby
+				if manche.etat == "Fin" and joueur:GetAttribute("EnArene") then return end
 				if joueur:GetAttribute("EnArene") then
 					-- 2026-12-07 : on RÉAPPARAÎT dans le match (le retour au lobby = seulement si AFK, ou bouton LOBBY)
 					if perso:GetAttribute("Reapparition") then return end
@@ -6342,6 +6387,10 @@ do
 						manche.choixAdmin = choixVote[(c[1] > c[2] and 1) or (c[2] > c[1] and 2) or math.random(1, 2)]
 					end
 					return true, "Match starts now"
+				elseif manche.etat == "Attente" and LOBBY.PA.actif and LOBBY.PA.actif() then
+					-- (2026-12-18, FIN DE PARTIE) partie automatique : personne à inscrire, le prochain départ se fait tout de suite
+					manche.sansVote = true
+					return true, "Match starts now (no vote)"
 				elseif manche.etat == "Attente" then
 					if #joueursPrets() < minimumPrets() and joueur.Parent and not joueur:GetAttribute("Pret") then
 						joueur:SetAttribute("Pret", true) -- comme le bouton PLAY
@@ -6369,6 +6418,17 @@ do
 			pauseBots = function(oui) ReplicatedStorage:SetAttribute("BotsEnPause", oui == true or nil) end,
 		},
 	})
+	-- (2026-12-18, FIN DE PARTIE) partie automatique + bots au lobby (après LobbyMonde.init : le lobby est dans le monde).
+	-- PartieAuto.init attrape ses propres erreurs (en erreur : l'ancien déroulé PLAY + vote). Pas de nouvelle locale.
+	if LOBBY.PA.init then
+		LOBBY.PA.init({
+			CONFIG = CONFIG, R = R, dossierRemotes = dossierRemotes, manche = manche, dossierBots = dossierBots,
+			classe = LOBBY.CL, monde = LOBBY.M,
+			scores = function() return scores end, combattants = function() return combattants end,
+			creerIdentiteBot = creerIdentiteBot, faireApparaitre = faireApparaitre, joueursPrets = joueursPrets,
+			definirEtat = definirEtat, minimumPrets = minimumPrets,
+		})
+	end
 	-- l'ancien sol de la zone d'attente (sous le menu) n'a plus lieu d'être si le lobby est là (le SpawnLocation reste)
 	if LOBBY.M.installe and dossierParc:FindFirstChild("Sol") then dossierParc.Sol:Destroy() end
 end

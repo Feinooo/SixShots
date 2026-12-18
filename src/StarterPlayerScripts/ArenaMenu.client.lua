@@ -2170,7 +2170,8 @@ task.spawn(function()
 		end
 
 		-- (2026-12-11, mission LOBBY) dans le lobby où l'on marche : seulement pour ceux qui ont choisi de jouer
-		U.vote.Visible = (etat == "Vote") and not enArene and (pret or not modeLobby())
+		-- (2026-12-18, FIN DE PARTIE) partie automatique : tout le monde au lobby vote (le match part tout seul)
+		U.vote.Visible = (etat == "Vote") and not enArene and (pret or not modeLobby() or ReplicatedStorage:GetAttribute("PartieAuto") == true)
 		-- (2026-12-10) sélection admin des maps : seulement pour les admins, pendant le vote
 		-- (2026-12-11) MODE TESTEUR (attribut « ModeTesteur » du serveur) : pour tout le monde
 		U.voteAdmin.Visible = U.vote.Visible and (joueur:GetAttribute("Admin") == true or ReplicatedStorage:GetAttribute("ModeTesteur") == true)
@@ -2186,7 +2187,7 @@ task.spawn(function()
 			U.voteAdmin.Visible = false
 		end
 		if etat == "Vote" then
-			U.voteChrono.Text = mmss
+			U.voteChrono.Text = (ReplicatedStorage:GetAttribute("DepartRetenu") == true) and "..." or mmss -- (2026-12-18) départ retenu
 			local choixMaps = lireJSON("VoteChoix", {})
 			local nb = lireJSON("Votes", { 0, 0 })
 			local nCartes = math.clamp(#choixMaps, 2, #U.cartesVote)

@@ -902,6 +902,17 @@ return {
 		["Starter equipped: {1}"] = "スターター武器を装備：{1}",
 		["Starter weapon"] = "スターター武器",
 		["Already chosen"] = "選択済み",
+		-- (2026-12-18, FIN DE PARTIE) partie automatique + cinématique de fin
+		["PLAY NOW"] = "今すぐプレイ",
+		["READY"] = "準備OK",
+		["Next match in {1}"] = "次の試合まで {1}",
+		["Waiting for players..."] = "プレイヤーを待っています...",
+		["The match starts when you're done!"] = "あなたが終わったら試合が始まるよ！",
+		["Match started! You'll join when you're done."] = "試合が始まったよ！終わり次第すぐ参加できるよ。",
+		["MATCH STARTS IN"] = "試合開始まで",
+		["NEXT MATCH"] = "次の試合",
+		["SKIP"] = "スキップ",
+		["SKIP {#1}/{#2}"] = "スキップ {#1}/{#2}",
 		-- divers lobby v5 (mot VIP seul, ligne « en plus » de la carte PREMIUM PASS)
 		["VIP"] = "VIP",
 		["+ {#1} knives and {#2} coins!"] = "+ ナイフ{#1}本とコイン{#2}枚！",

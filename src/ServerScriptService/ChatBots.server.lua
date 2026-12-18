@@ -61,6 +61,22 @@ task.spawn(function()
 	end)
 	for _, m in ipairs(dossier:GetChildren()) do noterBot(m) end
 end)
+-- (2026-12-18, FIN DE PARTIE) partie automatique : les bots qui se promènent au lobby (mêmes pseudos que ceux du match
+-- suivant) répondent aussi à « hi » / « gg »
+local function noterBotsLobby()
+	local lb = workspace:FindFirstChild("LobbyBots")
+	if lb then
+		for _, m in ipairs(lb:GetChildren()) do noterBot(m) end
+	end
+end
+task.spawn(function()
+	local lb = workspace:WaitForChild("LobbyBots", 120)
+	if not lb then return end
+	lb.ChildAdded:Connect(function(m)
+		task.defer(function() if m.Parent then noterBot(m) end end)
+	end)
+	noterBotsLobby()
+end)
 
 local function bots()
 	local liste = {}
@@ -223,6 +239,7 @@ ReplicatedStorage:GetAttributeChangedSignal("Etat"):Connect(function()
 		-- entre deux parties (attente, vote) : les bots de la partie suivante seront de nouveaux pseudos
 		botsDuMatch = {}
 		etatBots = {}
+		noterBotsLobby() -- (2026-12-18) les bots du lobby
 	elseif e == "Match" then
 		-- les bots apparaissent juste après le début : on attend un peu
 		task.delay(3, function()

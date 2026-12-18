@@ -76,7 +76,7 @@ end)
 -- pas les autres de marcher
 -- (2026-12-12, LOBBY v3) + SonsBoutons (survol / clic de tous les boutons du lobby)
 local ORDRE = { "Hud", "Inventaire", "Vitrine", "Passe", "Caisses", "Ouverture", "Boutique", "ChoixDepart", "Connexion", "Classements", "Classe", "Zones", "Monde", "Lumiere",
-	"SonsBoutons", "Admin", "Glisse", "TitreVIP", "CameraLobby" } -- (2026-12-13, LOBBY v5) TitreVIP ; (2026-12-16) ChoixDepart (5 Sheriffs basiques) ; (2026-12-18) CameraLobby (la caméra du lobby reste à l'intérieur)
+	"SonsBoutons", "Admin", "Glisse", "TitreVIP", "CameraLobby", "PartieAuto" } -- (2026-12-13, LOBBY v5) TitreVIP ; (2026-12-16) ChoixDepart (5 Sheriffs basiques) ; (2026-12-18) CameraLobby (la caméra du lobby reste à l'intérieur)
 for _, nom in ipairs(ORDRE) do
 	local m = script:FindFirstChild(nom)
 	if m and m:IsA("ModuleScript") then

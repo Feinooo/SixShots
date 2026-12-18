@@ -902,6 +902,17 @@ return {
 		["Starter equipped: {1}"] = "已裝備新手武器：{1}",
 		["Starter weapon"] = "新手武器",
 		["Already chosen"] = "已選擇",
+		-- (2026-12-18, FIN DE PARTIE) partie automatique + cinématique de fin
+		["PLAY NOW"] = "立即開始",
+		["READY"] = "已準備",
+		["Next match in {1}"] = "下一場比賽還有 {1}",
+		["Waiting for players..."] = "正在等待玩家...",
+		["The match starts when you're done!"] = "你忙完後比賽就會開始！",
+		["Match started! You'll join when you're done."] = "比賽已開始！你忙完就能加入。",
+		["MATCH STARTS IN"] = "距離比賽開始",
+		["NEXT MATCH"] = "下一場比賽",
+		["SKIP"] = "跳過",
+		["SKIP {#1}/{#2}"] = "跳過 {#1}/{#2}",
 		-- divers lobby v5 (mot VIP seul, ligne « en plus » de la carte PREMIUM PASS)
 		["VIP"] = "VIP",
 		["+ {#1} knives and {#2} coins!"] = "+ {#1} 把刀和 {#2} 枚金幣！",

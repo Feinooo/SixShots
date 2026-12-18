@@ -902,6 +902,17 @@ return {
 		["Starter equipped: {1}"] = "스타터 무기 장착: {1}",
 		["Starter weapon"] = "스타터 무기",
 		["Already chosen"] = "이미 선택함",
+		-- (2026-12-18, FIN DE PARTIE) partie automatique + cinématique de fin
+		["PLAY NOW"] = "지금 플레이",
+		["READY"] = "준비 완료",
+		["Next match in {1}"] = "다음 경기까지 {1}",
+		["Waiting for players..."] = "플레이어를 기다리는 중...",
+		["The match starts when you're done!"] = "다 끝나면 경기가 시작돼요!",
+		["Match started! You'll join when you're done."] = "경기가 시작됐어요! 다 끝나면 바로 들어가요.",
+		["MATCH STARTS IN"] = "경기 시작까지",
+		["NEXT MATCH"] = "다음 경기",
+		["SKIP"] = "건너뛰기",
+		["SKIP {#1}/{#2}"] = "건너뛰기 {#1}/{#2}",
 		-- divers lobby v5 (mot VIP seul, ligne « en plus » de la carte PREMIUM PASS)
 		["VIP"] = "VIP",
 		["+ {#1} knives and {#2} coins!"] = "+ 칼 {#1}개와 코인 {#2}개!",

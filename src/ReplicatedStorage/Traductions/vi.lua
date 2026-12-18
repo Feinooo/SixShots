@@ -900,6 +900,17 @@ return {
 		["Starter equipped: {1}"] = "Đã trang bị vũ khí khởi đầu: {1}",
 		["Starter weapon"] = "Vũ khí khởi đầu",
 		["Already chosen"] = "Đã chọn rồi",
+		-- (2026-12-18, FIN DE PARTIE) partie automatique + cinématique de fin
+		["PLAY NOW"] = "CHƠI NGAY",
+		["READY"] = "SẴN SÀNG",
+		["Next match in {1}"] = "Trận tiếp theo sau {1}",
+		["Waiting for players..."] = "Đang chờ người chơi...",
+		["The match starts when you're done!"] = "Trận đấu bắt đầu khi bạn xong!",
+		["Match started! You'll join when you're done."] = "Trận đã bắt đầu! Bạn sẽ vào ngay khi xong.",
+		["MATCH STARTS IN"] = "TRẬN ĐẤU BẮT ĐẦU SAU",
+		["NEXT MATCH"] = "TRẬN TIẾP THEO",
+		["SKIP"] = "BỎ QUA",
+		["SKIP {#1}/{#2}"] = "BỎ QUA {#1}/{#2}",
 		-- divers lobby v5 (mot VIP seul, ligne « en plus » de la carte PREMIUM PASS)
 		["VIP"] = "VIP",
 		["+ {#1} knives and {#2} coins!"] = "+ {#1} dao và {#2} xu!",
