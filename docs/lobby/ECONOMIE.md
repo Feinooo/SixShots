@@ -21,6 +21,10 @@ celle-ci, c'est la v5 qui compte.** Gains en jouant, passe, connexion, prix des 
 
 ### v5.1 Raretés (pilote, commit 86be80c)
 
+> **Remplacé le 2026-12-15** (autre session, demande du user) : l'échelle en vigueur est COMMON (gris), UNCOMMON (vert),
+> RARE (bleu), EPIC (violet), LEGENDARY (or), MYTHIC (rouge), + LIMITED (Hollyquill) et SEASON 1 (Wyrmfire). Voir
+> `LobbyCommun.RARETES`. Le paragraphe ci-dessous décrit l'échelle du 12-13, plus utilisée.
+
 Nouvelle échelle, mêmes rangs qu'avant (les chances des caisses ne bougent pas) : 1 COMMON (gris), 2 RARE (vert),
 3 VERY RARE (bleu), 4 EPIC (violet), 5 LEGENDARY (or), 6 MYTHIC (rouge), 7 LIMITED (HOLLYQUILL seul), 8 SEASON 1
 (WYRMFIRE seul, palier 50 premium). Ancien nom -> nouveau : STANDARD -> COMMON, UNCOMMON -> RARE, RARE -> VERY RARE.
