@@ -138,7 +138,11 @@ local function sansTraduction(obj)
 end
 
 local function suivre(obj)
-	if suivis[obj] or sansTraduction(obj) then return end
+	-- (2026-12-18, FIN DE PARTIE / kills) la classe d'abord : seuls les textes sont suivis. Avant, chaque nouvel objet
+	-- d'interface (cadres, contours, dégradés, images : la plupart de ceux créés à chaque kill) remontait tous ses parents
+	-- à la recherche de « SansTraduction » pour rien. Même résultat, moins de travail dans l'image du kill.
+	if suivis[obj] or not (obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox")) then return end
+	if sansTraduction(obj) then return end
 	if obj:IsA("TextLabel") or obj:IsA("TextButton") then
 		suivis[obj] = true
 		obj.AutoLocalize = false -- (LOBBY v5) la traduction de Roblox ne se mélange jamais à la nôtre, même sans traduction ici

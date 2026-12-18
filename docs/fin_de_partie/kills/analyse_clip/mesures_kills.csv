@@ -1,0 +1,7 @@
+kill,victime,tir_image,T0_s,flash_hitmarker_s,son_tir_s,kill_image,kill_ui_s,retard_ui_ms,duree_image_kill_ms,son_kill_s,retard_son_kill_vs_T0_ms,son_kill_moins_son_tir_ms,son_kill_moins_image_kill_ms,pieces_apparaissent,premiere_piece_hud_s,finisher_debut
+K1,aiden620,n941,16.133,16.150,16.197,n949,16.283,150,33,16.325,192,128,42,n949-950,17.100,n949 bulle
+K2,Txss,n1104,19.017,19.033,19.073,n1112,19.167,150,33,19.213,196,140,46,n1112,19.983,n1112 bulle
+K3,xMarcox6,n1205,20.833,20.833,20.921,n1210,20.983,150,50,21.029,196,108,46,n1210,21.833,n1210 bulle
+K4,Sxfia (tete 667),n1246,21.633,21.633,21.701,n1253,21.817,184,50,21.845,212,144,28,n1253,non isolable,n1253 bulle
+K5,OliveKoala (tete 667),n1368,23.850,23.850,23.919,n1377,24.017,167,33,24.047,197,128,30,non verifie,24.817,n1377 bulle
+K6,kiwinina00 (tete 667),n1420,24.750,24.750,24.817,n1429,24.933,183,50,24.943,193,126,10,non verifie,non isolable,n1431 arbre de Noel (+34 ms apres kill_ui)

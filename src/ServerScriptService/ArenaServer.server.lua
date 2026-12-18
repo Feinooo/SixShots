@@ -391,6 +391,9 @@ ReplicatedStorage:SetAttribute("Config", HttpService:JSONEncode({
 		anglePres = CONFIG.COUTEAU.JOUEUR.ANGLE_PRES, fenetres = CONFIG.COUTEAU.FENETRES, visee = CONFIG.COUTEAU.JOUEUR.VISEE,
 		colle = CONFIG.COUTEAU.JOUEUR.COLLE, duree = CONFIG.COUTEAU.JOUEUR.DUREE },
 	dureeMatch = CONFIG.DUREE_MATCH, -- (2026-12-09) jauge du chrono en haut de l'écran
+	-- (2026-12-18, FIN DE PARTIE / kills) dégâts du serveur : l'écran du tireur sait d'avance si son coup tue (le kill
+	-- est joué tout de suite chez lui, voir S.killProbable dans ClientJeu)
+	degats = { tete = CONFIG.SHERIFF.TETE, corps = CONFIG.SHERIFF.CORPS, membre = CONFIG.SHERIFF.MEMBRE, couteau = CONFIG.COUTEAU.DEGATS },
 	reapparition = CONFIG.REAPPARITION, vitesse = CONFIG.VITESSE,
 	balle = CONFIG.BALLE,
 }))
@@ -3752,12 +3755,21 @@ local function infliger(attaquant, cible, degats, zone, arme, point)
 	cible.derniereAttaque.tue = tue
 	if attaquant.joueur then
 		local tete = cible.modele:FindFirstChild("Head")
-		R.Touche:FireClient(attaquant.joueur, zone == "tete", tue, degats, point or (tete and tete.Position) or nil, arme)
+		-- (2026-12-18, FIN DE PARTIE / kills) nouvelle valeur (6e reçue par le client) = le modèle touché : le tireur relie cette réponse au coup (et au
+		-- kill) qu'il a déjà joués à son écran au moment du tir, pour ne pas les rejouer
+		R.Touche:FireClient(attaquant.joueur, zone == "tete", tue, degats, point or (tete and tete.Position) or nil, arme, cible.modele)
 	end
 	if cible.joueur then
 		local r = attaquant.modele:FindFirstChild("HumanoidRootPart")
 		R.Degat:FireClient(cible.joueur, r and r.Position or nil, degats)
 	end
+	-- (2026-12-18, FIN DE PARTIE / kills) LA MORT TOUT DE SUITE : surMort (finisher, score, pièces, « Eliminated », fil
+	-- des kills) attendait Humanoid.Died. Pour un JOUEUR touché, son Humanoid est piloté par SON client : Died n'arrive
+	-- au serveur qu'après que ce client a reçu ses PV à 0 et renvoyé l'état « mort » (son aller-retour réseau en plus,
+	-- davantage s'il rame) ; pour un bot, une étape plus tard. Ici, le coup qui tue lance surMort dans la même image que
+	-- RE.Touche. Le Died qui suit ne fait plus rien (surMort : « if fiche.mort then return end ») ; la réapparition du
+	-- joueur reste branchée sur son Died (inchangée). task.spawn : une erreur dans surMort ne casse pas ce coup.
+	if tue then task.spawn(surMort, cible) end
 	return true
 end
 

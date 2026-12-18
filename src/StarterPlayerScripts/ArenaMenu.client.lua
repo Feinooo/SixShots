@@ -2084,7 +2084,10 @@ end
 for _, nom in ipairs({ "Pieces", "Niveau", "Xp", "XpMax", "Skins", "Skin", "Victoires", "KillsTotal", "MeilleureSerie", "MeilleureSuite" }) do
 	joueur:GetAttributeChangedSignal(nom):Connect(function()
 		majProfil()
-		majSkins()
+		-- (2026-12-18, FIN DE PARTIE / kills) les ~45 cartes du LOADOUT seulement s'il est ouvert : chaque kill change 3 à 6
+		-- de ces attributs (pièces, XP, kills...) et refaisait les cartes cachées (+ leurs textes à traduire) dans l'image
+		-- du kill. Le LOADOUT se remet à jour à son ouverture (ouvrirPanneau -> majSkins), rien ne change à l'écran.
+		if P.loadout.Visible then majSkins() end
 	end)
 end
 majProfil()
