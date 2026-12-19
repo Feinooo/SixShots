@@ -5391,7 +5391,13 @@ local function appuiGlisser()
 	local plat = Vector3.new(v.X, 0, v.Z)
 	local entree = S.dirEntree or Vector3.zero
 	entree = Vector3.new(entree.X, 0, entree.Z)
-	local dirGlisse = (vitesse > 10 and plat.Magnitude > 1 and plat.Unit) or (entree.Magnitude > 0.1 and entree.Unit) or nil
+	-- (2026-12-19, demande du user) glissade ENCHAÎNÉE ou juste en ATTERRISSANT (glissade -> saut -> glissade en
+	-- retombant) : elle part vers les TOUCHES, là où on veut aller, et plus dans le sens de l'élan du saut (elle garde
+	-- toute sa vitesse, voir « depart » plus bas). Sans touche appuyée : comme avant, dans le sens où l'on va.
+	local versTouches = entree.Magnitude > 0.1
+		and (os.clock() < (S.glisseEnchaine or 0) or os.clock() - (S.atterriA or 0) < 0.35)
+	local dirGlisse = (versTouches and entree.Unit) or (vitesse > 10 and plat.Magnitude > 1 and plat.Unit)
+		or (entree.Magnitude > 0.1 and entree.Unit) or nil
 	if dirGlisse then -- (> 10 : on peut glisser en visant, vitesse de visée 12) pas de temps d'attente : on peut reglisser aussitôt
 		do
 			-- vitesse de départ : 42, ou plus si on enchaîne juste après un slide-jump (on garde l'élan)
@@ -8330,6 +8336,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		S.decollage = os.clock()
 		S.decollageImpulsion = true -- les bras restent un instant en arrière quand on décolle
 	elseif S.auSol and not etaitAuSol and S.decollage then
+		S.atterriA = os.clock() -- (2026-12-19) une glissade juste en retombant part vers les touches (appuiGlisser)
 		local enAir = os.clock() - S.decollage
 		-- glissade demandée avant d'atterrir (0,5 s max ; avant 0,3 s : à pleine vitesse on appuie plus tôt et la
 		-- demande était perdue) : elle part maintenant. Pendant un vol de bumper, c'est la fin du vol qui la lance.

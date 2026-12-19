@@ -6,7 +6,7 @@ quels, jamais modifiés). Aucun enregistrement, aucun son repris d'un jeu ou d'u
 
     "C:\\Program Files\\Blender Foundation\\Blender 5.3\\5.3\\python\\bin\\python.exe" -I docs/fin_de_partie/cinematique/sons/cinematique_sons.py
 
-Sortie (ce dossier) : FIN_Elan.wav, FIN_Check.wav, FIN_Cartes.wav, FIN_Pop.wav (44,1 kHz, 16 bits, mono, crête -1 dBFS)
+Sortie (ce dossier) : FIN_Elan.wav, FIN_Check.wav, FIN_Cartes.wav, FIN_Pop.wav, FIN_Eclat.wav (44,1 kHz, 16 bits, mono, crête -1 dBFS)
 + mesures affichées (durée, crête, instant du pic). Ré majeur comme le lobby.
   - FIN_Elan   : le bras qui part (souffle qui monte), SOMMET à 0,400 s -> le client le lance 0,400 s avant le contact.
   - FIN_Check  : LA tape dans la main (claquement de peau : 3 micro-chocs en 10 ms + corps médium) + éclat de lumière
@@ -60,6 +60,19 @@ def fin_check():
     return ws.mastering(out, -1.0, 1.4)
 
 
+def fin_eclat():
+    """(2026-12-19) Le check SANS la tape synthétique : éclat de lumière, paillettes et deux cloches. Joué en même
+    temps que la vraie tape (« Hand Slap Claps 8 », Pro Sound Effects, Creator Store, sous licence)."""
+    d = 1.6
+    out = piste(d)
+    poser(out, ls.eclat_lumiere(22, 0.6, 0.8), 0.004, 0.36)
+    poser(out, ls.paillettes(23, 1.5, n=24, t_moy=0.22, t0=0.03), 0.0, 0.48)
+    poser(out, ls.note_cloche("D6", 1.4, 0.45, g=24), 0.012, 0.30)
+    poser(out, ls.note_cloche("A6", 1.3, 0.40, g=25), 0.020, 0.22)
+    out = ws.reverb(out, 0.6, 0.12, 0.12)
+    return ws.mastering(out, -3.0, 1.4)
+
+
 def fin_cartes():
     x, _ = ls.montee_notes(31, ["D5", "F#5", "A5", "D6"], 0.0, 0.26, acc=0.9, d=1.1, dec=0.2, gain0=0.55, gain1=1.0)
     poser(x, ls.paillettes(32, 1.1, n=10, t_moy=0.2, t0=0.26), 0.0, 0.25)
@@ -71,10 +84,14 @@ def fin_pop():
     return ws.mastering(ls.pop(41, 420.0, 1300.0, 0.12), -8.0, 1.2)
 
 
-SONS = {"FIN_Elan": fin_elan, "FIN_Check": fin_check, "FIN_Cartes": fin_cartes, "FIN_Pop": fin_pop}
+SONS = {"FIN_Elan": fin_elan, "FIN_Check": fin_check, "FIN_Cartes": fin_cartes, "FIN_Pop": fin_pop, "FIN_Eclat": fin_eclat}
 
 if __name__ == "__main__":
+    # sans argument : tous les sons ; sinon seulement ceux nommés (ex. FIN_Eclat)
+    choisis = sys.argv[1:] or list(SONS)
     for nom, f in SONS.items():
+        if nom not in choisis:
+            continue
         x = f()
         ws.ecrire_wav(os.path.join(ICI, nom + ".wav"), x)
         e = np.convolve(np.abs(x), np.ones(N(0.01)) / N(0.01), mode="same")

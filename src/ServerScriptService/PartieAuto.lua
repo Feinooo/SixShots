@@ -20,6 +20,11 @@
 	     boutique, le podium, et ne passent pas dans la fontaine ni dans les vitrines.
 	  3. FIN DE MATCH : finDeMatch() joue la cinématique de fin (ServerScriptService.CinematiqueFinServeur, autre agent)
 	     AVANT le retour au lobby ; sans elle : l'écran de fin actuel (CONFIG.DUREE_FIN), comme avant.
+	  4. (2026-12-19, demande du user) ON PART SEULEMENT SI ON A VOTÉ : à la fin du compte à rebours la partie se lance
+	     TOUJOURS (avec les bots s'il le faut), mais seuls les joueurs qui ont voté pour une map (ou appuyé sur PLAY NOW)
+	     y sont envoyés ; les autres restent au lobby (JOIN MATCH / portail possibles). Les bots du lobby votent aussi.
+	     Et les bots du lobby glissent sur le ventre de temps en temps, comme les joueurs (attribut « GlisseLobby »).
+	     Réglages : VOTE_POUR_PARTIR, VOTE_BOTS..., GLISSE_BOTS... (false = comme avant).
 	Sans ce module (ou en erreur) : LOBBY.PA = {} dans ArenaServer et tout marche comme avant (PLAY + vote).
 
 	Attributs publiés :
@@ -58,6 +63,22 @@ PA.REGLAGES = {
 	RAYON_MAX = 46,
 	ECART_BOTS = 9,             -- (studs) deux bots ne s'arrêtent pas plus près que ça l'un de l'autre
 	ECART_JOUEURS = 6,          -- (studs) ni juste à côté d'un joueur
+	-- (2026-12-19, demande du user) on n'est envoyé dans la partie que si on a voté (ou appuyé sur PLAY NOW) ; la partie
+	-- se lance quand même (avec les bots) ; false = l'ancien déroulé (tout le monde part, départ retenu si personne)
+	VOTE_POUR_PARTIR = true,
+	VOTE_BOTS = true,           -- les bots du lobby votent aussi pour une map
+	VOTE_BOTS_CHANCE = 0.85,    -- chance qu'un bot vote pendant le compte à rebours
+	VOTE_BOTS_SUIVRE = 0.55,    -- chance qu'il vote pour la map en tête (sinon au hasard)
+	-- (2026-12-19, demande du user : « les bots glissent, pas tout le temps mais parfois »)
+	GLISSE_BOTS = true,
+	GLISSE_ENTRE_MIN = 18,      -- (s) entre deux glissades d'un même bot
+	GLISSE_ENTRE_MAX = 45,
+	GLISSE_CHANCE = 0.2,        -- chance à chaque tour d'IA (0,2 s) une fois l'attente passée, sur une ligne droite libre
+	GLISSE_LIGNE_MIN = 20,      -- (studs) ligne droite libre devant lui (personne, aucun mur, aucune zone interdite)
+	GLISSE_VITESSE = 32,        -- vitesse au départ de l'élan, puis elle baisse jusqu'à GLISSE_VITESSE_FIN
+	GLISSE_VITESSE_FIN = 11,
+	GLISSE_DUREE = 0.8,         -- (s) comme la glissade d'un joueur (ClientLobby/Glisse : GLISSE.DUREE)
+	GLISSE_RELEVE = 0.45,       -- (s) il se relève sur place avant de reprendre sa marche
 }
 
 -- animations R15 par défaut de Roblox (celles de l'Animate de base, déjà utilisées par les bots du match)
@@ -141,11 +162,29 @@ local function statut(j)
 	return "ok"
 end
 
+-- (2026-12-19) a voté pour une map ou appuyé sur PLAY NOW : il veut partir
+local function veutPartir(j)
+	if not PA.REGLAGES.VOTE_POUR_PARTIR then return true end
+	if j:GetAttribute("PartirVite") == true then return true end
+	return ctx ~= nil and ctx.aVote ~= nil and ctx.aVote(j) == true
+end
+
+-- joueurs présents au lobby qui peuvent partir (votants ou non)
+local function presents()
+	local l = {}
+	for _, j in ipairs(Players:GetPlayers()) do
+		if statut(j) == "ok" then table.insert(l, j) end
+	end
+	return l
+end
+
 local function trier()
 	local env, dif = {}, {}
 	for _, j in ipairs(Players:GetPlayers()) do
 		local s = statut(j)
-		if s == "ok" then
+		if not veutPartir(j) then
+			-- (2026-12-19) pas voté : il reste au lobby
+		elseif s == "ok" then
 			table.insert(env, j)
 		elseif s == "occupe" or s == "charge" then
 			table.insert(dif, j)
@@ -445,7 +484,7 @@ local function partir(b, joueursPos)
 	b.calcul = true
 	task.spawn(function()
 		local trouve = false
-		for _ = 1, 3 do
+		for _ = 1, b.aMarche and 3 or 6 do -- (2026-12-19) à son apparition : plus d'essais, il doit partir tout de suite
 			if not (b.modele.Parent and b.hrp.Parent) then break end
 			local c = choisirCandidat(b.hrp.Position, 10, 55, nil, b, joueursPos)
 			if c then
@@ -459,13 +498,15 @@ local function partir(b, joueursPos)
 					b.posProgres, b.tProgres, b.tOrdre = b.hrp.Position, os.clock(), os.clock()
 					b.hum:MoveTo(pts[1])
 					trouve = true
+					b.aMarche = true
 					break
 				end
 				b.dest = nil
 				c.ko += 1 -- point souvent injoignable : on finit par l'oublier
 			end
 		end
-		if not trouve then b.finPause = os.clock() + 1 + math.random() end
+		-- pas de chemin : il réessaie dans 1 à 2 s (à son apparition : tout de suite, il ne reste pas planté là)
+		if not trouve then b.finPause = os.clock() + (b.aMarche and (1 + math.random()) or 0.15) end
 		b.calcul = false
 	end)
 end
@@ -479,6 +520,117 @@ local function teleporter(b, joueursPos)
 	b.bloque = 0
 end
 
+---------------------------------------------------------------------------
+-- (2026-12-19) GLISSADE D'UN BOT : de temps en temps, sur une ligne droite libre de son chemin, il plonge et glisse
+-- sur le ventre comme un joueur. Le serveur ne fait que le mouvement et l'attribut « GlisseLobby » ; chaque client
+-- dessine la pose, la traînée et les sons (ClientLobby/Glisse, comme pour les autres joueurs).
+---------------------------------------------------------------------------
+local paramsGlisse = RaycastParams.new()
+paramsGlisse.FilterType = Enum.RaycastFilterType.Exclude
+
+-- longueur de chemin presque droite devant lui (depuis sa position), et sa direction
+local function ligneDroite(b, pos)
+	local pts = b.points
+	local dir = plat(pts[b.i] - pos)
+	if dir.Magnitude < 1 then return 0, nil end
+	dir = dir.Unit
+	local long, prec = 0, pos
+	for k = b.i, #pts do
+		local seg = plat(pts[k] - prec)
+		local l = seg.Magnitude
+		if l > 0.01 then
+			if seg.Unit:Dot(dir) < 0.94 then break end -- le chemin tourne (~20°)
+			long += l
+		end
+		prec = pts[k]
+	end
+	return long, dir
+end
+
+local function peutGlisser(b, now, joueursPos)
+	local R = PA.REGLAGES
+	if not R.GLISSE_BOTS or b.glisse or b.etat ~= "marche" or not b.points then return nil end
+	if not b.prochaineGlisse then
+		b.prochaineGlisse = now + 4 + math.random() * R.GLISSE_ENTRE_MAX -- pas tous en même temps
+		return nil
+	end
+	if now < b.prochaineGlisse or math.random() > R.GLISSE_CHANCE then return nil end
+	local pos = b.hrp.Position
+	if plat(b.hrp.AssemblyLinearVelocity).Magnitude < 5 then return nil end -- il doit déjà marcher
+	local long, dir = ligneDroite(b, pos)
+	local L = R.GLISSE_LIGNE_MIN
+	if not dir or long < L then return nil end
+	-- personne dans le couloir (joueurs, autres bots)
+	local function gene(p)
+		local rel = plat(p - pos)
+		local avant = rel:Dot(dir)
+		if avant < -2 or avant > L + 4 then return false end
+		return (rel - dir * avant).Magnitude < 4.5
+	end
+	for _, p in ipairs(joueursPos) do
+		if gene(p) then return nil end
+	end
+	for _, autre in pairs(botsParId) do
+		if autre ~= b and autre.hrp and autre.hrp.Parent and gene(autre.hrp.Position) then return nil end
+	end
+	-- ni zone à ne pas traverser (fontaine, vitrines...), ni obstacle (au ras du sol et à hauteur de buste)
+	for d = 3, L, 3 do
+		if dansZone(pos + dir * d, false) then return nil end
+	end
+	local exclus = { dossierLobbyBots }
+	for _, j in ipairs(Players:GetPlayers()) do
+		if j.Character then table.insert(exclus, j.Character) end
+	end
+	paramsGlisse.FilterDescendantsInstances = exclus
+	for _, h in ipairs({ -1.6, 0.5 }) do
+		if workspace:Raycast(pos + Vector3.new(0, h, 0), dir * (L + 2), paramsGlisse) then return nil end
+	end
+	return dir
+end
+
+local function glisserBot(b, dir)
+	local R = PA.REGLAGES
+	local m, hum, hrp = b.modele, b.hum, b.hrp
+	local vitesse = hum.WalkSpeed
+	b.glisse = true
+	m:SetAttribute("GlisseLobby", "glisse")
+	task.spawn(function()
+		local t0 = os.clock()
+		while m.Parent and hum.Health > 0 do
+			local t = os.clock() - t0
+			if t >= R.GLISSE_DUREE then break end
+			hum.WalkSpeed = R.GLISSE_VITESSE + (R.GLISSE_VITESSE_FIN - R.GLISSE_VITESSE) * (t / R.GLISSE_DUREE)
+			hum:MoveTo(hrp.Position + dir * 30)
+			-- arrêté net par quelque chose (très rare : le couloir était libre) : on écourte
+			if t > 0.3 and plat(hrp.AssemblyLinearVelocity).Magnitude < 2 then break end
+			task.wait(0.05)
+		end
+		if not m.Parent then return end
+		m:SetAttribute("GlisseLobby", nil) -- il se relève (dessiné par les clients)
+		hum.WalkSpeed = 0
+		hum:MoveTo(hrp.Position)
+		task.wait(R.GLISSE_RELEVE)
+		if not m.Parent then return end
+		hum.WalkSpeed = vitesse
+		b.prochaineGlisse = os.clock() + R.GLISSE_ENTRE_MIN + math.random() * (R.GLISSE_ENTRE_MAX - R.GLISSE_ENTRE_MIN)
+		-- reprend son chemin au point le plus proche (et au suivant s'il est déjà dessus)
+		if b.etat == "marche" and b.points then
+			local pos = hrp.Position
+			local kMin, dMin = b.i, math.huge
+			for k = b.i, #b.points do
+				local d = distPlat(b.points[k], pos)
+				if d < dMin then kMin, dMin = k, d end
+			end
+			if dMin < 3 and kMin < #b.points then kMin += 1 end
+			b.i = kMin
+			local now = os.clock()
+			b.posProgres, b.tProgres, b.tOrdre = pos, now, now
+			hum:MoveTo(b.points[b.i])
+		end
+		b.glisse = nil
+	end)
+end
+
 -- un tour d'IA (toutes les 0,2 s)
 local function majBot(b, now, joueursPos)
 	local hrp, hum = b.hrp, b.hum
@@ -486,6 +638,12 @@ local function majBot(b, now, joueursPos)
 	local loc = base:PointToObjectSpace(pos)
 	if loc.Y < -6 or loc.Y > 14 or (loc.X * loc.X + loc.Z * loc.Z) > 54 * 54 then
 		teleporter(b, joueursPos) -- sorti du lobby (bug de physique) : on le remet sur un point libre
+		return
+	end
+	if b.glisse then return end -- (2026-12-19) en pleine glissade : elle se termine toute seule
+	local dirGlisse = peutGlisser(b, now, joueursPos)
+	if dirGlisse then
+		glisserBot(b, dirGlisse)
 		return
 	end
 	if b.etat == "marche" and b.points then
@@ -662,7 +820,9 @@ local function apparaitreAuLobby(id)
 		end)
 		b.modele, b.hum, b.hrp, b.ao = m, hum, hrp, ao
 		b.etat = "pause"
-		b.finPause = os.clock() + 0.3 + math.random() * 2.5
+		-- (2026-12-19, demande du user : « dès le respawn ils bougent ») il se met en marche tout de suite (avant : 0,3 à
+		-- 2,8 s planté là à son apparition)
+		b.finPause = os.clock()
 		b.bloque = 0
 		b.enConstruction = nil
 	end)
@@ -840,6 +1000,29 @@ function PA.phaseLobby()
 	local function publierFin(duree)
 		ReplicatedStorage:SetAttribute("Fin", workspace:GetServerTimeNow() + duree)
 	end
+	-- (2026-12-19) les bots du lobby votent, chacun à un moment au hasard du compte à rebours
+	local planVotes = {} -- [identité du bot] = os.clock() de son vote, ou false (ne vote pas / a voté)
+	local function voterBots()
+		if not (R.VOTE_BOTS and ctx.voterBot and fin) then return end
+		local now = os.clock()
+		for id, b in pairs(botsParId) do
+			if planVotes[id] == nil and not b.enConstruction then
+				if math.random() < R.VOTE_BOTS_CHANCE then
+					local reste = fin - now
+					planVotes[id] = now + 1.5 + math.random() * math.max(0.5, reste - 6)
+				else
+					planVotes[id] = false
+				end
+			elseif planVotes[id] and now >= planVotes[id] then
+				planVotes[id] = false
+				local c = ctx.comptesVotes and ctx.comptesVotes() or { 0, 0 }
+				local a, b2 = tonumber(c[1]) or 0, tonumber(c[2]) or 0
+				local choix = math.random(1, 2)
+				if a ~= b2 and math.random() < R.VOTE_BOTS_SUIVRE then choix = (a > b2) and 1 or 2 end
+				pcall(ctx.voterBot, id, choix)
+			end
+		end
+	end
 	while true do
 		task.wait(0.25)
 		if #Players:GetPlayers() == 0 then
@@ -848,14 +1031,17 @@ function PA.phaseLobby()
 		end
 		-- (panneau admin F2, rangée admin du vote, MODE_TESTEUR) map choisie : on y va (après 2 s de lobby au moins)
 		if manche.choixAdmin and os.clock() - debut >= R.LOBBY_MIN_ADMIN then break end
+		voterBots()
 		local env, dif = trier()
 		if fin then
-			if fin - os.clock() > R.DUREE_RACCOURCI + 0.5 and tousPrets(env) then
+			-- (2026-12-19) raccourci : tous les joueurs PRÉSENTS ont appuyé sur PLAY NOW (voter ne suffit pas)
+			if fin - os.clock() > R.DUREE_RACCOURCI + 0.5 and tousPrets(R.VOTE_POUR_PARTIR and presents() or env) then
 				fin = os.clock() + R.DUREE_RACCOURCI
 				publierFin(R.DUREE_RACCOURCI)
 			end
 			if os.clock() >= fin then
-				if #env > 0 then break end
+				-- (2026-12-19) la partie se lance même si personne n'a voté (ceux qui n'ont pas voté restent au lobby)
+				if #env > 0 or R.VOTE_POUR_PARTIR then break end
 				-- personne ne peut partir (tous occupés, absents ou en chargement) : départ retenu
 				fin, retenueDepuis = nil, os.clock()
 				ReplicatedStorage:SetAttribute("DepartRetenu", true)

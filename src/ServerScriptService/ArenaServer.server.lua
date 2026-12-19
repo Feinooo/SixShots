@@ -5271,6 +5271,8 @@ apparaitreBot = function(id)
 	local animate = modele:FindFirstChild("Animate")
 	if animate then animate:Destroy() end
 	modele:PivotTo(choisirSpawn())
+	-- (2026-12-19) le bot arrive d'un bloc chez les joueurs (pas de pièces qui arrivent une à une : il semblait figé)
+	pcall(function() modele.ModelStreamingMode = Enum.ModelStreamingMode.Atomic end)
 	modele.Parent = dossierBots
 	pcall(function() hrp:SetNetworkOwner(nil) end)
 	hum:EquipTool(cloneArme("Sheriff", id.skin))
@@ -5946,6 +5948,10 @@ local function publierVotes()
 	for j, v in pairs(votes) do
 		if j.Parent and c[v] then c[v] += 1 end
 	end
+	-- (2026-12-19) + les votes des bots du lobby (partie automatique, PartieAuto)
+	for _, v in pairs(manche.votesBots or {}) do
+		if c[v] then c[v] += 1 end
+	end
 	ReplicatedStorage:SetAttribute("Votes", HttpService:JSONEncode(c))
 	return c
 end
@@ -6231,6 +6237,7 @@ task.spawn(function()
 		end
 		choixVote = { premiere, autres[math.random(1, math.max(1, #autres))] or premiere }
 		votes = {}
+		manche.votesBots = {} -- (2026-12-19) votes des bots du lobby
 		manche.choixAdmin = nil
 		-- (2026-12-12, LOBBY v3) panneau admin : map choisie d'avance, ou START NOW pendant l'attente (pas de vote)
 		if manche.prochaineCarte and not manche.prochaineCarte.indisponible then
@@ -6427,6 +6434,15 @@ do
 			scores = function() return scores end, combattants = function() return combattants end,
 			creerIdentiteBot = creerIdentiteBot, faireApparaitre = faireApparaitre, joueursPrets = joueursPrets,
 			definirEtat = definirEtat, minimumPrets = minimumPrets,
+			-- (2026-12-19) seuls ceux qui ont voté partent ; les bots du lobby votent aussi
+			aVote = function(j) return votes[j] ~= nil end,
+			voterBot = function(cle, i)
+				if manche.etat ~= "Vote" or (i ~= 1 and i ~= 2) then return end
+				manche.votesBots = manche.votesBots or {}
+				manche.votesBots[cle] = i
+				publierVotes()
+			end,
+			comptesVotes = publierVotes,
 		})
 	end
 	-- l'ancien sol de la zone d'attente (sous le menu) n'a plus lieu d'être si le lobby est là (le SpawnLocation reste)

@@ -48,8 +48,11 @@ local T = {
 	REBOND = 2.05, BAISSE = 2.45,  -- les mains rebondissent puis le bras redescend
 	REACTION0 = 2.10, REACTION1 = 2.95,
 	CARTES = 3.00,                -- les cartes de stats s'ouvrent (la caméra a reculé)
-	TOURNE0 = 2.75, TOURNE1 = 3.40, -- ils se tournent vers la caméra
-	FIN = 6.40,
+	TOURNE0 = 2.75, TOURNE1 = 3.40, -- (seul) il se tourne vers la caméra
+	-- (2026-12-19, demande du user) à deux : après le check ils se tournent et se mettent DOS À DOS, bras croisés
+	DOS0 = 2.80, DOS1 = 3.75,      -- le demi-tour (en passant face caméra) puis le petit pas l'un vers l'autre
+	BRAS0 = 3.00, BRAS1 = 3.70,    -- les bras se croisent (pendant le demi-tour)
+	FIN = 6.90,
 	-- ralenti autour du contact : vitesse 1 -> 0,25 (1,66 -> 1,76), tenue (-> 1,95), retour à 1 (-> 2,10)
 	RALENTI = { 1.66, 1.76, 1.95, 2.10, 0.25 },
 }
@@ -59,7 +62,14 @@ local MARCHE = 2.4      -- chaque perso fait 2,4 studs vers l'autre
 local ECART_FIN = 0.8   -- chacun recule de 0,8 stud en se tournant (les coudes ne se croisent pas)
 local ALLONGE = 0.93    -- au contact : distance épaule -> poignet = 93 % du bras tendu (coude plié d'environ 45°)
 local DECALAGE_Z = 0.3  -- les épaules droites à ±0,3 stud du plan du contact (chacun tend un peu vers le milieu)
-local LACET_FIN = 0.40  -- en fin de scène : tourné vers la caméra, à 0,4 rad de face (un peu l'un vers l'autre)
+local LACET_FIN = 0.40  -- (seul) en fin de scène : tourné vers la caméra, à 0,4 rad de face
+-- DOS À DOS (2026-12-19) : chacun regarde vers l'extérieur, tourné de ANGLE_DOS vers la caméra ; le buste et la tête
+-- se tournent encore un peu plus vers elle. Les deux se touchent (épaules / dos) : CONTACT_DOS = ce que les boîtes des
+-- pièces peuvent se chevaucher (les vraies pièces sont plus rondes que leurs boîtes).
+local ANGLE_DOS = 0.08
+local TORSION_DOS = 0.10
+local TETE_DOS = 0.75
+local CONTACT_DOS = 0.0 -- (0,10 -> 0 : les cheveux des vrais avatars se touchaient trop)
 
 ---------------------------------------------------------------------------
 -- OUTILS
@@ -277,16 +287,24 @@ local function corps(plan, role, tau)
 	local P = plan.acteurs[role]
 	local egal = plan.egalite
 	local gagnant = role == 1 or role == "solo" or egal
-	-- déplacement : approche puis petit recul en se tournant
+	-- déplacement : approche puis (seul) petit recul en se tournant / (à deux) demi-tour puis pas vers l'autre : dos à dos
+	local duo = role ~= "solo"
 	local uM = lisse(seg(tau, T.MARCHE0, T.MARCHE1))
-	local uR = lisse(seg(tau, T.TOURNE0, T.TOURNE1))
+	local uR, uL
+	if duo then
+		uL = lisse(seg(tau, T.DOS0, T.DOS1 - 0.12))      -- le demi-tour (passe face caméra)
+		uR = lisse(seg(tau, T.DOS0 + 0.35, T.DOS1))      -- le pas vers l'autre vient après (les épaules ne se croisent pas)
+	else
+		uR = lisse(seg(tau, T.TOURNE0, T.TOURNE1))
+		uL = uR
+	end
 	local pos = P.depart:Lerp(P.contact, uM):Lerp(P.final, uR)
-	local lacet = P.lacet0 + (P.lacetFin - P.lacet0) * uR
+	local lacet = P.lacet0 + (P.lacetFin - P.lacet0) * uL
 	-- marche : phase d'après la distance parcourue (pas de pieds qui glissent)
 	local dist = (P.depart - P.contact).Magnitude * uM + (P.final - P.contact).Magnitude * uR
 	local phase = dist / (2 * 1.2) * 2 * math.pi
 	local enMarche = cloche(tau, T.MARCHE0 - 0.05, T.MARCHE1 + 0.08) * (1 - seg(tau, T.MARCHE1 - 0.1, T.MARCHE1 + 0.08))
-	local enRecul = cloche(tau, T.TOURNE0, T.TOURNE1)
+	local enRecul = duo and cloche(tau, T.DOS0, T.DOS1) or cloche(tau, T.TOURNE0, T.TOURNE1)
 	local ampl = 0.32 * math.max(math.min(1, enMarche * 1.6), enRecul * 0.6)
 	-- penché / torsion / flexion selon le moment
 	local armer = lisse(seg(tau, T.ARMER0, T.ARMER1))
@@ -310,17 +328,31 @@ local function corps(plan, role, tau)
 		penche += -0.12 * rire + 0.035 * math.sin(tau * 38) * rire
 	end
 	-- respiration de la pose finale
-	local fin = seg(tau, T.TOURNE1 - 0.3, T.TOURNE1 + 0.3)
+	local fin = duo and seg(tau, T.DOS1 - 0.35, T.DOS1 + 0.25) or seg(tau, T.TOURNE1 - 0.3, T.TOURNE1 + 0.3)
 	local souffle = 0.02 * math.sin(tau * 2 * math.pi / 2.4 + (role == 2 and 1.3 or 0)) * fin
 	-- poitrine bombée pour le 1er
 	local fier = (gagnant and -0.07 or -0.03) * fin
-	Ts.Root = A(penche * 0.6, 0, 0)
-	Ts.Waist = A(penche * 0.4 + souffle + fier, torsion, 0)
+	local tournerBuste, tournerTete, appui = 0, 0, 0
+	if duo then
+		-- dos à dos : buste et tête tournés vers la caméra (Y positif = vers la gauche ; la caméra est à gauche du 1er,
+		-- à droite du 2e), menton un peu levé, les deux s'appuient légèrement l'un sur l'autre
+		local s = (role == 1) and 1 or -1
+		tournerBuste = s * TORSION_DOS * fin
+		tournerTete = s * TETE_DOS * fin
+		appui = 0.05 * fin
+	end
+	Ts.Root = A(penche * 0.6 + appui, 0, 0)
+	Ts.Waist = A(penche * 0.4 + souffle + fier, torsion + tournerBuste, 0)
 	-- tête : regarde l'autre, puis la caméra (le lacet du corps a tourné : on corrige un peu)
-	local regardCam = 0.18 * fin * (role == 2 and -1 or 1)
-	Ts.Neck = A(-penche * 0.5 - fier * 0.5 + (gagnant and 0 or -0.18 * cloche(tau, 2.15, 3.0)), -torsion * 0.6 + regardCam, 0)
+	local regardCam = duo and tournerTete or 0.18 * fin
+	Ts.Neck = A(-penche * 0.5 - fier * 0.5 - appui * 0.6 - 0.06 * fin + (gagnant and 0 or -0.18 * cloche(tau, 2.15, 3.0)), -torsion * 0.6 + regardCam, 0)
 	jambes(Ts, phase, ampl, flex)
 	brasRepos(Ts, phase, ampl)
+	if duo and fin > 0 then
+		-- pieds un peu écartés, bien plantés
+		Ts.RightHip = Ts.RightHip * A(0, 0, 0.07 * fin)
+		Ts.LeftHip = Ts.LeftHip * A(0, 0, -0.07 * fin)
+	end
 	return Ts, pos, lacet, saut
 end
 
@@ -405,7 +437,36 @@ local function brasRole(plan, role, tau, rig, w, Ts, cfRacine)
 			Ts.RightWrist = melange(Ts.RightWrist, tw, wM)
 		end
 	end
-	-- 3. POSE FINALE (3,0 ->) : le 1er mains sur les hanches ; le 2e main droite sur la hanche, poing gauche levé
+	-- 3. POSE FINALE
+	if role ~= "solo" then
+		-- (2026-12-19) DOS À DOS : bras croisés sur la poitrine (avant-bras droit dessus, main sur le haut du bras gauche ;
+		-- main gauche glissée sous le bras droit)
+		local wC = lisse(seg(tau, T.BRAS0, T.BRAS1))
+		if wC > 0 then
+			local ut = w.UpperTorso
+			local t = rig.tailles.UpperTorso
+			local hx, hy, hz = t.X / 2, t.Y / 2, t.Z / 2
+			local respire = 0.03 * math.sin(tau * 2 * math.pi / 2.4 + (role == 2 and 1.3 or 0))
+			local GD = ut * Vector3.new(-(hx - 0.3), -0.05 * hy + respire, -(hz + 0.32))
+			local nD = ut:VectorToWorldSpace(Vector3.new(-0.55, 0, 0.85))
+			local fD = ut:VectorToWorldSpace(Vector3.new(-0.75, 0.15, 0.35))
+			local poleD = ut:VectorToWorldSpace(Vector3.new(0.75, -0.6, -0.3))
+			local ts, te, tw = ikBras(rig.brasD, ut, GD, nD, fD, poleD)
+			Ts.RightShoulder = melange(Ts.RightShoulder, ts, wC)
+			Ts.RightElbow = melange(Ts.RightElbow, te, wC)
+			Ts.RightWrist = melange(Ts.RightWrist, tw, wC)
+			local GG = ut * Vector3.new(hx - 0.2, -0.32 * hy + respire, -(hz + 0.12))
+			local nG = ut:VectorToWorldSpace(Vector3.new(0.35, 0.2, 0.9))
+			local fG = ut:VectorToWorldSpace(Vector3.new(1, 0, 0))
+			local poleG = ut:VectorToWorldSpace(Vector3.new(-0.75, -0.6, -0.3))
+			ts, te, tw = ikBras(rig.brasG, ut, GG, nG, fG, poleG)
+			Ts.LeftShoulder = melange(Ts.LeftShoulder, ts, wC)
+			Ts.LeftElbow = melange(Ts.LeftElbow, te, wC)
+			Ts.LeftWrist = melange(Ts.LeftWrist, tw, wC)
+		end
+		return
+	end
+	-- (seul) le perso met les mains sur les hanches
 	local wF = lisse(seg(tau, 2.95, 3.45))
 	if wF > 0 then
 		local G, n, f, pole = mainHanche(w, rig, 1)
@@ -525,6 +586,31 @@ function Choreo.plan(lieu, rig1, rig2, options)
 		plan.contactMonde = lieu * G
 		-- poitrine du 1er au moment où le 2e le montre du doigt (cible du geste)
 		plan.acteurs[1].poitrineMonde = lieu * (plan.acteurs[1].contact + Vector3.new(0, mesures[1].y0 + mesures[1].S.Y - 0.3, 0))
+		-- (2026-12-19) DOS À DOS : chacun tourné vers l'extérieur ; on mesure, dans la pose finale (bras croisés), jusqu'où
+		-- son corps dépasse de sa racine vers l'autre, et on les place pour qu'ils se touchent sans se traverser
+		for i, rig in ipairs({ rig1, rig2 }) do
+			local s = i == 1 and 1 or -1
+			local P = plan.acteurs[i]
+			P.lacetFin = -s * (math.pi / 2 - ANGLE_DOS)
+			local cfRacine = CFrame.Angles(0, P.lacetFin, 0)
+			local Ts = corps(plan, i, T.FIN)
+			local w = fk(rig, cfRacine, Ts)
+			brasRole(plan, i, T.FIN, rig, w, Ts, cfRacine)
+			w = fk(rig, cfRacine, Ts)
+			local interieur = 0
+			for nom, cf in pairs(w) do
+				local t = rig.tailles[nom]
+				if t and nom ~= "HumanoidRootPart" and nom ~= "LeftHand" and nom ~= "RightHand" then
+					local h = t / 2
+					for _, c in ipairs({ Vector3.new(h.X, h.Y, h.Z), Vector3.new(-h.X, h.Y, h.Z), Vector3.new(h.X, -h.Y, h.Z), Vector3.new(-h.X, -h.Y, h.Z),
+						Vector3.new(h.X, h.Y, -h.Z), Vector3.new(-h.X, h.Y, -h.Z), Vector3.new(h.X, -h.Y, -h.Z), Vector3.new(-h.X, -h.Y, -h.Z) }) do
+						local x = (cf * c).X
+						interieur = math.max(interieur, -s * x) -- vers l'autre : -X pour le 1er, +X pour le 2e
+					end
+				end
+			end
+			P.final = Vector3.new(s * math.max(0.3, interieur - CONTACT_DOS), 0, 0)
+		end
 	elseif rig1 or rig2 then
 		-- SEUL : il avance vers la caméra, lève le poing (éclat au même moment que le check), mains sur les hanches
 		local rig = rig1 or rig2
@@ -608,8 +694,9 @@ local CAM_DUO = {
 	{ 1.20, Vector3.new(-2.2, 3.7, -10.6), Vector3.new(0.1, 3.3, 0), 46 },
 	{ 1.80, Vector3.new(-0.7, 3.0, -7.4), "contact", 44 },
 	{ 2.45, Vector3.new(-0.2, 3.4, -8.6), Vector3.new(0, 3.6, 0), 45 },
-	{ 3.45, Vector3.new(0.9, 3.9, -11.2), Vector3.new(-1.1, 3.5, 0), 46 },
-	{ 6.40, Vector3.new(2.0, 4.1, -11.9), Vector3.new(-1.1, 3.5, 0), 46 },
+	{ 3.45, Vector3.new(0.9, 3.9, -11.2), Vector3.new(-0.9, 3.5, 0), 46 },
+	{ 3.90, Vector3.new(0.5, 3.8, -10.6), Vector3.new(-0.6, 3.45, 0), 45 },
+	{ 6.90, Vector3.new(1.0, 3.9, -9.8), Vector3.new(-0.6, 3.45, 0), 44 }, -- (dos à dos) lente avancée
 }
 local CAM_SOLO = {
 	{ 0.00, Vector3.new(-3.0, 4.0, -12.0), Vector3.new(0, 3.0, 0), 46 },
@@ -617,7 +704,7 @@ local CAM_SOLO = {
 	{ 1.80, Vector3.new(-0.6, 2.9, -6.8), "contact", 44 },
 	{ 2.45, Vector3.new(-0.3, 3.3, -7.8), Vector3.new(0, 3.4, 0), 45 },
 	{ 3.45, Vector3.new(0.6, 3.8, -9.6), Vector3.new(-1.0, 3.3, 0), 46 },
-	{ 6.40, Vector3.new(1.4, 4.0, -10.2), Vector3.new(-1.0, 3.3, 0), 46 },
+	{ 6.90, Vector3.new(1.5, 4.0, -10.3), Vector3.new(-1.0, 3.3, 0), 46 },
 }
 
 function Choreo.camera(plan, tau)

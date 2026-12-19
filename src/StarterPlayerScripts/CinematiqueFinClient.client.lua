@@ -170,6 +170,7 @@ end
 local function commencerSortie(S, duree)
 	if S.sortie then return end
 	S.sortie = true
+	Effets.couperMusique(duree + 0.9)
 	S.ecran:fermer()
 	S.ecran:noir(1, duree)
 	S.noirA = os.clock() + duree
@@ -205,6 +206,8 @@ local function image(S)
 	local cf, fov, focus = Choreo.camera(S.plan, tau)
 	-- petit tremblement au moment du check
 	local I = Choreo.IMPACT_REEL
+	-- (2026-12-19) musique de fin, calée pour que son drop tombe sur le check
+	une(S, "musique", r, 1e9, function() Effets.musique(I, r) end)
 	if r >= I and r < I + 0.55 then
 		local a = (1 - (r - I) / 0.55) ^ 2
 		local n = os.clock() * 38
@@ -229,7 +232,11 @@ local function image(S)
 	une(S, "ouverture", r, 1e9, function() S.ecran:noir(0, FONDU_DEBUT) end)
 	une(S, "elan", r - (I - Effets.avance("FIN_Elan")), 0.3, function() Effets.son("FIN_Elan") end)
 	une(S, "check", r - I, 0.4, function()
-		Effets.son("FIN_Check")
+		-- (2026-12-19) le vrai high five en 3 couches (corps, claquement, coup sourd)... et l'éclat qui brille par-dessus
+		Effets.son("FIN_Clap")
+		Effets.son("FIN_ClapCrack")
+		Effets.son("FIN_ClapCoup")
+		Effets.son("FIN_Eclat")
 		Effets.check(S.dossier, S.plan.contactMonde, S.plan.solo and S.lieu.LookVector or S.lieu.RightVector, 1.8)
 		S.ecran:impact()
 	end)

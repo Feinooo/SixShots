@@ -1452,6 +1452,17 @@ function M.init(contexte)
 
 	for _, pl in ipairs(Players:GetPlayers()) do brancherJoueur(pl) end
 	Players.PlayerAdded:Connect(brancherJoueur)
+	-- (2026-12-19) les bots qui se promènent au lobby glissent aussi de temps en temps (attribut posé par PartieAuto)
+	task.spawn(function()
+		local dossier = workspace:WaitForChild("LobbyBots", 120)
+		if not dossier then return end
+		dossier.ChildAdded:Connect(function(m)
+			if m:IsA("Model") then brancherPerso(m) end
+		end)
+		for _, m in ipairs(dossier:GetChildren()) do
+			if m:IsA("Model") then brancherPerso(m) end
+		end
+	end)
 
 	-- bouton SLIDE (au doigt, au lobby, sans menu ouvert) et filtre des rayons
 	task.spawn(function()

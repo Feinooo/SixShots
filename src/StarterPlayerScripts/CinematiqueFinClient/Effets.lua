@@ -26,6 +26,20 @@ Effets.IDS = {
 	FIN_Check = 128774279654680,  -- la tape dans la main ; choc à 0,000 s
 	FIN_Cartes = 89742748115269,  -- arpège des cartes de stats
 	FIN_Pop = 128415683179007,    -- une ligne du classement
+	-- (2026-12-19, demande du user : « un très bon son de check, le check parfait ») : un VRAI high five, en 3 couches comme
+	-- au cinéma (Pro Sound Effects « High Five Handshake », Creator Store, sous licence ; mesurés à l'AudioAnalyzer, une seule
+	-- tape au début de chaque enregistrement, pics alignés à 5 ms près) :
+	--   FIN_Clap      = n° 3  : la plus forte, pleine de corps (bas-médium + médium)
+	--   FIN_ClapCrack = n° 9  : le claquement sec (médium + aigu)
+	--   FIN_ClapCoup  = n° 20 : le petit coup sourd (graves)
+	-- + FIN_Eclat (fait maison : l'éclat brillant du check, sans tape)
+	FIN_Clap = 9114796961,
+	FIN_ClapCrack = 9114797359,
+	FIN_ClapCoup = 9114798157,
+	FIN_Eclat = 106711211958623,
+	-- (2026-12-19, « une musique à la fin, genre de fond aura ») « +100k AURA PHONK » (DistroKid officiel, Creator Store,
+	-- sous licence) : la basse se coupe à 14,0 s, DROP à 15,02 s (mesuré) -> lancée pour que le drop tombe sur le check
+	FIN_Musique = 99979837873059,
 }
 -- sons déjà dans le jeu (ArenaJeu, table SONS : niveauWhoosh, niveauImpact, niveauFanfare, niveauPop)
 local SECOURS = {
@@ -33,12 +47,19 @@ local SECOURS = {
 	FIN_Check = { 9126229267, 0 },
 	FIN_Cartes = { 89481514209130, 0 },
 	FIN_Pop = { 106984966606682, 0 },
+	FIN_Clap = { 128774279654680, 0 }, -- (secours : notre ancien check, avec sa tape synthétique)
 }
 local SOMMET = { FIN_Elan = 0.376 }
-local VOLUME = { FIN_Elan = 0.8, FIN_Check = 1.0, FIN_Cartes = 0.7, FIN_Pop = 0.35 }
+local VOLUME = { FIN_Elan = 0.8, FIN_Clap = 1.1, FIN_ClapCrack = 0.6, FIN_ClapCoup = 0.45, FIN_Eclat = 0.45, FIN_Cartes = 0.7, FIN_Pop = 0.35 }
+-- musique de fin : DROP = instant du drop dans le morceau (s) ; VOLUME_MUSIQUE x volume musique des réglages (0,4 par
+-- défaut -> 0,22 : un fond, sous la tape et les effets)
+local DROP_MUSIQUE = 15.02
+local VOLUME_MUSIQUE = 0.55
 
 local dossierSons, sortie
 local voix = {} -- [nom] = { AudioPlayer, ... }
+local musique = nil -- AudioPlayer de la musique de fin
+local tweenMusique = nil
 local tour = {}
 
 local function volumeEffets()
@@ -90,6 +111,23 @@ function Effets.init()
 		end
 	end)
 	if not ok then voix = {} end
+	-- la musique de fin (une seule voix)
+	pcall(function()
+		local id = Effets.IDS.FIN_Musique
+		if not (dossierSons and sortie and type(id) == "number" and id > 0) then return end
+		local p = Instance.new("AudioPlayer")
+		p.Name = "FIN_Musique"
+		p.Asset = "rbxassetid://" .. tostring(id)
+		pcall(function() p.AutoLoad = true end)
+		p.Volume = 0
+		p.Parent = dossierSons
+		local w = Instance.new("Wire")
+		w.SourceInstance = p
+		w.TargetInstance = sortie
+		w.Parent = p
+		musique = p
+		table.insert(aCharger, p)
+	end)
 	if #aCharger > 0 then
 		task.spawn(function() pcall(function() ContentProvider:PreloadAsync(aCharger) end) end)
 	end
@@ -112,6 +150,53 @@ function Effets.son(nom, gain)
 		p.Volume = math.min(10, volumeEffets() * (VOLUME[nom] or 1) * (gain or 1))
 		p:Play()
 	end)
+end
+
+---------------------------------------------------------------------------
+-- MUSIQUE DE FIN
+---------------------------------------------------------------------------
+local function volumeMusique()
+	local actif, v = true, 0.4
+	local brut = joueur:GetAttribute("ReglagesActifs")
+	if type(brut) == "string" and brut ~= "" then
+		local ok, t = pcall(function() return HttpService:JSONDecode(brut) end)
+		if ok and type(t) == "table" then
+			if t.musique == false then actif = false end
+			if tonumber(t.volMusique) then v = tonumber(t.volMusique) end
+		end
+	end
+	return actif and math.clamp(v, 0, 1) * VOLUME_MUSIQUE or 0
+end
+
+local function fondreMusique(cible, duree, puisArreter)
+	if not musique then return end
+	if tweenMusique then pcall(function() tweenMusique:Cancel() end) end
+	local tw = TweenService:Create(musique, TweenInfo.new(duree, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Volume = cible })
+	tweenMusique = tw
+	if puisArreter then
+		tw.Completed:Connect(function(etat)
+			if etat == Enum.PlaybackState.Completed and tweenMusique == tw then pcall(function() musique:Stop() end) end
+		end)
+	end
+	tw:Play()
+end
+
+-- impact = secondes réelles entre le début de la scène et le check ; r = secondes déjà passées depuis le début
+function Effets.musique(impact, r)
+	if not musique then return end
+	local v = volumeMusique()
+	if v <= 0.001 then return end
+	pcall(function()
+		musique:Stop()
+		musique.TimePosition = math.max(0, DROP_MUSIQUE - impact + (r or 0))
+		musique.Volume = 0
+		musique:Play()
+	end)
+	fondreMusique(v, 0.4, false)
+end
+
+function Effets.couperMusique(duree)
+	if musique and musique.IsPlaying then fondreMusique(0, duree or 1, true) end
 end
 
 ---------------------------------------------------------------------------
@@ -233,6 +318,8 @@ function Effets.detruire()
 	for _, liste in pairs(voix) do
 		for _, p in ipairs(liste) do pcall(function() p:Stop() end) end
 	end
+	-- la musique ne s'arrête pas net au retour au lobby : elle finit de s'éteindre
+	if musique and musique.IsPlaying then fondreMusique(0, 0.6, true) end
 end
 
 return Effets
