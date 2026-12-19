@@ -83,21 +83,21 @@ CFG.VISEE_AU_TIR = { RELACHE = 0.8 }
 -- « Un peu plus fort » / « un peu moins » : changer FREIN, AIMANT et ADHERENCE (par pas de 0,05 à 0,1).
 CFG.AIDE_VISEE = {
 	FREIN = 0.35,       -- réticule sur un ennemi ou tout près : le pouce tourne la caméra 35 % moins vite (0 = pas de frein)
-	AIMANT = 0.35,      -- pouce qui va VERS un ennemi : la caméra fait 35 % de chemin en plus vers son corps (pouce immobile = rien)
-	ADHERENCE = 0.55,   -- pouce qui vise (posé et qui bouge) : la visée suit 55 % du déplacement de l'ennemi à l'écran
+	AIMANT = 0.45,      -- pouce qui va VERS un ennemi : la caméra fait 45 % de chemin en plus vers son corps (pouce immobile = rien)
+	ADHERENCE = 0.65,   -- pouce qui vise (posé et qui bouge) : la visée suit 65 % du déplacement de l'ennemi à l'écran
 	AU_TIR = 0.25,      -- quand un vrai tir fait passer en visée : petit recentrage vers le corps, 25 % de l'écart...
 	AU_TIR_MAX = 1.0,   -- ... jamais plus de 1 degré (le coup, lui, est déjà parti là où était le réticule)
-	ZONE = 3.0,         -- taille de la zone d'intérêt autour du corps (studs) : au-delà, l'aide ignore l'ennemi
-	ZONE_MIN = 1.5,     -- cette zone vue à l'écran ne fait jamais moins de 1,5 degré (ennemi loin)...
+	ZONE = 4.5,         -- taille de la zone d'intérêt autour du corps (studs) : au-delà, l'aide ignore l'ennemi
+	ZONE_MIN = 2,       -- cette zone vue à l'écran ne fait jamais moins de 2 degrés (ennemi loin)...
 	ZONE_MAX = 10,      -- ... ni plus de 10 degrés (ennemi tout près)
 	CORPS = 0.6,        -- rayon du corps autour du bassin (studs) : réticule à moins de ça = « sur le corps » (toujours
 	                    -- ramené sous la boîte de tête du tir, qui descend jusqu'au milieu du torse)
-	PLEINE = 40,        -- aide entière jusqu'à cette distance (studs)...
+	PLEINE = 30,        -- aide entière jusqu'à cette distance (studs)...
 	PORTEE = 160,       -- ... puis de plus en plus discrète jusqu'à PORTEE (au-delà : plus rien)...
-	FORCE_LOIN = 0.3,   -- ... où il ne reste que 30 % de sa force
+	FORCE_LOIN = 0.15,  -- ... où il ne reste que 15 % de sa force
 	LACHE = 1600,       -- pouce plus rapide que ça (pixels par seconde) = il part ailleurs : le frein lâche complètement
 	ZONE_MORTE = 40,    -- pouce plus lent que ça (pixels par seconde) = doigt posé immobile : il ne « bouge » pas
-	DOUCEUR = 0.07,     -- le frein et l'adhérence s'installent en 0,07 s et s'en vont en 0,035 s (pas de saut d'une image à l'autre)
+	DOUCEUR = 0.05,     -- le frein et l'adhérence s'installent en 0,05 s et s'en vont en 0,025 s (pas de saut d'une image à l'autre)
 	SUIVI = 20,         -- vitesse à laquelle l'aide repère le mouvement de l'ennemi (plus haut = plus vif, mais plus de tremblement)
 	MAX = 30,           -- l'aide ne tourne jamais la caméra de plus de 30 degrés par seconde (pas d'à-coup)
 }
