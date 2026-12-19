@@ -3531,7 +3531,7 @@ end
 local function publierScores()
 	local liste = {}
 	for _, s in pairs(scores) do
-		table.insert(liste, { n = s.nom, k = s.kills, m = s.morts, u = s.userId, s = s.serie or 0, t = s.tKill or 0 }) -- s = série de kills en cours (badge sur les portraits)
+		table.insert(liste, { n = s.nom, k = s.kills, m = s.morts, u = s.userId, s = s.serie or 0, t = s.tKill or 0, b = s.meilleure or 0 }) -- s = série de kills en cours (badge sur les portraits) ; b = meilleure série du match (résultats du lobby, 2026-12-19)
 	end
 	-- même ordre que le classement final (finirMatch) : kills, puis moins de morts, puis le 1er à avoir atteint ce score
 	table.sort(liste, function(a, b)
@@ -4627,23 +4627,34 @@ local function coupCouteau(fiche, direction, base, posClient)
 end
 
 R.Tir.OnServerEvent:Connect(function(joueur, origine, direction, partie, zone, heureTir, posVue)
-	if manche.etat ~= "Match" then return end
+	-- (2026-12-19, KILL FANTÔME) le client joue le kill AU COUP quand il le croit sûr (prédiction, 2026-12-18) : un tir
+	-- qui visait quelqu'un mais que le serveur refuse, ou qui ne fait rien, lui est dit TOUT DE SUITE (RE.Touche avec
+	-- 0 dégât, le modèle visé et l'heure du tir) pour qu'il défasse ce kill (son, ligne « Eliminated », série) au lieu
+	-- d'attendre ~1 s. Rien n'est envoyé pour un tir qui ne visait personne. Ne change rien aux dégâts.
+	local function refus()
+		if typeof(partie) ~= "Instance" then return end
+		local m = partie:FindFirstAncestorOfClass("Model")
+		if m and m ~= joueur.Character then
+			R.Touche:FireClient(joueur, false, false, 0, nil, "Sheriff", m, (typeof(heureTir) == "number" and heureTir == heureTir) and heureTir or nil)
+		end
+	end
+	if manche.etat ~= "Match" then refus() return end
 	if typeof(origine) ~= "Vector3" or typeof(direction) ~= "Vector3" or direction.Magnitude < 0.5 then return end
 	direction = direction.Unit
 	local perso = joueur.Character
 	local fiche = perso and combattants[perso]
-	if not fiche or fiche.mort or not perso:FindFirstChild("Sheriff") then return end
+	if not fiche or fiche.mort or not perso:FindFirstChild("Sheriff") then refus() return end
 	local tete = perso:FindFirstChild("Head")
 	-- Tolérance 24 studs (avant 10) : évite les tirs jetés silencieusement pendant un slide-jump / double-satchel avec du ping
-	if not tete or (tete.Position - origine).Magnitude > 24 then return end
+	if not tete or (tete.Position - origine).Magnitude > 24 then refus() return end
 	local e = etatArme[fiche.cle]
 	local now = os.clock()
-	if not e or e.rechargeFin or e.balles <= 0 then return end
+	if not e or e.rechargeFin or e.balles <= 0 then refus() return end
 	-- cadence : avec le ping, deux tirs envoyés à 0,42 s d'écart peuvent ARRIVER collés. On ne compare donc pas
 	-- au tir précédent (ça jetait des tirs valides : on voyait la balle toucher mais sans dégâts) ; on suit le
 	-- rythme moyen : un tir peut arriver jusqu'à 0,25 s en avance, mais tirer plus vite en continu est refusé.
 	local cad = CONFIG.SHERIFF.CADENCE
-	if now < (e.tirAutorise or 0) - cad * 0.6 then return end
+	if now < (e.tirAutorise or 0) - cad * 0.6 then refus() return end
 	e.tirAutorise = math.max(now, e.tirAutorise or 0) + cad
 	e.dernierTir = now
 	e.balles -= 1
@@ -4659,7 +4670,7 @@ R.Tir.OnServerEvent:Connect(function(joueur, origine, direction, partie, zone, h
 	if partie ~= nil then
 		local cible, z, point = verifierTir(fiche, origine, direction, partie, zone, base, posVue)
 		if cible then
-			infliger(fiche, cible, degatsZone(z), z, "Sheriff", point)
+			if not infliger(fiche, cible, degatsZone(z), z, "Sheriff", point) then refus() end
 			-- COLLATÉRAL (demande du user 2026-12-06) : si ce tir TUE la cible, la balle continue et tue aussi ceux qui sont
 			-- alignés derrière elle (3 joueurs alignés = 3 kills avec une balle). Calculé par la balle du serveur (mêmes
 			-- murs traversés / ricochets que la balle visible, hitbox remontées dans le temps).
@@ -4669,6 +4680,7 @@ R.Tir.OnServerEvent:Connect(function(joueur, origine, direction, partie, zone, h
 		else
 			-- z = la raison (pour comprendre un refus dans la Sortie)
 			warn("[Tir] refusé pour", joueur.Name, "->", z or "cible invalide", string.format("(ping %d ms)", math.floor(joueur:GetNetworkPing() * 1000)))
+			refus()
 		end
 	end
 	lancerBalle(fiche, origine, direction, base, true, collat)
@@ -4704,6 +4716,10 @@ end)
 -- personne, l'œil envoyé est crédible, la cible était bien là (historique, VERIF_VUE), elle est dans la zone de
 -- frappe (petite marge réseau) et rien de la carte n'est entre les deux.
 R.CouteauTouche.OnServerEvent:Connect(function(joueur, partie, posVue, oeil, look, heureTouche)
+	-- (2026-12-19, KILL FANTÔME) même règle que les tirs (R.Tir) : un coup refusé ou sans effet est dit tout de suite au
+	-- client (RE.Touche avec 0 dégât), qui a peut-être déjà joué ce kill à son écran (S.toucheCouteauLocale). Le contrôle
+	-- ci-dessous est celui d'avant, rangé dans une fonction : « return » sans valeur = refusé.
+	local accepte = (function()
 	if manche.etat ~= "Match" then return end
 	if typeof(partie) ~= "Instance" or not partie:IsA("BasePart") or typeof(posVue) ~= "Vector3" or posVue ~= posVue
 		or typeof(oeil) ~= "Vector3" or oeil ~= oeil or typeof(look) ~= "Vector3" or look.Magnitude < 0.5 then return end
@@ -4757,7 +4773,14 @@ R.CouteauTouche.OnServerEvent:Connect(function(joueur, partie, posVue, oeil, loo
 		return
 	end
 	coup.touche = true
-	infliger(fiche, cible, C.DEGATS, "corps", "Knife", q)
+	return infliger(fiche, cible, C.DEGATS, "corps", "Knife", q)
+	end)()
+	if not accepte and typeof(partie) == "Instance" then
+		local m = partie:FindFirstAncestorOfClass("Model")
+		if m and m ~= joueur.Character then
+			R.Touche:FireClient(joueur, false, false, 0, nil, "Knife", m, (typeof(heureTouche) == "number" and heureTouche == heureTouche) and heureTouche or nil)
+		end
+	end
 end)
 
 local function recompenserKill(joueur, tete, serie)

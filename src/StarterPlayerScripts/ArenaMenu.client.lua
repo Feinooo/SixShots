@@ -1006,7 +1006,7 @@ end
 -- de boutons SOUS les vignettes du vote, visible seulement pour les admins (attribut « Admin ») ; un clic = la partie
 -- démarre tout de suite sur cette map (serveur : AdminTest « choisirCarte », liste des maps jouables = attribut « CartesAdmin »)
 do
-	U.voteAdmin = cadre(U.menu, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 64 + 44 + 124 + 12), Size = UDim2.fromOffset(600, 64),
+	U.voteAdmin = cadre(U.menu, { Name = "VoteAdmin", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 64 + 44 + 124 + 12), Size = UDim2.fromOffset(600, 64),
 		BackgroundColor3 = DA.C.panneau, BackgroundTransparency = 0.1, Visible = false })
 	arrondi(U.voteAdmin, 14)
 	DA.lisere(U.voteAdmin)

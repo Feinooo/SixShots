@@ -705,6 +705,8 @@ local function testerTir(origine, dir, portee)
 		end
 		if meilleur then
 			meilleur.point = origine + dir * meilleur.d
+			-- (2026-12-19, kill fantôme) pour S.coupSur : la passe qui a touché (2 = tolérance de bord) et la ligne de tir
+			meilleur.passe, meilleur.origine, meilleur.dir = passe, origine, dir
 			return meilleur
 		end
 	end
@@ -6516,6 +6518,89 @@ S.killProbable = function(modele, degats)
 	if fin > 0 and workspace:GetServerTimeNow() + joueur:GetNetworkPing() + 0.15 >= fin then return false end
 	return hum.Health - (degats or 0) <= 0
 end
+-- (2026-12-19, KILL FANTÔME : clip du user, un kill entendu et affiché, mais la cible ne meurt pas) le serveur
+-- (verifierTir) avait refusé un coup que notre écran acceptait au BORD de la silhouette, grâce aux marges du client
+-- (passe 2, marges des membres, enveloppes, visibilité « point d'entrée OU centre »). Le kill ne part donc d'avance que
+-- si le coup est SÛR : notre écran refait ici les contrôles du serveur. Sinon rien ne change au tir (croix, son de
+-- touché, chiffre : tout de suite) et le kill arrive avec la réponse du serveur (RE.Touche), un aller-retour plus tard.
+S.coupSur = function(touche)
+	local modele, partie, origine, dir = touche.modele, touche.partie, touche.origine, touche.dir
+	if touche.passe ~= 1 or typeof(origine) ~= "Vector3" or typeof(dir) ~= "Vector3" then return false end
+	if typeof(modele) ~= "Instance" or typeof(partie) ~= "Instance" or not partie:IsA("BasePart") or not partie.Parent then return false end
+	-- 1. cible en glissade : notre écran la dessine couchée (PosesPersos), le serveur la voit debout
+	if modele:GetAttribute("Glisse") == true then return false end
+	-- 2. tireur qui file (saut de baril, double satchel) : le serveur jette sans rien dire un tir parti à plus de
+	--    24 studs de SA tête à lui (qui a du retard sur la nôtre)
+	local perso = joueur.Character
+	local hrp = perso and perso:FindFirstChild("HumanoidRootPart")
+	local teteTireur = perso and perso:FindFirstChild("Head")
+	if not hrp or not teteTireur then return false end
+	if hrp.AssemblyLinearVelocity.Magnitude * (joueur:GetNetworkPing() + 0.1) + (teteTireur.Position - origine).Magnitude > 18 then return false end
+	local cartes = workspace:FindFirstChild("ArenaCartes")
+	if cartes then
+		paramsMurs.FilterDescendantsInstances = { cartes }
+		pcall(function() paramsMurs.CollisionGroup = "ArenaRayonTir" end)
+	end
+	-- point vu depuis l'œil, rien de la carte devant (même seuil que le serveur)
+	local function vu(pt)
+		if not cartes then return true end
+		local v = pt - origine
+		if v.Magnitude < 0.05 then return true end
+		local r = workspace:Raycast(origine, v, paramsMurs)
+		return r == nil or r.Distance >= v.Magnitude - 0.05
+	end
+	-- 3. la ligne de tir traverse la VRAIE silhouette (pièces sans marge ni enveloppe), sans rien de la carte avant
+	local dReel
+	local function traverse(p)
+		local d = rayonBoite(origine, dir, CFG.portee, p.CFrame, p.Size)
+		if d and (not dReel or d < dReel) then dReel = d end
+	end
+	for _, p in ipairs(modele:GetChildren()) do
+		if p:IsA("BasePart") then
+			if p.Name ~= "HumanoidRootPart" and p.Transparency < 1 and p.LocalTransparencyModifier < 1 then traverse(p) end
+		elseif p:IsA("Accessory") and ACCESSOIRES_TETE[p.AccessoryType] then
+			local h = p:FindFirstChild("Handle")
+			if h and h:IsA("BasePart") and h.Transparency < 1 and h.LocalTransparencyModifier < 1 then traverse(h) end
+		end
+	end
+	if not dReel or not vu(origine + dir * dReel) then return false end
+	-- 4. la pièce que le serveur teste (la tête sur un headshot), à son point le plus proche de la ligne de tir, est
+	--    visible (verifierTir : « cible derrière un mur »)
+	local test = partie
+	if touche.zone == "tete" then test = modele:FindFirstChild("Head") or partie end
+	local cf, demi = test.CFrame, test.Size * 0.5
+	local o = cf:PointToObjectSpace(origine + dir * math.max(0, (cf.Position - origine):Dot(dir)))
+	local q = cf * Vector3.new(math.clamp(o.X, -demi.X, demi.X), math.clamp(o.Y, -demi.Y, demi.Y), math.clamp(o.Z, -demi.Z, demi.Z))
+	if not vu(q) then return false end
+	-- 5. pièce qui rentre dans la carte alors que le cœur du perso est caché (verifierTir : « pièce enfoncée dans un mur »)
+	if cartes then
+		local op = OverlapParams.new()
+		op.FilterType = Enum.RaycastFilterType.Include
+		op.FilterDescendantsInstances = { cartes }
+		pcall(function() op.CollisionGroup = "ArenaRayonTir" end)
+		if #workspace:GetPartBoundsInBox(cf, test.Size, op) > 0 then
+			local coeur = {}
+			for _, nom in ipairs({ "HumanoidRootPart", "Head" }) do
+				local p = modele:FindFirstChild(nom)
+				if p then table.insert(coeur, p.Position) end
+			end
+			local up = modele:FindFirstChild("UpperTorso")
+			if up then
+				table.insert(coeur, (up.CFrame * CFrame.new(0.8, 0, 0)).Position)
+				table.insert(coeur, (up.CFrame * CFrame.new(-0.8, 0, 0)).Position)
+			end
+			local unVu = false
+			for _, pt in ipairs(coeur) do
+				if vu(pt) then
+					unVu = true
+					break
+				end
+			end
+			if not unVu then return false end
+		end
+	end
+	return true
+end
 -- la série de sons de kill revient d'un cran (kill joué d'avance que le serveur n'a pas confirmé)
 S.annulerSerie = function(p)
 	if p.perso ~= joueur.Character then return end -- mort ou nouveau perso entre-temps : la série est déjà repartie de 0
@@ -6524,13 +6609,16 @@ S.annulerSerie = function(p)
 end
 -- note un kill joué d'avance ; sans réponse du serveur à temps (3 pings, au moins 1 s), la série revient comme avant
 S.noterKillPredit = function(modele, arme)
-	local p = { t = os.clock(), perso = joueur.Character, arme = arme }
+	-- (2026-12-19) heure = celle du coup (la même que celle envoyée au serveur, à la milliseconde près) : un refus du
+	-- serveur retrouve ce coup-là (S.refuserKill) ; p.sons et p.elim sont remplis par l'appelant
+	local p = { t = os.clock(), perso = joueur.Character, arme = arme, heure = workspace:GetServerTimeNow() }
 	S.killsPredits[modele] = p
 	task.delay(math.max(1, joueur:GetNetworkPing() * 3 + 0.5), function()
 		if S.killsPredits[modele] ~= p or p.expire then return end
 		p.expire = true
 		S.annulerSerie(p)
 	end)
+	return p
 end
 -- le serveur annonce un kill : vrai s'il a déjà été joué au moment du coup (alors on ne le rejoue pas)
 S.confirmerKill = function(modele, arme)
@@ -6556,6 +6644,43 @@ S.annulerKill = function(modele)
 	if not p then return end
 	S.killsPredits[modele] = nil
 	if not p.expire then S.annulerSerie(p) end
+	-- (2026-12-19, kill fantôme) ce qui reste du kill joué d'avance s'efface tout de suite : la queue du son de kill est
+	-- coupée (fondu de 0,08 s) et la ligne « Eliminated NOM » / « HEADSHOT NOM » s'en va (avant : ~1 s à l'écran)
+	for _, son in ipairs(p.sons or {}) do
+		if son.Parent then
+			TweenService:Create(son, TweenInfo.new(0.08), { Volume = 0 }):Play()
+			Debris:AddItem(son, 0.1)
+		end
+	end
+	p.sons = nil
+	local e = p.elim
+	p.elim = nil
+	if e then
+		if S.elimsPredites[e.nom] == e then S.elimsPredites[e.nom] = nil end
+		if e.ligne and S.retirerElim then S.retirerElim(e.ligne) end
+	end
+end
+-- (2026-12-19, kill fantôme) le serveur a REFUSÉ un coup (RE.Touche avec 0 dégât : tir ou coup de couteau non validé,
+-- cible protégée ou déjà morte...) : si CE coup-là avait joué un kill d'avance, il est défait tout de suite.
+-- heure = l'heure du coup renvoyée par le serveur : le refus d'un coup plus ancien ne défait pas un kill plus récent.
+S.refuserKill = function(modele, arme, heure)
+	local p = S.killsPredits[modele]
+	if not p or p.arme ~= arme then return end
+	if type(heure) == "number" and p.heure and math.abs(p.heure - heure) > 0.15 then return end
+	S.annulerKill(modele)
+end
+-- (2026-12-19) joue fn() et rend la liste des sons qu'elle vient de lancer (tous les sons de kill, de jouerSon comme
+-- des modules des skins, sont posés dans SoundService au moment même) : un kill refusé peut ainsi couper sa queue
+S.sonsLances = function(fn)
+	local avant = {}
+	for _, o in ipairs(SoundService:GetChildren()) do avant[o] = true end
+	local ok, err = pcall(fn)
+	if not ok then warn("[Kill] son :", err) end
+	local sons = {}
+	for _, o in ipairs(SoundService:GetChildren()) do
+		if o:IsA("Sound") and not avant[o] then table.insert(sons, o) end
+	end
+	return sons
 end
 
 -- (2026-12-18, FIN DE PARTIE / kills, pilote) la ligne « Eliminated NOM » / « HEADSHOT NOM » en bas au milieu part elle
@@ -6572,32 +6697,38 @@ S.predireElimination = function(modele, tete)
 	if not pj and (not modele.Parent or modele.Parent.Name ~= "ArenaBots" or nom == "" or nom == "DUMMY" or nom == "SHIELDED DUMMY") then return end
 	local ok, ligne = pcall(ajouterElimination, nom, tete, S.serieKills)
 	if not ok then return end
-	local e = { t = os.clock(), ligne = ligne }
+	local e = { t = os.clock(), ligne = ligne, nom = nom }
 	S.elimsPredites[nom] = e
 	task.delay(math.max(1, joueur:GetNetworkPing() * 3 + 0.5), function()
 		if S.elimsPredites[nom] ~= e then return end
 		S.elimsPredites[nom] = nil
 		if ligne and S.retirerElim then S.retirerElim(ligne) end
 	end)
+	return e -- (2026-12-19) gardée dans la fiche du kill : effacée tout de suite si le serveur refuse le coup
 end
 
 afficherToucheLocal = function(touche)
 	local tete = touche.zone == "tete"
-	local tue = S.killProbable(touche.modele, S.degatsArme(touche.zone, "Sheriff"))
+	-- (2026-12-19, kill fantôme) le kill ne part d'avance que si le coup est SÛR d'être accepté (S.coupSur) ; sinon il
+	-- arrive avec la réponse du serveur (S.reactionTouche), le touché, lui, reste instantané
+	local tue = S.killProbable(touche.modele, S.degatsArme(touche.zone, "Sheriff")) and S.coupSur(touche)
 	hitmarker(tete, tue)
 	jouerSon(tete and "tete" or "touche")
 	nombreDegat(touche.point, tete and HITBOX.DEGATS_TETE or HITBOX.DEGATS_CORPS, tete)
 	if tue then
-		S.noterKillPredit(touche.modele, "Sheriff")
+		local p = S.noterKillPredit(touche.modele, "Sheriff")
 		-- dans la MÊME image, juste après la fin de tirer() (qui pose le recul du tir après cet appel)
 		task.defer(function()
 			-- le son de kill normal TOUJOURS (c'est lui qu'on reconnaît à l'oreille, selon la série) + la touche du skin par-dessus
-			local aceSkin = jouerSonKill(true)
-			if not aceSkin and animsSkins and animsSkins.kill then pcall(animsSkins.kill, S.vue, REG.volEffets) end
+			-- (2026-12-19) les sons lancés sont gardés (p.sons) : coupés si le serveur refuse le coup
+			p.sons = S.sonsLances(function()
+				local aceSkin = jouerSonKill(true)
+				if not aceSkin and animsSkins and animsSkins.kill then pcall(animsSkins.kill, S.vue, REG.volEffets) end
+			end)
 			S.killPunch = 1
 			S.killCote = (math.random() < 0.5) and -1 or 1
 			S.recul = math.max(S.recul, 1.5)
-			S.predireElimination(touche.modele, tete)
+			p.elim = S.predireElimination(touche.modele, tete)
 		end)
 	end
 end
@@ -6619,12 +6750,13 @@ S.toucheCouteauLocale = function(partie)
 		S.secousse = math.max(S.secousse, 0.7)
 	end
 	if tue then
-		S.noterKillPredit(modele, "Knife")
-		jouerSonKill(false, true) -- couteau qui tue : son son de kill SEUL (un seul son par kill)
+		local p = S.noterKillPredit(modele, "Knife")
+		-- couteau qui tue : son son de kill SEUL (un seul son par kill) ; (2026-12-19) gardé pour être coupé si le serveur refuse
+		p.sons = S.sonsLances(function() jouerSonKill(false, true) end)
 		S.killPunch = 1
 		S.killCote = (math.random() < 0.5) and -1 or 1
 		S.recul = math.max(S.recul, 1.5)
-		S.predireElimination(modele, false)
+		p.elim = S.predireElimination(modele, false)
 	else
 		jouerSon("touche")
 	end
@@ -6682,8 +6814,15 @@ S.reactionTouche = function(tete, tue, degats, point, arme, modele)
 	end
 	if point and degats and not vu then nombreDegat(point, degats, tete) end
 end
-RE.Touche.OnClientEvent:Connect(function(tete, tue, degats, point, arme, modele)
-	S.reactionTouche(tete, tue, degats, point, arme, typeof(modele) == "Instance" and modele or nil)
+RE.Touche.OnClientEvent:Connect(function(tete, tue, degats, point, arme, modele, heure)
+	modele = typeof(modele) == "Instance" and modele or nil
+	-- (2026-12-19, kill fantôme) 0 dégât = le serveur a REFUSÉ ce coup (ou il n'a rien fait) : rien à montrer (le touché
+	-- était déjà affiché au coup) ; s'il avait joué un kill d'avance, celui-ci est défait tout de suite
+	if not tue and degats == 0 then
+		if modele then S.refuserKill(modele, arme, heure) end
+		return
+	end
+	S.reactionTouche(tete, tue, degats, point, arme, modele)
 end)
 
 RE.Degat.OnClientEvent:Connect(function(position, degats)
@@ -7004,6 +7143,13 @@ RE.Fin.OnClientEvent:Connect(function(data)
 	S.serieKillsRGX = 0
 	UI.mort.Visible = false
 	UI.tableau.Visible = false
+	-- (2026-12-19, FIN DE PARTIE v2, stats_lobby) joueur resté AU LOBBY pendant le match : le panneau « MATCH RESULTS »
+	-- du lobby (ClientLobby/ResultatsMatch, qui pose l'attribut local « ResultatsLobby ») remplace cet écran
+	if joueur:GetAttribute("EnArene") ~= true and joueur:GetAttribute("ResultatsLobby") == true then
+		S.finId = {}
+		UI.fin.Visible = false
+		return
+	end
 	-- (2026-12-18, FIN DE PARTIE) la cinématique des deux premiers (StarterPlayerScripts.CinematiqueFinClient) remplace
 	-- cet écran : si elle est installée, on attend que le serveur dise si ce joueur la regarde (attribut joueur
 	-- « CinematiqueFin » : "prep" = il la prépare, "oui" = elle se joue) ; sinon, l'écran de fin habituel.
