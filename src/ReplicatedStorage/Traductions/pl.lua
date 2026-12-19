@@ -88,6 +88,7 @@ return {
 		["Language"] = "Język",
 		["Mouse sensitivity"] = "Czułość myszy",
 		["Aim sensitivity (multiplier)"] = "Czułość celowania (mnożnik)",
+		["Aim assist"] = "Wspomaganie celowania",
 		["Field of view"] = "Pole widzenia",
 		["Show key hints in game"] = "Podpowiedzi klawiszy w grze",
 		["Style"] = "Styl",

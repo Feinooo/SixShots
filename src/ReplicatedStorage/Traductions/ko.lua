@@ -88,6 +88,7 @@ return {
 		["Language"] = "언어",
 		["Mouse sensitivity"] = "마우스 감도",
 		["Aim sensitivity (multiplier)"] = "조준 감도 (배율)",
+		["Aim assist"] = "조준 보조",
 		["Field of view"] = "시야각",
 		["Show key hints in game"] = "게임 중 키 안내 표시",
 		["Style"] = "스타일",

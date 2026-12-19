@@ -88,6 +88,7 @@ return {
 		["Language"] = "Bahasa",
 		["Mouse sensitivity"] = "Sensitivitas mouse",
 		["Aim sensitivity (multiplier)"] = "Sensitivitas bidik (pengali)",
+		["Aim assist"] = "Bantuan bidik",
 		["Field of view"] = "Bidang pandang",
 		["Show key hints in game"] = "Tampilkan petunjuk tombol",
 		["Style"] = "Gaya",

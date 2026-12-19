@@ -119,6 +119,7 @@ return {
 	{ t = "Language", ou = "ArenaMenu:1469 GAMEPLAY (libellé du réglage de la langue)", max = 16, note = "les noms de langues affichés à côté (ENGLISH, FRANÇAIS, AUTO (...)) ne se traduisent JAMAIS" },
 	{ t = "Mouse sensitivity", ou = "ArenaMenu:1476 GAMEPLAY", max = 30 },
 	{ t = "Aim sensitivity (multiplier)", ou = "ArenaMenu:1477 GAMEPLAY", max = 33, note = "sensibilité en visée (multiplicateur)" },
+	{ t = "Aim assist", ou = "ArenaMenu GAMEPLAY (interrupteur, visible seulement sur écran tactile ; 2026-12-19)", max = 30, note = "aide à la visée des joueurs mobile (terme de jeu vidéo courant)" },
 	{ t = "Field of view", ou = "ArenaMenu:1478 GAMEPLAY", max = 22, note = "champ de vision (FOV)" },
 	{ t = "Show key hints in game", ou = "ArenaMenu:1479 GAMEPLAY (interrupteur)", max = 30, note = "afficher les aides des touches en jeu" },
 	{ t = "Style", ou = "ArenaMenu:1526 CROSSHAIR", max = 12 },

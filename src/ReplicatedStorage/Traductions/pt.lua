@@ -99,6 +99,7 @@ return {
 		["Language"] = "Idioma",
 		["Mouse sensitivity"] = "Sensibilidade do mouse",
 		["Aim sensitivity (multiplier)"] = "Sensibilidade ao mirar (fator)",
+		["Aim assist"] = "Assistência de mira",
 		["Field of view"] = "Campo de visão",
 		["Show key hints in game"] = "Mostrar dicas de teclas",
 		["Style"] = "Estilo",
