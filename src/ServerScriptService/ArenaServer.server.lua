@@ -3889,6 +3889,48 @@ local VERIF_MARGE = 3.2
 -- instants testés autour de « base » : TOUS les 1/60 s de -0,55 à +0,35 s
 local VERIF_ECARTS = {}
 for i = -33, 21 do table.insert(VERIF_ECARTS, i / 60) end
+-- les mêmes, du plus probable (base) au moins probable : verifierTir s'arrête à la 1re pose qui passe tout
+local VERIF_ORDRE = table.clone(VERIF_ECARTS)
+table.sort(VERIF_ORDRE, function(a, b) return math.abs(a) < math.abs(b) end)
+-- TIRS AU BORD (2026-12-19, demande du user : « rends le serveur plus souple pour les tirs au bord »). Avant, la VRAIE
+-- pièce n'était « visible » que par UN point (le plus proche de la ligne de tir, à la profondeur du centre), alors que
+-- le client accepte aussi le point d'entrée. Un tir au bord d'un perso collé à un angle de mur, compté par l'écran,
+-- était refusé ici (touché sans dégâts ; kill fantôme du clip du 19/12 sur SANDBAR). Maintenant :
+--  * on essaie plusieurs points de la pièce le long de la ligne de tir (entrée dans la vraie pièce, puis de l'entrée
+--    dans la boîte gonflée jusqu'au centre) : il suffit qu'UN soit visible ;
+--  * un mur à moins de VISU_TOLERANCE stud devant le point ne le cache pas (pose du serveur un peu différente de
+--    celle de l'écran contre un coin, bras qui rentre un peu dans une boîte de collision).
+-- Un perso entièrement derrière un mur reste protégé : aucun point de sa pièce n'est visible, et les murs les plus
+-- fins des maps (parois de 0,5 stud) dépassent la tolérance.
+local VISU_TOLERANCE = 0.25
+local function pointVu(origine, q)
+	local v = q - origine
+	local L = v.Magnitude
+	if L < 0.05 then return true end
+	local r = workspace:Raycast(origine, v, paramsCarte)
+	if r == nil or r.Distance >= L - VISU_TOLERANCE then return true end
+	return false, r.Instance
+end
+-- la vraie pièce (cf, taille) est-elle visible depuis l'œil, en un point proche de la ligne de tir ?
+-- dGonfle = distance d'entrée de la ligne dans la boîte gonflée (ou nil). Renvoie true, ou false + ce qui la cache.
+local function pieceVisible(origine, dir, cf, taille, dGonfle)
+	local h = taille * 0.5
+	local proj = math.max(0, (cf.Position - origine):Dot(dir))
+	local dists = { proj }
+	local dReel = rayonBoite(origine, dir, CONFIG.SHERIFF.PORTEE, cf, taille)
+	if dReel then table.insert(dists, dReel) end
+	if dGonfle and dGonfle < proj then
+		for k = 0, 3 do table.insert(dists, dGonfle + (proj - dGonfle) * k / 4) end
+	end
+	local cache
+	for _, dist in ipairs(dists) do
+		local p = cf:PointToObjectSpace(origine + dir * dist)
+		local ok, par = pointVu(origine, cf * Vector3.new(math.clamp(p.X, -h.X, h.X), math.clamp(p.Y, -h.Y, h.Y), math.clamp(p.Z, -h.Z, h.Z)))
+		if ok then return true end
+		cache = cache or par
+	end
+	return false, cache
+end
 -- 2e CHANCE : le client envoie aussi OÙ il voyait la partie touchée. On accepte si :
 --  1. le tir part près de la tête du tireur (marge 24 studs pour couvrir slide-jump / double-satchel + ping),
 --  2. la ligne de tir passe sur cette position,
@@ -3912,14 +3954,12 @@ local function verifierParVue(fiche, origine, dir, partie, posVue)
 	local mur = d > 2 and workspace:Raycast(origine, dir * math.max(0.2, d - 1.5), paramsCarte)
 	if mur then return nil, "mur : " .. mur.Instance:GetFullName() end
 	-- MURS (2026-12-09) : la VRAIE pièce, là où le client la voyait, doit être visible depuis l'œil du tireur
-	-- (point de la pièce le plus proche de la ligne de tir) : un perso collé derrière un mur est protégé.
+	-- (points de la pièce proches de la ligne de tir, pieceVisible) : un perso collé derrière un mur est protégé.
 	local cfVue = partie.CFrame.Rotation + posVue
-	local h = partie.Size * 0.5
-	local p = cfVue:PointToObjectSpace(origine + dir * d)
-	local q = cfVue * Vector3.new(math.clamp(p.X, -h.X, h.X), math.clamp(p.Y, -h.Y, h.Y), math.clamp(p.Z, -h.Z, h.Z))
-	local cache = workspace:Raycast(origine, q - origine, paramsCarte)
-	if cache and cache.Distance < (q - origine).Magnitude - 0.05 then
-		return nil, "cible derrière un mur : " .. cache.Instance:GetFullName()
+	local dGonfle = rayonBoite(origine, dir, CONFIG.SHERIFF.PORTEE, cfVue, partie.Size + Vector3.one * (VERIF_MARGE * 2))
+	local vu, cache = pieceVisible(origine, dir, cfVue, partie.Size, dGonfle)
+	if not vu then
+		return nil, "cible derrière un mur : " .. (cache and cache:GetFullName() or "?")
 	end
 	return d, ecart
 end
@@ -3937,8 +3977,7 @@ local function verifierTir(fiche, origine, dir, partie, zone, base, posVue)
 	local test = (zone == "tete") and tete or partie
 	local maintenant = workspace:GetServerTimeNow()
 	local gonfle = test.Size + Vector3.one * (VERIF_MARGE * 2)
-	local demi = test.Size * 0.5
-	local meilleurD, ecartMin, cacheePar, tOK, cfOK
+	local ecartMin, cacheePar, raisonEnfoncee, raisonMur
 	-- MURS (2026-12-09) : une pièce qui RENTRE dans un mur (bras R15 qui dépasse d'une paroi de container de 0,5 stud)
 	-- ne compte pas si le CŒUR du perso (bassin, tête, 2 côtés du torse) est entièrement caché derrière la carte pour
 	-- le tireur. Le client rend ces pièces invisibles et ne les vise pas : même règle des deux côtés.
@@ -3961,13 +4000,17 @@ local function verifierTir(fiche, origine, dir, partie, zone, base, posVue)
 			table.insert(points, (cfu * CFrame.new(-0.8, 0, 0)).Position)
 		end
 		for _, pt in ipairs(points) do
-			local v = pt - origine
-			local r = workspace:Raycast(origine, v, paramsCarte)
-			if not r or r.Distance >= v.Magnitude - 0.05 then return false end -- un point du cœur est visible
+			if pointVu(origine, pt) then return false end -- un point du cœur est visible
 		end
 		return #points > 0
 	end
-	for _, e in ipairs(VERIF_ECARTS) do
+	-- 1er mur sur la ligne de tir (une seule fois pour toutes les poses testées)
+	local murLigne = workspace:Raycast(origine, dir * CONFIG.SHERIFF.PORTEE, paramsCarte)
+	local distMurLigne = murLigne and murLigne.Distance or math.huge
+	-- TIRS AU BORD (2026-12-19) : chaque pose de l'historique est testée en entier (boîte gonflée touchée, pas de mur sur
+	-- la ligne, vraie pièce visible, pas enfoncée dans un mur) ; la 1re qui passe tout valide le tir. Avant, seule la pose
+	-- la plus proche passait les 2 derniers tests : un refus là ne laissait pas sa chance aux autres poses.
+	for _, e in ipairs(VERIF_ORDRE) do
 		local t = math.clamp(base + e, maintenant - HISTO_DUREE, maintenant)
 		local cf = poseA(test, t)
 		local d = rayonBoite(origine, dir, CONFIG.SHERIFF.PORTEE, cf, gonfle)
@@ -3976,40 +4019,35 @@ local function verifierTir(fiche, origine, dir, partie, zone, base, posVue)
 		local proj = math.max(0, v:Dot(dir))
 		local ecart = (v - dir * proj).Magnitude
 		if not ecartMin or ecart < ecartMin then ecartMin = ecart end
-		if d and (not meilleurD or d < meilleurD) then
-			-- MURS (2026-12-09) : la boîte gonflée (marge de lag) ne suffit plus. La VRAIE pièce, à cet instant, doit être
-			-- visible depuis l'œil du tireur, au point le plus proche de la ligne de tir. Avant, le test de mur
-			-- s'arrêtait ~4 studs avant la cible : un perso collé derrière un mur fin était tué à travers.
-			local p = cf:PointToObjectSpace(origine + dir * proj)
-			local q = cf * Vector3.new(math.clamp(p.X, -demi.X, demi.X), math.clamp(p.Y, -demi.Y, demi.Y), math.clamp(p.Z, -demi.Z, demi.Z))
-			local vq = q - origine
-			local cache = workspace:Raycast(origine, vq, paramsCarte)
-			if cache and cache.Distance < vq.Magnitude - 0.05 then
-				cacheePar = cacheePar or cache.Instance:GetFullName()
+		if d then
+			-- mur plein entre le tireur et la cible ? (légère marge 0,8 stud avant la boîte pour les cibles collées contre un mur)
+			local distTestMur = math.max(0, d - 0.8)
+			if distTestMur > 0.2 and distMurLigne < distTestMur then
+				raisonMur = raisonMur or ("mur : " .. murLigne.Instance:GetFullName())
 			else
-				meilleurD, tOK, cfOK = d, t, cf
+				-- MURS (2026-12-09) : la boîte gonflée (marge de lag) ne suffit pas. La VRAIE pièce, à cet instant, doit être
+				-- visible depuis l'œil du tireur, près de la ligne de tir (pieceVisible). Avant, le test de mur s'arrêtait
+				-- ~4 studs avant la cible : un perso collé derrière un mur fin était tué à travers.
+				local vu, cache = pieceVisible(origine, dir, cf, test.Size, d)
+				if not vu then
+					cacheePar = cacheePar or (cache and cache:GetFullName() or "?")
+				elseif enfonceeCachee(cf, test.Size, Vector3.zero, t) then
+					raisonEnfoncee = raisonEnfoncee or ("pièce enfoncée dans un mur, perso caché derrière (" .. test.Name .. ")")
+				else
+					return cible, zone, origine + dir * (d + VERIF_MARGE * 0.5)
+				end
 			end
 		end
 	end
-	if not meilleurD then
-		local raison = cacheePar and ("cible derrière un mur : " .. cacheePar)
-			or string.format("ligne de tir à %.1f studs de la %s (marge %.1f)", ecartMin or -1, zone, VERIF_MARGE)
-		local d, info = verifierParVue(fiche, origine, dir, test, posVue)
-		if not d then return nil, raison .. " ; 2e chance refusée : " .. tostring(info) end
-		if enfonceeCachee(test.CFrame.Rotation + posVue, test.Size, posVue - test.Position, nil) then
-			return nil, raison .. " ; 2e chance refusée : pièce enfoncée dans un mur, perso caché derrière"
-		end
-		print(string.format("[Tir] %s ; accepté grâce à la position vue (à %.1f studs du serveur)", raison, info))
-		return cible, zone, origine + dir * d
+	local raison = (cacheePar and ("cible derrière un mur : " .. cacheePar)) or raisonEnfoncee or raisonMur
+		or string.format("ligne de tir à %.1f studs de la %s (marge %.1f)", ecartMin or -1, zone, VERIF_MARGE)
+	local d, info = verifierParVue(fiche, origine, dir, test, posVue)
+	if not d then return nil, raison .. " ; 2e chance refusée : " .. tostring(info) end
+	if enfonceeCachee(test.CFrame.Rotation + posVue, test.Size, posVue - test.Position, nil) then
+		return nil, raison .. " ; 2e chance refusée : pièce enfoncée dans un mur, perso caché derrière"
 	end
-	if enfonceeCachee(cfOK, test.Size, Vector3.zero, tOK) then
-		return nil, "pièce enfoncée dans un mur, perso caché derrière (" .. test.Name .. ")"
-	end
-	-- mur plein entre le tireur et la cible ? (légère marge 0,8 stud avant la boîte pour les cibles collées contre un mur)
-	local distTestMur = math.max(0, meilleurD - 0.8)
-	local mur = distTestMur > 0.2 and workspace:Raycast(origine, dir * distTestMur, paramsCarte)
-	if mur then return nil, "mur : " .. mur.Instance:GetFullName() end
-	return cible, zone, origine + dir * (meilleurD + VERIF_MARGE * 0.5)
+	print(string.format("[Tir] %s ; accepté grâce à la position vue (à %.1f studs du serveur)", raison, info))
+	return cible, zone, origine + dir * d
 end
 
 -- où la balle entre dans ce perso à l'instant t : (partie, distance) ou nil. Rayon fin d'abord, balle épaisse sinon.
