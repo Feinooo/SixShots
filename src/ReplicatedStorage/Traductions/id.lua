@@ -26,6 +26,8 @@ return {
 		-- VOTE DE LA MAP (ArenaMenu) + descriptions des maps (envoyées par ArenaServer)
 		["VOTE FOR THE NEXT MAP"] = "PILIH MAP BERIKUTNYA",
 		["VOTED"] = "DIPILIH",
+		["VOTE TO JOIN THE MATCH"] = "PILIH UNTUK IKUT PERTANDINGAN",
+		["YOU'RE IN THE NEXT MATCH"] = "KAMU IKUT PERTANDINGAN BERIKUTNYA",
 		["{1} VOTES"] = "{1} VOTE",
 		["{1} VOTE"] = "{1} VOTE",
 		["Retro brick fortress"] = "Benteng bata retro",

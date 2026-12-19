@@ -26,6 +26,8 @@ return {
 		-- VOTE DE LA MAP (ArenaMenu) + descriptions des maps (envoyées par ArenaServer)
 		["VOTE FOR THE NEXT MAP"] = "ВЫБЕРИ СЛЕДУЮЩУЮ КАРТУ",
 		["VOTED"] = "ВЫБРАНО",
+		["VOTE TO JOIN THE MATCH"] = "ПРОГОЛОСУЙ, ЧТОБЫ ИГРАТЬ",
+		["YOU'RE IN THE NEXT MATCH"] = "ТЫ В СЛЕДУЮЩЕМ МАТЧЕ",
 		["{1} VOTES"] = "ГОЛОСА: {1}",
 		["{1} VOTE"] = "{1} ГОЛОС",
 		["Retro brick fortress"] = "Ретро-крепость из кубиков",

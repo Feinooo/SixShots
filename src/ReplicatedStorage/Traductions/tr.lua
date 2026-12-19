@@ -26,6 +26,8 @@ return {
 		-- VOTE DE LA MAP (ArenaMenu) + descriptions des maps (envoyées par ArenaServer)
 		["VOTE FOR THE NEXT MAP"] = "SONRAKİ HARİTAYI OYLA",
 		["VOTED"] = "OYLANDI",
+		["VOTE TO JOIN THE MATCH"] = "MAÇA KATILMAK İÇİN OY VER",
+		["YOU'RE IN THE NEXT MATCH"] = "SONRAKİ MAÇTASIN",
 		["{1} VOTES"] = "{1} OY",
 		["{1} VOTE"] = "{1} OY",
 		["Retro brick fortress"] = "Retro tuğla kale",

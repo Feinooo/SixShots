@@ -962,6 +962,18 @@ do
 		U.cartesVote[i] = { bouton = b, grad = grad, trait = trait, badge = badge, nom = nom, votes = nbVotes, barre = barre,
 			apercu = apercu, voileImg = voileImg, num = num }
 	end
+	-- (2026-12-19, partie automatique) on ne part dans la partie que si on a voté (ou PLAY NOW) : une ligne sous les
+	-- vignettes le dit (« VOTE TO JOIN THE MATCH », puis « YOU'RE IN THE NEXT MATCH » en doré)
+	local info = DA.pilule(cadre(U.vote, { Name = "InfoVote", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 8),
+		Size = UDim2.fromOffset(0, 28), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = DA.C.sombre, BackgroundTransparency = 0.15,
+		Visible = false }))
+	DA.lisere(info)
+	local padInfo = Instance.new("UIPadding")
+	padInfo.PaddingLeft = UDim.new(0, 14)
+	padInfo.PaddingRight = UDim.new(0, 14)
+	padInfo.Parent = info
+	U.voteInfo = info
+	U.voteInfoTexte = DA.texte(info, { Size = UDim2.fromOffset(0, 28), AutomaticSize = Enum.AutomaticSize.X, Text = "VOTE TO JOIN THE MATCH", TextSize = 15 })
 end
 -- [UI-A v2] FIN BLOC « DA + VOTE »
 
@@ -2188,6 +2200,19 @@ task.spawn(function()
 		end
 		if etat == "Vote" then
 			U.voteChrono.Text = (ReplicatedStorage:GetAttribute("DepartRetenu") == true) and "..." or mmss -- (2026-12-18) départ retenu
+			-- (2026-12-19) partie automatique : on ne part que si on a voté (ou appuyé sur PLAY NOW) ; le texte n'est
+			-- réécrit que s'il change (la traduction à l'écran n'est pas refaite toutes les 0,2 s)
+			local auto = ReplicatedStorage:GetAttribute("PartieAuto") == true
+			U.voteInfo.Visible = auto
+			-- (sous la rangée admin des maps quand elle est là : admin, MODE_TESTEUR)
+			local yInfo = U.voteAdmin.Visible and 84 or 8
+			if U.voteInfo.Position.Y.Offset ~= yInfo then U.voteInfo.Position = UDim2.new(0.5, 0, 1, yInfo) end
+			local dedans = auto and (U.monVote ~= nil or joueur:GetAttribute("PartirVite") == true)
+			if auto and U.voteInfoDedans ~= dedans then
+				U.voteInfoDedans = dedans
+				U.voteInfoTexte.Text = dedans and "YOU'RE IN THE NEXT MATCH" or "VOTE TO JOIN THE MATCH"
+				U.voteInfoTexte.TextColor3 = dedans and DA.C.dore or Color3.new(1, 1, 1)
+			end
 			local choixMaps = lireJSON("VoteChoix", {})
 			local nb = lireJSON("Votes", { 0, 0 })
 			local nCartes = math.clamp(#choixMaps, 2, #U.cartesVote)
@@ -2226,6 +2251,7 @@ task.spawn(function()
 			end
 		else
 			U.monVote = nil
+			U.voteInfoDedans = nil
 		end
 		-- [UI-A v2] FIN BLOC « VOTE (mise à jour) »
 		task.wait(0.2)

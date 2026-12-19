@@ -30,6 +30,8 @@ return {
 		---------------------------------------------------------------------------
 		["VOTE FOR THE NEXT MAP"] = "VOTA EL PRÓXIMO MAPA",
 		["VOTED"] = "VOTADO",
+		["VOTE TO JOIN THE MATCH"] = "VOTA PARA UNIRTE A LA PARTIDA",
+		["YOU'RE IN THE NEXT MATCH"] = "ESTÁS EN LA PRÓXIMA PARTIDA",
 		["{1} VOTES"] = "{1} VOTOS",
 		["{1} VOTE"] = "{1} VOTO",
 		["Retro brick fortress"] = "Fuerte retro de ladrillos",

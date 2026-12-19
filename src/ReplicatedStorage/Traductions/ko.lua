@@ -26,6 +26,8 @@ return {
 		-- VOTE DE LA MAP (ArenaMenu) + descriptions des maps
 		["VOTE FOR THE NEXT MAP"] = "다음 맵 투표",
 		["VOTED"] = "투표함",
+		["VOTE TO JOIN THE MATCH"] = "투표하고 매치에 참가하세요",
+		["YOU'RE IN THE NEXT MATCH"] = "다음 매치에 참가합니다",
 		["{1} VOTES"] = "{1}표",
 		["{1} VOTE"] = "{1}표",
 		["Retro brick fortress"] = "레트로 블록 요새",

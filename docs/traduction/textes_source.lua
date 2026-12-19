@@ -51,6 +51,8 @@ return {
 	---------------------------------------------------------------------------
 	{ t = "VOTE FOR THE NEXT MAP", ou = "ArenaMenu:724 vote de map (titre)", max = 30, note = "454 px, TextSize 16" },
 	{ t = "VOTED", ou = "ArenaMenu:753 badge sur la carte qu'on a votée", max = 8, note = "badge 62 px, TextSize 11" },
+	{ t = "VOTE TO JOIN THE MATCH", ou = "ArenaMenu sous les cartes du vote (partie automatique, pas encore voté)", max = 32, note = "2026-12-19 ; pilule, TextSize 15" },
+	{ t = "YOU'RE IN THE NEXT MATCH", ou = "ArenaMenu sous les cartes du vote (a voté ou PLAY NOW)", max = 32, note = "2026-12-19 ; pilule, TextSize 15" },
 	{ t = "{1} VOTES", ou = "ArenaMenu:757,1855 nombre de votes d'une map", max = 11, note = "{1} = nombre (0 ou 2 et plus) ; 100 px, TextSize 13" },
 	{ t = "{1} VOTE", ou = "ArenaMenu:1855 nombre de votes d'une map (exactement 1)", max = 11, note = "{1} = 1" },
 	{ t = "Retro brick fortress", ou = "ArenaServer:1050 (desc de TOYBOX) -> ArenaMenu:1845 carte du vote, sous le nom de la map", max = 28, note = "~230 px, TextSize 12" },

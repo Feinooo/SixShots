@@ -26,6 +26,8 @@ return {
 		-- VOTE DE LA MAP (ArenaMenu) + descriptions des maps (envoyées par ArenaServer)
 		["VOTE FOR THE NEXT MAP"] = "BẦU CHỌN MAP TIẾP THEO",
 		["VOTED"] = "ĐÃ BẦU",
+		["VOTE TO JOIN THE MATCH"] = "BẦU CHỌN ĐỂ VÀO TRẬN",
+		["YOU'RE IN THE NEXT MATCH"] = "BẠN ĐÃ VÀO TRẬN TIẾP THEO",
 		["{1} VOTES"] = "{1} PHIẾU",
 		["{1} VOTE"] = "{1} PHIẾU",
 		["Retro brick fortress"] = "Pháo đài gạch cổ điển",
