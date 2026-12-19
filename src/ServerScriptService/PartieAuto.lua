@@ -4,7 +4,7 @@
 
 	Ce que fait ce module (branché dans ArenaServer par les patchs de PATCH.md ; ArenaServer garde la main) :
 	  1. PARTIE AUTOMATIQUE (serveur normal avec le lobby où l'on marche ; JAMAIS sur un serveur de duel classé) :
-	     au lobby, un compte à rebours de 45 s avec le vote de la map (état « Vote »), puis TOUT LE MONDE part sur la map
+	     au lobby, un compte à rebours de 25 s (DUREE_LOBBY) avec le vote de la map (état « Vote »), puis TOUT LE MONDE part sur la map
 	     gagnante, joueurs et bots. PLAY NOW = « je suis prêt » : quand tous les joueurs présents le sont, départ dans 5 s.
 	     - Un joueur OCCUPÉ (caisse en cours d'ouverture, fenêtre « Are you sure? » d'un achat, choix du 1er Sheriff) n'est
 	       pas arraché à ce qu'il fait : il rejoint le match tout seul dès qu'il a fini (s'il reste au moins 20 s).
@@ -45,7 +45,7 @@ local PA = {}
 -- RÉGLAGES (le user peut les changer ici)
 PA.REGLAGES = {
 	ACTIF = true,               -- false = l'ancien déroulé (bouton PLAY puis vote), sans bots au lobby
-	DUREE_LOBBY = 45,           -- (s) temps au lobby avant le départ (compte à rebours + vote de la map)
+	DUREE_LOBBY = 25,           -- (s) temps au lobby avant le départ (compte à rebours + vote de la map) ; 45 avant le 2026-12-19 (« mets moins de temps entre chaque game »)
 	DUREE_RACCOURCI = 5,        -- (s) tous les joueurs présents ont appuyé sur PLAY NOW : départ dans 5 s
 	DUREE_REPRISE = 3,          -- (s) après un départ retenu : départ 3 s après qu'un joueur peut partir
 	LOBBY_MIN_ADMIN = 2,        -- (s) map choisie par un admin (F2 / MODE_TESTEUR) : départ après 2 s de lobby au moins
