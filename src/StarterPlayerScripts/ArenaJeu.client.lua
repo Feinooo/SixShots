@@ -6701,6 +6701,7 @@ S.noterKillPredit = function(modele, arme)
 		if S.killsPredits[modele] ~= p or p.expire then return end
 		p.expire = true
 		S.annulerSerie(p)
+		S.annulerMortPredite(modele) -- (2026-12-19) pas de réponse à temps : le corps revient (le kill viendra du serveur)
 	end)
 	return p
 end
@@ -6728,6 +6729,7 @@ S.annulerKill = function(modele)
 	if not p then return end
 	S.killsPredits[modele] = nil
 	if not p.expire then S.annulerSerie(p) end
+	S.annulerMortPredite(modele) -- (2026-12-19) le corps qui était tombé au tir revient tel qu'il était
 	-- (2026-12-19, kill fantôme) ce qui reste du kill joué d'avance s'efface tout de suite : la queue du son de kill est
 	-- coupée (fondu de 0,08 s) et la ligne « Eliminated NOM » / « HEADSHOT NOM » s'en va (avant : ~1 s à l'écran)
 	for _, son in ipairs(p.sons or {}) do
@@ -6791,6 +6793,45 @@ S.predireElimination = function(modele, tete)
 	return e -- (2026-12-19) gardée dans la fiche du kill : effacée tout de suite si le serveur refuse le coup
 end
 
+-- (2026-12-19, MORT PRÉDITE : le user, « encore un décalage entre mon tir et la mort de la cible », PC et téléphone)
+-- le son et la croix du kill partaient au tir, mais le CORPS ne mourait qu'avec R.Finisher du serveur, un aller-retour
+-- plus tard (Studio sans lag : 193-204 ms après le clic). Quand le kill part d'avance (S.killProbable + S.coupSur), le
+-- finisher de notre Sheriff part aussi, dans la même image (script Finishers : predire). Même choix du finisher que
+-- le serveur (ArenaServer, lancerFinisher). Le serveur reste seul juge : s'il ne confirme pas, annulerPredit.
+S.serviceFinishers = function()
+	local m = ReplicatedStorage:FindFirstChild("ServiceVitrine")
+	local ok, service = pcall(function() return m and require(m) end)
+	return ok and type(service) == "table" and service.finishers or nil
+end
+S.mortPredite = function(touche)
+	local fin = S.serviceFinishers()
+	if not (fin and fin.predire) then return end
+	local perso = joueur.Character
+	local sac = joueur:FindFirstChildOfClass("Backpack")
+	local outil = (perso and perso:FindFirstChild("Sheriff")) or (sac and sac:FindFirstChild("Sheriff"))
+	if not outil then return end
+	local nom = outil:GetAttribute("Finisher")
+	if type(nom) ~= "string" or nom == "" then
+		nom = outil:FindFirstChild("Wing_Left", true) and "Gaia" or (outil:FindFirstChild("Reservoir_Verre_G", true) and "Eau") or "RGX"
+	end
+	local couleur = outil:GetAttribute("AccentRGX")
+	local hrp = perso and perso:FindFirstChild("HumanoidRootPart")
+	-- série du serveur (attribut « Serie ») + nos kills joués d'avance pas encore confirmés (celui-ci compris) : les
+	-- finishers spéciaux à 5 kills (GEYSER, YULE STORM...) partent au bon kill
+	local enAttente = 0
+	for _, q in pairs(S.killsPredits) do
+		if not q.expire then enAttente += 1 end
+	end
+	local serie = (tonumber(joueur:GetAttribute("Serie")) or 0) + math.max(1, enAttente)
+	local ok, err = pcall(fin.predire, nom, touche.modele, touche.point, hrp and hrp.Position or nil, touche.zone == "tete",
+		typeof(couleur) == "Color3" and couleur or nil, serie, "Sheriff")
+	if not ok then warn("[Kill] mort prédite :", err) end
+end
+S.annulerMortPredite = function(modele)
+	local fin = S.serviceFinishers()
+	if fin and fin.annulerPredit and typeof(modele) == "Instance" then pcall(fin.annulerPredit, modele) end
+end
+
 afficherToucheLocal = function(touche)
 	local tete = touche.zone == "tete"
 	-- (2026-12-19, kill fantôme) le kill ne part d'avance que si le coup est SÛR d'être accepté (S.coupSur) ; sinon il
@@ -6813,6 +6854,7 @@ afficherToucheLocal = function(touche)
 			S.killCote = (math.random() < 0.5) and -1 or 1
 			S.recul = math.max(S.recul, 1.5)
 			p.elim = S.predireElimination(touche.modele, tete)
+			S.mortPredite(touche) -- (2026-12-19) et le corps meurt (finisher) dans cette même image
 		end)
 	end
 end

@@ -256,6 +256,26 @@ local function prendreCopie(modele)
 	return copieCorps(modele)
 end
 
+-- (2026-12-19, MORT PRÉDITE, voir Finishers) copie du corps FIGÉE dans la pose vue à l'écran, au moment même du tir
+-- qui tue : les finishers des skins s'y jouent chez le tireur sans attendre le serveur (qui fige le vrai corps un
+-- aller-retour plus tard). Même copie préparée que le ragdoll (pas de copie dans l'image du kill), toutes pièces ancrées.
+-- L'appelant la range dans le workspace.
+function M.copieFigee(modele)
+	if typeof(modele) ~= "Instance" then return nil end
+	local copie = prendreCopie(modele)
+	if not copie then return nil end
+	for _, d in ipairs(copie:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+		end
+	end
+	copie.Name = "CorpsMortPredite"
+	return copie
+end
+
 ---------------------------------------------------------------------------
 -- IMAGE PAR IMAGE
 ---------------------------------------------------------------------------

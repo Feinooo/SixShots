@@ -165,8 +165,13 @@ local function cacherPiece(p)
 		if d:IsA("Decal") then d.Transparency = 1 end
 	end
 end
+-- (2026-12-19, MORT PRÉDITE) [corps] = os.clock() jusqu'où il reste visible : un kill joué d'avance que le serveur a
+-- refusé (voir plus bas) ; un « cacher » prévu avant le refus ne le refait pas disparaître (la vraie mort efface la note)
+local vivantJusqua = setmetatable({}, { __mode = "k" })
 local function cacherCorps(modele)
 	if not modele then return end
+	local vivant = vivantJusqua[modele]
+	if vivant and os.clock() < vivant then return end
 	for _, d in ipairs(modele:GetDescendants()) do
 		if d:IsA("BasePart") or d:IsA("Decal") then
 			d.Transparency = 1
@@ -1568,7 +1573,113 @@ local function lancerFinisher(nom, modele, impact, posTueur, tete, couleur, tueu
 		task.delay(tCache, function() cacherCorps(modele) end)
 	end
 end
-remote.OnClientEvent:Connect(lancerFinisher)
+
+---------------------------------------------------------------------------
+-- MORT PRÉDITE (2026-12-19, le user : « encore un décalage entre mon tir et la mort de la cible », PC et téléphone)
+-- Le son, la croix et le coup d'arme du kill partaient déjà au moment du tir (2026-12-18), mais le CORPS attendait le
+-- serveur : il ne mourait qu'à l'arrivée de R.Finisher, un aller-retour réseau plus tard (mesuré dans Studio sans
+-- lag : corps caché 193-204 ms après le clic ; en ligne, et plus encore en 4G, davantage). Chez le TIREUR, quand son
+-- écran SAIT que le coup tue (ArenaJeu : S.killProbable + S.coupSur, les mêmes conditions que le son du kill), le
+-- finisher de son arme part maintenant AU MOMENT DU TIR (predire) :
+--   * « Ragdoll » (skins de base) : il fait déjà tomber une copie du corps dans la pose du moment et cache le vrai ;
+--   * les autres (RGX, Gaia, Eau, Hollyquill, Wyrmfire, Rare, Epic, Requiem) se jouent sur une COPIE FIGÉE du corps
+--     (FinisherRagdoll.copieFigee : la pose vue à l'écran), le vrai corps est caché chez nous.
+-- Quand R.Finisher arrive pour ce corps, rien n'est rejoué. Si le serveur ne confirme pas (coup refusé, la cible
+-- survit, pas de réponse à temps), ArenaJeu appelle annulerPredit : l'effet s'arrête et le vrai corps réapparaît tel
+-- qu'il était. Les autres joueurs voient la mort comme avant (au signal du serveur). Rien ne change au jeu.
+---------------------------------------------------------------------------
+local predits = setmetatable({}, { __mode = "k" }) -- [corps d'origine] = { etat, copie, confirme }
+
+-- état du vrai corps avant qu'on le cache (rendu tel quel si le kill est refusé)
+local function etatCorps(modele)
+	local etat = {}
+	for _, d in ipairs(modele:GetDescendants()) do
+		if d:IsA("BasePart") then
+			table.insert(etat, { o = d, tr = d.Transparency, col = d.CanCollide, req = d.CanQuery, tou = d.CanTouch })
+		elseif d:IsA("Decal") then
+			table.insert(etat, { o = d, tr = d.Transparency })
+		elseif d:IsA("BillboardGui") then
+			table.insert(etat, { o = d, actif = d.Enabled })
+		end
+	end
+	return etat
+end
+
+-- kill joué d'avance que le serveur ne confirme pas : l'effet s'arrête, le corps revient comme avant
+local function annulerPredit(modele)
+	local p = typeof(modele) == "Instance" and predits[modele]
+	if not p or p.confirme then return false end
+	predits[modele] = nil
+	for i = #actifs, 1, -1 do
+		local f = actifs[i]
+		if f.modele == modele or (p.copie ~= nil and f.modele == p.copie) then
+			pcall(function() f.dossier:Destroy() end)
+			table.remove(actifs, i)
+		end
+	end
+	if p.copie then p.copie:Destroy() end
+	vivantJusqua[modele] = os.clock() + 3
+	for _, e in ipairs(p.etat) do
+		local o = e.o
+		if o.Parent then
+			if e.actif ~= nil then
+				o.Enabled = e.actif
+			else
+				o.Transparency = e.tr
+				if e.col ~= nil then
+					o.CanCollide, o.CanQuery, o.CanTouch = e.col, e.req, e.tou
+				end
+			end
+		end
+	end
+	return true
+end
+
+-- au moment du tir qui tue (chez le tireur) : le même finisher que celui que le serveur va envoyer
+local function predire(nom, modele, impact, posTueur, tete, couleur, serie, arme)
+	if typeof(modele) ~= "Instance" or not modele.Parent or predits[modele] then return false end
+	local torse = torseDe(modele)
+	if not torse then return false end
+	local p = { etat = etatCorps(modele) }
+	vivantJusqua[modele] = nil
+	local loin = (camera.CFrame.Position - torse.Position).Magnitude > DISTANCE_MAX
+	if nom == "Ragdoll" and not loin and #actifs < MAX_EN_MEME_TEMPS then
+		predits[modele] = p
+		lancerFinisher(nom, modele, impact, posTueur, tete, couleur, joueur, serie, arme)
+		return true
+	end
+	if RAGDOLL.module == nil then
+		local m = ReplicatedStorage:FindFirstChild("FinisherRagdoll")
+		local ok, r = pcall(function() return m and require(m) end)
+		RAGDOLL.module = (ok and r) or false
+	end
+	local copie = RAGDOLL.module and RAGDOLL.module.copieFigee and RAGDOLL.module.copieFigee(modele)
+	if not copie then return false end -- (pas de copie : la mort arrivera avec le serveur, comme avant)
+	copie.Parent = dossierEffets
+	p.copie = copie
+	predits[modele] = p
+	cacherCorps(modele)
+	lancerFinisher(nom, copie, impact, posTueur, tete, couleur, joueur, serie, arme)
+	task.delay(15, function()
+		if copie.Parent then copie:Destroy() end
+	end)
+	return true
+end
+
+remote.OnClientEvent:Connect(function(nom, modele, impact, posTueur, tete, couleur, tueur, serie, arme)
+	local p = typeof(modele) == "Instance" and predits[modele]
+	if p then
+		-- notre kill déjà joué au moment du tir : le serveur le confirme, rien à rejouer
+		if tueur == joueur then
+			p.confirme = true
+			return
+		end
+		-- tué au même moment par quelqu'un d'autre : notre mort prédite s'efface, la sienne se joue
+		annulerPredit(modele)
+	end
+	if typeof(modele) == "Instance" then vivantJusqua[modele] = nil end -- vraie mort : le corps peut disparaître
+	lancerFinisher(nom, modele, impact, posTueur, tete, couleur, tueur, serie, arme)
+end)
 
 -- (LOBBY v4) VITRINE D'ARMES DU LOBBY : le MÊME lancement que le remote, sur le mannequin de la vitrine (un clone local),
 -- le tueur étant le joueur local. Rien ne change pour le match.
@@ -1604,6 +1715,9 @@ task.spawn(function()
 			return false
 		end,
 		nombre = function() return #actifs end,
+		-- (2026-12-19, MORT PRÉDITE) appelés par ArenaJeu chez le tireur (voir plus haut)
+		predire = predire,
+		annulerPredit = annulerPredit,
 	}
 end)
 
