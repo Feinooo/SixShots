@@ -103,6 +103,27 @@ function Et.exemplaire(id)
 	local ex = Et.etat.ex
 	return type(ex) == "table" and ex[id] or nil
 end
+-- (2026-12-19) DOUBLONS ET ÉCHANGES : exemplaires de la partie g (« S » = le Sheriff, « K » = le couteau) d'un objet
+function Et.nombre(g, id)
+	local nb = Et.etat.nb
+	return type(nb) == "table" and (tonumber(nb[C.clePartie(g, id)]) or 0) or 0
+end
+-- numéros des exemplaires numérotés de cette partie (liste triée, vide s'il n'en a pas)
+function Et.numeros(g, id)
+	local n = Et.etat.num
+	local l = type(n) == "table" and n[C.clePartie(g, id)]
+	return type(l) == "table" and l or {}
+end
+-- possède-t-il ce COUTEAU ? (le couteau d'un bundle compte à part : il s'échange sans son Sheriff)
+function Et.possedeCouteau(id)
+	if id == C.COUTEAU_CLASSIC then return true end
+	local o = C.OBJET[id]
+	if not o then return false end
+	if o.type == "couteau" then return Et.possede(id) end
+	return o.couteau == true and Et.nombre("K", id) > 0
+end
+-- peut-il échanger ? (Roblox : PolicyService ; le serveur revérifie tout)
+function Et.peutEchanger() return Et.etat.ech == true end
 function Et.caisses(id)
 	local c = Et.etat.cai
 	return type(c) == "table" and (tonumber(c[id]) or 0) or 0

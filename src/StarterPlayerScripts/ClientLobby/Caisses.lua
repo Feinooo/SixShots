@@ -594,7 +594,12 @@ local function ligneObjet(x, ordre)
 		if o and o.bundle then info, couleurInfo = "BUNDLE: SHERIFF + KNIFE", OR end
 		if x.possede then
 			local r = C.RARETE[x.rarete]
-			info, couleurInfo = "OWNED - duplicate gives " .. C.formater(r and r.doublon or 0) .. " coins", VERT_CLAIR
+			-- (2026-12-19, DOUBLONS ET ÉCHANGES) un skin qui s'échange est GARDÉ en double (à échanger ou vendre)
+			if C.echangeable(C.partiePrincipale(x.id) or "S", x.id) then
+				info, couleurInfo = "OWNED - duplicates are kept to trade or sell", VERT_CLAIR
+			else
+				info, couleurInfo = "OWNED - duplicate gives " .. C.formater(r and r.doublon or 0) .. " coins", VERT_CLAIR
+			end
 		end
 	end
 	local large = cliquable and 230 or 170

@@ -50,6 +50,8 @@ local function occupeLocal()
 	if joueur:GetAttribute("ChoixDepartOuvert") == true then return true end
 	local cd = ctx.modules.ChoixDepart
 	if cd and vrai(cd.estOuvert) then return true end
+	-- (2026-12-19) un ÉCHANGE avec un joueur est ouvert (ClientLobby.Echanges) : on ne le coupe pas au départ
+	if joueur:GetAttribute("EchangeOuvert") == true then return true end
 	return false
 end
 

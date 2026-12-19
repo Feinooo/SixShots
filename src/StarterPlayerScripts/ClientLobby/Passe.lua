@@ -161,7 +161,12 @@ local function resumeTexte(lignes)
 			if l.t == "objet" then
 				local o = C.OBJET[l.id]
 				local t = o and string.upper(o.nom) or tostring(l.id)
-				if l.doublon then t = t .. " (duplicate: +" .. C.formater(l.pieces or 0) .. " COINS)" end
+				-- (2026-12-19) doublon gardé (échanges) : pas de pièces
+				if l.doublon and l.garde then
+					t = t .. " (duplicate)"
+				elseif l.doublon then
+					t = t .. " (duplicate: +" .. C.formater(l.pieces or 0) .. " COINS)"
+				end
 				table.insert(morceaux, t)
 			elseif l.t == "pieces" or l.t == "xp" or l.t == "caisse" then
 				table.insert(morceaux, C.texteRecompense(l))

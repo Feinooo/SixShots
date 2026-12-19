@@ -828,6 +828,11 @@ function UI.remplirSous(ss, it)
 			U.pilule(sous, texte, VERT, 1, 20)
 			jouer(ss, "Lot_Caisse", 1, 0.55)
 		end
+	elseif it.res.doublon and it.res.garde then
+		-- (2026-12-19, DOUBLONS ET ÉCHANGES) doublon GARDÉ (à échanger ou à vendre dans l'inventaire) : « DUPLICATE  x2 »
+		U.pilule(sous, "DUPLICATE", CARTE, 1, 20)
+		U.pilule(sous, "x" .. math.max(2, math.floor(tonumber(it.res.n) or 2)), Color3.fromRGB(46, 120, 200), 2, 20)
+		jouer(ss, "Doublon", 1, 0.6)
 	elseif it.res.doublon then
 		local n = math.floor(tonumber(it.res.pieces) or 0)
 		U.pilule(sous, "DUPLICATE", CARTE, 1, 20)
@@ -944,6 +949,9 @@ function UI.carte(ss, it, meilleur)
 		local l2 = Instance.new("UITextSizeConstraint")
 		l2.MaxTextSize = 16
 		l2.Parent = st
+	elseif it.res.doublon and it.res.garde then
+		-- (2026-12-19) doublon gardé : « DUPLICATE x2 » (pas de pièces)
+		U.pilule(carte, "DUPLICATE x" .. math.max(2, math.floor(tonumber(it.res.n) or 2)), CARTE, 3, 15)
 	elseif it.res.doublon then
 		local ligne = S.cadre(carte, { Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1, LayoutOrder = 3 })
 		U.liste(ligne, 4, true, Enum.HorizontalAlignment.Center)

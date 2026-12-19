@@ -326,9 +326,18 @@ DEF.objet = { tous = true, horsLigne = true,
 	end,
 	texte = function(id) return "donné : " .. nomObjet(id) end,
 	appliquer = function(j, d, id)
-		if E.possede(d, id) then return false, "Déjà possédé" end
 		local o = C.OBJET[id]
-		d.skins[id] = true
+		local g = C.partiePrincipale(id)
+		if E.possede(d, id) then
+			-- (2026-12-19, DOUBLONS ET ÉCHANGES) déjà à lui : un exemplaire EN PLUS (doublon), si ça s'échange
+			if not C.echangeable(g, id) then return false, "Déjà possédé (ne s'échange pas : pas de doublon)" end
+			E.ajouterUn(d, g, id)
+			if g == "S" and C.partieExiste("K", id) then E.ajouterUn(d, "K", id) end
+			return true, "doublon donné : " .. nomObjet(id) .. " (x" .. E.nombre(d, g, id) .. ")", string.upper(o.nom)
+		end
+		-- (2026-12-19) un bundle : son Sheriff ET son couteau (exemplaires sans numéro)
+		E.ajouterUn(d, g, id)
+		if g == "S" and C.partieExiste("K", id) then E.ajouterUn(d, "K", id) end
 		if o.limite then
 			-- (2026-12-12, décision du user) cadeau de l'admin = hors des 100 : pas de numéro, pas de registre, pas d'annonce
 			return true, "donné : " .. nomObjet(id) .. " (copie admin, hors des " .. C.NOEL.LIMITE .. ")", string.upper(o.nom)
@@ -345,19 +354,26 @@ DEF.retirer = { tous = false, horsLigne = false,
 	end,
 	texte = function(id) return "retiré : " .. nomObjet(id) end,
 	appliquer = function(j, d, id)
-		if d.skins[id] ~= true then return false, "Pas possédé" end
-		-- un VRAI exemplaire numéroté (registre des 100) ne se retire pas : le registre le lui rendrait
-		if C.OBJET[id].limite and d.exemplaires[id] then
-			return false, "Vrai exemplaire numéroté #" .. tostring(d.exemplaires[id]) .. " : impossible de le retirer"
+		-- (2026-12-19, DOUBLONS ET ÉCHANGES) retire TOUS ses exemplaires SANS numéro (Sheriff, doublons, couteau d'un
+		-- bundle) ; un VRAI exemplaire numéroté (registre des 100) reste à lui
+		local retires = 0
+		for _, g in ipairs({ "S", "K" }) do
+			if C.partieExiste(g, id) then
+				while E.retirerUn(d, g, id, nil) do retires += 1 end
+			end
 		end
-		d.skins[id] = nil
-		d.exemplaires[id] = nil
+		if retires == 0 then
+			if d.exemplaires[id] then
+				return false, "Vrai exemplaire numéroté #" .. tostring(d.exemplaires[id]) .. " : impossible de le retirer"
+			end
+			return false, "Pas possédé"
+		end
 		-- s'il l'avait en main : retour au skin de départ / au couteau Classic (sauf mode testeur)
 		if d.skin == id and not E.peutEquiperSheriff(j, d, id) then d.skin = ctx.CONFIG.SKIN_DEPART end
-		if d.couteau == id and not E.estTesteur(j) then d.couteau = C.COUTEAU_CLASSIC end
+		if d.couteau == id and not E.estTesteur(j) and not E.possedeCouteau(d, id) then d.couteau = C.COUTEAU_CLASSIC end
 		-- (2026-12-13, LOBBY v5) retirer la BASE d'un skin peut rendre une de ses couleurs équipée inéquipable (ÉCONOMIE)
 		if type(E.verifierEquipement) == "function" then pcall(E.verifierEquipement, j, d) end
-		return true, "retiré : " .. nomObjet(id)
+		return true, "retiré : " .. nomObjet(id) .. (retires > 1 and (" (" .. retires .. " exemplaires)") or "")
 	end }
 
 DEF.resetPasse = { tous = false, horsLigne = false,
@@ -609,21 +625,43 @@ end
 -- Tout le reste repart à zéro (champ inconnu compris : un nouveau joueur ne l'a pas). Un champ ajouté plus tard qui
 -- doit survivre à une remise à zéro : l'ajouter à GARDER.
 ---------------------------------------------------------------------------
-local GARDER = { recus = true, adminRecus = true, reglages = true, verrou = true }
+-- (2026-12-19) limitesRecus : le registre des 100 ne redonne jamais un exemplaire déjà reçu (même parti dans un échange)
+local GARDER = { recus = true, adminRecus = true, reglages = true, verrou = true, limitesRecus = true }
 local function garde(cle)
 	return GARDER[cle] == true or (type(cle) == "string" and string.sub(cle, 1, 7) == "version")
 end
 -- statistiques remises à 0 (mêmes champs que le chargement d'ArenaServer)
 local STATS = { "pieces", "xp", "kills", "morts", "victoires", "meilleureSerie", "suiteVictoires", "meilleureSuite", "seriePersistante" }
 
--- vrais exemplaires numérotés : { [id] = numéro }
+-- vrais exemplaires numérotés : { [id] = plus petit numéro } et (2026-12-19, échanges) la liste de TOUS, partie par
+-- partie : { { g = "S" / "K", id, n }, ... } (le Sheriff et le couteau d'un bundle peuvent venir de deux exemplaires)
 local function numerotes(d)
-	local l = {}
-	for id, num in pairs(type(d.exemplaires) == "table" and d.exemplaires or {}) do
-		local o = C.OBJET[id]
-		if o and o.limite and tonumber(num) then l[id] = tonumber(num) end
+	local l, parties = {}, {}
+	if type(d.numeros) == "table" and next(d.numeros) ~= nil then
+		for cle, nums in pairs(d.numeros) do
+			local g, id = string.match(tostring(cle), "^(%u):(.+)$")
+			local o = id and C.OBJET[id]
+			if o and o.limite and type(nums) == "table" then
+				for _, n in ipairs(nums) do
+					n = tonumber(n)
+					if n then
+						table.insert(parties, { g = g, id = id, n = n })
+						if not l[id] or n < l[id] then l[id] = n end
+					end
+				end
+			end
+		end
+	else
+		for id, num in pairs(type(d.exemplaires) == "table" and d.exemplaires or {}) do
+			local o = C.OBJET[id]
+			if o and o.limite and tonumber(num) then
+				l[id] = tonumber(num)
+				table.insert(parties, { g = "S", id = id, n = l[id] })
+				if o.couteau then table.insert(parties, { g = "K", id = id, n = l[id] }) end
+			end
+		end
 	end
-	return l
+	return l, parties
 end
 
 -- peut-on remettre ce joueur à zéro maintenant ? -> true | false, raison
@@ -709,7 +747,7 @@ end
 
 -- LA remise à zéro (données en mémoire -> chemin normal : migrer, connexion, publier, écrire)
 local function remettreAZero(j, d)
-	local num = numerotes(d)
+	local _, partiesNum = numerotes(d)
 	-- 1) tout ce qui n'est pas GARDÉ disparaît (on vide la MÊME table : tout le serveur la voit pareil)
 	for k in pairs(d) do
 		if not garde(k) then d[k] = nil end
@@ -720,10 +758,9 @@ local function remettreAZero(j, d)
 	d.starter = nil
 	d.skins = {}
 	d.exemplaires = {}
-	for id, n in pairs(num) do
-		d.skins[id] = true
-		d.exemplaires[id] = n
-	end
+	-- (2026-12-19) exemplaires (doublons, couteaux de bundle, numéros) : seuls les vrais numérotés restent, partie par partie
+	d.doublons, d.lames, d.numeros = {}, {}, {}
+	for _, p in ipairs(partiesNum) do E.ajouterUn(d, p.g, p.id, p.n) end
 	d.skin = ctx.CONFIG.SKIN_DEPART
 	d.couteau = C.COUTEAU_CLASSIC
 	d.killsArmes = {}

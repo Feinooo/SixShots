@@ -50,14 +50,19 @@ C.RARETES = {
 	-- (2026-12-15) ÉCHELLE À 6 NIVEAUX (demande du user) : COMMON, UNCOMMON, RARE, EPIC, LEGENDARY, MYTHIC (+ LIMITED
 	-- et SEASON 1 à part). Mêmes rangs 1..8 qu'avant : les tables par rang (ouverture des caisses) et les chances des
 	-- caisses ne bougent pas. Progression couleur nette : gris, vert, bleu, violet, or, rouge.
+	-- (2026-12-19, DOUBLONS ET ÉCHANGES) vente = pièces pour VENDRE un doublon gardé (bouton SELL de l'inventaire) : ~1/5 du
+	-- prix direct de la rareté, jamais plus que le lot de pièces de la même rareté dans les caisses (UNCOMMON 300, RARE
+	-- 600-750, EPIC 1 000-2 000, LEGENDARY 2 500, MYTHIC 5 000) : ouvrir des caisses pour revendre ne rapporte pas plus
+	-- que les pièces des caisses (~25-40 % de leur prix). nil = ne se vend pas. doublon = pièces rendues d'office pour un
+	-- doublon d'un objet qui NE S'ÉCHANGE PAS (skins de départ, passe), comme avant.
 	{ id = "COMMON",    nom = "COMMON",    couleur = Color3.fromRGB(160, 168, 182), prixEq = 0,     doublon = 20,   direct = 300 },
-	{ id = "UNCOMMON",  nom = "UNCOMMON",  couleur = Color3.fromRGB(60, 205, 95),   prixEq = 300,   doublon = 50,   direct = 750 },
-	{ id = "RARE",      nom = "RARE",      couleur = Color3.fromRGB(50, 135, 255),  prixEq = 1000,  doublon = 120,  direct = 2000 },
-	{ id = "EPIC",      nom = "EPIC",      couleur = Color3.fromRGB(165, 85, 255),  prixEq = 3000,  doublon = 350,  direct = 5000 },
+	{ id = "UNCOMMON",  nom = "UNCOMMON",  couleur = Color3.fromRGB(60, 205, 95),   prixEq = 300,   doublon = 50,   direct = 750,   vente = 150 },
+	{ id = "RARE",      nom = "RARE",      couleur = Color3.fromRGB(50, 135, 255),  prixEq = 1000,  doublon = 120,  direct = 2000,  vente = 400 },
+	{ id = "EPIC",      nom = "EPIC",      couleur = Color3.fromRGB(165, 85, 255),  prixEq = 3000,  doublon = 350,  direct = 5000,  vente = 1000 },
 	-- (2026-12-12, LOBBY v4) doublon LEGENDARY 900 -> 2 500 et MYTHIC 2 000 -> 5 000 : un skin en double ne vaut jamais
 	-- moins que le lot de pièces de la même rareté dans la même caisse (2,500 COINS / 5,000 COINS)
-	{ id = "LEGENDARY", nom = "LEGENDARY", couleur = Color3.fromRGB(255, 170, 30),  prixEq = 8000,  doublon = 2500, direct = 12000 },
-	{ id = "MYTHIC",    nom = "MYTHIC",    couleur = Color3.fromRGB(255, 45, 70),   prixEq = 12000, doublon = 5000, direct = 25000 },
+	{ id = "LEGENDARY", nom = "LEGENDARY", couleur = Color3.fromRGB(255, 170, 30),  prixEq = 8000,  doublon = 2500, direct = 12000, vente = 2500 },
+	{ id = "MYTHIC",    nom = "MYTHIC",    couleur = Color3.fromRGB(255, 45, 70),   prixEq = 12000, doublon = 5000, direct = 25000, vente = 5000 },
 	-- au-dessus de tout : HOLLYQUILL seul (100 exemplaires numérotés, « WINTER 2026 »). Dégradé rouge / or / vert sapin ;
 	-- couleur seule (rayons, lumières) = nacre, pour ne jamais ressembler au rouge du MYTHIC.
 	{ id = "LIMITED",   nom = "LIMITED",   couleur = Color3.fromRGB(255, 238, 205), prixEq = 20000, doublon = 0,    direct = nil,
@@ -715,5 +720,56 @@ function C.texteExemplaire(numero)
 end
 -- noms des lots (C.texteRecompense a besoin de C.CAISSE : rempli ici, à la fin)
 for _, l in ipairs(C.LOTS) do l.nom = C.texteRecompense(l.r) end
+
+---------------------------------------------------------------------------
+-- (2026-12-19) DOUBLONS ET ÉCHANGES ENTRE JOUEURS (demande du user ; serveur : ServerScriptService.Echanges + Economie ;
+-- client : ClientLobby.Echanges ; détails : docs/echanges/ECHANGES.md)
+-- Un objet a des PARTIES : "S" = le Sheriff d'un skin de Sheriff, "K" = un couteau (couteau seul, ou le couteau d'un
+-- bundle comme le HOLLYQUILL : son Sheriff et son couteau s'échangent SÉPARÉMENT, ou ensemble). Chaque partie a un
+-- NOMBRE d'exemplaires : un skin déjà possédé qui ressort d'une caisse est GARDÉ (doublon), pour l'échanger ou le vendre.
+-- Ne s'échangent JAMAIS (décision du user) : les 5 Sheriffs de départ, les skins du passe de combat (Wyrmfire), le
+-- couteau Classic. Pas de pièces dans un échange (que des skins).
+---------------------------------------------------------------------------
+C.ECHANGE = {
+	MAX_OBJETS = 8,          -- objets au plus de chaque côté d'un échange
+	DEMANDE_EXPIRE = 20,     -- s pour accepter une demande d'échange
+	COMPTE = 5,              -- s de compte à rebours quand les deux ont accepté (chacun peut encore annuler)
+	ATTENTE_DEMANDE = 6,     -- s entre deux demandes au même joueur (pas de harcèlement)
+	HISTORIQUE = 20,         -- derniers échanges gardés dans la sauvegarde du joueur
+	DISTANCE_CLIC = 90,      -- studs : on ne clique pas sur un avatar plus loin que ça
+}
+-- partie principale d'un objet : "K" pour un couteau seul, "S" pour un skin de Sheriff (nil : pas un objet)
+function C.partiePrincipale(id)
+	local o = id ~= nil and C.OBJET[id] or nil
+	if not o then return nil end
+	return o.type == "couteau" and "K" or "S"
+end
+-- la partie g ("S" / "K") existe-t-elle pour cet objet ? (K d'un skin de Sheriff : seulement un bundle avec son couteau)
+function C.partieExiste(g, id)
+	local o = id ~= nil and C.OBJET[id] or nil
+	if not o then return false end
+	if g == C.partiePrincipale(id) then return true end
+	return g == "K" and o.type == "sheriff" and o.couteau == true
+end
+-- cette partie d'objet peut-elle s'échanger entre joueurs ?
+function C.echangeable(g, id)
+	if not C.partieExiste(g, id) then return false end
+	if C.estStarter(id) or id == C.COUTEAU_CLASSIC then return false end
+	local o = C.OBJET[id]
+	return o.source ~= "depart" and o.source ~= "passe"
+end
+-- pièces pour vendre UN doublon de cette partie (nil = ne se vend pas : skins de départ et du passe, couleurs à 10 R$,
+-- exemplaires LIMITED qui ne se vendent pas)
+function C.prixVente(g, id)
+	if not C.echangeable(g, id) then return nil end
+	local o = C.OBJET[id]
+	if o.source == "couleur" then return nil end
+	local r = C.RARETE[o.rarete]
+	return r and r.vente or nil
+end
+-- clé d'une partie (« S:Gaia », « K:Hollyquill ») : nombres et numéros publiés au client (attribut Lobby : nb, num)
+function C.clePartie(g, id)
+	return tostring(g) .. ":" .. tostring(id)
+end
 
 return C

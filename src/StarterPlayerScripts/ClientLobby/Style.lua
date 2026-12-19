@@ -973,7 +973,11 @@ end
 --         genre = "Knife" (le COUTEAU d'un skin de Sheriff, même id) ; selection = true (contour blanc).
 -- Renvoie { cadre = TextButton, maj = function(props) } (maj accepte les mêmes clés, et id pour changer d'objet).
 ---------------------------------------------------------------------------
-local CLES_CARTE = { petit = true, etat = true, surClic = true, genre = true, couteau = true, selection = true, id = true }
+-- (2026-12-19, échanges) quantite = nombre d'exemplaires (« x2 » en bas à droite) ; marque = texte d'exemplaire imposé
+-- (profil / échange d'un AUTRE joueur : son numéro, pas le mien), false = aucune marque ; bundle = false : pas de
+-- pastille BUNDLE (le Sheriff seul d'un bundle, dans un échange)
+local CLES_CARTE = { petit = true, etat = true, surClic = true, genre = true, couteau = true, selection = true, id = true, quantite = true, marque = true,
+	bundle = true }
 
 local function imagePieces(n)
 	n = tonumber(n) or 0
@@ -1021,11 +1025,16 @@ local function decrireCarte(id, opts)
 		d.couleur = S.couleurRarete(d.rarete)
 		d.bundle = o ~= nil and o.bundle == true and not couteau
 		-- HOLLYQUILL possédé : toujours avec sa marque d'exemplaire
-		if o and o.limite then
+		if opts.marque ~= nil then
+			d.marque = opts.marque or nil -- (2026-12-19) imposée (carte d'un autre joueur) ; false = aucune
+		elseif o and o.limite then
 			local Et = etatJoueur()
 			local n = Et and Et.exemplaire and Et.exemplaire(o.id)
 			if n and Et.possede and Et.possede(o.id) then d.marque = C.texteExemplaire(n) end
 		end
+		local q = tonumber(opts.quantite)
+		if q and q > 1 then d.quantite = q end
+		if opts.bundle == false then d.bundle = false end
 		return d
 	end
 	if type(cible) ~= "table" then
@@ -1267,7 +1276,7 @@ function S.carteObjet(parent, id, props)
 					idCourant = v
 					reconstruire = true
 				else
-					if (k == "petit" or k == "genre" or k == "couteau") and opts[k] ~= v then reconstruire = true end
+					if (k == "petit" or k == "genre" or k == "couteau" or k == "quantite" or k == "marque") and opts[k] ~= v then reconstruire = true end
 					opts[k] = v
 				end
 			else

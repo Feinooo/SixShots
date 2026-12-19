@@ -249,7 +249,21 @@ end
 -- possédé pour de vrai (le mode testeur ne compte pas)
 local function possede(genre, id)
 	if estClassic(genre, id) then return true end
+	-- (2026-12-19, échanges) le couteau d'un bundle (HOLLYQUILL) compte à part : il s'échange sans son Sheriff
+	if genre == "couteau" and Et.possedeCouteau then return Et.possedeCouteau(id) end
 	return Et.possede(id)
+end
+
+-- (2026-12-19, DOUBLONS ET ÉCHANGES) partie d'objet de cet onglet : « K » (couteau) ou « S » (Sheriff)
+local function partie(genre, id)
+	if genre == "couteau" then return "K" end
+	return C.partiePrincipale(id) or "S"
+end
+-- exemplaires possédés de l'arme de cet onglet (0 : pas à lui)
+local function nombre(genre, id)
+	if estClassic(genre, id) then return 1 end
+	if not Et.nombre then return possede(genre, id) and 1 or 0 end
+	return Et.nombre(partie(genre, id), id)
 end
 
 local function dansListeCouteaux(id)
@@ -405,12 +419,15 @@ local function equipable(genre, id)
 end
 
 -- marque d'un exemplaire numéroté possédé (HOLLYQUILL : « WINTER 2026  #37 / 100 ») ou nil
-local function marque(id)
+-- (2026-12-19) le numéro de LA partie montrée (Sheriff ou couteau : ils peuvent venir de deux exemplaires) ; plusieurs
+-- exemplaires numérotés : le plus petit, « +N » pour les autres
+local function marque(id, genre)
 	local o = C.OBJET[id]
-	if not o or not o.limite or not Et.possede(id) then return nil end
-	local num = Et.exemplaire(o.limite)
+	if not o or not o.limite or not possede(genre or "sheriff", id) then return nil end
+	local nums = Et.numeros and Et.numeros(partie(genre or "sheriff", id), id) or {}
+	local num = nums[1] or Et.exemplaire(o.limite)
 	if not num then return nil end
-	return C.texteExemplaire(num)
+	return C.texteExemplaire(num) .. ((#nums > 1) and ("  +" .. (#nums - 1)) or "")
 end
 
 -- les membres INSTALLÉS de la famille d'une carte (nil si la carte n'est pas une famille de couleurs)
@@ -718,6 +735,9 @@ end
 local function ajouterMarques(c)
 	-- pastille EQUIPPED (haut droite : le haut gauche est pris par la pastille BUNDLE du HOLLYQUILL)
 	c.equipe = etiquette(c.cadre, "EQUIPPED", VERT, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 6), Visible = false, ZIndex = 30 })
+	-- (2026-12-19, DOUBLONS ET ÉCHANGES) nombre d'exemplaires (« x2 ») sous la pastille EQUIPPED
+	c.qte, c.qteTxt = etiquette(c.cadre, "x2", Color3.fromRGB(40, 46, 66), { Name = "Quantite", AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -6, 0, 6), Visible = false, ZIndex = 30 })
 	c.points = nil
 	-- (LOBBY v5) famille de couleurs : un petit point par couleur (plein = possédée ; contour blanc = celle montrée)
 	local liste = membres(c.genre, c.id)
@@ -772,6 +792,7 @@ local function majCarte(c, idChoisi)
 		c.etat, c.sel = etat, sel
 		if c.carte.maj then c.carte.maj({ id = id, etat = etat, selection = sel }) end
 		if c.equipe then c.equipe:Destroy() end
+		if c.qte then c.qte:Destroy() end
 		ajouterMarques(c)
 	elseif c.etat ~= etat or c.sel ~= sel then
 		-- maj de la carte : etat et selection ensemble (une clé absente = effacée), seulement quand l'un des deux change
@@ -779,6 +800,12 @@ local function majCarte(c, idChoisi)
 		if c.carte.maj then c.carte.maj({ etat = etat, selection = sel }) end
 	end
 	c.equipe.Visible = estEquipe
+	local n = nombre(genre, id)
+	c.qte.Visible = n >= 2
+	if n >= 2 then
+		c.qteTxt.Text = "x" .. n
+		c.qte.Position = UDim2.new(1, -6, 0, estEquipe and 34 or 6)
+	end
 	majPoints(c, id)
 	-- ordre : équipée, possédées, débloquées (testeur), autres ; puis de la plus rare à la plus commune ; puis le catalogue.
 	-- (LOBBY v5) une famille de couleurs compte pour tous ses membres et garde l'ordre de sa base : la carte ne saute
@@ -871,6 +898,9 @@ local function construireHeros(zone)
 	-- (LOBBY v5) le prix d'une couleur qui n'est pas à lui (« R$ 10 »), à côté de sa rareté
 	U.prix, U.prixTxt = etiquette(U.ligne, "R$ 10", S.THEME.vertHaut or VERT, { Name = "Prix", LayoutOrder = 3, Visible = false, ZIndex = 3 })
 	U.prixTxt.TextSize = 14
+	-- (2026-12-19, DOUBLONS ET ÉCHANGES) exemplaires possédés (« x3 »), à côté de la rareté
+	U.qte, U.qteTxt = etiquette(U.ligne, "x2", Color3.fromRGB(40, 46, 66), { Name = "Quantite", LayoutOrder = 4, Visible = false, ZIndex = 3 })
+	U.qteTxt.TextSize = 14
 	local yNom = yLigne + 22 + 4
 	U.nom = titre(h, "", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -yNom), Size = UDim2.new(1, -32, 0, 40), TextScaled = true,
 		TextXAlignment = Enum.TextXAlignment.Left })
@@ -906,6 +936,35 @@ local function construireHeros(zone)
 		local genre = onglet
 		local id = selection[genre]
 		if id and genre ~= "caisses" then ouvrirVitrine(genre, id) end
+	end)
+	-- (2026-12-19, DOUBLONS ET ÉCHANGES) VENDRE un doublon (on en garde toujours un) ; prix : LobbyCommun C.prixVente
+	U.bVendre = bouton("Or", h, "SELL", { Name = "Vendre", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 32),
+		Size = UDim2.fromOffset(S.tactile() and 170 or 150, hB), TextSize = 18, ZIndex = 4, Visible = false })
+	U.bVendre.Activated:Connect(function()
+		local genre = onglet
+		local id = selection[genre]
+		if occupe or not id or genre == "caisses" then return end
+		local g = partie(genre, id)
+		local prix = C.prixVente(g, id)
+		local n = nombre(genre, id)
+		if not prix or n < 2 then return end
+		P.confirmer("SELL A DUPLICATE?", "Sell 1 " .. string.upper(nomObjet(genre, id)) .. " for " .. C.formater(prix) .. " coins?\nYou will keep " .. (n - 1) .. ".",
+			"SELL", function()
+				task.spawn(function()
+					if occupe then return end
+					occupe = true
+					desactiver(U.bVendre, true, "...")
+					local ok, res = Et.action("VendreDoublon", g, id)
+					occupe = false
+					if ok then
+						S.son("Lot_Pieces")
+						P.toast("+" .. C.formater(prix) .. " COINS", true)
+					else
+						P.toast(tostring(res or "Error"), false)
+					end
+					majTout()
+				end)
+			end)
 	end)
 	-- boutons (un seul visible à la fois, sauf le HOLLYQUILL : EQUIP + EQUIP BOTH, et une couleur en mode testeur :
 	-- BUY / GET <BASE> FIRST + EQUIP)
@@ -1134,9 +1193,16 @@ local function majHeros()
 	if prix then U.prixTxt.Text = "R$ " .. tostring(coul.prix) end
 	-- détail de la carte choisie : marque d'exemplaire (HOLLYQUILL possédé) ou HOW TO GET (pas à lui ; une couleur qu'il
 	-- ne peut pas vraiment utiliser : son prix, ou le skin de base qu'il lui faut)
-	local m = marque(id)
+	local m = marque(id, genre)
 	U.marque.Visible = m ~= nil
 	U.marque.Text = m or ""
+	-- (2026-12-19) exemplaires possédés et vente d'un doublon
+	local nEx = nombre(genre, id)
+	U.qte.Visible = nEx >= 2
+	if nEx >= 2 then U.qteTxt.Text = "x" .. nEx end
+	local prixV = C.prixVente(partie(genre, id), id)
+	U.bVendre.Visible = prixV ~= nil and nEx >= 2
+	if U.bVendre.Visible then desactiver(U.bVendre, occupe, occupe and "..." or ("SELL  +" .. C.formater(prixV))) end
 	local voir = ((not peut) or (coul ~= nil and not coul.ok)) and m == nil
 	local comment, aller = "", nil
 	if voir then comment, aller = commentObtenir(id, genre) end

@@ -5,6 +5,8 @@
 	    serveur à la fois écrit les données d'un joueur (téléportations du mode classé) ;
 	  - l'inventaire (Sheriff + couteau choisis à part), les pièces, le PASSE (niveau = palier), les CAISSES
 	    (chances, doublons rendus en pièces), la limite de 100 HOLLYQUILL (compteur global, UpdateAsync),
+	  - (2026-12-19) les DOUBLONS gardés (exemplaires de chaque partie : E.nombre / E.ajouterUn / E.retirerUn), leur
+	    VENTE, et le branchement des PROFILS / ÉCHANGES entre joueurs (module ServerScriptService.Echanges),
 	  - les récompenses de CONNEXION, les ACHATS ROBUX (ProcessReceipt : jamais payé sans rien, jamais reçu 2 fois),
 	  - les règles Roblox des objets aléatoires payants (PolicyService : pays où c'est interdit).
 	Catalogue et chiffres : ReplicatedStorage.LobbyCommun. Détails : docs/lobby/ECONOMIE.md.
@@ -34,6 +36,10 @@ E.limiteTest = nil -- (Studio seulement) limite abaissée pour tester l'épuisem
 E.vip = {}         -- (2026-12-13, LOBBY v5) [joueur] = true : game pass VIP (vérifié à l'arrivée et à l'achat)
 E.vipTest = {}     -- (LOBBY v5) [joueur] = true / false : VIP forcé par l'admin pour tester ; nil = le vrai game pass
 E.politiqueVue = {} -- (LOBBY v5) [joueur] = true : PolicyService a répondu (ou abandon après 3 essais)
+-- (2026-12-19) [joueur] = true : PolicyService permet les ÉCHANGES d'objets payants (IsPaidItemTradingAllowed). Tous nos
+-- skins échangeables peuvent venir d'un achat (caisses payables en Robux, couleurs à 10 R$) : sans ce feu vert (ou tant
+-- que la politique n'a pas répondu), il ne peut pas échanger du tout (il voit quand même les profils).
+E.echangePermis = {}
 
 ---------------------------------------------------------------------------
 -- STORES
@@ -117,14 +123,127 @@ function E.possede(d, id)
 	return d.skins[id] == true
 end
 
+---------------------------------------------------------------------------
+-- (2026-12-19) DOUBLONS ET ÉCHANGES : EXEMPLAIRES de chaque PARTIE d'un objet (LobbyCommun : "S" Sheriff, "K" couteau).
+--   d.skins[id] = true       : au moins 1 exemplaire de la partie PRINCIPALE (inchangé : tout l'ancien code s'y fie)
+--   d.doublons[id] = n       : exemplaires EN PLUS de la partie principale (n >= 1, sinon absent)
+--   d.lames[id] = n          : exemplaires du COUTEAU d'un bundle (HOLLYQUILL), séparé de son Sheriff depuis les échanges
+--   d.numeros["S:id"] = {..} : numéros des exemplaires numérotés détenus (triés) ; d.exemplaires[id] = le plus petit
+--                              (affichage d'avant : carte d'arme du HUD, inventaire)
+--   d.limitesRecus[limite]   : numéro du registre des 100 déjà donné à CE profil (le registre ne le redonne jamais, même
+--                              si l'exemplaire est parti dans un échange)
+-- Toujours passer par E.ajouterUn / E.retirerUn pour donner ou enlever un exemplaire.
+---------------------------------------------------------------------------
+local function entier(v) return math.max(0, math.floor(tonumber(v) or 0)) end
+
+-- nombre d'exemplaires de la partie g ("S" / "K") de l'objet id
+function E.nombre(d, g, id)
+	if not C.partieExiste(g, id) then return 0 end
+	if g == C.partiePrincipale(id) then
+		if d.skins[id] == true then return 1 + entier(d.doublons and d.doublons[id]) end
+		return E.possede(d, id) and 1 or 0 -- (Sheriff de départ)
+	end
+	return entier(d.lames and d.lames[id])
+end
+-- possède-t-il ce COUTEAU ? (le Classic : tout le monde ; un couteau seul ; le couteau d'un bundle : sa partie « K »)
+function E.possedeCouteau(d, id)
+	if id == C.COUTEAU_CLASSIC then return true end
+	local o = C.OBJET[id]
+	if not o then return false end
+	if o.type == "couteau" then return E.possede(d, id) end
+	if o.type == "sheriff" and o.couteau then return E.nombre(d, "K", id) > 0 end
+	return false
+end
+-- numéros détenus pour une partie (copie triée ; {} s'il n'en a pas)
+function E.numeros(d, g, id)
+	local l = d.numeros and d.numeros[C.clePartie(g, id)]
+	return type(l) == "table" and table.clone(l) or {}
+end
+local function majExemplaire(d, id)
+	local s, k = d.numeros[C.clePartie("S", id)], d.numeros[C.clePartie("K", id)]
+	d.exemplaires[id] = (s and s[1]) or (k and k[1]) or nil
+end
+-- donne UN exemplaire de la partie g (numero : exemplaire numéroté). Renvoie true si c'est fait.
+function E.ajouterUn(d, g, id, numero)
+	if not C.partieExiste(g, id) then return false end
+	if g == C.partiePrincipale(id) then
+		if d.skins[id] == true then
+			d.doublons[id] = entier(d.doublons[id]) + 1
+		else
+			d.skins[id] = true
+			d.doublons[id] = nil
+		end
+	else
+		d.lames[id] = E.nombre(d, "K", id) + 1
+	end
+	numero = tonumber(numero)
+	if numero then
+		local cle = C.clePartie(g, id)
+		local l = d.numeros[cle] or {}
+		if not table.find(l, numero) then table.insert(l, numero) end
+		table.sort(l)
+		d.numeros[cle] = l
+		majExemplaire(d, id)
+	end
+	return true
+end
+-- enlève UN exemplaire de la partie g : celui qui porte ce numéro, ou (numero = nil) un exemplaire SANS numéro.
+-- Renvoie true si c'est fait (rien n'est touché sinon). L'arme équipée n'est pas vérifiée ici (E.verifierEquipement).
+function E.retirerUn(d, g, id, numero)
+	local n = E.nombre(d, g, id)
+	if n <= 0 then return false end
+	local principale = g == C.partiePrincipale(id)
+	if principale and d.skins[id] ~= true then return false end -- Sheriff de départ : jamais
+	local cle = C.clePartie(g, id)
+	local l = d.numeros[cle]
+	numero = tonumber(numero)
+	if numero then
+		local i = l and table.find(l, numero)
+		if not i then return false end
+		table.remove(l, i)
+		if #l == 0 then d.numeros[cle] = nil end
+	elseif n <= (l and #l or 0) then
+		return false -- il ne reste que des exemplaires numérotés : il faut dire lequel
+	end
+	if principale then
+		local dbl = entier(d.doublons[id])
+		if dbl > 0 then
+			d.doublons[id] = dbl > 1 and (dbl - 1) or nil
+		else
+			d.skins[id] = nil
+			d.doublons[id] = nil
+		end
+	else
+		d.lames[id] = n > 1 and (n - 1) or nil
+	end
+	majExemplaire(d, id)
+	return true
+end
+-- toutes les parties possédées : { { g, id, n, nums }, ... } dans l'ordre du catalogue (Sheriff puis couteau)
+function E.collection(d)
+	local res = {}
+	for _, o in ipairs(C.OBJETS) do
+		for _, g in ipairs({ "S", "K" }) do
+			if C.partieExiste(g, o.id) then
+				local n = E.nombre(d, g, o.id)
+				if n > 0 then
+					local nums = E.numeros(d, g, o.id)
+					table.insert(res, { g = g, id = o.id, n = n, nums = #nums > 0 and nums or nil })
+				end
+			end
+		end
+	end
+	return res
+end
+
 -- couteaux que le joueur peut choisir : le Classic, le couteau assorti de chaque skin de Sheriff possédé qui en a un,
--- et les couteaux seuls possédés
+-- et les couteaux seuls possédés. (2026-12-19) le couteau d'un bundle compte à part (il s'échange seul).
 function E.couteauxPossedes(joueur, d)
 	local liste = { C.COUTEAU_CLASSIC }
 	local tout = E.estTesteur(joueur)
 	for _, o in ipairs(C.OBJETS) do
-		if E.installe(o.id) and (tout or E.possede(d, o.id)) then
-			if o.type == "couteau" or (o.type == "sheriff" and o.couteau) then table.insert(liste, o.id) end
+		if E.installe(o.id) and (o.type == "couteau" or (o.type == "sheriff" and o.couteau)) and (tout or E.possedeCouteau(d, o.id)) then
+			table.insert(liste, o.id)
 		end
 	end
 	return liste
@@ -151,7 +270,7 @@ local function peutEquiperCouteau(joueur, d, id)
 	local o = C.OBJET[id]
 	if not o or not E.installe(id) then return false end
 	if o.type == "sheriff" and not o.couteau then return false end
-	return E.possede(d, id) or E.estTesteur(joueur)
+	return E.possedeCouteau(d, id) or E.estTesteur(joueur) -- (2026-12-19) le couteau du bundle à part
 end
 E.peutEquiperSheriff = peutEquiperSheriff
 -- (2026-12-13, LOBBY v5) l'arme équipée n'est plus équipable (ex. l'admin a retiré la BASE d'une couleur équipée) :
@@ -179,19 +298,21 @@ function E.couteauModele(joueur, d)
 end
 -- nom et rareté sur les armes données (carte d'arme du HUD) ; un HOLLYQUILL porte son numéro d'exemplaire
 function E.decorerArmes(joueur, d, arme, cou)
-	local function nom(o)
-		local num = d and d.exemplaires[o.id]
+	-- (2026-12-19) le numéro de LA partie (le Sheriff et le couteau d'un bundle peuvent venir de deux exemplaires)
+	local function nom(o, g)
+		local nums = d and type(d.numeros) == "table" and d.numeros[C.clePartie(g, o.id)]
+		local num = (type(nums) == "table" and nums[1]) or (d and d.exemplaires[o.id])
 		return num and (o.nom .. "  #" .. num .. "/" .. C.NOEL.LIMITE) or o.nom
 	end
 	local o = C.OBJET[tostring(arme:GetAttribute("Skin"))]
 	if o then
-		arme:SetAttribute("NomSkin", nom(o))
+		arme:SetAttribute("NomSkin", nom(o, "S"))
 		arme:SetAttribute("PrixSkin", C.RARETE[o.rarete].prixEq)
 	end
 	local k = tostring(cou:GetAttribute("Skin"))
 	local ok = C.OBJET[k]
 	if k ~= C.COUTEAU_CLASSIC and ok then
-		cou:SetAttribute("NomSkin", nom(ok))
+		cou:SetAttribute("NomSkin", nom(ok, "K"))
 		cou:SetAttribute("PrixSkin", C.RARETE[ok.rarete].prixEq)
 	else
 		cou:SetAttribute("NomSkin", nil)
@@ -316,6 +437,42 @@ function E.migrer(joueur, d)
 	if type(cl.recents) ~= "table" then cl.recents = {} end
 	if type(d.recus) ~= "table" then d.recus = {} end
 	if type(d.exemplaires) ~= "table" then d.exemplaires = {} end
+	-- (2026-12-19) DOUBLONS ET ÉCHANGES : tables des exemplaires (voir E.nombre), nettoyées
+	for _, champ in ipairs({ "doublons", "lames", "numeros", "limitesRecus" }) do
+		if type(d[champ]) ~= "table" then d[champ] = {} end
+	end
+	for id, n in pairs(d.doublons) do d.doublons[id] = (C.OBJET[id] and entier(n) > 0) and entier(n) or nil end
+	for id, n in pairs(d.lames) do d.lames[id] = (C.partieExiste("K", id) and entier(n) > 0) and entier(n) or nil end
+	for cle, l in pairs(d.numeros) do
+		local propre = {}
+		if type(l) == "table" then
+			for _, x in ipairs(l) do
+				x = tonumber(x)
+				if x and not table.find(propre, x) then table.insert(propre, math.floor(x)) end
+			end
+		end
+		table.sort(propre)
+		d.numeros[cle] = #propre > 0 and propre or nil
+	end
+	if type(d.echanges) ~= "table" then d.echanges = {} end
+	-- une seule fois (versionInventaire 1) : le COUTEAU d'un bundle possédé devient sa propre partie (même numéro que son
+	-- Sheriff) ; un exemplaire numéroté déjà là est noté dans d.numeros et d.limitesRecus (le registre ne le redonnera pas)
+	if (tonumber(d.versionInventaire) or 0) < 1 then
+		for id, v in pairs(d.skins) do
+			local o = C.OBJET[id]
+			if v == true and o and o.type == "sheriff" and o.couteau and entier(d.lames[id]) < 1 then d.lames[id] = 1 end
+		end
+		for id, num in pairs(d.exemplaires) do
+			local o = C.OBJET[id]
+			num = tonumber(num)
+			if o and o.limite and num and d.skins[id] == true then
+				d.numeros[C.clePartie("S", id)] = { num }
+				if o.couteau then d.numeros[C.clePartie("K", id)] = { num } end
+				d.limitesRecus[o.limite] = num
+			end
+		end
+		d.versionInventaire = 1
+	end
 	if type(d.offres) ~= "table" then d.offres = {} end
 	if type(d.jourBonus) ~= "table" then d.jourBonus = { date = "", n = 0 } end
 	-- (v1) NIVEAU = PALIER DU PASSE : on garde le niveau qu'avait le joueur (50 au plus) et son XP (sous le coût du
@@ -365,11 +522,13 @@ function E.migrer(joueur, d)
 	-- le HOLLYQUILL n'est plus offert : on ne le garde équipé que s'il est possédé (ou en mode testeur)
 	if not peutEquiperSheriff(joueur, d, d.skin or "") then d.skin = d.starter or ctx.CONFIG.SKIN_DEPART end
 	if not peutEquiperCouteau(joueur, d, d.couteau) then d.couteau = C.COUTEAU_CLASSIC end
-	-- exemplaire numéroté réservé mais pas enregistré (serveur tombé entre les deux) : on le rend
-	local num = E.limite.p[tostring(joueur.UserId)]
-	if num and not d.skins.Hollyquill then
-		d.skins.Hollyquill = true
-		d.exemplaires.Hollyquill = num
+	-- exemplaire numéroté réservé mais pas enregistré (serveur tombé entre les deux) : on le rend. (2026-12-19) seulement
+	-- s'il n'a JAMAIS été donné à ce profil (d.limitesRecus) : un exemplaire parti dans un échange ne revient pas.
+	local num = tonumber(E.limite.p[tostring(joueur.UserId)])
+	if num and d.limitesRecus.Hollyquill ~= num then
+		E.ajouterUn(d, "S", "Hollyquill", num)
+		E.ajouterUn(d, "K", "Hollyquill", num)
+		d.limitesRecus.Hollyquill = num
 	end
 	-- (2026-12-12, LOBBY v2) le passe a changé (plus lent, objets déplacés, WYRMFIRE au 50 premium). Le palier atteint
 	-- (niveau) est gardé tel quel. Un palier DÉJÀ RÉCLAMÉ dont la nouvelle récompense est un objet pas encore possédé
@@ -445,7 +604,15 @@ function E.publier(joueur)
 		-- (format : docs/lobby_v5/economie/API.md)
 		luck = E.luckPubliee(joueur, d), vip = E.estVIP(joueur) or nil,
 		ca = d.couleursAnciennes and liste(d.couleursAnciennes) or nil,
+		-- (2026-12-19) DOUBLONS ET ÉCHANGES : nb = { ["S:Gaia"] = 2, ["K:Hollyquill"] = 1 } (toutes les parties possédées),
+		-- num = numéros des exemplaires numérotés par partie, ech = true : il peut échanger (PolicyService)
+		nb = {}, num = {}, ech = E.echangePermis[joueur] == true or nil,
 	}
+	for _, e in ipairs(E.collection(d)) do
+		local cle = C.clePartie(e.g, e.id)
+		etat.nb[cle] = e.n
+		if e.nums then etat.num[cle] = e.nums end
+	end
 	joueur:SetAttribute("Lobby", HttpService:JSONEncode(etat))
 end
 
@@ -613,16 +780,24 @@ function E.donner(joueur, d, r, lignes)
 	end
 	return lignes
 end
--- donne un objet ; déjà possédé = doublon rendu en pièces
-donnerObjet = function(joueur, d, id)
+-- donne un objet. (2026-12-19, DOUBLONS ET ÉCHANGES) déjà possédé : un objet ÉCHANGEABLE est GARDÉ en plus (doublon :
+-- garde = true, n = exemplaires maintenant ; à échanger ou vendre) ; un objet qui ne s'échange pas (skins de départ,
+-- passe) est rendu en pièces comme avant. Un bundle (HOLLYQUILL) donne son Sheriff ET son couteau (même numéro).
+donnerObjet = function(joueur, d, id, numero)
 	local o = C.OBJET[id]
 	if not o then return { t = "rien" } end
-	if E.possede(d, id) then
+	local g = C.partiePrincipale(id)
+	local deja = E.possede(d, id)
+	if deja and not C.echangeable(g, id) then
 		local n = C.RARETE[o.rarete].doublon or 0
 		d.pieces += n
 		return { t = "objet", id = id, doublon = true, pieces = n }
 	end
-	d.skins[id] = true
+	E.ajouterUn(d, g, id, numero)
+	if g == "S" and C.partieExiste("K", id) then E.ajouterUn(d, "K", id, numero) end
+	if deja then
+		return { t = "objet", id = id, doublon = true, pieces = 0, garde = true, n = E.nombre(d, g, id) }
+	end
 	return { t = "objet", id = id }
 end
 
@@ -690,6 +865,9 @@ function E.indispo(joueur, d)
 		if o and o.limite then
 			if E.limite.n >= limite then return true end
 			if d and E.possede(d, id) then return true end
+			-- (2026-12-19) un seul exemplaire numéroté PAR COMPTE sort des caisses, même s'il est parti dans un échange
+			if d and type(d.limitesRecus) == "table" and d.limitesRecus[o.limite] then return true end
+			if E.limite.p[tostring(joueur.UserId)] then return true end
 		end
 		return false
 	end
@@ -744,6 +922,8 @@ function E.ouvrir(joueur, d, caisseId, horsCompte)
 	local o = id and C.entree(id) -- (2026-12-12, LOBBY v4) un skin ou un LOT
 	if o and o.limite and not horsCompte then
 		numero = E.reserverExemplaire(joueur)
+		-- (2026-12-19) le registre rend « son » numéro à un compte qui l'a déjà eu : jamais un 2e exemplaire du même numéro
+		if numero and d.limitesRecus[o.limite] == numero then numero = nil end
 		if not numero then
 			-- épuisé entre-temps (ou panne) : on retire depuis les chances sans lui
 			exclure[id] = true
@@ -762,9 +942,11 @@ function E.ouvrir(joueur, d, caisseId, horsCompte)
 		E.donner(joueur, d, r)
 		res = { caisse = caisseId, id = id, rarete = o.rarete, lot = table.clone(r) }
 	else
-		local ligne = donnerObjet(joueur, d, id)
-		if numero then d.exemplaires[id] = numero end
-		res = { caisse = caisseId, id = id, rarete = o.rarete, doublon = ligne.doublon, pieces = ligne.pieces, numero = numero }
+		local ligne = donnerObjet(joueur, d, id, numero)
+		if numero and o.limite then d.limitesRecus[o.limite] = numero end -- (2026-12-19) le registre ne le redonnera pas
+		-- (2026-12-19) garde = doublon GARDÉ (à échanger / vendre), n = exemplaires qu'il a maintenant
+		res = { caisse = caisseId, id = id, rarete = o.rarete, doublon = ligne.doublon, pieces = ligne.pieces, numero = numero,
+			garde = ligne.garde, n = ligne.n }
 	end
 	-- (2026-12-13, LOBBY v5) luck appliquée à ce tirage (l'écran peut afficher « 2X LUCK »)
 	local luckTirage = E.luckDe(joueur, d)
@@ -1119,6 +1301,7 @@ local function verifierPolitique(joueur)
 		local ok, info = pcall(function() return PolicyService:GetPolicyInfoForPlayerAsync(joueur) end)
 		if ok and type(info) == "table" then
 			E.restreint[joueur] = info.ArePaidRandomItemsRestricted == true
+			E.echangePermis[joueur] = info.IsPaidItemTradingAllowed == true -- (2026-12-19) échanges entre joueurs
 			E.politiqueVue[joueur] = true -- (2026-12-13, LOBBY v5)
 			E.publier(joueur)
 			return
@@ -1269,7 +1452,8 @@ A.AcheterDirect = function(joueur, d, id)
 	local prix = C.RARETE[o.rarete].direct
 	if not prix or d.pieces < prix then return false, "Not enough coins" end
 	d.pieces -= prix
-	d.skins[id] = true
+	E.ajouterUn(d, C.partiePrincipale(id), id) -- (2026-12-19) un bundle : son Sheriff et son couteau
+	if C.partiePrincipale(id) == "S" and C.partieExiste("K", id) then E.ajouterUn(d, "K", id) end
 	ctx.publier(joueur)
 	ctx.sauvegarderAsync(joueur)
 	return true, { t = "objet", id = id }
@@ -1295,6 +1479,23 @@ A.AcheterCouleur = function(joueur, d, id)
 	local okP = pcall(function() MarketplaceService:PromptProductPurchase(joueur, pid) end)
 	if not okP then return false, "Connection problem" end
 	return true, "Prompt"
+end
+-- (2026-12-19, DOUBLONS ET ÉCHANGES) VENDRE UN DOUBLON : un exemplaire EN PLUS d'une partie qui se vend (LobbyCommun
+-- C.prixVente) ; on en garde toujours au moins un ; jamais un exemplaire numéroté ; pas pendant un échange ouvert.
+A.VendreDoublon = function(joueur, d, g, id)
+	if type(g) ~= "string" or type(id) ~= "string" then return false, "?" end
+	local prix = C.prixVente(g, id)
+	if not prix then return false, "This skin can't be sold" end
+	if E.echanges and E.echanges.enCours(joueur) then return false, "Finish your trade first" end
+	local n = E.nombre(d, g, id)
+	if n < 2 then return false, "You need a duplicate to sell" end
+	-- (retirerUn refuse s'il ne reste que des exemplaires numérotés : ceux-là ne se vendent pas)
+	if not E.retirerUn(d, g, id, nil) then return false, "This skin can't be sold" end
+	d.pieces += prix
+	E.verifierEquipement(joueur, d)
+	ctx.publier(joueur)
+	ctx.sauvegarderAsync(joueur)
+	return true, { pieces = prix, n = E.nombre(d, g, id) }
 end
 A.Classe = function(joueur, d, quoi)
 	if not ctx.classe then return false, "Ranked unavailable" end
@@ -1343,8 +1544,20 @@ A.Test = function(joueur, d, quoi, valeur)
 	elseif quoi == "retirer" then
 		d.skins[valeur] = nil
 		d.exemplaires[valeur] = nil
+		-- (2026-12-19) tous ses exemplaires (doublons, couteau du bundle, numéros)
+		d.doublons[valeur], d.lames[valeur] = nil, nil
+		d.numeros[C.clePartie("S", tostring(valeur))], d.numeros[C.clePartie("K", tostring(valeur))] = nil, nil
+		E.verifierEquipement(joueur, d)
+	elseif quoi == "doublon" then
+		-- (2026-12-19, Studio) un exemplaire de plus de la partie « S:Gaia » / « K:Hollyquill » (tests des échanges)
+		local g, id = string.match(tostring(valeur), "^(%u):(.+)$")
+		if not (g and C.partieExiste(g, id)) then return false, "bad part" end
+		E.ajouterUn(d, g, id)
 	elseif quoi == "restreint" then
 		E.restreint[joueur] = not E.restreint[joueur]
+	elseif quoi == "echanges" then
+		-- (2026-12-19) échanges permis ou non (PolicyService IsPaidItemTradingAllowed) : bascule pour tester
+		E.echangePermis[joueur] = not E.echangePermis[joueur]
 	elseif quoi == "classeResultat" then
 		if ctx.classe then ctx.classe.simuler(joueur, tonumber(valeur) or 1) end
 	elseif quoi == "rp" then
@@ -1429,12 +1642,24 @@ function E.init(contexte)
 		end
 		return a, b
 	end
+	-- (2026-12-19) PROFILS ET ÉCHANGES ENTRE JOUEURS (ServerScriptService.Echanges) : ses actions s'ajoutent à celles-ci
+	local modEch = script.Parent:FindFirstChild("Echanges")
+	if modEch then
+		local okE, Ech = pcall(require, modEch)
+		if okE and type(Ech) == "table" and Ech.init then
+			local okI, errI = pcall(Ech.init, ctx, E, A)
+			if okI then E.echanges = Ech else warn("[LOBBY] Echanges : " .. tostring(errI)) end
+		else
+			warn("[LOBBY] Echanges : " .. tostring(Ech))
+		end
+	end
 	Players.PlayerRemoving:Connect(function(j)
 		derniers[j] = nil
 		E.restreint[j] = nil
 		E.x2[j] = nil
 		E.match[j] = nil
 		E.vip[j], E.vipTest[j], E.politiqueVue[j] = nil, nil, nil -- (2026-12-13, LOBBY v5)
+		E.echangePermis[j] = nil -- (2026-12-19)
 		E.recusNonEcrits[j] = nil -- ses reçus partent avec la sauvegarde du départ (ArenaServer)
 	end)
 	MarketplaceService.ProcessReceipt = processReceipt

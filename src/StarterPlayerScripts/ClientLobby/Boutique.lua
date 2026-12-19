@@ -492,6 +492,10 @@ local function resumer(lignes, apercu)
 				if apercu then
 					it.sous = (C.RARETE[o.rarete] and C.RARETE[o.rarete].nom or o.rarete) .. (o.type == "couteau" and " KNIFE" or " SHERIFF")
 					it.couleurSous = it.couleur
+				elseif l.doublon and l.garde then
+					-- (2026-12-19, DOUBLONS ET ÉCHANGES) doublon gardé (à échanger ou vendre) : pas de pièces
+					it.sous = "DUPLICATE x" .. math.max(2, math.floor(tonumber(l.n) or 2))
+					it.couleurSous = Color3.fromRGB(255, 132, 0)
 				elseif l.doublon then
 					it.sous = "DUPLICATE: +" .. C.formater(tonumber(l.pieces) or 0) .. " COINS"
 					it.couleurSous = Color3.fromRGB(255, 132, 0)
