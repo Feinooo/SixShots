@@ -45,10 +45,10 @@ local function texte(parent, props, ep)
 	return t
 end
 
-local function tailleMax(t, max)
+local function tailleMax(t, max, min)
 	local l = Instance.new("UITextSizeConstraint")
 	l.MaxTextSize = max
-	l.MinTextSize = 9
+	l.MinTextSize = min or 9
 	l.Parent = t
 	return t
 end
@@ -311,11 +311,12 @@ local function construireProfil(contenu)
 	U.pStats = {}
 	for i, nom in ipairs(STATS) do
 		local e = S.encart(stats, { LayoutOrder = i, Size = UDim2.new(0.2, -7, 1, 0) })
-		local v = S.titre(e, "0", { Position = UDim2.fromOffset(4, 8), Size = UDim2.new(1, -8, 0, 32), TextScaled = true })
+		local v = S.titre(e, "0", { Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0.56, -4), TextScaled = true })
 		tailleMax(v, 28)
-		local l = S.sousTexte(e, nom, { Position = UDim2.fromOffset(4, 44), Size = UDim2.new(1, -8, 0, 18), TextScaled = true,
+		local l = S.sousTexte(e, nom, { Position = UDim2.fromScale(0, 0.58), Size = UDim2.new(1, -6, 0.42, -4), TextScaled = true,
 			TextXAlignment = Enum.TextXAlignment.Center })
-		tailleMax(l, 13)
+		tailleMax(l, 13, 6) -- (« BEST STREAK » traduit en entier, sur 2 lignes s'il le faut)
+		S.marge(l, 0, 3, 0, 3)
 		U.pStats[i] = v
 	end
 	local tEquipe = S.titreSection(droite, "EQUIPPED", { Position = UDim2.fromOffset(0, 84) })
@@ -327,13 +328,35 @@ local function construireProfil(contenu)
 	local grilleCol = S.grille(U.pCol, UDim2.fromOffset(116, 146), UDim2.fromOffset(8, 8))
 	U.pChargement = S.sousTexte(droite, "Loading...", { Position = UDim2.fromOffset(0, 300), Size = UDim2.new(1, 0, 0, 24), Visible = false })
 	-- mise en page selon la place (petit écran : ~400 unités de haut au lieu de ~630) : cartes plus petites
+	-- (petit écran, téléphone en paysage : ~250 unités de haut) mode COMPACT : armes équipées et collection sur UNE rangée,
+	-- la collection défile de gauche à droite
 	local function placer()
 		local H = droite.AbsoluteSize.Y / echelleGui()
 		if H <= 1 then return end
 		local hS = H < 520 and 60 or 74
 		stats.Size = UDim2.new(1, 0, 0, hS)
-		local hEq = math.clamp(math.floor(H * 0.3), 96, 146)
 		tEquipe.Position = UDim2.fromOffset(0, hS + 8)
+		local compact = H < 420
+		if compact then
+			local hRang = math.max(60, math.floor(H - (hS + 36) - 4))
+			local hC = math.clamp(hRang - 12, 60, 146)
+			local lC = math.floor(hC * 116 / 146)
+			local lEq = 2 * lC + 10
+			U.pEquipe.Position = UDim2.fromOffset(0, hS + 36)
+			U.pEquipe.Size = UDim2.new(0, lEq, 0, hRang)
+			grilleEq.CellSize = UDim2.fromOffset(lC, hC)
+			U.pColTitre.Position = UDim2.fromOffset(lEq + 14, hS + 8)
+			U.pCol.Position = UDim2.fromOffset(lEq + 14, hS + 36)
+			U.pCol.Size = UDim2.new(1, -(lEq + 14), 0, hRang)
+			U.pChargement.Position = UDim2.fromOffset(lEq + 14, hS + 40)
+			U.pCol.ScrollingDirection = Enum.ScrollingDirection.X
+			U.pCol.AutomaticCanvasSize = Enum.AutomaticSize.X
+			grilleCol.FillDirection = Enum.FillDirection.Vertical
+			grilleCol.FillDirectionMaxCells = 1
+			grilleCol.CellSize = UDim2.fromOffset(lC, hC)
+			return
+		end
+		local hEq = math.clamp(math.floor(H * 0.3), 96, 146)
 		U.pEquipe.Position = UDim2.fromOffset(0, hS + 36)
 		U.pEquipe.Size = UDim2.new(1, 0, 0, hEq)
 		grilleEq.CellSize = UDim2.fromOffset(math.floor(hEq * 116 / 146), hEq)
@@ -342,6 +365,10 @@ local function construireProfil(contenu)
 		U.pCol.Position = UDim2.fromOffset(0, yCol + 28)
 		U.pCol.Size = UDim2.new(1, 0, 1, -(yCol + 28))
 		U.pChargement.Position = UDim2.fromOffset(0, yCol + 30)
+		U.pCol.ScrollingDirection = Enum.ScrollingDirection.Y
+		U.pCol.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		grilleCol.FillDirection = Enum.FillDirection.Horizontal
+		grilleCol.FillDirectionMaxCells = 0
 		local hC = math.clamp(math.floor(H - (yCol + 28) - 16), 90, 146)
 		grilleCol.CellSize = UDim2.fromOffset(math.floor(hC * 116 / 146), hC)
 	end
