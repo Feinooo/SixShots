@@ -1961,6 +1961,47 @@ do
 	UI.mRecharge = rond("R", -120, -258, 56)
 	UI.mAccroupi = rond("SLIDE", -136, -34, 64)
 	UI.mSwap = rond("SWAP", -198, -258, 56) -- (2026-12-07) arme rapide : du Sheriff au couteau et inversement
+	-- (2026-12-19, mission AIM ASSIST MOBILE) tablette : le bouton saut de Roblox y est plus grand (120 au lieu de 70)
+	-- et mordait sur FIRE (et un peu sur SLIDE) : les 4 boutons glissent vers la gauche juste ce qu'il faut pour
+	-- laisser 12 px entre FIRE et le saut. Téléphone : déjà assez de place, rien ne bouge.
+	if TACTILE then
+		task.spawn(function()
+			local tg = joueur:WaitForChild("PlayerGui"):WaitForChild("TouchGui", 60)
+			local saut
+			for _ = 1, 120 do
+				saut = tg and tg:FindFirstChild("JumpButton", true)
+				if saut then break end
+				task.wait(0.5)
+			end
+			if not saut then return end
+			local boutons = { { UI.mTir, -148, -148 }, { UI.mRecharge, -120, -258 }, { UI.mAccroupi, -136, -34 }, { UI.mSwap, -198, -258 } }
+			local decal = 0
+			local function placer()
+				local f = UI.mTir
+				local echelle = f.AbsoluteSize.X / 88 -- l'échelle du HUD (UIScale)
+				if echelle <= 0 then return end
+				-- FIRE à sa place d'origine (sans le décalage actuel)
+				local gauche = f.AbsolutePosition.X + decal * echelle
+				local droite = gauche + f.AbsoluteSize.X
+				local haut, bas = f.AbsolutePosition.Y, f.AbsolutePosition.Y + f.AbsoluteSize.Y
+				local sp, st = saut.AbsolutePosition, saut.AbsoluteSize
+				local chevauche = saut.Visible and st.X > 0 and bas > sp.Y and haut < sp.Y + st.Y
+				local d = chevauche and math.max(0, (droite + 12 - sp.X) / echelle) or 0
+				d = math.floor(d + 0.5)
+				if d == decal then return end
+				decal = d
+				for _, b in ipairs(boutons) do b[1].Position = UDim2.new(1, b[2] - d, 1, b[3]) end
+			end
+			-- (relancé juste après chaque changement : les positions à l'écran sont alors toutes à jour)
+			local function bientot() task.defer(placer) end
+			placer()
+			saut:GetPropertyChangedSignal("AbsolutePosition"):Connect(bientot)
+			saut:GetPropertyChangedSignal("AbsoluteSize"):Connect(bientot)
+			saut:GetPropertyChangedSignal("Visible"):Connect(bientot)
+			UI.mTir:GetPropertyChangedSignal("AbsoluteSize"):Connect(bientot)
+			UI.mTir:GetPropertyChangedSignal("AbsolutePosition"):Connect(bientot)
+		end)
+	end
 end
 
 ---------------------------------------------------------------------------
