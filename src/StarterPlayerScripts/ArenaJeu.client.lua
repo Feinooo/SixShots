@@ -70,6 +70,37 @@ do
 end
 
 local CFG = { cadence = 0.42, recharge = 2, balles = 6, portee = 600, couteau = 0.55, killsVictoire = 0, dureeMatch = 240, reapparition = 3, vitesse = 16 }
+-- (2026-12-19, mission AIM ASSIST MOBILE) JOUEURS MOBILE : TOUS LES RÉGLAGES SONT ICI (rangés dans CFG : pas de local
+-- de plus au niveau du script). Le serveur n'envoie jamais ces deux clés : elles restent telles quelles.
+-- VISÉE AU TIR (écran tactile) : plus de bouton AIM. Appuyer sur FIRE (Sheriff en main) fait partir le coup TOUT DE
+-- SUITE, puis le Sheriff passe en visée ; elle tient tant qu'on enchaîne les tirs et se relâche toute seule.
+--  RELACHE = secondes de visée gardées après le dernier appui sur FIRE (ou après avoir levé le doigt s'il est resté appuyé)
+CFG.VISEE_AU_TIR = { RELACHE = 0.8 }
+-- AIDE À LA VISÉE (écran tactile seulement ; réglage SETTINGS > GAMEPLAY > « Aim assist », activé par défaut).
+-- Elle bouge la CAMÉRA, jamais la balle : ce qui est touché reste ce qui est sous le réticule (hitbox et serveur
+-- inchangés). Elle aide le pouce, elle ne vise jamais à sa place : elle vise le CORPS (le bassin, jamais la tête),
+-- jamais à travers un mur, jamais un ennemi protégé (contour bleu), et elle lâche dès que le pouce part ailleurs.
+-- « Un peu plus fort » / « un peu moins » : changer FREIN, AIMANT et ADHERENCE (par pas de 0,05 à 0,1).
+CFG.AIDE_VISEE = {
+	FREIN = 0.35,       -- réticule sur un ennemi ou tout près : le pouce tourne la caméra 35 % moins vite (0 = pas de frein)
+	AIMANT = 0.35,      -- pouce qui va VERS un ennemi : la caméra fait 35 % de chemin en plus vers son corps (pouce immobile = rien)
+	ADHERENCE = 0.55,   -- pouce qui vise (posé et qui bouge) : la visée suit 55 % du déplacement de l'ennemi à l'écran
+	AU_TIR = 0.25,      -- quand un vrai tir fait passer en visée : petit recentrage vers le corps, 25 % de l'écart...
+	AU_TIR_MAX = 1.0,   -- ... jamais plus de 1 degré (le coup, lui, est déjà parti là où était le réticule)
+	ZONE = 3.0,         -- taille de la zone d'intérêt autour du corps (studs) : au-delà, l'aide ignore l'ennemi
+	ZONE_MIN = 1.5,     -- cette zone vue à l'écran ne fait jamais moins de 1,5 degré (ennemi loin)...
+	ZONE_MAX = 10,      -- ... ni plus de 10 degrés (ennemi tout près)
+	CORPS = 0.6,        -- rayon du corps autour du bassin (studs) : réticule à moins de ça = « sur le corps » (toujours
+	                    -- ramené sous la boîte de tête du tir, qui descend jusqu'au milieu du torse)
+	PLEINE = 40,        -- aide entière jusqu'à cette distance (studs)...
+	PORTEE = 160,       -- ... puis de plus en plus discrète jusqu'à PORTEE (au-delà : plus rien)...
+	FORCE_LOIN = 0.3,   -- ... où il ne reste que 30 % de sa force
+	LACHE = 1600,       -- pouce plus rapide que ça (pixels par seconde) = il part ailleurs : le frein lâche complètement
+	ZONE_MORTE = 40,    -- pouce plus lent que ça (pixels par seconde) = doigt posé immobile : il ne « bouge » pas
+	DOUCEUR = 0.07,     -- le frein et l'adhérence s'installent en 0,07 s et s'en vont en 0,035 s (pas de saut d'une image à l'autre)
+	SUIVI = 20,         -- vitesse à laquelle l'aide repère le mouvement de l'ennemi (plus haut = plus vif, mais plus de tremblement)
+	MAX = 30,           -- l'aide ne tourne jamais la caméra de plus de 30 degrés par seconde (pas d'à-coup)
+}
 -- icône du bouclier d'apparition (image choisie par le user ; même ID que CONFIG.IMAGE_BOUCLIER du serveur)
 local IMAGE_BOUCLIER = "rbxassetid://132117145942717"
 -- MOUVEMENT NERVEUX (façon Arène des revolvers) : saut plus sec = même hauteur (~7 studs) mais montée et chute plus rapides,
@@ -225,6 +256,7 @@ local REG = {
 	sensi = 1, sensiVisee = 0.7, fov = 80, aides = true,
 	viseurStyle = "Cross", viseurCouleur = "#FFFFFF", viseurTaille = 0.8, viseurEcart = 3, viseurEpaisseur = 2,
 	viseurContour = true, viseurDynamique = true, volEffets = 0.8,
+	aimAssist = true, -- (2026-12-19) aide à la visée des joueurs mobile (CFG.AIDE_VISEE)
 	touches = {
 		Tirer = "MouseButton1", Viser = "MouseButton2", Recharger = "R", Glisser = "LeftControl",
 		Inspecter = "T", Arme1 = "One", Arme2 = "Two", ArmeRapide = "Q", Sauter = "Space",
@@ -1925,7 +1957,7 @@ do
 		return b
 	end
 	UI.mTir = rond("FIRE", -148, -148, 88, THEME.rouge)
-	UI.mVise = rond("AIM", -40, -258, 62)
+	-- (2026-12-19, mission AIM ASSIST MOBILE) plus de bouton AIM : FIRE fait viser tout seul (CFG.VISEE_AU_TIR)
 	UI.mRecharge = rond("R", -120, -258, 56)
 	UI.mAccroupi = rond("SLIDE", -136, -34, 64)
 	UI.mSwap = rond("SWAP", -198, -258, 56) -- (2026-12-07) arme rapide : du Sheriff au couteau et inversement
@@ -4957,6 +4989,7 @@ demanderRecharge = function()
 	if not S.enArene or S.mort or S.rechargeDebut or S.balles >= CFG.balles then return end
 	if not S.outil or S.outil.Name ~= "Sheriff" then return end
 	S.viseMaintenu, S.viseMobile = false, false -- la visée s'annule tout de suite (sans attendre le serveur)
+	S.viseAutoFin = nil -- (2026-12-19) la visée au tir des joueurs mobile aussi
 	S.inspectDebut = nil
 	RE.Recharger:FireServer()
 end
@@ -5831,15 +5864,25 @@ UserInputService.TouchEnded:Connect(function(touch)
 end)
 
 -- bouton FIRE : le coup part dès qu'on appuie ; le garder appuyé avec le couteau = coups en continu (voir plus haut)
+-- (2026-12-19, mission AIM ASSIST MOBILE) VISÉE AU TIR : avec le Sheriff, le coup part d'abord (sans aucun retard, là où
+-- est le réticule), PUIS la visée s'enclenche ; FIRE maintenu la garde, elle se relâche CFG.VISEE_AU_TIR.RELACHE s
+-- après (voir le calcul de S.vise dans la boucle de rendu)
 UI.mTir.InputBegan:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
 		S.tirMobile = input
+		local balles, dejaVise = S.balles, S.viseAutoFin ~= nil and os.clock() < S.viseAutoFin
 		action()
+		-- seulement un VRAI tir lance la visée (pas un appui pendant la cadence, chargeur vide = recharge) ; un appui
+		-- pendant une visée déjà lancée la prolonge
+		local aTire = S.balles < balles
+		if S.outil and S.outil.Name == "Sheriff" and not S.mort and not S.uiOuverte and (aTire or dejaVise) then
+			S.viseAutoFin = os.clock() + CFG.VISEE_AU_TIR.RELACHE
+			if aTire and not dejaVise then S.aideAuTir = os.clock() end -- (petit recentrage de l'aide au passage en visée, voir S.aideVisee)
+		end
 	end
 end)
 UI.mSwap.Activated:Connect(function() equiperNom((S.outil and S.outil.Name == "Sheriff") and "Knife" or "Sheriff") end)
 UI.mRecharge.Activated:Connect(demanderRecharge)
-UI.mVise.Activated:Connect(function() if not S.rechargeDebut then S.viseMobile = not S.viseMobile end end)
 UI.mAccroupi.Activated:Connect(appuiGlisser)
 UI.mortBouton.Activated:Connect(function() if S.mort then specSuivant(1) end end)
 UI.mortLobby.Activated:Connect(demanderReapparition)
@@ -7280,7 +7323,7 @@ local function deplacer(dt, hum, hrp, fige)
 	if not S.glisse then
 		if S.accroupi then
 			vitesse = 8
-		elseif S.vise then
+		elseif S.vise and not S.viseAuto then -- (2026-12-19) la visée au tir des joueurs mobile ne ralentit pas
 			vitesse = MVT.VISEE
 		elseif S.sprint then
 			vitesse = 24
@@ -8358,6 +8401,288 @@ local function impulsion(r, lineaire, angulaire, masse)
 	r.w += angulaire / masse
 end
 
+-- AIDE À LA VISÉE DES JOUEURS MOBILE (2026-12-19, mission AIM ASSIST MOBILE ; tous les réglages : CFG.AIDE_VISEE en haut)
+-- Seulement au doigt (UserInputService.PreferredInput = Touch : un clavier / une souris ou une manette la coupe) et avec
+-- le réglage « Aim assist » (REG.aimAssist, SETTINGS > GAMEPLAY), Sheriff en main, en match. Elle n'aide QUE ce que fait
+-- déjà le pouce, sur l'ennemi qu'il vise (le plus près du réticule ; gardé tant que le réticule reste près de lui : pas de
+-- saut d'une cible à l'autre) :
+--  * FREIN     : réticule sur le corps ou tout près -> le pouce tourne la caméra un peu moins vite (sauf s'il part
+--                ailleurs ou très vite) : plus facile de rester dessus ;
+--  * AIMANT    : pouce qui va VERS l'ennemi -> la caméra fait un petit bout de chemin en plus vers son corps et s'arrête
+--                dans le corps ; pouce immobile = rien ;
+--  * ADHÉRENCE : pendant que le pouce vise (doigt posé sur la zone caméra et qui bouge), la visée suit une partie du
+--                déplacement de l'ennemi à l'écran ; pouce qui part ailleurs ou à contresens = plus rien ;
+--  * AU TIR    : quand un VRAI tir fait passer en visée, un tout petit recentrage vers le corps (le coup est déjà parti).
+-- Le point visé est le BASSIN, toujours sous la boîte de tête du tir (testerTir compte la tête jusqu'au milieu du torse) :
+-- l'aide ne mène jamais le réticule dans un headshot, et elle ne fait plus rien quand il est déjà sur la tête.
+-- Jamais : à travers un mur (le bassin doit se voir depuis l'œil), sur un ennemi protégé (bouclier d'apparition), mort
+-- ou déjà tué par notre coup (kill prédit), trop loin, ni sans geste du joueur. La balle, la hitbox (testerTir) et la
+-- vérification du serveur ne changent pas : le tir part toujours dans l'axe du réticule.
+-- (Fonctions rangées dans S.aideVisee : pas de local de plus au niveau du script, limite des registres Luau.)
+do
+	local A = CFG.AIDE_VISEE
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	pcall(function() params.CollisionGroup = "ArenaRayonTir" end)
+	-- entrée préférée du joueur (règle Roblox à jour : PreferredInput, suivie quand il change d'appareil)
+	local tactile = TACTILE
+	local function lirePreferee()
+		local ok, v = pcall(function() return UserInputService.PreferredInput == Enum.PreferredInput.Touch end)
+		if ok then tactile = v end
+	end
+	lirePreferee()
+	pcall(function() UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(lirePreferee) end)
+
+	-- état (lisible depuis Studio pour les mesures : S.aideEtat)
+	local E = { cible = nil, c = nil, yawT = nil, pitchT = nil, oeilPrec = nil, vYaw = 0, vPitch = 0, budgetTir = 0, finTir = 0,
+		tirVu = 0, dernierPouce = 0, vitPouce = 0, gainF = 0, gainA = 0, dYaw = 0, dPitch = 0, appel = 0, liste = {}, listeT = 0,
+		cartes = nil, tourne = 0 }
+	S.aideEtat = E
+
+	local function regardDe(yaw, pitch) return (CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)).LookVector end
+	-- yaw / pitch d'une direction (mêmes conventions que S.yaw / S.pitch)
+	local function angles(v)
+		local u = v.Unit
+		return math.atan2(-u.X, -u.Z), math.asin(math.clamp(u.Y, -1, 1))
+	end
+	local function ecartAngle(a) return (a + math.pi) % (2 * math.pi) - math.pi end
+	local function vu(oeil, p)
+		local v = p - oeil
+		local r = workspace:Raycast(oeil, v, params)
+		return r == nil or r.Distance >= v.Magnitude - 0.3
+	end
+	-- le POINT VISÉ (le bassin) et le rayon du « corps » autour de lui, qui s'arrête 0,15 stud sous la boîte de tête du
+	-- tir (même calcul que testerTir, bord toléré compris) ; nil si le bassin est caché dans un mur ou s'il n'y a pas la place
+	local function pointCorps(modele)
+		local bas = modele:FindFirstChild("LowerTorso") or modele:FindFirstChild("Torso")
+		if not (bas and bas:IsA("BasePart")) or bas.LocalTransparencyModifier >= 1 then return nil end
+		local p = bas.Position
+		local r = A.CORPS
+		local tete = modele:FindFirstChild("Head")
+		if tete and tete:IsA("BasePart") then
+			local basTete = tete.Position.Y - tete.Size.Y / 2 - HITBOX.TETE_BAS - HITBOX.TETE_MARGE - HITBOX.BORD_TOLERANCE
+			r = math.min(r, basTete - 0.15 - p.Y)
+		end
+		if r < 0.15 then return nil end
+		return p, r, bas
+	end
+	-- vrai si le réticule est dans la boîte de tête du tir (celle de la 1re passe de testerTir, qui passe avant le corps,
+	-- + 0,05 stud ; le bord toléré de la 2e passe ne joue que si rien d'autre n'est touché, donc pas sur le torse)
+	local function surTete(modele, oeil, regard, dist)
+		local tete = modele:FindFirstChild("Head")
+		if not (tete and tete:IsA("BasePart")) then return false end
+		local m = HITBOX.TETE_MARGE + 0.05
+		local cf = tete.CFrame * CFrame.new(0, -HITBOX.TETE_BAS / 2, 0)
+		return rayonBoite(oeil, regard, dist + 8, cf, tete.Size + Vector3.new(m * 2, HITBOX.TETE_BAS + m * 2, m * 2)) ~= nil
+	end
+	local function active(fige)
+		return tactile and REG.aimAssist ~= false and S.enArene and not S.vitrine and not S.mort and not S.uiOuverte
+			and not fige and S.outil ~= nil and S.outil.Name == "Sheriff" and not S.rechargeDebut
+	end
+	local function forceDistance(dist)
+		if dist <= A.PLEINE then return 1 end
+		return 1 - (1 - A.FORCE_LOIN) * math.clamp((dist - A.PLEINE) / math.max(1, A.PORTEE - A.PLEINE), 0, 1)
+	end
+	-- l'ennemi que le pouce vise : le plus près du réticule dans sa zone ; l'ancien est gardé tant qu'il reste dans une
+	-- zone 1,4 fois plus grande, et passe devant un nouveau à écart presque égal (la zone de base, elle, sert à la force)
+	local function choisir(oeil, regard)
+		local cartes = workspace:FindFirstChild("ArenaCartes")
+		if not cartes then return nil end -- (pas de carte = murs inconnus : rien)
+		if E.cartes ~= cartes then
+			E.cartes = cartes
+			params.FilterDescendantsInstances = { cartes }
+		end
+		if os.clock() - E.listeT > 0.1 then
+			E.liste, E.listeT = ciblesTir(), os.clock()
+		end
+		local meilleur, scoreMin = nil, math.huge
+		for _, modele in ipairs(E.liste) do
+			local hum = modele.Parent and modele:FindFirstChildOfClass("Humanoid")
+			local predit = S.killsPredits and S.killsPredits[modele]
+			if hum and hum.Health > 0 and not modele:FindFirstChild("ArenaProtection") and not (predit and not predit.expire) then
+				local p, r, bas = pointCorps(modele)
+				if p then
+					local v = p - oeil
+					local dist = v.Magnitude
+					if dist > 2 and dist <= A.PORTEE then
+						local ancien = modele == E.cible
+						local zone = math.clamp(math.atan(A.ZONE / dist), math.rad(A.ZONE_MIN), math.rad(A.ZONE_MAX))
+						local err = math.acos(math.clamp(v.Unit:Dot(regard), -1, 1))
+						local score = err / zone * (ancien and 0.75 or 1)
+						if err <= zone * (ancien and 1.4 or 1) and score < scoreMin and vu(oeil, p) then
+							scoreMin = score
+							meilleur = { modele = modele, p = p, bas = bas, dist = dist, zone = zone,
+								corps = math.min(math.atan(r / dist), 0.5 * zone), force = forceDistance(dist) }
+						end
+					end
+				end
+			end
+		end
+		return meilleur
+	end
+	-- écart réticule affiché -> point visé, vu depuis l'œil (radians) : x = côté, y = haut, et sa longueur
+	local function ecart(c, oeil)
+		local yq, pq = angles(c.p - oeil)
+		local pitch = S.pitch + E.dPitch
+		local cosP = math.cos(pitch)
+		local ex, ey = ecartAngle(yq - (S.yaw + E.dYaw)) * cosP, pq - pitch
+		return ex, ey, math.sqrt(ex * ex + ey * ey), cosP
+	end
+	-- vers une valeur en douceur : monte en A.DOUCEUR s, retombe deux fois plus vite (elle lâche vite)
+	local function douceur(actuel, cible, dt)
+		local tau = (cible < actuel) and A.DOUCEUR * 0.5 or A.DOUCEUR
+		return actuel + (cible - actuel) * (1 - math.exp(-dt / math.max(tau, 1e-3)))
+	end
+
+	S.aideVisee = {}
+	-- tout oublier (mort, menu, couteau, recharge, vitrine, lobby...) : rien ne reste « accroché » au retour
+	function S.aideVisee.oublier()
+		E.cible, E.c, E.yawT, E.pitchT, E.oeilPrec = nil, nil, nil, nil, nil
+		E.vYaw, E.vPitch, E.budgetTir, E.gainF, E.gainA, E.tourne = 0, 0, 0, 0, 0, 0
+	end
+	-- AVANT le pouce : choisit l'ennemi visé et renvoie le multiplicateur du pouce (1 = rien)
+	function S.aideVisee.frein(dt, pouce, facteur, fige)
+		local maintenant = os.clock()
+		if maintenant - E.appel > 0.25 then S.aideVisee.oublier() end -- (pas appelée depuis un moment : retour du lobby...)
+		E.appel = maintenant
+		E.c = nil
+		if not active(fige) then
+			S.aideVisee.oublier()
+			return 1
+		end
+		-- pouce : vitesse lissée, et une zone morte (un doigt posé immobile envoie de tout petits mouvements)
+		local vit = pouce.Magnitude / math.max(dt, 1e-3)
+		E.vitPouce += (vit - E.vitPouce) * (1 - math.exp(-dt * 20))
+		if vit > A.ZONE_MORTE then E.dernierPouce = maintenant end
+		-- sans geste ni tir récent : rien à faire, et rien à calculer (petits téléphones)
+		if maintenant - E.dernierPouce > 0.3 and maintenant - (S.aideAuTir or 0) > 0.3 then
+			S.aideVisee.oublier()
+			return 1
+		end
+		-- l'œil de cette image et le réticule tel qu'il est affiché (secousses, coup du kill, geste compris)
+		local perso = joueur.Character
+		local hrp = perso and perso:FindFirstChild("HumanoidRootPart")
+		local oeil = hrp and (hrp.Position + Vector3.new(0, 1.55, 0)) or camera.CFrame.Position
+		local yC, pC = angles(camera.CFrame.LookVector)
+		E.dYaw = math.clamp(ecartAngle(yC - S.yaw), -0.1, 0.1)
+		E.dPitch = math.clamp(pC - S.pitch, -0.1, 0.1)
+		local regard = regardDe(S.yaw + E.dYaw, S.pitch + E.dPitch)
+		local c = choisir(oeil, regard)
+		if not c then
+			S.aideVisee.oublier()
+			return 1
+		end
+		if c.modele ~= E.cible then
+			E.cible, E.yawT, E.pitchT, E.vYaw, E.vPitch, E.gainA = c.modele, nil, nil, 0, 0, 0
+		end
+		c.oeil = oeil
+		E.c = c
+		local cible = 0
+		if not surTete(c.modele, oeil, regard, c.dist) then -- (sur la tête : rien, les headshots restent au joueur)
+			local ex, ey, err, cosP = ecart(c, oeil)
+			local proche = (err <= c.corps) and 1 or math.clamp(1 - (err - c.corps) / math.max(1e-4, c.zone - c.corps), 0, 1)
+			-- pouce qui s'éloigne de l'ennemi hors du corps : le frein lâche (sur le corps il freine dans tous les sens, ce
+			-- qui aide à ne pas le dépasser ; seul un geste rapide le fait lâcher, voir « lache »)
+			local mx, my = -pouce.X * facteur * cosP, -pouce.Y * facteur
+			local mLen = math.sqrt(mx * mx + my * my)
+			local sens = 1
+			if mLen > 1e-6 and err > c.corps then
+				sens = math.clamp(((mx * ex + my * ey) / (mLen * err) + 0.2) / 0.4, 0, 1)
+			end
+			-- grand geste rapide : il veut aller ailleurs
+			local lache = 1 - math.clamp((E.vitPouce - A.LACHE * 0.5) / (A.LACHE * 0.5), 0, 1)
+			cible = A.FREIN * c.force * proche * sens * lache
+		end
+		E.gainF = douceur(E.gainF, cible, dt)
+		return 1 - E.gainF
+	end
+	-- APRÈS le pouce : aimant, adhérence et petit recentrage au tir (ils tournent la caméra, jamais la balle)
+	function S.aideVisee.suivre(dt, pouce, facteur)
+		local c = E.c
+		E.c = nil
+		E.tourne = 0
+		if not c or not c.modele.Parent or not c.bas.Parent then return end
+		local maintenant = os.clock()
+		local oeil = c.oeil
+		local ex, ey, err, cosP = ecart(c, oeil)
+		local tete = surTete(c.modele, oeil, regardDe(S.yaw + E.dYaw, S.pitch + E.dPitch), c.dist)
+		local surCorps = err <= c.corps
+		local mx, my = -pouce.X * facteur * cosP, -pouce.Y * facteur
+		local mLen = math.sqrt(mx * mx + my * my)
+		local versCible = (mLen > 1e-6 and err > 1e-6) and (mx * ex + my * ey) / (mLen * err) or 0
+		local aX, aY = 0, 0 -- rotation ajoutée par l'aide (mêmes unités que ex / ey)
+		-- AIMANT : pouce qui va vers l'ennemi, proportionnel à son geste ; s'arrête au bord du corps
+		if not surCorps and not tete and versCible > 0.2 then
+			local pas = math.min(A.AIMANT * mLen * versCible * c.force, err - c.corps)
+			if pas > 0 then
+				aX += ex / err * pas
+				aY += ey / err * pas
+			end
+		end
+		-- ADHÉRENCE : vitesse à l'écran d'un point FIXE du corps (le bassin), lissée ; un bond (réapparition, téléport,
+		-- notre œil qui saute) remet la vitesse à zéro
+		local yT, pT = angles(c.bas.Position - oeil)
+		local bond = E.oeilPrec ~= nil and (oeil - E.oeilPrec).Magnitude > 4
+		if E.yawT and not bond then
+			local vY = ecartAngle(yT - E.yawT) / math.max(dt, 1e-3)
+			local vP = (pT - E.pitchT) / math.max(dt, 1e-3)
+			if math.abs(vY) < 15 and math.abs(vP) < 15 then
+				local l = 1 - math.exp(-dt * A.SUIVI)
+				E.vYaw += (vY - E.vYaw) * l
+				E.vPitch += (vP - E.vPitch) * l
+			else
+				E.vYaw, E.vPitch = 0, 0
+			end
+		else
+			E.vYaw, E.vPitch = 0, 0
+		end
+		E.yawT, E.pitchT, E.oeilPrec = yT, pT, oeil
+		-- seulement pendant que le POUCE vise (doigt posé sur la zone caméra et qui bouge) ; rien s'il part ailleurs ou
+		-- s'il va à contresens de l'ennemi
+		local pouceVise = S.toucheCamera ~= nil and maintenant - E.dernierPouce < 0.15
+		local contre = mLen > 1e-6 and (mx * E.vYaw * cosP + my * E.vPitch) < 0
+		local quitte = contre and (not surCorps or E.vitPouce > A.LACHE * 0.25) -- (sur le corps : seulement un vrai geste)
+		local kA = 0
+		if pouceVise and not tete and not quitte and (surCorps or versCible >= -0.3) then
+			local proche = surCorps and 1 or math.clamp(1 - (err - c.corps) / math.max(1e-4, c.zone - c.corps), 0, 1)
+			kA = A.ADHERENCE * c.force * proche
+		end
+		E.gainA = douceur(E.gainA, kA, dt)
+		aX += E.vYaw * dt * E.gainA * cosP
+		aY += E.vPitch * dt * E.gainA
+		-- AU TIR : un vrai tir vient de faire passer en visée -> petit recentrage vers le corps, étalé sur 0,12 s ; il
+		-- s'arrête si le pouce part dans l'autre sens
+		if S.aideAuTir and S.aideAuTir ~= E.tirVu and maintenant - S.aideAuTir < 0.1 then
+			E.tirVu = S.aideAuTir
+			E.budgetTir = (surCorps or tete) and 0 or math.min(A.AU_TIR * math.max(0, err - c.corps), math.rad(A.AU_TIR_MAX))
+			E.finTir = maintenant + 0.12
+		end
+		if E.budgetTir > 0 then
+			if surCorps or tete or versCible < 0 or maintenant >= E.finTir then
+				E.budgetTir = 0
+			else
+				local pas = math.min(E.budgetTir, E.budgetTir * dt / math.max(dt, E.finTir - maintenant), err - c.corps)
+				if pas > 0 then
+					aX += ex / err * pas
+					aY += ey / err * pas
+					E.budgetTir -= pas
+				end
+			end
+		end
+		-- jamais plus de A.MAX degrés par seconde (pas d'à-coup)
+		local n = math.sqrt(aX * aX + aY * aY)
+		local maxi = math.rad(A.MAX) * dt
+		if n > maxi then
+			aX, aY, n = aX / n * maxi, aY / n * maxi, maxi
+		end
+		if n > 0 then
+			S.yaw += aX / math.max(cosP, 0.2)
+			S.pitch = math.clamp(S.pitch + aY, -1.45, 1.45)
+		end
+		E.tourne = n
+	end
+end
+
 RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	if not S.enArene and not S.vitrine then return end -- (LOBBY v4 : + la vue FPS de la vitrine d'armes du lobby)
 	dt = math.min(dt, 0.1)
@@ -8383,7 +8708,20 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	camera.CameraType = Enum.CameraType.Scriptable
 
 	-- vise / états
-	S.vise = (S.viseMaintenu or S.viseMobile) and S.outil ~= nil and S.outil.Name == "Sheriff" and not S.mort and not S.uiOuverte and not fige and not S.rechargeDebut -- on peut viser en glissant (demande du user)
+	-- (2026-12-19, mission AIM ASSIST MOBILE) VISÉE AU TIR (bouton FIRE, Sheriff) : FIRE maintenu la garde ; sinon elle
+	-- tient CFG.VISEE_AU_TIR.RELACHE s après le dernier appui. Tout ce qui coupe la visée (recharge, couteau, mort, menu,
+	-- fin de partie) l'oublie aussi : elle ne revient pas toute seule après.
+	do
+		local peut = S.enArene and not S.vitrine and S.outil ~= nil and S.outil.Name == "Sheriff" and not S.mort
+			and not S.uiOuverte and not fige and not S.rechargeDebut
+		if not peut then
+			S.viseAutoFin = nil
+		elseif S.tirMobile and S.viseAutoFin then
+			S.viseAutoFin = math.max(S.viseAutoFin, os.clock() + CFG.VISEE_AU_TIR.RELACHE)
+		end
+		S.viseAuto = S.viseAutoFin ~= nil and os.clock() < S.viseAutoFin and not (S.viseMaintenu or S.viseMobile)
+	end
+	S.vise = (S.viseMaintenu or S.viseMobile or S.viseAuto) and S.outil ~= nil and S.outil.Name == "Sheriff" and not S.mort and not S.uiOuverte and not fige and not S.rechargeDebut -- on peut viser en glissant (demande du user)
 	if S.vise then S.inspectDebut = nil end
 	S.adsAlpha += ((S.vise and 1 or 0) - S.adsAlpha) * math.min(1, dt * 14)
 	-- slide-jump : sauter COUPE l'animation de glissade (caméra penchée, arme baissée, lignes) ; la vitesse, elle,
@@ -8508,10 +8846,19 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	-- rotation de la caméra
 	local delta = Vector2.zero
 	if not S.uiOuverte and not S.mort and not S.vitrine then
-		delta = UserInputService:GetMouseDelta() + S.toucheDelta
-		local facteur = 0.0022 * (REG.sensi or 1) * (S.vise and (REG.sensiVisee or 0.7) or 1)
+		-- (2026-12-19) écran tactile : la sensibilité de visée suit le zoom en douceur (la visée au tir arrive en plein geste)
+		local facteur = 0.0022 * (REG.sensi or 1)
+			* ((TACTILE and (1 + ((REG.sensiVisee or 0.7) - 1) * S.adsAlpha)) or (S.vise and (REG.sensiVisee or 0.7)) or 1)
+		-- (2026-12-19, mission AIM ASSIST MOBILE) AIDE À LA VISÉE (écran tactile, CFG.AIDE_VISEE) : le pouce est un peu
+		-- freiné sur / près d'un ennemi, puis l'aide accompagne son geste (S.aideVisee, plus haut). Souris : rien ne change.
+		local okA, frein = pcall(S.aideVisee.frein, dt, S.toucheDelta, facteur, fige)
+		local doigt = S.toucheDelta * ((okA and type(frein) == "number") and frein or 1)
+		delta = UserInputService:GetMouseDelta() + doigt
 		S.yaw -= delta.X * facteur
 		S.pitch = math.clamp(S.pitch - delta.Y * facteur, -1.45, 1.45)
+		pcall(S.aideVisee.suivre, dt, doigt, facteur)
+	else
+		S.aideVisee.oublier()
 	end
 	S.toucheDelta = Vector2.zero
 	if S.recup > 0 then

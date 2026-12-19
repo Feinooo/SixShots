@@ -49,6 +49,7 @@ local DEFAUTS = {
 	sensi = 1, sensiVisee = 0.7, fov = 80, aides = true,
 	viseurStyle = "Cross", viseurCouleur = "#FFFFFF", viseurTaille = 0.8, viseurEcart = 3, viseurEpaisseur = 2,
 	viseurContour = true, viseurDynamique = true,
+	aimAssist = true, -- (2026-12-19) aide à la visée des joueurs mobile (écran tactile seulement, voir ArenaJeu)
 	musique = true, volMusique = 0.4, volEffets = 0.8,
 	langue = "auto", -- (2026-12-11) langue du jeu, appliquée par ClientTraduction ; "auto" = langue du compte Roblox
 	touches = {
@@ -1659,6 +1660,7 @@ local function interrupteur(parent, libelle, cle)
 	end)
 	table.insert(rafraichir, maj)
 	maj()
+	return f
 end
 
 local function choix(parent, libelle, cle, options, afficher)
@@ -1816,6 +1818,17 @@ do
 	end
 	curseur(pages[1], "Mouse sensitivity", "sensi", 0.1, 3, 0.05, function(v) return string.format("%.2f", v) end)
 	curseur(pages[1], "Aim sensitivity (multiplier)", "sensiVisee", 0.2, 1.5, 0.05, function(v) return string.format("%.2f", v) end)
+	-- (2026-12-19, mission AIM ASSIST MOBILE) AIDE À LA VISÉE (ArenaJeu, CFG.AIDE_VISEE) : elle ne sert qu'au doigt, la
+	-- ligne n'apparaît donc que si l'entrée préférée du joueur est l'écran tactile (et suit son appareil s'il en change)
+	do
+		local ligneAide = interrupteur(pages[1], "Aim assist", "aimAssist")
+		local function majLigneAide()
+			local ok, doigt = pcall(function() return UserInputService.PreferredInput == Enum.PreferredInput.Touch end)
+			if ok then ligneAide.Visible = doigt else ligneAide.Visible = DA.estTactile end
+		end
+		majLigneAide()
+		pcall(function() UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(majLigneAide) end)
+	end
 	curseur(pages[1], "Field of view", "fov", 70, 100, 1, function(v) return tostring(math.floor(v)) end)
 	interrupteur(pages[1], "Show key hints in game", "aides")
 
