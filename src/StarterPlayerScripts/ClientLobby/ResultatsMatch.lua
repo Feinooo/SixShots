@@ -14,7 +14,7 @@
 	    * à droite, le classement COMPLET : place, portrait, pseudo, KILLS, DEATHS, K/D, STREAK (meilleure série) ;
 	    * en bas : BEST STREAK et BEST K/D du match, et SON résultat s'il a joué (place, pièces, XP) ;
 	    * lui-même en BLEU (comme sur le classement du match : bleu = toi) avec « YOU » ;
-	    * se ferme tout seul (barre de temps en bas, en pause sous la souris), ou par la croix.
+	    * se ferme tout seul (barre de temps en bas, qui avance même souris dessus), ou par la croix.
 	- Un joueur revenu du match (il vient de voir la cinématique) : rien ne s'ouvre ; la pilule « MATCH RESULTS » à
 	  droite de l'écran rouvre le panneau, pour tout le monde, jusqu'au départ du match suivant.
 	- Ne bloque rien : pas de voile, aucune touche prise, ScreenGui sous le vote des maps ; un menu du lobby, une
@@ -42,7 +42,7 @@ local joueur = Players.LocalPlayer
 local M = {}
 
 M.REGLAGES = {
-	DUREE = 16,            -- (s) fermeture automatique du panneau ouvert tout seul (en pause sous la souris)
+	DUREE = 16,            -- (s) fermeture automatique du panneau ouvert tout seul (le temps passe même souris dessus)
 	OUVERTURE_MAX = 25,    -- (s) après la fin : passé ce délai, plus d'ouverture automatique (il était occupé)
 	LARGEUR = 880,         -- taille du panneau (unités du lobby, avant l'UIScale commune)
 	HAUTEUR = 420,
@@ -1100,9 +1100,9 @@ local function demarrerAnim()
 				table.remove(P.anims, i)
 			end
 		end
-		-- fermeture automatique (en pause sous la souris)
+		-- fermeture automatique (2026-12-19 : plus de pause sous la souris, demande du user)
 		if U.auto and etatPanneau == "ouvert" then
-			if not U.survol then U.reste -= dt end
+			U.reste -= dt
 			P.tempsPlein.Size = UDim2.fromScale(math.clamp(U.reste / M.REGLAGES.DUREE, 0, 1), 1)
 			if U.reste <= 0 then
 				U.auto = false
@@ -1229,12 +1229,7 @@ local function ouvrirPanneau(auto)
 	P.auto = auto == true
 	U.auto = P.auto
 	U.reste = M.REGLAGES.DUREE
-	U.survol = false
 	P.temps.Visible = U.auto
-	if not S.tactile() then
-		P.corps.MouseEnter:Connect(function() U.survol = true end)
-		P.corps.MouseLeave:Connect(function() U.survol = false end)
-	end
 	P.fermer.Activated:Connect(function() fermerPanneau(false) end)
 	P.ancre.Parent = U.gui
 	placer()
