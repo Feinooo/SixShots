@@ -48,7 +48,7 @@ local COULEUR_EAU = Color3.fromRGB(64, 170, 225)
 local TRANSPARENCE_EAU = 0.45
 local REFLET_EAU = 0.12
 local SENS_CHUTE = -1         -- (INSTALLATION 2026-12-18, vérifié en jeu) OffsetStudsV qui augmente fait MONTER la texture d'une face Front : -1 = l'eau descend
-local VOLUME = 0.55           -- multiplié par le volume des effets du joueur
+local VOLUME = 0.22           -- multiplié par le volume des effets du joueur (0.55 -> 0.22 le 2026-12-19 : cascade trop forte, demande du user)
 local GROUPE_AUDIO = "FontaineLobby"
 local PERIODE_SALVE = 14      -- secondes entre deux salves
 local DISTANCE_MAX = 170      -- au-delà (caméra), plus rien ne bouge
@@ -596,7 +596,7 @@ local function creerSon(lobby)
 		ap.Volume = 0
 		local em = Instance.new("AudioEmitter")
 		em.AudioInteractionGroup = GROUPE_AUDIO
-		em:SetDistanceAttenuation({ [0] = 1, [7] = 1, [18] = 0.55, [35] = 0.2, [55] = 0.05, [70] = 0 })
+		em:SetDistanceAttenuation({ [0] = 1, [6] = 1, [14] = 0.5, [26] = 0.18, [40] = 0.05, [52] = 0 })
 		em.Parent = part
 		brancher(ap, em)
 		ap.Parent = part
@@ -625,8 +625,8 @@ local function creerSon(lobby)
 		s.Looped = true
 		s.Volume = 0
 		s.RollOffMode = Enum.RollOffMode.InverseTapered
-		s.RollOffMinDistance = 8
-		s.RollOffMaxDistance = 70
+		s.RollOffMinDistance = 6
+		s.RollOffMaxDistance = 52
 		s.Parent = part
 		E.son.sound = s
 	end

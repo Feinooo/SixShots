@@ -20,12 +20,12 @@ local joueur = Players.LocalPlayer
 
 local Effets = {}
 
--- IDs des sons neufs (0 = pas encore envoyé : le son de secours joue à la place)
+-- IDs des sons neufs (0 = pas encore envoyé : le son de secours joue à la place). Envoyés et approuvés le 2026-12-19.
 Effets.IDS = {
-	FIN_Elan = 0,   -- souffle du bras qui part ; SOMMET à 0,376 s (lancé 0,376 s avant le contact)
-	FIN_Check = 0,  -- la tape dans la main ; choc à 0,000 s
-	FIN_Cartes = 0, -- arpège des cartes de stats
-	FIN_Pop = 0,    -- une ligne du classement
+	FIN_Elan = 84626492394945,    -- souffle du bras qui part ; SOMMET à 0,376 s (lancé 0,376 s avant le contact)
+	FIN_Check = 128774279654680,  -- la tape dans la main ; choc à 0,000 s
+	FIN_Cartes = 89742748115269,  -- arpège des cartes de stats
+	FIN_Pop = 128415683179007,    -- une ligne du classement
 }
 -- sons déjà dans le jeu (ArenaJeu, table SONS : niveauWhoosh, niveauImpact, niveauFanfare, niveauPop)
 local SECOURS = {

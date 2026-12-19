@@ -458,12 +458,32 @@ function D.boutonPrix(parent, n, props, sorte, prefixe, taille)
 	-- le tout rétrécit si le bouton est trop étroit (traductions longues, petites cartes)
 	local ech = Instance.new("UIScale")
 	ech.Parent = contenu
+	-- Sous un UIScale, la police est arrondie au pixel : la largeur ne suit pas l'échelle en ligne droite (ex. 63 px puis
+	-- 66 px pour « ACHETER » entre 0,71 et 0,73). Avant, on en déduisait une largeur « naturelle » qui changeait à chaque
+	-- retouche : l'échelle et la taille se relançaient sans fin (erreur « Maximum event re-entrancy depth exceeded »,
+	-- 2026-12-19). Maintenant on regarde la largeur RÉELLE : on rétrécit si ça déborde, on regrandit seulement s'il reste
+	-- nettement de la place (bande morte), et jamais plus de 6 retouches d'affilée.
+	local retouches, debutSerie = 0, 0
 	local function ajuster()
 		local dispo = b.AbsoluteSize.X * 0.86
-		local naturel = contenu.AbsoluteSize.X / math.max(ech.Scale, 0.01)
-		if dispo <= 0 or naturel <= 0 then return end
-		local s = math.clamp(dispo / naturel, 0.45, 1)
-		if math.abs(s - ech.Scale) > 0.01 then ech.Scale = s end
+		local large = contenu.AbsoluteSize.X
+		if dispo <= 0 or large <= 0 then return end
+		local actuel = ech.Scale
+		local s
+		if large > dispo + 1 then
+			s = actuel * dispo / large -- déborde : on rétrécit
+		elseif actuel < 1 and large < dispo * 0.85 then
+			s = actuel * dispo * 0.95 / large -- nettement de la place : on regrandit, sans viser le bord
+		else
+			return
+		end
+		s = math.clamp(s, 0.45, 1)
+		if math.abs(s - actuel) <= 0.01 then return end
+		local maintenant = os.clock()
+		if maintenant - debutSerie > 0.5 then retouches, debutSerie = 0, maintenant end
+		retouches += 1
+		if retouches > 6 then return end
+		ech.Scale = s
 	end
 	b:GetPropertyChangedSignal("AbsoluteSize"):Connect(ajuster)
 	contenu:GetPropertyChangedSignal("AbsoluteSize"):Connect(ajuster)
