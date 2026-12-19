@@ -1,6 +1,6 @@
 # Passation : Six Shots → Gemini NEON
 
-Ce document résume tout ce qui a été fait sur le projet depuis le 2026-11-30, comment on travaille, et les règles à respecter. Lis-le en entier avant de toucher à quoi que ce soit. Mis à jour le 2026-12-10.
+Ce document résume tout ce qui a été fait sur le projet depuis le 2026-11-30, comment on travaille, et les règles à respecter. Lis-le en entier avant de toucher à quoi que ce soit. Mis à jour le 2026-12-19.
 
 ## 1. Le projet en 30 secondes
 
@@ -178,6 +178,12 @@ Notions clés :
    - **bots au lobby** (`workspace.LobbyBots`) : les mêmes bots qu'au match se promènent au lobby, partent avec les joueurs et reviennent après ; on les traverse ; jamais de caisse, Hollyquill, Wyrmfire ni couleur ; ni podium ni classements.
    - **cinématique de fin** (`CinematiqueFinServeur` + `CinematiqueLieu`, `CinematiqueFinDemarrage`, `ReplicatedStorage.CinematiqueChoregraphie`, `CinematiqueFinClient` + `Ecran` + `Effets`) : environ 7 s sur la map du match, à un endroit dégagé trouvé par géométrie (cache par map au démarrage). Caméra commune sur les deux premiers (vrais avatars, bots compris, refaits depuis l'avatar s'ils sont morts ou partis) qui se font un check exact (IK), stats au-dessus des têtes, classement des autres à droite, gains en bas, PASSER (vote). Gère égalité (« ÉGALITÉ : MOINS DE MORTS »), solo, mort à la fin et joueur parti. L'ancien écran de fin d'ArenaJeu s'efface devant elle ; le classé garde son écran. Sons : 4 WAV faits maison dans `docs/fin_de_partie/cinematique/sons/`, PAS encore mis en ligne (`Effets.IDS` = 0 : sons du jeu en secours).
    - **traductions** : 831 textes par langue (10 ajoutés).
+24. **12-19 : AIM ASSIST MOBILE** (mission `SixShots_fichiers_prives/prompt_agent_aim_assist_mobile.md`, journal `SixShots_fichiers_prives/journal_mission_aim_mobile.md`, captures `SixShots_fichiers_prives/captures_aim_mobile/`, commits 1abcd41, 91909ad, 3bb7f2c, e3d4552) :
+   - **plus de bouton AIM sur mobile** : FIRE avec le Sheriff tire tout de suite PUIS fait viser (`CFG.VISEE_AU_TIR.RELACHE = 0.8` s après le dernier tir ; FIRE maintenu garde la visée). Recharge, couteau, mort, menu, fin de partie la coupent. Cette visée-là **ne ralentit pas** (le tir à la hanche du PC non plus). PC, manette et clavier : rien de changé.
+   - **aide à la visée** (`ArenaJeu`, bloc « AIDE À LA VISÉE DES JOUEURS MOBILE », réglages `CFG.AIDE_VISEE` en haut du script, un commentaire par valeur) : seulement au doigt (`UserInputService.PreferredInput == Touch`, suivi en direct) et avec le réglage SETTINGS « Aim assist » (activé par défaut, visible seulement au doigt, 15 langues). Elle **bouge la caméra, jamais la balle** (hitbox et serveur inchangés) : frein près d'un ennemi (0,35), aimant quand le pouce va vers lui (0,45), adhérence quand le pouce suit (0,65), petit recentrage au 1er tir (25 %, 1° max). Rien si le pouce est immobile ; elle lâche si le pouce part (99 % du geste rendu), vise le bassin et se coupe sur la tête (pas de headshot en plus), jamais à travers un mur (rayon sur `ArenaCartes`), rien sur un mort, un bouclier d'apparition ou un kill joué d'avance, plus faible de loin (pleine jusqu'à 30 studs, 15 % à 160, rien au-delà), plafond 30°/s. Coût : ~0,08 ms par image.
+   - **mesures** (banc de Studio, joueur moyen simulé contre une cible qui court) : tirs touchés 46 -> 60 % à 15 studs, 39 -> 58 % à 40, 32 -> 48 % à 90 ; bon joueur 56 -> 67 %. Ping 4G / 3G : kills toujours joués dans l'image du tir, pas plus de refus du serveur avec l'aide.
+   - **HUD tablette** : le bouton saut de Roblox y fait 120 px et mordait sur FIRE ; FIRE / R / SWAP / SLIDE glissent à gauche juste assez (téléphone : inchangé).
+   - **pour régler la force** : `CFG.AIDE_VISEE` (FREIN, AIMANT, ADHERENCE surtout ; garder ADHERENCE >= FREIN, sinon un pouce qui suit un ennemi est ralenti).
 
 L'historique complet est dans `git log` (plus de 200 commits). La mémoire détaillée de Claude (plus de 100 Ko, commit par commit) existe côté Claude : demande au user ou à Claude de t'en extraire un passage précis si tu en as besoin.
 
@@ -196,6 +202,7 @@ L'historique complet est dans `git log` (plus de 200 commits). La mémoire déta
 
 - **Bots** : voir §5.
 - **Partie** : 4 minutes (`CONFIG.DUREE_MATCH = 240`), plus d'objectif de kills (`KILLS_VICTOIRE = 0`).
+- **Aide à la visée mobile** (12-19) : `CFG.AIDE_VISEE` en haut d'`ArenaJeu` (FREIN 0.35, AIMANT 0.45, ADHERENCE 0.65, AU_TIR 0.25, ZONE 4.5, PLEINE 30, PORTEE 160, FORCE_LOIN 0.15, MAX 30°/s) ; visée au tir mobile `CFG.VISEE_AU_TIR.RELACHE = 0.8`.
 - **Mouvement** : marche 21 ; visée 12 ; glissade 48 → 24 en ~0,85 s ; saut ~6,6 studs ; slide-jump 44-48 tenu sur plusieurs enchaînements.
 - **Dégâts** : Sheriff tête 667, corps/membre 100 ; couteau 50 par coup (la barre de vie = 2 moitiés).
 - **Pièces et niveau** : sons `piece` 0.4, `pieceTic` 0.2, `pieceDing` 0.18, `piecePop` 0.38 ; LEVEL UP : whoosh 0.65, impact 0.85, fanfare 0.78, tic 0.42, ding 0.5, pop 0.72, éclat 0.4 (table `SONS` dans ClientJeu).
