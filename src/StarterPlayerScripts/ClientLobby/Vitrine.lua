@@ -1365,8 +1365,10 @@ local function placerSelonEcran()
 	local cam = workspace.CurrentCamera
 	local vs = cam and cam.ViewportSize or Vector2.new(1280, 720)
 	local e
-	if tactile() then
-		e = math.clamp(math.min(vs.X / 960, vs.Y / 540), 0.6, 1.3)
+	if S.Ecran.telephone(vs) then -- (2026-12-21) téléphone : la même taille que les autres menus (c'était trop gros)
+		e = S.Ecran.menus(vs)
+	elseif tactile() then
+		e = math.clamp(math.min(vs.X / 1200, vs.Y / 700), 0.6, 1.15)
 	else
 		e = math.clamp(math.min(vs.X / 1280, vs.Y / 720), 0.6, 1.25)
 	end
@@ -1375,6 +1377,14 @@ local function placerSelonEcran()
 	-- pastilles des couleurs : entre la colonne et le bloc d'action ; en haut à droite s'il n'y a pas la place (sous
 	-- SHERIFF / KNIFE si le skin est un bundle)
 	local largeur = vs.X / e
+	-- (2026-12-21) au doigt : BACK et le nom à droite des boutons de Roblox (TopbarInset = la place libre de la barre du
+	-- haut) ; avant, BACK était dessous et ne répondait pas
+	if tactile() then
+		local x = math.max(24, game:GetService("GuiService").TopbarInset.Min.X / e + 10)
+		U.bRetour.Position = UDim2.fromOffset(x, 18)
+		U.xInfos = x + 112 + 18
+		U.infos.Position = UDim2.fromOffset(U.xInfos, 12)
+	end
 	local gauche = 24 + largeurColonne() + 12
 	local droite = largeur - 24 - 340 - 12
 	local taille = tactile() and 60 or 44
@@ -1433,12 +1443,20 @@ local function construireUI()
 	local gG = Instance.new("UIGradient")
 	gG.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 1) })
 	gG.Parent = voileG
+	if tactile() then -- (2026-12-21) encoche : seul un cadre plein écran va jusqu'aux vrais bords (le voile s'arrêtait net)
+		voileG.Size = UDim2.fromScale(1, 1)
+		gG.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(0.45, 1), NumberSequenceKeypoint.new(1, 1) })
+	end
 	local voileB = S.cadre(gui, { Name = "VoileBas", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0.24),
 		BackgroundColor3 = NOIR, ZIndex = 2, Active = false })
 	local gB = Instance.new("UIGradient")
 	gB.Rotation = -90
 	gB.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1) })
 	gB.Parent = voileB
+	if tactile() then
+		voileB.Size = UDim2.fromScale(1, 1)
+		gB.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(0.24, 1), NumberSequenceKeypoint.new(1, 1) })
+	end
 	-- racine à l'échelle (taille 1/e pour remplir l'écran une fois réduite par l'UIScale)
 	local racine = S.cadre(gui, { Name = "Racine", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 3 })
 	local echelle = Instance.new("UIScale")
@@ -1448,6 +1466,7 @@ local function construireUI()
 	local bRetour = S.boutonGris(racine, "BACK", { Name = "Back", Position = UDim2.fromOffset(24, 18), Size = UDim2.fromOffset(tactile() and 112 or 120, hB),
 		TextSize = 22, ZIndex = 5 })
 	bRetour.Activated:Connect(function() M.fermer() end)
+	U.bRetour = bRetour
 	local xInfos = 24 + (tactile() and 112 or 120) + 18
 	local infos = S.cadre(racine, { Name = "Infos", Position = UDim2.fromOffset(xInfos, 12), Size = UDim2.fromOffset(620, hB + 18), BackgroundTransparency = 1, ZIndex = 5 })
 	U.infos, U.xInfos = infos, xInfos

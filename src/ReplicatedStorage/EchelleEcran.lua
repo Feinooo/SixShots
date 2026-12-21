@@ -225,4 +225,20 @@ function E.placerAutourDuSaut(gui, echelle, boutons, suite)
 	return bientot
 end
 
+---------------------------------------------------------------------------
+-- JOYSTICK ET BOUTON SAUT DE ROBLOX : cachés quand un menu est ouvert (ils traversaient les panneaux et la vitrine)
+---------------------------------------------------------------------------
+if E.TACTILE and Players.LocalPlayer then
+	local joueur = Players.LocalPlayer
+	local GuiService = game:GetService("GuiService")
+	local MENUS = { "UIOuverte", "ReglagesLobby", "VitrineOuverte", "OuvertureCaisse" }
+	local function maj()
+		local ouvert = false
+		for _, a in ipairs(MENUS) do ouvert = ouvert or joueur:GetAttribute(a) == true end
+		if GuiService.TouchControlsEnabled == ouvert then GuiService.TouchControlsEnabled = not ouvert end
+	end
+	for _, a in ipairs(MENUS) do joueur:GetAttributeChangedSignal(a):Connect(maj) end
+	maj()
+end
+
 return E
