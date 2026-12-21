@@ -79,7 +79,7 @@ local CFG = { cadence = 0.42, recharge = 2, balles = 6, portee = 600, couteau = 
 --  ZOOM / DEZOOM = durée de l'entrée / de la sortie de visée au doigt (secondes)
 --  ATTENTE = relâché pendant la cadence (ou pendant la sortie de l'arme) : le coup part dès que possible, au plus tard ça
 CFG.VISEE_DOIGT = { ZOOM = 0.12, DEZOOM = 0.10, ATTENTE = 0.5 }
--- AIDE À LA VISÉE (écran tactile seulement ; réglage SETTINGS > GAMEPLAY > « Aim assist », activé par défaut).
+-- AIDE À LA VISÉE (écran tactile seulement, TOUJOURS active au doigt, jamais sur PC ; 2026-12-21 : plus de réglage, demande du user).
 -- (2026-12-21) Mesuré dans Arène sur les clips du user : la caméra n'y bouge JAMAIS toute seule (ni suivi de l'ennemi,
 -- ni attraction, ni recentrage à l'appui ou au tir, ni balle « tordue » : chaque 999 avait le point rouge sur la tête,
 -- chaque raté à côté) et le joystick ne la tourne pas. AIMANT et ADHERENCE sont donc à 0 ; il ne reste que le FREIN,
@@ -261,7 +261,6 @@ local REG = {
 	sensi = 1, sensiVisee = 0.7, fov = 80, aides = true,
 	viseurStyle = "Cross", viseurCouleur = "#FFFFFF", viseurTaille = 0.8, viseurEcart = 3, viseurEpaisseur = 2,
 	viseurContour = true, viseurDynamique = true, volEffets = 0.8,
-	aimAssist = true, -- (2026-12-19) aide à la visée des joueurs mobile (CFG.AIDE_VISEE)
 	touches = {
 		Tirer = "MouseButton1", Viser = "MouseButton2", Recharger = "R", Glisser = "LeftControl",
 		Inspecter = "T", Arme1 = "One", Arme2 = "Two", ArmeRapide = "Q", Sauter = "Space",
@@ -8514,8 +8513,8 @@ local function impulsion(r, lineaire, angulaire, masse)
 end
 
 -- AIDE À LA VISÉE DES JOUEURS MOBILE (2026-12-19, mission AIM ASSIST MOBILE ; tous les réglages : CFG.AIDE_VISEE en haut)
--- Seulement au doigt (UserInputService.PreferredInput = Touch : un clavier / une souris ou une manette la coupe) et avec
--- le réglage « Aim assist » (REG.aimAssist, SETTINGS > GAMEPLAY), Sheriff en main, en match. Elle n'aide QUE ce que fait
+-- Seulement au doigt (UserInputService.PreferredInput = Touch : un clavier / une souris ou une manette la coupe),
+-- obligatoire (2026-12-21 : plus de réglage dans SETTINGS), Sheriff en main, en match. Elle n'aide QUE ce que fait
 -- déjà le pouce, sur l'ennemi qu'il vise (le plus près du réticule ; gardé tant que le réticule reste près de lui : pas de
 -- saut d'une cible à l'autre) :
 --  * FREIN     : réticule sur le corps ou tout près -> le pouce tourne la caméra un peu moins vite (sauf s'il part
@@ -8589,7 +8588,7 @@ do
 		return rayonBoite(oeil, regard, dist + 8, cf, tete.Size + Vector3.new(m * 2, HITBOX.TETE_BAS + m * 2, m * 2)) ~= nil
 	end
 	local function active(fige)
-		return tactile and REG.aimAssist ~= false and S.enArene and not S.vitrine and not S.mort and not S.uiOuverte
+		return tactile and S.enArene and not S.vitrine and not S.mort and not S.uiOuverte
 			and not fige and S.outil ~= nil and S.outil.Name == "Sheriff" and not S.rechargeDebut
 	end
 	local function forceDistance(dist)
