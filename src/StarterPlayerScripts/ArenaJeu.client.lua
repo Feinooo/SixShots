@@ -1393,6 +1393,7 @@ gui.Parent = joueur:WaitForChild("PlayerGui")
 -- (LOBBY v3) la barre du passe en match (BarrePasse) suit la même mise en page PC / téléphone
 gui:SetAttribute("Tactile", TACTILE)
 
+UI.Ecran = require(ReplicatedStorage:WaitForChild("EchelleEcran")) -- (2026-12-21) tailles par écran + boutons tactiles
 UI.echelle = Instance.new("UIScale")
 UI.echelle.Parent = gui
 UI.combat = cadre(gui, { Name = "Combat", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
@@ -1430,7 +1431,7 @@ do
 		local cam = workspace.CurrentCamera
 		if not cam then return end
 		local vs = cam.ViewportSize
-		local s = math.clamp(math.min(vs.Y / 740, vs.X / 1240), 0.85, 1.28)
+		local s = UI.Ecran.hud(vs) -- (2026-12-21 : téléphone ~0,6 au lieu de 0,85 ; PC inchangé)
 		UI.echelle.Scale = s
 		UI.viseurEchelle.Scale = 1 / s
 	end
@@ -1484,8 +1485,9 @@ do
 	-- (2026-12-07, clip du user) : juste au-dessus des cartes d'armes, [capsules] [gros chiffre] [/6] ; c'est un
 	-- CanvasGroup pour que tout le bloc s'efface d'un coup quand on passe au couteau (et revienne avec le revolver)
 	UI.mun = Instance.new("CanvasGroup")
-	UI.mun.AnchorPoint = TACTILE and Vector2.new(1, 0) or Vector2.new(1, 1)
-	UI.mun.Position = TACTILE and UDim2.new(1, -20, 0, 60) or UDim2.new(1, -28, 1, -110)
+	-- (2026-12-21) au doigt, une seule ligne en bas au milieu comme Arène : [vie] [cartes d'armes] [balles]
+	UI.mun.AnchorPoint = Vector2.new(1, 1)
+	UI.mun.Position = TACTILE and UDim2.new(0.5, 278, 1, -18) or UDim2.new(1, -28, 1, -110)
 	UI.mun.Size = UDim2.fromOffset(240, 66)
 	UI.mun.BackgroundTransparency = 1
 	UI.mun.BorderSizePixel = 0
@@ -1495,7 +1497,7 @@ do
 		ombreCoin(UI.combat, true)
 	end
 	UI.nomArme = texte(UI.mun, { Visible = false, Text = "" }) -- (le nom est maintenant sur la carte de l'arme)
-	UI.balles = texte(UI.mun, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -32, 1, -2), Size = UDim2.fromOffset(80, 52), Text = "6", Font = F.titre, TextSize = 50, TextXAlignment = Enum.TextXAlignment.Right })
+	UI.balles = texte(UI.mun, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -32, 1, -2), Size = UDim2.fromOffset(80, 52), Text = "6", Font = F.titre, TextSize = TACTILE and 40 or 50, TextXAlignment = Enum.TextXAlignment.Right })
 	local tb = Instance.new("UIStroke")
 	tb.Thickness = 2.5
 	tb.LineJoinMode = Enum.LineJoinMode.Round
@@ -1529,12 +1531,12 @@ local VIE_JAUNE = Color3.fromRGB(255, 160, 35)
 local VIE_ROUGE = Color3.fromRGB(255, 60, 60)
 do
 	UI.vie = cadre(UI.combat, {
-		AnchorPoint = TACTILE and Vector2.new(0, 0) or Vector2.new(0, 1),
-		Position = TACTILE and UDim2.new(0, 20, 0, 60) or UDim2.new(0, 32, 1, -26),
-		Size = UDim2.fromOffset(300, 44), BackgroundTransparency = 1,
+		AnchorPoint = TACTILE and Vector2.new(1, 1) or Vector2.new(0, 1),
+		Position = TACTILE and UDim2.new(0.5, -134, 1, -22) or UDim2.new(0, 32, 1, -26),
+		Size = UDim2.fromOffset(TACTILE and 222 or 300, 44), BackgroundTransparency = 1,
 	})
 	-- (2026-12-07, le user : même écriture que le chiffre des balles) : même police + même contour noir épais arrondi
-	UI.vieTexte = texte(UI.vie, { Position = UDim2.fromOffset(0, 2), Size = UDim2.fromOffset(68, 40), Text = "100", Font = F.titre, TextSize = 38, TextXAlignment = Enum.TextXAlignment.Left })
+	UI.vieTexte = texte(UI.vie, { Position = UDim2.fromOffset(0, 2), Size = UDim2.fromOffset(68, 40), Text = "100", Font = F.titre, TextSize = TACTILE and 34 or 38, TextXAlignment = Enum.TextXAlignment.Left })
 	do
 		local tv = Instance.new("UIStroke")
 		tv.Thickness = 2.5
@@ -1543,7 +1545,7 @@ do
 	end
 	-- indicateur de BOUCLIER (protection d'apparition) à droite de la barre de vie : sans panneau sombre, avec jauge de temps restant
 	UI.bouclier = cadre(UI.vie, {
-		Position = UDim2.fromOffset(314, 4), Size = UDim2.fromOffset(124, 36),
+		Position = TACTILE and UDim2.fromOffset(74, -38) or UDim2.fromOffset(314, 4), Size = UDim2.fromOffset(124, 36),
 		BackgroundTransparency = 1, Visible = false,
 	})
 	do -- icône = l'image du bouclier choisie par le user (la même qu'au-dessus de la tête des persos protégés)
@@ -1587,7 +1589,7 @@ do
 	-- tout ce qui dépasse) : bords nets, sans image.
 	UI.viePos = UI.vie.Position
 	UI.vieLueur = cadre(UI.vie, { Visible = false }) -- (plus de lueur rectangulaire ; gardé pour majVie)
-	local PENTE, H, LARGEUR, ECART = 20, 14, 224, 7
+	local PENTE, H, LARGEUR, ECART = 20, 14, TACTILE and 146 or 224, 7
 	local cosP = math.cos(math.rad(PENTE))
 	local marge = H * math.tan(math.rad(PENTE)) / 2 + 1
 	local largeurMoitie = (LARGEUR - 2 * marge - ECART) / 2
@@ -1678,13 +1680,14 @@ end
 do
 	UI.slots = cadre(UI.combat, {
 		AnchorPoint = TACTILE and Vector2.new(0.5, 1) or Vector2.new(1, 1),
-		Position = TACTILE and UDim2.new(0.5, 0, 1, -16) or UDim2.new(1, -28, 1, -20),
-		Size = UDim2.fromOffset(262, 82), BackgroundTransparency = 1,
+		Position = TACTILE and UDim2.new(0.5, 0, 1, -10) or UDim2.new(1, -28, 1, -20),
+		Size = TACTILE and UDim2.fromOffset(240, 72) or UDim2.fromOffset(262, 82), BackgroundTransparency = 1,
 	})
 	UI.slot = {}
 	for i, info in ipairs({ { "Sheriff", "SHERIFF", "Arme1" }, { "Knife", "KNIFE", "Arme2" } }) do
 		local f = arrondi(cadre(UI.slots, {
-			AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0, 63 + (i - 1) * 136, 1, 0), Size = UDim2.fromOffset(126, 78),
+			AnchorPoint = Vector2.new(0.5, 1), Position = TACTILE and UDim2.new(0, 58 + (i - 1) * 124, 1, 0) or UDim2.new(0, 63 + (i - 1) * 136, 1, 0),
+			Size = TACTILE and UDim2.fromOffset(116, 70) or UDim2.fromOffset(126, 78),
 			BackgroundColor3 = FOND_CARTE, BackgroundTransparency = 0.35,
 		}), 10)
 		local echelle = Instance.new("UIScale")
@@ -1726,6 +1729,9 @@ do
 		local nomSkin = texte(f, { Position = UDim2.new(0, 9, 1, -19), Size = UDim2.new(1, -18, 0, 11), Text = "", Font = F.gras, TextSize = 10, TextStrokeTransparency = 0.55, TextTransparency = 0.25, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Visible = false, ZIndex = 3 })
 		local barre = arrondi(cadre(f, { Position = UDim2.new(0, 8, 1, -7), Size = UDim2.new(1, -16, 0, 3), BackgroundColor3 = couleurRarete(0), BackgroundTransparency = 0.6, ZIndex = 3 }), 2)
 		if TACTILE then
+			-- (2026-12-21) petites cartes : l'image de l'arme et la barre de rareté suffisent (textes illisibles à cette taille)
+			nom.Parent, nomSkin.Parent = nil, nil
+			vp.Size = UDim2.new(1, -8, 1, -14)
 			local b = bouton(f, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 5 })
 			UI["boutonSlot" .. i] = b
 		end
@@ -1767,9 +1773,9 @@ end
 do
 	-- (2026-12-07, clip du user) : lignes placées à la main (pas de UIListLayout) pour pouvoir les faire défiler
 	-- (2026-12-07 : descendu sous le compteur de pièces, qui est maintenant tout en haut à droite)
-	UI.feed = cadre(gui, { AnchorPoint = Vector2.new(1, 0), Position = TACTILE and UDim2.new(1, -20, 0, 176) or UDim2.new(1, -24, 0, 52), Size = UDim2.fromOffset(460, 200), BackgroundTransparency = 1 })
+	UI.feed = cadre(gui, { AnchorPoint = Vector2.new(1, 0), Position = TACTILE and UDim2.new(1, -14, 0, 78) or UDim2.new(1, -24, 0, 52), Size = UDim2.fromOffset(460, 200), BackgroundTransparency = 1 })
 	-- tes kills « Eliminated NOM », en bas au milieu (au-dessus des boutons sur mobile)
-	UI.elims = cadre(gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, TACTILE and -170 or -120), Size = UDim2.fromOffset(560, 4 * 24), BackgroundTransparency = 1 })
+	UI.elims = cadre(gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, TACTILE and -156 or -120), Size = UDim2.fromOffset(560, 4 * 24), BackgroundTransparency = 1 })
 end
 
 -- annonces
@@ -1859,6 +1865,12 @@ do
 	g.Rotation = -90
 	g.Transparency = NumberSequence.new(0.32, 1)
 	g.Parent = bas
+	if TACTILE then
+		-- (2026-12-21) téléphone à encoche : seul un cadre PLEIN ÉCRAN va jusqu'aux vrais bords ; avant, la bande noire du
+		-- bas s'arrêtait net avant les deux côtés
+		bas.Size = UDim2.fromScale(1, 1)
+		g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.32), NumberSequenceKeypoint.new(0.34, 1), NumberSequenceKeypoint.new(1, 1) })
+	end
 	UI.mortTitre = texte(UI.mort, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 156), Size = UDim2.fromOffset(700, 44), Text = "ELIMINATED", Font = F.titre, TextSize = 40, TextColor3 = THEME.rouge })
 	strokeNet(UI.mortTitre, 3)
 	UI.mortTitreEchelle = Instance.new("UIScale")
@@ -1891,10 +1903,10 @@ do
 	strokeNet(UI.mortAide, 1.8)
 	-- sur mobile : toucher l'écran = joueur suivant, bouton RESPAWN = réapparaître dans le match
 	UI.mortBouton = bouton(UI.mort, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Visible = TACTILE })
-	UI.mortLobby = arrondi(bouton(UI.mort, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -20, 1, -20), Size = UDim2.fromOffset(132, 46), Text = "RESPAWN", TextSize = 15, BackgroundColor3 = THEME.accent, TextColor3 = Color3.fromRGB(12, 14, 20), ZIndex = 2, Visible = TACTILE }), 10)
+	UI.mortLobby = arrondi(bouton(UI.mort, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -20, 1, -20), Size = UDim2.fromOffset(200, 66), Text = "RESPAWN", TextSize = 22, BackgroundColor3 = THEME.accent, TextColor3 = Color3.fromRGB(12, 14, 20), ZIndex = 2, Visible = TACTILE }), 10)
 	contour(UI.mortLobby, 2, Color3.new(0, 0, 0), 0.1)
 	-- bouton LOBBY (PC et mobile) : quitter le match depuis le mode spectateur
-	UI.mortRetour = arrondi(bouton(UI.mort, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -22), Size = UDim2.fromOffset(162, 44), Text = "BACK TO LOBBY", TextSize = 14, BackgroundColor3 = THEME.carte, ZIndex = 2 }), 10)
+	UI.mortRetour = arrondi(bouton(UI.mort, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -22), Size = TACTILE and UDim2.fromOffset(230, 62) or UDim2.fromOffset(162, 44), Text = "BACK TO LOBBY", TextSize = TACTILE and 19 or 14, BackgroundColor3 = THEME.carte, ZIndex = 2 }), 10)
 	contour(UI.mortRetour, 2, Color3.new(0, 0, 0), 0.1)
 end
 
@@ -1953,57 +1965,29 @@ do
 	end
 end
 
--- boutons tactiles (SLIDE décalé pour laisser libre le bouton saut Roblox en bas à droite)
+-- BOUTONS TACTILES (2026-12-21, d'après Arène des revolvers sur l'iPhone du user) : ronds sombres transparents avec un
+-- anneau blanc et une icône (EchelleEcran), placés autour du bouton saut de Roblox, en vrais pixels.
+-- FIRE maintenu = visée, relâché = tir (CFG.VISEE_DOIGT) ; menu (haut droite) = la pause (PC : touche M).
 do
-	local function rond(texteB, x, y, taille, couleur)
-		local b = arrondi(bouton(UI.combat, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, x, 1, y), Size = UDim2.fromOffset(taille, taille), Text = texteB, TextSize = 13, BackgroundColor3 = couleur or THEME.carte2, BackgroundTransparency = 0.2, Visible = TACTILE }), taille / 2)
-		contour(b, 2, Color3.new(0, 0, 0), 0.2)
-		return b
+	local function rond(icone, taille)
+		return UI.Ecran.boutonRond(UI.combat, icone, taille, { Visible = TACTILE })
 	end
-	UI.mTir = rond("FIRE", -148, -148, 88, THEME.rouge)
-	-- (2026-12-19, mission AIM ASSIST MOBILE) plus de bouton AIM ; (2026-12-21) FIRE maintenu = visée, relâché = tir (CFG.VISEE_DOIGT)
-	UI.mRecharge = rond("R", -120, -258, 56)
-	UI.mAccroupi = rond("SLIDE", -136, -34, 64)
-	UI.mSwap = rond("SWAP", -198, -258, 56) -- (2026-12-07) arme rapide : du Sheriff au couteau et inversement
-	-- (2026-12-19, mission AIM ASSIST MOBILE) tablette : le bouton saut de Roblox y est plus grand (120 au lieu de 70)
-	-- et mordait sur FIRE (et un peu sur SLIDE) : les 4 boutons glissent vers la gauche juste ce qu'il faut pour
-	-- laisser 12 px entre FIRE et le saut. Téléphone : déjà assez de place, rien ne bouge.
+	UI.mTir = rond("tir", 86)
+	UI.mRecharge = rond("recharge", 46)
+	UI.mAccroupi = rond("glisse", 56)
+	UI.mSwap = rond("echange", 50) -- (2026-12-07) arme rapide : du Sheriff au couteau et inversement
 	if TACTILE then
-		task.spawn(function()
-			local tg = joueur:WaitForChild("PlayerGui"):WaitForChild("TouchGui", 60)
-			local saut
-			for _ = 1, 120 do
-				saut = tg and tg:FindFirstChild("JumpButton", true)
-				if saut then break end
-				task.wait(0.5)
+		UI.mMenu = rond("menu", 36)
+		UI.mMenu:SetAttribute("BoutonTactile", nil)
+		UI.Ecran.placerAutourDuSaut(gui, UI.echelle, { tir = UI.mTir, recharge = UI.mRecharge, glisse = UI.mAccroupi, echange = UI.mSwap }, function(s, _, f)
+			local d = 36 * f
+			UI.mMenu.Size = UDim2.fromOffset(d / s, d / s)
+			UI.mMenu.Position = UDim2.new(1, -(8 + d / 2) / s, 0, (8 + d / 2) / s)
+			UI.feed.Position = UDim2.new(1, -8 / s, 0, (14 + d) / s) -- le fil des kills, juste sous le bouton menu
+			if UI.pieces then
+				UI.pieces.AnchorPoint = Vector2.new(1, 0.5)
+				UI.pieces.Position = UDim2.new(1, -(16 + d) / s, 0, (8 + d / 2) / s)
 			end
-			if not saut then return end
-			local boutons = { { UI.mTir, -148, -148 }, { UI.mRecharge, -120, -258 }, { UI.mAccroupi, -136, -34 }, { UI.mSwap, -198, -258 } }
-			local decal = 0
-			local function placer()
-				local f = UI.mTir
-				local echelle = f.AbsoluteSize.X / 88 -- l'échelle du HUD (UIScale)
-				if echelle <= 0 then return end
-				-- FIRE à sa place d'origine (sans le décalage actuel)
-				local gauche = f.AbsolutePosition.X + decal * echelle
-				local droite = gauche + f.AbsoluteSize.X
-				local haut, bas = f.AbsolutePosition.Y, f.AbsolutePosition.Y + f.AbsoluteSize.Y
-				local sp, st = saut.AbsolutePosition, saut.AbsoluteSize
-				local chevauche = saut.Visible and st.X > 0 and bas > sp.Y and haut < sp.Y + st.Y
-				local d = chevauche and math.max(0, (droite + 12 - sp.X) / echelle) or 0
-				d = math.floor(d + 0.5)
-				if d == decal then return end
-				decal = d
-				for _, b in ipairs(boutons) do b[1].Position = UDim2.new(1, b[2] - d, 1, b[3]) end
-			end
-			-- (relancé juste après chaque changement : les positions à l'écran sont alors toutes à jour)
-			local function bientot() task.defer(placer) end
-			placer()
-			saut:GetPropertyChangedSignal("AbsolutePosition"):Connect(bientot)
-			saut:GetPropertyChangedSignal("AbsoluteSize"):Connect(bientot)
-			saut:GetPropertyChangedSignal("Visible"):Connect(bientot)
-			UI.mTir:GetPropertyChangedSignal("AbsoluteSize"):Connect(bientot)
-			UI.mTir:GetPropertyChangedSignal("AbsolutePosition"):Connect(bientot)
 		end)
 	end
 end
@@ -2224,10 +2208,12 @@ local function majMunitions()
 	elseif S.rechargeDebut then
 		UI.indice.Text = "RELOADING" -- (jaune, petit, au-dessus des balles comme sur le clip)
 	elseif S.balles == 0 then
-		UI.indice.Text = TACTILE and "TAP R TO RELOAD" or ("PRESS " .. nomTouche(REG.touches.Recharger) .. " TO RELOAD")
+		UI.indice.Text = TACTILE and "" or ("PRESS " .. nomTouche(REG.touches.Recharger) .. " TO RELOAD")
 	else
 		UI.indice.Text = ""
 	end
+	-- (2026-12-21) au doigt, plus de balles = le bouton RECHARGER bat en jaune (au lieu d'une phrase)
+	if TACTILE then UI.Ecran.alerte(UI.mRecharge, visible and S.balles == 0 and not S.rechargeDebut) end
 	-- cartes : celle de l'arme en main s'allume (couleur de sa rareté, contour blanc, taille normale), l'autre
 	-- s'assombrit et rétrécit
 	for nom, s in pairs(UI.slot) do
@@ -2409,7 +2395,7 @@ construireAides()
 -- FIL DES KILLS (2026-12-07, copié du clip du user) : [tueur] [icône de l'arme] [tête visée = HEADSHOT] [victime].
 -- Le nouveau kill arrive par la DROITE en bas de la liste, la liste REMONTE en douceur, la ligne la plus ancienne
 -- sort par la droite en s'effaçant (5 lignes max, 6 s chacune). Ton kill = contour blanc, ta mort = fond rouge.
-local FEED_H, FEED_PAS, FEED_MAX = 26, 30, 5
+local FEED_H, FEED_PAS, FEED_MAX = 26, 30, TACTILE and 4 or 5 -- (téléphone : pas jusque sur les boutons)
 local FEED_BLEU = Color3.fromRGB(110, 200, 255)
 local FEED_CORAIL = Color3.fromRGB(255, 120, 105)
 local feedLignes = {}
@@ -2845,7 +2831,7 @@ local function giclerPieces(centre, n, portee) -- petites pièces qui giclent au
 end
 do
 	UI.pieces = cadre(UI.combat, {
-		AnchorPoint = Vector2.new(1, 0), Position = TACTILE and UDim2.new(1, -20, 0, 134) or UDim2.new(1, -24, 0, 14),
+		AnchorPoint = Vector2.new(1, 0), Position = TACTILE and UDim2.new(1, -76, 0, 20) or UDim2.new(1, -24, 0, 14),
 		Size = UDim2.fromOffset(0, 36), AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundColor3 = Color3.fromRGB(14, 15, 20), BackgroundTransparency = 0.3, ZIndex = 2,
 	})
@@ -5951,6 +5937,7 @@ end)
 UI.mSwap.Activated:Connect(function() equiperNom((S.outil and S.outil.Name == "Sheriff") and "Knife" or "Sheriff") end)
 UI.mRecharge.Activated:Connect(demanderRecharge)
 UI.mAccroupi.Activated:Connect(appuiGlisser)
+if UI.mMenu then UI.mMenu.Activated:Connect(function() joueur:SetAttribute("DemandePause", os.clock()) end) end
 UI.mortBouton.Activated:Connect(function() if S.mort then specSuivant(1) end end)
 UI.mortLobby.Activated:Connect(demanderReapparition)
 UI.mortRetour.Activated:Connect(function()
@@ -6079,6 +6066,7 @@ local function appliquerMode()
 	S.enArene = joueur:GetAttribute("EnArene") == true and joueur:GetAttribute("EntreeArene") ~= true
 	UI.combat.Visible = S.enArene and not S.mort
 	UI.haut.Visible = S.enArene
+	if TACTILE then UI.feed.Visible = S.enArene end -- (2026-12-21) petit écran : pas de fil des kills au lobby
 	majControles()
 	if S.enArene then
 		if S.outil and not S.vue then construireVue(S.outil) end
@@ -7055,7 +7043,7 @@ end)
 -- (le « +25 » file ensuite vers le compteur de pièces, comme avant)
 RE.Niveau.OnClientEvent:Connect(function(niveau, bonus)
 	if UI.niveauFete then UI.niveauFete:Destroy() end
-	local grand = TACTILE and 0.68 or 1
+	local grand = TACTILE and 0.78 or 1
 	local function tw(o, t, props, style, dir, delai)
 		TweenService:Create(o, TweenInfo.new(t, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out, 0, false, delai or 0), props):Play()
 	end

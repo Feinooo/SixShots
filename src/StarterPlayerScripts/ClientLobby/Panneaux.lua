@@ -34,6 +34,7 @@ end
 
 -- message rapide : une pilule sombre (point vert = ok, rouge = refus) qui apparaît puis s'efface
 local function construireToast(gui)
+	if S.Ecran.telephone() then Y_TOAST = -196 end -- (2026-12-21) PLAY est plus bas sur téléphone
 	local g = Instance.new("CanvasGroup")
 	g.Name = "Toast"
 	g.AnchorPoint = Vector2.new(0.5, 1)

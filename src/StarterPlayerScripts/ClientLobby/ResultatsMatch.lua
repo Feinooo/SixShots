@@ -1120,7 +1120,7 @@ local function majEchelle()
 	local cam = workspace.CurrentCamera
 	if not (cam and U.echelle) then return end
 	local vs = cam.ViewportSize
-	U.echelle.Scale = math.clamp(math.min(vs.Y / 900, vs.X / 1450), 0.62, 1.1) -- la même que les menus du lobby
+	U.echelle.Scale = S.Ecran.menus(vs) -- la même que les menus du lobby
 end
 
 -- (2026-12-19) bas du vote des maps À L'ÉCRAN (cartes + ligne « VOTE TO JOIN THE MATCH » + rangée admin des maps),
@@ -1274,9 +1274,10 @@ local function construireGui()
 	b.BackgroundColor3 = S.THEME.pilule
 	b.BackgroundTransparency = 0.12
 	b.AnchorPoint = Vector2.new(1, 0.5)
-	U.pilulePos = UDim2.new(1, -14, tactile and 0.36 or 0.42, 0)
+	local tel = S.Ecran.telephone() -- (2026-12-21) téléphone : plus petite, en face de la carte BATTLE PASS
+	U.pilulePos = UDim2.new(1, -14, tel and 0.34 or tactile and 0.36 or 0.42, 0)
 	b.Position = U.pilulePos
-	b.Size = UDim2.fromOffset(0, tactile and 52 or 48)
+	b.Size = UDim2.fromOffset(0, tel and 44 or tactile and 52 or 48)
 	b.AutomaticSize = Enum.AutomaticSize.X
 	b.Visible = false
 	rond(b)
@@ -1285,7 +1286,7 @@ local function construireGui()
 	local l = S.liste(b, 8, true)
 	l.VerticalAlignment = Enum.VerticalAlignment.Center
 	S.dessin(b, "podium", { LayoutOrder = 1, Size = UDim2.fromOffset(30, 30) })
-	local t = S.texte(b, { LayoutOrder = 2, Size = UDim2.fromOffset(0, 28), AutomaticSize = Enum.AutomaticSize.X, Text = "MATCH RESULTS", TextSize = 18 })
+	local t = S.texte(b, { LayoutOrder = 2, Size = UDim2.fromOffset(0, 28), AutomaticSize = Enum.AutomaticSize.X, Text = "MATCH RESULTS", TextSize = tel and 15 or 18 })
 	S.contourTexte(t, 1.6, S.ENCRE, 0)
 	local f, ft = S.etiquette(b, "#1", COUL.moi, { Name = "Rang", LayoutOrder = 3, Size = UDim2.fromOffset(0, 24), Visible = false, ZIndex = 3 })
 	sansTrad(f)

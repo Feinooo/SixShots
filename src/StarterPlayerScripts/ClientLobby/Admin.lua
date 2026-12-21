@@ -1664,7 +1664,7 @@ local function echelle(gui, principal)
 		local cam = workspace.CurrentCamera
 		if not cam then return end
 		local vs = cam.ViewportSize
-		ech.Scale = math.clamp(math.min(vs.Y / 900, vs.X / 1450), S.tactile() and 0.7 or 0.62, 1.1)
+		ech.Scale = S.Ecran.telephone(vs) and 0.62 or math.clamp(math.min(vs.Y / 900, vs.X / 1450), S.tactile() and 0.7 or 0.62, 1.1)
 		if principal then
 			echelleUI = ech.Scale
 			majTailleCadre()
@@ -1724,8 +1724,10 @@ local function creerBouton()
 	sansTraduction(guiBouton)
 	guiBouton.Parent = joueur:WaitForChild("PlayerGui")
 	local clavier = UserInputService.KeyboardEnabled
-	local largeur = clavier and 128 or 100
-	local b = S.boutonAction(guiBouton, clavier and "ADMIN  F2" or "ADMIN", S.THEME.rouge, { Name = "BoutonAdmin", Size = UDim2.fromOffset(largeur, 44), TextSize = 19 })
+	-- (2026-12-21) téléphone : un petit bouton (il cachait les pièces du lobby et le haut du classement en match)
+	local tel = S.Ecran.telephone()
+	local largeur = tel and 58 or clavier and 128 or 100
+	local b = S.boutonAction(guiBouton, clavier and "ADMIN  F2" or "ADMIN", S.THEME.rouge, { Name = "BoutonAdmin", Size = UDim2.fromOffset(largeur, tel and 28 or 44), TextSize = tel and 12 or 19 })
 	b:SetAttribute("SansSon", true) -- ouvrir / fermer jouent leur son
 	b.Activated:Connect(function()
 		if etat.ouvert then fermer() else ouvrir() end
@@ -1735,13 +1737,13 @@ local function creerBouton()
 	-- secours : en haut à gauche, sous les boutons Roblox
 	local function placer()
 		local r = GuiService.TopbarInset
-		if r.Width >= 140 and r.Height >= 30 then
-			local h = math.clamp(r.Height - 8, S.tactile() and 44 or 36, 48) -- au doigt : 44 px au moins
+		if r.Width >= 140 and r.Height >= 30 and not tel then
+			local h = math.clamp(r.Height - 8, S.tactile() and 44 or 36, 48) -- tablette : 44 px au moins
 			b.Size = UDim2.fromOffset(largeur, h)
 			b.Position = UDim2.fromOffset(r.Min.X + 8, math.max(0, r.Min.Y + math.floor((r.Height - h) / 2)))
 		else
-			b.Size = UDim2.fromOffset(largeur, 44)
-			b.Position = UDim2.fromOffset(14, 58)
+			b.Size = UDim2.fromOffset(largeur, tel and 28 or 44)
+			b.Position = UDim2.fromOffset(tel and 9 or 14, 58)
 		end
 	end
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(placer)

@@ -111,7 +111,7 @@ local function construire()
 		local cam = workspace.CurrentCamera
 		if not cam then return end
 		local vs = cam.ViewportSize
-		echelle.Scale = math.clamp(math.min(vs.Y / 900, vs.X / 1450), 0.62, 1.1)
+		echelle.Scale = S.Ecran.menus(vs)
 	end
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(majEchelle)
 	majEchelle()
@@ -129,6 +129,12 @@ local function construire()
 	-- GROS COMPTE À REBOURS (milieu de l'écran)
 	U.grand = S.cadre(gui, { Name = "Depart", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4),
 		Size = UDim2.fromOffset(460, 230), BackgroundTransparency = 1, Visible = false })
+	if S.Ecran.telephone() then -- (2026-12-21) téléphone : plus petit et plus bas, il recouvrait les cartes du vote
+		U.grand.Position = UDim2.fromScale(0.5, 0.6)
+		local e = Instance.new("UIScale")
+		e.Scale = 0.66
+		e.Parent = U.grand
+	end
 	U.grandTitre = S.texte(U.grand, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(1, 0, 0, 40),
 		Text = "MATCH STARTS IN", TextSize = 32 })
 	S.contourTexte(U.grandTitre, 3, S.ENCRE, 0)

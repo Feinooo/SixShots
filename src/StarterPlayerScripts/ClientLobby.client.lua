@@ -31,7 +31,7 @@ local function majEchelle()
 	local cam = workspace.CurrentCamera
 	if not cam then return end
 	local vs = cam.ViewportSize
-	echelle.Scale = math.clamp(math.min(vs.Y / 900, vs.X / 1450), 0.62, 1.1)
+	echelle.Scale = S.Ecran.menus(vs)
 end
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(majEchelle)
 majEchelle()

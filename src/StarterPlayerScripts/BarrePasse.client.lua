@@ -768,7 +768,7 @@ local function auDoigt()
 end
 local function echelleDuHud(vs)
 	if echelleHud and echelleHud.Parent then return echelleHud.Scale end
-	return math.clamp(math.min(vs.Y / 740, vs.X / 1240), 0.85, 1.28) -- (formule d'ArenaJeu, majEchelleHUD)
+	return require(ReplicatedStorage:WaitForChild("EchelleEcran")).hud(vs) -- (la même que le HUD du combat)
 end
 
 -- rectangles { x1, y1, x2, y2 } (unités du HUD, depuis le coin haut gauche de l'écran) des éléments du HUD qui sont
@@ -780,9 +780,13 @@ local function obstacles(Wc, Hc, tactile, vs, s)
 		table.insert(o, { x1, y1, x2, y2, passager = passager })
 	end
 	if tactile then
-		ajouter(Wc - 236, Hc - 236, Wc - 148, Hc - 148)  -- bouton FIRE (88 px, ancré à (1, -148, 1, -148))
-		ajouter(Wc - 200, Hc - 98, Wc - 136, Hc - 34)    -- bouton SLIDE
-		ajouter(Wc - 254, Hc - 320, Wc - 40, Hc - 258)   -- boutons SWAP, R, AIM
+		-- (2026-12-21) la place des VRAIS boutons ronds (EchelleEcran les pose autour du bouton saut de Roblox)
+		for _, b in ipairs(combat and combat:GetChildren() or {}) do
+			if b:GetAttribute("BoutonTactile") then
+				local p, t = b.AbsolutePosition - hudGui.AbsolutePosition, b.AbsoluteSize
+				ajouter(p.X / s, p.Y / s, (p.X + t.X) / s, (p.Y + t.Y) / s)
+			end
+		end
 	else
 		ajouter(32, Hc - 70, 332, Hc - 26)               -- vie (chiffre + barre)
 		ajouter(346, Hc - 66, 470, Hc - 30, true)        -- bouclier d'apparition (à droite de la vie)
@@ -825,10 +829,10 @@ local function calculerPlace()
 	local Wc, Hc = vs.X / s, vs.Y / s
 	local tactile = hudTactile()
 	-- bande verticale. PC : tout en bas, sous les « Eliminated » (bas à Hc - 120). Téléphone : au-dessus des cartes
-	-- d'armes (haut à Hc - 98) et sous les « Eliminated » (bas à Hc - 170).
+	-- d'armes (haut à Hc - 82) et sous les « Eliminated » (bas à Hc - 156).
 	local bas, plafond
 	if tactile then
-		bas, plafond = Hc - 102, Hc - 172
+		bas, plafond = Hc - 88, Hc - 152
 	else
 		bas, plafond = Hc - 8, Hc - 124
 	end
@@ -1052,6 +1056,9 @@ task.spawn(function()
 	if c and c:IsA("GuiObject") then
 		combat = c
 		c:GetPropertyChangedSignal("Visible"):Connect(majVisible)
+		for _, b in ipairs(c:GetChildren()) do -- (un bouton tactile a bougé : on recalcule)
+			if b:GetAttribute("BoutonTactile") then b:GetPropertyChangedSignal("Position"):Connect(function() task.defer(placer) end) end
+		end
 	end
 	placer()
 	majVisible()

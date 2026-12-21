@@ -65,6 +65,9 @@ S.F = { titre = S.POLICE, gras = S.POLICE, normal = S.POLICE }
 S.RAYON = { panneau = 18, petitPanneau = 14, carte = 12, bouton = 12 }
 S.TRANSPARENCE_PANNEAU = 0.1
 
+-- (2026-12-21) tailles selon l'écran (téléphone, tablette, PC) + boutons ronds tactiles : communs au lobby et au match
+S.Ecran = require(ReplicatedStorage:WaitForChild("EchelleEcran"))
+
 -- écran tactile (téléphone / tablette) : boutons plus gros
 function S.tactile()
 	local ok, doigt = pcall(function() return UserInputService.PreferredInput.Name == "Touch" end)

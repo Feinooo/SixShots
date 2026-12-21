@@ -1435,7 +1435,9 @@ local function construire(contenu)
 	for _, genre in ipairs(GENRES) do
 		local g = S.defilante(zone, { Position = UDim2.new(0.4, 8, 0, 0), Size = UDim2.new(0.6, -8, 1, 0), Visible = false })
 		S.marge(g, 6, 8, 10, 8)
-		local gl = S.grille(g, UDim2.fromOffset(148, 178), UDim2.fromOffset(12, 12))
+		-- (2026-12-21) téléphone : cartes un peu plus petites, 4 par ligne au lieu de 3 avec un grand vide sur les côtés
+		local tel = S.Ecran.telephone()
+		local gl = S.grille(g, tel and UDim2.fromOffset(142, 170) or UDim2.fromOffset(148, 178), tel and UDim2.fromOffset(10, 10) or UDim2.fromOffset(12, 12))
 		gl.HorizontalAlignment = Enum.HorizontalAlignment.Center
 		U.grilles[genre] = g
 	end

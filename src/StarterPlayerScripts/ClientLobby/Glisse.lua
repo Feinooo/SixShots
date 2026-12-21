@@ -118,7 +118,7 @@ local G = { etat = nil, debut = 0, finA = -10, tampon = nil, enAir = nil, bonkFi
 	marche = nil, ecrit = nil, hum = nil, hrp = nil, visu = nil, envoye = nil, cxMarche = nil, saut = false,
 	fovAlpha = 0, fovBase = nil, fovEcrit = nil }
 local Son = { sortie = nil, dossier = nil, ecoute = nil, lecteurs = {} }
-local UI = { bouton = nil, sg = nil, echelle = nil, rangee = nil, y = 34 }
+local UI = { bouton = nil, sg = nil, echelle = nil, rangee = nil, place = nil, y = 0 }
 
 local paramsSol = RaycastParams.new()
 paramsSol.FilterType = Enum.RaycastFilterType.Exclude
@@ -1239,8 +1239,8 @@ local function essayer()
 end
 
 ---------------------------------------------------------------------------
--- LE BOUTON SLIDE (au doigt) : même place et même look que celui du match (ArenaJeu : rond("SLIDE", -136, -34, 64)),
--- avec la même échelle que le HUD du match
+-- LE BOUTON SLIDE (au doigt) : même place et même look que celui du match (2026-12-21 : EchelleEcran, rond sombre
+-- transparent à icône, posé à gauche du bouton saut de Roblox, en vrais pixels)
 ---------------------------------------------------------------------------
 local function construireBouton()
 	local sg = Instance.new("ScreenGui")
@@ -1252,44 +1252,8 @@ local function construireBouton()
 	local ech = Instance.new("UIScale")
 	ech.Parent = sg
 	UI.echelle = ech
-	local function majEchelle()
-		local cam = workspace.CurrentCamera
-		if not cam then return end
-		local vs = cam.ViewportSize
-		ech.Scale = math.clamp(math.min(vs.Y / 740, vs.X / 1240), 0.85, 1.28)
-	end
-	local cxCam = nil
-	local function brancherCam()
-		if cxCam then cxCam:Disconnect() end
-		local cam = workspace.CurrentCamera
-		if cam then cxCam = cam:GetPropertyChangedSignal("ViewportSize"):Connect(majEchelle) end
-		majEchelle()
-	end
-	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(brancherCam)
-	brancherCam()
-	local b = Instance.new("TextButton")
-	b.Name = "Slide"
-	b.AnchorPoint = Vector2.new(1, 1)
-	b.Position = UDim2.new(1, -136, 1, -34)
-	b.Size = UDim2.fromOffset(64, 64)
-	b.Text = "SLIDE"
-	b.TextSize = 13
-	b.Font = Enum.Font.GothamBlack
-	b.TextColor3 = Color3.fromRGB(248, 250, 255)
-	b.BackgroundColor3 = Color3.fromRGB(40, 48, 72)
-	b.BackgroundTransparency = 0.2
-	b.BorderSizePixel = 0
-	b.AutoButtonColor = true
-	b.Visible = false
-	local coin = Instance.new("UICorner")
-	coin.CornerRadius = UDim.new(0, 32)
-	coin.Parent = b
-	local trait = Instance.new("UIStroke")
-	trait.Thickness = 2
-	trait.Color = Color3.new(0, 0, 0)
-	trait.Transparency = 0.2
-	trait.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	trait.Parent = b
+	local Ecran = require(ReplicatedStorage:WaitForChild("EchelleEcran"))
+	local b = Ecran.boutonRond(nil, "glisse", 56, { Name = "Slide", Visible = false, Position = UDim2.new(1, -142, 1, -47) })
 	-- la glissade part dès qu'on pose le doigt (pas au relâché)
 	b.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then essayer() end
@@ -1298,32 +1262,32 @@ local function construireBouton()
 	sg.Parent = (ctx.gui and ctx.gui.Parent) or joueur:FindFirstChildOfClass("PlayerGui") or joueur:WaitForChild("PlayerGui")
 	UI.sg = sg
 	UI.bouton = b
+	UI.place = b.Position
+	Ecran.placerAutourDuSaut(sg, ech, { glisse = b }, function()
+		UI.place, UI.y = b.Position, 0 -- (placerBouton le remonte s'il faut)
+	end)
 end
 
 -- petit écran + rangée des menus du lobby très large (langues aux mots longs) : si elle arrive sous le bouton, le
 -- bouton remonte juste au-dessus d'elle (il reste à droite de RANKED et à gauche du bouton saut de Roblox)
 local function placerBouton()
 	local b = UI.bouton
-	local y = 34
+	local y = 0 -- de combien il remonte (px)
 	local gui = ctx and ctx.gui
 	if gui and not (UI.rangee and UI.rangee:IsDescendantOf(gui)) then
 		local r = gui:FindFirstChild("Menus", true) -- (la rangée du Hud ; cherchée une fois)
 		UI.rangee = (r and r:IsA("GuiObject")) and r or nil
 	end
 	local rangee = UI.rangee
-	if gui and rangee and UI.echelle and rangee.AbsoluteSize.Y > 0 then
-		-- (chaque ScreenGui peut être décalé sur l'écran : encoche des téléphones)
-		local droiteRangee = gui.AbsolutePosition.X + rangee.AbsolutePosition.X + rangee.AbsoluteSize.X
-		local gaucheBouton = UI.sg.AbsolutePosition.X + b.AbsolutePosition.X
-		if droiteRangee > gaucheBouton - 6 then
-			local echLobby = gui:FindFirstChildOfClass("UIScale")
-			local ls = echLobby and echLobby.Scale or 1
-			y = math.max(34, (8 * ls + rangee.AbsoluteSize.Y + 8) / math.max(UI.echelle.Scale, 0.1))
+	if gui and rangee and rangee.AbsoluteSize.Y > 0 then
+		if rangee.AbsolutePosition.X + rangee.AbsoluteSize.X > b.AbsolutePosition.X - 6 then
+			local basBouton = b.AbsolutePosition.Y + b.AbsoluteSize.Y + UI.y -- (sa place normale, pas remontée)
+			y = math.max(0, basBouton - (rangee.AbsolutePosition.Y - 8))
 		end
 	end
 	if math.abs(y - UI.y) > 0.5 then
 		UI.y = y
-		b.Position = UDim2.new(1, -136, 1, -y)
+		b.Position = UI.place - UDim2.fromOffset(0, y)
 	end
 end
 

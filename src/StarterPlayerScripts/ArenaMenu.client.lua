@@ -699,7 +699,7 @@ local echelle = Instance.new("UIScale")
 echelle.Parent = gui
 local function majEchelle()
 	local vs = camera.ViewportSize
-	echelle.Scale = math.clamp(math.min(vs.Y / 900, vs.X / 1450), 0.6, 1.1)
+	echelle.Scale = require(ReplicatedStorage:WaitForChild("EchelleEcran")).menus(vs, 0.6) -- (2026-12-21) une seule règle
 end
 camera:GetPropertyChangedSignal("ViewportSize"):Connect(majEchelle)
 majEchelle()
@@ -2080,7 +2080,7 @@ joueur:GetAttributeChangedSignal("DemandePause"):Connect(function()
 		end
 	end
 	local aide = P.pause:FindFirstChild("Aide")
-	if aide then aide.Text = "Press " .. nomTouche(REG.touches.Menu) .. " to resume" end
+	if aide then aide.Text = DA.tactile() and "" or "Press " .. nomTouche(REG.touches.Menu) .. " to resume" end
 	majUIOuverte()
 end)
 

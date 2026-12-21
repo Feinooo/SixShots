@@ -242,7 +242,7 @@ function G.majEchelle()
 	local cam = workspace.CurrentCamera
 	if not (cam and G.echelle) then return end
 	local vs = cam.ViewportSize
-	G.echelle.Scale = math.clamp(math.min(vs.Y / 900, vs.X / 1450), 0.62, 1.1)
+	G.echelle.Scale = S.Ecran.menus(vs)
 	-- sous la barre de Roblox (en pixels « virtuels » de l'écran mis à l'échelle)
 	local okI, inset = pcall(function() return GuiService:GetGuiInset() end)
 	G.yHaut = math.ceil(((okI and inset.Y) or 36) / G.echelle.Scale) + 8

@@ -42,8 +42,12 @@ local MENUS = {
 -- compacte : la rangée ne va pas sous le joystick (bas gauche) ni sous le bouton SAUTER (bas droite).
 local RANGEE_PC = { lMin = 84, h = 86, ecart = 4, icone = 60, nom = 15, marge = 14, max = 1080 }
 local RANGEE_DOIGT = { lMin = 74, h = 80, ecart = 2, icone = 54, nom = 14, marge = 8, max = 780 }
+-- (2026-12-21) TÉLÉPHONE : bien plus petit (le user : « beaucoup trop gros »), pour voir le lobby entre les menus
+local RANGEE_TEL = { lMin = 66, h = 66, ecart = 2, icone = 43, nom = 13, marge = 8, max = 640 }
 local MARGE_BAS = 8
-local H_JOUER = 66
+-- PLAY (largeur, hauteur, texte) et RANKED à sa droite (largeur, hauteur, cadenas, début du texte, textes)
+local JOUER = { l = 300, h = 66, texte = 38, ecart = 14, clL = 178, clH = 56, cadenas = 26, xCadenas = 12, x = 46, y1 = 6, y2 = 30, nom = 21, ouvre = 13, rebours = 15 }
+local JOUER_TEL = { l = 232, h = 60, texte = 32, ecart = 10, clL = 150, clH = 50, cadenas = 22, xCadenas = 9, x = 36, y1 = 4, y2 = 26, nom = 18, ouvre = 12, rebours = 13 }
 
 -- bouton transparent qui couvre tout son parent (pour rendre un cadre cliquable)
 local function zoneClic(S, parent, surClic)
@@ -154,6 +158,36 @@ end
 local function construireObjectif(ctx, U)
 	local S, C = ctx.S, ctx.C
 	local T = S.THEME
+	if U.tel then
+		-- (2026-12-21) téléphone : une petite carte (icône, titre sur UNE ligne, palier, barre, l'arme en petit à droite)
+		local p = S.panneauSombre(U.racine, { Name = "Objectif", AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 14, 0.34, 0), Size = UDim2.fromOffset(236, 78) })
+		U.objectif = p
+		S.iconeMenu(p, "menu_passe", { Position = UDim2.fromOffset(8, 7), Size = UDim2.fromOffset(28, 28), ZIndex = 2 })
+		local titre = S.texte(p, { Position = UDim2.fromOffset(41, 9), Size = UDim2.new(1, -50, 0, 22), Text = "BATTLE PASS", TextSize = 17,
+			TextColor3 = T.dore, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2 })
+		if S.uneLigne then S.uneLigne(titre, 17, 11) end
+		S.contourTexte(titre, 1.6, S.ENCRE, 0)
+		U.objPalier = S.texte(p, { Position = UDim2.fromOffset(12, 36), Size = UDim2.new(1, -112, 0, 18), Text = "TIER 1 / 50", TextSize = 14,
+			TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2 })
+		if S.uneLigne then S.uneLigne(U.objPalier, 14, 10) end
+		S.contourTexte(U.objPalier, 1.4, S.ENCRE, 0)
+		local _, plein = barre(S, p, { Position = UDim2.fromOffset(12, 58), Size = UDim2.new(1, -116, 0, 10), ZIndex = 2 }, T.violet)
+		U.objBarre = plein
+		local o = C.OBJET[(C.PASSE.OBJECTIF or { id = "Wyrmfire" }).id or ""]
+		local vp = Instance.new("ViewportFrame")
+		vp.Name = "Objectif3D"
+		vp.AnchorPoint = Vector2.new(1, 1)
+		vp.Position = UDim2.new(1, -5, 1, -2)
+		vp.Size = UDim2.fromOffset(90, 46)
+		vp.BackgroundTransparency = 1
+		vp.ZIndex = 2
+		vp.Parent = p
+		U.objApercu = o and S.apercuArme(vp, "Sheriff", o.id, { angle = 20, recul = 1.0 }) or nil
+		if not U.objApercu then vp:Destroy() end
+		zoneClic(S, p, function() ctx.ouvrir("passe") end)
+		return
+	end
 	-- (LOBBY v4) un peu plus grand et plus lisible (titre 20, palier 17, barre 14) ; l'arme a plus de place
 	local p = S.panneauSombre(U.racine, { Name = "Objectif", AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 14, U.tactile and 0.36 or 0.42, 0), Size = UDim2.fromOffset(330, 110) })
@@ -201,10 +235,11 @@ end
 local function construireJouer(ctx, U)
 	local S = ctx.S
 	local T = S.THEME
+	local J = U.dimJouer
 	local zone = S.cadre(U.racine, { Name = "Jouer", AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -(MARGE_BAS + U.dim.h + 14)), Size = UDim2.fromOffset(300, H_JOUER), BackgroundTransparency = 1 })
+		Position = UDim2.new(0.5, 0, 1, -(MARGE_BAS + U.dim.h + J.ecart)), Size = UDim2.fromOffset(J.l, J.h), BackgroundTransparency = 1 })
 	U.zoneJouer = zone
-	U.jouer = S.boutonVert(zone, "PLAY", { Name = "Play", Size = UDim2.fromScale(1, 1), TextSize = 38 })
+	U.jouer = S.boutonVert(zone, "PLAY", { Name = "Play", Size = UDim2.fromScale(1, 1), TextSize = J.texte })
 	local coinJouer = U.jouer:FindFirstChild("Coin")
 	if coinJouer then coinJouer.CornerRadius = UDim.new(0, 16) end
 	-- état de la file, juste au-dessus de PLAY (caché quand il n'y a rien à dire)
@@ -212,22 +247,22 @@ local function construireJouer(ctx, U)
 	U.statutTexte = S.texte(U.statut, { Size = UDim2.fromOffset(0, 28), AutomaticSize = Enum.AutomaticSize.X, Text = "", TextSize = 18 })
 	S.contourTexte(U.statutTexte, 1.5, S.ENCRE, 0)
 	-- RANKED, plus petit, à droite de PLAY
-	local c = S.boutonAction(zone, "", T.violet, { Name = "Ranked", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(1, 14, 0.5, 0),
-		Size = UDim2.fromOffset(178, 56) })
+	local c = S.boutonAction(zone, "", T.violet, { Name = "Ranked", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(1, J.ecart, 0.5, 0),
+		Size = UDim2.fromOffset(J.clL, J.clH) })
 	U.classe = c
-	U.cadenas = S.dessin(c, "cadenas", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 12, 0.5, 0), Size = UDim2.fromOffset(26, 26), ZIndex = 2 })
-	U.classeNom = S.texte(c, { Position = UDim2.fromOffset(46, 6), Size = UDim2.new(1, -54, 0, 24), Text = "RANKED", TextSize = 21,
+	U.cadenas = S.dessin(c, "cadenas", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, J.xCadenas, 0.5, 0), Size = UDim2.fromOffset(J.cadenas, J.cadenas), ZIndex = 2 })
+	U.classeNom = S.texte(c, { Position = UDim2.fromOffset(J.x, J.y1), Size = UDim2.new(1, -J.x - 8, 0, 24), Text = "RANKED", TextSize = J.nom,
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2 })
 	S.contourTexte(U.classeNom, 2, S.foncer(T.violet), 0)
-	local ligne = S.cadre(c, { Name = "Rebours", Position = UDim2.fromOffset(46, 30), Size = UDim2.new(1, -52, 0, 18), BackgroundTransparency = 1, ZIndex = 2 })
+	local ligne = S.cadre(c, { Name = "Rebours", Position = UDim2.fromOffset(J.x, J.y2), Size = UDim2.new(1, -J.x - 6, 0, 18), BackgroundTransparency = 1, ZIndex = 2 })
 	local l = S.liste(ligne, 5, true)
 	l.VerticalAlignment = Enum.VerticalAlignment.Center
 	U.classeLigne = ligne
 	local ouvre = S.texte(ligne, { LayoutOrder = 1, Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, Text = "OPENS IN",
-		TextSize = 13, TextColor3 = Color3.fromRGB(226, 214, 255), ZIndex = 2 })
+		TextSize = J.ouvre, TextColor3 = Color3.fromRGB(226, 214, 255), ZIndex = 2 })
 	S.contourTexte(ouvre, 1.2, S.foncer(T.violet), 0)
 	U.classeRebours = S.texte(ligne, { LayoutOrder = 2, Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, Text = "",
-		TextSize = 15, TextColor3 = T.dore, ZIndex = 2 })
+		TextSize = J.rebours, TextColor3 = T.dore, ZIndex = 2 })
 	S.contourTexte(U.classeRebours, 1.5, S.ENCRE, 0)
 	c.Activated:Connect(function() ctx.ouvrir("classe") end)
 end
@@ -320,8 +355,9 @@ function M.init(ctx)
 	-- de la rangée l'ouvre directement
 	local racine = S.cadre(ctx.gui, { Name = "Hud", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 30 })
 	M.racine = racine
-	local U = { racine = racine, tactile = S.tactile() }
-	U.dim = U.tactile and RANGEE_DOIGT or RANGEE_PC
+	local U = { racine = racine, tactile = S.tactile(), tel = S.Ecran.telephone() }
+	U.dim = U.tel and RANGEE_TEL or U.tactile and RANGEE_DOIGT or RANGEE_PC
+	U.dimJouer = U.tel and JOUER_TEL or JOUER
 	construireHaut(ctx, U)
 	construireObjectif(ctx, U)
 	construireJouer(ctx, U)
@@ -389,15 +425,22 @@ function M.init(ctx)
 	end
 
 	-- un panneau ouvert : on dégage PLAY et le panneau de gauche (et la rangée au doigt) ; le nom du menu ouvert en or
-	P.surChange(function(nomOuvert)
-		local ouvert = nomOuvert ~= nil
+	local panneauOuvert = nil
+	local function degager(nomOuvert)
+		panneauOuvert = nomOuvert
+		-- (2026-12-21) téléphone : les réglages (ArenaMenu) cachent aussi les menus du lobby, qui dépassaient derrière
+		local ouvert = nomOuvert ~= nil or (U.tel and joueur:GetAttribute("ReglagesLobby") == true)
 		U.zoneJouer.Visible = not ouvert
 		U.objectif.Visible = not ouvert
 		U.rangee.Visible = not (ouvert and U.tactile)
 		for nom, lbl in pairs(U.nomsMenus) do
 			lbl.TextColor3 = (nom == nomOuvert) and T.dore or Color3.new(1, 1, 1)
 		end
-	end)
+	end
+	P.surChange(degager)
+	if U.tel then
+		joueur:GetAttributeChangedSignal("ReglagesLobby"):Connect(function() degager(panneauOuvert) end)
+	end
 
 	-----------------------------------------------------------------------
 	-- MISES À JOUR (état du joueur)
@@ -500,12 +543,13 @@ function M.init(ctx)
 				U.classeNom.Position = UDim2.fromOffset(0, 0)
 				U.classeNom.Size = UDim2.fromScale(1, 1)
 				U.classeNom.TextXAlignment = Enum.TextXAlignment.Center
-				U.classeNom.TextSize = 24
+				U.classeNom.TextSize = U.dimJouer.nom + 3
 			else
-				U.classeNom.Position = UDim2.fromOffset(46, 6)
-				U.classeNom.Size = UDim2.new(1, -54, 0, 24)
+				local J = U.dimJouer
+				U.classeNom.Position = UDim2.fromOffset(J.x, J.y1)
+				U.classeNom.Size = UDim2.new(1, -J.x - 8, 0, 24)
 				U.classeNom.TextXAlignment = Enum.TextXAlignment.Left
-				U.classeNom.TextSize = 21
+				U.classeNom.TextSize = J.nom
 				local d = S.dateOuvertureClasse() or 0
 				ecrire(U.classeRebours, "rebours", S.compteARebours(d - workspace:GetServerTimeNow()))
 			end
