@@ -72,21 +72,26 @@ end
 local CFG = { cadence = 0.42, recharge = 2, balles = 6, portee = 600, couteau = 0.55, killsVictoire = 0, dureeMatch = 240, reapparition = 3, vitesse = 16 }
 -- (2026-12-19, mission AIM ASSIST MOBILE) JOUEURS MOBILE : TOUS LES RÉGLAGES SONT ICI (rangés dans CFG : pas de local
 -- de plus au niveau du script). Le serveur n'envoie jamais ces deux clés : elles restent telles quelles.
--- VISÉE AU TIR (écran tactile) : plus de bouton AIM. Appuyer sur FIRE (Sheriff en main) fait partir le coup TOUT DE
--- SUITE, puis le Sheriff passe en visée ; elle tient tant qu'on enchaîne les tirs et se relâche toute seule.
---  RELACHE = secondes de visée gardées après le dernier appui sur FIRE (ou après avoir levé le doigt s'il est resté appuyé)
-CFG.VISEE_AU_TIR = { RELACHE = 0.8 }
+-- VISÉE AU DOIGT (écran tactile, 2026-12-21) COMME ARÈNE DES REVOLVERS (2 clips iPhone du user, mesurés image par
+-- image) : FIRE maintenu avec le Sheriff = visée (zoom), le coup part au RELÂCHÉ (mesuré : le tir sonne 15-45 ms après
+-- que le bouton se relâche, jamais à l'appui ; un appui éclair tire aussi, à la hanche). Le zoom de visée d'Arène est le
+-- même que le nôtre (x1,5) ; il s'installe en ~0,12 s (en douceur) et repart ~0,10 s juste après le coup.
+--  ZOOM / DEZOOM = durée de l'entrée / de la sortie de visée au doigt (secondes)
+--  ATTENTE = relâché pendant la cadence (ou pendant la sortie de l'arme) : le coup part dès que possible, au plus tard ça
+CFG.VISEE_DOIGT = { ZOOM = 0.12, DEZOOM = 0.10, ATTENTE = 0.5 }
 -- AIDE À LA VISÉE (écran tactile seulement ; réglage SETTINGS > GAMEPLAY > « Aim assist », activé par défaut).
+-- (2026-12-21) Mesuré dans Arène sur les clips du user : la caméra n'y bouge JAMAIS toute seule (ni suivi de l'ennemi,
+-- ni attraction, ni recentrage à l'appui ou au tir, ni balle « tordue » : chaque 999 avait le point rouge sur la tête,
+-- chaque raté à côté) et le joystick ne la tourne pas. AIMANT et ADHERENCE sont donc à 0 ; il ne reste que le FREIN,
+-- qu'une vidéo ne peut pas montrer.
 -- Elle bouge la CAMÉRA, jamais la balle : ce qui est touché reste ce qui est sous le réticule (hitbox et serveur
 -- inchangés). Elle aide le pouce, elle ne vise jamais à sa place : elle vise le CORPS (le bassin, jamais la tête),
 -- jamais à travers un mur, jamais un ennemi protégé (contour bleu), et elle lâche dès que le pouce part ailleurs.
--- « Un peu plus fort » / « un peu moins » : changer FREIN, AIMANT et ADHERENCE (par pas de 0,05 à 0,1).
+-- « Un peu plus fort » / « un peu moins » : changer FREIN (par pas de 0,05 à 0,1).
 CFG.AIDE_VISEE = {
 	FREIN = 0.35,       -- réticule sur un ennemi ou tout près : le pouce tourne la caméra 35 % moins vite (0 = pas de frein)
-	AIMANT = 0.45,      -- pouce qui va VERS un ennemi : la caméra fait 45 % de chemin en plus vers son corps (pouce immobile = rien)
-	ADHERENCE = 0.65,   -- pouce qui vise (posé et qui bouge) : la visée suit 65 % du déplacement de l'ennemi à l'écran
-	AU_TIR = 0.25,      -- quand un vrai tir fait passer en visée : petit recentrage vers le corps, 25 % de l'écart...
-	AU_TIR_MAX = 1.0,   -- ... jamais plus de 1 degré (le coup, lui, est déjà parti là où était le réticule)
+	AIMANT = 0,         -- pouce qui va VERS un ennemi : la caméra ferait ce % de chemin en plus vers son corps (Arène : rien)
+	ADHERENCE = 0,      -- pouce qui vise : la visée suivrait ce % du déplacement de l'ennemi à l'écran (Arène : rien)
 	ZONE = 4.5,         -- taille de la zone d'intérêt autour du corps (studs) : au-delà, l'aide ignore l'ennemi
 	ZONE_MIN = 2,       -- cette zone vue à l'écran ne fait jamais moins de 2 degrés (ennemi loin)...
 	ZONE_MAX = 10,      -- ... ni plus de 10 degrés (ennemi tout près)
@@ -1957,7 +1962,7 @@ do
 		return b
 	end
 	UI.mTir = rond("FIRE", -148, -148, 88, THEME.rouge)
-	-- (2026-12-19, mission AIM ASSIST MOBILE) plus de bouton AIM : FIRE fait viser tout seul (CFG.VISEE_AU_TIR)
+	-- (2026-12-19, mission AIM ASSIST MOBILE) plus de bouton AIM ; (2026-12-21) FIRE maintenu = visée, relâché = tir (CFG.VISEE_DOIGT)
 	UI.mRecharge = rond("R", -120, -258, 56)
 	UI.mAccroupi = rond("SLIDE", -136, -34, 64)
 	UI.mSwap = rond("SWAP", -198, -258, 56) -- (2026-12-07) arme rapide : du Sheriff au couteau et inversement
@@ -5030,7 +5035,7 @@ demanderRecharge = function()
 	if not S.enArene or S.mort or S.rechargeDebut or S.balles >= CFG.balles then return end
 	if not S.outil or S.outil.Name ~= "Sheriff" then return end
 	S.viseMaintenu, S.viseMobile = false, false -- la visée s'annule tout de suite (sans attendre le serveur)
-	S.viseAutoFin = nil -- (2026-12-19) la visée au tir des joueurs mobile aussi
+	S.tirAuRelache, S.tirDiffere = nil, nil -- (2026-12-21) la visée au doigt aussi : relâcher FIRE ne tirera pas
 	S.inspectDebut = nil
 	RE.Recharger:FireServer()
 end
@@ -5862,12 +5867,36 @@ UserInputService.InputBegan:Connect(function(input, gpe)
 	if correspond(input, T.ArmeRapide) then equiperNom((S.outil and S.outil.Name == "Sheriff") and "Knife" or "Sheriff") end
 end)
 
+-- (2026-12-21) VISÉE AU DOIGT, comme Arène des revolvers (clips mobile du user mesurés image par image) : FIRE maintenu
+-- avec le Sheriff = visée, le coup part quand on RELÂCHE (même si le doigt a glissé hors du bouton). Si la cadence ou la
+-- sortie de l'arme ne le permet pas encore, il part dès que possible (CFG.VISEE_DOIGT.ATTENTE s au plus) et la visée
+-- tient jusque-là. Recharge, changement d'arme, mort ou menu pendant l'appui = pas de coup.
+-- (Fonctions rangées dans S : pas de local de plus au niveau du script, limite des registres Luau.)
+S.essaiTirDiffere = function()
+	if not S.tirDiffere then return end
+	if os.clock() > S.tirDiffere or S.mort or S.uiOuverte or S.rechargeDebut or not (S.outil and S.outil.Name == "Sheriff") then
+		S.tirDiffere = nil
+		return
+	end
+	local avant = S.dernierTir
+	tirer()
+	if S.dernierTir ~= avant then S.tirDiffere = nil end -- parti (ou clic à vide : la recharge suit)
+end
+S.relacheTirMobile = function()
+	if not S.tirAuRelache then return end
+	S.tirAuRelache = nil
+	if S.mort or S.uiOuverte or S.rechargeDebut or not (S.outil and S.outil.Name == "Sheriff") then return end
+	S.tirDiffere = os.clock() + CFG.VISEE_DOIGT.ATTENTE
+	S.essaiTirDiffere()
+end
+
 UserInputService.InputEnded:Connect(function(input)
 	local T = REG.touches
 	if correspond(input, T.Scores) then UI.tableau.Visible = false end
 	if correspond(input, T.Viser) then S.viseMaintenu = false end
 	if correspond(input, T.Glisser) then relacheGlisser() end
 	if correspond(input, T.Tirer) then S.tirMaintenu = false end
+	if input == S.tirAuRelache then S.relacheTirMobile() end
 	if input == S.tirMobile then S.tirMobile = nil end
 end)
 
@@ -5876,8 +5905,10 @@ end)
 -- le précédent le permet (la même cadence qu'en cliquant très vite : CFG.couteau)
 RunService.Heartbeat:Connect(function()
 	if S.tirMobile and S.tirMobile.UserInputState ~= Enum.UserInputState.Begin and S.tirMobile.UserInputState ~= Enum.UserInputState.Change then
+		if S.tirMobile == S.tirAuRelache then S.relacheTirMobile() end -- (2026-12-21) visée au doigt : le relâché tire
 		S.tirMobile = nil -- (doigt levé, même hors du bouton)
 	end
+	S.essaiTirDiffere() -- (2026-12-21) relâché pendant la cadence : le coup part dès qu'elle le permet
 	if S.tirMaintenu and not estEnfonce(REG.touches.Tirer) then S.tirMaintenu = false end -- relâché hors du jeu (menu, alt-tab)
 	if not (S.tirMaintenu or S.tirMobile) or not S.enArene or S.mort or S.uiOuverte then return end
 	if S.outil and S.outil.Name == "Knife" and os.clock() - (S.dernierCouteau or 0) >= CFG.couteau then couteau() end
@@ -5904,21 +5935,17 @@ UserInputService.TouchEnded:Connect(function(touch)
 	if touch == S.toucheCamera then S.toucheCamera = nil end
 end)
 
--- bouton FIRE : le coup part dès qu'on appuie ; le garder appuyé avec le couteau = coups en continu (voir plus haut)
--- (2026-12-19, mission AIM ASSIST MOBILE) VISÉE AU TIR : avec le Sheriff, le coup part d'abord (sans aucun retard, là où
--- est le réticule), PUIS la visée s'enclenche ; FIRE maintenu la garde, elle se relâche CFG.VISEE_AU_TIR.RELACHE s
--- après (voir le calcul de S.vise dans la boucle de rendu)
+-- bouton FIRE : avec le couteau, le coup part dès qu'on appuie, et le garder appuyé = coups en continu (voir plus haut)
+-- (2026-12-21) avec le Sheriff, comme Arène des revolvers : appuyer = viser, RELÂCHER = tirer (S.relacheTirMobile) ;
+-- chargeur vide = recharge tout de suite, comme avant
 UI.mTir.InputBegan:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
 		S.tirMobile = input
-		local balles, dejaVise = S.balles, S.viseAutoFin ~= nil and os.clock() < S.viseAutoFin
-		action()
-		-- seulement un VRAI tir lance la visée (pas un appui pendant la cadence, chargeur vide = recharge) ; un appui
-		-- pendant une visée déjà lancée la prolonge
-		local aTire = S.balles < balles
-		if S.outil and S.outil.Name == "Sheriff" and not S.mort and not S.uiOuverte and (aTire or dejaVise) then
-			S.viseAutoFin = os.clock() + CFG.VISEE_AU_TIR.RELACHE
-			if aTire and not dejaVise then S.aideAuTir = os.clock() end -- (petit recentrage de l'aide au passage en visée, voir S.aideVisee)
+		S.tirAuRelache = nil
+		if S.outil and S.outil.Name == "Sheriff" and S.balles > 0 and not S.rechargeDebut and not S.mort and not S.uiOuverte then
+			S.tirAuRelache = input
+		else
+			action()
 		end
 	end
 end)
@@ -6007,6 +6034,7 @@ S.debutRecharge = function()
 	-- la recharge annule la visée : il faudra recliquer pour viser une fois la recharge finie
 	S.viseMaintenu = false
 	S.viseMobile = false
+	S.tirAuRelache, S.tirDiffere = nil, nil -- (2026-12-21) visée au doigt : relâcher FIRE ne tirera pas
 	S.ballesAffichees = S.balles
 	S.douillesEjectees = false
 	S.ejecterMaintenant = false
@@ -6163,6 +6191,7 @@ local function surPerso(perso)
 	S.accroupi = false
 	S.accroupiMobile = false
 	S.viseMobile = false
+	S.tirAuRelache, S.tirDiffere = nil, nil -- (2026-12-21) visée au doigt
 	S.rechargeDebut = nil
 	S.ballesAffichees = nil
 	S.pvAffiche = nil
@@ -7406,7 +7435,7 @@ local function deplacer(dt, hum, hrp, fige)
 	if not S.glisse then
 		if S.accroupi then
 			vitesse = 8
-		elseif S.vise and not S.viseAuto then -- (2026-12-19) la visée au tir des joueurs mobile ne ralentit pas
+		elseif S.vise and (S.viseMaintenu or S.viseMobile) then -- (2026-12-19/21) la visée au doigt (FIRE maintenu) ne ralentit pas
 			vitesse = MVT.VISEE
 		elseif S.sprint then
 			vitesse = 24
@@ -8494,8 +8523,9 @@ end
 --  * AIMANT    : pouce qui va VERS l'ennemi -> la caméra fait un petit bout de chemin en plus vers son corps et s'arrête
 --                dans le corps ; pouce immobile = rien ;
 --  * ADHÉRENCE : pendant que le pouce vise (doigt posé sur la zone caméra et qui bouge), la visée suit une partie du
---                déplacement de l'ennemi à l'écran ; pouce qui part ailleurs ou à contresens = plus rien ;
---  * AU TIR    : quand un VRAI tir fait passer en visée, un tout petit recentrage vers le corps (le coup est déjà parti).
+--                déplacement de l'ennemi à l'écran ; pouce qui part ailleurs ou à contresens = plus rien.
+-- (2026-12-21) AIMANT et ADHÉRENCE sont à 0 (rien de tel dans Arène des revolvers, mesuré sur les clips du user) ; le
+-- petit recentrage « au tir » de la visée au tir est retiré avec elle (le coup part maintenant au relâché).
 -- Le point visé est le BASSIN, toujours sous la boîte de tête du tir (testerTir compte la tête jusqu'au milieu du torse) :
 -- l'aide ne mène jamais le réticule dans un headshot, et elle ne fait plus rien quand il est déjà sur la tête.
 -- Jamais : à travers un mur (le bassin doit se voir depuis l'œil), sur un ennemi protégé (bouclier d'apparition), mort
@@ -8637,8 +8667,8 @@ do
 		local vit = pouce.Magnitude / math.max(dt, 1e-3)
 		E.vitPouce += (vit - E.vitPouce) * (1 - math.exp(-dt * 20))
 		if vit > A.ZONE_MORTE then E.dernierPouce = maintenant end
-		-- sans geste ni tir récent : rien à faire, et rien à calculer (petits téléphones)
-		if maintenant - E.dernierPouce > 0.3 and maintenant - (S.aideAuTir or 0) > 0.3 then
+		-- sans geste récent : rien à faire, et rien à calculer (petits téléphones)
+		if maintenant - E.dernierPouce > 0.3 then
 			S.aideVisee.oublier()
 			return 1
 		end
@@ -8733,25 +8763,6 @@ do
 		E.gainA = douceur(E.gainA, kA, dt)
 		aX += E.vYaw * dt * E.gainA * cosP
 		aY += E.vPitch * dt * E.gainA
-		-- AU TIR : un vrai tir vient de faire passer en visée -> petit recentrage vers le corps, étalé sur 0,12 s ; il
-		-- s'arrête si le pouce part dans l'autre sens
-		if S.aideAuTir and S.aideAuTir ~= E.tirVu and maintenant - S.aideAuTir < 0.1 then
-			E.tirVu = S.aideAuTir
-			E.budgetTir = (surCorps or tete) and 0 or math.min(A.AU_TIR * math.max(0, err - c.corps), math.rad(A.AU_TIR_MAX))
-			E.finTir = maintenant + 0.12
-		end
-		if E.budgetTir > 0 then
-			if surCorps or tete or versCible < 0 or maintenant >= E.finTir then
-				E.budgetTir = 0
-			else
-				local pas = math.min(E.budgetTir, E.budgetTir * dt / math.max(dt, E.finTir - maintenant), err - c.corps)
-				if pas > 0 then
-					aX += ex / err * pas
-					aY += ey / err * pas
-					E.budgetTir -= pas
-				end
-			end
-		end
 		-- jamais plus de A.MAX degrés par seconde (pas d'à-coup)
 		local n = math.sqrt(aX * aX + aY * aY)
 		local maxi = math.rad(A.MAX) * dt
@@ -8791,22 +8802,18 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	camera.CameraType = Enum.CameraType.Scriptable
 
 	-- vise / états
-	-- (2026-12-19, mission AIM ASSIST MOBILE) VISÉE AU TIR (bouton FIRE, Sheriff) : FIRE maintenu la garde ; sinon elle
-	-- tient CFG.VISEE_AU_TIR.RELACHE s après le dernier appui. Tout ce qui coupe la visée (recharge, couteau, mort, menu,
-	-- fin de partie) l'oublie aussi : elle ne revient pas toute seule après.
-	do
-		local peut = S.enArene and not S.vitrine and S.outil ~= nil and S.outil.Name == "Sheriff" and not S.mort
-			and not S.uiOuverte and not fige and not S.rechargeDebut
-		if not peut then
-			S.viseAutoFin = nil
-		elseif S.tirMobile and S.viseAutoFin then
-			S.viseAutoFin = math.max(S.viseAutoFin, os.clock() + CFG.VISEE_AU_TIR.RELACHE)
-		end
-		S.viseAuto = S.viseAutoFin ~= nil and os.clock() < S.viseAutoFin and not (S.viseMaintenu or S.viseMobile)
-	end
-	S.vise = (S.viseMaintenu or S.viseMobile or S.viseAuto) and S.outil ~= nil and S.outil.Name == "Sheriff" and not S.mort and not S.uiOuverte and not fige and not S.rechargeDebut -- on peut viser en glissant (demande du user)
+	-- (2026-12-21) VISÉE AU DOIGT (bouton FIRE, Sheriff), comme Arène des revolvers : FIRE maintenu = visée ; elle tient
+	-- aussi le temps qu'un coup relâché pendant la cadence parte (S.tirDiffere). Rien hors du Sheriff, mort, menu, fin.
+	S.vise = (S.viseMaintenu or S.viseMobile or S.tirAuRelache ~= nil or S.tirDiffere ~= nil) and S.outil ~= nil and S.outil.Name == "Sheriff" and not S.mort and not S.uiOuverte and not fige and not S.rechargeDebut -- on peut viser en glissant (demande du user)
 	if S.vise then S.inspectDebut = nil end
-	S.adsAlpha += ((S.vise and 1 or 0) - S.adsAlpha) * math.min(1, dt * 14)
+	if TACTILE then
+		-- (2026-12-21) au doigt, l'entrée et la sortie de visée ont la durée mesurée dans Arène (CFG.VISEE_DOIGT : zoom en
+		-- 0,12 s, dézoom en 0,10 s), en douceur au départ et à l'arrivée ; avant : approche exponentielle (95 % en 0,21 s)
+		S.adsT = math.clamp((S.adsT or S.adsAlpha) + (S.vise and dt / CFG.VISEE_DOIGT.ZOOM or -dt / CFG.VISEE_DOIGT.DEZOOM), 0, 1)
+		S.adsAlpha = S.adsT * S.adsT * (3 - 2 * S.adsT)
+	else
+		S.adsAlpha += ((S.vise and 1 or 0) - S.adsAlpha) * math.min(1, dt * 14)
+	end
 	-- slide-jump : sauter COUPE l'animation de glissade (caméra penchée, arme baissée, lignes) ; la vitesse, elle,
 	-- est gardée par S.elan
 	local enElan = S.glisse ~= nil
@@ -9090,11 +9097,13 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	end
 	local enVol = os.clock() < (S.padFin or 0)
 	local boostFov = enVol and ((S.padSource == "baril" and (S.barilStack or 1) >= 2) and 1.13 or 1.08) or 1
-	local fovCible = (REG.fov or 80) * (1 - 0.28 * S.adsAlpha) * (1 + 0.04 * (S.glisseAlpha or 0)) * (1 + 0.04 * math.clamp((S.vitesseH - 19) / 20, 0, 1)) * boostFov
+	-- zoom de visée : x0,72 du champ de vision = x1,5 à l'écran, le même que celui d'Arène (mesuré sur les clips du user)
+	-- (2026-12-21) au doigt, il est appliqué APRÈS le lissage : il suit exactement la durée de S.adsAlpha (0,12 s)
+	local fovCible = (REG.fov or 80) * (TACTILE and 1 or (1 - 0.28 * S.adsAlpha)) * (1 + 0.04 * (S.glisseAlpha or 0)) * (1 + 0.04 * math.clamp((S.vitesseH - 19) / 20, 0, 1)) * boostFov
 	S.fovBase = S.fovBase or camera.FieldOfView
 	S.fovBase += (fovCible - S.fovBase) * math.min(1, dt * 14)
 	-- petit zoom « punch » sur un kill (appliqué par-dessus, sans fausser le lissage)
-	camera.FieldOfView = S.fovBase * (1 - 0.07 * kick)
+	camera.FieldOfView = S.fovBase * (TACTILE and (1 - 0.28 * S.adsAlpha) or 1) * (1 - 0.07 * kick)
 
 	if not S.vitrine then -- (LOBBY v4 : la vitrine ne cache pas le perso du lobby)
 		for _, p in ipairs(S.partsPerso) do p.LocalTransparencyModifier = 1 end

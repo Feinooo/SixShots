@@ -184,6 +184,10 @@ Notions clés :
    - **mesures** (banc de Studio, joueur moyen simulé contre une cible qui court) : tirs touchés 46 -> 60 % à 15 studs, 39 -> 58 % à 40, 32 -> 48 % à 90 ; bon joueur 56 -> 67 %. Ping 4G / 3G : kills toujours joués dans l'image du tir, pas plus de refus du serveur avec l'aide.
    - **HUD tablette** : le bouton saut de Roblox y fait 120 px et mordait sur FIRE ; FIRE / R / SWAP / SLIDE glissent à gauche juste assez (téléphone : inchangé).
    - **pour régler la force** : `CFG.AIDE_VISEE` (FREIN, AIMANT, ADHERENCE surtout ; garder ADHERENCE >= FREIN, sinon un pouce qui suit un ennemi est ralenti).
+25. **12-21 : VISÉE AU DOIGT COMME ARÈNE DES REVOLVERS** (2 clips iPhone du user mesurés image par image : bouton, son des tirs, mouvement de la caméra, zoom ; les clips ne sont PAS dans le dépôt) :
+   - **FIRE (Sheriff) maintenu = visée, relâché = le coup part** (dans Arène le tir sonne 15-45 ms après le relâché, jamais à l'appui ; un appui éclair tire aussi). Relâché pendant la cadence ou la sortie de l'arme : le coup part dès que possible (`CFG.VISEE_DOIGT.ATTENTE` = 0,5 s au plus), la visée tient jusque-là. Chargeur vide = recharge à l'appui comme avant. Couteau : inchangé (coups en continu tant que FIRE est maintenu). Cette visée ne ralentit toujours pas.
+   - **zoom au doigt** : même grossissement que dans Arène (x1,5, inchangé), entrée en 0,12 s et sortie en 0,10 s en douceur (`CFG.VISEE_DOIGT.ZOOM / DEZOOM`) ; PC inchangé.
+   - **aide** : dans Arène la caméra ne bouge jamais toute seule (ni suivi, ni attraction, ni recentrage, ni balle « tordue ») -> `AIMANT = 0`, `ADHERENCE = 0`, recentrage au tir retiré ; reste le FREIN 0,35 (invisible sur une vidéo, à confirmer avec d'autres clips). Le joystick ne tourne jamais la caméra (déjà le cas).
 
 L'historique complet est dans `git log` (plus de 200 commits). La mémoire détaillée de Claude (plus de 100 Ko, commit par commit) existe côté Claude : demande au user ou à Claude de t'en extraire un passage précis si tu en as besoin.
 
@@ -202,7 +206,7 @@ L'historique complet est dans `git log` (plus de 200 commits). La mémoire déta
 
 - **Bots** : voir §5.
 - **Partie** : 4 minutes (`CONFIG.DUREE_MATCH = 240`), plus d'objectif de kills (`KILLS_VICTOIRE = 0`).
-- **Aide à la visée mobile** (12-19) : `CFG.AIDE_VISEE` en haut d'`ArenaJeu` (FREIN 0.35, AIMANT 0.45, ADHERENCE 0.65, AU_TIR 0.25, ZONE 4.5, PLEINE 30, PORTEE 160, FORCE_LOIN 0.15, MAX 30°/s) ; visée au tir mobile `CFG.VISEE_AU_TIR.RELACHE = 0.8`.
+- **Aide à la visée mobile** (12-19, revue le 12-21 d'après Arène des revolvers) : `CFG.AIDE_VISEE` en haut d'`ArenaJeu` (FREIN 0.35, AIMANT 0, ADHERENCE 0, ZONE 4.5, PLEINE 30, PORTEE 160, FORCE_LOIN 0.15, MAX 30°/s) ; visée au doigt mobile `CFG.VISEE_DOIGT` (FIRE maintenu = visée, relâché = tir ; ZOOM 0.12, DEZOOM 0.10, ATTENTE 0.5).
 - **Mouvement** : marche 21 ; visée 12 ; glissade 48 → 24 en ~0,85 s ; saut ~6,6 studs ; slide-jump 44-48 tenu sur plusieurs enchaînements.
 - **Dégâts** : Sheriff tête 667, corps/membre 100 ; couteau 50 par coup (la barre de vie = 2 moitiés).
 - **Pièces et niveau** : sons `piece` 0.4, `pieceTic` 0.2, `pieceDing` 0.18, `piecePop` 0.38 ; LEVEL UP : whoosh 0.65, impact 0.85, fanfare 0.78, tic 0.42, ding 0.5, pop 0.72, éclat 0.4 (table `SONS` dans ClientJeu).
