@@ -79,24 +79,26 @@ local CFG = { cadence = 0.42, recharge = 2, balles = 6, portee = 600, couteau = 
 --  ZOOM / DEZOOM = durée de l'entrée / de la sortie de visée au doigt (secondes)
 --  ATTENTE = relâché pendant la cadence (ou pendant la sortie de l'arme) : le coup part dès que possible, au plus tard ça
 CFG.VISEE_DOIGT = { ZOOM = 0.12, DEZOOM = 0.10, ATTENTE = 0.5 }
--- AIDE À LA VISÉE (écran tactile seulement, TOUJOURS active au doigt, jamais sur PC ; 2026-12-21 : plus de réglage, demande du user).
--- (2026-12-21) Mesuré dans Arène sur les clips du user : la caméra n'y bouge JAMAIS toute seule (ni suivi de l'ennemi,
--- ni attraction, ni recentrage à l'appui ou au tir, ni balle « tordue » : chaque 999 avait le point rouge sur la tête,
--- chaque raté à côté) et le joystick ne la tourne pas. AIMANT et ADHERENCE sont donc à 0 ; il ne reste que le FREIN,
--- qu'une vidéo ne peut pas montrer.
+-- AIDE À LA VISÉE (écran tactile seulement, jamais sur PC). Réglage du joueur : SETTINGS > GAMEPLAY > « Aim assist » =
+-- STRONG (par défaut) / NORMAL / OFF (REG.aideVisee = "fort" / "normal" / "off" ; demande du user, 2026-12-21 au soir).
 -- Elle bouge la CAMÉRA, jamais la balle : ce qui est touché reste ce qui est sous le réticule (hitbox et serveur
--- inchangés). Elle aide le pouce, elle ne vise jamais à sa place : elle vise le CORPS (le bassin, jamais la tête),
--- jamais à travers un mur, jamais un ennemi protégé (contour bleu), et elle lâche dès que le pouce part ailleurs.
--- « Un peu plus fort » / « un peu moins » : changer FREIN (par pas de 0,05 à 0,1).
+-- inchangés). Elle aide le pouce, elle ne vise jamais à sa place : du bassin à la tête (avant : elle se coupait sur la
+-- tête et le haut du torse, on ne la sentait pas), jamais à travers un mur, jamais un ennemi protégé (contour bleu),
+-- rien si le pouce est immobile, et elle lâche dès que le pouce part ailleurs.
+-- FREIN      = réticule sur un ennemi ou tout près : le pouce tourne la caméra ce % moins vite
+-- ADHERENCE  = pouce qui vise : la visée suit ce % du déplacement de l'ennemi à l'écran. Garder >= FREIN, sinon suivre
+--              un ennemi qui court est plus DUR avec l'aide que sans (c'était le cas le 2026-12-21 : 0.35 / 0)
+-- AIMANT     = pouce qui va VERS un ennemi : la caméra fait ce % de chemin en plus vers son corps (0 = pas d'attraction)
+-- MAX        = l'aide ne tourne jamais la caméra de plus de degrés par seconde que ça (pas d'à-coup)
 CFG.AIDE_VISEE = {
-	FREIN = 0.35,       -- réticule sur un ennemi ou tout près : le pouce tourne la caméra 35 % moins vite (0 = pas de frein)
-	AIMANT = 0,         -- pouce qui va VERS un ennemi : la caméra ferait ce % de chemin en plus vers son corps (Arène : rien)
-	ADHERENCE = 0,      -- pouce qui vise : la visée suivrait ce % du déplacement de l'ennemi à l'écran (Arène : rien)
+	NIVEAUX = {
+		fort = { FREIN = 0.55, ADHERENCE = 0.6, AIMANT = 0, MAX = 60 },
+		normal = { FREIN = 0.35, ADHERENCE = 0.4, AIMANT = 0, MAX = 35 },
+	},
 	ZONE = 4.5,         -- taille de la zone d'intérêt autour du corps (studs) : au-delà, l'aide ignore l'ennemi
 	ZONE_MIN = 2,       -- cette zone vue à l'écran ne fait jamais moins de 2 degrés (ennemi loin)...
 	ZONE_MAX = 10,      -- ... ni plus de 10 degrés (ennemi tout près)
-	CORPS = 0.6,        -- rayon du corps autour du bassin (studs) : réticule à moins de ça = « sur le corps » (toujours
-	                    -- ramené sous la boîte de tête du tir, qui descend jusqu'au milieu du torse)
+	CORPS = 0.6,        -- rayon du corps autour de la ligne bassin-tête (studs) : réticule à moins de ça = « sur le corps »
 	PLEINE = 30,        -- aide entière jusqu'à cette distance (studs)...
 	PORTEE = 160,       -- ... puis de plus en plus discrète jusqu'à PORTEE (au-delà : plus rien)...
 	FORCE_LOIN = 0.15,  -- ... où il ne reste que 15 % de sa force
@@ -104,7 +106,6 @@ CFG.AIDE_VISEE = {
 	ZONE_MORTE = 40,    -- pouce plus lent que ça (pixels par seconde) = doigt posé immobile : il ne « bouge » pas
 	DOUCEUR = 0.05,     -- le frein et l'adhérence s'installent en 0,05 s et s'en vont en 0,025 s (pas de saut d'une image à l'autre)
 	SUIVI = 20,         -- vitesse à laquelle l'aide repère le mouvement de l'ennemi (plus haut = plus vif, mais plus de tremblement)
-	MAX = 30,           -- l'aide ne tourne jamais la caméra de plus de 30 degrés par seconde (pas d'à-coup)
 }
 -- icône du bouclier d'apparition (image choisie par le user ; même ID que CONFIG.IMAGE_BOUCLIER du serveur)
 local IMAGE_BOUCLIER = "rbxassetid://132117145942717"
@@ -261,6 +262,7 @@ local REG = {
 	sensi = 1, sensiVisee = 0.7, fov = 80, aides = true,
 	viseurStyle = "Cross", viseurCouleur = "#FFFFFF", viseurTaille = 0.8, viseurEcart = 3, viseurEpaisseur = 2,
 	viseurContour = true, viseurDynamique = true, volEffets = 0.8,
+	aideVisee = "fort", -- (2026-12-21) aide à la visée au doigt : "fort" / "normal" / "off" (CFG.AIDE_VISEE.NIVEAUX)
 	touches = {
 		Tirer = "MouseButton1", Viser = "MouseButton2", Recharger = "R", Glisser = "LeftControl",
 		Inspecter = "T", Arme1 = "One", Arme2 = "Two", ArmeRapide = "Q", Sauter = "Space",
@@ -8502,7 +8504,7 @@ end
 
 -- AIDE À LA VISÉE DES JOUEURS MOBILE (2026-12-19, mission AIM ASSIST MOBILE ; tous les réglages : CFG.AIDE_VISEE en haut)
 -- Seulement au doigt (UserInputService.PreferredInput = Touch : un clavier / une souris ou une manette la coupe),
--- obligatoire (2026-12-21 : plus de réglage dans SETTINGS), Sheriff en main, en match. Elle n'aide QUE ce que fait
+-- selon le réglage « Aim assist » du joueur (REG.aideVisee : fort / normal / off), Sheriff en main, en match. Elle n'aide QUE ce que fait
 -- déjà le pouce, sur l'ennemi qu'il vise (le plus près du réticule ; gardé tant que le réticule reste près de lui : pas de
 -- saut d'une cible à l'autre) :
 --  * FREIN     : réticule sur le corps ou tout près -> le pouce tourne la caméra un peu moins vite (sauf s'il part
@@ -8511,13 +8513,10 @@ end
 --                dans le corps ; pouce immobile = rien ;
 --  * ADHÉRENCE : pendant que le pouce vise (doigt posé sur la zone caméra et qui bouge), la visée suit une partie du
 --                déplacement de l'ennemi à l'écran ; pouce qui part ailleurs ou à contresens = plus rien.
--- (2026-12-21) AIMANT et ADHÉRENCE sont à 0 (rien de tel dans Arène des revolvers, mesuré sur les clips du user) ; le
--- petit recentrage « au tir » de la visée au tir est retiré avec elle (le coup part maintenant au relâché).
--- Le point visé est le BASSIN, toujours sous la boîte de tête du tir (testerTir compte la tête jusqu'au milieu du torse) :
--- l'aide ne mène jamais le réticule dans un headshot, et elle ne fait plus rien quand il est déjà sur la tête.
--- Jamais : à travers un mur (le bassin doit se voir depuis l'œil), sur un ennemi protégé (bouclier d'apparition), mort
--- ou déjà tué par notre coup (kill prédit), trop loin, ni sans geste du joueur. La balle, la hitbox (testerTir) et la
--- vérification du serveur ne changent pas : le tir part toujours dans l'axe du réticule.
+-- Le point visé est le plus proche du réticule sur la ligne bassin -> tête (2026-12-21 au soir ; avant : le bassin seul, et
+-- plus rien sur la tête). Jamais : à travers un mur (ce point doit se voir depuis l'œil), sur un ennemi protégé (bouclier
+-- d'apparition), mort ou déjà tué par notre coup (kill prédit), trop loin, ni sans geste du joueur. La balle, la hitbox
+-- (testerTir) et la vérification du serveur ne changent pas : le tir part toujours dans l'axe du réticule.
 -- (Fonctions rangées dans S.aideVisee : pas de local de plus au niveau du script, limite des registres Luau.)
 do
 	local A = CFG.AIDE_VISEE
@@ -8539,7 +8538,6 @@ do
 		cartes = nil, tourne = 0 }
 	S.aideEtat = E
 
-	local function regardDe(yaw, pitch) return (CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)).LookVector end
 	-- yaw / pitch d'une direction (mêmes conventions que S.yaw / S.pitch)
 	local function angles(v)
 		local u = v.Unit
@@ -8551,29 +8549,31 @@ do
 		local r = workspace:Raycast(oeil, v, params)
 		return r == nil or r.Distance >= v.Magnitude - 0.3
 	end
-	-- le POINT VISÉ (le bassin) et le rayon du « corps » autour de lui, qui s'arrête 0,15 stud sous la boîte de tête du
-	-- tir (même calcul que testerTir, bord toléré compris) ; nil si le bassin est caché dans un mur ou s'il n'y a pas la place
-	local function pointCorps(modele)
+	-- le corps d'un ennemi : le bassin (point fixe qui sert à mesurer son déplacement) et la tête
+	local function corpsDe(modele)
 		local bas = modele:FindFirstChild("LowerTorso") or modele:FindFirstChild("Torso")
 		if not (bas and bas:IsA("BasePart")) or bas.LocalTransparencyModifier >= 1 then return nil end
-		local p = bas.Position
-		local r = A.CORPS
 		local tete = modele:FindFirstChild("Head")
-		if tete and tete:IsA("BasePart") then
-			local basTete = tete.Position.Y - tete.Size.Y / 2 - HITBOX.TETE_BAS - HITBOX.TETE_MARGE - HITBOX.BORD_TOLERANCE
-			r = math.min(r, basTete - 0.15 - p.Y)
-		end
-		if r < 0.15 then return nil end
-		return p, r, bas
+		return bas, (tete and tete:IsA("BasePart")) and tete.Position or bas.Position
 	end
-	-- vrai si le réticule est dans la boîte de tête du tir (celle de la 1re passe de testerTir, qui passe avant le corps,
-	-- + 0,05 stud ; le bord toléré de la 2e passe ne joue que si rien d'autre n'est touché, donc pas sur le torse)
-	local function surTete(modele, oeil, regard, dist)
-		local tete = modele:FindFirstChild("Head")
-		if not (tete and tete:IsA("BasePart")) then return false end
-		local m = HITBOX.TETE_MARGE + 0.05
-		local cf = tete.CFrame * CFrame.new(0, -HITBOX.TETE_BAS / 2, 0)
-		return rayonBoite(oeil, regard, dist + 8, cf, tete.Size + Vector3.new(m * 2, HITBOX.TETE_BAS + m * 2, m * 2)) ~= nil
+	-- écart du réticule affiché -> point le plus proche sur la ligne bassin -> tête, vu depuis l'œil (radians) :
+	-- x = côté, y = haut, sa longueur, cos(pitch), et la place de ce point sur la ligne (0 = bassin, 1 = tête)
+	local function ecart(bas, haut, oeil)
+		local yaw, pitch = S.yaw + E.dYaw, S.pitch + E.dPitch
+		local cosP = math.cos(pitch)
+		local y1, p1 = angles(bas - oeil)
+		local y2, p2 = angles(haut - oeil)
+		local ax, ay = ecartAngle(y1 - yaw) * cosP, p1 - pitch
+		local dx, dy = ecartAngle(y2 - y1) * cosP, p2 - p1
+		local l2 = dx * dx + dy * dy
+		local t = l2 > 1e-9 and math.clamp(-(ax * dx + ay * dy) / l2, 0, 1) or 0
+		local ex, ey = ax + dx * t, ay + dy * t
+		return ex, ey, math.sqrt(ex * ex + ey * ey), cosP, t
+	end
+	-- la force choisie par le joueur (nil = aide coupée ; valeur inconnue = forte, comme par défaut)
+	local function niveau()
+		if REG.aideVisee == "off" then return nil end
+		return A.NIVEAUX[REG.aideVisee] or A.NIVEAUX.fort
 	end
 	local function active(fige)
 		return tactile and S.enArene and not S.vitrine and not S.mort and not S.uiOuverte
@@ -8585,7 +8585,7 @@ do
 	end
 	-- l'ennemi que le pouce vise : le plus près du réticule dans sa zone ; l'ancien est gardé tant qu'il reste dans une
 	-- zone 1,4 fois plus grande, et passe devant un nouveau à écart presque égal (la zone de base, elle, sert à la force)
-	local function choisir(oeil, regard)
+	local function choisir(oeil)
 		local cartes = workspace:FindFirstChild("ArenaCartes")
 		if not cartes then return nil end -- (pas de carte = murs inconnus : rien)
 		if E.cartes ~= cartes then
@@ -8600,33 +8600,25 @@ do
 			local hum = modele.Parent and modele:FindFirstChildOfClass("Humanoid")
 			local predit = S.killsPredits and S.killsPredits[modele]
 			if hum and hum.Health > 0 and not modele:FindFirstChild("ArenaProtection") and not (predit and not predit.expire) then
-				local p, r, bas = pointCorps(modele)
-				if p then
-					local v = p - oeil
-					local dist = v.Magnitude
+				local bas, haut = corpsDe(modele)
+				if bas then
+					local p = bas.Position
+					local dist = (p - oeil).Magnitude
 					if dist > 2 and dist <= A.PORTEE then
 						local ancien = modele == E.cible
 						local zone = math.clamp(math.atan(A.ZONE / dist), math.rad(A.ZONE_MIN), math.rad(A.ZONE_MAX))
-						local err = math.acos(math.clamp(v.Unit:Dot(regard), -1, 1))
+						local _, _, err, _, t = ecart(p, haut, oeil)
 						local score = err / zone * (ancien and 0.75 or 1)
-						if err <= zone * (ancien and 1.4 or 1) and score < scoreMin and vu(oeil, p) then
+						if err <= zone * (ancien and 1.4 or 1) and score < scoreMin and vu(oeil, p:Lerp(haut, t)) then
 							scoreMin = score
-							meilleur = { modele = modele, p = p, bas = bas, dist = dist, zone = zone,
-								corps = math.min(math.atan(r / dist), 0.5 * zone), force = forceDistance(dist) }
+							meilleur = { modele = modele, p = p, haut = haut, bas = bas, dist = dist, zone = zone,
+								corps = math.min(math.atan(A.CORPS / dist), 0.5 * zone), force = forceDistance(dist) }
 						end
 					end
 				end
 			end
 		end
 		return meilleur
-	end
-	-- écart réticule affiché -> point visé, vu depuis l'œil (radians) : x = côté, y = haut, et sa longueur
-	local function ecart(c, oeil)
-		local yq, pq = angles(c.p - oeil)
-		local pitch = S.pitch + E.dPitch
-		local cosP = math.cos(pitch)
-		local ex, ey = ecartAngle(yq - (S.yaw + E.dYaw)) * cosP, pq - pitch
-		return ex, ey, math.sqrt(ex * ex + ey * ey), cosP
 	end
 	-- vers une valeur en douceur : monte en A.DOUCEUR s, retombe deux fois plus vite (elle lâche vite)
 	local function douceur(actuel, cible, dt)
@@ -8646,7 +8638,8 @@ do
 		if maintenant - E.appel > 0.25 then S.aideVisee.oublier() end -- (pas appelée depuis un moment : retour du lobby...)
 		E.appel = maintenant
 		E.c = nil
-		if not active(fige) then
+		local N = niveau()
+		if not N or not active(fige) then
 			S.aideVisee.oublier()
 			return 1
 		end
@@ -8666,8 +8659,7 @@ do
 		local yC, pC = angles(camera.CFrame.LookVector)
 		E.dYaw = math.clamp(ecartAngle(yC - S.yaw), -0.1, 0.1)
 		E.dPitch = math.clamp(pC - S.pitch, -0.1, 0.1)
-		local regard = regardDe(S.yaw + E.dYaw, S.pitch + E.dPitch)
-		local c = choisir(oeil, regard)
+		local c = choisir(oeil)
 		if not c then
 			S.aideVisee.oublier()
 			return 1
@@ -8675,45 +8667,40 @@ do
 		if c.modele ~= E.cible then
 			E.cible, E.yawT, E.pitchT, E.vYaw, E.vPitch, E.gainA = c.modele, nil, nil, 0, 0, 0
 		end
-		c.oeil = oeil
+		c.oeil, c.niveau = oeil, N
 		E.c = c
-		local cible = 0
-		if not surTete(c.modele, oeil, regard, c.dist) then -- (sur la tête : rien, les headshots restent au joueur)
-			local ex, ey, err, cosP = ecart(c, oeil)
-			local proche = (err <= c.corps) and 1 or math.clamp(1 - (err - c.corps) / math.max(1e-4, c.zone - c.corps), 0, 1)
-			-- pouce qui s'éloigne de l'ennemi hors du corps : le frein lâche (sur le corps il freine dans tous les sens, ce
-			-- qui aide à ne pas le dépasser ; seul un geste rapide le fait lâcher, voir « lache »)
-			local mx, my = -pouce.X * facteur * cosP, -pouce.Y * facteur
-			local mLen = math.sqrt(mx * mx + my * my)
-			local sens = 1
-			if mLen > 1e-6 and err > c.corps then
-				sens = math.clamp(((mx * ex + my * ey) / (mLen * err) + 0.2) / 0.4, 0, 1)
-			end
-			-- grand geste rapide : il veut aller ailleurs
-			local lache = 1 - math.clamp((E.vitPouce - A.LACHE * 0.5) / (A.LACHE * 0.5), 0, 1)
-			cible = A.FREIN * c.force * proche * sens * lache
+		local ex, ey, err, cosP = ecart(c.p, c.haut, oeil)
+		local proche = (err <= c.corps) and 1 or math.clamp(1 - (err - c.corps) / math.max(1e-4, c.zone - c.corps), 0, 1)
+		-- pouce qui s'éloigne de l'ennemi hors du corps : le frein lâche (sur le corps il freine dans tous les sens, ce
+		-- qui aide à ne pas le dépasser ; seul un geste rapide le fait lâcher, voir « lache »)
+		local mx, my = -pouce.X * facteur * cosP, -pouce.Y * facteur
+		local mLen = math.sqrt(mx * mx + my * my)
+		local sens = 1
+		if mLen > 1e-6 and err > c.corps then
+			sens = math.clamp(((mx * ex + my * ey) / (mLen * err) + 0.2) / 0.4, 0, 1)
 		end
-		E.gainF = douceur(E.gainF, cible, dt)
+		-- grand geste rapide : il veut aller ailleurs
+		local lache = 1 - math.clamp((E.vitPouce - A.LACHE * 0.5) / (A.LACHE * 0.5), 0, 1)
+		E.gainF = douceur(E.gainF, N.FREIN * c.force * proche * sens * lache, dt)
 		return 1 - E.gainF
 	end
-	-- APRÈS le pouce : aimant, adhérence et petit recentrage au tir (ils tournent la caméra, jamais la balle)
+	-- APRÈS le pouce : aimant et adhérence (ils tournent la caméra, jamais la balle)
 	function S.aideVisee.suivre(dt, pouce, facteur)
 		local c = E.c
 		E.c = nil
 		E.tourne = 0
 		if not c or not c.modele.Parent or not c.bas.Parent then return end
 		local maintenant = os.clock()
-		local oeil = c.oeil
-		local ex, ey, err, cosP = ecart(c, oeil)
-		local tete = surTete(c.modele, oeil, regardDe(S.yaw + E.dYaw, S.pitch + E.dPitch), c.dist)
+		local oeil, N = c.oeil, c.niveau
+		local ex, ey, err, cosP = ecart(c.p, c.haut, oeil)
 		local surCorps = err <= c.corps
 		local mx, my = -pouce.X * facteur * cosP, -pouce.Y * facteur
 		local mLen = math.sqrt(mx * mx + my * my)
 		local versCible = (mLen > 1e-6 and err > 1e-6) and (mx * ex + my * ey) / (mLen * err) or 0
 		local aX, aY = 0, 0 -- rotation ajoutée par l'aide (mêmes unités que ex / ey)
 		-- AIMANT : pouce qui va vers l'ennemi, proportionnel à son geste ; s'arrête au bord du corps
-		if not surCorps and not tete and versCible > 0.2 then
-			local pas = math.min(A.AIMANT * mLen * versCible * c.force, err - c.corps)
+		if N.AIMANT > 0 and not surCorps and versCible > 0.2 then
+			local pas = math.min(N.AIMANT * mLen * versCible * c.force, err - c.corps)
 			if pas > 0 then
 				aX += ex / err * pas
 				aY += ey / err * pas
@@ -8743,16 +8730,16 @@ do
 		local contre = mLen > 1e-6 and (mx * E.vYaw * cosP + my * E.vPitch) < 0
 		local quitte = contre and (not surCorps or E.vitPouce > A.LACHE * 0.25) -- (sur le corps : seulement un vrai geste)
 		local kA = 0
-		if pouceVise and not tete and not quitte and (surCorps or versCible >= -0.3) then
+		if pouceVise and not quitte and (surCorps or versCible >= -0.3) then
 			local proche = surCorps and 1 or math.clamp(1 - (err - c.corps) / math.max(1e-4, c.zone - c.corps), 0, 1)
-			kA = A.ADHERENCE * c.force * proche
+			kA = N.ADHERENCE * c.force * proche
 		end
 		E.gainA = douceur(E.gainA, kA, dt)
 		aX += E.vYaw * dt * E.gainA * cosP
 		aY += E.vPitch * dt * E.gainA
-		-- jamais plus de A.MAX degrés par seconde (pas d'à-coup)
+		-- jamais plus de N.MAX degrés par seconde (pas d'à-coup)
 		local n = math.sqrt(aX * aX + aY * aY)
-		local maxi = math.rad(A.MAX) * dt
+		local maxi = math.rad(N.MAX) * dt
 		if n > maxi then
 			aX, aY, n = aX / n * maxi, aY / n * maxi, maxi
 		end

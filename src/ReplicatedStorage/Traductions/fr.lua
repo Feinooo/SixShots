@@ -100,6 +100,7 @@ return {
 		["Mouse sensitivity"] = "Sensibilité de la souris",
 		["Aim sensitivity (multiplier)"] = "Sensibilité en visée (facteur)",
 		["Aim assist"] = "Aide à la visée",
+		["STRONG"] = "FORT",
 		["Field of view"] = "Champ de vision",
 		["Show key hints in game"] = "Afficher les touches en jeu",
 		["Style"] = "Style",

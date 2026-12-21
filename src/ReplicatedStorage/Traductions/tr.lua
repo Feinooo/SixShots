@@ -89,6 +89,7 @@ return {
 		["Mouse sensitivity"] = "Fare hassasiyeti",
 		["Aim sensitivity (multiplier)"] = "Nişan hassasiyeti (çarpan)",
 		["Aim assist"] = "Nişan yardımı",
+		["STRONG"] = "GÜÇLÜ",
 		["Field of view"] = "Görüş alanı",
 		["Show key hints in game"] = "Oyunda tuş ipuçlarını göster",
 		["Style"] = "Stil",

@@ -89,6 +89,7 @@ return {
 		["Mouse sensitivity"] = "Чувствительность мыши",
 		["Aim sensitivity (multiplier)"] = "Чувств. прицеливания (множитель)",
 		["Aim assist"] = "Помощь в прицеливании",
+		["STRONG"] = "СИЛЬНАЯ",
 		["Field of view"] = "Поле зрения",
 		["Show key hints in game"] = "Подсказки клавиш в игре",
 		["Style"] = "Стиль",

@@ -89,6 +89,7 @@ return {
 		["Mouse sensitivity"] = "Độ nhạy chuột",
 		["Aim sensitivity (multiplier)"] = "Độ nhạy khi ngắm (hệ số)",
 		["Aim assist"] = "Hỗ trợ ngắm",
+		["STRONG"] = "MẠNH",
 		["Field of view"] = "Góc nhìn",
 		["Show key hints in game"] = "Hiện gợi ý phím trong trận",
 		["Style"] = "Kiểu",

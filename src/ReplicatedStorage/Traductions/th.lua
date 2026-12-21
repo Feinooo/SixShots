@@ -89,6 +89,7 @@ return {
 		["Mouse sensitivity"] = "ความไวเมาส์",
 		["Aim sensitivity (multiplier)"] = "ความไวตอนเล็ง (ตัวคูณ)",
 		["Aim assist"] = "ระบบช่วยเล็ง",
+		["STRONG"] = "แรง",
 		["Field of view"] = "มุมมอง (FOV)",
 		["Show key hints in game"] = "แสดงปุ่มช่วยในเกม",
 		["Style"] = "รูปแบบ",
