@@ -307,6 +307,7 @@ local function sourceTexte(o)
 		return "Dans : " .. (#noms > 0 and table.concat(noms, ", ") or "?") .. "."
 	end
 	if o.source == "offre" then return "Starter Pack (offre en Robux)." end
+	if o.source == "bientot" then return "Pas encore obtenable en jeu (tu peux le donner ici)." end
 	return ""
 end
 

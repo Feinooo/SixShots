@@ -280,6 +280,12 @@ local SKINS = {
 	{ id = "Wyrmfire", nom = "Wyrmfire", prix = 15000, niveau = 1, famille = "Wyrmfire", profil = "Wyrmfire", finisher = "Wyrmfire", couteauBase = true, rarete = "Season1",
 		modele = "SheriffMesh_Wyrmfire", corps = Color3.fromRGB(104, 62, 50), matCorps = "Slate", crosse = Color3.fromRGB(128, 30, 26),
 		matCrosse = "Fabric", detail = Color3.fromRGB(206, 134, 58), accent = Color3.fromRGB(255, 110, 24) },
+	-- (2026-12-22) « DAWNLOTUS » (LEGENDARY, docs/dawnlotus) : lotus de laque prune et d'or rose. Profil et finisher = la clé du
+	-- registre SkinsPremium (AnimsDawnlotus, FinisherDawnlotus : « MIRROR POND », « KOI ASCENSION » à 5 kills). Modèle
+	-- « CouleursFixes », couteau de base ; les couleurs ci-dessous ne servent qu'à l'interface.
+	{ id = "Dawnlotus", nom = "Dawnlotus", prix = 10000, niveau = 1, famille = "Dawnlotus", profil = "Dawnlotus", finisher = "Dawnlotus", couteauBase = true,
+		modele = "SheriffMesh_Dawnlotus", corps = Color3.fromRGB(74, 30, 58), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(232, 146, 172),
+		matCrosse = "SmoothPlastic", detail = Color3.fromRGB(226, 160, 134), accent = Color3.fromRGB(255, 120, 172) },
 	-- BUNDLE EXCLUSIF « HOLLYQUILL » (Noël 2026, le « hérisson de Noël » : docs/hollyquill) : Sheriff ET couteau à lui,
 	-- le skin le plus rare du jeu. Profil « Hollyquill » : ses gestes, ses sons, ses piquants et ses ampoules (ClientJeu,
 	-- AnimsHollyquill), son finisher (FinisherHollyquill ; « YULE STORM » à 5 kills). Le couteau garde le finisher et le

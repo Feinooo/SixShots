@@ -1,0 +1,13 @@
+# Sheriff DAWNLOTUS : compte rendu
+- **Intention** : un revolver qui a poussé. Deux brins de laque prune partent du canon, passent au-dessus du barillet (ajouré entre les deux), encadrent le chien et plongent dans la crosse ; un brin en S porte la grue. Tige maîtresse d'or rose au-dessus du canon, finie en guidon-bourgeon.
+- **Grand lotus** : tourné vers la caméra du jeu (normale 0,78 / 0,50 / 0,375) sur une courte tige. 2 x rayon max : fermé 20,1 mm, demi 42,7 mm, ouvert 49,7 mm. Lu « lotus » dans `vue_jeu.png`, sur fond clair et sombre.
+- **Charnières** : 27 pétales dans `fiche.json`, 0° = pose modélisée, **angle positif = s'ouvre** partout (G, D, bouche). Rejoué depuis le FBX + la fiche seuls : fermé et ouvert corrects, aucun contact avec les pièces fixes à plus de 5,5 mm de la charnière. `Ext_6` ne s'ouvre que de 30° (carcasse), les autres de 39-40°.
+- **Mécanique** : 0 contact chien, détente, barillet 0-60°, bascule 10-80°, lotus fermé / demi / ouvert.
+- **Garde au bras** : lotus gauche 14,3 mm au pire, goutte 11,5, feuilles 10,0, talon 5,8 (minimum 5).
+- **Visée** : ligne à 90,0 mm, cran dégagé dans les 6 cas, 7,7 mm de guidon visibles, pétales 19 mm sous la mire.
+- **Triangles** : 19 840 (presque au plafond), pièce la plus lourde `Corps_Tiges` 3 334. Atlas 2048, 4 cartes, rugosité du métal ≥ 0,33, fond de l'atlas comblé (pas de noir qui bave de loin).
+- **Auto-critique, 4 passages** : pétales ternes puis violets (dégradé repris), rang intérieur en boule (ouvert), rinceau et volute du talon refaits, angles d'ouverture limités par la mesure.
+- **Faible** : en jeu le lotus est à contre-jour, donc plus foncé qu'en vitrine ; pontet légèrement facetté de près ; fleurs du canon décalées de 0,8 à 1,0 mm du centre des bourgeons.
+- **À surveiller (1)** : recharge, les cartouches éjectées vers l'arrière peuvent traverser le lotus gauche ouvert (non testé) : le refermer à ce moment.
+- **À surveiller (2)** : `goutte.rayon_m` = rayon de la coupe (8,2 mm) ; la goutte fait 2,9 mm de rayon et ne doit pas s'éloigner du centre de plus de `debattement_m`.
+- **À surveiller (3)** : grandir les `Fleur_*` autour du centre de leur boîte ; `Coeur_*` en néon miel, pas blanc.

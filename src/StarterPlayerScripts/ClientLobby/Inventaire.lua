@@ -624,6 +624,7 @@ local function commentObtenir(id, genre, interne)
 	if o.source == "offre" then
 		return avant .. "Starter Pack (Shop)", { texte = "GO TO SHOP", nom = "boutique", args = { onglet = "offres" } }
 	end
+	if o.source == "bientot" then return avant .. "Coming soon", nil end -- (2026-12-22) skin fini, obtention pas encore décidée
 	return avant, nil
 end
 

@@ -1,0 +1,328 @@
+{
+ "triangles": {
+  "Petale_Ext": 250,
+  "Petale_Mil": 238,
+  "Petale_Int": 198,
+  "Coeur_Lotus": 888,
+  "Nenuphar": 216,
+  "Petit_Lotus": 700,
+  "Petale_Libre": 60,
+  "Onde": 384,
+  "Eau": 350,
+  "Koi_Tete": 258,
+  "Koi_Corps": 294,
+  "Koi_Hanche": 300,
+  "Koi_Queue": 230,
+  "Koi_Voile_G": 80,
+  "Koi_Voile_D": 80,
+  "Libellule_Corps": 410,
+  "Libellule_Voile_AvG": 56,
+  "Libellule_Voile_AvD": 56,
+  "Libellule_Voile_ArG": 56,
+  "Libellule_Voile_ArD": 56
+ },
+ "couleurs": {
+  "coins_compares": 720,
+  "ecart_maxi_sur_255": 0,
+  "objets_sans_couleur": [],
+  "normales_ecart_maxi_deg": 0.0,
+  "exemples": {
+   "Petale_Ext": [
+    {
+     "avant": [
+      255,
+      214,
+      190
+     ],
+     "apres": [
+      255,
+      214,
+      190
+     ]
+    },
+    {
+     "avant": [
+      216,
+      74,
+      137
+     ],
+     "apres": [
+      216,
+      74,
+      137
+     ]
+    },
+    {
+     "avant": [
+      231,
+      107,
+      158
+     ],
+     "apres": [
+      231,
+      107,
+      158
+     ]
+    }
+   ],
+   "Koi_Corps": [
+    {
+     "avant": [
+      250,
+      244,
+      240
+     ],
+     "apres": [
+      250,
+      244,
+      240
+     ]
+    },
+    {
+     "avant": [
+      237,
+      84,
+      52
+     ],
+     "apres": [
+      237,
+      84,
+      52
+     ]
+    },
+    {
+     "avant": [
+      249,
+      242,
+      239
+     ],
+     "apres": [
+      249,
+      242,
+      239
+     ]
+    }
+   ],
+   "Nenuphar": [
+    {
+     "avant": [
+      190,
+      216,
+      140
+     ],
+     "apres": [
+      190,
+      216,
+      140
+     ]
+    },
+    {
+     "avant": [
+      118,
+      182,
+      126
+     ],
+     "apres": [
+      118,
+      182,
+      126
+     ]
+    },
+    {
+     "avant": [
+      120,
+      70,
+      96
+     ],
+     "apres": [
+      120,
+      70,
+      96
+     ]
+    }
+   ],
+   "Eau": [
+    {
+     "avant": [
+      24,
+      86,
+      104
+     ],
+     "apres": [
+      24,
+      86,
+      104
+     ]
+    },
+    {
+     "avant": [
+      84,
+      134,
+      144
+     ],
+     "apres": [
+      84,
+      134,
+      144
+     ]
+    },
+    {
+     "avant": [
+      162,
+      146,
+      152
+     ],
+     "apres": [
+      162,
+      146,
+      152
+     ]
+    }
+   ]
+  }
+ },
+ "bouton_ferme": {
+  "mannequin 6x3 (bras, tête cubique), 3 rangs": {
+   "rayons": 18200,
+   "trous": 0,
+   "pourcentage": 0.0
+  },
+  "mannequin 6x3, rang extérieur seul": {
+   "rayons": 18200,
+   "trous": 0,
+   "pourcentage": 0.0
+  },
+  "volume de révolution 3 de large à tête ronde, 3 rangs": {
+   "rayons": 18200,
+   "trous": 0,
+   "pourcentage": 0.0
+  },
+  "volume de révolution, rang extérieur seul": {
+   "rayons": 18200,
+   "trous": 0,
+   "pourcentage": 0.0
+  },
+  "cylindre plein 3 x 6 (cas extrême), 3 rangs": {
+   "rayons": 18200,
+   "trous": 3902,
+   "pourcentage": 21.44,
+   "hauteur_mini_des_fuites": 5.53
+  },
+  "rayons vers l'axe, du sol à 93 % de la hauteur": {
+   "rayons": 40000,
+   "trous": 0,
+   "pourcentage": 0.0
+  },
+  "hauteur_du_bouton_en_studs": 6.74
+ },
+ "koi_pliee": {
+  "poses": 56,
+  "rayons": 127008,
+  "faces_vues_a_l_envers": 0,
+  "creux_maxi_pourcent_du_rayon": 6.7,
+  "pire_cas": "([(-25, 0), (-25, 0), (25, 0)], 3, 50, 40)"
+ },
+ "tailles_xyz": {
+  "Petale_Ext": [
+   0.512,
+   0.226,
+   1.009
+  ],
+  "Petale_Mil": [
+   0.424,
+   0.208,
+   1.008
+  ],
+  "Petale_Int": [
+   0.322,
+   0.104,
+   1.004
+  ],
+  "Coeur_Lotus": [
+   1.0,
+   1.0,
+   0.519
+  ],
+  "Nenuphar": [
+   1.0,
+   1.0,
+   0.102
+  ],
+  "Petit_Lotus": [
+   1.0,
+   1.0,
+   0.325
+  ],
+  "Petale_Libre": [
+   0.427,
+   1.0,
+   0.287
+  ],
+  "Onde": [
+   2.0,
+   2.0,
+   0.01
+  ],
+  "Eau": [
+   2.0,
+   2.0,
+   0.02
+  ],
+  "Koi_Tete": [
+   0.18,
+   0.301,
+   0.18
+  ],
+  "Koi_Corps": [
+   0.18,
+   0.396,
+   0.276
+  ],
+  "Koi_Hanche": [
+   0.204,
+   0.236,
+   0.211
+  ],
+  "Koi_Queue": [
+   0.124,
+   0.359,
+   0.285
+  ],
+  "Koi_Voile_G": [
+   0.212,
+   0.216,
+   0.034
+  ],
+  "Koi_Voile_D": [
+   0.212,
+   0.216,
+   0.034
+  ],
+  "Libellule_Corps": [
+   0.156,
+   1.0,
+   0.169
+  ],
+  "Libellule_Voile_AvG": [
+   0.56,
+   0.124,
+   0.007
+  ],
+  "Libellule_Voile_AvD": [
+   0.56,
+   0.124,
+   0.007
+  ],
+  "Libellule_Voile_ArG": [
+   0.525,
+   0.15,
+   0.007
+  ],
+  "Libellule_Voile_ArD": [
+   0.525,
+   0.15,
+   0.007
+  ]
+ },
+ "erreurs": []
+}

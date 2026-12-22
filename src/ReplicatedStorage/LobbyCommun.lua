@@ -153,6 +153,9 @@ C.OBJETS = {
 	-- (2026-12-12) le WYRMFIRE ne s'obtient QUE au palier 50 de la piste PREMIUM du passe (ni caisse, ni skin shop,
 	-- ni offre ; acheter des paliers en Robux pour y arriver reste permis). Ceux qui l'ont déjà le gardent.
 	{ id = "Wyrmfire",    type = "sheriff", nom = "Wyrmfire",    rarete = "SEASON1", source = "passe" },
+	-- (2026-12-22) DAWNLOTUS (lotus de laque, printemps). source = "bientot" : fini, mais le user n'a pas encore décidé où
+	-- l'obtenir (ni caisse, ni passe, ni boutique : « Coming soon » partout). Échangeable et vendable comme les autres.
+	{ id = "Dawnlotus",   type = "sheriff", nom = "Dawnlotus",   rarete = "LEGENDARY", source = "bientot" },
 	-- NOËL 2026 (CHRISTMAS CRATE seulement, jusqu'à la fin de l'événement)
 	{ id = "Hollyquill", type = "sheriff", nom = "Hollyquill", rarete = "LIMITED",   source = "noel", couteau = true, bundle = true, limite = "Hollyquill" },
 

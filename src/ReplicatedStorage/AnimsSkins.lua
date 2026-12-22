@@ -89,6 +89,22 @@ do
 	end
 end
 
+-- (2026-12-22) SKINS « PREMIUM » (Dawnlotus, Reckoning) : SkinsPremium range un module d'animations par profil, avec la
+-- même interface pour tous ; leurs branchements ici, dans ClientJeu, Finishers et la vitrine sont communs.
+local Premium
+do
+	local m = script.Parent:WaitForChild("SkinsPremium", 5)
+	local ok, r = pcall(function() return m and require(m) end)
+	if ok and type(r) == "table" then
+		Premium = r
+	elseif m then
+		warn("[SIX SHOTS] SkinsPremium : " .. tostring(r))
+	end
+end
+local function animsPremium(vue)
+	return Premium and vue and vue.type == "Sheriff" and Premium.anims(vue.profil) or nil
+end
+
 local GAIA = {
 	prise = Vector3.new(0, 0.028, -0.014),
 	centre = Vector3.new(0, -0.019, 0.052),
@@ -947,6 +963,7 @@ function M.nettoyer(vue)
 	if vue._skin.eau then pcall(Eau.nettoyer, vue._skin) end
 	if vue._skin.holly and Holly then pcall(Holly.nettoyer, vue._skin) end
 	if vue._skin.wyrm and Wyrm then pcall(Wyrm.nettoyer, vue._skin) end
+	if vue._skin.premium and animsPremium(vue) then pcall(animsPremium(vue).nettoyer, vue._skin) end
 	arreterPiste(vue._skin, "recharge")
 	arreterPiste(vue._skin, "inspect")
 	arreterPiste(vue._skin, "sortie")
@@ -1120,6 +1137,8 @@ function M.recharge(vue, p)
 	if vue.profil == "Hollyquill" and Holly then return Holly.recharge(p) end
 	-- (2026-12-11) Wyrmfire : son geste (le dragon expire la chaleur), sa bascule et ses tours de barillet
 	if vue.profil == "Wyrmfire" and Wyrm then return Wyrm.recharge(p) end
+	-- (2026-12-22) skins premium (Dawnlotus, Reckoning)
+	if animsPremium(vue) then return animsPremium(vue).recharge(p) end
 	-- (2026-12-15) Tier 4 EPIC v2 : recharge compétitive 2.00 s personnalisée par skin
 	if vue.profil == "Epic" and Epic and Epic.recharge then return Epic.recharge(vue, p) end
 	vue._skin = vue._skin or analyser(vue)
@@ -1832,7 +1851,24 @@ function M.nomAttenteEpic(skinId)
 	return (Epic and Epic.nomAttente and Epic.nomAttente(skinId)) or "attenteEpic"
 end
 
+-- (2026-12-22) skins premium : son de la série de kills (Sheriff en main ou rangé) ; en main, l'arme réagit aussi
+M.premium = Premium
+function M.killPremium(profil, vue, rang, volume)
+	local a = Premium and Premium.anims(profil)
+	if not a then return false end
+	a.sonKill(rang, volume)
+	if animsPremium(vue) == a then
+		vue._skin = vue._skin or analyser(vue)
+		pcall(a.kill, vue._skin, rang)
+	end
+	return true
+end
+
 function M.offsets(vue, etat, t)
+	if animsPremium(vue) then
+		vue._skin = vue._skin or analyser(vue)
+		return animsPremium(vue).offsets(vue._skin, vue, etat, t)
+	end
 	-- (2026-12-10) bundle Hollyquill : Sheriff ET couteau (piquants, ampoules, barillet, grelot...)
 	if vue and vue.profil == "Hollyquill" and Holly then
 		vue._skin = vue._skin or analyser(vue)

@@ -1,0 +1,67 @@
+--[[
+	SIX SHOTS — REGISTRE DES SKINS « PREMIUM » (2026-12-22 : Dawnlotus).
+	ModuleScript « SkinsPremium » dans ReplicatedStorage. Un skin premium = UNE ligne ici + ses deux modules :
+	  anims    : gestes, sons, pièces qui bougent, effet de tir (interface ci-dessous) ;
+	  finisher : M.demarrer(modele, impact, posTueur, serie, dossier, charge), M.eclat(serie), M.SERIE_SPECIAL.
+	La clé = le `profil` ET le `finisher` de la fiche SKINS du serveur (attributs « Profil » et « Finisher » de l'outil).
+	AnimsSkins, ClientJeu, Finishers et Vitrine passent tous par ici : rien d'autre à brancher pour un nouveau skin.
+
+	Interface d'un module d'animations :
+	  SORTIE, INSPECT, ATTENTES (noms de gestes), GESTES (leurs poses, format de ClientJeu), TRAINEE (couleur de la balle)
+	  recharge(p) -> geste, bascule du barillet, tours ; offsets(info, vue, etat, t) ; nettoyer(info)
+	  tir(position, direction, echelle, parent) ; tirDistant(position, volume) ; son(cle, volume)
+	  sonKill(rang, volume) ; kill(info, rang)
+]]
+local M = {}
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+-- cache : moment où le corps disparaît ; secousse : force au kill ; vitrine : part de la lumière gardée dans la vitrine
+M.FICHES = {
+	Dawnlotus = { anims = "AnimsDawnlotus", finisher = "FinisherDawnlotus", cache = 0.85, secousse = 0.65, vitrine = 0.35 },
+}
+
+local modules = {}
+local function charger(nom)
+	if modules[nom] == nil then
+		local m = ReplicatedStorage:FindFirstChild(nom) or ReplicatedStorage:WaitForChild(nom, 5)
+		local ok, r = pcall(function() return m and require(m) end)
+		if not (ok and type(r) == "table") then
+			warn("[SIX SHOTS] " .. nom .. " : " .. tostring(r or "module absent"))
+			r = false
+		end
+		modules[nom] = r
+	end
+	return modules[nom] or nil
+end
+
+-- module d'animations d'un profil (nil : pas un skin premium, ou module en erreur -> l'arme reste fixe)
+function M.anims(profil)
+	local f = profil ~= nil and M.FICHES[profil]
+	return f and charger(f.anims) or nil
+end
+-- module du finisher (nil : pas un finisher premium)
+function M.finisher(nom)
+	local f = nom ~= nil and M.FICHES[nom]
+	return f and charger(f.finisher) or nil
+end
+function M.est(nom)
+	return nom ~= nil and M.FICHES[nom] ~= nil
+end
+-- moment où le corps disparaît (effet pas joué : trop loin, trop d'effets, ou module en erreur)
+function M.cache(nom, serie)
+	local mod = M.finisher(nom)
+	local ok, s = pcall(function() return mod and mod.eclat(serie) end)
+	return (ok and tonumber(s)) or M.FICHES[nom].cache
+end
+-- tous les gestes, pour la table GESTES de ClientJeu
+function M.gestes()
+	local tous = {}
+	for profil in pairs(M.FICHES) do
+		local a = M.anims(profil)
+		for nom, def in pairs(a and a.GESTES or {}) do tous[nom] = def end
+	end
+	return tous
+end
+
+return M

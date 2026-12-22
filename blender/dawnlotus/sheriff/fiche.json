@@ -1,0 +1,627 @@
+{
+  "id": "Dawnlotus",
+  "nom": "Dawnlotus",
+  "modele": "SheriffMesh_Dawnlotus",
+  "rarete": "LEGENDARY",
+  "corps": [
+    102,
+    44,
+    88
+  ],
+  "crosse": [
+    140,
+    72,
+    116
+  ],
+  "detail": [
+    232,
+    172,
+    124
+  ],
+  "accent": [
+    246,
+    114,
+    152
+  ],
+  "reperes": {
+    "AxeBouche": [
+      0.0,
+      -0.213,
+      0.06
+    ],
+    "AxeChien": [
+      0.0,
+      0.021,
+      0.041
+    ],
+    "AxeDetente": [
+      0.0,
+      -0.0075,
+      0.0115
+    ],
+    "AxeGoutte": [
+      0.0165,
+      0.056,
+      0.0232
+    ],
+    "AxeGrue": [
+      0.009,
+      -0.0455,
+      0.014
+    ],
+    "AxeLotus_D": [
+      -0.0246,
+      0.03,
+      0.0502
+    ],
+    "AxeLotus_G": [
+      0.0246,
+      0.03,
+      0.0502
+    ],
+    "Bout": [
+      0.0,
+      -0.235,
+      0.06
+    ],
+    "Centre": [
+      0.0,
+      -0.0185,
+      0.0465
+    ],
+    "Haut": [
+      0.0,
+      0.028,
+      0.106
+    ],
+    "Prise": [
+      0.0,
+      0.028,
+      -0.014
+    ],
+    "Visee": [
+      0.0,
+      0.013,
+      0.09
+    ]
+  },
+  "lotus": {
+    "G": {
+      "centre": [
+        0.0246,
+        0.03,
+        0.0502
+      ],
+      "normale": [
+        0.78038,
+        0.500244,
+        0.375183
+      ]
+    },
+    "D": {
+      "centre": [
+        -0.0246,
+        0.03,
+        0.0502
+      ],
+      "normale": [
+        -0.78038,
+        0.500244,
+        0.375183
+      ]
+    }
+  },
+  "convention_petales": "repère Blender en mètres, règle de la main droite ; 0 deg = pose modélisée ; un angle positif OUVRE le pétale, un angle négatif le ferme ; pos = charniere + R(axe, angle) * (pos0 - charniere)",
+  "petales": [
+    {
+      "nom": "Lotus_G_Ext_1",
+      "charniere": [
+        0.024581,
+        0.027019,
+        0.054214
+      ],
+      "axe": [
+        0.625294,
+        -0.627852,
+        -0.463475
+      ],
+      "ferme_deg": -48.0,
+      "ouvert_deg": 40.0
+    },
+    {
+      "nom": "Lotus_G_Ext_2",
+      "charniere": [
+        0.028,
+        0.024696,
+        0.0502
+      ],
+      "axe": [
+        0.315859,
+        0.202474,
+        -0.926951
+      ],
+      "ferme_deg": -54.0,
+      "ouvert_deg": 39.0
+    },
+    {
+      "nom": "Lotus_G_Ext_3",
+      "charniere": [
+        0.027317,
+        0.028772,
+        0.046186
+      ],
+      "axe": [
+        -0.309435,
+        0.830326,
+        -0.463475
+      ],
+      "ferme_deg": -48.0,
+      "ouvert_deg": 40.0
+    },
+    {
+      "nom": "Lotus_G_Ext_4",
+      "charniere": [
+        0.024623,
+        0.033757,
+        0.045143
+      ],
+      "axe": [
+        -0.625294,
+        0.627852,
+        0.463475
+      ],
+      "ferme_deg": -54.0,
+      "ouvert_deg": 39.0
+    },
+    {
+      "nom": "Lotus_G_Ext_5",
+      "charniere": [
+        0.021902,
+        0.034209,
+        0.0502
+      ],
+      "axe": [
+        -0.315859,
+        -0.202474,
+        0.926951
+      ],
+      "ferme_deg": -48.0,
+      "ouvert_deg": 40.0
+    },
+    {
+      "nom": "Lotus_G_Ext_6",
+      "charniere": [
+        0.021177,
+        0.031547,
+        0.055257
+      ],
+      "axe": [
+        0.309435,
+        -0.830326,
+        0.463475
+      ],
+      "ferme_deg": -54.0,
+      "ouvert_deg": 30.0
+    },
+    {
+      "nom": "Lotus_G_Int_1",
+      "charniere": [
+        0.026341,
+        0.028441,
+        0.051855
+      ],
+      "axe": [
+        0.543375,
+        -0.245592,
+        -0.802763
+      ],
+      "ferme_deg": -34.0,
+      "ouvert_deg": 27.0
+    },
+    {
+      "nom": "Lotus_G_Int_2",
+      "charniere": [
+        0.027619,
+        0.028934,
+        0.048541
+      ],
+      "axe": [
+        -0.126378,
+        0.713794,
+        -0.688859
+      ],
+      "ferme_deg": -34.0,
+      "ouvert_deg": 27.0
+    },
+    {
+      "nom": "Lotus_G_Int_3",
+      "charniere": [
+        0.025716,
+        0.031972,
+        0.048449
+      ],
+      "axe": [
+        -0.621481,
+        0.686741,
+        0.377025
+      ],
+      "ferme_deg": -34.0,
+      "ouvert_deg": 27.0
+    },
+    {
+      "nom": "Lotus_G_Int_4",
+      "charniere": [
+        0.023599,
+        0.033375,
+        0.05098
+      ],
+      "axe": [
+        -0.257718,
+        -0.289365,
+        0.921873
+      ],
+      "ferme_deg": -34.0,
+      "ouvert_deg": 27.0
+    },
+    {
+      "nom": "Lotus_G_Int_5",
+      "charniere": [
+        0.02381,
+        0.030506,
+        0.054368
+      ],
+      "axe": [
+        0.462202,
+        -0.865579,
+        0.192724
+      ],
+      "ferme_deg": -34.0,
+      "ouvert_deg": 27.0
+    },
+    {
+      "nom": "Lotus_D_Ext_1",
+      "charniere": [
+        -0.024581,
+        0.027019,
+        0.054214
+      ],
+      "axe": [
+        0.625294,
+        0.627852,
+        0.463475
+      ],
+      "ferme_deg": -48.0,
+      "ouvert_deg": 40.0
+    },
+    {
+      "nom": "Lotus_D_Ext_2",
+      "charniere": [
+        -0.028,
+        0.024696,
+        0.0502
+      ],
+      "axe": [
+        0.315859,
+        -0.202474,
+        0.926951
+      ],
+      "ferme_deg": -54.0,
+      "ouvert_deg": 39.0
+    },
+    {
+      "nom": "Lotus_D_Ext_3",
+      "charniere": [
+        -0.027317,
+        0.028772,
+        0.046186
+      ],
+      "axe": [
+        -0.309435,
+        -0.830326,
+        0.463475
+      ],
+      "ferme_deg": -48.0,
+      "ouvert_deg": 40.0
+    },
+    {
+      "nom": "Lotus_D_Ext_4",
+      "charniere": [
+        -0.024623,
+        0.033757,
+        0.045143
+      ],
+      "axe": [
+        -0.625294,
+        -0.627852,
+        -0.463475
+      ],
+      "ferme_deg": -54.0,
+      "ouvert_deg": 39.0
+    },
+    {
+      "nom": "Lotus_D_Ext_5",
+      "charniere": [
+        -0.021902,
+        0.034209,
+        0.0502
+      ],
+      "axe": [
+        -0.315859,
+        0.202474,
+        -0.926951
+      ],
+      "ferme_deg": -48.0,
+      "ouvert_deg": 40.0
+    },
+    {
+      "nom": "Lotus_D_Ext_6",
+      "charniere": [
+        -0.021177,
+        0.031547,
+        0.055257
+      ],
+      "axe": [
+        0.309435,
+        0.830326,
+        -0.463475
+      ],
+      "ferme_deg": -54.0,
+      "ouvert_deg": 30.0
+    },
+    {
+      "nom": "Lotus_D_Int_1",
+      "charniere": [
+        -0.026341,
+        0.028441,
+        0.051855
+      ],
+      "axe": [
+        0.543375,
+        0.245592,
+        0.802763
+      ],
+      "ferme_deg": -34.0,
+      "ouvert_deg": 27.0
+    },
+    {
+      "nom": "Lotus_D_Int_2",
+      "charniere": [
+        -0.027619,
+        0.028934,
+        0.048541
+      ],
+      "axe": [
+        -0.126378,
+        -0.713794,
+        0.688859
+      ],
+      "ferme_deg": -34.0,
+      "ouvert_deg": 27.0
+    },
+    {
+      "nom": "Lotus_D_Int_3",
+      "charniere": [
+        -0.025716,
+        0.031972,
+        0.048449
+      ],
+      "axe": [
+        -0.621481,
+        -0.686741,
+        -0.377025
+      ],
+      "ferme_deg": -34.0,
+      "ouvert_deg": 27.0
+    },
+    {
+      "nom": "Lotus_D_Int_4",
+      "charniere": [
+        -0.023599,
+        0.033375,
+        0.05098
+      ],
+      "axe": [
+        -0.257718,
+        0.289365,
+        -0.921873
+      ],
+      "ferme_deg": -34.0,
+      "ouvert_deg": 27.0
+    },
+    {
+      "nom": "Lotus_D_Int_5",
+      "charniere": [
+        -0.02381,
+        0.030506,
+        0.054368
+      ],
+      "axe": [
+        0.462202,
+        0.865579,
+        -0.192724
+      ],
+      "ferme_deg": -34.0,
+      "ouvert_deg": 27.0
+    },
+    {
+      "nom": "Bouche_1",
+      "charniere": [
+        0.0,
+        -0.213,
+        0.0666
+      ],
+      "axe": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "ferme_deg": -7.0,
+      "ouvert_deg": 56.0
+    },
+    {
+      "nom": "Bouche_2",
+      "charniere": [
+        -0.005706,
+        -0.213,
+        0.061854
+      ],
+      "axe": [
+        -0.309017,
+        -0.0,
+        -0.951057
+      ],
+      "ferme_deg": -7.0,
+      "ouvert_deg": 56.0
+    },
+    {
+      "nom": "Bouche_3",
+      "charniere": [
+        -0.003879,
+        -0.213,
+        0.05466
+      ],
+      "axe": [
+        0.809017,
+        0.0,
+        -0.587785
+      ],
+      "ferme_deg": -7.0,
+      "ouvert_deg": 56.0
+    },
+    {
+      "nom": "Bouche_4",
+      "charniere": [
+        0.003527,
+        -0.213,
+        0.055146
+      ],
+      "axe": [
+        0.809017,
+        0.0,
+        0.587785
+      ],
+      "ferme_deg": -7.0,
+      "ouvert_deg": 56.0
+    },
+    {
+      "nom": "Bouche_5",
+      "charniere": [
+        0.006277,
+        -0.213,
+        0.06204
+      ],
+      "axe": [
+        -0.309017,
+        0.0,
+        0.951057
+      ],
+      "ferme_deg": -7.0,
+      "ouvert_deg": 56.0
+    }
+  ],
+  "fleurs": [
+    {
+      "nom": "Fleur_1",
+      "bourgeon": "Bourgeon_1",
+      "centre": [
+        0.012972,
+        -0.055159,
+        0.076326
+      ],
+      "normale": [
+        0.619845,
+        0.55986,
+        0.549863
+      ],
+      "rayon_m": 0.01
+    },
+    {
+      "nom": "Fleur_2",
+      "bourgeon": "Bourgeon_2",
+      "centre": [
+        0.009939,
+        -0.094745,
+        0.075204
+      ],
+      "normale": [
+        0.619845,
+        0.55986,
+        0.549863
+      ],
+      "rayon_m": 0.0094
+    },
+    {
+      "nom": "Fleur_3",
+      "bourgeon": "Bourgeon_3",
+      "centre": [
+        0.0104,
+        -0.134781,
+        0.075367
+      ],
+      "normale": [
+        0.619845,
+        0.55986,
+        0.549863
+      ],
+      "rayon_m": 0.0088
+    },
+    {
+      "nom": "Fleur_4",
+      "bourgeon": "Bourgeon_4",
+      "centre": [
+        0.009246,
+        -0.174544,
+        0.076906
+      ],
+      "normale": [
+        0.619845,
+        0.55986,
+        0.549863
+      ],
+      "rayon_m": 0.0082
+    }
+  ],
+  "goutte": {
+    "coupe": [
+      0.0165,
+      0.056,
+      0.0232
+    ],
+    "normale": [
+      0.154997,
+      0.193746,
+      0.96873
+    ],
+    "rayon_m": 0.0082,
+    "rayon_goutte_m": 0.0029,
+    "debattement_m": 0.0043,
+    "centre_goutte": [
+      0.016907,
+      0.056509,
+      0.025746
+    ],
+    "creux": 0.42,
+    "couleur": [
+      170,
+      224,
+      236
+    ]
+  },
+  "coeur": {
+    "couleur": [
+      255,
+      200,
+      84
+    ],
+    "pieces": [
+      "Coeur_G",
+      "Coeur_D"
+    ]
+  },
+  "textures": {
+    "couleur": "Dawnlotus_Couleur.png",
+    "metal": "Dawnlotus_Metal.png",
+    "rugosite": "Dawnlotus_Rugosite.png",
+    "normale": "Dawnlotus_Normale.png"
+  }
+}

@@ -1,0 +1,136 @@
+SIX SHOTS — Sheriff « Dawnlotus » : triangles, contrat, collisions, bras, visée
+
+=== Sheriff « Dawnlotus » : triangles par pièce ===
+   Corps_Tiges                3334
+   Corps_Carcasse             2980
+   Barillet                   2186
+   Corps_Canon                1432
+   Corps_Petales              1272
+   Corps_Crosse                796
+   Corps_Feuilles              580
+   Chien                       388
+   Coeur_G                     376
+   Coeur_D                     376
+   Grue                        268
+   Fleur_1                     240
+   Fleur_2                     240
+   Fleur_3                     240
+   Fleur_4                     240
+   Detente                     220
+   Goutte                      144
+   Lotus_G_Ext_1               140
+   Lotus_G_Ext_2               140
+   Lotus_G_Ext_3               140
+   Lotus_G_Ext_4               140
+   Lotus_G_Ext_5               140
+   Lotus_G_Ext_6               140
+   Lotus_D_Ext_1               140
+   Lotus_D_Ext_2               140
+   Lotus_D_Ext_3               140
+   Lotus_D_Ext_4               140
+   Lotus_D_Ext_5               140
+   Lotus_D_Ext_6               140
+   Barillet_Cartouche_1        136
+   Barillet_Cartouche_2        136
+   Barillet_Cartouche_3        136
+   Barillet_Cartouche_4        136
+   Barillet_Cartouche_5        136
+   Barillet_Cartouche_6        136
+   Lotus_G_Int_1               120
+   Lotus_G_Int_2               120
+   Lotus_G_Int_3               120
+   Lotus_G_Int_4               120
+   Lotus_G_Int_5               120
+   Lotus_D_Int_1               120
+   Lotus_D_Int_2               120
+   Lotus_D_Int_3               120
+   Lotus_D_Int_4               120
+   Lotus_D_Int_5               120
+   Bouche_1                    120
+   Bouche_2                    120
+   Bouche_3                    120
+   Bouche_4                    120
+   Bouche_5                    120
+   Bourgeon_1                   58
+   Bourgeon_2                   58
+   Bourgeon_3                   58
+   Bourgeon_4                   58
+   TOTAL                     19840  (budget 14000-20000)
+
+=== Détail par sous-pièce ===
+   Barillet               Receptacle           1230
+   Barillet               Alveoles              360
+   Barillet               Nervures_B            276
+   Barillet               Tige                  160
+   Barillet               Ejecteur              132
+   Barillet               Moyeu                  28
+   Chien                  Chien                 328
+   Chien                  Chien_Crete            60
+   Corps_Canon            Canon                 576
+   Corps_Canon            Bagues                432
+   Corps_Canon            Guidon                274
+   Corps_Canon            Collerette            150
+   Corps_Carcasse         Carcasse             2980
+   Corps_Crosse           Crosse                636
+   Corps_Crosse           Bague_Crosse          160
+   Corps_Feuilles         Feuilles              580
+   Corps_Petales          Quille                672
+   Corps_Petales          Talon                 460
+   Corps_Petales          Petale_Dos            140
+   Corps_Tiges            Tiges                 936
+   Corps_Tiges            Rinceaux              464
+   Corps_Tiges            Porteuses             452
+   Corps_Tiges            Pontet                410
+   Corps_Tiges            Pedoncules            396
+   Corps_Tiges            Anneau_Haut           216
+   Corps_Tiges            Dos_Crosse            164
+   Corps_Tiges            Hausse                164
+   Corps_Tiges            Queues                132
+
+=== verifier_dl(objs, uv=True) (contrat Dawnlotus ; budget 14000-20000) ===
+VERIFICATION : 0 erreur(s), 19840 triangles
+
+=== Collisions des pièces animées (arbres BVH, poses du jeu, pétales posés d'après fiche.json) ===
+   chien armé 24°         lotus fermé OK | demi OK | ouvert OK
+   chien abattu           lotus fermé OK | demi OK | ouvert OK
+   détente tirée 26°      lotus fermé OK | demi OK | ouvert OK
+   barillet tourné 0°     lotus fermé OK | demi OK | ouvert OK
+   barillet tourné 15°    lotus fermé OK | demi OK | ouvert OK
+   barillet tourné 30°    lotus fermé OK | demi OK | ouvert OK
+   barillet tourné 45°    lotus fermé OK | demi OK | ouvert OK
+   barillet tourné 60°    lotus fermé OK | demi OK | ouvert OK
+   ouverture 10°          lotus fermé OK | demi OK | ouvert OK
+   ouverture 20°          lotus fermé OK | demi OK | ouvert OK
+   ouverture 30°          lotus fermé OK | demi OK | ouvert OK
+   ouverture 40°          lotus fermé OK | demi OK | ouvert OK
+   ouverture 50°          lotus fermé OK | demi OK | ouvert OK
+   ouverture 60°          lotus fermé OK | demi OK | ouvert OK
+   ouverture 70°          lotus fermé OK | demi OK | ouvert OK
+   ouverture 80°          lotus fermé OK | demi OK | ouvert OK
+   TOTAL : 0 paire(s) de triangles en contact
+
+=== Pétales mobiles contre les pièces fixes (calice d'or exclu : c'est leur charnière) ===
+   fermé    OK
+   demi     OK
+   ouvert   OK
+
+=== Diamètre des grands lotus (contrat : 4 à 5 cm ouverts) ===
+   lotus G : fermé Ø 20.1 mm, haut 18.6 mm | demi Ø 42.7 mm, haut 14.8 mm | ouvert Ø 49.7 mm, haut 9.9 mm
+   lotus D : fermé Ø 20.1 mm, haut 18.6 mm | demi Ø 42.7 mm, haut 14.8 mm | ouvert Ø 49.7 mm, haut 9.9 mm
+
+=== Bras du jeu (Bras.fbx posé comme dans rendu_jeu ; contrat : 5 mm au moins pour les pétales) ===
+   garde Lotus gauche           <-> bras : fermé 30.6 mm | demi 23.8 mm | ouvert 14.3 mm
+   garde Lotus droit            <-> bras : fermé 37.4 mm | demi 33.5 mm | ouvert 25.6 mm
+   garde Goutte                 <-> bras : 11.5 mm
+   garde Feuilles               <-> bras : 10.0 mm
+   garde Pétales fixes (dos)    <-> bras : 12.1 mm
+   garde Pétales fixes (talon)  <-> bras : 5.8 mm
+
+=== Visée (caméra du jeu à 308.7 mm derrière la prise, z = 90.0 mm) ===
+   fond du cran -0.0148 rad, sommet du guidon -0.0006 rad : 7.7 mm de guidon visibles
+   lotus fermé   chien armé    cran dégagé ; pétale le plus haut à -0.0088 rad (sous la mire)
+   lotus fermé   chien abattu  cran dégagé ; pétale le plus haut à -0.0088 rad (sous la mire)
+   lotus demi    chien armé    cran dégagé ; pétale le plus haut à -0.0088 rad (sous la mire)
+   lotus demi    chien abattu  cran dégagé ; pétale le plus haut à -0.0088 rad (sous la mire)
+   lotus ouvert  chien armé    cran dégagé ; pétale le plus haut à -0.0088 rad (sous la mire)
+   lotus ouvert  chien abattu  cran dégagé ; pétale le plus haut à -0.0088 rad (sous la mire)

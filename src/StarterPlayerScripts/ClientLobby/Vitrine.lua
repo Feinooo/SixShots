@@ -233,6 +233,7 @@ local function obtenir(arme, id)
 	if o.source == "caisse" then return "Crates", { nom = "caisses" } end
 	if o.source == "noel" then return "Christmas Crate", { nom = "caisses", args = { caisse = "Noel" } } end
 	if o.source == "offre" then return "Starter Pack (Shop)", { nom = "boutique", args = { onglet = "offres" } } end
+	if o.source == "bientot" then return "Coming soon", nil end
 	return "", nil
 end
 
@@ -253,6 +254,9 @@ end
 
 -- série à partir de laquelle ce finisher a sa version spéciale (lue dans son module), ou nil
 local function serieSpeciale(nom)
+	-- (2026-12-22) skins premium : leur module est rangé dans SkinsPremium
+	local okP, premium = pcall(function() return require(ReplicatedStorage.SkinsPremium).finisher(nom) end)
+	if okP and premium then return premium.SERIE_SPECIAL end
 	local nomModule = MODULE_SPECIAL[nom or ""]
 	local m = nomModule and ReplicatedStorage:FindFirstChild(nomModule)
 	if not m then return nil end
@@ -268,6 +272,8 @@ local function attentesDe(genre, id)
 	local m = modeleArme(genre, id)
 	local holly = m ~= nil and m:GetAttribute("Profil") == "Hollyquill"
 	local wyrm = genre == "Sheriff" and m ~= nil and m:GetAttribute("Profil") == "Wyrmfire"
+	local premium = genre == "Sheriff" and m ~= nil and J.animsSkins and J.animsSkins.premium and J.animsSkins.premium.anims(m:GetAttribute("Profil"))
+	if premium then return table.clone(premium.ATTENTES) end
 	local rare = genre == "Sheriff" and m ~= nil and m:GetAttribute("Profil") == "Rare"
 	local epic = genre == "Sheriff" and m ~= nil and m:GetAttribute("Profil") == "Epic"
 	local noms
@@ -436,6 +442,17 @@ local function peindreScene()
 	end
 	if pe.filigrane then pe.filigrane.Text = string.upper(nomAffiche(V.arme, V.id)) end
 	if pe.contre then pe.contre.Color = c2 end
+	-- (2026-12-22) skins premium : matières claires, la lumière est baissée pour eux seuls (elle les brûlait)
+	local okP, premium = pcall(function() return require(ReplicatedStorage.SkinsPremium) end)
+	local force = okP and V.arme ~= "couteau" and premium.FICHES[V.id] and premium.FICHES[V.id].vitrine or 1
+	for _, p in ipairs(V.scene and V.scene:GetChildren() or {}) do
+		local l = p.Name == "Lumiere" and p:FindFirstChildWhichIsA("Light")
+		if l then
+			local base = l:GetAttribute("Base") or l.Brightness
+			l:SetAttribute("Base", base)
+			l.Brightness = base * (l == V.lumiereCible and math.sqrt(force) or force)
+		end
+	end
 	for i, a in ipairs(pe.anneaux or {}) do
 		local c = (i == 1) and c1 or ((i == 2) and c2 or c3)
 		a.trait.Color = c

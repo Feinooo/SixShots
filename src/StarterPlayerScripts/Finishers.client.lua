@@ -1545,7 +1545,33 @@ end
 -- (9e valeur, 2026-12-10 : l'arme du coup, "Sheriff" / "Knife" / "Baril" : le ragdoll pousse autrement après un baril)
 -- (LOBBY v4) le lancement est rangé dans lancerFinisher (mêmes lignes qu'avant) : le remote du serveur l'appelle comme
 -- avant, et la vitrine d'armes du lobby aussi (ci-dessous, ReplicatedStorage.ServiceVitrine), sur son mannequin
+-- (2026-12-22) skins PREMIUM (SkinsPremium : Dawnlotus, Reckoning) : même lancement pour tous. Trop loin, trop d'effets ou
+-- module en erreur : le corps disparaît seulement, au même moment.
+local PREMIUM
+task.defer(function()
+	local m = ReplicatedStorage:WaitForChild("SkinsPremium", 15)
+	local ok, r = pcall(function() return m and require(m) end)
+	PREMIUM = ok and r or nil
+	for nom in pairs(PREMIUM and PREMIUM.FICHES or {}) do PREMIUM.finisher(nom) end
+end)
+local function lancerPremium(nom, modele, impact, posTueur, serie)
+	if typeof(modele) ~= "Instance" or not modele.Parent then return end
+	local torse = torseDe(modele)
+	if not torse then return end
+	local loin = (camera.CFrame.Position - torse.Position).Magnitude > DISTANCE_MAX
+	if not loin and #actifs < MAX_EN_MEME_TEMPS then
+		local ok, f = pcall(function() return PREMIUM.finisher(nom).demarrer(modele, impact, posTueur, serie, dossierEffets, #actifs) end)
+		if ok and f then
+			table.insert(actifs, f)
+			return
+		end
+		if not ok then warn("[SIX SHOTS] Finisher " .. nom .. " : " .. tostring(f)) end
+	end
+	task.delay(PREMIUM.cache(nom, serie), function() cacherCorps(modele) end)
+end
+
 local function lancerFinisher(nom, modele, impact, posTueur, tete, couleur, tueur, serie, arme)
+	if PREMIUM and PREMIUM.est(nom) then return lancerPremium(nom, modele, impact, posTueur, serie) end
 	local estEpic = estFinisherEpic(nom)
 	if (nom ~= "Gaia" and nom ~= "RGX" and nom ~= "Eau" and nom ~= "Couteau" and nom ~= "Ragdoll" and nom ~= "Hollyquill"
 		and nom ~= "CouteauHollyquill" and nom ~= "Wyrmfire" and nom ~= "Rare" and not estEpic)

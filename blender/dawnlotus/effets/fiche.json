@@ -1,0 +1,511 @@
+{
+ "repere": "Blender : +Z haut, -Y avant, metres. Objets superposes a l'origine, pivot = origine (sauf la carpe : milieu a l'origine).",
+ "objets": {
+  "Coeur_Lotus": {
+   "min": [
+    -0.4998,
+    -0.4998,
+    0.0
+   ],
+   "max": [
+    0.5,
+    0.4999,
+    0.5192
+   ],
+   "triangles": 888
+  },
+  "Eau": {
+   "min": [
+    -0.9787,
+    -1.0251,
+    0.0
+   ],
+   "max": [
+    1.0213,
+    0.9749,
+    0.02
+   ],
+   "triangles": 350
+  },
+  "Koi_Corps": {
+   "min": [
+    -0.09,
+    -0.3001,
+    -0.0845
+   ],
+   "max": [
+    0.09,
+    0.096,
+    0.1911
+   ],
+   "triangles": 294
+  },
+  "Koi_Hanche": {
+   "min": [
+    -0.1022,
+    -0.0551,
+    -0.1253
+   ],
+   "max": [
+    0.1022,
+    0.1808,
+    0.086
+   ],
+   "triangles": 300
+  },
+  "Koi_Queue": {
+   "min": [
+    -0.0645,
+    0.1407,
+    -0.1283
+   ],
+   "max": [
+    0.06,
+    0.5,
+    0.1567
+   ],
+   "triangles": 230
+  },
+  "Koi_Tete": {
+   "min": [
+    -0.09,
+    -0.5,
+    -0.082
+   ],
+   "max": [
+    0.09,
+    -0.1992,
+    0.098
+   ],
+   "triangles": 258
+  },
+  "Koi_Voile_D": {
+   "min": [
+    -0.278,
+    -0.288,
+    -0.062
+   ],
+   "max": [
+    -0.0659,
+    -0.0721,
+    -0.0276
+   ],
+   "triangles": 80
+  },
+  "Koi_Voile_G": {
+   "min": [
+    0.0659,
+    -0.288,
+    -0.062
+   ],
+   "max": [
+    0.278,
+    -0.0721,
+    -0.0276
+   ],
+   "triangles": 80
+  },
+  "Libellule_Corps": {
+   "min": [
+    -0.078,
+    -0.15,
+    0.0
+   ],
+   "max": [
+    0.078,
+    0.85,
+    0.169
+   ],
+   "triangles": 410
+  },
+  "Libellule_Voile_ArD": {
+   "min": [
+    -0.543,
+    0.0221,
+    0.1463
+   ],
+   "max": [
+    -0.018,
+    0.1719,
+    0.1536
+   ],
+   "triangles": 56
+  },
+  "Libellule_Voile_ArG": {
+   "min": [
+    0.018,
+    0.0221,
+    0.1463
+   ],
+   "max": [
+    0.543,
+    0.1719,
+    0.1536
+   ],
+   "triangles": 56
+  },
+  "Libellule_Voile_AvD": {
+   "min": [
+    -0.58,
+    -0.0919,
+    0.1513
+   ],
+   "max": [
+    -0.02,
+    0.032,
+    0.1586
+   ],
+   "triangles": 56
+  },
+  "Libellule_Voile_AvG": {
+   "min": [
+    0.02,
+    -0.0919,
+    0.1513
+   ],
+   "max": [
+    0.58,
+    0.032,
+    0.1586
+   ],
+   "triangles": 56
+  },
+  "Marqueur_Avant": {
+   "min": [
+    -0.005,
+    -1.005,
+    -0.005
+   ],
+   "max": [
+    0.005,
+    -0.995,
+    0.005
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Haut": {
+   "min": [
+    -0.005,
+    -0.005,
+    0.995
+   ],
+   "max": [
+    0.005,
+    0.005,
+    1.005
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Koi_1": {
+   "min": [
+    -0.005,
+    -0.255,
+    -0.005
+   ],
+   "max": [
+    0.005,
+    -0.245,
+    0.005
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Koi_2": {
+   "min": [
+    -0.005,
+    -0.02,
+    -0.005
+   ],
+   "max": [
+    0.005,
+    -0.01,
+    0.005
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Koi_3": {
+   "min": [
+    -0.005,
+    0.155,
+    -0.001
+   ],
+   "max": [
+    0.005,
+    0.165,
+    0.009
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Libellule_ArD": {
+   "min": [
+    -0.023,
+    0.025,
+    0.147
+   ],
+   "max": [
+    -0.013,
+    0.035,
+    0.157
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Libellule_ArG": {
+   "min": [
+    0.013,
+    0.025,
+    0.147
+   ],
+   "max": [
+    0.023,
+    0.035,
+    0.157
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Libellule_AvD": {
+   "min": [
+    -0.025,
+    -0.025,
+    0.152
+   ],
+   "max": [
+    -0.015,
+    -0.015,
+    0.162
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Libellule_AvG": {
+   "min": [
+    0.015,
+    -0.025,
+    0.152
+   ],
+   "max": [
+    0.025,
+    -0.015,
+    0.162
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Origine": {
+   "min": [
+    -0.005,
+    -0.005,
+    -0.005
+   ],
+   "max": [
+    0.005,
+    0.005,
+    0.005
+   ],
+   "triangles": 12
+  },
+  "Nenuphar": {
+   "min": [
+    -0.4999,
+    -0.4862,
+    0.0
+   ],
+   "max": [
+    0.5001,
+    0.5138,
+    0.1018
+   ],
+   "triangles": 216
+  },
+  "Onde": {
+   "min": [
+    -1.0,
+    -1.0,
+    0.0
+   ],
+   "max": [
+    1.0,
+    1.0,
+    0.01
+   ],
+   "triangles": 384
+  },
+  "Petale_Ext": {
+   "min": [
+    -0.2367,
+    -0.0363,
+    -0.0087
+   ],
+   "max": [
+    0.2752,
+    0.1897,
+    1.0
+   ],
+   "triangles": 250
+  },
+  "Petale_Int": {
+   "min": [
+    -0.1515,
+    -0.0213,
+    -0.0043
+   ],
+   "max": [
+    0.1705,
+    0.083,
+    1.0
+   ],
+   "triangles": 198
+  },
+  "Petale_Libre": {
+   "min": [
+    -0.2136,
+    -0.5,
+    -0.1435
+   ],
+   "max": [
+    0.2136,
+    0.5,
+    0.1435
+   ],
+   "triangles": 60
+  },
+  "Petale_Mil": {
+   "min": [
+    -0.1966,
+    -0.0277,
+    -0.0082
+   ],
+   "max": [
+    0.2279,
+    0.18,
+    1.0
+   ],
+   "triangles": 238
+  },
+  "Petit_Lotus": {
+   "min": [
+    -0.5141,
+    -0.4956,
+    0.0
+   ],
+   "max": [
+    0.4859,
+    0.5044,
+    0.3249
+   ],
+   "triangles": 700
+  }
+ },
+ "totaux": {
+  "Koi (tout)": 1082,
+  "Koi_Voile (les 2)": 160
+ },
+ "lotus": {
+  "unite": "tout est en fraction de la HAUTEUR DU PETALE EXTERIEUR (petale de 7 studs : multiplier par 7)",
+  "pose_d_un_petale": "pour l'azimut A (deg) : echelle(rang), puis rotation de l'inclinaison autour de l'axe X local (la pointe part vers +Y local = vers l'exterieur si l'angle est positif, vers le centre s'il est negatif), puis rotation autour de Z pour que +Y local pointe vers l'exterieur a l'azimut A, puis translation de rayon_charnieres vers l'exterieur et de releve_charnieres vers le haut. A = decalage_azimut_deg + 360 * i / nombre.",
+  "releve_charnieres": {
+   "ferme": 0.0,
+   "mi": 0.02,
+   "ouvert": 0.08
+  },
+  "rangs": {
+   "ext": {
+    "objet": "Petale_Ext",
+    "nombre": 8,
+    "rayon_charnieres": 0.2704,
+    "echelle": 1.0,
+    "decalage_azimut_deg": 0.0,
+    "inclinaison_deg": {
+     "ferme": -15.69,
+     "mi": 28.0,
+     "ouvert": 72.0
+    }
+   },
+   "mil": {
+    "objet": "Petale_Mil",
+    "nombre": 8,
+    "rayon_charnieres": 0.2028,
+    "echelle": 0.8813,
+    "decalage_azimut_deg": 22.5,
+    "inclinaison_deg": {
+     "ferme": -10.91,
+     "mi": 16.0,
+     "ouvert": 53.0
+    }
+   },
+   "int": {
+    "objet": "Petale_Int",
+    "nombre": 6,
+    "rayon_charnieres": 0.1487,
+    "echelle": 0.5327,
+    "decalage_azimut_deg": 0.0,
+    "inclinaison_deg": {
+     "ferme": 3.2,
+     "mi": 3.5,
+     "ouvert": 38.0
+    }
+   }
+  },
+  "coeur": {
+   "objet": "Coeur_Lotus",
+   "echelle": 0.5,
+   "z": {
+    "ferme": 0.0,
+    "mi": 0.02,
+    "ouvert": 0.085
+   }
+  }
+ },
+ "koi": {
+  "articulations": {
+   "Marqueur_Koi_1": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "Marqueur_Koi_2": [
+    0.0,
+    -0.015,
+    0.0
+   ],
+   "Marqueur_Koi_3": [
+    0.0,
+    0.16,
+    0.004
+   ]
+  },
+  "charniere_voile_G": [
+   0.082,
+   -0.268,
+   -0.0322
+  ],
+  "charniere_voile_D": [
+   -0.082,
+   -0.268,
+   -0.0322
+  ],
+  "pli_maxi_deg": 25
+ },
+ "libellule": {
+  "pivot": "l'origine est le point de contact des pattes ; tete vers -Y",
+  "charnieres": {
+   "Marqueur_Libellule_AvG": [
+    0.02,
+    -0.02,
+    0.157
+   ],
+   "Marqueur_Libellule_AvD": [
+    -0.02,
+    -0.02,
+    0.157
+   ],
+   "Marqueur_Libellule_ArG": [
+    0.018,
+    0.03,
+    0.152
+   ],
+   "Marqueur_Libellule_ArD": [
+    -0.018,
+    0.03,
+    0.152
+   ]
+  }
+ },
+ "petale_libre": "long de 1,0 suivant Y, pointe vers -Y, face interieure vers +Z"
+}
