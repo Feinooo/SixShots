@@ -1,4 +1,4 @@
-# Icônes blanches des boutons tactiles (téléphone) : tir, échange, glissade, recharge, menu.
+# Icônes blanches des boutons tactiles (téléphone) : tir, échange, glissade, recharge, menu, inspection.
 # Dessin par distances (bords nets), 256 x 256, fond transparent. Usage : python icones_tactiles.py <dossier>
 import sys, os, zlib, struct
 import numpy as np
@@ -80,6 +80,16 @@ def recharge():
 def menu():
     return U(capsule((22, 29), (78, 29), 5.2), capsule((22, 50), (78, 50), 5.2), capsule((22, 71), (78, 71), 5.2))
 
+def inspecte():
+    # un oeil : on regarde son arme (amande = croisement de deux grands cercles)
+    h, r = 27.0, 0.0
+    l = 40.0
+    r = (l * l + h * h) / (2 * h)
+    amande = np.maximum(disque((50, 50 + r - h), r), disque((50, 50 - r + h), r))
+    contour = np.abs(amande + 4.4) - 4.4
+    pupille = np.maximum(disque((50, 50), 13.5), -disque((55.5, 44.5), 4.6))
+    return U(contour, pupille)
+
 def png(chemin, d):
     px = 100.0 / M
     a = np.clip(0.5 - d / px, 0, 1).reshape(N, SS, N, SS).mean(axis=(1, 3))
@@ -94,7 +104,7 @@ def png(chemin, d):
 if __name__ == "__main__":
     dossier = sys.argv[1]
     os.makedirs(dossier, exist_ok=True)
-    formes = [("tir", tir), ("echange", echange), ("glisse", glisse), ("recharge", recharge), ("menu", menu)]
+    formes = [("tir", tir), ("echange", echange), ("glisse", glisse), ("recharge", recharge), ("menu", menu), ("inspecte", inspecte)]
     planche = []
     for nom, f in formes:
         planche.append(png(os.path.join(dossier, "tactile_" + nom + ".png"), f()))

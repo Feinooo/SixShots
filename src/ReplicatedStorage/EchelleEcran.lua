@@ -24,6 +24,7 @@ E.ICONES = {
 	glisse = "rbxassetid://80334271251849",
 	recharge = "rbxassetid://137855569493216",
 	menu = "rbxassetid://123889780140772",
+	inspecte = "rbxassetid://87276914571935", -- (2026-12-22) un oeil : inspecter son arme
 }
 
 ---------------------------------------------------------------------------
@@ -164,6 +165,7 @@ E.PLACES = {
 	tir = { x = -94, y = -86, d = 86 },
 	echange = { x = -1, y = -86, d = 50 },
 	recharge = { x = -28, y = -148, d = 46 },
+	inspecte = { x = -92, y = -160, d = 44 }, -- (2026-12-22) au-dessus du tir, à gauche de la recharge
 }
 
 -- boutons = { tir = bouton, ... } posés dans gui (ScreenGui plein écran) sous un UIScale « echelle ».

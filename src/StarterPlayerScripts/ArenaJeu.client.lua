@@ -903,6 +903,7 @@ local function jouerSon(nom, position, volumeMult, vitesseMult)
 			end
 		end)
 	end
+	return son
 end
 
 -- TIRS DES AUTRES (joueurs et bots, demande du user 2026-12-06) : on entend leurs tirs avec SONS.tirAdverse, un son
@@ -2015,10 +2016,11 @@ do
 	UI.mRecharge = rond("recharge", 46)
 	UI.mAccroupi = rond("glisse", 56)
 	UI.mSwap = rond("echange", 50) -- (2026-12-07) arme rapide : du Sheriff au couteau et inversement
+	UI.mInspecte = rond("inspecte", 44) -- (2026-12-22, demande du user) inspecter l'arme (PC : T, manette : croix du haut)
 	if TACTILE then
 		UI.mMenu = rond("menu", 36)
 		UI.mMenu:SetAttribute("BoutonTactile", nil)
-		UI.Ecran.placerAutourDuSaut(gui, UI.echelle, { tir = UI.mTir, recharge = UI.mRecharge, glisse = UI.mAccroupi, echange = UI.mSwap }, function(s, _, f)
+		UI.Ecran.placerAutourDuSaut(gui, UI.echelle, { tir = UI.mTir, recharge = UI.mRecharge, glisse = UI.mAccroupi, echange = UI.mSwap, inspecte = UI.mInspecte }, function(s, _, f)
 			local d = 36 * f
 			UI.mMenu.Size = UDim2.fromOffset(d / s, d / s)
 			UI.mMenu.Position = UDim2.new(1, -(8 + d / 2) / s, 0, (8 + d / 2) / s)
@@ -5414,6 +5416,9 @@ local function action()
 	if S.outil.Name == "Sheriff" then tirer() else couteau() end
 end
 
+-- (2026-12-22, le user : « fais en sorte qu'on puisse spam l'inspection, je crois qu'on peut pas avec le couteau ») chaque
+-- appui la RELANCE, au couteau comme au Sheriff. Pour que la main ne saute pas, la nouvelle part de la pose où on en
+-- était (S.poseInspect, gardée à chaque image) et la rejoint en 0,08 s (bloc « INSPECTION RELANCÉE »).
 local function inspecter()
 	if not S.outil or S.mort or S.rechargeDebut or S.vise then return end
 	if S.outil.Name == "Knife" and S.geste then
@@ -5423,11 +5428,17 @@ local function inspecter()
 			local depart = S.geste.debut + S.geste.def.inspectApres
 			if os.clock() < depart then S.geste.inspectApres = depart return end
 		end
-		-- re-appui pendant l'inspection : on ne la recommence pas (la main sauterait d'un coup au repos)
-		if (S.geste.nom == "inspectionCouteau" or S.geste.nom == "inspectionCouteauHolly")
-			and os.clock() - S.geste.debut < S.geste.def.duree * 0.85 then return end
 	end
 	if gesteBloque() then return end
+	S.inspectFondu = nil
+	if (S.geste or S.inspectDebut) and S.poseInspect then
+		S.inspectFondu = table.clone(S.poseInspect)
+		S.inspectFondu.debut = os.clock()
+		if S.sonInspect and S.sonInspect.Parent then -- le long son de l'inspection d'avant est coupé (sinon ils s'empilent)
+			TweenService:Create(S.sonInspect, TweenInfo.new(0.05), { Volume = 0 }):Play()
+			Debris:AddItem(S.sonInspect, 0.1)
+		end
+	end
 	if S.geste and S.geste.def.annulable then S.geste = nil end
 	if S.outil.Name == "Knife" then
 		if S.vue and S.vue.porteur == "droite" and not S.vue.vol then
@@ -6008,6 +6019,12 @@ end)
 UI.mSwap.Activated:Connect(function() equiperNom((S.outil and S.outil.Name == "Sheriff") and "Knife" or "Sheriff") end)
 UI.mRecharge.Activated:Connect(demanderRecharge)
 UI.mAccroupi.Activated:Connect(appuiGlisser)
+-- INSPECTER (2026-12-22) : part dès que le doigt touche (pas quand il se lève), pour pouvoir le marteler
+UI.mInspecte.InputBegan:Connect(function(input)
+	if input == S.toucheCamera or S.uiOuverte then return end
+	if input.UserInputState ~= Enum.UserInputState.Begin then return end -- (un doigt qui glisse dessus n'est pas un appui)
+	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then inspecter() end
+end)
 if UI.mMenu then UI.mMenu.Activated:Connect(function() joueur:SetAttribute("DemandePause", os.clock()) end) end
 UI.mortBouton.Activated:Connect(function() if S.mort then specSuivant(1) end end)
 UI.mortLobby.Activated:Connect(demanderReapparition)
@@ -9550,6 +9567,28 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		end
 	end
 
+	-- INSPECTION RELANCÉE en plein milieu (voir inspecter) : on repart de la pose d'avant, sans saut
+	do
+		local f = S.inspectFondu
+		local a = f and (t - f.debut) / 0.08 or 1 -- (0,08 s : assez court pour que chaque appui se voie)
+		if a >= 1 or not (g or S.inspectDebut) then
+			S.inspectFondu = nil
+		else
+			a = doux(math.max(a, 0))
+			local rien = CFrame.new()
+			pisteD, pisteG = f.pisteD:Lerp(pisteD, a), f.pisteG:Lerp(pisteG, a)
+			special = f.special:Lerp(special, a)
+			if f.tourArme or tourArme then tourArme = (f.tourArme or rien):Lerp(tourArme or rien, a) end
+			if f.tour or tour then tour = (f.tour or rien):Lerp(tour or rien, a) end
+			-- le barillet a 6 chambres : il finit juste son cran au lieu de rembobiner ses tours
+			spin += ((f.spin + math.pi / 6) % (math.pi / 3) - math.pi / 6) * (1 - a)
+			poidsMainArme = f.bras + (poidsMainArme - f.bras) * a
+		end
+		local p = S.poseInspect or {}
+		S.poseInspect = p
+		p.pisteD, p.pisteG, p.special, p.tourArme, p.tour, p.spin, p.bras = pisteD, pisteG, special, tourArme, tour, spin, poidsMainArme
+	end
+
 	-- COUP DE COUTEAU (si ça touche, le geste se fige 40 ms : la lame « mord »)
 	local coup, coupGauche = CFrame.new(), CFrame.new()
 	local poidsBrasCoup = 0 -- 0 = coude fixe (repos), 1 = bras en diagonale qui suit la main (coup)
@@ -9784,7 +9823,8 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			for i, s in ipairs(def.sons) do
 				if not g.faits[i] and tau >= s[1] then
 					g.faits[i] = true
-					jouerSon(s[2], nil, s[3], s[4] or 1)
+					local son = jouerSon(s[2], nil, s[3], s[4] or 1)
+					if s[2] == "hqkInspect" then S.sonInspect = son end -- (coupé si on relance l'inspection)
 				end
 			end
 		end
@@ -9929,6 +9969,20 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			serie = S.serieKillsRGX, geste = S.geste and S.geste.nom, gesteDebut = S.geste and S.geste.debut,
 		}, t)
 		if ok then extras = r end
+		-- (2026-12-22) inspection relancée : les pièces du skin (ailes, mâchoire, pétales...) reviennent aussi sans saut
+		local f = S.inspectFondu
+		if extras and f and f.extras then
+			local a = doux(math.clamp((t - f.debut) / 0.08, 0, 1))
+			local mel = table.clone(extras)
+			for nom, c in pairs(f.extras) do
+				if typeof(c) == "CFrame" then mel[nom] = c:Lerp(typeof(extras[nom]) == "CFrame" and extras[nom] or CFrame.new(), a) end
+			end
+			for nom, c in pairs(extras) do
+				if typeof(c) == "CFrame" and f.extras[nom] == nil then mel[nom] = CFrame.new():Lerp(c, a) end
+			end
+			extras = mel
+		end
+		if S.poseInspect then S.poseInspect.extras = extras end
 	end
 	for _, piece in ipairs(vue.parts) do
 		local rel
