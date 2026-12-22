@@ -88,24 +88,34 @@ CFG.VISEE_DOIGT = { ZOOM = 0.12, DEZOOM = 0.10, ATTENTE = 0.5 }
 -- SUIVRE    = l'ennemi court : la caméra tourne à 39 % de sa vitesse, dans le même sens (il s'échappe, mais moins vite)
 -- RECENTRE  = l'ennemi est arrêté : la caméra revient vers lui (1,6 degré/s par degré d'écart, plus mou quand il est loin)
 -- MAX       = l'aide ne tourne jamais la caméra de plus de degrés par seconde que ça
--- RÈGLE DU USER : c'est LUI qui dirige la caméra. Sans doigt posé sur la zone caméra (ou sans stick droit), l'aide ne
--- fait RIEN ; et se déplacer (joystick) ne la fait jamais tourner : elle ne suit que le déplacement propre de l'ennemi.
+-- (2026-12-22, 2e passe : le user ne la sentait pas) elle était COUPÉE pendant FIRE maintenu, et ce pouce-là ne tournait
+-- pas la caméra. Dans Arène (clips du 12-21, FIRE maintenu), il la tourne et l'ennemi reste à ~1,4 degré du réticule
+-- pendant qu'on se décale. « fort » est donc réglé sur CE résultat (1,6 degré à 35 studs, mesuré hors jeu), plus fort que
+-- les valeurs ci-dessus ; « normal » = environ la moitié.
+-- SOI       = part de NOTRE déplacement rattrapée : on se décale, la caméra reste sur l'ennemi
+-- EN_COURSE = part du recentrage gardée quand l'ennemi court
+-- LACHE     = le doigt s'éloigne de l'ennemi à cette vitesse (degrés/s) : elle le laisse partir, sans le retenir
+-- RÈGLE DU USER : c'est LUI qui dirige la caméra. Joystick SEUL = elle ne bouge jamais ; il faut un AUTRE doigt posé (zone
+-- caméra ou bouton FIRE) ou le stick droit, et un ennemi près du réticule.
 -- Elle bouge la CAMÉRA, jamais la balle (hitbox et serveur inchangés), et ne voit ni à travers les murs, ni les protégés.
 CFG.AIDE_VISEE = {
 	NIVEAUX = {
-		fort = { FREIN = 0.30, SUIVRE = 0.39, RECENTRE = 1.6, MAX = 60 },
-		normal = { FREIN = 0.18, SUIVRE = 0.24, RECENTRE = 0.95, MAX = 36 },
+		fort = { FREIN = 0.40, SUIVRE = 0.70, RECENTRE = 6, SOI = 0.60, MAX = 90 },
+		normal = { FREIN = 0.25, SUIVRE = 0.45, RECENTRE = 3, SOI = 0.35, MAX = 55 },
 	},
+	EN_COURSE = 0.8,
+	LACHE = 40,
 	CONE = 18,          -- elle s'occupe de l'ennemi le plus près du réticule, à moins de 18 degrés...
+	VERTICAL = 0.5,     -- ... où un écart de HAUTEUR compte moitié moins qu'un écart de côté (ennemi en contrebas ou perché :
+	                    -- avant, 9 degrés à côté + 12 plus bas = hors du cône, et plus aucune aide)
 	GARDE = 1.2,        -- ... et le garde jusqu'à 1,2 fois ça (pas de saut d'un ennemi à l'autre)
-	LARGEUR = 18,       -- à cet écart (degrés), le recentrage n'a plus que 37 % de sa force
+	LARGEUR = 11,       -- à cet écart (degrés), le recentrage n'a plus que 37 % de sa force
 	HAUTEUR = 0.75,     -- point visé par le recentrage, entre le bassin (0) et la tête (1) : 0.75 = le cou, comme Arène
 	FREIN_PLEIN = 1.4,  -- frein entier à moins de 1,4 stud du corps (ligne bassin-tête)...
 	FREIN_BORD = 2.4,   -- ... et plus rien à 2,4 studs
 	SEUIL = 12,         -- ennemi plus rapide que ça à l'écran (degrés/s) = il court : on le suit au lieu de recentrer
 	VERS_SUIVI = 0.35,  -- le passage « recentrer » -> « suivre » prend 0,35 s...
 	VERS_CENTRE = 0.08, -- ... et le retour 0,08 s
-	MARCHE = 3,         -- le joueur se déplace plus vite que ça (studs/s) : pas de recentrage (la caméra reste à lui)
 	PLEINE = 60,        -- aide entière jusqu'à cette distance (studs)...
 	PORTEE = 160,       -- ... puis de plus en plus discrète jusqu'à PORTEE (au-delà : plus rien)...
 	FORCE_LOIN = 0.15,  -- ... où il ne reste que 15 % de sa force
@@ -5938,7 +5948,9 @@ UserInputService.TouchStarted:Connect(function(touch, gpe)
 	if touch.Position.X > S.bordJoystick() then S.toucheCamera = touch end
 end)
 UserInputService.TouchMoved:Connect(function(touch)
-	if touch == S.toucheCamera then
+	-- (2026-12-22, 2e passe) le pouce posé sur FIRE dirige AUSSI la caméra, comme dans Arène : on vise en le glissant,
+	-- on tire en le levant (avant, il fallait un 3e doigt pour viser en marchant)
+	if touch == S.toucheCamera or (touch == S.tirMobile and S.enArene and not S.uiOuverte) then
 		S.toucheDelta += Vector2.new(touch.Delta.X, touch.Delta.Y)
 	end
 end)
@@ -8606,11 +8618,10 @@ end
 -- AIDE À LA VISÉE (2026-12-19 ; refaite le 2026-12-22 d'après les clips d'Arène du user ; réglages : CFG.AIDE_VISEE en haut)
 -- Au doigt et à la manette (UserInputService.PreferredInput ; clavier / souris = coupée), selon le réglage « Aim assist »
 -- du joueur, Sheriff en main, en match, et SEULEMENT pendant que le joueur dirige la caméra : doigt posé sur la zone
--- caméra (même immobile, comme dans Arène) ou stick droit poussé. Joystick seul = la caméra ne bouge jamais.
+-- caméra ou sur FIRE (même immobile, comme dans Arène), ou stick droit poussé. Joystick seul = la caméra ne bouge jamais.
 --  * FREIN      : réticule sur l'ennemi -> le geste du joueur tourne la caméra un peu moins vite ;
---  * SUIVI      : l'ennemi court -> la caméra le suit en partie. Seul SON déplacement compte (mesuré depuis notre œil de
---                 cette image), pas le nôtre : se décaler à gauche ou à droite ne fait pas tourner la caméra ;
---  * RECENTRAGE : l'ennemi est arrêté et nous aussi -> la caméra revient en douceur vers son cou.
+--  * SUIVI      : l'ennemi court -> la caméra le suit en partie ; nous nous décalons -> elle rattrape une part (SOI) ;
+--  * RECENTRAGE : la caméra revient en douceur vers son cou ; si le doigt s'éloigne de lui, elle lâche (LACHE).
 -- Jamais : à travers un mur, sur un ennemi protégé (bouclier d'apparition), mort ou déjà tué par notre coup (kill prédit),
 -- ni trop loin. La balle, la hitbox (testerTir) et le serveur ne changent pas : le tir part toujours dans l'axe du réticule.
 -- (Fonctions rangées dans S.aideVisee : pas de local de plus au niveau du script, limite des registres Luau.)
@@ -8619,19 +8630,24 @@ do
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
 	pcall(function() params.CollisionGroup = "ArenaRayonTir" end)
-	-- entrée préférée du joueur (suivie quand il change d'appareil) : S.entree = "doigt", "manette" ou "souris"
+	-- ce que le joueur utilise : S.entree = "doigt", "manette" ou "souris". Relu à CHAQUE image (S.majEntree, appelée avant la
+	-- rotation) : suivi par un signal, un raté au chargement coupait l'aide toute la partie, sans rien afficher.
+	-- Un doigt vraiment posé compte toujours comme un doigt.
 	S.entree = TACTILE and "doigt" or "souris"
-	local function lirePreferee()
+	function S.majEntree()
+		if S.toucheCamera or (TACTILE and S.tirMobile) then
+			S.entree = "doigt"
+			return
+		end
 		local ok, v = pcall(function() return UserInputService.PreferredInput end)
 		if not ok then return end
 		S.entree = (v == Enum.PreferredInput.Touch and "doigt") or (v == Enum.PreferredInput.Gamepad and "manette") or "souris"
 	end
-	lirePreferee()
-	pcall(function() UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(lirePreferee) end)
+	S.majEntree()
 
 	-- état (lisible depuis Studio pour les mesures : S.aideEtat)
 	local E = { cible = nil, c = nil, pPrec = nil, oeilPrec = nil, vYaw = 0, vPitch = 0, course = 0, gain = 0, gainF = 0,
-		dYaw = 0, dPitch = 0, appel = 0, liste = {}, listeT = 0, cartes = nil, tourne = 0 }
+		dYaw = 0, dPitch = 0, vSoi = 0, lache = 0, yawAvant = 0, appel = 0, liste = {}, listeT = 0, cartes = nil, tourne = 0 }
 	S.aideEtat = E
 
 	-- yaw / pitch d'une direction (mêmes conventions que S.yaw / S.pitch)
@@ -8676,11 +8692,13 @@ do
 		return S.enArene and not S.vitrine and not S.mort and not S.uiOuverte
 			and not fige and S.outil ~= nil and S.outil.Name == "Sheriff" and not S.rechargeDebut
 	end
-	-- le joueur dirige-t-il la caméra en ce moment ? (le doigt du joystick et celui de FIRE ne comptent pas)
+	-- le joueur dirige-t-il la caméra en ce moment ? (doigt sur la zone caméra ou sur FIRE ; jamais celui du joystick)
 	local function dirige()
 		if S.entree == "doigt" then
-			local t = S.toucheCamera
-			return t ~= nil and (t.UserInputState == Enum.UserInputState.Begin or t.UserInputState == Enum.UserInputState.Change)
+			for _, t in ipairs({ S.toucheCamera or false, S.tirMobile or false }) do
+				if t and (t.UserInputState == Enum.UserInputState.Begin or t.UserInputState == Enum.UserInputState.Change) then return true end
+			end
+			return false
 		end
 		return S.entree == "manette" and S.stickCamera ~= nil and S.stickCamera.Magnitude > 0
 	end
@@ -8713,7 +8731,8 @@ do
 					if dist > 2 and dist <= A.PORTEE then
 						local ancien = modele == E.cible
 						local cou = p:Lerp(haut, A.HAUTEUR)
-						local _, _, err = ecart(cou, cou, oeil)
+						local cx, cy = ecart(cou, cou, oeil)
+						local err = math.sqrt(cx * cx + (cy * A.VERTICAL) ^ 2)
 						local score = err * (ancien and 0.75 or 1)
 						if err <= cone * (ancien and A.GARDE or 1) and score < scoreMin then
 							-- le cou, ou la tête si elle seule dépasse d'un abri
@@ -8737,10 +8756,17 @@ do
 	end
 
 	S.aideVisee = {}
+	-- une erreur ici ne doit pas casser la caméra (pcall), mais elle se voit une fois dans la console
+	function S.aideErreur(e)
+		if E.erreur then return end
+		E.erreur = true
+		warn("[AIDE À LA VISÉE] " .. tostring(e))
+	end
 	-- tout oublier (doigt levé, mort, menu, couteau, recharge, vitrine, lobby...) : la caméra s'arrête net
 	function S.aideVisee.oublier()
 		E.cible, E.c, E.pPrec, E.oeilPrec = nil, nil, nil, nil
 		E.vYaw, E.vPitch, E.course, E.gain, E.gainF, E.tourne = 0, 0, 0, 0, 0, 0
+		E.vSoi, E.lache = 0, 0
 	end
 	-- AVANT le geste : choisit l'ennemi visé et renvoie le multiplicateur du geste (1 = rien)
 	function S.aideVisee.frein(dt, fige)
@@ -8767,9 +8793,10 @@ do
 		end
 		if c.modele ~= E.cible then
 			E.cible, E.pPrec, E.oeilPrec, E.vYaw, E.vPitch, E.course, E.gain = c.modele, nil, nil, 0, 0, 0, 0
+			E.vSoi, E.lache = 0, 0
 		end
 		c.oeil, c.niveau = oeil, N
-		c.marche = hrp ~= nil and hrp.AssemblyLinearVelocity.Magnitude > A.MARCHE
+		E.yawAvant = S.yaw
 		E.c = c
 		local _, _, err = ecart(c.p, c.haut, oeil)
 		local plein = math.max(math.atan(A.FREIN_PLEIN / c.dist), math.rad(0.6))
@@ -8794,21 +8821,31 @@ do
 		else
 			E.vYaw, E.vPitch = 0, 0
 		end
+		-- NOTRE déplacement : l'ennemi de cette image, vu de notre œil d'avant et de maintenant
+		local soi = 0
+		if E.oeilPrec and (oeil - E.oeilPrec).Magnitude < 6 then
+			soi = ecartAngle((angles(c.p - oeil)) - (angles(c.p - E.oeilPrec))) / dt
+		end
+		E.vSoi += (soi - E.vSoi) * (1 - math.exp(-dt * A.LISSAGE))
 		E.pPrec, E.oeilPrec = c.p, oeil
-		local ex, ey, err, cosP = ecart(c.point, c.point, oeil)
-		-- course : 0 = on recentre, 1 = on suit (l'ennemi court, ou c'est nous qui bougeons)
+		local ex, ey, _, cosP = ecart(c.point, c.point, oeil)
+		local err = math.sqrt(ex * ex + (ey * A.VERTICAL) ^ 2)
+		-- course : 0 = on recentre, 1 = on suit (l'ennemi court)
 		local court = math.sqrt((E.vYaw * cosP) ^ 2 + E.vPitch ^ 2) > math.rad(A.SEUIL)
-		if c.marche then
-			E.course = math.min(1, E.course + dt / 0.1)
-		elseif court then
+		if court then
 			E.course = math.min(1, E.course + dt / A.VERS_SUIVI)
 		else
 			E.course = math.max(0, E.course - dt / A.VERS_CENTRE)
 		end
 		E.gain = douceur(E.gain, c.force, dt)
-		local r = (1 - E.course) * N.RECENTRE * math.exp(-(err / math.rad(A.LARGEUR)) ^ 2)
+		-- le geste du joueur l'éloigne de l'ennemi : l'aide lâche (elle ne retient jamais celui qui veut partir)
+		local geste = (S.yaw - E.yawAvant) * cosP / dt
+		local part = geste * ex < 0 and math.clamp(math.abs(geste) / math.rad(A.LACHE), 0, 1) or 0
+		E.lache += (part - E.lache) * (1 - math.exp(-dt / 0.04))
+		local tient = 1 - E.lache
+		local r = (1 - E.course * (1 - A.EN_COURSE)) * N.RECENTRE * math.exp(-(err / math.rad(A.LARGEUR)) ^ 2) * tient
 		local s = E.course * N.SUIVRE
-		local aX = (r * ex + s * E.vYaw * cosP) * dt * E.gain
+		local aX = (r * ex + (s * E.vYaw + N.SOI * E.vSoi * tient) * cosP) * dt * E.gain
 		local aY = (r * ey + s * E.vPitch) * dt * E.gain
 		-- jamais plus de N.MAX degrés par seconde (pas d'à-coup)
 		local n = math.sqrt(aX * aX + aY * aY)
@@ -8987,13 +9024,16 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		-- (2026-12-22) AIDE À LA VISÉE (CFG.AIDE_VISEE, S.aideVisee plus haut) : le geste du doigt ou du stick est un peu
 		-- freiné sur un ennemi, puis l'aide suit ou recentre. Souris : rien ne change. Au doigt, le déplacement de la
 		-- « souris » est ignoré : seul le doigt posé sur la zone caméra tourne la vue (jamais celui du joystick).
+		S.majEntree()
 		local geste = S.toucheDelta + S.lireStick(dt)
 		local okA, frein = pcall(S.aideVisee.frein, dt, fige)
+		if not okA then S.aideErreur(frein) end
 		delta = geste * ((okA and type(frein) == "number") and frein or 1)
 		if S.entree ~= "doigt" then delta += UserInputService:GetMouseDelta() end
 		S.yaw -= delta.X * facteur
 		S.pitch = math.clamp(S.pitch - delta.Y * facteur, -1.45, 1.45)
-		pcall(S.aideVisee.suivre, dt)
+		local okB, erreur = pcall(S.aideVisee.suivre, dt)
+		if not okB then S.aideErreur(erreur) end
 	else
 		S.aideVisee.oublier()
 	end
