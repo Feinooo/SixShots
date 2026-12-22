@@ -55,6 +55,7 @@ local guiAnnonce     -- ScreenGui du bandeau d'annonce (pour TOUS les joueurs : 
 local U = {}         -- objets de l'interface
 local etat = {
 	ouvert = false, construit = false, occupe = false, jeton = 0,
+	ticket = 0, servi = 0, -- (2026-12-23) file des demandes : chaque clic compte, dans l'ordre
 	cible = "moi",     -- "moi" | "tous" | UserId d'un joueur du serveur (nombre) | "hl" (hors ligne : etat.hl)
 	hl = nil,          -- UserId du joueur hors ligne choisi
 	boite = nil,       -- réponse « boite » : { u, nom, n, liste, ici }
@@ -161,7 +162,8 @@ local function tailleFenetre(l, h)
 	return UDim2.fromOffset(math.min(l, math.floor(abs.X / s * 0.96)), math.min(h, math.floor(abs.Y / s * 0.94)))
 end
 
--- bouton 3D ; f(bouton) au clic (pas si grisé ni pendant une demande au serveur) ; modes = cibles permises
+-- bouton 3D ; f(bouton) au clic (pas si grisé ; pendant une demande au serveur, le clic attend son tour : agir) ;
+-- modes = cibles permises
 local function bouton(parent, texte, couleur, f, props, modes)
 	local p = { Size = UDim2.fromOffset(0, H), AutomaticSize = Enum.AutomaticSize.X, TextSize = H >= 50 and 20 or 17 }
 	for k, v in pairs(props or {}) do p[k] = v end
@@ -169,7 +171,7 @@ local function bouton(parent, texte, couleur, f, props, modes)
 	if p.AutomaticSize == Enum.AutomaticSize.X then S.marge(b, 0, 14, 0, 14) end
 	if f then
 		b.Activated:Connect(function()
-			if S.estDesactive(b) or etat.occupe then return end
+			if S.estDesactive(b) then return end
 			f(b)
 		end)
 	end
@@ -330,16 +332,25 @@ local function appeler(action, ...)
 	return a, b
 end
 
--- une demande au serveur à la fois ; le résultat s'écrit dans la ligne d'état, puis tout se rafraîchit
+-- une demande au serveur à la fois ; le résultat s'écrit dans la ligne d'état, puis tout se rafraîchit.
+-- (2026-12-23, demande du user) cliquer vite : les demandes font la queue dans l'ordre des clics, aucune n'est perdue
 local function agir(action, ...)
-	if etat.occupe then return false end
+	etat.ticket += 1
+	local mon = etat.ticket
+	while etat.servi < mon - 1 do task.wait() end
 	etat.occupe = true
 	statut("Un instant...", nil)
 	local ok, res = appeler(action, ...)
-	etat.occupe = false
+	etat.servi = mon
+	etat.occupe = etat.ticket > mon
 	if type(res) == "string" then statut(res, ok == true) else statut(ok and "Fait" or "Erreur", ok == true) end
-	task.spawn(rafraichir)
+	if not etat.occupe then task.spawn(rafraichir) end -- (une seule fois, après le dernier clic)
 	return ok == true, res
+end
+-- celles qu'un double clic ne doit JAMAIS faire deux fois (ouvrir des caisses, remise à zéro, finir le match...)
+local function agirSeul(action, ...)
+	if etat.occupe then return false end
+	return agir(action, ...)
 end
 
 ---------------------------------------------------------------------------
@@ -554,7 +565,7 @@ local function fenetreReset(info)
 	non.Activated:Connect(fermerF)
 	boutonMaintenir(boite, "MAINTIENS " .. DUREE_MAINTIEN .. " S POUR TOUT REMETTRE À ZÉRO", DUREE_MAINTIEN, function()
 		task.spawn(function()
-			local ok, res = agir("reset", info.code)
+			local ok, res = agirSeul("reset", info.code)
 			fermerF()
 			if ok and type(res) == "table" then
 				statut("Progression de " .. tostring(res.nom) .. " remise à zéro" .. (res.ecrit and "" or " (sauvegardée à la prochaine écriture)")
@@ -567,7 +578,7 @@ local function fenetreReset(info)
 end
 
 local function demanderReset()
-	local ok, info = agir("resetPreparer", cibleServeur())
+	local ok, info = agirSeul("resetPreparer", cibleServeur())
 	if not ok or type(info) ~= "table" then return end
 	statut("Lis bien la fenêtre avant de confirmer.", nil)
 	fenetreReset(info)
@@ -986,7 +997,7 @@ local function choisirHorsLigne()
 		choisirCible("moi")
 		return
 	end
-	local ok, r = agir("boite", uid)
+	local ok, r = agirSeul("boite", uid)
 	if not ok or type(r) ~= "table" then return end
 	etat.hl, etat.boite = uid, r
 	etat.cible = "hl"
@@ -1016,7 +1027,7 @@ local function ouvrirGratuit(id, n)
 		statut("L'ouverture des caisses n'est pas chargée", false)
 		return
 	end
-	local ok, res = agir("ouvrir", id, n)
+	local ok, res = agirSeul("ouvrir", id, n)
 	if not ok or type(res) ~= "table" or #res == 0 then return end
 	statut(pluriel(#res, "caisse") .. " ouverte" .. (#res >= 2 and "s" or "") .. " gratuitement", true)
 	fermer() -- l'ouverture se joue dans les menus du lobby, sous ce panneau
@@ -1152,7 +1163,7 @@ local function pageJoueur(page)
 	cB.Visible = false
 	U.bVider = bouton(rB, "ANNULER LES CADEAUX EN ATTENTE", S.THEME.rouge, function()
 		confirmer("ANNULER LES CADEAUX ?", "Annuler tous les cadeaux qui attendent ce joueur hors ligne ?", "LES ANNULER", function()
-			if agir("boiteVider", etat.hl) then task.delay(1.2, majBoite) end
+			if agirSeul("boiteVider", etat.hl) then task.delay(1.2, majBoite) end
 		end)
 	end, { LayoutOrder = 1 })
 	U.nBoite = note(cB, "", 3)
@@ -1353,10 +1364,10 @@ local function pageManche(page)
 	note(c0, "Le « GOD MODE » : tu ne prends aucun dégât (balles, couteau, barils). Seulement toi. Dans Studio, il est activé au départ.", 3)
 	local c1, r1, v1 = rubrique(sc, "MATCH", 1, S.THEME.vertHaut)
 	U.vManche = v1
-	U.bLancer = bouton(r1, "LANCER MAINTENANT", S.THEME.vertHaut, function() agir("manche", "lancer") end, { LayoutOrder = 1 })
+	U.bLancer = bouton(r1, "LANCER MAINTENANT", S.THEME.vertHaut, function() agirSeul("manche", "lancer") end, { LayoutOrder = 1 })
 	U.bFinir = bouton(r1, "FINIR LE MATCH", S.THEME.rouge, function()
 		confirmer("FINIR LE MATCH ?", "Le match se termine maintenant pour tout le monde. Les scores et les récompenses sont donnés comme une fin normale.", "FINIR LE MATCH", function()
-			agir("manche", "finir")
+			agirSeul("manche", "finir")
 		end)
 	end, { LayoutOrder = 2 })
 	U.nManche = note(c1, "", 3)
@@ -1412,7 +1423,7 @@ local function pageManche(page)
 	bouton(r4, "ENVOYER", S.THEME.bleu, function()
 		local t = U.tbMessage.Text or ""
 		if string.match(t, "^%s*$") then statut("Écris d'abord un message", false) return end
-		if agir("message", t) then U.tbMessage.Text = "" end
+		if agirSeul("message", t) then U.tbMessage.Text = "" end
 	end, { LayoutOrder = 2 })
 	note(c4, "Affiché en grand chez tous les joueurs de ce serveur, au lobby et en match (vérifié par le filtre de texte de Roblox). Il s'affiche tel que tu l'écris : il n'est pas traduit.", 3)
 end

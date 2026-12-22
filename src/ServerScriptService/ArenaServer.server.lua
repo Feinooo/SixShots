@@ -6315,6 +6315,7 @@ finirMatch = function()
 		R.Fin:FireClient(j, {
 			gagnant = gagnant and gagnant.nom or nil, killsGagnant = gagnant and gagnant.kills or 0,
 			top = top, rang = rang, pieces = pieces, xp = xp, duree = CONFIG.DUREE_FIN,
+			niv = d and d.niveau or 1, xpActuel = d and d.xp or 0, xpMax = d and xpMax(d.niveau) or 150,
 			suite = d and d.suiteVictoires or 0, carte = manche.carte and manche.carte.nom or "",
 			departage = gagnant and departage or nil,
 			bonusJour = raison == "bonus" or nil, classe = duelClasse or nil,

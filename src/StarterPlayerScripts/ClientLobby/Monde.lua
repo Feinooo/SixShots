@@ -158,7 +158,7 @@ local cliquables = {}        -- [nom du marqueur] = { boite, surbrillance, model
 local animsLobby = {}        -- pièces Anim_* du lobby v4 : { inst, P0, rel, mouvements, pos }
 local poseOrigine = setmetatable({}, { __mode = "k" }) -- [pièce Anim_*] = sa pose d'origine (celle du serveur)
 local prochaineVague = 0     -- heure (os.clock) de la prochaine vague sur les caisses
-local dernierClic = 0
+local dernierClic, dernierClicId = 0, nil
 local piecesModules = {}     -- (v5) modules des pièces démarrés : { nom, mod }
 local animeesParModules = {} -- (v5) [« Anim_<Piece>_ »] = true (préfixes) et [nom exact] = true : animés par leur module
 local animeeParModule        -- (v5) fonction (plus bas)
@@ -917,8 +917,9 @@ end
 -- (v4) ouvre la vitrine d'armes façon Valorant (module de l'agent VITRINE) ; secours : le menu INVENTORY
 local function ouvrirVitrine(id, arme)
 	if not ctx.dansLobby() or type(id) ~= "string" then return end
-	if os.clock() - dernierClic < 0.6 then return end
-	dernierClic = os.clock()
+	-- (2026-12-23) un double clic sur la MÊME arme ne l'ouvre qu'une fois ; une autre arme répond tout de suite
+	if id == dernierClicId and os.clock() - dernierClic < 0.6 then return end
+	dernierClic, dernierClicId = os.clock(), id
 	-- inscrit et vote en cours : l'écran du vote passe devant ; une ouverture de caisse à l'écran : on ne la coupe pas
 	if ctx.enAttente() and ReplicatedStorage:GetAttribute("Etat") == "Vote" then return end
 	local ouv = ctx.modules.Ouverture

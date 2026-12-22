@@ -53,7 +53,8 @@ local CARTE_DE = { sheriff = {}, couteau = {} }               -- [genre][id] = c
 local onglet = "sheriff"
 local selection = {}                                          -- [genre] = id choisi dans cet onglet (une couleur aussi)
 local construit = false
-local occupe = false                                          -- une action Equiper est en cours
+local occupe = false                                          -- une vente de doublon est en cours
+local enRoute = {}                                            -- (2026-12-23) genre -> skin en train d'être équipé (cliquer vite)
 local synchro = false                                         -- on change l'onglet de la barre nous-mêmes
 local achat = { jusqua = 0 }                                  -- (LOBBY v5) BUY d'une couleur : « ... » jusqu'à cet instant
 local baseConnue = false                                      -- un objet du catalogue a un champ « base » (sinon : repli RGX)
@@ -952,7 +953,7 @@ local function construireHeros(zone)
 		P.confirmer("SELL A DUPLICATE?", "Sell 1 " .. string.upper(nomObjet(genre, id)) .. " for " .. C.formater(prix) .. " coins?\nYou will keep " .. (n - 1) .. ".",
 			"SELL", function()
 				task.spawn(function()
-					if occupe then return end
+					while occupe do task.wait() end -- (2026-12-23) une vente confirmée n'est jamais perdue : elle attend la précédente
 					occupe = true
 					desactiver(U.bVendre, true, "...")
 					local ok, res = Et.action("VendreDoublon", g, id)
@@ -983,12 +984,15 @@ local function construireHeros(zone)
 	U.bEquiper.Activated:Connect(function()
 		local genre = onglet
 		local id = selection[genre]
-		if occupe or not id or genre == "caisses" then return end
-		if equipe(genre) == id or not equipable(genre, id) then return end
-		occupe = true
+		if not id or genre == "caisses" then return end
+		-- (2026-12-23) cliquer vite : le dernier skin choisi gagne toujours (le serveur traite les demandes dans l'ordre) ;
+		-- un double clic sur le même skin ne compte qu'une fois
+		if (enRoute[genre] or equipe(genre)) == id or not equipable(genre, id) then return end
+		enRoute[genre] = id
 		desactiver(U.bEquiper, true, "...")
 		local ok, msg = equiper(genre, id)
-		occupe = false
+		if enRoute[genre] ~= id then return end -- un autre choix est parti depuis
+		enRoute[genre] = nil
 		if ok then
 			P.toast("EQUIPPED: " .. string.upper(nomObjet(genre, id)), true)
 		else
@@ -1000,13 +1004,16 @@ local function construireHeros(zone)
 	U.bLesDeux.Activated:Connect(function()
 		local genre = onglet
 		local id = selection[genre]
-		if occupe or not id or genre == "caisses" then return end
-		occupe = true
+		if not id or genre == "caisses" or (enRoute.sheriff == id and enRoute.couteau == id) then return end
+		enRoute.sheriff, enRoute.couteau = id, id
 		desactiver(U.bLesDeux, true, "...")
 		local ok, msg = true, nil
 		if equipe("sheriff") ~= id and equipable("sheriff", id) then ok, msg = equiper("sheriff", id) end
-		if ok and equipe("couteau") ~= id and equipable("couteau", id) then ok, msg = equiper("couteau", id) end
-		occupe = false
+		if ok and enRoute.couteau == id and equipe("couteau") ~= id and equipable("couteau", id) then ok, msg = equiper("couteau", id) end
+		local remplace = enRoute.sheriff ~= id or enRoute.couteau ~= id -- un autre choix est parti depuis
+		if enRoute.sheriff == id then enRoute.sheriff = nil end
+		if enRoute.couteau == id then enRoute.couteau = nil end
+		if remplace then return end
 		if ok then
 			P.toast("Sheriff and knife equipped!", true)
 		else
@@ -1213,7 +1220,8 @@ local function majHeros()
 	U.commentTitre.Visible = voir
 	U.comment.Visible = voir
 	U.comment.Text = comment
-	-- boutons
+	-- boutons (attente = CE skin est en train d'être équipé ; les autres restent cliquables)
+	local attente = enRoute[genre] == id
 	if bundle and peut and (coul == nil or coul.ok) then
 		local autre = genre == "couteau" and "sheriff" or "couteau"
 		local autreFait = equipe(autre) == id or not equipable(autre, id)
@@ -1224,8 +1232,8 @@ local function majHeros()
 		else
 			montrerBoutons(U.sEquiper, U.sLesDeux)
 		end
-		desactiver(U.bLesDeux, occupe, occupe and "..." or "EQUIP BOTH")
-		desactiver(U.bEquiper, occupe, occupe and "..." or "EQUIP")
+		desactiver(U.bLesDeux, attente, attente and "..." or "EQUIP BOTH")
+		desactiver(U.bEquiper, attente, attente and "..." or "EQUIP")
 	elseif estEquipe then
 		montrerBoutons(U.sEquipe)
 	elseif coul and not coul.ok then
@@ -1234,21 +1242,21 @@ local function majHeros()
 		local principal
 		if coul.aBase then
 			principal = U.sAcheter
-			local attente = os.clock() < achat.jusqua
-			desactiver(U.bAcheter, attente or not coul.peutAcheter, attente and "..." or ("BUY  R$ " .. tostring(coul.prix)))
+			local achatEnCours = os.clock() < achat.jusqua
+			desactiver(U.bAcheter, achatEnCours or not coul.peutAcheter, achatEnCours and "..." or ("BUY  R$ " .. tostring(coul.prix)))
 		else
 			principal = U.sBase
 			desactiver(U.bBase, false, "GET " .. string.upper(coul.nomBase) .. " FIRST")
 		end
 		if peut then
 			montrerBoutons(principal, U.sEquiper)
-			desactiver(U.bEquiper, occupe, occupe and "..." or "EQUIP")
+			desactiver(U.bEquiper, attente, attente and "..." or "EQUIP")
 		else
 			montrerBoutons(principal)
 		end
 	elseif peut then
 		montrerBoutons(U.sEquiper)
-		desactiver(U.bEquiper, occupe, occupe and "..." or "EQUIP")
+		desactiver(U.bEquiper, attente, attente and "..." or "EQUIP")
 	elseif aller and aller.nom then
 		montrerBoutons(U.sAller)
 		desactiver(U.bAller, false, aller.texte)

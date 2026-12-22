@@ -1780,13 +1780,16 @@ function E.init(contexte)
 		if not d then return false, "Loading..." end
 		local f = type(action) == "string" and A[action]
 		if not f then return false, "?" end
-		-- pas plus de 8 actions par seconde
+		-- (2026-12-23, demande du user) AUCUN clic d'humain n'est refusé, aussi vite qu'il clique (avant : 8 actions par
+		-- seconde et « Slow down »). Reste une réserve invisible contre un programme qui enverrait des centaines de
+		-- demandes : 300 d'avance, qui se remplit de 60 par seconde. Le double achat est empêché par chaque action.
 		local t = os.clock()
-		local h = derniers[joueur] or {}
+		local h = derniers[joueur] or { n = 300, t = t }
 		derniers[joueur] = h
-		table.insert(h, t)
-		while h[1] and t - h[1] > 1 do table.remove(h, 1) end
-		if #h > 8 then return false, "Slow down" end
+		h.n = math.min(300, h.n + (t - h.t) * 60)
+		h.t = t
+		if h.n < 1 then return false, "Try again" end
+		h.n -= 1
 		local ok, a, b = pcall(f, joueur, d, ...)
 		if not ok then
 			warn("[LOBBY] action " .. action .. " : " .. tostring(a))

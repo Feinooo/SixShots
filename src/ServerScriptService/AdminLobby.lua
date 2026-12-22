@@ -66,7 +66,9 @@ local LIM = {
 	MESSAGE = 150,             -- caractères d'un message à tout le serveur
 	BOITE = 25,                -- cadeaux en attente pour un joueur hors ligne
 	HISTORIQUE = 60,
-	PAR_SECONDE = 8,           -- appels par seconde et par admin (le panneau en fait ~1 par clic + 1 toutes les 2 s)
+	RESERVE = 300,             -- (2026-12-23) protection invisible : demandes d'avance par admin (aucun clic d'humain refusé)
+	PAR_SECONDE = 60,          -- ... et ce qui se remplit par seconde
+	TOURS_MAX = 40,            -- demandes qui attendent leur tour au plus (TOUT LE MONDE, boîte hors ligne)
 	PAUSE_TOUS = 1.5,          -- s entre deux actions « TOUT LE MONDE »
 	PAUSE_MESSAGE = 5,         -- s entre deux messages à tout le serveur
 	RECUS = 60,                -- ids de cadeaux hors ligne gardés dans d.adminRecus
@@ -207,11 +209,24 @@ end
 
 local function tropVite(j)
 	local t = os.clock()
-	local h = appels[j] or {}
+	local h = appels[j] or { n = LIM.RESERVE, t = t }
 	appels[j] = h
-	table.insert(h, t)
-	while h[1] and t - h[1] > 1 do table.remove(h, 1) end
-	return #h > LIM.PAR_SECONDE
+	h.n = math.min(LIM.RESERVE, h.n + (t - h.t) * LIM.PAR_SECONDE)
+	h.t = t
+	if h.n < 1 then return true end
+	h.n -= 1
+	return false
+end
+
+-- (2026-12-23, demande du user) une pause entre deux demandes ne REFUSE plus le clic : la demande attend son tour, dans
+-- l'ordre des clics. table = heure du dernier tour par admin ; false = file pleine (un programme, pas un humain)
+local function attendreTour(tours, admin, pause)
+	local maintenant = os.clock()
+	local tour = math.max(maintenant, (tours[admin] or -99) + pause)
+	if tour - maintenant > pause * LIM.TOURS_MAX then return false end
+	tours[admin] = tour
+	if tour > maintenant then task.wait(tour - maintenant) end
+	return true
 end
 
 local function cartes()
@@ -497,9 +512,7 @@ end
 
 -- au plus un accès à la boîte par seconde et par admin (les DataStores ont un budget par minute)
 local function boiteTropVite(admin)
-	if os.clock() - (dernierBoite[admin] or -99) < 1 then return true end
-	dernierBoite[admin] = os.clock()
-	return false
+	return not attendreTour(dernierBoite, admin, 1)
 end
 
 local function boiteLire(uid)
@@ -511,7 +524,7 @@ end
 
 local function boiteAjouter(admin, uid, quoi, a, b)
 	if not boite then return false, "Les cadeaux hors ligne ne marchent pas ici (DataStore indisponible)" end
-	if boiteTropVite(admin) then return false, "Attends une seconde" end
+	if boiteTropVite(admin) then return false, "Réessaie" end
 	local nom = nomDe(uid)
 	if not nom then return false, "Aucun compte Roblox avec cet ID" end
 	local cadeau = { id = HttpService:GenerateGUID(false), q = quoi, a = a, b = b, par = admin.Name, t = os.time() }
@@ -574,8 +587,7 @@ local function donner(admin, quoi, cible, a, b)
 	local liste, mode
 	if cible == "tous" then
 		if not def.tous then return false, "Pas pour TOUT LE MONDE : choisis un joueur" end
-		if os.clock() - (dernierTous[admin] or -99) < LIM.PAUSE_TOUS then return false, "Attends une seconde" end
-		dernierTous[admin] = os.clock()
+		if not attendreTour(dernierTous, admin, LIM.PAUSE_TOUS) then return false, "Réessaie" end
 		liste, mode = Players:GetPlayers(), "tous"
 	else
 		local j = joueurCible(admin, cible)
@@ -908,7 +920,7 @@ end
 A.boite = function(admin, uid)
 	uid = entier(uid, 1, 9e15)
 	if not uid then return false, "Tape un User ID Roblox (des chiffres seulement)" end
-	if boiteTropVite(admin) then return false, "Attends une seconde" end
+	if boiteTropVite(admin) then return false, "Réessaie" end
 	local nom = nomDe(uid)
 	if not nom then return false, "Aucun compte Roblox avec cet ID" end
 	local l = boiteLire(uid)
@@ -928,7 +940,7 @@ end
 A.boiteVider = function(admin, uid)
 	uid = entier(uid, 1, 9e15)
 	if not uid or not boite then return false, "Demande invalide" end
-	if boiteTropVite(admin) then return false, "Attends une seconde" end
+	if boiteTropVite(admin) then return false, "Réessaie" end
 	local n = 0
 	local ok = pcall(function()
 		boite:UpdateAsync(tostring(uid), function(v)
@@ -1167,7 +1179,7 @@ function M.init(contexte)
 		-- 2) action connue, pas de rafale
 		local f = type(action) == "string" and A[action]
 		if not f then return false, "Demande inconnue" end
-		if tropVite(joueur) then return false, "Doucement : trop de clics d'un coup" end
+		if tropVite(joueur) then return false, "Réessaie" end
 		local ok, r1, r2 = pcall(f, joueur, ...)
 		if not ok then
 			warn("[ADMIN] " .. action .. " : " .. tostring(r1))

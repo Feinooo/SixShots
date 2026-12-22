@@ -105,7 +105,7 @@ local V = {
 	mode = "plateau",      -- "plateau" (l'arme qui tourne) | "fps" (aperçu en vue FPS, dessinée par ArenaJeu)
 	jeton = 0,             -- change à chaque action : une étape en attente d'une action remplacée ne fait plus rien
 	attenteJusqua = 0,     -- une étape d'aperçu est prévue jusqu'à cet instant (le retour au plateau attend)
-	libreDepuis = nil, apercu = nil, occupe = false,
+	libreDepuis = nil, apercu = nil, enRoute = {},
 	scene = nil, plateau = nil, plaque = nil, lumiereCible = nil, peinture = {},
 	p3 = nil,              -- l'arme qui tourne : { modele, parts, rels, cfs, L, H, inc, ecran }
 	cam = { yaw = 0.5, pitch = 0, zoom = 1, yawA = 0, pitchA = 0, zoomA = 1, inactif = 0 },
@@ -1236,8 +1236,9 @@ local function majAction()
 		mode = "equiper"
 		etat, couleurEtat = aMoi and "OWNED" or "TESTER MODE", aMoi and VERT or Color3.fromRGB(255, 132, 0)
 		b.BackgroundColor3 = S.THEME.vertHaut
-		b.Text = V.occupe and "..." or "EQUIP"
-		if V.occupe then S.desactiver(b, true, "...") end
+		local attente = V.enRoute[arme] == id -- (2026-12-23) CE skin est en train d'être équipé
+		b.Text = attente and "..." or "EQUIP"
+		if attente then S.desactiver(b, true, "...") end
 	elseif aller then
 		mode = "aller"
 		etat, couleurEtat, detail = "HOW TO GET:", OR, comment
@@ -1254,8 +1255,9 @@ local function majAction()
 	U.bTesteur.Visible = testeur
 	b.Size = UDim2.fromOffset(testeur and 200 or 240, hB + 4)
 	if testeur then
-		U.bTesteur.Text = V.occupe and "..." or "EQUIP"
-		if V.occupe then S.desactiver(U.bTesteur, true, "...") end
+		local attente = V.enRoute[arme] == id
+		U.bTesteur.Text = attente and "..." or "EQUIP"
+		if attente then S.desactiver(U.bTesteur, true, "...") end
 	end
 	-- exemplaire numéroté possédé (HOLLYQUILL : « WINTER 2026  #37 »)
 	local o = C.OBJET[id]
@@ -1311,15 +1313,16 @@ end
 
 local function equiperAffichee()
 	local arme, id = V.arme, V.id
-	if V.occupe or not id or equipe(arme) == id or not equipable(arme, id) then return end
-	V.occupe = true
+	-- (2026-12-23) cliquer vite : le dernier skin choisi gagne ; un double clic sur le même ne compte qu'une fois
+	if not id or (V.enRoute[arme] or equipe(arme)) == id or not equipable(arme, id) then return end
+	V.enRoute[arme] = id
 	majAction()
 	task.spawn(function()
 		local ok, msg = Et.action("Equiper", arme == "couteau" and "couteau" or "sheriff", id)
-		V.occupe = false
+		if V.enRoute[arme] == id then V.enRoute[arme] = nil end
 		if not V.ouvert then return end
 		majAction()
-		if not ok then
+		if not ok and V.id == id then
 			U.etat.Text = string.upper(tostring(msg or "Error"))
 			U.etat.TextColor3 = S.THEME.rouge
 		end

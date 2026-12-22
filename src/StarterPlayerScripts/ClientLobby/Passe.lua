@@ -179,7 +179,7 @@ end
 -- XP d'une partie « normale » (fin de partie + quelques kills), arrondie à 10 : pour rassurer sur la vitesse du passe
 local function xpParMatch()
 	local e = C.ECO or {}
-	local base = (tonumber(e.XP_FIN) or 50) + (tonumber(e.XP_KILL) or 15) * 6 + (tonumber(e.XP_TETE) or 5) * 2
+	local base = (tonumber(e.XP_FIN) or 50) + (tonumber(e.XP_KILL) or 10) * 6 + (tonumber(e.XP_TETE) or 5) * 2
 	return math.floor(base / 10 + 0.5) * 10
 end
 
@@ -399,11 +399,14 @@ end
 
 local ETAT_CARTE = { fait = "reclame", verrou = "verrouille", premium = "verrouille", reclamer = "areclamer" }
 
+-- (2026-12-23) cliquer vite : chaque case a SA demande ; un double clic sur la même case ne compte qu'une fois
+local casesEnRoute = {}
 local function reclamer(c)
-	if occupe then return end
-	occupe = true
+	local cle = c.piste .. c.n
+	if casesEnRoute[cle] then return end
+	casesEnRoute[cle] = true
 	local ok, res = Et.action("Reclamer", c.piste, c.n)
-	occupe = false
+	casesEnRoute[cle] = nil
 	if not ok then
 		P.toast(tostring(res or "Error"), false)
 		return

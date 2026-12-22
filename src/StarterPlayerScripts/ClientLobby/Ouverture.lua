@@ -1280,7 +1280,7 @@ function Bt.majLot(ss)
 		local o = it.objet
 		if it.bEquip and o then
 			local equipe = Bt.estEquipe(o)
-			U.griser(it.bEquip, equipe or ss.occupe == true, equipe and "EQUIPPED" or (o.bundle and "EQUIP BOTH" or "EQUIP"))
+			U.griser(it.bEquip, equipe or it.occupe == true, equipe and "EQUIPPED" or (o.bundle and "EQUIP BOTH" or "EQUIP"))
 		end
 	end
 	if not ss.bEncore then return end
@@ -1332,12 +1332,13 @@ end
 
 function Bt.equiperLot(ss, it)
 	local o = it.objet
-	if ss.occupe or ss.fini or not o or Bt.estEquipe(o) then return end
-	ss.occupe = true
+	-- (2026-12-23) cliquer vite : chaque carte a SA demande (équiper une 2e carte n'attend plus la 1re)
+	if it.occupe or ss.fini or not o or Bt.estEquipe(o) then return end
+	it.occupe = true
 	Bt.maj(ss)
 	Bt.equiperObjet(ss, o)
-	ss.occupe = false
-	Bt.maj(ss)
+	it.occupe = false
+	if not ss.fini then Bt.maj(ss) end
 end
 
 -- VIEW : la vitrine du skin qu'on vient d'avoir (retour : le menu des caisses)

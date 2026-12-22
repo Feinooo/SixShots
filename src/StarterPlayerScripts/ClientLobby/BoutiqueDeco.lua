@@ -781,10 +781,15 @@ function D.banniere(parent, props, diapos, groupe)
 		end
 	end
 	local enCours = false
+	local voulu, sensVoulu = nil, 1 -- (2026-12-23) cliquer vite : la diapo demandée pendant un glissement, jouée juste après
 	local function aller(i, sens)
 		if n < 2 then return end
 		i = ((i - 1) % n) + 1
-		if i == courant or enCours then return end
+		if enCours then
+			voulu, sensVoulu = i, sens or 1
+			return
+		end
+		if i == courant then return end
 		enCours = true
 		sens = sens or 1
 		local avant, apres = cadres[courant], cadres[i]
@@ -799,6 +804,9 @@ function D.banniere(parent, props, diapos, groupe)
 		task.delay(0.47, function()
 			if avant ~= cadres[courant] then avant.Visible = false end
 			enCours = false
+			local v = voulu
+			voulu = nil
+			if v and v ~= courant and cadre.Parent then aller(v, sensVoulu) end
 		end)
 	end
 	-- flèches + points EN HAUT À DROITE (retour du pilote 2026-12-13 : en bas au centre, ils couvraient le 2e bouton de
@@ -814,7 +822,7 @@ function D.banniere(parent, props, diapos, groupe)
 			local b = S.boutonRond(nav, txt, S.THEME.grisBouton, { Name = "Fleche", LayoutOrder = ordre, Size = UDim2.fromOffset(h, h), TextSize = 20, ZIndex = 41 })
 			b.Activated:Connect(function()
 				dernierChoix = os.clock()
-				aller(courant + sens, sens)
+				aller((voulu or courant) + sens, sens) -- (trois clics rapides = trois diapos plus loin)
 			end)
 		end
 		fleche("<", 0, -1)
