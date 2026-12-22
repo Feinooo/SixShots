@@ -262,6 +262,9 @@ local SKINS = {
 	-- ses 4 couleurs (camo = true : une seule carte « RGX Cyber » dans le LOADOUT) et le Water Gun.
 	-- couteauBase = true : leur couteau = le Classic (leurs couteaux assortis sont supprimés).
 	{ id = "Gaia",        nom = "Gaia",        prix = 10000, niveau = 1,  famille = "Gaia", couteauBase = true, corps = Color3.fromRGB(235, 232, 224), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(28, 28, 32), matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 20, 40), accent = Color3.fromRGB(255, 8, 24), modele = "SheriffMesh_Gaia" },
+	-- (2026-12-16) « REQUIEM » : Sheriff MYTHIQUE gothique sépulcral (reliquaire maudit, linceuls flottants,
+	-- couronne avant, barillet télékinétique, 15 sons dédiés, FinisherRequiem normal « Verdict des Âmes » & 5+ « Cathédrale du Requiem »)
+	{ id = "Requiem",     nom = "Requiem",     prix = 12000, niveau = 1,  famille = "Requiem", profil = "Requiem", finisher = "Requiem", couteauBase = true, modele = "SheriffMesh_Requiem", corps = Color3.fromRGB(44, 42, 54), matCorps = "Metal", crosse = Color3.fromRGB(38, 34, 46), matCrosse = "Fabric", detail = Color3.fromRGB(162, 166, 184), accent = Color3.fromRGB(122, 36, 255) },
 	{ id = "RGX_Green",   nom = "RGX Cyber",   prix = 10000, niveau = 1,  famille = "RGX", couteauBase = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(43, 255, 110),  accent = Color3.fromRGB(43, 255, 110) },
 	{ id = "RGX_Crimson", nom = "RGX Crimson", prix = 10000, niveau = 1,  famille = "RGX", couteauBase = true, camo = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 36, 66),   accent = Color3.fromRGB(255, 36, 66) },
 	{ id = "RGX_Cobalt",  nom = "RGX Cobalt",  prix = 10000, niveau = 1,  famille = "RGX", couteauBase = true, camo = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(30, 144, 255),  accent = Color3.fromRGB(30, 144, 255) },
@@ -906,7 +909,7 @@ local function construireArmeMesh(nomOutil, skin, source, longueur)
 			Enum.Material.SmoothPlastic
 		)
 		ecran.Reflectance = 0.06
-	elseif nomOutil == "Sheriff" and (skin.profil == "Rare" or skin.profil == "Epic") then
+	elseif nomOutil == "Sheriff" and (skin.profil == "Rare" or skin.profil == "Epic" or skin.profil == "Requiem") then
 		outil:SetAttribute("AccentRGX", skin.accent or Color3.fromRGB(64, 214, 255))
 	end
 	souder(outil, h)

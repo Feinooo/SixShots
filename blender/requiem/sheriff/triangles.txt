@@ -1,0 +1,43 @@
+=== Sheriff LÉGENDAIRE « Requiem » V2 : triangles par pièce ===
+   Corps_Carcasse             3958
+   Barillet                   2618
+   Corps_Crosse               2508
+   Corps_Canon                1202
+   Couronne_Avant             1008
+   Linceul_G                   824
+   Linceul_D                   824
+   Barillet_Anneau             384
+   Grue                        280
+   Chien                       232
+   Barillet_Cartouche_1        204
+   Barillet_Cartouche_2        204
+   Barillet_Cartouche_3        204
+   Barillet_Cartouche_4        204
+   Barillet_Cartouche_5        204
+   Barillet_Cartouche_6        204
+   Barillet_Ame                192
+   Detente                     176
+   Ame_Conduit                 100
+   Ame_Sceau                    56
+   Ame_Linceul_G                32
+   Ame_Linceul_D                32
+   Ame_Pommeau                  24
+   TOTAL                     15674  (budget 11000-19500)
+VERIFICATION REQUIEM : 0 erreur(s), 15674 triangles
+
+=== Collisions mécaniques & surnaturelles (BVH) ===
+   chien armé 24°           OK
+   chien abattu 0°          OK
+   détente tirée 26°        OK
+   barillet +30°            OK
+   barillet ouvert 80°      OK
+   linceuls + couronne      OK
+   linceuls/couronne repos  OK
+
+=== Bras du jeu (Bras.fbx) ===
+   garde pommeau (serres/collerette) <-> bras : 9.5 mm
+   garde cristal (Ame_Pommeau)       <-> bras : 27.0 mm
+
+=== Visée ADS ===
+   guidon : z=93.8 mm, 5.44 mm visibles au-dessus du fond du cran
+   canon hors guidon : -0.0252 rad vs fond cran -0.0106 rad (DÉGAGÉ)

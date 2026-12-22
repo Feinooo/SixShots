@@ -141,7 +141,7 @@ C.OBJETS = {
 	{ id = "Titan",       type = "sheriff", nom = "Titan",       rarete = "EPIC", source = "caisse" },
 	{ id = "Nova",        type = "sheriff", nom = "Nova",        rarete = "EPIC", source = "caisse" },
 	{ id = "Frostwyrm",   type = "sheriff", nom = "Frostwyrm",   rarete = "EPIC", source = "caisse" },
-	-- skins des caisses : Gaia, le RGX (RGX Cyber), le Water Gun
+	-- skins des caisses : Gaia (LÉGENDAIRE), le RGX (RGX Cyber), le Water Gun, Requiem (MYTHIQUE)
 	{ id = "Gaia",        type = "sheriff", nom = "Gaia",        rarete = "LEGENDARY", source = "caisse" },
 	-- compteur = "RGX" : clé historique de ses kills à vie (ses couleurs comptent avec lui ; C.familleKills)
 	{ id = "RGX_Green",   type = "sheriff", nom = "RGX Cyber",   rarete = "LEGENDARY", source = "caisse", teinte = c3(43, 255, 110), compteur = "RGX" },
@@ -152,6 +152,7 @@ C.OBJETS = {
 	{ id = "RGX_Gold",    type = "sheriff", nom = "RGX Gold",    rarete = "LEGENDARY", source = "couleur", base = "RGX_Green", produit = "COULEUR_RGX_Gold",    teinte = c3(255, 208, 38) },
 	{ id = "RGX_Violet",  type = "sheriff", nom = "RGX Violet",  rarete = "LEGENDARY", source = "couleur", base = "RGX_Green", produit = "COULEUR_RGX_Violet",  teinte = c3(184, 51, 255) },
 	{ id = "WaterGun",    type = "sheriff", nom = "Water Gun",   rarete = "MYTHIC", source = "caisse" },
+	{ id = "Requiem",     type = "sheriff", nom = "Requiem",     rarete = "MYTHIC", source = "caisse" },
 	-- (2026-12-12) le WYRMFIRE ne s'obtient QUE au palier 50 de la piste PREMIUM du passe (ni caisse, ni skin shop,
 	-- ni offre ; acheter des paliers en Robux pour y arriver reste permis). Ceux qui l'ont déjà le gardent.
 	{ id = "Wyrmfire",    type = "sheriff", nom = "Wyrmfire",    rarete = "SEASON1", source = "passe" },

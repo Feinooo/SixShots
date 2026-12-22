@@ -88,6 +88,18 @@ do
 		warn("[SIX SHOTS] AnimsEpic : " .. tostring(r))
 	end
 end
+-- (2026-12-16) LÉGENDAIRE « REQUIEM » (profil « Requiem » : reliquaire gothique maudit) :
+-- linceuls flottants, couronne avant, barillet télékinétique, sceau 3D réactif et 15 sons dédiés.
+local Requiem
+do
+	local m = script.Parent:WaitForChild("AnimsRequiem", 5)
+	local ok, r = pcall(function() return m and require(m) end)
+	if ok and type(r) == "table" then
+		Requiem = r
+	elseif m then
+		warn("[SIX SHOTS] AnimsRequiem : " .. tostring(r))
+	end
+end
 
 -- (2026-12-22) SKINS « PREMIUM » (Dawnlotus, Reckoning) : SkinsPremium range un module d'animations par profil, avec la
 -- même interface pour tous ; leurs branchements ici, dans ClientJeu, Finishers et la vitrine sont communs.
@@ -964,6 +976,7 @@ function M.nettoyer(vue)
 	if vue._skin.holly and Holly then pcall(Holly.nettoyer, vue._skin) end
 	if vue._skin.wyrm and Wyrm then pcall(Wyrm.nettoyer, vue._skin) end
 	if vue._skin.premium and animsPremium(vue) then pcall(animsPremium(vue).nettoyer, vue._skin) end
+	if vue._skin.requiem and Requiem then pcall(Requiem.nettoyer, vue._skin) end
 	arreterPiste(vue._skin, "recharge")
 	arreterPiste(vue._skin, "inspect")
 	arreterPiste(vue._skin, "sortie")
@@ -1139,6 +1152,8 @@ function M.recharge(vue, p)
 	if vue.profil == "Wyrmfire" and Wyrm then return Wyrm.recharge(p) end
 	-- (2026-12-22) skins premium (Dawnlotus, Reckoning)
 	if animsPremium(vue) then return animsPremium(vue).recharge(p) end
+	-- (2026-12-16) Requiem : recharge télékinétique 2,00 s (le barillet lévite à gauche de l'arme)
+	if vue.profil == "Requiem" and Requiem then return Requiem.recharge(p) end
 	-- (2026-12-15) Tier 4 EPIC v2 : recharge compétitive 2.00 s personnalisée par skin
 	if vue.profil == "Epic" and Epic and Epic.recharge then return Epic.recharge(vue, p) end
 	vue._skin = vue._skin or analyser(vue)
@@ -1851,6 +1866,27 @@ function M.nomAttenteEpic(skinId)
 	return (Epic and Epic.nomAttente and Epic.nomAttente(skinId)) or "attenteEpic"
 end
 
+-- (2026-12-16) LÉGENDAIRE REQUIEM (AnimsRequiem) : gestes exclusifs, crescendo Do mineur, tir spectral, sons ponctuels
+M.requiem = Requiem
+function M.killRequiem(vue, rang, volume)
+	if not Requiem then return false end
+	Requiem.sonKill(rang, volume)
+	if vue and vue.type == "Sheriff" and vue.profil == "Requiem" then
+		vue._skin = vue._skin or analyser(vue)
+		pcall(Requiem.kill, vue._skin, rang)
+	end
+	return true
+end
+function M.tirRequiem(position, direction, echelle, parent)
+	if Requiem then Requiem.tir(position, direction, echelle, parent) end
+end
+function M.tirRequiemDistant(position, volume, parent)
+	return Requiem ~= nil and Requiem.tirDistant(position, volume, parent) == true
+end
+function M.sonRequiem(cle, volume)
+	return Requiem ~= nil and Requiem.son(cle, volume) == true
+end
+
 -- (2026-12-22) skins premium : son de la série de kills (Sheriff en main ou rangé) ; en main, l'arme réagit aussi
 M.premium = Premium
 function M.killPremium(profil, vue, rang, volume)
@@ -1880,6 +1916,11 @@ function M.offsets(vue, etat, t)
 		vue._skin = vue._skin or analyser(vue)
 		-- (_skin.wyrm = l'état d'AnimsWyrmfire, posé par son preparer : ne PAS l'écraser, il sert aussi au nettoyage)
 		return Wyrm.offsets(vue._skin, vue, etat, t)
+	end
+	-- (2026-12-16) Légendaire Requiem : linceuls flottants, couronne, barillet télékinétique, sceau 3D, 6 balles
+	if vue and vue.profil == "Requiem" and Requiem and vue.type == "Sheriff" then
+		vue._skin = vue._skin or analyser(vue)
+		return Requiem.offsets(vue._skin, vue, etat, t)
 	end
 	-- (2026-12-15) Tier 3 RARE (profil « Rare » : ailes/volets latéraux + glissière + néons réactifs)
 	if vue and vue.profil == "Rare" and Rare and vue.type == "Sheriff" then

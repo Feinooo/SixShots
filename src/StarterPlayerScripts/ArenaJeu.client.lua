@@ -1104,6 +1104,22 @@ local function jouerSonKill(auSheriff, auCouteau)
 			end
 		end
 	end
+	-- (2026-12-16) LÉGENDAIRE REQUIEM (Sheriff en main ou rangé) : crescendo cloche cathédrale Do mineur 1 -> 5+
+	do
+		local req = S.vue ~= nil and S.vue.type == "Sheriff" and S.vue.profil == "Requiem"
+		if not req and not (S.vue and S.vue.type == "Sheriff") then
+			local perso, sac = joueur.Character, joueur:FindFirstChildOfClass("Backpack")
+			local sh = (perso and perso:FindFirstChild("Sheriff")) or (sac and sac:FindFirstChild("Sheriff"))
+			req = sh ~= nil and sh:GetAttribute("Profil") == "Requiem"
+		end
+		if req and animsSkins and animsSkins.killRequiem then
+			local ok, joue = pcall(animsSkins.killRequiem, S.vue, S.serieKillsRGX, REG.volEffets)
+			if ok and joue then
+				if S.serieKillsRGX >= 5 then S.secousse = math.max(S.secousse or 0, 0.78) end
+				return true
+			end
+		end
+	end
 	-- (2026-12-22) SKINS PREMIUM (SkinsPremium : Dawnlotus, Reckoning ; Sheriff en main, sinon rangé) : leur série 1 -> 5
 	do
 		local profil
@@ -4632,6 +4648,8 @@ local function construireVue(outil)
 		premium = outil.Name == "Sheriff" and animsSkins and animsSkins.premium and animsSkins.premium.anims(modele:GetAttribute("Profil")) or nil,
 		-- (2026-12-15) Tier 4 EPIC (Astral..Frostwyrm, Sheriff seulement : couteau de base) : double-cinétique + noyau rotatif
 		estEpic = outil.Name == "Sheriff" and modele:GetAttribute("Profil") == "Epic",
+		-- (2026-12-16) LÉGENDAIRE REQUIEM (Sheriff seulement : couteau de base) : reliquaire gothique maudit
+		estRequiem = outil.Name == "Sheriff" and modele:GetAttribute("Profil") == "Requiem",
 	}
 	-- cache tout jusqu'au premier calcul de position (évite un flash à l'origine)
 	for _, piece in ipairs(parts) do piece.p.CFrame = camera.CFrame * CFrame.new(0, -50, 0) end
@@ -4644,6 +4662,8 @@ local function construireVue(outil)
 		if S.vue.estHolly then nomSortie = (outil.Name == "Knife") and "sortieCouteauHolly" or "sortieSheriffHolly" end
 		-- (2026-12-11) Wyrmfire : le dragon se dresse et FRAPPE (sortieSheriffWyrm)
 		if S.vue.estWyrm then nomSortie = "sortieSheriffWyrm" end
+		-- (2026-12-16) LÉGENDAIRE REQUIEM : sortie télékinétique fluide (sortieSheriffRequiem)
+		if S.vue.estRequiem then nomSortie = "sortieSheriffRequiem" end
 		-- (2026-12-15) Tier 3 RARE : sortie cinétique nerveuse (déploiement ailes + glissière + vague néon)
 		if S.vue.estRare then nomSortie = "sortieSheriffRare" end
 		if S.vue.premium then nomSortie = S.vue.premium.SORTIE end
@@ -5099,6 +5119,9 @@ local function tirer()
 		elseif S.vue and S.vue.estEpic and animsSkins and animsSkins.sonEpic then
 			pcall(animsSkins.sonEpic, "vide", REG.volEffets, S.vue.skinId)
 			S.vue.chien = 0
+		elseif S.vue and S.vue.estRequiem and animsSkins and animsSkins.sonRequiem then
+			pcall(animsSkins.sonRequiem, "vide", REG.volEffets)
+			S.vue.chien = 0
 		end
 		demanderRecharge()
 		return
@@ -5138,7 +5161,7 @@ local function tirer()
 		jouerSon("tir", nil, 0.5, 1.2) -- Water Gun : la détonation du jeu en plus léger ; le coup de pression et l'eau viennent d'AnimsWaterGun
 	elseif S.vue and S.vue.premium then
 		-- skin premium : la détonation et ses couches viennent de son module, au même instant
-	elseif not (S.vue and (S.vue.estRGX or S.vue.estRare or S.vue.estEpic)) then
+	elseif not (S.vue and (S.vue.estRGX or S.vue.estRare or S.vue.estEpic or S.vue.estRequiem)) then
 		jouerSon("tir")
 	end
 	local depart = (S.vue and S.vue.bout) and S.vue.bout.WorldPosition or origine
@@ -5171,6 +5194,10 @@ local function tirer()
 		-- (2026-12-11) Wyrmfire : traînée orange braise, JET DE FEU par la gueule du dragon (flammes, braises, fumée)
 		lancerBalleVisu(origine, dir, depart, joueur.Character, Color3.fromRGB(255, 150, 60))
 		pcall(animsSkins.tirWyrm, depart, dir, (S.vue and S.vue.bout) and ECHELLE_VUE or 1, effetsLocaux)
+	elseif S.vue and S.vue.estRequiem and animsSkins and animsSkins.tirRequiem then
+		-- (2026-12-16) LÉGENDAIRE REQUIEM : traînée améthyste royale + flash spectral court + anneau runique
+		lancerBalleVisu(origine, dir, depart, joueur.Character, Color3.fromRGB(168, 92, 255))
+		pcall(animsSkins.tirRequiem, depart, dir, (S.vue and S.vue.bout) and ECHELLE_VUE or 1, effetsLocaux)
 	else
 		lancerBalleVisu(origine, dir, depart, joueur.Character)
 		flash(depart, true, (S.vue and S.vue.bout) and ECHELLE_VUE or 1) -- flamme à l'échelle de l'arme FPS
@@ -6505,6 +6532,11 @@ RE.Effet.OnClientEvent:Connect(function(type, modele, a, b, c)
 		if typeof(b) == "Vector3" and outil and outil:GetAttribute("Profil") == "Wyrmfire" and animsSkins and animsSkins.tirWyrm then
 			pcall(animsSkins.tirWyrm, depart, b, 1, effetsLocaux)
 			if animsSkins.tirWyrmDistant then pcall(animsSkins.tirWyrmDistant, depart, REG.volEffets, effetsLocaux) end
+		end
+		-- (2026-12-16) le tireur a le Requiem : flash spectral améthyste + couche spectrale 3D
+		if typeof(b) == "Vector3" and outil and outil:GetAttribute("Profil") == "Requiem" and animsSkins and animsSkins.tirRequiem then
+			pcall(animsSkins.tirRequiem, depart, b, 1, effetsLocaux)
+			if animsSkins.tirRequiemDistant then pcall(animsSkins.tirRequiemDistant, depart, REG.volEffets, effetsLocaux) end
 		end
 		jouerTirDistant(depart) -- son 3D du tir : moins fort et plus sourd quand c'est loin
 	elseif type == "Frole" then
@@ -8553,6 +8585,12 @@ do
 			GESTES[nomG] = defG
 		end
 	end
+	local gReq = animsSkins and animsSkins.requiem and animsSkins.requiem.GESTES
+	if type(gReq) == "table" then
+		for nomG, defG in pairs(gReq) do
+			GESTES[nomG] = defG
+		end
+	end
 end
 -- (2026-12-22) gestes des skins premium (sortie, inspection, attentes)
 do
@@ -9342,6 +9380,8 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		end
 		-- (2026-12-11) Wyrmfire : ses attentes à lui (le couteau de base garde les siennes)
 		if vue.estWyrm then choix = { "attenteWyrmFume", "attenteWyrmCroc" } end
+		-- (2026-12-16) LÉGENDAIRE REQUIEM : ses 2 attentes surnaturelles exclusives
+		if vue.estRequiem then choix = { "attenteRequiemAppel", "attenteRequiemLame" } end
 		-- (2026-12-15) Tier 3 RARE : flexion cinétique des ailes & de la glissière
 		if vue.estRare then choix = { "attenteRare", "attenteSheriffBarillet" } end
 		if vue.premium then choix = vue.premium.ATTENTES end
@@ -9540,6 +9580,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	elseif S.inspectDebut then
 		local defI = (vue.estRGX and GESTES.inspectionSheriffRGX) or (vue.estEau and GESTES.inspectionSheriffEau)
 			or (vue.estHolly and GESTES.inspectionSheriffHolly) or (vue.estWyrm and GESTES.inspectionSheriffWyrm)
+			or (vue.estRequiem and GESTES.inspectionSheriffRequiem)
 			or (vue.premium and GESTES[vue.premium.INSPECT])
 			or (vue.estRare and GESTES.inspectionSheriffRare)
 			or (vue.estEpic and (GESTES[(animsSkins and animsSkins.nomInspectEpic and animsSkins.nomInspectEpic(vue.skinId)) or "inspectionSheriffEpic"] or GESTES.inspectionSheriffEpic))
@@ -9851,7 +9892,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		if def.chien and not g.faits.chien and pG >= def.chien then
 			g.faits.chien = true
 			vue.chienCible = 0.42 -- le pouce arme le chien
-			if not (vue.estRGX or vue.estEpic) then jouerSon("sortir", nil, 0.45) end
+			if not (vue.estRGX or vue.estEpic or vue.estRequiem) then jouerSon("sortir", nil, 0.45) end
 		end
 	end
 	if inspectLancer then
@@ -9963,6 +10004,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	if animsSkins then
 		local defInspectAct = (vue.estRGX and GESTES.inspectionSheriffRGX) or (vue.estEau and GESTES.inspectionSheriffEau)
 			or (vue.estHolly and GESTES.inspectionSheriffHolly) or (vue.estWyrm and GESTES.inspectionSheriffWyrm)
+			or (vue.estRequiem and GESTES.inspectionSheriffRequiem)
 			or (vue.premium and GESTES[vue.premium.INSPECT])
 			or (vue.estRare and GESTES.inspectionSheriffRare)
 			or (vue.estEpic and (GESTES[(animsSkins and animsSkins.nomInspectEpic and animsSkins.nomInspectEpic(vue.skinId)) or "inspectionSheriffEpic"] or GESTES.inspectionSheriffEpic))

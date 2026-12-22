@@ -1,0 +1,71 @@
+{
+  "id": "Requiem",
+  "nom": "Requiem",
+  "rarete": "LEGENDARY",
+  "modele": "SheriffMesh_Requiem",
+  "corps": [
+    44,
+    42,
+    54
+  ],
+  "crosse": [
+    38,
+    34,
+    46
+  ],
+  "detail": [
+    162,
+    166,
+    184
+  ],
+  "accent": [
+    104,
+    24,
+    245
+  ],
+  "axes": {
+    "linceul_g": [
+      0.0138,
+      -0.108,
+      0.062
+    ],
+    "linceul_d": [
+      -0.0138,
+      -0.108,
+      0.062
+    ],
+    "couronne": [
+      0.0,
+      -0.225,
+      0.06
+    ],
+    "sceau": [
+      -0.0146,
+      0.0195,
+      0.052
+    ]
+  },
+  "ames": [
+    "Ame_Conduit",
+    "Ame_Linceul_D",
+    "Ame_Linceul_G",
+    "Ame_Pommeau",
+    "Ame_Sceau",
+    "Barillet_Ame"
+  ],
+  "emissif": {
+    "teinte": [
+      122,
+      36,
+      255
+    ],
+    "force": 1.25
+  },
+  "textures": {
+    "couleur": "Requiem_Couleur.png",
+    "metal": "Requiem_Metal.png",
+    "rugosite": "Requiem_Rugosite.png",
+    "normale": "Requiem_Normale.png",
+    "emissif": "Requiem_Emissif.png"
+  }
+}

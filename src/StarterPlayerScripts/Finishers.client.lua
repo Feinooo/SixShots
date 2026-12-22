@@ -1540,6 +1540,34 @@ local function demarrerEpic(nom, modele, impact, posTueur, tete, couleur, tueur,
 end
 
 ---------------------------------------------------------------------------
+-- « REQUIEM » (2026-12-16) : Finisher LÉGENDAIRE du Sheriff Requiem :
+-- normal « VERDICT DES ÂMES » (3,10 s) & spécial 5+ « CATHÉDRALE DU REQUIEM » (3,90 s, Cloche 3D) -> FinisherRequiem
+---------------------------------------------------------------------------
+local REQUIEM_FIN = { module = nil, CACHE = 1.62 }
+task.defer(function()
+	local m = ReplicatedStorage:WaitForChild("FinisherRequiem", 15)
+	local ok, r = pcall(function() return m and require(m) end)
+	if REQUIEM_FIN.module == nil and ok and r then REQUIEM_FIN.module = r end
+end)
+local function moduleRequiem()
+	if REQUIEM_FIN.module == nil then
+		local m = ReplicatedStorage:FindFirstChild("FinisherRequiem")
+		local ok, r = pcall(function() return m and require(m) end)
+		REQUIEM_FIN.module = (ok and r) or false
+	end
+	return REQUIEM_FIN.module
+end
+local function demarrerRequiem(modele, impact, posTueur, tete, couleur, tueur, serie)
+	local mod = moduleRequiem()
+	local f = mod and mod.demarrer(modele, impact, posTueur, serie, dossierEffets, #actifs)
+	if f then
+		table.insert(actifs, f)
+	else
+		task.delay(REQUIEM_FIN.CACHE, function() cacherCorps(modele) end)
+	end
+end
+
+---------------------------------------------------------------------------
 -- RÉCEPTION + BOUCLE
 ---------------------------------------------------------------------------
 -- (9e valeur, 2026-12-10 : l'arme du coup, "Sheriff" / "Knife" / "Baril" : le ragdoll pousse autrement après un baril)
@@ -1574,7 +1602,7 @@ local function lancerFinisher(nom, modele, impact, posTueur, tete, couleur, tueu
 	if PREMIUM and PREMIUM.est(nom) then return lancerPremium(nom, modele, impact, posTueur, serie) end
 	local estEpic = estFinisherEpic(nom)
 	if (nom ~= "Gaia" and nom ~= "RGX" and nom ~= "Eau" and nom ~= "Couteau" and nom ~= "Ragdoll" and nom ~= "Hollyquill"
-		and nom ~= "CouteauHollyquill" and nom ~= "Wyrmfire" and nom ~= "Rare" and not estEpic)
+		and nom ~= "CouteauHollyquill" and nom ~= "Wyrmfire" and nom ~= "Requiem" and nom ~= "Rare" and not estEpic)
 		or typeof(modele) ~= "Instance" or not modele.Parent then return end
 	local torse = torseDe(modele)
 	if not torse then return end
@@ -1582,7 +1610,8 @@ local function lancerFinisher(nom, modele, impact, posTueur, tete, couleur, tueu
 		or ((nom == "Couteau" or nom == "CouteauHollyquill") and COUTEAU.CACHE) or (nom == "Ragdoll" and RAGDOLL.CACHE)
 		or (nom == "Rare" and RARE_FIN.CACHE) or (estEpic and ((moduleEpic() and moduleEpic().eclat and moduleEpic().eclat(nom)) or EPIC_FIN.CACHE))
 		or (nom == "Hollyquill" and ((moduleHolly() and moduleHolly().eclat(serie)) or HOLLY.CACHE))
-		or (nom == "Wyrmfire" and ((moduleWyrm() and moduleWyrm().eclat(serie)) or WYRM.CACHE)) or GAIA.ECLAT
+		or (nom == "Wyrmfire" and ((moduleWyrm() and moduleWyrm().eclat(serie)) or WYRM.CACHE))
+		or (nom == "Requiem" and ((moduleRequiem() and moduleRequiem().eclat(serie)) or REQUIEM_FIN.CACHE)) or GAIA.ECLAT
 	local loin = (camera.CFrame.Position - torse.Position).Magnitude > DISTANCE_MAX
 	if loin or #actifs >= MAX_EN_MEME_TEMPS then
 		task.delay(tCache, function() cacherCorps(modele) end)
@@ -1592,7 +1621,7 @@ local function lancerFinisher(nom, modele, impact, posTueur, tete, couleur, tueu
 		or (nom == "Ragdoll" and demarrerRagdoll) or (nom == "Rare" and demarrerRare)
 		or (estEpic and function(...) return demarrerEpic(nom, ...) end)
 		or (nom == "Hollyquill" and demarrerHolly) or (nom == "CouteauHollyquill" and demarrerCouteauHolly)
-		or (nom == "Wyrmfire" and demarrerWyrm) or demarrerGaia
+		or (nom == "Wyrmfire" and demarrerWyrm) or (nom == "Requiem" and demarrerRequiem) or demarrerGaia
 	local ok, err = pcall(fn, modele, impact, posTueur, tete, couleur, tueur, serie, arme)
 	if not ok then
 		warn("[SIX SHOTS] Finisher " .. nom .. " : " .. tostring(err))

@@ -77,7 +77,7 @@ local RETOUR_PLATEAU = 0.9                       -- s sans animation avant de re
 local ATTENTE_CIBLE = 0.45                       -- le mannequin apparaît, on le voit un instant, puis le coup part
 local ANIM_REPOS_MANNEQUIN = "rbxassetid://507766666" -- attente R15 de Roblox (déjà utilisée par ArenaMenu)
 -- module de chaque finisher qui a une version spéciale (seuil SERIE_SPECIAL lu dans le module, comme le match)
-local MODULE_SPECIAL = { Eau = "FinisherEau", Hollyquill = "FinisherHollyquill", CouteauHollyquill = "FinisherHollyquill", Wyrmfire = "FinisherWyrmfire" }
+local MODULE_SPECIAL = { Eau = "FinisherEau", Hollyquill = "FinisherHollyquill", CouteauHollyquill = "FinisherHollyquill", Wyrmfire = "FinisherWyrmfire", Requiem = "FinisherRequiem" }
 -- champs de l'état d'ArenaJeu (S) que la vitrine touche : sauvés à l'ouverture, rendus à la fermeture
 local CLES_ETAT = {
 	"outil", "balles", "dernierTir", "dernierCouteau", "rechargeDebut", "rechargeDepart", "ballesAffichees", "douillesEjectees",
@@ -274,12 +274,14 @@ local function attentesDe(genre, id)
 	local wyrm = genre == "Sheriff" and m ~= nil and m:GetAttribute("Profil") == "Wyrmfire"
 	local premium = genre == "Sheriff" and m ~= nil and J.animsSkins and J.animsSkins.premium and J.animsSkins.premium.anims(m:GetAttribute("Profil"))
 	if premium then return table.clone(premium.ATTENTES) end
+	local requiem = genre == "Sheriff" and m ~= nil and m:GetAttribute("Profil") == "Requiem"
 	local rare = genre == "Sheriff" and m ~= nil and m:GetAttribute("Profil") == "Rare"
 	local epic = genre == "Sheriff" and m ~= nil and m:GetAttribute("Profil") == "Epic"
 	local noms
 	if genre == "Sheriff" then
 		local nomAttEpic = epic and ((J.animsSkins and J.animsSkins.nomAttenteEpic and J.animsSkins.nomAttenteEpic(id)) or ("attenteEpic_" .. tostring(id))) or nil
 		noms = (holly and { "attenteHollyEbroue", "attenteHollyBarillet" }) or (wyrm and { "attenteWyrmFume", "attenteWyrmCroc" })
+			or (requiem and { "attenteRequiemAppel", "attenteRequiemLame" })
 			or (epic and { nomAttEpic, "attenteSheriffBarillet" })
 			or (rare and { "attenteRare", "attenteSheriffBarillet" }) or { "attenteSheriffTour", "attenteSheriffBarillet" }
 	else
