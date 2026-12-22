@@ -286,6 +286,12 @@ local SKINS = {
 	{ id = "Dawnlotus", nom = "Dawnlotus", prix = 10000, niveau = 1, famille = "Dawnlotus", profil = "Dawnlotus", finisher = "Dawnlotus", couteauBase = true,
 		modele = "SheriffMesh_Dawnlotus", corps = Color3.fromRGB(74, 30, 58), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(232, 146, 172),
 		matCrosse = "SmoothPlastic", detail = Color3.fromRGB(226, 160, 134), accent = Color3.fromRGB(255, 120, 172) },
+	-- (2026-12-22) « RECKONING » (MYTHIC, docs/reckoning) : le Juge du Jugement Dernier, un tribunal céleste imaginaire (marbre
+	-- noir veiné d'or, balance qui pèse vraiment, œil qui s'ouvre avec la série). AnimsReckoning, FinisherReckoning : « LA PESÉE »,
+	-- « LE JOUR DU JUGEMENT » à 5 kills.
+	{ id = "Reckoning", nom = "Reckoning", prix = 12000, niveau = 1, famille = "Reckoning", profil = "Reckoning", finisher = "Reckoning", couteauBase = true,
+		modele = "SheriffMesh_Reckoning", corps = Color3.fromRGB(56, 53, 62), matCorps = "Marble", crosse = Color3.fromRGB(140, 19, 35),
+		matCrosse = "Fabric", detail = Color3.fromRGB(207, 141, 52), accent = Color3.fromRGB(255, 236, 196) },
 	-- BUNDLE EXCLUSIF « HOLLYQUILL » (Noël 2026, le « hérisson de Noël » : docs/hollyquill) : Sheriff ET couteau à lui,
 	-- le skin le plus rare du jeu. Profil « Hollyquill » : ses gestes, ses sons, ses piquants et ses ampoules (ClientJeu,
 	-- AnimsHollyquill), son finisher (FinisherHollyquill ; « YULE STORM » à 5 kills). Le couteau garde le finisher et le

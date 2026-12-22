@@ -1,5 +1,5 @@
 --[[
-	SIX SHOTS — REGISTRE DES SKINS « PREMIUM » (2026-12-22 : Dawnlotus).
+	SIX SHOTS — REGISTRE DES SKINS « PREMIUM » (2026-12-22 : Dawnlotus, Reckoning).
 	ModuleScript « SkinsPremium » dans ReplicatedStorage. Un skin premium = UNE ligne ici + ses deux modules :
 	  anims    : gestes, sons, pièces qui bougent, effet de tir (interface ci-dessous) ;
 	  finisher : M.demarrer(modele, impact, posTueur, serie, dossier, charge), M.eclat(serie), M.SERIE_SPECIAL.
@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 -- cache : moment où le corps disparaît ; secousse : force au kill ; vitrine : part de la lumière gardée dans la vitrine
 M.FICHES = {
+	Reckoning = { anims = "AnimsReckoning", finisher = "FinisherReckoning", cache = 1.75, secousse = 0.8, vitrine = 0.35 },
 	Dawnlotus = { anims = "AnimsDawnlotus", finisher = "FinisherDawnlotus", cache = 0.85, secousse = 0.65, vitrine = 0.35 },
 }
 

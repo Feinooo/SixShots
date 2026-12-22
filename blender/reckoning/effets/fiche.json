@@ -1,0 +1,629 @@
+{
+ "repere": "Blender : +Z haut, -Y avant, metres. Dans le cadre du code (Roblox) : (-x, z, y). Groupes superposes a l'origine.",
+ "objets": {
+  "Astre": {
+   "min": [
+    -1.0,
+    -1.0,
+    -0.15
+   ],
+   "max": [
+    1.0,
+    1.0,
+    0.06
+   ],
+   "triangles": 168
+  },
+  "Balance_Fleau": {
+   "min": [
+    -0.4485,
+    -0.0591,
+    0.786
+   ],
+   "max": [
+    0.4485,
+    0.1006,
+    1.001
+   ],
+   "triangles": 696
+  },
+  "Balance_Paupiere_B": {
+   "min": [
+    -0.108,
+    -0.067,
+    0.8361
+   ],
+   "max": [
+    0.108,
+    0.0,
+    0.9
+   ],
+   "triangles": 128
+  },
+  "Balance_Paupiere_H": {
+   "min": [
+    -0.108,
+    -0.067,
+    0.9
+   ],
+   "max": [
+    0.108,
+    0.0,
+    0.9639
+   ],
+   "triangles": 128
+  },
+  "Balance_Pied": {
+   "min": [
+    -0.15,
+    -0.162,
+    0.0
+   ],
+   "max": [
+    0.15,
+    0.162,
+    0.8038
+   ],
+   "triangles": 1088
+  },
+  "Balance_Plateau": {
+   "min": [
+    -0.17,
+    -0.17,
+    -0.53
+   ],
+   "max": [
+    0.17,
+    0.17,
+    0.0173
+   ],
+   "triangles": 692
+  },
+  "Eclat_Marbre": {
+   "min": [
+    -0.17,
+    -0.5,
+    -0.08
+   ],
+   "max": [
+    0.17,
+    0.5,
+    0.11
+   ],
+   "triangles": 28
+  },
+  "Feuille_Or": {
+   "min": [
+    -0.2727,
+    -0.5,
+    -0.0795
+   ],
+   "max": [
+    0.2273,
+    0.5,
+    0.0838
+   ],
+   "triangles": 24
+  },
+  "Juge_Bras_D": {
+   "min": [
+    -0.3487,
+    -0.513,
+    0.509
+   ],
+   "max": [
+    -0.1223,
+    -0.189,
+    0.7737
+   ],
+   "triangles": 654
+  },
+  "Juge_Bras_G": {
+   "min": [
+    0.1443,
+    -0.4109,
+    0.3411
+   ],
+   "max": [
+    0.5806,
+    0.0702,
+    0.7522
+   ],
+   "triangles": 624
+  },
+  "Juge_Capuchon": {
+   "min": [
+    -0.2308,
+    -0.147,
+    0.685
+   ],
+   "max": [
+    0.2308,
+    0.1433,
+    1.0
+   ],
+   "triangles": 876
+  },
+  "Juge_Epaule_D": {
+   "min": [
+    -0.3272,
+    -0.246,
+    0.5718
+   ],
+   "max": [
+    -0.1451,
+    0.063,
+    0.7536
+   ],
+   "triangles": 280
+  },
+  "Juge_Etole": {
+   "min": [
+    -0.0758,
+    -0.1502,
+    0.215
+   ],
+   "max": [
+    0.0722,
+    -0.0512,
+    0.754
+   ],
+   "triangles": 316
+  },
+  "Juge_Paupiere_B": {
+   "min": [
+    -0.058,
+    -0.1006,
+    0.8105
+   ],
+   "max": [
+    0.058,
+    -0.017,
+    0.884
+   ],
+   "triangles": 96
+  },
+  "Juge_Paupiere_H": {
+   "min": [
+    -0.058,
+    -0.1046,
+    0.8532
+   ],
+   "max": [
+    0.058,
+    -0.03,
+    0.9428
+   ],
+   "triangles": 96
+  },
+  "Juge_Robe": {
+   "min": [
+    -0.4702,
+    -0.1913,
+    -0.0381
+   ],
+   "max": [
+    0.4765,
+    0.2907,
+    0.748
+   ],
+   "triangles": 1626
+  },
+  "Lueur_Balance_Oeil": {
+   "min": [
+    -0.1048,
+    -0.0568,
+    0.846
+   ],
+   "max": [
+    0.1048,
+    0.0568,
+    0.954
+   ],
+   "triangles": 140
+  },
+  "Lueur_Couronne": {
+   "min": [
+    -1.4729,
+    -1.2977,
+    -0.012
+   ],
+   "max": [
+    1.1096,
+    1.1581,
+    0.0
+   ],
+   "triangles": 438
+  },
+  "Lueur_Juge_Oeil": {
+   "min": [
+    -0.0265,
+    -0.0959,
+    0.8263
+   ],
+   "max": [
+    0.0265,
+    0.0359,
+    0.9417
+   ],
+   "triangles": 100
+  },
+  "Lueur_Maillet": {
+   "min": [
+    -0.179,
+    -0.179,
+    -0.046
+   ],
+   "max": [
+    0.179,
+    0.179,
+    0.046
+   ],
+   "triangles": 128
+  },
+  "Maillet_Manche": {
+   "min": [
+    -0.0655,
+    0.2,
+    -0.062
+   ],
+   "max": [
+    0.0655,
+    1.0,
+    0.062
+   ],
+   "triangles": 368
+  },
+  "Maillet_Tete": {
+   "min": [
+    -0.212,
+    -0.214,
+    -0.31
+   ],
+   "max": [
+    0.212,
+    0.234,
+    0.31
+   ],
+   "triangles": 664
+  },
+  "Marqueur_Avant": {
+   "min": [
+    -0.005,
+    -1.005,
+    -0.005
+   ],
+   "max": [
+    0.005,
+    -0.995,
+    0.005
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Coude_D": {
+   "min": [
+    -0.24,
+    -0.25,
+    0.66
+   ],
+   "max": [
+    -0.23,
+    -0.24,
+    0.67
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Crochet_D": {
+   "min": [
+    -0.423,
+    -0.005,
+    0.873
+   ],
+   "max": [
+    -0.413,
+    0.005,
+    0.883
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Crochet_G": {
+   "min": [
+    0.413,
+    -0.005,
+    0.873
+   ],
+   "max": [
+    0.423,
+    0.005,
+    0.883
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Epaule_D": {
+   "min": [
+    -0.24,
+    -0.025,
+    0.66
+   ],
+   "max": [
+    -0.23,
+    -0.015,
+    0.67
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Fleau": {
+   "min": [
+    -0.005,
+    -0.005,
+    0.895
+   ],
+   "max": [
+    0.005,
+    0.005,
+    0.905
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Haut": {
+   "min": [
+    -0.005,
+    -0.005,
+    0.995
+   ],
+   "max": [
+    0.005,
+    0.005,
+    1.005
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Main_D": {
+   "min": [
+    -0.24,
+    -0.465,
+    0.615
+   ],
+   "max": [
+    -0.23,
+    -0.455,
+    0.625
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Origine": {
+   "min": [
+    -0.005,
+    -0.005,
+    -0.005
+   ],
+   "max": [
+    0.005,
+    0.005,
+    0.005
+   ],
+   "triangles": 12
+  },
+  "Sceau": {
+   "min": [
+    -0.4738,
+    -0.058,
+    -0.4972
+   ],
+   "max": [
+    0.4712,
+    0.046,
+    0.4624
+   ],
+   "triangles": 228
+  },
+  "Sceau_Eclat_1": {
+   "min": [
+    0.0592,
+    -0.058,
+    -0.1942
+   ],
+   "max": [
+    0.4712,
+    0.046,
+    0.4401
+   ],
+   "triangles": 104
+  },
+  "Sceau_Eclat_2": {
+   "min": [
+    -0.4738,
+    -0.058,
+    -0.167
+   ],
+   "max": [
+    0.1243,
+    0.046,
+    0.4624
+   ],
+   "triangles": 136
+  },
+  "Sceau_Eclat_3": {
+   "min": [
+    -0.1824,
+    -0.058,
+    -0.4972
+   ],
+   "max": [
+    0.4272,
+    0.046,
+    -0.1291
+   ],
+   "triangles": 80
+  },
+  "Sceau_Eclat_4": {
+   "min": [
+    -0.4557,
+    -0.054,
+    -0.4929
+   ],
+   "max": [
+    -0.0255,
+    0.046,
+    -0.1029
+   ],
+   "triangles": 44
+  }
+ },
+ "totaux": {
+  "Balance_Oeil": {
+   "triangles": 396,
+   "budget": 400
+  },
+  "Juge_bras_D": {
+   "triangles": 934,
+   "budget": 1100
+  },
+  "Juge_paupieres": {
+   "triangles": 192,
+   "budget": 200
+  },
+  "Sceau_eclats": {
+   "triangles": 364,
+   "budget": 400
+  }
+ },
+ "budget": {
+  "Balance_Pied": 1100,
+  "Balance_Fleau": 700,
+  "Balance_Paupiere_H": 200,
+  "Balance_Paupiere_B": 200,
+  "Lueur_Balance_Oeil": 200,
+  "Balance_Plateau": 700,
+  "Maillet_Tete": 700,
+  "Maillet_Manche": 400,
+  "Lueur_Maillet": 160,
+  "Juge_Robe": 1800,
+  "Juge_Capuchon": 900,
+  "Juge_Etole": 400,
+  "Juge_Epaule_D": 1100,
+  "Juge_Bras_D": 1100,
+  "Juge_Bras_G": 700,
+  "Lueur_Juge_Oeil": 120,
+  "Juge_Paupiere_H": 100,
+  "Juge_Paupiere_B": 100,
+  "Sceau": 350,
+  "Sceau_Eclat_1": 200,
+  "Sceau_Eclat_2": 200,
+  "Sceau_Eclat_3": 200,
+  "Sceau_Eclat_4": 200,
+  "Feuille_Or": 40,
+  "Eclat_Marbre": 40,
+  "Astre": 200,
+  "Lueur_Couronne": 500
+ },
+ "reperes": {
+  "Marqueur_Origine": [
+   0,
+   0,
+   0
+  ],
+  "Marqueur_Haut": [
+   0,
+   0,
+   1
+  ],
+  "Marqueur_Avant": [
+   0,
+   -1,
+   0
+  ],
+  "Marqueur_Fleau": [
+   0.0,
+   0.0,
+   0.9
+  ],
+  "Marqueur_Crochet_G": [
+   0.418,
+   0,
+   0.878
+  ],
+  "Marqueur_Crochet_D": [
+   -0.418,
+   0,
+   0.878
+  ],
+  "Marqueur_Epaule_D": [
+   -0.235,
+   -0.02,
+   0.665
+  ],
+  "Marqueur_Coude_D": [
+   -0.235,
+   -0.245,
+   0.665
+  ],
+  "Marqueur_Main_D": [
+   -0.235,
+   -0.46,
+   0.62
+  ]
+ },
+ "paupieres": {
+  "ATTENTION": "le code (FinisherReckoning.lua, lignes 34-35) a les signes inverses : mettre PAUPIERE_BALANCE = { H = 52, B = -52 } et PAUPIERE_JUGE = { H = 52, B = -52 }",
+  "pivot": "axe X passant par le centre de la boite de Lueur_Balance_Oeil / Lueur_Juge_Oeil (ce que fait deja le code)",
+  "angle_code_roblox_deg": {
+   "Balance_Paupiere_H": [
+    0,
+    52
+   ],
+   "Balance_Paupiere_B": [
+    0,
+    -52
+   ],
+   "Juge_Paupiere_H": [
+    0,
+    52
+   ],
+   "Juge_Paupiere_B": [
+    0,
+    -52
+   ]
+  },
+  "angle_blender_deg": {
+   "Balance_Paupiere_H": [
+    0,
+    -52
+   ],
+   "Balance_Paupiere_B": [
+    0,
+    52
+   ],
+   "Juge_Paupiere_H": [
+    0,
+    -52
+   ],
+   "Juge_Paupiere_B": [
+    0,
+    52
+   ]
+  }
+ },
+ "balance": {
+  "plateau_hauteur": 0.53,
+  "plateau_hauteur_contrat": 0.42,
+  "plateau_diametre": 0.34,
+  "sol_du_jeu_passe_a_z": 0.1785,
+  "hauteur_visible_au_dessus_du_sol": 0.8215,
+  "axe_paupieres": [
+   0.0,
+   0.0,
+   0.9
+  ],
+  "conseil_plafond": "FinisherReckoning.lua ligne 145 : K = (plafond - 0.5) / 0.72 ; fleau penche, le bout haut monte a 0,92 x K au-dessus du sol : mettre 0.92 (sinon il traverse les plafonds de moins de 12 studs)"
+ },
+ "juge": {
+  "axe_oeil": [
+   0.0,
+   -0.03,
+   0.884
+  ],
+  "bas_enterre": "la robe descend a z = -0,03 expres (il se penche) ; du sol au sommet = 1,0",
+  "conseil_hauteur": "H = 22 (code) : maillet leve et oeil dans l'ecran d'un joueur a 14 studs, astre a moitie hors champ ; H = 26 : le maillet sort de l'ecran"
+ }
+}

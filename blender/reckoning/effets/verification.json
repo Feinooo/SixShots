@@ -1,0 +1,408 @@
+{
+ "triangles / budget": {
+  "Balance_Pied": "1088 / 1100",
+  "Balance_Fleau": "696 / 700",
+  "Balance_Plateau": "692 / 700",
+  "Maillet_Tete": "664 / 700",
+  "Maillet_Manche": "368 / 400",
+  "Lueur_Maillet": "128 / 160",
+  "Juge_Robe": "1626 / 1800",
+  "Juge_Capuchon": "876 / 900",
+  "Juge_Etole": "316 / 400",
+  "Juge_Bras_G": "624 / 700",
+  "Lueur_Juge_Oeil": "100 / 120",
+  "Sceau": "228 / 350",
+  "Feuille_Or": "24 / 40",
+  "Eclat_Marbre": "28 / 40",
+  "Astre": "168 / 200",
+  "Lueur_Couronne": "438 / 500",
+  "oeil de la balance (total)": "396 / 400",
+  "bras droit (total)": "934 / 1100",
+  "paupières du Juge (total)": "192 / 200",
+  "éclats du sceau (total)": "364 / 400"
+ },
+ "triangles_total": 9950,
+ "tailles_xyz": {
+  "Balance_Pied": [
+   0.3,
+   0.324,
+   0.804
+  ],
+  "Balance_Fleau": [
+   0.897,
+   0.16,
+   0.215
+  ],
+  "Balance_Paupiere_H": [
+   0.216,
+   0.067,
+   0.064
+  ],
+  "Balance_Paupiere_B": [
+   0.216,
+   0.067,
+   0.064
+  ],
+  "Lueur_Balance_Oeil": [
+   0.21,
+   0.114,
+   0.108
+  ],
+  "Balance_Plateau": [
+   0.34,
+   0.34,
+   0.547
+  ],
+  "Maillet_Tete": [
+   0.424,
+   0.448,
+   0.62
+  ],
+  "Maillet_Manche": [
+   0.131,
+   0.8,
+   0.124
+  ],
+  "Lueur_Maillet": [
+   0.358,
+   0.358,
+   0.092
+  ],
+  "Juge_Robe": [
+   0.947,
+   0.482,
+   0.786
+  ],
+  "Juge_Capuchon": [
+   0.462,
+   0.29,
+   0.315
+  ],
+  "Juge_Etole": [
+   0.148,
+   0.099,
+   0.539
+  ],
+  "Juge_Epaule_D": [
+   0.182,
+   0.309,
+   0.182
+  ],
+  "Juge_Bras_D": [
+   0.226,
+   0.324,
+   0.265
+  ],
+  "Juge_Bras_G": [
+   0.436,
+   0.481,
+   0.411
+  ],
+  "Lueur_Juge_Oeil": [
+   0.053,
+   0.132,
+   0.115
+  ],
+  "Juge_Paupiere_H": [
+   0.116,
+   0.075,
+   0.09
+  ],
+  "Juge_Paupiere_B": [
+   0.116,
+   0.084,
+   0.074
+  ],
+  "Sceau": [
+   0.945,
+   0.104,
+   0.96
+  ],
+  "Sceau_Eclat_1": [
+   0.412,
+   0.104,
+   0.634
+  ],
+  "Sceau_Eclat_2": [
+   0.598,
+   0.104,
+   0.629
+  ],
+  "Sceau_Eclat_3": [
+   0.61,
+   0.104,
+   0.368
+  ],
+  "Sceau_Eclat_4": [
+   0.43,
+   0.1,
+   0.39
+  ],
+  "Feuille_Or": [
+   0.5,
+   1.0,
+   0.163
+  ],
+  "Eclat_Marbre": [
+   0.34,
+   1.0,
+   0.19
+  ],
+  "Astre": [
+   2.0,
+   2.0,
+   0.21
+  ],
+  "Lueur_Couronne": [
+   2.583,
+   2.456,
+   0.012
+  ]
+ },
+ "couleurs": {
+  "coins_compares": 1152,
+  "ecart_maxi_sur_255": 0,
+  "normales_ecart_maxi_deg": 0.02,
+  "luminosite_mini_mediane_maxi": {
+   "Balance_Pied": [
+    36,
+    134,
+    254
+   ],
+   "Balance_Fleau": [
+    15,
+    214,
+    255
+   ],
+   "Balance_Paupiere_H": [
+    131,
+    222,
+    255
+   ],
+   "Balance_Paupiere_B": [
+    133,
+    222,
+    255
+   ],
+   "Balance_Plateau": [
+    61,
+    217,
+    247
+   ],
+   "Maillet_Tete": [
+    44,
+    218,
+    255
+   ],
+   "Maillet_Manche": [
+    23,
+    108,
+    255
+   ],
+   "Juge_Robe": [
+    23,
+    118,
+    252
+   ],
+   "Juge_Capuchon": [
+    15,
+    161,
+    255
+   ],
+   "Juge_Etole": [
+    49,
+    110,
+    252
+   ],
+   "Juge_Epaule_D": [
+    35,
+    220,
+    243
+   ],
+   "Juge_Bras_D": [
+    23,
+    86,
+    255
+   ],
+   "Juge_Bras_G": [
+    24,
+    111,
+    255
+   ],
+   "Juge_Paupiere_H": [
+    24,
+    47,
+    66
+   ],
+   "Juge_Paupiere_B": [
+    24,
+    47,
+    66
+   ],
+   "Sceau": [
+    53,
+    165,
+    214
+   ],
+   "Sceau_Eclat_1": [
+    54,
+    164,
+    214
+   ],
+   "Sceau_Eclat_2": [
+    53,
+    165,
+    214
+   ],
+   "Sceau_Eclat_3": [
+    55,
+    165,
+    214
+   ],
+   "Sceau_Eclat_4": [
+    113,
+    165,
+    214
+   ],
+   "Feuille_Or": [
+    116,
+    226,
+    255
+   ],
+   "Eclat_Marbre": [
+    89,
+    101,
+    250
+   ],
+   "Astre": [
+    37,
+    41,
+    66
+   ]
+  }
+ },
+ "balance (0,16 à 2,95 s, pas de 0,02 s, K = 13, personnage de 6 studs)": {
+  "Balance_Pied / Balance_Fleau": "rien ne se touche",
+  "Balance_Paupiere_H / Balance_Fleau": "rien ne se touche",
+  "Balance_Paupiere_B / Balance_Fleau": "rien ne se touche",
+  "Balance_Paupiere_H / Lueur_Balance_Oeil": "rien ne se touche",
+  "Balance_Paupiere_B / Lueur_Balance_Oeil": "rien ne se touche",
+  "Balance_Paupiere_H / Balance_Paupiere_B": "rien ne se touche",
+  "Plateau 1 / Balance_Pied": "rien ne se touche",
+  "Plateau 2 / Balance_Pied": "rien ne se touche",
+  "Plateau 1 / Balance_Fleau": "rien ne se touche",
+  "Plateau 2 / Balance_Fleau": "rien ne se touche",
+  "VICTIME / Balance_Fleau": "rien ne se touche",
+  "VICTIME / Balance_Pied": "rien ne se touche",
+  "VICTIME / Plateau de la victime": {
+   "paires_de_triangles_maxi": 44,
+   "a_t": 0.92,
+   "voulu": "les pieds posent sur le plateau (voir le detail par partie du corps)"
+  }
+ },
+ "balance_mesures_studs": {
+  "K": 13,
+  "pied_enterre_de": 2.32,
+  "point_le_plus_haut_du_fleau_au_dessus_du_sol": 11.96,
+  "point_le_plus_bas_des_plateaux": 0.06,
+  "tete_du_personnage_de_6": 6.31,
+  "dessous_du_crochet": 6.68,
+  "jeu_au_dessus_de_la_tete": 0.37
+ },
+ "personnage_de_6_studs_sur_le_plateau": {
+  "de 0,60 s a la sentence, plateau qui se balance": {
+   "jambe G": 24,
+   "jambe D": 24,
+   "torse": 0,
+   "bras G": 0,
+   "bras D": 0,
+   "tete": 0
+  },
+  "note": "les pieds touchent le fond (voulu)"
+ },
+ "paupieres_balance": {
+  "ferme": "1.6 % de la lumière visible",
+  "ouvert_signes_corriges": "82.4 % de la lumière visible",
+  "ouvert_signes_du_code": "13.6 % de la lumière visible"
+ },
+ "paupieres_juge": {
+  "ferme": "0.6 % de la lumière visible",
+  "ouvert_signes_corriges": "100.0 % de la lumière visible",
+  "ouvert_signes_du_code": "0.0 % de la lumière visible"
+ },
+ "juge (0,95 à 3,8 s, pas de 0,025 s, H = 22)": {
+  "Juge_Paupiere_H / Juge_Capuchon": "rien ne se touche",
+  "Juge_Paupiere_B / Juge_Capuchon": "rien ne se touche",
+  "Juge_Paupiere_H / Lueur_Juge_Oeil": "rien ne se touche",
+  "Juge_Paupiere_B / Lueur_Juge_Oeil": "rien ne se touche",
+  "Juge_Paupiere_H / Juge_Paupiere_B": "rien ne se touche",
+  "Juge_Epaule_D / Juge_Capuchon": {
+   "paires_de_triangles_maxi": 102,
+   "a_t": 2.175,
+   "voulu": "l'epaule sort de dessous le bas du capuchon, qui retombe dessus"
+  },
+  "Juge_Bras_D / Juge_Capuchon": {
+   "paires_de_triangles_maxi": 195,
+   "a_t": 2.2,
+   "voulu": "pendant la frappe seulement (voir la duree)"
+  },
+  "Juge_Bras_D / Juge_Robe": {
+   "paires_de_triangles_maxi": 93,
+   "a_t": 2.25,
+   "voulu": "bras abattu : la manche s'appuie sur la robe"
+  },
+  "Juge_Bras_D / Juge_Etole": {
+   "paires_de_triangles_maxi": 29,
+   "a_t": 2.25,
+   "voulu": "bras abattu : la manche s'appuie sur l'etole"
+  },
+  "Juge_Bras_D / Juge_Bras_G": "rien ne se touche",
+  "Maillet_Tete / Juge_Robe": "rien ne se touche",
+  "Maillet_Tete / Juge_Capuchon": "rien ne se touche",
+  "Maillet_Tete / Juge_Bras_G": "rien ne se touche",
+  "Maillet_Manche / Juge_Bras_D": {
+   "paires_de_triangles_maxi": 200,
+   "a_t": 1.625,
+   "voulu": "la main serre le manche"
+  },
+  "Juge_Bras_G / Juge_Capuchon": {
+   "paires_de_triangles_maxi": 30,
+   "a_t": 0.95,
+   "voulu": "l'epaule sort de dessous le bas du capuchon, qui retombe dessus"
+  },
+  "Juge_Bras_G / Juge_Etole": "rien ne se touche"
+ },
+ "avant_bras_dans_le_capuchon": "de 2.177 a 2.213 s (36 ms)",
+ "juge_mesures_studs_H22": {
+  "kM": 6.77,
+  "tete_du_maillet_a_l_impact": [
+   0.19,
+   -0.33,
+   1.11
+  ],
+  "point_vise_par_le_code": [
+   0,
+   0,
+   1.5
+  ],
+  "point_le_plus_bas_du_maillet": -1.0,
+  "oeil": [
+   0.0,
+   3.54,
+   19.31
+  ],
+  "elevation_de_l_oeil_vu_a_10_studs_de_la_victime": "47 degrés au-dessus de l'horizon (oeil du joueur à 5)",
+  "elevation_de_l_oeil_vu_a_14_studs_de_la_victime": "39 degrés au-dessus de l'horizon (oeil du joueur à 5)",
+  "elevation_de_l_oeil_vu_a_20_studs_de_la_victime": "31 degrés au-dessus de l'horizon (oeil du joueur à 5)",
+  "elevation_de_l_oeil_vu_a_30_studs_de_la_victime": "23 degrés au-dessus de l'horizon (oeil du joueur à 5)"
+ },
+ "grain_de_recentrage_oeil_du_juge": {
+  "position": [
+   0.0,
+   0.0359,
+   0.9417
+  ],
+  "directions_ou_il_se_voit": 0
+ },
+ "erreurs": []
+}

@@ -1,0 +1,200 @@
+{
+  "id": "Reckoning",
+  "nom": "Reckoning",
+  "modele": "SheriffMesh_Reckoning",
+  "rarete": "MYTHIC",
+  "corps": [
+    56,
+    53,
+    62
+  ],
+  "crosse": [
+    140,
+    19,
+    35
+  ],
+  "detail": [
+    207,
+    141,
+    52
+  ],
+  "accent": [
+    255,
+    236,
+    196
+  ],
+  "reperes": {
+    "AxeChien": [
+      0.0,
+      0.021,
+      0.041
+    ],
+    "AxeDetente": [
+      0.0,
+      -0.0075,
+      0.0115
+    ],
+    "AxeFleau": [
+      0.0,
+      -0.077,
+      0.06
+    ],
+    "AxeGrue": [
+      0.009,
+      -0.0455,
+      0.014
+    ],
+    "AxeOeil_D": [
+      -0.0143,
+      0.0234,
+      0.0464
+    ],
+    "AxeOeil_G": [
+      0.0143,
+      0.0234,
+      0.0464
+    ],
+    "AxePlateau_D": [
+      -0.0385,
+      -0.09,
+      0.0626
+    ],
+    "AxePlateau_G": [
+      0.0385,
+      -0.09,
+      0.0626
+    ],
+    "Bout": [
+      0.0,
+      -0.235,
+      0.06
+    ],
+    "Centre": [
+      0.0,
+      -0.0185,
+      0.0465
+    ],
+    "Haut": [
+      0.0,
+      0.028,
+      0.106
+    ],
+    "Prise": [
+      0.0,
+      0.028,
+      -0.014
+    ],
+    "Visee": [
+      0.0,
+      0.01,
+      0.0888
+    ]
+  },
+  "convention_paupieres": "repère Blender en mètres, règle de la main droite ; 0 deg = pose modélisée (à demi ouverte) ; angle positif = OUVRE, négatif = ferme ; pos = point + R(axe, angle) * (pos0 - point)",
+  "paupieres": [
+    {
+      "nom": "Paupiere_G_H",
+      "point": [
+        0.0143,
+        0.0234,
+        0.0464
+      ],
+      "axe": [
+        0.450837,
+        -0.873195,
+        0.185141
+      ],
+      "clos_deg": -24.0,
+      "ouvert_deg": 14.0
+    },
+    {
+      "nom": "Paupiere_G_B",
+      "point": [
+        0.0143,
+        0.0234,
+        0.0464
+      ],
+      "axe": [
+        -0.450837,
+        0.873195,
+        -0.185141
+      ],
+      "clos_deg": -26.0,
+      "ouvert_deg": 19.0
+    },
+    {
+      "nom": "Paupiere_D_H",
+      "point": [
+        -0.0143,
+        0.0234,
+        0.0464
+      ],
+      "axe": [
+        0.450837,
+        0.873195,
+        -0.185141
+      ],
+      "clos_deg": -24.0,
+      "ouvert_deg": 14.0
+    },
+    {
+      "nom": "Paupiere_D_B",
+      "point": [
+        -0.0143,
+        0.0234,
+        0.0464
+      ],
+      "axe": [
+        -0.450837,
+        -0.873195,
+        0.185141
+      ],
+      "clos_deg": -26.0,
+      "ouvert_deg": 19.0
+    }
+  ],
+  "iris": 1.83,
+  "iris_note": "course maximale du regard en mm (REGARD = 0.016 stud au plus), déjà permise par les jeux entre iris, globe et paupières ; iris_axes = axes propres à chaque oeil, si le code veut un regard qui glisse dans le plan de l'oeil",
+  "iris_axes": {
+    "G": {
+      "arriere": [
+        -0.450837,
+        0.873195,
+        -0.185141
+      ],
+      "haut": [
+        -0.301066,
+        0.046507,
+        0.952469
+      ],
+      "regard": [
+        0.840301,
+        0.485148,
+        0.241922
+      ]
+    },
+    "D": {
+      "arriere": [
+        0.450837,
+        0.873195,
+        -0.185141
+      ],
+      "haut": [
+        0.301066,
+        0.046507,
+        0.952469
+      ],
+      "regard": [
+        -0.840301,
+        0.485148,
+        0.241922
+      ]
+    }
+  },
+  "textures": {
+    "couleur": "Reckoning_Couleur.png",
+    "metal": "Reckoning_Metal.png",
+    "rugosite": "Reckoning_Rugosite.png",
+    "normale": "Reckoning_Normale.png"
+  }
+}

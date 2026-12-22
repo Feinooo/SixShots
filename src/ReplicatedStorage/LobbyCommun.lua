@@ -156,6 +156,7 @@ C.OBJETS = {
 	-- (2026-12-22) DAWNLOTUS (lotus de laque, printemps). source = "bientot" : fini, mais le user n'a pas encore décidé où
 	-- l'obtenir (ni caisse, ni passe, ni boutique : « Coming soon » partout). Échangeable et vendable comme les autres.
 	{ id = "Dawnlotus",   type = "sheriff", nom = "Dawnlotus",   rarete = "LEGENDARY", source = "bientot" },
+	{ id = "Reckoning",   type = "sheriff", nom = "Reckoning",   rarete = "MYTHIC", source = "bientot" },
 	-- NOËL 2026 (CHRISTMAS CRATE seulement, jusqu'à la fin de l'événement)
 	{ id = "Hollyquill", type = "sheriff", nom = "Hollyquill", rarete = "LIMITED",   source = "noel", couteau = true, bundle = true, limite = "Hollyquill" },
 

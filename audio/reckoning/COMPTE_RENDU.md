@@ -1,0 +1,12 @@
+# RECKONING : compte rendu des sons
+- Livré : 15 WAV (44,1 kHz, 16 bits, mono, durées exactes) + 15 PNG, `reckoning_sons.py` (tout se régénère en ~1 min), `SONS.md` (toutes les mesures).
+- Moments : les instants du contrat sont à ±8 ms dans les WAV finis. Vrai silence du Special : numérique (< -96 dBFS). Sur les attaques douces, l'instant dépend de l'option de mesure (`verif.py`).
+- Tir : la couche est 8 dB sous une détonation, -8,7 dBFS dès la première milliseconde (Wyrmfire -19,5, Hollyquill -8,6).
+- RETOUCHE Kill_5 : LE coup (50 ms), un creux de 124 ms en moyenne 12 dB plus bas, l'accord s'ouvre de 0,12 à 0,55 (second appui grave au sommet), retombée dans la salle. S400 -8,7 ; crête/RMS sur 0-0,6 s 7,5 dB (Hollyquill 7,3) ; limiteur 3,0 dB.
+- RETOUCHE Kill_4 : les six sceaux émergent de 10 à 19 dB (10 ms, 1-6 kHz), et ce sont les six seules montées de la bande. S400 -10,2 ; limiteur 1,8 dB.
+- Kills : sonie des 400 premières ms -13,3 / -11,8 / -10,4 / -10,2 / -8,7 ; 400 ms les plus fortes -13,3 / -11,8 / -10,4 / -9,7 / -7,4. Le RMS du fichier 5 (-11,9) passe sous celui du 4 (-11,5) : il est plus long et plus creusé.
+- Notes : ré dorien puis ré majeur sur la sentence, justes à quelques cents près ; le fa dièse est volontairement une tierce pure (14 cents plus bas qu'au piano).
+- Pas de confusion : Requiem et Seraph sont en do avec un partiel dominant (43-55 dB) ; notre maillet n'en a pas (20 dB). Kill 3 en mi-si pour s'éloigner du Requiem.
+- Dans le tableau du jeu : même Volume pour les 5 kills ; au-delà de 5, rejouer le 5 un peu plus aigu.
+- Pas vérifié : l'ÉCOUTE. Rien n'a été entendu, ni seul, ni avec la vraie détonation, ni après la compression de Roblox.
+- À écouter d'abord : cuivres et chœur (Kill_4, Kill_5, finishers). L'accord du Kill_5 reste dense de 0,17 à 0,75 s : pour l'aérer, baisser sa cible S400 dans `NIVEAUX`.

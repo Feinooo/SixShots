@@ -1,0 +1,148 @@
+SIX SHOTS — Sheriff « Reckoning » : triangles, contrat, collisions, oeil, bras, visée
+
+=== Sheriff « Reckoning » : triangles par pièce ===
+   Corps_Moulures             3308
+   Corps_Carcasse             3298
+   Corps_Canon                2446
+   Barillet                   1914
+   Corps_Crosse               1150
+   Chien                      1088
+   Fleau                       972
+   Plateau_G                   722
+   Plateau_D                   722
+   Corps_Lame                  698
+   Corps_Socle                 590
+   Corps_Globes                512
+   Grue                        268
+   Lueur_Fissure               252
+   Detente                     220
+   Paupiere_G_H                204
+   Paupiere_G_B                204
+   Paupiere_D_H                204
+   Paupiere_D_B                204
+   Barillet_Cartouche_1        176
+   Barillet_Cartouche_2        176
+   Barillet_Cartouche_3        176
+   Barillet_Cartouche_4        176
+   Barillet_Cartouche_5        176
+   Barillet_Cartouche_6        176
+   Iris_G                      160
+   Iris_D                      160
+   Barillet_Sceau_1            158
+   Barillet_Sceau_2            158
+   Barillet_Sceau_3            158
+   Barillet_Sceau_4            158
+   Barillet_Sceau_5            158
+   Barillet_Sceau_6            158
+   Pupille_G                    56
+   Pupille_D                    56
+   Lueur_Lame_4                 52
+   Lueur_Lame_1                 32
+   Lueur_Lame_2                 32
+   Lueur_Lame_3                 32
+   TOTAL                     21560  (budget 15000-22000)
+
+=== Détail par sous-pièce ===
+   Barillet               Noyau                1074
+   Barillet               Bagues_B              540
+   Barillet               Tige                  140
+   Barillet               Ejecteur              132
+   Barillet               Moyeu                  28
+   Chien                  Tete                  530
+   Chien                  Bagues_M              454
+   Chien                  Manche                104
+   Corps_Canon            Chapiteau             912
+   Corps_Canon            Fut                   840
+   Corps_Canon            Base_Or               440
+   Corps_Canon            Guidon                132
+   Corps_Canon            Ame                    82
+   Corps_Canon            Gorge                  40
+   Corps_Carcasse         Carcasse             3298
+   Corps_Crosse           Robe                 1150
+   Corps_Globes           Globe                 416
+   Corps_Globes           Coiffe                 96
+   Corps_Lame             Lame                  698
+   Corps_Moulures         Amande                724
+   Corps_Moulures         Pontet                498
+   Corps_Moulures         Corniche              408
+   Corps_Moulures         Ourlet                372
+   Corps_Moulures         Cordon                336
+   Corps_Moulures         Collet                288
+   Corps_Moulures         Chape                 252
+   Corps_Moulures         Filet                 240
+   Corps_Moulures         Hausse                 96
+   Corps_Moulures         Frappe                 94
+   Corps_Socle            Socle_Bas             238
+   Corps_Socle            Socle_Or              196
+   Corps_Socle            Socle_Blanc           156
+   Plateau_G              Coupe_G               554
+   Plateau_G              Bille_G               168
+
+=== verifier_rk(objs, uv=True) (contrat Reckoning ; budget 15000-22000) ===
+VERIFICATION : 0 erreur(s), 21560 triangles
+
+=== Collisions des pièces animées (arbres BVH ; oeil et balance posés d'après fiche.json ; contacts voulus exclus : maillet abattu sur sa plaque, plateaux à leur crochet, barillet sur sa grue) ===
+   maillet abattu                     OK
+   maillet mi-course 12°              OK
+   maillet armé 24°                   OK
+   maillet levé 39° (inspection)      OK
+   maillet levé 54° (inspection)      OK
+   détente tirée 26°                  OK
+   détente au repos                   OK
+   barillet tourné 0°                 OK
+   barillet tourné 10°                OK
+   barillet tourné 20°                OK
+   barillet tourné 30°                OK
+   barillet tourné 40°                OK
+   barillet tourné 50°                OK
+   barillet basculé 5°                OK
+   barillet basculé 20°               OK
+   barillet basculé 35°               OK
+   barillet basculé 50°               OK
+   barillet basculé 65°               OK
+   barillet basculé 80°               OK
+   barillet basculé 80° + balance     OK
+   fléau ±16° x plateaux ±26°         OK
+   plateaux ±26° (deux axes)          OK
+   iris et pupille, regard à fond     OK
+   paupières closes / ouvertes        OK
+   TOTAL : 0 couple(s) de pièces en contact
+
+=== L'oeil (contrat : 3 à 4 cm vus de derrière à gauche) ===
+   amande : 37.4 mm de long (coin à coin), 32.7 mm vue de la caméra du jeu
+   clos            bord bas -6°, bord haut -6° : fente de 0.0 mm
+   1 kill          bord bas -19°, bord haut +6° : fente de 4.6 mm
+   pose modélisée  bord bas -32°, bord haut +18° : fente de 9.4 mm
+   5 kills         bord bas -51°, bord haut +32° : fente de 15.7 mm
+
+=== Bras du jeu (Bras.fbx posé comme dans rendu_jeu ; contrat : 5 mm au moins) ===
+   garde Paupières (3 états)                <-> bras : 24.5 mm
+   garde Iris, pupilles                     <-> bras : 30.7 mm
+   garde Maillet (abattu, armé, levé 54°)   <-> bras : 25.5 mm
+   garde Balance ±16° / ±26°                <-> bras : 101.9 mm
+   garde Barillet et grue (0 à 80°)         <-> bras : 33.3 mm
+   garde Détente (repos, tirée)             <-> bras : 21.3 mm
+
+=== Faces vues de dos (invisibles dans Roblox) ===
+   182932 rayons touchent l'arme, 42 par le dos d'une face (0.02 %)
+   Corps_Canon              30 vers 2 -225 59
+   Corps_Globes             10 vers 2 35 40
+   Iris_G                    2 vers 16 30 43
+
+=== Visée (caméra du jeu à 308.7 mm derrière la prise, z = 88.8 mm) ===
+   fond du cran -0.0141 rad, sommet du guidon -0.0005 rad : 7.5 mm de guidon visibles dans le cran (large de 5,0 mm)
+   repos                    cran dégagé ; point le plus haut de la balance à -0.0357 rad (sous la mire)
+   tir                      cran dégagé ; point le plus haut de la balance à -0.0136 rad (sous la mire)
+   5 kills, penché à fond   cran dégagé ; point le plus haut de la balance à -0.0122 rad (sous la mire)
+   penché à l'envers        cran dégagé ; point le plus haut de la balance à -0.0122 rad (sous la mire)
+
+=== FBX réimporté dans une scène vide (verifier_fbx.py ; seules sources : le FBX, fiche.json, les PNG) ===
+   39 pièces, 21559 triangles relus dans le FBX
+   13 repères de fiche.json retrouvés à moins de 0,2 mm
+   28 poses rejouées depuis fiche.json seule : 0 contact(s)
+   or cuit, moulures             sRGB médian (207, 145, 58), rugosité 0.35 à 0.41
+   or cuit, balance              sRGB médian (206, 144, 58), rugosité 0.35 à 0.41
+   or cuit, paupière             sRGB médian (211, 151, 64), rugosité 0.34 à 0.40
+   or cuit, bagues du barillet   sRGB médian (209, 146, 63), rugosité 0.35 à 0.41
+   or cuit, lame                 sRGB médian (219, 157, 65), rugosité 0.36 à 0.42
+   VERIFICATION FBX : 0 erreur(s) 
