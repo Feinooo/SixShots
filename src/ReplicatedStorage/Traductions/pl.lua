@@ -512,7 +512,7 @@ return {
 		["YOU GET"] = "OTRZYMASZ",
 		["{1}  -  ODDS"] = "{1}  -  SZANSE",
 		["Could not load the odds. Close and try again."] = "Nie udało się wczytać szans. Zamknij i spróbuj ponownie.",
-		["A duplicate gives you coins back."] = "Za duplikat dostajesz zwrot monet.",
+		["Duplicates are kept: trade or sell them."] = "Duplikaty zostają u ciebie: wymień je lub sprzedaj.",
 		["LOADING ODDS..."] = "ŁADOWANIE SZANS...",
 		["BUY  R$ {#1}"] = "KUP  R$ {#1}",
 		["BEST VALUE"] = "TOP OFERTA",

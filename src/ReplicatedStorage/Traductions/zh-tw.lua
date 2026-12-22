@@ -514,7 +514,7 @@ return {
 		["YOU GET"] = "你將獲得",
 		["{1}  -  ODDS"] = "{1}  -  機率",
 		["Could not load the odds. Close and try again."] = "無法載入機率。請關閉後重試。",
-		["A duplicate gives you coins back."] = "抽到重複物品會返還金幣。",
+		["Duplicates are kept: trade or sell them."] = "重複的造型會保留，可以交易或出售。",
 		["LOADING ODDS..."] = "載入機率中...",
 		["BUY  R$ {#1}"] = "購買  R$ {#1}",
 		["BEST VALUE"] = "最划算",

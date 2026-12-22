@@ -578,7 +578,7 @@ return {
 	{ t = "YOU GET", ou = "ClientLobby/Boutique:567 titre de ce que contient un produit", max = 12 },
 	{ t = "{1}  -  ODDS", ou = "ClientLobby/Boutique:592 titre des cotes d'une caisse", max = 30, note = "{1} = nom de caisse (traduit, entrée exacte)" },
 	{ t = "Could not load the odds. Close and try again.", ou = "ClientLobby/Boutique:604 erreur au chargement des cotes", max = 56 },
-	{ t = "A duplicate gives you coins back.", ou = "ClientLobby/Boutique:609 note sous les cotes", max = 44 },
+	{ t = "Duplicates are kept: trade or sell them.", ou = "ClientLobby/Boutique : note sous les cotes (doublons gardés depuis le 2026-12-19)", max = 56 },
 	{ t = "LOADING ODDS...", ou = "ClientLobby/Boutique:619 bouton d'achat pendant le chargement des cotes", max = 18 },
 	{ t = "BUY  R$ {#1}", ou = "ClientLobby/Boutique:585,851,876 bouton d'achat en Robux", max = 16, note = "R$ = Robux (ne pas traduire), {#1} = prix" },
 	{ t = "BEST VALUE", ou = "ClientLobby/Boutique:659 ruban de la meilleure offre de pièces", max = 14 },

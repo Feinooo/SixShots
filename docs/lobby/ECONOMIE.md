@@ -25,6 +25,35 @@ git, et celle d'après). Hypothèses de temps : **cycle = 4,6 min par partie** (
   Streak », 25 R$, 3750151785) la remet, et les kills faits depuis s'ajoutent. Le mode classé n'y touche pas.
   Écran : `StarterPlayerScripts.FlammeSerie` (grosse flamme à gauche, 6 couleurs : 1, 5, 10, 25, 50, 100 kills).
 
+### Prix de lancement en Robux (2026-12-22, demande du user) — LA grille en vigueur
+
+Demande : des prix plus bas partout pour le début du jeu, qui donnent envie. **Les prix en Robux des sections plus bas
+sont anciens** ; le contenu des produits et les prix en pièces n'ont pas changé.
+
+| Produit | avant | maintenant | | Produit | avant | maintenant |
+|---|---|---|---|---|---|---|
+| 800 pièces | 49 | **25** | | Outlaw Crate | 99 | **35** |
+| 1 700 pièces | 99 | **49** | | Bounty Crate | 249 | **89** |
+| 3 600 pièces | 199 | **99** | | Legend Vault | 599 | **179** |
+| 8 500 pièces | 449 | **199** | | Christmas Crate | 799 | **249** |
+| 18 000 pièces | 899 | **399** | | Starter Pack (une fois) | 99 | **25** |
+| Premium Pass | 399 | **149** | | 2X Coins (game pass) | 299 | **129** |
+| Premium + 10 Tiers | 649 | **229** | | VIP (game pass) | 199 | **79** |
+| +1 Tier | 35 | **15** | | Luck 3 h / 1 j / 3 j | 25 / 49 / 99 | **9 / 19 / 39** |
+| +10 Tiers | 279 | **99** | | Luck 1.5X à vie | 299 | **129** |
+
+Inchangés : couleurs RGX 10, Restore Kill Streak 25 (validé par le user), chances du RGX (validées par le user).
+
+- **Pourquoi** : Roblox compte les jours où un joueur dépense (« spend days per user ») en plus des Robux dépensés, donc
+  mieux vaut de petits prix qu'on reprend souvent. Mais les signaux les plus forts restent le clic sur la page, le
+  premier essai qui ne s'arrête pas tout de suite, le temps joué et le retour (create.roblox.com/docs/discovery).
+- **Caisses** : leurs prix en pièces avaient été divisés par 2 le 2026-12-16, pas leurs prix en Robux. Maintenant une
+  caisse en Robux coûte un peu moins que les mêmes pièces en packs.
+- **Compensation en pièces** (achat impossible à livrer) : `PIECES_PAR_ROBUX` 15 -> **45**, pour ne jamais rendre moins
+  que le meilleur pack. Revendre le contenu d'une caisse rapporte toujours moins que son prix (luck X2 comprise).
+- **Étiquettes « +X% MORE »** des packs : arrondies vers le bas (+5, +10, +30 %). Pas de faux « ancien prix » barré.
+- Roblox et le jeu ont les mêmes prix (mis à jour par Open Cloud, relus un par un le 2026-12-22).
+
 ## LOBBY v5 (2026-12-13) : raretés, couleurs à 10 Robux, luck, VIP — À VALIDER PAR LE USER
 
 Agent ÉCONOMIE (le user ne suivait pas : choix faits à sa place, listés en v5.7). Code : patchs
@@ -182,6 +211,8 @@ joined » discret. À éviter : une caisse gratuite par jour pour les VIP (ce se
 bonus de combat.
 
 ### v5.5 Tous les prix ajoutés en v5
+
+> Prix remplacés le 2026-12-22 : LUCK 9 / 19 / 39 / 129 R$, VIP 79 R$.
 
 LUCK 25 / 49 / 99 / 299 R$ ; VIP 199 R$ (game pass) ; chaque couleur 10 R$. Rien d'autre ne change de prix.
 
@@ -863,6 +894,8 @@ pendant 10 jours (avant : 38 %). La BOUNTY CRATE du jour 10 pèse à elle seule 
 Chaque rang sauf SIXSHOOTER a 3 divisions (III -> II -> I).
 
 ## 7. Produits Robux (cosmétiques seulement)
+
+> **Prix en Robux remplacés le 2026-12-22** : voir « Prix de lancement en Robux » en haut du fichier.
 
 | Produit | Contenu | Robux avant -> après | Pièces par Robux (avant -> après) |
 |---|---|---|---|

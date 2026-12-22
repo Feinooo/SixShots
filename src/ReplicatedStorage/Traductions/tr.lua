@@ -512,7 +512,7 @@ return {
 		["YOU GET"] = "ALACAKLARIN",
 		["{1}  -  ODDS"] = "{1}  -  ORANLAR",
 		["Could not load the odds. Close and try again."] = "Oranlar yüklenemedi. Kapatıp tekrar dene.",
-		["A duplicate gives you coins back."] = "Kopya çıkarsa altın geri alırsın.",
+		["Duplicates are kept: trade or sell them."] = "Kopyalar sende kalır: takas et veya sat.",
 		["LOADING ODDS..."] = "YÜKLENİYOR...",
 		["BUY  R$ {#1}"] = "SATIN AL  R$ {#1}",
 		["BEST VALUE"] = "EN AVANTAJLI",

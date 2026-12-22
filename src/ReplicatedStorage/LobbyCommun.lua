@@ -37,8 +37,9 @@ C.ECO = {
 	-- game pass 2X COINS : multiplie les pièces gagnées EN JOUANT (pas celles du passe, des récompenses ou des doublons)
 	MULT_X2 = 2,
 	-- (2026-12-13, LOBBY v5) un achat Robux qui ne peut pas être livré (luck dans un pays restreint, couleur déjà à lui,
-	-- temps de luck au-delà de 30 jours) est rendu en pièces : PIECES_PAR_ROBUX pièces par Robux (les packs : 16 à 20)
-	PIECES_PAR_ROBUX = 15,
+	-- temps de luck au-delà de 30 jours) est rendu en pièces : PIECES_PAR_ROBUX pièces par Robux (les packs : 32
+	-- à 45 ; (2026-12-22) avant 15 : jamais moins que le meilleur pack)
+	PIECES_PAR_ROBUX = 45,
 }
 
 ---------------------------------------------------------------------------
@@ -556,38 +557,40 @@ C.SERIE = {
 -- cours. CAISSE_STARTER : la STARTER n'est plus vendue (donne quand même la caisse si un achat arrive).
 ---------------------------------------------------------------------------
 C.PRODUITS = {
-	-- (2026-12-12) packs plus gros et caisses du haut plus chères en Robux : ~16 à 20 pièces par Robux partout, pour
-	-- que « acheter des pièces » et « acheter la caisse » restent cohérents avec les nouveaux prix en pièces.
-	{ cle = "COINS_1", nom = "Pocket of Coins", type = "pieces", n = 800, robux = 49 },
-	{ cle = "COINS_2", nom = "Bag of Coins", type = "pieces", n = 1700, robux = 99 },
-	{ cle = "COINS_3", nom = "Sack of Coins", type = "pieces", n = 3600, robux = 199 },
-	{ cle = "COINS_4", nom = "Chest of Coins", type = "pieces", n = 8500, robux = 449 },
-	{ cle = "COINS_5", nom = "Mountain of Coins", type = "pieces", n = 18000, robux = 899 },
-	{ cle = "PASS_PREMIUM", nom = "Premium Pass", type = "premium", robux = 399, unique = true },
-	{ cle = "PASS_PREMIUM_PLUS", nom = "Premium Pass + 10 Tiers", type = "premiumPlus", n = 10, robux = 649, unique = true, aleatoire = true },
-	{ cle = "PALIER_1", nom = "+1 Tier", type = "paliers", n = 1, robux = 35, aleatoire = true },
-	{ cle = "PALIER_10", nom = "+10 Tiers", type = "paliers", n = 10, robux = 279, aleatoire = true },
+	-- (2026-12-22, demande du user) PRIX DE LANCEMENT : tout baisse d'environ 50 à 75 % (sauf la série 25 R$ et les
+	-- couleurs 10 R$, décidées par le user). Packs : 32 à 45 pièces par Robux. Caisses : toujours un peu moins chères
+	-- que les pièces qu'il faudrait acheter. Raisons et ancienne grille : docs/lobby/ECONOMIE.md (2026-12-22).
+	-- Changer un prix ici = le changer AUSSI sur Roblox (Creator Hub ou Open Cloud), sinon l'affichage ment.
+	{ cle = "COINS_1", nom = "Pocket of Coins", type = "pieces", n = 800, robux = 25 },
+	{ cle = "COINS_2", nom = "Bag of Coins", type = "pieces", n = 1700, robux = 49 },
+	{ cle = "COINS_3", nom = "Sack of Coins", type = "pieces", n = 3600, robux = 99 },
+	{ cle = "COINS_4", nom = "Chest of Coins", type = "pieces", n = 8500, robux = 199 },
+	{ cle = "COINS_5", nom = "Mountain of Coins", type = "pieces", n = 18000, robux = 399 },
+	{ cle = "PASS_PREMIUM", nom = "Premium Pass", type = "premium", robux = 149, unique = true },
+	{ cle = "PASS_PREMIUM_PLUS", nom = "Premium Pass + 10 Tiers", type = "premiumPlus", n = 10, robux = 229, unique = true, aleatoire = true },
+	{ cle = "PALIER_1", nom = "+1 Tier", type = "paliers", n = 1, robux = 15, aleatoire = true },
+	{ cle = "PALIER_10", nom = "+10 Tiers", type = "paliers", n = 10, robux = 99, aleatoire = true },
 	{ cle = "CAISSE_STARTER", nom = "Starter Crate", type = "caisse", id = "Starter", robux = 20, aleatoire = true, retire = true },
-	{ cle = "CAISSE_OUTLAW", nom = "Outlaw Crate", type = "caisse", id = "Outlaw", robux = 99, aleatoire = true },
-	{ cle = "CAISSE_BOUNTY", nom = "Bounty Crate", type = "caisse", id = "Bounty", robux = 249, aleatoire = true },
-	{ cle = "CAISSE_VAULT", nom = "Legend Vault", type = "caisse", id = "Vault", robux = 599, aleatoire = true },
-	{ cle = "CAISSE_NOEL", nom = "Christmas Crate", type = "caisse", id = "Noel", robux = 799, aleatoire = true },
-	{ cle = "STARTER_PACK", nom = "Starter Pack", type = "pack", robux = 99, unique = true, aleatoire = true,
+	{ cle = "CAISSE_OUTLAW", nom = "Outlaw Crate", type = "caisse", id = "Outlaw", robux = 35, aleatoire = true },
+	{ cle = "CAISSE_BOUNTY", nom = "Bounty Crate", type = "caisse", id = "Bounty", robux = 89, aleatoire = true },
+	{ cle = "CAISSE_VAULT", nom = "Legend Vault", type = "caisse", id = "Vault", robux = 179, aleatoire = true },
+	{ cle = "CAISSE_NOEL", nom = "Christmas Crate", type = "caisse", id = "Noel", robux = 249, aleatoire = true },
+	{ cle = "STARTER_PACK", nom = "Starter Pack", type = "pack", robux = 25, unique = true, aleatoire = true,
 		-- (2026-12-12, LOBBY v4) le couteau Rookie (supprimé) est remplacé par 1 000 pièces de plus
 		liste = { P(2500), K("Outlaw") } },
-	{ cle = "X2_COINS", nom = "2X Coins", type = "gamepass", robux = 299 },
+	{ cle = "X2_COINS", nom = "2X Coins", type = "gamepass", robux = 129 },
 	-- (2026-12-13, LOBBY v5) LUCK des caisses (C.LUCK). Temporaires x2 (temps réel, s'ajoutent jusqu'à 30 jours) et une
 	-- permanente x1,5 (une fois : cachée quand on l'a). Pas d'empilement : la plus forte s'applique.
-	{ cle = "LUCK_3H", nom = "2X Luck - 3 Hours", type = "luck", mult = 2, duree = 3 * 3600, robux = 25, aleatoire = true,
+	{ cle = "LUCK_3H", nom = "2X Luck - 3 Hours", type = "luck", mult = 2, duree = 3 * 3600, robux = 9, aleatoire = true,
 		description = "2X LUCK for 3 hours: in every crate, the chance of each LEGENDARY, MYTHIC and LIMITED prize is doubled (the most common prize of the crate gets less). The game shows the new odds while it is active. The timer keeps running when you are offline. Lucks do not add up: the strongest one is used. Buying more time adds to the time left (30 days max)." },
-	{ cle = "LUCK_1D", nom = "2X Luck - 1 Day", type = "luck", mult = 2, duree = 86400, robux = 49, aleatoire = true,
+	{ cle = "LUCK_1D", nom = "2X Luck - 1 Day", type = "luck", mult = 2, duree = 86400, robux = 19, aleatoire = true,
 		description = "2X LUCK for 24 hours: in every crate, the chance of each LEGENDARY, MYTHIC and LIMITED prize is doubled (the most common prize of the crate gets less). The game shows the new odds while it is active. The timer keeps running when you are offline. Lucks do not add up: the strongest one is used. Buying more time adds to the time left (30 days max)." },
-	{ cle = "LUCK_3D", nom = "2X Luck - 3 Days", type = "luck", mult = 2, duree = 3 * 86400, robux = 99, aleatoire = true,
+	{ cle = "LUCK_3D", nom = "2X Luck - 3 Days", type = "luck", mult = 2, duree = 3 * 86400, robux = 39, aleatoire = true,
 		description = "2X LUCK for 3 days: in every crate, the chance of each LEGENDARY, MYTHIC and LIMITED prize is doubled (the most common prize of the crate gets less). The game shows the new odds while it is active. The timer keeps running when you are offline. Lucks do not add up: the strongest one is used. Buying more time adds to the time left (30 days max)." },
-	{ cle = "LUCK_PERM", nom = "1.5X Luck - Forever", type = "luck", mult = 1.5, perm = true, robux = 299, aleatoire = true,
+	{ cle = "LUCK_PERM", nom = "1.5X Luck - Forever", type = "luck", mult = 1.5, perm = true, robux = 129, aleatoire = true,
 		description = "1.5X LUCK forever: in every crate, the chance of each LEGENDARY, MYTHIC and LIMITED prize is multiplied by 1.5 (the most common prize of the crate gets less). The game shows the new odds. Lucks do not add up: while a 2X LUCK is running, the 2X is used." },
 	-- (2026-12-13, LOBBY v5) VIP : game pass, purement visuel (titre au-dessus du pseudo au lobby, tag dans le chat)
-	{ cle = "VIP", nom = "VIP", type = "gamepass", robux = 199,
+	{ cle = "VIP", nom = "VIP", type = "gamepass", robux = 79,
 		description = "A shiny VIP title above your name in the lobby, seen by everyone, and a VIP tag in the chat. Just for style: it gives no advantage in matches." },
 	-- (2026-12-13, LOBBY v5) COULEURS DE SKIN : 10 R$ chacune, il faut le skin de base (C.OBJETS : base, produit)
 	{ cle = "COULEUR_RGX_Crimson", nom = "RGX Crimson", type = "couleur", objet = "RGX_Crimson", robux = 10, unique = true,

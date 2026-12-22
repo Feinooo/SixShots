@@ -512,7 +512,7 @@ return {
 		["YOU GET"] = "KAMU DAPAT",
 		["{1}  -  ODDS"] = "{1}  -  PELUANG",
 		["Could not load the odds. Close and try again."] = "Gagal memuat peluang. Tutup dan coba lagi.",
-		["A duplicate gives you coins back."] = "Duplikat akan dikembalikan jadi koin.",
+		["Duplicates are kept: trade or sell them."] = "Duplikat disimpan: tukar atau jual.",
 		["LOADING ODDS..."] = "MEMUAT PELUANG...",
 		["BUY  R$ {#1}"] = "BELI  R$ {#1}",
 		["BEST VALUE"] = "PALING HEMAT",

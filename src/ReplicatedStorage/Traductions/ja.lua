@@ -514,7 +514,7 @@ return {
 		["YOU GET"] = "もらえるもの",
 		["{1}  -  ODDS"] = "{1}  -  確率",
 		["Could not load the odds. Close and try again."] = "確率を読み込めませんでした。閉じてもう一度試してね。",
-		["A duplicate gives you coins back."] = "重複したらコインが戻ってくるよ。",
+		["Duplicates are kept: trade or sell them."] = "重複しても手元に残るよ。トレードか売却ができるよ。",
 		["LOADING ODDS..."] = "確率読み込み中...",
 		["BUY  R$ {#1}"] = "購入  R$ {#1}",
 		["BEST VALUE"] = "一番お得",

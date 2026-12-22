@@ -512,7 +512,7 @@ return {
 		["YOU GET"] = "BẠN NHẬN",
 		["{1}  -  ODDS"] = "{1}  -  TỈ LỆ",
 		["Could not load the odds. Close and try again."] = "Không tải được tỉ lệ. Hãy đóng và thử lại.",
-		["A duplicate gives you coins back."] = "Skin trùng sẽ được đổi thành xu.",
+		["Duplicates are kept: trade or sell them."] = "Bản trùng được giữ lại: trao đổi hoặc bán.",
 		["LOADING ODDS..."] = "ĐANG TẢI TỈ LỆ...",
 		["BUY  R$ {#1}"] = "MUA  R$ {#1}",
 		["BEST VALUE"] = "HỜI NHẤT",

@@ -514,7 +514,7 @@ return {
 		["YOU GET"] = "받는 보상",
 		["{1}  -  ODDS"] = "{1}  -  확률",
 		["Could not load the odds. Close and try again."] = "확률을 불러오지 못했어요. 닫고 다시 시도하세요.",
-		["A duplicate gives you coins back."] = "중복되면 코인으로 돌려받아요.",
+		["Duplicates are kept: trade or sell them."] = "중복도 보관돼요. 거래하거나 판매할 수 있어요.",
 		["LOADING ODDS..."] = "확률 로딩 중...",
 		["BUY  R$ {#1}"] = "구매  R$ {#1}",
 		["BEST VALUE"] = "최고 가성비",

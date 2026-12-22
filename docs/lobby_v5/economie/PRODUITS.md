@@ -11,11 +11,11 @@ explique l'effet EN CHIFFRES (x2 / x1.5, quelles raretés). Le VIP et les couleu
 
 | cle (`C.ID_PRODUITS`) | type Roblox | nom | prix | icône proposée |
 |---|---|---|---|---|
-| `LUCK_3H` | developer product | 2X Luck - 3 Hours | 25 | trèfle à 4 feuilles vert émeraude sur fond nuit, gros « 2X » champagne, petit sablier + « 3H » |
-| `LUCK_1D` | developer product | 2X Luck - 1 Day | 49 | même trèfle, « 2X », sablier + « 1D » (fond un peu plus clair) |
-| `LUCK_3D` | developer product | 2X Luck - 3 Days | 99 | même trèfle, « 2X », sablier + « 3D », halo doré plus large (meilleure valeur) |
-| `LUCK_PERM` | developer product | 1.5X Luck - Forever | 299 | trèfle DORÉ (laiton champagne), « 1.5X » + signe infini, étincelles |
-| `VIP` | **game pass** | VIP | 199 | la plaque « VIP » du jeu : laiton champagne, liseré clair, reflet en biais, sur fond nuit (même dessin que le titre au lobby, `ClientLobby/TitreVIP.lua`) |
+| `LUCK_3H` | developer product | 2X Luck - 3 Hours | 9 | trèfle à 4 feuilles vert émeraude sur fond nuit, gros « 2X » champagne, petit sablier + « 3H » |
+| `LUCK_1D` | developer product | 2X Luck - 1 Day | 19 | même trèfle, « 2X », sablier + « 1D » (fond un peu plus clair) |
+| `LUCK_3D` | developer product | 2X Luck - 3 Days | 39 | même trèfle, « 2X », sablier + « 3D », halo doré plus large (meilleure valeur) |
+| `LUCK_PERM` | developer product | 1.5X Luck - Forever | 129 | trèfle DORÉ (laiton champagne), « 1.5X » + signe infini, étincelles |
+| `VIP` | **game pass** | VIP | 79 | la plaque « VIP » du jeu : laiton champagne, liseré clair, reflet en biais, sur fond nuit (même dessin que le titre au lobby, `ClientLobby/TitreVIP.lua`) |
 | `COULEUR_RGX_Crimson` | developer product | RGX Crimson | 10 | rendu du revolver RGX en rouge (255, 36, 66) sur fond nuit (même cadrage que les portraits de skins) |
 | `COULEUR_RGX_Cobalt` | developer product | RGX Cobalt | 10 | rendu du RGX en bleu (30, 144, 255) |
 | `COULEUR_RGX_Gold` | developer product | RGX Gold | 10 | rendu du RGX en or (255, 208, 38) |
@@ -57,6 +57,6 @@ Just for style: it gives no advantage in matches.
 **COULEUR_RGX_Violet** — The Violet color of the RGX revolver. You need the RGX Cyber first. Yours forever, nothing random.
 
 ## Après la création
-- Game pass VIP : le mettre « en vente » (199 R$) ; il apparaît aussi sur la page du jeu (normal : rien d'aléatoire).
+- Game pass VIP : le mettre « en vente » (79 R$ depuis le 2026-12-22) ; il apparaît aussi sur la page du jeu (normal : rien d'aléatoire).
 - Les 4 LUCK ne doivent PAS être des game pass (ils seraient achetables sur la page du jeu dans les pays restreints).
 - Vérifier en Studio : `Et.acheter("LUCK_3H")` ouvre la fenêtre Roblox au bon prix (achat de test gratuit en Studio).

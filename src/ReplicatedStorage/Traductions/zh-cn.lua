@@ -514,7 +514,7 @@ return {
 		["YOU GET"] = "你将获得",
 		["{1}  -  ODDS"] = "{1}  -  概率",
 		["Could not load the odds. Close and try again."] = "无法加载概率。请关闭后重试。",
-		["A duplicate gives you coins back."] = "抽到重复物品会返还金币。",
+		["Duplicates are kept: trade or sell them."] = "重复的皮肤会保留，可以交易或出售。",
 		["LOADING ODDS..."] = "加载概率中...",
 		["BUY  R$ {#1}"] = "购买  R$ {#1}",
 		["BEST VALUE"] = "最超值",

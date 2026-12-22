@@ -842,7 +842,7 @@ function M.ficheAchat(cle)
 		end)
 	end
 	if #ids > 0 then
-		local note = texte(zone, { LayoutOrder = suivant(), Size = UDim2.new(1, 0, 0, 22), Text = "A duplicate gives you coins back.", TextSize = 15,
+		local note = texte(zone, { LayoutOrder = suivant(), Size = UDim2.new(1, 0, 0, 22), Text = "Duplicates are kept: trade or sell them.", TextSize = 15,
 			TextColor3 = GRIS, TextXAlignment = Enum.TextXAlignment.Left }, 1)
 		tailleMax(note, 15, 8)
 	end
@@ -936,8 +936,8 @@ local function pagePieces(page, groupe)
 	local total = 0
 	for i = 1, #packs do total += POIDS_PIECES[math.min(i, #POIDS_PIECES)] end
 	for i, p in ipairs(packs) do
-		-- bonus par rapport au 1er pack, arrondi à 5 %
-		local bonus = math.floor(((p.n / math.max(1, p.robux)) / base - 1) * 20 + 0.5) * 5
+		-- bonus par rapport au 1er pack, arrondi à 5 % EN DESSOUS (2026-12-22 : l'étiquette ne promet jamais trop)
+		local bonus = math.floor(((p.n / math.max(1, p.robux)) / base - 1) * 20 + 0.001) * 5
 		cartePieces(page, groupe, i, p, bonus, #packs, p.cle == meilleur and #packs > 1, total)
 	end
 end

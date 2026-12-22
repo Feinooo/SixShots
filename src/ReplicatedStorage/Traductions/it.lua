@@ -559,7 +559,7 @@ return {
 		["YOU GET"] = "RICEVI",
 		["{1}  -  ODDS"] = "{1}  -  PROBABILITÀ",
 		["Could not load the odds. Close and try again."] = "Impossibile caricare le probabilità. Chiudi e riprova.",
-		["A duplicate gives you coins back."] = "Un doppione ti restituisce monete.",
+		["Duplicates are kept: trade or sell them."] = "I doppioni restano tuoi: scambiali o vendili.",
 		["LOADING ODDS..."] = "CARICAMENTO...",
 		["BUY  R$ {#1}"] = "COMPRA  R$ {#1}",
 		["BEST VALUE"] = "MIGLIOR AFFARE",

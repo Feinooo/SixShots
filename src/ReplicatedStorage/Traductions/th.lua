@@ -514,7 +514,7 @@ return {
 		["YOU GET"] = "สิ่งที่จะได้รับ",
 		["{1}  -  ODDS"] = "{1}  -  อัตราการออก",
 		["Could not load the odds. Close and try again."] = "โหลดอัตราการออกไม่ได้ ปิดแล้วลองอีกครั้ง",
-		["A duplicate gives you coins back."] = "ถ้าได้ของซ้ำจะได้เหรียญคืน",
+		["Duplicates are kept: trade or sell them."] = "สกินซ้ำจะเก็บไว้ให้ แลกหรือขายได้",
 		["LOADING ODDS..."] = "กำลังโหลดอัตรา...",
 		["BUY  R$ {#1}"] = "ซื้อ  R$ {#1}",
 		["BEST VALUE"] = "คุ้มที่สุด",
