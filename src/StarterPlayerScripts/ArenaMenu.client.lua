@@ -15,6 +15,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
 local HttpService = game:GetService("HttpService")
 local SoundService = game:GetService("SoundService")
@@ -982,6 +983,7 @@ end
 U.voileModal = bouton(gui, {
 	Name = "VoileModal", Size = UDim2.fromScale(1, 1), Text = "", AutoButtonColor = false,
 	BackgroundColor3 = Color3.fromRGB(8, 10, 18), BackgroundTransparency = 0.42, Visible = false, ZIndex = 4,
+	Selectable = false, -- (manette : le voile ferme tout, il ne doit pas pouvoir être choisi)
 })
 
 -- message rapide en bas
@@ -1085,6 +1087,15 @@ local function nouveauPanneau(titre, parent, largeur, hauteur)
 end
 
 local function animerOuverture(p)
+	-- (2026-12-22) manette : un bouton du panneau est choisi d'office (sinon on ne peut rien y faire sans souris)
+	if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
+		task.defer(function()
+			if not p.Visible then return end
+			local barre = p:FindFirstChild("Onglets")
+			GuiService.SelectedObject = (U.reprendre and U.reprendre.Parent == p and U.reprendre) or (barre and barre:FindFirstChildWhichIsA("GuiButton"))
+				or p:FindFirstChildWhichIsA("GuiButton", true)
+		end)
+	end
 	local ech = echellesPanneaux[p]
 	if not ech then return end
 	ech.Scale = 0.93
@@ -1819,14 +1830,28 @@ do
 	end
 	curseur(pages[1], "Mouse sensitivity", "sensi", 0.1, 3, 0.05, function(v) return string.format("%.2f", v) end)
 	curseur(pages[1], "Aim sensitivity (multiplier)", "sensiVisee", 0.2, 1.5, 0.05, function(v) return string.format("%.2f", v) end)
-	-- (2026-12-21) AIDE À LA VISÉE : forte (par défaut) / normale / coupée. Elle ne sert qu'au doigt (ArenaJeu,
-	-- CFG.AIDE_VISEE) : la ligne n'apparaît que si l'entrée préférée du joueur est l'écran tactile (suivie en direct)
+	-- (2026-12-21, revu le 12-22) AIDE À LA VISÉE (ArenaJeu, CFG.AIDE_VISEE). Téléphone / tablette : forte (par défaut) /
+	-- normale / coupée. Console (manette) : normale (par défaut) / coupée seulement. Clavier et souris : pas d'aide, donc
+	-- pas de ligne. Suit en direct l'entrée préférée du joueur.
 	do
 		local NOMS_AIDE = { fort = "STRONG", normal = "NORMAL", off = "OFF" }
-		local ligneAide = choix(pages[1], "Aim assist", "aideVisee", { "fort", "normal", "off" }, function(v) return NOMS_AIDE[v] or "STRONG" end)
+		local manette = false
+		local valeurs = { "fort", "normal", "off" } -- (la même table est gardée : choix() la relit à chaque clic)
+		local ligneAide = choix(pages[1], "Aim assist", "aideVisee", valeurs, function(v)
+			if manette and v ~= "off" then return NOMS_AIDE.normal end
+			return NOMS_AIDE[v] or NOMS_AIDE.fort
+		end)
+		local majTexte = rafraichir[#rafraichir] -- (celui que choix() vient d'ajouter)
 		local function majLigneAide()
-			local ok, doigt = pcall(function() return UserInputService.PreferredInput == Enum.PreferredInput.Touch end)
-			if ok then ligneAide.Visible = doigt else ligneAide.Visible = DA.estTactile end
+			local ok, entree = pcall(function() return UserInputService.PreferredInput end)
+			local doigt = (ok and entree == Enum.PreferredInput.Touch) or (not ok and DA.estTactile)
+			manette = ok and entree == Enum.PreferredInput.Gamepad
+			table.clear(valeurs)
+			if not manette then table.insert(valeurs, "fort") end
+			table.insert(valeurs, "normal")
+			table.insert(valeurs, "off")
+			ligneAide.Visible = doigt or manette
+			majTexte()
 		end
 		majLigneAide()
 		pcall(function() UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(majLigneAide) end)
@@ -1991,6 +2016,13 @@ local function majUIOuverte()
 	-- d'icônes -> un clic sur un autre menu de la rangée ferme les réglages et ouvre ce menu du premier coup
 	local reglagesLobby = (not enArene) and ReplicatedStorage:GetAttribute("LobbyMonde") == true and P.reglages.Visible
 	U.voileModal.Visible = ouvert and not reglagesLobby
+	-- (2026-12-22, manette) panneau fermé : son bouton n'est plus choisi, les touches reviennent au jeu
+	local choisi = GuiService.SelectedObject
+	if choisi then
+		for _, p in pairs(P) do
+			if not p.Visible and choisi:IsDescendantOf(p) then GuiService.SelectedObject = nil end
+		end
+	end
 	joueur:SetAttribute("ReglagesLobby", reglagesLobby)
 	joueur:SetAttribute("UIOuverte", enArene and ouvert)
 end
