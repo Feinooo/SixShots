@@ -146,6 +146,18 @@ function M.gabarits(modele)
 	end
 	return pieces, reperes
 end
+-- charge d'avance les maillages d'un modèle et des images (sinon les pièces arrivent en retard au tout premier finisher)
+function M.precharger(modele, images)
+	local liste = { modele }
+	for _, id in pairs(images or {}) do
+		if type(id) == "string" then
+			local d = Instance.new("Decal")
+			d.Texture = id
+			table.insert(liste, d)
+		end
+	end
+	game:GetService("ContentProvider"):PreloadAsync(liste)
+end
 -- clone une pièce d'effet : { p, g, k } ; M.pose la place (échelle k : nombre, ou Vector3 dans le cadre de l'objet)
 function M.cloner(gabarits, nom, parent, props)
 	local g = gabarits and gabarits[nom]
@@ -543,6 +555,7 @@ function M.lumiereFinisher(f, hote, couleur, portee)
 	local p = hote.Position
 	local haut = workspace:Raycast(p, Vector3.new(0, portee, 0), f.params)
 	local proche = haut and haut.Distance or portee
+	if f.creux then proche = math.min(proche, p.Y - f.creux) end -- (elle éclairait le plafond de l'étage du dessous)
 	p += Vector3.new(0, math.min(2.5, proche * 0.6), 0)
 	for _, d in ipairs(DIRECTIONS) do
 		local r = workspace:Raycast(p, d * proche, f.params)
@@ -554,7 +567,33 @@ end
 -- 1 si le point est à l'ombre d'un décor de la map (hangar, couloir) : le finisher s'éclaire alors plus fort ; 0 sinon
 function M.ombre(f, p)
 	if f.horsMap then return 0 end
-	return workspace:Raycast(p, game:GetService("Lighting"):GetSunDirection() * 400, f.params) and 1 or 0
+	local d = game:GetService("Lighting"):GetSunDirection()
+	for _ = 1, 8 do
+		local r = workspace:Raycast(p, d * 400, f.params)
+		if not r then return 0 end
+		-- (les murs invisibles des maps ne font pas d'ombre : on passe au travers)
+		if not r.Instance:IsA("BasePart") or (r.Instance.Transparency < 0.5 and r.Instance.CastShadow) then return 1 end
+		p = r.Position + d * 0.1
+	end
+	return 0
+end
+-- s'il y a un étage vide sous le sol (p = un point du sol) : la hauteur du dessous du plancher, sinon false. Rien ne doit
+-- alors se voir en dessous (à ranger dans f.creux AVANT lumiereFinisher)
+function M.creux(f, p)
+	local bas = workspace:Raycast(p - Vector3.new(0, 0.3, 0), Vector3.new(0, -80, 0), f.params)
+	if not bas then return false end
+	local dessous = workspace:Raycast(bas.Position + Vector3.new(0, 0.05, 0), Vector3.new(0, 80, 0), f.params)
+	return dessous ~= nil and dessous.Distance > 1.2 and dessous.Position.Y
+end
+-- ... et les particules ne traversent pas le plancher : elles partent vers le haut et retombent à peine
+function M.retenir(f)
+	if not f.creux then return end
+	for _, e in ipairs(f.dossier:GetDescendants()) do
+		if e:IsA("ParticleEmitter") then
+			if e.SpreadAngle.X > 80 then e.EmissionDirection, e.SpreadAngle = Enum.NormalId.Top, Vector2.new(70, 70) end
+			if e.Acceleration.Y < 0 then e.Acceleration *= 0.3 end
+		end
+	end
 end
 -- hauteur libre au-dessus d'un point (plafond), plafonnée à `portee`
 function M.plafond(f, p, portee)

@@ -61,6 +61,7 @@ task.spawn(function()
 	if ReplicatedStorage:WaitForChild("DawnlotusEffets", 20) then
 		task.wait(1)
 		pcall(charger)
+		pcall(O.precharger, ReplicatedStorage.DawnlotusEffets, require(ReplicatedStorage.AnimsDawnlotus).IMAGES)
 	end
 end)
 
@@ -80,13 +81,18 @@ local function poserKoi(f, k, cf, L, onde, courbe, tr)
 	local function plier(nom, lacet, tangage) return O.autour(rep[nom] * L, CFrame.Angles(tangage, lacet, 0)) end
 	local hanche = plier("Koi_2", onde * 0.8, -courbe)
 	local queue = hanche * plier("Koi_3", onde * 1.5, -courbe)
-	O.pose(f, k.Koi_Corps, cf, L)
-	O.pose(f, k.Koi_Tete, cf * plier("Koi_1", onde * 0.5, courbe), L)
-	O.pose(f, k.Koi_Hanche, cf * hanche, L)
-	O.pose(f, k.Koi_Queue, cf * queue, L)
-	O.pose(f, k.Koi_Voile_G, cf, L)
-	O.pose(f, k.Koi_Voile_D, cf, L)
-	for nom, e in pairs(k) do O.voir(e, string.find(nom, "Voile", 1, true) and math.max(tr, 0.25) or tr) end
+	local function poser(nom, c, transparence)
+		O.pose(f, k[nom], c, L)
+		-- au-dessus d'un étage vide, ce qui passe sous le plancher ne se voit pas
+		local sous = f.creux and f.bulkC[#f.bulkC].Position.Y < f.ySol - 0.2
+		O.voir(k[nom], sous and 1 or transparence)
+	end
+	poser("Koi_Corps", cf, tr)
+	poser("Koi_Tete", cf * plier("Koi_1", onde * 0.5, courbe), tr)
+	poser("Koi_Hanche", cf * hanche, tr)
+	poser("Koi_Queue", cf * queue, tr)
+	poser("Koi_Voile_G", cf, math.max(tr, 0.25))
+	poser("Koi_Voile_D", cf, math.max(tr, 0.25))
 end
 local function majKois(f, t)
 	local C = f.C
@@ -295,6 +301,7 @@ function M.demarrer(modele, impact, posTueur, serie, dossierParent, charge)
 	f.H = math.min(H, math.max(plafond - 0.3, 3.5))
 	local pied = Vector3.new(f.centre.X, f.ySol, f.centre.Z)
 	local cF, _, libre = O.placerCercle(f, pied, f.H * 1.15, 0.8)
+	f.creux = O.creux(f, pied)
 	f.fleur = cF
 	local rayon = C.RAYON * (1 + 0.04 * f.plus)
 	f.etang, f.R = O.placerCercle(f, cF, rayon, 0)
@@ -383,6 +390,7 @@ function M.demarrer(modele, impact, posTueur, serie, dossierParent, charge)
 		Lifetime = nombre(0.45, 0.85), Speed = nombre(7, 17), SpreadAngle = Vector2.new(32, 32), Acceleration = Vector3.new(0, -34, 0),
 		Size = suite(0, 0.34, 1, 0.12), Transparency = suite(0, 0.15, 0.8, 0.35, 1, 1),
 	})
+	O.retenir(f)
 	f.voile = O.voile(f, Color3.fromRGB(255, 196, 214))
 
 	if C.special then
