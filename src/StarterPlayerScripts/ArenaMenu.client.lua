@@ -52,10 +52,11 @@ local DEFAUTS = {
 	viseurContour = true, viseurDynamique = true,
 	aideVisee = "fort", -- (2026-12-21) aide à la visée au doigt : "fort" / "normal" / "off" (ArenaJeu, CFG.AIDE_VISEE)
 	musique = true, volMusique = 0.4, volEffets = 0.8,
+	versionTouches = 2, -- (2026-12-22) 2 = depuis que l'inspection est sur V (voir chargerSauves)
 	langue = "auto", -- (2026-12-11) langue du jeu, appliquée par ClientTraduction ; "auto" = langue du compte Roblox
 	touches = {
 		Tirer = "MouseButton1", Viser = "MouseButton2", Recharger = "R", Glisser = "LeftControl",
-		Inspecter = "T", Arme1 = "One", Arme2 = "Two", ArmeRapide = "Q", Sauter = "Space",
+		Inspecter = "V", Arme1 = "One", Arme2 = "Two", ArmeRapide = "Q", Sauter = "Space",
 		Avancer = "W", Reculer = "S", Gauche = "A", Droite = "D", Scores = "Tab", Menu = "M",
 	},
 }
@@ -225,6 +226,14 @@ local function chargerSauves()
 	if type(brut) == "string" and brut ~= "" and not reglagesCharges then
 		local ok, t = pcall(function() return HttpService:JSONDecode(brut) end)
 		if ok then
+			-- (2026-12-22, demande du user) l'inspection passe de T à V : une sauvegarde d'avant contient encore l'ancienne
+			-- touche par défaut, on la change aussi (sauf si V sert déjà à autre chose). Celui qui remet T après la garde.
+			local tt = type(t) == "table" and t.versionTouches == nil and t.touches
+			if type(tt) == "table" and tt.Inspecter == "T" then
+				local libre = true
+				for _, b in pairs(tt) do if b == "V" then libre = false end end
+				if libre then tt.Inspecter = "V" end
+			end
 			fusionner(t)
 			reglagesCharges = true
 		end

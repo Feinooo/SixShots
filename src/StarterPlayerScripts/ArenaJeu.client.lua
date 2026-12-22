@@ -3,7 +3,7 @@
 	LocalScript à mettre dans StarterPlayer > StarterPlayerScripts.
 
 	En match : caméra FPS faite main (sensibilité réglable), visée (clic droit),
-	sprint, glissade / accroupi (Ctrl), inspection (T), Sheriff (1) et couteau (2),
+	sprint, glissade / accroupi (Ctrl), inspection (V), Sheriff (1) et couteau (2),
 	recul + dispersion réalistes, effets (traçantes, flash, impacts, trous de balle),
 	HUD moderne (réticule personnalisable, munitions, vie, armes, aides des touches,
 	kill feed, indicateurs de dégâts), écran de mort, écran de fin, tableau des scores.
@@ -283,7 +283,7 @@ local REG = {
 	aideVisee = "fort", -- aide à la visée au doigt ou à la manette : "fort" / "normal" / "off" (CFG.AIDE_VISEE.NIVEAUX)
 	touches = {
 		Tirer = "MouseButton1", Viser = "MouseButton2", Recharger = "R", Glisser = "LeftControl",
-		Inspecter = "T", Arme1 = "One", Arme2 = "Two", ArmeRapide = "Q", Sauter = "Space",
+		Inspecter = "V", Arme1 = "One", Arme2 = "Two", ArmeRapide = "Q", Sauter = "Space",
 		Avancer = "W", Reculer = "S", Gauche = "A", Droite = "D", Scores = "Tab", Menu = "M",
 	},
 }
@@ -2016,7 +2016,7 @@ do
 	UI.mRecharge = rond("recharge", 46)
 	UI.mAccroupi = rond("glisse", 56)
 	UI.mSwap = rond("echange", 50) -- (2026-12-07) arme rapide : du Sheriff au couteau et inversement
-	UI.mInspecte = rond("inspecte", 44) -- (2026-12-22, demande du user) inspecter l'arme (PC : T, manette : croix du haut)
+	UI.mInspecte = rond("inspecte", 44) -- (2026-12-22, demande du user) inspecter l'arme (PC : V, manette : croix du haut)
 	if TACTILE then
 		UI.mMenu = rond("menu", 36)
 		UI.mMenu:SetAttribute("BoutonTactile", nil)
