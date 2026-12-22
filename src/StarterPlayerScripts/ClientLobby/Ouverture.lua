@@ -22,7 +22,7 @@
 	     prend la couleur de la rareté, ralenti (EPIC+), l'objet JAILLIT en tournant et se présente en grand ;
 	  5. la rareté puis le nom, NEW! ou DUPLICATE (+ les pièces qui filent vers le compteur), lot (pièces / XP /
 	     caisse), fanfare LEGENDARY / MYTHIC ; HOLLYQUILL (LIMITED) : rouge / or / vert, neige, carillons, le tampon
-	     « WINTER 2026  #n / 100 » sur la grosse cloche, puis le jingle ;
+	     « WINTER 2026  #n » sur la grosse cloche, puis le jingle ;
 	  6. les boutons.
 	OPEN ALL (2 à 5 caisses, paquets de 5 au-delà) : elles tombent, tremblent ensemble, s'ouvrent l'une après l'autre en
 	  accélérant (la meilleure en dernier ; EPIC et plus : son grand moment), puis le RÉCAPITULATIF (une carte par objet,
@@ -863,7 +863,7 @@ function UI.remplirSous(ss, it)
 	if not ss.instant then U.pop(sous, 0.3, 0.35) end
 end
 
--- LIMITED : le tampon « WINTER 2026  #37 / 100 » (caché jusqu'à la grosse cloche) et « Only 100 in the whole game! »
+-- LIMITED : le tampon « WINTER 2026  #37 » (caché jusqu'à la grosse cloche) et « Only 100 in the whole game! »
 function UI.creerTampon(ss, it, b)
 	local numero = tonumber(it.res.numero)
 	local texte = numero and C.texteExemplaire(numero) or ((C.NOEL and C.NOEL.MARQUE) or "WINTER 2026")
@@ -962,7 +962,7 @@ function UI.carte(ss, it, meilleur)
 		U.pilule(carte, "NEW!", VERT, 3, 15)
 	end
 	if tonumber(it.res.numero) then
-		U.txt(carte, { Size = UDim2.new(1, 0, 0, 20), Text = "#" .. tostring(it.res.numero) .. " / " .. tostring(C.NOEL.LIMITE), TextSize = 18, TextColor3 = OR,
+		U.txt(carte, { Size = UDim2.new(1, 0, 0, 20), Text = C.texteNumero(it.res.numero), TextSize = 18, TextColor3 = OR,
 			LayoutOrder = 4 }, 1.5)
 	end
 	if o and not Bt.estEquipe(o) then
@@ -1852,7 +1852,7 @@ function M.ouvrirLot(caisseId, n)
 end
 
 ---------------------------------------------------------------------------
--- BANDEAU D'ANNONCE : « maya2093 unboxed HOLLYQUILL #37 / 100! » (tout le serveur ; dans l'écran du lobby)
+-- BANDEAU D'ANNONCE : « maya2093 unboxed HOLLYQUILL #37! » (tout le serveur ; dans l'écran du lobby)
 ---------------------------------------------------------------------------
 local function bandeauAnnonce(t)
 	if type(t) ~= "table" then return end
@@ -1862,7 +1862,7 @@ local function bandeauAnnonce(t)
 	local o = C.OBJET[t.id or ""]
 	local nomObjet = o and string.upper(o.nom) or "A LIMITED SKIN"
 	local texte = tostring(t.nom or "Someone") .. " unboxed " .. nomObjet
-		.. (numero and (" #" .. numero .. " / " .. tostring(C.NOEL.LIMITE)) or "") .. "!"
+		.. (numero and (" " .. C.texteNumero(numero)) or "") .. "!"
 	if bandeauActuel then bandeauActuel:Destroy() end
 	local y = ctx.dansLobby() and Y_ANNONCE_LOBBY or Y_ANNONCE_MATCH
 	local b = S.cadre(ctx.gui, { Name = "AnnonceLimited", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -90),

@@ -780,6 +780,15 @@ return {
 		-- marque WINTER 2026 des exemplaires numérotés (garde aussi l'ancienne clé CHRISTMAS 2026)
 		["WINTER 2026"] = "MÙA ĐÔNG 2026",
 		["WINTER 2026  #{1} / {2}"] = "MÙA ĐÔNG 2026  #{1} / {2}",
+		-- (2026-12-22) numéro seul « #37 » (sans « / 100 »), série de kills cumulée : grosse flamme, achat RESTORE_STREAK
+		["WINTER 2026  #{1}"] = "MÙA ĐÔNG 2026  #{1}",
+		["{1} unboxed {2} #{#3}!"] = "{1} đã mở được {2} #{#3}!",
+		["STREAK LOST"] = "MẤT CHUỖI",
+		["RESTORED!"] = "ĐÃ KHÔI PHỤC!",
+		["RESTORE"] = "KHÔI PHỤC",
+		["RESTORE {#1}"] = "KHÔI PHỤC {#1}",
+		["{#1} KILL STREAK"] = "CHUỖI {#1} HẠ GỤC",
+		["No streak to restore"] = "Không có chuỗi nào để khôi phục",
 		-- LUCK : onglet LUCK de la boutique, fiche DETAILS (chances sans / avec), accueil FEATURED, messages
 		["2X LUCK"] = "MAY MẮN X2",
 		["1.5X LUCK"] = "MAY MẮN X1,5",

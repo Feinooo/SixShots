@@ -169,7 +169,8 @@ end
 -- VIP : le joueur local / n'importe quel joueur (attribut « VIP » posé par le serveur)
 function Et.vip() return Et.etat.vip == true end
 function Et.estVIP(pl) return pl ~= nil and pl:GetAttribute("VIP") == true end
--- ce qui ne peut pas sortir d'une caisse pour lui (même règle que le serveur : pas installé, HOLLYQUILL épuisé ou à lui)
+-- ce qui ne peut pas sortir d'une caisse pour lui (même règle que le serveur : pas installé, HOLLYQUILL épuisé).
+-- (2026-12-22) un HOLLYQUILL déjà à lui peut ressortir (doublon avec son propre numéro)
 function Et.indispo()
 	return function(id)
 		if not Et.installe(id) then return true end
@@ -177,7 +178,6 @@ function Et.indispo()
 		if o and o.limite then
 			local n = Et.global.noel
 			if type(n) == "table" and (tonumber(n.restants) or 1) <= 0 then return true end
-			if Et.possede(id) then return true end
 		end
 		return false
 	end

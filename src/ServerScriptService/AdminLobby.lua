@@ -27,10 +27,11 @@
 	  - Données : mêmes champs `d` et mêmes fonctions qu'Economie (E.donnerXp, E.ouvrir, E.migrer, E.connexion,
 	    E.ecrireDonnees). On ne touche jamais aux données d'un joueur dont le chargement a raté (ctx.chargeOk) : une
 	    écriture écraserait sa vraie sauvegarde.
-	  - HOLLYQUILL : (2026-12-12, décision du user) un HOLLYQUILL donné par l'admin (ou sorti d'un OPEN FREE) NE COMPTE
-	    PAS dans les 100 : pas de numéro, rien dans le registre, pas d'annonce, le compteur ne bouge pas. Il peut donc
-	    aller à tous / à un joueur hors ligne, et être retiré ; un VRAI exemplaire numéroté, lui, ne se retire pas (et
-	    une remise à zéro le garde). WYRMFIRE (palier 50 premium seulement) : demande une confirmation.
+	  - HOLLYQUILL (skin d'événement numéroté) : (2026-12-22, décision du user, remplace celle du 2026-12-12) DONNÉ à un
+	    joueur par le panneau, il a un VRAI numéro et compte dans les 100 (refusé s'il n'en reste plus) ; pour un ADMIN
+	    (donné à soi-même, caisse, OPEN FREE), c'est un #000, hors des 100. Retirer : d'abord ses exemplaires #000 ou
+	    sans numéro ; sinon le vrai, et son numéro retourne dans le stock. Une remise à zéro garde les vrais numéros.
+	    WYRMFIRE (palier 50 premium seulement) : demande une confirmation.
 	  - Chaque action : print("[ADMIN] ...") + historique des 60 dernières (qui, quoi, à qui, quand) montré au panneau.
 
 	JOUEUR HORS LIGNE (par son UserId) : boîte aux lettres (DataStore « AdminCadeaux », « AdminCadeaux_STUDIO » dans
@@ -328,21 +329,23 @@ DEF.objet = { tous = true, horsLigne = true,
 	appliquer = function(j, d, id)
 		local o = C.OBJET[id]
 		local g = C.partiePrincipale(id)
-		if E.possede(d, id) then
-			-- (2026-12-19, DOUBLONS ET ÉCHANGES) déjà à lui : un exemplaire EN PLUS (doublon), si ça s'échange
-			if not C.echangeable(g, id) then return false, "Déjà possédé (ne s'échange pas : pas de doublon)" end
-			E.ajouterUn(d, g, id)
-			if g == "S" and C.partieExiste("K", id) then E.ajouterUn(d, "K", id) end
-			return true, "doublon donné : " .. nomObjet(id) .. " (x" .. E.nombre(d, g, id) .. ")", string.upper(o.nom)
-		end
-		-- (2026-12-19) un bundle : son Sheriff ET son couteau (exemplaires sans numéro)
-		E.ajouterUn(d, g, id)
-		if g == "S" and C.partieExiste("K", id) then E.ajouterUn(d, "K", id) end
+		local deja = E.possede(d, id)
+		-- (2026-12-19, DOUBLONS ET ÉCHANGES) déjà à lui : un exemplaire EN PLUS (doublon), si ça s'échange
+		if deja and not C.echangeable(g, id) then return false, "Déjà possédé (ne s'échange pas : pas de doublon)" end
+		-- (2026-12-22, décision du user) skin d'événement : un VRAI numéro (un des 100) pour un joueur, #000 pour un admin
+		local numero = nil
 		if o.limite then
-			-- (2026-12-12, décision du user) cadeau de l'admin = hors des 100 : pas de numéro, pas de registre, pas d'annonce
-			return true, "donné : " .. nomObjet(id) .. " (copie admin, hors des " .. C.NOEL.LIMITE .. ")", string.upper(o.nom)
+			numero = E.numeroZero(j) and 0 or E.reserverExemplaire(j, d)
+			if not numero then return false, "Rien n'est donné : il ne reste plus d'exemplaire de " .. nomObjet(id) .. " (ou la sauvegarde ne répond pas)" end
 		end
-		return true, "donné : " .. nomObjet(id), string.upper(o.nom)
+		-- (2026-12-19) un bundle : son Sheriff ET son couteau (même numéro)
+		E.ajouterUn(d, g, id, numero)
+		if g == "S" and C.partieExiste("K", id) then E.ajouterUn(d, "K", id, numero) end
+		local num = numero and (" " .. C.texteNumero(numero)) or ""
+		if deja then
+			return true, "doublon donné : " .. nomObjet(id) .. num .. " (x" .. E.nombre(d, g, id) .. ")", string.upper(o.nom) .. num
+		end
+		return true, "donné : " .. nomObjet(id) .. num, string.upper(o.nom) .. num
 	end }
 
 DEF.retirer = { tous = false, horsLigne = false,
@@ -355,16 +358,32 @@ DEF.retirer = { tous = false, horsLigne = false,
 	texte = function(id) return "retiré : " .. nomObjet(id) end,
 	appliquer = function(j, d, id)
 		-- (2026-12-19, DOUBLONS ET ÉCHANGES) retire TOUS ses exemplaires SANS numéro (Sheriff, doublons, couteau d'un
-		-- bundle) ; un VRAI exemplaire numéroté (registre des 100) reste à lui
-		local retires = 0
+		-- bundle). (2026-12-22) + les #000 (exemplaires d'admin)
+		local retires, rendus = 0, {}
 		for _, g in ipairs({ "S", "K" }) do
 			if C.partieExiste(g, id) then
-				while E.retirerUn(d, g, id, nil) do retires += 1 end
+				while E.retirerUn(d, g, id, nil) or E.retirerUn(d, g, id, 0) do retires += 1 end
 			end
+		end
+		-- (2026-12-22) il n'a que de VRAIS exemplaires : ceux pris au registre à SON nom et encore entiers (Sheriff et
+		-- couteau) sont retirés, leur numéro retourne dans le stock ; un numéro reçu dans un échange reste à lui
+		if retires == 0 and C.OBJET[id].limite then
+			local aLui = E.numerosDuRegistre(j.UserId)
+			for _, n in ipairs(E.numeros(d, "S", id)) do
+				if table.find(aLui, n) and (not C.partieExiste("K", id) or table.find(E.numeros(d, "K", id), n)) then
+					E.retirerUn(d, "S", id, n)
+					E.retirerUn(d, "K", id, n)
+					retires += 1
+					table.insert(rendus, C.texteNumero(n))
+					if type(d.numerosARendre) ~= "table" then d.numerosARendre = {} end
+					table.insert(d.numerosARendre, n)
+				end
+			end
+			if #rendus > 0 then task.spawn(E.rendreNumeros, j, d) end
 		end
 		if retires == 0 then
 			if d.exemplaires[id] then
-				return false, "Vrai exemplaire numéroté #" .. tostring(d.exemplaires[id]) .. " : impossible de le retirer"
+				return false, "Exemplaire " .. C.texteNumero(d.exemplaires[id]) .. " reçu dans un échange : impossible de le retirer"
 			end
 			return false, "Pas possédé"
 		end
@@ -373,6 +392,7 @@ DEF.retirer = { tous = false, horsLigne = false,
 		if d.couteau == id and not E.estTesteur(j) and not E.possedeCouteau(d, id) then d.couteau = C.COUTEAU_CLASSIC end
 		-- (2026-12-13, LOBBY v5) retirer la BASE d'un skin peut rendre une de ses couleurs équipée inéquipable (ÉCONOMIE)
 		if type(E.verifierEquipement) == "function" then pcall(E.verifierEquipement, j, d) end
+		if #rendus > 0 then return true, "retiré : " .. nomObjet(id) .. " " .. table.concat(rendus, ", ") .. " (remis dans le stock)" end
 		return true, "retiré : " .. nomObjet(id) .. (retires > 1 and (" (" .. retires .. " exemplaires)") or "")
 	end }
 
@@ -570,7 +590,8 @@ local function donner(admin, quoi, cible, a, b)
 			local ok, r1, r2, r3 = pcall(def.appliquer, j, d, va, vb)
 			if ok and r1 then
 				nOk += 1
-				desc = desc or r2
+				-- (2026-12-22) à tout le monde : chacun a SON numéro, le résumé n'en montre aucun
+				desc = desc or ((mode == "tous" and quoi == "objet") and def.texte(va, vb) or r2)
 				ctx.publier(j)
 				ctx.sauvegarderAsync(j)
 				if r3 and j ~= admin then prevenir(j, "Admin gift: " .. r3) end
@@ -626,7 +647,8 @@ end
 -- doit survivre à une remise à zéro : l'ajouter à GARDER.
 ---------------------------------------------------------------------------
 -- (2026-12-19) limitesRecus : le registre des 100 ne redonne jamais un exemplaire déjà reçu (même parti dans un échange)
-local GARDER = { recus = true, adminRecus = true, reglages = true, verrou = true, limitesRecus = true }
+-- (2026-12-22) recusLimite (tous ses numéros reçus) et numerosARendre (à rendre au stock) : pareil
+local GARDER = { recus = true, adminRecus = true, reglages = true, verrou = true, limitesRecus = true, recusLimite = true, numerosARendre = true }
 local function garde(cle)
 	return GARDER[cle] == true or (type(cle) == "string" and string.sub(cle, 1, 7) == "version")
 end
@@ -635,7 +657,8 @@ local STATS = { "pieces", "xp", "kills", "morts", "victoires", "meilleureSerie",
 
 -- vrais exemplaires numérotés : { [id] = plus petit numéro } et (2026-12-19, échanges) la liste de TOUS, partie par
 -- partie : { { g = "S" / "K", id, n }, ... } (le Sheriff et le couteau d'un bundle peuvent venir de deux exemplaires)
-local function numerotes(d)
+-- (2026-12-22) avecZero = true : aussi les #000 d'admin (ils ne sont pas dans le registre : une remise à zéro les enlève)
+local function numerotes(d, avecZero)
 	local l, parties = {}, {}
 	if type(d.numeros) == "table" and next(d.numeros) ~= nil then
 		for cle, nums in pairs(d.numeros) do
@@ -644,9 +667,9 @@ local function numerotes(d)
 			if o and o.limite and type(nums) == "table" then
 				for _, n in ipairs(nums) do
 					n = tonumber(n)
-					if n then
+					if n and (n > 0 or avecZero) then
 						table.insert(parties, { g = g, id = id, n = n })
-						if not l[id] or n < l[id] then l[id] = n end
+						if not l[id] or l[id] == 0 or (n > 0 and n < l[id]) then l[id] = n end
 					end
 				end
 			end
@@ -717,7 +740,7 @@ local function resumeReset(j, d)
 	if #offres > 0 then p("Offres uniques déjà prises (" .. table.concat(offres, ", ") .. ") -> de nouveau proposées") end
 	p(STUDIO and "Top 100 : rien à retirer (Studio n'y écrit jamais)" or "Top 100 : tes lignes sont retirées (mise à jour en 2 min au plus)")
 	for id, n in pairs(num) do
-		g(string.upper(C.OBJET[id].nom) .. " #" .. n .. " / " .. C.NOEL.LIMITE .. " (vrai exemplaire numéroté : il reste à toi, il ne revient pas dans le stock)")
+		g(string.upper(C.OBJET[id].nom) .. " " .. C.texteNumero(n) .. " (vrai exemplaire numéroté : il reste à toi, il ne revient pas dans le stock)")
 	end
 	g("Tes réglages (langue, sensibilité, son...)")
 	g("Les reçus de tes achats Robux (un achat n'est jamais livré deux fois)")
@@ -818,7 +841,7 @@ local function detail(j)
 	r.cai = cai
 	r.eqS = d.skin
 	r.eqK = d.couteau
-	r.ex = numerotes(d)
+	r.ex = numerotes(d, true)
 	-- luck : multiplicateur actif, permanent, temporaire et secondes restantes (le client compte à rebours)
 	local l = type(d.luck) == "table" and d.luck or nil
 	r.luck = {
@@ -919,7 +942,7 @@ A.boiteVider = function(admin, uid)
 end
 
 -- ouvre n'importe quelle caisse GRATUITEMENT pour soi (vrai tirage, vraies chances, avec SA luck ; un HOLLYQUILL qui
--- sort ne compte PAS dans les 100 : décision du user, 2026-12-12). Le panneau joue ensuite l'ouverture complète.
+-- sort est un #000 : il ne compte PAS dans les 100). Le panneau joue ensuite l'ouverture complète.
 A.ouvrir = function(admin, caisseId, n)
 	local c = chaine(caisseId) and C.CAISSE[caisseId]
 	if not c then return false, "Caisse inconnue" end
@@ -938,7 +961,7 @@ A.ouvrir = function(admin, caisseId, n)
 			break
 		end
 		table.insert(liste, res)
-		table.insert(noms, nomObjet(res.id) .. (res.numero and (" #" .. res.numero) or "") .. (res.doublon and " (doublon)" or ""))
+		table.insert(noms, nomObjet(res.id) .. (res.numero and (" " .. C.texteNumero(res.numero)) or "") .. (res.doublon and " (doublon)" or ""))
 	end
 	if #liste == 0 then return false, "Rien ne peut sortir de cette caisse pour l'instant" end
 	ctx.publier(admin)
@@ -1196,6 +1219,12 @@ function M.joueurCharge(joueur)
 						noter(nil, "(cadeau hors ligne de " .. tostring(cadeau.par) .. ") " .. tostring(r2), joueur.Name)
 						if r3 then table.insert(textes, r3) end
 					else
+						-- (2026-12-22) skin d'événement pas réservé (plus d'exemplaire, ou panne) : le cadeau reste dans la boîte
+						local o = cadeau.q == "objet" and C.OBJET[cadeau.a]
+						if o and o.limite then
+							faits[cadeau.id] = nil
+							d.adminRecus[cadeau.id] = nil
+						end
 						warn("[ADMIN] cadeau hors ligne " .. tostring(cadeau.q) .. " pour " .. joueur.Name .. " : " .. tostring(ok and r2 or r1))
 					end
 				end

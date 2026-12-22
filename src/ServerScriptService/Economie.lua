@@ -31,7 +31,7 @@ E.restreint = {}   -- [joueur] = true : objets aléatoires payants interdits dan
 E.x2 = {}          -- [joueur] = true : game pass 2X COINS
 E.recusNonEcrits = {} -- [joueur] = { [PurchaseId] = true } : achat donné mais pas encore écrit dans la sauvegarde
 E.match = {}       -- [joueur] = { kills = n payés, xp = XP du match, t0 = entrée dans l'arène }
-E.limite = { n = 0, p = {}, lu = 0 } -- cache du compteur des HOLLYQUILL (tous serveurs)
+E.limite = { n = 0, p = {}, s = {}, lu = 0 } -- cache du registre des HOLLYQUILL (tous serveurs) ; n = exemplaires pris
 E.limiteTest = nil -- (Studio seulement) limite abaissée pour tester l'épuisement
 E.vip = {}         -- (2026-12-13, LOBBY v5) [joueur] = true : game pass VIP (vérifié à l'arrivée et à l'achat)
 E.vipTest = {}     -- (LOBBY v5) [joueur] = true / false : VIP forcé par l'admin pour tester ; nil = le vrai game pass
@@ -130,8 +130,11 @@ end
 --   d.lames[id] = n          : exemplaires du COUTEAU d'un bundle (HOLLYQUILL), séparé de son Sheriff depuis les échanges
 --   d.numeros["S:id"] = {..} : numéros des exemplaires numérotés détenus (triés) ; d.exemplaires[id] = le plus petit
 --                              (affichage d'avant : carte d'arme du HUD, inventaire)
---   d.limitesRecus[limite]   : numéro du registre des 100 déjà donné à CE profil (le registre ne le redonne jamais, même
---                              si l'exemplaire est parti dans un échange)
+--   d.limitesRecus[limite]   : 1er numéro du registre des 100 donné à CE profil (gardé pour les anciens serveurs)
+--   d.recusLimite[limite]    : (2026-12-22) TOUS les numéros du registre déjà donnés à ce profil : aucun n'est redonné,
+--                              même si l'exemplaire est parti dans un échange
+-- (2026-12-22, demande du user) numéro 0 = exemplaire d'ADMIN, hors des 100 (« #000 », C.texteNumero) : plusieurs 0 dans
+-- la liste = plusieurs exemplaires #000.
 -- Toujours passer par E.ajouterUn / E.retirerUn pour donner ou enlever un exemplaire.
 ---------------------------------------------------------------------------
 local function entier(v) return math.max(0, math.floor(tonumber(v) or 0)) end
@@ -153,6 +156,12 @@ function E.possedeCouteau(d, id)
 	if o.type == "couteau" then return E.possede(d, id) end
 	if o.type == "sheriff" and o.couteau then return E.nombre(d, "K", id) > 0 end
 	return false
+end
+-- (2026-12-22, demande du user) les skins d'événement d'un ADMIN portent le numéro #000 et ne prennent jamais un des 100.
+-- En Studio tout le monde est admin : attribut ServerStorage « TestPasAdmin » = true pour tester comme un joueur normal.
+function E.numeroZero(joueur)
+	if STUDIO and game:GetService("ServerStorage"):GetAttribute("TestPasAdmin") == true then return false end
+	return ctx.estAdmin(joueur) == true
 end
 -- numéros détenus pour une partie (copie triée ; {} s'il n'en a pas)
 function E.numeros(d, g, id)
@@ -180,8 +189,8 @@ function E.ajouterUn(d, g, id, numero)
 	if numero then
 		local cle = C.clePartie(g, id)
 		local l = d.numeros[cle] or {}
-		if not table.find(l, numero) then table.insert(l, numero) end
-		table.sort(l)
+		if numero == 0 or not table.find(l, numero) then table.insert(l, numero) end
+		C.trierNumeros(l)
 		d.numeros[cle] = l
 		majExemplaire(d, id)
 	end
@@ -302,7 +311,7 @@ function E.decorerArmes(joueur, d, arme, cou)
 	local function nom(o, g)
 		local nums = d and type(d.numeros) == "table" and d.numeros[C.clePartie(g, o.id)]
 		local num = (type(nums) == "table" and nums[1]) or (d and d.exemplaires[o.id])
-		return num and (o.nom .. "  #" .. num .. "/" .. C.NOEL.LIMITE) or o.nom
+		return num and (o.nom .. "  " .. C.texteNumero(num)) or o.nom
 	end
 	local o = C.OBJET[tostring(arme:GetAttribute("Skin"))]
 	if o then
@@ -438,7 +447,7 @@ function E.migrer(joueur, d)
 	if type(d.recus) ~= "table" then d.recus = {} end
 	if type(d.exemplaires) ~= "table" then d.exemplaires = {} end
 	-- (2026-12-19) DOUBLONS ET ÉCHANGES : tables des exemplaires (voir E.nombre), nettoyées
-	for _, champ in ipairs({ "doublons", "lames", "numeros", "limitesRecus" }) do
+	for _, champ in ipairs({ "doublons", "lames", "numeros", "limitesRecus", "recusLimite" }) do
 		if type(d[champ]) ~= "table" then d[champ] = {} end
 	end
 	for id, n in pairs(d.doublons) do d.doublons[id] = (C.OBJET[id] and entier(n) > 0) and entier(n) or nil end
@@ -448,10 +457,10 @@ function E.migrer(joueur, d)
 		if type(l) == "table" then
 			for _, x in ipairs(l) do
 				x = tonumber(x)
-				if x and not table.find(propre, x) then table.insert(propre, math.floor(x)) end
+				if x and (x == 0 or not table.find(propre, x)) then table.insert(propre, math.floor(x)) end
 			end
 		end
-		table.sort(propre)
+		C.trierNumeros(propre)
 		d.numeros[cle] = #propre > 0 and propre or nil
 	end
 	if type(d.echanges) ~= "table" then d.echanges = {} end
@@ -524,12 +533,18 @@ function E.migrer(joueur, d)
 	if not peutEquiperCouteau(joueur, d, d.couteau) then d.couteau = C.COUTEAU_CLASSIC end
 	-- exemplaire numéroté réservé mais pas enregistré (serveur tombé entre les deux) : on le rend. (2026-12-19) seulement
 	-- s'il n'a JAMAIS été donné à ce profil (d.limitesRecus) : un exemplaire parti dans un échange ne revient pas.
-	local num = tonumber(E.limite.p[tostring(joueur.UserId)])
-	if num and d.limitesRecus.Hollyquill ~= num then
-		E.ajouterUn(d, "S", "Hollyquill", num)
-		E.ajouterUn(d, "K", "Hollyquill", num)
-		d.limitesRecus.Hollyquill = num
+	-- (2026-12-22) un joueur peut avoir reçu PLUSIEURS numéros (doublons) : d.recusLimite les garde tous.
+	if E.limite.lu == 0 then E.lireLimite() end -- (serveur tout neuf : le registre n'est pas encore lu)
+	if type(d.recusLimite.Hollyquill) ~= "table" then d.recusLimite.Hollyquill = {} end
+	if tonumber(d.limitesRecus.Hollyquill) then E.noterRecu(d, "Hollyquill", tonumber(d.limitesRecus.Hollyquill)) end
+	for _, num in ipairs(E.numerosDuRegistre(joueur.UserId)) do
+		if not table.find(d.recusLimite.Hollyquill, num) then
+			E.ajouterUn(d, "S", "Hollyquill", num)
+			E.ajouterUn(d, "K", "Hollyquill", num)
+			E.noterRecu(d, "Hollyquill", num)
+		end
 	end
+	E.convertirAdmin(joueur, d)
 	-- (2026-12-12, LOBBY v2) le passe a changé (plus lent, objets déplacés, WYRMFIRE au 50 premium). Le palier atteint
 	-- (niveau) est gardé tel quel. Un palier DÉJÀ RÉCLAMÉ dont la nouvelle récompense est un objet pas encore possédé
 	-- le donne tout de suite : personne ne perd ce qu'il a déjà gagné en avançant.
@@ -802,49 +817,165 @@ donnerObjet = function(joueur, d, id, numero)
 end
 
 ---------------------------------------------------------------------------
--- LIMITE DES 100 HOLLYQUILL (tous serveurs) : DataStore « SS_Limites_v1 », clé C.NOEL.CLE_LIMITE,
--- valeur { n = exemplaires donnés, p = { [UserId] = numéro } }. UpdateAsync = jamais un 101e, même à la seconde près.
+-- LIMITE DES 100 HOLLYQUILL (tous serveurs) : DataStore « SS_Limites_v1 », clé C.NOEL.CLE_LIMITE, valeur
+--   { n = plus grand numéro donné, p = { [UserId] = son 1er numéro }, s = { [UserId] = { ses numéros suivants } },
+--     libres = { numéros rendus (exemplaires d'admin passés en #000), redonnés en premier } }.
+-- UpdateAsync = jamais un 101e, même à la seconde près. (2026-12-22, demande du user : les DOUBLONS sont permis, un
+-- joueur peut en avoir plusieurs, chacun avec son numéro ; avant : un seul par compte.)
 ---------------------------------------------------------------------------
+local function registre(v)
+	v = type(v) == "table" and v or {}
+	v.n = tonumber(v.n) or 0
+	for _, champ in ipairs({ "p", "s", "libres" }) do
+		if type(v[champ]) ~= "table" then v[champ] = {} end
+	end
+	return v
+end
+local function garderRegistre(v)
+	E.limite.n, E.limite.p, E.limite.s = v.n - #v.libres, v.p, v.s
+	E.limite.lu = os.clock()
+end
 function E.lireLimite()
 	if not E.magasinLimites then return end
 	local ok, v = pcall(function() return E.magasinLimites:GetAsync(C.NOEL.CLE_LIMITE) end)
 	if ok then
-		v = type(v) == "table" and v or {}
-		E.limite.n = tonumber(v.n) or 0
-		E.limite.p = type(v.p) == "table" and v.p or {}
-		E.limite.lu = os.clock()
+		garderRegistre(registre(v))
 		E.publierGlobal()
 	end
 end
--- réserve un exemplaire pour ce joueur : renvoie son numéro, ou nil (épuisé / panne)
-function E.reserverExemplaire(joueur)
+-- numéros du registre au nom de ce compte (liste) ; v = le registre, ou (nil) la copie en mémoire
+function E.numerosDuRegistre(userId, v)
+	v = v or E.limite
+	local uid = tostring(userId)
+	local l = {}
+	if tonumber(v.p[uid]) then table.insert(l, tonumber(v.p[uid])) end
+	for _, n in ipairs(type(v.s[uid]) == "table" and v.s[uid] or {}) do
+		if tonumber(n) then table.insert(l, tonumber(n)) end
+	end
+	return l
+end
+-- note dans le profil un numéro du registre reçu (il ne sera jamais redonné)
+function E.noterRecu(d, limite, numero)
+	if type(d.recusLimite[limite]) ~= "table" then d.recusLimite[limite] = {} end
+	if not table.find(d.recusLimite[limite], numero) then table.insert(d.recusLimite[limite], numero) end
+	d.limitesRecus[limite] = d.limitesRecus[limite] or numero
+end
+-- réserve un exemplaire pour ce joueur : renvoie son numéro, ou nil (épuisé / panne). Le numéro est noté tout de suite
+-- dans son profil ; une réservation à la fois par joueur (sinon deux ouvertures en même temps auraient le même).
+local reservations = setmetatable({}, { __mode = "k" })
+function E.reserverExemplaire(joueur, d)
 	if not E.magasinLimites then return nil end
+	while reservations[joueur] do task.wait() end
+	reservations[joueur] = true
 	local uid = tostring(joueur.UserId)
 	local limite = E.limiteTest or C.NOEL.LIMITE
+	local recus = type(d.recusLimite.Hollyquill) == "table" and d.recusLimite.Hollyquill or {}
+	local numero
 	for _ = 1, 3 do
-		local numero
 		local ok = pcall(function()
 			E.magasinLimites:UpdateAsync(C.NOEL.CLE_LIMITE, function(v)
 				numero = nil
-				v = type(v) == "table" and v or {}
-				v.n = tonumber(v.n) or 0
-				v.p = type(v.p) == "table" and v.p or {}
-				if v.p[uid] then numero = v.p[uid] return nil end -- déjà le sien (jamais 2)
-				if v.n >= limite then return nil end -- épuisé
-				v.n += 1
-				v.p[uid] = v.n
-				numero = v.n
-				E.limite.n, E.limite.p = v.n, v.p
+				v = registre(v)
+				-- un numéro déjà à son nom mais jamais arrivé dans son profil (panne au milieu) : celui-là d'abord
+				for _, n in ipairs(E.numerosDuRegistre(uid, v)) do
+					if not table.find(recus, n) then
+						numero = n
+						garderRegistre(v)
+						return nil
+					end
+				end
+				if #v.libres > 0 then
+					numero = table.remove(v.libres, 1)
+				elseif v.n < limite then
+					v.n += 1
+					numero = v.n
+				else
+					return nil -- épuisé
+				end
+				if v.p[uid] == nil then
+					v.p[uid] = numero
+				else
+					if type(v.s[uid]) ~= "table" then v.s[uid] = {} end
+					table.insert(v.s[uid], numero)
+				end
+				garderRegistre(v)
 				return v
 			end)
 		end)
-		if ok then
-			E.publierGlobal()
-			return numero
-		end
+		if ok then break end
+		numero = nil
 		task.wait(1)
 	end
-	return nil
+	if numero then E.noterRecu(d, "Hollyquill", numero) end
+	reservations[joueur] = nil
+	E.publierGlobal()
+	return numero
+end
+-- (2026-12-22, demande du user) ADMIN : ses skins d'événement passent en #000. Ceux qui n'avaient pas de numéro (cadeaux
+-- du panneau d'avant) et les vrais numéros pris au registre à SON nom ; un vrai numéro reçu dans un échange reste tel
+-- quel. Un numéro dont il a encore le Sheriff ET le couteau est rendu aux joueurs (E.rendreNumeros, après la sauvegarde).
+function E.convertirAdmin(joueur, d)
+	if not E.numeroZero(joueur) then return end
+	local aLui = {}
+	for _, n in ipairs(E.numerosDuRegistre(joueur.UserId)) do aLui[n] = true end
+	for _, o in ipairs(C.OBJETS) do
+		if o.limite then
+			local vus, parties = {}, 0
+			for _, g in ipairs({ "S", "K" }) do
+				if C.partieExiste(g, o.id) then
+					parties += 1
+					local l = E.numeros(d, g, o.id)
+					for i, n in ipairs(l) do
+						if n > 0 and aLui[n] then
+							l[i] = 0
+							vus[n] = (vus[n] or 0) + 1
+						end
+					end
+					while #l < E.nombre(d, g, o.id) do table.insert(l, 0) end
+					d.numeros[C.clePartie(g, o.id)] = #l > 0 and C.trierNumeros(l) or nil
+				end
+			end
+			majExemplaire(d, o.id)
+			for n, nb in pairs(vus) do
+				if nb == parties then
+					if type(d.numerosARendre) ~= "table" then d.numerosARendre = {} end
+					if not table.find(d.numerosARendre, n) then table.insert(d.numerosARendre, n) end
+				end
+			end
+		end
+	end
+end
+-- rend au registre les numéros notés dans d.numerosARendre : d'abord le profil est écrit (il ne les a plus), puis le
+-- registre ; une panne entre les deux : on recommence à la prochaine arrivée (jamais rendu deux fois)
+function E.rendreNumeros(joueur, d)
+	local l = d.numerosARendre
+	if type(l) ~= "table" or #l == 0 or not E.magasinLimites or not ctx.chargeOk[joueur] then return end
+	if not E.ecrireDonnees(joueur, d, false) then return end
+	local uid = tostring(joueur.UserId)
+	local ok = pcall(function()
+		E.magasinLimites:UpdateAsync(C.NOEL.CLE_LIMITE, function(v)
+			v = registre(v)
+			local restent, change = {}, false
+			for _, n in ipairs(E.numerosDuRegistre(uid, v)) do
+				if table.find(l, n) then
+					table.insert(v.libres, n)
+					change = true
+				else
+					table.insert(restent, n)
+				end
+			end
+			if not change then return nil end
+			table.sort(v.libres)
+			v.p[uid] = table.remove(restent, 1)
+			v.s[uid] = #restent > 0 and restent or nil
+			garderRegistre(v)
+			return v
+		end)
+	end)
+	if not ok then return end
+	d.numerosARendre = nil
+	E.publierGlobal()
+	ctx.sauvegarderAsync(joueur)
 end
 
 ---------------------------------------------------------------------------
@@ -856,7 +987,8 @@ function E.caisseDisponible(id)
 	if c.evenement == "noel" then return C.noelActif() end
 	return true
 end
--- objets qui ne peuvent PAS sortir pour ce joueur (pas installés, HOLLYQUILL épuisé ou déjà à lui)
+-- objets qui ne peuvent PAS sortir pour ce joueur (pas installés, HOLLYQUILL épuisé). (2026-12-22, demande du user) un
+-- HOLLYQUILL déjà possédé peut ressortir : c'est un doublon, avec son propre numéro.
 function E.indispo(joueur, d)
 	local limite = E.limiteTest or C.NOEL.LIMITE
 	return function(id)
@@ -864,10 +996,6 @@ function E.indispo(joueur, d)
 		local o = C.OBJET[id]
 		if o and o.limite then
 			if E.limite.n >= limite then return true end
-			if d and E.possede(d, id) then return true end
-			-- (2026-12-19) un seul exemplaire numéroté PAR COMPTE sort des caisses, même s'il est parti dans un échange
-			if d and type(d.limitesRecus) == "table" and d.limitesRecus[o.limite] then return true end
-			if E.limite.p[tostring(joueur.UserId)] then return true end
 		end
 		return false
 	end
@@ -911,7 +1039,8 @@ local function tirer(joueur, d, caisseId, exclure)
 	return liste[#liste] and liste[#liste].id or nil
 end
 -- ouvre une caisse (déjà payée ou gagnée : le compte d.caisses est décrémenté ici). Renvoie le résultat ou nil, msg.
--- horsCompte = true (panneau admin, OPEN FREE) : un HOLLYQUILL qui sort ne prend PAS un des 100 (pas de numéro)
+-- horsCompte = true (panneau admin, OPEN FREE) : un HOLLYQUILL qui sort ne prend PAS un des 100 (#000). (2026-12-22)
+-- pareil pour toutes les caisses d'un admin (E.numeroZero).
 function E.ouvrir(joueur, d, caisseId, horsCompte)
 	if (d.caisses[caisseId] or 0) <= 0 then return nil, "No crate" end
 	retenirNiveau(joueur) -- (v2) le LEVEL UP d'un lot d'XP attend la fin de l'ouverture (action FinOuverture)
@@ -920,10 +1049,10 @@ function E.ouvrir(joueur, d, caisseId, horsCompte)
 	local id = tirer(joueur, d, caisseId, exclure)
 	local numero
 	local o = id and C.entree(id) -- (2026-12-12, LOBBY v4) un skin ou un LOT
-	if o and o.limite and not horsCompte then
-		numero = E.reserverExemplaire(joueur)
-		-- (2026-12-19) le registre rend « son » numéro à un compte qui l'a déjà eu : jamais un 2e exemplaire du même numéro
-		if numero and d.limitesRecus[o.limite] == numero then numero = nil end
+	if o and o.limite and (horsCompte or E.numeroZero(joueur)) then
+		numero = 0
+	elseif o and o.limite then
+		numero = E.reserverExemplaire(joueur, d)
 		if not numero then
 			-- épuisé entre-temps (ou panne) : on retire depuis les chances sans lui
 			exclure[id] = true
@@ -943,7 +1072,6 @@ function E.ouvrir(joueur, d, caisseId, horsCompte)
 		res = { caisse = caisseId, id = id, rarete = o.rarete, lot = table.clone(r) }
 	else
 		local ligne = donnerObjet(joueur, d, id, numero)
-		if numero and o.limite then d.limitesRecus[o.limite] = numero end -- (2026-12-19) le registre ne le redonnera pas
 		-- (2026-12-19) garde = doublon GARDÉ (à échanger / vendre), n = exemplaires qu'il a maintenant
 		res = { caisse = caisseId, id = id, rarete = o.rarete, doublon = ligne.doublon, pieces = ligne.pieces, numero = numero,
 			garde = ligne.garde, n = ligne.n }
@@ -955,7 +1083,7 @@ function E.ouvrir(joueur, d, caisseId, horsCompte)
 	if numero then
 		-- un HOLLYQUILL : écrit tout de suite
 		task.spawn(E.ecrireDonnees, joueur, d, false)
-		E.annoncer(joueur, id, numero)
+		if numero > 0 then E.annoncer(joueur, id, numero) end -- (un #000 d'admin : pas d'annonce)
 	else
 		ctx.sauvegarderAsync(joueur)
 	end
@@ -1200,6 +1328,14 @@ local function appliquerProduit(joueur, d, produit)
 		if C.OBJET[id] and not E.possede(d, id) then
 			d.skins[id] = true
 			table.insert(lignes, { t = "objet", id = id })
+		else
+			E.donner(joueur, d, { t = "pieces", n = produit.robux * C.ECO.PIECES_PAR_ROBUX }, lignes)
+		end
+	elseif produit.type == "streak" then
+		-- (2026-12-22) la série de kills perdue revient (+ les kills faits depuis) ; rien à remettre -> rendu en pièces
+		local n = ctx.serie and ctx.serie.restaurer(joueur, d) or nil
+		if n then
+			table.insert(lignes, { t = "streak", n = n })
 		else
 			E.donner(joueur, d, { t = "pieces", n = produit.robux * C.ECO.PIECES_PAR_ROBUX }, lignes)
 		end
@@ -1480,6 +1616,15 @@ A.AcheterCouleur = function(joueur, d, id)
 	if not okP then return false, "Connection problem" end
 	return true, "Prompt"
 end
+-- (2026-12-22) remettre sa série de kills perdue : la fenêtre d'achat ne s'ouvre que s'il y a une série à remettre
+A.RestaurerSerie = function(joueur, d)
+	if (tonumber(d.seriePerdue) or 0) < C.SERIE.MIN_RESTAURER then return false, "No streak to restore" end
+	local pid = C.ID_PRODUITS.RESTORE_STREAK
+	if not pid or pid == 0 then return false, "Coming soon" end
+	local okP = pcall(function() MarketplaceService:PromptProductPurchase(joueur, pid) end)
+	if not okP then return false, "Connection problem" end
+	return true, "Prompt"
+end
 -- (2026-12-19, DOUBLONS ET ÉCHANGES) VENDRE UN DOUBLON : un exemplaire EN PLUS d'une partie qui se vend (LobbyCommun
 -- C.prixVente) ; on en garde toujours au moins un ; jamais un exemplaire numéroté ; pas pendant un échange ouvert.
 A.VendreDoublon = function(joueur, d, g, id)
@@ -1550,9 +1695,16 @@ A.Test = function(joueur, d, quoi, valeur)
 		E.verifierEquipement(joueur, d)
 	elseif quoi == "doublon" then
 		-- (2026-12-19, Studio) un exemplaire de plus de la partie « S:Gaia » / « K:Hollyquill » (tests des échanges)
-		local g, id = string.match(tostring(valeur), "^(%u):(.+)$")
+		-- (2026-12-22) avec un numéro : « S:Hollyquill#12 » (« #0 » = exemplaire d'admin #000)
+		local g, id, num = string.match(tostring(valeur), "^(%u):([%w_]+)#?(%d*)$")
 		if not (g and C.partieExiste(g, id)) then return false, "bad part" end
-		E.ajouterUn(d, g, id)
+		E.ajouterUn(d, g, id, tonumber(num))
+	elseif quoi == "serie" then
+		-- (2026-12-22) série de kills : valeur = « 12|30 » (série en cours | série perdue à restaurer)
+		local a, b = string.match(tostring(valeur), "^(%d+)|?(%d*)$")
+		d.seriePersistante = tonumber(a) or 0
+		d.seriePerdue = tonumber(b)
+		if ctx.serie then ctx.serie.montrer(joueur, d) end
 	elseif quoi == "restreint" then
 		E.restreint[joueur] = not E.restreint[joueur]
 	elseif quoi == "echanges" then
@@ -1594,7 +1746,7 @@ end
 -- INIT
 ---------------------------------------------------------------------------
 -- ctx = { CONFIG, SKINS, SKIN_PAR_ID, donnees, chargeOk, publier, sauvegarderAsync, estAdmin, R, dossierRemotes,
---         dossierModeles, classe (module Classe, optionnel) }
+--         dossierModeles, classe (module Classe, optionnel), serie (série de kills cumulée : ArenaServer, LOBBY.SK) }
 function E.init(contexte)
 	ctx = contexte
 	local nom = ctx.CONFIG.DATASTORE
@@ -1737,6 +1889,7 @@ function E.surArrivee(joueur)
 	task.spawn(verifierPolitique, joueur)
 	task.spawn(verifierX2, joueur)
 	task.spawn(verifierVIP, joueur) -- (2026-12-13, LOBBY v5) game pass VIP
+	task.spawn(E.rendreNumeros, joueur, d) -- (2026-12-22) admin : ses vrais numéros (passés en #000) reviennent aux joueurs
 end
 
 return E

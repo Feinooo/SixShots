@@ -503,6 +503,7 @@ local function resumer(lignes, apercu)
 					it.sous = "NEW!"
 					it.couleurSous = VERT
 					it.nouveau = o.id
+					-- (numéro : « WINTER 2026  #37 »)
 					local num = o.limite and Et.exemplaire(o.limite)
 					if num then
 						it.sous = C.texteExemplaire(num)
@@ -525,6 +526,10 @@ local function resumer(lignes, apercu)
 					couleurSous = D.VERT_LUCK, couleur = D.VERT_LUCK, luck = true })
 			elseif l.t == "vip" then
 				table.insert(autres, { r = l, texte = "VIP", sous = "FOREVER!", couleurSous = D.CHAMPAGNE, couleur = D.CHAMPAGNE })
+			elseif l.t == "streak" then
+				-- (2026-12-22) série de kills restaurée
+				table.insert(autres, { r = l, texte = math.floor(tonumber(l.n) or 0) .. " KILL STREAK", sous = "RESTORED!",
+					couleurSous = VERT, couleur = Color3.fromRGB(255, 120, 30) })
 			end
 		end
 	end
@@ -1719,6 +1724,8 @@ function M.init(contexte)
 	Et.surEvt("achat", function(t)
 		local lignes = type(t.lignes) == "table" and t.lignes or {}
 		if #lignes == 0 then return end
+		-- (2026-12-22) série de kills restaurée : la grosse flamme à gauche se rallume (FlammeSerie), pas d'écran par-dessus
+		if #lignes == 1 and lignes[1].t == "streak" then return end
 		if ctx.dansLobby() then
 			merci(t.cle, lignes)
 		else

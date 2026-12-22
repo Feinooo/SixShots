@@ -418,7 +418,7 @@ local function equipable(genre, id)
 	return base == nil or Et.possede(base) or couleurAncienne(id)
 end
 
--- marque d'un exemplaire numéroté possédé (HOLLYQUILL : « WINTER 2026  #37 / 100 ») ou nil
+-- marque d'un exemplaire numéroté possédé (HOLLYQUILL : « #37 », (2026-12-22, demande du user) juste le numéro) ou nil
 -- (2026-12-19) le numéro de LA partie montrée (Sheriff ou couteau : ils peuvent venir de deux exemplaires) ; plusieurs
 -- exemplaires numérotés : le plus petit, « +N » pour les autres
 local function marque(id, genre)
@@ -427,7 +427,7 @@ local function marque(id, genre)
 	local nums = Et.numeros and Et.numeros(partie(genre or "sheriff", id), id) or {}
 	local num = nums[1] or Et.exemplaire(o.limite)
 	if not num then return nil end
-	return C.texteExemplaire(num) .. ((#nums > 1) and ("  +" .. (#nums - 1)) or "")
+	return C.texteNumero(num) .. ((#nums > 1) and ("  +" .. (#nums - 1)) or "")
 end
 
 -- les membres INSTALLÉS de la famille d'une carte (nil si la carte n'est pas une famille de couleurs)

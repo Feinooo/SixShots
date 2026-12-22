@@ -86,7 +86,7 @@ end
 
 -- carte d'un exemplaire { g, id, num, n } : le Sheriff ou le couteau, son numéro, son nombre (« x2 »)
 local function carte(parent, x, props)
-	local opts = { genre = x.g == "K" and "Knife" or nil, bundle = false, marque = x.num and C.texteExemplaire(x.num) or false, quantite = x.n }
+	local opts = { genre = x.g == "K" and "Knife" or nil, bundle = false, marque = x.num and C.texteNumero(x.num) or false, quantite = x.n }
 	for k, v in pairs(props or {}) do opts[k] = v end
 	local c = S.carteObjet(parent, x.id, opts)
 	-- le couteau d'un skin de Sheriff (ou le Sheriff d'un bundle) porte le même nom : une petite pastille les distingue
@@ -528,7 +528,7 @@ local function dansMonOffre(g, id)
 		if x.g == g and x.id == id then
 			n += 1
 			if x.num then
-				nums[x.num] = true
+				nums[x.num] = (nums[x.num] or 0) + 1 -- (2026-12-22) plusieurs exemplaires d'admin portent le même #000
 				nNums += 1
 			end
 		end
@@ -553,10 +553,11 @@ local function disponibles()
 						local prochain = nil
 						if pris - nNumsPris >= sansNum then
 							for _, x in ipairs(nums) do
-								if not numsPris[x] then
+								if (numsPris[x] or 0) <= 0 then
 									prochain = x
 									break
 								end
+								numsPris[x] -= 1
 							end
 						end
 						table.insert(res, { g = g, id = o.id, n = reste, num = prochain, ordre = i })

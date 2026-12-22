@@ -143,19 +143,20 @@ C.OBJETS = {
 	-- skins des caisses : Gaia, le RGX (RGX Cyber), le Water Gun
 	{ id = "Gaia",        type = "sheriff", nom = "Gaia",        rarete = "LEGENDARY", source = "caisse" },
 	-- compteur = "RGX" : clé historique de ses kills à vie (ses couleurs comptent avec lui ; C.familleKills)
-	{ id = "RGX_Green",   type = "sheriff", nom = "RGX Cyber",   rarete = "MYTHIC", source = "caisse", teinte = c3(43, 255, 110), compteur = "RGX" },
+	{ id = "RGX_Green",   type = "sheriff", nom = "RGX Cyber",   rarete = "LEGENDARY", source = "caisse", teinte = c3(43, 255, 110), compteur = "RGX" },
+	-- (2026-12-22, demande du user) le RGX et ses couleurs passent de MYTHIC à LEGENDARY
 	-- (2026-12-13, LOBBY v5) les 4 COULEURS du RGX Cyber : 10 Robux chacune, il faut le RGX Cyber (plus dans les caisses)
-	{ id = "RGX_Crimson", type = "sheriff", nom = "RGX Crimson", rarete = "MYTHIC", source = "couleur", base = "RGX_Green", produit = "COULEUR_RGX_Crimson", teinte = c3(255, 36, 66) },
-	{ id = "RGX_Cobalt",  type = "sheriff", nom = "RGX Cobalt",  rarete = "MYTHIC", source = "couleur", base = "RGX_Green", produit = "COULEUR_RGX_Cobalt",  teinte = c3(30, 144, 255) },
-	{ id = "RGX_Gold",    type = "sheriff", nom = "RGX Gold",    rarete = "MYTHIC", source = "couleur", base = "RGX_Green", produit = "COULEUR_RGX_Gold",    teinte = c3(255, 208, 38) },
-	{ id = "RGX_Violet",  type = "sheriff", nom = "RGX Violet",  rarete = "MYTHIC", source = "couleur", base = "RGX_Green", produit = "COULEUR_RGX_Violet",  teinte = c3(184, 51, 255) },
+	{ id = "RGX_Crimson", type = "sheriff", nom = "RGX Crimson", rarete = "LEGENDARY", source = "couleur", base = "RGX_Green", produit = "COULEUR_RGX_Crimson", teinte = c3(255, 36, 66) },
+	{ id = "RGX_Cobalt",  type = "sheriff", nom = "RGX Cobalt",  rarete = "LEGENDARY", source = "couleur", base = "RGX_Green", produit = "COULEUR_RGX_Cobalt",  teinte = c3(30, 144, 255) },
+	{ id = "RGX_Gold",    type = "sheriff", nom = "RGX Gold",    rarete = "LEGENDARY", source = "couleur", base = "RGX_Green", produit = "COULEUR_RGX_Gold",    teinte = c3(255, 208, 38) },
+	{ id = "RGX_Violet",  type = "sheriff", nom = "RGX Violet",  rarete = "LEGENDARY", source = "couleur", base = "RGX_Green", produit = "COULEUR_RGX_Violet",  teinte = c3(184, 51, 255) },
 	{ id = "WaterGun",    type = "sheriff", nom = "Water Gun",   rarete = "MYTHIC", source = "caisse" },
 	-- (2026-12-12) le WYRMFIRE ne s'obtient QUE au palier 50 de la piste PREMIUM du passe (ni caisse, ni skin shop,
 	-- ni offre ; acheter des paliers en Robux pour y arriver reste permis). Ceux qui l'ont déjà le gardent.
 	{ id = "Wyrmfire",    type = "sheriff", nom = "Wyrmfire",    rarete = "SEASON1", source = "passe" },
 	-- (2026-12-22) DAWNLOTUS (lotus de laque, printemps). source = "bientot" : fini, mais le user n'a pas encore décidé où
 	-- l'obtenir (ni caisse, ni passe, ni boutique : « Coming soon » partout). Échangeable et vendable comme les autres.
-	{ id = "Dawnlotus",   type = "sheriff", nom = "Dawnlotus",   rarete = "LEGENDARY", source = "bientot" },
+	{ id = "Dawnlotus",   type = "sheriff", nom = "Dawnlotus",   rarete = "MYTHIC", source = "bientot" }, -- (2026-12-22, demande du user) avant LEGENDARY
 	{ id = "Reckoning",   type = "sheriff", nom = "Reckoning",   rarete = "MYTHIC", source = "bientot" },
 	-- NOËL 2026 (CHRISTMAS CRATE seulement, jusqu'à la fin de l'événement)
 	{ id = "Hollyquill", type = "sheriff", nom = "Hollyquill", rarete = "LIMITED",   source = "noel", couteau = true, bundle = true, limite = "Hollyquill" },
@@ -295,13 +296,16 @@ C.CAISSES = {
 		-- (2026-12-13, LOBBY v5) les 4 couleurs du RGX sortent des caisses (10 Robux chacune, il faut le RGX Cyber) : chaque
 		-- entrée qui reste garde EXACTEMENT sa chance (RGX Cyber, Water Gun, LEGEND VAULT : 0,714 % chacun) ; la part
 		-- libérée (4 x 0,714 = 2,857 %) va au lot le plus commun de la caisse (750 COINS : 50 % -> 52,857 %).
-		accroche = "Chance of a Mythic", chances = { MYTHIC = 5 * 3 / 7, LEGENDARY = 9, EPIC = 36, RARE = 50 + 5 * 4 / 7 },
+		-- (2026-12-22) le RGX devient LEGENDARY : il prend la chance d'un légendaire (4,5 %, comme GAIA), les autres
+		-- entrées ne bougent pas (Water Gun et LEGEND VAULT 0,714 %, GAIA et 2,500 COINS 4,5 %) ; la part RARE paie.
+		accroche = "Chance of a Mythic", chances = { MYTHIC = 5 * 2 / 7, LEGENDARY = 13.5, EPIC = 36, RARE = 50.5 - 5 * 2 / 7 },
 		objets = { "RGX_Green", "WaterGun", "L_CRATE_Vault",
 			"Gaia", "L_COINS_2500", "L_COINS_1500", "L_COINS_750" } },
 	{ id = "Vault", nom = "LEGEND VAULT", prix = 8000, produit = "CAISSE_VAULT", couleur = c3(255, 165, 40),
 		-- (2026-12-13, LOBBY v5) sans les 4 couleurs du RGX : RGX Cyber, Water Gun et 5,000 COINS gardent 2,857 % chacun ;
 		-- la part libérée (11,43 %) va aux lots les plus communs (2,000 et 1,500 COINS : 25 % -> 30,71 % chacun).
-		accroche = "Best Mythic odds", chances = { MYTHIC = 20 * 3 / 7, LEGENDARY = 30, EPIC = 50 + 20 * 4 / 7 },
+		-- (2026-12-22) le RGX devient LEGENDARY : 10 % comme les autres légendaires de la VAULT (la part EPIC paie)
+		accroche = "Best Mythic odds", chances = { MYTHIC = 20 * 2 / 7, LEGENDARY = 40, EPIC = 60 - 20 * 2 / 7 },
 		objets = { "RGX_Green", "WaterGun", "L_COINS_5000",
 			"Gaia", "L_COINS_4000", "L_COINS_2500", "L_COINS_2000", "L_COINS_1500" } },
 	-- NOËL 2026 : seule source du bundle HOLLYQUILL (100 exemplaires dans tout le jeu). evenement = "noel".
@@ -329,7 +333,7 @@ C.NOEL = {
 	FIN = { annee = 2027, mois = 1, jour = 6, heure = 0 }, -- = la nuit du 5 au 6 janvier 2027 (00:00 UTC)
 	LIMITE = 100,                 -- exemplaires de HOLLYQUILL dans tout le jeu (tous serveurs)
 	CLE_LIMITE = "Hollyquill_Noel2026",
-	MARQUE = "WINTER 2026",       -- écrit sur chaque exemplaire (avec son numéro « #37 / 100 ») ; (2026-12-13, LOBBY v5) avant « CHRISTMAS 2026 »
+	MARQUE = "WINTER 2026",       -- écrit sur chaque exemplaire (avec son numéro « #37 ») ; (2026-12-13, LOBBY v5) avant « CHRISTMAS 2026 »
 }
 function C.finNoel()
 	local f = C.NOEL.FIN
@@ -530,11 +534,22 @@ C.CONNEXION = {
 }
 
 ---------------------------------------------------------------------------
+-- (2026-12-22, demandes du user) SÉRIE DE KILLS CUMULÉE : elle continue de partie en partie et s'arrête à la mort (en
+-- match normal ; le mode classé n'y touche pas). Perdue, elle peut être remise là où elle était (produit
+-- RESTORE_STREAK). Montrée par la grosse flamme à gauche de l'écran (StarterPlayerScripts.FlammeSerie).
+---------------------------------------------------------------------------
+C.SERIE = {
+	MIN_RESTAURER = 3,       -- une série plus petite ne se rachète pas (rien n'est proposé)
+	PALIERS = { 1, 5, 10, 25, 50, 100 }, -- la flamme change de couleur à chaque palier
+}
+
+---------------------------------------------------------------------------
 -- PRODUITS ROBUX (créés par Open Cloud ; leurs ID sont dans C.ID_PRODUITS). Rien qui aide à gagner un combat.
 -- type : "pieces" (n), "premium", "premiumPlus" (+ paliers), "paliers" (n), "caisse" (id), "pack" (lot), "gamepass",
 -- (2026-12-13, LOBBY v5) "luck" (mult + duree en secondes, ou perm = true ; aleatoire : règles Roblox), "couleur"
 -- (objet = id de la couleur ; 10 R$, jamais aléatoire, il faut le skin de base). description = texte anglais de la
 -- page d'achat Roblox (créée par Open Cloud : docs/lobby_v5/economie/PRODUITS.md).
+-- (2026-12-22) "streak" : remet la série de kills perdue (d.seriePerdue) ; l'achat ne se lance que s'il y en a une.
 -- unique = true : une seule fois par joueur. aleatoire = true : contient un objet au hasard (règles Roblox : chances
 -- affichées avant l'achat, caché dans les pays où c'est interdit).
 -- retire = true (2026-12-12, LOBBY v4) : plus proposé nulle part (Et.produitVisible) ; gardé pour honorer un achat en
@@ -583,6 +598,9 @@ C.PRODUITS = {
 		description = "The Gold color of the RGX revolver. You need the RGX Cyber first. Yours forever, nothing random." },
 	{ cle = "COULEUR_RGX_Violet", nom = "RGX Violet", type = "couleur", objet = "RGX_Violet", robux = 10, unique = true,
 		description = "The Violet color of the RGX revolver. You need the RGX Cyber first. Yours forever, nothing random." },
+	-- (2026-12-22) remettre sa série de kills là où elle était avant la mort
+	{ cle = "RESTORE_STREAK", nom = "Restore Kill Streak", type = "streak", robux = 25,
+		description = "Brings your lost kill streak back to where it was before you were eliminated. Just for the streak: it gives no advantage in matches." },
 }
 -- ID Roblox des produits (developer products ; X2_COINS = game pass). 0 = pas encore créé.
 -- Créés le 2026-12-11 par Open Cloud (expérience 10780163284), avec l'icône et une description en anglais.
@@ -596,6 +614,7 @@ C.ID_PRODUITS = {
 	LUCK_3H = 3744874618, LUCK_1D = 3744874768, LUCK_3D = 3744874786, LUCK_PERM = 3744874803,
 	VIP = 2121941676, -- game pass
 	COULEUR_RGX_Crimson = 3744874974, COULEUR_RGX_Cobalt = 3744874989, COULEUR_RGX_Gold = 3744875014, COULEUR_RGX_Violet = 3744875033,
+	RESTORE_STREAK = 3750151785, -- (2026-12-22)
 }
 C.PRODUIT = {}
 for _, p in ipairs(C.PRODUITS) do C.PRODUIT[p.cle] = p end
@@ -690,6 +709,7 @@ function C.texteRecompense(r)
 	-- (2026-12-13, LOBBY v5) lignes des achats de luck ({ t = "luck", m }) et du VIP ({ t = "vip" })
 	if r.t == "luck" then return C.texteLuck(r.m) end
 	if r.t == "vip" then return "VIP" end
+	if r.t == "streak" then return tostring(r.n or 0) .. " KILL STREAK" end -- (2026-12-22) série restaurée
 	if r.t == "lot" then
 		local morceaux = {}
 		for _, x in ipairs(r.liste) do table.insert(morceaux, C.texteRecompense(x)) end
@@ -718,9 +738,22 @@ function C.nomEntree(id)
 	local l = id ~= nil and C.LOT[id] or nil
 	return l and C.texteRecompense(l.r) or tostring(id)
 end
--- marque d'un exemplaire numéroté (« WINTER 2026  #37 / 100 »)
+-- (2026-12-22, demandes du user) NUMÉRO d'un exemplaire : juste « #37 » (plus jamais « #37 / 100 ») ; numéro 0 =
+-- exemplaire d'ADMIN, hors des 100 : « #000 ».
+function C.texteNumero(numero)
+	numero = math.floor(tonumber(numero) or 0)
+	return numero <= 0 and "#000" or ("#" .. numero)
+end
+-- marque d'un exemplaire numéroté (« WINTER 2026  #37 »)
 function C.texteExemplaire(numero)
-	return C.NOEL.MARQUE .. "  #" .. tostring(numero) .. " / " .. tostring(C.NOEL.LIMITE)
+	return C.NOEL.MARQUE .. "  " .. C.texteNumero(numero)
+end
+-- range des numéros du plus petit au plus grand, les #000 à la fin (le 1er de la liste est celui qu'on affiche)
+function C.trierNumeros(l)
+	table.sort(l, function(a, b)
+		return (a == 0 and math.huge or a) < (b == 0 and math.huge or b)
+	end)
+	return l
 end
 -- noms des lots (C.texteRecompense a besoin de C.CAISSE : rempli ici, à la fin)
 for _, l in ipairs(C.LOTS) do l.nom = C.texteRecompense(l.r) end

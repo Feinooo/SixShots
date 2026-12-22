@@ -262,11 +262,11 @@ local SKINS = {
 	-- ses 4 couleurs (camo = true : une seule carte « RGX Cyber » dans le LOADOUT) et le Water Gun.
 	-- couteauBase = true : leur couteau = le Classic (leurs couteaux assortis sont supprimés).
 	{ id = "Gaia",        nom = "Gaia",        prix = 10000, niveau = 1,  famille = "Gaia", couteauBase = true, corps = Color3.fromRGB(235, 232, 224), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(28, 28, 32), matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 20, 40), accent = Color3.fromRGB(255, 8, 24), modele = "SheriffMesh_Gaia" },
-	{ id = "RGX_Green",   nom = "RGX Cyber",   prix = 12000, niveau = 1,  famille = "RGX", couteauBase = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(43, 255, 110),  accent = Color3.fromRGB(43, 255, 110) },
-	{ id = "RGX_Crimson", nom = "RGX Crimson", prix = 14000, niveau = 1,  famille = "RGX", couteauBase = true, camo = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 36, 66),   accent = Color3.fromRGB(255, 36, 66) },
-	{ id = "RGX_Cobalt",  nom = "RGX Cobalt",  prix = 14000, niveau = 1,  famille = "RGX", couteauBase = true, camo = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(30, 144, 255),  accent = Color3.fromRGB(30, 144, 255) },
-	{ id = "RGX_Gold",    nom = "RGX Gold",    prix = 16000, niveau = 1,  famille = "RGX", couteauBase = true, camo = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 208, 38),  accent = Color3.fromRGB(255, 208, 38) },
-	{ id = "RGX_Violet",  nom = "RGX Violet",  prix = 16000, niveau = 1,  famille = "RGX", couteauBase = true, camo = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(184, 51, 255),  accent = Color3.fromRGB(184, 51, 255) },
+	{ id = "RGX_Green",   nom = "RGX Cyber",   prix = 10000, niveau = 1,  famille = "RGX", couteauBase = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(43, 255, 110),  accent = Color3.fromRGB(43, 255, 110) },
+	{ id = "RGX_Crimson", nom = "RGX Crimson", prix = 10000, niveau = 1,  famille = "RGX", couteauBase = true, camo = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 36, 66),   accent = Color3.fromRGB(255, 36, 66) },
+	{ id = "RGX_Cobalt",  nom = "RGX Cobalt",  prix = 10000, niveau = 1,  famille = "RGX", couteauBase = true, camo = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(30, 144, 255),  accent = Color3.fromRGB(30, 144, 255) },
+	{ id = "RGX_Gold",    nom = "RGX Gold",    prix = 10000, niveau = 1,  famille = "RGX", couteauBase = true, camo = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(255, 208, 38),  accent = Color3.fromRGB(255, 208, 38) },
+	{ id = "RGX_Violet",  nom = "RGX Violet",  prix = 10000, niveau = 1,  famille = "RGX", couteauBase = true, camo = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(184, 51, 255),  accent = Color3.fromRGB(184, 51, 255) },
 	-- Water Gun : pistolet à eau (modèle SheriffMesh_WaterGun, attribut « CouleursFixes » : ses pièces gardent leurs matières).
 	-- Les couleurs ci-dessous ne servent qu'à l'interface (couteauBase = true : son couteau = le Classic).
 	{ id = "WaterGun",    nom = "Water Gun",   prix = 12000, niveau = 1,  famille = "WaterGun", couteauBase = true, corps = Color3.fromRGB(238, 242, 247), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(20, 32, 66), matCrosse = "SmoothPlastic", detail = Color3.fromRGB(40, 224, 255), accent = Color3.fromRGB(40, 224, 255), modele = "SheriffMesh_WaterGun" },
@@ -283,7 +283,7 @@ local SKINS = {
 	-- (2026-12-22) « DAWNLOTUS » (LEGENDARY, docs/dawnlotus) : lotus de laque prune et d'or rose. Profil et finisher = la clé du
 	-- registre SkinsPremium (AnimsDawnlotus, FinisherDawnlotus : « MIRROR POND », « KOI ASCENSION » à 5 kills). Modèle
 	-- « CouleursFixes », couteau de base ; les couleurs ci-dessous ne servent qu'à l'interface.
-	{ id = "Dawnlotus", nom = "Dawnlotus", prix = 10000, niveau = 1, famille = "Dawnlotus", profil = "Dawnlotus", finisher = "Dawnlotus", couteauBase = true,
+	{ id = "Dawnlotus", nom = "Dawnlotus", prix = 12000, niveau = 1, famille = "Dawnlotus", profil = "Dawnlotus", finisher = "Dawnlotus", couteauBase = true,
 		modele = "SheriffMesh_Dawnlotus", corps = Color3.fromRGB(74, 30, 58), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(232, 146, 172),
 		matCrosse = "SmoothPlastic", detail = Color3.fromRGB(226, 160, 134), accent = Color3.fromRGB(255, 120, 172) },
 	-- (2026-12-22) « RECKONING » (MYTHIC, docs/reckoning) : le Juge du Jugement Dernier, un tribunal céleste imaginaire (marbre
@@ -3279,6 +3279,8 @@ local function charger(joueur)
 		d[champ] = tonumber(d[champ]) or 0
 	end
 	d.seriePersistante = math.max(0, math.floor(d.seriePersistante))
+	-- (2026-12-22) série perdue qui peut être restaurée (nil : aucune)
+	d.seriePerdue = tonumber(d.seriePerdue) and math.floor(tonumber(d.seriePerdue)) or nil
 	d.niveau = math.max(1, tonumber(d.niveau) or 1)
 	if type(d.skins) ~= "table" then d.skins = {} end
 	-- (2026-12-10) MIGRATION vers le nouveau skin de départ (une seule fois, versionSkins 2). (2026-12-12, LOBBY v4) les
@@ -3441,6 +3443,7 @@ local function publier(joueur)
 	joueur:SetAttribute("MeilleureSuite", d.meilleureSuite)
 	joueur:SetAttribute("SuiteVictoires", d.suiteVictoires)
 	joueur:SetAttribute("KillStreakPersistant", d.seriePersistante or 0)
+	joueur:SetAttribute("SeriePerdue", d.seriePerdue or 0) -- (2026-12-22) flamme à gauche : série à restaurer
 	joueur:SetAttribute("KillsArmes", HttpService:JSONEncode(d.killsArmes or {}))
 	local ls = joueur:FindFirstChild("leaderstats")
 	local lv = ls and ls:FindFirstChild("Level")
@@ -3553,6 +3556,59 @@ local function publierScores()
 	end)
 	for _, e in ipairs(liste) do e.t = nil end
 	ReplicatedStorage:SetAttribute("Scores", HttpService:JSONEncode(liste))
+end
+
+-- (2026-12-22, demandes du user) SÉRIE DE KILLS CUMULÉE des joueurs : d.seriePersistante continue de partie en partie
+-- (tuiles du haut, fil des kills, résultats, meilleure série et grosse flamme à gauche : StarterPlayerScripts.FlammeSerie)
+-- et ne s'arrête qu'à une mort EN MATCH. Une série perdue assez longue (LobbyCommun.SERIE) reste dans d.seriePerdue : le
+-- produit RESTORE_STREAK la remet là où elle était. La série DE LA VIE (fiche.serie, attribut « Serie ») ne change
+-- pas : finishers à 5 kills, sons, chat des bots. En duel classé, la série cumulée ne bouge pas.
+LOBBY.SK = {}
+function LOBBY.SK.compte() return not LOBBY.CL.estServeurClasse end
+-- série montrée sur la tuile du joueur à son arrivée dans le match
+function LOBBY.SK.depart(joueur)
+	local d = joueur and donnees[joueur]
+	return (d and LOBBY.SK.compte()) and (d.seriePersistante or 0) or 0
+end
+function LOBBY.SK.montrer(joueur, d)
+	joueur:SetAttribute("KillStreakPersistant", d.seriePersistante or 0)
+	joueur:SetAttribute("SeriePerdue", d.seriePerdue or 0)
+	local s = scores["J" .. joueur.UserId]
+	if s and LOBBY.SK.compte() then
+		s.serie = d.seriePersistante or 0
+		publierScores()
+	end
+end
+-- +1 kill ; renvoie la série à montrer (viePrise = série de la vie, montrée en duel classé)
+function LOBBY.SK.kill(joueur, viePrise)
+	local d = donnees[joueur]
+	if not d or not LOBBY.SK.compte() then return viePrise end
+	d.seriePersistante = (d.seriePersistante or 0) + 1
+	joueur:SetAttribute("KillStreakPersistant", d.seriePersistante)
+	return d.seriePersistante
+end
+-- mort en match (appelé deux fois pour la même mort : sans effet la 2e fois)
+function LOBBY.SK.perdre(joueur)
+	local d = donnees[joueur]
+	if not d or not LOBBY.SK.compte() then return end
+	local n = d.seriePersistante or 0
+	if n <= 0 then return end
+	d.seriePersistante = 0
+	-- (une série plus courte n'efface pas la plus longue pas encore restaurée)
+	if n >= LOBBY.C.SERIE.MIN_RESTAURER and n >= (d.seriePerdue or 0) then d.seriePerdue = n end
+	joueur:SetAttribute("SeriePerdue", d.seriePerdue or 0)
+	joueur:SetAttribute("KillStreakPersistant", 0)
+	sauvegarderAsync(joueur)
+end
+-- achat RESTORE_STREAK : la série perdue + les kills faits depuis ; renvoie la nouvelle série, ou nil (rien à remettre)
+function LOBBY.SK.restaurer(joueur, d)
+	local perdue = d.seriePerdue or 0
+	if perdue <= 0 then return nil end
+	d.seriePersistante = perdue + (d.seriePersistante or 0)
+	d.seriePerdue = nil
+	d.meilleureSerie = math.max(d.meilleureSerie or 0, d.seriePersistante)
+	LOBBY.SK.montrer(joueur, d)
+	return d.seriePersistante
 end
 
 local function enleverProtection(fiche)
@@ -3739,7 +3795,7 @@ local function enregistrer(modele, infos)
 		infos.joueur:SetAttribute("Serie", 0)
 	end
 	if not scores[infos.cle] and not infos.mannequin then
-		scores[infos.cle] = { nom = infos.nom, kills = 0, morts = 0, bot = infos.bot ~= nil, idBot = infos.bot, userId = infos.joueur and infos.joueur.UserId or nil } -- (LOBBY v5) idBot : avatar du bot pour le podium
+		scores[infos.cle] = { nom = infos.nom, kills = 0, morts = 0, bot = infos.bot ~= nil, idBot = infos.bot, userId = infos.joueur and infos.joueur.UserId or nil, serie = LOBBY.SK.depart(infos.joueur) } -- (2026-12-22) serie : la série cumulée ; (LOBBY v5) idBot : avatar du bot pour le podium
 		publierScores()
 	end
 	if infos.mannequin and infos.protege then
@@ -4995,10 +5051,7 @@ surMort = function(fiche)
 	if sv then sv.serie = 0 end -- mort : sa série de kills s'arrête
 	if fiche.joueur and donnees[fiche.joueur] then
 		donnees[fiche.joueur].morts += 1
-		local etait = donnees[fiche.joueur].seriePersistante or 0
-		donnees[fiche.joueur].seriePersistante = 0
-		fiche.joueur:SetAttribute("KillStreakPersistant", 0)
-		if etait ~= 0 then sauvegarderAsync(fiche.joueur) end
+		if enCours then LOBBY.SK.perdre(fiche.joueur) end -- (2026-12-22) la série cumulée s'arrête (elle peut se restaurer)
 	end
 
 	local att = fiche.derniereAttaque
@@ -5010,6 +5063,7 @@ surMort = function(fiche)
 	-- (2026-12-09) kill au couteau AVEC son finisher (coupe horizontale) : « KnifeFinisher » (icône du couteau + trait
 	-- de coupe) ; sans finisher (le tueur est un bot...) : « Knife », l'élimination classique au couteau
 	if cause == "Knife" and finisherOk and (finisher == "Couteau" or finisher == "CouteauHollyquill") then cause = "KnifeFinisher" end
+	local serieVue = 0
 	if tueur and enCours then
 		local sk = scores[tueur.cle]
 		if sk then
@@ -5017,16 +5071,16 @@ surMort = function(fiche)
 			sk.tKill = os.clock() -- égalité à la fin : devant, celui qui a atteint ce score le premier
 		end
 		tueur.serie = (tueur.serie or 0) + 1
+		-- (2026-12-22) série MONTRÉE : la cumulée de partie en partie pour un joueur, celle de la vie pour un bot
+		serieVue = tueur.joueur and LOBBY.SK.kill(tueur.joueur, tueur.serie) or tueur.serie
 		if sk then
-			sk.serie = tueur.serie
-			sk.meilleure = math.max(sk.meilleure or 0, tueur.serie) -- (2026-12-18) meilleure série du match (cinématique de fin)
+			sk.serie = serieVue
+			sk.meilleure = math.max(sk.meilleure or 0, serieVue) -- (2026-12-18) meilleure série du match (cinématique de fin)
 		end
 		if tueur.joueur then
 			tueur.joueur:SetAttribute("Serie", tueur.serie)
 			local dt = donnees[tueur.joueur]
 			if dt then
-				dt.seriePersistante = (dt.seriePersistante or 0) + 1
-				tueur.joueur:SetAttribute("KillStreakPersistant", dt.seriePersistante)
 				-- KILLS À VIE de l'arme (2026-12-09) : chaque kill AU SHERIFF compte pour la famille de son skin (l'écran du
 				-- RGX l'affiche) ; sauvegardé, jamais remis à 0 (ni à la mort, ni en fin de partie)
 				if cause == "Sheriff" then
@@ -5041,13 +5095,13 @@ surMort = function(fiche)
 				end
 				sauvegarderAsync(tueur.joueur)
 			end
-			local gain = recompenserKill(tueur.joueur, att.tete, tueur.serie)
+			local gain = recompenserKill(tueur.joueur, att.tete, serieVue)
 			local ls = tueur.joueur:FindFirstChild("leaderstats")
 			local kv = ls and ls:FindFirstChild("Kills")
 			if kv and sk then kv.Value = sk.kills end
 			-- 6e valeur = position du corps de la victime : les pièces gagnées en jaillissent (côté client)
 			local hrpV = fiche.modele and fiche.modele:FindFirstChild("HumanoidRootPart")
-			R.Kill:FireClient(tueur.joueur, fiche.nom, att.tete, gain, tueur.serie, hrpV and hrpV.Position or nil)
+			R.Kill:FireClient(tueur.joueur, fiche.nom, att.tete, gain, tueur.serie, hrpV and hrpV.Position or nil, serieVue)
 		end
 		if not tueur.mort and tueur.humanoid and tueur.humanoid.Health > 0 then
 			tueur.humanoid.Health = math.min(tueur.humanoid.MaxHealth, tueur.humanoid.Health + CONFIG.SOIN_KILL)
@@ -5057,7 +5111,7 @@ surMort = function(fiche)
 	end
 	if enCours then
 		-- 5e valeur = série du tueur (flamme « xN » à côté de son nom dans le fil des kills)
-		R.KillFeed:FireAllClients(tueur and tueur.nom or nil, fiche.nom, cause, (tueur and att.tete) or false, tueur and tueur.serie or 0)
+		R.KillFeed:FireAllClients(tueur and tueur.nom or nil, fiche.nom, cause, (tueur and att.tete) or false, serieVue)
 		-- (2026-12-11) CHAT DES BOTS : prévient ServerScriptService.ChatBots de ce kill (les bots y réagissent parfois)
 		local evtChat = ServerStorage:FindFirstChild("ArenaEvenements")
 		if evtChat then
@@ -6404,13 +6458,8 @@ local function surJoueur(joueur)
 			if regen and regen:IsA("Script") then regen:Destroy() end
 		end)
 		hum.Died:Connect(function()
-			-- Sécurité : garantit le reset immédiat + sauvegarde du kill streak persistant sur TOUTE mort (même hors arène)
-			local dj = donnees[joueur]
-			if dj and (dj.seriePersistante or 0) ~= 0 then
-				dj.seriePersistante = 0
-				joueur:SetAttribute("KillStreakPersistant", 0)
-				sauvegarderAsync(joueur)
-			end
+			-- Sécurité : la série s'arrête à toute mort EN MATCH. (2026-12-22) plus au lobby : elle se cumule de partie en partie
+			if manche.etat == "Match" and joueur:GetAttribute("EnArene") == true then LOBBY.SK.perdre(joueur) end
 			task.delay(CONFIG.REAPPARITION, function()
 				if not joueur.Parent or joueur.Character ~= perso then return end
 				-- (2026-12-18, FIN DE PARTIE) mort juste avant la fin : il reste là pendant la cinématique ; retourMenu le ramène au lobby
@@ -6442,6 +6491,7 @@ do
 		CONFIG = CONFIG, SKINS = SKINS, SKIN_PAR_ID = SKIN_PAR_ID, donnees = donnees, chargeOk = chargeOk,
 		publier = publier, sauvegarderAsync = sauvegarderAsync, sauvegarder = sauvegarder, estAdmin = estAdmin, R = R,
 		dossierRemotes = dossierRemotes, dossierModeles = dossierModeles, classe = LOBBY.CL,
+		serie = LOBBY.SK, -- (2026-12-22) série de kills cumulée (Economie : achat RESTORE_STREAK)
 		finirMatch = function() finirMatch() end,
 	}
 	LOBBY.E.init(ctxLobby)

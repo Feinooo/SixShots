@@ -17,7 +17,8 @@
 
 	Ce que c'est :
 	  - une petite SCÈNE PRIVÉE, locale au client, loin de tout (ORIGINE) : sol, murs sombres, fond dégradé à la couleur
-	    de la rareté, halo et grand nom en filigrane derrière l'arme, lumières (clé, contre-jour couleur rareté) ;
+	    de la rareté, lumières (clé, contre-jour couleur rareté) ; (2026-12-22, demande du user : plus de ronds ni de
+	    grand nom en filigrane derrière l'arme) ;
 	  - l'arme en GRAND, copie du modèle du match (ReplicatedStorage.ArenaModeles) dans le workspace : vraies matières
 	    PBR, néons, particules ; on la fait tourner (glisser) et on zoome (molette / pincer) ; elle tourne seule au repos ;
 	  - des boutons d'APERÇU qui jouent, AVEC LES SONS, exactement ce que le skin fait en match, en APPELANT le code du
@@ -72,7 +73,6 @@ local DIST_TIR = 11                              -- mannequin des kills au Sheri
 local DIST_COUTEAU = 5.2                         -- mannequin du couteau (la coupe du finisher est réglée pour ~5 studs)
 local POS_ARME = Vector3.new(0, OEIL, -7)        -- centre de l'arme qui tourne (par rapport à ORIGINE)
 local FOV_PLATEAU = 32
-local DIST_HALO = 15                             -- le halo est à 15 studs derrière l'arme, sur l'axe caméra -> arme
 local RETOUR_PLATEAU = 0.9                       -- s sans animation avant de revenir à l'arme qui tourne
 local ATTENTE_CIBLE = 0.45                       -- le mannequin apparaît, on le voit un instant, puis le coup part
 local ANIM_REPOS_MANNEQUIN = "rbxassetid://507766666" -- attente R15 de Roblox (déjà utilisée par ArenaMenu)
@@ -373,23 +373,6 @@ local function construireScene()
 	gFond.Rotation = 90
 	gFond.Parent = degrade
 	V.peinture.fond = gFond
-	-- halo + grand nom en filigrane, derrière l'arme sur l'axe de la caméra (replacé à chaque image : majPlateau)
-	-- 16 x 10 studs à ~18 studs de la caméra (champ de 32 degrés) : il remplit presque l'écran
-	local panneau = piece(dossier, { Name = "Halo", Size = Vector3.new(16, 10, 0.2), Transparency = 1,
-		CFrame = CFrame.lookAt(W + Vector3.new(0, 0, -DIST_HALO), W) })
-	V.halo = panneau
-	local sgHalo = surface(panneau, Enum.NormalId.Front, 40)
-	V.haloSG = sgHalo
-	local halos = {}
-	for i, k in ipairs({ { 380, 0.84 }, { 250, 0.74 }, { 150, 0.62 } }) do
-		local h = rond(S.cadre(sgHalo, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(k[1], k[1]),
-			BackgroundTransparency = k[2], ZIndex = i }))
-		table.insert(halos, h)
-	end
-	V.peinture.halos = halos
-	local filigrane = S.texte(sgHalo, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.17), Size = UDim2.new(0.98, 0, 0, 92),
-		Text = "", TextScaled = true, TextTransparency = 0.88, TextColor3 = BLANC, ZIndex = 5 })
-	V.peinture.filigrane = filigrane
 	-- ronds au sol sous le mannequin (vue FPS)
 	local plaque = piece(dossier, { Name = "Plaque", Size = Vector3.new(8, 0.05, 8), Transparency = 1, CFrame = CFrame.new(o + Vector3.new(0, 0.03, -DIST_TIR)) })
 	local sgPlaque = surface(plaque, Enum.NormalId.Top, 40)
@@ -435,12 +418,6 @@ local function peindreScene()
 			ColorSequenceKeypoint.new(1, Color3.fromRGB(22, 24, 44)),
 		})
 	end
-	if pe.halos then
-		pe.halos[1].BackgroundColor3 = c3
-		pe.halos[2].BackgroundColor3 = c2
-		pe.halos[3].BackgroundColor3 = c1
-	end
-	if pe.filigrane then pe.filigrane.Text = string.upper(nomAffiche(V.arme, V.id)) end
 	if pe.contre then pe.contre.Color = c2 end
 	-- (2026-12-22) skins premium : matières claires, la lumière est baissée pour eux seuls (elle les brûlait)
 	local okP, premium = pcall(function() return require(ReplicatedStorage.SkinsPremium) end)
@@ -539,12 +516,6 @@ local function majPlateau(dt, t)
 	local decal = 2 * ((aspect > 1.5) and 0.075 or 0.045) * d * tanH
 	local posCam = W + Vector3.new(-decal, 0, d)
 	V.camPlateau = CFrame.new(posCam)
-	-- halo : derrière l'arme sur le rayon caméra -> arme, face à la caméra
-	if V.halo then
-		local axe = (W - posCam).Unit
-		local h = W + axe * DIST_HALO
-		V.halo.CFrame = CFrame.lookAt(h, h - axe)
-	end
 	if not p3 then return end
 	local D = CFrame.new(W + Vector3.new(0, math.sin(t * 1.3) * 0.025 * H, 0)) * CFrame.Angles(cam.pitchA, 0, 0) * CFrame.Angles(0, cam.yawA, 0)
 		* CFrame.Angles(0, 0, p3.inc)
@@ -763,7 +734,6 @@ local function entrerFPS()
 	neutraliser(J.S, J)
 	J.S.vitrine = { camCF = camFPS() }
 	V.plateau.Parent = nil
-	if V.haloSG then V.haloSG.Enabled = false end -- (le halo de l'arme qui tourne serait derrière le mannequin)
 	V.libreDepuis = nil
 	if majUIModeRef then majUIModeRef() end
 	return true
@@ -787,7 +757,6 @@ local function sortirFPS()
 	end
 	retirerMannequin()
 	if V.scene then V.plateau.Parent = V.scene end
-	if V.haloSG then V.haloSG.Enabled = true end
 	if majUIModeRef then majUIModeRef() end
 end
 
@@ -1286,7 +1255,7 @@ local function majAction()
 		U.bTesteur.Text = V.occupe and "..." or "EQUIP"
 		if V.occupe then S.desactiver(U.bTesteur, true, "...") end
 	end
-	-- exemplaire numéroté possédé (HOLLYQUILL : « WINTER 2026  #37 / 100 »)
+	-- exemplaire numéroté possédé (HOLLYQUILL : « WINTER 2026  #37 »)
 	local o = C.OBJET[id]
 	if aMoi and o and o.limite and Et.exemplaire then
 		local num = Et.exemplaire(id)
@@ -1752,7 +1721,7 @@ function M.fermer(urgence)
 	table.clear(V.conns)
 	viderPlateau()
 	if V.scene then V.scene:Destroy() end
-	V.scene, V.plateau, V.plaque, V.lumiereCible, V.halo, V.haloSG = nil, nil, nil, nil, nil, nil
+	V.scene, V.plateau, V.plaque, V.lumiereCible = nil, nil, nil, nil
 	V.peinture = {}
 	V.touches, V.nbTouches, V.glisseSouris, V.pincement = {}, 0, nil, nil
 	V.cam.glisse = false

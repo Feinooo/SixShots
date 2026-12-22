@@ -9,7 +9,8 @@ l'avatar d'un joueur au lobby montre son **profil** ou lui **demande un échange
   Les couleurs RGX à 10 R$ s'échangent mais ne se **vendent** pas (sinon : Robux -> pièces).
 - **Tous les autres skins de Sheriff** s'échangent, et les futurs skins de couteau aussi (même principe).
 - **Bundle** (HOLLYQUILL) : son Sheriff et son couteau sont deux **parties** séparées ; on échange l'une, l'autre ou
-  les deux. Un exemplaire numéroté garde son numéro (#37/100) en changeant de main.
+  les deux. Un exemplaire numéroté garde son numéro (« #37 », (2026-12-22) sans « / 100 ») en changeant de
+  main ; ceux des admins sont des « #000 ».
 - **Pas de pièces** dans un échange, que des skins (8 au plus de chaque côté).
 - **Doublon** : un skin échangeable déjà possédé qui ressort d'une caisse est **gardé** (x2, x3...). Bouton **SELL**
   dans l'inventaire : prix `vente` de la rareté (LobbyCommun `C.RARETES`) : UNCOMMON 150, RARE 400, EPIC 1 000,
@@ -26,7 +27,9 @@ l'avatar d'un joueur au lobby montre son **profil** ou lui **demande un échange
 | `doublons[id] = n` | exemplaires EN PLUS de la partie principale |
 | `lames[id] = n` | exemplaires du couteau d'un bundle |
 | `numeros["S:id"]` / `numeros["K:id"]` | numéros détenus (triés) ; `exemplaires[id]` = le plus petit (ancien affichage) |
-| `limitesRecus[limite]` | numéro du registre des 100 déjà donné à ce compte : jamais redonné, même parti en échange |
+| `limitesRecus[limite]` | 1er numéro du registre des 100 donné à ce compte (gardé pour les anciens serveurs) |
+| `recusLimite` | (2026-12-22) TOUS les numéros du registre déjà donnés à ce compte (il peut en avoir plusieurs) : jamais redonnés, même partis en échange |
+| `numerosARendre` | (2026-12-22) numéros retirés par l'admin, pas encore remis au stock |
 | `echanges` | 20 derniers échanges (historique) |
 | `versionInventaire = 1` | migration faite (un HOLLYQUILL possédé reçoit sa partie couteau, même numéro) |
 
@@ -48,4 +51,4 @@ Toujours passer par `E.ajouterUn` / `E.retirerUn` / `E.nombre` (Economie) pour d
   la map. Tests sans souris (Studio) : attributs `TestClicAvatar` = "x,y" puis `TestMenuAvatar` = "PROFILE" / "TRADE".
 - Vente : `Economie` action `VendreDoublon` ; `ClientLobby.Inventaire` bouton SELL + « x2 » sur les cartes.
 - Panneau admin (F2) : « donner » un skin déjà possédé donne un doublon ; « retirer » enlève tous les exemplaires
-  sans numéro. Tests Economie : `doublon` ("S:Gaia" / "K:Hollyquill"), `echanges` (bascule le feu vert Roblox).
+  qui ne viennent pas d'un échange, et remet leurs numéros au stock (2026-12-22). Tests Economie : `doublon` ("S:Gaia" / "K:Hollyquill#37"), `echanges` (bascule le feu vert Roblox).

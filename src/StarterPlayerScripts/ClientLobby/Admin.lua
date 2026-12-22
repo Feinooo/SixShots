@@ -27,7 +27,7 @@
 	  - CAISSES : donner n'importe quelle caisse (1 ou 5) ; OUVRIR GRATUIT = ouvrir soi-même n'importe quelle caisse
 	    gratuitement (vrai tirage : l'ouverture complète se joue avec Ouverture.jouer).
 	  - OBJETS : donner / retirer n'importe quel objet du catalogue (skins du Sheriff, couleurs, couteaux, bundle).
-	    HOLLYQUILL = copie admin HORS des 100 (pas de numéro, confirmation) ; WYRMFIRE = « Le donner quand même ? ».
+	    HOLLYQUILL = un VRAI numéro (un des 100) pour un joueur, #000 pour un admin (confirmation) ; WYRMFIRE = « Le donner quand même ? ».
 	  - MATCH : INVINCIBLE (toi seulement, RemoteEvent ArenaRemotes.Admin), lancer maintenant, finir, map suivante,
 	    pause des bots, message à tout le serveur, OUTILS DE TEST (mannequins, debug et ralenti des balles :
 	    RemoteEvent ArenaRemotes.AdminTest, vérifié par le serveur).
@@ -798,8 +798,9 @@ majObjet = function()
 	local inf = infosServeur()
 	if o.limite then
 		table.insert(lignes, "Rareté " .. nomRarete(o.rarete) .. " (" .. tostring(C.NOEL and C.NOEL.MARQUE or "") .. ").")
-		table.insert(lignes, "COPIE ADMIN : elle NE compte PAS dans les " .. tostring(inf.hlMax or C.NOEL.LIMITE)
-			.. " exemplaires numérotés (pas de numéro, le compteur ne bouge pas). Une confirmation est demandée.")
+		-- (2026-12-22, décision du user) un joueur reçoit un vrai numéro ; un admin, un #000
+		table.insert(lignes, "Donné à un joueur : un VRAI numéro, il compte dans les " .. tostring(inf.hlMax or C.NOEL.LIMITE)
+			.. " (il en reste " .. tostring(inf.hl or "?") .. "). Donné à toi ou à un admin : #000, hors compte. Une confirmation est demandée.")
 	elseif passeSeulement(id) then
 		table.insert(lignes, "Seulement au palier 50 du passe (premium). Le donner demande une confirmation.")
 	end
@@ -811,7 +812,8 @@ majObjet = function()
 	local m = modeCible()
 	if cd then table.insert(lignes, inv[id] and "La cible L'A." or "La cible ne l'a pas.") end
 	U.infoObjet.Text = table.concat(lignes, "\n")
-	local donnable = installe and not (cd and inv[id])
+	-- (2026-12-22) déjà à lui : on peut en donner un de plus (doublon), sauf un objet qui ne s'échange pas
+	local donnable = installe and not (cd and inv[id] and not C.echangeable(C.partiePrincipale(id), id))
 	S.desactiver(U.bDonnerObjet, not donnable)
 	local retirable = m == "un" and cd ~= nil and inv[id] == true and o.source ~= "depart" and id ~= C.COUTEAU_CLASSIC
 	S.desactiver(U.bRetirerObjet, not retirable)
@@ -1059,8 +1061,8 @@ local function donnerObjet()
 	local nom = string.upper(o.nom)
 	if o.limite then
 		local inf = infosServeur()
-		confirmer(nom, "Copie admin : elle NE compte PAS dans les " .. tostring(inf.hlMax or C.NOEL.LIMITE) .. " exemplaires numérotés de "
-			.. nom .. " (pas de numéro). La donner à " .. texteCible() .. " ?", "DONNER", function()
+		confirmer(nom, "Un joueur reçoit un VRAI numéro : il reste " .. tostring(inf.hl or "?") .. " exemplaires de " .. nom .. " sur "
+			.. tostring(inf.hlMax or C.NOEL.LIMITE) .. " (un admin reçoit un #000, hors compte). Le donner à " .. texteCible() .. " ?", "DONNER", function()
 			envoyer("objet", id, true)
 		end)
 	elseif passeSeulement(id) then
@@ -1235,7 +1237,7 @@ end
 
 local function pageCaisses(page)
 	local sc = defil(page)
-	note(sc, "DONNER = à la cible.  OUVRIR GRATUIT = tu l'ouvres toi-même tout de suite, avec les vraies chances (et ta luck), et l'ouverture se joue. Un HOLLYQUILL qui sort ici NE compte PAS dans les 100.", 0)
+	note(sc, "DONNER = à la cible.  OUVRIR GRATUIT = tu l'ouvres toi-même tout de suite, avec les vraies chances (et ta luck), et l'ouverture se joue. Un HOLLYQUILL qui sort ici est un #000 (hors des 100).", 0)
 	U.vCaisses = {}
 	U.boutonsOuvrir = {}
 	for i, c in ipairs(C.CAISSES) do
@@ -1419,7 +1421,7 @@ local function pageInfos(page)
 	local sc = defil(page)
 	local c1, _, v1 = rubrique(sc, "HOLLYQUILL RESTANTS", 1, C.RARETE.LIMITED and C.RARETE.LIMITED.couleur or S.THEME.rouge)
 	U.vHolly = v1
-	note(c1, "Exemplaires numérotés qui restent dans tout le jeu (tous les serveurs). Les cadeaux de l'admin et les OUVRIR GRATUIT n'en prennent pas.", 3)
+	note(c1, "Exemplaires numérotés qui restent dans tout le jeu (tous les serveurs). Un HOLLYQUILL donné à un joueur en prend un ; ceux des admins (#000) et les OUVRIR GRATUIT, non.", 3)
 	local c2, _, v2 = rubrique(sc, "ÉVÉNEMENT DE NOËL", 2, S.THEME.rouge)
 	U.vNoel = v2
 	U.nNoel = note(c2, "", 3)

@@ -2594,7 +2594,7 @@ function flamme(parent, x, dy, n, z)
 		goutte(fl, 13, 26, 7, Color3.fromRGB(255, 245, 200), z + 3),
 	}
 	table.insert(flammesVivantes, { fl = fl, pointes = pointes, z = z, phase = math.random() * 10, prochaine = os.clock() + math.random() * 0.3 })
-	local b = arrondi(cadre(fl, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(5, 24), Size = UDim2.fromOffset(14, 12), BackgroundColor3 = Color3.fromRGB(150, 18, 32), ZIndex = z + 4 }), 6)
+	local b = arrondi(cadre(fl, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(5, 24), Size = UDim2.fromOffset((n >= 100 and 23) or (n >= 10 and 18) or 14, 12), BackgroundColor3 = Color3.fromRGB(150, 18, 32), ZIndex = z + 4 }), 6) -- (2026-12-22 : série cumulée, 2 ou 3 chiffres)
 	contour(b, 1, Color3.new(1, 1, 1), 0)
 	texte(b, { Size = UDim2.fromScale(1, 1), Text = "x" .. tostring(n), Font = F.titre, TextSize = 8, ZIndex = z + 5 })
 	return 22
@@ -6966,7 +6966,17 @@ S.predireElimination = function(modele, tete)
 	local pj = Players:GetPlayerFromCharacter(modele)
 	local nom = pj and pj.DisplayName or hum.DisplayName
 	if not pj and (not modele.Parent or modele.Parent.Name ~= "ArenaBots" or nom == "" or nom == "DUMMY" or nom == "SHIELDED DUMMY") then return end
-	local ok, ligne = pcall(ajouterElimination, nom, tete, S.serieKills)
+	-- (2026-12-22) la flamme de la ligne montre la série CUMULÉE (attribut du serveur + nos kills pas encore confirmés,
+	-- celui-ci compris) ; en duel classé, la série de la vie comme avant
+	local n = S.serieKills
+	if ReplicatedStorage:GetAttribute("ServeurClasse") ~= true then
+		local enAttente = 0
+		for _, q in pairs(S.killsPredits) do
+			if not q.expire then enAttente += 1 end
+		end
+		n = (S.killStreakPersistant or 0) + math.max(1, enAttente)
+	end
+	local ok, ligne = pcall(ajouterElimination, nom, tete, n)
 	if not ok then return end
 	local e = { t = os.clock(), ligne = ligne, nom = nom }
 	S.elimsPredites[nom] = e
@@ -7143,11 +7153,11 @@ RE.Degat.OnClientEvent:Connect(function(position, degats)
 	indicateurDegat(position)
 end)
 
-RE.Kill.OnClientEvent:Connect(function(victime, tete, gain, serie, position)
+RE.Kill.OnClientEvent:Connect(function(victime, tete, gain, serie, position, serieVue) -- (2026-12-22) serieVue : série cumulée
 	-- (2026-12-07 : « Eliminated NOM » en bas au milieu comme sur le clip du user, au lieu du gros texte au centre)
 	-- (2026-12-18, FIN DE PARTIE) déjà montrée au moment du coup (S.predireElimination) : pas remontrée
 	local dejaElim = S.elimsPredites and S.elimsPredites[victime]
-	if dejaElim then S.elimsPredites[victime] = nil else ajouterElimination(victime, tete, tonumber(serie)) end
+	if dejaElim then S.elimsPredites[victime] = nil else ajouterElimination(victime, tete, tonumber(serieVue) or tonumber(serie)) end
 	-- les pièces gagnées tombent du corps de la victime puis filent dans le compteur en haut à droite, un « ting » par
 	-- pièce (sans position du corps : l'ancien « +N » qui file dans le compteur)
 	gainPieces(gain, tonumber(serie), nil, typeof(position) == "Vector3" and position or nil)

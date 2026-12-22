@@ -782,6 +782,15 @@ return {
 		-- marque WINTER 2026 des exemplaires numérotés (garde aussi l'ancienne clé CHRISTMAS 2026)
 		["WINTER 2026"] = "2026 冬季",
 		["WINTER 2026  #{1} / {2}"] = "2026 冬季  #{1} / {2}",
+		-- (2026-12-22) numéro seul « #37 » (sans « / 100 »), série de kills cumulée : grosse flamme, achat RESTORE_STREAK
+		["WINTER 2026  #{1}"] = "2026 冬季  #{1}",
+		["{1} unboxed {2} #{#3}!"] = "{1} 开出了 {2} #{#3}！",
+		["STREAK LOST"] = "连杀中断",
+		["RESTORED!"] = "已恢复！",
+		["RESTORE"] = "恢复",
+		["RESTORE {#1}"] = "恢复 {#1}",
+		["{#1} KILL STREAK"] = "{#1} 连杀",
+		["No streak to restore"] = "没有可恢复的连杀",
 		-- LUCK : onglet LUCK de la boutique, fiche DETAILS (chances sans / avec), accueil FEATURED, messages
 		["2X LUCK"] = "幸运 X2",
 		["1.5X LUCK"] = "幸运 X1.5",

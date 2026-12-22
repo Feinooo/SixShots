@@ -780,6 +780,15 @@ return {
 		-- marque WINTER 2026 des exemplaires numérotés (garde aussi l'ancienne clé CHRISTMAS 2026)
 		["WINTER 2026"] = "MUSIM DINGIN 2026",
 		["WINTER 2026  #{1} / {2}"] = "MUSIM DINGIN 2026  #{1} / {2}",
+		-- (2026-12-22) numéro seul « #37 » (sans « / 100 »), série de kills cumulée : grosse flamme, achat RESTORE_STREAK
+		["WINTER 2026  #{1}"] = "MUSIM DINGIN 2026  #{1}",
+		["{1} unboxed {2} #{#3}!"] = "{1} mendapat {2} #{#3}!",
+		["STREAK LOST"] = "STREAK HILANG",
+		["RESTORED!"] = "DIPULIHKAN!",
+		["RESTORE"] = "PULIHKAN",
+		["RESTORE {#1}"] = "PULIHKAN {#1}",
+		["{#1} KILL STREAK"] = "KILL STREAK {#1}",
+		["No streak to restore"] = "Tidak ada streak untuk dipulihkan",
 		-- LUCK : onglet LUCK de la boutique, fiche DETAILS (chances sans / avec), accueil FEATURED, messages
 		["2X LUCK"] = "X2 HOKI",
 		["1.5X LUCK"] = "X1,5 HOKI",

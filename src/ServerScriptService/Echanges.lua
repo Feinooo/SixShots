@@ -89,7 +89,7 @@ local function lireOffre(d, brut)
 	if type(brut) ~= "table" then return nil, "?" end
 	local n = #brut
 	if n > CE.MAX_OBJETS then return nil, "Too many skins" end
-	local propre, sansNum, vus = {}, {}, {}
+	local propre, sansNum, zeros, vus = {}, {}, {}, {}
 	for i = 1, n do
 		local x = brut[i]
 		if type(x) ~= "table" then return nil, "?" end
@@ -100,9 +100,19 @@ local function lireOffre(d, brut)
 			num = tonumber(num)
 			if not num then return nil, "?" end
 			local cle = C.clePartie(g, id) .. "#" .. num
-			if vus[cle] then return nil, "?" end
-			vus[cle] = true
-			if not table.find(E.numeros(d, g, id), num) then return nil, "You don't own this skin anymore" end
+			if num == 0 then
+				-- (2026-12-22) exemplaires d'admin #000 : ils portent tous le même numéro, on les compte
+				zeros[cle] = (zeros[cle] or 0) + 1
+				local aLui = 0
+				for _, x in ipairs(E.numeros(d, g, id)) do
+					if x == 0 then aLui += 1 end
+				end
+				if zeros[cle] > aLui then return nil, "You don't own this skin anymore" end
+			else
+				if vus[cle] then return nil, "?" end
+				vus[cle] = true
+				if not table.find(E.numeros(d, g, id), num) then return nil, "You don't own this skin anymore" end
+			end
 		else
 			local cle = C.clePartie(g, id)
 			sansNum[cle] = (sansNum[cle] or 0) + 1
@@ -321,8 +331,9 @@ local function fauxPartenaire()
 			if n <= 2 then E.ajouterUn(d, C.partiePrincipale(o.id), o.id) end
 		end
 	end
-	E.ajouterUn(d, "S", "Hollyquill")
-	E.ajouterUn(d, "K", "Hollyquill")
+	-- (2026-12-22) numéroté : on voit que le numéro suit l'échange
+	E.ajouterUn(d, "S", "Hollyquill", 12)
+	E.ajouterUn(d, "K", "Hollyquill", 12)
 	f.d = d
 	-- il propose 2 objets à l'ouverture, et devient prêt 1,5 s après son partenaire
 	f.surEvt = function(t)
@@ -332,8 +343,10 @@ local function fauxPartenaire()
 			task.wait(1)
 			local offre = {}
 			for _, e in ipairs(E.collection(d)) do
-				if #offre < 2 and C.echangeable(e.g, e.id) then table.insert(offre, { g = e.g, id = e.id }) end
+				if #offre < 2 and C.echangeable(e.g, e.id) then table.insert(offre, { g = e.g, id = e.id, num = e.nums and e.nums[1] or nil }) end
 			end
+			-- (2026-12-22) toujours son HOLLYQUILL #12 dans l'offre
+			table.insert(offre, { g = "S", id = "Hollyquill", num = 12 })
 			if sessions[f] == s and not s.ferme then
 				s.offre[f] = offre
 				changer(s)

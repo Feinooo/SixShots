@@ -11,6 +11,20 @@ git, et celle d'après). Hypothèses de temps : **cycle = 4,6 min par partie** (
 13,04 parties par heure ; **partie typique** = 6 kills dont 2 à la tête, 4e place ; **bonne partie** = 12 kills dont
 4 à la tête, 1er.
 
+## 2026-12-22 (demandes du user) : raretés, HOLLYQUILL en double, numéros, série de kills
+
+- **Raretés** : RGX Cyber et ses 4 couleurs MYTHIC -> **LEGENDARY** (prix direct et revente d'un LEGENDARY) ; Dawnlotus
+  LEGENDARY -> **MYTHIC** (toujours « bientôt », dans aucune caisse). Le RGX prend la chance d'un légendaire (BOUNTY
+  4,5 %, VAULT 10 %) ; les autres skins gardent la leur, ce sont les pièces les plus communes qui baissent.
+- **HOLLYQUILL** : il reste dans la CHRISTMAS CRATE même si on l'a déjà (avant : un seul par compte, il disparaissait de
+  la caisse). Chaque double a son propre numéro et compte dans les 100.
+- **Numéros** : affichés « #37 » partout (plus « #37 / 100 »). Un **admin** reçoit toujours **#000**, hors des 100 (caisse,
+  OUVRIR GRATUIT, don à un admin). Un don du panneau admin à un joueur = un **vrai numéro**, pris dans les 100.
+- **Série de kills cumulée** (`C.SERIE`, `d.seriePersistante`) : elle continue de partie en partie, une mort en match
+  l'arrête. La série perdue (3 kills ou plus) reste dans `d.seriePerdue` : le produit **RESTORE_STREAK** (« Restore Kill
+  Streak », 25 R$, 3750151785) la remet, et les kills faits depuis s'ajoutent. Le mode classé n'y touche pas.
+  Écran : `StarterPlayerScripts.FlammeSerie` (grosse flamme à gauche, 6 couleurs : 1, 5, 10, 25, 50, 100 kills).
+
 ## LOBBY v5 (2026-12-13) : raretés, couleurs à 10 Robux, luck, VIP — À VALIDER PAR LE USER
 
 Agent ÉCONOMIE (le user ne suivait pas : choix faits à sa place, listés en v5.7). Code : patchs
@@ -104,26 +118,26 @@ les entrées disponibles ; quand les 100 HOLLYQUILL sont partis, leur part revie
 
 | entrée | rareté | sans luck | 1.5X | 2X |
 |---|---|---|---|---|
-| RGX Cyber | MYTHIC | 0,714 % | 1,071 % | 1,429 % |
 | Water Gun | MYTHIC | 0,714 % | 1,071 % | 1,429 % |
 | LEGEND VAULT | MYTHIC | 0,714 % | 1,071 % | 1,429 % |
+| RGX Cyber | LEGENDARY (2026-12-22, avant MYTHIC 0,714 %) | 4,5 % | 6,75 % | 9 % |
 | Gaia | LEGENDARY | 4,5 % | 6,75 % | 9 % |
 | 2,500 COINS | LEGENDARY | 4,5 % | 6,75 % | 9 % |
 | 1,500 COINS | EPIC | 36 % | 36 % | 36 % |
-| 750 COINS | VERY RARE | 52,857 % | 47,286 % | 41,714 % |
+| 750 COINS | RARE | 49,071 % | 41,607 % | 34,143 % |
 
 **Vault**
 
 | entrée | rareté | sans luck | 1.5X | 2X |
 |---|---|---|---|---|
-| RGX Cyber | MYTHIC | 2,857 % | 4,286 % | 5,714 % |
 | Water Gun | MYTHIC | 2,857 % | 4,286 % | 5,714 % |
 | 5,000 COINS | MYTHIC | 2,857 % | 4,286 % | 5,714 % |
+| RGX Cyber | LEGENDARY (2026-12-22, avant MYTHIC 2,857 %) | 10 % | 15 % | 20 % |
 | Gaia | LEGENDARY | 10 % | 15 % | 20 % |
 | 4,000 COINS | LEGENDARY | 10 % | 15 % | 20 % |
 | 2,500 COINS | LEGENDARY | 10 % | 15 % | 20 % |
-| 2,000 COINS | EPIC | 30,714 % | 21,071 % | 11,429 % |
-| 1,500 COINS | EPIC | 30,714 % | 21,071 % | 11,429 % |
+| 2,000 COINS | EPIC | 27,143 % | 15,714 % | 4,286 % |
+| 1,500 COINS | EPIC | 27,143 % | 15,714 % | 4,286 % |
 
 **Noel**
 
@@ -151,7 +165,7 @@ les entrées disponibles ; quand les 100 HOLLYQUILL sont partis, leur part revie
 | 600 COINS | VERY RARE | 15 % | 15 % | 15 % |
 | 300 COINS | RARE | 29,6 % | 19,4 % | 9,2 % |
 
-En clair : avec 2X, un skin MYTHIC sort deux fois plus souvent (BOUNTY : RGX Cyber 0,714 % -> 1,429 %), le HOLLYQUILL
+En clair : avec 2X, un skin MYTHIC sort deux fois plus souvent (BOUNTY : Water Gun 0,714 % -> 1,429 %), le HOLLYQUILL
 aussi (0,2 % -> 0,4 %) ; ce sont les plus petits lots de pièces qui sortent moins. La valeur moyenne en pièces d'une
 caisse bouge peu (LEGEND VAULT, lots seuls : 1 868 -> 1 986 pièces) : la luck sert surtout à chasser les skins.
 

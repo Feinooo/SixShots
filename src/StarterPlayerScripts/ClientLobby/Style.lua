@@ -1033,7 +1033,7 @@ local function decrireCarte(id, opts)
 		elseif o and o.limite then
 			local Et = etatJoueur()
 			local n = Et and Et.exemplaire and Et.exemplaire(o.id)
-			if n and Et.possede and Et.possede(o.id) then d.marque = C.texteExemplaire(n) end
+			if n and Et.possede and Et.possede(o.id) then d.marque = C.texteNumero(n) end -- (2026-12-22) juste « #37 »
 		end
 		local q = tonumber(opts.quantite)
 		if q and q > 1 then d.quantite = q end
