@@ -1204,8 +1204,11 @@ function S.carteObjet(parent, id, props)
 		-- nom (+ marque d'exemplaire)
 		nom, marque = nil, nil
 		if not petit then
+			-- (2026-12-23) nom long en plusieurs mots (« CURSED TREASURE ») : deux lignes, sur une seule il était minuscule
+			local long = #(d.nom or "") > 11 and string.find(d.nom, " ", 1, true) ~= nil
 			nom = S.texte(carte, { Name = "Nom", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, d.marque and -30 or -16),
-				Size = UDim2.new(1, -16, 0, 22), Text = d.nom or "", TextScaled = true, ZIndex = 3 })
+				Size = UDim2.new(1, -16, 0, long and 32 or 22), Text = d.nom or "", TextScaled = true, ZIndex = 3,
+				TextYAlignment = long and Enum.TextYAlignment.Bottom or Enum.TextYAlignment.Center })
 			local lim = Instance.new("UITextSizeConstraint")
 			lim.MaxTextSize = 17
 			lim.Parent = nom
