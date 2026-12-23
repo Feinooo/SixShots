@@ -192,6 +192,14 @@ LOBBY.PA = (function()
 	if not ok then warn("[SIX SHOTS] PartieAuto : " .. tostring(r)) end
 	return (ok and type(r) == "table") and r or {}
 end)()
+-- (2026-12-23, demande du user) ENTRÉE DANS UN MATCH : la map et les bots chargent AVANT que le joueur soit placé (module
+-- ServerScriptService.EntreeMatch ; absent ou en erreur : LOBBY.EM = {} et l'entrée se fait comme avant). Pas de local ici.
+LOBBY.EM = (function()
+	local m = script.Parent:FindFirstChild("EntreeMatch")
+	local ok, r = pcall(function() return m and require(m) end)
+	if not ok then warn("[SIX SHOTS] EntreeMatch : " .. tostring(r)) end
+	return (ok and type(r) == "table") and r or {}
+end)()
 
 -- Skins (le couteau prend les mêmes couleurs). mat* = nom d'un Enum.Material.
 -- Champs en plus des SKINS SIMPLES (2026-12-10, voir docs/skins_simples/CONTRAT.md et AJOUTER_UN_SKIN.md) :
@@ -3740,7 +3748,7 @@ local function iconeBouclier(fiche, modele, permanent)
 		Name = "Icone", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
 		Image = CONFIG.IMAGE_BOUCLIER, ScaleType = Enum.ScaleType.Fit,
 	}, bb)
-	if not permanent then Debris:AddItem(bb, CONFIG.PROTECTION) end
+	if not permanent then Debris:AddItem(bb, fiche.protection or CONFIG.PROTECTION) end
 end
 
 -- BARRE DE VIE au-dessus de la tête (cachée pour soi-même) : PARALLÉLOGRAMME à contour noir, vie rouge sang
@@ -3889,7 +3897,8 @@ local function enregistrer(modele, infos)
 	local hum = modele:FindFirstChildOfClass("Humanoid")
 	local fiche = {
 		modele = modele, humanoid = hum, joueur = infos.joueur, bot = infos.bot,
-		nom = infos.nom, cle = infos.cle, serie = 0, protegeJusqua = os.clock() + CONFIG.PROTECTION,
+		nom = infos.nom, cle = infos.cle, serie = 0, protegeJusqua = os.clock() + (infos.protection or CONFIG.PROTECTION),
+		protection = infos.protection, -- (2026-12-23) entrée dans le match : un peu plus long (l'écran s'ouvre après l'arrivée)
 	}
 	combattants[modele] = fiche
 	etatArme[infos.cle] = { balles = CONFIG.SHERIFF.BALLES, dernierTir = 0, dernierCouteau = 0 }
@@ -3913,7 +3922,7 @@ local function enregistrer(modele, infos)
 		fiche.protegeJusqua = 0 -- un mannequin d'entraînement se touche tout de suite
 	else
 		local ff = nouveau("ForceField", { Name = "ArenaProtection", Visible = false }, modele) -- protégé, mais sans bulle
-		Debris:AddItem(ff, CONFIG.PROTECTION)
+		Debris:AddItem(ff, fiche.protection or CONFIG.PROTECTION)
 		pcall(iconeBouclier, fiche, modele)
 	end
 	hum.Died:Connect(function() surMort(fiche) end)
@@ -4702,6 +4711,13 @@ end
 -- dans la bande de RAYON studs autour de ce rayon (le rayon du client fait LAME studs : marge réseau incluse).
 -- Les bots : le serveur décide au moment du coup, avec la bande autour de leur regard.
 local ZONE_COUTEAU = {}
+-- (2026-12-23) UN BOT RESTE TOUJOURS CALCULÉ PAR LE SERVEUR. EquipTool EFFACE SetNetworkOwner(nil) (vérifié) : le serveur
+-- confiait alors ses bots à l'ordinateur du joueur le plus proche -> tous figés ~0,4 s quand un joueur arrivait, puis
+-- dépendants de sa connexion (et un tricheur pouvait les déplacer). À appeler APRÈS chaque changement d'arme d'un bot.
+function ZONE_COUTEAU.auServeur(modele)
+	local hrp = modele and modele:FindFirstChild("HumanoidRootPart")
+	if hrp then pcall(function() hrp:SetNetworkOwner(nil) end) end
+end
 do
 	-- point de la boîte (cf, demi-tailles) le plus proche du segment [a, b], et point du segment le plus proche de lui
 	-- (projections alternées entre deux formes convexes : 6 passes suffisent à quelques centièmes de stud)
@@ -5323,9 +5339,19 @@ local function faireApparaitre(joueur)
 	-- n'existe pas encore (chargement de la zone + LoadCharacter : jusqu'à quelques secondes en ligne). Le client ne prend
 	-- la vue FPS, le HUD et le réticule qu'une fois le NOUVEAU perso placé (avant : il les prenait sur l'ancien perso du
 	-- lobby, encore lancé dans la chambre du portail par la glissade). Pas pour une réapparition dans le match (mort).
-	joueur:SetAttribute("EntreeArene", (enArene and joueur:GetAttribute("EnArene") ~= true) or nil)
+	local entree = enArene and joueur:GetAttribute("EnArene") ~= true
+	-- (2026-12-23) à chaque apparition : une attente de chargement plus ancienne du même joueur est abandonnée
+	local passage = LOBBY.EM.actif and LOBBY.EM.nouveau(joueur, entree and manche.carte or nil) or nil
+	joueur:SetAttribute("EntreeArene", entree or nil)
 	joueur:SetAttribute("EnArene", enArene)
 	if enArene then dernierActif[joueur] = os.clock() end
+	-- (2026-12-23, demande du user) la map et les bots chargent chez lui AVANT qu'il soit placé (il attend au lobby, derrière
+	-- l'écran d'entrée). Le match a pu finir, ou lui repartir au lobby, pendant ce temps : on refait alors le bon choix.
+	if entree and passage then
+		if not LOBBY.EM.attendre(joueur, passage) then return end
+		if manche.etat ~= "Match" or manche.carte == nil or joueur:GetAttribute("Pret") ~= true then return faireApparaitre(joueur) end
+		dernierActif[joueur] = os.clock()
+	end
 	-- (2026-12-11, mission LOBBY) hors match : dans le LOBBY où l'on marche (LobbyMonde) s'il est installé
 	local cfLobby = (not enArene) and LOBBY.M.apparition() or nil
 	local cf = enArene and choisirSpawn() or cfLobby or CFrame.new(CONFIG.PARC + Vector3.new(math.random(-30, 30), 4, math.random(-30, 30)))
@@ -5341,9 +5367,11 @@ local function faireApparaitre(joueur)
 	end
 	perso:PivotTo(cf)
 	if enArene then
-		enregistrer(perso, { joueur = joueur, nom = joueur.DisplayName, cle = "J" .. joueur.UserId })
+		enregistrer(perso, { joueur = joueur, nom = joueur.DisplayName, cle = "J" .. joueur.UserId,
+			protection = passage and entree and CONFIG.PROTECTION + LOBBY.EM.REGLAGES.PROTECTION_PLUS or nil })
 		donnerArmes(joueur, perso)
 		joueur:SetAttribute("EntreeArene", nil) -- (v5) le perso du match est placé et armé : le client prend la main
+		if passage then LOBBY.EM.place(joueur, passage) end
 		LOBBY.E.entreeArene(joueur) -- (2026-12-11) sa présence dans le match compte (récompenses de fin)
 	elseif not cfLobby then
 		hrp.Anchored = true
@@ -5515,8 +5543,8 @@ apparaitreBot = function(id)
 	-- (2026-12-19) le bot arrive d'un bloc chez les joueurs (pas de pièces qui arrivent une à une : il semblait figé)
 	pcall(function() modele.ModelStreamingMode = Enum.ModelStreamingMode.Atomic end)
 	modele.Parent = dossierBots
-	pcall(function() hrp:SetNetworkOwner(nil) end)
 	hum:EquipTool(cloneArme("Sheriff", id.skin))
+	ZONE_COUTEAU.auServeur(modele) -- (après l'arme : EquipTool efface ce réglage)
 
 	-- le corps est tourné par cet AlignOrientation, vers un angle LISSÉ à chaque image (piloterBot)
 	local att = nouveau("Attachment", { Name = "ArenaVisee" }, hrp)
@@ -5889,6 +5917,7 @@ function ZONE_COUTEAU.sortirBot(fiche, now)
 	etat.sheriff = sh
 	sh.Parent = nil -- (une recharge en cours est annulée, comme pour un joueur qui change d'arme)
 	hum:EquipTool(etat.couteau)
+	ZONE_COUTEAU.auServeur(m)
 	etat.couteauSorti = true
 	etat.couteauPret = now + B.DELAI
 	etat.couteauFin = now + B.DUREE[1] + math.random() * (B.DUREE[2] - B.DUREE[1])
@@ -5900,6 +5929,7 @@ function ZONE_COUTEAU.rangerBot(fiche, now)
 	etat.prochainChoixCouteau = now + CONFIG.COUTEAU.BOT.REESSAI
 	if etat.couteau then etat.couteau.Parent = nil end
 	if etat.sheriff and hum then hum:EquipTool(etat.sheriff) end
+	ZONE_COUTEAU.auServeur(fiche.modele)
 	etat.prochainTir = math.max(etat.prochainTir, now + 0.4) -- le temps de reprendre le revolver
 	if fiche.anims and fiche.anims.arme and not fiche.anims.arme.IsPlaying then fiche.anims.arme:Play() end
 end
@@ -6332,6 +6362,7 @@ local function demarrerMatch(carte)
 	manche.verrou = nil
 	scores = {}
 	ReplicatedStorage:SetAttribute("Carte", carte.nom)
+	ReplicatedStorage:SetAttribute("CarteId", carte.id) -- (2026-12-23) son dossier dans ArenaCartes (écran de chargement)
 	appliquerLumiere(carte.lumiere)
 	for _, j in ipairs(Players:GetPlayers()) do
 		local ls = j:FindFirstChild("leaderstats")
@@ -6683,6 +6714,15 @@ do
 			end,
 			comptesVotes = publierVotes,
 		})
+	end
+	-- (2026-12-23) entrée dans un match : map et bots chargés avant (module EntreeMatch ; en erreur : comme avant)
+	if LOBBY.EM.init then
+		local ok, err = pcall(LOBBY.EM.init, {
+			cartes = CARTES, parId = CARTE_PAR_ID, manche = manche, dossierRemotes = dossierRemotes,
+			-- partira-t-il au prochain départ ? (il a voté, appuyé sur PLAY NOW, ou il est déjà inscrit)
+			partira = function(j) return votes[j] ~= nil or j:GetAttribute("PartirVite") == true or j:GetAttribute("Pret") == true end,
+		})
+		if not ok then warn("[SIX SHOTS] EntreeMatch.init : " .. tostring(err)) LOBBY.EM.actif = nil end
 	end
 	-- l'ancien sol de la zone d'attente (sous le menu) n'a plus lieu d'être si le lobby est là (le SpawnLocation reste)
 	if LOBBY.M.installe and dossierParc:FindFirstChild("Sol") then dossierParc.Sol:Destroy() end

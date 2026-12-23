@@ -2065,6 +2065,8 @@ A.Test = function(joueur, d, quoi, valeur)
 	elseif quoi == "vip" then
 		-- (2026-12-13, LOBBY v5) VIP de test : valeur = true / false / nil (nil = le vrai VIP de la saison)
 		E.basculerVIPTest(joueur, valeur)
+	elseif quoi == "x2" then
+		E.x2[joueur] = valeur == true -- (2026-12-23) le game pass 2X COINS, pour essayer avec / sans (Studio)
 	elseif quoi == "saison" then
 		-- (2026-12-23) la saison 1 a commencé il y a « valeur » secondes (60 jours = 5184000 : elle est finie) ; nil = la vraie date
 		local s = tonumber(valeur)

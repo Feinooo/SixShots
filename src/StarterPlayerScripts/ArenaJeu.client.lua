@@ -6296,7 +6296,8 @@ end
 joueur:GetAttributeChangedSignal("EnArene"):Connect(appliquerMode)
 
 -- (2026-12-13, LOBBY v5) ÉCRAN D'ENTRÉE DANS LE MATCH. Pendant que le serveur prépare le perso du match (attribut
--- EntreeArene, de 0,1 s en Studio à quelques secondes en ligne), un écran sombre avec le nom de la map couvre l'ancien
+-- EntreeArene ; (2026-12-23, demande du user) le temps que la map et les bots soient VRAIMENT chargés chez lui, 8 s au plus :
+-- ReplicatedStorage.ChargementMap + ServerScriptService.EntreeMatch), un écran sombre avec le nom de la map couvre l'ancien
 -- perso du lobby ; il s'efface dès que le nouveau perso est placé et que la vue FPS a pris sa place.
 do
 	local tg = Instance.new("ScreenGui")
@@ -6328,17 +6329,24 @@ do
 	local barre = Instance.new("Frame")
 	barre.AnchorPoint = Vector2.new(0.5, 0.5)
 	barre.Position = UDim2.fromScale(0.5, 0.54)
-	barre.Size = UDim2.new(0.06, 0, 0, 3)
-	barre.BackgroundColor3 = Color3.fromRGB(80, 230, 120)
+	barre.Size = UDim2.new(0.24, 0, 0, 5)
+	barre.BackgroundColor3 = Color3.fromRGB(52, 60, 86)
 	barre.BorderSizePixel = 0
 	barre.Parent = fond
-	local pulse = TweenService:Create(barre, TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Size = UDim2.new(0.22, 0, 0, 3) })
+	local plein = Instance.new("Frame") -- (2026-12-23) la vraie progression du chargement (avant : une barre qui battait)
+	plein.Size = UDim2.fromScale(0, 1)
+	plein.BackgroundColor3 = Color3.fromRGB(80, 230, 120)
+	plein.BorderSizePixel = 0
+	plein.Parent = barre
+	for _, f in ipairs({ barre, plein }) do Instance.new("UICorner", f).CornerRadius = UDim.new(1, 0) end
+	task.spawn(function() pcall(function() require(ReplicatedStorage:WaitForChild("ChargementMap", 30)) end) end) -- (charge dès le vote)
 	local jeton = 0
 	local function fondu(alpha, duree)
 		local ti = TweenInfo.new(duree, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 		TweenService:Create(fond, ti, { BackgroundTransparency = alpha }):Play()
 		TweenService:Create(nom, ti, { TextTransparency = alpha }):Play()
 		TweenService:Create(barre, ti, { BackgroundTransparency = alpha }):Play()
+		TweenService:Create(plein, ti, { BackgroundTransparency = alpha }):Play()
 	end
 	local function montrer()
 		jeton += 1
@@ -6346,15 +6354,29 @@ do
 		local carte = ReplicatedStorage:GetAttribute("Carte")
 		nom.Text = type(carte) == "string" and string.upper(carte) or ""
 		if not tg.Enabled then
-			fond.BackgroundTransparency, nom.TextTransparency, barre.BackgroundTransparency = 1, 1, 1
+			fond.BackgroundTransparency, nom.TextTransparency, barre.BackgroundTransparency, plein.BackgroundTransparency = 1, 1, 1, 1
 			tg.Enabled = true
 		end
+		plein.Size = UDim2.fromScale(0, 1)
+		fond.Active = true -- (2026-12-23) les clics s'arrêtent à l'écran (sinon : un tir à l'aveugle, et la protection saute)
 		fondu(0, 0.12)
-		pulse:Play()
-		task.delay(10, function() -- sécurité : jamais d'écran bloqué
+		-- (2026-12-23) la map, ses fichiers et les bots arrivent ; ensuite seulement on dit au serveur de nous placer
+		task.spawn(function()
+			local no = joueur:GetAttribute("EntreeNo")
+			local ok, err = pcall(function()
+				require(ReplicatedStorage:WaitForChild("ChargementMap", 5)).attendre(function() return j == jeton end, function(a)
+					TweenService:Create(plein, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromScale(a, 1) }):Play()
+				end)
+			end)
+			if not ok then warn("[SIX SHOTS] ChargementMap : " .. tostring(err)) end
+			local r = ReplicatedStorage.ArenaRemotes:FindFirstChild("EntreePrete")
+			if j == jeton and r then r:FireServer(no) end
+		end)
+		task.delay(13, function() -- sécurité : jamais d'écran bloqué (le serveur n'attend pas plus de 8 s)
 			if j == jeton and tg.Enabled then
+				fond.Active = false
 				fondu(1, 0.3)
-				task.delay(0.35, function() if j == jeton then tg.Enabled = false pulse:Cancel() end end)
+				task.delay(0.35, function() if j == jeton then tg.Enabled = false end end)
 			end
 		end)
 	end
@@ -6364,9 +6386,14 @@ do
 		if not tg.Enabled then return end
 		-- une image pour que la vue FPS soit en place sous l'écran, puis fondu
 		RunService.RenderStepped:Wait()
+		-- (2026-12-23) en match : les premières images d'une map sont lentes, l'écran s'ouvre quand elles sont fluides (1,5 s au plus)
+		if joueur:GetAttribute("EnArene") == true then
+			pcall(function() require(ReplicatedStorage:WaitForChild("ChargementMap", 5)).stable(function() return j == jeton end) end)
+		end
 		if j ~= jeton then return end
+		fond.Active = false
 		fondu(1, 0.3)
-		task.delay(0.35, function() if j == jeton then tg.Enabled = false pulse:Cancel() end end)
+		task.delay(0.35, function() if j == jeton then tg.Enabled = false end end)
 	end
 	joueur:GetAttributeChangedSignal("EntreeArene"):Connect(function()
 		local entre = joueur:GetAttribute("EntreeArene") == true
