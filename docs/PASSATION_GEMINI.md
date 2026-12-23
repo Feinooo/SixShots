@@ -198,6 +198,38 @@ Notions clés :
    - Pièges : poser 30 SurfaceAppearance d'un coup dépasse la limite de Studio (429 « TexturePack ») -> remettre `ColorMap` une par une, 1,5 s d'écart ; un néon clair « brûle » en blanc -> prendre une couleur bien plus sombre que voulue ; dans la vitrine les armes claires brûlent -> champ `vitrine` du registre (GAIA, plus ancien, y brûle toujours : signalé, pas touché).
    - Sons faits par synthèse (détonation du Creator Store sous licence dessous), contrôlés par mesures, **jamais écoutés par Claude**.
 27. **12-22 (soir) : SÉRIE DE KILLS CUMULÉE + FLAMME, HOLLYQUILL EN DOUBLE, NUMÉROS « #37 »** (détails : `docs/lobby/ECONOMIE.md`, section 2026-12-22, et `docs/echanges/ECHANGES.md`). `LOBBY.SK` (ArenaServer) tient la série de partie en partie, `FlammeSerie` la montre, `RESTORE_STREAK` la rachète ; la série de la VIE (attribut « Serie », finishers à 5 kills) est à part et ne change pas. Admin = `#000`. Studio : `ServerStorage` attribut `TestPasAdmin` = true pendant un Play pour tester comme un joueur normal.
+28. **12-23 : VIP DE SAISON, LUCK À VIE x2, CAISSES PLEINES DE SKINS, PREMIÈRE CAISSE, INVITATIONS, TITRES** (chiffres et règles : `docs/lobby/ECONOMIE.md`, section 2026-12-23) :
+   - **La saison se règle à UN seul endroit** : `ReplicatedStorage.Saison`, champ `DEBUT` (vide = le VIP n'est pas en vente). Le jour de la sortie, le user y écrit la date et publie. Ne jamais changer `DEBUT` une fois la saison lancée ; saison 2 = une ligne de plus. Badges : `ClientLobby/BadgeSaison`, `d.vipSaisons`.
+   - **Première caisse** : `C.CAISSE.Premiere`, `ClientLobby/PremiereCaisse` ; donnée une fois par `Economie` (E.finMatch). Skin **lié au compte** (`d.lies`) : ni échange, ni vente.
+   - **Invitations** : `ServerScriptService.Invitations` (données d'arrivée du lien d'invitation), menu `ClientLobby/Amis`, stand 3D `MapLobby_v5.Stand_Amis` et son rond `Marqueurs.Rond_Amis`. Jamais de récompense pour un like ou un favori.
+   - **Titres OWNER / ADMIN** et nomination d'admins : onglet du panneau admin (F2), réservé au propriétaire.
+   - **Clics rapides** : aucune demande d'un vrai joueur n'est plus refusée ; seuls les programmes (des centaines de demandes) sont freinés.
+   - Tests dans Studio : `ArenaRemotes.Lobby:InvokeServer("Test", quoi, valeur)` (« saison », « vipSaison », « caisse », « premiere », « invitation », « doublon », « xp »...), attributs `ServerStorage.TestPasAdmin`, `TestVIP`, `ReplicatedStorage.TestSaison`. Ignorés en ligne.
+29. **12-23 : 72 COULEURS À 10 ROBUX** (4 par skin au-dessus de RARE) :
+   - **Tout part de `docs/couleurs/palettes.json`** (teintes) et `docs/couleurs/produits.json` (numéros Roblox) -> module fabriqué `ReplicatedStorage.PalettesCouleurs`. `LobbyCommun` en tire les objets et les produits, `ReplicatedStorage.CouleursSkins` habille l'arme et teinte les effets. Ne rien écrire à la main ailleurs.
+   - **Une couleur = le même modèle** avec une autre texture (`SkinsSA.<id>.Arme`, et `.Lame` pour le couteau du Hollyquill) et ses pièces unies. Rien n'est fabriqué d'avance : l'arme est montée quand on la montre, 10 au plus sont gardées.
+   - **Effets** : chaque `Anims<Skin>` / `Finisher<Skin>` commence par `local Color3 = CouleursSkins.pour(script)`. Pour une couleur, le module est copié et ses `Color3.fromRGB` passent par la palette (table `ANCRES` : une teinte repère -> un rôle). Un nouvel effet écrit avec `Color3.fromRGB` suit donc tout seul ; une teinte importante doit avoir sa ligne dans `ANCRES`.
+   - Un finisher de couleur s'appelle `<finisher>@<id>` (`CouleursSkins.decoupe`).
+   - **Une texture de couleur n'arrive que quand on la voit** (paquet « TexturePack » : `PreloadAsync` n'y peut rien) : `CouleursSkins.chauffer` la montre dans une vue de 4 pixels dès que le joueur équipe la couleur.
+   - **Piège** : Roblox n'accepte que très peu de nouveaux paquets de textures par minute (429 « TexturePack »). Une `SurfaceAppearance` modifiée = un nouveau paquet : une à la fois, bien espacées. Contrôle : `SerializationService:SerializeInstancesAsync({sa})` contient « TexturePackContent » suivi d'un « rbxassetid:// » quand le paquet est prêt.
+   - Le modèle d'origine du pistolet à eau vient d'un tiers : ses `.fbx` ne vont pas dans le dépôt.
+30. **12-23 : MOSQUITO, nouveau Sheriff LEGENDARY** (revolver seul, couteau Classic) : un moustique tigre devenu revolver, laque noire, anneaux argentés, ailes de verre, sérum grenat ; l'arme BOIT à chaque kill (la lumière remonte l'aiguille jusqu'au thorax, une bande de plus par kill, les ailes s'ouvrent). `docs/moustique`, `blender/moustique`, `audio/moustique`, modules `AnimsMosquito` et `FinisherMosquito`.
+   - **Règles du user à garder sur ce skin** : inspection à la **main droite seule** (la main gauche n'apparaît jamais, l'arme ne quitte jamais la main) ; **rien qui pend**, sur aucune couleur ; jamais de bourdonnement continu ; aucun gore.
+   - Finishers « LAST BITE » (2,60 s) et, à 5 kills et plus, « THE QUEEN » (3,80 s).
+   - `tour.souple` (ArenaJeu) : tour d'arme autour du doigt sans à-coup, pour les prochains skins.
+   - Le contour noir du jeu (`ContourCartoon`) ne cerne pas les pièces un peu transparentes (0,05 suffit) : c'est voulu sur les nervures des ailes.
+31. **12-23 (nuit) : FINITIONS DES ÉCRANS** :
+   - **Particules des couleurs** : les images déjà colorées ne se teintent pas ; `ReplicatedStorage.EffetsCouleurs` et `docs/couleurs/assets_effets.json` donnent leur version NEUTRE (scripts `blender/couleurs/effets_finisher.py` et `particules_neutres.py`).
+   - **Lumière de la vitrine** : `CouleursSkins.VITRINE` baisse la lumière pour les couleurs claires (sinon elles brûlent en blanc) ; les lames ont leur propre réglage (`<id>_Couteau`).
+   - **Le chat Roblox passe AU-DESSUS de nos menus et avale les clics** (invisible sur les captures) : `P.cacherChat(raison, oui)` (`ClientLobby/Panneaux`) le cache sur PC tant qu'un menu est ouvert. Tout nouvel écran plein doit l'appeler. Pareil pour les icônes du haut de Roblox : rien de cliquable sous `GuiService.TopbarInset`.
+   - **Inventaire sur téléphone** (`U.court`) : arme à droite d'APERÇU, ligne de détail seulement si elle sert, VENDRE à côté d'ÉQUIPER.
+   - Test du profil : attribut joueur `TestMenuAvatar` = « MOI » (Studio seulement) ouvre son propre profil ; échange : `Lobby:InvokeServer("EchangeTest")`.
+32. **12-23 (nuit) : RELECTURE ANTI-TRICHE, RÈGLES À GARDER** :
+   - **Tout texte venu d'un client et gardé dans la sauvegarde** passe par `utf8.len(texte)` (nil = refusé) : un seul texte illisible fait refuser TOUT le profil par le DataStore.
+   - **`E.restreint[joueur]` vaut `true` tant que le pays n'est pas connu.** C'est prudent pour CACHER une caisse, jamais pour OUVRIR un droit : dans ce cas, exiger aussi `E.politiqueSure[joueur]`. `traiterRecu` attend le pays avant de livrer.
+   - Un achat « une seule fois » se vérifie **aussi côté serveur** (`d.offres`) : un client peut ouvrir la fenêtre d'achat Roblox tout seul. Déjà eu, ou événement fini : le prix rendu en pièces.
+   - Toute nouvelle remote qui publie ou qui écrit appelle `E.tropVite(joueur)` (réserve de 300 demandes, 30 par seconde : aucun humain ne l'atteint).
+   - Un échange écrit les deux profils tout de suite (`ctx.sauvegarder`).
 
 L'historique complet est dans `git log` (plus de 200 commits). La mémoire détaillée de Claude (plus de 100 Ko, commit par commit) existe côté Claude : demande au user ou à Claude de t'en extraire un passage précis si tu en as besoin.
 
