@@ -856,15 +856,46 @@ def attente_navire():
     return out
 
 
-# ---------------- SÉRIE DE KILLS 1 -> 5 (6 et plus : le jeu rejoue le 5 un peu plus aigu)
+# ---------------- SÉRIE DE KILLS 1 -> 5, V2 du 2026-12-23 (le user n'aimait pas la V1 : pièces mates, volets, grincements ; elle reste dans git, 421f146)
+# Le MÊME coup à chaque kill, qui monte : un petit canon sec (l'impact) + deux pièces d'or claires qui TINTENT (note puis quinte). La note grimpe
+# (la do ré fa), le coup grossit. Le 5e : bordée, les cinq notes d'affilée, puis l'accord du trésor. Plus de bois, de volet ni de souffle.
+OR_CLAIR = (1.0, 2.0, 2.76, 4.07, 5.40, 6.90)                  # la note, son octave, puis l'éclat du métal
 KILL = {
-    1: {"d": 0.70, "pieces": ((0.0, "A5"),)},
-    2: {"d": 0.80, "pieces": ((0.0, "A5"), (0.120, "D6")), "volets": (0.270,)},
-    3: {"d": 1.00, "pieces": ((0.0, "A5"), (0.110, "D6"), (0.220, "F6")), "craque": (0.360, 0.560), "souffle": (0.480, 0.960)},
-    4: {"d": 1.30, "pieces": ((0.0, "A5"), (0.060, "D6"), (0.105, "E6"), (0.150, "C6"), (0.190, "F6"), (0.235, "E6"), (0.275, "G6"), (0.320, "A6")),
-        "volets": (0.400, 0.500, 0.600), "coque": (0.0, 0.400), "souffle": (0.560, 1.180)},
-    5: {"d": 2.20, "canons": (0.0, 0.120), "cascade": (0.150, 1.100), "accord": 0.120, "souffle": (0.850, 2.050)},
+    1: {"d": 0.70, "tintes": ((0.030, "A5"), (0.095, "D6"))},
+    2: {"d": 0.80, "tintes": ((0.030, "C6"), (0.095, "F6"))},
+    3: {"d": 1.00, "tintes": ((0.030, "D6"), (0.090, "F6"), (0.150, "A6"))},
+    4: {"d": 1.30, "tintes": ((0.030, "F6"), (0.085, "C6"), (0.140, "F6"), (0.195, "C7"))},
+    5: {"d": 2.20, "canons": (0.0, 0.130), "tintes": ((0.150, "A5"), (0.215, "C6"), (0.280, "D6"), (0.345, "F6"), (0.410, "A6")), "final": 0.500, "pluie": (0.560, 1.350)},
 }
+
+
+def tinte(g, f, d=0.6, dec=0.13, eclat=1.0, corps_=0.55, tic=0.5):
+    """Une pièce d'or qui TINTE : une note claire et tenue (fondamentale + octave), l'éclat du métal très court par-dessus, une octave dessous
+    pour la chaleur. Deux modes jumeaux à 0,25 % : elle scintille au lieu de sonner comme un bip."""
+    graine(g)
+    t = T(d)
+    x = np.zeros_like(t)
+    for k, (r, a, dc) in enumerate(zip(OR_CLAIR, (1.0, 0.42, 0.55 * eclat, 0.34 * eclat, 0.22 * eclat, 0.12 * eclat), (1.0, 0.62, 0.48, 0.26, 0.17, 0.11))):
+        q = f * r
+        if q > 9500:
+            continue
+        x += a * np.exp(-t / (dec * dc)) * (np.sin(2 * np.pi * q * t) + 0.55 * np.sin(2 * np.pi * q * 1.0025 * t + 0.5 * k))
+    x += corps_ * np.sin(np.pi * f * t) * np.exp(-t / (0.45 * dec))                            # l'octave dessous : la masse de l'or
+    x = norm(x * np.clip(t / 0.0006, 0, 1))
+    poser(x, etincelle(2200, 8000, 0.0004), 0, tic)
+    return fin_douce(norm(x), d)
+
+
+def coup(g, force=1.0, d=0.42):
+    """L'impact : un petit canon SEC. Claquement, poussée grave qui tombe en 40 ms, presque pas de queue : ça tape et ça se tait."""
+    graine(g)
+    out = piste(d)
+    poser(out, dense(canon(g, 0.42 + 0.16 * force, min(d, 0.36), 1.15, 0.42 + 0.16 * force, 73.4, 0.25), 2.2), 0, 1.0)
+    t = T(min(d, 0.24))
+    f1 = 62.0 + 150.0 * np.exp(-t / 0.016)
+    poser(out, np.sin(2 * np.pi * np.cumsum(f1) / SR) * np.exp(-t / (0.038 + 0.010 * force)) * np.clip(t / 0.0006, 0, 1), 0, 0.80)
+    poser(out, mat(900, 5200, 0.0045, 0.04, 0.0002), 0, 0.55)
+    return fin_douce(norm(out), d)
 
 
 def kill(nk):
@@ -873,51 +904,30 @@ def kill(nk):
     g0 = 2000 + 100 * nk
     out = Mix(d)
     if nk < 5:
-        ps = K["pieces"]
-        out(doublon(g0, hz(ps[0][1]), min(d, 0.60), 0.058 + 0.003 * nk, 0.90 + 0.12 * nk, 0.80 + 0.06 * nk, 3.8 if nk == 1 else 2.0 + 0.2 * nk, pose=0.21 if nk == 1 else 0.0), 0.0, 1.0)      # la première : lourde
-        for i, (t, nm) in enumerate(ps[1:]):
-            if nk < 4:
-                out(doublon(g0 + 10 + 5 * i, hz(nm), min(d - t, 0.50), 0.056, 0.55, 0.60, 1.9), t, 0.80 + 0.06 * i)
-            else:
-                out(piece(g0 + 10 + i, hz(nm), 0.36, 0.044, 0.00026, (0.3, 0.8, 0.5, 0.9)[i % 4], 1.0, 0.65, 0.50, 3), t, 0.88 + 0.05 * i)
-        for i, t in enumerate(K.get("volets", ())):
-            out(volet(g0 + 40 + i, 0.92 + 0.08 * i, 0.16), t, 0.74 if nk == 2 else 1.25 + 0.05 * i)
-        if "craque" in K:
-            a, b = K["craque"]
-            out(grincement(g0 + 50, b - a, 34.0, 112.0, 60.0, 0.5, 1.08), a, 0.46)
-        for i, t in enumerate(K.get("coque", ())):                                             # le grave de la coque
-            out(quinte(g0 + 60 + i, 0.60, 0.115 + 0.02 * i, 0.003, (("D2", 1.0), ("A2", 0.7), ("D3", 0.45)), 0.2), t, 0.34 + 0.30 * i)
-            out(planche(g0 + 65 + i, 0.70, 0.30, 1.3, 0.6, 0.2, 0.6), t, 0.55 + 0.50 * i)
-        if "souffle" in K:
-            a, b = K["souffle"]
-            out(souffle(g0 + 70, b - a, profil(b - a, lambda u: np.sin(np.pi * u ** 0.75) ** 1.4), 0.55, 420.0, 720.0), a, 0.21 if nk == 3 else 0.55)
-            out(turquoise(g0 + 72, b - a, 1100, 1800 if nk == 3 else 2200), a, 0.05)
+        out(coup(g0, 0.5 + 0.35 * nk, 0.36 + 0.05 * nk), 0.0, 1.0 + 0.12 * nk)
+        for i, (t, nm) in enumerate(K["tintes"]):
+            out(tinte(g0 + 10 + i, hz(nm), d - t, 0.100 + 0.012 * nk + 0.030 * i, 1.0, 0.60, 0.5), t, (0.60, 0.58, 0.54, 0.56)[i] + 0.02 * nk)
+        if nk >= 3:                                                                            # une petite poignée derrière, claire
+            graine(g0 + 30)
+            ts = 0.20 + np.sort(R().random(4 * (nk - 2))) * 0.30
+            for i, t in enumerate(ts):
+                out(tinte(g0 + 40 + i, hz(("D7", "A7", "F7", "E7")[i % 4]), 0.22, 0.040, 1.2, 0.0, 0.4), float(t), 0.13)
         return out
-    # 5 : LE TRÉSOR
     c1, c2 = K["canons"]                                                                       # la bordée
-    out(dense(canon(g0, 1.0, 0.80, 1.0, 0.95), 2.4), c1, 1.08)
-    out(doublon(g0 + 2, hz("A5"), 0.5, 0.050, 0.8, 0.9, 2.6), c1, 0.78)
-    out(dense(canon(g0 + 5, 1.25, 1.10, 1.0, 1.25), 2.6), c2, 1.25)
-    out(dense(planche(g0 + 8, 0.70, 0.35, 1.5, 0.8, 0.4, 0.5), 1.8), c2, 0.85)
-    a, b = K["cascade"]                                                                        # la cascade de pièces
-    ts = np.concatenate([[a], tirages(g0 + 10, 43, a + 0.02, b, lambda u: (0.35 + u / 0.12) * np.exp(-u / 0.50), 0.007)])
-    u = (ts - a) / (b - a)
-    graine(g0 + 11)
-    fo = 0.16 + 0.34 * R().random(len(ts)) ** 1.5                                    # quelques pièces claires devant, les autres derrière : on les entend une à une
-    fo[::5] = 1.0
-    cas = cascade(g0 + 12, d, ts, fo * (1.0 - 0.28 * u), ("D6", "A5", "F6", "A6", "D6", "E6", "A5", "G6"), 20, 0.36, dec=(0.020, 0.040), poids=0.10, clair=1.15, tic=0.70)
-    out(cas, 0, 1.70)
-    t = K["accord"]                                                                            # l'accord ré - la : le trésor résonne
-    ex = piste(d)
-    poser(ex, canon(g0 + 5, 1.25, 1.10, 0.9, 1.0), t, 1.0)
-    ex += 1.1 * cas
-    graine(g0 + 20)
-    out(sympathie(ex, ("D4", "A4", "D5", "A5", "D6", "A6"), (0.26, 0.30, 0.34, 0.30, 0.24, 0.16), (0.30, 0.60, 1.0, 0.95, 0.60, 0.25)), 0, 0.62)
-    out(quinte(g0 + 25, d - t, 0.40), t, 0.50)
-    a, b = K["souffle"]                                                                        # le souffle se retire
-    out(souffle(g0 + 30, b - a, profil(b - a, lambda v: np.clip(v / 0.18, 0, 1) ** 1.3 * (1 - v) ** 1.5), 0.55, 760.0, 330.0), a, 0.55)
-    out(turquoise(g0 + 31, 0.9, 2300, 1100), a + 0.05, 0.05)
-    out(poussiere(g0 + 32, 0.95, 230.0, 0.34, air=0.10), 1.02, 0.17)
+    out(coup(g0, 1.6, 0.50), c1, 1.15)
+    out(dense(canon(g0 + 5, 1.25, 1.10, 1.1, 1.10), 3.0), c2, 1.15)
+    out(coup(g0 + 6, 2.2, 0.55), c2, 0.80)
+    for i, (t, nm) in enumerate(K["tintes"]):                                                  # les cinq notes de la série, d'un trait
+        out(tinte(g0 + 10 + i, hz(nm), 0.55, 0.11 + 0.01 * i, 1.0, 0.55, 0.5), t, 0.78 + 0.03 * i)
+    t = K["final"]                                                                             # le trésor : le coup et l'accord ré - la
+    out(coup(g0 + 20, 1.4, 0.45), t, 0.80)
+    for i, (nm, a) in enumerate((("D5", 0.42), ("A5", 0.46), ("D6", 0.60), ("F6", 0.34), ("A6", 0.46), ("D7", 0.40))):
+        out(tinte(g0 + 25 + i, hz(nm), d - t - 0.012 * i, 0.42 - 0.03 * i, 0.55, 0.35, 0.3), t + 0.012 * i, a)
+    out(quinte(g0 + 35, d - t, 0.30), t, 0.42)
+    a, b = K["pluie"]                                                                          # quelques pièces claires retombent
+    graine(g0 + 40)
+    for i, u in enumerate(np.sort(R().random(18))):
+        out(tinte(g0 + 50 + i, hz(("D7", "A6", "F7", "A7", "E7", "D7")[i % 6]), 0.30, 0.050, 1.1, 0.0, 0.4), float(a + (b - a) * u), 0.20 * (1 - 0.6 * float(u)))
     return out
 
 
@@ -1034,6 +1044,8 @@ def cabine(g=77, duree=0.6, rt=0.42, net=0.6, clair=1.0):
 # ============================================================ NIVEAUX (référence de chaque rôle) ET MASTERING
 MAIN = (0.26, (77, 0.45, 0.30, 0.65, 1.0))          # (dosage, réponse) : l'arme tenue près de soi
 CABINE = (0.36, (77, 0.75, 0.50, 0.55, 1.0))        # la cabine du capitaine
+COUP = (0.16, (77, 0.45, 0.26, 0.72, 1.3))          # (V2 des kills) presque à sec : le coup reste net
+PONT = (0.26, (78, 0.90, 0.60, 0.55, 1.2))          # le 5e kill : le pont, dehors
 CALE = (0.44, (78, 1.10, 0.80, 0.45, 0.9))          # la cale, pour les grands moments
 
 NIVEAUX = {
@@ -1046,11 +1058,11 @@ NIVEAUX = {
     "PI_Inspect": dict(presence=2.0, crete=-2.0, cible=("sonie", -18.9), piece=CABINE, queue=0.12, drive_max=5.0, ref="MQ / RK / DL / WG_Inspect (sonie -18,9 / -19,0 / -18,8 / -19,0)"),
     "PI_Attente_Piece": dict(crete=-2.0, cible=("sonie", -20.8), piece=CABINE, queue=0.08, ref="MQ_Attente_* / DL_Attente_Libellule (sonie -20,8), RK_Attente_Balance (-20,4)"),
     "PI_Attente_Navire": dict(presence=2.0, crete=-2.0, cible=("sonie", -20.8), piece=CABINE, queue=0.08, ref="MQ_Attente_* / DL_Attente_Libellule (sonie -20,8), RK_Attente_Balance (-20,4)"),
-    "PI_Kill_1": dict(presence=3.0, crete=-3.0, cible=("s400", -13.7), piece=CABINE, queue=0.10, hp=40.0, satur=1.0, pointes=2.0, ref="MQ / RK / DL_Kill_1 (s400 -13,7 / -13,3 / -13,6) : un poil sous le Reckoning"),
-    "PI_Kill_2": dict(presence=2.5, crete=-2.4, cible=("s400", -12.2), piece=CABINE, queue=0.10, hp=40.0, satur=1.0, pointes=2.0, ref="MQ / RK / DL_Kill_2 (s400 -12,2 / -11,8 / -11,4) : un poil sous le Reckoning"),
-    "PI_Kill_3": dict(presence=2.5, crete=-1.8, cible=("s400", -10.8), piece=CABINE, queue=0.12, hp=40.0, satur=0.9, pointes=1.6, ref="MQ / RK / DL_Kill_3 (s400 -10,8 / -10,4 / -10,0) : un poil sous le Reckoning"),
-    "PI_Kill_4": dict(presence=2.5, crete=-1.4, cible=("s400", -10.3), piece=CABINE, queue=0.14, hp=38.0, satur=1.0, pointes=2.0, ref="MQ / RK / DL_Kill_4 (s400 -10,3 / -10,2 / -8,7) : un poil sous le Reckoning"),
-    "PI_Kill_5": dict(presence=2.5, crete=-1.0, cible=("s400", -8.8), piece=CALE, queue=0.25, hp=34.0, satur=1.0, pointes=2.0, ref="MQ / RK / DL_Kill_5 (s400 -8,9 / -8,7 / -7,8) : un poil sous le Reckoning"),
+    "PI_Kill_1": dict(presence=1.5, crete=-1.0, cible=("s400", -11.8), piece=COUP, queue=0.06, hp=38.0, satur=1.0, pointes=1.5, ref="V2 : entre le Reckoning et le Water Gun (s400 -9,9), pour qu'on l'entende dans le combat"),
+    "PI_Kill_2": dict(presence=1.5, crete=-1.0, cible=("s400", -11.0), piece=COUP, drive_max=7.0, queue=0.08, hp=38.0, satur=1.0, pointes=1.5, ref="V2 : entre le Reckoning et le Water Gun (s400 -9,9), pour qu'on l'entende dans le combat"),
+    "PI_Kill_3": dict(presence=1.5, crete=-1.0, cible=("s400", -10.2), piece=COUP, queue=0.10, hp=38.0, satur=1.0, pointes=1.5, ref="V2 : entre le Reckoning et le Water Gun (s400 -9,9), pour qu'on l'entende dans le combat"),
+    "PI_Kill_4": dict(presence=1.5, crete=-1.0, cible=("s400", -9.4), piece=COUP, drive_max=7.0, queue=0.14, hp=38.0, satur=1.0, pointes=1.5, ref="V2 : entre le Reckoning et le Water Gun (s400 -9,9), pour qu'on l'entende dans le combat"),
+    "PI_Kill_5": dict(presence=1.5, crete=-1.0, cible=("s400", -8.6), piece=PONT, queue=0.25, drive_max=7.0, hp=38.0, satur=1.0, pointes=1.5, ref="V2 : entre le Reckoning et le Water Gun (s400 -9,9), pour qu'on l'entende dans le combat"),
     "PI_Finisher": dict(presence=2.5, crete=-1.0, cible=("sonie", -17.8), piece=CALE, queue=0.20, hp=34.0, satur=1.0, pointes=1.5, ref="MQ / RK / DL / WG_Finisher (sonie -17,8 / -17,5 / -17,5 / -17,4) : un poil sous le Reckoning"),
 }
 DRIVE = {}
@@ -1139,19 +1151,11 @@ def evenements():
     ev += [A("le silex crépite %d" % (i + 1), t, CLIC, True, 0.010, 0.010, False) for i, t in enumerate(B["silex"])]
     E["PI_Attente_Navire"] = ev + [Z("l'énergie passe", *B["energie"], (900, 3200), 0.0), A("calée", B["cale"], None)]
     for nk in range(1, 5):
-        K = KILL[nk]
-        ev = [A("LE KILL (doublon)", 0.0, None)]
-        ev += [A("pièce %d (%s)" % (i + 2, nm), t, CLIC, False, 0.010, 0.010, False) for i, (t, nm) in enumerate(K["pieces"][1:])]
-        ev += [A("volet %d" % (i + 1), t, None, False, 0.010, 0.010, False) for i, t in enumerate(K.get("volets", ()))]
-        if "craque" in K:
-            ev.append(Z("la coque craque", *K["craque"], (80, 1500), 0.0))
-        if "souffle" in K:
-            ev.append(Z("souffle de la cale", *K["souffle"], (50, 900), 0.0))
-        E["PI_Kill_%d" % nk] = ev
+        E["PI_Kill_%d" % nk] = [A("LE KILL (le coup)", 0.0, None)] + [A("tinte %d (%s)" % (i + 1, nm), t, CLIC, False, 0.010, 0.010, False) for i, (t, nm) in enumerate(KILL[nk]["tintes"])]
     K = KILL[5]
-    E["PI_Kill_5"] = [A("BORDÉE, premier canon", K["canons"][0], None), A("deuxième canon", K["canons"][1], None, True, 0.010, 0.010, False),
-                      A("la cascade commence", K["cascade"][0], CLIC, False, 0.010, 0.010, False), Z("cascade de pièces", *K["cascade"], (900, 6000), 0.0),
-                      Z("le souffle se retire", *K["souffle"], (50, 900), 0.0)]
+    E["PI_Kill_5"] = ([A("BORDÉE, premier canon", K["canons"][0], None), A("deuxième canon", K["canons"][1], None, True, 0.010, 0.010, False)]
+                      + [A("tinte %d (%s)" % (i + 1, nm), t, CLIC, False, 0.010, 0.010, False) for i, (t, nm) in enumerate(K["tintes"])]
+                      + [A("L'ACCORD DU TRÉSOR", K["final"], None, True, 0.010, 0.010, False)])
     F = FIN
     ev = [A("le doublon claque et tinte", F["doublon"], None), Z("l'or gagne le corps", *F["or"], (400, 5000), 0.0)]
     ev += [A("aiguille, cran %d" % (i + 1), t, CLIC, i in (0, 10), 0.010, 0.010, False) for i, t in enumerate(AIGUILLE_T)]
@@ -1174,11 +1178,11 @@ DESCRIPTIONS = {
                   "les cinq volets claquent, calée.",
     "PI_Attente_Piece": "Une pièce roule sur la fonte gravée, de près à loin, hésite, bascule, poussière, calée.",
     "PI_Attente_Navire": "Trois grincements de coque, deux volets qui battent, le silex crépite deux fois, l'énergie passe, calée.",
-    "PI_Kill_1": "UNE pièce, lourde, claquée sur le chêne (la).",
-    "PI_Kill_2": "DEUX pièces (la, ré) et un volet qui s'ouvre.",
-    "PI_Kill_3": "TROIS pièces qui montent (la, ré, fa), un craquement bref, le premier souffle de la cale.",
-    "PI_Kill_4": "Une POIGNÉE de huit pièces, trois volets, le grave de la coque (deux fois), le souffle.",
-    "PI_Kill_5": "LE TRÉSOR : bordée (deux canons miniatures), cascade d'une cinquantaine de pièces, l'or résonne sur ré - la, le souffle se retire.",
+    "PI_Kill_1": "Un coup de canon sec et deux pièces claires qui tintent (la, ré).",
+    "PI_Kill_2": "Le même coup, un cran plus haut (fa, do).",
+    "PI_Kill_3": "Encore plus haut, trois tintes (ré, fa, la) et quelques pièces derrière.",
+    "PI_Kill_4": "Le plus haut, quatre tintes (fa, do, fa, do), une poignée de pièces : on sent que le 5e arrive.",
+    "PI_Kill_5": "LE TRÉSOR : deux canons, les notes de la série d'un trait (la do ré fa la), le coup final et l'accord ré - la qui tient, des pièces qui retombent.",
     "PI_Finisher": "THE CAPTAIN'S DUE : doublon, l'or gagne le corps, la rose des vents, le coffre s'ouvre, le poing se ferme, la statue éclate en pièces, presque le silence, LE COUVERCLE (ré - la), la "
                    "serrure, poussière d'or.",
 }
@@ -1365,7 +1369,7 @@ def verif():
     for t, nm in zip(RECH["pieces"], DOUBLONS):
         f, r = raie(x[N(t + 0.004):N(t + 0.055)], hz(nm))
         print("  recharge %.2f s %s : %.0f Hz (%+.0f), %.0f dB" % (t, nm, f, 1200 * np.log2(f / hz(nm)), r))
-    for nom, a, b, ns in (("PI_Kill_5", 0.20, 1.0, ("D2", "A2", "D4", "A4", "D5", "A5", "D6", "A6")), ("PI_Finisher", 2.21, 2.75, ("D2", "A2", "D3", "D4", "A4", "D5", "A5", "D6"))):
+    for nom, a, b, ns in (("PI_Kill_5", 0.55, 1.4, ("D2", "A2", "D5", "A5", "D6", "A6", "D7")), ("PI_Finisher", 2.21, 2.75, ("D2", "A2", "D3", "D4", "A4", "D5", "A5", "D6"))):
         x = bs.lire_wav(os.path.join(SORTIE, nom + ".wav"))
         print("  %s %.2f-%.2f s : %s" % (nom, a, b, "  ".join("%s %+.0f (%.0f dB)" % (q, 1200 * np.log2(raie(x[N(a):N(b)], hz(q), 0.03)[0] / hz(q)), raie(x[N(a):N(b)], hz(q), 0.03)[1]) for q in ns)))
 

@@ -14,14 +14,14 @@ au-dessus de -50 dBFS, en secondes de spectre plein ; pas masqués = plus longue
 | | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
 | durée (s) | 0.7 | 0.8 | 1.0 | 1.3 | 2.2 |
-| crête (dBFS) | -3.0 | -2.4 | -1.8 | -1.9 | -1.0 |
-| RMS (dBFS) | -16.5 | -15.7 | -13.9 | -13.6 | -12.4 |
-| sonie s400 | -13.7 | -12.2 | -10.8 | -10.3 | -8.8 |
-| sonie, pointe | -13.7 | -12.2 | -10.8 | -10.3 | -8.6 |
-| sonie du fichier | -16.1 | -15.2 | -13.6 | -13.3 | -11.7 |
-| énergie totale (dB) | -18.1 | -16.7 | -13.9 | -12.5 | -9.0 |
-| richesse (/16) | 13 | 14 | 14 | 14 | 14 |
-| surface sonore (s de spectre plein) | 0.35 | 0.35 | 0.68 | 0.88 | 1.52 |
+| crête (dBFS) | -1.0 | -1.0 | -1.0 | -1.0 | -1.0 |
+| RMS (dBFS) | -15.0 | -14.9 | -15.2 | -15.5 | -13.9 |
+| sonie s400 | -11.8 | -11.0 | -10.2 | -9.4 | -9.3 |
+| sonie, pointe | -11.8 | -11.0 | -10.2 | -9.4 | -8.4 |
+| sonie du fichier | -14.2 | -13.9 | -14.0 | -14.2 | -12.9 |
+| énergie totale (dB) | -16.6 | -15.9 | -15.2 | -14.3 | -10.5 |
+| richesse (/16) | 14 | 15 | 16 | 15 | 16 |
+| surface sonore (s de spectre plein) | 0.22 | 0.25 | 0.37 | 0.44 | 1.22 |
 | Mosquito, s400 | -13.7 | -12.2 | -10.8 | -10.3 | -8.9 |
 | Reckoning, s400 | -13.3 | -11.8 | -10.4 | -10.2 | -8.7 |
 | Dawnlotus, s400 | -13.6 | -11.4 | -10.0 | -8.7 | -7.8 |
@@ -32,10 +32,10 @@ au-dessus de -50 dBFS, en secondes de spectre plein ; pas masqués = plus longue
 - **Kills** : la montée est DANS les fichiers, même Volume pour les 5. 6 et plus : rejouer le 5 un peu plus aigu (PlaybackSpeed 1,03 / 1,06).
 - **Finisher, gestes** : même Volume que ceux du Mosquito, du Reckoning et du Dawnlotus.
 
-**Contrôle à l'aveugle** : 57 / 57 attaques du contrat à ±10 ms (pire écart 4 ms). Témoin : un instant pris au hasard tomberait à ±10 ms d'une
-attaque dans 45 % des cas (sons denses : jusqu'à 56 %).
+**Contrôle à l'aveugle** : 58 / 58 attaques du contrat à ±10 ms (pire écart 4 ms). Témoin : un instant pris au hasard tomberait à ±10 ms d'une
+attaque dans 34 % des cas (sons denses : jusqu'à 56 %).
 
-**Les pas restent audibles** (contrat §1 : aucune couche tenue plus de 0,6 s entre 100 et 500 Hz à fort niveau, hors finisher) : pire cas 0.50 s (PI_Kill_5).
+**Les pas restent audibles** (contrat §1 : aucune couche tenue plus de 0,6 s entre 100 et 500 Hz à fort niveau, hors finisher) : pire cas 0.33 s (PI_Attente_Navire).
 
 ## PI_Tir_Couche.wav
 - durée 0.70 s ; crête -8.0 dBFS ; RMS -25.4 dBFS (150 premières ms -18.9) ; sonie -25.4 (s400 -23.0, pointe -23.0) ; richesse 15 ; centre 599 Hz ; < 200 Hz 29 % ; > 8 kHz 0.00 % ; > 10 kHz 0.000 %
@@ -149,60 +149,57 @@ attaque dans 45 % des cas (sons denses : jusqu'à 56 %).
   - pas masqués (100-500 Hz au-dessus de -24 dBFS) : 0.33 s au plus ; maximum de la bande -13 dBFS
 
 ## PI_Kill_1.wav
-- durée 0.70 s ; crête -3.0 dBFS ; RMS -16.5 dBFS (150 premières ms -10.5) ; sonie -16.1 (s400 -13.7, pointe -13.7) ; richesse 13 ; centre 803 Hz ; < 200 Hz 22 % ; > 8 kHz 0.00 % ; > 10 kHz 0.000 %
-- référence de niveau : MQ / RK / DL_Kill_1 (s400 -13,7 / -13,3 / -13,6) : un poil sous le Reckoning
-- UNE pièce, lourde, claquée sur le chêne (la).
-  - LE KILL (doublon) : **0.000** à l'aveugle (demandé 0.000, écart +0 ms) ; 0.000 dans sa bande ; crête locale -3.0 dBFS
-  - pas masqués (100-500 Hz au-dessus de -24 dBFS) : 0.11 s au plus ; maximum de la bande -14 dBFS
+- durée 0.70 s ; crête -1.0 dBFS ; RMS -15.0 dBFS (150 premières ms -9.5) ; sonie -14.2 (s400 -11.8, pointe -11.8) ; richesse 14 ; centre 1087 Hz ; < 200 Hz 17 % ; > 8 kHz 0.00 % ; > 10 kHz 0.000 %
+- référence de niveau : V2 : entre le Reckoning et le Water Gun (s400 -9,9), pour qu'on l'entende dans le combat
+- Un coup de canon sec et deux pièces claires qui tintent (la, ré).
+  - LE KILL (le coup) : **0.000** à l'aveugle (demandé 0.000, écart +0 ms) ; 0.000 dans sa bande ; crête locale -1.0 dBFS
+  - tinte 1 (A5) : **0.028** à l'aveugle (demandé 0.030, écart -2 ms) ; 0.030 dans sa bande [repère interne] ; crête locale -1.3 dBFS
+  - tinte 2 (D6) : **0.094** à l'aveugle (demandé 0.095, écart -1 ms) ; 0.095 dans sa bande [repère interne] ; crête locale -1.9 dBFS
+  - pas masqués (100-500 Hz au-dessus de -24 dBFS) : 0.08 s au plus ; maximum de la bande -13 dBFS
 
 ## PI_Kill_2.wav
-- durée 0.80 s ; crête -2.4 dBFS ; RMS -15.7 dBFS (150 premières ms -9.5) ; sonie -15.2 (s400 -12.2, pointe -12.2) ; richesse 14 ; centre 850 Hz ; < 200 Hz 18 % ; > 8 kHz 0.00 % ; > 10 kHz 0.000 %
-- référence de niveau : MQ / RK / DL_Kill_2 (s400 -12,2 / -11,8 / -11,4) : un poil sous le Reckoning
-- DEUX pièces (la, ré) et un volet qui s'ouvre.
-  - LE KILL (doublon) : **0.000** à l'aveugle (demandé 0.000, écart +0 ms) ; 0.000 dans sa bande ; crête locale -2.4 dBFS
-  - pièce 2 (D6) : **0.118** à l'aveugle (demandé 0.120, écart -2 ms) ; 0.125 dans sa bande [repère interne] ; crête locale -2.7 dBFS
-  - volet 1 : **0.268** à l'aveugle (demandé 0.270, écart -2 ms) ; 0.270 dans sa bande [repère interne] ; crête locale -5.0 dBFS
-  - pas masqués (100-500 Hz au-dessus de -24 dBFS) : 0.10 s au plus ; maximum de la bande -15 dBFS
+- durée 0.80 s ; crête -1.0 dBFS ; RMS -14.9 dBFS (150 premières ms -8.7) ; sonie -13.9 (s400 -11.0, pointe -11.0) ; richesse 15 ; centre 1199 Hz ; < 200 Hz 18 % ; > 8 kHz 0.00 % ; > 10 kHz 0.000 %
+- référence de niveau : V2 : entre le Reckoning et le Water Gun (s400 -9,9), pour qu'on l'entende dans le combat
+- Le même coup, un cran plus haut (fa, do).
+  - LE KILL (le coup) : **0.000** à l'aveugle (demandé 0.000, écart +0 ms) ; 0.000 dans sa bande ; crête locale -1.0 dBFS
+  - tinte 1 (C6) : **0.030** à l'aveugle (demandé 0.030, écart -0 ms) ; 0.030 dans sa bande [repère interne] ; crête locale -1.0 dBFS
+  - tinte 2 (F6) : **0.094** à l'aveugle (demandé 0.095, écart -1 ms) ; 0.095 dans sa bande [repère interne] ; crête locale -1.1 dBFS
+  - pas masqués (100-500 Hz au-dessus de -24 dBFS) : 0.07 s au plus ; maximum de la bande -13 dBFS
 
 ## PI_Kill_3.wav
-- durée 1.00 s ; crête -1.8 dBFS ; RMS -13.9 dBFS (150 premières ms -9.3) ; sonie -13.6 (s400 -10.8, pointe -10.8) ; richesse 14 ; centre 733 Hz ; < 200 Hz 29 % ; > 8 kHz 0.00 % ; > 10 kHz 0.000 %
-- référence de niveau : MQ / RK / DL_Kill_3 (s400 -10,8 / -10,4 / -10,0) : un poil sous le Reckoning
-- TROIS pièces qui montent (la, ré, fa), un craquement bref, le premier souffle de la cale.
-  - LE KILL (doublon) : **0.000** à l'aveugle (demandé 0.000, écart +0 ms) ; 0.000 dans sa bande ; crête locale -1.8 dBFS
-  - pièce 2 (D6) : **0.108** à l'aveugle (demandé 0.110, écart -2 ms) ; 0.111 dans sa bande [repère interne] ; crête locale -1.9 dBFS
-  - pièce 3 (F6) : **0.218** à l'aveugle (demandé 0.220, écart -2 ms) ; 0.221 dans sa bande [repère interne] ; crête locale -1.8 dBFS
-  - la coque craque : demandé 0.36 -> 0.56 s ; dans cette fenêtre (80-1500 Hz) : début 0.36, max 0.51, fin 0.56 s
-  - souffle de la cale : demandé 0.48 -> 0.96 s ; dans cette fenêtre (50-900 Hz) : début 0.48, max 0.51, fin 0.89 s
-  - pas masqués (100-500 Hz au-dessus de -24 dBFS) : 0.37 s au plus ; maximum de la bande -13 dBFS
+- durée 1.00 s ; crête -1.0 dBFS ; RMS -15.2 dBFS (150 premières ms -9.1) ; sonie -14.0 (s400 -10.2, pointe -10.2) ; richesse 16 ; centre 1394 Hz ; < 200 Hz 16 % ; > 8 kHz 0.00 % ; > 10 kHz 0.000 %
+- référence de niveau : V2 : entre le Reckoning et le Water Gun (s400 -9,9), pour qu'on l'entende dans le combat
+- Encore plus haut, trois tintes (ré, fa, la) et quelques pièces derrière.
+  - LE KILL (le coup) : **0.000** à l'aveugle (demandé 0.000, écart +0 ms) ; 0.000 dans sa bande ; crête locale -1.0 dBFS
+  - tinte 1 (D6) : **0.030** à l'aveugle (demandé 0.030, écart -0 ms) ; 0.032 dans sa bande [repère interne] ; crête locale -1.2 dBFS
+  - tinte 2 (F6) : **0.088** à l'aveugle (demandé 0.090, écart -2 ms) ; 0.090 dans sa bande [repère interne] ; crête locale -1.1 dBFS
+  - tinte 3 (A6) : **0.149** à l'aveugle (demandé 0.150, écart -1 ms) ; 0.152 dans sa bande [repère interne] ; crête locale -1.4 dBFS
+  - pas masqués (100-500 Hz au-dessus de -24 dBFS) : 0.06 s au plus ; maximum de la bande -13 dBFS
 
 ## PI_Kill_4.wav
-- durée 1.30 s ; crête -1.9 dBFS ; RMS -13.6 dBFS (150 premières ms -9.6) ; sonie -13.3 (s400 -10.3, pointe -10.3) ; richesse 14 ; centre 713 Hz ; < 200 Hz 42 % ; > 8 kHz 0.00 % ; > 10 kHz 0.000 %
-- référence de niveau : MQ / RK / DL_Kill_4 (s400 -10,3 / -10,2 / -8,7) : un poil sous le Reckoning
-- Une POIGNÉE de huit pièces, trois volets, le grave de la coque (deux fois), le souffle.
-  - LE KILL (doublon) : **0.000** à l'aveugle (demandé 0.000, écart +0 ms) ; 0.000 dans sa bande ; crête locale -1.9 dBFS
-  - pièce 2 (D6) : **0.059** à l'aveugle (demandé 0.060, écart -1 ms) ; 0.064 dans sa bande [repère interne] ; crête locale -2.9 dBFS
-  - pièce 3 (E6) : **0.104** à l'aveugle (demandé 0.105, écart -1 ms) ; 0.105 dans sa bande [repère interne] ; crête locale -3.8 dBFS
-  - pièce 4 (C6) : **0.149** à l'aveugle (demandé 0.150, écart -1 ms) ; 0.156 dans sa bande [repère interne] ; crête locale -2.2 dBFS
-  - pièce 5 (F6) : **0.189** à l'aveugle (demandé 0.190, écart -1 ms) ; 0.190 dans sa bande [repère interne] ; crête locale -3.5 dBFS
-  - pièce 6 (E6) : **0.233** à l'aveugle (demandé 0.235, écart -2 ms) ; 0.236 dans sa bande [repère interne] ; crête locale -2.8 dBFS
-  - pièce 7 (G6) : **0.274** à l'aveugle (demandé 0.275, écart -1 ms) ; 0.275 dans sa bande [repère interne] ; crête locale -2.4 dBFS
-  - pièce 8 (A6) : **0.320** à l'aveugle (demandé 0.320, écart +0 ms) ; 0.328 dans sa bande [repère interne] ; crête locale -2.4 dBFS
-  - volet 1 : **0.397** à l'aveugle (demandé 0.400, écart -3 ms) ; 0.400 dans sa bande [repère interne] ; crête locale -1.9 dBFS
-  - volet 2 : **0.499** à l'aveugle (demandé 0.500, écart -1 ms) ; 0.500 dans sa bande [repère interne] ; crête locale -2.2 dBFS
-  - volet 3 : **0.599** à l'aveugle (demandé 0.600, écart -1 ms) ; 0.600 dans sa bande [repère interne] ; crête locale -2.4 dBFS
-  - souffle de la cale : demandé 0.56 -> 1.18 s ; dans cette fenêtre (50-900 Hz) : début 0.56, max 0.61, fin 1.06 s
-  - pas masqués (100-500 Hz au-dessus de -24 dBFS) : 0.35 s au plus ; maximum de la bande -14 dBFS
+- durée 1.30 s ; crête -1.0 dBFS ; RMS -15.5 dBFS (150 premières ms -8.8) ; sonie -14.2 (s400 -9.4, pointe -9.4) ; richesse 15 ; centre 1522 Hz ; < 200 Hz 14 % ; > 8 kHz 0.02 % ; > 10 kHz 0.000 %
+- référence de niveau : V2 : entre le Reckoning et le Water Gun (s400 -9,9), pour qu'on l'entende dans le combat
+- Le plus haut, quatre tintes (fa, do, fa, do), une poignée de pièces : on sent que le 5e arrive.
+  - LE KILL (le coup) : **0.000** à l'aveugle (demandé 0.000, écart +0 ms) ; 0.000 dans sa bande ; crête locale -1.0 dBFS
+  - tinte 1 (F6) : **0.028** à l'aveugle (demandé 0.030, écart -2 ms) ; 0.030 dans sa bande [repère interne] ; crête locale -1.2 dBFS
+  - tinte 2 (C6) : **0.083** à l'aveugle (demandé 0.085, écart -2 ms) ; 0.086 dans sa bande [repère interne] ; crête locale -1.1 dBFS
+  - tinte 3 (F6) : **0.139** à l'aveugle (demandé 0.140, écart -1 ms) ; 0.143 dans sa bande [repère interne] ; crête locale -1.2 dBFS
+  - tinte 4 (C7) : **0.194** à l'aveugle (demandé 0.195, écart -1 ms) ; 0.195 dans sa bande [repère interne] ; crête locale -1.1 dBFS
+  - pas masqués (100-500 Hz au-dessus de -24 dBFS) : 0.06 s au plus ; maximum de la bande -13 dBFS
 
 ## PI_Kill_5.wav
-- durée 2.20 s ; crête -1.0 dBFS ; RMS -12.4 dBFS (150 premières ms -8.8) ; sonie -11.7 (s400 -8.8, pointe -8.6) ; richesse 14 ; centre 989 Hz ; < 200 Hz 27 % ; > 8 kHz 0.00 % ; > 10 kHz 0.000 %
-- référence de niveau : MQ / RK / DL_Kill_5 (s400 -8,9 / -8,7 / -7,8) : un poil sous le Reckoning
-- LE TRÉSOR : bordée (deux canons miniatures), cascade d'une cinquantaine de pièces, l'or résonne sur ré - la, le souffle se retire.
-  - BORDÉE, premier canon : **0.000** à l'aveugle (demandé 0.000, écart +0 ms) ; 0.000 dans sa bande ; crête locale -1.0 dBFS
-  - deuxième canon : **0.118** à l'aveugle (demandé 0.120, écart -2 ms) ; 0.127 dans sa bande ; crête locale -1.1 dBFS
-  - la cascade commence : **0.146** à l'aveugle (demandé 0.150, écart -4 ms) ; 0.150 dans sa bande [repère interne] ; crête locale -1.1 dBFS
-  - cascade de pièces : demandé 0.15 -> 1.10 s ; dans cette fenêtre (900-6000 Hz) : début 0.15, max 1.02, fin 1.10 s
-  - le souffle se retire : demandé 0.85 -> 2.05 s ; dans cette fenêtre (50-900 Hz) : début 0.85, max 1.12, fin 1.71 s
-  - pas masqués (100-500 Hz au-dessus de -24 dBFS) : 0.50 s au plus ; maximum de la bande -11 dBFS
+- durée 2.20 s ; crête -1.0 dBFS ; RMS -13.9 dBFS (150 premières ms -11.8) ; sonie -12.9 (s400 -9.3, pointe -8.4) ; richesse 16 ; centre 1229 Hz ; < 200 Hz 16 % ; > 8 kHz 0.00 % ; > 10 kHz 0.000 %
+- référence de niveau : V2 : entre le Reckoning et le Water Gun (s400 -9,9), pour qu'on l'entende dans le combat
+- LE TRÉSOR : deux canons, les notes de la série d'un trait (la do ré fa la), le coup final et l'accord ré - la qui tient, des pièces qui retombent.
+  - BORDÉE, premier canon : **0.000** à l'aveugle (demandé 0.000, écart +0 ms) ; 0.000 dans sa bande ; crête locale -1.1 dBFS
+  - deuxième canon : **0.128** à l'aveugle (demandé 0.130, écart -2 ms) ; 0.130 dans sa bande ; crête locale -1.0 dBFS
+  - tinte 1 (A5) : **0.128** à l'aveugle (demandé 0.150, écart -22 ms) ; 0.140 dans sa bande [repère interne] ; crête locale -1.6 dBFS
+  - tinte 2 (C6) : **0.213** à l'aveugle (demandé 0.215, écart -2 ms) ; 0.223 dans sa bande [repère interne] ; crête locale -1.9 dBFS
+  - tinte 3 (D6) : **0.279** à l'aveugle (demandé 0.280, écart -1 ms) ; 0.281 dans sa bande [repère interne] ; crête locale -1.1 dBFS
+  - tinte 4 (F6) : **0.343** à l'aveugle (demandé 0.345, écart -2 ms) ; 0.345 dans sa bande [repère interne] ; crête locale -1.2 dBFS
+  - tinte 5 (A6) : **0.409** à l'aveugle (demandé 0.410, écart -1 ms) ; 0.410 dans sa bande [repère interne] ; crête locale -1.1 dBFS
+  - L'ACCORD DU TRÉSOR : **0.499** à l'aveugle (demandé 0.500, écart -1 ms) ; 0.502 dans sa bande ; crête locale -1.1 dBFS
+  - pas masqués (100-500 Hz au-dessus de -24 dBFS) : 0.30 s au plus ; maximum de la bande -14 dBFS
 
 ## PI_Finisher.wav
 - durée 3.00 s ; crête -1.4 dBFS ; RMS -18.0 dBFS (150 premières ms -16.5) ; sonie -17.8 (s400 -19.5, pointe -12.6) ; richesse 15 ; centre 680 Hz ; < 200 Hz 38 % ; > 8 kHz 0.00 % ; > 10 kHz 0.000 %

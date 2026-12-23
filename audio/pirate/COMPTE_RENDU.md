@@ -12,3 +12,13 @@
 10. Point faible : l'Attente_Navire est grave (centre 378 Hz, 27 % sous 200 Hz) : les grincements risquent de se perdre sur téléphone.
 11. Point faible : kills 1 et 2 à 3,8 et 2,4 dB sous le Water Gun, plus fort que tous les autres skins (calés, eux, sur la même échelle).
 12. À écouter en premier : Kill_1 (rond et mat, pas « caisse »), Kill_5 (pièces distinctes ?), grincements, Tir_Couche sous la vraie détonation.
+
+## Kills 1 à 5, V2 (2026-12-23)
+
+Le user : « les sons de kill, j'aime pas trop ». Seuls les 5 kills sont refaits (les 9 autres sons n'ont pas changé).
+
+- V1 : grave et mate (centre 713 à 989 Hz, presque rien au-dessus de 2 kHz), bois, volets et souffle par-dessus.
+- V2 : un petit canon sec, le même à chaque kill, puis des pièces d'or claires qui montent d'un cran par kill.
+- Mesures (sonie des 400 premières ms) : -11,8 / -11,0 / -10,2 / -9,4 / -9,3 ; centre 1 087 / 1 200 / 1 394 / 1 522 / 1 229 Hz ; crête
+  -1,0 dBFS ; bande des pas masquée 0,30 s au plus (V1 : 0,50 s).
+- Ids : `ReplicatedStorage.AnimsPirate`, `M.SONS.kills` (ceux de la V1 y sont gardés en commentaire). **Pas écoutés par Claude.**

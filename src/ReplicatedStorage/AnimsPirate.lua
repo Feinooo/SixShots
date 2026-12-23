@@ -36,8 +36,10 @@ M.SONS = {
 	inspect = "rbxassetid://75072213426154",    -- PI_Inspect (4,60 s)
 	attentePiece = "rbxassetid://124199427218279",  -- PI_Attente_Piece (2,40 s)
 	attenteNavire = "rbxassetid://71197637313476",  -- PI_Attente_Navire (2,60 s)
-	kills = { "rbxassetid://77238512799113", "rbxassetid://89422262408497", "rbxassetid://105277227666962", "rbxassetid://139270740839285",
-		"rbxassetid://135760838959804" }, -- PI_Kill_1..5
+	-- PI_Kill_1..5 V2 (2026-12-23, le user n'aimait pas la V1) : un coup de canon sec + des pièces d'or claires qui montent
+	-- V1 : 77238512799113, 89422262408497, 105277227666962, 139270740839285, 135760838959804
+	kills = { "rbxassetid://87118323781935", "rbxassetid://130110950142840", "rbxassetid://115365529544269", "rbxassetid://110901554851792",
+		"rbxassetid://137462419022659" },
 }
 local VOL = { tir = 3.0, tirCouche = 3.0, tirMeca = 1.0, vide = 0.6, sortie = 0.9, recharge = 1.0, inspect = 0.85,
 	attentePiece = 0.8, attenteNavire = 0.8, kill = 1.25 }
