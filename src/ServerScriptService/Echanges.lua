@@ -233,7 +233,7 @@ local function finir(s, jeton)
 			historique(d, autreDe(s, j), donne, recu)
 			pcall(E.verifierEquipement, j, d)
 			ctx.publier(j)
-			task.spawn(ctx.sauvegarderAsync, j)
+			task.spawn(ctx.sauvegarder, j) -- (2026-12-23) les DEUX tout de suite, sans l'attente de 6,6 s de sauvegarderAsync
 		end
 		evt(j, { t = "echangeFini", id = s.id, nom = nomDe(autreDe(s, j)), donne = donne, recu = recu })
 	end

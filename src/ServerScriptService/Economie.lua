@@ -35,6 +35,7 @@ E.match = {}       -- [joueur] = { kills = n payés, xp = XP du match, t0 = entr
 E.limite = { n = 0, p = {}, s = {}, lu = 0 } -- cache du registre des HOLLYQUILL (tous serveurs) ; n = exemplaires pris
 E.limiteTest = nil -- (Studio seulement) limite abaissée pour tester l'épuisement
 E.vipTest = {}     -- (LOBBY v5) [joueur] = true / false : VIP forcé par l'admin pour tester ; nil = le vrai VIP de la saison
+E.politiqueSure = {} -- (2026-12-23) [joueur] = true : PolicyService a VRAIMENT répondu (jamais un abandon)
 E.politiqueVue = {} -- (LOBBY v5) [joueur] = true : PolicyService a répondu (ou abandon après 3 essais)
 -- (2026-12-19) [joueur] = true : PolicyService permet les ÉCHANGES d'objets payants (IsPaidItemTradingAllowed). Tous nos
 -- skins échangeables peuvent venir d'un achat (caisses payables en Robux, couleurs à 10 R$) : sans ce feu vert (ou tant
@@ -1440,8 +1441,8 @@ local function appliquerProduit(joueur, d, produit)
 	elseif produit.type == "paliers" then
 		E.donnerPaliers(joueur, d, produit.n, lignes)
 	elseif produit.type == "caisse" then
-		if E.restreint[joueur] then
-			-- pays où c'est interdit (ne devrait pas arriver : le bouton est caché) : le prix en pièces
+		if E.restreint[joueur] or not E.caisseDisponible(produit.id) then
+			-- pays où c'est interdit, ou caisse d'un événement fini (ne devrait pas arriver : le bouton est caché) : le prix en pièces
 			-- (LOBBY v4) caisse plus vendue en pièces (STARTER) : ~15 pièces par Robux
 			E.donner(joueur, d, { t = "pieces", n = C.CAISSE[produit.id].prix or produit.robux * 15 }, lignes)
 		else
@@ -1449,16 +1450,17 @@ local function appliquerProduit(joueur, d, produit)
 			ouverture = produit.id
 		end
 	elseif produit.type == "pack" then
-		d.offres[produit.cle] = true
-		for _, r in ipairs(produit.liste) do E.donner(joueur, d, r, lignes) end
+		-- (2026-12-23) UNE fois par joueur, vérifié ici aussi (le menu seul ne suffit pas) ; déjà eu : le prix rendu en pièces
+		if d.offres[produit.cle] then
+			E.donner(joueur, d, { t = "pieces", n = produit.robux * C.ECO.PIECES_PAR_ROBUX }, lignes)
+		else
+			d.offres[produit.cle] = true
+			for _, r in ipairs(produit.liste) do E.donner(joueur, d, r, lignes) end
+		end
 	elseif produit.type == "luck" then
 		-- (2026-12-13, LOBBY v5) une luck achetée est un objet aléatoire payant (elle modifie une probabilité) : refusée
-		-- dans les pays où c'est interdit (ne devrait pas arriver : le produit y est caché) -> rendue en pièces. Un reçu
-		-- qui arrive juste à la connexion attend la réponse de PolicyService (10 s au plus).
-		for _ = 1, 20 do
-			if E.politiqueVue[joueur] or not joueur.Parent then break end
-			task.wait(0.5)
-		end
+		-- dans les pays où c'est interdit (ne devrait pas arriver : le produit y est caché) -> rendue en pièces. (La réponse
+		-- de PolicyService est attendue avant, dans traiterRecu, pour tous les produits.)
 		if E.restreint[joueur] then
 			E.donner(joueur, d, { t = "pieces", n = produit.robux * C.ECO.PIECES_PAR_ROBUX }, lignes)
 		else
@@ -1480,6 +1482,8 @@ local function appliquerProduit(joueur, d, produit)
 		local finies = C.saisonsFinies()
 		local s = C.saisonActuelle()
 		local cible = s or finies[#finies] or C.saisonProchaine()
+		-- plus de 3 jours après la fin, ce n'est plus un reçu en retard : le badge ne s'achète plus, tout est rendu en pièces
+		if not s and #finies > 0 and os.time() - finies[#finies].fin > 3 * 86400 then cible = nil end
 		local donne = cible ~= nil and E.donnerVIP(joueur, d, cible.n)
 		if donne then table.insert(lignes, { t = "vip", n = cible.n, fin = cible.fin }) end
 		if not donne or (not s and #finies > 0) then
@@ -1528,6 +1532,13 @@ local function traiterRecu(info, produitForce)
 		task.wait(0.5)
 	end
 	if not d or not ctx.chargeOk[joueur] then return Enum.ProductPurchaseDecision.NotProcessedYet end
+	-- (2026-12-23) son pays d'abord : un reçu en attente arrive dès la connexion, quand la réponse n'est pas encore là, et une
+	-- caisse payée devenait des pièces. Attendu AVANT le test « déjà donné » : plus rien n'attend entre ce test et le don.
+	for _ = 1, 40 do
+		if E.politiqueVue[joueur] or not joueur.Parent then break end
+		task.wait(0.5)
+	end
+	if not joueur.Parent or donnees(joueur) ~= d then return Enum.ProductPurchaseDecision.NotProcessedYet end
 	local cle = tostring(info.PurchaseId)
 	E.recusNonEcrits[joueur] = E.recusNonEcrits[joueur] or {}
 	if d.recus[cle] then
@@ -1593,6 +1604,7 @@ local function verifierPolitique(joueur)
 			E.restreint[joueur] = info.ArePaidRandomItemsRestricted == true
 			E.echangePermis[joueur] = info.IsPaidItemTradingAllowed == true -- (2026-12-19) échanges entre joueurs
 			E.politiqueVue[joueur] = true -- (2026-12-13, LOBBY v5)
+			E.politiqueSure[joueur] = true
 			E.publier(joueur)
 			return
 		end
@@ -1734,7 +1746,8 @@ A.Jour = function(joueur, d)
 end
 -- SKIN SHOP : achat direct en pièces, SEULEMENT dans les pays où les caisses payantes sont interdites
 A.AcheterDirect = function(joueur, d, id)
-	if not E.restreint[joueur] then return false, "Open crates to get skins" end
+	-- (2026-12-23) politiqueSure : « restreint » est vrai pour TOUT LE MONDE tant que Roblox n'a pas donné le pays
+	if not E.restreint[joueur] or not E.politiqueSure[joueur] then return false, "Open crates to get skins" end
 	local o = C.OBJET[id]
 	if not o or not E.installe(id) then return false, "?" end
 	if o.source ~= "caisse" and not (o.source == "noel" and not o.limite and C.noelActif()) then return false, "Not for sale" end
@@ -1971,22 +1984,27 @@ function E.init(contexte)
 	local rf = Instance.new("RemoteFunction")
 	rf.Name = "Lobby"
 	rf.Parent = ctx.dossierRemotes
+	-- (2026-12-23, demande du user) AUCUN clic d'humain n'est refusé, aussi vite qu'il clique (avant : 8 actions par
+	-- seconde et « Slow down »). Reste une réserve invisible contre un programme qui enverrait des centaines de
+	-- demandes : 300 d'avance, qui se remplit de 30 par seconde. Le double achat est empêché par chaque action.
+	-- (la même réserve sert à l'ancienne remote « Boutique », dans ArenaServer)
 	local derniers = {}
+	function E.tropVite(joueur)
+		local t = os.clock()
+		local h = derniers[joueur] or { n = 300, t = t }
+		derniers[joueur] = h
+		h.n = math.min(300, h.n + (t - h.t) * 30)
+		h.t = t
+		if h.n < 1 then return true end
+		h.n -= 1
+		return false
+	end
 	rf.OnServerInvoke = function(joueur, action, ...)
 		local d = donnees(joueur)
 		if not d then return false, "Loading..." end
 		local f = type(action) == "string" and A[action]
 		if not f then return false, "?" end
-		-- (2026-12-23, demande du user) AUCUN clic d'humain n'est refusé, aussi vite qu'il clique (avant : 8 actions par
-		-- seconde et « Slow down »). Reste une réserve invisible contre un programme qui enverrait des centaines de
-		-- demandes : 300 d'avance, qui se remplit de 60 par seconde. Le double achat est empêché par chaque action.
-		local t = os.clock()
-		local h = derniers[joueur] or { n = 300, t = t }
-		derniers[joueur] = h
-		h.n = math.min(300, h.n + (t - h.t) * 60)
-		h.t = t
-		if h.n < 1 then return false, "Try again" end
-		h.n -= 1
+		if E.tropVite(joueur) then return false, "Try again" end
 		local ok, a, b = pcall(f, joueur, d, ...)
 		if not ok then
 			warn("[LOBBY] action " .. action .. " : " .. tostring(a))
@@ -2017,7 +2035,7 @@ function E.init(contexte)
 		E.restreint[j] = nil
 		E.x2[j] = nil
 		E.match[j] = nil
-		E.vipTest[j], E.politiqueVue[j] = nil, nil -- (2026-12-13, LOBBY v5)
+		E.vipTest[j], E.politiqueVue[j], E.politiqueSure[j] = nil, nil, nil -- (2026-12-13, LOBBY v5)
 		E.echangePermis[j] = nil -- (2026-12-19)
 		E.recusNonEcrits[j] = nil -- ses reçus partent avec la sauvegarde du départ (ArenaServer)
 	end)

@@ -230,7 +230,7 @@ local function attendreTour(tours, admin, pause)
 	if tour - maintenant > pause * LIM.TOURS_MAX then return false end
 	tours[admin] = tour
 	if tour > maintenant then task.wait(tour - maintenant) end
-	return true
+	return ctx.estAdmin(admin) == true -- (retiré des admins pendant l'attente : ses demandes en file ne passent plus)
 end
 
 local function cartes()
@@ -828,6 +828,7 @@ local function role(j) return ctx.CONFIG.ADMIN.role(j) end
 
 local function changerRole(j, nouveau)
 	ctx.CONFIG.ADMIN.preparer(j) -- attributs Titre / Admin / Invincible (ArenaServer)
+	if not nouveau then pcall(E.basculerVIPTest, j, nil) end -- son VIP d'essai part avec son titre
 	local d = ctx.donnees[j]
 	if d then
 		-- un ancien admin ne garde pas équipé un skin que seul le panneau lui débloquait
@@ -853,7 +854,12 @@ local function appliquerAdmins(l)
 end
 local function lireAdmins()
 	if not Adm.magasin then return false end
-	local ok, v = pcall(function() return Adm.magasin:GetAsync("liste") end)
+	-- (sans le cache de 4 s de GetAsync : sinon un serveur prévenu d'un retrait pouvait relire l'ancienne liste)
+	local ok, v = pcall(function()
+		local o = Instance.new("DataStoreGetOptions")
+		o.UseCache = false
+		return Adm.magasin:GetAsync("liste", o)
+	end)
 	if not ok then return false end
 	Adm.lu = true
 	appliquerAdmins(type(v) == "table" and v.l or {})

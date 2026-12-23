@@ -49,6 +49,9 @@ git, et celle d'après). Hypothèses de temps : **cycle = 4,6 min par partie** (
 - **INVITATIONS** : +1 OUTLAW CRATE par ami **nouveau** qui finit une première partie (5 au plus). Un like ou un favori n'est
   jamais payé (Roblox l'interdit, et le jeu ne peut pas le vérifier) : on le demande, c'est tout.
 - **ÉCHANGES** : ouverts après 10 parties finies (contre les comptes créés à la chaîne).
+- **ACHATS UNIQUES ET ÉVÉNEMENTS FINIS** (vérifiés par le serveur) : STARTER PACK déjà eu, CHRISTMAS CRATE payée après Noël, VIP
+  payé plus de 3 jours après la fin de la saison -> le prix rendu en pièces (45 par Robux ; une caisse : son prix en pièces).
+  VIP payé dans les 3 jours après la fin (reçu en retard) : le badge ET les pièces.
 
 ## 2026-12-22 (demandes du user) : raretés, HOLLYQUILL en double, numéros, série de kills
 

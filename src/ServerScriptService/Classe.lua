@@ -33,6 +33,9 @@ Cl.estServeurClasse = Cl.testStudio or (game.PrivateServerId ~= "" and game.Priv
 Cl.nbFile = 0
 
 local file = {}      -- [joueur] = { t0 = os.clock(), rafraichi = os.clock(), trouve = matchId }
+-- (2026-12-23) heure de la dernière écriture par joueur : rejoindre / quitter très vite n'écrit dans le MemoryStore qu'une fois
+-- toutes les 2 s (son quota est commun à tout le jeu). Aucun clic refusé : la boucle de la file écrit pour lui juste après
+local ecritFile = setmetatable({}, { __mode = "k" })
 local duel = nil     -- serveur de duel : { id, attendus = { [uid] = rp }, debut, commence, fini, departs = {} }
 
 -- MemoryStore (pcall : le service peut manquer)
@@ -90,6 +93,12 @@ function Cl.rejoindre(joueur)
 	end
 	if file[joueur] then return true, "queued" end
 	if not fileMS then return false, "Ranked is unavailable right now" end
+	if os.clock() - (ecritFile[joueur] or -99) < 2 then
+		file[joueur] = { t0 = os.clock(), rafraichi = -99, attend = true } -- (écrit par « chercher » au prochain tour)
+		ctx.publier(joueur)
+		return true, "queued"
+	end
+	ecritFile[joueur] = os.clock()
 	local ok = pcall(function()
 		fileMS:SetAsync(tostring(joueur.UserId), entree(joueur, d), 120, d.classe.rp)
 	end)
@@ -102,8 +111,9 @@ end
 function Cl.quitter(joueur)
 	if not file[joueur] then return true, "left" end
 	if file[joueur].trouve then return false, "Match found!" end
+	local jamaisEcrit = file[joueur].attend
 	file[joueur] = nil
-	if fileMS then pcall(function() fileMS:RemoveAsync(tostring(joueur.UserId)) end) end
+	if fileMS and not jamaisEcrit then pcall(function() fileMS:RemoveAsync(tostring(joueur.UserId)) end) end
 	if joueur.Parent then ctx.publier(joueur) end
 	return true, "left"
 end
@@ -158,8 +168,10 @@ local function chercher(joueur, f)
 		return
 	end
 	if os.clock() - f.rafraichi > 30 then
-		f.rafraichi = os.clock()
+		f.rafraichi, f.attend = os.clock(), nil
+		ecritFile[joueur] = os.clock()
 		pcall(function() fileMS:SetAsync(cle, entree(joueur, d), 120, rp) end)
+		if file[joueur] ~= f then pcall(function() fileMS:RemoveAsync(cle) end) return end -- (parti pendant l'écriture)
 	end
 	local okR, items = pcall(function()
 		return fileMS:GetRangeAsync(Enum.SortDirection.Ascending, 40, { sortKey = rp - fenetre }, { sortKey = rp + fenetre })

@@ -3503,6 +3503,7 @@ end
 R.Boutique.OnServerInvoke = function(joueur, action, id)
 	local d = donnees[joueur]
 	if not d then return false, "Loading..." end
+	if LOBBY.E.tropVite(joueur) then return false, "Try again" end -- (2026-12-23) la même réserve que la remote « Lobby »
 	local skin = SKIN_PAR_ID[id]
 	if not skin then return false, "Unknown skin" end
 	if action == "Acheter" then
@@ -3531,7 +3532,9 @@ end
 
 R.Reglages.OnServerEvent:Connect(function(joueur, json)
 	local d = donnees[joueur]
-	if not d or type(json) ~= "string" or #json > 6000 then return end
+	-- (2026-12-23) utf8.len : un DataStore refuse TOUT le profil si un seul texte n'est pas de l'UTF-8 valide. Un tricheur
+	-- pouvait donc bloquer ses sauvegardes exprès, donner ses skins à un 2e compte, puis revenir et les avoir encore
+	if not d or type(json) ~= "string" or #json > 6000 or not utf8.len(json) then return end
 	local ok = pcall(function() return HttpService:JSONDecode(json) end)
 	if ok then d.reglages = json end
 end)
