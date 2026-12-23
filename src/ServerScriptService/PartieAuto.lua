@@ -105,6 +105,7 @@ local REGLES_ZONES = {
 	{ motif = "^Marqueur_Boutique_Balayage$", r = 6, traverser = true },
 	{ motif = "^Socle_Caisse_", r = 4.5, traverser = true },
 	{ motif = "^Socle_Wyrmfire$", r = 5, traverser = true },
+	{ motif = "^Stand_Amis$", r = 6.5, traverser = false },        -- (2026-12-23) le stand « INVITE A FRIEND »
 	{ motif = "^Marqueur_Noel_Sapin$", r = 7, traverser = false },
 	{ motif = "^Marqueur_Spawn_", r = 3, traverser = true },
 	{ motif = "^Tableau_", r = 3, traverser = true },

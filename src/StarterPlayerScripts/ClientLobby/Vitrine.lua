@@ -135,9 +135,9 @@ end
 
 local function genreModele(arme) return arme == "couteau" and "Knife" or "Sheriff" end
 
+local Couleurs = require(ReplicatedStorage:WaitForChild("CouleursSkins")) -- (2026-12-23) couleurs à 10 Robux
 local function modeleArme(genre, id)
-	local dossier = ReplicatedStorage:FindFirstChild("ArenaModeles")
-	return dossier and dossier:FindFirstChild(genre .. "_" .. tostring(id)) or nil
+	return Couleurs.modele(genre, tostring(id))
 end
 
 local function estClassic(arme, id) return arme == "couteau" and id == C.COUTEAU_CLASSIC end
@@ -242,7 +242,8 @@ local function nomFinisher(genre, id)
 	local m = modeleArme(genre, id)
 	if not m then return nil, nil end
 	if genre == "Knife" then
-		return (m:GetAttribute("Profil") == "Hollyquill") and "CouteauHollyquill" or "Couteau", nil
+		local v = m:GetAttribute("Variante")
+		return (m:GetAttribute("Profil") == "Hollyquill") and ("CouteauHollyquill" .. (v and "@" .. v or "")) or "Couteau", nil
 	end
 	local nom = m:GetAttribute("Finisher")
 	if type(nom) ~= "string" or nom == "" then
@@ -257,7 +258,7 @@ local function serieSpeciale(nom)
 	-- (2026-12-22) skins premium : leur module est rangé dans SkinsPremium
 	local okP, premium = pcall(function() return require(ReplicatedStorage.SkinsPremium).finisher(nom) end)
 	if okP and premium then return premium.SERIE_SPECIAL end
-	local nomModule = MODULE_SPECIAL[nom or ""]
+	local nomModule = MODULE_SPECIAL[Couleurs.decoupe(nom) or ""]
 	local m = nomModule and ReplicatedStorage:FindFirstChild(nomModule)
 	if not m then return nil end
 	local ok, mod = pcall(require, m)
@@ -423,7 +424,7 @@ local function peindreScene()
 	if pe.contre then pe.contre.Color = c2 end
 	-- (2026-12-22) skins premium : matières claires, la lumière est baissée pour eux seuls (elle les brûlait)
 	local okP, premium = pcall(function() return require(ReplicatedStorage.SkinsPremium) end)
-	local force = okP and V.arme ~= "couteau" and premium.FICHES[V.id] and premium.FICHES[V.id].vitrine or 1
+	local force = okP and V.arme ~= "couteau" and premium.FICHES[Couleurs.base(V.id)] and premium.FICHES[Couleurs.base(V.id)].vitrine or 1
 	for _, p in ipairs(V.scene and V.scene:GetChildren() or {}) do
 		local l = p.Name == "Lumiere" and p:FindFirstChildWhichIsA("Light")
 		if l then

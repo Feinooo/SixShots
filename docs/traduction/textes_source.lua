@@ -1149,4 +1149,7 @@ return {
 	{ t = "You can't send invites right now", ou = "message court", max = 50 },
 	{ t = "Your friend finished a first match: +1 OUTLAW CRATE!", ou = "message court", max = 70 },
 	{ t = "{1} friends finished a first match: +{2} OUTLAW CRATES!", ou = "message court, {1} et {2} = le même nombre (2 à 5)", max = 80 },
+	{ t = "YOUR SKINS", ou = "boutique, page COLORS : tête de liste des skins possédés", max = 20 },
+	{ t = "OTHER SKINS", ou = "boutique, page COLORS : tête de liste des skins pas encore possédés", max = 20 },
+	{ t = "+ KNIFE", ou = "étiquette d'une couleur qui habille aussi le couteau (Hollyquill)", max = 12 },
 }

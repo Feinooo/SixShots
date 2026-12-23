@@ -1074,6 +1074,9 @@ return {
 		["You can't send invites right now"] = "지금은 초대를 보낼 수 없어요",
 		["Your friend finished a first match: +1 OUTLAW CRATE!"] = "친구가 첫 경기를 끝냈어요: 무법자 상자 +1!",
 		["{1} friends finished a first match: +{2} OUTLAW CRATES!"] = "친구 {1}명이 첫 경기를 끝냈어요: 무법자 상자 +{2}!",
+		["YOUR SKINS"] = "내 스킨",
+		["OTHER SKINS"] = "다른 스킨",
+		["+ KNIFE"] = "+ 칼",
 	},
 	bots = {
 		-- début de partie

@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 M.FICHES = {
 	Reckoning = { anims = "AnimsReckoning", finisher = "FinisherReckoning", cache = 1.75, secousse = 0.8, vitrine = 0.35 },
 	Dawnlotus = { anims = "AnimsDawnlotus", finisher = "FinisherDawnlotus", cache = 0.85, secousse = 0.65, vitrine = 0.35 },
+	Mosquito = { anims = "AnimsMosquito", finisher = "FinisherMosquito", cache = 1.65, secousse = 0.6, vitrine = 0.35 }, -- (2026-12-23)
 }
 
 local modules = {}
@@ -36,24 +37,29 @@ local function charger(nom)
 	return modules[nom] or nil
 end
 
+-- (2026-12-23) couleurs à 10 Robux (CouleursSkins) : le même module aux teintes de la couleur ; skinId = l'id du skin en main,
+-- et un nom de finisher peut porter sa couleur (« Dawnlotus@Dawnlotus_Nile »)
+local Couleurs = require(ReplicatedStorage:WaitForChild("CouleursSkins"))
 -- module d'animations d'un profil (nil : pas un skin premium, ou module en erreur -> l'arme reste fixe)
-function M.anims(profil)
+function M.anims(profil, skinId)
 	local f = profil ~= nil and M.FICHES[profil]
-	return f and charger(f.anims) or nil
+	return f and Couleurs.choisir(charger(f.anims), f.anims, skinId) or nil
 end
 -- module du finisher (nil : pas un finisher premium)
 function M.finisher(nom)
-	local f = nom ~= nil and M.FICHES[nom]
-	return f and charger(f.finisher) or nil
+	local base, couleur = Couleurs.decoupe(nom)
+	local f = base ~= nil and M.FICHES[base]
+	return f and Couleurs.choisir(charger(f.finisher), f.finisher, couleur) or nil
 end
 function M.est(nom)
-	return nom ~= nil and M.FICHES[nom] ~= nil
+	local base = Couleurs.decoupe(nom)
+	return base ~= nil and M.FICHES[base] ~= nil
 end
 -- moment où le corps disparaît (effet pas joué : trop loin, trop d'effets, ou module en erreur)
 function M.cache(nom, serie)
 	local mod = M.finisher(nom)
 	local ok, s = pcall(function() return mod and mod.eclat(serie) end)
-	return (ok and tonumber(s)) or M.FICHES[nom].cache
+	return (ok and tonumber(s)) or M.FICHES[(Couleurs.decoupe(nom))].cache
 end
 -- tous les gestes, pour la table GESTES de ClientJeu
 function M.gestes()

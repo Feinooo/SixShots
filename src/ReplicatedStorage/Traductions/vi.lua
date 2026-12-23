@@ -1072,6 +1072,9 @@ return {
 		["You can't send invites right now"] = "Bạn chưa thể gửi lời mời lúc này",
 		["Your friend finished a first match: +1 OUTLAW CRATE!"] = "Bạn của bạn đã xong trận đầu: +1 RƯƠNG OUTLAW!",
 		["{1} friends finished a first match: +{2} OUTLAW CRATES!"] = "{1} người bạn đã xong trận đầu: +{2} RƯƠNG OUTLAW!",
+		["YOUR SKINS"] = "SKIN CỦA BẠN",
+		["OTHER SKINS"] = "SKIN KHÁC",
+		["+ KNIFE"] = "+ DAO",
 	},
 	bots = {
 		-- début de partie

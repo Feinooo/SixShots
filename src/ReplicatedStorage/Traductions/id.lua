@@ -1072,6 +1072,9 @@ return {
 		["You can't send invites right now"] = "Sekarang kamu belum bisa kirim undangan",
 		["Your friend finished a first match: +1 OUTLAW CRATE!"] = "Temanmu selesai match pertamanya: +1 PETI OUTLAW!",
 		["{1} friends finished a first match: +{2} OUTLAW CRATES!"] = "{1} teman selesai match pertama: +{2} PETI OUTLAW!",
+		["YOUR SKINS"] = "SKIN KAMU",
+		["OTHER SKINS"] = "SKIN LAIN",
+		["+ KNIFE"] = "+ PISAU",
 	},
 	bots = {
 		-- début de partie

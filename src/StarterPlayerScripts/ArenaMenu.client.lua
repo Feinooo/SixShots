@@ -606,7 +606,8 @@ local function construireAvatarMenu()
 	local main = clone:FindFirstChild("RightHand")
 	local prise = main and main:FindFirstChild("RightGripAttachment")
 	local idSkin = skinApercu or joueur:GetAttribute("Skin")
-	local modele = modeles:FindFirstChild("Sheriff_" .. tostring(idSkin))
+	local couleurs = require(ReplicatedStorage:WaitForChild("CouleursSkins")) -- (2026-12-23) couleurs à 10 Robux
+	local modele = couleurs.modele("Sheriff", tostring(idSkin))
 		or modeles:FindFirstChild("Sheriff_" .. tostring(ReplicatedStorage:GetAttribute("SkinDepart") or "Service"))
 	if main and prise and modele then
 		local arme = modele:Clone()
@@ -640,7 +641,7 @@ local function construireAvatarMenu()
 	-- vers le bas le long de la jambe
 	local mainG = clone:FindFirstChild("LeftHand")
 	local priseG = mainG and mainG:FindFirstChild("LeftGripAttachment")
-	local modeleK = modeles:FindFirstChild("Knife_" .. tostring(idSkin))
+	local modeleK = couleurs.modele("Knife", tostring(idSkin))
 	if mainG and priseG and modeleK and modeleK:GetAttribute("Profil") ~= nil then
 		local k = modeleK:Clone()
 		local hK = k:FindFirstChild("Handle")

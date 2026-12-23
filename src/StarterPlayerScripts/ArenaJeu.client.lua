@@ -352,6 +352,8 @@ do
 		if ok then animsSkins = r else warn("[SIX SHOTS] AnimsSkins : ", r) end
 	end
 end
+-- (2026-12-23) couleurs à 10 Robux : S.couleurs.modele (l'arme d'une couleur, montée à la demande) et .teinte (traînées)
+S.couleurs = require(ReplicatedStorage:WaitForChild("CouleursSkins"))
 
 -- position de l'arme à la hanche (coordonnées caméra, avant ECHELLE_VUE)
 local SHERIFF_HANCHE = CFrame.new(1.05, -1.25, -2.6) * CFrame.Angles(0.12, 0.24, 0.16)
@@ -2183,7 +2185,7 @@ local function majCarteArme(nomArme)
 	s.nom.Position = UDim2.new(0, 9, 1, nomSkin and -33 or -26)
 	if s.actif then s.cadre.BackgroundColor3 = s.couleur:Lerp(Color3.fromRGB(16, 16, 22), 0.55) end
 	s.vp:ClearAllChildren()
-	local source = modeles:FindFirstChild(nomArme .. "_" .. skin) or outil
+	local source = S.couleurs.modele(nomArme, skin) or outil
 	local m = Instance.new("Model")
 	local plusGrande, volMax = nil, 0
 	for _, p in ipairs(source:GetDescendants()) do
@@ -4372,7 +4374,7 @@ local function construireVue(outil)
 	-- le couteau sort TOUT DE SUITE (comme la vidéo du user) : l'arme d'avant disparaît d'un coup, sans descendre
 	detruireVue(outil.Name ~= "Knife")
 	if not S.enArene and not S.vitrine then return end -- (LOBBY v4) S.vitrine : vitrine d'armes du lobby (ReplicatedStorage.ServiceVitrine)
-	local modele = modeles:FindFirstChild(outil.Name .. "_" .. tostring(outil:GetAttribute("Skin"))) or outil
+	local modele = S.couleurs.modele(outil.Name, tostring(outil:GetAttribute("Skin"))) or outil
 	local handle = modele:FindFirstChild("Handle")
 	if not handle then return end
 	local m = Instance.new("Model")
@@ -4645,7 +4647,7 @@ local function construireVue(outil)
 		-- (2026-12-15) Tier 3 RARE (Valkyrie..Vortex, Sheriff seulement : couteau de base) : ailes/glissière cinétiques
 		estRare = outil.Name == "Sheriff" and modele:GetAttribute("Profil") == "Rare",
 		-- (2026-12-22) skin premium (Dawnlotus, Reckoning) : son module d'animations (interface : voir SkinsPremium)
-		premium = outil.Name == "Sheriff" and animsSkins and animsSkins.premium and animsSkins.premium.anims(modele:GetAttribute("Profil")) or nil,
+		premium = outil.Name == "Sheriff" and animsSkins and animsSkins.premium and animsSkins.premium.anims(modele:GetAttribute("Profil"), outil:GetAttribute("Skin")) or nil,
 		-- (2026-12-15) Tier 4 EPIC (Astral..Frostwyrm, Sheriff seulement : couteau de base) : double-cinétique + noyau rotatif
 		estEpic = outil.Name == "Sheriff" and modele:GetAttribute("Profil") == "Epic",
 		-- (2026-12-16) LÉGENDAIRE REQUIEM (Sheriff seulement : couteau de base) : reliquaire gothique maudit
@@ -5179,25 +5181,30 @@ local function tirer()
 		pcall(animsSkins.tirEpic, depart, dir, (S.vue and S.vue.bout) and ECHELLE_VUE or 1, effetsLocaux, colEpic, REG.volEffets, S.vue.skinId)
 	elseif S.vue and S.vue.estEau and animsSkins and animsSkins.tirEau then
 		-- Water Gun : traînée bleu clair + giclée d'eau sous pression au bout du canon (pas de flamme)
-		lancerBalleVisu(origine, dir, depart, joueur.Character, Color3.fromRGB(150, 232, 255))
-		pcall(animsSkins.tirEau, depart, dir, (S.vue and S.vue.bout) and ECHELLE_VUE or 1, effetsLocaux)
+		lancerBalleVisu(origine, dir, depart, joueur.Character, S.couleurs.teinte(S.vue.skinId, Color3.fromRGB(150, 232, 255)))
+		pcall(animsSkins.tirEau, depart, dir, (S.vue and S.vue.bout) and ECHELLE_VUE or 1, effetsLocaux, S.vue.skinId)
 	elseif S.vue and S.vue.estHolly and animsSkins and animsSkins.tirHolly then
 		-- (2026-12-10) Hollyquill : traînée blanc doré, petite flamme + neige poudreuse et paillettes d'or au bout du canon
-		lancerBalleVisu(origine, dir, depart, joueur.Character, Color3.fromRGB(255, 236, 196))
+		lancerBalleVisu(origine, dir, depart, joueur.Character, S.couleurs.teinte(S.vue.skinId, Color3.fromRGB(255, 236, 196)))
 		flash(depart, true, (S.vue and S.vue.bout) and ECHELLE_VUE or 1)
-		pcall(animsSkins.tirHolly, depart, dir, (S.vue and S.vue.bout) and ECHELLE_VUE or 1, effetsLocaux)
+		pcall(animsSkins.tirHolly, depart, dir, (S.vue and S.vue.bout) and ECHELLE_VUE or 1, effetsLocaux, S.vue.skinId)
 	elseif S.vue and S.vue.premium then
 		-- (2026-12-22) skin premium : traînée et flash de bouche à ses couleurs
 		lancerBalleVisu(origine, dir, depart, joueur.Character, S.vue.premium.TRAINEE)
 		pcall(S.vue.premium.tir, depart, dir, S.vue.bout and ECHELLE_VUE or 1, effetsLocaux)
 	elseif S.vue and S.vue.estWyrm and animsSkins and animsSkins.tirWyrm then
 		-- (2026-12-11) Wyrmfire : traînée orange braise, JET DE FEU par la gueule du dragon (flammes, braises, fumée)
-		lancerBalleVisu(origine, dir, depart, joueur.Character, Color3.fromRGB(255, 150, 60))
-		pcall(animsSkins.tirWyrm, depart, dir, (S.vue and S.vue.bout) and ECHELLE_VUE or 1, effetsLocaux)
+		lancerBalleVisu(origine, dir, depart, joueur.Character, S.couleurs.teinte(S.vue.skinId, Color3.fromRGB(255, 150, 60)))
+		pcall(animsSkins.tirWyrm, depart, dir, (S.vue and S.vue.bout) and ECHELLE_VUE or 1, effetsLocaux, S.vue.skinId)
 	elseif S.vue and S.vue.estRequiem and animsSkins and animsSkins.tirRequiem then
 		-- (2026-12-16) LÉGENDAIRE REQUIEM : traînée améthyste royale + flash spectral court + anneau runique
-		lancerBalleVisu(origine, dir, depart, joueur.Character, Color3.fromRGB(168, 92, 255))
-		pcall(animsSkins.tirRequiem, depart, dir, (S.vue and S.vue.bout) and ECHELLE_VUE or 1, effetsLocaux)
+		lancerBalleVisu(origine, dir, depart, joueur.Character, S.couleurs.teinte(S.vue.skinId, Color3.fromRGB(168, 92, 255)))
+		pcall(animsSkins.tirRequiem, depart, dir, (S.vue and S.vue.bout) and ECHELLE_VUE or 1, effetsLocaux, S.vue.skinId)
+	elseif S.vue and S.couleurs.PAR_ID[S.vue.skinId] and S.vue.type == "Sheriff" then
+		-- (2026-12-23) une couleur du Gaia (le Gaia d'origine garde la flamme du jeu) : traînée et éclat à sa teinte
+		local c = S.couleurs.PAR_ID[S.vue.skinId].accent
+		lancerBalleVisu(origine, dir, depart, joueur.Character, c:Lerp(Color3.new(1, 1, 1), 0.38))
+		flashRGX(depart, c, S.vue.bout and ECHELLE_VUE or 1)
 	else
 		lancerBalleVisu(origine, dir, depart, joueur.Character)
 		flash(depart, true, (S.vue and S.vue.bout) and ECHELLE_VUE or 1) -- flamme à l'échelle de l'arme FPS
@@ -6484,10 +6491,11 @@ RE.Effet.OnClientEvent:Connect(function(type, modele, a, b, c)
 		local h = outil and outil:FindFirstChild("Handle")
 		local bout = h and h:FindFirstChild("Bout")
 		local depart = (bout and bout.WorldPosition) or a
+		local idSkin = outil and outil:GetAttribute("Skin") -- (2026-12-23) couleurs à 10 Robux : ses teintes à elle
 		if typeof(b) == "Vector3" and animsSkins and animsSkins.tirEau and outil and outil:FindFirstChild("Reservoir_Verre_G", true) then
 			-- le tireur a un Water Gun : traînée bleu clair + giclée d'eau au lieu de la flamme
-			if typeof(a) == "Vector3" then lancerBalleVisu(a, b, depart, modele, Color3.fromRGB(150, 232, 255)) end
-			pcall(animsSkins.tirEau, depart, b, 1, effetsLocaux)
+			if typeof(a) == "Vector3" then lancerBalleVisu(a, b, depart, modele, S.couleurs.teinte(idSkin, Color3.fromRGB(150, 232, 255))) end
+			pcall(animsSkins.tirEau, depart, b, 1, effetsLocaux, idSkin)
 			-- son 3D du pistolet à eau (pression d'eau) à la place de la détonation
 			if animsSkins.tirEauDistant then
 				local ok, joue = pcall(animsSkins.tirEauDistant, depart, REG.volEffets, effetsLocaux)
@@ -6495,7 +6503,7 @@ RE.Effet.OnClientEvent:Connect(function(type, modele, a, b, c)
 			end
 		elseif outil and animsSkins and animsSkins.premium and animsSkins.premium.anims(outil:GetAttribute("Profil")) then
 			-- (2026-12-22) le tireur a un skin premium : sa traînée, son flash, sa couche de tir en 3D
-			local mod = animsSkins.premium.anims(outil:GetAttribute("Profil"))
+			local mod = animsSkins.premium.anims(outil:GetAttribute("Profil"), idSkin)
 			if typeof(a) == "Vector3" and typeof(b) == "Vector3" then lancerBalleVisu(a, b, depart, modele, mod.TRAINEE) end
 			if typeof(b) == "Vector3" then pcall(mod.tir, depart, b, 1, effetsLocaux) end
 			pcall(mod.tirDistant, depart, REG.volEffets)
@@ -6520,22 +6528,25 @@ RE.Effet.OnClientEvent:Connect(function(type, modele, a, b, c)
 				flash(depart)
 			end
 		else
-			if typeof(a) == "Vector3" and typeof(b) == "Vector3" then lancerBalleVisu(a, b, depart, modele) end
-			flash(depart)
+			local pal = S.couleurs.PAR_ID[idSkin]
+			if typeof(a) == "Vector3" and typeof(b) == "Vector3" then
+				lancerBalleVisu(a, b, depart, modele, pal and pal.accent:Lerp(Color3.new(1, 1, 1), 0.38) or nil)
+			end
+			if pal and pal.base == "Gaia" then flashRGX(depart, pal.accent, 1) else flash(depart) end
 			-- (2026-12-10) le tireur a le Hollyquill : neige et paillettes d'or au bout du canon, + sa couche d'hiver
 			if typeof(b) == "Vector3" and outil and outil:GetAttribute("Profil") == "Hollyquill" and animsSkins and animsSkins.tirHolly then
-				pcall(animsSkins.tirHolly, depart, b, 1, effetsLocaux)
+				pcall(animsSkins.tirHolly, depart, b, 1, effetsLocaux, idSkin)
 				if animsSkins.tirHollyDistant then pcall(animsSkins.tirHollyDistant, depart, REG.volEffets, effetsLocaux) end
 			end
 		end
 		-- (2026-12-11) le tireur a le Wyrmfire : le jet de feu sort de la gueule du dragon, + sa couche de feu en 3D
 		if typeof(b) == "Vector3" and outil and outil:GetAttribute("Profil") == "Wyrmfire" and animsSkins and animsSkins.tirWyrm then
-			pcall(animsSkins.tirWyrm, depart, b, 1, effetsLocaux)
+			pcall(animsSkins.tirWyrm, depart, b, 1, effetsLocaux, idSkin)
 			if animsSkins.tirWyrmDistant then pcall(animsSkins.tirWyrmDistant, depart, REG.volEffets, effetsLocaux) end
 		end
 		-- (2026-12-16) le tireur a le Requiem : flash spectral améthyste + couche spectrale 3D
 		if typeof(b) == "Vector3" and outil and outil:GetAttribute("Profil") == "Requiem" and animsSkins and animsSkins.tirRequiem then
-			pcall(animsSkins.tirRequiem, depart, b, 1, effetsLocaux)
+			pcall(animsSkins.tirRequiem, depart, b, 1, effetsLocaux, idSkin)
 			if animsSkins.tirRequiemDistant then pcall(animsSkins.tirRequiemDistant, depart, REG.volEffets, effetsLocaux) end
 		end
 		jouerTirDistant(depart) -- son 3D du tir : moins fort et plus sourd quand c'est loin
@@ -9606,7 +9617,9 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			local tr = defI.tour
 			if tr and p > tr.debut and p < tr.fin then
 				local u = (p - tr.debut) / (tr.fin - tr.debut)
-				tour = CFrame.new(DOIGT) * CFrame.Angles(-math.pi * 2 * tr.tours * (1 - u) ^ 2.2, 0, 0) * CFrame.new(-DOIGT)
+				-- (2026-12-23) souple = true : départ et arrivée en douceur (Mosquito) ; sinon le tour part d'un coup, comme avant
+				local reste = tr.souple and 1 - u * u * (3 - 2 * u) or (1 - u) ^ 2.2
+				tour = CFrame.new(DOIGT) * CFrame.Angles(-math.pi * 2 * tr.tours * reste, 0, 0) * CFrame.new(-DOIGT)
 			end
 			-- (2026-12-15) inspection avec vrille axiale autour du canon (Nova) : douce au départ et à l'arrivée, tours entiers
 			local vr = defI.vrilleCanon

@@ -155,6 +155,8 @@ C.OBJETS = {
 	{ id = "RGX_Cobalt",  type = "sheriff", nom = "RGX Cobalt",  rarete = "LEGENDARY", source = "couleur", base = "RGX_Green", produit = "COULEUR_RGX_Cobalt",  teinte = c3(30, 144, 255) },
 	{ id = "RGX_Gold",    type = "sheriff", nom = "RGX Gold",    rarete = "LEGENDARY", source = "couleur", base = "RGX_Green", produit = "COULEUR_RGX_Gold",    teinte = c3(255, 208, 38) },
 	{ id = "RGX_Violet",  type = "sheriff", nom = "RGX Violet",  rarete = "LEGENDARY", source = "couleur", base = "RGX_Green", produit = "COULEUR_RGX_Violet",  teinte = c3(184, 51, 255) },
+	-- (2026-12-23, demande du user) MOSQUITO : revolver laqué noir, ailes de verre, sérum grenat. BOUNTY, VAULT et Noël.
+	{ id = "Mosquito",    type = "sheriff", nom = "Mosquito",    rarete = "LEGENDARY", source = "caisse" },
 	{ id = "WaterGun",    type = "sheriff", nom = "Water Gun",   rarete = "MYTHIC", source = "caisse" },
 	{ id = "Requiem",     type = "sheriff", nom = "Requiem",     rarete = "MYTHIC", source = "caisse" },
 	-- (2026-12-12) le WYRMFIRE ne s'obtient QUE au palier 50 de la piste PREMIUM du passe (ni caisse, ni skin shop,
@@ -171,6 +173,23 @@ C.OBJETS = {
 	-- refletGarde, manche, matManche, stries, matStries, plaquettes, matPlaquettes, vis, matVis, lame, matLame,
 	-- refletLame, transLame } (ArenaServer, boucle « COUTEAUX SEULS »).
 }
+-- (2026-12-23, demande du user) LES AUTRES COULEURS À 10 ROBUX : 4 par skin au-dessus de RARE. Leurs lignes (objet, produit) sont
+-- écrites ici depuis PalettesCouleurs, avec la rareté de leur skin de base ; leur arme : CouleursSkins.
+local PALETTES = require(script.Parent:WaitForChild("PalettesCouleurs"))
+do
+	local parId = {}
+	for _, o in ipairs(C.OBJETS) do parId[o.id] = o end
+	for base, teinte in pairs(PALETTES.BASES) do
+		if parId[base] then parId[base].teinte = teinte end
+	end
+	for _, p in ipairs(PALETTES.LISTE) do
+		local b = parId[p.base]
+		if b then
+			table.insert(C.OBJETS, { id = p.id, type = "sheriff", nom = p.nom, court = p.court, rarete = b.rarete, source = "couleur", base = p.base,
+				produit = "COULEUR_" .. p.id, teinte = p.pastille })
+		end
+	end
+end
 C.OBJET = {}
 for i, o in ipairs(C.OBJETS) do
 	o.ordre = i
@@ -325,29 +344,29 @@ C.CAISSES = {
 		-- entrées ne bougent pas (Water Gun et LEGEND VAULT 0,714 %, GAIA et 2,500 COINS 4,5 %) ; la part RARE paie.
 		-- (2026-12-23) des skins à la place des pièces : RGX 4,5 % (fixe), les autres LEGENDARY 4,5 % chacun, les 4 MYTHIC et la
 		-- LEGEND VAULT 0,5 % chacun
-		accroche = "Chance of a Mythic", chances = { MYTHIC = 2.5, LEGENDARY = 9, EPIC = 36, RARE = 52.5 }, fixe = { RGX_Green = 4.5 },
-		objets = entrees(MYTHIQUES, "L_CRATE_Vault", "RGX_Green", "Gaia", EPIQUES, RARES) },
+		accroche = "Chance of a Mythic", chances = { MYTHIC = 2.5, LEGENDARY = 13.5, EPIC = 36, RARE = 48 }, fixe = { RGX_Green = 4.5 },
+		objets = entrees(MYTHIQUES, "L_CRATE_Vault", "RGX_Green", "Gaia", "Mosquito", EPIQUES, RARES) },
 	{ id = "Vault", nom = "LEGEND VAULT", prix = 8000, produit = "CAISSE_VAULT", couleur = c3(255, 165, 40),
 		-- (2026-12-13, LOBBY v5) sans les 4 couleurs du RGX : RGX Cyber, Water Gun et 5,000 COINS gardent 2,857 % chacun ;
 		-- la part libérée (11,43 %) va aux lots les plus communs (2,000 et 1,500 COINS : 25 % -> 30,71 % chacun).
 		-- (2026-12-22) le RGX devient LEGENDARY : 10 % comme les autres légendaires de la VAULT (la part EPIC paie)
 		-- (2026-12-23) plus une seule pièce : EPIC ou mieux à chaque fois ; RGX 10 % (fixe), les 4 MYTHIC 2 % chacun
-		accroche = "Best Mythic odds", chances = { MYTHIC = 8, LEGENDARY = 20, EPIC = 72 }, fixe = { RGX_Green = 10 },
-		objets = entrees(MYTHIQUES, "RGX_Green", "Gaia", EPIQUES) },
+		accroche = "Best Mythic odds", chances = { MYTHIC = 8, LEGENDARY = 30, EPIC = 62 }, fixe = { RGX_Green = 10 },
+		objets = entrees(MYTHIQUES, "RGX_Green", "Gaia", "Mosquito", EPIQUES) },
 	-- NOËL 2026 : seule source du bundle HOLLYQUILL (100 exemplaires dans tout le jeu). evenement = "noel".
 	-- (2026-12-12) TRÈS TRÈS RARE (demande du user) : 15 000 pièces ou 799 R$, HOLLYQUILL 0,2 % (avant 1 500 / 119 R$ / 0,5 %).
 	-- (2026-12-12, LOBBY v4) le HOLLYQUILL est le seul skin ; le reste : une vraie caisse 1 fois sur 4 (LEGEND VAULT 4 %,
 	-- BOUNTY 12 %, OUTLAW 10 %) et des pièces. Quand les 100 sont partis, sa part revient aux autres (chances affichées).
 	{ id = "Noel", nom = "CHRISTMAS CRATE", prix = 12500, produit = "CAISSE_NOEL", couleur = c3(255, 46, 86), evenement = "noel",
 		-- (2026-12-23) HOLLYQUILL inchangé ; le reste devient EPIC ou mieux à chaque fois (une vraie caisse 1 fois sur 9)
-		accroche = "Only 100 HOLLYQUILL in the whole game", chances = { LIMITED = 0.2, MYTHIC = 7, LEGENDARY = 20, EPIC = 72.8 },
-		objets = entrees("Hollyquill", MYTHIQUES, "L_CRATE_Vault", "Gaia", "L_CRATE_Bounty", EPIQUES) },
+		accroche = "Only 100 HOLLYQUILL in the whole game", chances = { LIMITED = 0.2, MYTHIC = 7, LEGENDARY = 30, EPIC = 62.8 },
+		objets = entrees("Hollyquill", MYTHIQUES, "L_CRATE_Vault", "Gaia", "Mosquito", "L_CRATE_Bounty", EPIQUES) },
 	-- CHRISTMAS CRATE X2 : le cadeau du 10e jour pendant Noël. Mêmes entrées, chances propres (affichées) : HOLLYQUILL
 	-- x2 (0,4 %) et LEGEND VAULT x2 (8 %), le reste pareil, moins de 300 COINS. Jamais achetable.
 	{ id = "NoelX2", nom = "CHRISTMAS CRATE X2", gagnable = true, x2 = true, base = "Noel", couleur = c3(255, 196, 70), evenement = "noel",
 		-- (2026-12-23) gratuite et par 5 : HOLLYQUILL doublé, le reste plus modeste que dans la caisse payante
-		accroche = "2X HOLLYQUILL CHANCE", chances = { LIMITED = 0.4, MYTHIC = 2.5, LEGENDARY = 8, EPIC = 36, RARE = 53.1 },
-		objets = entrees("Hollyquill", MYTHIQUES, "L_CRATE_Vault", "Gaia", "L_CRATE_Bounty", EPIQUES, RARES) },
+		accroche = "2X HOLLYQUILL CHANCE", chances = { LIMITED = 0.4, MYTHIC = 2.5, LEGENDARY = 12, EPIC = 36, RARE = 49.1 },
+		objets = entrees("Hollyquill", MYTHIQUES, "L_CRATE_Vault", "Gaia", "Mosquito", "L_CRATE_Bounty", EPIQUES, RARES) },
 	-- (2026-12-23, demande du user) LA PREMIÈRE CAISSE : donnée UNE fois par compte, à la fin de sa toute première partie
 	-- (Economie, E.finMatch). Un skin EPIC à chaque fois, et son détail le dit (100 % EPIC). Caisse à part : son nom et son
 	-- look à elle. premiere = true : son écran s'ouvre tout seul au retour au lobby. sansDoublon = true : un skin qu'il n'a pas
@@ -766,6 +785,16 @@ C.ID_PRODUITS = {
 	RESTORE_STREAK = 3750151785, -- (2026-12-22)
 }
 C.VIP_ANCIEN = 2121941676 -- (2026-12-23) l'ancien game pass VIP, plus en vente : ses acheteurs ont le VIP de la saison 1
+-- (2026-12-23) les produits des couleurs de PalettesCouleurs (même prix et mêmes règles que celles du RGX)
+for _, p in ipairs(PALETTES.LISTE) do
+	local b = C.OBJET[p.base]
+	if b then
+		table.insert(C.PRODUITS, { cle = "COULEUR_" .. p.id, nom = p.nom, type = "couleur", objet = p.id, robux = 10, unique = true,
+			description = "The " .. p.court .. " color of the " .. b.nom .. " revolver" .. (b.bundle and " and its knife" or "") .. ". You need the " .. b.nom
+				.. " first. Yours forever, nothing random." })
+		C.ID_PRODUITS["COULEUR_" .. p.id] = p.produit
+	end
+end
 C.PRODUIT = {}
 for _, p in ipairs(C.PRODUITS) do C.PRODUIT[p.cle] = p end
 function C.produitParId(idRoblox)

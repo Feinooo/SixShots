@@ -1123,6 +1123,9 @@ return {
 		["You can't send invites right now"] = "Du kannst gerade keine Einladungen senden",
 		["Your friend finished a first match: +1 OUTLAW CRATE!"] = "Dein Freund hat sein erstes Match beendet: +1 BANDITENKISTE!",
 		["{1} friends finished a first match: +{2} OUTLAW CRATES!"] = "{1} Freunde haben ihr erstes Match beendet: +{2} BANDITENKISTEN!",
+		["YOUR SKINS"] = "DEINE SKINS",
+		["OTHER SKINS"] = "ANDERE SKINS",
+		["+ KNIFE"] = "+ MESSER",
 	},
 	bots = {
 		-- début de partie

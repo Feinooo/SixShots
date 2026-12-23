@@ -21,6 +21,7 @@ local HttpService = game:GetService("HttpService")
 local RunService = game:GetService("RunService")
 
 local C = require(ReplicatedStorage:WaitForChild("LobbyCommun"))
+local Couleurs = require(ReplicatedStorage:WaitForChild("CouleursSkins")) -- (2026-12-23) les couleurs à 10 Robux
 
 local E = {}
 local ctx -- donné par le Script principal (voir init)
@@ -105,11 +106,14 @@ function E.installe(id)
 		ok = ctx.dossierModeles:FindFirstChild("Knife_" .. id) ~= nil
 	elseif o and o.type == "sheriff" then
 		local s = ctx.SKIN_PAR_ID[id]
-		ok = s ~= nil and ctx.dossierModeles:FindFirstChild("Sheriff_" .. id) ~= nil
+		-- (2026-12-23) couleur à 10 Robux : l'arme de son skin de base + sa texture (CouleursSkins la monte à la demande)
+		local sa = ReplicatedStorage:FindFirstChild("SkinsSA")
+		local couleur = Couleurs.est(id)
+		ok = s ~= nil and ctx.dossierModeles:FindFirstChild("Sheriff_" .. Couleurs.base(id)) ~= nil
+		if ok and couleur then ok = sa ~= nil and sa:FindFirstChild(id) ~= nil end
 		if ok and s.modele and not ReplicatedStorage:FindFirstChild(s.modele) then ok = false end
 		if ok and s.modeleCouteau and not ReplicatedStorage:FindFirstChild(s.modeleCouteau) then ok = false end
 		if ok and type(s.textures) == "string" then
-			local sa = ReplicatedStorage:FindFirstChild("SkinsSA")
 			ok = sa ~= nil and sa:FindFirstChild(s.textures) ~= nil
 		end
 	end
@@ -319,8 +323,9 @@ end
 function E.decorerArmes(joueur, d, arme, cou)
 	-- (2026-12-19) le numéro de LA partie (le Sheriff et le couteau d'un bundle peuvent venir de deux exemplaires)
 	local function nom(o, g)
-		local nums = d and type(d.numeros) == "table" and d.numeros[C.clePartie(g, o.id)]
-		local num = (type(nums) == "table" and nums[1]) or (d and d.exemplaires[o.id])
+		local ido = C.baseDe(o.id) or o.id -- (2026-12-23) une couleur du Hollyquill garde le numéro de son exemplaire
+		local nums = d and type(d.numeros) == "table" and d.numeros[C.clePartie(g, ido)]
+		local num = (type(nums) == "table" and nums[1]) or (d and d.exemplaires[ido])
 		return num and (o.nom .. "  " .. C.texteNumero(num)) or o.nom
 	end
 	local o = C.OBJET[tostring(arme:GetAttribute("Skin"))]

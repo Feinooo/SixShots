@@ -78,6 +78,4 @@ dans la caisse payante, parce qu'elle est gratuite.
 La **luck x2** (VIP, ou achetée) double les LEGENDARY, MYTHIC et LIMITED. C'est toujours la rareté la plus courante de la
 caisse qui baisse pour compenser.
 
-**Tant que le Mosquito n'est pas fini**, sa part va à la rareté la plus courante et le reste ne bouge pas :
-BOUNTY LEGENDARY 9 et RARE 52,5 ; VAULT LEGENDARY 20 et EPIC 72 ; CHRISTMAS LEGENDARY 20 et EPIC 72,8 ; X2 LEGENDARY 8 et
-RARE 53,1.
+Le **Mosquito** est dans le jeu depuis le 2026-12-23 : ces chances sont celles en vigueur (`LobbyCommun`, `C.CAISSES`).

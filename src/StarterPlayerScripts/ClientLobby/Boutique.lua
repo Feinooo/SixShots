@@ -1724,6 +1724,11 @@ function M.init(contexte)
 		ouvrir = function(args)
 			if not construit then return end
 			if type(args) == "table" and args.onglet then
+				-- (2026-12-23) base = un skin : la page COLORS s'ouvre sur ses couleurs
+				if args.base and Pg and Pg.choisirFamille then
+					Pg.choisirFamille(args.base)
+					signatures.couleurs = nil
+				end
 				changerOnglet(args.onglet)
 			else
 				majPage()

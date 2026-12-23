@@ -654,6 +654,9 @@ S.IMAGES = {
 	caisse_Starter = "rbxassetid://71366666056868", caisse_Outlaw = "rbxassetid://88500615683665",
 	caisse_Bounty = "rbxassetid://128559207687674", caisse_Vault = "rbxassetid://86350704317655",
 	caisse_Noel = "rbxassetid://87040500288405",
+	-- (2026-12-23) la toute première caisse (blender/lobby/premiere_caisse), les amis (blender/lobby/stand_amis)
+	caisse_Premiere = "rbxassetid://115441609576711", menu_amis = "rbxassetid://101414017438635",
+	amis_pouce = "rbxassetid://119381929808969", amis_etoile = "rbxassetid://70971572561914",
 	rang_IRON = "rbxassetid://118732757537544", rang_BRONZE = "rbxassetid://96141139942655", rang_SILVER = "rbxassetid://126136258905002", rang_GOLD = "rbxassetid://75171132172601", rang_PLATINUM = "rbxassetid://118809059487970", rang_DIAMOND = "rbxassetid://90571312914108", rang_SIXSHOOTER = "rbxassetid://132264967055524",
 	passe_premium = "rbxassetid://139918989137217", passe_gratuit = "rbxassetid://139719736119500", saut_1 = "rbxassetid://118246844339861", saut_10 = "rbxassetid://122128579433672", starter_pack = "rbxassetid://114679042741693", x2_pieces = "rbxassetid://107489774976773",
 	cadeau = "rbxassetid://136457847952410", cadeau_gros = "rbxassetid://79569198554932", mode_normal = "rbxassetid://97300830098782", mode_classe = "rbxassetid://133493233317171",
@@ -902,8 +905,9 @@ end
 ---------------------------------------------------------------------------
 local dossierModeles = ReplicatedStorage:WaitForChild("ArenaModeles")
 local METALLIQUES = { [Enum.Material.Metal] = true, [Enum.Material.Foil] = true, [Enum.Material.DiamondPlate] = true, [Enum.Material.CorrodedMetal] = true }
+local Couleurs = require(ReplicatedStorage:WaitForChild("CouleursSkins"))
 function S.modeleArme(genre, id)
-	return dossierModeles:FindFirstChild(genre .. "_" .. tostring(id))
+	return Couleurs.modele(genre, tostring(id)) -- (2026-12-23) une couleur à 10 Robux est montée à la demande
 end
 function S.apercuArme(vp, genre, id, opts)
 	opts = opts or {}

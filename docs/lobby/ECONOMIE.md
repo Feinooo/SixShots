@@ -11,6 +11,45 @@ git, et celle d'après). Hypothèses de temps : **cycle = 4,6 min par partie** (
 13,04 parties par heure ; **partie typique** = 6 kills dont 2 à la tête, 4e place ; **bonne partie** = 12 kills dont
 4 à la tête, 1er.
 
+## 2026-12-23 (demandes du user) : VIP de saison, luck à vie x2, caisses pleines de skins, couleurs, première caisse
+
+**C'est cette section qui compte** ; les chances, le VIP et la luck des sections plus bas sont l'histoire.
+
+- **VIP DE SAISON** (« VIP - Season 1 », produit 3750276757, **149 R$**) : luck x2, pièces x2, XP x2, titre et tag VIP,
+  pendant la saison (**60 jours** à partir du jour de sortie). À la fin, tout s'arrête et chacun de ceux qui l'ont eu reçoit
+  le badge **« VIP SEASON 1 »** pour toujours (à mettre ou enlever dans l'inventaire). Jamais de x4 : le VIP et les autres
+  bonus x2 ne se multiplient pas. **Date de sortie : `ReplicatedStorage.Saison`, champ `DEBUT`** (vide = pas en vente).
+  L'ancien game pass VIP (2121941676) est hors vente.
+- **LUCK À VIE** (« 2X Luck - Forever », 3744874803, 129 R$) : x2 au lieu de x1,5, pour les anciens acheteurs aussi.
+- **PASSE** : les 6 skins sans source y sont. Gratuit : Frostwyrm EPIC au palier 30 (et Solaris 13, Eclipse 23...) ;
+  premium : Crimsonite 8, Sovereign 18, Chronos 37, Wyrmfire 50. Ils ne sortent d'aucune caisse et ne s'échangent pas.
+- **CAISSES** : elles donnent des skins, presque plus de pièces. Tableau simple avant / après :
+  `docs/economie_v6/TABLEAU_CAISSES.md` ; étude et contre-calcul : `docs/economie_v6/ETUDE.md`. Chances en vigueur :
+
+| Caisse | LIMITED | MYTHIC | LEGENDARY | EPIC | RARE | UNCOMMON | COMMON |
+|---|---|---|---|---|---|---|---|
+| STARTER (cadeau) | | | 0,5 | 3,5 | 12 | 64 | 20 |
+| OUTLAW | | | 2 | 10 | 32 | 56 | |
+| BOUNTY | | 2,5 | 13,5 (RGX 4,5 ; Gaia 4,5 ; Mosquito 4,5) | 36 | 48 | | |
+| LEGEND VAULT | | 8 | 30 (RGX 10 ; Gaia 10 ; Mosquito 10) | 62 | | | |
+| CHRISTMAS | 0,2 | 7 | 30 (Gaia 10 ; Mosquito 10 ; BOUNTY CRATE 10) | 62,8 | | | |
+| CHRISTMAS X2 (cadeau) | 0,4 | 2,5 | 12 (Gaia 4 ; Mosquito 4 ; BOUNTY CRATE 4) | 36 | 49,1 | | |
+| FIRST SHOT (cadeau) | | | | 100 | | | |
+
+  `fixe = { RGX_Green = 4.5 }` : la chance d'une entrée réglée à la main (décision du user), le reste de sa rareté se
+  partage à parts égales. Luck x2 : LEGENDARY, MYTHIC et LIMITED doublent, la rareté la plus commune paie.
+- **PREMIÈRE CAISSE** (« FIRST SHOT CRATE », `C.CAISSE.Premiere`) : une fois par compte, à la fin de la toute première partie.
+  100 % EPIC, et son détail le dit (aucune fausse chance). Le skin reçu est lié au compte : ni échange, ni vente (`d.lies`).
+- **MOSQUITO** : nouveau Sheriff LEGENDARY, dans BOUNTY, VAULT et les deux caisses de Noël.
+- **COULEURS À 10 R$** : 72 de plus (4 par skin au-dessus de RARE : 10 EPIC, Gaia, Water Gun, Mosquito, Requiem, Dawnlotus,
+  Reckoning, Wyrmfire, Hollyquill). Mêmes règles que celles du RGX : il faut le skin de base, achat unique, jamais en
+  caisse, kills à vie comptés avec la base. Celles du Hollyquill habillent aussi son couteau. Teintes, noms et numéros de
+  produit : `docs/couleurs/palettes.json` et `docs/couleurs/produits.json` -> `ReplicatedStorage.PalettesCouleurs` ;
+  `LobbyCommun` en tire tout seul les objets et les produits.
+- **INVITATIONS** : +1 OUTLAW CRATE par ami **nouveau** qui finit une première partie (5 au plus). Un like ou un favori n'est
+  jamais payé (Roblox l'interdit, et le jeu ne peut pas le vérifier) : on le demande, c'est tout.
+- **ÉCHANGES** : ouverts après 10 parties finies (contre les comptes créés à la chaîne).
+
 ## 2026-12-22 (demandes du user) : raretés, HOLLYQUILL en double, numéros, série de kills
 
 - **Raretés** : RGX Cyber et ses 4 couleurs MYTHIC -> **LEGENDARY** (prix direct et revente d'un LEGENDARY) ; Dawnlotus

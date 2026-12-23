@@ -576,8 +576,14 @@ local function carteCouleur(parent, groupe, ordre, largeur, id, baseId)
 	local pas = S.cadre(haut, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromOffset(20, 20), BackgroundColor3 = teinte, ZIndex = 3 })
 	B.rond(pas)
 	S.contour(pas, 2, S.ENCRE, 0)
-	local nom = ligne(haut, o and string.upper(o.nom) or id, { Position = UDim2.fromOffset(26, 0), Size = UDim2.new(1, -26, 1, 0), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 }, 20)
+	local nom = ligne(haut, o and string.upper(o.court or o.nom) or id, { Position = UDim2.fromOffset(26, 0), Size = UDim2.new(1, -26, 1, 0), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 }, 20)
 	nom.TextColor3 = teinte:Lerp(BLANC, 0.45)
+	if S.tactile() then -- (téléphone : cartes étroites, le nom prend toute la largeur ; la carte a déjà sa couleur)
+		pas.Visible = false
+		haut.Position, haut.Size = UDim2.fromOffset(4, 8), UDim2.new(1, -8, 0, 22)
+		nom.Position, nom.Size, nom.TextXAlignment = UDim2.new(), UDim2.fromScale(1, 1), Enum.TextXAlignment.Center
+		S.uneLigne(nom, 16, 6)
+	end
 	-- bas : le bouton (et une ligne au-dessus si besoin)
 	local y = 10
 	local sup = { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -y), Size = UDim2.new(1, -16, 0, hB + 4), ZIndex = 3 }
@@ -608,6 +614,7 @@ local function carteCouleur(parent, groupe, ordre, largeur, id, baseId)
 	if B.clicVitrine(zone, id) then
 		B.etiquette(zone, "PREVIEW", BLEU, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), ZIndex = 6 })
 	end
+	if bo and bo.bundle then B.etiquette(zone, "+ KNIFE", CARTE:Lerp(BLANC, 0.2), { Position = UDim2.fromOffset(0, 0), ZIndex = 6 }) end -- (sa couleur habille aussi son couteau)
 	D.apparaitre(k.cadre, 0.05 * ordre)
 	return k
 end
@@ -647,33 +654,129 @@ local function carteBase(parent, groupe, largeur, baseId)
 	D.apparaitre(k.cadre, 0)
 end
 
-function Pg.pageCouleurs(page, groupe)
-	local fams = familles()
-	if #fams == 0 then return end
-	local intro = ligne(page, "New colors for your skins! You need the base skin first.", { Size = UDim2.new(1, 0, 0, 24), TextXAlignment = Enum.TextXAlignment.Left }, 18, GRIS)
-	intro.Name = "Intro"
-	local zone
-	local hFam
-	if #fams == 1 then
-		zone = S.cadre(page, { Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 1, -34), BackgroundTransparency = 1 })
-		hFam = UDim2.fromScale(1, 1)
-	else
-		zone = S.defilante(page, { Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 1, -34) })
-		S.marge(zone, 10, 6, 10, 6)
-		hFam = UDim2.new(1, 0, 0, 330)
+-- (2026-12-23, 19 skins à couleurs) les familles à montrer : d'abord celles des skins du joueur, les plus rares en premier
+local function famillesTriees()
+	local t = {}
+	for i, fam in ipairs(familles()) do
+		local o = C.OBJET[fam.base]
+		local r = o and C.RARETE[o.rarete]
+		table.insert(t, { base = fam.base, couleurs = fam.couleurs, aLui = Et.possede(fam.base) == true, rang = r and r.rang or 0, ordre = i })
 	end
-	S.liste(zone, 16)
-	for i, fam in ipairs(fams) do
-		local bloc = S.cadre(zone, { Name = "Famille_" .. fam.base, LayoutOrder = i, Size = hFam, BackgroundTransparency = 1 })
-		local l = S.liste(bloc, 10, true, Enum.HorizontalAlignment.Center)
-		l.VerticalAlignment = Enum.VerticalAlignment.Center
-		local n = #fam.couleurs
-		local wBase = n >= 4 and 0.2 or 0.25
-		carteBase(bloc, groupe, wBase, fam.base)
-		for j, id in ipairs(fam.couleurs) do
-			carteCouleur(bloc, groupe, j, (1 - wBase) / math.max(n, 3), id, fam.base)
+	table.sort(t, function(a, b)
+		if a.aLui ~= b.aLui then return a.aLui end
+		if a.rang ~= b.rang then return a.rang > b.rang end
+		return a.ordre < b.ordre
+	end)
+	return t
+end
+
+-- un skin dans la liste : sa rareté, son nom, ses couleurs en pastilles (cerclées de blanc = à lui)
+local function ligneFamille(parent, ordre, fam, taille, choisir)
+	local o = C.OBJET[fam.base]
+	local b = S.boutonAction(parent, "", S.THEME.carte, { Name = "Skin_" .. fam.base, LayoutOrder = ordre, Size = taille })
+	local trait = S.cadre(b, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 7, 0.5, 0), Size = UDim2.new(0, 5, 1, -16), ZIndex = 3 })
+	S.arrondi(trait, 3)
+	S.peindreRarete(trait, o and o.rarete)
+	local nom = ligne(b, o and string.upper(o.nom) or fam.base, { Position = UDim2.new(0, 20, 0, 5), Size = UDim2.new(1, -28, 0.5, -5), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 }, 17)
+	nom.TextColor3 = fam.aLui and BLANC or GRIS
+	local rangee = S.cadre(b, { Position = UDim2.new(0, 20, 0.5, 2), Size = UDim2.new(1, -28, 0.5, -7), BackgroundTransparency = 1, ZIndex = 3 })
+	local l = S.liste(rangee, 6, true)
+	l.VerticalAlignment = Enum.VerticalAlignment.Center
+	for j, id in ipairs(fam.couleurs) do
+		local p = S.cadre(rangee, { LayoutOrder = j, Size = UDim2.fromOffset(14, 14), BackgroundColor3 = pastille(id), ZIndex = 3 })
+		B.rond(p)
+		local aLui = Et.possede(id)
+		S.contour(p, aLui and 2 or 1.5, aLui and BLANC or S.ENCRE, 0)
+	end
+	b.Activated:Connect(function() choisir(fam.base) end)
+	return b
+end
+
+local familleChoisie -- le skin montré (gardé quand la page est refaite, après un achat par exemple)
+function Pg.choisirFamille(id)
+	if id ~= nil then familleChoisie = C.baseDe(id) or id end
+end
+
+-- la page : la liste des skins, et SEULEMENT les couleurs du skin choisi (5 armes en 3D au plus, jamais 95)
+function Pg.pageCouleurs(page, groupe)
+	local fams = famillesTriees()
+	if #fams == 0 then return end
+	local tactile = S.tactile()
+	local parBase = {}
+	for _, fam in ipairs(fams) do parBase[fam.base] = fam end
+	if not parBase[familleChoisie or ""] then
+		-- d'abord le skin en main, sinon son plus rare
+		local eq = Et.etat.eqS
+		eq = eq and (C.baseDe(eq) or eq)
+		familleChoisie = parBase[eq or ""] and eq or fams[1].base
+	end
+	local boutons, zone = {}, nil
+	local function montrer()
+		for base, b in pairs(boutons) do b.BackgroundColor3 = base == familleChoisie and S.THEME.bleu or S.THEME.carte end
+		for _, ch in ipairs(zone:GetChildren()) do ch:Destroy() end
+		local fam = parBase[familleChoisie]
+		if tactile then
+			-- téléphone : le skin de base et ses couleurs sur une ligne
+			local l = S.liste(zone, 8, true, Enum.HorizontalAlignment.Center)
+			l.VerticalAlignment = Enum.VerticalAlignment.Center
+			local n = math.max(#fam.couleurs, 3)
+			carteBase(zone, groupe, 1 / (n + 1), fam.base)
+			for j, id in ipairs(fam.couleurs) do carteCouleur(zone, groupe, j, 1 / (n + 1), id, fam.base) end
+			return
+		end
+		-- ordinateur : le skin de base à gauche, ses couleurs deux par deux
+		local gauche = S.cadre(zone, { Size = UDim2.new(0.3, 0, 1, 0), BackgroundTransparency = 1 })
+		carteBase(gauche, groupe, 1, fam.base)
+		local droite = S.cadre(zone, { Position = UDim2.new(0.3, 0, 0, 0), Size = UDim2.new(0.7, 0, 1, 0), BackgroundTransparency = 1 })
+		local rangees = math.max(1, math.ceil(#fam.couleurs / 2))
+		for r = 1, rangees do
+			local bande = S.cadre(droite, { Position = UDim2.new(0, 0, (r - 1) / rangees, r > 1 and 5 or 0), Size = UDim2.new(1, 0, 1 / rangees, -5), BackgroundTransparency = 1 })
+			S.liste(bande, 10, true)
+			for k = 1, 2 do
+				local j = (r - 1) * 2 + k
+				if fam.couleurs[j] then carteCouleur(bande, groupe, j, 0.5, fam.couleurs[j], fam.base) end
+			end
 		end
 	end
+	local function choisir(base)
+		if familleChoisie == base then return end
+		familleChoisie = base
+		montrer()
+	end
+	local liste
+	if tactile then
+		liste = S.defilante(page, { Name = "Skins", Size = UDim2.new(1, 0, 0, 52), ScrollBarThickness = 0 }, true)
+		S.marge(liste, 2, 4, 2, 2)
+		S.liste(liste, 6, true)
+		zone = S.cadre(page, { Name = "Couleurs", Position = UDim2.fromOffset(0, 58), Size = UDim2.new(1, 0, 1, -58), BackgroundTransparency = 1 })
+	else
+		liste = S.defilante(page, { Name = "Skins", Size = UDim2.new(0, 214, 1, 0) })
+		S.marge(liste, 2, 10, 6, 2)
+		S.liste(liste, 6)
+		zone = S.cadre(page, { Name = "Couleurs", Position = UDim2.fromOffset(222, 0), Size = UDim2.new(1, -222, 1, 0), BackgroundTransparency = 1 })
+	end
+	local ordre, titreFait = 0, {}
+	for _, fam in ipairs(fams) do
+		ordre += 1
+		if not tactile and titreFait[fam.aLui] == nil then
+			titreFait[fam.aLui] = true
+			ligne(liste, fam.aLui and "YOUR SKINS" or "OTHER SKINS", { LayoutOrder = ordre, Size = UDim2.new(1, 0, 0, 22), TextXAlignment = Enum.TextXAlignment.Left }, 15, GRIS)
+			ordre += 1
+		end
+		boutons[fam.base] = ligneFamille(liste, ordre, fam, tactile and UDim2.fromOffset(138, 46) or UDim2.new(1, 0, 0, 52), choisir)
+	end
+	montrer()
+	-- la liste s'ouvre sur le skin choisi (il peut être loin dans la liste)
+	task.defer(function()
+		task.wait()
+		local b = boutons[familleChoisie or ""]
+		if not (b and b.Parent and liste.Parent) then return end
+		if tactile then
+			liste.CanvasPosition = Vector2.new(math.max(0, b.AbsolutePosition.X - liste.AbsolutePosition.X - 60), 0)
+		else
+			liste.CanvasPosition = Vector2.new(0, math.max(0, b.AbsolutePosition.Y - liste.AbsolutePosition.Y - 80))
+		end
+	end)
 end
 
 ---------------------------------------------------------------------------
@@ -1201,7 +1304,7 @@ local function diapos(groupe)
 	end
 	if #res < 3 and Pg.aDesCouleurs() then
 		pris.couleurs = true
-		local fam = familles()[1]
+		local fam = famillesTriees()[1]
 		table.insert(res, { fond = { Color3.fromRGB(60, 30, 90), Color3.fromRGB(20, 24, 40) }, accent = Color3.fromRGB(184, 51, 255), construire = function(f)
 			diapo(f, { groupe = groupe, puce = "NEW", titre = "NEW COLORS", couleurTitre = Color3.fromRGB(230, 190, 255), sous = "New colors for your skins!",
 				texte = "SEE COLORS", action = function() B.changerOnglet("couleurs") end,
@@ -1233,7 +1336,7 @@ local function cartesRapides(pris)
 			end })
 	end
 	if not pris.couleurs and Pg.aDesCouleurs() then
-		local fam = familles()[1]
+		local fam = famillesTriees()[1]
 		table.insert(res, { nom = "Couleurs", titre = "COLORS", sous = "New colors for your skins!", couleur = Color3.fromRGB(184, 51, 255), puce = "NEW", texte = "SEE COLORS", sorte = "Bleu",
 			action = function() B.changerOnglet("couleurs") end, visuel = function(z, groupe)
 				local id = fam.couleurs[1]

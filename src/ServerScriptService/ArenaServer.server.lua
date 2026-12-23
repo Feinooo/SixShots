@@ -295,6 +295,11 @@ local SKINS = {
 	{ id = "Reckoning", nom = "Reckoning", prix = 12000, niveau = 1, famille = "Reckoning", profil = "Reckoning", finisher = "Reckoning", couteauBase = true,
 		modele = "SheriffMesh_Reckoning", corps = Color3.fromRGB(56, 53, 62), matCorps = "Marble", crosse = Color3.fromRGB(140, 19, 35),
 		matCrosse = "Fabric", detail = Color3.fromRGB(207, 141, 52), accent = Color3.fromRGB(255, 236, 196) },
+	-- (2026-12-23) « MOSQUITO » (LEGENDARY, docs/moustique) : revolver laqué noir à 6 chambres de sérum, ailes de verre qui frémissent,
+	-- trompe sous le canon. AnimsMosquito, FinisherMosquito : « LAST BITE », « THE QUEEN » à 5 kills. Revolver seul.
+	{ id = "Mosquito", nom = "Mosquito", prix = 12000, niveau = 1, famille = "Mosquito", profil = "Mosquito", finisher = "Mosquito", couteauBase = true,
+		modele = "SheriffMesh_Mosquito", corps = Color3.fromRGB(34, 32, 42), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(34, 32, 42),
+		matCrosse = "SmoothPlastic", detail = Color3.fromRGB(206, 212, 224), accent = Color3.fromRGB(255, 34, 58) },
 	-- BUNDLE EXCLUSIF « HOLLYQUILL » (Noël 2026, le « hérisson de Noël » : docs/hollyquill) : Sheriff ET couteau à lui,
 	-- le skin le plus rare du jeu. Profil « Hollyquill » : ses gestes, ses sons, ses piquants et ses ampoules (ClientJeu,
 	-- AnimsHollyquill), son finisher (FinisherHollyquill ; « YULE STORM » à 5 kills). Le couteau garde le finisher et le
@@ -314,6 +319,18 @@ local SKINS = {
 ---------------------------------------------------------------------------
 local SKIN_PAR_ID = {}
 for _, s in ipairs(SKINS) do SKIN_PAR_ID[s.id] = s end
+-- (2026-12-23) COULEURS À 10 ROBUX (CouleursSkins) : la fiche de leur skin de base, à leur nom. Pas dans SKINS : leur arme n'est
+-- pas fabriquée au démarrage ni envoyée aux clients (72 modèles), elle est montée quand on la donne (cloneArme).
+LOBBY.Couleurs = require(ReplicatedStorage:WaitForChild("CouleursSkins"))
+for _, p in ipairs(LOBBY.Couleurs.LISTE) do
+	local base = SKIN_PAR_ID[p.base]
+	if base then
+		local s = table.clone(base)
+		s.id, s.nom, s.camo, s.gratuit = p.id, p.nom, true, nil
+		s.corps, s.crosse, s.detail, s.accent = p.corps, p.crosse, p.detail, p.accent
+		SKIN_PAR_ID[p.id] = s
+	end
+end
 -- (2026-12-09) « famille » d'un skin pour ses KILLS À VIE (compteur de l'écran du RGX) : les chromas RGX (RGX_Green,
 -- RGX_Crimson...) sont UNE même arme, donc un seul compteur ; les autres skins ont chacun le leur
 -- (2026-12-13, LOBBY v5) règle générique de LobbyCommun (familleKills) : une COULEUR de skin compte avec son skin de
@@ -985,7 +1002,7 @@ for _, o in ipairs(LOBBY.C.OBJETS) do
 end
 
 local function cloneArme(type, skinId)
-	local modele = dossierModeles:FindFirstChild(type .. "_" .. tostring(skinId)) or dossierModeles:FindFirstChild(type .. "_" .. CONFIG.SKIN_DEPART)
+	local modele = LOBBY.Couleurs.modele(type, skinId) or dossierModeles:FindFirstChild(type .. "_" .. CONFIG.SKIN_DEPART)
 	local o = modele:Clone()
 	o.Name = type
 	return o
@@ -5019,7 +5036,12 @@ local function lancerFinisher(fiche)
 		-- habillée comme le finisher de son Sheriff (FinisherHollyquill.demarrerCouteau)
 		local sac = tueur.joueur:FindFirstChildOfClass("Backpack")
 		local couteau = (tueur.modele and tueur.modele:FindFirstChild("Knife")) or (sac and sac:FindFirstChild("Knife"))
-		if couteau and couteau:GetAttribute("Profil") == "Hollyquill" then nom = "CouteauHollyquill" end
+		if couteau and couteau:GetAttribute("Profil") == "Hollyquill" then
+			nom = "CouteauHollyquill"
+			-- (2026-12-23) « @<couleur> » : la coupe aux teintes de sa couleur (CouleursSkins.decoupe ; le Sheriff l'a dans « Finisher »)
+			local v = couteau:GetAttribute("Variante")
+			if type(v) == "string" then nom ..= "@" .. v end
+		end
 	else
 		local outil = tueur.modele and tueur.modele:FindFirstChild("Sheriff")
 		if not outil then
@@ -5221,7 +5243,10 @@ local function donnerArmes(joueur, perso)
 	end
 	local arme = cloneArme("Sheriff", id)
 	-- (2026-12-11, mission LOBBY) le couteau se choisit à part dans l'INVENTORY (Classic, couteaux assortis, couteaux seuls)
-	local cou = cloneArme("Knife", LOBBY.E.couteauModele(joueur, d))
+	local idCouteau = LOBBY.E.couteauModele(joueur, d)
+	-- (2026-12-23) couleur d'un bundle (Hollyquill) : son couteau, s'il est équipé aussi, prend la même couleur
+	if LOBBY.Couleurs.est(id) and LOBBY.Couleurs.base(id) == idCouteau then idCouteau = id end
+	local cou = cloneArme("Knife", idCouteau)
 	LOBBY.E.decorerArmes(joueur, d, arme, cou)
 	arme.Parent = sac
 	cou.Parent = sac

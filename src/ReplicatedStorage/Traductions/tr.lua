@@ -1072,6 +1072,9 @@ return {
 		["You can't send invites right now"] = "Şu an davet gönderemiyorsun",
 		["Your friend finished a first match: +1 OUTLAW CRATE!"] = "Arkadaşın ilk maçını bitirdi: +1 OUTLAW SANDIĞI!",
 		["{1} friends finished a first match: +{2} OUTLAW CRATES!"] = "{1} arkadaşın ilk maçını bitirdi: +{2} OUTLAW SANDIĞI!",
+		["YOUR SKINS"] = "SKİNLERİN",
+		["OTHER SKINS"] = "DİĞER SKİNLER",
+		["+ KNIFE"] = "+ BIÇAK",
 	},
 	bots = {
 		-- début de partie

@@ -1,0 +1,4 @@
+# LOT 3 : page COLORS de la boutique (2026-12-23). Une ligne = clé anglaise exacte ||| où on la voit ||| longueur conseillée (traduction)
+YOUR SKINS ||| page COLORS, tête de liste : les skins que le joueur possède ||| 20
+OTHER SKINS ||| page COLORS, tête de liste : les skins qu'il n'a pas encore ||| 20
++ KNIFE ||| étiquette d'une couleur qui habille aussi le couteau (Hollyquill) ||| 12

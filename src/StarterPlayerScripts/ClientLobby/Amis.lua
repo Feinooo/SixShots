@@ -198,7 +198,7 @@ local function installerStand(lobby)
 		if Stand.compte then Stand.compte.Text = n .. " / " .. maximum() end
 		for i, p in pairs(Stand.neons) do
 			p.Material = i <= n and Enum.Material.Neon or Enum.Material.SmoothPlastic
-			p.Color = i <= n and Color3.fromRGB(120, 255, 90) or Color3.fromRGB(70, 74, 88)
+			p.Color = i <= n and Color3.fromRGB(72, 184, 255) or Color3.fromRGB(62, 64, 74)
 		end
 	end
 	Stand.maj = majJauge

@@ -343,8 +343,7 @@ end
 -- L'OBJET GAGNÉ (vrai 3D) : arme(s), pièce d'or, médaille d'XP, caisse gagnée, ou une plaque de secours
 ---------------------------------------------------------------------------
 local function modeleArme(genre, id)
-	local dossier = ReplicatedStorage:FindFirstChild("ArenaModeles")
-	return dossier and dossier:FindFirstChild(genre .. "_" .. tostring(id)) or nil
+	return require(ReplicatedStorage:WaitForChild("CouleursSkins")).modele(genre, tostring(id)) -- (2026-12-23 : + couleurs à 10 Robux)
 end
 
 -- copie du modèle du match, à la longueur voulue ; -> élément { modele, parts, rels, cfs, L, inc } ou nil
@@ -908,7 +907,10 @@ end
 -- le projecteur s'allume (« clonk »)
 function Sc.allumer(st)
 	-- (v2) OPEN ALL : 5 caisses claires sous un projecteur large, plus doux (elles finissaient toutes blanches)
-	st.douche.Brightness = st.n > 1 and 0.9 or 2.6
+	-- (2026-12-23) la première caisse est en ivoire : même douceur, sinon elle devient un bloc blanc sans détail
+	local ivoire = st.caisse == "Premiere"
+	st.douche.Brightness = st.n > 1 and 0.9 or (ivoire and 0.7 or 2.6)
+	if ivoire then st.cle.Brightness = 1.1 end
 	for _, slot in ipairs(st.slots) do slot.cone.Enabled = true end
 	st.allume = true
 end

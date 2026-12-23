@@ -1074,6 +1074,9 @@ return {
 		["You can't send invites right now"] = "目前無法傳送邀請",
 		["Your friend finished a first match: +1 OUTLAW CRATE!"] = "你的好友完成了首場比賽：+1 亡命徒箱！",
 		["{1} friends finished a first match: +{2} OUTLAW CRATES!"] = "{1} 位好友完成了首場比賽：+{2} 個亡命徒箱！",
+		["YOUR SKINS"] = "你的造型",
+		["OTHER SKINS"] = "其他造型",
+		["+ KNIFE"] = "+ 刀",
 	},
 	bots = {
 		-- début de partie
