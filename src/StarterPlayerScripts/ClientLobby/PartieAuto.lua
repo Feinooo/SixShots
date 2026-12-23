@@ -175,7 +175,8 @@ local function maj()
 	end
 
 	-- la pilule : seulement quand le vote (qui a déjà son chrono) n'est pas à l'écran
-	local voirPilule = texte ~= nil and not (etat == "Vote" and voteAffiche())
+	-- (ni pendant une présentation plein écran, première caisse ou badge de saison : elle passait par-dessus le titre)
+	local voirPilule = texte ~= nil and not (etat == "Vote" and voteAffiche()) and joueur:GetAttribute("FeteOuverte") ~= true
 	if voirPilule then ecrire(U.piluleTexte, "pilule", texte) end
 	U.pilule.Visible = voirPilule
 	U.point.BackgroundColor3 = retenu and S.THEME.gris or S.THEME.dore

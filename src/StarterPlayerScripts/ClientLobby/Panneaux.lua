@@ -103,7 +103,8 @@ function P.init(gui, style)
 	end)
 	construireToast(gui)
 	UserInputService.InputBegan:Connect(function(input, traite)
-		if traite then return end
+		-- (Échap arrive toujours « déjà traité », à cause du menu de Roblox : on l'écoute quand même, sauf en train d'écrire)
+		if traite and (input.KeyCode ~= Enum.KeyCode.Escape or UserInputService:GetFocusedTextBox()) then return end
 		if input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.ButtonB then
 			if ouvert then P.fermer() end
 		end

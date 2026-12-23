@@ -58,7 +58,7 @@ local CFG = {
 	CALME = 0.4,                      -- file de Roblox vide depuis ce temps = texture arrivée (si le paquet est inconnu)
 	ATTENTES = { 3, 8, 20, 120, 300 }, -- secondes avant de réessayer après un refus (1er, 2e, 3e...)
 	REFUS_MAX = 3,                    -- à partir de là, l'arme est notée « refusée » (on réessaie quand même, de loin en loin)
-	GARDEES = DOIGT and 6 or 20,      -- dernières armes gardées dans une vue de 4 pixels : leur texture reste en mémoire (mesure 05)
+	GARDEES = DOIGT and 8 or 20,      -- dernières armes gardées dans une vue de 4 pixels : leur texture reste en mémoire (mesure 05)
 	MARGE_TEXTURES = DOIGT and 150 or 500, -- Mo de TEXTURES pris en plus : au-delà, on ne charge plus que ce qu'on demande
 	MARGE_MEMOIRE = DOIGT and 200 or 600, -- Mo pris en plus en tout, au lobby seulement (sous l'écran de chargement, c'est surtout
 	                                      -- le lobby lui-même qui arrive : ce compte-là arrêtait tout, à tort)
@@ -221,11 +221,16 @@ function P.attendre(genre, id, secondes)
 	return e ~= nil and e.etat == "pret"
 end
 -- les armes que la même page peut montrer au prochain clic : les couleurs du skin, et le skin de base
+-- (2026-12-23) déjà chargées mais plus montrées, Roblox a pu les jeter de la mémoire : leur petite vue revient, AVANT le clic
 function P.famille(id)
 	local base = COULEURS.base(id)
 	base = C.baseDe(base) or base -- (les couleurs du RGX ne passent pas par CouleursSkins)
-	P.demander("Sheriff", base, 2)
-	for _, x in ipairs(C.COULEURS[base] or {}) do P.demander("Sheriff", x, 2) end
+	local function revenir(x)
+		local e = P.demander("Sheriff", x, 2)
+		if e and e.etat == "pret" and not e.vues then e.etat, e.essaiA = "attente", 0 end
+	end
+	revenir(base)
+	for _, x in ipairs(C.COULEURS[base] or {}) do revenir(x) end
 end
 
 local function etatPaquet(paquet)

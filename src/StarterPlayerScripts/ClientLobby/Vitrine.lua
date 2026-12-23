@@ -1901,7 +1901,7 @@ ouvrirInterne = function()
 	end))
 	-- Échap / bouton B de la manette : retour (comme les menus du lobby)
 	table.insert(V.conns, UserInputService.InputBegan:Connect(function(input, traite)
-		if traite then return end
+		if traite and input.KeyCode ~= Enum.KeyCode.Escape then return end -- (Échap arrive toujours « déjà traité »)
 		if input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.ButtonB then M.fermer() end
 	end))
 end
