@@ -1844,6 +1844,14 @@ do
 	-- (2026-12-07, clip du user) : lignes placées à la main (pas de UIListLayout) pour pouvoir les faire défiler
 	-- (2026-12-07 : descendu sous le compteur de pièces, qui est maintenant tout en haut à droite)
 	UI.feed = cadre(gui, { AnchorPoint = Vector2.new(1, 0), Position = TACTILE and UDim2.new(1, -14, 0, 78) or UDim2.new(1, -24, 0, 52), Size = UDim2.fromOffset(460, 200), BackgroundTransparency = 1 })
+	-- (2026-12-23) au lobby, le tableau des joueurs du serveur est à cette place (attribut local « BasTableau » = son bas en pixels,
+	-- ClientLobby.JoueursServeur ; absent en match) : le fil des kills passe juste dessous
+	if not TACTILE then
+		joueur:GetAttributeChangedSignal("BasTableau"):Connect(function()
+			local bas = tonumber(joueur:GetAttribute("BasTableau"))
+			UI.feed.Position = UDim2.new(1, -24, 0, bas and math.max(52, bas / UI.echelle.Scale + 10) or 52)
+		end)
+	end
 	-- tes kills « Eliminated NOM », en bas au milieu (au-dessus des boutons sur mobile)
 	UI.elims = cadre(gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, TACTILE and -156 or -120), Size = UDim2.fromOffset(560, 4 * 24), BackgroundTransparency = 1 })
 end

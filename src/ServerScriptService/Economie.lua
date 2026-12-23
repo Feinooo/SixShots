@@ -559,6 +559,10 @@ function E.migrer(joueur, d)
 	if type(d.badges) ~= "table" then d.badges = {} end
 	if d.badge and d.badges[tostring(d.badge)] ~= true then d.badge = false end
 	if d.badgeNeuf and d.badges[tostring(d.badgeNeuf)] ~= true then d.badgeNeuf = nil end
+	-- (2026-12-23) TITRES retirés par le joueur : d.titresOff["VIP"] = true (tous montrés par défaut) ; d.vipOwner = true / false : le VIP
+	-- que le OWNER s'est donné (ou coupé) depuis son panneau, gardé d'une visite à l'autre
+	if type(d.titresOff) ~= "table" then d.titresOff = {} end
+	if type(d.vipOwner) ~= "boolean" then d.vipOwner = nil end
 	-- (2026-12-16) choix du Sheriff de départ (1 des 5 basiques)
 	if type(d.starter) == "string" and C.estStarter(d.starter) then
 		d.skins[d.starter] = true
@@ -1394,6 +1398,12 @@ function E.majVIP(joueur)
 	local d = donnees(joueur)
 	joueur:SetAttribute("VIP", E.estVIP(joueur))
 	joueur:SetAttribute("BadgeSaison", d and tonumber(d.badge) or nil) -- le badge qu'il montre au lobby (nil = aucun)
+	-- (2026-12-23) les titres qu'il a retirés (C.titresMontres : au-dessus de la tête, chat)
+	local off = {}
+	for _, id in ipairs(C.TITRES) do
+		if d and type(d.titresOff) == "table" and d.titresOff[id] == true then table.insert(off, id) end
+	end
+	joueur:SetAttribute("TitresCaches", #off > 0 and table.concat(off, ",") or nil)
 	E.publier(joueur)
 end
 -- (admin, tests) true = VIP forcé, false = non-VIP forcé, nil = le vrai VIP de la saison (jamais touché). Texte en français.
@@ -1443,6 +1453,8 @@ local function verifierVIP(joueur)
 		E.basculerVIPTest(joueur, test == true or (tonumber(test) ~= nil and tonumber(test) == joueur.UserId))
 		return
 	end
+	-- (2026-12-23) le OWNER qui s'est donné le VIP depuis son panneau le retrouve à chaque visite (rôle revérifié ici)
+	if d.vipOwner ~= nil and ctx.CONFIG.ADMIN.role(joueur) == "OWNER" then E.basculerVIPTest(joueur, d.vipOwner) end
 	E.majVIP(joueur)
 	if d.vipSaisons["1"] == true or not C.VIP_ANCIEN or not ctx.chargeOk[joueur] then return end
 	for essai = 1, 3 do
@@ -1486,6 +1498,18 @@ function E.connexion(joueur, d)
 	cx.lignes = lignes
 	ctx.publier(joueur)
 	ctx.sauvegarderAsync(joueur)
+end
+
+-- (2026-12-23) minuit (UTC) passe pendant qu'il joue : son cadeau du nouveau jour arrive tout seul, plus besoin de relancer le jeu
+function E.surveillerJour()
+	local jour = aujourdhui()
+	if E.jourVu == nil then E.jourVu = jour end
+	if E.jourVu == jour then return end
+	E.jourVu = jour
+	for _, j in ipairs(Players:GetPlayers()) do
+		local d = donnees(j)
+		if d and type(d.connexion) == "table" then E.connexion(j, d) end
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -1963,6 +1987,21 @@ A.Badge = function(joueur, d, n)
 	ctx.sauvegarderAsync(joueur)
 	return true
 end
+-- (2026-12-23, demande du user) TITRES : montrer (true) ou retirer (false) un de ses titres. Rien n'est donné ici : un titre qu'il
+-- n'a pas ne s'affiche jamais (C.titresPossedes lit son rôle et son VIP, posés par le serveur).
+A.Titre = function(joueur, d, id, montrer)
+	if not table.find(C.TITRES, id) or type(montrer) ~= "boolean" then return false, "?" end
+	d.titresOff[id] = not montrer or nil
+	E.majVIP(joueur)
+	ctx.sauvegarderAsync(joueur)
+	return true
+end
+-- (2026-12-23) TABLEAU DES JOUEURS du lobby : sur quoi il joue (icône à côté de son pseudo ; affichage seulement, rien n'en dépend)
+A.Appareil = function(joueur, _, genre)
+	if genre ~= "pc" and genre ~= "tel" and genre ~= "manette" then return false, "?" end
+	joueur:SetAttribute("Appareil", genre)
+	return true
+end
 -- la fête du nouveau badge a été vue : elle ne revient plus
 A.BadgeVu = function(joueur, d)
 	if d.badgeNeuf == nil then return true end
@@ -2218,6 +2257,7 @@ function E.init(contexte)
 		while true do
 			task.wait(1)
 			E.surveillerSaison() -- (2026-12-23) fin de saison : VIP, luck, badges
+			E.surveillerJour() -- (2026-12-23) nouveau jour : le cadeau de ceux qui jouent
 			local maintenant = os.time()
 			for _, j in ipairs(Players:GetPlayers()) do
 				local dj = ctx.donnees[j]

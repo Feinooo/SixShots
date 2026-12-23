@@ -42,8 +42,9 @@ local M = {}
 
 local C, S, Et, P, ctx
 local U = {}                                                  -- éléments d'interface
-local GENRES = { "sheriff", "couteau", "caisses" }            -- ordre des onglets
-local NOMS_ONGLETS = { "SHERIFF", "KNIFE", "CRATES" }
+-- (2026-12-23, demande du user) + TITLES : mettre ou retirer ses titres (OWNER, ADMIN, VIP) et son badge (module Titres)
+local GENRES = { "sheriff", "couteau", "caisses", "titres" }  -- ordre des onglets
+local NOMS_ONGLETS = { "SHERIFF", "KNIFE", "CRATES", "TITLES" }
 local cartes = { sheriff = {}, couteau = {} }                 -- [genre][clé] = carte de la grille (créées une fois)
 local cartesCaisses = {}                                      -- cartes de l'onglet CRATES (refaites si les nombres changent)
 local IDS = { sheriff = {}, couteau = {} }                    -- clés des cartes par onglet (ordre du catalogue)
@@ -1509,7 +1510,9 @@ local function construire(contenu)
 	construireHerosCaisse(zone)
 	-- grilles (à droite) : pas de cadre autour, juste les cartes sur le fond du panneau
 	U.grilles = {}
-	for _, genre in ipairs(GENRES) do
+	U.titres = S.cadre(zone, { Name = "Titres", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
+	if ctx.modules.Titres then ctx.modules.Titres.construire(U.titres, ctx) end
+	for _, genre in ipairs({ "sheriff", "couteau", "caisses" }) do
 		local g = S.defilante(zone, { Position = UDim2.new(0.4, 8, 0, 0), Size = UDim2.new(0.6, -8, 1, 0), Visible = false })
 		S.marge(g, 6, 8, 10, 8)
 		-- (2026-12-21) téléphone : cartes un peu plus petites, 4 par ligne au lieu de 3 avec un grand vide sur les côtés
@@ -1532,7 +1535,11 @@ majTout = function()
 		U.barre.badge(3, total > 0 and tostring(total) or nil)
 	end
 	U.testeur.Visible = Et.etat.tout == true
-	U.compte.Visible = onglet ~= "caisses"
+	U.compte.Visible = onglet ~= "caisses" and onglet ~= "titres"
+	if onglet == "titres" then
+		if ctx.modules.Titres then ctx.modules.Titres.maj() end
+		return
+	end
 	if onglet == "caisses" then
 		majCaisses()
 		return
@@ -1559,24 +1566,25 @@ selectionner = function(genre, id)
 end
 
 changerOnglet = function(nom, depuisBarre)
-	if nom ~= "sheriff" and nom ~= "couteau" and nom ~= "caisses" then nom = "sheriff" end
+	if not table.find(GENRES, nom) then nom = "sheriff" end
 	onglet = nom
 	if not depuisBarre then
 		synchro = true
 		U.barre.choisir(table.find(GENRES, nom) or 1)
 		synchro = false
 	end
-	local caisses = nom == "caisses"
-	U.heros.Visible = not caisses
+	local caisses, titres = nom == "caisses", nom == "titres"
+	U.heros.Visible = not caisses and not titres
 	U.vide.Visible = false
 	U.herosCaisse.Visible = caisses
-	if caisses then
+	U.titres.Visible = titres
+	if caisses or titres then
 		-- la vue 3D du héros d'arme sera refaite au retour sur SHERIFF / KNIFE
 		tourne.cle = nil
 		tourne.etat = nil
 	end
 	for genre, g in pairs(U.grilles) do g.Visible = (genre == nom) end
-	if not caisses then assurerCartes(nom) end
+	if not caisses and not titres then assurerCartes(nom) end
 	majTout()
 end
 

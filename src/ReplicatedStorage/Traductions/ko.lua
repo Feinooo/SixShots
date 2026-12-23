@@ -1148,6 +1148,22 @@ return {
 		["Finish {#1} times in the top 3"] = "3위 안에 {#1}번 들기",
 		["Win 1 match"] = "경기 1판 우승",
 		["Win {#1} matches"] = "경기 {#1}판 우승",
+		-- (2026-12-23) titres à équiper, tableau des joueurs, cadeau de demain, VIP avant la saison
+		["TITLES"] = "칭호",
+		["Wear one, several or none. They show above your head and in the chat."] = "하나, 여러 개 또는 아무것도 안 달 수 있어요. 머리 위와 채팅에 표시돼요.",
+		["The creator of the game"] = "이 게임의 제작자",
+		["Helps the creator run the game"] = "제작자를 도와 게임을 운영해요",
+		["Yours until the season ends"] = "시즌이 끝날 때까지 내 것",
+		["Comes with the season VIP, in the shop"] = "상점의 시즌 VIP에 포함돼요",
+		["Yours forever!"] = "영원히 내 것!",
+		["For everyone who had the VIP this season"] = "이번 시즌 VIP였던 모두에게",
+		["SERVER"] = "서버",
+		["LEVEL"] = "레벨",
+		["TOMORROW"] = "내일",
+		["Then on day {#1}: {2}"] = "그다음 {#1}일차: {2}",
+		["SEASON {#1} STARTS SOON"] = "시즌 {#1} 곧 시작",
+		["STARTS IN {1}"] = "시작까지 {1}",
+		["SOON"] = "곧 시작",
 	},
 	bots = {
 		-- début de partie

@@ -12,7 +12,9 @@ local TextChatService = game:GetService("TextChatService")
 
 local joueur = Players.LocalPlayer
 local T = require(ReplicatedStorage:WaitForChild("Traduction"))
+local C = require(ReplicatedStorage:WaitForChild("LobbyCommun")) -- (2026-12-23) les titres montrés : C.titresMontres
 local remote = ReplicatedStorage:WaitForChild("ChatBot")
+local COULEURS_TITRES = { OWNER = "#FF5A6B", ADMIN = "#8FC4FF", VIP = "#F2CF7E" }
 
 -- couleur des pseudos du chat Roblox (même calcul que le chat par défaut : la couleur dépend du pseudo)
 local COULEURS_NOMS = {
@@ -50,13 +52,15 @@ TextChatService.OnIncomingMessage = function(message)
 	end
 	-- (2026-12-13, LOBBY v5, agent ÉCONOMIE) TAG VIP : un joueur qui a le VIP de la saison (attribut « VIP » posé par le
 	-- serveur) a « [VIP] » doré devant son pseudo dans le chat (une seule fonction OnIncomingMessage possible : fusionnée
-	-- ici avec celle des bots). Purement visuel. (2026-12-23) [OWNER] et [ADMIN] (attribut « Titre ») passent devant.
+	-- ici avec celle des bots). Purement visuel. (2026-12-23) tous les titres qu'il montre (C.titresMontres), OWNER ou ADMIN d'abord,
+	-- puis VIP ; un titre retiré dans INVENTORY > TITLES disparaît ici aussi.
 	local source = message.TextSource
 	local auteur = source and Players:GetPlayerByUserId(source.UserId)
-	local titre = auteur and auteur:GetAttribute("Titre")
-	local tag = (titre == "OWNER" and '<font color="#FF5A6B"><b>[OWNER]</b></font> ') or (titre == "ADMIN" and '<font color="#8FC4FF"><b>[ADMIN]</b></font> ')
-		or (auteur and auteur:GetAttribute("VIP") == true and '<font color="#F2CF7E"><b>[VIP]</b></font> ')
-	if tag then
+	local tag = ""
+	for _, id in ipairs(auteur and C.titresMontres(auteur) or {}) do
+		tag ..= string.format('<font color="%s"><b>[%s]</b></font> ', COULEURS_TITRES[id] or "#FFFFFF", id)
+	end
+	if tag ~= "" then
 		local p = Instance.new("TextChatMessageProperties")
 		p.PrefixText = tag .. message.PrefixText
 		return p

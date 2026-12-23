@@ -1148,6 +1148,22 @@ return {
 		["Finish {#1} times in the top 3"] = "{#1} 次进入前 3 名",
 		["Win 1 match"] = "赢得 1 场比赛",
 		["Win {#1} matches"] = "赢得 {#1} 场比赛",
+		-- (2026-12-23) titres à équiper, tableau des joueurs, cadeau de demain, VIP avant la saison
+		["TITLES"] = "称号",
+		["Wear one, several or none. They show above your head and in the chat."] = "可以戴一个、几个或不戴。会显示在头顶和聊天中。",
+		["The creator of the game"] = "游戏的创作者",
+		["Helps the creator run the game"] = "协助创作者管理游戏",
+		["Yours until the season ends"] = "赛季结束前归你所有",
+		["Comes with the season VIP, in the shop"] = "随商店里的赛季 VIP 附赠",
+		["Yours forever!"] = "永远属于你！",
+		["For everyone who had the VIP this season"] = "送给本赛季拥有 VIP 的所有人",
+		["SERVER"] = "服务器",
+		["LEVEL"] = "等级",
+		["TOMORROW"] = "明天",
+		["Then on day {#1}: {2}"] = "然后第 {#1} 天：{2}",
+		["SEASON {#1} STARTS SOON"] = "第 {#1} 赛季即将开始",
+		["STARTS IN {1}"] = "{1} 后开始",
+		["SOON"] = "即将开始",
 	},
 	bots = {
 		-- début de partie

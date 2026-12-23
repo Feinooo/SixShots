@@ -1146,6 +1146,22 @@ return {
 		["Finish {#1} times in the top 3"] = "Masuk 3 besar {#1} kali",
 		["Win 1 match"] = "Menangkan 1 match",
 		["Win {#1} matches"] = "Menangkan {#1} match",
+		-- (2026-12-23) titres à équiper, tableau des joueurs, cadeau de demain, VIP avant la saison
+		["TITLES"] = "GELAR",
+		["Wear one, several or none. They show above your head and in the chat."] = "Pakai satu, beberapa, atau tidak sama sekali. Terlihat di atas kepala dan di chat.",
+		["The creator of the game"] = "Pembuat game ini",
+		["Helps the creator run the game"] = "Membantu pembuat mengurus game",
+		["Yours until the season ends"] = "Milikmu sampai season berakhir",
+		["Comes with the season VIP, in the shop"] = "Didapat dari VIP season, di toko",
+		["Yours forever!"] = "Milikmu selamanya!",
+		["For everyone who had the VIP this season"] = "Untuk semua yang punya VIP di season ini",
+		["SERVER"] = "SERVER",
+		["LEVEL"] = "LEVEL",
+		["TOMORROW"] = "BESOK",
+		["Then on day {#1}: {2}"] = "Lalu di hari {#1}: {2}",
+		["SEASON {#1} STARTS SOON"] = "SEASON {#1} SEGERA DIMULAI",
+		["STARTS IN {1}"] = "MULAI DALAM {1}",
+		["SOON"] = "SEGERA",
 	},
 	bots = {
 		-- début de partie

@@ -1004,7 +1004,7 @@ end
 local function detail(j)
 	local d = ctx.donnees[j]
 	local r = { u = j.UserId, n = j.Name, dn = j.DisplayName, ok = chargeOk(j) or nil,
-		vip = estVip(j) or nil, vipT = vipTest[j], normal = j:GetAttribute("VueNormale") == true or nil }
+		vip = estVip(j) or nil, vipT = E.vipTest[j], normal = j:GetAttribute("VueNormale") == true or nil }
 	if not d then return r end
 	local inv = {}
 	for _, o in ipairs(C.OBJETS) do
@@ -1278,6 +1278,14 @@ A.vip = function(admin, cible, valeur)
 	vipTest[j] = valeur
 	local t = (valeur == true and "VIP de test ACTIVÉ") or (valeur == false and "VIP de test COUPÉ (comme sans game pass)") or "VIP : retour au vrai game pass"
 	noter(admin, t, j.Name)
+	-- (2026-12-23, demande du user) le OWNER qui se le donne à LUI-MÊME le garde à ses prochaines visites (d.vipOwner, relu par
+	-- Economie.verifierVIP) ; pour les autres, il s'arrête quand ils quittent
+	local d = ctx.donnees[j]
+	if j == admin and role(admin) == "OWNER" and d and chargeOk(j) then
+		d.vipOwner = valeur
+		ctx.sauvegarderAsync(j)
+		return true, t .. "  ->  " .. j.Name .. " (gardé à tes prochaines visites)"
+	end
 	return true, t .. "  ->  " .. j.Name .. " (rien n'est sauvegardé)"
 end
 

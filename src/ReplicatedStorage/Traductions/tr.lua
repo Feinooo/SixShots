@@ -1146,6 +1146,22 @@ return {
 		["Finish {#1} times in the top 3"] = "{#1} kez ilk 3'te bitir",
 		["Win 1 match"] = "1 maç kazan",
 		["Win {#1} matches"] = "{#1} maç kazan",
+		-- (2026-12-23) titres à équiper, tableau des joueurs, cadeau de demain, VIP avant la saison
+		["TITLES"] = "UNVANLAR",
+		["Wear one, several or none. They show above your head and in the chat."] = "Birini, birkaçını ya da hiçbirini tak. Başının üstünde ve sohbette görünür.",
+		["The creator of the game"] = "Oyunun yapımcısı",
+		["Helps the creator run the game"] = "Yapımcının oyunu yönetmesine yardım eder",
+		["Yours until the season ends"] = "Sezon bitene kadar senin",
+		["Comes with the season VIP, in the shop"] = "Mağazadaki sezon VIP'i ile gelir",
+		["Yours forever!"] = "Sonsuza dek senin!",
+		["For everyone who had the VIP this season"] = "Bu sezon VIP olan herkes için",
+		["SERVER"] = "SUNUCU",
+		["LEVEL"] = "SEVİYE",
+		["TOMORROW"] = "YARIN",
+		["Then on day {#1}: {2}"] = "Sonra {#1}. günde: {2}",
+		["SEASON {#1} STARTS SOON"] = "SEZON {#1} YAKINDA BAŞLIYOR",
+		["STARTS IN {1}"] = "BAŞLANGIÇ: {1}",
+		["SOON"] = "YAKINDA",
 	},
 	bots = {
 		-- début de partie

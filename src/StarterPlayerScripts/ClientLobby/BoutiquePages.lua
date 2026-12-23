@@ -314,6 +314,10 @@ function Pg.pageVip(page, groupe)
 	local hB = B.hBouton()
 	local vip = B.estVIP()
 	local saison = Et.saison()
+	-- (2026-12-23, le user : « je le vois plus dans la boutique ») avant le début de la saison, la page reste là : tout ce que le VIP
+	-- donne, et « SEASON n STARTS SOON » à la place du prix (rien n'est vendu tant que la saison n'a pas commencé)
+	local bientot = not saison and C.saisonProchaine(workspace:GetServerTimeNow()) or nil
+	local vue = saison or bientot
 	local badges = Et.badges()
 	-- téléphone (page basse) : aperçu plus étroit, lignes serrées, et la liste défile si elle dépasse
 	local ui = page:FindFirstAncestorWhichIsA("ScreenGui")
@@ -343,8 +347,8 @@ function Pg.pageVip(page, groupe)
 	B.texte(chat, { LayoutOrder = 3, Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, Text = "gg!", TextSize = 18, TextColor3 = Color3.fromRGB(220, 226, 240),
 		ZIndex = 4 }, 1.2)
 	local scene = S.cadre(f, { Position = UDim2.fromOffset(14, 40), Size = UDim2.new(1, -28, 1, -(40 + 40 + 24)), BackgroundTransparency = 1, ZIndex = 2 })
-	chat.Visible = saison ~= nil or vip
-	apercuVIP(scene, groupe, false, not saison and not vip and (Et.badgePorte() or badges[#badges]) or nil)
+	chat.Visible = vue ~= nil or vip
+	apercuVIP(scene, groupe, false, not vue and not vip and (Et.badgePorte() or badges[#badges]) or nil)
 	D.apparaitre(k.cadre, 0)
 	-- droite : le titre, ce que ça donne, le prix
 	local dr = S.cadre(page, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(1 - partG, -8, 1, 0), BackgroundTransparency = 1 })
@@ -365,6 +369,10 @@ function Pg.pageVip(page, groupe)
 				tx.Text = s
 			end
 		end)
+	elseif bientot then
+		D.puce(entete, "SEASON " .. bientot.n, ROUGE, { LayoutOrder = 2, Size = UDim2.fromOffset(0, 30) }, 18)
+		D.puce(entete, bientot.debut and ("STARTS IN " .. S.compteARebours(bientot.debut - workspace:GetServerTimeNow())) or "SOON", CARTE,
+			{ LayoutOrder = 3, Size = UDim2.fromOffset(0, 30) }, 18)
 	end
 	local tactile = S.tactile()
 	local hA = compact and 25 or tactile and 32 or 34
@@ -373,7 +381,7 @@ function Pg.pageVip(page, groupe)
 	local liste = S.defilante(dr, { Name = "Liste", Position = UDim2.fromOffset(0, yL), Size = UDim2.new(1, 0, 1, -(yL + hB + (compact and 22 or 30))) })
 	S.liste(liste, compact and 4 or tactile and 5 or 7)
 	local accent = D.CHAMPAGNE:Lerp(OR, 0.4)
-	if saison then
+	if vue then
 		if Et.restreint() then
 			ligne(liste, "2X LUCK is not part of the VIP in your country", { LayoutOrder = 1, Size = UDim2.new(1, 0, 0, hA), TextXAlignment = Enum.TextXAlignment.Left }, 18, GRIS)
 		else
@@ -385,8 +393,8 @@ function Pg.pageVip(page, groupe)
 		-- le badge de fin de saison, en vrai
 		local hBa = compact and 48 or tactile and 58 or 66
 		local rb = S.cadre(liste, { Name = "Badge", LayoutOrder = 5, Size = UDim2.new(1, 0, 0, hBa), BackgroundTransparency = 1 })
-		D.badgeVIP(rb, saison.n, { Size = UDim2.fromOffset(hBa, hBa), ZIndex = 3 })
-		ligne(rb, C.nomBadge(saison.n), { Position = UDim2.new(0, hBa + 10, 0.06, 0), Size = UDim2.new(1, -(hBa + 10), 0.42, 0), TextXAlignment = Enum.TextXAlignment.Left }, 22, D.CHAMPAGNE)
+		D.badgeVIP(rb, vue.n, { Size = UDim2.fromOffset(hBa, hBa), ZIndex = 3 })
+		ligne(rb, C.nomBadge(vue.n), { Position = UDim2.new(0, hBa + 10, 0.06, 0), Size = UDim2.new(1, -(hBa + 10), 0.42, 0), TextXAlignment = Enum.TextXAlignment.Left }, 22, D.CHAMPAGNE)
 		ligne(rb, "A badge you get when the season ends. Yours forever!", { Position = UDim2.new(0, hBa + 10, 0.5, 0), Size = UDim2.new(1, -(hBa + 10), 0.38, 0),
 			TextXAlignment = Enum.TextXAlignment.Left }, 17)
 		-- ce qu'il faut savoir : la durée, ce qu'il a déjà, les mêmes boosts pour toujours
@@ -414,6 +422,11 @@ function Pg.pageVip(page, groupe)
 		mesBadges(liste, 9, tactile and 64 or 72)
 	end
 	if not saison then
+		if bientot then
+			local txt = "SEASON " .. bientot.n .. " STARTS SOON"
+			local b = B.boutonDans("Gris", dr, txt, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.new(1, 0, 0, hB + 14) }, 22)
+			B.desactiver(b, true, txt)
+		end
 		return
 	elseif vip then
 		local b = B.boutonDans("Gris", dr, "ACTIVE UNTIL THE SEASON ENDS", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.new(1, 0, 0, hB + 14) }, 22)

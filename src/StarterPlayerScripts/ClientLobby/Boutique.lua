@@ -1419,8 +1419,10 @@ local function rubriqueVisible(id)
 		end
 		return false
 	end
-	-- (2026-12-23) VIP de saison : pendant une saison, ou pour ses badges
-	if id == "vip" then return C.PRODUIT.VIP ~= nil and (Et.saison() ~= nil or Et.vip() or #Et.badges() > 0) end
+	-- (2026-12-23) VIP de saison : pendant une saison, avant la prochaine (« STARTS SOON », rien à vendre), ou pour ses badges
+	if id == "vip" then
+		return C.PRODUIT.VIP ~= nil and (Et.saison() ~= nil or C.saisonProchaine(workspace:GetServerTimeNow()) ~= nil or Et.vip() or #Et.badges() > 0)
+	end
 	if id == "couleurs" then return Pg ~= nil and Pg.aDesCouleurs ~= nil and Pg.aDesCouleurs() end
 	if id == "vedette" then return Pg ~= nil end
 	return true

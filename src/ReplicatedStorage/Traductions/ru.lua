@@ -1146,6 +1146,22 @@ return {
 		["Finish {#1} times in the top 3"] = "Попадания в топ-3: {#1}",
 		["Win 1 match"] = "Выиграй 1 матч",
 		["Win {#1} matches"] = "Победы в матчах: {#1}",
+		-- (2026-12-23) titres à équiper, tableau des joueurs, cadeau de demain, VIP avant la saison
+		["TITLES"] = "ТИТУЛЫ",
+		["Wear one, several or none. They show above your head and in the chat."] = "Надень один, несколько или ни одного. Они видны над головой и в чате.",
+		["The creator of the game"] = "Создатель игры",
+		["Helps the creator run the game"] = "Помогает создателю вести игру",
+		["Yours until the season ends"] = "Твой до конца сезона",
+		["Comes with the season VIP, in the shop"] = "Входит в VIP сезона, в магазине",
+		["Yours forever!"] = "Твоё навсегда!",
+		["For everyone who had the VIP this season"] = "Для всех, у кого был VIP в этом сезоне",
+		["SERVER"] = "СЕРВЕР",
+		["LEVEL"] = "УРОВЕНЬ",
+		["TOMORROW"] = "ЗАВТРА",
+		["Then on day {#1}: {2}"] = "Потом, на день {#1}: {2}",
+		["SEASON {#1} STARTS SOON"] = "СЕЗОН {#1} СКОРО НАЧНЁТСЯ",
+		["STARTS IN {1}"] = "НАЧАЛО ЧЕРЕЗ {1}",
+		["SOON"] = "СКОРО",
 	},
 	bots = {
 		-- début de partie

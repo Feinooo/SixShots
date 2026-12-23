@@ -1146,6 +1146,22 @@ return {
 		["Finish {#1} times in the top 3"] = "Về đích trong top 3 {#1} lần",
 		["Win 1 match"] = "Thắng 1 trận",
 		["Win {#1} matches"] = "Thắng {#1} trận",
+		-- (2026-12-23) titres à équiper, tableau des joueurs, cadeau de demain, VIP avant la saison
+		["TITLES"] = "DANH HIỆU",
+		["Wear one, several or none. They show above your head and in the chat."] = "Đeo một, nhiều hoặc không cái nào. Hiện trên đầu bạn và trong chat.",
+		["The creator of the game"] = "Người tạo ra trò chơi",
+		["Helps the creator run the game"] = "Giúp người tạo quản lý trò chơi",
+		["Yours until the season ends"] = "Của bạn đến hết mùa",
+		["Comes with the season VIP, in the shop"] = "Có kèm VIP của mùa, trong cửa hàng",
+		["Yours forever!"] = "Của bạn mãi mãi!",
+		["For everyone who had the VIP this season"] = "Cho mọi người từng có VIP mùa này",
+		["SERVER"] = "MÁY CHỦ",
+		["LEVEL"] = "CẤP",
+		["TOMORROW"] = "NGÀY MAI",
+		["Then on day {#1}: {2}"] = "Rồi đến ngày {#1}: {2}",
+		["SEASON {#1} STARTS SOON"] = "MÙA {#1} SẮP BẮT ĐẦU",
+		["STARTS IN {1}"] = "BẮT ĐẦU SAU {1}",
+		["SOON"] = "SẮP RA MẮT",
 	},
 	bots = {
 		-- début de partie

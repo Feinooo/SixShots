@@ -1148,6 +1148,22 @@ return {
 		["Finish {#1} times in the top 3"] = "{#1} 次進入前 3 名",
 		["Win 1 match"] = "贏得 1 場比賽",
 		["Win {#1} matches"] = "贏得 {#1} 場比賽",
+		-- (2026-12-23) titres à équiper, tableau des joueurs, cadeau de demain, VIP avant la saison
+		["TITLES"] = "稱號",
+		["Wear one, several or none. They show above your head and in the chat."] = "可以戴一個、幾個或不戴。會顯示在頭頂和聊天中。",
+		["The creator of the game"] = "遊戲的創作者",
+		["Helps the creator run the game"] = "協助創作者管理遊戲",
+		["Yours until the season ends"] = "賽季結束前歸你所有",
+		["Comes with the season VIP, in the shop"] = "隨商店裡的賽季 VIP 附贈",
+		["Yours forever!"] = "永遠屬於你！",
+		["For everyone who had the VIP this season"] = "送給本賽季擁有 VIP 的所有人",
+		["SERVER"] = "伺服器",
+		["LEVEL"] = "等級",
+		["TOMORROW"] = "明天",
+		["Then on day {#1}: {2}"] = "然後第 {#1} 天：{2}",
+		["SEASON {#1} STARTS SOON"] = "第 {#1} 賽季即將開始",
+		["STARTS IN {1}"] = "{1} 後開始",
+		["SOON"] = "即將開始",
 	},
 	bots = {
 		-- début de partie

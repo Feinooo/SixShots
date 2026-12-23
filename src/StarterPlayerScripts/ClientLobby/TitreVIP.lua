@@ -11,15 +11,18 @@
 	  (il ignore les persos) et AutoLocalize = false (le pseudo et « VIP » ne se traduisent jamais).
 	- Une seule boucle (Heartbeat, ~30 images/s) anime tous les titres ; elle s'arrête quand il n'y en a aucun.
 	init(ctx) est appelé par ClientLobby (ctx.surMode) ; M.arreter() retire tout.
-	(2026-12-23, demande du user) TROIS TITRES et UN BADGE, sans jamais rien empiler :
+	(2026-12-23, demande du user) TROIS TITRES et UN BADGE :
 	- attribut « Titre » (posé par le serveur, ArenaServer) = « OWNER » (laque noire et rubis, double liseré d'or) ou « ADMIN »
-	  (bleu nuit, platine, lumière glacée) ; sinon « VIP ». UNE seule plaque : la plus haute (OWNER > ADMIN > VIP).
+	  (bleu nuit, platine, lumière glacée) ; et « VIP ». TOUS ceux qu'il a et n'a pas retirés, côte à côte (OWNER ou ADMIN à gauche,
+	  VIP à droite) : C.titresMontres ; il les met ou les retire dans INVENTORY > TITLES (module Titres).
+	  M.plaque(parent, id, hauteur, props) : la même plaque animée dans un menu.
 	- attribut « BadgeSaison » = n : le badge « VIP SEASON n » (image C.BADGES_VIP[n]), petit, à gauche du pseudo. Un joueur qui
 	  n'a que le badge : badge + pseudo, sans plaque.
 ]]
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local Commun = require(game:GetService("ReplicatedStorage"):WaitForChild("LobbyCommun"))
 
 local M = {}
 local joueur = Players.LocalPlayer
@@ -67,13 +70,12 @@ local STYLES = {
 		lisere = { rgb(168, 112, 28), rgb(244, 196, 92), rgb(255, 252, 228) }, interieur = rgb(236, 186, 88),
 		lettres = suite({ { 0, rgb(255, 250, 222) }, { 0.48, rgb(255, 214, 118) }, { 0.56, rgb(226, 160, 52) }, { 1, rgb(255, 224, 146) } }),
 		gemme = suite({ { 0, rgb(255, 178, 178) }, { 0.45, rgb(238, 30, 56) }, { 1, rgb(120, 4, 22) } }) },
-	-- seulement le badge de saison et le pseudo
-	NU = { nu = true, texte = "", l = 0.62, h = 0.52, tour = 4, epais = 0, halo = BLANC, nom = BLANC, reflet = 1,
-		fond = suite({ { 0, BLANC }, { 1, BLANC } }), lisere = { BLANC, BLANC, BLANC }, lettres = suite({ { 0, BLANC }, { 1, BLANC } }) },
 }
+local ECART = 0.05 -- entre deux plaques côte à côte (part de la largeur normale d'un titre)
+local PROPORTION = REG.TAILLE.X.Scale / REG.TAILLE.Y.Scale -- largeur / hauteur du cadre d'un titre
 local badges = {} -- [n] = image du badge de la saison n (LobbyCommun.BADGES_VIP), donné par init
 
-local titres = {}     -- [Player] = { bb, hum, ancien (DisplayDistanceType d'avant), anim = { ... } }
+local titres = {}     -- [Player ou cadre d'un menu] = { bb, hum, ancien (DisplayDistanceType d'avant), anims = { une par plaque } }
 local connexions = {} -- [Player] = { connexions de ce joueur }
 local versions = {}   -- [Player] = n : une pose en attente (tête pas encore là) est abandonnée si n a changé
 local generales = {}  -- connexions générales (PlayerAdded / PlayerRemoving)
@@ -125,22 +127,16 @@ local function proportion(texte, fonte)
 	return math.max(1, (utf8.len(texte) or #texte) * 0.52)
 end
 
--- st = un des STYLES ; image = badge de saison à montrer (nil = aucun)
-local function construire(pl, st, image)
-	local bb = nouveau("BillboardGui", {
-		Name = "TitreVIP", Size = REG.TAILLE, SizeOffset = Vector2.new(0, 0.5), -- le BAS du titre est au point d'attache
-		StudsOffsetWorldSpace = Vector3.new(0, REG.AU_DESSUS, 0), MaxDistance = REG.DISTANCE_MAX, AlwaysOnTop = false,
-		LightInfluence = 0, Brightness = 1.15, ResetOnSpawn = false, AutoLocalize = false,
-		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-	})
+-- (2026-12-23) UNE plaque (halo, métal, mot, reflet, éclats) dans bb, un cadre aux proportions d'un titre ; st = un des STYLES,
+-- cy = hauteur du milieu de la plaque (part du cadre), phase = décalage de l'animation. Renvoie ce que la boucle anime.
+local function plaqueDe(bb, st, cy, phase)
 	-- halo doux derrière la plaque (il respire)
-	local halo = nouveau("Frame", { Name = "Halo", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.31),
-		Size = UDim2.fromScale(st.l + 0.12, st.h + 0.18), BackgroundColor3 = st.halo, BackgroundTransparency = 0.82, BorderSizePixel = 0, ZIndex = 1,
-		Visible = not st.nu }, bb)
+	local halo = nouveau("Frame", { Name = "Halo", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, cy),
+		Size = UDim2.fromScale(st.l + 0.12, st.h + 0.18), BackgroundColor3 = st.halo, BackgroundTransparency = 0.82, BorderSizePixel = 0, ZIndex = 1 }, bb)
 	arrondi(halo, UDim.new(0.45, 0))
 	-- la plaque : laiton champagne, bande claire en haut et en bas (reflet métallique)
-	local plaque = nouveau("Frame", { Name = "Plaque", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.31),
-		Size = UDim2.fromScale(st.l, st.h), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 2, Visible = not st.nu }, bb)
+	local plaque = nouveau("Frame", { Name = "Plaque", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, cy),
+		Size = UDim2.fromScale(st.l, st.h), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 2 }, bb)
 	arrondi(plaque, UDim.new(0.3, 0))
 	nouveau("UIGradient", { Rotation = 90, Color = st.fond }, plaque)
 	if st.interieur then
@@ -180,20 +176,43 @@ local function construire(pl, st, image)
 		NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 1), NumberSequenceKeypoint.new(0.5, st.reflet),
 		NumberSequenceKeypoint.new(0.6, 1), NumberSequenceKeypoint.new(1, 1) }) }, reflet)
 	-- deux éclats aux coins de la plaque
-	local e1, b1 = eclat(bb, UDim2.fromScale(0.5 - st.l * 0.47, 0.33 - st.h * 0.5), 0.2)
-	local e2, b2 = eclat(bb, UDim2.fromScale(0.5 + st.l * 0.48, 0.29 + st.h * 0.5), 0.16)
-	e1.Visible, e2.Visible = not st.nu, not st.nu
+	local e1, b1 = eclat(bb, UDim2.fromScale(0.5 - st.l * 0.47, cy + 0.02 - st.h * 0.5), 0.2)
+	local e2, b2 = eclat(bb, UDim2.fromScale(0.5 + st.l * 0.48, cy - 0.02 + st.h * 0.5), 0.16)
+	return { tour = st.tour, halo = halo, gLisere = gLisere, gReflet = gReflet, eclats = { { e1, b1, 0 }, { e2, b2, 2.1 } }, phase = phase }
+end
+
+-- liste = les STYLES à montrer, de gauche à droite (vide = seulement le badge et le pseudo) ; image = badge de saison (nil = aucun)
+local function construire(pl, liste, image)
+	local total = 0
+	for i, st in ipairs(liste) do total += st.l + (i > 1 and ECART or 0) end
+	local large = math.max(1, total) -- largeur du tout, en largeurs normales d'un titre
+	local bb = nouveau("BillboardGui", {
+		Name = "TitreVIP", Size = UDim2.new(REG.TAILLE.X.Scale * large, REG.TAILLE.X.Offset * large, REG.TAILLE.Y.Scale, REG.TAILLE.Y.Offset),
+		SizeOffset = Vector2.new(0, 0.5), -- le BAS du titre est au point d'attache
+		StudsOffsetWorldSpace = Vector3.new(0, REG.AU_DESSUS, 0), MaxDistance = REG.DISTANCE_MAX, AlwaysOnTop = false,
+		LightInfluence = 0, Brightness = 1.15, ResetOnSpawn = false, AutoLocalize = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	})
+	-- départ décalé par joueur (et par plaque) : les titres ne scintillent pas tous ensemble
+	local phase = (math.abs(pl.UserId) % 997) / 997 * REG.PERIODE_REFLET
+	local anims, x = {}, 0.5 - total / large / 2
+	for i, st in ipairs(liste) do
+		local cadre = nouveau("Frame", { Name = "Titre" .. st.texte, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(x + st.l / large / 2, 0),
+			Size = UDim2.fromScale(1 / large, 1), BackgroundTransparency = 1, ZIndex = i }, bb)
+		table.insert(anims, plaqueDe(cadre, st, 0.31, phase + (i - 1) * 0.45))
+		x += (st.l + ECART) / large
+	end
 	-- le pseudo (nom affiché Roblox), juste sous la plaque ; le badge de saison collé devant lui (un seul bloc centré)
 	local fonte = police(Enum.FontWeight.Bold, Enum.Font.GothamBold)
 	local prop = image and proportion(pl.DisplayName, fonte) or 0
 	-- hauteur de la ligne : 0.4 du titre, moins si le pseudo est long (l'ensemble tient dans 1,15 fois la largeur)
 	local BADGE = 1.55 -- hauteur du badge par rapport au pseudo
-	local parHauteur = REG.TAILLE.X.Scale / REG.TAILLE.Y.Scale
+	local parHauteur = PROPORTION * large
 	local h = image and math.min(0.36, 1.15 * parHauteur / (prop + BADGE + 0.12)) or 0.4
 	local ligne = nouveau("Frame", { Name = "Ligne", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1),
-		Size = UDim2.fromScale(1, h), BackgroundTransparency = 1, ZIndex = 3 }, bb)
+		Size = UDim2.fromScale(1, h), BackgroundTransparency = 1, ZIndex = 8 }, bb)
 	local nom = nouveau("TextLabel", { Name = "Pseudo", LayoutOrder = 2, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
-		Text = pl.DisplayName, TextScaled = true, TextColor3 = st.nom,
+		Text = pl.DisplayName, TextScaled = true, TextColor3 = liste[1] and liste[1].nom or BLANC,
 		TextStrokeColor3 = ENCRE, TextStrokeTransparency = 0.3, FontFace = fonte, AutoLocalize = false, ZIndex = 3 }, ligne)
 	nouveau("UITextSizeConstraint", { MaxTextSize = image and 60 or 28, MinTextSize = 9 }, nom)
 	if image then
@@ -204,9 +223,7 @@ local function construire(pl, st, image)
 			Image = image, ScaleType = Enum.ScaleType.Fit, ZIndex = 4 }, ligne)
 		nouveau("UIAspectRatioConstraint", { AspectRatio = 1, DominantAxis = Enum.DominantAxis.Height, AspectType = Enum.AspectType.ScaleWithParentSize }, b)
 	end
-	-- départ décalé par joueur : les titres ne scintillent pas tous ensemble
-	local phase = (math.abs(pl.UserId) % 997) / 997 * REG.PERIODE_REFLET
-	return bb, { tour = st.tour, halo = halo, gLisere = gLisere, gReflet = gReflet, eclats = { { e1, b1, 0 }, { e2, b2, 2.1 } }, phase = phase }
+	return bb, anims
 end
 
 ---------------------------------------------------------------------------
@@ -218,8 +235,7 @@ local function animer(dt)
 	cumul = 0
 	local t = os.clock()
 	for _, ti in pairs(titres) do
-		local a = ti.anim
-		if a and ti.bb.Parent then
+		for _, a in ipairs(ti.bb.Parent and ti.anims or {}) do
 			-- lumière du liseré qui fait le tour
 			a.gLisere.Rotation = (t / a.tour * 360) % 360
 			-- reflet : traverse la plaque en DUREE_REFLET, puis attend la fin de la période
@@ -263,18 +279,20 @@ local function retirer(pl)
 	majBoucle()
 end
 
--- (2026-12-23) le style de sa plaque (la plus haute) et l'image de son badge ; nil, nil = rien à montrer
-local function titreDe(pl)
+-- (2026-12-23) les plaques qu'il montre (liste de STYLES, peut être vide) et l'image de son badge (nil = aucun)
+local function titresDe(pl)
 	local n = tonumber(pl:GetAttribute("BadgeSaison"))
-	local image = n and badges[n] or nil
-	local st = STYLES[pl:GetAttribute("Titre")]
-	if not st or st.nu then st = pl:GetAttribute("VIP") == true and STYLES.VIP or nil end
-	return st or (image and STYLES.NU) or nil, image
+	local liste = {}
+	for _, id in ipairs(Commun.titresMontres(pl)) do
+		if STYLES[id] then table.insert(liste, STYLES[id]) end
+	end
+	return liste, n and badges[n] or nil
 end
 
 local function doitAvoir(pl)
 	if not actif or not pl.Parent then return false end
-	if titreDe(pl) == nil or pl:GetAttribute("EnArene") == true then return false end
+	local liste, image = titresDe(pl)
+	if (#liste == 0 and not image) or pl:GetAttribute("EnArene") == true then return false end
 	if pl == joueur and not REG.MONTRER_LE_SIEN then return false end
 	return pl.Character ~= nil
 end
@@ -289,8 +307,8 @@ local function poser(pl)
 		local tete = perso:FindFirstChild("Head") or perso:WaitForChild("Head", 10)
 		if versions[pl] ~= v or not tete or not doitAvoir(pl) or pl.Character ~= perso then return end
 		local hum = perso:FindFirstChildOfClass("Humanoid")
-		local st, image = titreDe(pl)
-		local bb, anim = construire(pl, st, image)
+		local liste, image = titresDe(pl)
+		local bb, anims = construire(pl, liste, image)
 		-- (mesurer le pseudo peut attendre la police : rien n'a dû changer entre-temps)
 		if versions[pl] ~= v or not tete.Parent or not doitAvoir(pl) then
 			bb:Destroy()
@@ -298,7 +316,7 @@ local function poser(pl)
 		end
 		bb.Adornee = tete
 		bb.Parent = tete
-		local ti = { bb = bb, hum = hum, anim = anim }
+		local ti = { bb = bb, hum = hum, anims = anims }
 		if hum then
 			ti.ancien = hum.DisplayDistanceType
 			pcall(function() hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None end)
@@ -319,7 +337,7 @@ local function suivre(pl)
 			if o.Name == "Head" and o:IsA("BasePart") and pl.Character == perso then poser(pl) end
 		end)
 	end
-	for _, a in ipairs({ "VIP", "Titre", "BadgeSaison", "EnArene" }) do
+	for _, a in ipairs({ "VIP", "Titre", "TitresCaches", "BadgeSaison", "EnArene" }) do
 		table.insert(c, pl:GetAttributeChangedSignal(a):Connect(function() poser(pl) end))
 	end
 	table.insert(c, pl.CharacterAdded:Connect(function(perso)
@@ -348,6 +366,27 @@ local function majMode(enLobby)
 	for _, pl in ipairs(Players:GetPlayers()) do
 		if actif then poser(pl) else retirer(pl) end
 	end
+end
+
+---------------------------------------------------------------------------
+-- (2026-12-23) LA MÊME PLAQUE DANS UN MENU (INVENTORY > TITLES) : id = "OWNER" | "ADMIN" | "VIP", hauteur en unités du menu.
+-- Elle s'anime avec les autres et s'oublie toute seule quand le menu la détruit.
+---------------------------------------------------------------------------
+function M.plaque(parent, id, hauteur, props)
+	local st = STYLES[id]
+	if not st then return nil end
+	local f = nouveau("Frame", { Name = "Titre" .. id, Size = UDim2.fromOffset(hauteur * st.l * PROPORTION / st.h, hauteur), BackgroundTransparency = 1 })
+	for k, v in pairs(props or {}) do f[k] = v end
+	local cadre = nouveau("Frame", { Name = "Cadre", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1 / st.l, 1 / st.h),
+		BackgroundTransparency = 1 }, f)
+	titres[f] = { bb = f, anims = { plaqueDe(cadre, st, 0.5, math.random() * REG.PERIODE_REFLET) } }
+	f.Destroying:Connect(function()
+		titres[f] = nil
+		majBoucle()
+	end)
+	f.Parent = parent
+	majBoucle()
+	return f
 end
 
 ---------------------------------------------------------------------------

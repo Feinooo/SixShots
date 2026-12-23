@@ -1197,6 +1197,22 @@ return {
 		["Finish {#1} times in the top 3"] = "Arriva {#1} volte nei primi 3",
 		["Win 1 match"] = "Vinci 1 partita",
 		["Win {#1} matches"] = "Vinci {#1} partite",
+		-- (2026-12-23) titres à équiper, tableau des joueurs, cadeau de demain, VIP avant la saison
+		["TITLES"] = "TITOLI",
+		["Wear one, several or none. They show above your head and in the chat."] = "Indossane uno, più di uno o nessuno. Si vedono sopra la testa e in chat.",
+		["The creator of the game"] = "Il creatore del gioco",
+		["Helps the creator run the game"] = "Aiuta il creatore a gestire il gioco",
+		["Yours until the season ends"] = "Tuo fino alla fine della stagione",
+		["Comes with the season VIP, in the shop"] = "Incluso nel VIP della stagione, nel negozio",
+		["Yours forever!"] = "Tuo per sempre!",
+		["For everyone who had the VIP this season"] = "Per tutti quelli che hanno avuto il VIP questa stagione",
+		["SERVER"] = "SERVER",
+		["LEVEL"] = "LIVELLO",
+		["TOMORROW"] = "DOMANI",
+		["Then on day {#1}: {2}"] = "Poi al giorno {#1}: {2}",
+		["SEASON {#1} STARTS SOON"] = "LA STAGIONE {#1} INIZIA PRESTO",
+		["STARTS IN {1}"] = "INIZIA TRA {1}",
+		["SOON"] = "PRESTO",
 	},
 	bots = {
 		-- début de partie

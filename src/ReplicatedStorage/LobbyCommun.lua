@@ -469,6 +469,30 @@ C.BADGES_VIP = { [1] = 89924084214923 }       -- 512 px : boutique, fête du bad
 C.BADGES_VIP_PETIT = { [1] = 91549472030817 } -- 128 px : au-dessus de la tête (plus net en tout petit)
 function C.nomBadge(n) return "VIP SEASON " .. tostring(n) end
 
+---------------------------------------------------------------------------
+-- (2026-12-23, demande du user) TITRES au-dessus de la tête (lobby) et dans le chat. On montre TOUS ceux que le joueur a et n'a pas
+-- retirés (INVENTORY > TITLES) : le VIP s'affiche EN PLUS de OWNER ou ADMIN. Attributs du joueur posés par le serveur : « Titre »
+-- (son rôle, ArenaServer), « VIP » et « TitresCaches » = ceux qu'il a retirés, « OWNER,VIP » (Economie, d.titresOff).
+---------------------------------------------------------------------------
+C.TITRES = { "OWNER", "ADMIN", "VIP" } -- du plus haut au plus bas = de gauche à droite au-dessus de la tête
+function C.titresPossedes(pl)
+	local l, role = {}, pl:GetAttribute("Titre")
+	if role == "OWNER" or role == "ADMIN" then table.insert(l, role) end
+	if pl:GetAttribute("VIP") == true then table.insert(l, "VIP") end
+	return l
+end
+function C.titreCache(pl, id)
+	local caches = pl:GetAttribute("TitresCaches")
+	return type(caches) == "string" and table.find(string.split(caches, ","), id) ~= nil
+end
+function C.titresMontres(pl)
+	local l = {}
+	for _, id in ipairs(C.titresPossedes(pl)) do
+		if not C.titreCache(pl, id) then table.insert(l, id) end
+	end
+	return l
+end
+
 -- (2026-12-13, LOBBY v5) LA LUCK (chance des caisses) : achetée en Robux (produits LUCK_*) ou donnée par l'admin.
 -- Données du joueur : d.luck = { perm = x permanent | nil, temp = x temporaire | nil, fin = heure unix de fin du
 -- temporaire | nil }. Luck active = la PLUS FORTE (le temporaire seulement s'il court encore ; (2026-12-23) le VIP de la
@@ -706,8 +730,13 @@ end
 -- (2026-12-12) le 10e jour donne la CHRISTMAS CRATE X2 pendant Noël TANT QU'IL RESTE des HOLLYQUILL ; sinon (Noël
 -- fini, ou les 100 partis) la BOUNTY CRATE. Montants revus avec la nouvelle économie.
 ---------------------------------------------------------------------------
+-- (2026-12-23, demande du user : « plus alléchant, qu'ils se disent : il faut que je revienne demain » ; le jour 10 ne change pas)
+-- le lendemain d'un jour simple est TOUJOURS une caisse, et de plus en plus belle : STARTER, OUTLAW, 2 STARTER, BOUNTY (jour 7, le
+-- gros cadeau du milieu : un skin RARE ou mieux), 2 OUTLAW. vedette = true : case mise en avant dans le menu.
+-- Avant : 50, 75, STARTER, 100, 300 XP, 125, OUTLAW, 500 XP, 200.
 C.CONNEXION = {
-	P(50), P(75), K("Starter"), P(100), { t = "xp", n = 300 }, P(125), K("Outlaw"), { t = "xp", n = 500 }, P(200),
+	P(150), K("Starter"), P(250), K("Outlaw"), { t = "lot", liste = { P(300), { t = "xp", n = 500 } } }, K("Starter", 2),
+	{ t = "caisse", id = "Bounty", n = 1, vedette = true }, { t = "lot", liste = { P(500), { t = "xp", n = 1000 } } }, K("Outlaw", 2),
 	-- (2026-12-12, LOBBY v3) pendant Noël (et tant qu'il reste des HOLLYQUILL) : 5 CHRISTMAS CRATE X2, sans pièces
 	{ t = "lot", liste = { K("Bounty"), P(250) }, noel = { t = "lot", liste = { K("NoelX2", 5) } } },
 }

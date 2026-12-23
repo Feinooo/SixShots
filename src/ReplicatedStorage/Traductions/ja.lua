@@ -1148,6 +1148,22 @@ return {
 		["Finish {#1} times in the top 3"] = "トップ3に{#1}回入る",
 		["Win 1 match"] = "1試合で優勝",
 		["Win {#1} matches"] = "{#1}試合で優勝",
+		-- (2026-12-23) titres à équiper, tableau des joueurs, cadeau de demain, VIP avant la saison
+		["TITLES"] = "称号",
+		["Wear one, several or none. They show above your head and in the chat."] = "1つでも、複数でも、なしでもOK。頭の上とチャットに表示されます。",
+		["The creator of the game"] = "このゲームの制作者",
+		["Helps the creator run the game"] = "制作者を手伝うスタッフ",
+		["Yours until the season ends"] = "シーズン終了まで有効",
+		["Comes with the season VIP, in the shop"] = "ショップのシーズンVIPに付属",
+		["Yours forever!"] = "ずっとあなたのもの！",
+		["For everyone who had the VIP this season"] = "今シーズンVIPだった全員に",
+		["SERVER"] = "サーバー",
+		["LEVEL"] = "レベル",
+		["TOMORROW"] = "明日",
+		["Then on day {#1}: {2}"] = "そして{#1}日目：{2}",
+		["SEASON {#1} STARTS SOON"] = "シーズン{#1}まもなく開始",
+		["STARTS IN {1}"] = "開始まで {1}",
+		["SOON"] = "まもなく",
 	},
 	bots = {
 		-- début de partie

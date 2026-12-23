@@ -1148,6 +1148,22 @@ return {
 		["Finish {#1} times in the top 3"] = "จบใน 3 อันดับแรก {#1} ครั้ง",
 		["Win 1 match"] = "ชนะ 1 แมตช์",
 		["Win {#1} matches"] = "ชนะ {#1} แมตช์",
+		-- (2026-12-23) titres à équiper, tableau des joueurs, cadeau de demain, VIP avant la saison
+		["TITLES"] = "ฉายา",
+		["Wear one, several or none. They show above your head and in the chat."] = "ใส่หนึ่ง หลายอัน หรือไม่ใส่เลยก็ได้ จะแสดงเหนือหัวและในแชท",
+		["The creator of the game"] = "ผู้สร้างเกมนี้",
+		["Helps the creator run the game"] = "ช่วยผู้สร้างดูแลเกม",
+		["Yours until the season ends"] = "เป็นของคุณจนจบซีซั่น",
+		["Comes with the season VIP, in the shop"] = "มาพร้อม VIP ประจำซีซั่นในร้านค้า",
+		["Yours forever!"] = "เป็นของคุณตลอดไป!",
+		["For everyone who had the VIP this season"] = "สำหรับทุกคนที่มี VIP ในซีซั่นนี้",
+		["SERVER"] = "เซิร์ฟเวอร์",
+		["LEVEL"] = "เลเวล",
+		["TOMORROW"] = "พรุ่งนี้",
+		["Then on day {#1}: {2}"] = "แล้ววันที่ {#1}: {2}",
+		["SEASON {#1} STARTS SOON"] = "ซีซั่น {#1} กำลังจะเริ่ม",
+		["STARTS IN {1}"] = "เริ่มใน {1}",
+		["SOON"] = "เร็ว ๆ นี้",
 	},
 	bots = {
 		-- début de partie
