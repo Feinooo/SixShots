@@ -1,0 +1,234 @@
+{
+ "neutres": {
+  "objets_avec_couleur": 23,
+  "coins_compares": 1020,
+  "ecart_maxi_sur_255": 0,
+  "normales_ecart_maxi_deg": 0.0,
+  "saturation_maxi_sur_255": 0,
+  "lueurs_blanches": [
+   "Lueur_Coffre",
+   "Lueur_Serrure",
+   "Lueur_Orbites"
+  ],
+  "couleur_mediane": {
+   "Coffre_Corps": [
+    52,
+    52,
+    52
+   ],
+   "Coffre_Couvercle": [
+    50,
+    50,
+    50
+   ],
+   "Coffre_Or": [
+    108,
+    108,
+    108
+   ],
+   "Lueur_Coffre": [
+    255,
+    255,
+    255
+   ],
+   "Lueur_Serrure": [
+    255,
+    255,
+    255
+   ],
+   "Capitaine_Tete": [
+    52,
+    52,
+    52
+   ],
+   "Capitaine_Manteau": [
+    42,
+    42,
+    42
+   ],
+   "Capitaine_Main_G": [
+    161,
+    161,
+    161
+   ],
+   "Capitaine_Main_D": [
+    162,
+    162,
+    162
+   ],
+   "Capitaine_Poing_D": [
+    152,
+    152,
+    152
+   ],
+   "Lueur_Orbites": [
+    255,
+    255,
+    255
+   ],
+   "Doublon": [
+    116,
+    116,
+    116
+   ],
+   "Doublon_Simple": [
+    151,
+    151,
+    151
+   ],
+   "Rose_Vents": [
+    129,
+    129,
+    129
+   ],
+   "Rose_Fleche": [
+    162,
+    162,
+    162
+   ],
+   "Fissures_Corps": [
+    191,
+    191,
+    191
+   ]
+  },
+  "ecart_maxi_de_luminance_avec_les_couleurs": 0.0037
+ },
+ "couleurs": {
+  "objets_avec_couleur": 23,
+  "coins_compares": 1020,
+  "ecart_maxi_sur_255": 0,
+  "normales_ecart_maxi_deg": 0.0,
+  "saturation_maxi_sur_255": 152,
+  "lueurs_blanches": [
+   "Lueur_Coffre",
+   "Lueur_Serrure",
+   "Lueur_Orbites"
+  ],
+  "couleur_mediane": {
+   "Coffre_Corps": [
+    65,
+    48,
+    28
+   ],
+   "Coffre_Couvercle": [
+    67,
+    44,
+    24
+   ],
+   "Coffre_Or": [
+    142,
+    99,
+    41
+   ],
+   "Lueur_Coffre": [
+    255,
+    255,
+    255
+   ],
+   "Lueur_Serrure": [
+    255,
+    255,
+    255
+   ],
+   "Capitaine_Tete": [
+    66,
+    47,
+    34
+   ],
+   "Capitaine_Manteau": [
+    53,
+    38,
+    27
+   ],
+   "Capitaine_Main_G": [
+    189,
+    155,
+    101
+   ],
+   "Capitaine_Main_D": [
+    190,
+    157,
+    103
+   ],
+   "Capitaine_Poing_D": [
+    179,
+    147,
+    91
+   ],
+   "Lueur_Orbites": [
+    255,
+    255,
+    255
+   ],
+   "Doublon": [
+    148,
+    109,
+    55
+   ],
+   "Doublon_Simple": [
+    190,
+    143,
+    71
+   ],
+   "Rose_Vents": [
+    168,
+    120,
+    53
+   ],
+   "Rose_Fleche": [
+    183,
+    154,
+    90
+   ],
+   "Fissures_Corps": [
+    191,
+    191,
+    191
+   ]
+  }
+ },
+ "triangles / budget": {
+  "Coffre_Corps": "1470 / 1500",
+  "Coffre_Couvercle": "872 / 900",
+  "Coffre_Or": "1088 / 1100",
+  "Lueur_Coffre": "60 / 60",
+  "Lueur_Serrure": "76 / 80",
+  "Capitaine_Tete": "1454 / 1600",
+  "Capitaine_Manteau": "1096 / 1100",
+  "Capitaine_Main_G": "634 / 700",
+  "Capitaine_Main_D": "610 / 700",
+  "Capitaine_Poing_D": "580 / 600",
+  "Lueur_Orbites": "64 / 80",
+  "Doublon": "690 / 700",
+  "Doublon_Simple": "44 / 44",
+  "Rose_Vents": "472 / 500",
+  "Rose_Fleche": "60 / 60",
+  "Fissures_Corps": "496 / 500"
+ },
+ "triangles_total_sans_reperes": 9766,
+ "tailles": {
+  "coffre, largeur": 1.0,
+  "coffre, dessous": 0.0,
+  "Capitaine, bas du manteau": 0.0,
+  "Capitaine, sommet du tricorne": 1.0,
+  "Doublon, diametre": 0.9976,
+  "Doublon_Simple, diametre": 0.9848,
+  "Rose_Vents, diametre": 1.0,
+  "Rose_Vents, epaisseur": 0.01,
+  "Fissures_Corps, hauteur": 1.0,
+  "Fissures_Corps, rayon": 0.504
+ },
+ "or_contre_le_couvercle_ferme": "ne se touchent pas",
+ "visible_coffre_ferme": {
+  "Coffre_Or": "0.00 %",
+  "Lueur_Coffre": "0.00 %"
+ },
+ "couvercle_contre_la_caisse (de 5 a 105 degres, hors charniere)": "rien ne se touche",
+ "couvercle_contre_l_or (de 5 a 105 degres)": "rien ne se touche",
+ "mains_sur_le_couvercle, ecart mini en studs": {
+  "G": 0.005,
+  "D": 0.003
+ },
+ "erreurs": []
+}

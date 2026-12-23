@@ -1,0 +1,482 @@
+{
+ "repere": "Blender : +Z haut, -Y avant, +X = la gauche du Capitaine (la droite de celui qui le regarde), metres. Dans le cadre du code (Roblox) : (-x, z, y). Groupes superposes a l'origine.",
+ "objets": {
+  "Capitaine_Main_D": {
+   "min": [
+    -0.5016,
+    -0.2509,
+    0.2027
+   ],
+   "max": [
+    -0.3299,
+    -0.1339,
+    0.6462
+   ],
+   "triangles": 610
+  },
+  "Capitaine_Main_G": {
+   "min": [
+    0.3299,
+    -0.2509,
+    0.2027
+   ],
+   "max": [
+    0.5016,
+    -0.1339,
+    0.6462
+   ],
+   "triangles": 634
+  },
+  "Capitaine_Manteau": {
+   "min": [
+    -0.4488,
+    -0.1788,
+    0.0
+   ],
+   "max": [
+    0.4488,
+    0.2273,
+    0.7914
+   ],
+   "triangles": 1096
+  },
+  "Capitaine_Poing_D": {
+   "min": [
+    -0.4981,
+    -0.2763,
+    0.2027
+   ],
+   "max": [
+    -0.3689,
+    -0.1339,
+    0.5614
+   ],
+   "triangles": 580
+  },
+  "Capitaine_Tete": {
+   "min": [
+    -0.254,
+    -0.3409,
+    0.4736
+   ],
+   "max": [
+    0.254,
+    0.2748,
+    1.0
+   ],
+   "triangles": 1454
+  },
+  "Coffre_Corps": {
+   "min": [
+    -0.5,
+    -0.3111,
+    0.0
+   ],
+   "max": [
+    0.5,
+    0.2857,
+    0.4169
+   ],
+   "triangles": 1470
+  },
+  "Coffre_Couvercle": {
+   "min": [
+    -0.454,
+    -0.3069,
+    0.36
+   ],
+   "max": [
+    0.454,
+    0.3031,
+    0.7072
+   ],
+   "triangles": 872
+  },
+  "Coffre_Or": {
+   "min": [
+    -0.3962,
+    -0.232,
+    0.3264
+   ],
+   "max": [
+    0.3962,
+    0.2235,
+    0.6134
+   ],
+   "triangles": 1088
+  },
+  "Doublon": {
+   "min": [
+    -0.4976,
+    -0.1076,
+    -0.4977
+   ],
+   "max": [
+    0.5,
+    0.0923,
+    0.4928
+   ],
+   "triangles": 690
+  },
+  "Doublon_Simple": {
+   "min": [
+    -0.4924,
+    -0.05,
+    -0.4698
+   ],
+   "max": [
+    0.4924,
+    0.05,
+    0.5
+   ],
+   "triangles": 44
+  },
+  "Fissures_Corps": {
+   "min": [
+    -0.497,
+    -0.504,
+    -0.5
+   ],
+   "max": [
+    0.4969,
+    0.4045,
+    0.5
+   ],
+   "triangles": 496
+  },
+  "Lueur_Coffre": {
+   "min": [
+    -0.3948,
+    -0.2235,
+    0.2967
+   ],
+   "max": [
+    0.3948,
+    0.2235,
+    0.4945
+   ],
+   "triangles": 60
+  },
+  "Lueur_Orbites": {
+   "min": [
+    -0.0766,
+    -0.123,
+    0.7322
+   ],
+   "max": [
+    0.0766,
+    -0.1017,
+    0.7585
+   ],
+   "triangles": 64
+  },
+  "Lueur_Serrure": {
+   "min": [
+    -0.137,
+    -0.2932,
+    0.0606
+   ],
+   "max": [
+    0.137,
+    -0.2164,
+    0.3978
+   ],
+   "triangles": 76
+  },
+  "Marqueur_Avant": {
+   "min": [
+    -0.005,
+    -1.005,
+    -0.005
+   ],
+   "max": [
+    0.005,
+    -0.995,
+    0.005
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Charniere": {
+   "min": [
+    -0.005,
+    0.2798,
+    0.4144
+   ],
+   "max": [
+    0.005,
+    0.2898,
+    0.4244
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Cou": {
+   "min": [
+    -0.005,
+    0.0266,
+    0.6686
+   ],
+   "max": [
+    0.005,
+    0.0366,
+    0.6786
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Haut": {
+   "min": [
+    -0.005,
+    -0.005,
+    0.995
+   ],
+   "max": [
+    0.005,
+    0.005,
+    1.005
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Origine": {
+   "min": [
+    -0.005,
+    -0.005,
+    -0.005
+   ],
+   "max": [
+    0.005,
+    0.005,
+    0.005
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Poignet_D": {
+   "min": [
+    -0.4418,
+    -0.1892,
+    0.416
+   ],
+   "max": [
+    -0.4318,
+    -0.1792,
+    0.426
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Poignet_G": {
+   "min": [
+    0.4318,
+    -0.1892,
+    0.416
+   ],
+   "max": [
+    0.4418,
+    -0.1792,
+    0.426
+   ],
+   "triangles": 12
+  },
+  "Rose_Fleche": {
+   "min": [
+    -0.034,
+    -0.25,
+    0.0115
+   ],
+   "max": [
+    0.034,
+    0.415,
+    0.03
+   ],
+   "triangles": 60
+  },
+  "Rose_Vents": {
+   "min": [
+    -0.5,
+    -0.5,
+    0.0
+   ],
+   "max": [
+    0.5,
+    0.5,
+    0.01
+   ],
+   "triangles": 472
+  }
+ },
+ "budget": {
+  "Coffre_Corps": 1500,
+  "Coffre_Couvercle": 900,
+  "Coffre_Or": 1100,
+  "Lueur_Coffre": 60,
+  "Lueur_Serrure": 80,
+  "Capitaine_Tete": 1600,
+  "Capitaine_Manteau": 1100,
+  "Capitaine_Main_G": 700,
+  "Capitaine_Main_D": 700,
+  "Capitaine_Poing_D": 600,
+  "Lueur_Orbites": 80,
+  "Doublon": 700,
+  "Doublon_Simple": 44,
+  "Rose_Vents": 500,
+  "Rose_Fleche": 60,
+  "Fissures_Corps": 500
+ },
+ "reperes": {
+  "Marqueur_Origine": [
+   0,
+   0,
+   0
+  ],
+  "Marqueur_Haut": [
+   0,
+   0,
+   1
+  ],
+  "Marqueur_Avant": [
+   0,
+   -1,
+   0
+  ],
+  "Marqueur_Charniere": [
+   0.0,
+   0.2848,
+   0.4194
+  ],
+  "Marqueur_Poignet_G": [
+   0.4368,
+   -0.1842,
+   0.421
+  ],
+  "Marqueur_Poignet_D": [
+   -0.4368,
+   -0.1842,
+   0.421
+  ],
+  "Marqueur_Cou": [
+   0.0,
+   0.0316,
+   0.6736
+  ]
+ },
+ "notes": {
+  "couleurs": "couleurs de sommet partout, Color = blanc dans le jeu pour Pirate_Effets.fbx. Lueur_* : blanc uni. Fissures_Corps : blanc vers gris (le jeu donne la teinte).",
+  "neutres": "Pirate_Effets_neutres.fbx : mêmes objets, mêmes noms, mêmes sommets ; chaque couleur est remplacée par le gris de même luminance (Rec. 709 en linéaire). Teinter avec Color.",
+  "Coffre_Couvercle": "modélisé FERMÉ ; tourner autour de l'axe X passant par Marqueur_Charniere : -105° dans Blender (+105° autour de X dans le cadre du code) = ouvert, penché en arrière",
+  "Lueur_Coffre": "nappe de lumière SOUS les pièces : elle ne se voit que par les interstices du tas (et par la fente si le couvercle est entrouvert)",
+  "Lueur_Serrure": "le trou de serrure (le nez du crâne) et un liseré qui dépasse derrière la plaque",
+  "Capitaine_Main_G / _D / Poing_D": "axe de l'avant-bras = +Z, paume vers -Y (vers la victime), pivot = Marqueur_Poignet_G / _D ; la paume se couche sur le couvercle avec +90° autour de X dans Blender (-90° autour de X dans le cadre du code)",
+  "Capitaine_Tete": "Marqueur_Cou = pivot pour incliner la tête et Lueur_Orbites ensemble"
+ },
+ "pose_conseillee": {
+  "a_quoi_ca_sert": "placement conseillé du finisher (victime à l'origine, pieds au sol, le tireur du côté -Y), en studs, repère Blender (x, y, z) ; dans le cadre du code : (-x, z, y)",
+  "echelle_coffre": 4.0,
+  "echelle_capitaine": 5.0,
+  "echelle_rose": 9.5,
+  "lacet_deg": 32,
+  "lacet": "coffre et Capitaine tournés ENSEMBLE de 32 degrés autour de la victime : pile derrière elle, la statue cache le coffre",
+  "coffre": [
+   0,
+   3.5,
+   0
+  ],
+  "capitaine": [
+   0,
+   3.7,
+   3.45
+  ],
+  "couvercle_ouvert_deg": 105,
+  "mains": {
+   "menace (1,10 s)": {
+    "G": {
+     "deplace": [
+      0.95,
+      -1.15,
+      -0.25
+     ],
+     "rx": 58,
+     "ry": 6
+    },
+    "D": {
+     "deplace": [
+      0.3,
+      -1.75,
+      0.6
+     ],
+     "rx": 60,
+     "ry": -14
+    }
+   },
+   "poing (1,58 s)": {
+    "G": {
+     "deplace": [
+      -0.1,
+      -1.3,
+      -0.35
+     ],
+     "rx": 66,
+     "ry": 12
+    },
+    "D": {
+     "deplace": [
+      0.55,
+      -2.3,
+      0.95
+     ],
+     "rx": 34,
+     "ry": -8
+    }
+   },
+   "claque (2,20 s)": {
+    "G": {
+     "deplace": [
+      -1.184,
+      1.341,
+      -2.4
+     ],
+     "rx": 104,
+     "ry": 7
+    },
+    "D": {
+     "deplace": [
+      1.184,
+      1.341,
+      -2.4
+     ],
+     "rx": 104,
+     "ry": -7
+    }
+   }
+  },
+  "rotations": "rx, ry : degrés autour de X puis Y Blender, pivot = Marqueur_Poignet (M = Ry @ Rx). Dans le cadre du code, l'angle autour de X change de signe ; ceux autour de Y Blender (= Z du code) et de Z Blender (= Y du code) le gardent.",
+  "fissures_torse": {
+   "centre": [
+    0,
+    0,
+    3.0
+   ],
+   "echelle": [
+    2.3,
+    1.24,
+    2.06
+   ],
+   "note": "enroulé autour du torse seul (2 x 1 x 2 studs) : les fentes affleurent la poitrine (0,12 stud au plus) et passent dans la matière près des arêtes ; plus large, des fentes flottent entre le torse et les bras"
+  },
+  "buste_claque": {
+   "deplace": [
+    0,
+    0,
+    -0.45
+   ],
+   "rx": 7,
+   "tete_rx": -2,
+   "note": "tête, yeux et manteau seulement (pivot = origine du Capitaine) ; les mains ne suivent pas"
+  },
+  "mains_note": "menace et poing : mains AVANCÉES au-dessus de la victime, doigts vers elle, paumes vers le bas ; levées paumes en avant, il a l'air de se rendre",
+  "formules_roblox": {
+   "code(p)": "(-x, z, y)",
+   "groupe": "G = CFrame de la victime (pieds, tournée vers le tireur : LookVector vers lui) * CFrame.Angles(0, math.rad(-lacet_deg), 0)",
+   "coffre": "origine du coffre = G * CFrame.new(code(coffre)) ; échelle echelle_coffre",
+   "couvercle": "pivot Marqueur_Charniere, CFrame.Angles(math.rad(105), 0, 0) = ouvert",
+   "main": "poignet = G * CFrame.new(code(capitaine) + echelle_capitaine * code(Marqueur_Poignet) + code(deplace)) * CFrame.Angles(0, 0, math.rad(ry)) * CFrame.Angles(math.rad(-rx), 0, 0)",
+   "buste_claque": "origine du buste = G * CFrame.new(code(capitaine) + code(deplace)) * CFrame.Angles(math.rad(-rx), 0, 0)"
+  }
+ }
+}
