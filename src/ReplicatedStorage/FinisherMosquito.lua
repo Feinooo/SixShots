@@ -245,14 +245,14 @@ local function dessinerNormal(f, t)
 	if not eclate then f.dernier = D end
 
 	-- lumière et particules
-	f.lum.Brightness = 0.5 * seg(t, 0.1, 0.6) + 0.7 * bat + 0.35 * onde + (eclate and 1.7 * pic(t - C.ECLAT, 0.03, 0.55) - 0.5 * seg(t, C.ECLAT, C.ECLAT + 0.6) or 0)
+	f.lum.Brightness = 0.5 * seg(t, 0.1, 0.6) + 0.7 * bat + 0.35 * onde + (eclate and 0.9 * pic(t - C.ECLAT, 0.03, 0.40) - 0.5 * seg(t, C.ECLAT, C.ECLAT + 0.6) or 0)
 	if O.unique(f, "piqure", 1) then
 		emettre(f.piqure, 1)
 		emettre(f.eclats, 5)
 	end
 	if eclate and O.unique(f, "eclat", 1) then
-		emettre(f.nuee, 30 * f.lod)
-		emettre(f.eclats2, 16 * f.lod)
+		emettre(f.nuee, 18 * f.lod)
+		emettre(f.eclats2, 12 * f.lod)
 		emettre(f.onde, 1)
 		emettre(f.halo, 1)
 	end
@@ -430,16 +430,16 @@ local function dessinerReine(f, t)
 	end
 
 	-- lumière et particules
-	f.lum.Brightness = 0.6 * forme * (1 - fige) + 0.8 * gorgee + (t >= C.ECLAT and 2.0 * pic(t - C.ECLAT, 0.03, 0.8) or 0)
+	f.lum.Brightness = 0.6 * forme * (1 - fige) + 0.8 * gorgee + (t >= C.ECLAT and 1.1 * pic(t - C.ECLAT, 0.03, 0.55) or 0)
 	regler(f.vers, t < C.FORME - 0.15 and 70 * f.lod or 0)
 	if O.unique(f, "piqure", 1) then
 		emettre(f.piqure, 1)
 		emettre(f.eclats, 5)
 	end
 	if t >= C.ECLAT and O.unique(f, "eclat", 1) then
-		emettre(f.nuee, 34 * f.lod)
-		emettre(f.nuee2, 26 * f.lod)
-		emettre(f.eclats2, 22 * f.lod)
+		emettre(f.nuee, 20 * f.lod)
+		emettre(f.nuee2, 16 * f.lod)
+		emettre(f.eclats2, 16 * f.lod)
 		emettre(f.onde, 1)
 		emettre(f.ondeSol, 1)
 		emettre(f.halo, 1)
@@ -570,7 +570,9 @@ function M.demarrer(modele, impact, posTueur, serie, dossierParent, charge)
 
 	-- lumière et particules
 	local h = O.hote(CFrame.new(coeur), nil, D)
-	f.lum = O.lumiereFinisher(f, h, ROUGE, C.special and 18 or 13)
+	-- (2026-12-23, regard critique) l'éclat teintait un quart de l'écran : lumière, halo et anneau plus petits et plus légers, pour
+	-- toujours voir un ennemi derrière
+	f.lum = O.lumiereFinisher(f, h, ROUGE, C.special and 13 or 9)
 	local serre = math.clamp(rayon / 6, 0.4, 1.2) -- pièce étroite : la nuée reste dedans
 	local function silhouettes(hote, props)
 		local p = {
@@ -601,12 +603,12 @@ function M.demarrer(modele, impact, posTueur, serie, dossierParent, charge)
 	local hE = f.hCoeur or h
 	f.halo = O.emetteur(hE, {
 		Texture = IMG.lueur, Color = ColorSequence.new(PLEIN, ROUGE), LightEmission = 0.6, Lifetime = nombre(0.32, 0.32), Speed = nombre(0, 0),
-		Size = suite(0, 1.5, 0.4, C.special and 9 or 5.5, 1, C.special and 11 or 6.5), Transparency = suite(0, 0.35, 0.4, 0.62, 1, 1),
+		Size = suite(0, 1.2, 0.4, C.special and 4.6 or 2.8, 1, C.special and 5.6 or 3.4), Transparency = suite(0, 0.45, 0.4, 0.78, 1, 1),
 	})
-	local taille = math.min(C.special and 13 or 8, rayon * 2)
+	local taille = math.min(C.special and 9 or 5.5, rayon * 2)
 	f.onde = O.emetteur(hE, {
 		Texture = IMG.onde, Color = ColorSequence.new(CLAIR, ROUGE), LightEmission = 0.5, Lifetime = nombre(0.45, 0.45), Speed = nombre(0, 0),
-		Rotation = nombre(0, 360), Size = suite(0, 0.6, 0.45, taille * 0.75, 1, taille), Transparency = suite(0, 0.05, 0.5, 0.4, 1, 1),
+		Rotation = nombre(0, 360), Size = suite(0, 0.6, 0.45, taille * 0.75, 1, taille), Transparency = suite(0, 0.15, 0.5, 0.6, 1, 1),
 	})
 	if C.special then
 		f.nuee2 = silhouettes(h, { Speed = nombre(4 * serre, 13 * serre), SpreadAngle = Vector2.new(180, 180), Lifetime = nombre(0.7, 1.15) })

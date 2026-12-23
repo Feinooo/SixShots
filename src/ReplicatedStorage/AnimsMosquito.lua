@@ -99,7 +99,9 @@ local INSP = { duree = 4.4, crans = { 0.45, 0.52, 0.61, 0.725, 0.87, 1.05 }, dep
 local TOIL = { frotte = { 0.35, 0.90 }, frissons = { { 1.10, 1.30 }, { 1.55, 1.80 } } }
 local VISI = { arrive = 0.90, bat = { 1.20, 1.40 }, repond = { 1.45, 1.70 }, dissout = 2.00, fin = 2.35 }
 -- ouverture des ailes (degrés) selon les kills de la vie
-local OUVERTURE = { [0] = 5, 13, 20, 27, 34, 40 }
+-- (2026-12-23, regard critique) un peu plus ouvertes au repos : de dos, c'est elles qui disent « moustique » ; et un vrai cran
+-- au 5e kill (grandes ouvertes, abdomen à deux lumières : voir LE THORAX). En visée elles se recouchent toujours
+local OUVERTURE = { [0] = 11, 18, 25, 31, 37, 60 }
 
 M.SORTIE, M.INSPECT = "sortieMosquito", "inspectionMosquito"
 M.ATTENTES = { "attenteMosqToilette", "attenteMosqVisiteuse" }
@@ -265,6 +267,11 @@ local function preparer(info, vue, etat)
 			if debut == "Membrane" or debut == "Nervure" then
 				local cote, lobe = string.match(nom, "_(%a)_(%d)$")
 				local a = { nom = nom, p = p, d = cote == "G" and AILE_G or AILE_D, lobe = tonumber(lobe) or 1, c0 = p.Color, nerf = debut == "Nervure" }
+				if not a.nerf then -- (membranes trop pâles sur les maps claires)
+					p.Transparency = math.min(p.Transparency, 0.40)
+					a.c0 = a.c0:Lerp(ALLUME, 0.22)
+					p.Color = a.c0
+				end
 				table.insert(w.ailes, a)
 			elseif debut == "Lueur" then
 				local quoi, i = string.match(nom, "^Lueur_(%a+)_(%d)$")
@@ -346,12 +353,14 @@ local function teinte(v)
 	if v <= 1 then return ETEINT:Lerp(ALLUME, math.max(v, 0)) end
 	return ALLUME:Lerp(PLEIN, math.min((v - 1) * 2, 1))
 end
-local function eclairer(w, p, v)
+local function eclairer(w, p, v, second) -- second (0..1) = part de la seconde lumière (5 kills et plus)
 	if not p then return end
 	local q = math.floor(math.clamp(v, 0, 1.5) * 30 + 0.5)
-	if w.lum[p] ~= q then
-		w.lum[p] = q
-		p.Color = teinte(q / 30)
+	local r = second and math.floor(math.clamp(second, 0, 1) * 16 + 0.5) or 0
+	if w.lum[p] ~= q + r * 100 then
+		w.lum[p] = q + r * 100
+		local c = teinte(q / 30)
+		p.Color = r > 0 and c:Lerp(VIOLET, r / 16) or c
 	end
 end
 
@@ -535,7 +544,11 @@ function M.offsets(info, vue, etat, t)
 	if cle and unique(w, "attente", etat.gesteDebut) then
 		if w.attente then B.arreter(w, w.attente) end
 		w.attente = cle
-		B.anim(w, cle, vol, 1, 3.4)
+		-- (le geste revient toutes les 8 à 12 s ; son petit son, au plus une fois toutes les 40 s : jamais un bourdon qui se répète)
+		if os.clock() - (M.sonAttenteA or -100) > 40 then
+			M.sonAttenteA = os.clock()
+			B.anim(w, cle, vol, 1, 3.4)
+		end
 	elseif not cle and w.attente then
 		B.arreter(w, w.attente, 0.12)
 		w.attente = nil
@@ -708,6 +721,9 @@ function M.offsets(info, vue, etat, t)
 		coeur = 0.45 * pic(x, 0.05, 0.28) + 0.30 * pic(x - 0.24, 0.05, 0.34)
 	end
 	if pR then coeur = math.max(coeur, 0.6 * pic((pR - RECH.pret) * 2, 0.03, 0.12)) end
+	-- à 5, l'abdomen a DEUX lumières : la seconde le parcourt en vague, de la taille au dos (elle arrive avec la 5e gorgée)
+	local cinq = (serie >= 5 and (serie > 5 or dtKill >= 0.36)) and 1 or 0
+	w.cinq = (w.cinq or cinq) + (cinq - (w.cinq or cinq)) * (1 - math.exp(-dt * 6))
 	for i = 1, 5 do
 		local but = serie >= i and 1 or 0
 		if i == math.min(serie, 5) and dtKill < 0.36 and i <= w.killRang then but = w.niveau[i] or 0 end -- (elle attend la gorgée)
@@ -716,7 +732,7 @@ function M.offsets(info, vue, etat, t)
 		if dtKill >= 0.34 and dtKill < 1.2 then v += 0.55 * pic(dtKill - 0.34 - 0.03 * (5 - i), 0.05, 0.45) end
 		if s < 1.4 then v += 0.6 * pic(s - 0.42 - 0.04 * i, 0.05, 0.4) end
 		if ti then v = math.max(v, 0.9 * seg(ti, INSP.gorgee[2] - 0.05 + 0.04 * i, INSP.gorgee[2] + 0.05 + 0.04 * i) * (1 - seg(ti, 3.7, 4.2))) end
-		eclairer(w, w.thorax[i], v)
+		eclairer(w, w.thorax[i], v, w.cinq > 0.03 and w.cinq * (0.12 + 0.88 * (0.5 + 0.5 * math.sin(t * 3.2 - i * 1.55))) or nil)
 	end
 	-- les yeux : sombres au repos, ils luisent avec la série
 	local regard = math.clamp(0.30 + 0.09 * math.min(serie, 5) + 0.5 * (1 - seg(dtKill, 0.1, 0.8)) + souffle, 0, 1)
