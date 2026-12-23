@@ -1,4 +1,4 @@
-# Contrat du modèle : Sheriff « MOSQUITO » (LEGENDARY)
+# Contrat du modèle : Sheriff « MOSQUITO » (MYTHIC depuis le 2026-12-23)
 
 À lire avec `docs/moustique/DIRECTION_ARTISTIQUE.md` (l'intention, l'anatomie, la palette, ce qu'il ne faut pas rappeler), l'annexe
 du prompt (cahier des charges du user, il fait foi) et `docs/skins_basiques/CONTRAT_MODELE.md` (§2 repères, §3 pièces,

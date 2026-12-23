@@ -23,31 +23,61 @@ git, et celle d'après). Hypothèses de temps : **cycle = 4,6 min par partie** (
 - **LUCK À VIE** (« 2X Luck - Forever », 3744874803, 129 R$) : x2 au lieu de x1,5, pour les anciens acheteurs aussi.
 - **PASSE** : les 6 skins sans source y sont. Gratuit : Frostwyrm EPIC au palier 30 (et Solaris 13, Eclipse 23...) ;
   premium : Crimsonite 8, Sovereign 18, Chronos 37, Wyrmfire 50. Ils ne sortent d'aucune caisse et ne s'échangent pas.
+- **PASSE REMPLI DE CAISSES** (2026-12-23) : gratuit **4 600 pièces et 32 caisses** (17 STARTER, 10 OUTLAW, 4 BOUNTY,
+  1 LEGEND VAULT au palier 50) ; premium **8 950 pièces et 26 caisses** (15 OUTLAW, 5 BOUNTY, 1 LEGEND VAULT au palier 48,
+  5 CHRISTMAS CRATE aux paliers 5, 15, 25, 35 et 45). Les 150 pièces du palier 1 premium restent offertes à tous. Les
+  CHRISTMAS CRATE du premium se réclament et s'ouvrent toute la saison, même après Noël. Le premium est donc un **objet
+  aléatoire payant** : contenu et chances montrés avant l'achat (`fiche = true`) ; dans les pays où c'est interdit, chaque
+  caisse premium devient son prix en pièces, écrit sur la case (`C.recompensePasse` : OUTLAW 1 250, BOUNTY 3 250, VAULT
+  8 000, CHRISTMAS 12 500, soit 114 450 pièces pour toute la piste). Une caisse payée ne s'ouvre jamais dans un pays
+  interdit (`d.caissesPay`). Sauvegardes : `versionPasse = 4` (un palier déjà réclamé qui donne maintenant une caisse
+  redevient à réclamer, les pièces reçues restent). Palier par palier : `docs/economie_v7/tableau_passe.md`.
+- **RARETÉS** (2026-12-23) : **Mosquito LEGENDARY -> MYTHIC**, **Water Gun MYTHIC -> LEGENDARY** (avec ses 4 couleurs) et
+  nouveau Sheriff LEGENDARY **CURSED TREASURE** (`Pirate`). Dawnlotus et Reckoning (MYTHIC) sont dans BOUNTY, VAULT et
+  Noël (plus « bientôt »). Les parts par rareté n'ont pas bougé, les skins se les partagent autrement : Gaia passe de
+  4,5 à 3 % dans la BOUNTY et de 10 à 6,6667 % dans la VAULT.
+- **FINISHER « 5 KILLS ET PLUS »** : réservé aux skins **MYTHIC, d'événement ou de saison**. Un LEGENDARY n'en a qu'un
+  seul (`SERIE_SPECIAL = nil`) : le Water Gun a donc perdu son « GEYSER ».
 - **CAISSES** : elles donnent des skins, presque plus de pièces. Tableau simple avant / après :
-  `docs/economie_v6/TABLEAU_CAISSES.md` ; étude et contre-calcul : `docs/economie_v6/ETUDE.md`. Chances en vigueur :
+  `docs/economie_v6/TABLEAU_CAISSES.md` ; étude et contre-calcul : `docs/economie_v6/ETUDE.md`, puis
+  `docs/economie_v7/PROPOSITION.md`. Chances en vigueur :
 
 | Caisse | LIMITED | MYTHIC | LEGENDARY | EPIC | RARE | UNCOMMON | COMMON |
 |---|---|---|---|---|---|---|---|
 | STARTER (cadeau) | | | 0,5 | 3,5 | 12 | 64 | 20 |
 | OUTLAW | | | 2 | 10 | 32 | 56 | |
-| BOUNTY | | 2,5 | 13,5 (RGX 4,5 ; Gaia 4,5 ; Mosquito 4,5) | 36 | 48 | | |
-| LEGEND VAULT | | 8 | 30 (RGX 10 ; Gaia 10 ; Mosquito 10) | 62 | | | |
-| CHRISTMAS | 0,2 | 7 | 30 (Gaia 10 ; Mosquito 10 ; BOUNTY CRATE 10) | 62,8 | | | |
-| CHRISTMAS X2 (cadeau) | 0,4 | 2,5 | 12 (Gaia 4 ; Mosquito 4 ; BOUNTY CRATE 4) | 36 | 49,1 | | |
+| BOUNTY | | 2,5 | 13,5 (RGX 4,5 ; Gaia, Water Gun, Cursed Treasure 3 chacun) | 36 | 48 | | |
+| LEGEND VAULT | | 8 | 30 (RGX 10 ; Gaia, Water Gun, Cursed Treasure 6,6667 chacun) | 62 | | | |
+| CHRISTMAS | 0,2 | 7 | 30 (Gaia, Water Gun, Cursed Treasure, BOUNTY CRATE 7,5 chacun) | 62,8 | | | |
+| CHRISTMAS X2 (cadeau) | 0,4 | 2,5 | 12 (Gaia, Water Gun, Cursed Treasure, BOUNTY CRATE 3 chacun) | 36 | 49,1 | | |
 | FIRST SHOT (cadeau) | | | | 100 | | | |
+
+  MYTHIC : Mosquito, Requiem, Dawnlotus et Reckoning à parts égales, avec la LEGEND VAULT quand la caisse en donne une
+  (0,5 % chacun dans la BOUNTY et la X2, 2 % dans la VAULT, 1,4 % dans la CHRISTMAS).
 
   `fixe = { RGX_Green = 4.5 }` : la chance d'une entrée réglée à la main (décision du user), le reste de sa rareté se
   partage à parts égales. Luck x2 : LEGENDARY, MYTHIC et LIMITED doublent, la rareté la plus commune paie.
 - **PREMIÈRE CAISSE** (« FIRST SHOT CRATE », `C.CAISSE.Premiere`) : une fois par compte, à la fin de la toute première partie.
   100 % EPIC, et son détail le dit (aucune fausse chance). Le skin reçu est lié au compte : ni échange, ni vente (`d.lies`).
-- **MOSQUITO** : nouveau Sheriff LEGENDARY, dans BOUNTY, VAULT et les deux caisses de Noël.
-- **COULEURS À 10 R$** : 72 de plus (4 par skin au-dessus de RARE : 10 EPIC, Gaia, Water Gun, Mosquito, Requiem, Dawnlotus,
-  Reckoning, Wyrmfire, Hollyquill). Mêmes règles que celles du RGX : il faut le skin de base, achat unique, jamais en
-  caisse, kills à vie comptés avec la base. Celles du Hollyquill habillent aussi son couteau. Teintes, noms et numéros de
-  produit : `docs/couleurs/palettes.json` et `docs/couleurs/produits.json` -> `ReplicatedStorage.PalettesCouleurs` ;
-  `LobbyCommun` en tire tout seul les objets et les produits.
-- **INVITATIONS** : +1 OUTLAW CRATE par ami **nouveau** qui finit une première partie (5 au plus). Un like ou un favori n'est
-  jamais payé (Roblox l'interdit, et le jeu ne peut pas le vérifier) : on le demande, c'est tout.
+- **MOSQUITO** : nouveau Sheriff MYTHIC (sorti LEGENDARY, passé MYTHIC le 2026-12-23), dans BOUNTY, VAULT et les deux
+  caisses de Noël.
+- **CURSED TREASURE** (`Pirate`) : nouveau Sheriff LEGENDARY, dans les mêmes quatre caisses ; finisher unique « THE
+  CAPTAIN'S DUE » ; 4 couleurs à 10 R$ (Ghost Ship, Buccaneer, Old Map, Parrot).
+- **COULEURS À 10 R$** : 76 de plus (4 par skin au-dessus de RARE : 10 EPIC, Gaia, Water Gun, Cursed Treasure, Mosquito,
+  Requiem, Dawnlotus, Reckoning, Wyrmfire, Hollyquill). Mêmes règles que celles du RGX : il faut le skin de base, achat
+  unique, jamais en caisse, kills à vie comptés avec la base. Celles du Hollyquill habillent aussi son couteau. Teintes,
+  noms et numéros de produit : `docs/couleurs/palettes.json` et `docs/couleurs/produits.json` ->
+  `ReplicatedStorage.PalettesCouleurs` ; `LobbyCommun` en tire tout seul les objets et les produits.
+- **STAND « FREE CRATE » ET INVITATIONS** (2026-12-23 ; remplace « 1 OUTLAW CRATE par ami, 5 au plus ») : **une seule
+  OUTLAW CRATE par compte** quand les étapes sont faites. Le menu en montre trois (LIKE, FAVORITE, INVITE A FRIEND), mais
+  `C.SOUTIEN.LIKE_COMPTE = false` : le LIKE ne vérifie rien et ne paie rien, car les Roblox Terms of Use interdisent de
+  manipuler les avis. Comptent donc FAVORITE (fenêtre officielle de Roblox ; sinon le joueur dit l'avoir fait, le serveur
+  ne peut pas vérifier) et un ami **nouveau** qui finit sa première partie (`C.INVITATIONS.MAX = 1`). Un compte qui avait
+  déjà reçu une caisse par ami est compté comme servi.
+- **SÉRIE DE KILLS** (2026-12-23) : la série perdue (3 kills ou plus) ne se rachète (RESTORE_STREAK, 25 R$) que **pendant
+  1 minute** après la mort (`C.SERIE.DUREE_RACHAT = 60`) : message à la mort et bouton sous la flamme ; en match, vivant,
+  il faut maintenir le bouton (touche B sur PC, ou la première libre) une demi-seconde. Un paiement fait à temps mais
+  confirmé plus tard rend quand même la série.
 - **ÉCHANGES** : ouverts après 10 parties finies (contre les comptes créés à la chaîne).
 - **ACHATS UNIQUES ET ÉVÉNEMENTS FINIS** (vérifiés par le serveur) : STARTER PACK déjà eu, CHRISTMAS CRATE payée après Noël, VIP
   payé plus de 3 jours après la fin de la saison -> le prix rendu en pièces (45 par Robux ; une caisse : son prix en pièces).
@@ -66,6 +96,7 @@ git, et celle d'après). Hypothèses de temps : **cycle = 4,6 min par partie** (
   l'arrête. La série perdue (3 kills ou plus) reste dans `d.seriePerdue` : le produit **RESTORE_STREAK** (« Restore Kill
   Streak », 25 R$, 3750151785) la remet, et les kills faits depuis s'ajoutent. Le mode classé n'y touche pas.
   Écran : `StarterPlayerScripts.FlammeSerie` (grosse flamme à gauche, 6 couleurs : 1, 5, 10, 25, 50, 100 kills).
+  (2026-12-23) La série perdue ne se rachète plus que pendant 1 minute : voir la section du 2026-12-23 ci-dessus.
 
 ### Prix de lancement en Robux (2026-12-22, demande du user) — LA grille en vigueur
 
@@ -413,6 +444,9 @@ Premium Pass deviendrait un achat aléatoire).
 Total premium : **12 000 pièces + WYRMFIRE** (avant 6 600 pièces + 8 objets + WYRMFIRE). 12 000 pièces ≈ 735 R$ de
 packs : le Premium Pass (399 R$) reste intéressant même sans les camos.
 
+(2026-12-23) Ces totaux et ces tableaux sont anciens : le passe est maintenant rempli de caisses (gratuit 4 600 pièces et
+32 caisses, premium 8 950 pièces et 26 caisses). Voir la section du 2026-12-23 en haut.
+
 ### v4.4 Offres et produits Robux
 
 - **STARTER PACK (99 R$, une fois)** : 2 500 pièces + OUTLAW CRATE (avant 1 500 + OUTLAW + couteau ROOKIE) ; 40 pièces
@@ -445,6 +479,10 @@ Chances de CHAQUE entrée (skins et lots) montrées avant l'achat (action `Cotes
 produits `aleatoire` cachés dans les pays restreints (PolicyService) ; le Skin Shop de ces pays vend en pièces Gaia,
 les RGX et le Water Gun (12 000 / 25 000), jamais un lot ni le HOLLYQUILL ; la piste premium n'a rien d'aléatoire ;
 la STARTER n'est plus vendue ; le STARTER PACK reste marqué `aleatoire` (il contient une caisse).
+
+(2026-12-23) La piste premium a maintenant des caisses (chances montrées avant l'achat, pièces à la place dans les pays
+restreints). Le Skin Shop de ces pays suit les nouvelles raretés (Water Gun et Cursed Treasure 12 000, Mosquito 25 000)
+et les skins qu'on y achète sont liés au compte.
 
 ### v4.6 Joueurs
 
@@ -600,6 +638,9 @@ Détail de la partie typique : 6 x 5 + 2 x 2 + 20 = 54 pièces ; 6 x 15 + 2 x 5 
 Bonne partie : 12 x 5 + 4 x 2 + 20 + 30 = 118 pièces ; 12 x 15 + 4 x 5 + 50 + 80 = 330 XP.
 
 ## 2. Passe de combat (SEASON 1) = niveau du joueur
+
+(2026-12-23) Cette section est l'histoire : les récompenses ont changé et la piste premium a maintenant des caisses. Voir
+la section du 2026-12-23 en haut.
 
 - 50 paliers, et le niveau du joueur = son palier.
 - Le palier 1 est offert à tous (ses deux récompenses : 50 + 150 = **200 pièces** de départ).
@@ -1020,6 +1061,8 @@ Règles :
   la durée de l'événement, selon le nombre de joueurs.
 
 ## Annexe : les 50 paliers du passe (SEASON 1)
+
+(2026-12-23) Ce tableau est ancien. Les 50 paliers en vigueur : `docs/economie_v7/tableau_passe.md` (colonnes « après »).
 
 | Palier | Piste gratuite | Piste premium |
 |---|---|---|

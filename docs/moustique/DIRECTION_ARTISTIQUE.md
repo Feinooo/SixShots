@@ -1,4 +1,4 @@
-# Skin « MOSQUITO » (LEGENDARY) : direction artistique (2026-12-23)
+# Skin « MOSQUITO » (MYTHIC depuis le 2026-12-23) : direction artistique (2026-12-23)
 
 Document commun au modèle du revolver, aux objets des finishers, aux sons et au code. Le cahier des charges du user (mot pour
 mot) est l'annexe de `C:\Users\User\Documents\SixShots_fichiers_prives\prompt_agent_vip_couleurs_moustique.md` : **il fait
@@ -123,3 +123,6 @@ Couleur musicale : si bémol phrygien, tendu ; le 5e kill se résout sur une qui
 Règles : tout reste dans un rayon de 8 studs, translucide, jamais devant les yeux d'un joueur vivant, invisible derrière un mur,
 rien ne reste au sol. Un cran sous les MYTHIC (Juge du Reckoning, cathédrale du Requiem), nettement au-dessus des EPIC. Beau et
 inquiétant, jamais dégoûtant : pas de gros plan de bouche, pas de poils, pas de grouillement au sol.
+
+(2026-12-23) Le Mosquito est passé MYTHIC : la phrase « un cran sous les MYTHIC » date du moment où il était LEGENDARY, et ses
+effets ont été faits pour ce niveau.

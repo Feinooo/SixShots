@@ -4,10 +4,12 @@ Le cahier des charges du user (il fait foi) : section « C. Couleurs à 10 Robux
 `C:\Users\User\Documents\SixShots_fichiers_prives\prompt_agent_vip_couleurs_moustique.md`. Le pilote fait les envois, Studio, le code du
 jeu, git. **Personne d'autre n'y touche.** Tu livres les palettes, les textures recolorées et les images d'aperçu.
 
-## 1. Les skins (17 pour l'instant, le Mosquito viendra après)
+## 1. Les skins (19 depuis le 2026-12-23 : 17 au départ, puis Mosquito et Pirate)
 
-EPIC : Astral, Obsidian, Seraph, Specter, Plasma, Kitsune, Kraken, Titan, Nova, Frostwyrm. LEGENDARY : Gaia. MYTHIC : WaterGun, Requiem,
-Dawnlotus, Reckoning. À part : Wyrmfire (saison), Hollyquill (Noël, avec son couteau). Le RGX garde ses 4 couleurs.
+EPIC : Astral, Obsidian, Seraph, Specter, Plasma, Kitsune, Kraken, Titan, Nova, Frostwyrm. LEGENDARY : Gaia, WaterGun, Pirate (Cursed
+Treasure : Ghost Ship, Buccaneer, Old Map, Parrot). MYTHIC : Mosquito, Requiem, Dawnlotus, Reckoning. À part : Wyrmfire (saison),
+Hollyquill (Noël, avec son couteau). Le RGX garde ses 4 couleurs.
+(2026-12-23 : WaterGun est passé de MYTHIC à LEGENDARY, Mosquito de LEGENDARY à MYTHIC.)
 
 Fiches du jeu (corps, crosse, détail, accent) : table `SKINS` de `src/ServerScriptService/ArenaServer.server.lua` (lignes 220-312).
 Sources (modèle .fbx, textures, fiche.json) : `blender/skins_epic_v2/<Id>`, `blender/gaia_v3`, `blender/watergun`,

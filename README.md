@@ -83,7 +83,7 @@ Avant chaque partie, les joueurs votent entre **2 maps** tirées au hasard parmi
 
 ## Arsenal, Skins & Finishers
 
-Le catalogue regroupe **44 Sheriffs** (40 skins distincts + 4 variantes couleur RGX) et **2 couteaux** (**Classic** + couteau exclusif **Hollyquill**), répartis sur **6 niveaux de rareté** plus **2 catégories spéciales** (`SEASON 1` et `LIMITED`). Chaque élimination déclenche un **finisher local** visible par tous les joueurs.
+Le catalogue regroupe **125 Sheriffs** (45 skins distincts + 80 variantes couleur) et **2 couteaux** (**Classic** + couteau exclusif **Hollyquill**), répartis sur **6 niveaux de rareté** plus **2 catégories spéciales** (`SEASON 1` et `LIMITED`). Chaque élimination déclenche un **finisher local** visible par tous les joueurs.
 
 ![Skins et Finishers de SixShot Revolvers](page_jeu/images/vignette_4_skins.png)
 
@@ -93,14 +93,16 @@ Le catalogue regroupe **44 Sheriffs** (40 skins distincts + 4 variantes couleur 
 | **UNCOMMON** (10) | `Sovereign`, `Glacier`, `Venom`, `Solaris`, `Crimsonite`, `Sakura`, `Cobalt`, `Viper`, `Nebula`, `Aegis` | Modèles sculptés PBR dédiés, finisher **Ragdoll** physique |
 | **RARE** (10) | `Valkyrie`, `Tempest`, `Phantom`, `Inferno`, `Chronos`, `Ronin`, `Pulse`, `Eclipse`, `Zenith`, `Vortex` | Pièces cinétiques animées, néons réactifs et **FinisherRare** (impulsion cinétique & éclats teintés) |
 | **EPIC** (10) | `Astral`, `Obsidian`, `Seraph`, `Specter`, `Plasma`, `Kitsune`, `Kraken`, `Titan`, `Nova`, `Frostwyrm` | Double-cinétique, noyau gyroscopique, sons synthétisés sur mesure et **10 finishers uniques** (`FinisherEpic`) |
-| **LEGENDARY** (1) | `Gaia` | Ailes cristallines animées et **Floraison de cristal** (éclatement rubis & cœur flottant) |
-| **MYTHIC** (6) | `RGX Cyber` (+ 4 variantes : `Crimson`, `Cobalt`, `Gold`, `Violet`), `Water Gun` | **RGX** : écran OLED de killstreak & désintégration en voxels néon · **Water Gun** : réservoir d'eau physique clapotant, pompe & **FinisherEau** (mode spécial **Geyser** dès 5 kills de série) |
+| **LEGENDARY** (4) | `Gaia`, `RGX Cyber` (+ 4 variantes : `Crimson`, `Cobalt`, `Gold`, `Violet`), `Water Gun`, `Cursed Treasure` | Un seul finisher chacun. **Gaia** : ailes cristallines animées et **Floraison de cristal** (éclatement rubis & cœur flottant) · **RGX** : écran OLED de killstreak & désintégration en voxels néon · **Water Gun** : réservoir d'eau physique clapotant, pompe & **FinisherEau** · **Cursed Treasure** : **FinisherPirate** (*The Captain's Due*) |
+| **MYTHIC** (4) | `Mosquito`, `Requiem`, `Dawnlotus`, `Reckoning` | Un second finisher dès 5 kills de série : **FinisherMosquito** (*Last Bite* et **The Queen**) · **FinisherRequiem** (*Verdict des âmes* et **Cathédrale du Requiem**) · **FinisherDawnlotus** (*Mirror Pond* et **Koi Ascension**) · **FinisherReckoning** (*The Weighing* et **Day of Reckoning**) |
 | **SEASON 1** (1) | `Wyrmfire` | Exclusif palier 50 Premium du Passe Saison 1 · **FinisherWyrmfire** (*Incinération* et **Wyrm's Maw** dès 5 kills de série) |
-| **LIMITED** (1) | `Hollyquill` *(bundle Sheriff + couteau)* | Exclusif **Événement d'Hiver 2026**, limité à **100 exemplaires numérotés** (`WINTER 2026 #N / 100`) · **FinisherHollyquill** (*Boule de piquants* et **Yule Storm** dès 5 kills de série) |
+| **LIMITED** (1) | `Hollyquill` *(bundle Sheriff + couteau)* | Exclusif **Événement d'Hiver 2026**, limité à **100 exemplaires numérotés** (`WINTER 2026 #N`) · **FinisherHollyquill** (*Boule de piquants* et **Yule Storm** dès 5 kills de série) |
 
 ![Finishers de SixShot Revolvers](page_jeu/images/vignette_3_finishers.png)
 
 > Tous les couteaux déclenchent également un finisher dédié (`FinisherCouteau` : ragdoll figé puis coupe horizontale).
+>
+> Un finisher spécial « 5 kills ou plus » est réservé aux skins **MYTHIC**, d'événement ou de saison (2026-12-23).
 
 ---
 
@@ -110,14 +112,14 @@ Aucune mécanique pay-to-win : les achats sont strictement cosmétiques ou liés
 
 - **Gains en match** : `5 pièces` par kill (`+2` tir tête, sans plafond), `20 pièces` en fin de partie, bonus podium (`30 / 20 / 10`), `10 XP` par kill (`+5` tir tête) et **XP x2 sur les 3 premières parties de la journée (UTC)**.
 - **Caisses** (ouverture 3D animée avec probabilités transparentes affichées avant ouverture) :
-  - **STARTER CRATE** : gagnée dans le Passe gratuit et la connexion quotidienne (pièces, XP, caisses).
+  - **STARTER CRATE** : gagnée dans le Passe gratuit et la connexion quotidienne (skins, pièces, XP, caisses).
   - **OUTLAW CRATE** (`1 250 pièces`) — chance de **Gaia**.
-  - **BOUNTY CRATE** (`3 250 pièces`) — chance de **Mythic** (`RGX Cyber`, `Water Gun`).
+  - **BOUNTY CRATE** (`3 250 pièces`) — chance de **Mythic** (`Mosquito`, `Requiem`, `Dawnlotus`, `Reckoning`) et de **Legendary** (`RGX Cyber`, `Gaia`, `Water Gun`, `Cursed Treasure`).
   - **LEGEND VAULT** (`8 000 pièces`) — meilleures chances **Mythic**.
   - **CHRISTMAS CRATE** (`12 500 pièces`, événement Hiver 2026) — seule source du bundle **Hollyquill** (0,2 %, jusqu'au 6 janvier 2027 UTC ou épuisement des 100 exemplaires) ; **CHRISTMAS CRATE X2** (0,4 %) offerte au 10e jour de connexion pendant l'événement.
-- **Passe de combat Saison 1** : **50 paliers** (piste gratuite avec pièces, caisses et les 4 autres Sheriffs basiques ; piste Premium avec pièces et **Wyrmfire** au palier 50, sans aucune caisse aléatoire).
+- **Passe de combat Saison 1** : **50 paliers** (piste gratuite : pièces, 32 caisses, les 4 autres Sheriffs basiques, `Solaris`, `Eclipse` et `Frostwyrm` ; piste Premium : pièces, 26 caisses dont 5 CHRISTMAS CRATE, `Crimsonite`, `Sovereign`, `Chronos` et **Wyrmfire** au palier 50). Les chances sont montrées avant l'achat du Premium ; dans les pays où les objets aléatoires payants sont interdits, ses caisses deviennent des pièces.
 - **Récompenses quotidiennes** : cycle de **10 jours** qui ne repart jamais à zéro si un jour est manqué.
-- **Boutique** : onglets dédiés (À la une, Caisses, Boosts `LUCK` conformes aux règles régionales Roblox, `VIP`, variantes couleur RGX, Passe, Pièces, Offres, Game Pass `2X COINS`).
+- **Boutique** : onglets dédiés (À la une, Caisses, Boosts `LUCK` conformes aux règles régionales Roblox, `VIP`, couleurs de skin à 10 Robux, Passe, Pièces, Offres, Game Pass `2X COINS`).
 
 ---
 
@@ -147,7 +149,7 @@ SixShots/
 │   │   ├── FinisherRagdoll.lua             Finisher physique ragdoll (skins basiques & peu communs)
 │   │   ├── FinisherRare.lua                Finisher cinétique Rare
 │   │   ├── FinisherEpic.lua                10 finishers uniques Epic
-│   │   ├── FinisherEau.lua                 Finisher Water Gun (+ Geyser x5)
+│   │   ├── FinisherEau.lua                 Finisher Water Gun (Geyser x5 retiré du jeu)
 │   │   ├── FinisherWyrmfire.lua            Finisher Wyrmfire (+ Wyrm's Maw x5)
 │   │   ├── FinisherHollyquill.lua          Finisher Hollyquill (+ Yule Storm x5)
 │   │   ├── FinisherCouteau.lua             Finisher couteau
