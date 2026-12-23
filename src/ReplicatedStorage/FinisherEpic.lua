@@ -26,6 +26,10 @@ local HttpService = game:GetService("HttpService")
 
 local joueur = Players.LocalPlayer
 local BLANC = Color3.new(1, 1, 1)
+-- (2026-12-23) le coeur de l'éclat (ASTRAL, PLASMA, NOVA) est blanc sur le skin de base ; sur une couleur à 10 Robux il prend sa
+-- teinte, sinon les quatre couleurs finissaient dans la même boule blanche
+local VARIANTE = script:GetAttribute("Variante")
+local function blancOu(c) return VARIANTE and c:Lerp(BLANC, 0.12) or BLANC end
 local VERTICAL = CFrame.Angles(0, 0, math.pi / 2)
 
 -- Sons sur mesure synthétisés (audio/epic_v2/E_<Id>_Finisher.wav) — remplis lors de l'upload Open Cloud.
@@ -391,7 +395,7 @@ HANDLERS.Astral = {
 				detruireListe(f.ann1); f.ann1 = nil
 				detruireListe(f.ann2); f.ann2 = nil
 				detruireListe(f.ann3); f.ann3 = nil
-				f.eclatStar = nouvellePiece("Part", Vector3.one * 0.6, CFrame.new(cAct), BLANC, Enum.Material.Neon, f.dossier, 0.1)
+				f.eclatStar = nouvellePiece("Part", Vector3.one * 0.6, CFrame.new(cAct), blancOu(f.col2), Enum.Material.Neon, f.dossier, 0.1)
 				f.eclatStar.Shape = Enum.PartType.Ball
 				f.poussiere:Emit(42)
 				-- 28 étoiles dorées/cyan en spirale ascendante
@@ -774,7 +778,7 @@ HANDLERS.Plasma = {
 				detruireListe(f.anneauExt); f.anneauExt = nil
 				detruireListe(f.anneauInt); f.anneauInt = nil
 				detruireListe(f.arcs); f.arcs = nil
-				f.boule = nouvellePiece("Part", Vector3.one * 0.7, CFrame.new(f.centre), BLANC, Enum.Material.Neon, f.dossier, 0.08)
+				f.boule = nouvellePiece("Part", Vector3.one * 0.7, CFrame.new(f.centre), blancOu(f.col1), Enum.Material.Neon, f.dossier, 0.08)
 				f.boule.Shape = Enum.PartType.Ball
 				f.sparks:Emit(52)
 				-- 12 éclairs radiaux + 20 étincelles ionisées
@@ -1139,7 +1143,7 @@ HANDLERS.Nova = {
 		local PLATINE = Color3.fromRGB(224, 230, 244)
 		local VIOLET = Color3.fromRGB(132, 82, 226)
 		f.col1, f.col2, f.col3 = MAGENTA, PLATINE, VIOLET
-		f.coeur = nouvellePiece("Part", Vector3.one * 0.3, CFrame.new(f.centre), BLANC, Enum.Material.Neon, f.dossier, 0.05)
+		f.coeur = nouvellePiece("Part", Vector3.one * 0.3, CFrame.new(f.centre), blancOu(f.col1), Enum.Material.Neon, f.dossier, 0.05)
 		f.coeur.Shape = Enum.PartType.Ball
 		f.rubans = {}
 		for i = 1, 14 do
@@ -1164,7 +1168,7 @@ HANDLERS.Nova = {
 			local uPinch = seg(t, cl - 0.12, cl)
 			local sCoeur = (0.35 + 1.25 * uPull) * (1 - 0.80 * uPinch)
 			f.coeur.Size = Vector3.one * math.max(0.14, sCoeur)
-			f.coeur.Color = f.col1:Lerp(BLANC, 0.4 + 0.6 * uPinch)
+			f.coeur.Color = f.col1:Lerp(BLANC, VARIANTE and 0.12 or 0.4 + 0.6 * uPinch)
 			local parts, cfs = {}, {}
 			for _, rb in ipairs(f.rubans) do
 				local dist = rb.r0 * (1 - uPull) + 0.3

@@ -63,7 +63,7 @@ local ANCRES = {
 		{ 255, 234, 152, "principal" } },
 	Specter = { { 48, 255, 202, "accent|principal" }, { 174, 184, 192, "second" }, { 28, 36, 42, "sombre" } },
 	Plasma = { { 196, 74, 255, "accent|principal" }, { 214, 136, 74, "detail" }, { 226, 230, 240, "corps" } },
-	Kitsune = { { 255, 76, 148, "accent|principal" }, { 226, 184, 92, "second" }, { 218, 48, 62, "detail" }, { 246, 238, 228, "corps" } },
+	Kitsune = { { 255, 76, 148, "accent|principal" }, { 226, 184, 92, "second" }, { 218, 48, 62, "detail|accent" }, { 246, 238, 228, "corps" } },
 	Kraken = { { 28, 238, 224, "accent|principal" }, { 202, 152, 84, "detail" }, { 32, 74, 82, "corps" }, { 198, 148, 82, "detail" },
 		{ 16, 42, 50, "sombre" }, { 160, 248, 240, "clair" }, { 48, 190, 185, "principal" } },
 	Titan = { { 255, 174, 34, "accent|principal" }, { 234, 170, 44, "corps" } },
@@ -216,6 +216,27 @@ function X.images(module, images)
 		if c then vues[cle], teintes[cle] = n[1], ColorSequence.new(c) end
 	end
 	return vues, teintes
+end
+
+-- part de la lumière gardée dans la vitrine (sinon les teintes claires y brûlent : First Snow était tout blanc). Calculée : 0,24 /
+-- clarté de la texture (85e centile), 1 au plus, 0,5 au plus pour Reckoning, Dawnlotus et Mosquito. « _Couteau » = son couteau
+-- (deux fois moins : une grande lame plate renvoie toute la lampe).
+X.VITRINE = {
+	Astral_Aurora = .39, Astral_Jupiter = .85, Astral_Lunar = .88, Astral_Zodiac = .71, Dawnlotus_Hibiscus = .34, Dawnlotus_Marigold = .40,
+	Dawnlotus_Moonrise = .36, Dawnlotus_Nile = .35, Frostwyrm_Mammoth = .59, Frostwyrm_Orca = .41, Frostwyrm_Sunrise = .42, Gaia_Amber = .75,
+	Gaia_Lagoon = .47, Gaia_Orchid = .68, Hollyquill_FirstSnow = .30, Hollyquill_FirstSnow_Couteau = .14, Hollyquill_Gingerbread = .77,
+	Hollyquill_Gingerbread_Couteau = .16, Hollyquill_SilentNight = .39, Hollyquill_SilentNight_Couteau = .20, Hollyquill_Sugarplum = .48,
+	Hollyquill_Sugarplum_Couteau = .15, Kitsune_Lantern = .64, Kitsune_Maple = .43, Kitsune_Matcha = .47, Kitsune_Willow = .38, Kraken_Abyss = .59,
+	Kraken_Coral = .40, Kraken_Pearl = .39, Mosquito_Dragonfly = .46, Mosquito_RosyMoth = .34, Mosquito_Scarab = .50, Mosquito_Wasp = .45,
+	Nova_BlackHole = .55, Nova_Prism = .32, Nova_Retro = .36, Nova_Rocket = .41, Obsidian_Ashfall = .88, Obsidian_Geode = .65, Obsidian_Malachite = .81,
+	Obsidian_Sulfur = .80, Plasma_Bubblegum = .42, Plasma_Reactor = .60, Plasma_Voltage = .60, Reckoning_Grace = .29, Reckoning_Imperial = .32,
+	Reckoning_Liberty = .50, Reckoning_Wrath = .50, Requiem_Banshee = .64, Requiem_Boneyard = .60, Requiem_Candlelit = .88, Requiem_Vampire = .61,
+	Seraph_Cameo = .30, Seraph_Eden = .55, Seraph_Fallen = .61, Seraph_Mosaic = .74, Specter_Sandstorm = .83, Specter_Thermal = .92,
+	Specter_Whiteout = .48, Titan_BigRig = .49, Titan_Locomotive = .60, Titan_Mecha = .52, Titan_Rescue = .55, WaterGun_Lemonade = .33,
+	WaterGun_Watermelon = .77, Wyrmfire_Albino = .32, Wyrmfire_Hoard = .55, Wyrmfire_Jade = .46, Wyrmfire_Thunder = .51,
+}
+function X.vitrine(id, couteau)
+	return X.VITRINE[couteau and id .. "_Couteau" or id] or (X.PAR_ID[id] and 1) or nil
 end
 
 ---------------------------------------------------------------------------
