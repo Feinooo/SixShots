@@ -150,8 +150,8 @@ local CONFIG = {
 	-- puissent les tester, et la sélection de maps, n'importe laquelle ») : TOUS les joueurs peuvent équiper tous les
 	-- skins du LOADOUT (rien n'est sauvegardé comme acheté : à false, chacun retrouve ses skins à lui) et ont les
 	-- boutons de choix de map au-dessus du vote. Les autres outils admin (panneau F2, mannequins, pause des bots) restent admin.
-	-- À REMETTRE À false POUR LA VRAIE SORTIE.
-	MODE_TESTEUR = true,
+	-- (2026-12-23) false : SORTIE DU JEU. À true, tout le monde a tous les skins gratuitement : ne plus le remettre en ligne.
+	MODE_TESTEUR = false,
 
 	-- (2026-12-10) SKIN DE DÉPART : celui des nouveaux joueurs et des bots, et le repli quand un skin est inconnu.
 	-- Doit être une entrée de SKINS à prix 0 et niveau 1, en PREMIER dans SKINS.

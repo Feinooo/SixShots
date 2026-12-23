@@ -14,5 +14,5 @@
 	en dépend), et créer son produit Roblox (LobbyCommun.ID_PRODUITS.VIP).
 ]]
 return {
-	{ NUMERO = 1, DEBUT = "", JOURS = 60 },
+	{ NUMERO = 1, DEBUT = "2026-12-23", JOURS = 60 }, -- sortie du jeu (décision du user) ; finit le 2027-02-21 à 0 h UTC
 }
