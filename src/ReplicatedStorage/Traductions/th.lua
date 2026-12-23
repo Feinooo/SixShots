@@ -1158,7 +1158,6 @@ return {
 		["Yours forever!"] = "เป็นของคุณตลอดไป!",
 		["For everyone who had the VIP this season"] = "สำหรับทุกคนที่มี VIP ในซีซั่นนี้",
 		["SERVER"] = "เซิร์ฟเวอร์",
-		["LEVEL"] = "เลเวล",
 		["TOMORROW"] = "พรุ่งนี้",
 		["Then on day {#1}: {2}"] = "แล้ววันที่ {#1}: {2}",
 		["SEASON {#1} STARTS SOON"] = "ซีซั่น {#1} กำลังจะเริ่ม",

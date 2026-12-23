@@ -492,6 +492,35 @@ function C.titresMontres(pl)
 	end
 	return l
 end
+-- les mêmes en texte coloré (RichText) « [OWNER] [VIP]  » : chat du lobby et tableau des scores du match
+C.COULEURS_TITRES = { OWNER = "#FF5A6B", ADMIN = "#8FC4FF", VIP = "#F2CF7E" }
+function C.titresRiches(pl)
+	local t = ""
+	for _, id in ipairs(C.titresMontres(pl)) do
+		t ..= string.format('<font color="%s"><b>[%s]</b></font> ', C.COULEURS_TITRES[id] or "#FFFFFF", id)
+	end
+	return t
+end
+
+-- (2026-12-23, demande du user) STATS DES BOTS au hasard, mais toujours les mêmes pour un même bot : tirées de son pseudo. Le
+-- tableau des joueurs du lobby (JoueursServeur) et le profil (serveur, Echanges.profilBot) montrent donc le même palier.
+C.PALIERS_BOTS = { 3, 35 }
+local function graine(s)
+	local h = 5381
+	for i = 1, #s do h = (h * 33 + string.byte(s, i)) % 2147483647 end
+	return h
+end
+function C.hasardBot(nom) return Random.new(graine(nom)) end -- 1er tirage = son palier
+function C.palierBot(nom) return C.hasardBot(nom):NextInteger(C.PALIERS_BOTS[1], C.PALIERS_BOTS[2]) end
+function C.appareilBot(nom)
+	local x = Random.new(graine(nom .. "#appareil")):NextNumber()
+	return (x < 0.5 and "tel") or (x < 0.93 and "pc") or "manette"
+end
+-- pseudos des bots du serveur en ce moment (attribut « BotsServeur », ServerScriptService.PartieAuto)
+function C.botsServeur()
+	local t = game:GetService("ReplicatedStorage"):GetAttribute("BotsServeur")
+	return type(t) == "string" and t ~= "" and string.split(t, ",") or {}
+end
 
 -- (2026-12-13, LOBBY v5) LA LUCK (chance des caisses) : achetée en Robux (produits LUCK_*) ou donnée par l'admin.
 -- Données du joueur : d.luck = { perm = x permanent | nil, temp = x temporaire | nil, fin = heure unix de fin du

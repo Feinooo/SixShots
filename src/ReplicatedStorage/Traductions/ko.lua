@@ -1158,7 +1158,6 @@ return {
 		["Yours forever!"] = "영원히 내 것!",
 		["For everyone who had the VIP this season"] = "이번 시즌 VIP였던 모두에게",
 		["SERVER"] = "서버",
-		["LEVEL"] = "레벨",
 		["TOMORROW"] = "내일",
 		["Then on day {#1}: {2}"] = "그다음 {#1}일차: {2}",
 		["SEASON {#1} STARTS SOON"] = "시즌 {#1} 곧 시작",

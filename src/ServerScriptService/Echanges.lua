@@ -284,18 +284,11 @@ local function profilJoueur(p, d)
 	}
 end
 
--- un bot du lobby : un profil qui a l'air vrai et qui ne bouge pas (tiré de son nom)
+-- un bot : un profil qui a l'air vrai et qui ne bouge pas (tiré de son nom, LobbyCommun.hasardBot : même palier que dans le tableau)
 local BOT_SKINS = { { "Service", 1 }, { "Frontier", 3 }, { "Marshal", 6 }, { "Ironclad", 10 }, { "Tactical", 15 } }
-local function graine(s)
-	local h = 5381
-	for i = 1, #s do h = (h * 33 + string.byte(s, i)) % 2147483647 end
-	return h
-end
-local function profilBot(m)
-	local hum = m:FindFirstChildOfClass("Humanoid")
-	local nom = (hum and hum.DisplayName ~= "" and hum.DisplayName) or m.Name
-	local r = Random.new(graine(nom))
-	local niv = r:NextInteger(3, 35)
+local function profilBot(nom)
+	local r = C.hasardBot(nom)
+	local niv = r:NextInteger(C.PALIERS_BOTS[1], C.PALIERS_BOTS[2])
 	local kills = niv * r:NextInteger(18, 40)
 	local col = {}
 	for _, x in ipairs(BOT_SKINS) do
@@ -309,10 +302,12 @@ local function profilBot(m)
 	}
 end
 
-local function botDuLobby(nom)
+-- un bot du serveur, au lobby ou en match (cliqué dans le lobby, ou dans le tableau des joueurs)
+local function estBot(nom)
+	if type(nom) ~= "string" then return false end
 	local dossier = workspace:FindFirstChild("LobbyBots")
-	local m = dossier and type(nom) == "string" and dossier:FindFirstChild(nom)
-	return (m and m:IsA("Model")) and m or nil
+	local m = dossier and dossier:FindFirstChild(nom)
+	return (m ~= nil and m:IsA("Model")) or table.find(C.botsServeur(), nom) ~= nil
 end
 
 -- peut-il échanger avec ce joueur ? -> true | false, raison
@@ -404,9 +399,8 @@ end
 local function installerActions(A)
 	A.Profil = function(j, d, cible)
 		if type(cible) == "string" then
-			local m = botDuLobby(cible)
-			if not m then return false, "This player left" end
-			return true, profilBot(m)
+			if not estBot(cible) then return false, "This player left" end
+			return true, profilBot(cible)
 		end
 		local p = type(cible) == "number" and Players:GetPlayerByUserId(cible) or nil
 		if not p then return false, "This player left" end
@@ -427,11 +421,9 @@ local function installerActions(A)
 		if sessions[j] then return false, "Finish your trade first" end
 		-- un bot du lobby : il « réfléchit » un peu, puis refuse (comme un joueur qui n'échange pas)
 		if type(cible) == "string" then
-			local m = botDuLobby(cible)
-			if not m then return false, "This player left" end
-			local nom = profilBot(m).nom
+			if not estBot(cible) then return false, "This player left" end
 			task.delay(1.5 + math.random() * 1.5, function()
-				evt(j, { t = "echangeRefus", nom = nom, raison = "bot" })
+				evt(j, { t = "echangeRefus", nom = cible, raison = "bot" })
 			end)
 			return true, "sent"
 		end

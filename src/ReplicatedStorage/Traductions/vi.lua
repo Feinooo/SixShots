@@ -1156,7 +1156,6 @@ return {
 		["Yours forever!"] = "Của bạn mãi mãi!",
 		["For everyone who had the VIP this season"] = "Cho mọi người từng có VIP mùa này",
 		["SERVER"] = "MÁY CHỦ",
-		["LEVEL"] = "CẤP",
 		["TOMORROW"] = "NGÀY MAI",
 		["Then on day {#1}: {2}"] = "Rồi đến ngày {#1}: {2}",
 		["SEASON {#1} STARTS SOON"] = "MÙA {#1} SẮP BẮT ĐẦU",

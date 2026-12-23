@@ -1158,7 +1158,6 @@ return {
 		["Yours forever!"] = "永远属于你！",
 		["For everyone who had the VIP this season"] = "送给本赛季拥有 VIP 的所有人",
 		["SERVER"] = "服务器",
-		["LEVEL"] = "等级",
 		["TOMORROW"] = "明天",
 		["Then on day {#1}: {2}"] = "然后第 {#1} 天：{2}",
 		["SEASON {#1} STARTS SOON"] = "第 {#1} 赛季即将开始",

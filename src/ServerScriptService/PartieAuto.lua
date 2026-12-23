@@ -840,6 +840,18 @@ local function nouvelleIdentite()
 	return ctx.creerIdentiteBot(#roster + 1, pris, {})
 end
 
+-- (2026-12-23) pseudos des bots du moment, au lobby comme en match (attribut « BotsServeur », lu par LobbyCommun.botsServeur) :
+-- tableau des joueurs du lobby et profil des bots
+local nomsPublies = ""
+local function publierNoms()
+	local noms = {}
+	for i, id in ipairs(roster) do noms[i] = id.nom end
+	local t = table.concat(noms, ",")
+	if t == nomsPublies then return end
+	nomsPublies = t
+	ReplicatedStorage:SetAttribute("BotsServeur", t)
+end
+
 -- marcher compte comme une activité (tenir une seule touche ou le joystick n'envoie qu'un « Actif » au début)
 local function noterMouvements(now)
 	for _, j in ipairs(Players:GetPlayers()) do
@@ -1278,6 +1290,7 @@ local function initInterne()
 		while true do
 			task.wait(0.2)
 			local ok2, err2 = pcall(tickBots)
+			publierNoms()
 			if not ok2 then
 				warn("[PARTIE AUTO] bots du lobby : " .. tostring(err2))
 				task.wait(1)

@@ -1156,7 +1156,6 @@ return {
 		["Yours forever!"] = "Sonsuza dek senin!",
 		["For everyone who had the VIP this season"] = "Bu sezon VIP olan herkes için",
 		["SERVER"] = "SUNUCU",
-		["LEVEL"] = "SEVİYE",
 		["TOMORROW"] = "YARIN",
 		["Then on day {#1}: {2}"] = "Sonra {#1}. günde: {2}",
 		["SEASON {#1} STARTS SOON"] = "SEZON {#1} YAKINDA BAŞLIYOR",

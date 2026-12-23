@@ -234,8 +234,11 @@ local function modeleDe(cible)
 		local p = Players:GetPlayerByUserId(cible)
 		return p and p.Character
 	end
-	local bots = workspace:FindFirstChild("LobbyBots")
-	return bots and type(cible) == "string" and bots:FindFirstChild(cible) or nil
+	for _, d in ipairs(type(cible) == "string" and { "LobbyBots", "ArenaBots" } or {}) do -- au lobby, sinon dans le match
+		local m = workspace:FindFirstChild(d) and workspace[d]:FindFirstChild(cible)
+		if m then return m end
+	end
+	return nil
 end
 
 -- l'avatar en 3D (copie immobile du personnage)
@@ -292,7 +295,7 @@ local function construireProfil(contenu)
 	local tags = S.cadre(gauche, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -yG), Size = UDim2.new(1, -28, 0, 30), BackgroundTransparency = 1 })
 	local lt = S.liste(tags, 8, true)
 	lt.VerticalAlignment = Enum.VerticalAlignment.Center
-	U.pNiv, U.pNivTxt = S.etiquette(tags, "LEVEL 1", S.THEME.bleu, { LayoutOrder = 1, Size = UDim2.fromOffset(0, 28) })
+	U.pNiv, U.pNivTxt = S.etiquette(tags, "TIER 1", S.THEME.bleu, { LayoutOrder = 1, Size = UDim2.fromOffset(0, 28) })
 	U.pVip = S.etiquette(tags, "VIP", S.THEME.dore, { LayoutOrder = 2, Size = UDim2.fromOffset(0, 28), Visible = false })
 	yG += 34
 	U.pPseudo = S.sousTexte(gauche, "", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -yG), Size = UDim2.new(1, -28, 0, 20) })
@@ -389,7 +392,7 @@ local function remplirProfil(prof)
 	U.pChargement.Visible = false
 	U.pNom.Text = string.upper(tostring(prof.nom or ""))
 	U.pPseudo.Text = "@" .. tostring(prof.pseudo or prof.nom or "")
-	U.pNivTxt.Text = "LEVEL " .. tostring(prof.niv or 1)
+	U.pNivTxt.Text = "TIER " .. tostring(prof.niv or 1) -- (2026-12-23, demande du user : « palier », pas « niveau »)
 	U.pVip.Visible = prof.vip == true
 	local kills, morts = tonumber(prof.kills) or 0, tonumber(prof.morts) or 0
 	local kd = morts > 0 and (kills / morts) or kills
@@ -1088,9 +1091,11 @@ function M.init(contexte)
 	end)
 end
 
--- (pour les autres menus) ouvrir le profil d'un joueur : M.ouvrirProfil(player)
+-- (pour les autres menus) ouvrir le profil d'un joueur : M.ouvrirProfil(player), ou d'un bot : M.ouvrirProfil("son pseudo")
 function M.ouvrirProfil(pl)
-	if typeof(pl) == "Instance" and pl:IsA("Player") and pl ~= joueur then
+	if type(pl) == "string" then
+		ouvrirProfil({ bot = pl, nom = pl })
+	elseif typeof(pl) == "Instance" and pl:IsA("Player") and pl ~= joueur then
 		ouvrirProfil({ uid = pl.UserId, nom = pl.DisplayName, modele = pl.Character })
 	end
 end

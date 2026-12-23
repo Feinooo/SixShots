@@ -14,7 +14,6 @@ local joueur = Players.LocalPlayer
 local T = require(ReplicatedStorage:WaitForChild("Traduction"))
 local C = require(ReplicatedStorage:WaitForChild("LobbyCommun")) -- (2026-12-23) les titres montrés : C.titresMontres
 local remote = ReplicatedStorage:WaitForChild("ChatBot")
-local COULEURS_TITRES = { OWNER = "#FF5A6B", ADMIN = "#8FC4FF", VIP = "#F2CF7E" }
 
 -- couleur des pseudos du chat Roblox (même calcul que le chat par défaut : la couleur dépend du pseudo)
 local COULEURS_NOMS = {
@@ -56,10 +55,7 @@ TextChatService.OnIncomingMessage = function(message)
 	-- puis VIP ; un titre retiré dans INVENTORY > TITLES disparaît ici aussi.
 	local source = message.TextSource
 	local auteur = source and Players:GetPlayerByUserId(source.UserId)
-	local tag = ""
-	for _, id in ipairs(auteur and C.titresMontres(auteur) or {}) do
-		tag ..= string.format('<font color="%s"><b>[%s]</b></font> ', COULEURS_TITRES[id] or "#FFFFFF", id)
-	end
+	local tag = auteur and C.titresRiches(auteur) or ""
 	if tag ~= "" then
 		local p = Instance.new("TextChatMessageProperties")
 		p.PrefixText = tag .. message.PrefixText

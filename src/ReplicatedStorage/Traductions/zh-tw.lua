@@ -1158,7 +1158,6 @@ return {
 		["Yours forever!"] = "永遠屬於你！",
 		["For everyone who had the VIP this season"] = "送給本賽季擁有 VIP 的所有人",
 		["SERVER"] = "伺服器",
-		["LEVEL"] = "等級",
 		["TOMORROW"] = "明天",
 		["Then on day {#1}: {2}"] = "然後第 {#1} 天：{2}",
 		["SEASON {#1} STARTS SOON"] = "第 {#1} 賽季即將開始",

@@ -1233,7 +1233,6 @@ return {
 	{ t = "Yours forever!", ou = "badge", max = 30 },
 	{ t = "For everyone who had the VIP this season", ou = "badge", max = 56 },
 	{ t = "SERVER", ou = "tableau des joueurs", max = 12 },
-	{ t = "LEVEL", ou = "tableau des joueurs", max = 10 },
 	{ t = "TOMORROW", ou = "cadeau de demain", max = 12 },
 	{ t = "Then on day {#1}: {2}", ou = "cadeau de demain", max = 44 },
 	{ t = "SEASON {#1} STARTS SOON", ou = "bouton VIP", max = 34 },

@@ -1156,7 +1156,6 @@ return {
 		["Yours forever!"] = "Milikmu selamanya!",
 		["For everyone who had the VIP this season"] = "Untuk semua yang punya VIP di season ini",
 		["SERVER"] = "SERVER",
-		["LEVEL"] = "LEVEL",
 		["TOMORROW"] = "BESOK",
 		["Then on day {#1}: {2}"] = "Lalu di hari {#1}: {2}",
 		["SEASON {#1} STARTS SOON"] = "SEASON {#1} SEGERA DIMULAI",

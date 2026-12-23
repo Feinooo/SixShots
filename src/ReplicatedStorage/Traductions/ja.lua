@@ -1158,7 +1158,6 @@ return {
 		["Yours forever!"] = "ずっとあなたのもの！",
 		["For everyone who had the VIP this season"] = "今シーズンVIPだった全員に",
 		["SERVER"] = "サーバー",
-		["LEVEL"] = "レベル",
 		["TOMORROW"] = "明日",
 		["Then on day {#1}: {2}"] = "そして{#1}日目：{2}",
 		["SEASON {#1} STARTS SOON"] = "シーズン{#1}まもなく開始",

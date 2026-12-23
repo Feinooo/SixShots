@@ -3399,11 +3399,22 @@ local function majTableau()
 		local sv = tonumber(s.s) or 0
 		local ligne = arrondi(cadre(UI.lignes, { Size = UDim2.new(1, -6, 0, 30), BackgroundColor3 = moi and Color3.fromRGB(68, 54, 24) or THEME.carte, LayoutOrder = i, ZIndex = 13 }), 7)
 		if moi then contour(ligne, 1.5, THEME.accent, 0.2) end
+		-- (2026-12-23, demande du user) les titres qu'il porte (INVENTORY > TITLES), en couleur, à droite de son pseudo
+		local lTitres = 0
+		local pl = tonumber(s.u) and Players:GetPlayerByUserId(s.u)
+		if pl then
+			S.communLobby = S.communLobby or require(ReplicatedStorage:WaitForChild("LobbyCommun"))
+			for _, id in ipairs(S.communLobby.titresMontres(pl)) do lTitres += 12 + 8 * #id end
+			if lTitres > 0 then
+				texte(ligne, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(0.46, -4, 0, 0), Size = UDim2.new(0, lTitres, 1, 0), RichText = true, Text = S.communLobby.titresRiches(pl), Font = F.titre,
+					TextSize = 11, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 14 })
+			end
+		end
 		if i <= 3 then
 			local colR = (i == 1 and Color3.fromRGB(255, 210, 40)) or (i == 2 and Color3.fromRGB(210, 218, 232)) or Color3.fromRGB(220, 140, 74)
 			arrondi(cadre(ligne, { Position = UDim2.fromOffset(4, 6), Size = UDim2.new(0, 3, 1, -12), BackgroundColor3 = colR, ZIndex = 14 }), 2)
 		end
-		texte(ligne, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(0.46, -12, 1, 0), Text = "#" .. i .. "   " .. tostring(s.n), Font = moi and F.titre or F.gras, TextSize = 13, TextColor3 = moi and THEME.accent or (i == 1 and Color3.fromRGB(255, 224, 96) or THEME.texte), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14 })
+		texte(ligne, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(0.46, -16 - lTitres, 1, 0), Text = "#" .. i .. "   " .. tostring(s.n), Font = moi and F.titre or F.gras, TextSize = 13, TextColor3 = moi and THEME.accent or (i == 1 and Color3.fromRGB(255, 224, 96) or THEME.texte), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14 })
 		texte(ligne, { Position = UDim2.fromScale(0.46, 0), Size = UDim2.fromScale(0.14, 1), Text = sv >= 2 and ("x" .. sv) or "-", Font = F.titre, TextSize = 13, TextColor3 = sv >= 2 and Color3.fromRGB(255, 132, 40) or THEME.gris, ZIndex = 14 })
 		texte(ligne, { Position = UDim2.fromScale(0.60, 0), Size = UDim2.fromScale(0.13, 1), Text = tostring(s.k), Font = F.titre, TextSize = 14, TextColor3 = i == 1 and THEME.accent or THEME.texte, ZIndex = 14 })
 		texte(ligne, { Position = UDim2.fromScale(0.73, 0), Size = UDim2.fromScale(0.13, 1), Text = tostring(s.m), Font = F.gras, TextSize = 13, TextColor3 = THEME.gris, ZIndex = 14 })

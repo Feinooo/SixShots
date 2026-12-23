@@ -1207,7 +1207,6 @@ return {
 		["Yours forever!"] = "Seu para sempre!",
 		["For everyone who had the VIP this season"] = "Para todos que tiveram o VIP nesta temporada",
 		["SERVER"] = "SERVIDOR",
-		["LEVEL"] = "NÍVEL",
 		["TOMORROW"] = "AMANHÃ",
 		["Then on day {#1}: {2}"] = "Depois, no dia {#1}: {2}",
 		["SEASON {#1} STARTS SOON"] = "A TEMPORADA {#1} COMEÇA EM BREVE",
