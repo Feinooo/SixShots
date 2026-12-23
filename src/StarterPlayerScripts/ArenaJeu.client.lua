@@ -7253,19 +7253,13 @@ RE.Message.OnClientEvent:Connect(function(msg)
 	apparaitre(UI.bandeau, msg, 2.5, THEME.accent)
 end)
 
--- PASSAGE DE NIVEAU (refait le 2026-12-07 au soir, le user : « rends ça moins IA mais rajoute les petits sons qui vont
--- avec, full dopamine ») : plus d'éclair plein écran, de rayons, de halo, de confettis ni de lettres qui flottent.
--- Un seul « autocollant » dans le style du HUD (parallélogrammes penchés de 20° à contour noir, comme la vie), ~1,95 s :
---  0      le bandeau bleu s'ouvre depuis le centre, « LEVEL UP » s'écrase dessus          son : whoosh qui monte
---  0,14   CHOC : tout tremble, éclair blanc sur le bandeau, traits « /// » jaunes qui partent sur les côtés, le
---         losange jaune arrive avec l'ANCIEN niveau                                        son : impact + fanfare
---  0,30   3 petits « tic » de plus en plus aigus, le losange sursaute à chaque fois
---  0,62   le chiffre devient le NOUVEAU niveau : le losange grossit et retombe, anneau + éclats  son : ding + pop + éclat
---  1,72   tout remonte un peu et s'efface                                                  son : petit whoosh
--- (le « +25 » file ensuite vers le compteur de pièces, comme avant)
+-- PASSAGE DE PALIER EN MATCH (~1,42 s, compact, haut d'écran pour ne jamais gêner la visée) :
+-- synchronisé avec les sons et confettis de BarrePasse (Palier + Caisse_Pop + Lot_XP + Reclamer).
 RE.Niveau.OnClientEvent:Connect(function(niveau, bonus)
+	-- au lobby (ouverture de caisse / connexion), ClientLobby.Passe affiche déjà son propre bandeau + son Palier
+	if not S.enArene and joueur:GetAttribute("BarrePasseTest") ~= true then return end
 	if UI.niveauFete then UI.niveauFete:Destroy() end
-	local grand = TACTILE and 0.78 or 1
+	local grand = TACTILE and 0.72 or 0.82
 	local function tw(o, t, props, style, dir, delai)
 		TweenService:Create(o, TweenInfo.new(t, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out, 0, false, delai or 0), props):Play()
 	end
@@ -7277,29 +7271,28 @@ RE.Niveau.OnClientEvent:Connect(function(niveau, bonus)
 		s.Parent = o
 		return s
 	end
-	local NOIR, BLANC, JAUNE = Color3.new(0, 0, 0), Color3.new(1, 1, 1), Color3.fromRGB(255, 214, 0)
+	local NOIR, BLANC, JAUNE = Color3.new(0, 0, 0), Color3.new(1, 1, 1), Color3.fromRGB(255, 224, 66)
+	local CYAN = Color3.fromRGB(70, 220, 255)
 	local PENTE = 20
 	local tanP, cosP = math.tan(math.rad(PENTE)), math.cos(math.rad(PENTE))
-	local W, H, E = 440, 76, 3 -- bandeau : largeur (à mi-hauteur), hauteur, épaisseur du contour noir
-	local XB = 34 -- centre du bandeau, un peu à droite : le losange du niveau déborde sur son bout gauche
+	local W, H, E = 400, 68, 3 -- bandeau compact : largeur, hauteur, contour noir
+	local XB = 32 -- centre du bandeau, décalé pour le losange du palier à gauche
 	local XL = XB - W / 2 - 6 -- centre du losange
 	local niv = tonumber(niveau) or 1
-	-- racine = un CanvasGroup (tout s'efface d'un coup à la fin) ; le contenu est à l'échelle de l'écran (mobile plus petit)
 	local fete = Instance.new("CanvasGroup")
 	fete.AnchorPoint = Vector2.new(0.5, 0.5)
-	fete.Position = UDim2.fromScale(0.5, 0.3)
-	fete.Size = UDim2.fromOffset(900 * grand, 320 * grand)
+	fete.Position = UDim2.fromScale(0.5, 0.21)
+	fete.Size = UDim2.fromOffset(860 * grand, 290 * grand)
 	fete.BackgroundTransparency = 1
 	fete.BorderSizePixel = 0
 	fete.ZIndex = 70
 	fete.Parent = gui
 	UI.niveauFete = fete
-	Debris:AddItem(fete, 2.2)
-	local boite = cadre(fete, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(900, 320), BackgroundTransparency = 1, ZIndex = 70 })
+	Debris:AddItem(fete, 1.75)
+	local boite = cadre(fete, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(860, 290), BackgroundTransparency = 1, ZIndex = 70 })
 	local echBoite = Instance.new("UIScale")
 	echBoite.Scale = grand
 	echBoite.Parent = boite
-	-- parallélogramme : un rectangle penché très haut, coupé en haut et en bas par un CanvasGroup (bords nets)
 	local function para(x, w, h, couleur, z)
 		local c = Instance.new("CanvasGroup")
 		c.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -7310,153 +7303,152 @@ RE.Niveau.OnClientEvent:Connect(function(niveau, bonus)
 		c.ZIndex = z
 		c.Parent = boite
 		local r = cadre(c, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(0, h * 3), Rotation = PENTE, BackgroundColor3 = couleur, ZIndex = z })
-		return c, r, w * cosP -- (largeur du rectangle penché pour une largeur w à l'horizontale)
+		return c, r, w * cosP
 	end
-	-- le bandeau : contour noir + fond bleu vif (cyan -> bleu roi), relief clair en haut, plus sombre en bas
+	-- bandeau or vif (dégradé passe de combat) à contour noir
 	local _, rectN, largeurN = para(XB, W + 2 * E / cosP, H + 2 * E, NOIR, 71)
 	local cadreB, rectB, largeurB = para(XB, W, H, BLANC, 72)
 	local gC = Instance.new("UIGradient")
-	gC.Color = ColorSequence.new(Color3.fromRGB(0, 200, 255), Color3.fromRGB(36, 84, 255))
-	gC.Rotation = -PENTE -- (le rectangle est penché : on redresse le dégradé pour qu'il aille de gauche à droite)
+	gC.Color = ColorSequence.new(Color3.fromRGB(255, 224, 72), Color3.fromRGB(255, 136, 18))
+	gC.Rotation = -PENTE
 	gC.Parent = rectB
 	local gR = Instance.new("UIGradient")
 	gR.Rotation = 90
-	gR.Color = ColorSequence.new(BLANC, Color3.fromRGB(170, 175, 200))
+	gR.Color = ColorSequence.new(BLANC, Color3.fromRGB(210, 195, 175))
 	gR.Parent = cadreB
 	local eclairB = cadre(cadreB, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(largeurB, H * 3), Rotation = PENTE, BackgroundColor3 = BLANC, BackgroundTransparency = 1, ZIndex = 73 })
-	-- ouverture depuis le centre (0,14 s)
-	tw(rectN, 0.14, { Size = UDim2.fromOffset(largeurN, (H + 2 * E) * 3) }, Enum.EasingStyle.Quint)
-	tw(rectB, 0.14, { Size = UDim2.fromOffset(largeurB, H * 3) }, Enum.EasingStyle.Quint)
-	-- « LEVEL UP » : blanc, contour noir, épaisseur noire dessous (effet autocollant) ; il s'écrase depuis 2,4x
-	local mot = cadre(boite, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, XB + 24, 0.5, -3), Size = UDim2.fromOffset(W, H), BackgroundTransparency = 1, ZIndex = 75 })
+	tw(rectN, 0.12, { Size = UDim2.fromOffset(largeurN, (H + 2 * E) * 3) }, Enum.EasingStyle.Quint)
+	tw(rectB, 0.12, { Size = UDim2.fromOffset(largeurB, H * 3) }, Enum.EasingStyle.Quint)
+	-- « TIER UP » : blanc, contour noir, épaisseur noire dessous
+	local mot = cadre(boite, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, XB + 20, 0.5, -2), Size = UDim2.fromOffset(W, H), BackgroundTransparency = 1, ZIndex = 75 })
 	local echMot = Instance.new("UIScale")
-	echMot.Scale = 2.4
+	echMot.Scale = 2.2
 	echMot.Parent = mot
 	local labelsMot = {}
 	for _, d in ipairs({ { 5, NOIR, 75 }, { 0, BLANC, 76 } }) do
-		local t = texte(mot, { Position = UDim2.fromOffset(0, d[1]), Size = UDim2.fromScale(1, 1), Text = "LEVEL UP", Font = F.titre, TextSize = 56, TextColor3 = d[2], TextTransparency = 1, ZIndex = d[3] })
+		local t = texte(mot, { Position = UDim2.fromOffset(0, d[1]), Size = UDim2.fromScale(1, 1), Text = "TIER UP!", Font = F.titre, TextSize = 52, TextColor3 = d[2], TextTransparency = 1, ZIndex = d[3] })
 		table.insert(labelsMot, { t = t, s = trait(t, 3.5) })
 	end
 	for _, l in ipairs(labelsMot) do
 		l.s.Transparency = 1
-		tw(l.t, 0.07, { TextTransparency = 0 })
-		tw(l.s, 0.07, { Transparency = 0 })
+		tw(l.t, 0.06, { TextTransparency = 0 })
+		tw(l.s, 0.06, { Transparency = 0 })
 	end
-	tw(echMot, 0.14, { Scale = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-	-- le losange du niveau (jaune, contour noir) et son chiffre (qui ne tourne pas avec lui)
-	local losange = cadre(boite, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, XL, 0.5, 0), Size = UDim2.fromOffset(76, 76), Rotation = 45, BackgroundColor3 = BLANC, ZIndex = 77 })
+	tw(echMot, 0.12, { Scale = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	-- losange du palier (cyan -> bleu électrique pour contraster avec le bandeau or)
+	local losange = cadre(boite, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, XL, 0.5, 0), Size = UDim2.fromOffset(72, 72), Rotation = 45, BackgroundColor3 = BLANC, ZIndex = 77 })
 	arrondi(losange, 12)
 	local gL = Instance.new("UIGradient")
-	gL.Rotation = 45 -- (vertical à l'écran : le losange est tourné de 45°)
-	gL.Color = ColorSequence.new(Color3.fromRGB(255, 240, 110), Color3.fromRGB(255, 160, 0))
+	gL.Rotation = 45
+	gL.Color = ColorSequence.new(Color3.fromRGB(90, 232, 255), Color3.fromRGB(38, 108, 255))
 	gL.Parent = losange
 	trait(losange, 4)
 	local eclairL = arrondi(cadre(losange, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLANC, BackgroundTransparency = 1, ZIndex = 78 }), 12)
 	local echL = Instance.new("UIScale")
 	echL.Scale = 0
 	echL.Parent = losange
-	local chiffre = texte(boite, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, XL, 0.5, -1), Size = UDim2.fromOffset(110, 60), Text = tostring(math.max(1, niv - 1)), Font = F.titre, TextSize = niv > 100 and 30 or 40, TextColor3 = BLANC, ZIndex = 79 })
+	local chiffre = texte(boite, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, XL, 0.5, -1), Size = UDim2.fromOffset(105, 58), Text = tostring(math.max(1, niv - 1)), Font = F.titre, TextSize = niv >= 100 and 28 or 38, TextColor3 = BLANC, ZIndex = 79 })
 	trait(chiffre, 3.5)
 	local echC = Instance.new("UIScale")
 	echC.Scale = 0
 	echC.Parent = chiffre
-	-- traits « /// » jaunes de chaque côté (comme le « ÉLIMINÉ » d'Arène des revolvers) : partent vers l'extérieur au choc
+	-- traits « /// » de chaque côté
 	local traits = {}
 	for _, cote in ipairs({ -1, 1 }) do
-		local x0 = cote < 0 and (XL - 62) or (XB + W / 2 + 30)
+		local x0 = cote < 0 and (XL - 58) or (XB + W / 2 + 26)
 		for k = 0, 2 do
-			local x = x0 + cote * k * 17
-			local b = cadre(boite, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, x, 0.5, 0), Size = UDim2.fromOffset(8, 44), Rotation = PENTE, BackgroundColor3 = JAUNE, BackgroundTransparency = 1, ZIndex = 71 })
+			local x = x0 + cote * k * 16
+			local b = cadre(boite, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, x, 0.5, 0), Size = UDim2.fromOffset(8, 40), Rotation = PENTE, BackgroundColor3 = (k == 1) and CYAN or JAUNE, BackgroundTransparency = 1, ZIndex = 71 })
 			local s = trait(b, 2)
 			s.Transparency = 1
 			table.insert(traits, { b = b, s = s, x = x, cote = cote })
 		end
 	end
-	-- secousse (au choc, et plus petite au changement de niveau)
+	-- micro-secousse au choc et au changement de chiffre
 	local t0 = os.clock()
 	local cx
 	cx = RunService.RenderStepped:Connect(function()
 		local t = os.clock() - t0
-		if not fete.Parent or t > 0.9 then
+		if not fete.Parent or t > 0.75 then
 			boite.Position = UDim2.fromScale(0.5, 0.5)
 			cx:Disconnect()
 			return
 		end
 		local a = 0
-		if t >= 0.14 and t < 0.38 then a = 8 * (1 - (t - 0.14) / 0.24) end
-		if t >= 0.62 and t < 0.8 then a = 4 * (1 - (t - 0.62) / 0.18) end
-		boite.Position = UDim2.new(0.5, math.noise(t * 40, 1.3) * a * 2, 0.5, math.noise(t * 40, 7.9) * a * 2)
+		if t >= 0.12 and t < 0.30 then a = 7 * (1 - (t - 0.12) / 0.18) end
+		if t >= 0.48 and t < 0.66 then a = 5 * (1 - (t - 0.48) / 0.18) end
+		boite.Position = UDim2.new(0.5, math.noise(t * 44, 1.3) * a * 2, 0.5, math.noise(t * 44, 7.9) * a * 2)
 	end)
-	-- 0,14 s : le CHOC
-	task.delay(0.14, function()
+	-- 0,12 s : CHOC
+	task.delay(0.12, function()
 		if not fete.Parent then return end
-		eclairB.BackgroundTransparency = 0.15
-		tw(eclairB, 0.22, { BackgroundTransparency = 1 })
-		echMot.Scale = 1.08
-		tw(echMot, 0.16, { Scale = 1 }, Enum.EasingStyle.Back)
-		tw(echL, 0.24, { Scale = 1 }, Enum.EasingStyle.Back)
-		tw(echC, 0.24, { Scale = 1 }, Enum.EasingStyle.Back)
+		eclairB.BackgroundTransparency = 0.12
+		tw(eclairB, 0.2, { BackgroundTransparency = 1 })
+		echMot.Scale = 1.1
+		tw(echMot, 0.15, { Scale = 1 }, Enum.EasingStyle.Back)
+		tw(echL, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
+		tw(echC, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
 		for _, tr in ipairs(traits) do
 			tr.b.BackgroundTransparency = 0
 			tr.s.Transparency = 0
-			tw(tr.b, 0.5, { Position = UDim2.new(0.5, tr.x + tr.cote * 38, 0.5, 0) }, Enum.EasingStyle.Quart)
-			tw(tr.b, 0.25, { BackgroundTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.3)
-			tw(tr.s, 0.25, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.3)
+			tw(tr.b, 0.42, { Position = UDim2.new(0.5, tr.x + tr.cote * 36, 0.5, 0) }, Enum.EasingStyle.Quart)
+			tw(tr.b, 0.2, { BackgroundTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.24)
+			tw(tr.s, 0.2, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.24)
 		end
 	end)
-	-- 0,30 / 0,40 / 0,50 s : 3 petits « tic » qui montent, le losange sursaute
-	for k, t in ipairs({ 0.3, 0.4, 0.5 }) do
+	-- 0,24 / 0,32 / 0,40 s : 3 « pop » qui montent vite en hauteur
+	for k, t in ipairs({ 0.24, 0.32, 0.40 }) do
 		task.delay(t, function()
 			if not fete.Parent then return end
-			echL.Scale = 1.13
-			tw(echL, 0.09, { Scale = 1 })
-			jouerSon("niveauTic", nil, 1, 1 + k * 0.15)
+			echL.Scale = 1.15
+			tw(echL, 0.08, { Scale = 1 })
+			jouerSon("niveauTic", nil, 0.95, 1.05 + k * 0.17)
 		end)
 	end
-	-- 0,62 s : le NOUVEAU niveau
-	task.delay(0.62, function()
+	-- 0,48 s : le NOUVEAU palier claque + double onde + 10 éclats + drop sonore dopamine
+	task.delay(0.48, function()
 		if not fete.Parent then return end
 		chiffre.Text = tostring(niv)
-		chiffre.TextSize = niv >= 100 and 30 or 40
-		echC.Scale = 1.75
-		tw(echC, 0.32, { Scale = 1 }, Enum.EasingStyle.Back)
-		echL.Scale = 1.38
-		tw(echL, 0.32, { Scale = 1 }, Enum.EasingStyle.Back)
+		chiffre.TextSize = niv >= 100 and 28 or 38
+		echC.Scale = 1.85
+		tw(echC, 0.28, { Scale = 1 }, Enum.EasingStyle.Back)
+		echL.Scale = 1.42
+		tw(echL, 0.28, { Scale = 1 }, Enum.EasingStyle.Back)
 		eclairL.BackgroundTransparency = 0
-		tw(eclairL, 0.3, { BackgroundTransparency = 1 })
-		-- anneau qui s'élargit
-		local anneau = arrondi(cadre(boite, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, XL, 0.5, 0), Size = UDim2.fromOffset(70, 70), BackgroundTransparency = 1, ZIndex = 76 }), 1000)
-		local sA = trait(anneau, 5, BLANC)
-		tw(anneau, 0.4, { Size = UDim2.fromOffset(210, 210) })
-		tw(sA, 0.4, { Transparency = 1, Thickness = 1 })
-		-- 8 éclats jaunes qui partent en étoile
-		for i = 1, 8 do
-			local a = (i - 0.5) / 8 * math.pi * 2
-			local dx, dy = math.cos(a), math.sin(a)
-			local e = cadre(boite, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, XL + dx * 50, 0.5, dy * 50), Size = UDim2.fromOffset(6, 18), Rotation = math.deg(a) + 90, BackgroundColor3 = JAUNE, ZIndex = 76 })
-			trait(e, 1.5)
-			tw(e, 0.38, { Position = UDim2.new(0.5, XL + dx * 112, 0.5, dy * 112), Size = UDim2.fromOffset(2, 6) }, Enum.EasingStyle.Quart)
-			Debris:AddItem(e, 0.38) -- (sinon il reste un petit point jaune jusqu'à la fin)
+		tw(eclairL, 0.26, { BackgroundTransparency = 1 })
+		for idx, col in ipairs({ BLANC, JAUNE }) do
+			local d = (idx - 1) * 0.05
+			local anneau = arrondi(cadre(boite, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, XL, 0.5, 0), Size = UDim2.fromOffset(66, 66), BackgroundTransparency = 1, ZIndex = 76 }), 1000)
+			local sA = trait(anneau, idx == 1 and 5 or 3.5, col)
+			tw(anneau, 0.36, { Size = UDim2.fromOffset(idx == 1 and 195 or 230, idx == 1 and 195 or 230) }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, d)
+			tw(sA, 0.36, { Transparency = 1, Thickness = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, d)
+			Debris:AddItem(anneau, 0.45)
 		end
-		Debris:AddItem(anneau, 0.42)
-		jouerSon("niveauDing", nil, 1, 1)
-		jouerSon("niveauPop", nil, 0.9, 0.9)
-		jouerSon("niveauEclat", nil, 1, 1.5)
+		for i = 1, 10 do
+			local a = (i - 0.5) / 10 * math.pi * 2
+			local dx, dy = math.cos(a), math.sin(a)
+			local e = cadre(boite, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, XL + dx * 46, 0.5, dy * 46), Size = UDim2.fromOffset(6, 18), Rotation = math.deg(a) + 90, BackgroundColor3 = (i % 2 == 0) and CYAN or JAUNE, ZIndex = 76 })
+			trait(e, 1.5)
+			tw(e, 0.36, { Position = UDim2.new(0.5, XL + dx * 114, 0.5, dy * 114), Size = UDim2.fromOffset(2, 6) }, Enum.EasingStyle.Quart)
+			Debris:AddItem(e, 0.37)
+		end
+		jouerSon("niveauDing", nil, 1.05, 1.12)
+		jouerSon("niveauPop", nil, 0.95, 1.05)
+		jouerSon("niveauEclat", nil, 1.1, 1.55)
 	end)
-	-- 1,72 s : sortie
-	task.delay(1.72, function()
+	-- 1,22 s : sortie rapide (fini à 1,42 s)
+	task.delay(1.22, function()
 		if not fete.Parent then return end
-		tw(fete, 0.22, { GroupTransparency = 1, Position = UDim2.new(0.5, 0, 0.3, -22 * grand) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		tw(echMot, 0.22, { Scale = 0.85 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		jouerSon("niveauWhoosh", nil, 0.5, 1.5)
+		tw(fete, 0.2, { GroupTransparency = 1, Position = UDim2.new(0.5, 0, 0.21, -20 * grand) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		tw(echMot, 0.2, { Scale = 0.85 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		jouerSon("niveauWhoosh", nil, 0.45, 1.6)
 	end)
-	-- sons du début
-	jouerSon("niveauWhoosh", nil, 1, 1)
-	task.delay(0.1, function() jouerSon("niveauImpact", nil, 1, 1) end)
-	task.delay(0.14, function() jouerSon("niveauFanfare", nil, 1, 1) end)
-	-- le « +25 » file ensuite vers le compteur (le serveur envoie le passage de niveau JUSTE AVANT le kill : il attend la
-	-- fin de la récolte des pièces de ce kill)
-	task.delay(0.1, function() gainPieces(bonus, 0, true) end)
+	-- sons d'attaque (la fanfare « Palier » + « Lot_XP » + « Caisse_Pop » est jouée par BarrePasse à 0,18 s)
+	jouerSon("niveauWhoosh", nil, 0.85, 1.12)
+	task.delay(0.1, function() jouerSon("niveauImpact", nil, 0.95, 1.08) end)
+	if (tonumber(bonus) or 0) > 0 then
+		task.delay(0.1, function() gainPieces(bonus, 0, true) end)
+	end
 end)
 
 RE.Mort.OnClientEvent:Connect(function(tueur, delai, positionTueur, pvTueur, modeleTueur)
@@ -7552,12 +7544,13 @@ RE.Fin.OnClientEvent:Connect(function(data)
 		texte(ligne, { Position = UDim2.fromScale(0.80, 0), Size = UDim2.new(0.20, -12, 1, 0), Text = kd .. " KD", Font = F.gras, TextSize = 12, TextColor3 = THEME.cyan, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 17 })
 	end
 	UI.finGains.Text = (data.pieces or 0) > 0 and ("+" .. data.pieces .. " COINS     +" .. tostring(data.xp) .. " XP") or "MATCH COMPLETE"
-	-- barre d'XP animée jusqu'au niveau actuel
+	-- barre d'XP animée jusqu'au palier actuel (valeurs directes du serveur : jamais en retard sur les attributs)
 	do
-		local niv = joueur:GetAttribute("Niveau") or 1
-		local xp, xpMax = joueur:GetAttribute("Xp") or 0, joueur:GetAttribute("XpMax") or 100
+		local niv = data.niv or joueur:GetAttribute("Niveau") or 1
+		local xp = (data.xpActuel ~= nil) and data.xpActuel or (joueur:GetAttribute("Xp") or 0)
+		local xpMax = data.xpMax or joueur:GetAttribute("XpMax") or 100
 		local frac = math.clamp(xp / math.max(1, xpMax), 0, 1)
-		UI.finXpLabel.Text = "LEVEL " .. tostring(niv) .. "   -   " .. tostring(xp) .. " / " .. tostring(xpMax) .. " XP"
+		UI.finXpLabel.Text = "TIER " .. tostring(niv) .. "   -   " .. tostring(xp) .. " / " .. tostring(xpMax) .. " XP"
 		UI.finXpBarre.Size = UDim2.fromScale(0, 1)
 		TweenService:Create(UI.finXpBarre, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.2), { Size = UDim2.fromScale(frac, 1) }):Play()
 	end

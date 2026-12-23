@@ -253,7 +253,7 @@ do
 	U.eclat = cadre(piste, { Name = "Eclat", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(-0.2, 0, 0.5, 0),
 		Size = UDim2.new(0, 26, 3, 0), Rotation = 20, BackgroundTransparency = 0.3, ZIndex = 4 })
 	U.flash = cadre(piste, { Name = "Flash", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 5 })
-	trait(arrondi(cadre(barre, { Name = "Bord", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3 })), 2.5, ENCRE, 0)
+	U.bordTrait = trait(arrondi(cadre(barre, { Name = "Bord", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3 })), 2.5, ENCRE, 0)
 	-- « TIER 12 » à gauche, « 350 / 975 XP » à droite (s'arrête avant le médaillon)
 	U.gauche = texte(barre, { Name = "Palier", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 12, 0.5, 0),
 		Size = UDim2.new(0.42, -12, 1, -4), TextXAlignment = Enum.TextXAlignment.Left, Text = "TIER 1", ZIndex = 4 }, 17, 2)
@@ -616,40 +616,88 @@ local function popXp(gain, f)
 	popTexte("+" .. C.formater(gain) .. " XP", x, G.BAR_Y + 8, OR_CLAIR, 16, 16, 0.9)
 end
 
--- onde dorée autour du médaillon + éclats qui giclent (passage de palier)
+-- double onde dorée autour du médaillon + 14 éclats / mini-confettis colorés (passage de palier)
+local COULEURS_FETE = { OR_CLAIR, OR, CYAN, BLANC, Color3.fromRGB(255, 110, 210), Color3.fromRGB(130, 245, 95) }
 local function onde()
-	local o = arrondi(cadre(contenu, { Name = "Onde", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(G.MED_X, G.MED_Y),
-		Size = UDim2.fromOffset(G.D, G.D), BackgroundTransparency = 1, ZIndex = 1 }))
-	local s = trait(o, 4, OR_CLAIR, 0)
-	TweenService:Create(o, ti(0.45), { Size = UDim2.fromOffset(G.D * 1.6, G.D * 1.6) }):Play()
-	TweenService:Create(s, ti(0.45), { Transparency = 1, Thickness = 1 }):Play()
-	Debris:AddItem(o, 0.5)
-	for i = 1, 8 do
-		local a = (i / 8) * math.pi * 2 + math.random() * 0.4
-		local t = math.random(5, 7)
-		local p = arrondi(cadre(contenu, { Name = "Eclat", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(G.MED_X, G.MED_Y),
-			Size = UDim2.fromOffset(t, t), BackgroundColor3 = (i % 2 == 0) and BLANC or OR, ZIndex = 4 }))
-		trait(p, 1, ENCRE, 0.2)
-		local dist = G.D * (0.62 + math.random() * 0.2)
-		TweenService:Create(p, ti(0.42), { Position = UDim2.fromOffset(G.MED_X + math.cos(a) * dist, G.MED_Y + math.sin(a) * dist * 0.8),
-			Size = UDim2.fromOffset(2, 2), BackgroundTransparency = 1 }):Play()
-		Debris:AddItem(p, 0.45)
+	for idx, cfg in ipairs({ { col = BLANC, ep = 4.5, mult = 1.65, d = 0 }, { col = OR_CLAIR, ep = 3.5, mult = 2.0, d = 0.06 } }) do
+		local o = arrondi(cadre(contenu, { Name = "Onde", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(G.MED_X, G.MED_Y),
+			Size = UDim2.fromOffset(G.D, G.D), BackgroundTransparency = 1, ZIndex = 1 }))
+		local s = trait(o, cfg.ep, cfg.col, 0)
+		TweenService:Create(o, ti(0.45, nil, nil, cfg.d), { Size = UDim2.fromOffset(G.D * cfg.mult, G.D * cfg.mult) }):Play()
+		TweenService:Create(s, ti(0.45, nil, nil, cfg.d), { Transparency = 1, Thickness = 1 }):Play()
+		Debris:AddItem(o, 0.55)
+	end
+	for i = 1, 14 do
+		local a = (i / 14) * math.pi * 2 + math.random() * 0.35
+		local losange = (i % 2 == 0)
+		local w = losange and math.random(6, 9) or math.random(4, 6)
+		local h = losange and w or math.random(8, 12)
+		local p = cadre(contenu, { Name = "Eclat", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(G.MED_X, G.MED_Y),
+			Size = UDim2.fromOffset(w, h), Rotation = math.random(0, 180),
+			BackgroundColor3 = COULEURS_FETE[(i % #COULEURS_FETE) + 1], ZIndex = 5 })
+		arrondi(p, UDim.new(losange and 0.25 or 1, 0))
+		trait(p, 1, ENCRE, 0.15)
+		local dist = G.D * (0.72 + math.random() * 0.45)
+		local duree = 0.42 + math.random() * 0.14
+		TweenService:Create(p, ti(duree, Enum.EasingStyle.Quart), {
+			Position = UDim2.fromOffset(G.MED_X + math.cos(a) * dist, G.MED_Y + math.sin(a) * dist * 0.85 - 6),
+			Rotation = p.Rotation + math.random(-140, 140),
+			Size = UDim2.fromOffset(2, 2),
+		}):Play()
+		TweenService:Create(p, ti(duree * 0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In, duree * 0.6), { BackgroundTransparency = 1 }):Play()
+		Debris:AddItem(p, duree + 0.05)
 	end
 end
 
--- la récompense gagnée saute ; au sommet, auSommet() (la suivante prend sa place) puis elle retombe
+-- petite pilule dorée « TIER 13 UNLOCKED! » qui surgit juste au-dessus de la barre (courte, compacte, jamais sur le viseur)
+local function popPilulePalier(txt, bonus)
+	local p = arrondi(cadre(contenu, { Name = "PilulePalier", AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromOffset(G.BAR_L / 2, G.BAR_Y - 6), Size = UDim2.fromOffset(0, 24),
+		AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = bonus and Color3.fromRGB(92, 205, 44) or OR, ZIndex = 6 }))
+	trait(p, 2, ENCRE, 0)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 10)
+	pad.PaddingRight = UDim.new(0, 10)
+	pad.Parent = p
+	local grad = Instance.new("UIGradient")
+	grad.Rotation = 90
+	grad.Color = bonus and SEQ_VERT or SEQ_OR
+	grad.Parent = p
+	local lbl = texte(p, { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextScaled = false,
+		TextSize = 14, Text = txt, TextColor3 = BLANC, ZIndex = 7 }, 14, 1.8)
+	local ech = echelleSur(p, 0.35)
+	TweenService:Create(ech, ti(0.24, Enum.EasingStyle.Back), { Scale = 1.08 }):Play()
+	TweenService:Create(ech, ti(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0.24), { Scale = 1 }):Play()
+	TweenService:Create(p, ti(0.95, Enum.EasingStyle.Quart), { Position = UDim2.fromOffset(G.BAR_L / 2, G.BAR_Y - 22) }):Play()
+	TweenService:Create(p, ti(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.82), { BackgroundTransparency = 1 }):Play()
+	TweenService:Create(lbl, ti(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.82), { TextTransparency = 1 }):Play()
+	for _, d in ipairs(p:GetDescendants()) do
+		if d:IsA("UIStroke") then
+			TweenService:Create(d, ti(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.82), { Transparency = 1 }):Play()
+		end
+	end
+	Debris:AddItem(p, 1.15)
+end
+
+-- la récompense gagnée saute avec petit tilt joyeux ; au sommet, auSommet() (la suivante prend sa place) puis elle retombe
 local function sauter(jeton, auSommet)
 	onde()
-	jouer(U.saut, ti(0.12), { Scale = 1.3 })
-	task.delay(0.12, function()
+	jouer(U.saut, ti(0.11), { Scale = 1.38 })
+	jouer(U.med, ti(0.11), { Rotation = -12 })
+	task.delay(0.11, function()
 		if jetonAnim ~= jeton then return end
 		if auSommet then
 			local ok, err = pcall(auSommet)
 			if not ok then warn("[BARRE PASSE] " .. tostring(err)) end
 		end
-		U.visuelEch.Scale = 0.55
-		jouer(U.visuelEch, ti(0.35, Enum.EasingStyle.Back), { Scale = 1 })
-		jouer(U.saut, ti(0.32, Enum.EasingStyle.Back), { Scale = 1 })
+		U.visuelEch.Scale = 0.45
+		jouer(U.visuelEch, ti(0.32, Enum.EasingStyle.Back), { Scale = 1 })
+		jouer(U.saut, ti(0.3, Enum.EasingStyle.Back), { Scale = 1 })
+		jouer(U.med, ti(0.16), { Rotation = 7 })
+		task.delay(0.16, function()
+			if jetonAnim ~= jeton then return end
+			jouer(U.med, ti(0.18, Enum.EasingStyle.Back), { Rotation = 0 })
+		end)
 	end)
 end
 
@@ -661,11 +709,13 @@ local function poser(e)
 	aRefaire = false
 	U.pouls.Scale = 1
 	U.saut.Scale = 1
+	U.med.Rotation = 0
 	U.visuelEch.Scale = 1
 	U.gaucheEch.Scale = 1
 	U.flash.BackgroundTransparency = 1
 	U.eclat.Position = UDim2.new(-0.2, 0, 0.5, 0)
 	U.fantome.BackgroundTransparency = 1
+	if U.bordTrait then U.bordTrait.Color = ENCRE end
 	local f = fraction(e)
 	U.plein.Size = UDim2.fromScale(f, 1)
 	U.fantome.Size = UDim2.fromScale(f, 1)
@@ -674,23 +724,25 @@ local function poser(e)
 	vu = copie(e)
 end
 
--- XP gagnée dans le même palier : le morceau gagné s'allume en blanc, l'or le rattrape, « +15 XP »
+-- XP gagnée dans le même palier : le morceau gagné s'allume en blanc, l'or le rattrape vite, « +15 XP »
 local tweenFantome = nil
+local tweenPlein = nil
 local function gagner(e, gain)
 	local f = fraction(e)
 	textes(e, false)
 	if tweenFantome then tweenFantome:Cancel() end
-	U.fantome.BackgroundTransparency = 0.15
+	if tweenPlein then tweenPlein:Cancel() end
+	U.fantome.BackgroundTransparency = 0.12
 	U.fantome.Size = UDim2.fromScale(f, 1)
-	jouer(U.plein, ti(0.45, nil, nil, 0.12), { Size = UDim2.fromScale(f, 1) })
-	tweenFantome = jouer(U.fantome, ti(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.55), { BackgroundTransparency = 1 })
-	U.pouls.Scale = 1.045
-	jouer(U.pouls, ti(0.22), { Scale = 1 })
+	tweenPlein = jouer(U.plein, ti(0.32, nil, nil, 0.06), { Size = UDim2.fromScale(f, 1) })
+	tweenFantome = jouer(U.fantome, ti(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.4), { BackgroundTransparency = 1 })
+	U.pouls.Scale = 1.055
+	jouer(U.pouls, ti(0.2), { Scale = 1 })
 	popXp(gain, f)
 	vu = copie(e)
 end
 
--- PASSAGE DE PALIER (bonus = palier 50 : une barre de bonus pleine = des pièces) ; 1,5 s en tout
+-- PASSAGE DE PALIER (bonus = palier 50 : une barre de bonus pleine = des pièces) ; 1,35 s, full dopamine et compact
 local surLobby -- (plus bas)
 local function feter(e, gain, bonus)
 	local ancienMax = (vu and vu.xpMax) or e.xpMax
@@ -699,24 +751,36 @@ local function feter(e, gain, bonus)
 	jetonAnim = jeton
 	annulerTweens()
 	if tweenFantome then tweenFantome:Cancel() end
-	-- 1) la barre se remplit jusqu'au bout
-	U.fantome.BackgroundTransparency = 0.15
+	if tweenPlein then tweenPlein:Cancel() end
+	-- 1) la barre fonce jusqu'à 100 % avec 3 petits tics qui montent vite
+	U.fantome.BackgroundTransparency = 0.1
 	U.fantome.Size = UDim2.fromScale(1, 1)
-	jouer(U.plein, ti(0.24), { Size = UDim2.fromScale(1, 1) })
+	jouer(U.plein, ti(0.18, Enum.EasingStyle.Quint), { Size = UDim2.fromScale(1, 1) })
 	popXp(gain, 1)
-	task.delay(0.24, function()
+	for k, d in ipairs({ 0, 0.06, 0.12 }) do
+		task.delay(d, function()
+			if jetonAnim ~= jeton then return end
+			son("Roulette_Tic", 0.26 + k * 0.04, 1.15 + k * 0.22)
+		end)
+	end
+	task.delay(0.18, function()
 		if jetonAnim ~= jeton then return end
-		-- 2) flash, reflet qui balaie, « TIER 13! », la récompense gagnée saute et la suivante arrive, son doux
-		U.flash.BackgroundTransparency = 0.05
-		jouer(U.flash, ti(0.45), { BackgroundTransparency = 1 })
+		-- 2) DROP : flash + bordure or + reflet + pilule « TIER X UNLOCKED! » + confettis + combo sonore dopamine
+		U.flash.BackgroundTransparency = 0
+		jouer(U.flash, ti(0.4), { BackgroundTransparency = 1 })
+		if U.bordTrait then
+			U.bordTrait.Color = OR_CLAIR
+			jouer(U.bordTrait, ti(0.55), { Color = ENCRE })
+		end
 		U.eclat.Position = UDim2.new(-0.2, 0, 0.5, 0)
-		jouer(U.eclat, ti(0.5), { Position = UDim2.new(1.2, 0, 0.5, 0) })
+		jouer(U.eclat, ti(0.42), { Position = UDim2.new(1.2, 0, 0.5, 0) })
 		textes(e, true)
 		U.droite.Text = C.formater(ancienMax) .. " / " .. C.formater(ancienMax) .. " XP"
-		U.gaucheEch.Scale = 1.4
-		jouer(U.gaucheEch, ti(0.4, Enum.EasingStyle.Back), { Scale = 1 })
-		U.pouls.Scale = 1.08
+		U.gaucheEch.Scale = 1.48
+		jouer(U.gaucheEch, ti(0.36, Enum.EasingStyle.Back), { Scale = 1 })
+		U.pouls.Scale = 1.12
 		jouer(U.pouls, ti(0.3, Enum.EasingStyle.Back), { Scale = 1 })
+		popPilulePalier(bonus and "MAX TIER BONUS!" or ("TIER " .. e.niv .. " UNLOCKED!"), bonus)
 		sauter(jeton, function()
 			if bonus then
 				popTexte("+" .. C.formater(C.ECO.BONUS_PIECES) .. " COINS", G.MED_X, G.MED_Y - G.D / 2 + 4, OR_CLAIR, 17, 18, 1.1)
@@ -724,18 +788,29 @@ local function feter(e, gain, bonus)
 				majRecompense(e, true)
 			end
 		end)
-		son("Reclamer", 0.4)
+		-- combo sonore dopamine : pop sec + fanfare de palier + scintillement XP
+		son("Caisse_Pop", 0.72, 1.16)
+		son("Palier", 0.88, 1.04)
+		son("Lot_XP", 0.65, 1.18)
 	end)
-	task.delay(0.6, function()
+	task.delay(0.32, function()
+		if jetonAnim ~= jeton then return end
+		-- 2b) queue scintillante façon arcade quand la récompense suivante arrive dans le médaillon
+		son("Reclamer", 0.62, 1.14)
+		son("achat", 0.36, 1.28)
+		U.eclat.Position = UDim2.new(-0.2, 0, 0.5, 0)
+		jouer(U.eclat, ti(0.38), { Position = UDim2.new(1.2, 0, 0.5, 0) })
+	end)
+	task.delay(0.55, function()
 		if jetonAnim ~= jeton then return end
 		-- 3) la barre repart de zéro vers l'XP du nouveau palier
 		U.fantome.BackgroundTransparency = 1
 		U.fantome.Size = UDim2.fromScale(0, 1)
 		U.plein.Size = UDim2.fromScale(0, 1)
 		textes(e, true)
-		jouer(U.plein, ti(0.4), { Size = UDim2.fromScale(fraction(e), 1) })
+		jouer(U.plein, ti(0.36), { Size = UDim2.fromScale(fraction(e), 1) })
 	end)
-	task.delay(1.5, function()
+	task.delay(1.35, function()
 		if jetonAnim ~= jeton then return end
 		textes(e, false)
 		vu = copie(e)
@@ -1070,6 +1145,12 @@ task.spawn(function()
 		task.wait(0.5)
 		if scoresTenus and toucheTenue(cleScores) == false then scoresTenus = false end
 		majVisible()
+		if visible and not occupe then
+			local cur = lireEtat()
+			if cur and vu and (cur.niv ~= vu.niv or cur.xp ~= vu.xp or cur.xpMax ~= vu.xpMax) then
+				surLobby()
+			end
+		end
 	end
 end)
 
