@@ -1,0 +1,114 @@
+{
+  "note": "Tables BRUTES lues par simulation.py : l'etat actuel du jeu (avant) et la proposition a verifier (apres). Aucun resultat ici. pct = % par rarete ; dans une rarete, part egale entre les entrees, sauf celles de 'fixe' (% exact). L_... = lot (pieces, XP, caisse).",
+  "raretes": {
+    "COMMON":    {"rang": 1, "vente": 0,    "doublon": 20,   "direct": 300},
+    "UNCOMMON":  {"rang": 2, "vente": 150,  "doublon": 50,   "direct": 750},
+    "RARE":      {"rang": 3, "vente": 400,  "doublon": 120,  "direct": 2000},
+    "EPIC":      {"rang": 4, "vente": 1000, "doublon": 350,  "direct": 5000},
+    "LEGENDARY": {"rang": 5, "vente": 2500, "doublon": 2500, "direct": 12000},
+    "MYTHIC":    {"rang": 6, "vente": 5000, "doublon": 5000, "direct": 25000},
+    "LIMITED":   {"rang": 7, "vente": 0,    "doublon": 0,    "direct": 0},
+    "SEASON1":   {"rang": 8, "vente": 0,    "doublon": 2000, "direct": 0}
+  },
+  "lots": {
+    "L_CRATE_Vault":  {"rarete": "MYTHIC",    "caisse": "Vault"},
+    "L_CRATE_Bounty": {"rarete": "LEGENDARY", "caisse": "Bounty"},
+    "L_CRATE_Outlaw": {"rarete": "EPIC",      "caisse": "Outlaw"},
+    "L_COINS_5000":   {"rarete": "MYTHIC",    "pieces": 5000},
+    "L_COINS_4000":   {"rarete": "LEGENDARY", "pieces": 4000},
+    "L_COINS_2500":   {"rarete": "LEGENDARY", "pieces": 2500},
+    "L_COINS_2000":   {"rarete": "EPIC",      "pieces": 2000},
+    "L_COINS_1500":   {"rarete": "EPIC",      "pieces": 1500},
+    "L_COINS_1000":   {"rarete": "EPIC",      "pieces": 1000},
+    "L_COINS_750":    {"rarete": "RARE",      "pieces": 750},
+    "L_COINS_600":    {"rarete": "RARE",      "pieces": 600},
+    "L_COINS_300":    {"rarete": "UNCOMMON",  "pieces": 300},
+    "L_COINS_100":    {"rarete": "COMMON",    "pieces": 100},
+    "L_XP_1500":      {"rarete": "RARE",      "xp": 1500},
+    "L_XP_750":       {"rarete": "UNCOMMON",  "xp": 750},
+    "L_XP_300":       {"rarete": "COMMON",    "xp": 300}
+  },
+  "skins": {
+    "Frontier": "COMMON", "Marshal": "COMMON", "Ironclad": "COMMON", "Tactical": "COMMON",
+    "Glacier": "UNCOMMON", "Venom": "UNCOMMON", "Sakura": "UNCOMMON", "Cobalt": "UNCOMMON", "Viper": "UNCOMMON", "Nebula": "UNCOMMON", "Aegis": "UNCOMMON",
+    "Crimsonite": "UNCOMMON", "Sovereign": "UNCOMMON", "Solaris": "UNCOMMON",
+    "Valkyrie": "RARE", "Tempest": "RARE", "Phantom": "RARE", "Inferno": "RARE", "Ronin": "RARE", "Pulse": "RARE", "Zenith": "RARE", "Vortex": "RARE",
+    "Chronos": "RARE", "Eclipse": "RARE",
+    "Astral": "EPIC", "Obsidian": "EPIC", "Seraph": "EPIC", "Specter": "EPIC", "Plasma": "EPIC", "Kitsune": "EPIC", "Kraken": "EPIC", "Titan": "EPIC", "Nova": "EPIC",
+    "Frostwyrm": "EPIC",
+    "Gaia": "LEGENDARY", "RGX_Green": "LEGENDARY", "Mosquito": "LEGENDARY",
+    "WaterGun": "MYTHIC", "Requiem": "MYTHIC", "Dawnlotus": "MYTHIC", "Reckoning": "MYTHIC",
+    "Hollyquill": "LIMITED", "Wyrmfire": "SEASON1"
+  },
+  "groupes": {
+    "7_UNCOMMON": ["Glacier", "Venom", "Sakura", "Cobalt", "Viper", "Nebula", "Aegis"],
+    "8_RARE": ["Valkyrie", "Tempest", "Phantom", "Inferno", "Ronin", "Pulse", "Zenith", "Vortex"],
+    "9_EPIC": ["Astral", "Obsidian", "Seraph", "Specter", "Plasma", "Kitsune", "Kraken", "Titan", "Nova"],
+    "4_MYTHIC": ["WaterGun", "Requiem", "Dawnlotus", "Reckoning"]
+  },
+  "reserves_au_passe": ["Frostwyrm", "Crimsonite", "Sovereign", "Solaris", "Chronos", "Eclipse", "Wyrmfire"],
+  "prix": {
+    "Outlaw": {"pieces": 1250, "robux": 35}, "Bounty": {"pieces": 3250, "robux": 89},
+    "Vault": {"pieces": 8000, "robux": 179}, "Noel": {"pieces": 12500, "robux": 249}
+  },
+  "avant": {
+    "caisses": {
+      "Starter": {"pct": {"LEGENDARY": 0.5, "EPIC": 3.5, "RARE": 12, "UNCOMMON": 32, "COMMON": 52},
+        "entrees": ["L_CRATE_Bounty", "L_CRATE_Outlaw", "L_COINS_600", "L_XP_1500", "L_COINS_300", "L_XP_750", "L_COINS_100", "L_XP_300"]},
+      "Outlaw": {"pct": {"LEGENDARY": 2, "EPIC": 10, "RARE": 30, "UNCOMMON": 58},
+        "entrees": ["Gaia", "L_CRATE_Bounty", "L_COINS_1000", "L_COINS_600", "L_COINS_300"]},
+      "Bounty": {"pct": {"MYTHIC": 1.4285714285714286, "LEGENDARY": 13.5, "EPIC": 36, "RARE": 49.07142857142857},
+        "entrees": ["RGX_Green", "WaterGun", "L_CRATE_Vault", "Gaia", "L_COINS_2500", "L_COINS_1500", "L_COINS_750"]},
+      "Vault": {"pct": {"MYTHIC": 5.714285714285714, "LEGENDARY": 40, "EPIC": 54.285714285714285},
+        "entrees": ["RGX_Green", "WaterGun", "L_COINS_5000", "Gaia", "L_COINS_4000", "L_COINS_2500", "L_COINS_2000", "L_COINS_1500"]},
+      "Noel": {"pct": {"LIMITED": 0.2, "MYTHIC": 4, "LEGENDARY": 12, "EPIC": 20, "RARE": 30, "UNCOMMON": 33.8},
+        "entrees": ["Hollyquill", "L_CRATE_Vault", "L_CRATE_Bounty", "L_CRATE_Outlaw", "L_COINS_1500", "L_COINS_750", "L_COINS_600", "L_COINS_300"]},
+      "NoelX2": {"pct": {"LIMITED": 0.4, "MYTHIC": 8, "LEGENDARY": 12, "EPIC": 20, "RARE": 30, "UNCOMMON": 29.6},
+        "entrees": ["Hollyquill", "L_CRATE_Vault", "L_CRATE_Bounty", "L_CRATE_Outlaw", "L_COINS_1500", "L_COINS_750", "L_COINS_600", "L_COINS_300"]}
+    },
+    "gratuit": [
+      "P50", "Starter", "O:Frontier", "P75", "P75", "O:Marshal", "P100", "Starter", "P100", "O:Ironclad",
+      "P100", "Outlaw", "P125", "P250", "O:Tactical", "P125", "Starter", "P150", "P150", "Bounty",
+      "P150", "Starter", "P175", "Outlaw", "Starter*2", "P175", "P200", "Starter", "P200", "Bounty",
+      "P200", "P225", "Outlaw", "P225", "Starter*2", "P250", "Starter", "P250", "P250", "Bounty",
+      "P275", "Outlaw", "P275", "Starter*2", "P300", "P300", "Outlaw", "P350", "P350", "Vault+P500"],
+    "premium": [
+      "P150", "P50", "P50", "P75", "P300", "P75", "P75", "P100", "P100", "P600",
+      "P100", "P100", "P100", "P125", "P400", "P125", "P125", "P125", "P150", "P800",
+      "P150", "P150", "P150", "P150", "P400", "P150", "P150", "P175", "P175", "P1000",
+      "P175", "P175", "P175", "P175", "P500", "P200", "P200", "P200", "P200", "P1200",
+      "P200", "P200", "P225", "P225", "P600", "P225", "P250", "P250", "P250", "O:Wyrmfire"]
+  },
+  "apres": {
+    "caisses": {
+      "Starter": {"pct": {"LEGENDARY": 0.5, "EPIC": 3.5, "RARE": 12, "UNCOMMON": 64, "COMMON": 20},
+        "entrees": ["L_CRATE_Bounty", "L_CRATE_Outlaw", "L_COINS_600", "L_XP_1500", "@7_UNCOMMON", "L_XP_750", "L_COINS_100", "L_XP_300"]},
+      "Outlaw": {"pct": {"LEGENDARY": 2, "EPIC": 10, "RARE": 32, "UNCOMMON": 56},
+        "entrees": ["Gaia", "L_CRATE_Bounty", "@9_EPIC", "@8_RARE", "@7_UNCOMMON"]},
+      "Bounty": {"pct": {"MYTHIC": 2.5, "LEGENDARY": 13.5, "EPIC": 36, "RARE": 48}, "fixe": {"RGX_Green": 4.5},
+        "entrees": ["@4_MYTHIC", "L_CRATE_Vault", "RGX_Green", "Gaia", "Mosquito", "@9_EPIC", "@8_RARE"]},
+      "Vault": {"pct": {"MYTHIC": 8, "LEGENDARY": 30, "EPIC": 62}, "fixe": {"RGX_Green": 10},
+        "entrees": ["@4_MYTHIC", "RGX_Green", "Gaia", "Mosquito", "@9_EPIC"]},
+      "Noel": {"pct": {"LIMITED": 0.2, "MYTHIC": 7, "LEGENDARY": 30, "EPIC": 62.8},
+        "entrees": ["Hollyquill", "@4_MYTHIC", "L_CRATE_Vault", "Gaia", "Mosquito", "L_CRATE_Bounty", "@9_EPIC"]},
+      "NoelX2": {"pct": {"LIMITED": 0.4, "MYTHIC": 2.5, "LEGENDARY": 12, "EPIC": 36, "RARE": 49.1},
+        "entrees": ["Hollyquill", "@4_MYTHIC", "L_CRATE_Vault", "Gaia", "Mosquito", "L_CRATE_Bounty", "@9_EPIC", "@8_RARE"]}
+    },
+    "en_attendant_mosquito": {
+      "Bounty": {"LEGENDARY": 9, "RARE": 52.5}, "Vault": {"LEGENDARY": 20, "EPIC": 72},
+      "Noel": {"LEGENDARY": 20, "EPIC": 72.8}, "NoelX2": {"LEGENDARY": 8, "RARE": 53.1}
+    },
+    "gratuit": [
+      "P50", "Starter", "O:Frontier", "P100", "P100", "O:Marshal", "P150", "Starter", "P150", "O:Ironclad",
+      "P150", "Outlaw", "O:Solaris", "P300", "O:Tactical", "P150", "Starter", "P200", "P200", "Bounty",
+      "P225", "Starter", "O:Eclipse", "Outlaw", "Starter*2", "P225", "Bounty", "Starter", "P200", "O:Frostwyrm",
+      "P200", "P225", "Outlaw", "P225", "Starter*2", "P250", "Starter", "P250", "P250", "Bounty",
+      "P275", "Outlaw", "P275", "Starter*2", "P300", "P300", "Outlaw", "P350", "P350", "Vault+P500"],
+    "premium": [
+      "P150", "P50", "P50", "P100", "P300", "P100", "P125", "O:Crimsonite", "P100", "P600",
+      "P100", "P100", "P100", "P150", "P400", "P175", "P175", "O:Sovereign", "P150", "P800",
+      "P150", "P150", "P150", "P150", "P400", "P150", "P150", "P175", "P175", "P1000",
+      "P175", "P225", "P225", "P225", "P500", "P250", "O:Chronos", "P200", "P200", "P1200",
+      "P200", "P200", "P225", "P225", "P600", "P225", "P250", "P250", "P250", "O:Wyrmfire"]
+  }
+}

@@ -1,0 +1,432 @@
+SIX SHOTS - ETUDE ECONOMIE V6 - RESULTATS (fichier ecrit par simulation.py, ne pas modifier a la main)
+
+====================================================================================================
+1. CHANCES PAR RARETE (exact), sans luck / avec luck x2
+====================================================================================================
+
+--- AVANT ---
+caisse    luck    LIMITED     MYTHIC  LEGENDARY       EPIC       RARE   UNCOMMON     COMMON    total     skin
+STARTER     x1          -          -        0.5        3.5         12         32         52      100        0
+STARTER     x2          -          -          1        3.5         12         32       51.5      100        0
+OUTLAW      x1          -          -          2         10         30         58          -      100        1
+OUTLAW      x2          -          -          4         10         30         56          -      100        2
+BOUNTY      x1          -      1.429       13.5         36     49.071          -          -      100    9.714
+BOUNTY      x2          -      2.857         27         36     34.143          -          -      100   19.429
+VAULT       x1          -      5.714         40     54.286          -          -          -      100   22.857
+VAULT       x2          -     11.429         80      8.571          -          -          -      100   45.714
+NOEL        x1        0.2          4         12         20         30       33.8          -      100      0.2
+NOEL        x2        0.4          8         24         20         30       17.6          -      100      0.4
+NOEL X2     x1        0.4          8         12         20         30       29.6          -      100      0.4
+NOEL X2     x2        0.8         16         24         20         30        9.2          -      100      0.8
+
+--- APRES ---
+caisse    luck    LIMITED     MYTHIC  LEGENDARY       EPIC       RARE   UNCOMMON     COMMON    total     skin
+STARTER     x1          -          -        0.5        3.5         12         64         20      100       56
+STARTER     x2          -          -          1        3.5         12         64       19.5      100       56
+OUTLAW      x1          -          -          2         10         32         56          -      100       99
+OUTLAW      x2          -          -          4         10         32         54          -      100       98
+BOUNTY      x1          -        2.5       13.5         36         48          -          -      100     99.5
+BOUNTY      x2          -          5         27         36         32          -          -      100       99
+VAULT       x1          -          8         30         62          -          -          -      100      100
+VAULT       x2          -         16         60         24          -          -          -      100      100
+NOEL        x1        0.2          7         30       62.8          -          -          -      100     88.6
+NOEL        x2        0.4         14         60       25.6          -          -          -      100     77.2
+NOEL X2     x1        0.4        2.5         12         36       49.1          -          -      100     95.5
+NOEL X2     x2        0.8          5         24         36       34.2          -          -      100       91
+
+====================================================================================================
+2. CHANCE DE CHAQUE ENTREE, APRES (exact, en %)
+====================================================================================================
+
+STARTER (14 entrees)
+   LEGENDARY L_CRATE_Bounty        0.5         1
+   EPIC      L_CRATE_Outlaw        3.5       3.5
+   RARE      L_COINS_600             6         6
+   RARE      L_XP_1500               6         6
+   UNCOMMON  Glacier                 8         8
+   UNCOMMON  Venom                   8         8
+   UNCOMMON  Sakura                  8         8
+   UNCOMMON  Cobalt                  8         8
+   UNCOMMON  Viper                   8         8
+   UNCOMMON  Nebula                  8         8
+   UNCOMMON  Aegis                   8         8
+   UNCOMMON  L_XP_750                8         8
+   COMMON    L_COINS_100            10      9.75
+   COMMON    L_XP_300               10      9.75
+
+OUTLAW (26 entrees)
+   LEGENDARY Gaia                    1         2
+   LEGENDARY L_CRATE_Bounty          1         2
+   EPIC      Astral              1.111     1.111
+   EPIC      Obsidian            1.111     1.111
+   EPIC      Seraph              1.111     1.111
+   EPIC      Specter             1.111     1.111
+   EPIC      Plasma              1.111     1.111
+   EPIC      Kitsune             1.111     1.111
+   EPIC      Kraken              1.111     1.111
+   EPIC      Titan               1.111     1.111
+   EPIC      Nova                1.111     1.111
+   RARE      Valkyrie                4         4
+   RARE      Tempest                 4         4
+   RARE      Phantom                 4         4
+   RARE      Inferno                 4         4
+   RARE      Ronin                   4         4
+   RARE      Pulse                   4         4
+   RARE      Zenith                  4         4
+   RARE      Vortex                  4         4
+   UNCOMMON  Glacier                 8     7.714
+   UNCOMMON  Venom                   8     7.714
+   UNCOMMON  Sakura                  8     7.714
+   UNCOMMON  Cobalt                  8     7.714
+   UNCOMMON  Viper                   8     7.714
+   UNCOMMON  Nebula                  8     7.714
+   UNCOMMON  Aegis                   8     7.714
+
+BOUNTY (25 entrees)
+   MYTHIC    WaterGun              0.5         1
+   MYTHIC    Requiem               0.5         1
+   MYTHIC    Dawnlotus             0.5         1
+   MYTHIC    Reckoning             0.5         1
+   MYTHIC    L_CRATE_Vault         0.5         1
+   LEGENDARY RGX_Green             4.5         9
+   LEGENDARY Gaia                  4.5         9
+   LEGENDARY Mosquito              4.5         9
+   EPIC      Astral                  4         4
+   EPIC      Obsidian                4         4
+   EPIC      Seraph                  4         4
+   EPIC      Specter                 4         4
+   EPIC      Plasma                  4         4
+   EPIC      Kitsune                 4         4
+   EPIC      Kraken                  4         4
+   EPIC      Titan                   4         4
+   EPIC      Nova                    4         4
+   RARE      Valkyrie                6         4
+   RARE      Tempest                 6         4
+   RARE      Phantom                 6         4
+   RARE      Inferno                 6         4
+   RARE      Ronin                   6         4
+   RARE      Pulse                   6         4
+   RARE      Zenith                  6         4
+   RARE      Vortex                  6         4
+
+VAULT (16 entrees)
+   MYTHIC    WaterGun                2         4
+   MYTHIC    Requiem                 2         4
+   MYTHIC    Dawnlotus               2         4
+   MYTHIC    Reckoning               2         4
+   LEGENDARY RGX_Green              10        20
+   LEGENDARY Gaia                   10        20
+   LEGENDARY Mosquito               10        20
+   EPIC      Astral              6.889     2.667
+   EPIC      Obsidian            6.889     2.667
+   EPIC      Seraph              6.889     2.667
+   EPIC      Specter             6.889     2.667
+   EPIC      Plasma              6.889     2.667
+   EPIC      Kitsune             6.889     2.667
+   EPIC      Kraken              6.889     2.667
+   EPIC      Titan               6.889     2.667
+   EPIC      Nova                6.889     2.667
+
+NOEL (18 entrees)
+   LIMITED   Hollyquill            0.2       0.4
+   MYTHIC    WaterGun              1.4       2.8
+   MYTHIC    Requiem               1.4       2.8
+   MYTHIC    Dawnlotus             1.4       2.8
+   MYTHIC    Reckoning             1.4       2.8
+   MYTHIC    L_CRATE_Vault         1.4       2.8
+   LEGENDARY Gaia                   10        20
+   LEGENDARY Mosquito               10        20
+   LEGENDARY L_CRATE_Bounty         10        20
+   EPIC      Astral              6.978     2.844
+   EPIC      Obsidian            6.978     2.844
+   EPIC      Seraph              6.978     2.844
+   EPIC      Specter             6.978     2.844
+   EPIC      Plasma              6.978     2.844
+   EPIC      Kitsune             6.978     2.844
+   EPIC      Kraken              6.978     2.844
+   EPIC      Titan               6.978     2.844
+   EPIC      Nova                6.978     2.844
+
+NOEL X2 (26 entrees)
+   LIMITED   Hollyquill            0.4       0.8
+   MYTHIC    WaterGun              0.5         1
+   MYTHIC    Requiem               0.5         1
+   MYTHIC    Dawnlotus             0.5         1
+   MYTHIC    Reckoning             0.5         1
+   MYTHIC    L_CRATE_Vault         0.5         1
+   LEGENDARY Gaia                    4         8
+   LEGENDARY Mosquito                4         8
+   LEGENDARY L_CRATE_Bounty          4         8
+   EPIC      Astral                  4         4
+   EPIC      Obsidian                4         4
+   EPIC      Seraph                  4         4
+   EPIC      Specter                 4         4
+   EPIC      Plasma                  4         4
+   EPIC      Kitsune                 4         4
+   EPIC      Kraken                  4         4
+   EPIC      Titan                   4         4
+   EPIC      Nova                    4         4
+   RARE      Valkyrie            6.138     4.275
+   RARE      Tempest             6.138     4.275
+   RARE      Phantom             6.138     4.275
+   RARE      Inferno             6.138     4.275
+   RARE      Ronin               6.138     4.275
+   RARE      Pulse               6.138     4.275
+   RARE      Zenith              6.138     4.275
+   RARE      Vortex              6.138     4.275
+
+====================================================================================================
+3. SIMULATION DES OUVERTURES : chances tirees contre chances exactes
+====================================================================================================
+ecart = plus grand ecart entre tirage et calcul, en points de % ; sigmas = le meme en ecarts-types (normal : < 4)
+
+--- AVANT (1 000 000 ouvertures par ligne) ---
+  STARTER  x1  ecart 0.0361  sigmas 0.98  LEGE 0.501  EPIC 3.510  RARE 11.991  UNCO 32.017  COMM 51.981
+  STARTER  x2  ecart 0.0693  sigmas 1.89  LEGE 0.989  EPIC 3.510  RARE 12.010  UNCO 31.992  COMM 51.498
+  OUTLAW   x1  ecart 0.0595  sigmas 1.80  LEGE 2.008  EPIC 10.054  RARE 29.940  UNCO 57.997
+  OUTLAW   x2  ecart 0.0781  sigmas 1.80  LEGE 3.990  EPIC 10.054  RARE 30.034  UNCO 55.922
+  BOUNTY   x1  ecart 0.0754  sigmas 1.98  MYTH 1.430  LEGE 13.441  EPIC 36.075  RARE 49.054  | RGX 4.459
+  BOUNTY   x2  ecart 0.0699  sigmas 1.76  MYTH 2.877  LEGE 27.027  EPIC 35.930  RARE 34.166  | RGX 8.966
+  VAULT    x1  ecart 0.0621  sigmas 1.75  MYTH 5.689  LEGE 40.074  EPIC 54.237  | RGX 10.018
+  VAULT    x2  ecart 0.0745  sigmas 1.86  MYTH 11.464  LEGE 79.971  EPIC 8.565  | RGX 19.925
+  NOEL     x1  ecart 0.0306  sigmas 1.02  LIMI 0.201  MYTH 3.992  LEGE 12.002  EPIC 19.977  RARE 30.027  UNCO 33.800  | HOLLYQUILL 0.201
+  NOEL     x2  ecart 0.0473  sigmas 1.61  LIMI 0.401  MYTH 7.956  LEGE 24.020  EPIC 20.007  RARE 29.972  UNCO 17.645  | HOLLYQUILL 0.401
+  NOEL X2  x1  ecart 0.0824  sigmas 2.31  LIMI 0.400  MYTH 7.996  LEGE 11.960  EPIC 19.995  RARE 30.080  UNCO 29.568  | HOLLYQUILL 0.400
+  NOEL X2  x2  ecart 0.0463  sigmas 1.30  LIMI 0.807  MYTH 15.973  LEGE 24.044  EPIC 19.935  RARE 30.043  UNCO 9.198  | HOLLYQUILL 0.807
+
+--- APRES (2 000 000 ouvertures par ligne) ---
+  STARTER  x1  ecart 0.0274  sigmas 1.43  LEGE 0.503  EPIC 3.501  RARE 12.006  UNCO 63.987  COMM 20.004
+  STARTER  x2  ecart 0.0453  sigmas 2.36  LEGE 1.010  EPIC 3.470  RARE 11.993  UNCO 64.038  COMM 19.488
+  OUTLAW   x1  ecart 0.0320  sigmas 2.09  LEGE 2.015  EPIC 10.005  RARE 31.994  UNCO 55.986
+  OUTLAW   x2  ecart 0.0477  sigmas 2.53  LEGE 4.009  EPIC 9.985  RARE 31.980  UNCO 54.026
+  BOUNTY   x1  ecart 0.0286  sigmas 2.06  MYTH 2.487  LEGE 13.521  EPIC 35.990  RARE 48.002  | RGX 4.508
+  BOUNTY   x2  ecart 0.0293  sigmas 2.12  MYTH 5.011  LEGE 27.008  EPIC 35.967  RARE 32.013  | RGX 9.002
+  VAULT    x1  ecart 0.0313  sigmas 1.75  MYTH 8.025  LEGE 30.012  EPIC 61.963  | RGX 9.976
+  VAULT    x2  ecart 0.0625  sigmas 2.31  MYTH 15.996  LEGE 60.025  EPIC 23.979  | RGX 19.997
+  NOEL     x1  ecart 0.0434  sigmas 2.41  LIMI 0.201  MYTH 7.032  LEGE 29.955  EPIC 62.813  | HOLLYQUILL 0.201
+  NOEL     x2  ecart 0.0421  sigmas 2.03  LIMI 0.397  MYTH 14.001  LEGE 59.957  EPIC 25.645  | HOLLYQUILL 0.397
+  NOEL X2  x1  ecart 0.0377  sigmas 2.22  LIMI 0.405  MYTH 2.500  LEGE 12.003  EPIC 35.996  RARE 49.095  | HOLLYQUILL 0.405
+  NOEL X2  x2  ecart 0.0297  sigmas 2.14  LIMI 0.807  MYTH 4.988  LEGE 23.994  EPIC 36.007  RARE 34.204  | HOLLYQUILL 0.807
+
+====================================================================================================
+4. OUVRIR POUR REVENDRE : pieces rendues par caisse a un joueur qui possede DEJA TOUT
+====================================================================================================
+(chaque skin tire est vendu au prix du doublon ; caisses gagnees ouvertes aussi). HOLLYQUILL ne se vend pas.
+caisse      prix  version  luck     exact    simule    +/-  % du prix  pieces par Robux
+STARTER   cadeau    avant    x1     133.7     133.6    0.4
+STARTER   cadeau    avant    x2     144.1     144.1    0.5
+STARTER   cadeau    apres    x1     147.1     147.3    0.3
+STARTER   cadeau    apres    x2     157.2     157.3    0.3
+OUTLAW      1250    avant    x1     492.0     492.3    0.6      39.4%              14.1
+OUTLAW      1250    avant    x2     529.7     530.0    0.8      42.4%              15.1
+OUTLAW      1250    apres    x1     347.0     347.3    0.5      27.8%               9.9
+OUTLAW      1250    apres    x2     386.8     386.6    0.6      30.9%              11.1
+BOUNTY      3250    avant    x1    1298.3    1297.9    1.4      39.9%              14.6
+BOUNTY      3250    avant    x2    1585.7    1586.1    1.6      48.8%              17.8
+BOUNTY      3250    apres    x1     998.4     998.2    1.3      30.7%              11.2
+BOUNTY      3250    apres    x2    1388.4    1388.8    1.6      42.7%              15.6
+VAULT       8000    avant    x1    2385.7    2384.8    1.9      29.8%              13.3
+VAULT       8000    avant    x2    3021.4    3023.3    1.9      37.8%              16.9
+VAULT       8000    apres    x1    1770.0    1771.2    1.7      22.1%               9.9
+VAULT       8000    apres    x2    2540.0    2540.2    1.8      31.7%              14.2
+NOEL       12500    avant    x1     754.3     753.8    1.2       6.0%               3.0
+NOEL       12500    avant    x2    1080.5    1080.2    1.8       8.6%               4.3
+NOEL       12500    apres    x1    1532.6    1533.1    1.5      12.3%               6.2
+NOEL       12500    apres    x2    2164.8    2164.4    1.9      17.3%               8.7
+NOEL X2   cadeau    avant    x1     837.2     837.5    1.4
+NOEL X2   cadeau    avant    x2    1297.1    1296.6    2.1
+NOEL X2   cadeau    apres    x1     905.2     905.2    1.2
+NOEL X2   cadeau    apres    x2    1233.3    1233.2    1.6
+Repere : le meilleur pack de pieces donne 45,1 pieces par Robux (18 000 pour 399).
+
+====================================================================================================
+4 bis. A QUOI SERT CHAQUE CAISSE : skins obtenus en moyenne pour la meme depense (apres, sans luck)
+====================================================================================================
+(caisses gagnees comprises ; « valeur » d'UNE caisse = pieces + skins au prix du skin shop, HOLLYQUILL compte 0)
+                                      UNCOMMON        RARE        EPIC   LEGENDARY      MYTHIC     LIMITED    valeur  % prix   avant
+OUTLAW pour 10 000 pieces                4.480       2.598       0.829       0.091       0.002       0.000      1729    138%     48%
+BOUNTY pour 10 000 pieces                0.000       1.477       1.117       0.420       0.063       0.000      4924    151%     71%
+VAULT pour 10 000 pieces                 0.000       0.000       0.775       0.375       0.100       0.000      8700    109%     61%
+NOEL pour 10 000 pieces                  0.000       0.038       0.538       0.174       0.047       0.002      7554     60%      8%
+OUTLAW pour 100 Robux                    1.600       0.928       0.296       0.032       0.001       0.000
+BOUNTY pour 100 Robux                    0.000       0.539       0.408       0.153       0.023       0.000
+VAULT pour 100 Robux                     0.000       0.000       0.346       0.168       0.045       0.000
+NOEL pour 100 Robux                      0.000       0.019       0.270       0.087       0.024       0.001
+
+Une STARTER avant donne en moyenne : 110 pieces, 288 XP, 0.00 skin UNCOMMON, 0.035 OUTLAW, 0.005 BOUNTY
+Une STARTER apres donne en moyenne : 46 pieces, 180 XP, 0.56 skin UNCOMMON, 0.035 OUTLAW, 0.005 BOUNTY
+Cadeau du 10e jour pendant Noel, 5 NOEL X2, avant : skins LIMITED 0.02, LEGENDARY 0.14, MYTHIC 0.02 ; valeur 5836 (hors HOLLYQUILL)
+Cadeau du 10e jour pendant Noel, 5 NOEL X2, apres : skins LIMITED 0.02, MYTHIC 0.11, LEGENDARY 0.43, EPIC 1.89, RARE 2.55 ; valeur 22412 (hors HOLLYQUILL)
+
+====================================================================================================
+5. PASSE : AVANT / APRES
+====================================================================================================
+palier XP total  GRATUIT avant   GRATUIT apres   PREMIUM avant   PREMIUM apres   
+     1        0  P50             P50             P150            P150            
+     2      150  Starter         Starter         P50             P50             
+     3      375  O:Frontier      O:Frontier      P50             P50             
+     4      675  P75             P100 *          P75             P100 *          
+     5     1050  P75             P100 *          P300            P300            
+     6     1500  O:Marshal       O:Marshal       P75             P100 *          
+     7     2025  P100            P150 *          P75             P125 *          
+     8     2625  Starter         Starter         P100            O:Crimsonite *  
+     9     3300  P100            P150 *          P100            P100            
+    10     4050  O:Ironclad      O:Ironclad      P600            P600            
+    11     4875  P100            P150 *          P100            P100            
+    12     5775  Outlaw          Outlaw          P100            P100            
+    13     6750  P125            O:Solaris *     P100            P100            
+    14     7800  P250            P300 *          P125            P150 *          
+    15     8925  O:Tactical      O:Tactical      P400            P400            
+    16    10125  P125            P150 *          P125            P175 *          
+    17    11400  Starter         Starter         P125            P175 *          
+    18    12750  P150            P200 *          P125            O:Sovereign *   
+    19    14175  P150            P200 *          P150            P150            
+    20    15675  Bounty          Bounty          P800            P800            
+    21    17250  P150            P225 *          P150            P150            
+    22    18900  Starter         Starter         P150            P150            
+    23    20625  P175            O:Eclipse *     P150            P150            
+    24    22425  Outlaw          Outlaw          P150            P150            
+    25    24300  Starter*2       Starter*2       P400            P400            
+    26    26250  P175            P225 *          P150            P150            
+    27    28275  P200            Bounty *        P150            P150            
+    28    30375  Starter         Starter         P175            P175            
+    29    32550  P200            P200            P175            P175            
+    30    34800  Bounty          O:Frostwyrm *   P1000           P1000           
+    31    37050  P200            P200            P175            P175            
+    32    39300  P225            P225            P175            P225 *          
+    33    41550  Outlaw          Outlaw          P175            P225 *          
+    34    43800  P225            P225            P175            P225 *          
+    35    46050  Starter*2       Starter*2       P500            P500            
+    36    48300  P250            P250            P200            P250 *          
+    37    50550  Starter         Starter         P200            O:Chronos *     
+    38    52800  P250            P250            P200            P200            
+    39    55050  P250            P250            P200            P200            
+    40    57300  Bounty          Bounty          P1200           P1200           
+    41    59550  P275            P275            P200            P200            
+    42    61800  Outlaw          Outlaw          P200            P200            
+    43    64050  P275            P275            P225            P225            
+    44    66300  Starter*2       Starter*2       P225            P225            
+    45    68550  P300            P300            P600            P600            
+    46    70800  P300            P300            P225            P225            
+    47    73050  Outlaw          Outlaw          P250            P250            
+    48    75300  P350            P350            P250            P250            
+    49    77550  P350            P350            P250            P250            
+    50    79800  Vault+P500      Vault+P500      O:Wyrmfire      O:Wyrmfire      
+(* = palier change)
+
+gratuit  avant  pieces 5950, STARTER 12, OUTLAW 5, BOUNTY 3, VAULT 1 | caisses au prix en pieces (hors STARTER) 24000 | skins hors depart au prix direct 0 | TOTAL 29950, avec le contenu moyen des STARTER 31660 | skins : Frontier, Marshal, Ironclad, Tactical
+gratuit  apres  pieces 5950, STARTER 12, OUTLAW 5, BOUNTY 3, VAULT 1 | caisses au prix en pieces (hors STARTER) 24000 | skins hors depart au prix direct 7750 | TOTAL 37700, avec le contenu moyen des STARTER 44314 | skins : Frontier, Marshal, Ironclad, Solaris, Tactical, Eclipse, Frostwyrm
+premium  avant  pieces 12000, STARTER 0, OUTLAW 0, BOUNTY 0, VAULT 0 | caisses au prix en pieces (hors STARTER) 0 | skins hors depart au prix direct 0 | TOTAL 12000, avec le contenu moyen des STARTER 12000 | skins : Wyrmfire
+premium  apres  pieces 12000, STARTER 0, OUTLAW 0, BOUNTY 0, VAULT 0 | caisses au prix en pieces (hors STARTER) 0 | skins hors depart au prix direct 3500 | TOTAL 15500, avec le contenu moyen des STARTER 15500 | skins : Crimsonite, Sovereign, Chronos, Wyrmfire
+
+====================================================================================================
+6. TEMPS DE JEU POUR UN PREMIER SKIN DE CHAQUE RARETE, SANS RIEN PAYER
+====================================================================================================
+Moyenne (mediane) en heures de jeu, 4000 joueurs par ligne. 1 h par jour (13 parties de 4,6 min), piste gratuite du passe,
+cadeaux de connexion (hors Noel), doublons vendus, et TOUTES les pieces dans une seule sorte de caisse.
+« EPIC (2e) » = premier EPIC sans compter celui de la premiere caisse. « >= » : quelques joueurs pas servis a la limite de la simulation.
+
+profil    version pieces dans  RARE                    EPIC                    EPIC (2e)               LEGENDARY               MYTHIC                    
+debutant  avant   Bounty       jamais                  jamais                  jamais                  14.6 h (med. 9.3 h)     202.4 h (med. 138.6 h)    
+debutant  avant   Vault        jamais                  jamais                  jamais                  18.1 h (med. 14.1 h)    162.2 h (med. 106.5 h)    
+debutant  apres   Bounty       4.0 h (med. 3.1 h)      5 min (med. 5 min)      5.8 h (med. 6.1 h)      14.3 h (med. 9.3 h)     85.7 h (med. 57.1 h)      
+debutant  apres   Vault        5.7 h (med. 6.1 h)      5 min (med. 5 min)      7.7 h (med. 7.7 h)      16.1 h (med. 9.0 h)     66.0 h (med. 39.9 h)      
+moyen     avant   Outlaw       jamais                  jamais                  jamais                  16.3 h (med. 9.0 h)     >= 637.3 h (med. 666.8 h) 
+moyen     avant   Bounty       jamais                  jamais                  jamais                  7.3 h (med. 5.8 h)      >= 107.4 h (med. 71.0 h)  
+moyen     avant   Vault        jamais                  jamais                  jamais                  9.1 h (med. 7.1 h)      78.9 h (med. 51.0 h)      
+moyen     apres   Outlaw       1.2 h (med. 60 min)     5 min (med. 5 min)      2.9 h (med. 2.8 h)      16.2 h (med. 9.1 h)     >= 315.9 h (med. 209.7 h) 
+moyen     apres   Bounty       1.9 h (med. 1.3 h)      5 min (med. 5 min)      2.8 h (med. 2.7 h)      7.0 h (med. 5.5 h)      46.5 h (med. 30.1 h)      
+moyen     apres   Vault        2.8 h (med. 3.2 h)      5 min (med. 5 min)      3.7 h (med. 3.4 h)      8.2 h (med. 6.4 h)      34.4 h (med. 21.4 h)      
+fort      avant   Bounty       jamais                  jamais                  jamais                  3.5 h (med. 2.7 h)      52.1 h (med. 36.1 h)      
+fort      avant   Vault        jamais                  jamais                  jamais                  4.4 h (med. 3.1 h)      38.7 h (med. 27.1 h)      
+fort      apres   Bounty       47 min (med. 37 min)    5 min (med. 5 min)      1.2 h (med. 1.2 h)      3.4 h (med. 2.4 h)      22.3 h (med. 14.6 h)      
+fort      apres   Vault        1.2 h (med. 1.4 h)      5 min (med. 5 min)      1.6 h (med. 1.5 h)      3.8 h (med. 2.9 h)      16.6 h (med. 10.5 h)      
+
+Heures de jeu (profil moyen, bonus du jour compris, sans les XP des STARTER) pour atteindre les paliers a skin :
+   palier 8 : 0.5 h, palier 10 : 0.9 h, palier 13 : 1.5 h, palier 18 : 2.8 h, palier 20 : 3.4 h, palier 23 : 4.4 h, palier 27 : 6.1 h, palier 30 : 7.5 h, palier 37 : 11.0 h, palier 40 : 12.5 h, palier 50 : 17.3 h
+   passe fini (profil moyen, 1 h par jour) sans VIP : 17.7 h, soit 18 jours sur 60
+   passe fini (profil moyen, 1 h par jour) avec le VIP (XP x2, x3 au plus sur les 3 premieres du jour) : 9.8 h, soit 10 jours sur 60
+
+Skins DIFFERENTS possedes en moyenne (hors Sheriffs de depart), a 1 h par jour sans payer ; 60 jours = la saison
+profil    version  jours pieces dans    UNCOMMON /10  RARE /10  EPIC /10  LEGEND. /3  MYTHIC /4  au moins 1 MYTHIC
+moyen     avant        5 Bounty                  0.0       0.0       0.0         0.5       0.04                 4%
+moyen     avant       10 Bounty                  0.0       0.0       0.0         1.0       0.10                10%
+moyen     avant       20 Bounty                  0.0       0.0       0.0         1.6       0.21                21%
+moyen     avant       60 Bounty                  0.0       0.0       0.0         2.0       0.47                47%
+moyen     apres        5 Bounty                  4.3       3.3       2.4         0.5       0.08                 8%
+moyen     apres       10 Bounty                  5.8       5.4       5.0         1.1       0.19                18%
+moyen     apres       20 Bounty                  6.8       7.4       7.2         2.0       0.47                39%
+moyen     apres       60 Bounty                  7.4       8.9       9.5         2.8       1.13                75%
+moyen     apres       60 Outlaw                  8.0       9.0       9.1         1.8       0.29                26%
+moyen     apres       60 Vault                   7.4       6.2       8.7         2.7       1.39                83%
+debutant  avant       60 Bounty                  0.0       0.0       0.0         1.8       0.32                32%
+debutant  apres       60 Bounty                  7.4       8.3       8.3         2.4       0.66                52%
+fort      avant       60 Bounty                  0.0       0.0       0.0         2.0       0.69                69%
+fort      apres       60 Bounty                  7.4       9.0      10.0         3.0       1.90                93%
+
+====================================================================================================
+7. ABUS : ce que rapporterait chaque combine (avant toute parade)
+====================================================================================================
+Repere : un joueur moyen gagne 1722 pieces par heure en jouant (132 par partie).
+Valeur ECHANGEABLE d'une caisse (skins seulement, au prix de revente) : ce qu'un 2e compte peut passer au compte principal
+   STARTER 2 -> 101, OUTLAW 28 -> 347, BOUNTY 265 -> 998, VAULT 643 -> 1770, NOEL 60 -> 1533, NOEL X2 86 -> 905   (pieces, avant -> apres)
+a) 2e compte qui ne fait que se connecter 10 jours (2 STARTER, 1 OUTLAW, 1 BOUNTY) : 1548 pieces de skins = 6190 pieces/h si un passage dure 1,5 min (3.6 x le jeu ; avec les caisses d'avant : 298 pieces)
+   pendant Noel (5 NOEL X2 au lieu de la BOUNTY) : 5075 pieces de skins, dont 1.9 EPIC, 0.4 LEGENDARY, 0.11 MYTHIC ; HOLLYQUILL : 1.98 % par compte, soit 1 pour 50 comptes
+b) chaine d'invitations (1 compte neuf = 1 partie de 6 min = 1 OUTLAW) : 3470 pieces/h (2.0 x le jeu)
+   5 OUTLAW au plus par compte = 1735 pieces de skins au total sur le compte principal
+c) premiere caisse si l'EPIC etait echangeable : 1 EPIC (1 000) par 6 min = 10000 pieces/h (5.8 x le jeu)
+d) robot qui bouge sans jouer (20 pieces + 50 XP par partie) : 261 pieces/h ; 10 comptes jour et nuit = 62609 pieces/jour = 19.3 BOUNTY/jour
+a2) le meme 2e compte sur 60 jours : 9286 pieces de skins pour 1,5 h de connexions ; + 10 parties pour debloquer les echanges : 4097 pieces/h ; si chaque cadeau du jour demande 1 partie finie : 1522 pieces/h
+e) verrou pour echanger, palier 10 = 4050 XP : un compte qui ne fait que se connecter y arrive quand meme en 38 jours environ, d'ou la 2e condition : 10 parties finies
+   debutant : palier 10 en 27 parties, verrou ouvert apres 27 parties = 2.1 h ; chaine d'invitations avec ce verrou : 675 pieces/h (jouer normalement : 704)
+   moyen    : palier 10 en 12 parties, verrou ouvert apres 12 parties = 0.9 h ; chaine d'invitations avec ce verrou : 1222 pieces/h (jouer normalement : 1722)
+   fort     : palier 10 en 4 parties, verrou ouvert apres 10 parties = 0.8 h ; chaine d'invitations avec ce verrou : 1370 pieces/h (jouer normalement : 3978)
+f) garder toutes les caisses du passe gratuit et les ouvrir en luck x1 : 0.91 skin LEGENDARY ou MYTHIC en moyenne
+f) garder toutes les caisses du passe gratuit et les ouvrir en luck x2 : 1.84 skin LEGENDARY ou MYTHIC en moyenne
+f) luck x1, depenser 100 000 pieces en BOUNTY : 1.38 RGX ; en VAULT : 1.25 RGX et 1.00 MYTHIC
+f) luck x2, depenser 100 000 pieces en BOUNTY : 2.77 RGX ; en VAULT : 2.50 RGX et 2.00 MYTHIC
+g) pieces par Robux : +10 paliers achetes au palier 49 = 45.5 (plus la VAULT du 50) ; remboursement 45 ; meilleur pack 45.1
+h) couleur a 10 R$ echangee contre un vrai skin : EPIC 100, LEGENDARY 250, MYTHIC 500 pieces par Robux
+j) 45 kills a la tete payes dans une partie (aucun plafond aujourd'hui) : 365 pieces, 730 avec x2, soit 9522 pieces/h = 1.2 VAULT/h
+j) 100 kills a la tete payes dans une partie (aucun plafond aujourd'hui) : 750 pieces, 1500 avec x2, soit 19565 pieces/h = 2.4 VAULT/h
+j) 150 kills a la tete payes dans une partie (aucun plafond aujourd'hui) : 1100 pieces, 2200 avec x2, soit 28696 pieces/h = 3.6 VAULT/h
+i) pays sans caisses : MYTHIC au choix 25 000 pieces, contre 100000 en moyenne pour UN MYTHIC au hasard en VAULT ; LEGENDARY au choix 12 000, contre 24074 en BOUNTY
+
+====================================================================================================
+8. CONTROLE DES CONTRAINTES (proposition)
+====================================================================================================
+
+--- avec Mosquito ---
+  [OK] total 100 % sans et avec luck, aucune part negative
+  [OK] total des % par rarete = 100
+  [OK] RGX 4,5 % BOUNTY et 10 % VAULT (9 % et 20 % en luck x2)
+  [OK] HOLLYQUILL 0,2 % (NOEL) et 0,4 % (X2), double en luck x2
+  [OK] luck x2 = exactement x2 sur chaque entree LEGENDARY et plus
+  [OK] aucune rarete sous LEGENDARY n'augmente avec la luck
+  [OK] aucun skin du passe dans une caisse
+  [OK] accroche VAULT « Best Mythic odds » : la VAULT a la plus forte chance de MYTHIC : {'Starter': 0, 'Outlaw': 0, 'Bounty': 2.5, 'Vault': 8.0, 'Noel': 7.0, 'NoelX2': 2.5}
+  [OK] accroches OUTLAW (Gaia), BOUNTY (MYTHIC), NOEL et X2 (HOLLYQUILL), STARTER (pieces, XP, caisses) vraies
+
+--- en attendant Mosquito ---
+  [OK] total 100 % sans et avec luck, aucune part negative
+  [OK] total des % par rarete = 100
+  [OK] RGX 4,5 % BOUNTY et 10 % VAULT (9 % et 20 % en luck x2)
+  [OK] HOLLYQUILL 0,2 % (NOEL) et 0,4 % (X2), double en luck x2
+  [OK] luck x2 = exactement x2 sur chaque entree LEGENDARY et plus
+  [OK] aucune rarete sous LEGENDARY n'augmente avec la luck
+  [OK] aucun skin du passe dans une caisse
+  [OK] accroche VAULT « Best Mythic odds » : la VAULT a la plus forte chance de MYTHIC : {'Starter': 0, 'Outlaw': 0, 'Bounty': 2.5, 'Vault': 8.0, 'Noel': 7.0, 'NoelX2': 2.5}
+  [OK] accroches OUTLAW (Gaia), BOUNTY (MYTHIC), NOEL et X2 (HOLLYQUILL), STARTER (pieces, XP, caisses) vraies
+
+  [OK] revendre n'est jamais rentable (possede tout, luck x2 comprise) : pire cas 42.7 % du prix (BOUNTY, luck x2)
+  [OK] une caisse en Robux ne donne jamais plus de pieces par Robux qu'un pack
+  [OK] table « fixe » : si le modele Mosquito manque, le RGX reste a 4,5 / 10 %
+      sans la table « fixe » il monterait a 6.75 % (BOUNTY) et 15 % (VAULT)
+  [OK] chaque skin a une source apres Noel (caisses normales ou passe) : seul HOLLYQUILL est propre a Noel (voulu)
+  [OK] piste gratuit : a CHAQUE palier, cumul de pieces et de chaque sorte de caisse >= avant : fin : {'P': 5950, 'Starter': 12, 'Outlaw': 5, 'Bounty': 3, 'Vault': 1}
+  [OK] piste premium : a CHAQUE palier, cumul de pieces et de chaque sorte de caisse >= avant : fin : {'P': 12000, 'Starter': 0, 'Outlaw': 0, 'Bounty': 0, 'Vault': 0}
+  [OK] piste premium : aucune caisse ni XP
+  [OK] 6 skins + Wyrmfire, jamais a moins de 5 paliers l'un de l'autre (deux pistes ensemble) : 8 Crimsonite (premium), 13 Solaris (gratuit), 18 Sovereign (premium), 23 Eclipse (gratuit), 30 Frostwyrm (gratuit), 37 Chronos (premium), 50 Wyrmfire (premium)
+  [OK] tirages simules conformes (< 4,5 sigmas) : pire 2.53
+
+BILAN : TOUT EST RESPECTE
