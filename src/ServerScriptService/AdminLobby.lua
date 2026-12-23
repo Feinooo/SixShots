@@ -79,8 +79,8 @@ local LIM = {
 
 -- (2026-12-13, LOBBY v5) noms des 9 top 100 (OrderedDataStore, clé = UserId) : SECOURS si ArenaServer ne passe pas
 -- ctx.ordonnes (mêmes noms que CLASSEMENTS dans ArenaServer)
-local STORES_CLASSEMENTS = { "SS_Kills_v1", "SS_MeilleureSerie_v1", "SS_MeilleureSuite_v1", "SS_Victoires_v1", "SS_Classe_v1",
-	"SS_ClasseKills_v1", "SS_ClasseSerie_v1", "SS_ClasseVictoires_v1", "SS_ClasseSuite_v1" }
+local STORES_CLASSEMENTS = { "SS_Kills_v2", "SS_MeilleureSerie_v2", "SS_MeilleureSuite_v2", "SS_Victoires_v2", "SS_Classe_v2",
+	"SS_ClasseKills_v2", "SS_ClasseSerie_v2", "SS_ClasseVictoires_v2", "SS_ClasseSuite_v2" }
 
 local boite            -- DataStore des cadeaux hors ligne
 local reAnnonce        -- RemoteEvent ArenaRemotes.AdminAnnonce : message d'un admin à tout le serveur
@@ -830,7 +830,8 @@ local function retirerClassements(j)
 end
 
 -- LA remise à zéro (données en mémoire -> chemin normal : migrer, connexion, publier, écrire)
-local function remettreAZero(j, d)
+-- (2026-12-24) sansCadeau = true : à la connexion (M.remiseGenerale), le cadeau du jour 1 est donné juste après par E.surArrivee
+local function remettreAZero(j, d, sansCadeau)
 	local _, partiesNum = numerotes(d)
 	-- 1) tout ce qui n'est pas GARDÉ disparaît (on vide la MÊME table : tout le serveur la voit pareil)
 	for k in pairs(d) do
@@ -854,7 +855,58 @@ local function remettreAZero(j, d)
 	-- l'arrivée (les drapeaux version* sont gardés : rien n'est rejoué)
 	E.migrer(j, d)
 	-- 4) comme un nouveau joueur qui arrive : le cadeau du jour 1 (écran DAILY REWARDS)
-	E.connexion(j, d)
+	if not sansCadeau then E.connexion(j, d) end
+end
+
+---------------------------------------------------------------------------
+-- GRANDE REMISE À ZÉRO DE LA SORTIE (2026-12-24, demande du user : « remets à 0 l'expérience de tous les joueurs, moi aussi »)
+-- Chaque compte qui a joué AVANT repart de zéro UNE fois, à sa prochaine connexion (ArenaServer, charger) : d.versionRemise
+-- garde le numéro de la dernière remise faite. Un compte tout neuf est seulement noté.
+--   - copie de secours d'abord : DataStore « SixShots_AvantRemise<n> », clé « J_<UserId> » (jamais réécrite). Copie ratée :
+--     rien n'est effacé cette fois-ci, on réessaie à sa prochaine connexion.
+--   - il a déjà payé en Robux (d.recus) : la sauvegarde ne dit pas CE QU'il a acheté, et un achat ne s'efface jamais. Il garde
+--     palier, pièces, skins, caisses, passe et luck ; ses statistiques repartent à zéro. (Le OWNER repart de zéro quand même.)
+--   - gardé pour tous : la même chose que la remise à zéro du panneau (GARDER), + le VIP que le OWNER s'est donné et les titres.
+-- Les top 100, la liste des admins et la boîte des cadeaux ont changé de DataStore (« _v2 ») : ils repartent vides, les anciens
+-- ne sont pas effacés. Refaire une remise générale un jour : M.REMISE + 1, et « _v3 » pour les top 100 (ici et ArenaServer).
+---------------------------------------------------------------------------
+M.REMISE = 1
+function M.remiseGenerale(joueur, d, neuf)
+	-- (pas chargeOk(joueur) : ctx.donnees[joueur] n'est rempli qu'après charger)
+	if ctx.chargeOk[joueur] ~= true or (tonumber(d.versionRemise) or 0) >= M.REMISE then return end
+	if neuf then
+		d.versionRemise = M.REMISE
+		return
+	end
+	if not M.avantRemise then
+		local nom = "SixShots_AvantRemise" .. M.REMISE .. (STUDIO and "_STUDIO" or "")
+		M.avantRemise = E.enMemoire and E.memoire() or DataStoreService:GetDataStore(nom)
+	end
+	local copie = false
+	for essai = 1, 3 do
+		local ok, err = pcall(function()
+			M.avantRemise:UpdateAsync("J_" .. joueur.UserId, function(v)
+				if v ~= nil then return nil end -- déjà copiée (serveur tombé avant l'écriture) : la première est la bonne
+				return d, { joueur.UserId }
+			end)
+		end)
+		if ok then copie = true break end
+		warn("[REMISE] copie de secours de " .. joueur.Name .. " : " .. tostring(err))
+		task.wait(essai)
+	end
+	if not copie then return end
+	local paye = type(d.recus) == "table" and next(d.recus) ~= nil and ctx.CONFIG.ADMIN.role(joueur) ~= "OWNER"
+	if paye then
+		for _, champ in ipairs({ "kills", "morts", "victoires", "meilleureSerie", "suiteVictoires", "meilleureSuite" }) do d[champ] = 0 end
+		d.killsArmes, d.classe, d.rpClasse = {}, nil, nil
+		E.migrer(joueur, d)
+	else
+		local vip, titres = d.vipOwner, d.titresOff
+		remettreAZero(joueur, d, true)
+		d.vipOwner, d.titresOff = vip, titres
+	end
+	d.versionRemise = M.REMISE
+	print("[REMISE] " .. joueur.Name .. (paye and " : statistiques à zéro (il a payé en Robux : le reste est gardé)" or " : repart de zéro"))
 end
 
 ---------------------------------------------------------------------------
@@ -1385,7 +1437,7 @@ function M.init(contexte)
 		boite = E.memoire()
 	else
 		local ok, s = pcall(function()
-			return DataStoreService:GetDataStore(STUDIO and "AdminCadeaux_STUDIO" or "AdminCadeaux")
+			return DataStoreService:GetDataStore(STUDIO and "AdminCadeaux_STUDIO" or "AdminCadeaux_v2") -- (2026-12-24) _v2 : vidée à la sortie
 		end)
 		boite = ok and s or nil
 		if not ok then warn("[ADMIN] DataStore AdminCadeaux indisponible : " .. tostring(s)) end
@@ -1394,7 +1446,8 @@ function M.init(contexte)
 	if E.enMemoire and E.memoire then
 		Adm.magasin, Adm.journal = E.memoire(), E.memoire()
 	else
-		pcall(function() Adm.magasin = DataStoreService:GetDataStore(STUDIO and "Admins_STUDIO" or "Admins") end)
+		-- (2026-12-24, demande du user) _v2 : liste repartie VIDE à la sortie, plus aucun admin nommé avant ; seul le OWNER reste
+		pcall(function() Adm.magasin = DataStoreService:GetDataStore(STUDIO and "Admins_STUDIO" or "Admins_v2") end)
 		pcall(function() Adm.journal = DataStoreService:GetDataStore(STUDIO and "AdminJournal_STUDIO" or "AdminJournal") end)
 	end
 	task.spawn(function()

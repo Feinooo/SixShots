@@ -382,6 +382,8 @@ function E.chargerDonnees(joueur)
 			caisses = { Starter = 2, Noel = 1 }, offres = { STARTER_PACK = true },
 			reglages = "{\"sensi\":0.62,\"volume\":0.8,\"fov\":78}",
 			killsArmes = { RGX = 300, Gaia = 120, WaterGun = 45, Basique = 12, Sakura = 7, Stock = 50 },
+			-- (2026-12-24) « TestAncien » = "paye" : il a déjà acheté en Robux (AdminLobby.remiseGenerale)
+			recus = game:GetService("ServerStorage"):GetAttribute("TestAncien") == "paye" and { TestAchat = os.time() } or nil,
 		}
 	end
 	local essai = 0

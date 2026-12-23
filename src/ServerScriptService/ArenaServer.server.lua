@@ -3279,18 +3279,19 @@ do
 	if ok then magasin = res else warn("[SIX SHOTS] DataStore indisponible : " .. tostring(res)) end
 end
 
+-- (2026-12-24, demande du user) « _v2 » : les top 100 repartent vides à la sortie (mêmes noms dans AdminLobby, STORES_CLASSEMENTS)
 local CLASSEMENTS = {
-	kills = { store = "SS_Kills_v1", champ = "kills" },
-	serie = { store = "SS_MeilleureSerie_v1", champ = "meilleureSerie" },
-	victoires = { store = "SS_MeilleureSuite_v1", champ = "meilleureSuite" },
+	kills = { store = "SS_Kills_v2", champ = "kills" },
+	serie = { store = "SS_MeilleureSerie_v2", champ = "meilleureSerie" },
+	victoires = { store = "SS_MeilleureSuite_v2", champ = "meilleureSuite" },
 	-- (2026-12-11, mission LOBBY) victoires au total (mode normal) et RP du mode classé (séparés)
-	victoiresTotal = { store = "SS_Victoires_v1", champ = "victoires" },
-	classe = { store = "SS_Classe_v1", champ = "rpClasse" },
+	victoiresTotal = { store = "SS_Victoires_v2", champ = "victoires" },
+	classe = { store = "SS_Classe_v2", champ = "rpClasse" },
 	-- mode CLASSÉ : mêmes stats que le mode normal, comptées à part (Economie.migrer : d.classe.*)
-	classeKills = { store = "SS_ClasseKills_v1", val = function(d) return d.classe and d.classe.kills end },
-	classeSerie = { store = "SS_ClasseSerie_v1", val = function(d) return d.classe and d.classe.serieMax end },
-	classeVictoires = { store = "SS_ClasseVictoires_v1", val = function(d) return d.classe and d.classe.v end },
-	classeSuite = { store = "SS_ClasseSuite_v1", val = function(d) return d.classe and d.classe.suiteMax end },
+	classeKills = { store = "SS_ClasseKills_v2", val = function(d) return d.classe and d.classe.kills end },
+	classeSerie = { store = "SS_ClasseSerie_v2", val = function(d) return d.classe and d.classe.serieMax end },
+	classeVictoires = { store = "SS_ClasseVictoires_v2", val = function(d) return d.classe and d.classe.v end },
+	classeSuite = { store = "SS_ClasseSuite_v2", val = function(d) return d.classe and d.classe.suiteMax end },
 }
 local ordonnes = {}
 for cle, def in pairs(CLASSEMENTS) do
@@ -3333,6 +3334,7 @@ local function charger(joueur)
 		end
 	end
 	if type(d) ~= "table" then d = {} end
+	local neuf = d.versionSkins == nil and d.versionLobby == nil and d.kills == nil -- (2026-12-24) jamais venu
 	for _, champ in ipairs({ "pieces", "xp", "kills", "morts", "victoires", "meilleureSerie", "suiteVictoires", "meilleureSuite", "seriePersistante" }) do
 		d[champ] = tonumber(d[champ]) or 0
 	end
@@ -3363,6 +3365,9 @@ local function charger(joueur)
 	end
 	-- (2026-12-11, mission LOBBY) champs du lobby (passe, caisses, connexion, classé, reçus...) : ajoutés, rien d'enlevé
 	LOBBY.E.migrer(joueur, d)
+	-- (2026-12-24, demande du user) SORTIE : les comptes d'avant repartent de zéro, une seule fois (AdminLobby.remiseGenerale)
+	local okR, errR = pcall(LOBBY.A.remiseGenerale, joueur, d, neuf)
+	if not okR then warn("[REMISE] " .. joueur.Name .. " : " .. tostring(errR)) end
 	return d
 end
 
