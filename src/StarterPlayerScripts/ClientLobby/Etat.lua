@@ -108,6 +108,11 @@ function Et.nombre(g, id)
 	local nb = Et.etat.nb
 	return type(nb) == "table" and (tonumber(nb[C.clePartie(g, id)]) or 0) or 0
 end
+-- (2026-12-23) exemplaires liés à ce compte (skin de la première caisse) : ni échange, ni vente
+function Et.lies(g, id)
+	local li = Et.etat.li
+	return type(li) == "table" and (tonumber(li[C.clePartie(g, id)]) or 0) or 0
+end
 -- numéros des exemplaires numérotés de cette partie (liste triée, vide s'il n'en a pas)
 function Et.numeros(g, id)
 	local n = Et.etat.num
@@ -152,7 +157,8 @@ function Et.noelActif() return type(Et.global.noel) == "table" and Et.global.noe
 -- la luck publiée par le serveur : { m, perm, temp, fin, bloque } (m = 1 si aucune ; jamais nil)
 function Et.luck()
 	local l = type(Et.etat.luck) == "table" and Et.etat.luck or {}
-	return { m = tonumber(l.m) or 1, perm = tonumber(l.perm), temp = tonumber(l.temp), fin = tonumber(l.fin), bloque = l.bloque == true }
+	-- (2026-12-23) vip = heure de fin de la luck x2 du VIP de la saison (nil = pas VIP)
+	return { m = tonumber(l.m) or 1, perm = tonumber(l.perm), temp = tonumber(l.temp), fin = tonumber(l.fin), vip = tonumber(l.vip), bloque = l.bloque == true }
 end
 -- luck active MAINTENANT (heure du serveur) : passe à la suivante pile à la fin du minuteur, sans attendre le serveur
 function Et.luckActive()
@@ -168,6 +174,38 @@ function Et.luckRestante()
 end
 -- VIP : le joueur local / n'importe quel joueur (attribut « VIP » posé par le serveur)
 function Et.vip() return Et.etat.vip == true end
+-- (2026-12-23) VIP DE SAISON : la saison en cours (C.saisonActuelle, heure du serveur) ou nil ; secondes avant sa fin ; mes
+-- badges « VIP SEASON n » ({ n, ... } triés) et celui que je montre (nil = aucun)
+function Et.saison() return C.saisonActuelle(workspace:GetServerTimeNow()) end
+function Et.saisonRestante()
+	local s = Et.saison()
+	return s and math.max(0, s.fin - workspace:GetServerTimeNow()) or 0
+end
+function Et.badges()
+	local l = {}
+	for _, n in ipairs(type(Et.etat.bad) == "table" and Et.etat.bad or {}) do
+		if tonumber(n) then table.insert(l, tonumber(n)) end
+	end
+	table.sort(l)
+	return l
+end
+function Et.badgePorte() return tonumber(Et.etat.badE) end
+-- ce que cet achat ne changerait PAS maintenant : "perm" (il a déjà ça pour toujours), "vip" (son VIP le donne déjà jusqu'à la
+-- fin de la saison), nil = il change quelque chose. fini = true : il serait même terminé avant la fin du VIP (achat perdu)
+function Et.achatInutile(cle)
+	local p = C.PRODUIT[cle]
+	if not p then return nil end
+	if p.cle == "X2_COINS" then return Et.vip() and "vip" or nil end
+	if p.type ~= "luck" then return nil end
+	local l, m = Et.luck(), tonumber(p.mult) or 1
+	if not p.perm and (l.perm or 1) >= m then return "perm" end
+	local t = workspace:GetServerTimeNow()
+	if l.vip and l.vip > t and C.LUCK.MULT_VIP >= m then
+		local debut = (l.temp and l.fin and l.fin > t) and l.fin or t
+		return "vip", not p.perm and debut + (tonumber(p.duree) or 0) <= l.vip
+	end
+	return nil
+end
 function Et.estVIP(pl) return pl ~= nil and pl:GetAttribute("VIP") == true end
 -- ce qui ne peut pas sortir d'une caisse pour lui (même règle que le serveur : pas installé, HOLLYQUILL épuisé).
 -- (2026-12-22) un HOLLYQUILL déjà à lui peut ressortir (doublon avec son propre numéro)
@@ -215,7 +253,11 @@ function Et.produitVisible(cle)
 	if p.unique and type(Et.etat.off) == "table" and Et.etat.off[cle] then return false end
 	if (p.type == "premium" or p.type == "premiumPlus") and Et.etat.prem then return false end
 	-- (2026-12-13, LOBBY v5) chaque game pass n'est caché que s'il l'a déjà (avant : avoir 2X COINS cachait TOUS les game pass)
-	if p.type == "gamepass" and ((p.cle == "X2_COINS" and Et.etat.x2) or (p.cle == "VIP" and Et.etat.vip)) then return false end
+	if p.type == "gamepass" and p.cle == "X2_COINS" and Et.etat.x2 then return false end
+	-- (2026-12-23) VIP de saison : seulement pendant une saison, et s'il ne l'a pas déjà
+	if p.type == "vip" and (Et.vip() or Et.saison() == nil) then return false end
+	-- une luck à durée ne sert à rien à celui qui a déjà la même pour toujours
+	if p.type == "luck" and Et.achatInutile(cle) == "perm" then return false end
 	-- (LOBBY v5) luck permanente : cachée s'il en a déjà une au moins aussi forte
 	if p.type == "luck" and p.perm and (Et.luck().perm or 1) >= (tonumber(p.mult) or 1) then return false end
 	-- (LOBBY v5) couleur : proposée tant qu'elle est installée et pas à lui (même sans la base : le menu dit alors
@@ -235,6 +277,9 @@ function Et.acheter(cle)
 	if p.type == "couleur" then
 		return Et.action("AcheterCouleur", p.objet)
 	end
+	-- (2026-12-23) une luck à durée qui finirait avant son VIP serait perdue : on ne la vend pas
+	local deja, perdu = Et.achatInutile(cle)
+	if deja == "vip" and perdu then return false, "Your VIP already gives you 2X LUCK until the season ends" end
 	-- (LOBBY v5) luck temporaire : pas au-delà de 30 jours de temps restant
 	if p.type == "luck" and not p.perm and Et.luckRestante() + (tonumber(p.duree) or 0) > C.LUCK.DUREE_MAX then
 		return false, "You already have the most luck time (30 days)"

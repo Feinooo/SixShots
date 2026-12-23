@@ -150,8 +150,10 @@ end
 -- un écran qui prend toute la place (vitrine, ouverture de caisse, choix du 1er Sheriff)
 local function occupePleinEcran()
 	return joueur:GetAttribute("VitrineOuverte") == true or joueur:GetAttribute("OuvertureCaisse") == true
-		or joueur:GetAttribute("ChoixDepartOuvert") == true
+		or joueur:GetAttribute("ChoixDepartOuvert") == true or joueur:GetAttribute("FeteOuverte") == true
 end
+-- (2026-12-23) les résultats sont-ils à l'écran ? (ClientLobby.PremiereCaisse attend qu'ils aient été vus)
+function M.panneauOuvert() return etatPanneau ~= "ferme" end
 
 -- le joueur fait autre chose : un menu du lobby, les réglages, une confirmation, une caisse...
 local function occupe()
@@ -552,6 +554,7 @@ local function lireResultats(data, duree, etaitAuLobby)
 		xp = tonumber(data.xp) or 0,
 		suite = tonumber(data.suite) or 0,
 		bonus = data.bonusJour == true,
+		vipXp = tonumber(data.vipXp), -- (2026-12-23) VIP de la saison : XP x2 ou x3 (avec le bonus du jour)
 		tFin = os.clock(),
 		auLobby = etaitAuLobby,
 	}
@@ -869,7 +872,10 @@ local function construireBas(P, zb, res)
 			local mx = S.texte(l2, { LayoutOrder = 6, Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, Text = "XP",
 				TextSize = 16, TextColor3 = S.THEME.cyan })
 			S.contourTexte(mx, 1.5, S.ENCRE, 0)
-			if res.bonus then
+			if res.vipXp then
+				-- (2026-12-23) VIP de la saison : ce qu'il lui a donné, en or
+				sansTrad(S.etiquette(l2, "VIP " .. res.vipXp .. "X", S.THEME.dore, { Name = "Bonus", LayoutOrder = 7, Size = UDim2.fromOffset(0, 22), ZIndex = 4 }))
+			elseif res.bonus then
 				sansTrad(S.etiquette(l2, "2X", S.THEME.cyan, { Name = "Bonus", LayoutOrder = 7, Size = UDim2.fromOffset(0, 22), ZIndex = 4 }))
 			end
 			P.gains = { pieces = np, xp = nx }

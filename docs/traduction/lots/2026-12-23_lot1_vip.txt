@@ -1,0 +1,43 @@
+# LOT 1 : VIP de saison, badge, luck x2 (2026-12-23). Une ligne = clé anglaise exacte ||| où on la voit ||| longueur conseillée (traduction)
+2X LUCK in every crate ||| page VIP, liste de ce que le VIP donne ||| 34
+2X COINS from every match ||| page VIP, liste ||| 36
+2X XP from every match (3X on your first 3 of the day) ||| page VIP, liste (première phrase courte, parenthèse après) ||| 70
+A golden title in the lobby and a [VIP] tag in the chat ||| page VIP, liste ([VIP] reste tel quel) ||| 70
+VIP SEASON {#1} ||| nom du badge (« VIP SEASON 1 ») : reste reconnaissable, traduire SEASON comme dans « SEASON 1 » ||| 18
+VIP - SEASON {#1} ||| titre de la page et du produit en majuscules ||| 20
+VIP - Season {#1} ||| nom du produit (message d'achat) ||| 20
+A badge you get when the season ends. Yours forever! ||| page VIP, sous l'image du badge ||| 70
+It ends with the season and never renews by itself. No advantage in fights. ||| page VIP, petit texte du bas ||| 100
+You already have 2X LUCK and 2X COINS forever: they do not add up. ||| page VIP, avertissement avant l'achat (les effets ne s'additionnent pas) ||| 90
+You already have 2X LUCK forever: it does not add up. ||| page VIP, avertissement ||| 80
+You already have 2X COINS forever: it does not add up. ||| page VIP, avertissement ||| 80
+2X LUCK and 2X COINS also exist forever: {1} and {2} Robux. ||| page VIP, information ({1} et {2} = prix) ||| 90
+2X LUCK is not part of the VIP in your country ||| page VIP dans un pays où les caisses payantes sont interdites ||| 70
+No VIP on sale right now. ||| page VIP hors saison ||| 44
+YOUR SEASON BADGES ||| page VIP, titre du bloc des badges gagnés ||| 28
+WEAR IT ||| bouton : porter le badge ||| 14
+TAKE OFF ||| bouton : enlever le badge ||| 14
+LATER ||| bouton : plus tard ||| 14
+ACTIVE ||| pastille sur la carte du VIP actif ||| 12
+ACTIVE UNTIL THE SEASON ENDS ||| page VIP quand il l'a ||| 42
+IN YOUR VIP ||| bouton grisé d'une luck : déjà comprise dans ton VIP ||| 18
+2X luck, 2X coins, 2X XP and a golden title! ||| carte VIP de l'accueil de la boutique ||| 60
+2X coins, 2X XP and a golden title! ||| pareil, pays restreints ||| 50
+2X COINS and 2X XP from your matches, a golden title in the lobby and a [VIP] tag in the chat. ||| fiche du VIP ||| 130
+It works until the season ends: {1} left. It never renews by itself. ||| fiche du VIP ({1} = temps restant, ex. « 59D 23H ») ||| 100
+When the season ends you keep the badge forever: {1} ||| fiche du VIP ({1} = « VIP SEASON 1 », déjà traduit) ||| 80
+{1} until the season ends. ||| fiche de la luck active ({1} = « 2X LUCK », déjà traduit) ||| 50
+Your VIP already gives you 2X LUCK until the season ends. This one only helps you after that. ||| fiche de la luck permanente pour un VIP (la luck permanente ne sert qu'après la saison) ||| 130
+Your VIP already gives you 2X LUCK until the season ends ||| message quand il touche une luck temporaire ||| 80
+Your VIP already doubles your coins until the season ends. This one keeps going forever, but it does not add up. Buy it now? ||| confirmation avant d'acheter 2X COINS ||| 170
+Your VIP gives it until the season ends. This one is forever! ||| carte 2X COINS pour un VIP ||| 90
+SEASON {#1} IS OVER ||| écran du badge de fin de saison ||| 32
+Thank you for being a VIP! This badge is yours forever. ||| écran du badge ||| 80
+Wear it in the lobby: everyone sees it. You can change it in SHOP > VIP. ||| écran du badge (SHOP = même mot que l'onglet « SHOP » du menu) ||| 100
+2X Luck - Forever ||| nom du produit ||| 30
+2X LUCK - FOREVER ||| nom du produit en majuscules ||| 30
+1 match left today with TRIPLE XP ||| menu du passe (voir « 1 match left today with DOUBLE XP ») ||| 60
+{#1} matches left today with TRIPLE XP ||| menu du passe (voir la même phrase avec DOUBLE XP) ||| 60
+DOUBLE XP with your VIP ||| menu du passe ||| 44
+You are now an ADMIN! ||| message au joueur que le créateur nomme admin ||| 44
+You are no longer an admin ||| message au joueur ||| 44

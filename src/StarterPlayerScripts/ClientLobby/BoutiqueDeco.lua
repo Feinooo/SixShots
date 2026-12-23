@@ -689,6 +689,30 @@ function D.plaqueVIP(parent, props, groupe, texte)
 	return p
 end
 
+-- (2026-12-23) badge « VIP SEASON n » (image faite maison, C.BADGES_VIP[n]) ; pas encore d'image : un médaillon doré avec n
+function D.badgeVIP(parent, n, props)
+	local id = type(C.BADGES_VIP) == "table" and C.BADGES_VIP[n] or nil
+	if id then
+		local i = Instance.new("ImageLabel")
+		i.Name = "BadgeVIP"
+		i.BackgroundTransparency = 1
+		i.ScaleType = Enum.ScaleType.Fit
+		i.Image = type(id) == "number" and ("rbxassetid://" .. id) or id
+		S.appliquer(i, props)
+		i.Parent = parent
+		return i
+	end
+	local f = cadreVide(parent, { Name = "BadgeVIP", BackgroundTransparency = 0, BackgroundColor3 = Color3.fromRGB(226, 192, 124) })
+	S.appliquer(f, props)
+	local coin = Instance.new("UICorner")
+	coin.CornerRadius = UDim.new(0.5, 0)
+	coin.Parent = f
+	local t = S.texte(f, { Size = UDim2.fromScale(1, 1), Text = "S" .. tostring(n), TextScaled = true, TextColor3 = Color3.fromRGB(56, 37, 12), ZIndex = f.ZIndex + 1 })
+	t.AutoLocalize = false
+	S.marge(t, 6, 6, 6, 6)
+	return f
+end
+
 -- trèfle à 4 feuilles (la LUCK) : image maison, ou 4 ronds verts
 function D.trefle(parent, props)
 	local img = D.img("trefle")

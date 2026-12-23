@@ -972,7 +972,8 @@ end
 --      { t = "pieces", n = 250 }, { t = "xp", n = 300 }, { t = "objet", id = ... }, { t = "couteau", id = ... },
 --      { t = "lot", liste = {...} }, { t = "premium" }, { t = "paliers", n = 10 }.
 -- props : Size, Position, AnchorPoint, LayoutOrder, ZIndex, Visible ; petit = true (sans nom) ;
---         etat = "verrouille" | "possede" | "reclame" | "areclamer" | nil ; surClic = function() ;
+--         etat = "verrouille" | "avenir" (2026-12-23, passe : pas encore gagné, mais montré en pleine lumière ; petit cadenas
+--         sur les armes) | "possede" | "reclame" | "areclamer" | nil ; surClic = function() ;
 --         genre = "Knife" (le COUTEAU d'un skin de Sheriff, même id) ; selection = true (contour blanc).
 -- Renvoie { cadre = TextButton, maj = function(props) } (maj accepte les mêmes clés, et id pour changer d'objet).
 ---------------------------------------------------------------------------
@@ -1123,6 +1124,10 @@ function S.carteObjet(parent, id, props)
 			vp.BackgroundTransparency = 1
 			vp.Size = UDim2.fromScale(1, 1)
 			vp.ZIndex = 2
+			-- (2026-12-23) carrée : dans une carte étroite (passe), l'arme était coupée à droite et à gauche (le champ de la caméra se
+			-- règle sur la hauteur) ; dans une carte large, rien ne change
+			vp.AnchorPoint, vp.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+			Instance.new("UIAspectRatioConstraint").Parent = vp
 			vp.Parent = zone
 			if not S.apercuArme(vp, d.genre, d.id, { angle = d.genre == "Knife" and 12 or 18 }) then
 				vp:Destroy()
@@ -1238,6 +1243,10 @@ function S.carteObjet(parent, id, props)
 		bord.Transparency = 0.45
 		if etat == "verrouille" then
 			S.dessin(marques, "cadenas", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(tm, tm), ZIndex = 6 })
+		elseif etat == "avenir" then
+			if d.genre then
+				S.dessin(marques, "cadenas", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(tm - 6, tm - 6), ZIndex = 6 })
+			end
 		elseif etat == "possede" then
 			S.dessin(marques, "coche", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(tm - 4, tm - 4), ZIndex = 6 })
 		elseif etat == "reclame" then

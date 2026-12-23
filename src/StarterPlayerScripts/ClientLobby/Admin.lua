@@ -855,6 +855,14 @@ local function majInfos()
 	U.vNoel.TextColor3 = inf.noel and S.THEME.vertHaut or S.THEME.gris
 	U.nNoel.Text = inf.noel and ("La caisse de Noël est en vente jusqu'au " .. dateUTC(inf.finNoel) .. ". Jour 10 des cadeaux du jour = le cadeau de Noël.")
 		or "L'événement est fini : la caisse de Noël n'est plus vendue."
+	local s = C.saisonActuelle(workspace:GetServerTimeNow())
+	U.vSaison.Text = s and ("SAISON " .. s.n .. " EN COURS") or "PAS DE SAISON"
+	U.vSaison.TextColor3 = s and S.THEME.vertHaut or S.THEME.orange
+	local ecrite = C.SAISONS[1] and tostring(C.SAISONS[1].DEBUT or "") ~= ""
+	U.nSaison.Text = (s and ("Fin le " .. dateUTC(s.fin) .. ". Ensuite le VIP s'arrête pour tous et le badge " .. C.nomBadge(s.n) .. " est donné.")
+		or "Le VIP n'est pas en vente tant qu'une saison n'est pas en cours.")
+		.. (not ecrite and "  LA DATE DE SORTIE N'EST PAS ENCORE ÉCRITE : mets-la dans ReplicatedStorage > Saison (DEBUT), sinon le VIP n'est pas vendu dans le vrai jeu."
+			.. (inf.studio and " (Ici, dans Studio, la saison 1 est ouverte pour que tu voies la page.)" or "") or "")
 	U.vTesteur.Text = inf.testeur and "ACTIVÉ" or "COUPÉ"
 	U.vTesteur.TextColor3 = inf.testeur and S.THEME.orange or S.THEME.vertHaut
 	U.nTesteur.Text = (inf.testeur and "Tous les joueurs peuvent équiper tous les skins et choisir la map (rien n'est enregistré comme possédé). À remettre à false pour la vraie sortie du jeu."
@@ -1107,7 +1115,7 @@ local function rubriquesTests(sc)
 	U.boutonsLuck, U.pastillesLuck = {}, {}
 	local max = (C.LUCK and tonumber(C.LUCK.MAX)) or 2
 	local mults = {}
-	for _, x in ipairs({ 1.5, 2, 3 }) do
+	for _, x in ipairs({ 2, 3 }) do -- (2026-12-23) la x1,5 n'existe plus
 		if x <= max then table.insert(mults, x) end
 	end
 	if #mults == 0 then mults = { max } end
@@ -1136,9 +1144,9 @@ local function rubriquesTests(sc)
 	U.boutonsVip = {
 		bouton(rV, "VIP : OUI", S.THEME.dore, function() agir("vip", cibleServeur(), true) end, { LayoutOrder = 1 }, UN),
 		bouton(rV, "VIP : NON", S.THEME.grisBouton, function() agir("vip", cibleServeur(), false) end, { LayoutOrder = 2 }, UN),
-		bouton(rV, "VRAI GAME PASS", S.THEME.bleu, function() agir("vip", cibleServeur(), nil) end, { LayoutOrder = 3 }, UN),
+		bouton(rV, "VRAI VIP", S.THEME.bleu, function() agir("vip", cibleServeur(), nil) end, { LayoutOrder = 3 }, UN),
 	}
-	note(cV, "Pour un joueur de ce serveur. Rien n'est sauvegardé et le vrai game pass n'est jamais touché (VRAI GAME PASS = retour à la normale). Le titre VIP se voit au lobby, au-dessus du pseudo, par tout le monde (pas en match). Le créateur du jeu a d'office ses game pass : VIP : NON permet de voir le jeu sans VIP.", 3)
+	note(cV, "Pour un joueur de ce serveur. Rien n'est sauvegardé et son vrai VIP de la saison n'est jamais touché (VRAI VIP = retour à la normale). Il donne aussi luck, pièces et XP x2. Le titre VIP se voit au lobby, au-dessus du pseudo, par tout le monde (pas en match). Le créateur du jeu a d'office ses game pass : VIP : NON permet de voir le jeu sans VIP.", 3)
 	U.nVipBranche = note(cV, "Pas encore branché côté serveur (E.basculerVIPTest de l'agent ÉCONOMIE) : boutons grisés.", 4)
 	U.nVipBranche.TextColor3 = S.THEME.orange
 	-- VOIR COMME UN JOUEUR NORMAL (TOI)
@@ -1436,6 +1444,9 @@ local function pageInfos(page)
 	local c2, _, v2 = rubrique(sc, "ÉVÉNEMENT DE NOËL", 2, S.THEME.rouge)
 	U.vNoel = v2
 	U.nNoel = note(c2, "", 3)
+	-- (2026-12-23) VIP DE SAISON : où on en est, et quoi faire
+	local cs, _, vs = rubrique(sc, "SAISON DU VIP", 2, S.THEME.dore)
+	U.vSaison, U.nSaison = vs, note(cs, "", 3)
 	local c3, _, v3 = rubrique(sc, "MODE TESTEUR (MODE_TESTEUR)", 3, S.THEME.orange)
 	U.vTesteur = v3
 	U.nTesteur = note(c3, "", 3)
@@ -1491,7 +1502,96 @@ local function construireGauche(cadre)
 		AutomaticSize = Enum.AutomaticSize.None })
 end
 
-local ONGLETS = { "JOUEUR", "CAISSES", "OBJETS", "MATCH", "INFOS" }
+-- (2026-12-23, demande du user) ADMINS : le OWNER nomme et retire des admins (joueur présent = la cible à gauche, ou pseudo
+-- d'un absent) ; tous les admins voient la liste et le journal de tout ce qui a été fait, sur tous les serveurs. Tout est
+-- revérifié par le serveur (AdminLobby : A.nommer, A.destituer refusent un simple admin).
+local function majAdmins(forcer)
+	if not U.listeAdmins then return end
+	if not forcer and os.clock() - (etat.lusAdmins or -99) < 5 then return end
+	etat.lusAdmins = os.clock()
+	local ok, r = appeler("admins")
+	if not ok or type(r) ~= "table" then return end
+	U.rNommer.Visible = r.proprio == true
+	U.vAdmins.Text = #r.admins .. " / " .. tostring(r.max)
+	local cle = tostring(r.proprio)
+	for _, a in ipairs(r.admins) do cle = cle .. "|" .. tostring(a.u) .. tostring(a.ici) end
+	if cle ~= U.cleAdmins then
+		U.cleAdmins = cle
+		for _, ch in ipairs(U.listeAdmins:GetChildren()) do
+			if ch:IsA("GuiObject") then ch:Destroy() end
+		end
+		if #r.admins == 0 then
+			note(U.listeAdmins, "Aucun admin nommé. Toi, tu es le OWNER : personne ne peut te retirer.", 1)
+		end
+		for i, a in ipairs(r.admins) do
+			local row = S.cadre(U.listeAdmins, { Name = "Admin", LayoutOrder = i, Size = UDim2.new(1, 0, 0, H), BackgroundColor3 = S.THEME.pilule, BackgroundTransparency = 0.3 })
+			S.arrondi(row, 10)
+			lbl(row, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(0.4, -12, 1, 0), Text = tostring(a.n), TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd })
+			S.texte(row, { Position = UDim2.fromScale(0.4, 0), Size = UDim2.new(0.6, -130, 1, 0), TextSize = 15, TextColor3 = a.ici and S.THEME.vertHaut or S.THEME.gris,
+				TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+				Text = (a.ici and "SUR CE SERVEUR   " or "") .. "admin depuis le " .. os.date("%d/%m/%Y", tonumber(a.t) or 0) })
+			if r.proprio then
+				bouton(row, "RETIRER", S.THEME.rouge, function()
+					confirmer("RETIRER CET ADMIN ?", tostring(a.n) .. " perd le panneau et le titre ADMIN tout de suite, sur tous les serveurs.", "RETIRER", function()
+						agirSeul("destituer", a.u)
+						majAdmins(true)
+					end)
+				end, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -4, 0.5, 0), Size = UDim2.fromOffset(116, H - 8), AutomaticSize = Enum.AutomaticSize.None })
+			end
+		end
+	end
+	local l = type(r.journal) == "table" and r.journal or {}
+	local cleJ = l[1] and (#l .. "|" .. tostring(l[1].t) .. tostring(l[1].quoi)) or "vide"
+	if cleJ == U.cleJournal then return end
+	U.cleJournal = cleJ
+	U.vJournal.Text = #l == 0 and "RIEN POUR L'INSTANT" or (#l == 1 and "1 ACTION" or (#l .. " DERNIÈRES ACTIONS"))
+	for _, ch in ipairs(U.journal:GetChildren()) do
+		if ch:IsA("GuiObject") then ch:Destroy() end
+	end
+	for i, e in ipairs(l) do
+		S.texte(U.journal, { LayoutOrder = i, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Left, TextSize = 15, TextColor3 = (i == 1) and BLANC or S.THEME.gris,
+			Text = os.date("%d/%m %H:%M", tonumber(e.t) or 0) .. "   " .. tostring(e.qui) .. "   " .. tostring(e.quoi) .. "   ->   " .. tostring(e.cible) })
+	end
+end
+
+local function pageAdmins(page)
+	local sc = defil(page)
+	local c1, r1 = rubrique(sc, "NOMMER UN ADMIN", 1, S.THEME.dore)
+	U.rNommer = c1
+	local tb = champ(r1, "pseudo Roblox", 230, { LayoutOrder = 1 })
+	local function nommer(qui, nom)
+		confirmer("NOMMER ADMIN ?", nom .. " aura le même panneau que toi (donner, retirer, ouvrir des caisses, gérer le match...), sauf nommer ou retirer des admins.", "NOMMER", function()
+			if agirSeul("nommer", qui) then tb.Text = "" end
+			majAdmins(true)
+		end)
+	end
+	bouton(r1, "NOMMER", S.THEME.vertHaut, function()
+		local s = (string.gsub(tb.Text or "", "[%s@]", ""))
+		if s == "" then statut("Tape le pseudo Roblox de la personne (pas son nom d'affichage)", false) return end
+		nommer(s, s)
+	end, { LayoutOrder = 2 })
+	bouton(r1, "NOMMER LA CIBLE", S.THEME.bleu, function()
+		if type(etat.cible) ~= "number" and not (etat.cible == "hl" and etat.hl) then
+			statut("Choisis d'abord un joueur à gauche", false)
+			return
+		end
+		nommer(etat.cible == "hl" and etat.hl or etat.cible, texteCible())
+	end, { LayoutOrder = 3 })
+	note(c1, "Le titre ADMIN apparaît au-dessus de sa tête au lobby. Ses exemplaires numérotés deviennent #000, comme les tiens. Toi seul peux nommer ou retirer.", 3)
+	local c2, r2, v2 = rubrique(sc, "LES ADMINS", 2, S.THEME.cyan)
+	U.vAdmins = v2
+	r2:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0, 6)
+	U.listeAdmins = r2
+	local c3, _, v3 = rubrique(sc, "JOURNAL DE TOUS LES SERVEURS", 3, S.THEME.cyan)
+	U.vJournal = v3
+	U.journal = S.cadre(c3, { Name = "Lignes", LayoutOrder = 3, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	S.liste(U.journal, 4)
+	U.rNommer.Visible = false
+end
+
+local ONGLETS = { "JOUEUR", "CAISSES", "OBJETS", "MATCH", "ADMINS", "INFOS" }
 local function construireDroite(cadre)
 	local d = S.cadre(cadre, { Name = "Droite", Position = UDim2.fromOffset(304, 66), Size = UDim2.new(1, -320, 1, -(66 + 54)), BackgroundTransparency = 1 })
 	local hO = tailleDoigt(40)
@@ -1504,8 +1604,9 @@ local function construireDroite(cadre)
 		etat.onglet = i
 		for k, p in ipairs(U.pages) do p.Visible = (k == i) end
 		majTout()
+		if ONGLETS[i] == "ADMINS" then task.spawn(majAdmins, true) end
 	end, { Size = UDim2.new(1, 0, 0, hO) })
-	local pages = { pageJoueur, pageCaisses, pageObjets, pageManche, pageInfos }
+	local pages = { pageJoueur, pageCaisses, pageObjets, pageManche, pageAdmins, pageInfos }
 	for i, f in ipairs(pages) do
 		local ok, err = pcall(f, U.pages[i])
 		if not ok then warn("[ADMIN] page " .. ONGLETS[i] .. " : " .. tostring(err)) end
@@ -1553,6 +1654,7 @@ rafraichir = function()
 	if cibleServeur() ~= cible then return end -- la cible a changé pendant la demande : la suivante suivra
 	etat.donnees = res
 	majTout()
+	if ONGLETS[etat.onglet or 1] == "ADMINS" then majAdmins() end
 end
 
 local connRotation = nil

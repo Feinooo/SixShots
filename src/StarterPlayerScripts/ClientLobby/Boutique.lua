@@ -525,7 +525,8 @@ local function resumer(lignes, apercu)
 				table.insert(autres, { r = l, texte = texteLuck(m), sous = (l.perm and "FOREVER!") or (tonumber(l.duree) and texteDuree(l.duree)) or "",
 					couleurSous = D.VERT_LUCK, couleur = D.VERT_LUCK, luck = true })
 			elseif l.t == "vip" then
-				table.insert(autres, { r = l, texte = "VIP", sous = "FOREVER!", couleurSous = D.CHAMPAGNE, couleur = D.CHAMPAGNE })
+				-- (2026-12-23) VIP de la saison (l.n)
+				table.insert(autres, { r = l, texte = "VIP", sous = "SEASON " .. tostring(l.n or 1), couleurSous = D.CHAMPAGNE, couleur = D.CHAMPAGNE })
 			elseif l.t == "streak" then
 				-- (2026-12-22) série de kills restaurée
 				table.insert(autres, { r = l, texte = math.floor(tonumber(l.n) or 0) .. " KILL STREAK", sous = "RESTORED!",
@@ -873,8 +874,21 @@ end
 local function acheter(cle)
 	local p = C.PRODUIT[cle]
 	if not p then return end
+	-- (2026-12-23) le VIP de la saison contient une luck : la fiche des chances avant de payer
+	if p.type == "vip" and Pg and Pg.ficheLuck then
+		Pg.ficheLuck(cle)
+		return
+	end
 	if p.aleatoire then
 		M.ficheAchat(cle)
+		return
+	end
+	-- (2026-12-23) son VIP double déjà ses pièces : il doit le savoir avant de payer
+	if cle == "X2_COINS" and Et.achatInutile(cle) == "vip" then
+		P.confirmer("2X COINS", "Your VIP already doubles your coins until the season ends. This one keeps going forever, but it does not add up. Buy it now?", "BUY", function()
+			local ok, msg = Et.acheter(cle)
+			if not ok then P.toast(tostring(msg or "Error"), false) end
+		end)
 		return
 	end
 	local ok, msg = Et.acheter(cle)
@@ -1125,7 +1139,7 @@ local function carteX2(parent, groupe, p, possede, largeur)
 	local f = k.corps
 	local t = titre(f, "2X COINS", { Position = UDim2.fromOffset(18, 18), Size = UDim2.new(1, -36, 0, 40), TextScaled = true, TextColor3 = OR, ZIndex = 3 })
 	tailleMax(t, 38, 14)
-	local st = texte(f, { Position = UDim2.fromOffset(18, 60), Size = UDim2.new(1, -36, 0, 20), Text = "Win double coins in every match. Forever!", TextScaled = true, ZIndex = 3 }, 1.2)
+	local st = texte(f, { Position = UDim2.fromOffset(18, 60), Size = UDim2.new(1, -36, 0, 20), Text = Et.achatInutile(p.cle) == "vip" and "Your VIP gives it until the season ends. This one is forever!" or "Win double coins in every match. Forever!", TextScaled = true, ZIndex = 3 }, 1.2)
 	tailleMax(st, 18, 8)
 	local z = S.cadre(f, { Position = UDim2.fromOffset(16, 92), Size = UDim2.new(1, -32, 1, -(92 + hB + 30)), BackgroundTransparency = 1, ZIndex = 2 })
 	if not possede then D.rayons(z, OR, { ZIndex = 1, Size = UDim2.fromScale(1.2, 1.2) }, groupe, 8, 0.35) end
@@ -1149,7 +1163,7 @@ local function pageOffres(page, groupe)
 	local pris = type(Et.etat.off) == "table" and Et.etat.off.STARTER_PACK == true
 	local avecStarter = sp ~= nil and (pris or Et.produitVisible("STARTER_PACK"))
 	local x2 = C.PRODUIT.X2_COINS
-	local vip = C.PRODUIT.VIP
+	local vip = C.PRODUIT.VIP and (Et.vip() or Et.produitVisible("VIP")) and C.PRODUIT.VIP or nil -- (2026-12-23) seulement pendant une saison
 	local n = (avecStarter and 1 or 0) + (x2 and 1 or 0) + (vip and 1 or 0)
 	if n == 0 then return end
 	local largeur = 1 / n
@@ -1381,7 +1395,8 @@ local function rubriqueVisible(id)
 		end
 		return false
 	end
-	if id == "vip" then return C.PRODUIT.VIP ~= nil end
+	-- (2026-12-23) VIP de saison : pendant une saison, ou pour ses badges
+	if id == "vip" then return C.PRODUIT.VIP ~= nil and (Et.saison() ~= nil or Et.vip() or #Et.badges() > 0) end
 	if id == "couleurs" then return Pg ~= nil and Pg.aDesCouleurs ~= nil and Pg.aDesCouleurs() end
 	if id == "vedette" then return Pg ~= nil end
 	return true
@@ -1513,7 +1528,8 @@ local function signature(nom)
 	local inv = type(e.inv) == "table" and table.concat(e.inv, ",") or ""
 	return table.concat({ nom, tostring(e.prem), tostring(e.x2), tostring(Et.restreint()), tostring(Et.niveau()), tostring(Et.noelActif()),
 		tostring(g.restants), table.concat(off, ","), tostring(l.m), tostring(l.perm), tostring(l.temp), tostring(l.fin), tostring(l.bloque),
-		tostring(estVIP()), inv, tostring(e.eqS), tostring(C.ID_PRODUITS.VIP) }, "|")
+		tostring(estVIP()), inv, tostring(e.eqS), tostring(C.ID_PRODUITS.VIP), tostring(l.vip), table.concat(Et.badges(), ","), tostring(e.badE),
+		tostring(Et.saison() ~= nil) }, "|")
 end
 
 local function appliquerOnglets()

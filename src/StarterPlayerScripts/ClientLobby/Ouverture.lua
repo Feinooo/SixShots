@@ -117,6 +117,16 @@ local REG = {
 	VITESSE_PASSE = 3,
 	VITESSE_FOCUS = 1.4,
 	SECURITE = 16, SECURITE_LOT = 40, -- les boutons finissent toujours par venir
+	-- (2026-12-23, demande du user) LA PREMIÈRE CAISSE (C.CAISSE.Premiere) : plus de suspense, une plus grosse explosion.
+	-- Rien n'est annoncé avant le déclic (comme les autres) ; la couleur de l'explosion est la vraie (EPIC = violet).
+	PREMIERE = {
+		SECOUSSES = { 0.75, 1.20, 1.60, 2.35, 2.75, 3.10 }, -- la même série de 3, deux fois (la 2e plus forte et plus aiguë)
+		FORCES = { 0.45, 0.6, 0.8, 0.9, 1.05, 1.25 },
+		DECLIC = 3.55, TENUE = 1.2, BOUTONS = 1.9,
+		RANG_EFFETS = 6,                                   -- effets du saut comme une MYTHIC (sauf l'éclair, plus doux)
+		FLASH = 0.7,
+		VAGUES = { 0.22, 0.5 },                            -- ondes et confettis de plus, après le saut (temps réel)
+	},
 }
 local SON_REVELE = { -- (noms des sons déjà en ligne dans Style.S.SONS : jamais affichés)
 	COMMON = "Revele_Standard", UNCOMMON = "Revele_Uncommon", RARE = "Revele_Rare", EPIC = "Revele_Epic",
@@ -357,20 +367,24 @@ function Tl.construire(ss)
 	Tl.planifier(ss, 0.3, function() UI.montrerHaut(ss) end)
 	Tl.planifier(ss, 0.5, function() Sc.cadrer(st, n == 1 and "caisse" or "rangee", ss.items[1].slot, 2.6) end)
 	-- secousses : les mêmes pour toutes les raretés (rien n'est dit avant le déclic)
-	Tl.planifier(ss, REG.SECOUSSES[1], function()
-		st.tSecousses = st.t
-		st.instantsSecousses = { 0, REG.SECOUSSES[2] - REG.SECOUSSES[1], REG.SECOUSSES[3] - REG.SECOUSSES[1] }
-		ss.sonSecousse = jouer(ss, "Caisse_Secousse", 1, 0.6)
-	end)
-	for i, t in ipairs(REG.SECOUSSES) do
+	local PR = ss.premiere and REG.PREMIERE or nil
+	local secousses, forces = PR and PR.SECOUSSES or REG.SECOUSSES, PR and PR.FORCES or REG.FORCES
+	for s = 1, #secousses, 3 do
+		Tl.planifier(ss, secousses[s], function()
+			st.tSecousses = st.t
+			st.instantsSecousses = { 0, secousses[s + 1] - secousses[s], secousses[s + 2] - secousses[s] }
+			ss.sonSecousse = jouer(ss, "Caisse_Secousse", 1 + 0.12 * (s - 1) / 3, 0.6)
+		end)
+	end
+	for i, t in ipairs(secousses) do
 		Tl.planifier(ss, t, function()
-			Sc.secouer(st, REG.FORCES[i])
-			if n == 1 then Sc.cadrer(st, "tenue", ss.items[1].slot, 2, (i - 1) * 0.25) end
+			Sc.secouer(st, forces[i])
+			if n == 1 then Sc.cadrer(st, "tenue", ss.items[1].slot, 2, (i - 1) * 0.75 / #secousses) end
 		end)
 	end
 	if n == 1 then
-		local tPop = Tl.grande(ss, ss.items[1], REG.DECLIC)
-		Tl.planifier(ss, tPop + parRang(REG.BOUTONS, ss.items[1].rang), function() UI.montrerBoutons(ss) end)
+		local tPop = Tl.grande(ss, ss.items[1], PR and PR.DECLIC or REG.DECLIC)
+		Tl.planifier(ss, tPop + (PR and PR.BOUTONS or parRang(REG.BOUTONS, ss.items[1].rang)), function() UI.montrerBoutons(ss) end)
 	else
 		Tl.lot(ss)
 	end
@@ -379,7 +393,7 @@ end
 -- LA GRANDE OUVERTURE (une caisse, ou la meilleure d'un OPEN ALL) : déclic à tD ; -> instant du saut
 function Tl.grande(ss, it, tD)
 	local st, r, rang, slot = ss.st, it.r, it.rang, it.slot
-	local tenue = parRang(REG.TENUE, rang)
+	local tenue = ss.premiere and REG.PREMIERE.TENUE or parRang(REG.TENUE, rang)
 	local tPop = tD + tenue
 	it.tPop = tPop
 	Tl.planifier(ss, tD, function()
@@ -387,13 +401,13 @@ function Tl.grande(ss, it, tD)
 		Sc.declic(st, slot, r, true)
 		st.focus = slot
 		Sc.cadrer(st, "tenue", slot, 1.6, 1)
-		Sc.tenir(st, slot, math.clamp((rang - 2) / 5, 0, 1), tenue)
+		Sc.tenir(st, slot, ss.premiere and 0.85 or math.clamp((rang - 2) / 5, 0, 1), tenue)
 		Son.couper(ss.sonSecousse, 0.1)
 		if rang >= 3 then
 			jouer(ss, "Caisse_Declic", 1, 0.55)
 			ss.sonCharge = jouer(ss, "OV5_Charge", 1, 0.6)
 		end
-		if rang >= 5 then Sc.assombrir(st, 0.45) end
+		if rang >= 5 or ss.premiere then Sc.assombrir(st, 0.45) end
 	end)
 	local nomRev = Tl.sonRevele(r)
 	local avance = REG.AVANCE_REVELE[nomRev]
@@ -402,7 +416,7 @@ function Tl.grande(ss, it, tD)
 	end
 	Tl.planifier(ss, tPop, function() Ev.grandSaut(ss, it) end)
 	Tl.planifier(ss, tPop + REG.TEXTES, function() UI.textes(ss, it) end)
-	if rang == 5 or rang == 6 or rang == 8 then
+	if rang == 5 or rang == 6 or rang == 8 or ss.premiere then
 		Tl.planifier(ss, tPop + REG.VICTOIRE, function() jouer(ss, "OV5_Victoire", 1, 0.6) end)
 	end
 	return tPop
@@ -492,17 +506,27 @@ function Ev.grandSaut(ss, it)
 	Son.couper(ss.sonCharge, 0.08)
 	ss.sonCharge = nil
 	local couleurs = Sc.couleursDe(r)
+	local re = ss.premiere and REG.PREMIERE.RANG_EFFETS or rang -- (2026-12-23) la première caisse : une plus grosse explosion
 	Sc.ouvrir(st, slot, {
-		eclats = inst and 8 or parRang(REG.ECLATS, rang),
-		confettis = inst and 0 or parRang(REG.CONFETTIS, rang),
-		forceConfettis = 1 + 0.05 * rang,
-		onde = (not inst and rang >= 2) and parRang(REG.ONDE, rang) or nil,
+		eclats = inst and 8 or parRang(REG.ECLATS, re),
+		confettis = inst and 0 or parRang(REG.CONFETTIS, re),
+		forceConfettis = 1 + 0.05 * re,
+		onde = (not inst and rang >= 2) and parRang(REG.ONDE, re) or nil,
 		pilier = (not inst) and rang >= 4,
 		couleurs = couleurs,
-		trauma = (not inst) and parRang(REG.SECOUSSE_ECRAN, rang) or nil,
-		flash = (not inst) and parRang(REG.FLASH, rang) or nil,
+		trauma = (not inst) and parRang(REG.SECOUSSE_ECRAN, re) or nil,
+		flash = (not inst) and (ss.premiere and REG.PREMIERE.FLASH or parRang(REG.FLASH, rang)) or nil,
 		etoiles = not inst,
 	})
+	if ss.premiere and not inst then
+		for i, t in ipairs(REG.PREMIERE.VAGUES) do
+			Tl.reel(ss, t, function()
+				local p = Sc.posCaisse(slot)
+				Sc.onde(st, p, couleurs[(i % #couleurs) + 1], 14 + 5 * i, 0.7)
+				Sc.confettis(st, p, 34, couleurs, 1.15 + 0.15 * i)
+			end)
+		end
+	end
 	Sc.jaillir(st, slot, slot.pres, REG.MONTEE, parRang(REG.TOURS, rang))
 	Sc.cadrer(st, "presente", slot, 3.2)
 	-- (OUVERTURE v2) lumières « studio » sur l'objet, la caisse vide s'en va en étincelles (plus rien derrière les textes)
@@ -511,7 +535,7 @@ function Ev.grandSaut(ss, it)
 		if not ss.instant then jouer(ss, "OV5_Pop", 0.8, 0.3) end
 	end)
 	Sc.assombrir(st, 0)
-	Sc.fond(st, Out.lumiere(r), parRang(REG.FOND, rang), parRang(REG.RAYONS, rang))
+	Sc.fond(st, Out.lumiere(r), parRang(REG.FOND, re), parRang(REG.RAYONS, re))
 	st.bloomBonus = parRang(REG.BLOOM, rang)
 	if r.degrade then Sc.limited(st, true, r) end
 	if ss.n == 1 then
@@ -665,7 +689,7 @@ function UI.construire(ss)
 	ss.haut = haut
 	-- la luck (« LUCK x2 ACTIVE  71:59:12 » ou PERMANENT), sous le nom
 	ss.luck = Out.bandeauLuck(ui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 68), ZIndex = 6 }, 32)
-	ss.luck.maj(Et)
+	if not ss.premiere then ss.luck.maj(Et) end -- (la première caisse ne dépend pas de la luck : on ne le laisse pas croire)
 	-- les pièces (en haut à droite, sous la barre de Roblox) : ce qui va tomber de CETTE ouverture n'y est pas encore
 	local pieces = S.cadre(ui, { Name = "Pieces", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, G.yHaut or 64),
 		Size = UDim2.fromOffset(0, 42), AutomaticSize = AX, BackgroundColor3 = FOND, BackgroundTransparency = 0.08, ZIndex = 6 })
@@ -769,7 +793,14 @@ function UI.textes(ss, it)
 	local r, inst = it.r, ss.instant
 	local b = UI.bloc(ss)
 	local tete
-	if r.id == "LIMITED" then
+	if ss.premiere then
+		-- (2026-12-23) on fête ce qui est vrai : la rareté sortie, dans sa toute première caisse
+		tete = U.txt(b, { Size = UDim2.new(1, 0, 0, 38), Text = string.upper(r.nom) .. "! IN YOUR VERY FIRST CRATE!", TextScaled = true, TextSize = 32,
+			TextColor3 = Out.lumiere(r):Lerp(BLANC, 0.25), LayoutOrder = 1 }, 3)
+		local lt = Instance.new("UITextSizeConstraint")
+		lt.MaxTextSize = S.tactile() and 28 or 32
+		lt.Parent = tete
+	elseif r.id == "LIMITED" then
 		tete = U.txt(b, { Size = UDim2.fromOffset(0, 36), AutomaticSize = AX, Text = "LIMITED EDITION", TextSize = 30, TextColor3 = OR, LayoutOrder = 1 }, 2.5)
 	else
 		tete = U.rarete(b, r, { LayoutOrder = 1 }, 20)
@@ -856,6 +887,8 @@ function UI.remplirSous(ss, it)
 	elseif it.r.id ~= "LIMITED" then
 		U.pilule(sous, "NEW!", VERT, 1, 20)
 		if it.objet and it.objet.bundle then U.pilule(sous, "BUNDLE: SHERIFF + KNIFE", OR, 2, 18, ENCRE) end
+		-- (2026-12-23) ce skin reste sur ce compte : dit tout de suite, sans mauvaise surprise dans un échange
+		if it.res.lie then U.pilule(sous, "A GIFT: IT CAN'T BE TRADED OR SOLD", CARTE, 3, 16) end
 	else
 		return
 	end
@@ -1083,7 +1116,7 @@ function UI.image(ss, dt)
 	ss.tLuck -= dt
 	if ss.tLuck <= 0 then
 		ss.tLuck = 1
-		ss.luck.maj(Et)
+		if not ss.premiere then ss.luck.maj(Et) end
 	end
 end
 
@@ -1208,6 +1241,11 @@ function Bt.equiperObjet(ss, o)
 	return ok
 end
 
+function Bt.texteEquiper(ss, o)
+	if ss.premiere then return "EQUIP NOW" end
+	return o ~= nil and o.bundle == true and "EQUIP BOTH" or "EQUIP"
+end
+
 function Bt.creer(ss)
 	if ss.barre then return end
 	local h = hauteurBouton(54)
@@ -1224,7 +1262,7 @@ function Bt.creer(ss)
 	end
 	local o = ss.items[1].objet
 	local bundle = o ~= nil and o.bundle == true
-	ss.bEquip = U.bouton("Vert", barre, bundle and "EQUIP BOTH" or "EQUIP", { Size = UDim2.fromOffset(bundle and 230 or 190, h), LayoutOrder = 1, TextSize = 24 })
+	ss.bEquip = U.bouton("Vert", barre, Bt.texteEquiper(ss, o), { Size = UDim2.fromOffset(ss.premiere and 290 or (bundle and 230 or 190), h), LayoutOrder = 1, TextSize = ss.premiere and 28 or 24 })
 	if o then
 		ss.bVoir = U.bouton("Or", barre, "VIEW", { Size = UDim2.fromOffset(130, h), LayoutOrder = 2, TextSize = 22 })
 		ss.bVoir.Activated:Connect(function() Bt.voir(ss) end)
@@ -1261,7 +1299,7 @@ function Bt.maj(ss)
 		ss.bEquip.Visible = o ~= nil
 		if o then
 			local equipe = ss.equipeLocal == true or Bt.estEquipe(o)
-			U.griser(ss.bEquip, equipe or ss.occupe == true, equipe and "EQUIPPED" or (o.bundle and "EQUIP BOTH" or "EQUIP"))
+			U.griser(ss.bEquip, equipe or ss.occupe == true, equipe and "EQUIPPED" or Bt.texteEquiper(ss, o))
 		end
 	end
 	if ss.bVoir then ss.bVoir.Visible = o ~= nil and Bt.vitrine() ~= nil end
@@ -1584,6 +1622,7 @@ function Scn.ouvrir(liste, opts, partiel)
 	local ss = { liste = liste, opts = opts or {}, items = items, n = #items, caisse = c, fx = fx, ev = {}, iev = 1, evR = {}, t = 0, vitesse = 1,
 		sons = {}, conns = {}, phase = "deroule", t0 = os.clock(), tLuck = 1, piecesRestantes = 0 }
 	partiel.ss = ss
+	ss.premiere = ss.n == 1 and c ~= nil and c.premiere == true -- (2026-12-23) sa toute première caisse : REG.PREMIERE
 	-- les pièces que CETTE ouverture va montrer (le serveur les a déjà comptées)
 	for _, it in ipairs(items) do
 		if it.lot and it.lot.t == "pieces" then

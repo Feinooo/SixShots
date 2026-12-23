@@ -194,8 +194,12 @@ local function frManche(msg)
 	return msg
 end
 
+-- (2026-12-23) ADMINS NOMMÉS PAR LE USER (voir plus bas « ADMINS ») : magasins, et lignes du journal pas encore écrites
+local Adm = { magasin = nil, journal = nil, lu = false, aEcrire = {}, tous = {}, tousLu = -99 }
+
 local function noter(admin, quoi, cible)
 	local e = { t = os.time(), qui = admin and admin.Name or "boîte aux lettres", quoi = tostring(quoi), cible = tostring(cible or "") }
+	table.insert(Adm.aEcrire, e) -- (2026-12-23) journal gardé, lisible de tous les serveurs
 	table.insert(historique, 1, e)
 	while #historique > LIM.HISTORIQUE do table.remove(historique) end
 	print(string.format("[ADMIN] %s -> %s : %s", e.qui, e.cible, e.quoi))
@@ -653,14 +657,16 @@ end
 --   un VRAI exemplaire numéroté (HOLLYQUILL #n) : il est au registre des 100 (tous serveurs) à son UserId ; la
 --                       migration le lui rendrait de toute façon, et le rendre au stock changerait le compteur global
 --                       de tous les serveurs -> il le garde, l'exemplaire ne revient pas dans le stock ;
---   les game pass (2X COINS, VIP) : achats Roblox liés au compte, pas dans la sauvegarde (le créateur du jeu les
---                       possède d'office).
+--   vipSaisons, badges : (2026-12-23) le VIP de saison acheté et les badges « VIP SEASON n » (gardés à vie) ;
+--   le game pass 2X COINS : achat Roblox lié au compte, pas dans la sauvegarde (le créateur du jeu l'a d'office).
 -- Tout le reste repart à zéro (champ inconnu compris : un nouveau joueur ne l'a pas). Un champ ajouté plus tard qui
 -- doit survivre à une remise à zéro : l'ajouter à GARDER.
 ---------------------------------------------------------------------------
 -- (2026-12-19) limitesRecus : le registre des 100 ne redonne jamais un exemplaire déjà reçu (même parti dans un échange)
 -- (2026-12-22) recusLimite (tous ses numéros reçus) et numerosARendre (à rendre au stock) : pareil
-local GARDER = { recus = true, adminRecus = true, reglages = true, verrou = true, limitesRecus = true, recusLimite = true, numerosARendre = true }
+-- (2026-12-23) vipSaisons (VIP acheté en Robux pour une saison), badges, badge (gagnés à vie) : pareil
+local GARDER = { recus = true, adminRecus = true, reglages = true, verrou = true, limitesRecus = true, recusLimite = true, numerosARendre = true,
+	vipSaisons = true, badges = true, badge = true, badgeNeuf = true }
 local function garde(cle)
 	return GARDER[cle] == true or (type(cle) == "string" and string.sub(cle, 1, 7) == "version")
 end
@@ -756,7 +762,8 @@ local function resumeReset(j, d)
 	end
 	g("Tes réglages (langue, sensibilité, son...)")
 	g("Les reçus de tes achats Robux (un achat n'est jamais livré deux fois)")
-	g("Les game pass (2X COINS, VIP) : ils sont liés au compte Roblox, pas à la sauvegarde (le créateur du jeu a d'office les siens)")
+	g("Le VIP de la saison et les badges de saison")
+	g("Le game pass 2X COINS : il est lié au compte Roblox, pas à la sauvegarde (le créateur du jeu l'a d'office)")
 	if STUDIO then g("STUDIO : seul ton profil de test change ; ta vraie sauvegarde n'est pas touchée") end
 	return perdu, gardeL
 end
@@ -806,6 +813,122 @@ local function remettreAZero(j, d)
 	E.migrer(j, d)
 	-- 4) comme un nouveau joueur qui arrive : le cadeau du jour 1 (écran DAILY REWARDS)
 	E.connexion(j, d)
+end
+
+---------------------------------------------------------------------------
+-- ADMINS (2026-12-23, demande du user) : le OWNER (CONFIG.ADMIN.IDS, écrit dans le code : personne ne peut le retirer) nomme
+-- et retire des admins depuis son panneau, présents ou absents. Liste gardée dans le DataStore « Admins » (clé « liste » :
+-- { l = { ["userId"] = { n = pseudo, t = heure } } }), recopiée dans CONFIG.ADMIN.NOMMES sur CHAQUE serveur : tout de suite
+-- par MessagingService, et relue toutes les 60 s au cas où un message se perd. Une lecture ratée ne change rien (jamais
+-- une liste vidée par une panne). Les admins ont tout le panneau SAUF nommer / retirer (rôle revérifié ici).
+-- JOURNAL : DataStore « AdminJournal » (clé « j »), les 150 dernières actions de tous les admins sur tous les serveurs.
+---------------------------------------------------------------------------
+local SUJET_ADMINS, ADMINS_MAX, JOURNAL_MAX = "SixShotsAdmins", 25, 150
+local function role(j) return ctx.CONFIG.ADMIN.role(j) end
+
+local function changerRole(j, nouveau)
+	ctx.CONFIG.ADMIN.preparer(j) -- attributs Titre / Admin / Invincible (ArenaServer)
+	local d = ctx.donnees[j]
+	if d then
+		-- un ancien admin ne garde pas équipé un skin que seul le panneau lui débloquait
+		if not nouveau and chargeOk(j) and type(E.verifierEquipement) == "function" then pcall(E.verifierEquipement, j, d) end
+		ctx.publier(j)
+	end
+	prevenir(j, nouveau and "You are now an ADMIN!" or "You are no longer an admin")
+end
+
+local function appliquerAdmins(l)
+	local avant = {}
+	for _, j in ipairs(Players:GetPlayers()) do avant[j] = role(j) or false end
+	local N = ctx.CONFIG.ADMIN.NOMMES
+	table.clear(N)
+	for cle, a in pairs(type(l) == "table" and l or {}) do
+		local uid = tonumber(cle)
+		if uid and type(a) == "table" then N[uid] = { n = tostring(a.n or uid), t = tonumber(a.t) or 0 } end
+	end
+	for j, r in pairs(avant) do
+		local apres = role(j) or false
+		if apres ~= r and j.Parent then task.spawn(changerRole, j, apres or nil) end
+	end
+end
+local function lireAdmins()
+	if not Adm.magasin then return false end
+	local ok, v = pcall(function() return Adm.magasin:GetAsync("liste") end)
+	if not ok then return false end
+	Adm.lu = true
+	appliquerAdmins(type(v) == "table" and v.l or {})
+	return true
+end
+-- change la liste (f(l) -> true si elle a changé, ou false, raison) ; écrit, applique ici, prévient les autres serveurs
+local function ecrireAdmins(f)
+	if not Adm.magasin then return false, "La liste des admins ne marche pas ici (DataStore indisponible)" end
+	local change, raison, liste = false, nil, nil
+	local ok, err = pcall(function()
+		Adm.magasin:UpdateAsync("liste", function(v)
+			v = type(v) == "table" and v or {}
+			v.l = type(v.l) == "table" and v.l or {}
+			change, raison = f(v.l)
+			liste = v.l
+			if not change then return nil end
+			return v
+		end)
+	end)
+	if not ok then
+		warn("[ADMIN] liste des admins : " .. tostring(err))
+		return false, "Problème de sauvegarde, réessaie"
+	end
+	Adm.lu = true
+	appliquerAdmins(liste)
+	if not change then return false, raison end
+	task.spawn(function()
+		for essai = 1, 3 do
+			if pcall(function() game:GetService("MessagingService"):PublishAsync(SUJET_ADMINS, os.time()) end) then return end
+			if STUDIO then return end
+			task.wait(2 * essai)
+		end
+	end)
+	return true
+end
+
+local function ecrireJournal()
+	if #Adm.aEcrire == 0 or not Adm.journal then return end
+	local lot = Adm.aEcrire
+	Adm.aEcrire = {}
+	local ok = pcall(function()
+		Adm.journal:UpdateAsync("j", function(v)
+			local l = type(v) == "table" and v or {}
+			for _, e in ipairs(lot) do table.insert(l, { t = e.t, qui = e.qui, quoi = string.sub(e.quoi, 1, 160), cible = e.cible }) end
+			while #l > JOURNAL_MAX do table.remove(l, 1) end
+			return l
+		end)
+	end)
+	if not ok then
+		-- raté : on réessaie au prochain tour (jamais plus de JOURNAL_MAX lignes en attente)
+		for _, e in ipairs(Adm.aEcrire) do table.insert(lot, e) end
+		while #lot > JOURNAL_MAX do table.remove(lot, 1) end
+		Adm.aEcrire = lot
+	end
+end
+
+-- { proprio = true si c'est le user, admins = { { u, n, t, ici } }, journal = { le plus récent d'abord } }
+local function etatAdmins(admin)
+	local l = {}
+	for uid, a in pairs(ctx.CONFIG.ADMIN.NOMMES) do
+		table.insert(l, { u = uid, n = a.n, t = a.t, ici = Players:GetPlayerByUserId(uid) ~= nil or nil })
+	end
+	table.sort(l, function(a, b) return a.t > b.t end)
+	if os.clock() - Adm.tousLu > 8 and Adm.journal then
+		Adm.tousLu = os.clock()
+		local ok, v = pcall(function() return Adm.journal:GetAsync("j") end)
+		if ok then Adm.tous = type(v) == "table" and v or {} end
+	end
+	local journal = {}
+	for i = #Adm.aEcrire, 1, -1 do table.insert(journal, Adm.aEcrire[i]) end
+	for i = #Adm.tous, 1, -1 do
+		if #journal >= 80 then break end
+		table.insert(journal, Adm.tous[i])
+	end
+	return { proprio = role(admin) == "OWNER" or nil, admins = l, journal = journal, max = ADMINS_MAX, lu = Adm.lu or nil }
 end
 
 ---------------------------------------------------------------------------
@@ -879,7 +1002,7 @@ local function infos(admin, cible)
 			p = d and d.pieces or nil, niv = d and d.niveau or nil,
 			prem = (d and d.passe and d.passe.premium == true) or nil,
 			arene = j:GetAttribute("EnArene") == true or nil,
-			admin = ctx.estAdmin(j) or nil, ok = chargeOk(j) or nil,
+			admin = ctx.estAdmin(j) or nil, role = role(j), ok = chargeOk(j) or nil,
 		})
 	end
 	local histo = {}
@@ -910,6 +1033,56 @@ local A = {}
 
 A.infos = function(admin, cible)
 	return infos(admin, cible)
+end
+
+-- (2026-12-23) liste des admins et journal (tous les admins le voient)
+A.admins = function(admin)
+	return true, etatAdmins(admin)
+end
+-- nomme un admin : qui = UserId (nombre) d'un joueur de ce serveur, ou pseudo Roblox (joueur absent). OWNER seulement.
+A.nommer = function(admin, qui)
+	if role(admin) ~= "OWNER" then return false, "Refusé : seul le OWNER nomme des admins" end
+	local uid = entier(qui, -9e15, 9e15)
+	if not uid then
+		if not chaine(qui, 30) then return false, "Tape un pseudo Roblox" end
+		local pseudo = string.match(qui, "^@?([%w_]+)$")
+		if not pseudo then return false, "Pseudo invalide (lettres, chiffres et _ seulement)" end
+		local ok, id = pcall(function() return Players:GetUserIdFromNameAsync(pseudo) end)
+		if not ok or not id then return false, "Aucun compte Roblox avec le pseudo " .. pseudo end
+		uid = id
+	end
+	if uid == 0 then return false, "Demande invalide" end
+	if table.find(ctx.CONFIG.ADMIN.IDS, uid) then return false, "C'est le OWNER : il a déjà tous les droits" end
+	local j = Players:GetPlayerByUserId(uid)
+	local nom = j and j.Name or nomDe(uid)
+	if not nom then return false, "Aucun compte Roblox avec cet ID" end
+	local ok, raison = ecrireAdmins(function(l)
+		if l[tostring(uid)] then return false, nom .. " est déjà admin" end
+		local n = 0
+		for _ in pairs(l) do n += 1 end
+		if n >= ADMINS_MAX then return false, "Déjà " .. ADMINS_MAX .. " admins : retires-en un d'abord" end
+		l[tostring(uid)] = { n = nom, t = os.time() }
+		return true
+	end)
+	if not ok then return false, raison end
+	noter(admin, "nommé ADMIN", nom)
+	return true, nom .. " est maintenant ADMIN" .. (j and "" or " (il le verra à sa prochaine visite)")
+end
+A.destituer = function(admin, uid)
+	if role(admin) ~= "OWNER" then return false, "Refusé : seul le OWNER retire des admins" end
+	uid = entier(uid, -9e15, 9e15)
+	if not uid then return false, "Demande invalide" end
+	local nom = "#" .. uid
+	local ok, raison = ecrireAdmins(function(l)
+		local a = l[tostring(uid)]
+		if not a then return false, "Il n'est déjà plus admin" end
+		nom = tostring(a.n or nom)
+		l[tostring(uid)] = nil
+		return true
+	end)
+	if not ok then return false, raison end
+	noter(admin, "n'est plus ADMIN", nom)
+	return true, nom .. " n'est plus admin (partout, tout de suite)"
 end
 
 A.donner = function(admin, quoi, cible, a, b)
@@ -1154,6 +1327,35 @@ function M.init(contexte)
 		end)
 		boite = ok and s or nil
 		if not ok then warn("[ADMIN] DataStore AdminCadeaux indisponible : " .. tostring(s)) end
+	end
+	-- (2026-12-23) liste des admins et journal : même séparation Studio / jeu publié
+	if E.enMemoire and E.memoire then
+		Adm.magasin, Adm.journal = E.memoire(), E.memoire()
+	else
+		pcall(function() Adm.magasin = DataStoreService:GetDataStore(STUDIO and "Admins_STUDIO" or "Admins") end)
+		pcall(function() Adm.journal = DataStoreService:GetDataStore(STUDIO and "AdminJournal_STUDIO" or "AdminJournal") end)
+	end
+	task.spawn(function()
+		while not lireAdmins() do task.wait(10) end
+		while task.wait(60) do lireAdmins() end
+	end)
+	task.spawn(function()
+		while task.wait(20) do ecrireJournal() end
+	end)
+	game:BindToClose(ecrireJournal)
+	if not STUDIO then
+		task.spawn(function()
+			for essai = 1, 5 do
+				local ok = pcall(function()
+					game:GetService("MessagingService"):SubscribeAsync(SUJET_ADMINS, function()
+						task.wait(1)
+						lireAdmins()
+					end)
+				end)
+				if ok then return end
+				task.wait(5 * essai)
+			end
+		end)
 	end
 
 	-- (ne PAS toucher au RemoteEvent « Admin » d'ArenaServer : invincibilité) ; réutilisés s'ils existent déjà

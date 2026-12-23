@@ -389,14 +389,38 @@ local R = {
 }
 
 -- MODE ADMIN : attributs joueur « Admin » et « Invincible » (le client affiche l'état ; le bouton GOD MODE du panneau admin envoie R.Admin)
+-- (2026-12-23, demande du user) RÔLES : « OWNER » = CONFIG.ADMIN.IDS (le user, écrit dans le code : personne ne peut le lui
+-- enlever) ; « ADMIN » = ceux qu'il nomme depuis son panneau (CONFIG.ADMIN.NOMMES[userId], tenue par AdminLobby et sauvée).
+-- Le rôle n'est JAMAIS lu dans un attribut d'un vrai serveur : toujours recalculé ici. L'attribut « Titre » ne sert qu'à
+-- l'affichage (ClientLobby.TitreVIP, chat). Studio : tout le monde est ADMIN pour tester, sauf attribut ServerStorage
+-- « TestPasAdmin » = true (vrai joueur normal), ou attribut du joueur « TestRole » = "joueur" | "admin" | "owner".
+CONFIG.ADMIN.NOMMES = {}
+function CONFIG.ADMIN.role(joueur)
+	if RunService:IsStudio() then
+		local t = joueur:GetAttribute("TestRole")
+		if t == nil and game:GetService("ServerStorage"):GetAttribute("TestPasAdmin") == true then t = "joueur" end
+		if t == "owner" or t == "admin" then return string.upper(t) end
+		if t == "joueur" then return CONFIG.ADMIN.NOMMES[joueur.UserId] and "ADMIN" or nil end
+	end
+	if table.find(CONFIG.ADMIN.IDS, joueur.UserId) then return "OWNER" end
+	return (RunService:IsStudio() or CONFIG.ADMIN.NOMMES[joueur.UserId]) and "ADMIN" or nil
+end
 local function estAdmin(joueur)
-	return RunService:IsStudio() or table.find(CONFIG.ADMIN.IDS, joueur.UserId) ~= nil
+	return CONFIG.ADMIN.role(joueur) ~= nil
 end
+-- aussi rappelée par AdminLobby quand le user nomme ou retire un admin : titre, panneau et invincibilité suivent tout de suite
 local function preparerAdmin(joueur)
-	if not estAdmin(joueur) then return end
-	joueur:SetAttribute("Admin", true)
-	joueur:SetAttribute("Invincible", RunService:IsStudio() and CONFIG.ADMIN.INVINCIBLE_EN_STUDIO or false)
+	local role, avant = CONFIG.ADMIN.role(joueur), joueur:GetAttribute("Admin") == true
+	joueur:SetAttribute("Titre", role)
+	joueur:SetAttribute("Admin", role ~= nil or nil)
+	if role and not avant then
+		joueur:SetAttribute("Invincible", RunService:IsStudio() and CONFIG.ADMIN.INVINCIBLE_EN_STUDIO or false)
+	elseif not role and avant then
+		joueur:SetAttribute("Invincible", false)
+		joueur:SetAttribute("VueNormale", nil)
+	end
 end
+CONFIG.ADMIN.preparer = preparerAdmin
 Players.PlayerAdded:Connect(preparerAdmin)
 for _, j in ipairs(Players:GetPlayers()) do preparerAdmin(j) end
 R.Admin.OnServerEvent:Connect(function(joueur, actif)
@@ -6296,12 +6320,12 @@ finirMatch = function()
 		for i, e in ipairs(liste) do
 			if e.cle == cle then rang = i end
 		end
-		local pieces, xp, raison = 0, 0, nil
+		local pieces, xp, raison, multVip = 0, 0, nil, nil
 		local d = donnees[j]
 		if rang then
 			local estGagnant = gagnant ~= nil and gagnant.cle == cle
 			-- (2026-12-11, mission LOBBY) récompenses : LobbyCommun.ECO (présence >= 90 s, place, bonus du jour)
-			pieces, xp, raison = LOBBY.E.finMatch(j, rang, duelClasse, estGagnant)
+			pieces, xp, raison, multVip = LOBBY.E.finMatch(j, rang, duelClasse, estGagnant)
 			if d and not duelClasse then
 				if estGagnant then
 					d.victoires += 1
@@ -6319,6 +6343,7 @@ finirMatch = function()
 			suite = d and d.suiteVictoires or 0, carte = manche.carte and manche.carte.nom or "",
 			departage = gagnant and departage or nil,
 			bonusJour = raison == "bonus" or nil, classe = duelClasse or nil,
+			vipXp = multVip, -- (2026-12-23) VIP de la saison : XP x2, ou x3 pendant le bonus du jour (nil = pas VIP)
 		})
 	end
 end

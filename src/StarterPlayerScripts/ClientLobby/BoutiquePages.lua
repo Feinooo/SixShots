@@ -8,8 +8,9 @@
 	    ce qu'elle change, et l'achat passe par la fiche « DETAILS » (Pg.ficheLuck) : pour CHAQUE caisse, les chances de
 	    chaque rareté sans luck / avec (règle Roblox des objets aléatoires payants : un objet qui change une probabilité
 	    dit son effet en chiffres avant l'achat) ;
-	  - VIP : le game pass, ce qu'il donne (le titre VIP au-dessus du pseudo au lobby, le tag [VIP] du chat), un aperçu
-	    avec la tête et le pseudo du joueur, « OWNED » s'il l'a ;
+	  - VIP : (2026-12-23) le VIP de la SAISON (luck, pièces et XP x2, titre et tag, badge à la fin), le temps qui reste, un
+	    aperçu avec la tête et le pseudo du joueur, ses badges de saison (mettre / enlever) ; l'achat passe par la fiche des
+	    chances (il contient une luck) ;
 	  - COLORS : les couleurs de skin à 10 R$ (aperçu 3D, clic = vitrine), « GET <SKIN> FIRST » s'il n'a pas le skin de
 	    base (le bouton dit comment l'avoir), « OWNED ».
 	Produits, prix et règles : agent ÉCONOMIE (docs/lobby_v5/economie/API.md). Tout est protégé : une fonction de
@@ -136,14 +137,15 @@ local function paragraphe(parent, txt, props, max, couleur)
 end
 
 -- coche verte + texte (liste des avantages)
-local function avantage(parent, ordre, txt, couleur, h)
+local function avantage(parent, ordre, txt, couleur, h, maxT)
 	h = h or 30
 	local f = S.cadre(parent, { LayoutOrder = ordre, Size = UDim2.new(1, 0, 0, h), BackgroundTransparency = 1 })
-	local ic = S.cadre(f, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.fromOffset(h - 4, h - 4), BackgroundColor3 = couleur or VERT })
+	local cote = math.min(h, 34) - 4
+	local ic = S.cadre(f, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.fromOffset(cote, cote), BackgroundColor3 = couleur or VERT })
 	B.rond(ic)
 	S.contour(ic, 1.5, S.ENCRE, 0)
 	S.dessin(ic, "coche", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.7, 0.7) }, BLANC)
-	ligne(f, txt, { Position = UDim2.fromOffset(h + 6, 0), Size = UDim2.new(1, -(h + 6), 1, 0), TextXAlignment = Enum.TextXAlignment.Left }, math.min(19, h - 8))
+	ligne(f, txt, { Position = UDim2.fromOffset(cote + 10, 0), Size = UDim2.new(1, -(cote + 10), 1, 0), TextXAlignment = Enum.TextXAlignment.Left }, maxT or math.min(19, h - 8))
 	return f
 end
 
@@ -160,7 +162,8 @@ end
 ---------------------------------------------------------------------------
 -- APERÇU VIP : la plaque « VIP » au-dessus de la tête et du pseudo du joueur (comme au lobby)
 ---------------------------------------------------------------------------
-local function apercuVIP(zone, groupe, compact)
+-- (2026-12-23) badge = n : hors saison, son badge de saison à la place de la plaque
+local function apercuVIP(zone, groupe, compact, badge)
 	local lp = Players.LocalPlayer
 	local scene = S.cadre(zone, { Name = "ApercuVIP", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 	D.rayons(scene, D.CHAMPAGNE, { Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.25, 1.25), ZIndex = 1 }, groupe, 6, 0.32)
@@ -180,8 +183,13 @@ local function apercuVIP(zone, groupe, compact)
 	local s = S.contour(tete, 3, D.CHAMPAGNE, 0)
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	-- la plaque au-dessus
-	D.plaqueVIP(scene, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, compact and 0.34 or 0.32), Size = UDim2.fromScale(compact and 0.62 or 0.4, compact and 0.24 or 0.15),
-		ZIndex = 4 }, groupe)
+	if badge then
+		D.badgeVIP(scene, badge, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.33), Size = UDim2.fromScale(0.3, 0.3),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = 4 })
+	else
+		D.plaqueVIP(scene, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, compact and 0.34 or 0.32), Size = UDim2.fromScale(compact and 0.62 or 0.4, compact and 0.24 or 0.15),
+			ZIndex = 4 }, groupe)
+	end
 	-- le pseudo dessous (jamais traduit)
 	if not compact then
 		local nom = ligne(scene, lp.DisplayName, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.79), Size = UDim2.new(0.8, 0, 0, 30), ZIndex = 4 }, 26,
@@ -256,19 +264,20 @@ function Pg.carteVIP(page, groupe, largeur, ordre)
 	if not p then return end
 	local hB = B.hBouton()
 	local vip = B.estVIP()
+	local saison = Et.saison()
 	local k = D.carte(page, { Name = "VIP", LayoutOrder = ordre or 3, Size = UDim2.new(largeur, -12, 1, -20), couleur = D.CHAMPAGNE, degrade = not vip and D.VIP or nil,
 		reflet = true, etincelles = vip and 0 or 3, groupe = groupe, teinte = 0.26 })
 	local f = k.corps
-	if not vip then D.puce(k.cadre, "NEW", ROUGE, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), ZIndex = 26 }) end
+	if saison then D.puce(k.cadre, "SEASON " .. saison.n, ROUGE, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), ZIndex = 26 }) end
 	local t = B.titre(f, "VIP", { Position = UDim2.fromOffset(18, 18), Size = UDim2.new(1, -36, 0, 40), TextScaled = true, TextColor3 = D.CHAMPAGNE, ZIndex = 3 })
 	B.tailleMax(t, 38, 14)
-	local st = ligne(f, "A golden title over your head in the lobby!", { Position = UDim2.fromOffset(18, 60), Size = UDim2.new(1, -36, 0, 20), ZIndex = 3 }, 18)
+	local st = ligne(f, "2X luck, 2X coins, 2X XP and a golden title!", { Position = UDim2.fromOffset(18, 60), Size = UDim2.new(1, -36, 0, 20), ZIndex = 3 }, 18)
 	st.TextXAlignment = Enum.TextXAlignment.Center
 	local z = S.cadre(f, { Position = UDim2.fromOffset(14, 88), Size = UDim2.new(1, -28, 1, -(88 + hB + 30)), BackgroundTransparency = 1, ZIndex = 2 })
 	apercuVIP(z, groupe, true)
 	if vip then
-		local b = B.boutonDans("Gris", f, "OWNED", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, hB + 8), ZIndex = 3 }, 20)
-		B.desactiver(b, true, "OWNED")
+		local b = B.boutonDans("Gris", f, "ACTIVE", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, hB + 8), ZIndex = 3 }, 20)
+		B.desactiver(b, true, "ACTIVE")
 	else
 		local b = B.boutonPrixDans(f, "VIP", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, hB + 8), ZIndex = 3 }, "Or", "BUY", 22)
 		b.Activated:Connect(function() B.acheter("VIP") end)
@@ -276,13 +285,42 @@ function Pg.carteVIP(page, groupe, largeur, ordre)
 	D.apparaitre(k.cadre, 0.12)
 end
 
+-- (2026-12-23) mes badges « VIP SEASON n » : un clic = le mettre (vu par tous au lobby), un autre = l'enlever
+local function mesBadges(parent, ordre, h)
+	local f = S.cadre(parent, { Name = "MesBadges", LayoutOrder = ordre, Size = UDim2.new(1, 0, 0, h), BackgroundTransparency = 1 })
+	local l = S.liste(f, 10, true)
+	l.VerticalAlignment = Enum.VerticalAlignment.Center
+	local porte = Et.badgePorte()
+	for i, n in ipairs(Et.badges()) do
+		D.badgeVIP(f, n, { LayoutOrder = i * 10, Size = UDim2.fromOffset(h, h), ZIndex = 3 })
+		local zb = S.cadre(f, { LayoutOrder = i * 10 + 1, Size = UDim2.fromOffset(190, h), BackgroundTransparency = 1 })
+		ligne(zb, C.nomBadge(n), { Size = UDim2.new(1, 0, 0.36, 0), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 }, 18, D.CHAMPAGNE)
+		local b = B.boutonDans(porte == n and "Gris" or "Vert", zb, porte == n and "TAKE OFF" or "WEAR IT", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1),
+			Size = UDim2.new(0.86, 0, 0.6, 0), ZIndex = 3 }, 18)
+		b.Activated:Connect(function()
+			task.spawn(function()
+				local ok, msg = Et.action("Badge", porte ~= n and n)
+				if not ok then P.toast(tostring(msg or "Error"), false) end
+			end)
+		end)
+	end
+	return f
+end
+
 function Pg.pageVip(page, groupe)
 	local p = C.PRODUIT.VIP
 	if not p then return end
 	local hB = B.hBouton()
 	local vip = B.estVIP()
+	local saison = Et.saison()
+	local badges = Et.badges()
+	-- téléphone (page basse) : aperçu plus étroit, lignes serrées, et la liste défile si elle dépasse
+	local ui = page:FindFirstAncestorWhichIsA("ScreenGui")
+	local ue = ui and ui:FindFirstChildWhichIsA("UIScale")
+	local compact = S.tactile() and page.AbsoluteSize.Y / math.max(0.1, ue and ue.Scale or 1) < 440
+	local partG = compact and 0.34 or 0.46
 	-- gauche : l'aperçu (comme les autres te voient au lobby)
-	local k = D.carte(page, { Name = "Apercu", Size = UDim2.new(0.46, -8, 1, 0), couleur = D.CHAMPAGNE, degrade = D.VIP, reflet = 6, etincelles = 4, groupe = groupe, teinte = 0.3,
+	local k = D.carte(page, { Name = "Apercu", Size = UDim2.new(partG, -8, 1, 0), couleur = D.CHAMPAGNE, degrade = D.VIP, reflet = 6, etincelles = 4, groupe = groupe, teinte = 0.3,
 		fond = Color3.fromRGB(28, 30, 44), survol = false })
 	local f = k.corps
 	local legende = ligne(f, "How others see you in the lobby", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 14), Size = UDim2.new(1, -28, 0, 22), ZIndex = 3 }, 17,
@@ -304,28 +342,82 @@ function Pg.pageVip(page, groupe)
 	B.texte(chat, { LayoutOrder = 3, Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, Text = "gg!", TextSize = 18, TextColor3 = Color3.fromRGB(220, 226, 240),
 		ZIndex = 4 }, 1.2)
 	local scene = S.cadre(f, { Position = UDim2.fromOffset(14, 40), Size = UDim2.new(1, -28, 1, -(40 + 40 + 24)), BackgroundTransparency = 1, ZIndex = 2 })
-	apercuVIP(scene, groupe, false)
+	chat.Visible = saison ~= nil or vip
+	apercuVIP(scene, groupe, false, not saison and not vip and (Et.badgePorte() or badges[#badges]) or nil)
 	D.apparaitre(k.cadre, 0)
 	-- droite : le titre, ce que ça donne, le prix
-	local dr = S.cadre(page, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.54, -8, 1, 0), BackgroundTransparency = 1 })
-	local entete = S.cadre(dr, { Size = UDim2.new(1, 0, 0, 64), BackgroundTransparency = 1 })
+	local dr = S.cadre(page, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(1 - partG, -8, 1, 0), BackgroundTransparency = 1 })
+	local hE = compact and 46 or 64
+	local entete = S.cadre(dr, { Size = UDim2.new(1, 0, 0, hE), BackgroundTransparency = 1 })
 	local le = S.liste(entete, 12, true)
 	le.VerticalAlignment = Enum.VerticalAlignment.Center
-	D.plaqueVIP(entete, { LayoutOrder = 1, Size = UDim2.fromOffset(118, 54) }, groupe)
-	D.puce(entete, "FOREVER!", VERT, { LayoutOrder = 2, Size = UDim2.fromOffset(0, 30) }, 18)
+	D.plaqueVIP(entete, { LayoutOrder = 1, Size = compact and UDim2.fromOffset(92, 42) or UDim2.fromOffset(118, 54) }, groupe)
+	if saison then
+		D.puce(entete, "SEASON " .. saison.n, ROUGE, { LayoutOrder = 2, Size = UDim2.fromOffset(0, 30) }, 18)
+		-- le temps qui reste (vrai : la date de fin de la saison)
+		local cpt = D.puce(entete, "ENDS IN " .. S.compteARebours(Et.saisonRestante()), CARTE, { LayoutOrder = 3, Size = UDim2.fromOffset(0, 30) }, 18)
+		local tx, der = cpt:FindFirstChild("Texte"), nil
+		D.animer(groupe, cpt, function()
+			local s = "ENDS IN " .. S.compteARebours(Et.saisonRestante())
+			if s ~= der and tx then
+				der = s
+				tx.Text = s
+			end
+		end)
+	end
 	local tactile = S.tactile()
-	local hA = tactile and 34 or 38
-	local liste = S.cadre(dr, { Position = UDim2.fromOffset(0, 76), Size = UDim2.new(1, 0, 1, -(76 + hB + 30)), BackgroundTransparency = 1 })
-	S.liste(liste, tactile and 6 or 10)
-	avantage(liste, 1, "A golden VIP title over your head in the lobby", D.CHAMPAGNE:Lerp(OR, 0.4), hA)
-	avantage(liste, 2, "Everyone in the lobby can see it", D.CHAMPAGNE:Lerp(OR, 0.4), hA)
-	avantage(liste, 3, "A golden [VIP] tag in the chat", D.CHAMPAGNE:Lerp(OR, 0.4), hA)
-	avantage(liste, 4, "Yours forever, in every server", D.CHAMPAGNE:Lerp(OR, 0.4), hA)
-	local note = ligne(liste, "Just for looks: no advantage in matches.", { LayoutOrder = 5, Size = UDim2.new(1, 0, 0, 24), TextXAlignment = Enum.TextXAlignment.Left }, 16, GRIS)
-	note.Name = "Note"
-	if vip then
-		local b = B.boutonDans("Gris", dr, "OWNED", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.new(1, 0, 0, hB + 14) }, 22)
-		B.desactiver(b, true, "OWNED")
+	local hA = compact and 25 or tactile and 32 or 34
+	local hL, maxL = compact and 34 or hA, compact and 15 or nil -- lignes longues : sur deux lignes au téléphone
+	local yL = hE + (compact and 6 or 12)
+	local liste = S.defilante(dr, { Name = "Liste", Position = UDim2.fromOffset(0, yL), Size = UDim2.new(1, 0, 1, -(yL + hB + (compact and 22 or 30))) })
+	S.liste(liste, compact and 4 or tactile and 5 or 7)
+	local accent = D.CHAMPAGNE:Lerp(OR, 0.4)
+	if saison then
+		if Et.restreint() then
+			ligne(liste, "2X LUCK is not part of the VIP in your country", { LayoutOrder = 1, Size = UDim2.new(1, 0, 0, hA), TextXAlignment = Enum.TextXAlignment.Left }, 18, GRIS)
+		else
+			avantage(liste, 1, "2X LUCK in every crate", D.VERT_LUCK, hA)
+		end
+		avantage(liste, 2, "2X COINS from every match", PIECE, hA)
+		avantage(liste, 3, "2X XP from every match (3X on your first 3 of the day)", BLEU, hL, maxL)
+		avantage(liste, 4, "A golden title in the lobby and a [VIP] tag in the chat", accent, hL, maxL)
+		-- le badge de fin de saison, en vrai
+		local hBa = compact and 48 or tactile and 58 or 66
+		local rb = S.cadre(liste, { Name = "Badge", LayoutOrder = 5, Size = UDim2.new(1, 0, 0, hBa), BackgroundTransparency = 1 })
+		D.badgeVIP(rb, saison.n, { Size = UDim2.fromOffset(hBa, hBa), ZIndex = 3 })
+		ligne(rb, C.nomBadge(saison.n), { Position = UDim2.new(0, hBa + 10, 0.06, 0), Size = UDim2.new(1, -(hBa + 10), 0.42, 0), TextXAlignment = Enum.TextXAlignment.Left }, 22, D.CHAMPAGNE)
+		ligne(rb, "A badge you get when the season ends. Yours forever!", { Position = UDim2.new(0, hBa + 10, 0.5, 0), Size = UDim2.new(1, -(hBa + 10), 0.38, 0),
+			TextXAlignment = Enum.TextXAlignment.Left }, 17)
+		-- ce qu'il faut savoir : la durée, ce qu'il a déjà, les mêmes boosts pour toujours
+		local function note(ordre, txt, couleur)
+			ligne(liste, txt, { Name = "Note", LayoutOrder = ordre, Size = UDim2.new(1, -8, 0, tactile and 30 or 20), TextXAlignment = Enum.TextXAlignment.Left }, tactile and 14 or 16,
+				couleur or GRIS)
+		end
+		note(6, "It ends with the season and never renews by itself. No advantage in fights.")
+		local aLuck = not Et.restreint() and (Et.luck().perm or 1) >= C.LUCK.MULT_VIP
+		local aX2 = Et.etat.x2 == true
+		if aLuck and aX2 then
+			note(7, "You already have 2X LUCK and 2X COINS forever: they do not add up.", OR)
+		elseif aLuck then
+			note(7, "You already have 2X LUCK forever: it does not add up.", OR)
+		elseif aX2 then
+			note(7, "You already have 2X COINS forever: it does not add up.", OR)
+		elseif not Et.restreint() then
+			note(7, "2X LUCK and 2X COINS also exist forever: " .. Et.prixRobux("LUCK_PERM") .. " and " .. Et.prixRobux("X2_COINS") .. " Robux.")
+		end
+	else
+		ligne(liste, "No VIP on sale right now.", { LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 30), TextXAlignment = Enum.TextXAlignment.Left }, 22, GRIS)
+	end
+	if #badges > 0 then
+		ligne(liste, "YOUR SEASON BADGES", { LayoutOrder = 8, Size = UDim2.new(1, 0, 0, 24), TextXAlignment = Enum.TextXAlignment.Left }, 19, BLANC)
+		mesBadges(liste, 9, tactile and 64 or 72)
+	end
+	if not saison then
+		return
+	elseif vip then
+		local b = B.boutonDans("Gris", dr, "ACTIVE UNTIL THE SEASON ENDS", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.new(1, 0, 0, hB + 14) }, 22)
+		B.desactiver(b, true, "ACTIVE UNTIL THE SEASON ENDS")
+		if compact then return end
 		ligne(dr, "Thank you for your support!", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -(hB + 22)), Size = UDim2.new(1, 0, 0, 22),
 			TextXAlignment = Enum.TextXAlignment.Center }, 17, D.CHAMPAGNE)
 	else
@@ -669,6 +761,10 @@ function Pg.ficheLuck(cle)
 		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(170, 255, 170), ZIndex = 3 })
 	B.tailleMax(t, 32, 12)
 	if p then D.prix(bx, Et.prixRobux(cle), { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -22, 0, 16), ZIndex = 3 }, 28, VERT) end
+	-- (2026-12-23) le VIP de la saison contient une luck : même fiche (chances sans / avec), avec le reste de ce qu'il donne. Pays
+	-- où l'aléatoire payant est interdit : vendu sans la luck, donc sans tableau.
+	local estVip = p ~= nil and p.type == "vip"
+	local sansLuck = estVip and Et.restreint()
 	-- ce que fait la luck (en mots simples), puis ce qu'il faut savoir sur CETTE formule
 	local zone = S.defilante(bx, { Position = UDim2.fromOffset(14, 58), Size = UDim2.new(1, -28, 1, -(58 + hB + 30)), ZIndex = 3 })
 	S.liste(zone, 8)
@@ -681,16 +777,34 @@ function Pg.ficheLuck(cle)
 	local function phrase(txt, couleur, h)
 		paragraphe(zone, txt, { LayoutOrder = suivant(), Size = UDim2.new(1, 0, 0, h or 22) }, 16, couleur or BLANC)
 	end
-	phrase("Luck makes LEGENDARY, MYTHIC and LIMITED prizes more likely in every crate. The most common prize of the crate gets less.", BLANC, 42)
-	if p then
-		local mult = tonumber(p.mult) or 1
-		if p.perm then
+	if estVip then
+		local s = Et.saison()
+		phrase("2X COINS and 2X XP from your matches, a golden title in the lobby and a [VIP] tag in the chat.", BLANC, 22)
+		phrase("It works until the season ends: " .. S.compteARebours(Et.saisonRestante()) .. " left. It never renews by itself.", Color3.fromRGB(170, 255, 170))
+		phrase("When the season ends you keep the badge forever: " .. C.nomBadge(s and s.n or 1), D.CHAMPAGNE)
+		if Et.etat.x2 == true then phrase("You already have 2X COINS forever: it does not add up.", OR) end
+	end
+	if sansLuck then
+		phrase("2X LUCK is not part of the VIP in your country", GRIS)
+	else
+		phrase("Luck makes LEGENDARY, MYTHIC and LIMITED prizes more likely in every crate. The most common prize of the crate gets less.", BLANC, 42)
+	end
+	if sansLuck then
+		-- (rien de plus : aucune luck dans ce qu'il achète)
+	elseif p then
+		local mult = estVip and C.LUCK.MULT_VIP or tonumber(p.mult) or 1
+		local deja = Et.achatInutile(cle)
+		if estVip then
+			phrase(B.texteLuck(mult) .. " until the season ends.", Color3.fromRGB(170, 255, 170))
+		elseif p.perm then
 			phrase(B.texteLuck(mult) .. ": FOREVER!", Color3.fromRGB(170, 255, 170))
 		else
 			phrase(B.texteLuck(mult) .. " for " .. B.texteDuree(p.duree) .. ". The timer keeps running when you are offline.", Color3.fromRGB(170, 255, 170))
 			if B.luckRestante() > 0 then phrase("Buying more time adds to the time left (30 days max).", GRIS) end
 		end
-		if actuelle >= mult and actuelle > 1 then
+		if deja == "vip" then
+			phrase("Your VIP already gives you 2X LUCK until the season ends. This one only helps you after that.", OR, 42)
+		elseif actuelle >= mult and actuelle > 1 then
 			phrase("You already have " .. B.texteLuck(actuelle) .. ". Lucks do not add up: the strongest one is used.", OR, 42)
 		else
 			phrase("Lucks do not add up: the strongest one is used.", GRIS)
@@ -709,7 +823,7 @@ function Pg.ficheLuck(cle)
 		table.insert(lucks, m)
 	end
 	if p then
-		ajouter(p.mult)
+		ajouter(estVip and C.LUCK.MULT_VIP or p.mult)
 		ajouter(actuelle)
 	else
 		for _, q in ipairs(C.PRODUITS) do
@@ -718,12 +832,14 @@ function Pg.ficheLuck(cle)
 		ajouter(actuelle)
 	end
 	table.sort(lucks)
-	local enAvant = p and (tonumber(p.mult) or 1) or (actuelle > 1 and actuelle or lucks[#lucks])
-	B.titreSection(zone, "THE ODDS, CRATE BY CRATE", suivant())
-	for _, cai in ipairs(caissesLuck()) do
-		tableauCaisse(zone, suivant(), cai, lucks, enAvant, actuelle)
+	local enAvant = estVip and C.LUCK.MULT_VIP or p and (tonumber(p.mult) or 1) or (actuelle > 1 and actuelle or lucks[#lucks])
+	if not sansLuck then
+		B.titreSection(zone, "THE ODDS, CRATE BY CRATE", suivant())
+		for _, cai in ipairs(caissesLuck()) do
+			tableauCaisse(zone, suivant(), cai, lucks, enAvant, actuelle)
+		end
+		phrase("Inside a rarity, every item has the same chance. Odds are rounded: they add up to 100% in every crate.", GRIS, 42)
 	end
-	phrase("Inside a rarity, every item has the same chance. Odds are rounded: they add up to 100% in every crate.", GRIS, 42)
 	-- boutons
 	local bas = S.cadre(bx, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, hB + 8), BackgroundTransparency = 1, ZIndex = 3 })
 	if p then
@@ -781,10 +897,13 @@ local function carteEtatLuck(page, groupe)
 		local reste = B.luckRestante()
 		local lt = B.luckTable()
 		local txt
+		-- (2026-12-23) le x2 dure jusqu'au plus tard des deux : la luck à durée, le VIP de la saison
+		if (tonumber(lt.temp) or 0) < mm then reste = 0 end
+		if lt.vip then reste = math.max(reste, lt.vip - workspace:GetServerTimeNow()) end
 		if mm <= 1 then
 			txt = "Get a luck below!"
-		elseif reste > 0 and (tonumber(lt.temp) or mm) >= mm then
-			txt = "ENDS IN " .. B.formaterDuree(reste)
+		elseif reste > 0 and (tonumber(lt.perm) or 1) < mm then
+			txt = "ENDS IN " .. (reste >= 86400 and S.compteARebours(reste) or B.formaterDuree(reste))
 		else
 			txt = "FOREVER!"
 		end
@@ -814,9 +933,14 @@ local function carteFormule(parent, groupe, ordre, largeur, hauteur, p, exemple)
 	end
 	-- bas : le bouton
 	local sup = { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(1, -16, 0, hB + 4), ZIndex = 3 }
+	-- (2026-12-23) elle finirait avant son VIP, qui donne déjà la même : achat perdu, on le dit et on ne la vend pas
+	local deja, perdu = Et.achatInutile(p.cle)
 	if aLui then
 		local b = B.boutonDans("Gris", f, "OWNED", sup, 20)
 		B.desactiver(b, true, "OWNED")
+	elseif deja == "vip" and perdu then
+		local b = B.boutonDans("Gris", f, "IN YOUR VIP", sup, 20)
+		B.desactiver(b, true, "IN YOUR VIP")
 	else
 		local b = B.boutonPrixDans(f, p.cle, sup, p.perm and "Or" or "Vert", nil, 22)
 		b.Activated:Connect(function() B.acheter(p.cle) end)
@@ -863,7 +987,7 @@ local function carteFormuleLarge(parent, groupe, ordre, largeur, p, exemple)
 		etincelles = aLui and 0 or 3, groupe = groupe, teinte = 0.3 })
 	local f = k.corps
 	D.puce(k.cadre, "FOREVER!", OR, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), ZIndex = 26 })
-	-- gauche : trèfle doré + « 1.5X »
+	-- gauche : trèfle doré + « 2X »
 	local vz = S.cadre(f, { Position = UDim2.new(0, 10, 0, 14), Size = UDim2.new(0.28, -10, 1, -24), BackgroundTransparency = 1, ZIndex = 2 })
 	if not aLui then D.rayons(vz, OR, { ZIndex = 1, Size = UDim2.fromScale(1.3, 1.3) }, groupe, 8, 0.35) end
 	D.halo(vz, OR, { Size = UDim2.fromScale(1, 1), ZIndex = 1 }, groupe, 0.5)
@@ -1023,11 +1147,13 @@ local function diapos(groupe)
 		end
 	end
 	-- 2. le VIP (s'il ne l'a pas)
-	if C.PRODUIT.VIP and not B.estVIP() and #res < 3 then
+	if Et.produitVisible("VIP") and #res < 3 then
 		pris.vip = true
+		local s = Et.saison()
 		table.insert(res, { fond = { Color3.fromRGB(78, 58, 26), Color3.fromRGB(22, 22, 32) }, accent = D.CHAMPAGNE, construire = function(f)
-			diapo(f, { groupe = groupe, puce = "NEW", titre = "VIP", couleurTitre = D.CHAMPAGNE, sous = "A golden VIP title over your head in the lobby. Everyone sees it!",
-				plus = "+ a golden [VIP] tag in the chat", couleurPlus = Color3.fromRGB(255, 208, 90),
+			diapo(f, { groupe = groupe, puce = "SEASON " .. (s and s.n or 1), titre = "VIP", couleurTitre = D.CHAMPAGNE,
+				sous = Et.restreint() and "2X coins, 2X XP and a golden title!" or "2X luck, 2X coins, 2X XP and a golden title!",
+				plus = "ENDS IN " .. S.compteARebours(Et.saisonRestante()), couleurPlus = Color3.fromRGB(255, 208, 90),
 				cle = "VIP", prefixe = "GET VIP", sorte = "Or", texte2 = "SEE MORE", action2 = function() B.changerOnglet("vip") end,
 				visuel = function(v) apercuVIP(v, groupe, false) end })
 		end })
@@ -1115,8 +1241,8 @@ local function cartesRapides(pris)
 				D.pastilleCouleurs(z, Pg.teintesCouleurs(), { AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.fromScale(0.36, 0.36), ZIndex = 4 })
 			end })
 	end
-	if not pris.vip and C.PRODUIT.VIP and not B.estVIP() then
-		table.insert(res, { nom = "VIP", titre = "VIP", sous = "A golden title over your head in the lobby!", couleur = D.CHAMPAGNE, couleurTitre = D.CHAMPAGNE, cle = "VIP", sorte = "Or",
+	if not pris.vip and Et.produitVisible("VIP") then
+		table.insert(res, { nom = "VIP", titre = "VIP", sous = Et.restreint() and "2X coins, 2X XP and a golden title!" or "2X luck, 2X coins, 2X XP and a golden title!", couleur = D.CHAMPAGNE, couleurTitre = D.CHAMPAGNE, cle = "VIP", sorte = "Or",
 			visuel = function(z)
 				D.plaqueVIP(z, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.9, 0.44), ZIndex = 2 })
 			end })

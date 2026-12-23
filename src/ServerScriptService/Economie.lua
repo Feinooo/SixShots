@@ -33,8 +33,7 @@ E.recusNonEcrits = {} -- [joueur] = { [PurchaseId] = true } : achat donné mais 
 E.match = {}       -- [joueur] = { kills = n payés, xp = XP du match, t0 = entrée dans l'arène }
 E.limite = { n = 0, p = {}, s = {}, lu = 0 } -- cache du registre des HOLLYQUILL (tous serveurs) ; n = exemplaires pris
 E.limiteTest = nil -- (Studio seulement) limite abaissée pour tester l'épuisement
-E.vip = {}         -- (2026-12-13, LOBBY v5) [joueur] = true : game pass VIP (vérifié à l'arrivée et à l'achat)
-E.vipTest = {}     -- (LOBBY v5) [joueur] = true / false : VIP forcé par l'admin pour tester ; nil = le vrai game pass
+E.vipTest = {}     -- (LOBBY v5) [joueur] = true / false : VIP forcé par l'admin pour tester ; nil = le vrai VIP de la saison
 E.politiqueVue = {} -- (LOBBY v5) [joueur] = true : PolicyService a répondu (ou abandon après 3 essais)
 -- (2026-12-19) [joueur] = true : PolicyService permet les ÉCHANGES d'objets payants (IsPaidItemTradingAllowed). Tous nos
 -- skins échangeables peuvent venir d'un achat (caisses payables en Robux, couleurs à 10 R$) : sans ce feu vert (ou tant
@@ -148,6 +147,12 @@ function E.nombre(d, g, id)
 	end
 	return entier(d.lames and d.lames[id])
 end
+-- (2026-12-23) exemplaires LIÉS à ce compte (partie principale) : le skin EPIC de la première caisse. Il s'équipe comme les
+-- autres, mais ne s'échange pas et ne se vend pas (sinon des comptes créés à la chaîne inonderaient les échanges).
+function E.nombreLies(d, g, id)
+	if g ~= C.partiePrincipale(id) then return 0 end
+	return math.min(entier(d.lies and d.lies[id]), E.nombre(d, g, id))
+end
 -- possède-t-il ce COUTEAU ? (le Classic : tout le monde ; un couteau seul ; le couteau d'un bundle : sa partie « K »)
 function E.possedeCouteau(d, id)
 	if id == C.COUTEAU_CLASSIC then return true end
@@ -222,6 +227,10 @@ function E.retirerUn(d, g, id, numero)
 			d.skins[id] = nil
 			d.doublons[id] = nil
 		end
+		if d.lies and d.lies[id] then -- (2026-12-23) jamais plus d'exemplaires liés que d'exemplaires
+			local l = math.min(entier(d.lies[id]), n - 1)
+			d.lies[id] = l > 0 and l or nil
+		end
 	else
 		d.lames[id] = n > 1 and (n - 1) or nil
 	end
@@ -237,7 +246,8 @@ function E.collection(d)
 				local n = E.nombre(d, g, o.id)
 				if n > 0 then
 					local nums = E.numeros(d, g, o.id)
-					table.insert(res, { g = g, id = o.id, n = n, nums = #nums > 0 and nums or nil })
+					local lies = E.nombreLies(d, g, o.id)
+					table.insert(res, { g = g, id = o.id, n = n, nums = #nums > 0 and nums or nil, lies = lies > 0 and lies or nil })
 				end
 			end
 		end
@@ -447,10 +457,16 @@ function E.migrer(joueur, d)
 	if type(d.recus) ~= "table" then d.recus = {} end
 	if type(d.exemplaires) ~= "table" then d.exemplaires = {} end
 	-- (2026-12-19) DOUBLONS ET ÉCHANGES : tables des exemplaires (voir E.nombre), nettoyées
-	for _, champ in ipairs({ "doublons", "lames", "numeros", "limitesRecus", "recusLimite" }) do
+	for _, champ in ipairs({ "doublons", "lames", "numeros", "limitesRecus", "recusLimite", "lies" }) do
 		if type(d[champ]) ~= "table" then d[champ] = {} end
 	end
 	for id, n in pairs(d.doublons) do d.doublons[id] = (C.OBJET[id] and entier(n) > 0) and entier(n) or nil end
+	-- (2026-12-23) d.lies[id] = exemplaires liés à ce compte (E.nombreLies) ; d.parties = parties FINIES (récompense de fin
+	-- reçue) : les échanges s'ouvrent à C.ECHANGE.PARTIES_MIN. Un profil d'avant qui a déjà bien joué les garde ouverts.
+	for id, n in pairs(d.lies) do d.lies[id] = (C.OBJET[id] and entier(n) > 0) and entier(n) or nil end
+	if tonumber(d.parties) == nil then d.parties = entier(d.kills) >= 50 and C.ECHANGE.PARTIES_MIN or 0 end
+	d.invites = entier(d.invites) -- amis invités déjà récompensés (ServerScriptService.Invitations)
+	d.premiereCaisse = d.premiereCaisse == true -- sa première caisse (« FIRST SHOT CRATE ») lui a été donnée
 	for id, n in pairs(d.lames) do d.lames[id] = (C.partieExiste("K", id) and entier(n) > 0) and entier(n) or nil end
 	for cle, l in pairs(d.numeros) do
 		local propre = {}
@@ -522,6 +538,12 @@ function E.migrer(joueur, d)
 	if type(d.couleursAnciennes) ~= "table" then d.couleursAnciennes = nil end
 	-- (LOBBY v5) LUCK : d.luck = { perm, temp, fin } (nombres valides) ; une luck temporaire finie est effacée
 	E.nettoyerLuck(d)
+	-- (2026-12-23) VIP DE SAISON et BADGES : d.vipSaisons["n"] = true (saisons où il a eu le VIP), d.badges["n"] = true (badges
+	-- « VIP SEASON n » reçus, gardés à vie), d.badge = n (celui qu'il montre ; false = aucun), d.badgeNeuf = n (reçu, pas encore vu)
+	if type(d.vipSaisons) ~= "table" then d.vipSaisons = {} end
+	if type(d.badges) ~= "table" then d.badges = {} end
+	if d.badge and d.badges[tostring(d.badge)] ~= true then d.badge = false end
+	if d.badgeNeuf and d.badges[tostring(d.badgeNeuf)] ~= true then d.badgeNeuf = nil end
 	-- (2026-12-16) choix du Sheriff de départ (1 des 5 basiques)
 	if type(d.starter) == "string" and C.estStarter(d.starter) then
 		d.skins[d.starter] = true
@@ -548,7 +570,32 @@ function E.migrer(joueur, d)
 	-- (2026-12-12, LOBBY v2) le passe a changé (plus lent, objets déplacés, WYRMFIRE au 50 premium). Le palier atteint
 	-- (niveau) est gardé tel quel. Un palier DÉJÀ RÉCLAMÉ dont la nouvelle récompense est un objet pas encore possédé
 	-- le donne tout de suite : personne ne perd ce qu'il a déjà gagné en avançant.
-	if (tonumber(d.versionPasse) or 0) < 2 then
+	-- (2026-12-23, versionPasse 3) 6 skins de plus dans le passe (Solaris, Eclipse, Frostwyrm ; Crimsonite, Sovereign, Chronos) :
+	-- un palier déjà réclamé donne son skin. Les pièces et la BOUNTY CRATE déplacées plus tôt : il reçoit la différence entre ce
+	-- que ses paliers réclamés donnent maintenant et ce qu'ils ont donné (jamais moins). Un nouveau profil n'a rien réclamé.
+	if (tonumber(d.versionPasse) or 0) == 2 then
+		local AVANT = { -- pièces données avant par les paliers qui ont changé (0 = pas des pièces)
+			rf = { [4] = 75, [5] = 75, [7] = 100, [9] = 100, [11] = 100, [13] = 125, [14] = 250, [16] = 125, [18] = 150, [19] = 150,
+				[21] = 150, [23] = 175, [26] = 175, [27] = 200, [30] = 0 },
+			rp = { [4] = 75, [6] = 75, [7] = 75, [8] = 100, [14] = 125, [16] = 125, [17] = 125, [18] = 125, [32] = 175, [33] = 175,
+				[34] = 175, [36] = 200, [37] = 200 },
+		}
+		local du = 0
+		for champ, t in pairs(AVANT) do
+			local piste = champ == "rp" and C.PASSE.PREMIUM or C.PASSE.GRATUIT
+			for n, avant in pairs(t) do
+				if pa[champ][tostring(n)] == true then du += (piste[n].t == "pieces" and piste[n].n or 0) - avant end
+			end
+		end
+		if du > 0 then d.pieces = (tonumber(d.pieces) or 0) + du end
+		if pa.rf["27"] == true and pa.rf["30"] ~= true then
+			d.caisses.Bounty = (d.caisses.Bounty or 0) + 1
+		elseif pa.rf["30"] == true and pa.rf["27"] ~= true then
+			pa.rf["27"] = true -- sa BOUNTY CRATE, il l'a déjà eue au 30 : il reçoit les 200 pièces que donnait le 27
+			d.pieces = (tonumber(d.pieces) or 0) + 200
+		end
+	end
+	if (tonumber(d.versionPasse) or 0) < 3 then
 		local function objets(r, f)
 			if type(r) ~= "table" then return end
 			if r.t == "objet" then f(r.id) end
@@ -563,7 +610,7 @@ function E.migrer(joueur, d)
 				end
 			end
 		end
-		d.versionPasse = 2
+		d.versionPasse = 3
 	end
 end
 
@@ -618,15 +665,22 @@ function E.publier(joueur)
 		-- (2026-12-13, LOBBY v5) luck { m, perm, temp, fin, bloque }, VIP, couleurs gardées d'avant la v5 (liste d'ids)
 		-- (format : docs/lobby_v5/economie/API.md)
 		luck = E.luckPubliee(joueur, d), vip = E.estVIP(joueur) or nil,
+		-- (2026-12-23) VIP de saison (vipS = saisons où il l'a, même finies), badges reçus, celui qu'il montre, le nouveau à fêter
+		vipS = liste(d.vipSaisons), bad = liste(d.badges), badE = d.badge or nil, badN = d.badgeNeuf,
 		ca = d.couleursAnciennes and liste(d.couleursAnciennes) or nil,
 		-- (2026-12-19) DOUBLONS ET ÉCHANGES : nb = { ["S:Gaia"] = 2, ["K:Hollyquill"] = 1 } (toutes les parties possédées),
 		-- num = numéros des exemplaires numérotés par partie, ech = true : il peut échanger (PolicyService)
 		nb = {}, num = {}, ech = E.echangePermis[joueur] == true or nil,
+		ami = d.invites > 0 and d.invites or nil, -- (2026-12-23) amis invités qui ont fini leur première partie
 	}
 	for _, e in ipairs(E.collection(d)) do
 		local cle = C.clePartie(e.g, e.id)
 		etat.nb[cle] = e.n
 		if e.nums then etat.num[cle] = e.nums end
+		if e.lies then
+			etat.li = etat.li or {} -- (2026-12-23) exemplaires liés : ni échange ni vente
+			etat.li[cle] = e.lies
+		end
 	end
 	joueur:SetAttribute("Lobby", HttpService:JSONEncode(etat))
 end
@@ -726,7 +780,7 @@ function E.entreeArene(joueur)
 	fiche(joueur)
 end
 local function piecesJeu(joueur, n)
-	return n * (E.x2[joueur] and C.ECO.MULT_X2 or 1)
+	return n * ((E.x2[joueur] or E.estVIP(joueur)) and C.ECO.MULT_X2 or 1) -- (2026-12-23) VIP de saison : x2 aussi (pas x4)
 end
 -- kill (bot ou joueur) : pièces + XP, plafonnés par partie. Renvoie les pièces gagnées.
 function E.recompenseKill(joueur, tete)
@@ -738,8 +792,8 @@ function E.recompenseKill(joueur, tete)
 	local gain = piecesJeu(joueur, C.ECO.PIECES_KILL + (tete and C.ECO.PIECES_TETE or 0))
 	d.pieces += gain
 	local xp = C.ECO.XP_KILL + (tete and C.ECO.XP_TETE or 0)
-	f.xp += xp
-	E.donnerXp(joueur, xp)
+	f.xp += xp -- (XP de base : le bonus du jour se calcule dessus en fin de match)
+	E.donnerXp(joueur, xp * (E.estVIP(joueur) and 2 or 1)) -- (2026-12-23) VIP de saison : XP x2
 	return gain
 end
 -- fin d'une partie normale : rang (1 = 1er) ; renvoie pieces, xp, raison (nil si rien)
@@ -747,6 +801,15 @@ function E.finMatch(joueur, rang, classe, victoire)
 	local d = donnees(joueur)
 	local f = E.match[joueur]
 	if not d or not f or not rang then return 0, 0, "absent" end
+	-- (2026-12-23, demande du user) sa toute première partie jusqu'à la fin (même rejointe en route) : une FIRST SHOT CRATE (un
+	-- skin EPIC à coup sûr), UNE fois par compte. Parti avant la fin : il l'aura à la fin de la prochaine. Pas ouverte : elle
+	-- l'attend au lobby, sur tous les serveurs (elle est dans ses caisses).
+	if not d.premiereCaisse and joueur:GetAttribute("Pret") then
+		d.premiereCaisse = true
+		d.caisses.Premiere = (d.caisses.Premiere or 0) + 1
+		ctx.publier(joueur)
+		ctx.sauvegarderAsync(joueur)
+	end
 	if os.clock() - f.t0 < C.ECO.PRESENCE_MIN or not joueur:GetAttribute("Pret") then return 0, 0, "absent" end
 	local pieces, xp
 	if classe then
@@ -757,18 +820,22 @@ function E.finMatch(joueur, rang, classe, victoire)
 		xp = C.ECO.XP_FIN + (C.ECO.XP_PLACE[rang] or 0)
 	end
 	pieces = piecesJeu(joueur, pieces)
-	-- bonus du jour : les 3 premières parties finies de la journée comptent double en XP (kills compris)
+	-- XP : x1, +1 avec le VIP de la saison (2026-12-23), +1 pendant les 3 premières parties finies de la journée (kills
+	-- compris) ; donc x2 au plus sans VIP, x3 au plus avec (C.ECO.XP_MULT_MAX). Les kills ont déjà leur part « VIP »
+	-- (recompenseKill) : la fin n'ajoute que leur part « bonus du jour ».
+	local vip = E.estVIP(joueur)
 	local jb = d.jourBonus
 	if jb.date ~= aujourdhui() then jb.date, jb.n = aujourdhui(), 0 end
-	local double = false
-	if jb.n < C.ECO.BONUS_JOUR then
-		jb.n += 1
-		double = true
-		xp += xp + f.xp
-	end
+	local double = jb.n < C.ECO.BONUS_JOUR
+	if double then jb.n += 1 end
+	local mult = math.min(1 + (vip and 1 or 0) + (double and 1 or 0), C.ECO.XP_MULT_MAX)
+	xp = xp * mult + (double and f.xp or 0)
 	d.pieces += pieces
 	E.donnerXp(joueur, xp)
-	return pieces, xp, double and "bonus" or nil
+	-- (2026-12-23) parties finies : ouvrent les échanges (C.ECHANGE.PARTIES_MIN) ; la 1re récompense l'ami qui l'a invité
+	d.parties = entier(d.parties) + 1
+	if ctx.invitations then task.spawn(ctx.invitations.partieFinie, joueur, d) end
+	return pieces, xp, double and "bonus" or nil, vip and mult or nil
 end
 
 ---------------------------------------------------------------------------
@@ -989,10 +1056,19 @@ function E.caisseDisponible(id)
 end
 -- objets qui ne peuvent PAS sortir pour ce joueur (pas installés, HOLLYQUILL épuisé). (2026-12-22, demande du user) un
 -- HOLLYQUILL déjà possédé peut ressortir : c'est un doublon, avec son propre numéro.
-function E.indispo(joueur, d)
+-- (2026-12-23) la première caisse (sansDoublon) ne sort que des skins qu'il n'a pas encore, sauf s'il les a déjà tous.
+function E.indispo(joueur, d, caisseId)
 	local limite = E.limiteTest or C.NOEL.LIMITE
+	local c = caisseId and C.CAISSE[caisseId]
+	local neufs = false
+	if c and c.sansDoublon and d then
+		for _, id in ipairs(c.objets) do
+			if E.installe(id) and not E.possede(d, id) then neufs = true end
+		end
+	end
 	return function(id)
 		if not E.installe(id) then return true end
+		if neufs and E.possede(d, id) then return true end
 		local o = C.OBJET[id]
 		if o and o.limite then
 			if E.limite.n >= limite then return true end
@@ -1006,7 +1082,7 @@ function E.cotes(joueur, caisseId)
 	-- (2026-12-13, LOBBY v5) chances AVEC la luck du joueur (règle Roblox : les chances affichées sont celles qui
 	-- s'appliquent quand elle est active) ; base = le % sans luck (seulement si une luck est active : « 0.71% -> 1.43% »)
 	local luck = d and E.luckDe(joueur, d) or 1
-	local indispo = E.indispo(joueur, d)
+	local indispo = E.indispo(joueur, d, caisseId)
 	local sans = {}
 	if luck > 1 then
 		for _, e in ipairs(C.chances(caisseId, indispo)) do sans[e.id] = e.pct end
@@ -1019,7 +1095,7 @@ function E.cotes(joueur, caisseId)
 end
 local rng = Random.new()
 local function tirer(joueur, d, caisseId, exclure)
-	local base = E.indispo(joueur, d)
+	local base = E.indispo(joueur, d, caisseId)
 	local luck = E.luckDe(joueur, d) -- (2026-12-13, LOBBY v5) la luck du joueur, pour TOUTES les ouvertures
 	-- Studio (action Test « forcer ») : le prochain tirage donne cet objet s'il peut sortir de cette caisse
 	if STUDIO and E.forcer then
@@ -1075,6 +1151,10 @@ function E.ouvrir(joueur, d, caisseId, horsCompte)
 		-- (2026-12-19) garde = doublon GARDÉ (à échanger / vendre), n = exemplaires qu'il a maintenant
 		res = { caisse = caisseId, id = id, rarete = o.rarete, doublon = ligne.doublon, pieces = ligne.pieces, numero = numero,
 			garde = ligne.garde, n = ligne.n }
+		if C.CAISSE[caisseId].lie then -- (2026-12-23) première caisse : cet exemplaire reste sur ce compte
+			d.lies[id] = entier(d.lies[id]) + 1
+			res.lie = true
+		end
 	end
 	-- (2026-12-13, LOBBY v5) luck appliquée à ce tirage (l'écran peut afficher « 2X LUCK »)
 	local luckTirage = E.luckDe(joueur, d)
@@ -1107,7 +1187,7 @@ function E.nettoyerLuck(d)
 	if type(d.luck) ~= "table" then d.luck = {} end
 	local L = d.luck
 	local perm, temp, fin = tonumber(L.perm), tonumber(L.temp), tonumber(L.fin)
-	L.perm = (perm and perm > 1) and math.min(perm, C.LUCK.MAX) or nil
+	L.perm = (perm and perm > 1) and C.LUCK.MAX or nil -- (2026-12-23, demande du user) la x1,5 d'avant devient x2
 	if temp and temp > 1 and fin and fin > os.time() then
 		L.temp, L.fin = math.min(temp, C.LUCK.MAX), math.floor(fin)
 		return false
@@ -1119,16 +1199,22 @@ end
 -- luck appliquée aux caisses de ce joueur (1 = aucune)
 function E.luckDe(joueur, d)
 	if not d or E.restreint[joueur] then return 1 end
-	return C.luckActive(d.luck, os.time())
+	return C.luckActive(E.luckComplete(joueur, d), os.time())
+end
+-- (2026-12-23) d.luck + la luck du VIP de la saison (vip = heure de fin). Jamais écrite dans d.luck : elle finit avec le VIP
+function E.luckComplete(joueur, d)
+	local L = type(d.luck) == "table" and d.luck or {}
+	return { perm = L.perm, temp = L.temp, fin = L.fin, vip = E.finVIP(joueur) }
 end
 -- ce que voit le client (attribut Lobby) : { m, perm, temp, fin, bloque }
 function E.luckPubliee(joueur, d)
 	local L = type(d.luck) == "table" and d.luck or {}
 	local temp, fin = tonumber(L.temp), tonumber(L.fin)
 	local enCours = temp ~= nil and fin ~= nil and fin > os.time()
-	local aUne = tonumber(L.perm) ~= nil or enCours
+	local vip = E.finVIP(joueur)
+	local aUne = tonumber(L.perm) ~= nil or enCours or vip ~= nil
 	return {
-		m = E.luckDe(joueur, d), perm = tonumber(L.perm),
+		m = E.luckDe(joueur, d), perm = tonumber(L.perm), vip = vip,
 		temp = enCours and temp or nil, fin = enCours and fin or nil,
 		-- pays restreint (PolicyService a répondu) : sa luck ne s'applique pas (chances de base affichées et tirées)
 		bloque = (aUne and E.restreint[joueur] == true and E.politiqueVue[joueur] == true) or nil,
@@ -1211,51 +1297,103 @@ function E.retirerLuck(joueur, d, quoi)
 end
 
 ---------------------------------------------------------------------------
--- (2026-12-13, LOBBY v5) VIP (game pass C.ID_PRODUITS.VIP) : attribut joueur « VIP » (lu par TOUS les clients : titre
--- au-dessus du pseudo au lobby, tag du chat) + vip dans l'attribut Lobby. Purement visuel : rien qui aide à gagner.
+-- (2026-12-23, demande du user ; avant : un game pass, à vie et purement visuel) VIP DE LA SAISON : d.vipSaisons["n"] = true
+-- pour chaque saison achetée ; actif seulement tant que CETTE saison est en cours (C.saisonActuelle, dates dans
+-- ReplicatedStorage.Saison). Il donne : attribut joueur « VIP » (lu par TOUS les clients : titre au lobby, tag du chat), luck
+-- x2 (E.luckComplete), pièces x2 et XP x2 en match. Rien qui aide en combat. À la fin : le badge « VIP SEASON n » (plus bas).
 ---------------------------------------------------------------------------
 function E.estVIP(joueur)
 	if E.vipTest[joueur] ~= nil then return E.vipTest[joueur] == true end
-	return E.vip[joueur] == true
+	local d = donnees(joueur)
+	local s = d and type(d.vipSaisons) == "table" and C.saisonActuelle() or nil
+	return s ~= nil and d.vipSaisons[tostring(s.n)] == true
+end
+-- heure unix de fin de son VIP ; nil s'il n'est pas VIP
+local finVipTest = setmetatable({}, { __mode = "k" })
+function E.finVIP(joueur)
+	if not E.estVIP(joueur) then return nil end
+	local s = C.saisonActuelle()
+	return s and s.fin or finVipTest[joueur] -- (VIP de test hors saison)
 end
 function E.majVIP(joueur)
 	if not joueur or not joueur.Parent then return end
+	local d = donnees(joueur)
 	joueur:SetAttribute("VIP", E.estVIP(joueur))
+	joueur:SetAttribute("BadgeSaison", d and tonumber(d.badge) or nil) -- le badge qu'il montre au lobby (nil = aucun)
 	E.publier(joueur)
 end
--- (admin, tests) true = VIP forcé, false = non-VIP forcé, nil = le vrai game pass (jamais touché). Texte en français.
+-- (admin, tests) true = VIP forcé, false = non-VIP forcé, nil = le vrai VIP de la saison (jamais touché). Texte en français.
 function E.basculerVIPTest(joueur, oui)
 	if oui ~= nil and type(oui) ~= "boolean" then return false, "?" end
 	E.vipTest[joueur] = oui
+	finVipTest[joueur] = os.time() + 60 * 86400
 	E.majVIP(joueur)
-	if oui == nil then return true, "VIP : retour au vrai game pass" end
+	if oui == nil then return true, "VIP : retour au vrai VIP" end
 	return true, oui and "VIP de test activé" or "VIP de test coupé"
 end
--- possession du game pass à l'arrivée. Studio : attribut ServerStorage « TestVIP » = true (tout le monde VIP), false
--- (personne), ou un UserId (lui seul, ex. -1 = Player1 dans un test à 2 joueurs) ; le créateur possède d'office ses
--- game pass, d'où ce réglage.
+-- donne le VIP d'une saison (achat, ancien game pass) ; false s'il l'a déjà. Saison déjà finie (reçu arrivé trop tard) :
+-- il aura son badge, comme les autres.
+function E.donnerVIP(joueur, d, n)
+	local cle = tostring(n)
+	if d.vipSaisons[cle] == true then return false end
+	d.vipSaisons[cle] = true
+	E.majBadges(joueur, d)
+	E.majVIP(joueur)
+	return true
+end
+---------------------------------------------------------------------------
+-- (2026-12-23) BADGES « VIP SEASON n » : donnés à la fin de la saison à tous ceux qui l'ont eue (à leur prochaine visite s'ils
+-- n'étaient pas là), gardés à vie, ni vendus ni échangés. d.badgeNeuf = le nouveau, que le lobby fête une fois (A.BadgeVu).
+---------------------------------------------------------------------------
+function E.majBadges(joueur, d)
+	local nouveau = false
+	for _, s in ipairs(C.saisonsFinies()) do
+		local cle = tostring(s.n)
+		if d.vipSaisons[cle] == true and d.badges[cle] ~= true then
+			d.badges[cle] = true
+			d.badgeNeuf = s.n
+			nouveau = true
+		end
+	end
+	return nouveau
+end
+-- à l'arrivée : badges des saisons finies, puis l'ancien game pass VIP (plus en vente) = le VIP de la saison 1. Le créateur
+-- du jeu possède d'office tous ses game pass. Studio : attribut ServerStorage « TestVIP » = true (tout le monde VIP), false
+-- (personne), ou un UserId (lui seul, ex. -1 = Player1 dans un test à 2 joueurs) ; absent = les vraies règles.
 local function verifierVIP(joueur)
+	local d = donnees(joueur)
+	if not d then return end
+	if E.majBadges(joueur, d) then ctx.sauvegarderAsync(joueur) end
 	local test = STUDIO and game:GetService("ServerStorage"):GetAttribute("TestVIP")
 	if STUDIO and test ~= nil then
-		E.vip[joueur] = test == true or (tonumber(test) ~= nil and tonumber(test) == joueur.UserId)
-		E.majVIP(joueur)
+		E.basculerVIPTest(joueur, test == true or (tonumber(test) ~= nil and tonumber(test) == joueur.UserId))
 		return
 	end
-	local id = C.ID_PRODUITS.VIP
-	if not id or id == 0 then
-		E.majVIP(joueur)
-		return
-	end
+	E.majVIP(joueur)
+	if d.vipSaisons["1"] == true or not C.VIP_ANCIEN or not ctx.chargeOk[joueur] then return end
 	for essai = 1, 3 do
-		local ok, a = pcall(function() return MarketplaceService:UserOwnsGamePassAsync(joueur.UserId, id) end)
+		local ok, a = pcall(function() return MarketplaceService:UserOwnsGamePassAsync(joueur.UserId, C.VIP_ANCIEN) end)
 		if ok then
-			E.vip[joueur] = a == true
-			E.majVIP(joueur)
+			if a == true and joueur.Parent and E.donnerVIP(joueur, d, 1) then ctx.sauvegarderAsync(joueur) end
 			return
 		end
 		task.wait(2 * essai)
 	end
-	E.majVIP(joueur)
+end
+-- fin (ou début) d'une saison pendant que des joueurs sont là : tout change pour eux dans la seconde
+function E.surveillerSaison()
+	local s = C.saisonActuelle()
+	local n = s and s.n or 0
+	if E.saisonVue == nil then E.saisonVue = n end
+	if E.saisonVue == n then return end
+	E.saisonVue = n
+	for _, j in ipairs(Players:GetPlayers()) do
+		local d = donnees(j)
+		if d then
+			if E.majBadges(j, d) then ctx.sauvegarderAsync(j) end
+			E.majVIP(j)
+		end
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -1329,6 +1467,17 @@ local function appliquerProduit(joueur, d, produit)
 			d.skins[id] = true
 			table.insert(lignes, { t = "objet", id = id })
 		else
+			E.donner(joueur, d, { t = "pieces", n = produit.robux * C.ECO.PIECES_PAR_ROBUX }, lignes)
+		end
+	elseif produit.type == "vip" then
+		-- (2026-12-23) VIP de la saison en cours. Reçu arrivé après la fin (achat de la dernière minute, serveur tombé) : il a
+		-- quand même son badge, et le prix rendu en pièces ; déjà VIP cette saison : le prix rendu en pièces.
+		local finies = C.saisonsFinies()
+		local s = C.saisonActuelle()
+		local cible = s or finies[#finies] or C.saisonProchaine()
+		local donne = cible ~= nil and E.donnerVIP(joueur, d, cible.n)
+		if donne then table.insert(lignes, { t = "vip", n = cible.n, fin = cible.fin }) end
+		if not donne or (not s and #finies > 0) then
 			E.donner(joueur, d, { t = "pieces", n = produit.robux * C.ECO.PIECES_PAR_ROBUX }, lignes)
 		end
 	elseif produit.type == "streak" then
@@ -1634,6 +1783,7 @@ A.VendreDoublon = function(joueur, d, g, id)
 	if E.echanges and E.echanges.enCours(joueur) then return false, "Finish your trade first" end
 	local n = E.nombre(d, g, id)
 	if n < 2 then return false, "You need a duplicate to sell" end
+	if n - E.nombreLies(d, g, id) < 1 then return false, "This skin can't be sold" end -- (2026-12-23) exemplaire lié
 	-- (retirerUn refuse s'il ne reste que des exemplaires numérotés : ceux-là ne se vendent pas)
 	if not E.retirerUn(d, g, id, nil) then return false, "This skin can't be sold" end
 	d.pieces += prix
@@ -1647,6 +1797,25 @@ A.Classe = function(joueur, d, quoi)
 	if quoi == "rejoindre" then return ctx.classe.rejoindre(joueur) end
 	if quoi == "quitter" then return ctx.classe.quitter(joueur) end
 	return false, "?"
+end
+-- (2026-12-23) BADGE DE SAISON montré au lobby : n = numéro d'un badge à lui, false = aucun. Son choix est retenu.
+A.Badge = function(joueur, d, n)
+	if n ~= false then
+		if type(n) ~= "number" or d.badges[tostring(n)] ~= true then return false, "Not owned" end
+	end
+	d.badge = n
+	d.badgeNeuf = nil
+	E.majVIP(joueur)
+	ctx.sauvegarderAsync(joueur)
+	return true
+end
+-- la fête du nouveau badge a été vue : elle ne revient plus
+A.BadgeVu = function(joueur, d)
+	if d.badgeNeuf == nil then return true end
+	d.badgeNeuf = nil
+	ctx.publier(joueur)
+	ctx.sauvegarderAsync(joueur)
+	return true
 end
 -- OUTILS DE TEST (Studio, ou admin) : simuler les jours, donner des pièces, régler le palier...
 A.Test = function(joueur, d, quoi, valeur)
@@ -1686,7 +1855,18 @@ A.Test = function(joueur, d, quoi, valeur)
 		-- Studio : abaisse la limite (ex. 1) pour tester l'épuisement ; nil = 100
 		E.limiteTest = tonumber(valeur)
 		E.publierGlobal()
+	elseif quoi == "premiere" then
+		-- (2026-12-23) comme un compte neuf : aucune partie finie, première caisse pas encore donnée, pas d'invitation
+		d.parties, d.premiereCaisse, d.caisses.Premiere = 0, false, nil
+		d.parrain, d.parrainFait = nil, nil
+	elseif quoi == "parties" then
+		d.parties = math.max(0, math.floor(tonumber(valeur) or 0))
+	elseif quoi == "invitation" then
+		-- (2026-12-23) « amis|5 » : un ami de plus a fini sa première partie (pour CE joueur) ; « zero » : tout à zéro
+		if not ctx.invitations then return false, "?" end
+		ctx.invitations.test(joueur, d, valeur)
 	elseif quoi == "retirer" then
+		d.lies[valeur] = nil
 		d.skins[valeur] = nil
 		d.exemplaires[valeur] = nil
 		-- (2026-12-19) tous ses exemplaires (doublons, couteau du bundle, numéros)
@@ -1724,8 +1904,20 @@ A.Test = function(joueur, d, quoi, valeur)
 			E.retirerLuck(joueur, d)
 		end
 	elseif quoi == "vip" then
-		-- (2026-12-13, LOBBY v5) VIP de test : valeur = true / false / nil (nil = le vrai game pass)
+		-- (2026-12-13, LOBBY v5) VIP de test : valeur = true / false / nil (nil = le vrai VIP de la saison)
 		E.basculerVIPTest(joueur, valeur)
+	elseif quoi == "saison" then
+		-- (2026-12-23) la saison 1 a commencé il y a « valeur » secondes (60 jours = 5184000 : elle est finie) ; nil = la vraie date
+		local s = tonumber(valeur)
+		ReplicatedStorage:SetAttribute("TestSaison", s and (os.time() - s) or nil)
+	elseif quoi == "vipSaison" then
+		-- (2026-12-23) valeur = « 1 » : il a eu le VIP de la saison 1 ; « 0 » : jamais eu de VIP ni de badge
+		if valeur == "0" then
+			d.vipSaisons, d.badges, d.badge, d.badgeNeuf = {}, {}, false, nil
+		else
+			E.donnerVIP(joueur, d, valeur)
+		end
+		E.majVIP(joueur)
 	elseif quoi == "resetStarter" then
 		d.starter = nil
 	elseif quoi == "ouvertureClasse" then
@@ -1808,12 +2000,19 @@ function E.init(contexte)
 			warn("[LOBBY] Echanges : " .. tostring(Ech))
 		end
 	end
+	-- (2026-12-23) INVITATIONS D'AMIS (ServerScriptService.Invitations) : une OUTLAW CRATE par ami, 5 au plus
+	local modInv = script.Parent:FindFirstChild("Invitations")
+	if modInv then
+		local okV, Inv = pcall(require, modInv)
+		if okV and type(Inv) == "table" then okV, Inv = pcall(function() Inv.init(ctx, E) return Inv end) end
+		if okV then ctx.invitations = Inv else warn("[LOBBY] Invitations : " .. tostring(Inv)) end
+	end
 	Players.PlayerRemoving:Connect(function(j)
 		derniers[j] = nil
 		E.restreint[j] = nil
 		E.x2[j] = nil
 		E.match[j] = nil
-		E.vip[j], E.vipTest[j], E.politiqueVue[j] = nil, nil, nil -- (2026-12-13, LOBBY v5)
+		E.vipTest[j], E.politiqueVue[j] = nil, nil -- (2026-12-13, LOBBY v5)
 		E.echangePermis[j] = nil -- (2026-12-19)
 		E.recusNonEcrits[j] = nil -- ses reçus partent avec la sauvegarde du départ (ArenaServer)
 	end)
@@ -1823,11 +2022,11 @@ function E.init(contexte)
 			E.x2[joueur] = true
 			E.publier(joueur)
 		end
-		-- (2026-12-13, LOBBY v5) game pass VIP acheté : titre et tag tout de suite, écran THANK YOU
-		if achete and C.ID_PRODUITS.VIP ~= 0 and id == C.ID_PRODUITS.VIP then
-			E.vip[joueur] = true
-			E.majVIP(joueur)
-			evt(joueur, { t = "achat", cle = "VIP", lignes = { { t = "vip" } } })
+		-- (2026-12-23) l'ancien game pass VIP (plus en vente) : acheté quand même = le VIP de la saison 1
+		local d = donnees(joueur)
+		if achete and id == C.VIP_ANCIEN and d and E.donnerVIP(joueur, d, 1) then
+			ctx.sauvegarderAsync(joueur)
+			evt(joueur, { t = "achat", cle = "VIP", lignes = { { t = "vip", n = 1 } } })
 		end
 	end)
 	task.spawn(function()
@@ -1840,6 +2039,7 @@ function E.init(contexte)
 	task.spawn(function()
 		while true do
 			task.wait(1)
+			E.surveillerSaison() -- (2026-12-23) fin de saison : VIP, luck, badges
 			local maintenant = os.time()
 			for _, j in ipairs(Players:GetPlayers()) do
 				local dj = ctx.donnees[j]
@@ -1868,6 +2068,21 @@ function E.init(contexte)
 		if negatif or math.abs(somme - 100) > 0.001 or math.abs(apres - avant * C.LUCK.MAX) > 0.001 then
 			warn("[LOBBY] luck x" .. C.LUCK.MAX .. " : chances à revoir pour la caisse " .. c.id .. " (docs/lobby/ECONOMIE.md, v5)")
 		end
+		-- (2026-12-23) les skins du passe et les couleurs ne sont JAMAIS dans une caisse ; chaque skin des caisses existe
+		for _, id in ipairs(c.objets) do
+			local o = C.OBJET[id]
+			if not C.entree(id) or (o and o.source ~= "caisse" and o.source ~= "noel") then
+				warn("[LOBBY] caisse " .. c.id .. " : " .. tostring(id) .. " n'a rien à y faire (source " .. tostring(o and o.source) .. ")")
+			end
+		end
+	end
+	-- (2026-12-23) chances décidées par le user, telles qu'un joueur les voit : RGX 4,5 % et 10 %, HOLLYQUILL 0,2 % et 0,4 %
+	for _, x in ipairs({ { "Bounty", "RGX_Green", 4.5 }, { "Vault", "RGX_Green", 10 }, { "Noel", "Hollyquill", 0.2 }, { "NoelX2", "Hollyquill", 0.4 } }) do
+		for _, e in ipairs(C.chances(x[1], function(id) return not E.installe(id) end)) do
+			if e.id == x[2] and math.abs(e.pct - x[3]) > 0.0001 then
+				warn(string.format("[LOBBY] %s : %s à %.4f %% au lieu de %s %% (LobbyCommun C.CAISSES)", x[1], x[2], e.pct, tostring(x[3])))
+			end
+		end
 	end
 	-- fin de l'événement de Noël : le global change tout seul à l'heure dite
 	task.spawn(function()
@@ -1891,7 +2106,8 @@ function E.surArrivee(joueur)
 	E.connexion(joueur, d)
 	task.spawn(verifierPolitique, joueur)
 	task.spawn(verifierX2, joueur)
-	task.spawn(verifierVIP, joueur) -- (2026-12-13, LOBBY v5) game pass VIP
+	task.spawn(verifierVIP, joueur) -- (2026-12-23) VIP de la saison, badges, ancien game pass
+	if ctx.invitations then task.spawn(ctx.invitations.surArrivee, joueur) end
 	task.spawn(E.rendreNumeros, joueur, d) -- (2026-12-22) admin : ses vrais numéros (passés en #000) reviennent aux joueurs
 end
 

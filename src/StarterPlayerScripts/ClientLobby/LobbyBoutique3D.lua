@@ -195,7 +195,7 @@ local function listeDiapos()
 	local vip = produit("VIP")
 	if vip and visible("VIP") then
 		table.insert(liste, { cle = "VIP", onglet = "offres", accent = CHAMPAGNE, tag = "NEW!", titre = vip.nom or "VIP",
-			sous = "Your VIP title, seen by everyone", prix = vip.robux, visuel = { genre = "vip" } })
+			sous = "2X luck, 2X coins, 2X XP and a golden title!", prix = vip.robux, visuel = { genre = "vip" } })
 	end
 	local lucks = produitsDeType("luck")
 	if #lucks > 0 then

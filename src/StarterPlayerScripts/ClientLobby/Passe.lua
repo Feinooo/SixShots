@@ -397,7 +397,19 @@ local function etatCase(n, piste, niv, prem)
 	return "reclamer"
 end
 
-local ETAT_CARTE = { fait = "reclame", verrou = "verrouille", premium = "verrouille", reclamer = "areclamer" }
+-- (2026-12-23) pas encore gagné = « avenir » : en pleine lumière (avant « verrouille » : les skins, les plus belles
+-- récompenses, étaient grisés alors que les pièces brillaient)
+local ETAT_CARTE = { fait = "reclame", verrou = "avenir", premium = "avenir", reclamer = "areclamer" }
+-- clé de ce que montre une carte (idCarte renvoie une table neuve à chaque appel pour les pièces, l'XP et les caisses)
+local function cleCarte(x)
+	if type(x) ~= "table" then return tostring(x) end
+	return tostring(x.t) .. ":" .. tostring(x.id) .. ":" .. tostring(x.n)
+end
+-- un skin qu'on ne trouve QUE dans le passe (pas les 5 Sheriffs de départ) : petite ligne « PASS ONLY » sous son nom
+local function marquePasse(id)
+	local o = type(id) == "string" and C.OBJET[id] or nil
+	return o and o.source == "passe" and not C.estStarter(id) and "PASS ONLY" or false
+end
 
 -- (2026-12-23) cliquer vite : chaque case a SA demande ; un double clic sur la même case ne compte qu'une fois
 local casesEnRoute = {}
@@ -444,11 +456,12 @@ end
 
 local function construireCase(col, n, piste)
 	local r = C.recompensePasse and C.recompensePasse(piste, n, Et.etat.st) or (piste == "P" and C.PASSE.PREMIUM or C.PASSE.GRATUIT)[n]
-	local c = { n = n, piste = piste, r = r, idAffiche = idCarte(r), etat = nil, etatCarte = nil, colonne = col.cadre }
+	local c = { n = n, piste = piste, r = r, idAffiche = cleCarte(idCarte(r)), etat = nil, etatCarte = nil, colonne = col.cadre }
 	local hCase = UDim2.new(1, 0, 0.5, -(H_ROND / 2 + 8))
 	local pos = piste == "P" and UDim2.fromOffset(0, 4) or UDim2.new(0, 0, 0.5, H_ROND / 2 + 4)
-	c.carte = carteStandard(col.cadre, idCarte(r), { Size = hCase, Position = pos, etat = "verrouille", surClic = function() clicCase(c) end })
-	c.etatCarte = "verrouille"
+	c.carte = carteStandard(col.cadre, idCarte(r), { Size = hCase, Position = pos, etat = "avenir", marque = marquePasse(idCarte(r)),
+		surClic = function() clicCase(c) end })
+	c.etatCarte = "avenir"
 	c.cadre = c.carte.cadre
 	-- pièces en plus d'un lot (petite pastille dorée, haut gauche : le haut droit est pris par le cadenas)
 	local plus = piecesEnPlus(r)
@@ -470,10 +483,10 @@ local function majCase(c, niv, prem)
 	if C.recompensePasse then
 		local r = C.recompensePasse(c.piste, c.n, Et.etat.st)
 		local nvId = idCarte(r)
-		if nvId ~= c.idAffiche then
+		if cleCarte(nvId) ~= c.idAffiche then
 			c.r = r
-			c.idAffiche = nvId
-			if c.carte.maj then c.carte.maj({ id = nvId }) end
+			c.idAffiche = cleCarte(nvId)
+			if c.carte.maj then c.carte.maj({ id = nvId, etat = c.etatCarte }) end
 		end
 	end
 	local e = etatCase(c.n, c.piste, niv, prem)
@@ -859,13 +872,16 @@ rafraichir = function()
 	-- (chiffres seuls : rien à traduire ; le mot est dans la petite ligne dessous)
 	U.vReste.Text = C.formater(math.max(0, xpMax - xp))
 	local bj = tonumber(Et.etat.bj)
-	local parMatch = xpParMatch() * ((bj and bj > 0) and 2 or 1)
+	-- (2026-12-23) VIP de la saison : +1 (x2, ou x3 pendant le bonus du jour ; même règle que Economie.finMatch)
+	local vip = Et.vip()
+	local parMatch = xpParMatch() * (1 + ((bj and bj > 0) and 1 or 0) + (vip and 1 or 0))
 	U.vMatch.Text = "+" .. C.formater(parMatch)
 	if bj and bj > 0 then
-		U.bonusJour.Text = bj == 1 and "1 match left today with DOUBLE XP" or (bj .. " matches left today with DOUBLE XP")
+		local mot = vip and "TRIPLE XP" or "DOUBLE XP"
+		U.bonusJour.Text = bj == 1 and ("1 match left today with " .. mot) or (bj .. " matches left today with " .. mot)
 		U.bonusJour.TextColor3 = Color3.fromRGB(56, 204, 255)
 	elseif bj then
-		U.bonusJour.Text = "DOUBLE XP is back tomorrow"
+		U.bonusJour.Text = vip and "DOUBLE XP with your VIP" or "DOUBLE XP is back tomorrow"
 		U.bonusJour.TextColor3 = GRIS
 	else
 		U.bonusJour.Text = ""

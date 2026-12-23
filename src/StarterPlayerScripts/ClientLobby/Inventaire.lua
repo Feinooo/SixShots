@@ -949,7 +949,7 @@ local function construireHeros(zone)
 		local g = partie(genre, id)
 		local prix = C.prixVente(g, id)
 		local n = nombre(genre, id)
-		if not prix or n < 2 then return end
+		if not prix or n < 2 or n - Et.lies(g, id) < 1 then return end
 		P.confirmer("SELL A DUPLICATE?", "Sell 1 " .. string.upper(nomObjet(genre, id)) .. " for " .. C.formater(prix) .. " coins?\nYou will keep " .. (n - 1) .. ".",
 			"SELL", function()
 				task.spawn(function()
@@ -1209,7 +1209,13 @@ local function majHeros()
 	U.qte.Visible = nEx >= 2
 	if nEx >= 2 then U.qteTxt.Text = "x" .. nEx end
 	local prixV = C.prixVente(partie(genre, id), id)
-	U.bVendre.Visible = prixV ~= nil and nEx >= 2
+	-- (2026-12-23) skin de la première caisse : il reste sur ce compte (ni échange ni vente), et on le dit
+	local lies = Et.lies(partie(genre, id), id)
+	if lies > 0 and lies >= nEx and m == nil then
+		U.marque.Visible = true
+		U.marque.Text = "A GIFT: IT CAN'T BE TRADED OR SOLD"
+	end
+	U.bVendre.Visible = prixV ~= nil and nEx >= 2 and nEx - lies >= 1
 	if U.bVendre.Visible then desactiver(U.bVendre, occupe, occupe and "..." or ("SELL  +" .. C.formater(prixV))) end
 	local voir = ((not peut) or (coul ~= nil and not coul.ok)) and m == nil
 	local comment, aller = "", nil

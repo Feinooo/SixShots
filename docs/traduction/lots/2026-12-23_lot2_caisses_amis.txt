@@ -1,0 +1,31 @@
+# LOT 2 : première caisse, invitations d'amis, échanges, passe (2026-12-23). Une ligne = clé anglaise exacte ||| où on la voit ||| longueur conseillée (traduction)
+Skins, coins and XP ||| accroche de la STARTER CRATE (elle contient des skins, des pièces et de l'XP) ||| 34
+PASS ONLY ||| petite ligne sur la carte d'un skin du Passe : on ne l'a que par le Passe de combat ||| 16
+COLOR - 10 ROBUX ||| échange : marque d'une couleur de skin (vendue 10 Robux, non échangeable) ||| 22
+Matches to finish before you can trade: {#1} ||| message court, refus d'échange : nombre de parties encore à finir ||| 60
+This player can't trade yet ||| message court : l'autre joueur n'a pas encore le droit d'échanger ||| 50
+This skin can't be traded ||| message court, échange refusé ||| 44
+No skins to trade yet. Skins from crates can be traded (not the starter, Battle Pass or gift skins). ||| échange, bande du bas quand on n'a rien à échanger (remplace l'ancienne phrase sans « gift ») ||| 110
+A GIFT: IT CAN'T BE TRADED OR SOLD ||| pastille sous un skin offert (première caisse) ||| 42
+FIRST SHOT CRATE ||| nom de la caisse offerte à la fin de la toute première partie. Traduire comme les autres noms de caisses (« OUTLAW CRATE »...) : premier tir, premier coup de feu ||| 24
+Your very first crate ||| accroche de cette caisse ||| 34
+YOU FINISHED YOUR FIRST MATCH! ||| grand titre plein écran après la première partie ||| 40
+Your very first crate is here. What's inside? ||| sous-titre plein écran ||| 60
+Your crate is waiting in CRATES ||| message court : la caisse attend dans le menu CRATES (même mot que le menu) ||| 50
+{1}! IN YOUR VERY FIRST CRATE! ||| grand titre à la révélation, {1} = la rareté (« EPIC ») déjà traduite ||| 44
+EQUIP NOW ||| gros bouton : équiper tout de suite le skin gagné ||| 20
+INVITE FRIENDS ||| titre du menu et gros bouton ||| 24
+INVITE ||| mot au sol devant le stand d'invitation (une seule ligne, très court) ||| 10
+INVITE A FRIEND ||| titre du panneau du stand dans le lobby ||| 22
+1 FRIEND = 1 CRATE ||| panneau du stand ||| 24
+BRING A FRIEND, GET A CRATE! ||| titre dans le menu ||| 40
+1 OUTLAW CRATE for each friend who is new to Six Shots and finishes a first match. ||| règle, dans le menu (nom de caisse identique à celui du jeu) ||| 110
+FRIEND {#1} ||| sous une case vide de la jauge : ami n° 1 à 5 ||| 12
++1 CRATE ||| sous une case gagnée de la jauge ||| 14
+Your crate comes even if you are offline. ||| petit texte du menu ||| 60
+All 5 crates earned. Thank you for bringing your friends! ||| petit texte quand les 5 sont gagnées ||| 80
+ENJOYING SIX SHOTS? ||| titre du bloc du bas ||| 30
+Leave a like and add the game to your favorites: it helps us a lot! Both are on the game's Roblox page. Thank you! ||| bloc du bas : on demande gentiment, sans rien promettre en échange ||| 150
+You can't send invites right now ||| message court ||| 50
+Your friend finished a first match: +1 OUTLAW CRATE! ||| message court ||| 70
+{1} friends finished a first match: +{2} OUTLAW CRATES! ||| message court, {1} et {2} = le même nombre (2 à 5) ||| 80

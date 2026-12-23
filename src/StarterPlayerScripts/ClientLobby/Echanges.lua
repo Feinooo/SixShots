@@ -86,7 +86,10 @@ end
 
 -- carte d'un exemplaire { g, id, num, n } : le Sheriff ou le couteau, son numéro, son nombre (« x2 »)
 local function carte(parent, x, props)
-	local opts = { genre = x.g == "K" and "Knife" or nil, bundle = false, marque = x.num and C.texteNumero(x.num) or false, quantite = x.n }
+	-- (2026-12-23) une COULEUR à 10 R$ le dit sur sa carte : elle porte la rareté de son skin, on ne doit pas pouvoir la faire
+	-- passer pour lui dans un échange
+	local opts = { genre = x.g == "K" and "Knife" or nil, bundle = false, quantite = x.n,
+		marque = x.num and C.texteNumero(x.num) or (C.estCouleur(x.id) and "COLOR - 10 ROBUX") or false }
 	for k, v in pairs(props or {}) do opts[k] = v end
 	local c = S.carteObjet(parent, x.id, opts)
 	-- le couteau d'un skin de Sheriff (ou le Sheriff d'un bundle) porte le même nom : une petite pastille les distingue
@@ -542,7 +545,7 @@ local function disponibles()
 	for i, o in ipairs(C.OBJETS) do
 		for _, g in ipairs({ "S", "K" }) do
 			if C.echangeable(g, o.id) then
-				local n = Et.nombre(g, o.id)
+				local n = Et.nombre(g, o.id) - Et.lies(g, o.id) -- (2026-12-23) les exemplaires liés restent à lui
 				if n > 0 then
 					local pris, numsPris, nNumsPris = dansMonOffre(g, o.id)
 					local reste = n - pris
@@ -645,7 +648,7 @@ local function construireEchange(contenu)
 	U.inv = S.defilante(bas, { Position = UDim2.fromOffset(8, 34), Size = UDim2.new(1, -16, 1, -38) }, true)
 	S.marge(U.inv, 2, 4, 6, 4)
 	S.liste(U.inv, 8, true)
-	U.invVide = S.sousTexte(bas, "No skins to trade yet. Skins from crates can be traded (not the starter or Battle Pass skins).",
+	U.invVide = S.sousTexte(bas, "No skins to trade yet. Skins from crates can be traded (not the starter, Battle Pass or gift skins).",
 		{ Position = UDim2.fromOffset(14, 40), Size = UDim2.new(1, -28, 0, 48), TextWrapped = true, Visible = false })
 	U.invSig = nil
 	local col = S.cadre(contenu, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, yBas), Size = UDim2.new(0, 254, 1, -yBas),

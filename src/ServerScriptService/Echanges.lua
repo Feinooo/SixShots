@@ -74,6 +74,13 @@ local function raisonPasLibre(j, moi)
 	if E.echangePermis[j] ~= true then
 		return moi and "Trading isn't available for your account" or "This player can't trade"
 	end
+	-- (2026-12-23) contre les comptes créés à la chaîne (les caisses donnent maintenant des skins) : les échanges s'ouvrent
+	-- après C.ECHANGE.PARTIES_MIN parties finies. Pas pour l'équipe du jeu (OWNER, ADMIN).
+	local dj = ctx.donnees[j]
+	local reste = CE.PARTIES_MIN - (dj and tonumber(dj.parties) or 0)
+	if reste > 0 and not ctx.estAdmin(j) then
+		return moi and ("Matches to finish before you can trade: " .. reste) or "This player can't trade yet"
+	end
 	if j:GetAttribute("EnArene") == true then return moi and "You're in a match" or "This player is in a match" end
 	if ctx.classe and type(ctx.classe.enFile) == "function" and ctx.classe.enFile(j) then
 		return moi and "Leave the ranked queue first" or "This player is in the ranked queue"
@@ -116,7 +123,9 @@ local function lireOffre(d, brut)
 		else
 			local cle = C.clePartie(g, id)
 			sansNum[cle] = (sansNum[cle] or 0) + 1
-			if sansNum[cle] > E.nombre(d, g, id) - #E.numeros(d, g, id) then return nil, "You don't own this skin anymore" end
+			local libres = E.nombre(d, g, id) - #E.numeros(d, g, id)
+			if sansNum[cle] > libres then return nil, "You don't own this skin anymore" end
+			if sansNum[cle] > libres - E.nombreLies(d, g, id) then return nil, "This skin can't be traded" end -- (2026-12-23) lié
 		end
 		table.insert(propre, { g = g, id = id, num = num })
 	end
@@ -124,7 +133,7 @@ local function lireOffre(d, brut)
 end
 Ech.lireOffre = lireOffre
 
-local CHAMPS = { "skins", "doublons", "lames", "numeros", "exemplaires" }
+local CHAMPS = { "skins", "doublons", "lames", "numeros", "exemplaires", "lies" }
 local function copie(d)
 	local c = { starter = d.starter }
 	for _, k in ipairs(CHAMPS) do

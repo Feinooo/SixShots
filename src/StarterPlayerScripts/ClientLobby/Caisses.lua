@@ -750,6 +750,10 @@ end
 -- et HOLLYQUILL LEFT le disent déjà)
 majTop = function(id, tri)
 	if not U.top or id ~= selection then return end
+	if C.CAISSE[id] and C.CAISSE[id].premiere then -- (2026-12-23) tous ses skins se valent : pas de « TOP PRIZE »
+		U.top.Visible = false
+		return
+	end
 	local c = C.CAISSE[id or ""]
 	U.topCaisse = id
 	if not c or c.evenement == "noel" or #tri == 0 then
@@ -826,6 +830,9 @@ local function majLuck()
 	if U.luck then
 		local ok, r = pcall(U.luck.maj, Et)
 		info = ok and r or nil
+		-- (2026-12-23) la première caisse ne dépend pas de la luck : pas de bandeau au-dessus de ses chances
+		local c = C.CAISSE[selection or ""]
+		if c and c.premiere then U.luck.cadre.Visible = false end
 	elseif outils and type(outils.luck) == "function" then
 		local ok, r = pcall(outils.luck, Et)
 		info = ok and r or nil

@@ -34,8 +34,12 @@ C.ECO = {
 	XP_BONUS = 2250, BONUS_PIECES = 100,
 	-- achats Robux en trop (rendus en pièces) : Premium déjà possédé, paliers au-delà de 50
 	PIECES_PREMIUM_DOUBLE = 6000, PIECES_PALIER_EN_TROP = 500, -- (≈ la valeur des packs de pièces)
-	-- game pass 2X COINS : multiplie les pièces gagnées EN JOUANT (pas celles du passe, des récompenses ou des doublons)
+	-- game pass 2X COINS ou VIP de la saison (2026-12-23 ; pas d'empilement : les deux ensemble = x2) : multiplie les
+	-- pièces gagnées EN JOUANT (pas celles du passe, des récompenses ou des doublons)
 	MULT_X2 = 2,
+	-- (2026-12-23) XP d'un match : x1 ; +1 avec le VIP (x2) ; +1 pendant les BONUS_JOUR premières parties du jour (x2 sans
+	-- VIP, x3 avec). Jamais au-dessus de XP_MULT_MAX.
+	XP_MULT_MAX = 3,
 	-- (2026-12-13, LOBBY v5) un achat Robux qui ne peut pas être livré (luck dans un pays restreint, couleur déjà à lui,
 	-- temps de luck au-delà de 30 jours) est rendu en pièces : PIECES_PAR_ROBUX pièces par Robux (les packs : 32
 	-- à 45 ; (2026-12-22) avant 15 : jamais moins que le meilleur pack)
@@ -109,11 +113,11 @@ C.OBJETS = {
 	{ id = "Ironclad", type = "sheriff", nom = "Ironclad", rarete = "COMMON", source = "passe" },
 	{ id = "Tactical", type = "sheriff", nom = "Tactical", rarete = "COMMON", source = "passe" },
 	-- (2026-12-14 -> 2026-12-15) Lot de 10 Sheriffs PEU COMMUN sculptés (UNCOMMON vert)
-	{ id = "Sovereign",   type = "sheriff", nom = "Sovereign",   rarete = "UNCOMMON", source = "caisse" },
+	{ id = "Sovereign",   type = "sheriff", nom = "Sovereign",   rarete = "UNCOMMON", source = "passe" },
 	{ id = "Glacier",     type = "sheriff", nom = "Glacier",     rarete = "UNCOMMON", source = "caisse" },
 	{ id = "Venom",       type = "sheriff", nom = "Venom",       rarete = "UNCOMMON", source = "caisse" },
-	{ id = "Solaris",     type = "sheriff", nom = "Solaris",     rarete = "UNCOMMON", source = "caisse" },
-	{ id = "Crimsonite",  type = "sheriff", nom = "Crimsonite",  rarete = "UNCOMMON", source = "caisse" },
+	{ id = "Solaris",     type = "sheriff", nom = "Solaris",     rarete = "UNCOMMON", source = "passe" },
+	{ id = "Crimsonite",  type = "sheriff", nom = "Crimsonite",  rarete = "UNCOMMON", source = "passe" },
 	{ id = "Sakura",      type = "sheriff", nom = "Sakura",      rarete = "UNCOMMON", source = "caisse" },
 	{ id = "Cobalt",      type = "sheriff", nom = "Cobalt",      rarete = "UNCOMMON", source = "caisse" },
 	{ id = "Viper",       type = "sheriff", nom = "Viper",       rarete = "UNCOMMON", source = "caisse" },
@@ -124,10 +128,10 @@ C.OBJETS = {
 	{ id = "Tempest",     type = "sheriff", nom = "Tempest",     rarete = "RARE", source = "caisse" },
 	{ id = "Phantom",     type = "sheriff", nom = "Phantom",     rarete = "RARE", source = "caisse" },
 	{ id = "Inferno",     type = "sheriff", nom = "Inferno",     rarete = "RARE", source = "caisse" },
-	{ id = "Chronos",     type = "sheriff", nom = "Chronos",     rarete = "RARE", source = "caisse" },
+	{ id = "Chronos",     type = "sheriff", nom = "Chronos",     rarete = "RARE", source = "passe" },
 	{ id = "Ronin",       type = "sheriff", nom = "Ronin",       rarete = "RARE", source = "caisse" },
 	{ id = "Pulse",       type = "sheriff", nom = "Pulse",       rarete = "RARE", source = "caisse" },
-	{ id = "Eclipse",     type = "sheriff", nom = "Eclipse",     rarete = "RARE", source = "caisse" },
+	{ id = "Eclipse",     type = "sheriff", nom = "Eclipse",     rarete = "RARE", source = "passe" },
 	{ id = "Zenith",      type = "sheriff", nom = "Zenith",      rarete = "RARE", source = "caisse" },
 	{ id = "Vortex",      type = "sheriff", nom = "Vortex",      rarete = "RARE", source = "caisse" },
 	-- (2026-12-15) Lot de 10 Sheriffs ÉPIQUES (EPIC violet — double-cinétique + noyau gyroscopique rotatif + FinisherEpic)
@@ -140,7 +144,7 @@ C.OBJETS = {
 	{ id = "Kraken",      type = "sheriff", nom = "Kraken",      rarete = "EPIC", source = "caisse" },
 	{ id = "Titan",       type = "sheriff", nom = "Titan",       rarete = "EPIC", source = "caisse" },
 	{ id = "Nova",        type = "sheriff", nom = "Nova",        rarete = "EPIC", source = "caisse" },
-	{ id = "Frostwyrm",   type = "sheriff", nom = "Frostwyrm",   rarete = "EPIC", source = "caisse" },
+	{ id = "Frostwyrm",   type = "sheriff", nom = "Frostwyrm",   rarete = "EPIC", source = "passe" },
 	-- skins des caisses : Gaia (LÉGENDAIRE), le RGX (RGX Cyber), le Water Gun, Requiem (MYTHIQUE)
 	{ id = "Gaia",        type = "sheriff", nom = "Gaia",        rarete = "LEGENDARY", source = "caisse" },
 	-- compteur = "RGX" : clé historique de ses kills à vie (ses couleurs comptent avec lui ; C.familleKills)
@@ -156,10 +160,10 @@ C.OBJETS = {
 	-- (2026-12-12) le WYRMFIRE ne s'obtient QUE au palier 50 de la piste PREMIUM du passe (ni caisse, ni skin shop,
 	-- ni offre ; acheter des paliers en Robux pour y arriver reste permis). Ceux qui l'ont déjà le gardent.
 	{ id = "Wyrmfire",    type = "sheriff", nom = "Wyrmfire",    rarete = "SEASON1", source = "passe" },
-	-- (2026-12-22) DAWNLOTUS (lotus de laque, printemps). source = "bientot" : fini, mais le user n'a pas encore décidé où
-	-- l'obtenir (ni caisse, ni passe, ni boutique : « Coming soon » partout). Échangeable et vendable comme les autres.
-	{ id = "Dawnlotus",   type = "sheriff", nom = "Dawnlotus",   rarete = "MYTHIC", source = "bientot" }, -- (2026-12-22, demande du user) avant LEGENDARY
-	{ id = "Reckoning",   type = "sheriff", nom = "Reckoning",   rarete = "MYTHIC", source = "bientot" },
+	-- (2026-12-22) DAWNLOTUS (lotus de laque, printemps) et RECKONING. (2026-12-23, demande du user) dans les caisses : BOUNTY,
+	-- VAULT et Noël (avant : source = "bientot", « Coming soon » partout ; la source reste prête pour un prochain skin).
+	{ id = "Dawnlotus",   type = "sheriff", nom = "Dawnlotus",   rarete = "MYTHIC", source = "caisse" }, -- (2026-12-22, demande du user) avant LEGENDARY
+	{ id = "Reckoning",   type = "sheriff", nom = "Reckoning",   rarete = "MYTHIC", source = "caisse" },
 	-- NOËL 2026 (CHRISTMAS CRATE seulement, jusqu'à la fin de l'événement)
 	{ id = "Hollyquill", type = "sheriff", nom = "Hollyquill", rarete = "LIMITED",   source = "noel", couteau = true, bundle = true, limite = "Hollyquill" },
 
@@ -285,43 +289,71 @@ end
 -- 2,86 % ; Noël : HOLLYQUILL 0,2 %, X2 0,4 %) ; les trous sont remplis par des LOTS. Calculs : docs/lobby/ECONOMIE.md.
 -- gagnable = true : jamais achetable (ni pièces ni Robux), seulement gagnée (cadeau du 10e jour) ; cachée sans en avoir.
 -- base = id de la caisse dont elle prend le modèle 3D et l'image (avec un badge « X2 »).
+-- (2026-12-23, demande du user « remplir les caisses ») les lots de pièces laissent la place à 28 skins : ouvrir une
+-- caisse donne presque toujours un skin. Étude, contre-calcul et tableau avant / après : docs/economie_v6/.
+-- fixe = { [id] = % } : chance écrite d'un skin, qui ne bouge pas quand on ajoute ou retire des skins de sa rareté (C.chances).
+-- LE RGX : 4,5 % dans la BOUNTY et 10 % dans la VAULT, validé par le user. Le HOLLYQUILL : 0,2 % (0,4 % dans la X2).
+-- Les 6 skins du passe (Crimsonite, Sovereign, Solaris, Chronos, Eclipse, Frostwyrm) et le Wyrmfire ne sont dans AUCUNE
+-- caisse, ni maintenant ni plus tard. Le serveur revérifie tout ça au démarrage (Economie).
+local PEU_COMMUNS = { "Glacier", "Venom", "Sakura", "Cobalt", "Viper", "Nebula", "Aegis" }
+local RARES = { "Valkyrie", "Tempest", "Phantom", "Inferno", "Ronin", "Pulse", "Zenith", "Vortex" }
+local EPIQUES = { "Astral", "Obsidian", "Seraph", "Specter", "Plasma", "Kitsune", "Kraken", "Titan", "Nova" }
+local MYTHIQUES = { "WaterGun", "Requiem", "Dawnlotus", "Reckoning" }
+-- entrees("Gaia", RARES, ...) : une seule liste d'ids
+local function entrees(...)
+	local l = {}
+	for _, x in ipairs({ ... }) do
+		if type(x) == "table" then table.move(x, 1, #x, #l + 1, l) else table.insert(l, x) end
+	end
+	return l
+end
 C.CAISSES = {
 	-- (2026-12-12, LOBBY v4) STARTER : plus vendue (sans skin, l'acheter serait une loterie de pièces) ; un cadeau du
 	-- passe gratuit (12 en tout) et de la connexion (jour 3) : pièces, XP (avance le passe) ou une vraie caisse.
 	{ id = "Starter", nom = "STARTER CRATE", couleur = c3(80, 195, 110),
-		accroche = "Coins, XP and crates", chances = { LEGENDARY = 0.5, EPIC = 3.5, RARE = 12, UNCOMMON = 32, COMMON = 52 },
-		objets = { "L_CRATE_Bounty", "L_CRATE_Outlaw", "L_COINS_600", "L_XP_1500", "L_COINS_300", "L_XP_750", "L_COINS_100", "L_XP_300" } },
+		-- (2026-12-23) 56 % de skins UNCOMMON (8 % chacun) + XP ; avant : aucun skin
+		accroche = "Skins, coins and XP", chances = { LEGENDARY = 0.5, EPIC = 3.5, RARE = 12, UNCOMMON = 64, COMMON = 20 },
+		objets = entrees("L_CRATE_Bounty", "L_CRATE_Outlaw", "L_COINS_600", "L_XP_1500", PEU_COMMUNS, "L_XP_750", "L_COINS_100", "L_XP_300") },
 	{ id = "Outlaw", nom = "OUTLAW CRATE", prix = 1250, produit = "CAISSE_OUTLAW", couleur = c3(70, 140, 255),
-		accroche = "Chance of GAIA", chances = { LEGENDARY = 2, EPIC = 10, RARE = 30, UNCOMMON = 58 },
-		objets = { "Gaia", "L_CRATE_Bounty", "L_COINS_1000", "L_COINS_600", "L_COINS_300" } },
+		accroche = "Chance of GAIA", chances = { LEGENDARY = 2, EPIC = 10, RARE = 32, UNCOMMON = 56 },
+		objets = entrees("Gaia", "L_CRATE_Bounty", EPIQUES, RARES, PEU_COMMUNS) },
 	{ id = "Bounty", nom = "BOUNTY CRATE", prix = 3250, produit = "CAISSE_BOUNTY", couleur = c3(165, 90, 245),
 		-- (2026-12-13, LOBBY v5) les 4 couleurs du RGX sortent des caisses (10 Robux chacune, il faut le RGX Cyber) : chaque
 		-- entrée qui reste garde EXACTEMENT sa chance (RGX Cyber, Water Gun, LEGEND VAULT : 0,714 % chacun) ; la part
 		-- libérée (4 x 0,714 = 2,857 %) va au lot le plus commun de la caisse (750 COINS : 50 % -> 52,857 %).
 		-- (2026-12-22) le RGX devient LEGENDARY : il prend la chance d'un légendaire (4,5 %, comme GAIA), les autres
 		-- entrées ne bougent pas (Water Gun et LEGEND VAULT 0,714 %, GAIA et 2,500 COINS 4,5 %) ; la part RARE paie.
-		accroche = "Chance of a Mythic", chances = { MYTHIC = 5 * 2 / 7, LEGENDARY = 13.5, EPIC = 36, RARE = 50.5 - 5 * 2 / 7 },
-		objets = { "RGX_Green", "WaterGun", "L_CRATE_Vault",
-			"Gaia", "L_COINS_2500", "L_COINS_1500", "L_COINS_750" } },
+		-- (2026-12-23) des skins à la place des pièces : RGX 4,5 % (fixe), les autres LEGENDARY 4,5 % chacun, les 4 MYTHIC et la
+		-- LEGEND VAULT 0,5 % chacun
+		accroche = "Chance of a Mythic", chances = { MYTHIC = 2.5, LEGENDARY = 9, EPIC = 36, RARE = 52.5 }, fixe = { RGX_Green = 4.5 },
+		objets = entrees(MYTHIQUES, "L_CRATE_Vault", "RGX_Green", "Gaia", EPIQUES, RARES) },
 	{ id = "Vault", nom = "LEGEND VAULT", prix = 8000, produit = "CAISSE_VAULT", couleur = c3(255, 165, 40),
 		-- (2026-12-13, LOBBY v5) sans les 4 couleurs du RGX : RGX Cyber, Water Gun et 5,000 COINS gardent 2,857 % chacun ;
 		-- la part libérée (11,43 %) va aux lots les plus communs (2,000 et 1,500 COINS : 25 % -> 30,71 % chacun).
 		-- (2026-12-22) le RGX devient LEGENDARY : 10 % comme les autres légendaires de la VAULT (la part EPIC paie)
-		accroche = "Best Mythic odds", chances = { MYTHIC = 20 * 2 / 7, LEGENDARY = 40, EPIC = 60 - 20 * 2 / 7 },
-		objets = { "RGX_Green", "WaterGun", "L_COINS_5000",
-			"Gaia", "L_COINS_4000", "L_COINS_2500", "L_COINS_2000", "L_COINS_1500" } },
+		-- (2026-12-23) plus une seule pièce : EPIC ou mieux à chaque fois ; RGX 10 % (fixe), les 4 MYTHIC 2 % chacun
+		accroche = "Best Mythic odds", chances = { MYTHIC = 8, LEGENDARY = 20, EPIC = 72 }, fixe = { RGX_Green = 10 },
+		objets = entrees(MYTHIQUES, "RGX_Green", "Gaia", EPIQUES) },
 	-- NOËL 2026 : seule source du bundle HOLLYQUILL (100 exemplaires dans tout le jeu). evenement = "noel".
 	-- (2026-12-12) TRÈS TRÈS RARE (demande du user) : 15 000 pièces ou 799 R$, HOLLYQUILL 0,2 % (avant 1 500 / 119 R$ / 0,5 %).
 	-- (2026-12-12, LOBBY v4) le HOLLYQUILL est le seul skin ; le reste : une vraie caisse 1 fois sur 4 (LEGEND VAULT 4 %,
 	-- BOUNTY 12 %, OUTLAW 10 %) et des pièces. Quand les 100 sont partis, sa part revient aux autres (chances affichées).
 	{ id = "Noel", nom = "CHRISTMAS CRATE", prix = 12500, produit = "CAISSE_NOEL", couleur = c3(255, 46, 86), evenement = "noel",
-		accroche = "Only 100 HOLLYQUILL in the whole game", chances = { LIMITED = 0.2, MYTHIC = 4, LEGENDARY = 12, EPIC = 20, RARE = 30, UNCOMMON = 33.8 },
-		objets = { "Hollyquill", "L_CRATE_Vault", "L_CRATE_Bounty", "L_CRATE_Outlaw", "L_COINS_1500", "L_COINS_750", "L_COINS_600", "L_COINS_300" } },
+		-- (2026-12-23) HOLLYQUILL inchangé ; le reste devient EPIC ou mieux à chaque fois (une vraie caisse 1 fois sur 9)
+		accroche = "Only 100 HOLLYQUILL in the whole game", chances = { LIMITED = 0.2, MYTHIC = 7, LEGENDARY = 20, EPIC = 72.8 },
+		objets = entrees("Hollyquill", MYTHIQUES, "L_CRATE_Vault", "Gaia", "L_CRATE_Bounty", EPIQUES) },
 	-- CHRISTMAS CRATE X2 : le cadeau du 10e jour pendant Noël. Mêmes entrées, chances propres (affichées) : HOLLYQUILL
 	-- x2 (0,4 %) et LEGEND VAULT x2 (8 %), le reste pareil, moins de 300 COINS. Jamais achetable.
 	{ id = "NoelX2", nom = "CHRISTMAS CRATE X2", gagnable = true, x2 = true, base = "Noel", couleur = c3(255, 196, 70), evenement = "noel",
-		accroche = "2X HOLLYQUILL CHANCE", chances = { LIMITED = 0.4, MYTHIC = 8, LEGENDARY = 12, EPIC = 20, RARE = 30, UNCOMMON = 29.6 },
-		objets = { "Hollyquill", "L_CRATE_Vault", "L_CRATE_Bounty", "L_CRATE_Outlaw", "L_COINS_1500", "L_COINS_750", "L_COINS_600", "L_COINS_300" } },
+		-- (2026-12-23) gratuite et par 5 : HOLLYQUILL doublé, le reste plus modeste que dans la caisse payante
+		accroche = "2X HOLLYQUILL CHANCE", chances = { LIMITED = 0.4, MYTHIC = 2.5, LEGENDARY = 8, EPIC = 36, RARE = 53.1 },
+		objets = entrees("Hollyquill", MYTHIQUES, "L_CRATE_Vault", "Gaia", "L_CRATE_Bounty", EPIQUES, RARES) },
+	-- (2026-12-23, demande du user) LA PREMIÈRE CAISSE : donnée UNE fois par compte, à la fin de sa toute première partie
+	-- (Economie, E.finMatch). Un skin EPIC à chaque fois, et son détail le dit (100 % EPIC). Caisse à part : son nom et son
+	-- look à elle. premiere = true : son écran s'ouvre tout seul au retour au lobby. sansDoublon = true : un skin qu'il n'a pas
+	-- encore. lie = true : ce skin ne s'échange pas et ne se vend pas (d.lies).
+	{ id = "Premiere", nom = "FIRST SHOT CRATE", gagnable = true, premiere = true, sansDoublon = true, lie = true, couleur = c3(236, 222, 190),
+		accroche = "Your very first crate", chances = { EPIC = 100 }, objets = entrees(EPIQUES) },
 }
 C.CAISSE = {}
 for i, c in ipairs(C.CAISSES) do
@@ -345,10 +377,77 @@ function C.noelActif(maintenant)
 	return (maintenant or os.time()) < C.finNoel()
 end
 
+---------------------------------------------------------------------------
+-- (2026-12-23) SAISONS (dates : ReplicatedStorage.Saison, le SEUL endroit à régler). Le VIP dure la saison en cours ;
+-- à la fin, ceux qui l'ont eu reçoivent le badge « VIP SEASON n ». d.vipSaisons = { ["1"] = true } : saisons où il l'a.
+---------------------------------------------------------------------------
+C.SAISONS = require(script.Parent:WaitForChild("Saison"))
+local enStudio = game:GetService("RunService"):IsStudio()
+-- { n, debut, fin } en heures unix ; debut et fin = nil tant que la date n'est pas écrite. Studio seulement : l'attribut
+-- ReplicatedStorage « TestSaison » = heure unix de DÉBUT de la saison 1 (tests : fin de saison, reconnexion) ; 0 = pas
+-- commencée. Sans cet attribut et sans date écrite, la saison 1 est « en cours depuis ce matin » DANS STUDIO, pour que la page
+-- VIP se voie ; dans le vrai jeu, sans date : pas de VIP en vente.
+local function dates(s)
+	local a, m, j = string.match(tostring(s.DEBUT or ""), "^(%d%d%d%d)%-(%d%d?)%-(%d%d?)$")
+	local debut
+	if a then
+		local ok, t = pcall(function()
+			return DateTime.fromUniversalTime(tonumber(a), tonumber(m), tonumber(j), 0, 0, 0).UnixTimestamp
+		end)
+		debut = ok and t or nil
+	end
+	if enStudio and s.NUMERO == 1 then
+		local test = tonumber(script.Parent:GetAttribute("TestSaison"))
+		if test then debut = test > 0 and test or nil else debut = debut or (os.time() // 86400 * 86400) end
+	end
+	return { n = s.NUMERO, debut = debut, fin = debut and debut + math.max(1, tonumber(s.JOURS) or 60) * 86400 or nil,
+		jours = math.max(1, tonumber(s.JOURS) or 60) }
+end
+function C.saison(n)
+	for _, s in ipairs(C.SAISONS) do
+		if s.NUMERO == tonumber(n) then return dates(s) end
+	end
+	return nil
+end
+-- la saison EN COURS, ou nil. maintenant = os.time() côté serveur, workspace:GetServerTimeNow() côté client
+function C.saisonActuelle(maintenant)
+	maintenant = maintenant or os.time()
+	for _, s in ipairs(C.SAISONS) do
+		local d = dates(s)
+		if d.debut and maintenant >= d.debut and maintenant < d.fin then return d end
+	end
+	return nil
+end
+-- la prochaine saison pas encore commencée (date écrite ou non), ou nil
+function C.saisonProchaine(maintenant)
+	maintenant = maintenant or os.time()
+	for _, s in ipairs(C.SAISONS) do
+		local d = dates(s)
+		if not d.debut or d.debut > maintenant then return d end
+	end
+	return nil
+end
+-- saisons FINIES (leurs badges sont à donner)
+function C.saisonsFinies(maintenant)
+	maintenant = maintenant or os.time()
+	local l = {}
+	for _, s in ipairs(C.SAISONS) do
+		local d = dates(s)
+		if d.fin and maintenant >= d.fin then table.insert(l, d) end
+	end
+	return l
+end
+-- badges « VIP SEASON n » : l'image (faite maison, blender/vip) ; une saison sans image a un dessin de secours
+-- (saison suivante : blender/vip/vip_images.py fait le badge n ; envoyer les 2 images sur Roblox et ajouter leurs ID ici)
+C.BADGES_VIP = { [1] = 89924084214923 }       -- 512 px : boutique, fête du badge
+C.BADGES_VIP_PETIT = { [1] = 91549472030817 } -- 128 px : au-dessus de la tête (plus net en tout petit)
+function C.nomBadge(n) return "VIP SEASON " .. tostring(n) end
+
 -- (2026-12-13, LOBBY v5) LA LUCK (chance des caisses) : achetée en Robux (produits LUCK_*) ou donnée par l'admin.
 -- Données du joueur : d.luck = { perm = x permanent | nil, temp = x temporaire | nil, fin = heure unix de fin du
--- temporaire | nil }. Luck active = la PLUS FORTE des deux (le temporaire seulement s'il court encore) ; jamais
--- d'empilement ; plafond MAX. Effet (C.chances) : la part de chaque rareté de rang >= RANG_MIN (LEGENDARY, MYTHIC,
+-- temporaire | nil }. Luck active = la PLUS FORTE (le temporaire seulement s'il court encore ; (2026-12-23) le VIP de la
+-- saison donne x2 tant que la saison dure ; la permanente est passée de x1,5 à x2 pour tous) ; jamais d'empilement ;
+-- plafond MAX. Effet (C.chances) : la part de chaque rareté de rang >= RANG_MIN (LEGENDARY, MYTHIC,
 -- LIMITED, SEASON 1) est multipliée par la luck ; la rareté la PLUS COMMUNE de la caisse paie la différence (puis la
 -- suivante si elle ne suffit pas : jamais de part négative) ; total 100 %. MAX = 2 vérifié sur TOUTES les caisses (la
 -- plus petite part restante : 9,2 %, 300 COINS de la CHRISTMAS CRATE X2 ; si seule la plus commune payait, le plafond
@@ -356,17 +455,20 @@ end
 -- objet aléatoire payant (« modifie une probabilité ») : effet expliqué en chiffres avant l'achat, chances affichées =
 -- chances appliquées pendant qu'elle est active, cachée et refusée dans les pays restreints. Calculs : ECONOMIE.md (v5).
 C.LUCK = {
-	MAX = 2,                 -- aucune luck au-dessus (achats ou admin)
+	MAX = 2,                 -- aucune luck au-dessus (achats, VIP ou admin)
+	MULT_VIP = 2,            -- (2026-12-23) luck du VIP de la saison
 	RANG_MIN = 5,            -- rang de C.RARETES à partir duquel la luck multiplie : LEGENDARY et au-dessus
 	DUREE_MAX = 30 * 86400,  -- temps restant maximal d'une luck temporaire (les achats s'ajoutent jusque-là)
 }
--- luck active (1 = aucune). luck = d.luck (serveur) OU la table publiée dans l'attribut Lobby (mêmes champs perm, temp,
--- fin) ; maintenant = os.time() côté serveur, workspace:GetServerTimeNow() côté client
+-- luck active (1 = aucune). luck = { perm, temp, fin, vip } (serveur : E.luckComplete ; client : la table publiée dans
+-- l'attribut Lobby) ; vip = heure unix de fin du VIP (2026-12-23) ; maintenant = os.time() côté serveur,
+-- workspace:GetServerTimeNow() côté client
 function C.luckActive(luck, maintenant)
 	if type(luck) ~= "table" then return 1 end
 	local m = tonumber(luck.perm) or 1
-	local t, fin = tonumber(luck.temp), tonumber(luck.fin)
+	local t, fin, vip = tonumber(luck.temp), tonumber(luck.fin), tonumber(luck.vip)
 	if t and fin and fin > (maintenant or os.time()) then m = math.max(m, t) end
+	if vip and vip > (maintenant or os.time()) then m = math.max(m, C.LUCK.MULT_VIP) end
 	return math.clamp(m, 1, C.LUCK.MAX)
 end
 -- « 2X LUCK », « 1.5X LUCK »
@@ -405,6 +507,29 @@ function C.chances(caisseId, indispo, luck)
 	-- part de chaque rareté présente (total 100)
 	local part = {}
 	for rar in pairs(parRarete) do part[rar] = (caisse.chances[rar] or 0) * 100 / total end
+	-- (2026-12-23) entrées à chance FIXE (caisse.fixe = { [id] = % écrit }, ex. le RGX : 4,5 % et 10 %) : leur chance ne
+	-- dépend pas du nombre de skins de la même rareté ; les autres se partagent le reste. S'il ne reste QUE des entrées
+	-- fixes dans une rareté, le surplus va à la rareté la plus commune.
+	local fixe, sommeFixe, libres = caisse.fixe or {}, {}, {}
+	for rar, ids in pairs(parRarete) do
+		sommeFixe[rar], libres[rar] = 0, 0
+		for _, id in ipairs(ids) do
+			if fixe[id] then sommeFixe[rar] += fixe[id] * 100 / total else libres[rar] += 1 end
+		end
+	end
+	local commune = nil
+	for rar in pairs(part) do
+		if libres[rar] > 0 and (not commune or C.RARETE[rar].rang < C.RARETE[commune].rang) then commune = rar end
+	end
+	if commune then
+		for rar, p in pairs(part) do
+			if libres[rar] == 0 and p > sommeFixe[rar] then
+				part[rar] = sommeFixe[rar]
+				part[commune] += p - sommeFixe[rar]
+			end
+		end
+	end
+	local sansLuck = table.clone(part)
 	-- (2026-12-13, LOBBY v5) LUCK : raretés de rang >= C.LUCK.RANG_MIN multipliées ; la plus commune paie la différence
 	-- (puis la suivante si elle ne suffit pas) ; en tout dernier recours (jamais avec C.LUCK.MAX), on renormalise
 	luck = math.clamp(tonumber(luck) or 1, 1, C.LUCK.MAX)
@@ -432,8 +557,18 @@ function C.chances(caisseId, indispo, luck)
 		end
 	end
 	for rar, ids in pairs(parRarete) do
+		-- k = effet de la luck sur cette rareté (1 sans luck) ; une entrée fixe le suit aussi (RGX : 4,5 % -> 9 %)
+		local k = sansLuck[rar] > 0 and part[rar] / sansLuck[rar] or 0
 		for _, id in ipairs(ids) do
-			table.insert(res, { id = id, rarete = rar, pct = part[rar] / #ids, lot = C.LOT[id] ~= nil or nil })
+			local pct
+			if not fixe[id] then
+				pct = math.max(0, part[rar] - sommeFixe[rar] * k) / libres[rar]
+			elseif libres[rar] > 0 then
+				pct = fixe[id] * 100 / total * k
+			else
+				pct = part[rar] * (fixe[id] * 100 / total) / sommeFixe[rar]
+			end
+			table.insert(res, { id = id, rarete = rar, pct = pct, lot = C.LOT[id] ~= nil or nil })
 		end
 	end
 	table.sort(res, function(a, b)
@@ -494,10 +629,15 @@ local function K(id, n) return { t = "caisse", id = id, n = n or 1 } end
 -- (2026-12-12, LOBBY v4) les 5 paliers qui donnaient un skin supprimé : 14 = 250 pièces, 20 = BOUNTY CRATE (une BOUNTY
 -- tous les 10 paliers : 20, 30, 40, puis la VAULT au 50), 25 / 35 / 44 = 2 STARTER CRATE. En tout : 5 950 pièces,
 -- 12 STARTER, 5 OUTLAW, 3 BOUNTY, 1 LEGEND VAULT et les 4 skins de base.
+-- (2026-12-23, demande du user) 6 SKINS DU PASSE SEULEMENT (source = "passe" : aucune caisse, aucune vente, ni échange ni
+-- revente) : gratuits SOLARIS (13), ECLIPSE (23) et le FROSTWYRM (30, EPIC) ; premium CRIMSONITE (8), SOVEREIGN (18) et
+-- CHRONOS (37). La BOUNTY CRATE du palier 30 passe au 27, et les pièces des paliers pris sont remises plus tôt : à CHAQUE
+-- palier, un joueur gratuit a au moins autant de pièces et de caisses qu'avant (vérifié : docs/economie_v6). Changer un
+-- palier déjà joué = une migration (Economie, versionPasse).
 C.PASSE.GRATUIT = {
-	P(50), K("Starter"), O("Frontier"), P(75), P(75), O("Marshal"), P(100), K("Starter"), P(100), O("Ironclad"),        -- 1-10
-	P(100), K("Outlaw"), P(125), P(250), O("Tactical"), P(125), K("Starter"), P(150), P(150), K("Bounty"),             -- 11-20
-	P(150), K("Starter"), P(175), K("Outlaw"), K("Starter", 2), P(175), P(200), K("Starter"), P(200), K("Bounty"),      -- 21-30
+	P(50), K("Starter"), O("Frontier"), P(100), P(100), O("Marshal"), P(150), K("Starter"), P(150), O("Ironclad"),      -- 1-10
+	P(150), K("Outlaw"), O("Solaris"), P(300), O("Tactical"), P(150), K("Starter"), P(200), P(200), K("Bounty"),       -- 11-20
+	P(225), K("Starter"), O("Eclipse"), K("Outlaw"), K("Starter", 2), P(225), K("Bounty"), K("Starter"), P(200), O("Frostwyrm"), -- 21-30
 	P(200), P(225), K("Outlaw"), P(225), K("Starter", 2), P(250), K("Starter"), P(250), P(250), K("Bounty"),            -- 31-40
 	P(275), K("Outlaw"), P(275), K("Starter", 2), P(300), P(300), K("Outlaw"), P(350), P(350),                          -- 41-49
 	{ t = "lot", liste = { K("Vault"), P(500) } },                                                                     -- 50
@@ -505,11 +645,12 @@ C.PASSE.GRATUIT = {
 -- premium : le WYRMFIRE seul au 50 (le grand objectif).
 -- (2026-12-12, LOBBY v4) les 8 paliers qui donnaient un skin supprimé donnent des pièces (5 400 de plus : 12 000 en
 -- tout) ; toujours AUCUNE caisse ni XP sur la piste premium (rien d'aléatoire acheté avec des Robux).
+-- (2026-12-23) + CRIMSONITE (8), SOVEREIGN (18), CHRONOS (37) ; toujours 12 000 pièces en tout.
 C.PASSE.PREMIUM = {
-	P(150), P(50), P(50), P(75), P(300), P(75), P(75), P(100), P(100), P(600),                                         -- 1-10
-	P(100), P(100), P(100), P(125), P(400), P(125), P(125), P(125), P(150), P(800),                                    -- 11-20
+	P(150), P(50), P(50), P(100), P(300), P(100), P(125), O("Crimsonite"), P(100), P(600),                             -- 1-10
+	P(100), P(100), P(100), P(150), P(400), P(175), P(175), O("Sovereign"), P(150), P(800),                            -- 11-20
 	P(150), P(150), P(150), P(150), P(400), P(150), P(150), P(175), P(175), P(1000),                                   -- 21-30
-	P(175), P(175), P(175), P(175), P(500), P(200), P(200), P(200), P(200), P(1200),                                   -- 31-40
+	P(175), P(225), P(225), P(225), P(500), P(250), O("Chronos"), P(200), P(200), P(1200),                             -- 31-40
 	P(200), P(200), P(225), P(225), P(600), P(225), P(250), P(250), P(250),                                            -- 41-49
 	O("Wyrmfire"),                                                                                                     -- 50
 }
@@ -581,18 +722,22 @@ C.PRODUITS = {
 		liste = { P(2500), K("Outlaw") } },
 	{ cle = "X2_COINS", nom = "2X Coins", type = "gamepass", robux = 129 },
 	-- (2026-12-13, LOBBY v5) LUCK des caisses (C.LUCK). Temporaires x2 (temps réel, s'ajoutent jusqu'à 30 jours) et une
-	-- permanente x1,5 (une fois : cachée quand on l'a). Pas d'empilement : la plus forte s'applique.
+	-- permanente x2 (2026-12-23, demande du user ; avant x1,5 : ceux qui l'avaient sont passés à x2 ; une fois : cachée
+	-- quand on l'a). Pas d'empilement : la plus forte s'applique.
 	{ cle = "LUCK_3H", nom = "2X Luck - 3 Hours", type = "luck", mult = 2, duree = 3 * 3600, robux = 9, aleatoire = true,
 		description = "2X LUCK for 3 hours: in every crate, the chance of each LEGENDARY, MYTHIC and LIMITED prize is doubled (the most common prize of the crate gets less). The game shows the new odds while it is active. The timer keeps running when you are offline. Lucks do not add up: the strongest one is used. Buying more time adds to the time left (30 days max)." },
 	{ cle = "LUCK_1D", nom = "2X Luck - 1 Day", type = "luck", mult = 2, duree = 86400, robux = 19, aleatoire = true,
 		description = "2X LUCK for 24 hours: in every crate, the chance of each LEGENDARY, MYTHIC and LIMITED prize is doubled (the most common prize of the crate gets less). The game shows the new odds while it is active. The timer keeps running when you are offline. Lucks do not add up: the strongest one is used. Buying more time adds to the time left (30 days max)." },
 	{ cle = "LUCK_3D", nom = "2X Luck - 3 Days", type = "luck", mult = 2, duree = 3 * 86400, robux = 39, aleatoire = true,
 		description = "2X LUCK for 3 days: in every crate, the chance of each LEGENDARY, MYTHIC and LIMITED prize is doubled (the most common prize of the crate gets less). The game shows the new odds while it is active. The timer keeps running when you are offline. Lucks do not add up: the strongest one is used. Buying more time adds to the time left (30 days max)." },
-	{ cle = "LUCK_PERM", nom = "1.5X Luck - Forever", type = "luck", mult = 1.5, perm = true, robux = 129, aleatoire = true,
-		description = "1.5X LUCK forever: in every crate, the chance of each LEGENDARY, MYTHIC and LIMITED prize is multiplied by 1.5 (the most common prize of the crate gets less). The game shows the new odds. Lucks do not add up: while a 2X LUCK is running, the 2X is used." },
-	-- (2026-12-13, LOBBY v5) VIP : game pass, purement visuel (titre au-dessus du pseudo au lobby, tag dans le chat)
-	{ cle = "VIP", nom = "VIP", type = "gamepass", robux = 79,
-		description = "A shiny VIP title above your name in the lobby, seen by everyone, and a VIP tag in the chat. Just for style: it gives no advantage in matches." },
+	{ cle = "LUCK_PERM", nom = "2X Luck - Forever", type = "luck", mult = 2, perm = true, robux = 129, aleatoire = true,
+		description = "2X LUCK forever: in every crate, the chance of each LEGENDARY, MYTHIC and LIMITED prize is doubled (the most common prize of the crate gets less). The game shows the new odds. Lucks do not add up: with this one, the timed lucks and the luck of the VIP change nothing." },
+	-- (2026-12-23, demande du user) VIP DE LA SAISON (developer product : un game pass ne peut pas expirer) : titre au lobby,
+	-- tag du chat, luck x2, pièces x2 et XP x2 jusqu'à la fin de la saison, puis le badge « VIP SEASON n » à vie. En vente
+	-- seulement pendant une saison. Pays où les objets aléatoires payants sont interdits : vendu SANS la luck (elle ne s'y
+	-- applique jamais, et la page le dit). L'ancien game pass (C.VIP_ANCIEN) donne le VIP de la saison 1.
+	{ cle = "VIP", nom = "VIP - Season 1", type = "vip", robux = 149,
+		description = "VIP for Season 1 (60 days, it ends with the season: the end date is shown in the game). 2X coins and 2X XP from your matches, 2X LUCK in crates (the chance of each LEGENDARY, MYTHIC and LIMITED prize is doubled; not available in some countries), a golden VIP title in the lobby and a VIP chat tag. When the season ends you keep the VIP SEASON 1 badge forever. No advantage in fights." },
 	-- (2026-12-13, LOBBY v5) COULEURS DE SKIN : 10 R$ chacune, il faut le skin de base (C.OBJETS : base, produit)
 	{ cle = "COULEUR_RGX_Crimson", nom = "RGX Crimson", type = "couleur", objet = "RGX_Crimson", robux = 10, unique = true,
 		description = "The Crimson color of the RGX revolver. You need the RGX Cyber first. Yours forever, nothing random." },
@@ -616,10 +761,11 @@ C.ID_PRODUITS = {
 	X2_COINS = 2118320332, -- game pass
 	-- (2026-12-13, LOBBY v5) créés par le pilote (Open Cloud) d'après docs/lobby_v5/economie/PRODUITS.md ; VIP = game pass
 	LUCK_3H = 3744874618, LUCK_1D = 3744874768, LUCK_3D = 3744874786, LUCK_PERM = 3744874803,
-	VIP = 2121941676, -- game pass
+	VIP = 3750276757, -- (2026-12-23) VIP de la saison 1 (developer product)
 	COULEUR_RGX_Crimson = 3744874974, COULEUR_RGX_Cobalt = 3744874989, COULEUR_RGX_Gold = 3744875014, COULEUR_RGX_Violet = 3744875033,
 	RESTORE_STREAK = 3750151785, -- (2026-12-22)
 }
+C.VIP_ANCIEN = 2121941676 -- (2026-12-23) l'ancien game pass VIP, plus en vente : ses acheteurs ont le VIP de la saison 1
 C.PRODUIT = {}
 for _, p in ipairs(C.PRODUITS) do C.PRODUIT[p.cle] = p end
 function C.produitParId(idRoblox)
@@ -712,7 +858,8 @@ function C.texteRecompense(r)
 	end
 	-- (2026-12-13, LOBBY v5) lignes des achats de luck ({ t = "luck", m }) et du VIP ({ t = "vip" })
 	if r.t == "luck" then return C.texteLuck(r.m) end
-	if r.t == "vip" then return "VIP" end
+	if r.t == "vip" then return r.n and ("VIP - SEASON " .. r.n) or "VIP" end
+	if r.t == "badge" then return C.nomBadge(r.n) end -- (2026-12-23) badge de saison
 	if r.t == "streak" then return tostring(r.n or 0) .. " KILL STREAK" end -- (2026-12-22) série restaurée
 	if r.t == "lot" then
 		local morceaux = {}
@@ -771,12 +918,15 @@ for _, l in ipairs(C.LOTS) do l.nom = C.texteRecompense(l.r) end
 -- Ne s'échangent JAMAIS (décision du user) : les 5 Sheriffs de départ, les skins du passe de combat (Wyrmfire), le
 -- couteau Classic. Pas de pièces dans un échange (que des skins).
 ---------------------------------------------------------------------------
+-- (2026-12-23, demande du user) une OUTLAW CRATE par ami NOUVEAU invité qui finit sa première partie, 5 au plus
+C.INVITATIONS = { MAX = 5, CAISSE = "Outlaw" }
 C.ECHANGE = {
 	MAX_OBJETS = 8,          -- objets au plus de chaque côté d'un échange
 	DEMANDE_EXPIRE = 20,     -- s pour accepter une demande d'échange
 	COMPTE = 5,              -- s de compte à rebours quand les deux ont accepté (chacun peut encore annuler)
 	ATTENTE_DEMANDE = 6,     -- s entre deux demandes au même joueur (pas de harcèlement)
 	HISTORIQUE = 20,         -- derniers échanges gardés dans la sauvegarde du joueur
+	PARTIES_MIN = 10,        -- (2026-12-23) parties finies avant de pouvoir échanger (contre les comptes multiples)
 	DISTANCE_CLIC = 90,      -- studs : on ne clique pas sur un avatar plus loin que ça
 }
 -- partie principale d'un objet : "K" pour un couteau seul, "S" pour un skin de Sheriff (nil : pas un objet)
@@ -797,7 +947,9 @@ function C.echangeable(g, id)
 	if not C.partieExiste(g, id) then return false end
 	if C.estStarter(id) or id == C.COUTEAU_CLASSIC then return false end
 	local o = C.OBJET[id]
-	return o.source ~= "depart" and o.source ~= "passe"
+	-- (2026-12-23) une couleur suit son skin de base : les couleurs du Frostwyrm et du Wyrmfire (passe) ne s'échangent pas
+	local b = o.base and C.OBJET[o.base] or o
+	return o.source ~= "depart" and o.source ~= "passe" and b.source ~= "passe"
 end
 -- pièces pour vendre UN doublon de cette partie (nil = ne se vend pas : skins de départ et du passe, couleurs à 10 R$,
 -- exemplaires LIMITED qui ne se vendent pas)
