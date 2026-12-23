@@ -87,12 +87,12 @@ local COUCHES = {
 
 -- jets (Beam)
 local JET = {
-	largeur0 = 0.26, largeur1 = 0.19, couleur = Color3.fromRGB(200, 240, 255), emission = 0.6, influence = 0.3,
-	brillance = 1.3, longueurTexture = 3, vitesseTexture = 1.2,
+	largeur0 = 0.26, largeur1 = 0.19, couleur = Color3.fromRGB(200, 240, 255), emission = 0.4, influence = 0.45, -- (2026-12-23) moins brillants (0.6 / 0.3 / 1.3 avant)
+	brillance = 0.95, longueurTexture = 3, vitesseTexture = 1.2,
 	halo = { largeur0 = 0.55, largeur1 = 0.42, transparence = 0.86 },
 	dureeVol = 0.42,      -- temps pour que l'eau aille de la buse au point de chute (tir)
 }
-local CHAMBRE = { calme = Color3.fromRGB(110, 215, 255), eclat = Color3.fromRGB(240, 252, 255) }
+local CHAMBRE = { calme = Color3.fromRGB(66, 134, 162), eclat = Color3.fromRGB(170, 205, 220) } -- (2026-12-23) assombries
 
 ---------------------------------------------------------------------------
 -- ÉTAT

@@ -44,6 +44,7 @@ local LUMIERE_LOBBY = true       -- la lumière et le ciel à part du lobby (fal
 local PUITS = true               -- le rayon de lumière sous l'oculus / l'ouverture du toit (Puits_Lumiere)
 local LAMPES_TOIT = true         -- les lampes douces sous le toit (Lumiere_Toit_N)
 local PORTEE_LAMPE, ECLAT_LAMPE = 22, 0.8
+local PART_LAMPES = 0.7          -- (2026-12-23, demande du user : trop de lumière, mal aux yeux) part de l'éclat prévu des lampes du toit
 local RALLUMAGE = true           -- (v4) au retour d'un match, les lampes du toit se rallument en cascade
 local RESPIRATION = true         -- (v4) le rayon respire (très doucement, 5 s)
 local NEIGE_DEHORS = true        -- (v5) la neige qui tombe dehors (pendant l'événement de Noël)
@@ -117,14 +118,18 @@ local JEUX = {
 	-- blender/lobby/v5_dome/ciel/ciel.json et à l'œil en Play.
 	[5] = {
 		Lighting = {
-			ClockTime = 16.47, GeographicLatitude = 23.3, Brightness = 1.83,
-			Ambient = c3(152, 146, 143), OutdoorAmbient = c3(128, 139, 166), ColorShift_Top = c3(255, 222, 183),
+			-- (2026-12-23, demande du user : « mal aux yeux ») moins d'exposition, de reflets et de halo ; les couleurs restent. Avant :
+			-- Brightness 1.83, Ambient 152 146 143, spéculaire 0.43, exposition 0.17 ; bloom 0.47 / 23.7 / seuil 1.27.
+			-- Les néons et les lampes du modèle MapLobby_v5 ont été baissés dans la place (attributs CouleurAvant / EclatAvant).
+			ClockTime = 16.47, GeographicLatitude = 23.3, Brightness = 1.47,
+			Ambient = c3(139, 133, 131), OutdoorAmbient = c3(121, 131, 157), ColorShift_Top = c3(255, 222, 183),
 			ColorShift_Bottom = c3(23, 31, 47),
-			EnvironmentDiffuseScale = 0.37, EnvironmentSpecularScale = 0.43, ExposureCompensation = 0.17, ShadowSoftness = 0.37,
+			EnvironmentDiffuseScale = 0.33, EnvironmentSpecularScale = 0.21, ExposureCompensation = -0.03, ShadowSoftness = 0.37,
 		},
 		Atmosphere = { Density = 0.213, Offset = 0.037, Haze = 0.29, Glare = 0.021, Color = c3(187, 205, 232), Decay = c3(101, 122, 171) },
 		ArenaCouleurs = { Saturation = 0.073, Contrast = 0.053, Brightness = 0.013, TintColor = c3(255, 250, 243) },
-		ArenaBloom = { Intensity = 0.47, Size = 23.7, Threshold = 1.27 },
+		ArenaBloom = { Intensity = 0.19, Size = 17.3, Threshold = 1.83 },
+		Bloom = { Intensity = 0.13, Size = 15.7, Threshold = 2.17 }, -- (celui de la place : 1 / 24 / 2, il s'ajoutait au nôtre)
 		ArenaRayons = { Intensity = 0.003, Spread = 0.31 },
 		Sky = { CelestialBodiesShown = false, StarCount = 0, SunAngularSize = 7.3, MoonAngularSize = 6.7 },
 		Clouds = { Cover = 0.0003 },
@@ -132,7 +137,7 @@ local JEUX = {
 }
 -- propriétés suivies par catégorie (toutes celles des deux jeux + les 6 faces du ciel)
 local PROPS = {
-	Lighting = {}, Atmosphere = {}, ArenaCouleurs = {}, ArenaBloom = {}, ArenaRayons = {}, Sky = {}, Clouds = {},
+	Lighting = {}, Atmosphere = {}, ArenaCouleurs = {}, ArenaBloom = {}, ArenaRayons = {}, Sky = {}, Clouds = {}, Bloom = {},
 }
 
 local suivis = {}      -- [objet] = { [propriété] = s }
@@ -238,7 +243,7 @@ local function brancherEnfant(o)
 		suivreTout(o, "Atmosphere")
 	elseif o:IsA("Sky") then
 		suivreTout(o, "Sky")
-	elseif o.Name == "ArenaCouleurs" or o.Name == "ArenaBloom" or o.Name == "ArenaRayons" then
+	elseif o.Name == "ArenaCouleurs" or o.Name == "ArenaBloom" or o.Name == "ArenaRayons" or (o.Name == "Bloom" and o:IsA("BloomEffect")) then
 		suivreTout(o, o.Name)
 	end
 end
@@ -314,11 +319,11 @@ local function construirePuits(mk, sol)
 	-- 3 rubans (toujours face à la caméra) : très transparents, plus forts au centre, effacés aux deux bouts
 	for i, r in ipairs({ { 1, 0.955 }, { 0.7, 0.94 }, { 0.42, 0.925 } }) do
 		local ruban = nouveau("Beam", { Attachment0 = a0, Attachment1 = a1, FaceCamera = true, Width0 = w * r[1], Width1 = w * r[1] * 1.08, Segments = 1,
-			LightEmission = 1, LightInfluence = 0, Brightness = 1.4, Color = ColorSequence.new(coul),
+			LightEmission = 1, LightInfluence = 0, Brightness = 1, Color = ColorSequence.new(coul),
 			Transparency = NumberSequence.new({ NSK(0, 1), NSK(0.12, r[2]), NSK(0.8, math.min(1, r[2] + 0.015)), NSK(1, 1) }) }, ancre)
-		-- (v4) il respire : chaque ruban à son rythme (5 à 6 s), de 1,4 à 1,9
+		-- (v4) il respire : chaque ruban à son rythme (5 à 6 s), de 1 à 1,35
 		if RESPIRATION then
-			local tw = TweenService:Create(ruban, TweenInfo.new(5 + i * 0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Brightness = 1.9 })
+			local tw = TweenService:Create(ruban, TweenInfo.new(5 + i * 0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Brightness = 1.35 })
 			table.insert(souffles, tw)
 			if dansLobby() then tw:Play() end
 		end
@@ -434,7 +439,7 @@ local function installer(lobby, marqueurs)
 					table.insert(lampes, { lumiere = deja, eclat = deja.Brightness, angle = math.atan2(d.X, d.Z), creee = false })
 				else
 					local lp = plaque(mk.Name, CFrame.new(mk.Position), nil, dossier)
-					local eclat = tonumber(mk:GetAttribute("Eclat")) or ECLAT_LAMPE
+					local eclat = (tonumber(mk:GetAttribute("Eclat")) or ECLAT_LAMPE) * PART_LAMPES
 					local l = nouveau("PointLight", { Range = tonumber(mk:GetAttribute("Portee")) or PORTEE_LAMPE, Brightness = eclat,
 						Color = c3(255, 242, 226), Shadows = false }, lp)
 					table.insert(lampes, { lumiere = l, eclat = eclat, angle = math.atan2(d.X, d.Z), creee = true })

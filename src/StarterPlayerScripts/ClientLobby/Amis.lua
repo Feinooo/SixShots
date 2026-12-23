@@ -191,7 +191,7 @@ local function installerStand(lobby)
 		g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 		g.PixelsPerStud = 60
 		g.LightInfluence = 0
-		g.Brightness = 1.3
+		g.Brightness = 1.05
 		g.MaxDistance = 140
 		g.Parent = pan
 		local function txt(texte, y, h, couleur, f)

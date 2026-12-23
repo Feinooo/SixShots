@@ -345,7 +345,7 @@ local function construireRond(r)
 	local Dc = D / k
 	local px = D * PPS_ROND                   -- diamètre du rond en pixels
 	local plan = plaque("Rond_" .. r.def.zone, repereSol(r.centre + Vector3.new(0, 0.06, 0), r.versStand), Vector3.new(Dc, Dc, 0.05), dossier)
-	local g = surface(plan, PPS_ROND, 1.2)
+	local g = surface(plan, PPS_ROND, 0.95)
 	r.gui, r.k = g, k
 	if r.leger then
 		-- (v5) l'anneau lumineux, le cercle champagne et le cœur clair sont MODÉLISÉS : le code n'ajoute que la vie.
@@ -407,7 +407,7 @@ local function construireRond(r)
 	-- flèche qui flotte au-dessus (v5 : un chevron fin, lumineux, à la couleur de la zone ; plus de contour noir)
 	if FLECHE_RONDS then
 		local bb = nouveau("BillboardGui", { Name = "Fleche", Size = UDim2.fromScale(1.3, 1.3), StudsOffset = Vector3.new(0, 4.4, 0), LightInfluence = 0,
-			Brightness = 1.2, MaxDistance = 140, AlwaysOnTop = false, Active = false, Adornee = base }, base)
+			Brightness = 0.95, MaxDistance = 140, AlwaysOnTop = false, Active = false, Adornee = base }, base)
 		for _, sens in ipairs({ -1, 1 }) do
 			local barre = nouveau("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + sens * 0.16, 0.42),
 				Size = UDim2.fromScale(0.48, 0.09), Rotation = -sens * 45, BackgroundColor3 = coul:Lerp(BLANC, 0.25), BorderSizePixel = 0 }, bb)
@@ -465,7 +465,7 @@ local function animerRond(r, t)
 	-- l'icône et le nom sautent un peu quand on vient de marcher dessus
 	local u = (t - r.salve) / 0.4
 	r.echelle.Scale = (u >= 0 and u < 1) and (1 + 0.2 * math.sin(math.pi * u)) or 1
-	local br = r.leger and (1.05 + 0.1 * s + 0.3 * a) or (1.15 + 0.25 * s + 0.75 * a)
+	local br = r.leger and (0.8 + 0.08 * s + 0.25 * a) or (0.85 + 0.15 * s + 0.5 * a) -- (2026-12-23) moins éblouissant
 	if math.abs(br - r.gui.Brightness) > 0.03 then r.gui.Brightness = br end
 	if r.fleche then
 		r.fleche.StudsOffset = Vector3.new(0, 4.3 + 0.35 * math.sin(t * (3 + 2 * a) + r.phase), 0)
@@ -520,7 +520,7 @@ end
 local function construireVortex(v)
 	local D = v.D
 	local plan = plaque("Vortex_" .. v.cle, repereVertical(v.centre, v.n), Vector3.new(D, D, 0.05), dossier)
-	local g = surface(plan, PPS_VORTEX, 1.3)
+	local g = surface(plan, PPS_VORTEX, 0.95)
 	local px = D * PPS_VORTEX
 	v.gui = g
 	-- le tunnel : 5 disques du bord (sombre) au centre (clair), chacun avec une ombre qui tourne
@@ -568,11 +568,11 @@ local function construireVortex(v)
 		v.grains[i] = { cadre = disque(g, 0.03, BLANC, 1, 5), a0 = hasard:NextNumber(0, math.pi * 2), ph = hasard:NextNumber(), vit = hasard:NextNumber(0.45, 0.85) }
 	end
 	-- le coeur lumineux qui bat, et l'éclair blanc quand quelqu'un entre (ou quand l'iris s'ouvre)
-	v.lueur = disque(g, 0.42, BLANC, 0.55, 6)
-	v.coeur = disque(g, 0.2, BLANC, 0.05, 6)
+	v.lueur = disque(g, 0.42, BLANC, 0.72, 6)
+	v.coeur = disque(g, 0.2, BLANC, 0.35, 6)
 	v.flash = disque(g, 1, BLANC, 1, 7)
 	-- en 3D : une lumière, et des étincelles aspirées dans le tourbillon
-	v.lumiere = nouveau("PointLight", { Range = math.min(24, D * 1.5), Brightness = 1.6, Shadows = false }, plan)
+	v.lumiere = nouveau("PointLight", { Range = math.min(24, D * 1.5), Brightness = 1, Shadows = false }, plan)
 	local aspi = plaque("Aspiration_" .. v.cle, repereVertical(v.centre + v.n * 0.7, v.n), Vector3.new(D * 0.95, D * 0.95, 0.5), dossier)
 	v.emetteur = nouveau("ParticleEmitter", {
 		Texture = TEXTURE_ETINCELLE, Rate = 10, Lifetime = NumberRange.new(1.2, 1.6), Speed = NumberRange.new(D * 0.26, D * 0.34),
@@ -660,7 +660,7 @@ local function animerVortex(v, t, dt)
 	local enFlash = u >= 0 and u < 1
 	v.flash.BackgroundTransparency = enFlash and (0.1 + 0.9 * u) or 1
 	if not ferme then
-		v.lumiere.Brightness = 1.3 + 0.5 * s + (enFlash and (1 - u) * 5 or 0)
+		v.lumiere.Brightness = 0.8 + 0.3 * s + (enFlash and (1 - u) * 2.5 or 0)
 	end
 end
 
@@ -950,7 +950,7 @@ local function poserVoyants(v, pieces, versPlace)
 				local pos, n, w, h = lirePlan(p, versPlace)
 				local d = math.clamp(math.min(w, h), 0.5, 4)
 				local plan = plaque("Voyant", repereVertical(pos + n * 0.06, n), Vector3.new(d, d, 0.05), dossier)
-				local g = surface(plan, math.clamp(160 / d, 24, 100), 1.6)
+				local g = surface(plan, math.clamp(160 / d, 24, 100), 1.05)
 				disque(g, 1, FOND, 0, 1) -- (v5) monture graphite, liseré champagne
 				anneau(g, 0.94, math.max(1.5, d * 2), CHAMPAGNE, 0.15, 2)
 				local lampe = disque(g, 0.78, VOYANT.ferme, 0, 2)
@@ -995,7 +995,7 @@ local function animerVoyants(v, t)
 	end
 	if v.lumiereVoyant then
 		v.lumiereVoyant.Color = c
-		v.lumiereVoyant.Brightness = 0.5 + 1.1 * eclat
+		v.lumiereVoyant.Brightness = 0.3 + 0.7 * eclat
 	end
 	-- (v4) la lampe de la chambre (Lumiere_Portail_Jouer) : elle éclaire les lames de la couleur de l'état, et
 	-- jaillit à l'ouverture
@@ -1003,7 +1003,7 @@ local function animerVoyants(v, t)
 		local ue = (t - (v.flashT or -10)) / 0.8
 		local jet = (ue >= 0 and ue < 1) and (1 - ue) * 3 or 0
 		v.lumiereChambre.Color = c
-		v.lumiereChambre.Brightness = 0.6 + 0.9 * eclat + jet
+		v.lumiereChambre.Brightness = 0.35 + 0.55 * eclat + 0.6 * jet
 	end
 end
 
@@ -1035,7 +1035,7 @@ local function majPortails()
 			v.cible = cible
 			local ouvert = cible ~= "ferme"
 			if v.gui then
-				local b1 = ouvert and 1.3 or 0.45
+				local b1 = ouvert and 0.95 or 0.4
 				if premier then
 					v.pal = PALETTES[cible]
 					v.melange = nil
@@ -1203,7 +1203,7 @@ end
 
 local function construireEcran(cf, w, h)
 	local plan = plaque("EcranJouer", cf, Vector3.new(w, h, 0.05), dossier)
-	local g = surface(plan, PPS_ECRAN, 1.5)
+	local g = surface(plan, PPS_ECRAN, 1.05)
 	local bande = (w / h) >= 4.5
 	local hpx = h * PPS_ECRAN
 	local ep = math.max(2, hpx * 0.022)

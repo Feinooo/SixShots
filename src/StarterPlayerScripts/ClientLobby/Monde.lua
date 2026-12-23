@@ -262,7 +262,7 @@ local function surface(part, pps)
 	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	g.PixelsPerStud = pps
 	g.LightInfluence = 0
-	g.Brightness = 1.2 -- (v5) sous le seuil du bloom du lobby (1,27) : textes nets
+	g.Brightness = 1 -- (v5) sous le seuil du bloom du lobby : textes nets ; (2026-12-23) 1.2 -> 1, lobby moins éblouissant
 	g.AlwaysOnTop = false
 	g.MaxDistance = DISTANCE_MAX
 	g.ResetOnSpawn = false
@@ -628,7 +628,7 @@ local function anneauSocle(part, taille, coul, groupe, precieuse)
 	local pos = part.Position + Vector3.new(0, 0.04, 0)
 	local ap = support("Anneau", CFrame.lookAt(pos, pos + Vector3.yAxis, regard.Unit), Vector3.new(dA * 1.15, dA * 1.15, 0.05), groupe)
 	local g = nouveau("SurfaceGui", { Name = "AnneauSocle", Face = Enum.NormalId.Front, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
-		PixelsPerStud = 24, LightInfluence = 0, Brightness = 1.4, MaxDistance = 220, AlwaysOnTop = false, Active = false,
+		PixelsPerStud = 24, LightInfluence = 0, Brightness = 1, MaxDistance = 220, AlwaysOnTop = false, Active = false,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Adornee = ap }, ap)
 	local k = 1 / 1.15
 	local function rond(taillePart, transp)
@@ -716,7 +716,7 @@ local function effetsCaisse(part, m, c, src, groupe)
 	-- lueur douce (au Marqueur_Lueur, devant la caisse), de la couleur de la caisse
 	local lueurMk = (type(fx.lueur) == "string" and m:FindFirstChild(fx.lueur, true)) or m:FindFirstChild("Marqueur_Lueur", true)
 	if not (lueurMk and (lueurMk:IsA("BasePart") or lueurMk:IsA("Attachment"))) then lueurMk = aide end
-	f.lumiere = nouveau("PointLight", { Color = cn or coul, Brightness = 1.1, Range = 9, Shadows = false }, lueurMk)
+	f.lumiere = nouveau("PointLight", { Color = cn or coul, Brightness = 0.7, Range = 9, Shadows = false }, lueurMk)
 	-- paillettes qui montent doucement autour de la caisse
 	local montee = support("Paillettes", part.CFrame * CFrame.new(0, FLOTTE_CAISSE + taille.Y * 0.45, 0),
 		Vector3.new(taille.X * 1.25, taille.Y * 0.8, taille.Z * 1.25), groupe)
@@ -833,7 +833,7 @@ local function animerCaisse(e, t, dt, hrpPos)
 	end
 	local uf = (t - f.fuite) / 0.7
 	local fuite = (uf >= 0 and uf < 1) and math.sin(math.pi * uf) or 0
-	f.lumiere.Brightness = 0.8 + 0.5 * s + 0.6 * p + boost + 1.4 * fuite
+	f.lumiere.Brightness = 0.45 + 0.3 * s + 0.5 * p + 0.6 * boost + 0.7 * fuite -- (2026-12-23) moins fort
 	-- une étincelle de temps en temps (jamais toutes ensemble)
 	if #f.emetteurs > 0 and t >= f.prochainEclat then
 		f.emetteurs[hasard:NextInteger(1, #f.emetteurs)]:Emit(1)
@@ -842,9 +842,9 @@ local function animerCaisse(e, t, dt, hrpPos)
 	-- néons et anneau qui respirent (15 fois par seconde suffit)
 	if t - f.tNeons > 0.066 then
 		f.tNeons = t
-		local kn = math.min(0.8, 0.06 + 0.14 * s + 0.12 * p + 0.45 * fuite)
+		local kn = math.min(0.5, 0.02 + 0.08 * s + 0.1 * p + 0.25 * fuite)
 		for _, n in ipairs(f.neons) do n.part.Color = n.base:Lerp(BLANC, kn) end
-		f.anneau.Brightness = 1.1 + 0.6 * s + 0.6 * p + boost * 0.4 + 0.5 * fuite
+		f.anneau.Brightness = 0.8 + 0.35 * s + 0.5 * p + boost * 0.3 + 0.3 * fuite
 		if f.couronne then f.couronne.Rotation = (t * (9 + 30 * p) + e.phase * 40) % 360 end
 		if f.degrade then f.degrade.Rotation = (t * 50) % 360 end
 	end
@@ -858,7 +858,7 @@ local function animerCaisse(e, t, dt, hrpPos)
 		local r = math.max(f.taille.X, f.taille.Z) / 2
 		f.refletPart.CFrame = e.base * CFrame.new(-r - 0.6 + (2 * r + 1.2) * ur, h + f.taille.Y * 0.6, -(r + 1))
 		local k = math.sin(math.pi * ur)
-		f.refletLum.Brightness = 3 * k
+		f.refletLum.Brightness = 1.5 * k
 		f.highlight.FillTransparency = 1 - 0.18 * k
 		if not f.highlight.Enabled then f.highlight.Enabled = true end
 	elseif f.highlight.Enabled then
@@ -980,7 +980,7 @@ end
 -- halo d'un présentoir : lumière douce + quelques étincelles autour de l'arme
 local function creerHalo(part)
 	local h = support("Halo_" .. part.Name, part.CFrame, Vector3.new(3, 1.6, 3), dossier)
-	local l = nouveau("PointLight", { Brightness = 1.1, Range = 9, Shadows = false, Color = BLANC }, h)
+	local l = nouveau("PointLight", { Brightness = 0.7, Range = 9, Shadows = false, Color = BLANC }, h)
 	local em = nouveau("ParticleEmitter", { Texture = TEXTURE_ETINCELLE, Rate = 1.5, Lifetime = NumberRange.new(0.6, 1.1),
 		Speed = NumberRange.new(0.1, 0.4), SpreadAngle = Vector2.new(180, 180), Shape = Enum.ParticleEmitterShape.Box,
 		ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume, Size = NumberSequence.new({ NSK(0, 0), NSK(0.4, 0.3), NSK(1, 0) }),
@@ -1176,7 +1176,7 @@ local function installerWyrmfire(part, essai)
 	-- petite lueur chaude (comme le souffle du dragon)
 	local point = nouveau("Part", { Name = "LueurWyrmfire", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false,
 		Transparency = 1, Size = Vector3.new(1.6, 0.6, 1.6), CFrame = part.CFrame * CFrame.new(0, -0.6, 0) })
-	nouveau("PointLight", { Color = LUEUR_WYRMFIRE, Brightness = 1.4, Range = 9, Shadows = false }, point)
+	nouveau("PointLight", { Color = LUEUR_WYRMFIRE, Brightness = 0.85, Range = 9, Shadows = false }, point)
 	-- (v4) quelques braises qui montent du socle ; une bouffée quand on s'approche (le dragon souffle)
 	local braises = nouveau("ParticleEmitter", { Texture = TEXTURE_ETINCELLE, Rate = 1.2, Lifetime = NumberRange.new(1.2, 2),
 		Speed = NumberRange.new(0.8, 2), SpreadAngle = Vector2.new(25, 25), EmissionDirection = Enum.NormalId.Top,
@@ -1938,9 +1938,9 @@ local function chaqueImage(dt)
 		local u = (t - col.flash) / 0.6
 		if u >= 1 then
 			col.flash = nil
-			col.lumiere.Brightness = 1.1
+			col.lumiere.Brightness = 0.7
 		else
-			col.lumiere.Brightness = 1.1 + 3 * (1 - u)
+			col.lumiere.Brightness = 0.7 + 2 * (1 - u)
 		end
 	end
 	for _, b in pairs(tableaux) do defiler(b, dt, t) end

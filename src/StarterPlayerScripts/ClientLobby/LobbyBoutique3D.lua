@@ -535,7 +535,7 @@ local function construireEcran()
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = PX_STUD
 	gui.LightInfluence = 0
-	gui.Brightness = 1.4
+	gui.Brightness = 1.05 -- (2026-12-23) 1.4 -> 1.05, lobby moins éblouissant
 	gui.MaxDistance = 260
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.ClipsDescendants = true
@@ -980,7 +980,7 @@ local function chaqueImage(dt)
 		if h.estPart then h.inst.CFrame = cf else h.inst:PivotTo(cf) end
 	end
 	if E.colonne then
-		E.colonne.Brightness = 1.2 + 0.35 * math.sin(t * 1.6)
+		E.colonne.Brightness = 0.8 + 0.25 * math.sin(t * 1.6)
 	end
 	local b = E.balayage
 	if b then
