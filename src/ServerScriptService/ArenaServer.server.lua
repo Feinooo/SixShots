@@ -300,6 +300,12 @@ local SKINS = {
 	{ id = "Mosquito", nom = "Mosquito", prix = 12000, niveau = 1, famille = "Mosquito", profil = "Mosquito", finisher = "Mosquito", couteauBase = true,
 		modele = "SheriffMesh_Mosquito", corps = Color3.fromRGB(34, 32, 42), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(34, 32, 42),
 		matCrosse = "SmoothPlastic", detail = Color3.fromRGB(206, 212, 224), accent = Color3.fromRGB(255, 34, 58) },
+	-- (2026-12-23) « CURSED TREASURE » (LEGENDARY, docs/pirate) : le revolver d'un capitaine maudit, fonte noire, or ancien et bois
+	-- précieux, six doublons sur le barillet, sabords qui s'ouvrent à chaque kill. AnimsPirate, FinisherPirate : « THE CAPTAIN'S DUE »
+	-- (un seul finisher : LEGENDARY). Revolver seul.
+	{ id = "Pirate", nom = "Cursed Treasure", prix = 10000, niveau = 1, famille = "Pirate", profil = "Pirate", finisher = "Pirate", couteauBase = true,
+		modele = "SheriffMesh_Pirate", corps = Color3.fromRGB(58, 54, 56), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(74, 40, 26),
+		matCrosse = "SmoothPlastic", detail = Color3.fromRGB(196, 146, 62), accent = Color3.fromRGB(38, 214, 190) },
 	-- BUNDLE EXCLUSIF « HOLLYQUILL » (Noël 2026, le « hérisson de Noël » : docs/hollyquill) : Sheriff ET couteau à lui,
 	-- le skin le plus rare du jeu. Profil « Hollyquill » : ses gestes, ses sons, ses piquants et ses ampoules (ClientJeu,
 	-- AnimsHollyquill), son finisher (FinisherHollyquill ; « YULE STORM » à 5 kills). Le couteau garde le finisher et le

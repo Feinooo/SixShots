@@ -166,3 +166,12 @@ Skins avec une carte métal à eux : Specter (`Specter_Mat_Metal.png`), Kraken (
 | **Wasp** | Une guêpe : jaune ciré, bandes noires en pointe et dard prêt à piquer. | Chitine jaune cirée à bandes noires, métal bruni | Orange venin |
 | **Dragonfly** | Une libellule au-dessus de l'eau : corps bleu électrique, joints bleu nuit et ailes de verre. | Émail bleu irisé, joints bleu nuit, anneaux de nacre | Vert menthe |
 | **Rosy Moth** | Le papillon de nuit rose et jaune : duvet citron, écailles roses poudrées, ailes bonbon. | Écailles roses poudrées, duvet jaune crème, or rose | Fuchsia |
+
+## Cursed Treasure (Pirate)
+
+| Nom | Idée | Matière | Lueur |
+|---|---|---|---|
+| **Ghost Ship** | Une épave qui navigue encore : bois blanchi par le sel, argent terni, bronze vert-de-gris, feu follet aux fenêtres. | Bois flotté gris, fonte bleu-gris, argent terni | Vert spectral |
+| **Buccaneer** | Le navire amiral du boucanier : laque rouge sang, fonte noire, or poli et rubis allumés. | Laque rouge profond, fonte noire, or vif | Rubis |
+| **Old Map** | La carte au trésor elle-même : parchemin verni, encre sépia, et un X rouge à l'endroit du butin. | Parchemin verni, encre sépia, laiton brun, cuir miel | Rouge cire et bougie |
+| **Parrot** | Le perroquet du capitaine : émail bleu roi, bois écarlate dont les plumes virent au jaune puis au bleu, or jaune et un oeil citron. | Émaux bleu roi et écarlate, or jaune | Citron et orange |

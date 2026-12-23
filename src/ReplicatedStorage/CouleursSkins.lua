@@ -91,6 +91,10 @@ local ANCRES = {
 	Mosquito = { { 70, 8, 20, "eteint" }, { 255, 34, 58, "allume" }, { 255, 96, 92, "plein_feu" }, { 92, 44, 255, "second_lumiere" },
 		{ 255, 48, 72, "principal" }, { 255, 214, 206, "clair" }, { 58, 12, 30, "sombre" }, { 34, 32, 42, "garde" }, { 9, 8, 12, "garde" },
 		{ 116, 108, 128, "garde" }, { 206, 212, 224, "garde" } },
+	-- (deux lumières : le trésor « eteint », « allume », « plein_feu » ; la malédiction « maudit_... » ; toutes dans p.lumieres)
+	Pirate = { { 70, 44, 16, "eteint" }, { 255, 146, 34, "allume" }, { 255, 172, 74, "plein_feu" }, { 12, 60, 58, "maudit_eteint" },
+		{ 38, 214, 190, "maudit_allume" }, { 120, 250, 226, "maudit_plein_feu" }, { 255, 186, 78, "principal" }, { 255, 236, 190, "clair" },
+		{ 196, 146, 62, "detail" }, { 74, 40, 26, "crosse" }, { 62, 50, 44, "garde" } },
 }
 
 -- OKLab : la distance et les mélanges y suivent l'œil (en RVB, un jaune assombri vire au vert)
@@ -219,7 +223,7 @@ function X.images(module, images)
 end
 
 -- part de la lumière gardée dans la vitrine (sinon les teintes claires y brûlent : First Snow était tout blanc). Calculée : 0,24 /
--- clarté de la texture (85e centile), 1 au plus, 0,5 au plus pour Reckoning, Dawnlotus et Mosquito. « _Couteau » = son couteau
+-- clarté de la texture (85e centile), 1 au plus, 0,5 au plus pour Reckoning, Dawnlotus, Mosquito et Pirate. « _Couteau » = son couteau
 -- (deux fois moins : une grande lame plate renvoie toute la lampe).
 X.VITRINE = {
 	Astral_Aurora = .39, Astral_Jupiter = .85, Astral_Lunar = .88, Astral_Zodiac = .71, Dawnlotus_Hibiscus = .34, Dawnlotus_Marigold = .40,
@@ -229,7 +233,7 @@ X.VITRINE = {
 	Hollyquill_Sugarplum_Couteau = .15, Kitsune_Lantern = .64, Kitsune_Maple = .43, Kitsune_Matcha = .47, Kitsune_Willow = .38, Kraken_Abyss = .59,
 	Kraken_Coral = .40, Kraken_Pearl = .39, Mosquito_Dragonfly = .46, Mosquito_RosyMoth = .34, Mosquito_Scarab = .50, Mosquito_Wasp = .45,
 	Nova_BlackHole = .55, Nova_Prism = .32, Nova_Retro = .36, Nova_Rocket = .41, Obsidian_Ashfall = .88, Obsidian_Geode = .65, Obsidian_Malachite = .81,
-	Obsidian_Sulfur = .80, Plasma_Bubblegum = .42, Plasma_Reactor = .60, Plasma_Voltage = .60, Reckoning_Grace = .29, Reckoning_Imperial = .32,
+	Obsidian_Sulfur = .80, Pirate_Buccaneer = .50, Pirate_Ghost_Ship = .50, Pirate_Old_Map = .50, Pirate_Parrot = .47, Plasma_Bubblegum = .42, Plasma_Reactor = .60, Plasma_Voltage = .60, Reckoning_Grace = .29, Reckoning_Imperial = .32,
 	Reckoning_Liberty = .50, Reckoning_Wrath = .50, Requiem_Banshee = .64, Requiem_Boneyard = .60, Requiem_Candlelit = .88, Requiem_Vampire = .61,
 	Seraph_Cameo = .30, Seraph_Eden = .55, Seraph_Fallen = .61, Seraph_Mosaic = .74, Specter_Sandstorm = .83, Specter_Thermal = .92,
 	Specter_Whiteout = .48, Titan_BigRig = .49, Titan_Locomotive = .60, Titan_Mecha = .52, Titan_Rescue = .55, WaterGun_Lemonade = .33,
@@ -392,7 +396,7 @@ function X.preparer(id, noms)
 	return true
 end
 local EFFETS = { WaterGun = { "AnimsWaterGun", "FinisherEau" }, Gaia = {} } -- (Gaia : ses effets lisent la palette directement)
-for _, b in ipairs({ "Hollyquill", "Wyrmfire", "Requiem", "Dawnlotus", "Reckoning", "Mosquito" }) do EFFETS[b] = { "Anims" .. b, "Finisher" .. b } end
+for _, b in ipairs({ "Hollyquill", "Wyrmfire", "Requiem", "Dawnlotus", "Reckoning", "Mosquito", "Pirate" }) do EFFETS[b] = { "Anims" .. b, "Finisher" .. b } end
 -- chez le client (Finishers) : dès qu'un joueur a en main une arme de couleur, ses effets se préparent ; la couleur que CE joueur
 -- équipe se prépare tout de suite (au lobby, avant le match)
 function X.veiller()

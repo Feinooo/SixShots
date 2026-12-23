@@ -1,5 +1,5 @@
 --[[
-	SIX SHOTS — REGISTRE DES SKINS « PREMIUM » (2026-12-22 : Dawnlotus, Reckoning).
+	SIX SHOTS — REGISTRE DES SKINS « PREMIUM » (2026-12-22 : Dawnlotus, Reckoning ; 2026-12-23 : Mosquito, Pirate).
 	ModuleScript « SkinsPremium » dans ReplicatedStorage. Un skin premium = UNE ligne ici + ses deux modules :
 	  anims    : gestes, sons, pièces qui bougent, effet de tir (interface ci-dessous) ;
 	  finisher : M.demarrer(modele, impact, posTueur, serie, dossier, charge), M.eclat(serie), M.SERIE_SPECIAL.
@@ -21,6 +21,7 @@ M.FICHES = {
 	Reckoning = { anims = "AnimsReckoning", finisher = "FinisherReckoning", cache = 1.75, secousse = 0.8, vitrine = 0.35 },
 	Dawnlotus = { anims = "AnimsDawnlotus", finisher = "FinisherDawnlotus", cache = 0.85, secousse = 0.65, vitrine = 0.35 },
 	Mosquito = { anims = "AnimsMosquito", finisher = "FinisherMosquito", cache = 1.65, secousse = 0.6, vitrine = 0.35 }, -- (2026-12-23)
+	Pirate = { anims = "AnimsPirate", finisher = "FinisherPirate", cache = 1.60, secousse = 0.55, vitrine = 0.45 }, -- (2026-12-23) « Cursed Treasure »
 }
 
 local modules = {}

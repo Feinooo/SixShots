@@ -13,7 +13,7 @@ PROD = json.load(open(f, encoding="utf-8")) if os.path.exists(f) else {}
 BASES = {"Astral": (54, 70, 128), "Obsidian": (110, 96, 108), "Seraph": (236, 230, 218), "Specter": (78, 88, 96), "Plasma": (226, 230, 240),
          "Kitsune": (198, 46, 56), "Kraken": (70, 116, 122), "Titan": (234, 170, 44), "Nova": (112, 76, 168), "Frostwyrm": (110, 150, 200),
          "Gaia": (235, 232, 224), "WaterGun": (24, 132, 230), "Requiem": (74, 70, 92), "Dawnlotus": (120, 50, 96), "Reckoning": (56, 53, 62),
-         "Wyrmfire": (128, 70, 50), "Hollyquill": (176, 22, 38), "Mosquito": (186, 26, 52)}
+         "Wyrmfire": (128, 70, 50), "Hollyquill": (176, 22, 38), "Mosquito": (186, 26, 52), "Pirate": (150, 104, 48)}
 
 
 def c(v):
@@ -65,6 +65,8 @@ for e in L:
     if e.get("sommets"):
         l += ",\n\t\teau = { " + ", ".join("{ %g, %s }" % (t, c(v)) for t, v in e["sommets"]["rampe"]) + " }"
     if e.get("lumieres"):
+        # (Pirate : une seconde lumière, « maudit », à plat dans maudit_eteint, maudit_allume, maudit_plein_feu ; « tresor » = les clés simples)
+        e["lumieres"] = {**{k: v for k, v in e["lumieres"].items() if not isinstance(v, dict)}, **{"maudit_" + k: v for k, v in e["lumieres"].get("maudit", {}).items()}}
         l += ",\n\t\tlumieres = { " + ", ".join("%s = %s" % (k, c(v)) for k, v in e["lumieres"].items()) + " }"
     o.append(l + " },")
 o += ["}", "return M", ""]

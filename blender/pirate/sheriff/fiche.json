@@ -1,0 +1,341 @@
+{
+  "id": "Pirate",
+  "nom": "CURSED TREASURE",
+  "modele": "SheriffMesh_Pirate",
+  "rarete": "LEGENDARY",
+  "corps": [
+    58,
+    54,
+    56
+  ],
+  "crosse": [
+    74,
+    40,
+    26
+  ],
+  "detail": [
+    196,
+    146,
+    62
+  ],
+  "accent": [
+    38,
+    214,
+    190
+  ],
+  "reperes": {
+    "AxeChien": [
+      0.0,
+      0.021,
+      0.041
+    ],
+    "AxeDetente": [
+      0.0,
+      -0.0075,
+      0.0115
+    ],
+    "AxeGrue": [
+      0.009,
+      -0.0455,
+      0.014
+    ],
+    "AxeSabord_D": [
+      -0.012072,
+      -0.104009,
+      0.055663
+    ],
+    "AxeSabord_G": [
+      0.012072,
+      -0.104009,
+      0.055663
+    ],
+    "Bout": [
+      0.0,
+      -0.2385,
+      0.06
+    ],
+    "Centre": [
+      0.0,
+      -0.0185,
+      0.0465
+    ],
+    "Haut": [
+      0.0,
+      0.028,
+      0.106
+    ],
+    "Prise": [
+      0.0,
+      0.028,
+      -0.014
+    ],
+    "Visee": [
+      0.0,
+      0.0285,
+      0.0894
+    ]
+  },
+  "convention_pivots": "repère Blender en mètres, règle de la main droite ; 0 deg = pose modélisée ; pos = point + R(axe, angle) * (pos0 - point). SABORDS : 0 = fermé (pose modélisée), 75 = ouvert ; positif = s'ouvre, sur les deux flancs. Les 5 charnières d'un flanc sont sur la même droite, qui passe par Marqueur_AxeSabord_G / _D : un seul point et un seul axe par flanc suffisent.",
+  "pivots": [
+    {
+      "pieces": [
+        "Sabord_G_1"
+      ],
+      "point": [
+        0.012859,
+        -0.069009,
+        0.055663
+      ],
+      "axe": [
+        -0.022494,
+        -0.999747,
+        -0.0
+      ],
+      "min_deg": 0.0,
+      "max_deg": 75.0,
+      "pose_deg": 0.0,
+      "role": "sabord",
+      "repere": "AxeSabord_G"
+    },
+    {
+      "pieces": [
+        "Sabord_G_2"
+      ],
+      "point": [
+        0.012466,
+        -0.086509,
+        0.055663
+      ],
+      "axe": [
+        -0.022494,
+        -0.999747,
+        -0.0
+      ],
+      "min_deg": 0.0,
+      "max_deg": 75.0,
+      "pose_deg": 0.0,
+      "role": "sabord",
+      "repere": "AxeSabord_G"
+    },
+    {
+      "pieces": [
+        "Sabord_G_3"
+      ],
+      "point": [
+        0.012072,
+        -0.104009,
+        0.055663
+      ],
+      "axe": [
+        -0.022494,
+        -0.999747,
+        -0.0
+      ],
+      "min_deg": 0.0,
+      "max_deg": 75.0,
+      "pose_deg": 0.0,
+      "role": "sabord",
+      "repere": "AxeSabord_G"
+    },
+    {
+      "pieces": [
+        "Sabord_G_4"
+      ],
+      "point": [
+        0.011678,
+        -0.121509,
+        0.055663
+      ],
+      "axe": [
+        -0.022494,
+        -0.999747,
+        -0.0
+      ],
+      "min_deg": 0.0,
+      "max_deg": 75.0,
+      "pose_deg": 0.0,
+      "role": "sabord",
+      "repere": "AxeSabord_G"
+    },
+    {
+      "pieces": [
+        "Sabord_G_5"
+      ],
+      "point": [
+        0.011284,
+        -0.139009,
+        0.055663
+      ],
+      "axe": [
+        -0.022494,
+        -0.999747,
+        -0.0
+      ],
+      "min_deg": 0.0,
+      "max_deg": 75.0,
+      "pose_deg": 0.0,
+      "role": "sabord",
+      "repere": "AxeSabord_G"
+    },
+    {
+      "pieces": [
+        "Sabord_D_1"
+      ],
+      "point": [
+        -0.012859,
+        -0.069009,
+        0.055663
+      ],
+      "axe": [
+        -0.022494,
+        0.999747,
+        0.0
+      ],
+      "min_deg": 0.0,
+      "max_deg": 75.0,
+      "pose_deg": 0.0,
+      "role": "sabord",
+      "repere": "AxeSabord_D"
+    },
+    {
+      "pieces": [
+        "Sabord_D_2"
+      ],
+      "point": [
+        -0.012466,
+        -0.086509,
+        0.055663
+      ],
+      "axe": [
+        -0.022494,
+        0.999747,
+        0.0
+      ],
+      "min_deg": 0.0,
+      "max_deg": 75.0,
+      "pose_deg": 0.0,
+      "role": "sabord",
+      "repere": "AxeSabord_D"
+    },
+    {
+      "pieces": [
+        "Sabord_D_3"
+      ],
+      "point": [
+        -0.012072,
+        -0.104009,
+        0.055663
+      ],
+      "axe": [
+        -0.022494,
+        0.999747,
+        0.0
+      ],
+      "min_deg": 0.0,
+      "max_deg": 75.0,
+      "pose_deg": 0.0,
+      "role": "sabord",
+      "repere": "AxeSabord_D"
+    },
+    {
+      "pieces": [
+        "Sabord_D_4"
+      ],
+      "point": [
+        -0.011678,
+        -0.121509,
+        0.055663
+      ],
+      "axe": [
+        -0.022494,
+        0.999747,
+        0.0
+      ],
+      "min_deg": 0.0,
+      "max_deg": 75.0,
+      "pose_deg": 0.0,
+      "role": "sabord",
+      "repere": "AxeSabord_D"
+    },
+    {
+      "pieces": [
+        "Sabord_D_5"
+      ],
+      "point": [
+        -0.011284,
+        -0.139009,
+        0.055663
+      ],
+      "axe": [
+        -0.022494,
+        0.999747,
+        0.0
+      ],
+      "min_deg": 0.0,
+      "max_deg": 75.0,
+      "pose_deg": 0.0,
+      "role": "sabord",
+      "repere": "AxeSabord_D"
+    }
+  ],
+  "ordre": {
+    "Sabord": "1 = le plus près du barillet, 5 = près de la proue",
+    "Lueur_Vitrail": "1 = à gauche du joueur (première allumée), 5 = à droite",
+    "Lueur_Gravure": "1 = à la bouche, 4 = près du chien",
+    "Barillet_Doublon": "1 = chambre du haut, puis sens horaire vu de derrière, comme Barillet_Cartouche"
+  },
+  "lumieres": {
+    "tresor": {
+      "eteint": [
+        70,
+        44,
+        16
+      ],
+      "allume": [
+        255,
+        176,
+        52
+      ],
+      "plein_feu": [
+        255,
+        208,
+        112
+      ]
+    },
+    "maudit": {
+      "eteint": [
+        12,
+        60,
+        58
+      ],
+      "allume": [
+        38,
+        214,
+        190
+      ],
+      "plein_feu": [
+        120,
+        250,
+        226
+      ]
+    },
+    "pieces": {
+      "tresor": [
+        "Barillet_Halo_",
+        "Lueur_Sabord_",
+        "Lueur_Vitrail_"
+      ],
+      "maudit": [
+        "Lueur_Gravure_",
+        "Chien_Silex"
+      ]
+    }
+  },
+  "textures": {
+    "couleur": "Pirate_Couleur.png",
+    "metal": "Pirate_Metal.png",
+    "rugosite": "Pirate_Rugosite.png",
+    "normale": "Pirate_Normale.png",
+    "masques": "Pirate_Masques.png"
+  }
+}

@@ -29,5 +29,7 @@ blender/Knife.fbm/
 # Couleurs : calculs et rendus refaits par blender/couleurs/faire.sh
 blender/couleurs/_cache/
 blender/couleurs/_outils/
+blender/couleurs/Pirate/outils/_cache/
+blender/couleurs/Pirate/outils/_outils/
 blender/couleurs/WaterGun/*.fbx
 docs/traduction/lots/tmp_envoi/

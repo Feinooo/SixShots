@@ -1,0 +1,186 @@
+SIX SHOTS — Sheriff « CURSED TREASURE » : triangles, contrat, collisions, bras, faces, lumières, visée, cartes
+
+=== Sheriff « CURSED TREASURE » : triangles par pièce ===
+   Corps_Carcasse             6122
+   Corps_Canon                3156
+   Barillet                   2058
+   Corps_Calotte              1598
+   Corps_Fut                  1182
+   Chien                       858
+   Corps_Crosse                554
+   Grue                        268
+   Detente                     232
+   Lueur_Gravure_3             216
+   Barillet_Cartouche_1        174
+   Barillet_Cartouche_2        174
+   Barillet_Cartouche_3        174
+   Barillet_Cartouche_4        174
+   Barillet_Cartouche_5        174
+   Barillet_Cartouche_6        174
+   Lueur_Gravure_1             172
+   Barillet_Doublon_1          154
+   Barillet_Doublon_2          154
+   Barillet_Doublon_3          154
+   Barillet_Doublon_4          154
+   Barillet_Doublon_5          154
+   Barillet_Doublon_6          154
+   Lueur_Gravure_2             148
+   Lueur_Gravure_4             120
+   Barillet_Halo_1              88
+   Barillet_Halo_2              88
+   Barillet_Halo_3              88
+   Barillet_Halo_4              88
+   Barillet_Halo_5              88
+   Barillet_Halo_6              88
+   Chien_Silex                  62
+   Sabord_G_1                   44
+   Sabord_G_2                   44
+   Sabord_G_3                   44
+   Sabord_G_4                   44
+   Sabord_G_5                   44
+   Sabord_D_1                   44
+   Sabord_D_2                   44
+   Sabord_D_3                   44
+   Sabord_D_4                   44
+   Sabord_D_5                   44
+   Lueur_Vitrail_1              11
+   Lueur_Vitrail_2              11
+   Lueur_Vitrail_3              11
+   Lueur_Vitrail_4              11
+   Lueur_Vitrail_5              11
+   Lueur_Sabord_G_1              4
+   Lueur_Sabord_G_2              4
+   Lueur_Sabord_G_3              4
+   Lueur_Sabord_G_4              4
+   Lueur_Sabord_G_5              4
+   Lueur_Sabord_D_1              4
+   Lueur_Sabord_D_2              4
+   Lueur_Sabord_D_3              4
+   Lueur_Sabord_D_4              4
+   Lueur_Sabord_D_5              4
+   TOTAL                     19777  (budget 14000-20000)
+
+=== Détail par sous-pièce ===
+   Barillet               Noyau                1338
+   Barillet               Chatons               480
+   Barillet               Ejecteur              132
+   Barillet               Tige                   80
+   Barillet               Moyeu                  28
+   Chien                  Col_Chien             428
+   Chien                  Machoires             216
+   Chien                  Vis_Chien             146
+   Chien                  Nez                    68
+   Chien_Silex            Chien_Silex            62
+   Corps_Calotte          Calotte              1394
+   Corps_Calotte          Langues               204
+   Corps_Canon            Tube                 1408
+   Corps_Canon            Moulures_Canon        728
+   Corps_Canon            Torsade               720
+   Corps_Canon            Guidon                176
+   Corps_Canon            Pans                  124
+   Corps_Carcasse         Coque                2700
+   Corps_Carcasse         Corniches             524
+   Corps_Carcasse         Hausse                512
+   Corps_Carcasse         Fronton               452
+   Corps_Carcasse         Pontet                364
+   Corps_Carcasse         Boiserie              342
+   Corps_Carcasse         Cordon                312
+   Corps_Carcasse         Collier               288
+   Corps_Carcasse         Axe_Chien_Bouton      188
+   Corps_Carcasse         Pilastres             120
+   Corps_Carcasse         Croisillons           120
+   Corps_Carcasse         Denticules             98
+   Corps_Carcasse         Feuille                66
+   Corps_Carcasse         Cran                   36
+   Corps_Crosse           Poignee               476
+   Corps_Crosse           Queue                  78
+   Corps_Fut              Coque_Fut             432
+   Corps_Fut              Embout                414
+   Corps_Fut              Cadres                240
+   Corps_Fut              Lisse                  96
+
+=== verifier_pr(objs, uv=True) (contrat Pirate ; budget 14000-20000) ===
+VERIFICATION : 0 erreur(s), 19777 triangles ; bas de crosse -0.1062, arrière 0.0868
+
+=== Collisions des pièces animées (arbres BVH, pièces posées d'après fiche.json ; contacts voulus exclus : barillet sur sa grue) ===
+   chien abattu                                 OK
+   chien 6°                                     OK
+   chien 12°                                    OK
+   chien 18°                                    OK
+   chien armé 24°                               OK
+   chien armé + 5°                              OK
+   détente au repos                             OK
+   détente tirée 26°                            OK
+   barillet tourné 0°                           OK
+   barillet tourné 10°                          OK
+   barillet tourné 20°                          OK
+   barillet tourné 30°                          OK
+   barillet tourné 40°                          OK
+   barillet tourné 50°                          OK
+   barillet basculé 5° x sabords                OK
+   barillet basculé 20° x sabords               OK
+   barillet basculé 35° x sabords               OK
+   barillet basculé 50° x sabords               OK
+   barillet basculé 65° x sabords               OK
+   barillet basculé 80° x sabords               OK
+   sabords 0 à 75° (tous les 5°)                OK
+   volets voisins en cascade                    OK
+   TOTAL : 0 couple(s) de pièces en contact
+
+=== Bras du jeu (Bras.fbx posé comme dans rendu_jeu ; contrat : 5 mm au moins) ===
+   garde Chien et silex (abattu, armé, +5°)   <-> bras : 28.7 mm
+   garde Barillet et grue (0 à 80°)           <-> bras : 33.1 mm
+   garde Détente (repos, tirée)               <-> bras : 21.5 mm
+   garde Sabords (ouverts)                    <-> bras : 106.3 mm
+   garde Fenêtres                             <-> bras : 24.7 mm
+
+=== Faces vues de dos (invisibles dans Roblox) ===
+   100458 rayons touchent l'arme, 2 par le dos d'une face (0.00 %)
+   Barillet_Cartouche_5      2 vers 9 -20 43
+
+=== Lumières réellement visibles ===
+   Lueur_Vitrail_     part visible : 77 % 65 % 73 % 65 % 62 %
+   Lueur_Sabord_G_    part visible : 69 % 69 % 69 % 69 % 69 %
+   Lueur_Sabord_D_    part visible : 68 % 68 % 68 % 68 % 68 %
+   Lueur_Gravure_     part visible : 46 % 48 % 48 % 50 %
+   Chien_Silex        part visible : 100 %
+   Barillet_Halo_6    part visible : 93 %
+   0 lumière(s) cachée(s)
+
+=== Visée (caméra du jeu à 308.7 mm derrière la prise, z = 89.4 mm) ===
+   fond du cran -0.0128 rad, sommet du guidon -0.0004 rad : 7.1 mm de guidon visibles dans le cran (large de 5,2 mm)
+   chien armé, sabords fermés   cran dégagé
+   chien armé, sabords ouverts  cran dégagé
+   tir (abattu), ouverts        cran dégagé
+
+=== Cartes cuites (2048, texels lus au centre des faces) ===
+   bois    20.7 % de la surface, sRGB médian (76, 41, 25) pour (74, 40, 26) visé, métal 0.00, rugosité 0.38
+   or      21.6 % de la surface, sRGB médian (190, 142, 61) pour (196, 146, 62) visé, métal 0.74, rugosité 0.40
+   fonte   41.3 % de la surface, sRGB médian (62, 56, 57) pour (58, 54, 56) visé, métal 0.42, rugosité 0.46
+   bronze  15.5 % de la surface, sRGB médian (135, 99, 62) pour (128, 92, 58) visé, métal 0.70, rugosité 0.42
+   masques nets sur 99 % des faces
+   finesse des textures :
+   Corps_Carcasse         4.9 px/mm (le moins fin : 4.6)
+   Corps_Canon            4.8 px/mm (le moins fin : 4.4)
+   Corps_Fut              4.8 px/mm (le moins fin : 4.8)
+   Sabord_G_1             4.8 px/mm (le moins fin : 4.4)
+   Sabord_G_2             4.8 px/mm (le moins fin : 4.4)
+   Sabord_D_1             4.8 px/mm (le moins fin : 4.4)
+   Sabord_D_2             4.8 px/mm (le moins fin : 4.4)
+   Barillet               4.5 px/mm (le moins fin : 1.2)
+   Barillet_Doublon_1     7.1 px/mm (le moins fin : 6.4)
+   Barillet_Doublon_2     7.1 px/mm (le moins fin : 6.5)
+   Barillet_Cartouche_1   2.0 px/mm (le moins fin : 1.7)
+   Barillet_Cartouche_2   2.0 px/mm (le moins fin : 1.7)
+   Grue                   4.8 px/mm (le moins fin : 4.7)
+   Chien                  4.9 px/mm (le moins fin : 4.5)
+   Detente                5.0 px/mm (le moins fin : 4.2)
+   Corps_Crosse           4.8 px/mm (le moins fin : 4.2)
+   Corps_Calotte          5.5 px/mm (le moins fin : 4.8)
+   CARTES : 0 erreur(s) 
+
+=== FBX réimporté dans une scène vide (verifier_fbx.py ; seules sources : le FBX, fiche.json, les PNG) ===
+   57 pièces, 19777 triangles relus dans le FBX (la plus lourde : Corps_Carcasse, 6122)
+   10 repères de fiche.json retrouvés à moins de 0,2 mm
+   32 poses rejouées depuis fiche.json seule : 0 contact(s)
+   VERIFICATION FBX : 0 erreur(s) 
