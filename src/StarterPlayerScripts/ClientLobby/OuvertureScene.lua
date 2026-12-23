@@ -731,6 +731,7 @@ function Sc.creer(opts)
 	local n = math.clamp(opts.n or 1, 1, 5)
 	local st = { n = n, caisse = opts.caisse, fx = opts.fx, slots = {}, t = 0, tr = 0, trauma = 0, flash = 0, flashCouleur = BLANC,
 		sombre = 0, sombreCible = 0, bloomBonus = 0, limited = false, fini = false }
+	st.ivoire = type(opts.caisse) == "table" and opts.caisse.premiere == true -- (2026-12-23) la première caisse est très claire
 	local reste = workspace:FindFirstChild("OuvertureCaisses")
 	if reste then reste:Destroy() end
 	local dossier = Instance.new("Folder")
@@ -908,9 +909,8 @@ end
 function Sc.allumer(st)
 	-- (v2) OPEN ALL : 5 caisses claires sous un projecteur large, plus doux (elles finissaient toutes blanches)
 	-- (2026-12-23) la première caisse est en ivoire : même douceur, sinon elle devient un bloc blanc sans détail
-	local ivoire = st.caisse == "Premiere"
-	st.douche.Brightness = st.n > 1 and 0.9 or (ivoire and 0.7 or 2.6)
-	if ivoire then st.cle.Brightness = 1.1 end
+	st.douche.Brightness = st.n > 1 and 0.9 or (st.ivoire and 0.35 or 2.6)
+	if st.ivoire then st.cle.Brightness = 1.3 end
 	for _, slot in ipairs(st.slots) do slot.cone.Enabled = true end
 	st.allume = true
 end
@@ -1130,7 +1130,7 @@ local function majCaisse(st, slot, dt)
 		if d3 and not slot.parti then Caisse.neons(d3, coul) end
 	end
 	slot.lueur.Color = coul
-	local kL = st.n > 1 and 0.5 or 1 -- (v2) OPEN ALL : 5 lueurs côte à côte, chacune plus douce
+	local kL = (st.n > 1 and 0.5) or (st.ivoire and 0.1) or 1 -- (v2) OPEN ALL : 5 lueurs côte à côte, chacune plus douce
 	slot.lueur.Brightness = slot.parti and 0 or (slot.I * (slot.declique and 3.2 or 2.2) * kL * (0.9 + 0.1 * math.sin(t * 23)))
 	-- pilier de lumière : il s'efface en 1,4 s, MÊME caisse partie (v2 : sinon il restait figé à l'écran)
 	if slot.pilier then
@@ -1260,6 +1260,7 @@ local function majPost(st, dtr)
 	local LP = GEO.LUM_PRES
 	local b0, s0 = 0.35, 0.95
 	if st.n > 1 then b0, s0 = 0.15, 1.05 end -- (v2) OPEN ALL : moins de halo sur la rangée
+	if st.ivoire then b0, s0 = 0.18, 1.1 end -- (2026-12-23) caisse en ivoire : même chose
 	st.bloom.Intensity = (b0 + st.bloomBonus) * (1 - kP) + LP.bloom * kP + f * 1.1
 	st.bloom.Threshold = s0 * (1 - kP) + LP.seuil * kP - f * 0.25
 	-- lumières de la salle

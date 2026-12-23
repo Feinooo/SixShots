@@ -264,6 +264,18 @@ local function construireJouer(ctx, U)
 	U.classeRebours = S.texte(ligne, { LayoutOrder = 2, Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, Text = "",
 		TextSize = J.rebours, TextColor3 = T.dore, ZIndex = 2 })
 	S.contourTexte(U.classeRebours, 1.5, S.ENCRE, 0)
+	-- (2026-12-23) texte traduit plus long que le bouton (« OUVRE DANS 14H 32MIN » dépassait) : la ligne rétrécit pour tenir
+	local ech = Instance.new("UIScale")
+	ech.Parent = ligne
+	local function ajuster()
+		local large = l.AbsoluteContentSize.X / math.max(ech.Scale, 0.01)
+		local place = c.AbsoluteSize.X * (J.clL - J.x - 8) / J.clL
+		if large < 2 or place < 2 then return end
+		local k = math.clamp(place / large, 0.5, 1)
+		if math.abs(k - ech.Scale) > 0.01 then ech.Scale = k end
+	end
+	l:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function() task.defer(ajuster) end)
+	task.defer(ajuster)
 	c.Activated:Connect(function() ctx.ouvrir("classe") end)
 end
 

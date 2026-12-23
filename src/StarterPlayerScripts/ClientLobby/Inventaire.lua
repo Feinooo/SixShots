@@ -423,8 +423,10 @@ end
 -- (2026-12-19) le numéro de LA partie montrée (Sheriff ou couteau : ils peuvent venir de deux exemplaires) ; plusieurs
 -- exemplaires numérotés : le plus petit, « +N » pour les autres
 local function marque(id, genre)
+	if not possede(genre or "sheriff", id) then return nil end
+	id = C.baseDe(id) or id -- (2026-12-23) une couleur garde le numéro de son exemplaire
 	local o = C.OBJET[id]
-	if not o or not o.limite or not possede(genre or "sheriff", id) then return nil end
+	if not o or not o.limite then return nil end
 	local nums = Et.numeros and Et.numeros(partie(genre or "sheriff", id), id) or {}
 	local num = nums[1] or Et.exemplaire(o.limite)
 	if not num then return nil end
@@ -744,7 +746,8 @@ local function ajouterMarques(c)
 	-- (LOBBY v5) famille de couleurs : un petit point par couleur (plein = possédée ; contour blanc = celle montrée)
 	local liste = membres(c.genre, c.id)
 	if not liste or #liste < 2 then return end
-	local f = S.cadre(c.cadre, { Name = "Variantes", Position = UDim2.fromOffset(9, 9), Size = UDim2.fromOffset(0, 14), AutomaticSize = Enum.AutomaticSize.X,
+	-- (2026-12-23) au centre, juste au-dessus du nom : en haut, EQUIPPED et BUNDLE les recouvraient
+	local f = S.cadre(c.cadre, { Name = "Variantes", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -37), Size = UDim2.fromOffset(0, 14), AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundTransparency = 1, ZIndex = 30 })
 	local l = S.liste(f, 4, true)
 	l.VerticalAlignment = Enum.VerticalAlignment.Center
@@ -867,7 +870,28 @@ local function creerHalo(parent)
 end
 
 -- (LOBBY v5) la vue 3D du héros laisse la place à la rangée des couleurs quand l'arme en a
-local function placerVue(avecCouleurs)
+-- (2026-12-23) TÉLÉPHONE (U.court) : avec la rangée des couleurs il ne restait que 15 pixels pour l'arme. L'arme passe à droite de
+-- PREVIEW, la ligne du détail ne prend de la place que si elle sert, et l'arme remplit sa vue (cadrerArme)
+local function cadrerArme()
+	local e, a = tourne.etat, U.vp.AbsoluteSize
+	if not (U.court and e and e.taille and a.X > 4 and a.Y > 4) then return end
+	local tan = math.tan(math.rad(e.cam.FieldOfView / 2))
+	local long = math.max(e.taille.X, e.taille.Z)
+	e.d = math.max(e.taille.Y * 0.5 / tan, long * 0.5 / (tan * a.X / a.Y)) * 1.12 + long * 0.15
+end
+local function placerVue(avecCouleurs, avecDetail)
+	if U.court then
+		local y = U.yDetail + (avecDetail and 28 or 0)
+		U.ligne.Position = UDim2.new(0, 16, 1, -y)
+		U.nom.Position = UDim2.new(0, 16, 1, -(y + 24))
+		U.couleurs.Position = UDim2.new(0, 12, 1, -(y + 24 + 32 + 2))
+		y += 24 + 32 + 2 + (avecCouleurs and (U.hCouleurs + 6) or 0)
+		U.vp.Position = UDim2.fromOffset(166, 6)
+		U.vp.Size = UDim2.new(1, -176, 1, -(6 + y))
+		U.vpSecours.Position, U.vpSecours.Size = U.vp.Position, U.vp.Size
+		task.defer(cadrerArme)
+		return
+	end
 	local bas = U.yVue + (avecCouleurs and (U.hCouleurs + 10) or 0)
 	U.vp.Size = UDim2.new(1, -20, 1, -(30 + bas))
 	U.vpSecours.Size = U.vp.Size
@@ -883,12 +907,16 @@ local function construireHeros(zone)
 	local yBoutons = 14
 	U.rangee = S.cadre(h, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -yBoutons), Size = UDim2.new(1, -28, 0, hB + 8), BackgroundTransparency = 1 })
 	local yDetail = yBoutons + hB + 8 + 8
-	local hDetail = 44
+	local cam = workspace.CurrentCamera
+	U.court = S.tactile() and cam ~= nil and S.Ecran.telephone(cam.ViewportSize) -- (2026-12-23) voir placerVue
+	U.yDetail = yDetail
+	local hDetail = U.court and 24 or 44
 	U.detail = S.cadre(h, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -yDetail), Size = UDim2.new(1, -32, 0, hDetail), BackgroundTransparency = 1 })
 	U.commentTitre = texte(U.detail, { Size = UDim2.new(1, 0, 0, 16), Text = "HOW TO GET:", TextSize = 14, TextColor3 = OR, TextXAlignment = Enum.TextXAlignment.Left })
 	U.comment = texte(U.detail, { Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 1, -18), Text = "", TextScaled = true, TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top })
 	tailleMax(U.comment, 16, 8)
+	if U.court then U.comment.Position, U.comment.Size = UDim2.new(), UDim2.fromScale(1, 1) end
 	U.marque = texte(U.detail, { Size = UDim2.new(1, 0, 0, 22), Text = "", TextScaled = true, TextColor3 = OR, TextXAlignment = Enum.TextXAlignment.Left }, 2)
 	tailleMax(U.marque, 18, 9)
 	local yLigne = yDetail + hDetail + 4
@@ -904,12 +932,12 @@ local function construireHeros(zone)
 	U.qte, U.qteTxt = etiquette(U.ligne, "x2", Color3.fromRGB(40, 46, 66), { Name = "Quantite", LayoutOrder = 4, Visible = false, ZIndex = 3 })
 	U.qteTxt.TextSize = 14
 	local yNom = yLigne + 22 + 4
-	U.nom = titre(h, "", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -yNom), Size = UDim2.new(1, -32, 0, 40), TextScaled = true,
+	U.nom = titre(h, "", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -yNom), Size = UDim2.new(1, -32, 0, U.court and 32 or 40), TextScaled = true,
 		TextXAlignment = Enum.TextXAlignment.Left })
-	tailleMax(U.nom, 38, 14)
+	tailleMax(U.nom, U.court and 30 or 38, 14)
 	-- (LOBBY v5) les COULEURS du skin, sous l'arme : pastilles cliquables (aperçu sur l'arme, même sans la posséder) ;
 	-- elles défilent de côté s'il y en a beaucoup (le user en fera pour tous les skins)
-	U.hCouleurs = S.tactile() and 46 or 38
+	U.hCouleurs = U.court and 42 or (S.tactile() and 46 or 38)
 	U.couleurs = S.defilante(h, { Name = "CouleursSkin", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -(yNom + 40 + 6)),
 		Size = UDim2.new(1, -24, 0, U.hCouleurs + 6), Visible = false, ZIndex = 3, ScrollBarThickness = 0 }, true)
 	S.marge(U.couleurs, 3, 4, 3, 4)
@@ -930,6 +958,7 @@ local function construireHeros(zone)
 	local aide = texte(h, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 10), Size = UDim2.fromOffset(150, 16), Text = "DRAG TO SPIN", TextSize = 12,
 		TextTransparency = 0.25, TextXAlignment = Enum.TextXAlignment.Right }, 1)
 	aide.ZIndex = 3
+	aide.Visible = not U.court
 	-- la vitrine de l'arme choisie (animations, sons, finishers) : bouton PREVIEW (« APERÇU »). (LOBBY v5) C'est le SEUL
 	-- chemin vers la vitrine depuis l'inventaire (un clic sur une carte la choisit, un tap sur l'arme la fait tourner)
 	U.bApercu = bouton("Bleu", h, "PREVIEW", { Name = "Apercu", Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(S.tactile() and 150 or 136, hB),
@@ -942,6 +971,12 @@ local function construireHeros(zone)
 	-- (2026-12-19, DOUBLONS ET ÉCHANGES) VENDRE un doublon (on en garde toujours un) ; prix : LobbyCommun C.prixVente
 	U.bVendre = bouton("Or", h, "SELL", { Name = "Vendre", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 32),
 		Size = UDim2.fromOffset(S.tactile() and 170 or 150, hB), TextSize = 18, ZIndex = 4, Visible = false })
+	if U.court then -- (téléphone) à droite d'EQUIP : en haut il recouvrait PREVIEW et l'arme
+		U.bVendre.Parent = U.rangee
+		U.bVendre.AnchorPoint, U.bVendre.Position, U.bVendre.Size = Vector2.zero, UDim2.new(0.5, 5, 0, 0), UDim2.new(0.5, -5, 1, 0)
+		U.bVendre.TextScaled = true
+		tailleMax(U.bVendre, 18, 9)
+	end
 	U.bVendre.Activated:Connect(function()
 		local genre = onglet
 		local id = selection[genre]
@@ -1086,8 +1121,9 @@ local function montrerBoutons(gauche, droite)
 		placer(gauche, "gauche")
 		placer(droite, "droite")
 	elseif gauche then
-		placer(gauche, "plein")
+		placer(gauche, (U.court and U.bVendre.Visible) and "gauche" or "plein")
 	end
+	if U.court and droite then U.bVendre.Visible = false end
 end
 
 -- (LOBBY v5) les pastilles de couleur du héros : pleine = à lui ; voilée + cadenas = pas à lui ; contour blanc = celle
@@ -1223,8 +1259,9 @@ local function majHeros()
 	local sansBase = coul ~= nil and coul.aMoi and not coul.aBase -- (couleur à lui, mais pas le skin de base)
 	U.commentTitre.Text = sansBase and "OWNED" or "HOW TO GET:"
 	U.commentTitre.TextColor3 = sansBase and VERT or OR
-	U.commentTitre.Visible = voir
+	U.commentTitre.Visible = voir and not U.court
 	U.comment.Visible = voir
+	if U.court then placerVue(U.couleurs.Visible, voir or U.marque.Visible) end
 	U.comment.Text = comment
 	-- boutons (attente = CE skin est en train d'être équipé ; les autres restent cliquables)
 	local attente = enRoute[genre] == id

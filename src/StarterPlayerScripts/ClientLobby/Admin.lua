@@ -1661,6 +1661,7 @@ local connRotation = nil
 fermer = function()
 	if not etat.ouvert then return end
 	etat.ouvert = false
+	P.cacherChat("admin", false)
 	etat.jeton += 1
 	if U.cadre then U.cadre.Visible = false end
 	if U.confirmation and U.confirmation.Parent then U.confirmation:Destroy() end
@@ -1685,6 +1686,7 @@ ouvrir = function()
 		etat.construit = true
 	end
 	etat.ouvert = true
+	P.cacherChat("admin", true) -- (2026-12-23) la fenêtre de discussion recouvrait les cibles
 	U.cadre.Visible = true
 	U.ech.Scale = 0.95
 	S.tween(U.ech, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)

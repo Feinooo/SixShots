@@ -959,8 +959,9 @@ function S.apercuArme(vp, genre, id, opts)
 	local d = rayon / math.tan(math.rad(cam.FieldOfView / 2)) * (opts.recul or 1.12)
 	local centre = cf.Position
 	local base = CFrame.fromMatrix(centre, droite, haut) * CFrame.Angles(0, 0, -inc)
-	local etat = { modele = m, cam = cam, centre = centre, base = base, regard = regard, d = d, haut = haut }
+	local etat = { modele = m, cam = cam, centre = centre, base = base, regard = regard, d = d, haut = haut, taille = taille }
 	function etat.placer(angleDeg)
+		local d = etat.d -- (l'inventaire du téléphone rapproche l'arme dans sa vue basse et large)
 		local rot = CFrame.fromAxisAngle(haut, math.rad(angleDeg or 0))
 		local dir = rot:VectorToWorldSpace(-regard)
 		cam.CFrame = CFrame.lookAt(centre + dir * d, centre, haut)

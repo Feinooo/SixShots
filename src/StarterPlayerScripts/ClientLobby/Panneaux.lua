@@ -155,6 +155,30 @@ local function interactif(cadre, oui)
 end
 local jetonVoile = 0
 
+-- (2026-12-23) la fenêtre de discussion de Roblox (haut gauche, 475 x 235) passe PAR-DESSUS nos menus et mange leurs clics, même
+-- estompée : les onglets du haut de la boutique ne répondaient pas. À la souris on la cache tant qu'un menu est ouvert (sauf
+-- pendant un échange : on s'y parle), et elle revient ensuite. Au doigt elle est déjà repliée.
+local TextChatService = game:GetService("TextChatService")
+local chatCachePar = {}
+local function majChat()
+	local reglages = joueur:GetAttribute("ReglagesLobby") == true
+	local cache = (ouvert ~= nil and ouvert ~= "echange") or reglages or next(chatCachePar) ~= nil
+	for _, classe in ipairs({ "ChatWindowConfiguration", "ChatInputBarConfiguration" }) do
+		local c = TextChatService:FindFirstChildOfClass(classe)
+		if c and c.Enabled == cache then c.Enabled = not cache end
+	end
+end
+-- un écran qui n'est pas un panneau (la vitrine) : P.cacherChat("vitrine", true) puis false
+function P.cacherChat(raison, oui)
+	if UserInputService.TouchEnabled and not UserInputService.MouseEnabled then return end
+	chatCachePar[raison] = oui and true or nil
+	task.defer(majChat)
+end
+if not (UserInputService.TouchEnabled and not UserInputService.MouseEnabled) then
+	table.insert(abonnes, function() task.defer(majChat) end)
+	joueur:GetAttributeChangedSignal("ReglagesLobby"):Connect(function() task.defer(majChat) end)
+end
+
 function P.ouvrir(nom, args)
 	local p = panneaux[nom]
 	if not p then return end

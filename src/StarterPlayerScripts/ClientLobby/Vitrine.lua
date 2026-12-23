@@ -140,6 +140,9 @@ local function modeleArme(genre, id)
 	return Couleurs.modele(genre, tostring(id))
 end
 
+-- (2026-12-23) le couteau d'une couleur (Hollyquill) n'est pas un objet à part : on l'achète et on l'équipe par son Sheriff
+local function armeObjet(arme, id) return Couleurs.est(id) and "sheriff" or arme end
+
 local function estClassic(arme, id) return arme == "couteau" and id == C.COUTEAU_CLASSIC end
 
 local function nomAffiche(arme, id)
@@ -425,6 +428,7 @@ local function peindreScene()
 	-- (2026-12-22) skins premium : matières claires, la lumière est baissée pour eux seuls (elle les brûlait)
 	local okP, premium = pcall(function() return require(ReplicatedStorage.SkinsPremium) end)
 	local force = okP and V.arme ~= "couteau" and premium.FICHES[Couleurs.base(V.id)] and premium.FICHES[Couleurs.base(V.id)].vitrine or 1
+	force = Couleurs.vitrine(V.id, V.arme == "couteau") or force -- (2026-12-23) les couleurs à 10 Robux ont chacune la leur
 	for _, p in ipairs(V.scene and V.scene:GetChildren() or {}) do
 		local l = p.Name == "Lumiere" and p:FindFirstChildWhichIsA("Light")
 		if l then
@@ -1180,10 +1184,12 @@ local function majPastilles()
 	end
 	if sig == "" then return end
 	-- état de chaque pastille (sur place)
-	local eq = equipe(V.arme)
+	local eqS = equipe("sheriff")
 	for id, e in pairs(U.boutonsPastilles) do
 		local choisi = id == V.id
-		local aLui = possede(V.arme, id)
+		local eq = equipe(armeObjet(V.arme, id))
+		if V.arme == "couteau" and Couleurs.est(eqS) and Couleurs.base(eqS) == id then eq = nil end -- (son couteau porte la couleur du Sheriff)
+		local aLui = possede(armeObjet(V.arme, id), id)
 		e.trait.Thickness = choisi and 3 or 2
 		e.trait.Color = choisi and BLANC or S.ENCRE
 		e.echelle.Scale = choisi and 1.12 or 1
@@ -1196,7 +1202,7 @@ local function majPastilles()
 end
 
 local function majAction()
-	local arme, id = V.arme, V.id
+	local arme, id = armeObjet(V.arme, V.id), V.id
 	local estEq = equipe(arme) == id
 	local peut = equipable(arme, id)
 	local aMoi = possede(arme, id)
@@ -1261,9 +1267,10 @@ local function majAction()
 		if attente then S.desactiver(U.bTesteur, true, "...") end
 	end
 	-- exemplaire numéroté possédé (HOLLYQUILL : « WINTER 2026  #37 »)
-	local o = C.OBJET[id]
+	local base = Couleurs.base(id) -- (une couleur garde le numéro de son skin de base)
+	local o = C.OBJET[base]
 	if aMoi and o and o.limite and Et.exemplaire then
-		local num = Et.exemplaire(id)
+		local num = Et.exemplaire(base)
 		if num and C.texteExemplaire then detail = C.texteExemplaire(num) end
 	end
 	U.etat.Text = etat
@@ -1286,11 +1293,11 @@ local function majEntete()
 	if U.pastilleRarete then U.pastilleRarete:Destroy() end
 	U.pastilleRarete = S.pastilleRarete(U.ligneRarete, rareteDe(arme, id), { LayoutOrder = 1, Size = UDim2.fromOffset(0, 24) })
 	U.genre.Text = (arme == "couteau") and "KNIFE" or "SHERIFF"
-	local comment = obtenir(arme, id)
+	local comment = obtenir(armeObjet(arme, id), id)
 	U.source.Text = comment or ""
 	majPrix()
 	-- bundle (Sheriff + couteau) : on passe de l'un à l'autre
-	local o = C.OBJET[id]
+	local o = C.OBJET[Couleurs.base(id)]
 	local deux = o ~= nil and o.type == "sheriff" and (o.bundle == true or o.couteau == true)
 		and modeleArme("Sheriff", id) ~= nil and modeleArme("Knife", id) ~= nil
 	U.bundle.Visible = deux
@@ -1313,13 +1320,15 @@ majUIModeRef = function()
 end
 
 local function equiperAffichee()
-	local arme, id = V.arme, V.id
+	local arme, id = armeObjet(V.arme, V.id), V.id
+	local avecCouteau = arme ~= V.arme and Couleurs.base(id) -- (vue de son couteau : le couteau du bundle aussi)
 	-- (2026-12-23) cliquer vite : le dernier skin choisi gagne ; un double clic sur le même ne compte qu'une fois
 	if not id or (V.enRoute[arme] or equipe(arme)) == id or not equipable(arme, id) then return end
 	V.enRoute[arme] = id
 	majAction()
 	task.spawn(function()
 		local ok, msg = Et.action("Equiper", arme == "couteau" and "couteau" or "sheriff", id)
+		if ok and avecCouteau and equipe("couteau") ~= avecCouteau and equipable("couteau", avecCouteau) then Et.action("Equiper", "couteau", avecCouteau) end
 		if V.enRoute[arme] == id then V.enRoute[arme] = nil end
 		if not V.ouvert then return end
 		majAction()
@@ -1370,11 +1379,11 @@ local function placerSelonEcran()
 	-- SHERIFF / KNIFE si le skin est un bundle)
 	local largeur = vs.X / e
 	-- (2026-12-21) au doigt : BACK et le nom à droite des boutons de Roblox (TopbarInset = la place libre de la barre du
-	-- haut) ; avant, BACK était dessous et ne répondait pas
-	if tactile() then
+	-- haut) ; avant, BACK était dessous et ne répondait pas. (2026-12-23) pareil à la souris
+	do
 		local x = math.max(24, game:GetService("GuiService").TopbarInset.Min.X / e + 10)
 		U.bRetour.Position = UDim2.fromOffset(x, 18)
-		U.xInfos = x + 112 + 18
+		U.xInfos = x + (tactile() and 112 or 120) + 18
 		U.infos.Position = UDim2.fromOffset(U.xInfos, 12)
 	end
 	local gauche = 24 + largeurColonne() + 12
@@ -1708,6 +1717,7 @@ end
 function M.fermer(urgence)
 	if not V.ouvert then return end
 	V.ouvert = false
+	P.cacherChat("vitrine", false)
 	V.jeton += 1
 	-- 1) le jeu : finisher, vue FPS, état d'ArenaJeu rendu tel qu'il était
 	local J = jeu()
@@ -1813,6 +1823,7 @@ function M.ouvrir(id, opts)
 		return true
 	end
 	V.ouvert = true
+	P.cacherChat("vitrine", true) -- (2026-12-23) la fenêtre de discussion recouvrait les boutons de gauche
 	V.arme, V.id = arme, id
 	V.retour = opts.retour
 	V.retourArgs = opts.retourArgs

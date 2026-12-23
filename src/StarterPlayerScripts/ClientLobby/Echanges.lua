@@ -400,6 +400,7 @@ local function remplirProfil(prof)
 	vider(U.pEquipe)
 	local col = type(prof.col) == "table" and prof.col or {}
 	local function numDe(g, id)
+		id = C.OBJET[id] and C.OBJET[id].base or id -- (2026-12-23) une couleur porte le numéro de son skin de base (« #37 »)
 		for _, e in ipairs(col) do
 			if e.g == g and e.id == id and type(e.nums) == "table" then return e.nums[1] end
 		end
@@ -1066,6 +1067,10 @@ function M.init(contexte)
 			local quoi = joueur:GetAttribute("TestMenuAvatar")
 			if quoi == nil then return end
 			joueur:SetAttribute("TestMenuAvatar", nil)
+			if quoi == "MOI" then -- mon propre profil
+				ouvrirProfil({ uid = joueur.UserId, nom = joueur.DisplayName, modele = joueur.Character })
+				return
+			end
 			local cible = U.menu and U.menuCible
 			if not cible then return end
 			fermerMenu()
