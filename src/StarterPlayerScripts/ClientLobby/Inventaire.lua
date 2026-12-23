@@ -60,6 +60,7 @@ local achat = { jusqua = 0 }                                  -- (LOBBY v5) BUY 
 local baseConnue = false                                      -- un objet du catalogue a un champ « base » (sinon : repli RGX)
 local cachePastilles = {}                                     -- [genre:id] = couleur de sa pastille
 local tourne = { angle = 25, glisse = false, x = 0, conn = nil, etat = nil, cle = nil } -- rotation du héros
+local Pret = require(ReplicatedStorage:WaitForChild("PretChargement")) -- (2026-12-23, textures_v7) textures d'avance
 local NOIR = Color3.new(0, 0, 0)
 local BLANC = Color3.new(1, 1, 1)
 local OR = Color3.fromRGB(255, 196, 40)
@@ -617,6 +618,11 @@ local function commentObtenir(id, genre, interne)
 	end
 	if o.source == "noel" then
 		if not Et.noelActif() then
+			-- (2026-12-23) le passe premium donne des CHRISTMAS CRATE toute la saison, même après Noël
+			local g = Et.global.noel
+			if type(g) == "table" and (tonumber(g.restants) or 0) > 0 then
+				return avant .. "Premium Pass (Christmas Crate)", { texte = "OPEN BATTLE PASS", nom = "passe" }
+			end
 			return avant .. "Christmas Crate (event over)", nil
 		end
 		if Et.restreint() and not o.limite then
@@ -1201,10 +1207,32 @@ local function majHeros()
 	local cle = genre .. ":" .. tostring(id)
 	if tourne.cle ~= cle then
 		tourne.cle = cle
-		tourne.angle = 25
-		tourne.etat = S.apercuArme(U.vp, genreModele(genre), id, { recul = 1.04, angle = tourne.angle })
-		U.vpSecours.Visible = tourne.etat == nil
-		U.vpSecours.Text = string.upper(nomObjet(genre, id))
+		-- (2026-12-23, textures_v7) texture pas encore là : elle passe devant toutes les autres, et l'arme d'avant reste 0,35 s au
+		-- plus ; ensuite la nouvelle arrive dans sa teinte de base. On clique vite : seule la dernière choisie est montrée.
+		local modele = genreModele(genre)
+		local function montrer()
+			if tourne.cle ~= cle then return end
+			tourne.angle = 25
+			tourne.etat = S.apercuArme(U.vp, modele, id, { recul = 1.04, angle = tourne.angle })
+			U.vpSecours.Visible = tourne.etat == nil
+			U.vpSecours.Text = string.upper(nomObjet(genre, id))
+			-- (LOBBY v5) l'arme choisie arrive avec un petit rebond (on voit que le clic l'a choisie) ; S.apercuArme vide la
+			-- vue (ClearAllChildren) : l'échelle se refait à chaque fois
+			local ech = Instance.new("UIScale")
+			ech.Scale = 0.9
+			ech.Parent = U.vp
+			S.tween(ech, 0.22, { Scale = 1 }, Enum.EasingStyle.Back)
+		end
+		if tourne.etat == nil or Pret.pret(modele, id) then
+			Pret.demander(modele, id, 1)
+			montrer()
+		else
+			task.spawn(function()
+				Pret.attendre(modele, id, 0.35)
+				montrer()
+			end)
+		end
+		if modele == "Sheriff" then Pret.famille(id) end -- (ses couleurs : le prochain clic, sans doute)
 		if r.degrade then
 			local pts = {}
 			for i, coul in ipairs(r.degrade) do
@@ -1218,12 +1246,6 @@ local function majHeros()
 		end
 		if U.pastille then U.pastille:Destroy() end
 		U.pastille = S.pastilleRarete(U.ligne, rarete, { LayoutOrder = 1 })
-		-- (LOBBY v5) l'arme choisie arrive avec un petit rebond (on voit que le clic l'a choisie) ; S.apercuArme vide la
-		-- vue (ClearAllChildren) : l'échelle se refait à chaque fois
-		local ech = Instance.new("UIScale")
-		ech.Scale = 0.9
-		ech.Parent = U.vp
-		S.tween(ech, 0.22, { Scale = 1 }, Enum.EasingStyle.Back)
 	end
 	local o = C.OBJET[id]
 	local estEquipe = equipe(genre) == id

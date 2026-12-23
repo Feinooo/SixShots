@@ -314,7 +314,8 @@ function X.habiller(outil, id, genre)
 				if sa then
 					avant:Destroy()
 					sa:Clone().Parent = d
-					d.Color = p.corps -- (le temps que sa texture arrive : sa couleur dominante, pas une arme grise)
+					-- (le temps que sa texture arrive : la couleur moyenne de CETTE pièce dans sa texture, calculée en mode Edit)
+					d.Color = dossier:GetAttribute((genre == "Knife" and "K_" or "") .. d.Name) or p.corps
 				end
 			else
 				local n = neutres and d:IsA("MeshPart") and neutres:FindFirstChild(d.Name, true)
@@ -346,7 +347,7 @@ end
 -- dernières couleurs montrées sont gardées dans ArenaModeles (copie locale) ; au serveur, hors de vue des clients.
 local MAX_MODELES = 10
 local montes = {} -- { { cle, modele } }, le plus récent à la fin
-function X.modele(genre, id)
+local function modele(genre, id)
 	local dossier = ReplicatedStorage:FindFirstChild("ArenaModeles")
 	if not dossier or id == nil then return nil end
 	local cle = tostring(genre) .. "_" .. tostring(id)
@@ -369,6 +370,12 @@ function X.modele(genre, id)
 	if #montes > MAX_MODELES then table.remove(montes, 1).modele:Destroy() end
 	return m
 end
+-- X.apres(modele, genre, id) : posé par PretChargement chez le client (secours d'une texture refusée par Roblox)
+function X.modele(genre, id)
+	local m = modele(genre, id)
+	if m and X.apres then X.apres(m, genre, id) end
+	return m
+end
 
 -- d'avance, au calme : le modèle, la texture et les modules d'effets d'une couleur (celle d'un joueur de la partie), pour que
 -- son premier tir et son premier kill ne fassent pas de saccade
@@ -386,52 +393,20 @@ function X.preparer(id, noms)
 end
 local EFFETS = { WaterGun = { "AnimsWaterGun", "FinisherEau" }, Gaia = {} } -- (Gaia : ses effets lisent la palette directement)
 for _, b in ipairs({ "Hollyquill", "Wyrmfire", "Requiem", "Dawnlotus", "Reckoning", "Mosquito" }) do EFFETS[b] = { "Anims" .. b, "Finisher" .. b } end
--- la texture d'une couleur n'arrive que quand on la voit : ContentProvider n'y peut rien (Roblox la livre en un paquet à part). On
--- la montre donc 15 s dans une vue de 4 pixels, invisible à l'œil : l'arme équipée a ses couleurs dès sa première sortie
-local chauffes = {}
-function X.chauffer(id)
-	local p = X.PAR_ID[id]
-	if not p or chauffes[id] or not RunService:IsClient() then return end
-	local textures = ReplicatedStorage:FindFirstChild("SkinsSA")
-	textures = textures and textures:FindFirstChild(id)
-	local armes = ReplicatedStorage:FindFirstChild("ArenaModeles")
-	local base = armes and armes:FindFirstChild("Sheriff_" .. p.base)
-	local ecran = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
-	if not (textures and base and ecran) then return end
-	chauffes[id] = true
-	local forme
-	for _, d in ipairs(base:GetDescendants()) do
-		if d:IsA("MeshPart") and d:FindFirstChildOfClass("SurfaceAppearance") then forme = d break end
-	end
-	if not forme then return end
-	local g = Instance.new("ScreenGui")
-	g.Name, g.DisplayOrder, g.ResetOnSpawn = "CouleursChauffe", -50, false
-	for i, sa in ipairs(textures:GetChildren()) do
-		local vue = Instance.new("ViewportFrame")
-		vue.Size, vue.Position = UDim2.fromOffset(4, 4), UDim2.fromOffset((i - 1) * 6, 0)
-		vue.BackgroundTransparency, vue.ImageTransparency = 1, 0.98
-		local cam = Instance.new("Camera")
-		cam.CFrame = CFrame.new(0, 0, 3)
-		cam.Parent, vue.CurrentCamera = vue, cam
-		local piece = forme:Clone()
-		piece:ClearAllChildren()
-		piece.Anchored, piece.CFrame, piece.Size = true, CFrame.new(), piece.Size * (2 / piece.Size.Magnitude)
-		sa:Clone().Parent = piece
-		piece.Parent = vue
-		vue.Parent = g
-	end
-	g.Parent = ecran
-	task.delay(15, g.Destroy, g)
-end
 -- chez le client (Finishers) : dès qu'un joueur a en main une arme de couleur, ses effets se préparent ; la couleur que CE joueur
 -- équipe se prépare tout de suite (au lobby, avant le match)
 function X.veiller()
 	local moi = game:GetService("Players").LocalPlayer
+	-- (2026-12-23, textures_v7) toutes les textures d'armes : ce module les fait arriver d'avance, dans le bon ordre
+	task.spawn(function()
+		local m = ReplicatedStorage:WaitForChild("PretChargement", 20)
+		local ok, r = pcall(function() return m and require(m) end)
+		if ok and type(r) == "table" then r.demarrer() else warn("[SIX SHOTS] PretChargement : " .. tostring(r or "module absent")) end
+	end)
 	local function equipee()
 		local id = string.match(tostring(moi:GetAttribute("Lobby")), '"eqS":"([^"]+)"')
 		local p = id and X.PAR_ID[id]
 		if not p then return end
-		X.chauffer(id)
 		X.preparer(id, EFFETS[p.base] or { "AnimsEpic", "FinisherEpic" })
 	end
 	moi:GetAttributeChangedSignal("Lobby"):Connect(equipee)

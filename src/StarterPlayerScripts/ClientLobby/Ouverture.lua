@@ -1189,7 +1189,7 @@ function UI.confirmer(ss, titre, texte, libelle, surOui)
 		if ss.confirmation == fond then ss.confirmation = nil end
 		fond:Destroy()
 	end
-	fond.Activated:Connect(fermerC)
+	S.clicDehors(fond, boite, fermerC)
 	non.Activated:Connect(fermerC)
 	oui.Activated:Connect(function()
 		if fini then return end
@@ -1777,8 +1777,18 @@ end
 ---------------------------------------------------------------------------
 -- API
 ---------------------------------------------------------------------------
+-- (2026-12-23, textures_v7) le serveur a dit ce qui est gagné : sa texture arrive pendant que la caisse s'ouvre
+local function charger3D(id)
+	local ok, Pret = pcall(function() return require(game:GetService("ReplicatedStorage").PretChargement) end)
+	local o = C.OBJET[id]
+	if not ok or not o then return end -- (pièces, XP : pas d'arme)
+	if o.type ~= "couteau" then Pret.demander("Sheriff", id, 1) end
+	if o.type == "couteau" or o.bundle then Pret.demander("Knife", id, 1) end
+end
+
 function M.jouer(res, opts)
 	if type(res) ~= "table" or type(res.id) ~= "string" then return end
+	charger3D(res.id)
 	if tonumber(res.numero) then mesNumeros[tonumber(res.numero)] = true end
 	lancer({ res }, opts)
 end
@@ -1789,6 +1799,7 @@ function M.jouerLot(liste, opts)
 	for _, res in ipairs(liste) do
 		if type(res) == "table" and type(res.id) == "string" then
 			table.insert(propre, res)
+			charger3D(res.id)
 			if tonumber(res.numero) then mesNumeros[tonumber(res.numero)] = true end
 		end
 	end

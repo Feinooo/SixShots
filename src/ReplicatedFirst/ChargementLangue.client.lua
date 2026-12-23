@@ -10,7 +10,9 @@
 	    l'astuce d'hiver (n° 6) n'est montrée que pendant l'événement.
 	Pose l'attribut local « ChargementFini » = true sur le joueur au moment de la transition de sortie pour que
 	l'écran de choix du Sheriff de départ et Daily Rewards s'enchaînent juste après, sans chevauchement.
-	Filet de sécurité : ne retient jamais le joueur plus de DUREE_MAX secondes.
+	(2026-12-23) Étape 5 : TOUTES les textures d'armes arrivent ici (ReplicatedStorage.PretChargement), les siennes d'abord ;
+	la barre compte de vraies armes. Bouton SKIP après ARMES.PASSER s.
+	Filet de sécurité : ne retient jamais le joueur plus de DUREE_MAX secondes, ARMES.MAX avec les armes.
 	Attribut SansTraduction + AutoLocalize = false : ClientTraduction et Roblox n'y touchent pas.
 ]]
 
@@ -26,7 +28,11 @@ local joueur = Players.LocalPlayer
 if not joueur then return end
 
 local DUREE_MIN = 2.35 -- durée minimale pour apprécier l'animation des 6 balles sans flash brusque
-local DUREE_MAX = 11   -- filet de sécurité : ne bloque jamais le joueur
+local DUREE_MAX = 11   -- filet de sécurité des étapes 1 à 4 (jeu, modèles, profil, langue)
+-- (2026-12-23, textures_v7) étape des ARMES : elle peut durer plus longtemps, parce que la barre avance pour de vrai (une arme
+-- prête = un cran). Jamais plus que MAX s au total depuis le lancement, ni plus que FIGEE s sans qu'une arme arrive ; le bouton
+-- SKIP apparaît après PASSER s.
+local ARMES = { MAX = 24, FIGEE = 8, PASSER = 7 }
 local debut = os.clock()
 
 ---------------------------------------------------------------------------
@@ -53,6 +59,7 @@ local TEXTES = {
 		badgeNoel = "★  ÉVÉNEMENT D'HIVER 2026  ★",
 		badgeBase = "6 BALLES  •  1 TIR  •  DUEL INSTANTANÉ",
 		labelAstuce = "ASTUCE",
+		passer = "PASSER",
 		etapes = {
 			"INITIALISATION DE L'ARÈNE...",
 			"CHARGEMENT DES REVOLVERS...",
@@ -74,6 +81,7 @@ local TEXTES = {
 		badgeNoel = "★  WINTER EVENT 2026  ★",
 		badgeBase = "6 BULLETS  •  1 SHOT  •  INSTANT DUEL",
 		labelAstuce = "TIP",
+		passer = "SKIP",
 		etapes = {
 			"INITIALIZING ARENA...",
 			"LOADING REVOLVERS...",
@@ -95,6 +103,7 @@ local TEXTES = {
 		badgeNoel = "★  EVENTO DE INVIERNO 2026  ★",
 		badgeBase = "6 BALAS  •  1 DISPARO  •  DUELO INSTANTÁNEO",
 		labelAstuce = "CONSEJO",
+		passer = "SALTAR",
 		etapes = { "INICIALIZANDO ARENA...", "CARGANDO REVÓLVERES...", "SINCRONIZANDO PERFIL...", "PREPARANDO IDIOMA...", "PREPARANDO EL LOBBY...", "¡TAMBOR CARGADO — LISTO!" },
 		astuces = {
 			"Un solo disparo del Sheriff basta para eliminar: apunta con calma y con precisión.",
@@ -109,6 +118,7 @@ local TEXTES = {
 		badgeNoel = "★  EVENTO DE INVERNO 2026  ★",
 		badgeBase = "6 BALAS  •  1 TIRO  •  DUELO INSTANTÂNEO",
 		labelAstuce = "DICA",
+		passer = "PULAR",
 		etapes = { "INICIALIZANDO ARENA...", "CARREGANDO REVÓLVERES...", "SINCRONIZANDO PERFIL...", "PREPARANDO IDIOMA...", "PREPARANDO O LOBBY...", "TAMBOR CARREGADO — PRONTO!" },
 		astuces = {
 			"Um único tiro de Sheriff elimina o alvo — mire com calma e precisão.",
@@ -123,6 +133,7 @@ local TEXTES = {
 		badgeNoel = "★  WINTER-EVENT 2026  ★",
 		badgeBase = "6 SCHUSS  •  1 TREFFER  •  DUELL",
 		labelAstuce = "TIPP",
+		passer = "WEITER",
 		etapes = { "ARENA WIRD GESTARTET...", "REVOLVER WERDEN GELADEN...", "PROFIL WIRD GELADEN...", "SPRACHE WIRD VORBEREITET...", "LOBBY WIRD GELADEN...", "BEREIT ZUM DUELL!" },
 		astuces = {
 			"Ein einziger Treffer mit dem Sheriff genügt — ziele ruhig und präzise.",
@@ -137,6 +148,7 @@ local TEXTES = {
 		badgeNoel = "★  EVENTO INVERNALE 2026  ★",
 		badgeBase = "6 COLPI  •  1 TIRO  •  DUELLO ISTANTANEO",
 		labelAstuce = "CONSIGLIO",
+		passer = "SALTA",
 		etapes = { "AVVIO DELL'ARENA...", "CARICAMENTO REVOLVER...", "SINCRONIZZAZIONE PROFILO...", "PREPARAZIONE LINGUA...", "PREPARAZIONE LOBBY...", "TAMBURO CARICO — PRONTO!" },
 		astuces = {
 			"Basta un solo colpo di Sheriff per eliminare: mira con calma e precisione.",
@@ -151,6 +163,7 @@ local TEXTES = {
 		badgeNoel = "★  ZIMOWE WYDARZENIE 2026  ★",
 		badgeBase = "6 POCISKÓW  •  1 STRZAŁ  •  BŁYSKAWICZNY POJEDYNEK",
 		labelAstuce = "PORADA",
+		passer = "POMIŃ",
 		etapes = { "URUCHAMIANIE ARENY...", "ŁADOWANIE REWOLWERÓW...", "SYNCHRONIZACJA PROFILU...", "PRZYGOTOWANIE JĘZYKA...", "PRZYGOTOWANIE LOBBY...", "BĘBENEK ZAŁADOWANY — GOTOWE!" },
 		astuces = {
 			"Jeden strzał z Sheriffa wystarczy, by wyeliminować rywala — celuj spokojnie i celnie.",
@@ -165,6 +178,7 @@ local TEXTES = {
 		badgeNoel = "★  KIŞ ETKİNLİĞİ 2026  ★",
 		badgeBase = "6 MERMİ  •  1 ATIŞ  •  ANİ DÜELLO",
 		labelAstuce = "İPUCU",
+		passer = "ATLA",
 		etapes = { "ARENA BAŞLATILIYOR...", "REVOLVERLAR YÜKLENİYOR...", "PROFİL EŞİTLENİYOR...", "DİL HAZIRLANIYOR...", "LOBİ HAZIRLANIYOR...", "TAMBUR DOLU — HAZIR!" },
 		astuces = {
 			"Sheriff'ten tek atış yeter — sakin kal ve iyi nişan al.",
@@ -179,6 +193,7 @@ local TEXTES = {
 		badgeNoel = "★  ЗИМНЕЕ СОБЫТИЕ 2026  ★",
 		badgeBase = "6 ПУЛЬ  •  1 ВЫСТРЕЛ  •  МГНОВЕННАЯ ДУЭЛЬ",
 		labelAstuce = "СОВЕТ",
+		passer = "ПРОПУСТИТЬ",
 		etapes = { "ЗАПУСК АРЕНЫ...", "ЗАГРУЗКА РЕВОЛЬВЕРОВ...", "СИНХРОНИЗАЦИЯ ПРОФИЛЯ...", "ПОДГОТОВКА ЯЗЫКА...", "ПОДГОТОВКА ЛОББИ...", "БАРАБАН ЗАРЯЖЕН — ГОТОВО!" },
 		astuces = {
 			"Одного выстрела из Sheriff хватает, чтобы выбить врага — целься точно и не спеши.",
@@ -193,6 +208,7 @@ local TEXTES = {
 		badgeNoel = "★  EVENT MUSIM DINGIN 2026  ★",
 		badgeBase = "6 PELURU  •  1 TEMBAKAN  •  DUEL INSTAN",
 		labelAstuce = "TIPS",
+		passer = "LEWATI",
 		etapes = { "MENYIAPKAN ARENA...", "MEMUAT REVOLVER...", "MENYINKRONKAN PROFIL...", "MENYIAPKAN BAHASA...", "MENYIAPKAN LOBBY...", "SILINDER TERISI — SIAP!" },
 		astuces = {
 			"Satu tembakan Sheriff sudah cukup untuk menang — bidik dengan tenang dan tepat.",
@@ -207,6 +223,7 @@ local TEXTES = {
 		badgeNoel = "★  SỰ KIỆN MÙA ĐÔNG 2026  ★",
 		badgeBase = "6 VIÊN ĐẠN  •  1 PHÁT  •  ĐỐI ĐẦU TỨC THÌ",
 		labelAstuce = "MẸO",
+		passer = "BỎ QUA",
 		etapes = { "ĐANG KHỞI TẠO ĐẤU TRƯỜNG...", "ĐANG TẢI REVOLVER...", "ĐANG ĐỒNG BỘ HỒ SƠ...", "ĐANG CHUẨN BỊ NGÔN NGỮ...", "ĐANG CHUẨN BỊ SẢNH...", "ĐÃ NẠP ĐẠN — SẴN SÀNG!" },
 		astuces = {
 			"Chỉ một phát bắn của Sheriff là hạ được đối thủ — hãy bình tĩnh và ngắm thật chuẩn.",
@@ -221,6 +238,7 @@ local TEXTES = {
 		badgeNoel = "★  อีเวนต์ฤดูหนาว 2026  ★",
 		badgeBase = "กระสุน 6 นัด  •  ยิงนัดเดียว  •  ดวลทันที",
 		labelAstuce = "เคล็ดลับ",
+		passer = "ข้าม",
 		etapes = { "กำลังเตรียมสนามประลอง...", "กำลังโหลดปืนลูกโม่...", "กำลังซิงค์โปรไฟล์...", "กำลังเตรียมภาษา...", "กำลังเตรียมล็อบบี้...", "บรรจุกระสุนแล้ว — พร้อม!" },
 		astuces = {
 			"Sheriff ยิงนัดเดียวก็พอ เล็งให้แม่นและใจเย็น ๆ",
@@ -235,6 +253,7 @@ local TEXTES = {
 		badgeNoel = "★  ウィンターイベント 2026  ★",
 		badgeBase = "6発  •  1撃  •  即決デュエル",
 		labelAstuce = "ヒント",
+		passer = "スキップ",
 		etapes = { "アリーナを初期化中...", "リボルバーを読み込み中...", "プロフィールを同期中...", "言語を準備中...", "ロビーを準備中...", "装填完了 — 準備OK！" },
 		astuces = {
 			"Sheriffは1発で倒せる。落ち着いてしっかり狙おう。",
@@ -249,6 +268,7 @@ local TEXTES = {
 		badgeNoel = "★  윈터 이벤트 2026  ★",
 		badgeBase = "6발  •  한 방  •  즉석 결투",
 		labelAstuce = "팁",
+		passer = "건너뛰기",
 		etapes = { "아레나 초기화 중...", "리볼버 불러오는 중...", "프로필 동기화 중...", "언어 준비 중...", "로비 준비 중...", "장전 완료 — 준비!" },
 		astuces = {
 			"Sheriff는 한 발이면 충분해요. 침착하게 정확히 조준하세요.",
@@ -263,6 +283,7 @@ local TEXTES = {
 		badgeNoel = "★  冬季活动 2026  ★",
 		badgeBase = "6发子弹  •  1枪致命  •  极速对决",
 		labelAstuce = "提示",
+		passer = "跳过",
 		etapes = { "正在初始化竞技场...", "正在加载左轮手枪...", "正在同步玩家资料...", "正在准备语言...", "正在布置大厅...", "弹巢已装满 — 准备就绪！" },
 		astuces = {
 			"Sheriff 一枪就能淘汰对手，保持冷静，瞄准再开枪。",
@@ -277,6 +298,7 @@ local TEXTES = {
 		badgeNoel = "★  冬季活動 2026  ★",
 		badgeBase = "6發子彈  •  1槍致命  •  極速對決",
 		labelAstuce = "提示",
+		passer = "跳過",
 		etapes = { "正在初始化競技場...", "正在載入左輪手槍...", "正在同步玩家資料...", "正在準備語言...", "正在佈置大廳...", "彈巢已裝滿 — 準備就緒！" },
 		astuces = {
 			"Sheriff 一槍就能淘汰對手，保持冷靜，瞄準再開槍。",
@@ -402,7 +424,8 @@ end
 local gui, contenu, echelleContenu
 local barilletPivot, anneauMire, halos = nil, nil, {}
 local chambres, ballesEch, ballesFlash = {}, {}, {}
-local barrePlein, refletBarre, lblEtape, lblPct, lblAstuce, lblCompteur
+local barrePlein, refletBarre, lblEtape, lblPct, lblAstuce, lblCompteur, boutonPasser
+local passer = false -- (2026-12-23) SKIP : le joueur entre tout de suite, ses armes finissent d'arriver au lobby
 local braises = {}
 local connAnim = nil
 local connViewport = nil
@@ -924,6 +947,26 @@ local okUI, errUI = pcall(function()
 	lblAstuce.Parent = carteAstuce
 	contourTexte(lblAstuce, 1.1, ENCRE, 0.25)
 
+	-- (2026-12-23, textures_v7) SKIP, en bas à droite, hors du contenu réduit sur téléphone (assez gros pour le pouce)
+	boutonPasser = Instance.new("TextButton")
+	boutonPasser.Name = "Passer"
+	boutonPasser.AnchorPoint = Vector2.new(1, 1)
+	boutonPasser.Position = UDim2.new(1, -44, 1, -56)
+	boutonPasser.Size = UDim2.fromOffset(136, 46)
+	boutonPasser.BackgroundColor3 = c3(28, 34, 56)
+	boutonPasser.BackgroundTransparency = 0.15
+	boutonPasser.BorderSizePixel = 0
+	boutonPasser.Font = POLICE
+	boutonPasser.Text = pack.passer or TEXTES.en.passer
+	boutonPasser.TextColor3 = CHAMPAGNE
+	boutonPasser.TextSize = 18
+	boutonPasser.ZIndex = 12
+	boutonPasser.Visible = false
+	boutonPasser.Parent = fond
+	coin(boutonPasser, UDim.new(1, 0))
+	bord(boutonPasser, 1.8, CHAMPAGNE, 0.4)
+	boutonPasser.Activated:Connect(function() passer = true end)
+
 	-- Rotation douce des astuces si le chargement dure
 	task.spawn(function()
 		while g.Parent and #listeAstuces > 1 do
@@ -1036,7 +1079,7 @@ end)
 local function reste() return DUREE_MAX - (os.clock() - debut) end
 
 -- 1) Jeu chargé
-definirEtape(1, 0.18)
+definirEtape(1, 0.10)
 if not game:IsLoaded() then
 	local fait = false
 	task.spawn(function()
@@ -1047,44 +1090,73 @@ if not game:IsLoaded() then
 end
 
 -- 2) Modèles d'armes & remotes serveur
-definirEtape(2, 0.36)
+definirEtape(2, 0.16)
 while joueur.Parent and reste() > 3 do
 	if ReplicatedStorage:FindFirstChild("ArenaModeles") and ReplicatedStorage:FindFirstChild("ArenaRemotes") then break end
 	task.wait(0.08)
 end
+-- (2026-12-23, textures_v7) la file des armes démarre tout de suite, sans retarder les étapes suivantes
+local Pret = nil
+task.spawn(function()
+	local m = ReplicatedStorage:WaitForChild("PretChargement", 8)
+	local ok, r = pcall(function() return m and require(m) end)
+	if ok and type(r) == "table" then
+		r.couvrir(true)
+		r.demarrer()
+		Pret = r
+	else
+		warn("[CHARGEMENT] PretChargement : " .. tostring(r or "module absent"))
+	end
+end)
+-- les images clés de l'interface, en même temps que le reste
+task.spawn(function()
+	local assets = {}
+	for _, id in ipairs({ "rbxassetid://98898174432560", "rbxassetid://86081016959862", "rbxassetid://138506160660989",
+		"rbxassetid://78761315215422", "rbxassetid://122615505532161", "rbxassetid://87040500288405" }) do
+		local i = Instance.new("ImageLabel")
+		i.Image = id
+		table.insert(assets, i)
+	end
+	pcall(function() ContentProvider:PreloadAsync(assets) end)
+end)
 
--- 3) Profil joueur (attribut Lobby publié par Economie)
-definirEtape(3, 0.54)
+-- 3) Profil joueur (attribut Lobby publié par Economie) : il dit quelle arme il a en main et lesquelles il possède
+definirEtape(3, 0.22)
 while joueur.Parent and reste() > 2 do
 	if type(joueur:GetAttribute("Lobby")) == "string" then break end
 	task.wait(0.08)
 end
+local total = 0
+if Pret then
+	local ok, n = pcall(Pret.preparerEcran)
+	if ok then total = n end
+end
 
 -- 4) Langue prête (ClientTraduction)
-definirEtape(4, 0.72)
+definirEtape(4, 0.28)
 while joueur.Parent and reste() > 1 do
 	if joueur:GetAttribute("LangueOk") == true then break end
 	task.wait(0.08)
 end
 
--- 5) Préchargement rapide des icônes clés + personnage présent (plafonné à 1,5 s)
-definirEtape(5, 0.88)
-local finPreload = os.clock() + math.min(1.5, math.max(0.2, reste()))
-pcall(function()
-	local finiPre = false
-	task.spawn(function()
-		local assets = {
-			"rbxassetid://98898174432560", "rbxassetid://86081016959862",
-			"rbxassetid://138506160660989", "rbxassetid://78761315215422",
-			"rbxassetid://122615505532161", "rbxassetid://87040500288405",
-		}
-		pcall(function() ContentProvider:PreloadAsync(assets) end)
-		finiPre = true
-	end)
-	while not finiPre and joueur.Parent and os.clock() < finPreload do
-		task.wait(0.05)
-	end
-end)
+-- 5) SES ARMES : une par une, celle qu'il a en main d'abord (PretChargement). La barre suit le vrai compte.
+if Pret and total == 0 then
+	local ok, n = pcall(Pret.preparerEcran) -- (module arrivé après le profil)
+	if ok then total = n end
+end
+local faitAvant, bougeA = 0, os.clock()
+while joueur.Parent and total > 0 and not passer do
+	local ok, fait = pcall(Pret.progression)
+	if not ok then break end
+	if fait > faitAvant then faitAvant, bougeA = fait, os.clock() end
+	definirEtape(2, 0.28 + 0.68 * fait / total)
+	if lblEtape then lblEtape.Text = lblEtape.Text .. "  " .. fait .. " / " .. total end
+	local t = os.clock()
+	if fait >= total or t - debut > ARMES.MAX or t - bougeA > ARMES.FIGEE then break end
+	if boutonPasser and t - debut > ARMES.PASSER then boutonPasser.Visible = true end
+	task.wait(0.1)
+end
+if boutonPasser then boutonPasser.Visible = false end
 
 -- Attente douce pour atteindre DUREE_MIN (permet de voir les 6 balles s'enclencher proprement)
 while joueur.Parent and (os.clock() - debut) < DUREE_MIN - 0.4 do
@@ -1093,7 +1165,8 @@ end
 
 -- 6) Barillet plein (6/6) + petit spin final satisfaisant
 definirEtape(6, 1)
-while joueur.Parent and ballesChargees < 6 and (os.clock() - debut) < DUREE_MAX do
+local finBalles = os.clock() + 1.5
+while joueur.Parent and ballesChargees < 6 and os.clock() < finBalles do
 	task.wait(0.04)
 end
 if barilletPivot then
@@ -1101,6 +1174,8 @@ if barilletPivot then
 	TweenService:Create(barilletPivot, TweenInfo.new(0.45, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Rotation = rotBarillet }):Play()
 end
 task.wait(0.32)
+
+if Pret then pcall(Pret.couvrir, false) end
 
 -- Annonce aux scripts du lobby que l'écran de chargement s'efface (permet au choix du starter de s'afficher juste dessous)
 joueur:SetAttribute("ChargementFini", true)

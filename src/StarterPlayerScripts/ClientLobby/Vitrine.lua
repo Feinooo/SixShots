@@ -77,7 +77,7 @@ local RETOUR_PLATEAU = 0.9                       -- s sans animation avant de re
 local ATTENTE_CIBLE = 0.45                       -- le mannequin apparaît, on le voit un instant, puis le coup part
 local ANIM_REPOS_MANNEQUIN = "rbxassetid://507766666" -- attente R15 de Roblox (déjà utilisée par ArenaMenu)
 -- module de chaque finisher qui a une version spéciale (seuil SERIE_SPECIAL lu dans le module, comme le match)
-local MODULE_SPECIAL = { Eau = "FinisherEau", Hollyquill = "FinisherHollyquill", CouteauHollyquill = "FinisherHollyquill", Wyrmfire = "FinisherWyrmfire", Requiem = "FinisherRequiem" }
+local MODULE_SPECIAL = { Hollyquill = "FinisherHollyquill", CouteauHollyquill = "FinisherHollyquill", Wyrmfire = "FinisherWyrmfire", Requiem = "FinisherRequiem" }
 -- champs de l'état d'ArenaJeu (S) que la vitrine touche : sauvés à l'ouverture, rendus à la fermeture
 local CLES_ETAT = {
 	"outil", "balles", "dernierTir", "dernierCouteau", "rechargeDebut", "rechargeDepart", "ballesAffichees", "douillesEjectees",
@@ -136,6 +136,7 @@ end
 local function genreModele(arme) return arme == "couteau" and "Knife" or "Sheriff" end
 
 local Couleurs = require(ReplicatedStorage:WaitForChild("CouleursSkins")) -- (2026-12-23) couleurs à 10 Robux
+local Pret = require(ReplicatedStorage:WaitForChild("PretChargement")) -- (2026-12-23, textures_v7) textures d'avance
 local function modeleArme(genre, id)
 	return Couleurs.modele(genre, tostring(id))
 end
@@ -425,9 +426,10 @@ local function peindreScene()
 		})
 	end
 	if pe.contre then pe.contre.Color = c2 end
-	-- (2026-12-22) skins premium : matières claires, la lumière est baissée pour eux seuls (elle les brûlait)
+	-- (2026-12-22) part de la lumière des lampes, réglée par skin. (2026-12-23) elles n'éclairent plus que la vue FPS (l'arme qui
+	-- tourne a la lumière de l'inventaire) : sans réglage, un peu moins de la moitié, sinon les couleurs vives y brûlent aussi
 	local okP, premium = pcall(function() return require(ReplicatedStorage.SkinsPremium) end)
-	local force = okP and V.arme ~= "couteau" and premium.FICHES[Couleurs.base(V.id)] and premium.FICHES[Couleurs.base(V.id)].vitrine or 1
+	local force = okP and V.arme ~= "couteau" and premium.FICHES[Couleurs.base(V.id)] and premium.FICHES[Couleurs.base(V.id)].vitrine or 0.45
 	force = Couleurs.vitrine(V.id, V.arme == "couteau") or force -- (2026-12-23) les couleurs à 10 Robux ont chacune la leur
 	for _, p in ipairs(V.scene and V.scene:GetChildren() or {}) do
 		local l = p.Name == "Lumiere" and p:FindFirstChildWhichIsA("Light")
@@ -445,60 +447,28 @@ local function peindreScene()
 end
 
 ---------------------------------------------------------------------------
--- L'ARME QUI TOURNE (copie du modèle du match, vraies matières, néons, particules)
+-- L'ARME QUI TOURNE. (2026-12-23, le user : « l'aperçu brille beaucoup trop ») Elle est dessinée par la MÊME vue que celle de
+-- l'inventaire (S.apercuArme : même lumière, mêmes textures) dans U.vue, plein écran, par-dessus la scène : couleurs et éclat
+-- identiques pour tous les skins, sans réglage par skin. Avant, elle était posée dans la scène 3D : quatre lampes, le reflet du
+-- ciel et le halo brûlaient les teintes claires. C'est la caméra de la vue qui tourne autour de l'arme (la lumière reste donc
+-- accrochée à l'arme, comme dans l'inventaire).
 ---------------------------------------------------------------------------
+local U = V.ui
 local function viderPlateau()
-	if V.p3 and V.p3.modele then V.p3.modele:Destroy() end
+	if U.vue then U.vue:ClearAllChildren() end
 	V.p3 = nil
 end
 
 local function chargerPlateau()
 	viderPlateau()
 	local genre = genreModele(V.arme)
-	local src = modeleArme(genre, V.id)
-	if not src then return false end
-	local copie = src:Clone()
-	local m = Instance.new("Model")
-	m.Name = "VitrineArme"
-	for _, d in ipairs(copie:GetDescendants()) do
-		if d:IsA("LuaSourceContainer") then
-			d:Destroy()
-		elseif d:IsA("BasePart") then
-			d.Anchored = true
-			d.CanCollide = false
-			d.CanQuery = false
-			d.CanTouch = false
-			d.CastShadow = true
-		end
-	end
-	for _, ch in ipairs(copie:GetChildren()) do ch.Parent = m end
-	copie:Destroy()
-	local poignee = m:FindFirstChild("Handle", true)
-	if poignee and poignee:IsA("BasePart") then m.WorldPivot = poignee.CFrame end
-	-- repère comme les aperçus du lobby (S.apercuArme) : canon / lame à DROITE, dessus en HAUT, vu de profil
-	local cf, taille = m:GetBoundingBox()
-	local B = CFrame.fromMatrix(cf.Position, cf.LookVector, cf.UpVector)
-	local inv = B:Inverse()
-	local p3 = { modele = m, parts = {}, rels = {}, cfs = {}, L = math.max(taille.X, taille.Z, 0.5), H = math.max(taille.Y, 0.3),
-		inc = (genre == "Knife") and 0.32 or 0.1 }
-	for _, d in ipairs(m:GetDescendants()) do
-		if d:IsA("BasePart") then
-			table.insert(p3.parts, d)
-			table.insert(p3.rels, inv * d.CFrame)
-			table.insert(p3.cfs, d.CFrame)
-		end
-	end
-	m.Parent = V.plateau
-	-- RGX : l'écran compteur (kills à vie de l'arme) se construit comme sur l'arme du match (AnimsSkins)
-	local ecran = (genre == "Sheriff") and m:FindFirstChild("Compteur_Ecran", true) or nil
-	local J = jeu()
-	local anims = J and J.animsSkins
-	if ecran and ecran:IsA("BasePart") and anims and anims.construireCompteur then
-		local kills = anims.killsArme and anims.killsArme(joueur, V.id) or 0
-		local accent = src:GetAttribute("AccentRGX") or couleurPastille(V.id)
-		if pcall(anims.construireCompteur, ecran, accent, kills) then p3.ecran = ecran end
-	end
-	V.p3 = p3
+	local etat = U.vue and S.apercuArme(U.vue, genre, V.id)
+	if not etat then return false end
+	-- repère comme les aperçus du lobby : canon / lame à DROITE, dessus en HAUT, vu de profil
+	local cf, taille = etat.modele:GetBoundingBox()
+	etat.cam.FieldOfView = FOV_PLATEAU
+	V.p3 = { cam = etat.cam, repere = CFrame.fromMatrix(cf.Position, cf.LookVector, cf.UpVector), L = math.max(taille.X, taille.Z, 0.5),
+		H = math.max(taille.Y, 0.3), inc = (genre == "Knife") and 0.32 or 0.1 }
 	-- arrivée : l'arme pivote jusqu'à sa place
 	V.cam.yawA = V.cam.yaw - 1.4
 	return true
@@ -526,12 +496,7 @@ local function majPlateau(dt, t)
 	if not p3 then return end
 	local D = CFrame.new(W + Vector3.new(0, math.sin(t * 1.3) * 0.025 * H, 0)) * CFrame.Angles(cam.pitchA, 0, 0) * CFrame.Angles(0, cam.yawA, 0)
 		* CFrame.Angles(0, 0, p3.inc)
-	for i, rel in ipairs(p3.rels) do p3.cfs[i] = D * rel end
-	workspace:BulkMoveTo(p3.parts, p3.cfs, Enum.BulkMoveMode.FireCFrameChanged)
-	if p3.ecran then
-		local J = jeu()
-		if J and J.animsSkins and J.animsSkins.syncCompteur then pcall(J.animsSkins.syncCompteur, p3.ecran, t) end
-	end
+	p3.cam.CFrame = p3.repere * D:Inverse() * V.camPlateau -- (la caméra vue depuis l'arme)
 end
 
 ---------------------------------------------------------------------------
@@ -727,6 +692,22 @@ local function outilFactice(genre, id)
 	return o
 end
 
+-- (2026-12-23) vue FPS : annule le réglage de couleurs du lobby (exposition, contraste, saturation, teinte chaude) pour que l'arme
+-- ait les mêmes couleurs que dans l'inventaire. Rendu dès qu'on sort de cette vue.
+local function couleursNeutres(actif)
+	if V.neutre then
+		V.neutre:Destroy()
+		V.neutre = nil
+	end
+	if not actif then return end
+	local e = Instance.new("ColorCorrectionEffect")
+	e.Name = "VitrineNeutre"
+	e.TintColor = Color3.new(0.84, 0.86, 0.885)
+	e.Saturation, e.Contrast = -0.1, -0.05
+	e.Parent = game:GetService("Lighting")
+	V.neutre = e
+end
+
 local majUIModeRef -- (l'interface qui suit le mode plateau / FPS : définie plus bas)
 
 local function entrerFPS()
@@ -741,6 +722,8 @@ local function entrerFPS()
 	neutraliser(J.S, J)
 	J.S.vitrine = { camCF = camFPS() }
 	V.plateau.Parent = nil
+	if U.vue then U.vue.Visible = false end
+	couleursNeutres(true)
 	V.libreDepuis = nil
 	if majUIModeRef then majUIModeRef() end
 	return true
@@ -764,6 +747,8 @@ local function sortirFPS()
 	end
 	retirerMannequin()
 	if V.scene then V.plateau.Parent = V.scene end
+	if U.vue then U.vue.Visible = true end
+	couleursNeutres(false)
 	if majUIModeRef then majUIModeRef() end
 end
 
@@ -991,7 +976,6 @@ end
 ---------------------------------------------------------------------------
 -- INTERFACE
 ---------------------------------------------------------------------------
-local U = V.ui
 local LIBELLES = {
 	sortie = "PULL OUT", inspection = "INSPECT", tir = "SHOOT", recharge = "RELOAD", coup = "STRIKE",
 	attente1 = "IDLE", attente2 = "IDLE 2", finisher = "FINISHER", finisher5 = "FINISHER 5+",
@@ -1427,6 +1411,14 @@ local function construireUI()
 	gui.Enabled = false
 	gui.Parent = joueur:WaitForChild("PlayerGui")
 	U.gui = gui
+	-- l'arme qui tourne (voir chargerPlateau), sous tous les boutons
+	U.vue = Instance.new("ViewportFrame")
+	U.vue.Name = "Arme"
+	U.vue.Size = UDim2.fromScale(1, 1)
+	U.vue.BackgroundTransparency = 1
+	U.vue.Active = false
+	U.vue.ZIndex = 0
+	U.vue.Parent = gui
 	local hB = hBouton()
 	-- zone de glisser (tout l'écran, sous les boutons) : tourner / zoomer l'arme
 	local zone = Instance.new("TextButton")
@@ -1730,6 +1722,7 @@ function M.fermer(urgence)
 		s.fermerVitrine = nil
 	end
 	V.mode = "plateau"
+	couleursNeutres(false)
 	V.apercu = nil
 	-- 2) la scène et les connexions
 	RunService:UnbindFromRenderStep("LobbyVitrine")
@@ -1819,7 +1812,18 @@ function M.ouvrir(id, opts)
 			peindreScene()
 			majTout()
 		end
-		if avant == "fps" then fondu(changer) else changer() end
+		if arme ~= "couteau" then Pret.famille(id) end
+		if avant == "fps" then
+			Pret.demander(genreModele(arme), id, 1)
+			fondu(changer)
+		elseif Pret.pret(genreModele(arme), id) then
+			changer()
+		else
+			task.spawn(function()
+				Pret.attendre(genreModele(arme), id, 0.35)
+				changer()
+			end)
+		end
 		return true
 	end
 	V.ouvert = true
@@ -1860,6 +1864,10 @@ ouvrirInterne = function()
 	-- la scène et l'arme (placée dans le rayon physique du joueur pour que FinisherRagdoll tombe réellement au sol)
 	ORIGINE = origineProche()
 	construireScene()
+	Pret.demander(genreModele(V.arme), V.id, 1)
+	if V.arme ~= "couteau" then Pret.famille(V.id) end
+	if not U.gui then construireUI() end -- (la vue de l'arme en fait partie)
+	U.vue.Visible = true
 	chargerPlateau()
 	peindreScene()
 	-- l'état d'ArenaJeu (rendu à la fermeture) + son filet : une partie qui démarre ferme la vitrine d'abord
@@ -1869,7 +1877,6 @@ ouvrirInterne = function()
 		J.S.fermerVitrine = function() M.fermer(true) end
 	end
 	-- interface
-	if not U.gui then construireUI() end
 	placerSelonEcran()
 	majTout()
 	U.fondu.BackgroundTransparency = 0

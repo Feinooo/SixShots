@@ -798,12 +798,17 @@ local function choix()
 	return res
 end
 
+local Pret = require(ReplicatedStorage:WaitForChild("PretChargement")) -- (2026-12-23, textures_v7) textures d'avance
+
 local function majObjets()
 	local voulus = choix()
 	for nom, s in pairs(E.slots) do
 		local v = voulus[nom]
 		local cle = v and (v.genre .. ":" .. tostring(v.id)) or ""
-		if s.cle ~= cle then
+		-- (2026-12-23, textures_v7) texture pas encore là, ou refusée par Roblox : l'arme d'avant reste sur l'étagère
+		local attend = s.modele ~= nil and s.cle ~= cle and v ~= nil and v.genre == "arme" and not Pret.pret("Sheriff", v.id)
+		if attend then Pret.demander("Sheriff", v.id, 3) end
+		if s.cle ~= cle and not attend then
 			local m = v and fabriquer(v, s) or nil
 			if not v or m then -- (modèle pas encore chargé : on garde l'ancien, on réessaie au prochain contrôle)
 				if s.modele then s.modele:Destroy() end
