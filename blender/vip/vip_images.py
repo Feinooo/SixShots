@@ -4,11 +4,13 @@ SIX SHOTS - images du VIP de saison (tout est fait maison : géométrie Blender 
 
   blender -b --factory-startup -P vip_images.py -- badge --saison 1 [--sortie DOSSIER] [--rendu 1024] [--ech 256]
   blender -b --factory-startup -P vip_images.py -- icone_vip --saison 1 ...
-  blender -b --factory-startup -P vip_images.py -- icone_luck ...
+  blender -b --factory-startup -P vip_images.py -- icone_luck [--duree 3H|1D|3D] ...
+  blender -b --factory-startup -P vip_images.py -- icone_streak ...
 
   badge       Badge_VIP_Saison<N>.png (512, fond transparent) et Badge_VIP_Saison<N>_128.png
   icone_vip   Icone_VIP_Saison<N>.png (512, fond plein, tout tient dans le cercle inscrit)
-  icone_luck  Icone_Luck_2X_Forever.png (512, fond plein)
+  icone_luck  Icone_Luck_2X_Forever.png (512, fond plein) ; avec --duree : la luck de 3 heures, 1 jour ou 3 jours
+  icone_streak Icone_Restore_Streak.png (512, fond plein)
 
 NOUVELLE SAISON : choisir son émail dans EMAUX (une ligne), puis lancer « badge --saison 2 ». Le reste (laiton,
 barillet, cartouche VIP) ne change pas : c'est la famille.
@@ -43,7 +45,7 @@ GRAVURE = (56, 37, 12)
 def arguments():
     a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     o = {"quoi": a[0] if a else "badge", "saison": 1, "rendu": 1024, "ech": 256,
-         "sortie": os.path.dirname(os.path.abspath(__file__)), "email": None}
+         "sortie": os.path.dirname(os.path.abspath(__file__)), "email": None, "duree": None}
     i = 1
     while i < len(a):
         c = a[i].lstrip("-")
@@ -682,11 +684,16 @@ def infini(cx, cy, a, rayon, z, mat, nom="Infini"):
     return objet(nom, c, mat)
 
 
+# les lucks à durée : (texte, métal du trèfle) ; or et infini = pour toujours
+DUREES = {"3H": ("3 HOURS", (226, 140, 92)), "1D": ("1 DAY", (214, 224, 236)), "3D": ("3 DAYS", (248, 204, 116))}
+
+
 def icone_luck():
     scene_vide()
     environnement(1.0)
     lampe((-1.8, 3.0, 3.4), 90, 1.0)
-    or_ = matiere("Or", (248, 204, 116), 1, 0.2)
+    duree = DUREES[OPT["duree"]] if OPT["duree"] else None
+    or_ = matiere("Or", duree[1] if duree else (248, 204, 116), 1, 0.2)
     lisere = matiere("Or_lisere", (246, 200, 110), 1, 0.2)
     ivoire = matiere("Ivoire", (255, 250, 238), 0.0, 0.25, 0.5)
     nuit = matiere("Nuit", (3, 24, 17), 0.0, 0.4)
@@ -697,8 +704,77 @@ def icone_luck():
     en_maille(relief(a, nuit, 0.10, 0.03, 0.01, 0.055))
     en_maille(relief(b, lisere, 0.14, 0.03, 0.012, 0.024))
     en_maille(relief(t, ivoire, 0.19, 0.02, 0.014, 0.0))
+    if duree:
+        d = courbe_texte(duree[0], 0.17, 0, -0.775, 1.06, 1.0)
+        o = copie(d)
+        en_maille(relief(o, nuit, -0.06, 0.02, 0.006, 0.03))
+        en_maille(relief(d, matiere("Or_duree", LAITON_CLAIR, 1, 0.24), -0.01, 0.03, 0.012, 0.0))
+        return "Icone_Luck_2X_" + OPT["duree"], False, [(-0.30, 0.74, 0.15, 0.9), (0.475, 0.62, 0.10, 0.7)]
     infini(0, -0.79, 0.215, 0.031, 0.0, or_)
     return "Icone_Luck_2X_Forever", False, [(-0.30, 0.74, 0.15, 0.9), (0.475, 0.62, 0.10, 0.7)]
+
+
+def contour_lisse(morceaux, pas=14):
+    """morceaux = listes de points ; courbe lisse dans un morceau, pointe franche entre deux"""
+    pts = []
+    for m in morceaux:
+        m = [np.array(p, float) for p in m]
+        q = [2 * m[0] - m[1]] + m + [2 * m[-1] - m[-2]]
+        for i in range(1, len(q) - 2):
+            for k in range(pas):
+                t = k / pas
+                pts.append(0.5 * (2 * q[i] + (q[i + 1] - q[i - 1]) * t + (2 * q[i - 1] - 5 * q[i] + 4 * q[i + 1] - q[i + 2]) * t * t
+                                  + (3 * q[i] - q[i - 1] - 3 * q[i + 1] + q[i + 2]) * t ** 3))
+    return pts
+
+
+def poly(c, pts):
+    s = c.splines.new("POLY")
+    s.points.add(len(pts) - 1)
+    for i, p in enumerate(pts):
+        s.points[i].co = (p[0], p[1], 0, 1)
+    s.use_cyclic_u = True
+
+
+def icone_streak():
+    """la flamme de la série de kills, et la flèche qui la ramène"""
+    scene_vide()
+    environnement(1.0)
+    lampe((-1.8, 3.0, 3.4), 90, 1.0)
+    or_ = matiere("Or", (248, 204, 116), 1, 0.2)
+    nuit = matiere("Nuit", (34, 6, 10), 0.0, 0.4)
+    rouge = matiere("Feu", (255, 74, 16), 0.0, 0.25, 0.6)
+    jaune = matiere("Coeur", (255, 206, 52), 0.0, 0.25, 0.6)
+    fond_email((150, 34, 40), (36, 5, 16), 0.0, rayons=60, relief=0.22, rug=0.35, ondes=2.0, amp=0.5, fondu=0.8)
+    grande = [[(-0.08, 0.92), (0.10, 0.66), (0.20, 0.40), (0.22, 0.12)], [(0.22, 0.12), (0.32, 0.20), (0.41, 0.40)],
+              [(0.41, 0.40), (0.53, 0.14), (0.56, -0.16), (0.42, -0.46), (0.16, -0.61), (-0.14, -0.61), (-0.42, -0.46), (-0.56, -0.16),
+               (-0.47, 0.12), (-0.25, 0.36), (-0.11, 0.60), (-0.08, 0.92)]]
+    petite = [[(0.02, 0.34), (0.15, 0.10), (0.33, -0.10), (0.33, -0.34), (0.16, -0.53), (-0.13, -0.53), (-0.31, -0.36), (-0.28, -0.12), (-0.08, 0.08), (0.02, 0.34)]]
+    k, dy = 0.60, -0.06
+
+    def forme(nom, m, e=1.0):
+        c = courbe_vide(nom)
+        poly(c.data, [(p[0] * k * e, p[1] * k * e + dy) for p in contour_lisse(m)])
+        return c
+    en_maille(relief(forme("F0", grande), nuit, 0.02, 0.05, 0.012, 0.075))
+    en_maille(relief(forme("F1", grande), or_, 0.08, 0.05, 0.016, 0.036))
+    en_maille(relief(forme("F2", grande), rouge, 0.13, 0.05, 0.022, 0.0))
+    en_maille(relief(forme("F3", petite), jaune, 0.19, 0.04, 0.020, 0.0))
+    # la flèche : presque un tour complet, dans le sens « retour »
+    R, ep, a0, a1 = 0.755, 0.062, math.radians(62), math.radians(62 + 292)
+    n = 90
+    ext = [((R + ep) * math.cos(a0 + (a1 - a0) * i / n), (R + ep) * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)]
+    inte = [((R - ep) * math.cos(a0 + (a1 - a0) * i / n), (R - ep) * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n, -1, -1)]
+    # la pointe est au départ (62°) : la flèche tourne dans le sens inverse des aiguilles vue de la fin vers le début
+    u, t = np.array((math.cos(a0), math.sin(a0))), np.array((math.sin(a0), -math.cos(a0)))
+    c0 = u * R
+    tete = [tuple(c0 + u * 0.17), tuple(c0 + t * 0.27), tuple(c0 - u * 0.17)]
+    f = courbe_vide("Fleche")
+    poly(f.data, inte + [tete[2], tete[1], tete[0]] + ext)
+    g = copie(f)
+    en_maille(relief(g, nuit, -0.06, 0.03, 0.01, 0.035))
+    en_maille(relief(f, or_, -0.01, 0.05, 0.018, 0.0))
+    return "Icone_Restore_Streak", False, [(-0.50, 0.56, 0.13, 0.9), (0.16, 0.42, 0.10, 0.8)]
 
 
 # ------------------------------------------------------------------ RENDU
@@ -720,7 +796,7 @@ def eclats(img, liste):
 
 def rendre(nom, transparent, brillants):
     import OpenImageIO as oiio
-    tmp = os.path.join(tempfile.gettempdir(), "vip_rendu_tmp.png")
+    tmp = os.path.join(tempfile.gettempdir(), "vip_rendu_tmp_%d.png" % os.getpid())
     s = bpy.context.scene
     s.render.filepath = tmp
     bpy.ops.render.render(write_still=True)
@@ -749,5 +825,7 @@ if __name__ == "__main__":
         rendre(*icone_vip(OPT["saison"]))
     elif q == "icone_luck":
         rendre(*icone_luck())
+    elif q == "icone_streak":
+        rendre(*icone_streak())
     else:
-        raise SystemExit("choix : badge, icone_vip, icone_luck")
+        raise SystemExit("choix : badge, icone_vip, icone_luck, icone_streak")

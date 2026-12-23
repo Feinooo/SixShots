@@ -1,0 +1,797 @@
+{
+ "id": "Stand_Amis",
+ "version": "v1 (2026-12-23)",
+ "fbx": "Stand_Amis.fbx",
+ "textures": {
+  "Couleur": "Stand_Amis_Couleur.png",
+  "Metal": "Stand_Amis_Metal.png",
+  "Normale": "Stand_Amis_Normale.png",
+  "Rugosite": "Stand_Amis_Rugosite.png"
+ },
+ "repere": "1 unité = 1 stud ; origine = centre de l'emprise, au sol ; coordonnées Roblox locales (x, y, z) ; l'AVANT du stand regarde +Z",
+ "pose_conseillee": {
+  "position": [
+   21.2,
+   0,
+   33.9
+  ],
+  "regarde": [
+   0,
+   0,
+   0
+  ],
+  "cframe": "CFrame.lookAt(Vector3.new(21.2, sol, 33.9), Vector3.new(0, sol, 0)) * CFrame.Angles(0, math.pi, 0)",
+  "note": "à (24, 32) le coin du stand passe à 0,25 stud de l'estrade basse du podium ; ici : 3,3 studs libres côté podium, 4,3 côté classements"
+ },
+ "taille_studs": {
+  "largeur_x": 8.9,
+  "profondeur_z": 4.5,
+  "hauteur_y": 8.38
+ },
+ "triangles_total": 8974,
+ "texel_px_par_stud": 47.1,
+ "pieces": {
+  "Stand_Amis": {
+   "triangles": 2914,
+   "centre_roblox": [
+    0.0,
+    2.8625,
+    -0.0
+   ],
+   "taille_roblox": [
+    8.9,
+    5.725,
+    4.5
+   ],
+   "matiere": "SurfaceAppearance (planche Stand_Amis)"
+  },
+  "Panneau_Texte": {
+   "triangles": 12,
+   "centre_roblox": [
+    0.0,
+    4.28,
+    -0.36
+   ],
+   "taille_roblox": [
+    5.0,
+    2.0,
+    0.08
+   ],
+   "matiere": "SurfaceAppearance (planche Stand_Amis)"
+  },
+  "Symbole_Amis": {
+   "triangles": 1516,
+   "centre_roblox": [
+    0.0,
+    7.2,
+    -1.12
+   ],
+   "taille_roblox": [
+    3.8,
+    2.3608,
+    1.7314
+   ],
+   "matiere": "SurfaceAppearance (planche Stand_Amis)"
+  },
+  "Symbole_Pouce": {
+   "triangles": 1056,
+   "centre_roblox": [
+    -3.5,
+    4.42,
+    0.45
+   ],
+   "taille_roblox": [
+    1.84,
+    1.9491,
+    0.8339
+   ],
+   "matiere": "SurfaceAppearance (planche Stand_Amis)"
+  },
+  "Symbole_Etoile": {
+   "triangles": 560,
+   "centre_roblox": [
+    3.5,
+    4.42,
+    0.45
+   ],
+   "taille_roblox": [
+    1.88,
+    1.788,
+    0.9275
+   ],
+   "matiere": "SurfaceAppearance (planche Stand_Amis)"
+  },
+  "Cartouche_1": {
+   "triangles": 336,
+   "centre_roblox": [
+    -1.96,
+    2.32,
+    -0.8
+   ],
+   "taille_roblox": [
+    0.73,
+    1.4,
+    0.73
+   ],
+   "matiere": "SurfaceAppearance (planche Stand_Amis)"
+  },
+  "Neon_Cartouche_1": {
+   "triangles": 100,
+   "centre_roblox": [
+    -1.96,
+    2.3325,
+    -0.8127
+   ],
+   "taille_roblox": [
+    0.89,
+    1.465,
+    0.8946
+   ],
+   "matiere": "Neon (sans texture)"
+  },
+  "Neon_Cartouche_2": {
+   "triangles": 100,
+   "centre_roblox": [
+    -0.98,
+    2.3325,
+    -0.8127
+   ],
+   "taille_roblox": [
+    0.89,
+    1.465,
+    0.8946
+   ],
+   "matiere": "Neon (sans texture)"
+  },
+  "Neon_Cartouche_3": {
+   "triangles": 100,
+   "centre_roblox": [
+    0.0,
+    2.3325,
+    -0.8127
+   ],
+   "taille_roblox": [
+    0.89,
+    1.465,
+    0.8946
+   ],
+   "matiere": "Neon (sans texture)"
+  },
+  "Neon_Cartouche_4": {
+   "triangles": 100,
+   "centre_roblox": [
+    0.98,
+    2.3325,
+    -0.8127
+   ],
+   "taille_roblox": [
+    0.89,
+    1.465,
+    0.8946
+   ],
+   "matiere": "Neon (sans texture)"
+  },
+  "Neon_Cartouche_5": {
+   "triangles": 100,
+   "centre_roblox": [
+    1.96,
+    2.3325,
+    -0.8127
+   ],
+   "taille_roblox": [
+    0.89,
+    1.465,
+    0.8946
+   ],
+   "matiere": "Neon (sans texture)"
+  },
+  "Neon_Led": {
+   "triangles": 448,
+   "centre_roblox": [
+    0.0,
+    2.7885,
+    -0.0
+   ],
+   "taille_roblox": [
+    8.78,
+    5.553,
+    4.38
+   ],
+   "matiere": "Neon (sans texture)"
+  },
+  "Neon_Symbole_Amis": {
+   "triangles": 96,
+   "centre_roblox": [
+    0.0,
+    5.6775,
+    -1.12
+   ],
+   "taille_roblox": [
+    1.14,
+    0.015,
+    1.14
+   ],
+   "matiere": "Neon (sans texture)"
+  },
+  "Neon_Symbole_Etoile": {
+   "triangles": 96,
+   "centre_roblox": [
+    3.5,
+    2.9075,
+    0.45
+   ],
+   "taille_roblox": [
+    1.27,
+    0.015,
+    1.27
+   ],
+   "matiere": "Neon (sans texture)"
+  },
+  "Neon_Symbole_Pouce": {
+   "triangles": 96,
+   "centre_roblox": [
+    -3.5,
+    2.9075,
+    0.45
+   ],
+   "taille_roblox": [
+    1.27,
+    0.015,
+    1.27
+   ],
+   "matiere": "Neon (sans texture)"
+  },
+  "Cartouche_2": {
+   "triangles": 336,
+   "centre_roblox": [
+    -0.98,
+    2.32,
+    -0.8
+   ],
+   "taille_roblox": [
+    0.73,
+    1.4,
+    0.73
+   ],
+   "matiere": "SurfaceAppearance (planche Stand_Amis)"
+  },
+  "Cartouche_3": {
+   "triangles": 336,
+   "centre_roblox": [
+    0.0,
+    2.32,
+    -0.8
+   ],
+   "taille_roblox": [
+    0.73,
+    1.4,
+    0.73
+   ],
+   "matiere": "SurfaceAppearance (planche Stand_Amis)"
+  },
+  "Cartouche_4": {
+   "triangles": 336,
+   "centre_roblox": [
+    0.98,
+    2.32,
+    -0.8
+   ],
+   "taille_roblox": [
+    0.73,
+    1.4,
+    0.73
+   ],
+   "matiere": "SurfaceAppearance (planche Stand_Amis)"
+  },
+  "Cartouche_5": {
+   "triangles": 336,
+   "centre_roblox": [
+    1.96,
+    2.32,
+    -0.8
+   ],
+   "taille_roblox": [
+    0.73,
+    1.4,
+    0.73
+   ],
+   "matiere": "SurfaceAppearance (planche Stand_Amis)"
+  }
+ },
+ "panneau_texte": {
+  "piece": "Panneau_Texte",
+  "centre": [
+   0.0,
+   4.28,
+   -0.32
+  ],
+  "normale": [
+   0,
+   0,
+   1
+  ],
+  "haut": [
+   0,
+   1,
+   0
+  ],
+  "taille": [
+   5.0,
+   2.0
+  ],
+  "surface_gui": "Face = Enum.NormalId.Back (la face +Z de la pièce), rectangle plat et vertical, 5 x 2 studs",
+  "couleur_fond": [
+   30,
+   33,
+   42
+  ]
+ },
+ "marqueurs": {
+  "Marqueur_Origine": [
+   0,
+   0,
+   0
+  ],
+  "Marqueur_Pivot_Amis": [
+   0.0,
+   7.2,
+   -1.12
+  ],
+  "Marqueur_Pivot_Pouce": [
+   -3.5,
+   4.42,
+   0.45
+  ],
+  "Marqueur_Pivot_Etoile": [
+   3.5,
+   4.42,
+   0.45
+  ],
+  "Marqueur_Socle_Caisse": [
+   0,
+   0.46,
+   0.9
+  ],
+  "Marqueur_Panneau": [
+   0.0,
+   4.28,
+   -0.32
+  ],
+  "Marqueur_Rond": [
+   0,
+   0,
+   8.25
+  ]
+ },
+ "socle_caisse": {
+  "marqueur": "Marqueur_Socle_Caisse",
+  "rayon_libre": 1.2,
+  "largeur_caisse": 2.0,
+  "echelle_outlaw": 0.4444,
+  "hauteur_libre": 2.68,
+  "note": "poser le dessous de la caisse sur ce point, face à +Z"
+ },
+ "animations": [
+  {
+   "piece": "Symbole_Amis",
+   "pivot": [
+    0.0,
+    7.2,
+    -1.12
+   ],
+   "axe": [
+    0,
+    1,
+    0
+   ],
+   "type": "oscillation",
+   "angle": 22,
+   "duree": 5.0,
+   "flotte_y": 0.1,
+   "rayon_de_rotation": 1.963,
+   "note": "tour complet possible sans rien toucher ; conseillé : balancer, un symbole vu de profil ne se lit plus"
+  },
+  {
+   "piece": "Symbole_Pouce",
+   "pivot": [
+    -3.5,
+    4.42,
+    0.45
+   ],
+   "axe": [
+    0,
+    1,
+    0
+   ],
+   "type": "oscillation",
+   "angle": 26,
+   "duree": 4.2,
+   "flotte_y": 0.12,
+   "rayon_de_rotation": 0.967,
+   "note": "tour complet possible sans rien toucher ; conseillé : balancer, un symbole vu de profil ne se lit plus"
+  },
+  {
+   "piece": "Symbole_Etoile",
+   "pivot": [
+    3.5,
+    4.42,
+    0.45
+   ],
+   "axe": [
+    0,
+    1,
+    0
+   ],
+   "type": "oscillation",
+   "angle": 26,
+   "duree": 4.6,
+   "flotte_y": 0.12,
+   "rayon_de_rotation": 0.946,
+   "note": "tour complet possible sans rien toucher ; conseillé : balancer, un symbole vu de profil ne se lit plus"
+  }
+ ],
+ "jauge": {
+  "cartouches": [
+   "Cartouche_1",
+   "Cartouche_2",
+   "Cartouche_3",
+   "Cartouche_4",
+   "Cartouche_5"
+  ],
+  "anneaux": [
+   "Neon_Cartouche_1",
+   "Neon_Cartouche_2",
+   "Neon_Cartouche_3",
+   "Neon_Cartouche_4",
+   "Neon_Cartouche_5"
+  ],
+  "centres": [
+   [
+    -1.96,
+    2.32,
+    -0.8
+   ],
+   [
+    -0.98,
+    2.32,
+    -0.8
+   ],
+   [
+    0.0,
+    2.32,
+    -0.8
+   ],
+   [
+    0.98,
+    2.32,
+    -0.8
+   ],
+   [
+    1.96,
+    2.32,
+    -0.8
+   ]
+  ],
+  "ordre": "1 = à gauche pour le joueur qui regarde le stand",
+  "allume": [
+   72,
+   184,
+   255
+  ],
+  "eteint": [
+   62,
+   64,
+   74
+  ],
+  "note": "éteint : passer l'anneau en SmoothPlastic, gris"
+ },
+ "neons": {
+  "Neon_Led": [
+   255,
+   214,
+   170
+  ],
+  "Neon_Symbole_Amis": [
+   90,
+   170,
+   255
+  ],
+  "Neon_Symbole_Pouce": [
+   90,
+   225,
+   120
+  ],
+  "Neon_Symbole_Etoile": [
+   255,
+   200,
+   60
+  ]
+ },
+ "collisions": [
+  {
+   "t": "box",
+   "zone": "Socle",
+   "c": [
+    0,
+    0.15,
+    0
+   ],
+   "s": [
+    8.9,
+    0.3,
+    4.5
+   ],
+   "r": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "t": "box",
+   "zone": "Monolithe",
+   "c": [
+    0,
+    2.96,
+    -1.12
+   ],
+   "s": [
+    5.67,
+    5.32,
+    1.53
+   ],
+   "r": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "t": "box",
+   "zone": "Colonnes",
+   "c": [
+    0,
+    1.6,
+    0.395
+   ],
+   "s": [
+    8.44,
+    2.6,
+    1.55
+   ],
+   "r": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "t": "box",
+   "zone": "Caisse",
+   "c": [
+    0,
+    1.155,
+    1.485
+   ],
+   "s": [
+    2.2,
+    1.71,
+    0.63
+   ],
+   "r": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "collisions_note": "toutes les pièces du modèle en CanCollide = false ; ces 4 boîtes invisibles suffisent (l'espace entre la caisse et les colonnes est rempli, on ne s'y coince pas)",
+ "controles": {
+  "Symbole_Amis": {
+   "contacts_en_tournant": [],
+   "ecart_centre_pivot": 0.0,
+   "taille": [
+    3.8,
+    1.731,
+    2.361
+   ]
+  },
+  "Symbole_Pouce": {
+   "contacts_en_tournant": [],
+   "ecart_centre_pivot": 0.0,
+   "taille": [
+    1.84,
+    0.834,
+    1.949
+   ]
+  },
+  "Symbole_Etoile": {
+   "contacts_en_tournant": [],
+   "ecart_centre_pivot": 0.0,
+   "taille": [
+    1.88,
+    0.928,
+    1.788
+   ]
+  },
+  "rayon_de_rotation": {
+   "Symbole_Amis": 1.963,
+   "Symbole_Pouce": 0.967,
+   "Symbole_Etoile": 0.946
+  },
+  "boite": [
+   [
+    -4.45,
+    -2.25,
+    0.0
+   ],
+   [
+    4.45,
+    2.25,
+    8.38
+   ]
+  ],
+  "panneau": {
+   "faces_avant": 1,
+   "aire": 10.0
+  },
+  "fbx_reimporte": {
+   "Cartouche_1.001": [
+    0.73,
+    0.73,
+    1.4,
+    336
+   ],
+   "Cartouche_2.001": [
+    0.73,
+    0.73,
+    1.4,
+    336
+   ],
+   "Cartouche_3.001": [
+    0.73,
+    0.73,
+    1.4,
+    336
+   ],
+   "Cartouche_4.001": [
+    0.73,
+    0.73,
+    1.4,
+    336
+   ],
+   "Cartouche_5.001": [
+    0.73,
+    0.73,
+    1.4,
+    336
+   ],
+   "Marqueur_Origine.001": [
+    0.1,
+    0.1,
+    0.1,
+    12
+   ],
+   "Marqueur_Panneau.001": [
+    0.1,
+    0.1,
+    0.1,
+    12
+   ],
+   "Marqueur_Pivot_Amis.001": [
+    0.1,
+    0.1,
+    0.1,
+    12
+   ],
+   "Marqueur_Pivot_Etoile.001": [
+    0.1,
+    0.1,
+    0.1,
+    12
+   ],
+   "Marqueur_Pivot_Pouce.001": [
+    0.1,
+    0.1,
+    0.1,
+    12
+   ],
+   "Marqueur_Rond.001": [
+    0.1,
+    0.1,
+    0.1,
+    12
+   ],
+   "Marqueur_Socle_Caisse.001": [
+    0.1,
+    0.1,
+    0.1,
+    12
+   ],
+   "Neon_Cartouche_1.001": [
+    0.89,
+    0.895,
+    1.465,
+    100
+   ],
+   "Neon_Cartouche_2.001": [
+    0.89,
+    0.895,
+    1.465,
+    100
+   ],
+   "Neon_Cartouche_3.001": [
+    0.89,
+    0.895,
+    1.465,
+    100
+   ],
+   "Neon_Cartouche_4.001": [
+    0.89,
+    0.895,
+    1.465,
+    100
+   ],
+   "Neon_Cartouche_5.001": [
+    0.89,
+    0.895,
+    1.465,
+    100
+   ],
+   "Neon_Led.001": [
+    8.78,
+    4.38,
+    5.553,
+    448
+   ],
+   "Neon_Symbole_Amis.001": [
+    1.14,
+    1.14,
+    0.015,
+    96
+   ],
+   "Neon_Symbole_Etoile.001": [
+    1.27,
+    1.27,
+    0.015,
+    96
+   ],
+   "Neon_Symbole_Pouce.001": [
+    1.27,
+    1.27,
+    0.015,
+    96
+   ],
+   "Panneau_Texte.001": [
+    5.0,
+    0.08,
+    2.0,
+    12
+   ],
+   "Stand_Amis.001": [
+    8.9,
+    4.5,
+    5.725,
+    2914
+   ],
+   "Symbole_Amis.001": [
+    3.8,
+    1.731,
+    2.361,
+    1516
+   ],
+   "Symbole_Etoile.001": [
+    1.88,
+    0.928,
+    1.788,
+    560
+   ],
+   "Symbole_Pouce.001": [
+    1.84,
+    0.834,
+    1.949,
+    1056
+   ]
+  }
+ }
+}

@@ -1,0 +1,688 @@
+{
+  "id": "Premiere",
+  "nom_jeu": "FIRST SHOT CRATE",
+  "version": "v1 (2026-12-23), même structure que les caisses v4",
+  "unites": "1 unité Blender = 1 stud. Roblox (x, y, z) = Blender (x, z, -y) : l'avant de la caisse regarde +Z dans Roblox (-Y dans Blender). Contrôle d'échelle : distance Charniere_A-Charniere_B ci-dessous.",
+  "taille_studs": {
+    "x_largeur": 4.32,
+    "y_hauteur": 3.13,
+    "z_profondeur": 3.818
+  },
+  "pieces": {
+    "Corps": {
+      "triangles": 3334,
+      "role": "fixe (tout ce qui ne bouge pas)",
+      "centre_blender": [
+        0.0,
+        0.043,
+        1.131
+      ]
+    },
+    "Couvercle": {
+      "triangles": 2252,
+      "role": "s'ouvre autour de la charnière",
+      "centre_blender": [
+        0.0,
+        0.079,
+        2.602
+      ]
+    },
+    "Serrure": {
+      "triangles": 418,
+      "role": "les 2 joues du chien, posées sur le couvercle : saute à l'ouverture",
+      "centre_blender": [
+        0.0,
+        -1.334,
+        2.517
+      ]
+    },
+    "Neon_Cabochon_C": {
+      "triangles": 70,
+      "role": "Neon : cabochon au centre de la mire",
+      "centre_blender": [
+        0.0,
+        0.0,
+        3.082
+      ],
+      "suit": "Couvercle"
+    },
+    "Neon_Canons_C": {
+      "triangles": 32,
+      "role": "Neon : le fond des 4 canons d'angle",
+      "centre_blender": [
+        0.0,
+        0.0,
+        3.015
+      ],
+      "suit": "Couvercle"
+    },
+    "Neon_Cartouche": {
+      "triangles": 144,
+      "role": "Neon : anneau autour de la cartouche. IL TOURNE AVEC LE BARILLET : dans Roblox, le mettre ENFANT de Anim_Barillet (le code le fait alors suivre tout seul)",
+      "centre_blender": [
+        -0.378,
+        -1.531,
+        1.508
+      ],
+      "suit": "Corps"
+    },
+    "Neon_Fente": {
+      "triangles": 208,
+      "role": "Neon : la fente sous le couvercle + 4 pastilles sous les canons",
+      "centre_blender": [
+        0.0,
+        0.0,
+        2.189
+      ],
+      "suit": "Corps"
+    },
+    "Neon_Interieur": {
+      "triangles": 14,
+      "role": "Neon : fond lumineux de la caisse",
+      "centre_blender": [
+        0.0,
+        0.0,
+        0.52
+      ],
+      "suit": "Corps"
+    },
+    "Neon_Socle": {
+      "triangles": 120,
+      "role": "Neon : filet de lumière sous le socle",
+      "centre_blender": [
+        0.0,
+        0.0,
+        0.11
+      ],
+      "suit": "Corps"
+    },
+    "Anim_Barillet": {
+      "triangles": 1308,
+      "role": "le barillet (5 chambres vides, 1 cartouche) : il tourne d'un cran et RESTE sur le Corps",
+      "centre_blender": [
+        0.0,
+        -1.415,
+        1.29
+      ],
+      "suit": "Corps"
+    },
+    "Anim_Mire_C": {
+      "triangles": 416,
+      "role": "réticule de laiton qui tourne sur le couvercle",
+      "centre_blender": [
+        0.0,
+        0.0,
+        3.08
+      ],
+      "suit": "Couvercle"
+    },
+    "Anim_Percuteur": {
+      "triangles": 478,
+      "role": "le chien armé : il tombe sur l'amorce, puis part avec la Serrure",
+      "centre_blender": [
+        0.0,
+        -1.828,
+        2.24
+      ],
+      "suit": "Serrure"
+    }
+  },
+  "enfants": {
+    "Neon_Cartouche": "Anim_Barillet"
+  },
+  "marqueurs_blender": {
+    "Marqueur_Charniere_A": [
+      1.25,
+      1.47,
+      2.19
+    ],
+    "Marqueur_Charniere_B": [
+      -1.25,
+      1.47,
+      2.19
+    ],
+    "Marqueur_Centre": [
+      0.0,
+      0.0,
+      1.55
+    ],
+    "Marqueur_Dessous": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "Marqueur_Avant": [
+      0.0,
+      -2.15,
+      1.55
+    ],
+    "Marqueur_Pivot_Barillet": [
+      0.0,
+      -1.3775,
+      1.29
+    ],
+    "Marqueur_Pivot_Percuteur": [
+      0.0,
+      -1.5,
+      2.52
+    ],
+    "Marqueur_Pivot_Mire": [
+      0.0,
+      0.0,
+      3.08
+    ],
+    "Marqueur_Percussion": [
+      0.0,
+      -1.58,
+      1.727
+    ],
+    "Marqueur_Eclat_1": [
+      -0.3785,
+      -1.59,
+      1.5085
+    ],
+    "Marqueur_Eclat_2_C": [
+      -1.81,
+      -1.11,
+      3.11
+    ],
+    "Marqueur_Eclat_3_C": [
+      1.81,
+      -1.11,
+      3.11
+    ],
+    "Marqueur_Eclat_4_C": [
+      0.0,
+      -0.44,
+      3.115
+    ],
+    "Marqueur_Eclat_5": [
+      -2.14,
+      -0.3,
+      1.47
+    ],
+    "Marqueur_Eclat_6": [
+      0.6,
+      -1.36,
+      1.85
+    ],
+    "Marqueur_Eclat_7": [
+      -2.01,
+      -1.35,
+      0.61
+    ],
+    "Marqueur_Lueur": [
+      0.0,
+      -2.75,
+      3.45
+    ],
+    "Marqueur_Jaillissement": [
+      0.0,
+      0.0,
+      0.57
+    ]
+  },
+  "marqueurs_roblox": {
+    "Marqueur_Charniere_A": [
+      1.25,
+      2.19,
+      -1.47
+    ],
+    "Marqueur_Charniere_B": [
+      -1.25,
+      2.19,
+      -1.47
+    ],
+    "Marqueur_Centre": [
+      0,
+      1.55,
+      0
+    ],
+    "Marqueur_Dessous": [
+      0,
+      0.0,
+      0
+    ],
+    "Marqueur_Avant": [
+      0,
+      1.55,
+      2.15
+    ],
+    "Marqueur_Pivot_Barillet": [
+      0,
+      1.29,
+      1.3775
+    ],
+    "Marqueur_Pivot_Percuteur": [
+      0,
+      2.52,
+      1.5
+    ],
+    "Marqueur_Pivot_Mire": [
+      0,
+      3.08,
+      0
+    ],
+    "Marqueur_Percussion": [
+      0,
+      1.727,
+      1.58
+    ],
+    "Marqueur_Eclat_1": [
+      -0.3785,
+      1.5085,
+      1.59
+    ],
+    "Marqueur_Eclat_2_C": [
+      -1.81,
+      3.11,
+      1.11
+    ],
+    "Marqueur_Eclat_3_C": [
+      1.81,
+      3.11,
+      1.11
+    ],
+    "Marqueur_Eclat_4_C": [
+      0.0,
+      3.115,
+      0.44
+    ],
+    "Marqueur_Eclat_5": [
+      -2.14,
+      1.47,
+      0.3
+    ],
+    "Marqueur_Eclat_6": [
+      0.6,
+      1.85,
+      1.36
+    ],
+    "Marqueur_Eclat_7": [
+      -2.01,
+      0.61,
+      1.35
+    ],
+    "Marqueur_Lueur": [
+      0.0,
+      3.45,
+      2.75
+    ],
+    "Marqueur_Jaillissement": [
+      0.0,
+      0.57,
+      -0.0
+    ]
+  },
+  "charniere": {
+    "axe": "Marqueur_Charniere_A -> Marqueur_Charniere_B",
+    "axe_roblox": [
+      -1.0,
+      0.0,
+      0.0
+    ],
+    "distance_A_B_studs": 2.5,
+    "ouverture": "rotation POSITIVE (main droite) autour de l'axe A -> B, pivot = Marqueur_Charniere_A : le bord avant du couvercle monte puis part vers l'arrière. Roblox : pivot = CFrame.new(A.Position) ; couvercle.CFrame = pivot * CFrame.fromAxisAngle((B.Position - A.Position).Unit, math.rad(angle)) * pivot:Inverse() * couvercleFerme",
+    "angle_rendu_ouverte_deg": 110,
+    "angle_max_sans_collision_deg": 180,
+    "pieces_qui_tournent": [
+      "Couvercle",
+      "Neon_Cabochon_C",
+      "Neon_Canons_C",
+      "Anim_Mire_C"
+    ]
+  },
+  "serrure": "2 joues d'acier sur le devant du couvercle ; le chien Anim_Percuteur pivote entre elles et part AVEC elles. Le barillet, lui, reste en façade du Corps quand la caisse est ouverte.",
+  "barillet": {
+    "chambre_chargee_au_repos": "10 h (vue de face)",
+    "apres_le_cran": "midi, sous le chien",
+    "cran_deg": -60,
+    "axe_roblox": [
+      0,
+      0,
+      1
+    ],
+    "chute_du_chien_deg": 32.0
+  },
+  "animations": [
+    {
+      "piece": "Anim_Barillet",
+      "pivot": "Marqueur_Pivot_Barillet",
+      "axe_roblox": [
+        0,
+        0,
+        1
+      ],
+      "type": "oscillation",
+      "angle": 2.5,
+      "duree": 3.4,
+      "phase": 0,
+      "moment": "attente",
+      "va_et_vient": true,
+      "suit": "Corps",
+      "note": "le barillet hésite (+-2,5°) : la cartouche reste à 10 h, elle attend."
+    },
+    {
+      "piece": "Anim_Percuteur",
+      "pivot": "Marqueur_Pivot_Percuteur",
+      "axe_roblox": [
+        1,
+        0,
+        0
+      ],
+      "type": "oscillation",
+      "angle": 1.6,
+      "duree": 1.7,
+      "phase": 0,
+      "moment": "attente",
+      "va_et_vient": true,
+      "suit": "Serrure",
+      "note": "le chien armé vibre à peine."
+    },
+    {
+      "piece": "Anim_Mire_C",
+      "pivot": "Marqueur_Pivot_Mire",
+      "axe_roblox": [
+        0,
+        1,
+        0
+      ],
+      "type": "rotation",
+      "angle": 360,
+      "duree": 14,
+      "moment": "attente",
+      "va_et_vient": false,
+      "suit": "Couvercle",
+      "note": "la mire du dessus tourne lentement autour du cabochon."
+    },
+    {
+      "piece": "Anim_Barillet",
+      "pivot": "Marqueur_Pivot_Barillet",
+      "axe_roblox": [
+        0,
+        0,
+        1
+      ],
+      "type": "rotation",
+      "angle": -60,
+      "duree": 0.24,
+      "moment": "secousses",
+      "va_et_vient": false,
+      "suit": "Corps",
+      "note": "2e secousse : UN cran, sec (petit rebond), sens des aiguilles vu de face : la cartouche passe de 10 h à midi, pile sous le chien. Cette entrée doit rester AVANT celle du chien (ordre des secousses)."
+    },
+    {
+      "piece": "Anim_Percuteur",
+      "pivot": "Marqueur_Pivot_Percuteur",
+      "axe_roblox": [
+        1,
+        0,
+        0
+      ],
+      "type": "rotation",
+      "angle": 32.0,
+      "duree": 0.1,
+      "moment": "secousses",
+      "va_et_vient": false,
+      "suit": "Serrure",
+      "note": "3e secousse : le chien tombe sur l'amorce, LE PREMIER TIR (coup de feu + éclair à Marqueur_Percussion si le jeu veut) ; puis la Serrure et le chien s'envolent avec le saut du couvercle. Le barillet reste sur le Corps."
+    },
+    {
+      "piece": "Anim_Mire_C",
+      "pivot": "Marqueur_Pivot_Mire",
+      "axe_roblox": [
+        0,
+        1,
+        0
+      ],
+      "type": "rotation",
+      "angle": 360,
+      "duree": 0.9,
+      "moment": "ouverture",
+      "va_et_vient": false,
+      "suit": "Couvercle",
+      "note": "un tour rapide pendant que le couvercle s'ouvre."
+    }
+  ],
+  "effets": {
+    "couleur_signature": [
+      255,
+      214,
+      140
+    ],
+    "couleur_secondaire": [
+      255,
+      246,
+      226
+    ],
+    "couleur_neons_attente": [
+      255,
+      222,
+      165
+    ],
+    "eclats": [
+      "Marqueur_Eclat_1",
+      "Marqueur_Eclat_2_C",
+      "Marqueur_Eclat_3_C",
+      "Marqueur_Eclat_4_C",
+      "Marqueur_Eclat_5",
+      "Marqueur_Eclat_6",
+      "Marqueur_Eclat_7"
+    ],
+    "lueur": "Marqueur_Lueur",
+    "jaillissement": "Marqueur_Jaillissement",
+    "ambiance": "En attente : de rares paillettes d'or pâle qui montent des 4 canons d'angle, une lueur blanc chaud devant la caisse, l'anneau de la cartouche qui respire. À l'ouverture : une douille de laiton saute du barillet en tournoyant, les 4 canons crachent chacun une gerbe de paillettes (la salve d'honneur), puis la couleur de la rareté prend tout."
+  },
+  "textures": {
+    "Couleur": "Premiere_Couleur.png",
+    "Normale": "Premiere_Normale.png",
+    "Rugosite": "Premiere_Rugosite.png",
+    "Metal": "Premiere_Metal.png",
+    "sur": [
+      "Corps",
+      "Couvercle",
+      "Serrure",
+      "Anim_Barillet",
+      "Anim_Percuteur",
+      "Anim_Mire_C"
+    ],
+    "note": "un seul atlas 1024 pour les 6 pièces texturées (SurfaceAppearance identique) ; normale tangente OpenGL (Y+) ; métal <= 0,25 (lisible dans un ViewportFrame) ; les Neon_* n'ont pas de texture",
+    "studs_par_pixel": 0.0164
+  },
+  "accent_vitrine": [
+    255,
+    200,
+    104
+  ],
+  "triangles_total": 8794,
+  "controles": {
+    "ouverture_libre_deg": 180,
+    "barillet_contacts": [],
+    "chien_contacts": [],
+    "chien_dans_joues": [],
+    "chien_abattu_distance_amorce": 0.008,
+    "mire_touche_medaillon": false,
+    "fbx_reimporte": {
+      "Anim_Barillet.001": [
+        1.336,
+        0.38,
+        1.4,
+        1308
+      ],
+      "Anim_Mire_C.001": [
+        0.75,
+        0.75,
+        0.039,
+        416
+      ],
+      "Anim_Percuteur.001": [
+        0.222,
+        0.89,
+        0.796,
+        478
+      ],
+      "Corps.001": [
+        4.32,
+        3.005,
+        2.261,
+        3334
+      ],
+      "Couvercle.001": [
+        4.176,
+        2.933,
+        0.966,
+        2252
+      ],
+      "Marqueur_Avant.001": [
+        0.1,
+        0.1,
+        0.1,
+        12
+      ],
+      "Marqueur_Centre.001": [
+        0.1,
+        0.1,
+        0.1,
+        12
+      ],
+      "Marqueur_Charniere_A.001": [
+        0.1,
+        0.1,
+        0.1,
+        12
+      ],
+      "Marqueur_Charniere_B.001": [
+        0.1,
+        0.1,
+        0.1,
+        12
+      ],
+      "Marqueur_Dessous.001": [
+        0.1,
+        0.1,
+        0.1,
+        12
+      ],
+      "Marqueur_Eclat_1.001": [
+        0.1,
+        0.1,
+        0.1,
+        12
+      ],
+      "Marqueur_Eclat_2_C.001": [
+        0.1,
+        0.1,
+        0.1,
+        12
+      ],
+      "Marqueur_Eclat_3_C.001": [
+        0.1,
+        0.1,
+        0.1,
+        12
+      ],
+      "Marqueur_Eclat_4_C.001": [
+        0.1,
+        0.1,
+        0.1,
+        12
+      ],
+      "Marqueur_Eclat_5.001": [
+        0.1,
+        0.1,
+        0.1,
+        12
+      ],
+      "Marqueur_Eclat_6.001": [
+        0.1,
+        0.1,
+        0.1,
+        12
+      ],
+      "Marqueur_Eclat_7.001": [
+        0.1,
+        0.1,
+        0.1,
+        12
+      ],
+      "Marqueur_Jaillissement.001": [
+        0.1,
+        0.1,
+        0.1,
+        12
+      ],
+      "Marqueur_Lueur.001": [
+        0.1,
+        0.1,
+        0.1,
+        12
+      ],
+      "Marqueur_Percussion.001": [
+        0.1,
+        0.1,
+        0.1,
+        12
+      ],
+      "Marqueur_Pivot_Barillet.001": [
+        0.1,
+        0.1,
+        0.1,
+        12
+      ],
+      "Marqueur_Pivot_Mire.001": [
+        0.1,
+        0.1,
+        0.1,
+        12
+      ],
+      "Marqueur_Pivot_Percuteur.001": [
+        0.1,
+        0.1,
+        0.1,
+        12
+      ],
+      "Neon_Cabochon_C.001": [
+        0.248,
+        0.248,
+        0.095,
+        70
+      ],
+      "Neon_Canons_C.001": [
+        3.932,
+        2.517,
+        0.0,
+        32
+      ],
+      "Neon_Cartouche.001": [
+        0.438,
+        0.026,
+        0.438,
+        144
+      ],
+      "Neon_Fente.001": [
+        4.03,
+        2.63,
+        0.05,
+        208
+      ],
+      "Neon_Interieur.001": [
+        3.1,
+        1.7,
+        0.0,
+        14
+      ],
+      "Neon_Socle.001": [
+        4.23,
+        2.83,
+        0.05,
+        120
+      ],
+      "Serrure.001": [
+        0.5,
+        0.629,
+        0.545,
+        418
+      ]
+    }
+  }
+}
