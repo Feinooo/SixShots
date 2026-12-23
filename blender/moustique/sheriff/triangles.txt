@@ -1,0 +1,143 @@
+SIX SHOTS — Sheriff « MOSQUITO » : triangles, contrat, collisions, bras, faces, visée, cartes
+
+=== Sheriff « MOSQUITO » : triangles par pièce ===
+   Corps_Carcasse             3701
+   Barillet                   2392
+   Corps_Canon                1412
+   Corps_Crosse               1330
+   Corps_Anneaux              1150
+   Nervure_G_1                 776
+   Nervure_D_1                 776
+   Chien                       544
+   Facette_G                   484
+   Facette_D                   484
+   Membrane_G_1                478
+   Membrane_D_1                478
+   Patte_G_1                   290
+   Patte_G_2                   290
+   Patte_D_1                   290
+   Patte_D_2                   290
+   Nervure_G_2                 280
+   Nervure_D_2                 280
+   Grue                        268
+   Detente                     216
+   Membrane_G_2                178
+   Membrane_D_2                178
+   Palpe_G                     176
+   Palpe_D                     176
+   Aiguille                    156
+   Barillet_Cartouche_1        156
+   Barillet_Cartouche_2        156
+   Barillet_Cartouche_3        156
+   Barillet_Cartouche_4        156
+   Barillet_Cartouche_5        156
+   Barillet_Cartouche_6        156
+   Lueur_Thorax_3              152
+   Lueur_Thorax_4              152
+   Lueur_Thorax_5              152
+   Lueur_Trompe_1              150
+   Lueur_Trompe_2              150
+   Lueur_Trompe_3              150
+   Lueur_Trompe_4              150
+   Lueur_Thorax_1              146
+   Lueur_Thorax_2              146
+   Barillet_Serum_1             92
+   Barillet_Serum_2             92
+   Barillet_Serum_3             92
+   Barillet_Serum_4             92
+   Barillet_Serum_5             92
+   Barillet_Serum_6             92
+   TOTAL                     19909  (budget 14000-20000)
+
+=== Détail par sous-pièce ===
+   Barillet               Noyau                 952
+   Barillet               Sertis                864
+   Barillet               Bagues_B              336
+   Barillet               Ejecteur              132
+   Barillet               Tige                   80
+   Barillet               Moyeu                  28
+   Chien                  Patte_Chien           376
+   Chien                  Crete                 108
+   Chien                  Nez                    60
+   Corps_Anneaux          Anneaux               920
+   Corps_Anneaux          Collier               144
+   Corps_Anneaux          Raie                   86
+   Corps_Canon            Fourreau              836
+   Corps_Canon            Labelle               352
+   Corps_Canon            Guidon                128
+   Corps_Canon            Aiguille_Fixe          96
+   Corps_Carcasse         Coque                1769
+   Corps_Carcasse         Pontet                364
+   Corps_Carcasse         Tergite_5             244
+   Corps_Carcasse         Tergite_4             244
+   Corps_Carcasse         Tergite_3             244
+   Corps_Carcasse         Tergite_2             234
+   Corps_Carcasse         Tergite_1             234
+   Corps_Carcasse         Hausse                224
+   Corps_Carcasse         Rotule_G               72
+   Corps_Carcasse         Rotule_D               72
+   Corps_Crosse           Abdomen              1330
+
+=== verifier_mq(objs, uv=True) (contrat Mosquito ; budget 14000-20000, ailes 3600 au plus) ===
+VERIFICATION : 0 erreur(s), 19909 triangles (dont ailes 3424)
+
+=== Collisions des pièces animées (arbres BVH, pièces posées d'après fiche.json ; contacts voulus exclus : racines d'ailes dans leur rotule, pattes dans leur hanche, palpes dans leur charnière, barillet sur sa grue) ===
+   chien abattu                             OK
+   chien mi-course 12°                      OK
+   chien armé 24°                           OK
+   chien armé + 5°                          OK
+   détente tirée 26°                        OK
+   détente au repos                         OK
+   barillet tourné 0°                       OK
+   barillet tourné 10°                      OK
+   barillet tourné 20°                      OK
+   barillet tourné 30°                      OK
+   barillet tourné 40°                      OK
+   barillet tourné 50°                      OK
+   barillet basculé 5° x ailes 0 à 75°      OK
+   barillet basculé 20° x ailes 0 à 75°     OK
+   barillet basculé 35° x ailes 0 à 75°     OK
+   barillet basculé 50° x ailes 0 à 75°     OK
+   barillet basculé 65° x ailes 0 à 75°     OK
+   barillet basculé 80° x ailes 0 à 75°     OK
+   ailes 0 à 75° (tous les 5°), lobe en retard OK
+   feuillet 1 x feuillet 2 (retard ±6°)     OK
+   palpes 0 à 14° x aiguille 0 à 6 mm       OK
+   pattes ±10° (ensemble) x ailes 0 à 75°   OK
+   pattes entre elles, ±10° croisés         OK
+   pattes ±10° x barillet basculé 80°       OK
+   TOTAL : 0 couple(s) de pièces en contact
+
+=== Bras du jeu (Bras.fbx posé comme dans rendu_jeu ; contrat : 5 mm au moins) ===
+   garde Ailes (0, 18, 40, 75°)             <-> bras : 94.4 mm
+   garde Chien (abattu, armé, +5°)          <-> bras : 28.7 mm
+   garde Barillet et grue (0 à 80°)         <-> bras : 33.2 mm
+   garde Détente (repos, tirée)             <-> bras : 20.9 mm
+   garde Pattes, palpes, aiguille           <-> bras : 105.5 mm
+   garde Lumières du thorax                 <-> bras : 14.1 mm
+
+=== Faces vues de dos (invisibles dans Roblox) ===
+   164249 rayons touchent l'arme, 3 par le dos d'une face (0.00 %)
+   Corps_Carcasse            3 vers 6 -43 25
+
+=== Visée (caméra du jeu à 308.7 mm derrière la prise, z = 89.0 mm) ===
+   fond du cran -0.0125 rad, sommet du guidon -0.0006 rad : 6.5 mm de guidon visibles dans le cran (large de 5,2 mm)
+   chien armé, ailes 0°       cran dégagé ; point le plus haut des ailes à -0.0272 rad (sous la mire)
+   chien armé, ailes 18°      cran dégagé ; point le plus haut des ailes à -0.0243 rad (sous la mire)
+   chien armé, ailes 40°      cran dégagé ; point le plus haut des ailes à -0.0255 rad (sous la mire)
+   tir (abattu), ailes 40°    cran dégagé ; point le plus haut des ailes à -0.0255 rad (sous la mire)
+   ailes 75° (inspection)     cran dégagé ; point le plus haut des ailes à -0.0290 rad (sous la mire)
+
+=== Cartes cuites (2048, texels lus au centre des faces) ===
+   laque   53.8 % de la surface, sRGB médian (37, 37, 58), métal 0.08, rugosité 0.32, part plus sombre que (30, 28, 38) : 1.7 %
+   argent  15.8 % de la surface, sRGB médian (207, 212, 224), métal 0.60, rugosité 0.38, part plus sombre que (30, 28, 38) : 0.0 %
+   acier   16.4 % de la surface, sRGB médian (102, 104, 119), métal 0.80, rugosité 0.35, part plus sombre que (30, 28, 38) : 0.0 %
+   CARTES : 0 erreur(s) 
+
+=== FBX réimporté dans une scène vide (verifier_fbx.py ; seules sources : le FBX, fiche.json, les PNG) ===
+   46 pièces, 19909 triangles relus dans le FBX (ailes 3424)
+   16 repères de fiche.json retrouvés à moins de 0,2 mm
+   Membrane_G_1 : couleurs de sommet sRGB de (72, 40, 66) à (170, 95, 148)
+   Nervure_G_1 : couleurs de sommet sRGB de (104, 50, 62) à (146, 70, 80)
+   47 poses rejouées depuis fiche.json seule : 0 contact(s)
+   VERIFICATION FBX : 0 erreur(s) 

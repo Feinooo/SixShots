@@ -1,0 +1,85 @@
+{
+ "unites": "studs, repère Blender (Roblox = (-x, z, y)) : victime de 6 studs debout au centre (0,0,0), le tueur en -Y (Roblox : -Z)",
+ "echelle_K": 8.125,
+ "lacet_deg": 28,
+ "origine": [
+  0.0,
+  2.5,
+  9.9
+ ],
+ "tangage_deg": 18,
+ "ailes_relevees_deg": 28,
+ "ailes_incidence_deg": 34,
+ "trompe_deg": 33.5,
+ "aiguille_vers": [
+  0.0,
+  0.0,
+  5.2
+ ],
+ "pattes": {
+  "1": {
+   "genou": [
+    3.3,
+    -0.8,
+    10.4
+   ],
+   "cheville": [
+    3.3,
+    -2.5,
+    3.5
+   ],
+   "pied": [
+    2.75,
+    -2.2,
+    0.0
+   ]
+  },
+  "2": {
+   "genou": [
+    4.1,
+    2.5,
+    11.0
+   ],
+   "cheville": [
+    4.0,
+    1.2,
+    3.7
+   ],
+   "pied": [
+    3.3,
+    0.5,
+    0.0
+   ]
+  },
+  "3": {
+   "genou": [
+    3.3,
+    5.8,
+    10.8
+   ],
+   "cheville": [
+    3.4,
+    4.9,
+    3.5
+   ],
+   "pied": [
+    2.8,
+    3.7,
+    0.0
+   ]
+  }
+ },
+ "explications": [
+  "Tout est tourné ENSEMBLE de lacet_deg autour de l'axe vertical de la victime : le tueur voit la Reine de trois quarts (ventre, trompe et deux ailes lisibles). De face pile, la trompe passe devant le ventre et on la lit moins bien.",
+  "tangage : tête relevée, l'abdomen descend derrière la victime, le ventre lumineux se tourne vers le tueur.",
+  "pattes 1..3 = côté +X (gauche) ; 4..6 = les mêmes points avec x changé de signe. Cuisse : Marqueur_Patte_n -> genou ; tibia : genou -> cheville ; tarse : cheville -> pied. Échelle uniforme = longueur du tronçon en studs.",
+  "aiguille : du bout de la trompe (Marqueur_Trompe_Pointe tourné) vers aiguille_vers ; échelle uniforme = longueur (1,8 stud)."
+ ],
+ "formules_roblox": {
+  "corps": "victime * CFrame.Angles(0, rad(28), 0) * CFrame.new(0, 9.9, 2.5) * CFrame.Angles(rad(18), 0, 0)",
+  "aile_G": "corps * CFrame.new(pivot*K) * CFrame.Angles(0, 0, -rad(28)) * CFrame.Angles(rad(34), 0, 0) * CFrame.new(-pivot*K)",
+  "aile_D": "pareil avec +rad(28) autour de Z",
+  "trompe": "corps * CFrame.new(pivot*K) * CFrame.Angles(-rad(33.5), 0, 0) * CFrame.new(-pivot*K)",
+  "patte, aiguille": "la pièce part de son origine vers le BAS (-Y Roblox) : son UpVector = (depart - arrivee).Unit"
+ }
+}

@@ -1,0 +1,716 @@
+{
+ "repere": "Blender : +Z haut, -Y avant (la tête), +X = gauche de l'insecte, metres. Dans le cadre du code (Roblox) : (-x, z, y). Groupes superposes a l'origine.",
+ "objets": {
+  "Lueur_Abdomen_1": {
+   "min": [
+    -0.047,
+    0.1032,
+    -0.0801
+   ],
+   "max": [
+    0.047,
+    0.2074,
+    -0.0284
+   ],
+   "triangles": 116
+  },
+  "Lueur_Abdomen_2": {
+   "min": [
+    -0.0533,
+    0.1925,
+    -0.1088
+   ],
+   "max": [
+    0.0533,
+    0.3735,
+    -0.0307
+   ],
+   "triangles": 116
+  },
+  "Lueur_Abdomen_3": {
+   "min": [
+    -0.0495,
+    0.3471,
+    -0.1461
+   ],
+   "max": [
+    0.0495,
+    0.5152,
+    -0.0579
+   ],
+   "triangles": 116
+  },
+  "Lueur_Abdomen_4": {
+   "min": [
+    -0.0354,
+    0.4876,
+    -0.1957
+   ],
+   "max": [
+    0.0354,
+    0.6093,
+    -0.1116
+   ],
+   "triangles": 116
+  },
+  "Lueur_Aiguille": {
+   "min": [
+    -0.0154,
+    -0.0181,
+    -1.0
+   ],
+   "max": [
+    0.019,
+    0.0181,
+    0.0
+   ],
+   "triangles": 40
+  },
+  "Lueur_Yeux": {
+   "min": [
+    -0.0553,
+    -0.223,
+    -0.0887
+   ],
+   "max": [
+    0.0553,
+    -0.1665,
+    -0.0023
+   ],
+   "triangles": 380
+  },
+  "Marqueur_AileReine_D": {
+   "min": [
+    -0.071,
+    -0.019,
+    0.059
+   ],
+   "max": [
+    -0.061,
+    -0.009,
+    0.069
+   ],
+   "triangles": 12
+  },
+  "Marqueur_AileReine_G": {
+   "min": [
+    0.061,
+    -0.019,
+    0.059
+   ],
+   "max": [
+    0.071,
+    -0.009,
+    0.069
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Avant": {
+   "min": [
+    -0.005,
+    -1.005,
+    -0.005
+   ],
+   "max": [
+    0.005,
+    -0.995,
+    0.005
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Haut": {
+   "min": [
+    -0.005,
+    -0.005,
+    0.995
+   ],
+   "max": [
+    0.005,
+    0.005,
+    1.005
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Origine": {
+   "min": [
+    -0.005,
+    -0.005,
+    -0.005
+   ],
+   "max": [
+    0.005,
+    0.005,
+    0.005
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Patte_1": {
+   "min": [
+    0.057,
+    -0.105,
+    -0.127
+   ],
+   "max": [
+    0.067,
+    -0.095,
+    -0.117
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Patte_2": {
+   "min": [
+    0.077,
+    -0.021,
+    -0.133
+   ],
+   "max": [
+    0.087,
+    -0.011,
+    -0.123
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Patte_3": {
+   "min": [
+    0.063,
+    0.071,
+    -0.121
+   ],
+   "max": [
+    0.073,
+    0.081,
+    -0.111
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Patte_4": {
+   "min": [
+    -0.067,
+    -0.105,
+    -0.127
+   ],
+   "max": [
+    -0.057,
+    -0.095,
+    -0.117
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Patte_5": {
+   "min": [
+    -0.087,
+    -0.021,
+    -0.133
+   ],
+   "max": [
+    -0.077,
+    -0.011,
+    -0.123
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Patte_6": {
+   "min": [
+    -0.073,
+    0.071,
+    -0.121
+   ],
+   "max": [
+    -0.063,
+    0.081,
+    -0.111
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Pose_Contact": {
+   "min": [
+    -0.005,
+    -0.005,
+    -0.267
+   ],
+   "max": [
+    0.005,
+    0.005,
+    -0.257
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Trompe": {
+   "min": [
+    -0.005,
+    -0.219,
+    -0.089
+   ],
+   "max": [
+    0.005,
+    -0.209,
+    -0.079
+   ],
+   "triangles": 12
+  },
+  "Marqueur_Trompe_Pointe": {
+   "min": [
+    -0.005,
+    -0.3594,
+    -0.4118
+   ],
+   "max": [
+    0.005,
+    -0.3494,
+    -0.4018
+   ],
+   "triangles": 12
+  },
+  "Moustique": {
+   "min": [
+    -0.2299,
+    -0.47,
+    -0.27
+   ],
+   "max": [
+    0.2307,
+    0.62,
+    0.1272
+   ],
+   "triangles": 222
+  },
+  "Moustique_Aile_D": {
+   "min": [
+    -0.66,
+    -0.052,
+    0.0
+   ],
+   "max": [
+    0.0,
+    0.12,
+    0.104
+   ],
+   "triangles": 24
+  },
+  "Moustique_Aile_G": {
+   "min": [
+    0.0,
+    -0.052,
+    0.0
+   ],
+   "max": [
+    0.66,
+    0.12,
+    0.104
+   ],
+   "triangles": 24
+  },
+  "Moustique_Pose": {
+   "min": [
+    -0.38,
+    -0.3602,
+    -0.2661
+   ],
+   "max": [
+    0.38,
+    0.5394,
+    0.2405
+   ],
+   "triangles": 238
+  },
+  "Nervures_Corps": {
+   "min": [
+    -0.4994,
+    -0.5,
+    -0.5
+   ],
+   "max": [
+    0.4998,
+    0.4936,
+    0.5
+   ],
+   "triangles": 600
+  },
+  "Perle": {
+   "min": [
+    -0.134,
+    -0.5,
+    -0.134
+   ],
+   "max": [
+    0.134,
+    0.5,
+    0.134
+   ],
+   "triangles": 112
+  },
+  "Reine_Abdomen_1": {
+   "min": [
+    -0.0618,
+    0.0995,
+    -0.0901
+   ],
+   "max": [
+    0.0618,
+    0.2168,
+    0.0373
+   ],
+   "triangles": 224
+  },
+  "Reine_Abdomen_2": {
+   "min": [
+    -0.0637,
+    0.1908,
+    -0.119
+   ],
+   "max": [
+    0.0637,
+    0.3965,
+    0.029
+   ],
+   "triangles": 224
+  },
+  "Reine_Abdomen_3": {
+   "min": [
+    -0.0568,
+    0.3514,
+    -0.1544
+   ],
+   "max": [
+    0.0568,
+    0.5419,
+    0.0061
+   ],
+   "triangles": 224
+  },
+  "Reine_Abdomen_4": {
+   "min": [
+    -0.0416,
+    0.4946,
+    -0.2185
+   ],
+   "max": [
+    0.0416,
+    0.6415,
+    -0.0677
+   ],
+   "triangles": 182
+  },
+  "Reine_Corps": {
+   "min": [
+    -0.3006,
+    -0.2554,
+    -0.1349
+   ],
+   "max": [
+    0.3006,
+    0.134,
+    0.2195
+   ],
+   "triangles": 1596
+  },
+  "Reine_Cuisse": {
+   "min": [
+    -0.0261,
+    -0.0283,
+    -1.0
+   ],
+   "max": [
+    0.029,
+    0.0283,
+    0.0
+   ],
+   "triangles": 168
+  },
+  "Reine_Membrane_D": {
+   "min": [
+    -0.8,
+    -0.0565,
+    0.0631
+   ],
+   "max": [
+    -0.066,
+    0.1465,
+    0.1192
+   ],
+   "triangles": 226
+  },
+  "Reine_Membrane_G": {
+   "min": [
+    0.066,
+    -0.0565,
+    0.0631
+   ],
+   "max": [
+    0.8,
+    0.1465,
+    0.1192
+   ],
+   "triangles": 226
+  },
+  "Reine_Nervure_D": {
+   "min": [
+    -0.7995,
+    -0.061,
+    0.0555
+   ],
+   "max": [
+    -0.0647,
+    0.1472,
+    0.1214
+   ],
+   "triangles": 694
+  },
+  "Reine_Nervure_G": {
+   "min": [
+    0.0647,
+    -0.061,
+    0.0555
+   ],
+   "max": [
+    0.7995,
+    0.1472,
+    0.1214
+   ],
+   "triangles": 694
+  },
+  "Reine_Tarse": {
+   "min": [
+    -0.0135,
+    -0.0146,
+    -1.0
+   ],
+   "max": [
+    0.015,
+    0.0146,
+    0.0
+   ],
+   "triangles": 196
+  },
+  "Reine_Tibia": {
+   "min": [
+    -0.0259,
+    -0.0129,
+    -1.0
+   ],
+   "max": [
+    0.0259,
+    0.0217,
+    0.0
+   ],
+   "triangles": 190
+  },
+  "Reine_Trompe": {
+   "min": [
+    -0.0398,
+    -0.359,
+    -0.4068
+   ],
+   "max": [
+    0.0398,
+    -0.1988,
+    -0.066
+   ],
+   "triangles": 306
+  }
+ },
+ "totaux": {
+  "abdomen (coque)": {
+   "triangles": 854,
+   "budget": 900
+  },
+  "abdomen (lumière)": {
+   "triangles": 464,
+   "budget": 500
+  }
+ },
+ "budget": {
+  "Reine_Corps": 1600,
+  "Reine_Abdomen_1": 900,
+  "Reine_Abdomen_2": 900,
+  "Reine_Abdomen_3": 900,
+  "Reine_Abdomen_4": 900,
+  "Lueur_Abdomen_1": 500,
+  "Lueur_Abdomen_2": 500,
+  "Lueur_Abdomen_3": 500,
+  "Lueur_Abdomen_4": 500,
+  "Reine_Trompe": 350,
+  "Lueur_Aiguille": 60,
+  "Reine_Membrane_G": 500,
+  "Reine_Membrane_D": 500,
+  "Reine_Nervure_G": 700,
+  "Reine_Nervure_D": 700,
+  "Reine_Cuisse": 220,
+  "Reine_Tibia": 220,
+  "Reine_Tarse": 220,
+  "Lueur_Yeux": 400,
+  "Moustique": 260,
+  "Moustique_Aile_G": 24,
+  "Moustique_Aile_D": 24,
+  "Moustique_Pose": 300,
+  "Nervures_Corps": 600,
+  "Perle": 120
+ },
+ "reperes": {
+  "Marqueur_Origine": [
+   0,
+   0,
+   0
+  ],
+  "Marqueur_Haut": [
+   0,
+   0,
+   1
+  ],
+  "Marqueur_Avant": [
+   0,
+   -1,
+   0
+  ],
+  "Marqueur_Patte_1": [
+   0.062,
+   -0.1,
+   -0.122
+  ],
+  "Marqueur_Patte_2": [
+   0.082,
+   -0.016,
+   -0.128
+  ],
+  "Marqueur_Patte_3": [
+   0.068,
+   0.076,
+   -0.116
+  ],
+  "Marqueur_Patte_4": [
+   -0.062,
+   -0.1,
+   -0.122
+  ],
+  "Marqueur_Patte_5": [
+   -0.082,
+   -0.016,
+   -0.128
+  ],
+  "Marqueur_Patte_6": [
+   -0.068,
+   0.076,
+   -0.116
+  ],
+  "Marqueur_AileReine_G": [
+   0.066,
+   -0.014,
+   0.064
+  ],
+  "Marqueur_AileReine_D": [
+   -0.066,
+   -0.014,
+   0.064
+  ],
+  "Marqueur_Trompe": [
+   0,
+   -0.214,
+   -0.084
+  ],
+  "Marqueur_Trompe_Pointe": [
+   0.0,
+   -0.3544,
+   -0.4068
+  ],
+  "Marqueur_Pose_Contact": [
+   0,
+   0,
+   -0.262
+  ]
+ },
+ "notes": {
+  "couleurs": "couleurs de sommet partout, Color = blanc dans le jeu (la couleur de sommet est multipliée). Lueur_* : blanc uni. Nervures_Corps et Perle : blanc -> gris (clair au centre / à la tête, plus sombre au bout) : le jeu donne la teinte.",
+  "Lueur_Aiguille": "base à l'origine, pointe vers -Z",
+  "Reine_Cuisse / Tibia / Tarse": "attache à l'origine, vers -Z, longueur 1,0 ; mise à l'échelle UNIFORME (les trois coordonnées), les épaisseurs sont réglées pour cela",
+  "Moustique_Aile_G / _D": "même repère que Moustique : poser au même CFrame ; battement autour de l'axe Y (l'axe du corps) passant par l'origine",
+  "Moustique_Pose": "les pattes et la pointe de la trompe touchent la surface à z = -0,262 (Marqueur_Pose_Contact)",
+  "Nervures_Corps": "cylindre vertical centré à l'origine, rayon 0,5, z de -0,5 à +0,5, morsure en (0, -0,5, 0)",
+  "Perle": "tête de goutte vers -Y (l'avant), traîne vers +Y : elle avance comme un moustique (CFrame.lookAt)",
+  "Marqueur_Patte_1..3": "côté gauche (+X), de l'avant vers l'arrière ; 4..6 : côté droit (-X), pareil"
+ },
+ "pose_conseillee": {
+  "unites": "studs, repère Blender (Roblox = (-x, z, y)) : victime de 6 studs debout au centre (0,0,0), le tueur en -Y (Roblox : -Z)",
+  "echelle_K": 8.125,
+  "lacet_deg": 28,
+  "origine": [
+   0.0,
+   2.5,
+   9.9
+  ],
+  "tangage_deg": 18,
+  "ailes_relevees_deg": 28,
+  "ailes_incidence_deg": 34,
+  "trompe_deg": 33.5,
+  "aiguille_vers": [
+   0.0,
+   0.0,
+   5.2
+  ],
+  "pattes": {
+   "1": {
+    "genou": [
+     3.3,
+     -0.8,
+     10.4
+    ],
+    "cheville": [
+     3.3,
+     -2.5,
+     3.5
+    ],
+    "pied": [
+     2.75,
+     -2.2,
+     0.0
+    ]
+   },
+   "2": {
+    "genou": [
+     4.1,
+     2.5,
+     11.0
+    ],
+    "cheville": [
+     4.0,
+     1.2,
+     3.7
+    ],
+    "pied": [
+     3.3,
+     0.5,
+     0.0
+    ]
+   },
+   "3": {
+    "genou": [
+     3.3,
+     5.8,
+     10.8
+    ],
+    "cheville": [
+     3.4,
+     4.9,
+     3.5
+    ],
+    "pied": [
+     2.8,
+     3.7,
+     0.0
+    ]
+   }
+  },
+  "explications": [
+   "Tout est tourné ENSEMBLE de lacet_deg autour de l'axe vertical de la victime : le tueur voit la Reine de trois quarts (ventre, trompe et deux ailes lisibles). De face pile, la trompe passe devant le ventre et on la lit moins bien.",
+   "tangage : tête relevée, l'abdomen descend derrière la victime, le ventre lumineux se tourne vers le tueur.",
+   "pattes 1..3 = côté +X (gauche) ; 4..6 = les mêmes points avec x changé de signe. Cuisse : Marqueur_Patte_n -> genou ; tibia : genou -> cheville ; tarse : cheville -> pied. Échelle uniforme = longueur du tronçon en studs.",
+   "aiguille : du bout de la trompe (Marqueur_Trompe_Pointe tourné) vers aiguille_vers ; échelle uniforme = longueur (1,8 stud)."
+  ],
+  "formules_roblox": {
+   "corps": "victime * CFrame.Angles(0, rad(28), 0) * CFrame.new(0, 9.9, 2.5) * CFrame.Angles(rad(18), 0, 0)",
+   "aile_G": "corps * CFrame.new(pivot*K) * CFrame.Angles(0, 0, -rad(28)) * CFrame.Angles(rad(34), 0, 0) * CFrame.new(-pivot*K)",
+   "aile_D": "pareil avec +rad(28) autour de Z",
+   "trompe": "corps * CFrame.new(pivot*K) * CFrame.Angles(-rad(33.5), 0, 0) * CFrame.new(-pivot*K)",
+   "patte, aiguille": "la pièce part de son origine vers le BAS (-Y Roblox) : son UpVector = (depart - arrivee).Unit"
+  }
+ }
+}

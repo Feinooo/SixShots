@@ -1,0 +1,357 @@
+{
+  "id": "Mosquito",
+  "nom": "MOSQUITO",
+  "modele": "SheriffMesh_Mosquito",
+  "rarete": "LEGENDARY",
+  "corps": [
+    34,
+    32,
+    42
+  ],
+  "crosse": [
+    34,
+    32,
+    42
+  ],
+  "detail": [
+    206,
+    212,
+    224
+  ],
+  "accent": [
+    255,
+    34,
+    58
+  ],
+  "reperes": {
+    "AxeChien": [
+      0.0,
+      0.021,
+      0.041
+    ],
+    "AxeDetente": [
+      0.0,
+      -0.0075,
+      0.0115
+    ],
+    "AxeGrue": [
+      0.009,
+      -0.0455,
+      0.014
+    ],
+    "AxePalpe_D": [
+      -0.009315,
+      -0.2065,
+      0.062322
+    ],
+    "AxePalpe_G": [
+      0.009315,
+      -0.2065,
+      0.062322
+    ],
+    "AxePatte_D_1": [
+      -0.015617,
+      -0.074,
+      0.059318
+    ],
+    "AxePatte_D_2": [
+      -0.009578,
+      -0.067,
+      0.047381
+    ],
+    "AxePatte_G_1": [
+      0.015617,
+      -0.074,
+      0.059318
+    ],
+    "AxePatte_G_2": [
+      0.009578,
+      -0.067,
+      0.047381
+    ],
+    "AxeVoilure_D": [
+      -0.0088,
+      -0.062,
+      0.0758
+    ],
+    "AxeVoilure_G": [
+      0.0088,
+      -0.062,
+      0.0758
+    ],
+    "Bout": [
+      0.0,
+      -0.2385,
+      0.06
+    ],
+    "Centre": [
+      0.0,
+      -0.0185,
+      0.0465
+    ],
+    "Haut": [
+      0.0,
+      0.028,
+      0.106
+    ],
+    "Prise": [
+      0.0,
+      0.028,
+      -0.014
+    ],
+    "Visee": [
+      0.0,
+      0.0285,
+      0.089
+    ]
+  },
+  "convention_pivots": "repère Blender en mètres, règle de la main droite ; 0 deg = pose modélisée ; pos = point + R(axe, angle) * (pos0 - point). AILES : ouverture (0 = couchée, 75 = inspection) = pose_deg + angle, donc angle = ouverture - 18 ; positif = s'ouvre, sur les deux flancs. PALPES : positif = s'écarte (0 à 14). PATTES : positif = remonte contre le fourreau (s'agrippe), négatif = s'étire.",
+  "pivots": [
+    {
+      "pieces": [
+        "Palpe_G"
+      ],
+      "point": [
+        0.009315,
+        -0.2065,
+        0.062322
+      ],
+      "axe": [
+        -0.241922,
+        0.0,
+        0.970296
+      ],
+      "min_deg": 0.0,
+      "max_deg": 14.0,
+      "pose_deg": 0.0,
+      "role": "palpe",
+      "repere": "AxePalpe_G"
+    },
+    {
+      "pieces": [
+        "Palpe_D"
+      ],
+      "point": [
+        -0.009315,
+        -0.2065,
+        0.062322
+      ],
+      "axe": [
+        -0.241922,
+        -0.0,
+        -0.970296
+      ],
+      "min_deg": 0.0,
+      "max_deg": 14.0,
+      "pose_deg": 0.0,
+      "role": "palpe",
+      "repere": "AxePalpe_D"
+    },
+    {
+      "pieces": [
+        "Membrane_G_1",
+        "Nervure_G_1"
+      ],
+      "point": [
+        0.0088,
+        -0.062,
+        0.0758
+      ],
+      "axe": [
+        -0.144414,
+        0.382376,
+        0.912652
+      ],
+      "min_deg": -18.0,
+      "max_deg": 57.0,
+      "pose_deg": 18.0,
+      "role": "aile",
+      "repere": "AxeVoilure_G"
+    },
+    {
+      "pieces": [
+        "Membrane_G_2",
+        "Nervure_G_2"
+      ],
+      "point": [
+        0.0088,
+        -0.062,
+        0.0758
+      ],
+      "axe": [
+        -0.144414,
+        0.382376,
+        0.912652
+      ],
+      "min_deg": -18.0,
+      "max_deg": 57.0,
+      "pose_deg": 18.0,
+      "role": "aile",
+      "repere": "AxeVoilure_G"
+    },
+    {
+      "pieces": [
+        "Membrane_D_1",
+        "Nervure_D_1"
+      ],
+      "point": [
+        -0.0088,
+        -0.062,
+        0.0758
+      ],
+      "axe": [
+        -0.144414,
+        -0.382376,
+        -0.912652
+      ],
+      "min_deg": -18.0,
+      "max_deg": 57.0,
+      "pose_deg": 18.0,
+      "role": "aile",
+      "repere": "AxeVoilure_D"
+    },
+    {
+      "pieces": [
+        "Membrane_D_2",
+        "Nervure_D_2"
+      ],
+      "point": [
+        -0.0088,
+        -0.062,
+        0.0758
+      ],
+      "axe": [
+        -0.144414,
+        -0.382376,
+        -0.912652
+      ],
+      "min_deg": -18.0,
+      "max_deg": 57.0,
+      "pose_deg": 18.0,
+      "role": "aile",
+      "repere": "AxeVoilure_D"
+    },
+    {
+      "pieces": [
+        "Patte_G_1"
+      ],
+      "point": [
+        0.015617,
+        -0.074,
+        0.059318
+      ],
+      "axe": [
+        -0.997593,
+        0.053952,
+        0.043556
+      ],
+      "min_deg": -10.0,
+      "max_deg": 10.0,
+      "pose_deg": 0.0,
+      "role": "patte",
+      "repere": "AxePatte_G_1"
+    },
+    {
+      "pieces": [
+        "Patte_G_2"
+      ],
+      "point": [
+        0.009578,
+        -0.067,
+        0.047381
+      ],
+      "axe": [
+        -0.60296,
+        0.073595,
+        0.79437
+      ],
+      "min_deg": -10.0,
+      "max_deg": 10.0,
+      "pose_deg": 0.0,
+      "role": "patte",
+      "repere": "AxePatte_G_2"
+    },
+    {
+      "pieces": [
+        "Patte_D_1"
+      ],
+      "point": [
+        -0.015617,
+        -0.074,
+        0.059318
+      ],
+      "axe": [
+        -0.997593,
+        -0.053952,
+        -0.043556
+      ],
+      "min_deg": -10.0,
+      "max_deg": 10.0,
+      "pose_deg": 0.0,
+      "role": "patte",
+      "repere": "AxePatte_D_1"
+    },
+    {
+      "pieces": [
+        "Patte_D_2"
+      ],
+      "point": [
+        -0.009578,
+        -0.067,
+        0.047381
+      ],
+      "axe": [
+        -0.60296,
+        -0.073595,
+        -0.79437
+      ],
+      "min_deg": -10.0,
+      "max_deg": 10.0,
+      "pose_deg": 0.0,
+      "role": "patte",
+      "repere": "AxePatte_D_2"
+    }
+  ],
+  "retard_lobe_max_deg": 6.0,
+  "aiguille": {
+    "pieces": [
+      "Aiguille"
+    ],
+    "avance_mm": 6.0,
+    "direction": [
+      0.0,
+      -1.0,
+      0.0
+    ]
+  },
+  "lumieres": {
+    "eteint": [
+      70,
+      8,
+      20
+    ],
+    "allume": [
+      255,
+      34,
+      58
+    ],
+    "plein_feu": [
+      255,
+      96,
+      92
+    ],
+    "violet": [
+      150,
+      70,
+      255
+    ]
+  },
+  "transparence_membrane": 0.52,
+  "textures": {
+    "couleur": "Mosquito_Couleur.png",
+    "metal": "Mosquito_Metal.png",
+    "rugosite": "Mosquito_Rugosite.png",
+    "normale": "Mosquito_Normale.png",
+    "masques": "Mosquito_Masques.png"
+  }
+}

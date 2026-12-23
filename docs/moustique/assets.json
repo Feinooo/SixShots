@@ -1,0 +1,14 @@
+{
+  "textures": {
+    "Mosquito_Couleur": 84296606388331, "Mosquito_Metal": 131713283347925, "Mosquito_Rugosite": 133698033406845, "Mosquito_Normale": 73167989700374,
+    "MQ_Brume": 119963070162268, "MQ_Eclair": 124867941038350, "MQ_Frisson": 81576081301973, "MQ_Lueur": 106696163962714, "MQ_Onde": 87328033957419,
+    "MQ_Perle": 110905938153625, "MQ_Silhouette": 95526488504907
+  },
+  "modeles": { "Sheriff_Mosquito": 99149331247066, "Mosquito_Effets": 90135053830771, "Mosquito_Ailes_neutres": 102665935194382, "Mosquito_Effets_neutres": 70677838222297 },
+  "sons": {
+    "MQ_Tir_Couche": 114224275414186, "MQ_Tir_Meca": 71619286847367, "MQ_Vide": 97143615328428, "MQ_Sortie": 78959423036542,
+    "MQ_Recharge": 91860708625515, "MQ_Inspect": 123318424929160, "MQ_Attente_Toilette": 91547251574789, "MQ_Attente_Visiteuse": 100871858900116,
+    "MQ_Kill_1": 101740651613053, "MQ_Kill_2": 117654176608165, "MQ_Kill_3": 98648398178146, "MQ_Kill_4": 86551587904305, "MQ_Kill_5": 106533323318765,
+    "MQ_Finisher": 124468432554894, "MQ_Finisher_Special": 139843304260597
+  }
+}
