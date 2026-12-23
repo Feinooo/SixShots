@@ -343,12 +343,12 @@ end
 
 -- récompense du prochain palier : premium -> la plus belle des deux (à égalité la premium) ; sinon la gratuite.
 -- Palier 50 : le bonus en pièces. Renvoie r, estPremium
-local function prochaineRecompense(niv, prem)
+local function prochaineRecompense(niv, prem, sansCaisses)
 	if niv >= MAX then
 		return { t = "pieces", n = C.ECO.BONUS_PIECES, bonus = true }, false
 	end
 	local n = niv + 1
-	local rF, rP = C.PASSE.GRATUIT[n], C.PASSE.PREMIUM[n]
+	local rF, rP = C.PASSE.GRATUIT[n], C.recompensePasse("P", n, nil, sansCaisses)
 	if prem and rP and interet(rP) >= interet(rF) then return rP, true end
 	return rF, false
 end
@@ -563,9 +563,9 @@ local function lireEtat()
 	if not ok or type(t) ~= "table" or tonumber(t.niv) == nil then return nil end
 	local niv = math.clamp(math.floor(tonumber(t.niv)), 1, MAX)
 	local xpMax = math.max(1, tonumber(t.xpMax) or (niv >= MAX and C.ECO.XP_BONUS or C.coutPalier(niv)))
-	return { niv = niv, xp = math.max(0, math.floor(tonumber(t.xp) or 0)), xpMax = xpMax, prem = t.prem == true }
+	return { niv = niv, xp = math.max(0, math.floor(tonumber(t.xp) or 0)), xpMax = xpMax, prem = t.prem == true, sans = t.restr == true and t.pol == true }
 end
-local function copie(e) return { niv = e.niv, xp = e.xp, xpMax = e.xpMax, prem = e.prem } end
+local function copie(e) return { niv = e.niv, xp = e.xp, xpMax = e.xpMax, prem = e.prem, sans = e.sans } end
 local function fraction(e) return math.clamp(e.xp / e.xpMax, 0, 1) end
 local function xpTotal(e) return C.xpTotalPour(e.niv) + e.xp end
 
@@ -584,7 +584,7 @@ local function textes(e, fete)
 end
 
 local function majRecompense(e, force)
-	local r, premium = prochaineRecompense(e.niv, e.prem)
+	local r, premium = prochaineRecompense(e.niv, e.prem, e.sans)
 	local cle = (e.niv >= MAX) and "max" or (tostring(e.niv + 1) .. (premium and "P" or "F"))
 	if cle == cleRecompense and not force then return end
 	cleRecompense = cle

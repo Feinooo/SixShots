@@ -1,0 +1,1100 @@
+{
+ "groupes": {
+  "PEU_COMMUNS": [
+   "Glacier",
+   "Venom",
+   "Sakura",
+   "Cobalt",
+   "Viper",
+   "Nebula",
+   "Aegis"
+  ],
+  "RARES": [
+   "Valkyrie",
+   "Tempest",
+   "Phantom",
+   "Inferno",
+   "Ronin",
+   "Pulse",
+   "Zenith",
+   "Vortex"
+  ],
+  "EPIQUES": [
+   "Astral",
+   "Obsidian",
+   "Seraph",
+   "Specter",
+   "Plasma",
+   "Kitsune",
+   "Kraken",
+   "Titan",
+   "Nova"
+  ],
+  "MYTHIQUES": [
+   "WaterGun",
+   "Requiem",
+   "Dawnlotus",
+   "Reckoning"
+  ]
+ },
+ "raretes": {
+  "COMMON": {
+   "rang": 1,
+   "direct": 300,
+   "vente": null,
+   "doublon": 20,
+   "prixEq": 0
+  },
+  "UNCOMMON": {
+   "rang": 2,
+   "direct": 750,
+   "vente": 150,
+   "doublon": 50,
+   "prixEq": 300
+  },
+  "RARE": {
+   "rang": 3,
+   "direct": 2000,
+   "vente": 400,
+   "doublon": 120,
+   "prixEq": 1000
+  },
+  "EPIC": {
+   "rang": 4,
+   "direct": 5000,
+   "vente": 1000,
+   "doublon": 350,
+   "prixEq": 3000
+  },
+  "LEGENDARY": {
+   "rang": 5,
+   "direct": 12000,
+   "vente": 2500,
+   "doublon": 2500,
+   "prixEq": 8000
+  },
+  "MYTHIC": {
+   "rang": 6,
+   "direct": 25000,
+   "vente": 5000,
+   "doublon": 5000,
+   "prixEq": 12000
+  },
+  "LIMITED": {
+   "rang": 7,
+   "direct": null,
+   "vente": null,
+   "doublon": 0,
+   "prixEq": 20000
+  },
+  "SEASON1": {
+   "rang": 8,
+   "direct": null,
+   "vente": null,
+   "doublon": 2000,
+   "prixEq": 15000
+  }
+ },
+ "objets": {
+  "Service": {
+   "rarete": "COMMON",
+   "source": "depart"
+  },
+  "Frontier": {
+   "rarete": "COMMON",
+   "source": "passe"
+  },
+  "Marshal": {
+   "rarete": "COMMON",
+   "source": "passe"
+  },
+  "Ironclad": {
+   "rarete": "COMMON",
+   "source": "passe"
+  },
+  "Tactical": {
+   "rarete": "COMMON",
+   "source": "passe"
+  },
+  "Sovereign": {
+   "rarete": "UNCOMMON",
+   "source": "passe"
+  },
+  "Glacier": {
+   "rarete": "UNCOMMON",
+   "source": "caisse"
+  },
+  "Venom": {
+   "rarete": "UNCOMMON",
+   "source": "caisse"
+  },
+  "Solaris": {
+   "rarete": "UNCOMMON",
+   "source": "passe"
+  },
+  "Crimsonite": {
+   "rarete": "UNCOMMON",
+   "source": "passe"
+  },
+  "Sakura": {
+   "rarete": "UNCOMMON",
+   "source": "caisse"
+  },
+  "Cobalt": {
+   "rarete": "UNCOMMON",
+   "source": "caisse"
+  },
+  "Viper": {
+   "rarete": "UNCOMMON",
+   "source": "caisse"
+  },
+  "Nebula": {
+   "rarete": "UNCOMMON",
+   "source": "caisse"
+  },
+  "Aegis": {
+   "rarete": "UNCOMMON",
+   "source": "caisse"
+  },
+  "Valkyrie": {
+   "rarete": "RARE",
+   "source": "caisse"
+  },
+  "Tempest": {
+   "rarete": "RARE",
+   "source": "caisse"
+  },
+  "Phantom": {
+   "rarete": "RARE",
+   "source": "caisse"
+  },
+  "Inferno": {
+   "rarete": "RARE",
+   "source": "caisse"
+  },
+  "Chronos": {
+   "rarete": "RARE",
+   "source": "passe"
+  },
+  "Ronin": {
+   "rarete": "RARE",
+   "source": "caisse"
+  },
+  "Pulse": {
+   "rarete": "RARE",
+   "source": "caisse"
+  },
+  "Eclipse": {
+   "rarete": "RARE",
+   "source": "passe"
+  },
+  "Zenith": {
+   "rarete": "RARE",
+   "source": "caisse"
+  },
+  "Vortex": {
+   "rarete": "RARE",
+   "source": "caisse"
+  },
+  "Astral": {
+   "rarete": "EPIC",
+   "source": "caisse"
+  },
+  "Obsidian": {
+   "rarete": "EPIC",
+   "source": "caisse"
+  },
+  "Seraph": {
+   "rarete": "EPIC",
+   "source": "caisse"
+  },
+  "Specter": {
+   "rarete": "EPIC",
+   "source": "caisse"
+  },
+  "Plasma": {
+   "rarete": "EPIC",
+   "source": "caisse"
+  },
+  "Kitsune": {
+   "rarete": "EPIC",
+   "source": "caisse"
+  },
+  "Kraken": {
+   "rarete": "EPIC",
+   "source": "caisse"
+  },
+  "Titan": {
+   "rarete": "EPIC",
+   "source": "caisse"
+  },
+  "Nova": {
+   "rarete": "EPIC",
+   "source": "caisse"
+  },
+  "Frostwyrm": {
+   "rarete": "EPIC",
+   "source": "passe"
+  },
+  "Gaia": {
+   "rarete": "LEGENDARY",
+   "source": "caisse"
+  },
+  "RGX_Green": {
+   "rarete": "LEGENDARY",
+   "source": "caisse"
+  },
+  "Mosquito": {
+   "rarete": "LEGENDARY",
+   "source": "caisse"
+  },
+  "WaterGun": {
+   "rarete": "MYTHIC",
+   "source": "caisse"
+  },
+  "Requiem": {
+   "rarete": "MYTHIC",
+   "source": "caisse"
+  },
+  "Wyrmfire": {
+   "rarete": "SEASON1",
+   "source": "passe"
+  },
+  "Dawnlotus": {
+   "rarete": "MYTHIC",
+   "source": "caisse"
+  },
+  "Reckoning": {
+   "rarete": "MYTHIC",
+   "source": "caisse"
+  },
+  "Hollyquill": {
+   "rarete": "LIMITED",
+   "source": "noel"
+  }
+ },
+ "lots": {
+  "L_CRATE_Vault": {
+   "rarete": "MYTHIC",
+   "r": {
+    "t": "caisse",
+    "id": "Vault",
+    "n": 1
+   }
+  },
+  "L_CRATE_Bounty": {
+   "rarete": "LEGENDARY",
+   "r": {
+    "t": "caisse",
+    "id": "Bounty",
+    "n": 1
+   }
+  },
+  "L_CRATE_Outlaw": {
+   "rarete": "EPIC",
+   "r": {
+    "t": "caisse",
+    "id": "Outlaw",
+    "n": 1
+   }
+  },
+  "L_COINS_5000": {
+   "rarete": "MYTHIC",
+   "r": {
+    "t": "pieces",
+    "n": 5000
+   }
+  },
+  "L_COINS_4000": {
+   "rarete": "LEGENDARY",
+   "r": {
+    "t": "pieces",
+    "n": 4000
+   }
+  },
+  "L_COINS_2500": {
+   "rarete": "LEGENDARY",
+   "r": {
+    "t": "pieces",
+    "n": 2500
+   }
+  },
+  "L_COINS_2000": {
+   "rarete": "EPIC",
+   "r": {
+    "t": "pieces",
+    "n": 2000
+   }
+  },
+  "L_COINS_1500": {
+   "rarete": "EPIC",
+   "r": {
+    "t": "pieces",
+    "n": 1500
+   }
+  },
+  "L_COINS_1000": {
+   "rarete": "EPIC",
+   "r": {
+    "t": "pieces",
+    "n": 1000
+   }
+  },
+  "L_COINS_750": {
+   "rarete": "RARE",
+   "r": {
+    "t": "pieces",
+    "n": 750
+   }
+  },
+  "L_COINS_600": {
+   "rarete": "RARE",
+   "r": {
+    "t": "pieces",
+    "n": 600
+   }
+  },
+  "L_COINS_300": {
+   "rarete": "UNCOMMON",
+   "r": {
+    "t": "pieces",
+    "n": 300
+   }
+  },
+  "L_COINS_100": {
+   "rarete": "COMMON",
+   "r": {
+    "t": "pieces",
+    "n": 100
+   }
+  },
+  "L_XP_1500": {
+   "rarete": "RARE",
+   "r": {
+    "t": "xp",
+    "n": 1500
+   }
+  },
+  "L_XP_750": {
+   "rarete": "UNCOMMON",
+   "r": {
+    "t": "xp",
+    "n": 750
+   }
+  },
+  "L_XP_300": {
+   "rarete": "COMMON",
+   "r": {
+    "t": "xp",
+    "n": 300
+   }
+  }
+ },
+ "caisses": {
+  "Starter": {
+   "nom": "STARTER CRATE",
+   "prix": null,
+   "chances": {
+    "LEGENDARY": 0.5,
+    "EPIC": 3.5,
+    "RARE": 12,
+    "UNCOMMON": 64,
+    "COMMON": 20
+   },
+   "fixe": {},
+   "objets": [
+    "L_CRATE_Bounty",
+    "L_CRATE_Outlaw",
+    "L_COINS_600",
+    "L_XP_1500",
+    "Glacier",
+    "Venom",
+    "Sakura",
+    "Cobalt",
+    "Viper",
+    "Nebula",
+    "Aegis",
+    "L_XP_750",
+    "L_COINS_100",
+    "L_XP_300"
+   ],
+   "accroche": "Skins, coins and XP"
+  },
+  "Outlaw": {
+   "nom": "OUTLAW CRATE",
+   "prix": 1250,
+   "chances": {
+    "LEGENDARY": 2,
+    "EPIC": 10,
+    "RARE": 32,
+    "UNCOMMON": 56
+   },
+   "fixe": {},
+   "objets": [
+    "Gaia",
+    "L_CRATE_Bounty",
+    "Astral",
+    "Obsidian",
+    "Seraph",
+    "Specter",
+    "Plasma",
+    "Kitsune",
+    "Kraken",
+    "Titan",
+    "Nova",
+    "Valkyrie",
+    "Tempest",
+    "Phantom",
+    "Inferno",
+    "Ronin",
+    "Pulse",
+    "Zenith",
+    "Vortex",
+    "Glacier",
+    "Venom",
+    "Sakura",
+    "Cobalt",
+    "Viper",
+    "Nebula",
+    "Aegis"
+   ],
+   "accroche": "Chance of GAIA"
+  },
+  "Bounty": {
+   "nom": "BOUNTY CRATE",
+   "prix": 3250,
+   "chances": {
+    "MYTHIC": 2.5,
+    "LEGENDARY": 13.5,
+    "EPIC": 36,
+    "RARE": 48
+   },
+   "fixe": {
+    "RGX_Green": 4.5
+   },
+   "objets": [
+    "WaterGun",
+    "Requiem",
+    "Dawnlotus",
+    "Reckoning",
+    "L_CRATE_Vault",
+    "RGX_Green",
+    "Gaia",
+    "Mosquito",
+    "Astral",
+    "Obsidian",
+    "Seraph",
+    "Specter",
+    "Plasma",
+    "Kitsune",
+    "Kraken",
+    "Titan",
+    "Nova",
+    "Valkyrie",
+    "Tempest",
+    "Phantom",
+    "Inferno",
+    "Ronin",
+    "Pulse",
+    "Zenith",
+    "Vortex"
+   ],
+   "accroche": "Chance of a Mythic"
+  },
+  "Vault": {
+   "nom": "LEGEND VAULT",
+   "prix": 8000,
+   "chances": {
+    "MYTHIC": 8,
+    "LEGENDARY": 30,
+    "EPIC": 62
+   },
+   "fixe": {
+    "RGX_Green": 10
+   },
+   "objets": [
+    "WaterGun",
+    "Requiem",
+    "Dawnlotus",
+    "Reckoning",
+    "RGX_Green",
+    "Gaia",
+    "Mosquito",
+    "Astral",
+    "Obsidian",
+    "Seraph",
+    "Specter",
+    "Plasma",
+    "Kitsune",
+    "Kraken",
+    "Titan",
+    "Nova"
+   ],
+   "accroche": "Best Mythic odds"
+  },
+  "Noel": {
+   "nom": "CHRISTMAS CRATE",
+   "prix": 12500,
+   "chances": {
+    "LIMITED": 0.2,
+    "MYTHIC": 7,
+    "LEGENDARY": 30,
+    "EPIC": 62.8
+   },
+   "fixe": {},
+   "objets": [
+    "Hollyquill",
+    "WaterGun",
+    "Requiem",
+    "Dawnlotus",
+    "Reckoning",
+    "L_CRATE_Vault",
+    "Gaia",
+    "Mosquito",
+    "L_CRATE_Bounty",
+    "Astral",
+    "Obsidian",
+    "Seraph",
+    "Specter",
+    "Plasma",
+    "Kitsune",
+    "Kraken",
+    "Titan",
+    "Nova"
+   ],
+   "accroche": "Only 100 HOLLYQUILL in the whole game"
+  },
+  "NoelX2": {
+   "nom": "CHRISTMAS CRATE X2",
+   "prix": null,
+   "chances": {
+    "LIMITED": 0.4,
+    "MYTHIC": 2.5,
+    "LEGENDARY": 12,
+    "EPIC": 36,
+    "RARE": 49.1
+   },
+   "fixe": {},
+   "objets": [
+    "Hollyquill",
+    "WaterGun",
+    "Requiem",
+    "Dawnlotus",
+    "Reckoning",
+    "L_CRATE_Vault",
+    "Gaia",
+    "Mosquito",
+    "L_CRATE_Bounty",
+    "Astral",
+    "Obsidian",
+    "Seraph",
+    "Specter",
+    "Plasma",
+    "Kitsune",
+    "Kraken",
+    "Titan",
+    "Nova",
+    "Valkyrie",
+    "Tempest",
+    "Phantom",
+    "Inferno",
+    "Ronin",
+    "Pulse",
+    "Zenith",
+    "Vortex"
+   ],
+   "accroche": "2X HOLLYQUILL CHANCE"
+  },
+  "Premiere": {
+   "nom": "FIRST SHOT CRATE",
+   "prix": null,
+   "chances": {
+    "EPIC": 100
+   },
+   "fixe": {},
+   "objets": [
+    "Astral",
+    "Obsidian",
+    "Seraph",
+    "Specter",
+    "Plasma",
+    "Kitsune",
+    "Kraken",
+    "Titan",
+    "Nova"
+   ],
+   "accroche": "Your very first crate"
+  }
+ },
+ "passe": {
+  "F": [
+   {
+    "t": "pieces",
+    "n": 50
+   },
+   {
+    "t": "caisse",
+    "id": "Starter",
+    "n": 1
+   },
+   {
+    "t": "objet",
+    "id": "Frontier"
+   },
+   {
+    "t": "pieces",
+    "n": 100
+   },
+   {
+    "t": "pieces",
+    "n": 100
+   },
+   {
+    "t": "objet",
+    "id": "Marshal"
+   },
+   {
+    "t": "pieces",
+    "n": 150
+   },
+   {
+    "t": "caisse",
+    "id": "Starter",
+    "n": 1
+   },
+   {
+    "t": "pieces",
+    "n": 150
+   },
+   {
+    "t": "objet",
+    "id": "Ironclad"
+   },
+   {
+    "t": "pieces",
+    "n": 150
+   },
+   {
+    "t": "caisse",
+    "id": "Outlaw",
+    "n": 1
+   },
+   {
+    "t": "objet",
+    "id": "Solaris"
+   },
+   {
+    "t": "pieces",
+    "n": 300
+   },
+   {
+    "t": "objet",
+    "id": "Tactical"
+   },
+   {
+    "t": "pieces",
+    "n": 150
+   },
+   {
+    "t": "caisse",
+    "id": "Starter",
+    "n": 1
+   },
+   {
+    "t": "pieces",
+    "n": 200
+   },
+   {
+    "t": "pieces",
+    "n": 200
+   },
+   {
+    "t": "caisse",
+    "id": "Bounty",
+    "n": 1
+   },
+   {
+    "t": "pieces",
+    "n": 225
+   },
+   {
+    "t": "caisse",
+    "id": "Starter",
+    "n": 1
+   },
+   {
+    "t": "objet",
+    "id": "Eclipse"
+   },
+   {
+    "t": "caisse",
+    "id": "Outlaw",
+    "n": 1
+   },
+   {
+    "t": "caisse",
+    "id": "Starter",
+    "n": 2
+   },
+   {
+    "t": "pieces",
+    "n": 225
+   },
+   {
+    "t": "caisse",
+    "id": "Bounty",
+    "n": 1
+   },
+   {
+    "t": "caisse",
+    "id": "Starter",
+    "n": 1
+   },
+   {
+    "t": "pieces",
+    "n": 200
+   },
+   {
+    "t": "objet",
+    "id": "Frostwyrm"
+   },
+   {
+    "t": "pieces",
+    "n": 200
+   },
+   {
+    "t": "pieces",
+    "n": 225
+   },
+   {
+    "t": "caisse",
+    "id": "Outlaw",
+    "n": 1
+   },
+   {
+    "t": "pieces",
+    "n": 225
+   },
+   {
+    "t": "caisse",
+    "id": "Starter",
+    "n": 2
+   },
+   {
+    "t": "pieces",
+    "n": 250
+   },
+   {
+    "t": "caisse",
+    "id": "Starter",
+    "n": 1
+   },
+   {
+    "t": "pieces",
+    "n": 250
+   },
+   {
+    "t": "pieces",
+    "n": 250
+   },
+   {
+    "t": "caisse",
+    "id": "Bounty",
+    "n": 1
+   },
+   {
+    "t": "pieces",
+    "n": 275
+   },
+   {
+    "t": "caisse",
+    "id": "Outlaw",
+    "n": 1
+   },
+   {
+    "t": "pieces",
+    "n": 275
+   },
+   {
+    "t": "caisse",
+    "id": "Starter",
+    "n": 2
+   },
+   {
+    "t": "pieces",
+    "n": 300
+   },
+   {
+    "t": "pieces",
+    "n": 300
+   },
+   {
+    "t": "caisse",
+    "id": "Outlaw",
+    "n": 1
+   },
+   {
+    "t": "pieces",
+    "n": 350
+   },
+   {
+    "t": "pieces",
+    "n": 350
+   },
+   {
+    "t": "lot",
+    "liste": [
+     {
+      "t": "caisse",
+      "id": "Vault",
+      "n": 1
+     },
+     {
+      "t": "pieces",
+      "n": 500
+     }
+    ]
+   }
+  ],
+  "P": [
+   {
+    "t": "pieces",
+    "n": 150
+   },
+   {
+    "t": "pieces",
+    "n": 50
+   },
+   {
+    "t": "pieces",
+    "n": 50
+   },
+   {
+    "t": "pieces",
+    "n": 100
+   },
+   {
+    "t": "pieces",
+    "n": 300
+   },
+   {
+    "t": "pieces",
+    "n": 100
+   },
+   {
+    "t": "pieces",
+    "n": 125
+   },
+   {
+    "t": "objet",
+    "id": "Crimsonite"
+   },
+   {
+    "t": "pieces",
+    "n": 100
+   },
+   {
+    "t": "pieces",
+    "n": 600
+   },
+   {
+    "t": "pieces",
+    "n": 100
+   },
+   {
+    "t": "pieces",
+    "n": 100
+   },
+   {
+    "t": "pieces",
+    "n": 100
+   },
+   {
+    "t": "pieces",
+    "n": 150
+   },
+   {
+    "t": "pieces",
+    "n": 400
+   },
+   {
+    "t": "pieces",
+    "n": 175
+   },
+   {
+    "t": "pieces",
+    "n": 175
+   },
+   {
+    "t": "objet",
+    "id": "Sovereign"
+   },
+   {
+    "t": "pieces",
+    "n": 150
+   },
+   {
+    "t": "pieces",
+    "n": 800
+   },
+   {
+    "t": "pieces",
+    "n": 150
+   },
+   {
+    "t": "pieces",
+    "n": 150
+   },
+   {
+    "t": "pieces",
+    "n": 150
+   },
+   {
+    "t": "pieces",
+    "n": 150
+   },
+   {
+    "t": "pieces",
+    "n": 400
+   },
+   {
+    "t": "pieces",
+    "n": 150
+   },
+   {
+    "t": "pieces",
+    "n": 150
+   },
+   {
+    "t": "pieces",
+    "n": 175
+   },
+   {
+    "t": "pieces",
+    "n": 175
+   },
+   {
+    "t": "pieces",
+    "n": 1000
+   },
+   {
+    "t": "pieces",
+    "n": 175
+   },
+   {
+    "t": "pieces",
+    "n": 225
+   },
+   {
+    "t": "pieces",
+    "n": 225
+   },
+   {
+    "t": "pieces",
+    "n": 225
+   },
+   {
+    "t": "pieces",
+    "n": 500
+   },
+   {
+    "t": "pieces",
+    "n": 250
+   },
+   {
+    "t": "objet",
+    "id": "Chronos"
+   },
+   {
+    "t": "pieces",
+    "n": 200
+   },
+   {
+    "t": "pieces",
+    "n": 200
+   },
+   {
+    "t": "pieces",
+    "n": 1200
+   },
+   {
+    "t": "pieces",
+    "n": 200
+   },
+   {
+    "t": "pieces",
+    "n": 200
+   },
+   {
+    "t": "pieces",
+    "n": 225
+   },
+   {
+    "t": "pieces",
+    "n": 225
+   },
+   {
+    "t": "pieces",
+    "n": 600
+   },
+   {
+    "t": "pieces",
+    "n": 225
+   },
+   {
+    "t": "pieces",
+    "n": 250
+   },
+   {
+    "t": "pieces",
+    "n": 250
+   },
+   {
+    "t": "pieces",
+    "n": 250
+   },
+   {
+    "t": "objet",
+    "id": "Wyrmfire"
+   }
+  ]
+ },
+ "robux": {
+  "COINS_1": 25,
+  "COINS_2": 49,
+  "COINS_3": 99,
+  "COINS_4": 199,
+  "COINS_5": 399,
+  "PASS_PREMIUM": 149,
+  "PASS_PREMIUM_PLUS": 229,
+  "PALIER_1": 15,
+  "PALIER_10": 99,
+  "CAISSE_STARTER": 20,
+  "CAISSE_OUTLAW": 35,
+  "CAISSE_BOUNTY": 89,
+  "CAISSE_VAULT": 179,
+  "CAISSE_NOEL": 249,
+  "STARTER_PACK": 25,
+  "X2_COINS": 129,
+  "LUCK_3H": 9,
+  "LUCK_1D": 19,
+  "LUCK_3D": 39,
+  "LUCK_PERM": 129,
+  "VIP": 149,
+  "RESTORE_STREAK": 25
+ },
+ "packs": {
+  "COINS_1": 800,
+  "COINS_2": 1700,
+  "COINS_3": 3600,
+  "COINS_4": 8500,
+  "COINS_5": 18000
+ },
+ "eco": {
+  "PIECES_PREMIUM_DOUBLE": 6000,
+  "PIECES_PALIER_EN_TROP": 500,
+  "PIECES_PAR_ROBUX": 45,
+  "XP_BONUS": 2250,
+  "BONUS_PIECES": 100
+ }
+}

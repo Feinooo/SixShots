@@ -16,7 +16,9 @@
 	  1.15  ÉCLAT : flash, dôme d'eau qui s'étend, gerbe de grosses gouttes étirées, éclats de verre qui tournent et
 	        rebondissent, couronne d'eau, onde et flaque au sol, brume ; le corps a disparu
 	  1.15-2.6  l'eau retombe en pluie, chaque goutte fait un rond dans la flaque, la flaque brille puis s'efface
-	FINISHER SPÉCIAL (série de 5 kills et plus, 3,4 s) : « GEYSER » —
+	(2026-12-23, demande du user) PLUS JOUÉ : le finisher « 5 kills et plus » est réservé aux skins MYTHIC, événement et saison, et le
+	Water Gun est LEGENDARY. Ses sons de kill (5 et plus compris) ne changent pas. Gardé ici au cas où : M.SERIE_SPECIAL = 5.
+	ANCIEN FINISHER SPÉCIAL (série de 5 kills et plus, 3,4 s) : « GEYSER » —
 	  0.00  un tourbillon d'eau se lève du sol autour du corps
 	  0.45  GEYSER : une colonne d'eau jaillit sous le corps (embruns en haut)
 	  0.90  la colonne retombe dans une boule GÉANTE à deux anneaux croisés
@@ -61,7 +63,7 @@ local SPECIAL = {
 	SON = "rbxassetid://89375866292398",
 }
 M.NORMAL, M.SPECIAL = NORMAL, SPECIAL
-M.SERIE_SPECIAL = 5
+M.SERIE_SPECIAL = nil -- (2026-12-23) plus de version « 5 kills et plus » (skin LEGENDARY)
 
 -- secours si le fichier son n'est pas (encore) jouable : sons Pro Sound Effects déjà utilisés par le jeu
 local PSE = {
@@ -230,7 +232,7 @@ local function volumeEffets()
 end
 
 function M.estSpecial(serie)
-	return (tonumber(serie) or 0) >= M.SERIE_SPECIAL
+	return M.SERIE_SPECIAL ~= nil and (tonumber(serie) or 0) >= M.SERIE_SPECIAL
 end
 -- moment où le corps disparaît (pour Finishers, quand l'effet n'est pas joué : trop loin ou trop d'effets)
 function M.eclat(serie)

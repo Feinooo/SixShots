@@ -199,7 +199,7 @@ end
 local function idCarte(r)
 	if type(r) ~= "table" then return { t = "pieces", n = 0 } end
 	if r.t == "objet" then return r.id end
-	if r.t == "caisse" then return { t = "caisse", id = r.id } end
+	if r.t == "caisse" then return { t = "caisse", id = r.id, n = r.n } end -- (n : « x2 » sur la carte)
 	if r.t == "pieces" then return { t = "pieces", n = tonumber(r.n) or 0 } end
 	if r.t == "xp" then return { t = "xp", n = tonumber(r.n) or 0 } end
 	if r.t == "lot" then
@@ -382,10 +382,6 @@ local function acheterAvecFiche(cle)
 		P.toast("The shop is not ready yet", false)
 	end
 end
-local function acheterDirect(cle)
-	local ok, msg = Et.acheter(cle)
-	if not ok then P.toast(tostring(msg or "Error"), false) end
-end
 
 ---------------------------------------------------------------------------
 -- CASES ET COLONNES DE LA FRISE
@@ -455,7 +451,7 @@ local function clicCase(c)
 end
 
 local function construireCase(col, n, piste)
-	local r = C.recompensePasse and C.recompensePasse(piste, n, Et.etat.st) or (piste == "P" and C.PASSE.PREMIUM or C.PASSE.GRATUIT)[n]
+	local r = C.recompensePasse and C.recompensePasse(piste, n, Et.etat.st, Et.sansCaisses()) or (piste == "P" and C.PASSE.PREMIUM or C.PASSE.GRATUIT)[n]
 	local c = { n = n, piste = piste, r = r, idAffiche = cleCarte(idCarte(r)), etat = nil, etatCarte = nil, colonne = col.cadre }
 	local hCase = UDim2.new(1, 0, 0.5, -(H_ROND / 2 + 8))
 	local pos = piste == "P" and UDim2.fromOffset(0, 4) or UDim2.new(0, 0, 0.5, H_ROND / 2 + 4)
@@ -481,7 +477,7 @@ end
 
 local function majCase(c, niv, prem)
 	if C.recompensePasse then
-		local r = C.recompensePasse(c.piste, c.n, Et.etat.st)
+		local r = C.recompensePasse(c.piste, c.n, Et.etat.st, Et.sansCaisses())
 		local nvId = idCarte(r)
 		if cleCarte(nvId) ~= c.idAffiche then
 			c.r = r
@@ -790,7 +786,7 @@ local function construireObjectif(zone)
 	U.oFait, U.sFait = boutonDans("Gris", U.objBoutons, "CLAIMED", plein, 18)
 	U.hR = hR
 	desactiver(U.oFait, true, "CLAIMED")
-	U.oPrem.Activated:Connect(function() acheterDirect("PASS_PREMIUM") end)
+	U.oPrem.Activated:Connect(function() acheterAvecFiche("PASS_PREMIUM") end) -- (2026-12-23) contenu et chances avant de payer
 	U.oPremPlus.Activated:Connect(function() acheterAvecFiche("PASS_PREMIUM_PLUS") end)
 	U.oP1.Activated:Connect(function() acheterAvecFiche("PALIER_1") end)
 	U.oP10.Activated:Connect(function() acheterAvecFiche("PALIER_10") end)

@@ -149,6 +149,9 @@ function Et.aReclamer()
 	return n
 end
 function Et.restreint() return Et.etat.restr == true end
+-- (2026-12-23) pays où les objets aléatoires payants sont VRAIMENT interdits (restreint est vrai aussi tant que le pays n'est pas
+-- connu) : les caisses du passe premium y sont remplacées par des pièces
+function Et.sansCaisses() return Et.etat.restr == true and Et.etat.pol == true end
 function Et.noelActif() return type(Et.global.noel) == "table" and Et.global.noel.actif == true end
 
 ---------------------------------------------------------------------------

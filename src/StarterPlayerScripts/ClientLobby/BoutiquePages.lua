@@ -77,11 +77,12 @@ local function parRarete(caisseId, luck)
 	return liste
 end
 
--- les caisses à montrer dans la fiche de la luck (la CHRISTMAS seulement pendant Noël ; pas les copies « X2 »)
+-- les caisses à montrer dans la fiche de la luck (pas les copies « X2 » ; la CHRISTMAS pendant Noël, et après pour qui a le passe
+-- premium ou en garde une)
 local function caissesLuck()
 	local res = {}
 	for _, cai in ipairs(C.CAISSES) do
-		if not cai.x2 and (cai.evenement ~= "noel" or Et.noelActif()) and #chancesAvec(cai.id, 1) > 0 then table.insert(res, cai) end
+		if not cai.x2 and (cai.evenement ~= "noel" or Et.noelActif() or Et.etat.prem == true or Et.caisses(cai.id) > 0) and #chancesAvec(cai.id, 1) > 0 then table.insert(res, cai) end
 	end
 	return res
 end
@@ -960,7 +961,7 @@ function Pg.ficheLuck(cle)
 		fermer:SetAttribute("SonBouton", "Retour")
 		fermer.Activated:Connect(B.fermerFiche)
 	end
-	fond.Activated:Connect(B.fermerFiche)
+	S.clicDehors(fond, bx, B.fermerFiche)
 end
 
 -- la carte d'état (gauche) : la luck active, son minuteur, ce que c'est

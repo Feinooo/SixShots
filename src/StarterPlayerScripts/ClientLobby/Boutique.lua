@@ -44,7 +44,7 @@ local signatures = {}      -- [page] = état qui a servi à la construire (on ne
 local cartesSkins = {}     -- [id] = carte du SKIN SHOP (créées une seule fois)
 local merciEnAttente = {}  -- achats reçus pendant un match (écran THANK YOU au retour dans le lobby)
 local vus = {}             -- rubriques neuves déjà ouvertes (la pastille « NEW » s'en va)
-local PREMIUM = { skins = {}, couteaux = 0, pieces = 0 }
+local PREMIUM = { skins = {} }
 local OBJ_ID = "Wyrmfire"  -- l'objectif du passe (C.PASSE.OBJECTIF.id)
 local OBJ_PALIER = 50      -- son palier (C.PASSE.OBJECTIF.palier)
 local NOIR = Color3.new(0, 0, 0)
@@ -556,15 +556,16 @@ end
 -- une carte de gain (la cellule de la grille donne sa taille)
 local function carteGain(parent, it, ordre, anime)
 	local f = panneau(parent, { LayoutOrder = ordre })
-	local zone = S.cadre(f, { Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0.58, -8), BackgroundTransparency = 1 })
+	local zone = S.cadre(f, { Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0.52, -8), BackgroundTransparency = 1 })
 	iconeRecompense(zone, it.r)
 	if it.rarete then
-		local barre = S.cadre(f, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.58, 2), Size = UDim2.new(1, -24, 0, 4) })
+		local barre = S.cadre(f, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.52, 2), Size = UDim2.new(1, -24, 0, 4) })
 		S.arrondi(barre, 2)
 		S.peindreRarete(barre, it.rarete)
 	end
 	if it.couleur then anneau(f, it.couleur, 2) end
-	local nom = texte(f, { Position = UDim2.new(0, 6, 0.58, 8), Size = UDim2.new(1, -12, 0.2, -6), Text = it.texte or "", TextScaled = true, TextWrapped = true })
+	-- (2026-12-23) place pour deux lignes : « 15x CAISSE HORS-LA-LOI » était coupé
+	local nom = texte(f, { Position = UDim2.new(0, 6, 0.52, 8), Size = UDim2.new(1, -12, 0.26, -8), Text = it.texte or "", TextScaled = true, TextWrapped = true })
 	tailleMax(nom, 17, 8)
 	local sous = texte(f, { Position = UDim2.new(0, 6, 0.78, 0), Size = UDim2.new(1, -12, 0.22, -8), Text = it.sous or "", TextScaled = true, TextWrapped = true,
 		TextColor3 = it.couleurSous or GRIS }, 1.2)
@@ -687,7 +688,7 @@ function M.ecranGains(titreEcran, sousTitre, lignes)
 	end
 	local ok = boutonDans("Vert", bas, "AWESOME!", { LayoutOrder = 2, Size = UDim2.fromOffset(220, hB + 8) }, 22)
 	ok.Activated:Connect(fermer)
-	fond.Activated:Connect(fermer)
+	S.clicDehors(fond, b, fermer)
 end
 
 ---------------------------------------------------------------------------
@@ -699,6 +700,11 @@ local function contenuProduit(p)
 	if p.type == "pack" then
 		for _, r in ipairs(p.liste or {}) do aplatir(r, lignes) end
 		sous = "One time only!"
+	elseif p.type == "premium" then
+		-- (2026-12-23) règle Roblox : le premium donne des caisses, donc TOUT ce qu'il contient (et chaque chance) avant de payer
+		table.insert(lignes, { t = "premium" })
+		for k = 1, C.PASSE.PALIERS_MAX do aplatir(C.recompensePasse("P", k, nil, Et.sansCaisses()), lignes) end
+		sous = "Every Premium reward of the season. Claim each one when you reach its tier."
 	elseif p.type == "paliers" or p.type == "premiumPlus" then
 		local niv = Et.niveau()
 		local n = tonumber(p.n) or 0
@@ -708,12 +714,15 @@ local function contenuProduit(p)
 		table.insert(lignes, { t = "paliers", n = n, niv = fin })
 		for k = niv + 1, fin do
 			aplatir(C.PASSE.GRATUIT[k], lignes)
-			if prem then aplatir(C.PASSE.PREMIUM[k], lignes) end
+			if prem and p.type ~= "premiumPlus" then aplatir(C.recompensePasse("P", k, nil, Et.sansCaisses()), lignes) end
+		end
+		if p.type == "premiumPlus" then
+			for k = 1, C.PASSE.PALIERS_MAX do aplatir(C.recompensePasse("P", k, nil, Et.sansCaisses()), lignes) end
 		end
 		local reste = n - (fin - niv)
 		if reste > 0 then table.insert(lignes, { t = "pieces", n = reste * (tonumber(C.ECO.PIECES_PALIER_EN_TROP) or 0) }) end
 		sous = "Tier " .. niv .. " -> " .. fin .. ". Then claim these rewards in the Battle Pass."
-		if p.type == "premiumPlus" then sous = sous .. " Premium rewards of your old tiers too!" end
+		if p.type == "premiumPlus" then sous = "Tier " .. niv .. " -> " .. fin .. " right away, and every Premium reward of the season." end
 	elseif p.type == "caisse" then
 		local cai = C.CAISSE[p.id]
 		table.insert(lignes, { t = "caisse", id = p.id, n = 1 })
@@ -738,11 +747,11 @@ local function afficherCotes(parent, liste)
 			S.peindreRarete(barre, e.rarete)
 			-- (LOBBY v4) un LOT (« L_COINS_100 ») a aussi son nom (« 100 COINS ») : S.nomObjet lit le catalogue
 			local nomE = S.nomObjet and S.nomObjet(e.id) or (o and string.upper(o.nom) or tostring(e.id))
-			local nom = texte(f, { Position = UDim2.fromOffset(13, 0), Size = UDim2.new(1, -84, 1, 0), Text = nomE .. (e.possede and "  (OWNED)" or ""),
+			local nom = texte(f, { Position = UDim2.fromOffset(13, 0), Size = UDim2.new(1, -96, 1, 0), Text = nomE .. (e.possede and "  (OWNED)" or ""),
 				TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = e.possede and GRIS or BLANC }, 1)
 			tailleMax(nom, 14, 7)
-			local pct = texte(f, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 0), Size = UDim2.new(0, 66, 1, 0), Text = C.formaterPct(tonumber(e.pct) or 0),
-				TextSize = 15, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = S.couleurRarete(e.rarete):Lerp(BLANC, 0.35) }, 1.2)
+			local pct = texte(f, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 0), Size = UDim2.new(0, 78, 1, 0), Text = C.formaterPct(tonumber(e.pct) or 0),
+				TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = S.couleurRarete(e.rarete):Lerp(BLANC, 0.35) }, 1.2)
 			pct.TextScaled = false
 		end
 	end
@@ -846,6 +855,15 @@ function M.ficheAchat(cle)
 		local note = texte(zone, { LayoutOrder = suivant(), Size = UDim2.new(1, 0, 0, 22), Text = "Duplicates are kept: trade or sell them.", TextSize = 15,
 			TextColor3 = GRIS, TextXAlignment = Enum.TextXAlignment.Left }, 1)
 		tailleMax(note, 15, 8)
+		-- (2026-12-23) règles Roblox des objets aléatoires payants : l'arrondi, et ce que reçoit un pays sans caisses
+		local arrondi = texte(zone, { LayoutOrder = suivant(), Size = UDim2.new(1, 0, 0, 20), Text = "Probabilities are rounded and may not add up to exactly 100%.",
+			TextSize = 13, TextColor3 = GRIS, TextXAlignment = Enum.TextXAlignment.Left }, 1)
+		tailleMax(arrondi, 13, 8)
+		if p.type == "premium" or p.type == "premiumPlus" then
+			local pays = texte(zone, { LayoutOrder = suivant(), Size = UDim2.new(1, 0, 0, 20), Text = "In some countries, crates are replaced by coins.",
+				TextSize = 13, TextColor3 = GRIS, TextXAlignment = Enum.TextXAlignment.Left }, 1)
+			tailleMax(pays, 13, 8)
+		end
 	end
 	-- boutons
 	local bas = S.cadre(b, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, hB + 8), BackgroundTransparency = 1, ZIndex = 3 })
@@ -865,7 +883,7 @@ function M.ficheAchat(cle)
 		fermerFiche()
 		if not ok then P.toast(tostring(msg or "Error"), false) end
 	end)
-	fond.Activated:Connect(fermerFiche)
+	S.clicDehors(fond, b, fermerFiche)
 	if majAnim then majAnim() end
 	return sAchat
 end
@@ -879,7 +897,7 @@ local function acheter(cle)
 		Pg.ficheLuck(cle)
 		return
 	end
-	if p.aleatoire then
+	if p.aleatoire or p.fiche then
 		M.ficheAchat(cle)
 		return
 	end
@@ -988,11 +1006,17 @@ local function cartePremium(page, groupe)
 	end
 	y += hB + 8 + 8
 	-- (LOBBY v4) ce qu'il y a EN PLUS sur la piste premium, lu dans C.PASSE
+	-- (2026-12-23) les caisses et les pièces (sans le palier 1, offert à tous) ; pays sans caisses : que des pièces
+	local plat, pieces, caisses = {}, 0, 0
+	for n = 2, C.PASSE.PALIERS_MAX do aplatir(C.recompensePasse("P", n, nil, Et.sansCaisses()), plat) end
+	for _, r in ipairs(plat) do
+		if r.t == "pieces" then pieces += tonumber(r.n) or 0 elseif r.t == "caisse" then caisses += tonumber(r.n) or 1 end
+	end
 	local txtPlus = nil
-	if PREMIUM.couteaux > 0 then
-		txtPlus = "+ " .. PREMIUM.couteaux .. " knives and " .. C.formater(PREMIUM.pieces) .. " coins!"
-	elseif PREMIUM.pieces > 0 then
-		txtPlus = "+ " .. C.formater(PREMIUM.pieces) .. " COINS"
+	if caisses > 0 then
+		txtPlus = "+ " .. caisses .. " crates and " .. C.formater(pieces) .. " coins!"
+	elseif pieces > 0 then
+		txtPlus = "+ " .. C.formater(pieces) .. " COINS"
 	end
 	if txtPlus then
 		local plus = texte(c, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -y), Size = UDim2.new(1, -28, 0, 24),
@@ -1681,13 +1705,8 @@ function M.init(contexte)
 	local plat = {}
 	for _, r in ipairs(C.PASSE.PREMIUM) do aplatir(r, plat) end
 	for _, r in ipairs(plat) do
-		if r.t == "pieces" then
-			PREMIUM.pieces += tonumber(r.n) or 0
-		elseif r.t == "objet" then
-			local o = C.OBJET[r.id]
-			if o and o.type == "sheriff" then table.insert(PREMIUM.skins, o.id) end
-			if o and o.type == "couteau" then PREMIUM.couteaux += 1 end
-		end
+		local o = r.t == "objet" and C.OBJET[r.id]
+		if o and o.type == "sheriff" then table.insert(PREMIUM.skins, o.id) end
 	end
 	-- la boîte à outils de BoutiquePages
 	B.ctx, B.C, B.S, B.Et, B.P, B.D = ctx, C, S, Et, P, D

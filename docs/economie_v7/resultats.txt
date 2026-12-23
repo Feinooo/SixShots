@@ -1,0 +1,311 @@
+SIX SHOTS - ÉCONOMIE V7 - RÉSULTATS (écrit par calculs.py ; ne pas modifier à la main)
+
+==============================================================================================================
+1. CHANCES PAR RARETÉ, sans luck puis luck x2
+==============================================================================================================
+
+--- AVANT ---
+caisse     luck    LIMITED     MYTHIC  LEGENDARY       EPIC       RARE   UNCOMMON     COMMON    total
+Bounty       x1          -        2.5       13.5         36         48          -          -      100
+Bounty       x2          -          5         27         36         32          -          -      100
+Vault        x1          -          8         30         62          -          -          -      100
+Vault        x2          -         16         60         24          -          -          -      100
+Noel         x1        0.2          7         30       62.8          -          -          -      100
+Noel         x2        0.4         14         60       25.6          -          -          -      100
+NoelX2       x1        0.4        2.5         12         36       49.1          -          -      100
+NoelX2       x2        0.8          5         24         36       34.2          -          -      100
+
+--- PROPOSITION (B : parts par rareté inchangées) ---
+caisse     luck    LIMITED     MYTHIC  LEGENDARY       EPIC       RARE   UNCOMMON     COMMON    total
+Bounty       x1          -        2.5       13.5         36         48          -          -      100
+Bounty       x2          -          5         27         36         32          -          -      100
+Vault        x1          -          8         30         62          -          -          -      100
+Vault        x2          -         16         60         24          -          -          -      100
+Noel         x1        0.2          7         30       62.8          -          -          -      100
+Noel         x2        0.4         14         60       25.6          -          -          -      100
+NoelX2       x1        0.4        2.5         12         36       49.1          -          -      100
+NoelX2       x2        0.8          5         24         36       34.2          -          -      100
+
+--- VARIANTE (A : chaque légendaire garde sa chance) ---
+caisse     luck    LIMITED     MYTHIC  LEGENDARY       EPIC       RARE   UNCOMMON     COMMON    total
+Bounty       x1          -        2.5         18         36       43.5          -          -      100
+Bounty       x2          -          5         36         36         23          -          -      100
+Vault        x1          -          8         40         52          -          -          -      100
+Vault        x2          -         16         80          4          -          -          -      100
+Noel         x1        0.2          7         40       52.8          -          -          -      100
+Noel         x2        0.4         14         80        5.6          -          -          -      100
+NoelX2       x1        0.4        2.5         16         36       45.1          -          -      100
+NoelX2       x2        0.8          5         32         36       26.2          -          -      100
+
+==============================================================================================================
+2. CHANCE DE CHAQUE ENTRÉE (en %) : avant x1 / B x1 / B x2 / A x1 / A x2
+==============================================================================================================
+
+Bounty
+   MYTHIC           4.5       0.5         1       0.5         1   Mosquito   (avant LEGENDARY)
+   MYTHIC           0.5       0.5         1       0.5         1   Requiem, Dawnlotus, Reckoning, L_CRATE_Vault
+   LEGENDARY        4.5         3         6       4.5         9   Gaia
+   LEGENDARY          0         3         6       4.5         9   Pirate   (avant -)
+   LEGENDARY        4.5       4.5         9       4.5         9   RGX_Green
+   LEGENDARY        0.5         3         6       4.5         9   WaterGun   (avant MYTHIC)
+   EPIC               4         4         4         4         4   Astral, Obsidian, Seraph, Specter, Plasma, Kitsune, Kraken, Titan, Nova
+   RARE               6         6         4    5.4375     2.875   Valkyrie, Tempest, Phantom, Inferno, Ronin, Pulse, Zenith, Vortex
+
+Vault
+   MYTHIC            10         2         4         2         4   Mosquito   (avant LEGENDARY)
+   MYTHIC             2         2         4         2         4   Requiem, Dawnlotus, Reckoning
+   LEGENDARY         10    6.6667   13.3333        10        20   Gaia
+   LEGENDARY          0    6.6667   13.3333        10        20   Pirate   (avant -)
+   LEGENDARY         10        10        20        10        20   RGX_Green
+   LEGENDARY          2    6.6667   13.3333        10        20   WaterGun   (avant MYTHIC)
+   EPIC          6.8889    6.8889    2.6667    5.7778    0.4444   Astral, Obsidian, Seraph, Specter, Plasma, Kitsune, Kraken, Titan, Nova
+
+Noel
+   LIMITED          0.2       0.2       0.4       0.2       0.4   Hollyquill
+   MYTHIC            10       1.4       2.8       1.4       2.8   Mosquito   (avant LEGENDARY)
+   MYTHIC           1.4       1.4       2.8       1.4       2.8   Requiem, Dawnlotus, Reckoning, L_CRATE_Vault
+   LEGENDARY         10       7.5        15        10        20   Gaia, L_CRATE_Bounty
+   LEGENDARY          0       7.5        15        10        20   Pirate   (avant -)
+   LEGENDARY        1.4       7.5        15        10        20   WaterGun   (avant MYTHIC)
+   EPIC          6.9778    6.9778    2.8444    5.8667    0.6222   Astral, Obsidian, Seraph, Specter, Plasma, Kitsune, Kraken, Titan, Nova
+
+NoelX2
+   LIMITED          0.4       0.4       0.8       0.4       0.8   Hollyquill
+   MYTHIC             4       0.5         1       0.5         1   Mosquito   (avant LEGENDARY)
+   MYTHIC           0.5       0.5         1       0.5         1   Requiem, Dawnlotus, Reckoning, L_CRATE_Vault
+   LEGENDARY          4         3         6         4         8   Gaia, L_CRATE_Bounty
+   LEGENDARY          0         3         6         4         8   Pirate   (avant -)
+   LEGENDARY        0.5         3         6         4         8   WaterGun   (avant MYTHIC)
+   EPIC               4         4         4         4         4   Astral, Obsidian, Seraph, Specter, Plasma, Kitsune, Kraken, Titan, Nova
+   RARE          6.1375    6.1375     4.275    5.6375     3.275   Valkyrie, Tempest, Phantom, Inferno, Ronin, Pulse, Zenith, Vortex
+
+==============================================================================================================
+3. CONTRÔLES DES CAISSES (toutes, luck 1 / 1,5 / 2, avec et sans Pirate installé, avec et sans HOLLYQUILL)
+==============================================================================================================
+--- B ---
+  [OK] chaque caisse fait 100 % dans tous les cas
+  [OK] aucune chance négative
+  [OK] un MYTHIC est toujours plus rare qu'un LEGENDARY (par skin ET par rareté)
+  [OK] RGX_Green dans Bounty : 4.500000 % ; luck x2 9.000000 %
+  [OK] RGX_Green dans Bounty, Pirate pas installé
+  [OK] RGX_Green dans Vault : 10.000000 % ; luck x2 20.000000 %
+  [OK] RGX_Green dans Vault, Pirate pas installé
+  [OK] Hollyquill dans Noel : 0.200000 % ; luck x2 0.400000 %
+  [OK] Hollyquill dans NoelX2 : 0.400000 % ; luck x2 0.800000 %
+--- A ---
+  [OK] chaque caisse fait 100 % dans tous les cas
+  [OK] aucune chance négative
+  [OK] un MYTHIC est toujours plus rare qu'un LEGENDARY (par skin ET par rareté)
+  [OK] RGX_Green dans Bounty : 4.500000 % ; luck x2 9.000000 %
+  [OK] RGX_Green dans Bounty, Pirate pas installé
+  [OK] RGX_Green dans Vault : 10.000000 % ; luck x2 20.000000 %
+  [OK] RGX_Green dans Vault, Pirate pas installé
+  [OK] Hollyquill dans Noel : 0.200000 % ; luck x2 0.400000 %
+  [OK] Hollyquill dans NoelX2 : 0.400000 % ; luck x2 0.800000 %
+
+Pirate pas encore installé, Bounty : Gaia et Water Gun 4.5 % chacun
+Pirate pas encore installé, Vault : Gaia et Water Gun 10 % chacun
+Pirate pas encore installé, Noel : Gaia et Water Gun 10 % chacun
+Pirate pas encore installé, NoelX2 : Gaia et Water Gun 4 % chacun
+
+HOLLYQUILL épuisé : où va sa part (B, par rareté)
+   Noel    x1  MYTHIC 7.014  LEGENDARY 30.0601  EPIC 62.9259
+   Noel    x2  MYTHIC 14.0281  LEGENDARY 60.1202  EPIC 25.8517
+   NoelX2  x1  MYTHIC 2.51  LEGENDARY 12.0482  EPIC 36.1446  RARE 49.2972
+   NoelX2  x2  MYTHIC 5.0201  LEGENDARY 24.0964  EPIC 36.1446  RARE 34.739
+
+==============================================================================================================
+4. REVENDRE : pièces rendues par caisse à un joueur qui possède DÉJÀ TOUT (le pire cas), et valeur « skin shop »
+==============================================================================================================
+caisse        prix        avant x1        avant x2            B x1            B x2            A x1            A x2   skin shop B x1      B x2
+Starter          -             147             157             147             157             148             159              551       601
+Outlaw       1 250      347 (28 %)      387 (31 %)      347 (28 %)      387 (31 %)      348 (28 %)      391 (31 %)             1729      1921
+Bounty       3 250      998 (31 %)     1388 (43 %)      998 (31 %)     1388 (43 %)     1094 (34 %)     1580 (49 %)             4924      6804
+Vault        8 000     1770 (22 %)     2540 (32 %)     1770 (22 %)     2540 (32 %)     1920 (24 %)     2840 (35 %)             8700     12400
+Noel        12 500     1533 (12 %)     2165 (17 %)     1570 (13 %)     2220 (18 %)     1694 (14 %)     2512 (20 %)             7731     10848
+NoelX2           -             905            1233             920            1256             994            1420             4553      6176
+  [OK] B : la revente ne dépasse jamais le prix de la caisse : pire cas 42.7 % (Bounty, luck x2)
+       Outlaw : meilleur doublon = 2500 pièces pour une caisse à 1250
+       Bounty : meilleur doublon = 5000 pièces pour une caisse à 3250
+       Vault : meilleur doublon = 5000 pièces pour une caisse à 8000
+       Noel : meilleur doublon = 5000 pièces pour une caisse à 12500
+  [OK] A : la revente ne dépasse jamais le prix de la caisse : pire cas 48.6 % (Bounty, luck x2)
+
+==============================================================================================================
+5. GRANDS TIRAGES de la proposition B : 2 000 000 ouvertures par ligne
+==============================================================================================================
+écart = plus grand écart entre tirage et chance affichée (en points de %) ; sigmas = le même en écarts-types (normal : < 4,5)
+  Starter  x1  écart 0.0289  sigmas 1.51  revente 147 (exact 147)  
+  Starter  x2  écart 0.0414  sigmas 2.47  revente 157 (exact 157)  
+  Outlaw   x1  écart 0.0349  sigmas 2.52  revente 347 (exact 347)  
+  Outlaw   x2  écart 0.0341  sigmas 1.81  revente 387 (exact 387)  
+  Bounty   x1  écart 0.0402  sigmas 2.39  revente 998 (exact 998)  RGX_Green 4.502/4.500  Mosquito 0.502/0.500  WaterGun 2.995/3.000  Pirate 2.997/3.000
+  Bounty   x2  écart 0.0364  sigmas 2.17  revente 1388 (exact 1388)  RGX_Green 8.970/9.000  Mosquito 0.991/1.000  WaterGun 6.009/6.000  Pirate 6.036/6.000
+  Vault    x1  écart 0.0306  sigmas 1.71  revente 1770 (exact 1770)  RGX_Green 10.027/10.000  Mosquito 2.000/2.000  WaterGun 6.670/6.667  Pirate 6.652/6.667
+  Vault    x2  écart 0.0182  sigmas 1.31  revente 2541 (exact 2540)  RGX_Green 20.004/20.000  Mosquito 3.997/4.000  WaterGun 13.332/13.333  Pirate 13.319/13.333
+  Noel     x1  écart 0.0379  sigmas 2.10  revente 1570 (exact 1570)  Hollyquill 0.200/0.200  Mosquito 1.395/1.400  WaterGun 7.495/7.500  Pirate 7.507/7.500
+  Noel     x2  écart 0.0460  sigmas 1.82  revente 2222 (exact 2220)  Hollyquill 0.401/0.400  Mosquito 2.801/2.800  WaterGun 15.046/15.000  Pirate 15.027/15.000
+  NoelX2   x1  écart 0.0358  sigmas 2.11  revente 920 (exact 920)  Hollyquill 0.399/0.400  Mosquito 0.500/0.500  WaterGun 3.015/3.000  Pirate 2.976/3.000
+  NoelX2   x2  écart 0.0299  sigmas 2.16  revente 1256 (exact 1256)  Hollyquill 0.806/0.800  Mosquito 0.998/1.000  WaterGun 6.013/6.000  Pirate 5.972/6.000
+  Premiere x1  écart 0.0316  sigmas 1.42  revente 1000 (exact 1000)  
+  Premiere x2  écart 0.0587  sigmas 2.64  revente 1000 (exact 1000)  
+  [OK] les tirages donnent les chances affichées : pire écart 2.64 sigmas
+
+Joueur parti de zéro qui vend chaque doublon (moyenne de 2 000 joueurs, B) : part du prix qui revient
+   Outlaw  x1 10 caisses   4.1 % | x1 50 caisses  13.4 % | x1 200 caisses  21.7 % | x2 10 caisses   4.4 % | x2 50 caisses  14.6 % | x2 200 caisses  23.9 %
+   Bounty  x1 10 caisses   4.9 % | x1 50 caisses  16.2 % | x1 200 caisses  25.4 % | x2 10 caisses   8.4 % | x2 50 caisses  25.0 % | x2 200 caisses  36.6 %
+   Vault   x1 10 caisses   5.2 % | x1 50 caisses  14.3 % | x1 200 caisses  19.7 % | x2 10 caisses  10.6 % | x2 50 caisses  23.2 % | x2 200 caisses  29.3 %
+   Noel    x1 10 caisses   3.0 % | x1 50 caisses   8.1 % | x1 200 caisses  11.0 % | x2 10 caisses   5.7 % | x2 50 caisses  12.4 % | x2 200 caisses  16.1 %
+  [OK] aucun joueur (même le plus chanceux des 2 000) ne récupère le prix payé
+
+==============================================================================================================
+6. PASSE DE COMBAT, avant / après
+==============================================================================================================
+STARTER comptée 147 pièces (ce qu'elle rend à qui possède déjà tout) ; pièces en R$ au meilleur pack : 45.1 pièces par R$
+  GRATUIT avant  paliers 50 ; pièces seules 25 ; pièces 5 950 ; caisses 21 {'Starter': 12, 'Outlaw': 5, 'Bounty': 3, 'Vault': 1} ; skins ['Frontier', 'Marshal', 'Ironclad', 'Solaris', 'Tactical', 'Eclipse', 'Frostwyrm']
+          valeur 31 716 pièces ; 621 R$ de caisses + 132 R$ de pièces = 753 R$ ; plus longues suites {'pieces': 2, 'Starter': 1, 'skin': 1, 'Outlaw': 1, 'Bounty': 1, 'Vault': 1}
+  GRATUIT apres  paliers 50 ; pièces seules 16 ; pièces 4 600 ; caisses 32 {'Starter': 17, 'Outlaw': 10, 'Bounty': 4, 'Vault': 1} ; skins ['Frontier', 'Marshal', 'Ironclad', 'Solaris', 'Tactical', 'Eclipse', 'Frostwyrm']
+          valeur 40 601 pièces ; 885 R$ de caisses + 102 R$ de pièces = 987 R$ ; plus longues suites {'pieces': 1, 'Starter': 1, 'skin': 1, 'Outlaw': 1, 'Bounty': 1, 'Vault': 1}
+  PREMIUM avant  paliers 50 ; pièces seules 46 ; pièces 12 000 ; caisses 0 {} ; skins ['Crimsonite', 'Sovereign', 'Chronos', 'Wyrmfire']
+          valeur 12 000 pièces ; 0 R$ de caisses + 266 R$ de pièces = 266 R$ ; plus longues suites {'pieces': 18, 'skin': 1}
+  PREMIUM apres  paliers 50 ; pièces seules 20 ; pièces 8 950 ; caisses 26 {'Outlaw': 15, 'Noel': 5, 'Bounty': 5, 'Vault': 1} ; skins ['Crimsonite', 'Sovereign', 'Chronos', 'Wyrmfire']
+          valeur 114 450 pièces ; 2394 R$ de caisses + 198 R$ de pièces = 2592 R$ ; plus longues suites {'pieces': 2, 'Outlaw': 1, 'Noel': 1, 'Bounty': 1, 'skin': 1, 'Vault': 1}
+
+   1  50 pièces                   -> 100 pièces        | 150 pièces     150 pièces
+   2  STARTER                        STARTER           | 50 pièces   -> OUTLAW
+   3  FRONTIER                       FRONTIER          | 50 pièces   -> 200 pièces
+   4  100 pièces                  -> STARTER           | 100 pièces  -> OUTLAW
+   5  100 pièces                  -> 150 pièces        | 300 pièces  -> CHRISTMAS
+   6  MARSHAL                        MARSHAL           | 100 pièces  -> 250 pièces
+   7  150 pièces                  -> OUTLAW            | 125 pièces  -> BOUNTY
+   8  STARTER                        STARTER           | CRIMSONITE     CRIMSONITE
+   9  150 pièces                  -> 200 pièces        | 100 pièces  -> OUTLAW
+  10  IRONCLAD                       IRONCLAD          | 600 pièces     600 pièces
+  11  150 pièces                  -> 2 x STARTER       | 100 pièces  -> OUTLAW
+  12  OUTLAW                         OUTLAW            | 100 pièces  -> 250 pièces
+  13  SOLARIS                        SOLARIS           | 100 pièces  -> BOUNTY
+  14  300 pièces                     300 pièces        | 150 pièces  -> OUTLAW
+  15  TACTICAL                       TACTICAL          | 400 pièces  -> CHRISTMAS
+  16  150 pièces                  -> 200 pièces        | 175 pièces  -> OUTLAW
+  17  STARTER                        STARTER           | 175 pièces  -> 300 pièces
+  18  200 pièces                  -> OUTLAW            | SOVEREIGN      SOVEREIGN
+  19  200 pièces                  -> 250 pièces        | 150 pièces  -> OUTLAW
+  20  BOUNTY                         BOUNTY            | 800 pièces     800 pièces
+  21  225 pièces                  -> 250 pièces        | 150 pièces  -> OUTLAW
+  22  STARTER                        STARTER           | 150 pièces  -> 300 pièces
+  23  ECLIPSE                        ECLIPSE           | 150 pièces  -> BOUNTY
+  24  OUTLAW                         OUTLAW            | 150 pièces  -> 300 pièces
+  25  2 x STARTER                    2 x STARTER       | 400 pièces  -> CHRISTMAS
+  26  225 pièces                  -> 300 pièces        | 150 pièces  -> 350 pièces
+  27  BOUNTY                         BOUNTY            | 150 pièces  -> OUTLAW
+  28  STARTER                        STARTER           | 175 pièces  -> 350 pièces
+  29  200 pièces                  -> 300 pièces        | 175 pièces  -> OUTLAW
+  30  FROSTWYRM                      FROSTWYRM         | 1000 pièces    1000 pièces
+  31  200 pièces                  -> OUTLAW            | 175 pièces  -> 350 pièces
+  32  225 pièces                  -> 300 pièces        | 225 pièces  -> OUTLAW
+  33  OUTLAW                         OUTLAW            | 225 pièces  -> 350 pièces
+  34  225 pièces                  -> 300 pièces        | 225 pièces  -> BOUNTY
+  35  2 x STARTER                    2 x STARTER       | 500 pièces  -> CHRISTMAS
+  36  250 pièces                  -> 350 pièces        | 250 pièces  -> OUTLAW
+  37  STARTER                        STARTER           | CHRONOS        CHRONOS
+  38  250 pièces                  -> OUTLAW            | 200 pièces  -> 400 pièces
+  39  250 pièces                  -> 350 pièces        | 200 pièces  -> OUTLAW
+  40  BOUNTY                         BOUNTY            | 1200 pièces    1200 pièces
+  41  275 pièces                  -> 2 x STARTER       | 200 pièces  -> OUTLAW
+  42  OUTLAW                         OUTLAW            | 200 pièces  -> 400 pièces
+  43  275 pièces                  -> 350 pièces        | 225 pièces  -> BOUNTY
+  44  2 x STARTER                    2 x STARTER       | 225 pièces  -> 400 pièces
+  45  300 pièces                  -> BOUNTY            | 600 pièces  -> CHRISTMAS
+  46  300 pièces                  -> 400 pièces        | 225 pièces  -> OUTLAW
+  47  OUTLAW                         OUTLAW            | 250 pièces  -> 500 pièces
+  48  350 pièces                  -> 500 pièces        | 250 pièces  -> LEGEND VAULT
+  49  350 pièces                  -> OUTLAW            | 250 pièces  -> 500 pièces
+  50  LEGEND VAULT + 500 pièces   -> LEGEND VAULT      | WYRMFIRE       WYRMFIRE
+
+  [OK] 50 paliers par piste
+  [OK] palier 50 gratuit = une LEGEND VAULT et rien d'autre
+  [OK] premium : 5 CHRISTMAS CRATE, une par palier : [5, 15, 25, 35, 45]
+  [OK] aucune CHRISTMAS (ni X2) dans le gratuit, aucune X2 dans le premium
+  [OK] les skins ne bougent pas
+  [OK] palier 1 premium (offert à tous) : des pièces, pas une caisse
+  [OK] aucune STARTER dans le premium
+  [OK] aucun palier ne vaut moins qu'avant, sauf le 50 gratuit (500 pièces retirées exprès) : [('F', 50)]
+  [OK] aucune caisse d'avant n'est retirée
+  [OK] jamais plus de 2 paliers de suite du même genre : {'F': {'pieces': 1, 'Starter': 1, 'skin': 1, 'Outlaw': 1, 'Bounty': 1, 'Vault': 1}, 'P': {'pieces': 2, 'Outlaw': 1, 'Noel': 1, 'Bounty': 1, 'skin': 1, 'Vault': 1}}
+       paliers où les DEUX pistes ne donnent que des pièces : [1, 26] (avant : 24)
+
+==============================================================================================================
+7. PAYS SANS CAISSES PAYANTES : chaque caisse PREMIUM remplacée par son prix en pièces
+==============================================================================================================
+  remplacement par caisse : Outlaw 1 250, Noel 12 500, Bounty 3 250, Vault 8 000
+  premium entier : 8 950 pièces + 105 500 de remplacement = 114 450 pièces
+  ailleurs, les mêmes caisses donnent en moyenne 97 911 pièces de skins au prix du skin shop (HOLLYQUILL compté 0) : le remplacement vaut 108 %
+     Outlaw   remplacement   1250  contre   1729 en skins
+     Noel     remplacement  12500  contre   7731 en skins
+     Bounty   remplacement   3250  contre   4924 en skins
+     Vault    remplacement   8000  contre   8700 en skins
+  skin shop complet : 7 UNCOMMON x 750, 8 RARE x 2000, 9 EPIC x 5000, 4 LEGENDARY x 12000, 4 MYTHIC x 25000 = 214 250 pièces
+  les 4 MYTHIC au skin shop = 100 000 pièces : possible avec un premium entier
+
+==============================================================================================================
+8. MIGRATION (versionPasse 4) : au pire, tout est déjà réclamé
+==============================================================================================================
+  F : 9 paliers pièces -> caisse [4, 7, 11, 18, 31, 38, 41, 45, 49] ; pièces déjà reçues et gardées : 1 975 ; caisses données : {'Starter': 5, 'Outlaw': 5, 'Bounty': 1}
+      15 paliers de pièces augmentés, différence totale 1 125
+      table AVANT (Luau) : { [1] = 50, [4] = 100, [5] = 100, [7] = 150, [9] = 150, [11] = 150, [16] = 150, [18] = 200, [19] = 200, [21] = 225, [26] = 225, [29] = 200, [31] = 200, [32] = 225, [34] = 225, [36] = 250, [38] = 250, [39] = 250, [41] = 275, [43] = 275, [45] = 300, [46] = 300, [48] = 350, [49] = 350 }
+  P : 26 paliers pièces -> caisse [2, 4, 5, 7, 9, 11, 13, 14, 15, 16, 19, 21, 23, 25, 27, 29, 32, 34, 35, 36, 39, 41, 43, 45, 46, 48] ; pièces déjà reçues et gardées : 5 675 ; caisses données : {'Outlaw': 15, 'Noel': 5, 'Bounty': 5, 'Vault': 1}
+      15 paliers de pièces augmentés, différence totale 2 625
+      table AVANT (Luau) : { [2] = 50, [3] = 50, [4] = 100, [5] = 300, [6] = 100, [7] = 125, [9] = 100, [11] = 100, [12] = 100, [13] = 100, [14] = 150, [15] = 400, [16] = 175, [17] = 175, [19] = 150, [21] = 150, [22] = 150, [23] = 150, [24] = 150, [25] = 400, [26] = 150, [27] = 150, [28] = 175, [29] = 175, [31] = 175, [32] = 225, [33] = 225, [34] = 225, [35] = 500, [36] = 250, [38] = 200, [39] = 200, [41] = 200, [42] = 200, [43] = 225, [44] = 225, [45] = 600, [46] = 225, [47] = 250, [48] = 250, [49] = 250 }
+  [OK] 20 000 profils au hasard : personne ne finit avec moins qu'avant
+  [OK] mêmes caisses et mêmes skins qu'un joueur neuf au même palier (rien en double), plus les pièces déjà reçues : au plus 7650 pièces gardées dans ces tirages, 7650 au maximum possible
+  [OK] migrer ou réclamer deux fois ne donne rien de plus
+  figer dans l'ancienne migration 2 -> 3, V3.rf = { [4] = 100, [5] = 100, [7] = 150, [9] = 150, [11] = 150, [13] = 0, [14] = 300, [16] = 150, [18] = 200, [19] = 200, [21] = 225, [23] = 0, [26] = 225, [27] = 0, [30] = 0 }
+  figer dans l'ancienne migration 2 -> 3, V3.rp = { [4] = 100, [6] = 100, [7] = 125, [8] = 0, [14] = 150, [16] = 175, [17] = 175, [18] = 0, [32] = 225, [33] = 225, [34] = 225, [36] = 250, [37] = 0 }
+
+==============================================================================================================
+9. ABUS : ce que l'on obtient pour des Robux
+==============================================================================================================
+  5 CHRISTMAS CRATE = 1245 R$ en boutique ; premium = 149 R$
+  autres caisses du premium = 1149 R$ ; pièces du premium = 198 R$ (avant : 266 R$)
+  arriver au palier 50 sans jouer : PREMIUM 149 + 5 x 10 paliers + 0 x 1 = 644 R$ ; PREMIUM + 10 229 + 4 x 10 + 0 x 1 = 625 R$
+  les deux pistes entières (avant) = 1019 R$ de caisses et de pièces, pour 625 R$ au plus rapide (x1.6)
+  les deux pistes entières (apres) = 3579 R$ de caisses et de pièces, pour 625 R$ au plus rapide (x5.7)
+  coût d'une CHRISTMAS CRATE par ce chemin : 125 R$ (boutique 249), si tout le reste compte zéro
+  premium entier revendu par qui possède déjà tout, luck x1 : 28 767 pièces (dont CHRISTMAS 7 851) ; avant 12 000 ; soit 193 pièces par R$ sur le premium seul, 72 avec les paliers achetés (gratuit compris) ; meilleur pack 45
+  premium entier revendu par qui possède déjà tout, luck x2 : 35 335 pièces (dont CHRISTMAS 11 102) ; avant 12 000 ; soit 237 pièces par R$ sur le premium seul, 87 avec les paliers achetés (gratuit compris) ; meilleur pack 45
+  paliers achetés au-delà du 50 : 5000 pièces pour 99 R$ = 50.5 par R$ (meilleur pack 45.1, pack au même prix 3600)
+     au taux du code (PIECES_PAR_ROBUX) un palier du pack de 10 vaudrait 445 pièces
+  pièces du premium sans le palier 1 (offert à tous) : 8 800
+  premium racheté : 6000 pièces pour 149 R$ = 40.3 par R$
+  HOLLYQUILL : 5 CHRISTMAS CRATE, luck x1 -> 0.996 % d'en avoir au moins un ; 10000 premium entiers pour sortir les 100
+  HOLLYQUILL : 5 CHRISTMAS CRATE, luck x2 -> 1.984 % d'en avoir au moins un ; 5000 premium entiers pour sortir les 100
+  temps pour atteindre chaque CHRISTMAS CRATE en jouant (joueur moyen, 280 XP par partie de 4,6 min, XP x2 sur 3 parties par jour, 13 parties par jour) :
+     palier  5 :    2 parties = 0.2 h ; premium + ces 1 caisse(s) = 149 R$ la caisse
+     palier 15 :   26 parties = 2.0 h ; premium + ces 2 caisse(s) = 74 R$ la caisse
+     palier 25 :   69 parties = 5.3 h ; premium + ces 3 caisse(s) = 50 R$ la caisse
+     palier 35 :  133 parties = 10.2 h ; premium + ces 4 caisse(s) = 37 R$ la caisse
+     palier 45 :  198 parties = 15.2 h ; premium + ces 5 caisse(s) = 30 R$ la caisse
+  ce que donnent 5 CHRISTMAS CRATE (luck x1) : au moins un MYTHIC (skin) 25 %, au moins un LEGENDARY (skin) 72 %, au moins un EPIC (skin) 99 %
+  ce que donnent 5 CHRISTMAS CRATE (luck x2) : au moins un MYTHIC (skin) 45 %, au moins un LEGENDARY (skin) 95 %, au moins un EPIC (skin) 77 %
+
+==============================================================================================================
+9 bis. AFFICHAGE DES CHANCES (règle Roblox : 4 décimales après le premier chiffre non nul, ou plus)
+==============================================================================================================
+  exemples (VAULT) : Mosquito 2.0% -> 2% ; RGX_Green 10% -> 10% ; Pirate 6.7% -> 6.6667% ; Astral 6.9% -> 6.8889%
+  somme des chances AFFICHÉES : écart à 100 jusqu'à 0.60 point avec l'affichage d'aujourd'hui, 0.0005 avec le nouveau
+
+==============================================================================================================
+10. CE QUE GAGNE UN JOUEUR AVEC LE PASSE ENTIER (100 000 joueurs simulés, sans luck, B)
+==============================================================================================================
+  avant gratuit seul       skins différents 14.0 sur 39 ; doublons 5.2 ; au moins un LEGENDARY 58 %, MYTHIC 14 %, HOLLYQUILL 0.00 %
+  avant gratuit + premium  skins différents 18.0 sur 39 ; doublons 5.2 ; au moins un LEGENDARY 58 %, MYTHIC 14 %, HOLLYQUILL 0.00 %
+  apres gratuit seul       skins différents 17.1 sur 40 ; doublons 11.1 ; au moins un LEGENDARY 66 %, MYTHIC 16 %, HOLLYQUILL 0.00 %
+  apres gratuit + premium  skins différents 29.4 sur 40 ; doublons 28.8 ; au moins un LEGENDARY 98 %, MYTHIC 48 %, HOLLYQUILL 0.98 %
+  pour comparer : premium avec CHRISTMAS seules             skins différents 24.3 ; doublons 12.9 ; MYTHIC 38 %
+  pour comparer : premium avec sans la VAULT ni les BOUNTY  skins différents 27.3 ; doublons 24.9 ; MYTHIC 38 %
+  pour comparer : premium avec sans les OUTLAW              skins différents 27.0 ; doublons 16.2 ; MYTHIC 48 %
+  XP pour le palier 50 : 79 800. Joueur moyen (132 pièces et 280 XP par partie de 4,6 min, hypothèses v6), 13 parties par jour dont 3 en XP x2 :
+     palier 50 en 18 jours de 1 h, avec 30 566 pièces gagnées en jouant ; gratuit entier = 40 601 pièces de valeur (avant 31 716), premium = 114 450 dont 62 500 de CHRISTMAS (avant 12 000)
+
+ÉCHECS : aucun
+durée 9 s

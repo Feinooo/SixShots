@@ -1,0 +1,20 @@
+{
+ "raretes_changees": {"Mosquito": "MYTHIC", "WaterGun": "LEGENDARY", "Pirate": "LEGENDARY"},
+ "groupes": {
+  "MYTHIQUES": ["Mosquito", "Requiem", "Dawnlotus", "Reckoning"],
+  "LEGENDAIRES": ["Gaia", "WaterGun", "Pirate"]
+ },
+ "_lisez": "A et B = deux variantes de tables à vérifier",
+ "B": {
+  "Bounty": {"chances": {"MYTHIC": 2.5, "LEGENDARY": 13.5, "EPIC": 36, "RARE": 48}, "fixe": {"RGX_Green": 4.5}},
+  "Vault": {"chances": {"MYTHIC": 8, "LEGENDARY": 30, "EPIC": 62}, "fixe": {"RGX_Green": 10}},
+  "Noel": {"chances": {"LIMITED": 0.2, "MYTHIC": 7, "LEGENDARY": 30, "EPIC": 62.8}},
+  "NoelX2": {"chances": {"LIMITED": 0.4, "MYTHIC": 2.5, "LEGENDARY": 12, "EPIC": 36, "RARE": 49.1}}
+ },
+ "A": {
+  "Bounty": {"chances": {"MYTHIC": 2.5, "LEGENDARY": 18, "EPIC": 36, "RARE": 43.5}, "fixe": {"RGX_Green": 4.5}},
+  "Vault": {"chances": {"MYTHIC": 8, "LEGENDARY": 40, "EPIC": 52}, "fixe": {"RGX_Green": 10}},
+  "Noel": {"chances": {"LIMITED": 0.2, "MYTHIC": 7, "LEGENDARY": 40, "EPIC": 52.8}},
+  "NoelX2": {"chances": {"LIMITED": 0.4, "MYTHIC": 2.5, "LEGENDARY": 16, "EPIC": 36, "RARE": 45.1}}
+ }
+}

@@ -602,7 +602,7 @@ local function ligneObjet(x, ordre)
 			end
 		end
 	end
-	local large = cliquable and 230 or 170
+	local large = cliquable and 246 or 186
 	txt(f, { Position = UDim2.fromOffset(88, info and 4 or 0), Size = UDim2.new(1, -large, 0, info and 24 or h), Text = nomEntree(x.id),
 		TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd })
 	if info then
@@ -610,7 +610,7 @@ local function ligneObjet(x, ordre)
 			TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, 1)
 	end
 	if cliquable then
-		local voir = S.cadre(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -90, 0.5, 0), Size = UDim2.fromOffset(52, 24), BackgroundColor3 = BLEU })
+		local voir = S.cadre(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -106, 0.5, 0), Size = UDim2.fromOffset(52, 24), BackgroundColor3 = BLEU })
 		S.arrondi(voir, 12)
 		S.contour(voir, 1.5, ENCRE, 0)
 		txt(voir, { Size = UDim2.fromScale(1, 1), Text = "VIEW", TextSize = 13 }, 1)
@@ -618,10 +618,10 @@ local function ligneObjet(x, ordre)
 	-- (v5) luck active : l'ancien % (sans luck, champ « base ») barré au-dessus du nouveau
 	local pct, base = tonumber(x.pct) or 0, tonumber(x.base)
 	local avecBase = base ~= nil and math.abs(base - pct) > 0.00001
-	txt(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, avecBase and 7 or 0), Size = UDim2.fromOffset(74, 26),
+	txt(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, avecBase and 7 or 0), Size = UDim2.fromOffset(92, 26),
 		Text = C.formaterPct(pct), TextSize = 18, TextColor3 = coul:Lerp(BLANC, 0.35), TextXAlignment = Enum.TextXAlignment.Right })
 	if avecBase then
-		txt(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, -12), Size = UDim2.fromOffset(74, 16), RichText = true,
+		txt(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, -12), Size = UDim2.fromOffset(92, 16), RichText = true,
 			Text = "<s>" .. C.formaterPct(base) .. "</s>", TextSize = 13, TextColor3 = GRIS, TextXAlignment = Enum.TextXAlignment.Right }, 1)
 	end
 	table.insert(rangees, f)
@@ -727,6 +727,7 @@ afficherCotes = function(id)
 		ligneObjet(x, n)
 	end
 	ligneTotal(math.floor(somme * 100 + 0.5) / 100, n + 1)
+	ligneAide("Probabilities are rounded and may not add up to exactly 100%.", n + 2) -- (2026-12-23, règle Roblox)
 	if majTop then majTop(id, tri) end
 end
 
@@ -862,7 +863,7 @@ local function majHeros()
 	U.possede.Visible = n > 0
 	U.possedeTexte.Text = "YOU HAVE " .. n
 	local restants, limite = infoNoel()
-	U.restants.Visible = noel and Et.noelActif()
+	U.restants.Visible = noel -- (2026-12-23) après le 6 janvier aussi : le passe premium donne encore des CHRISTMAS CRATE
 	if restants and restants <= 0 then
 		U.restantsLbl.Text = "HOLLYQUILL: SOLD OUT"
 		U.restantsVal.Visible = false
@@ -961,6 +962,8 @@ majActions = function()
 		msg, coul = "Win it in the Battle Pass and Daily Rewards!", OR
 	elseif restreint then
 		msg, coul = "Crates can't be bought in your country. Earn them in the Battle Pass and Daily Rewards!", OR
+	elseif not enVente and n <= 0 then
+		msg, coul = "Get it in the Premium Pass!", OR
 	elseif not enVente then
 		msg, coul = "This event is over. You can still open the crates you have.", OR
 	elseif not cotesPretes then

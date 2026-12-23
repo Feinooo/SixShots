@@ -462,6 +462,10 @@ function E.migrer(joueur, d)
 	if type(cl.recents) ~= "table" then cl.recents = {} end
 	if type(d.recus) ~= "table" then d.recus = {} end
 	if type(d.exemplaires) ~= "table" then d.exemplaires = {} end
+	-- (2026-12-23) d.caissesPay[id] = combien des caisses d.caisses[id] ont été PAYÉES (passe premium, pack, pièces) : elles ne
+	-- s'ouvrent pas dans un pays où les objets aléatoires payants sont interdits (E.ouvrir)
+	if type(d.caissesPay) ~= "table" then d.caissesPay = {} end
+	for id, n in pairs(d.caissesPay) do d.caissesPay[id] = (C.CAISSE[id] and entier(n) > 0) and entier(n) or nil end
 	-- (2026-12-19) DOUBLONS ET ÉCHANGES : tables des exemplaires (voir E.nombre), nettoyées
 	for _, champ in ipairs({ "doublons", "lames", "numeros", "limitesRecus", "recusLimite", "lies" }) do
 		if type(d[champ]) ~= "table" then d[champ] = {} end
@@ -471,7 +475,10 @@ function E.migrer(joueur, d)
 	-- reçue) : les échanges s'ouvrent à C.ECHANGE.PARTIES_MIN. Un profil d'avant qui a déjà bien joué les garde ouverts.
 	for id, n in pairs(d.lies) do d.lies[id] = (C.OBJET[id] and entier(n) > 0) and entier(n) or nil end
 	if tonumber(d.parties) == nil then d.parties = entier(d.kills) >= 50 and C.ECHANGE.PARTIES_MIN or 0 end
-	d.invites = entier(d.invites) -- amis invités déjà récompensés (ServerScriptService.Invitations)
+	d.invites = entier(d.invites) -- amis invités comptés (ServerScriptService.Invitations)
+	-- (2026-12-23) stand « FREE CRATE » : étapes faites { like, favori, ami } et recu = sa caisse est donnée (une par compte). Un
+	-- compte qui a déjà eu une caisse par ami (l'ancienne règle) l'a donc déjà reçue.
+	if type(d.soutien) ~= "table" then d.soutien = d.invites > 0 and { ami = true, recu = true } or {} end
 	d.premiereCaisse = d.premiereCaisse == true -- sa première caisse (« FIRST SHOT CRATE ») lui a été donnée
 	for id, n in pairs(d.lames) do d.lames[id] = (C.partieExiste("K", id) and entier(n) > 0) and entier(n) or nil end
 	for cle, l in pairs(d.numeros) do
@@ -586,11 +593,17 @@ function E.migrer(joueur, d)
 			rp = { [4] = 75, [6] = 75, [7] = 75, [8] = 100, [14] = 125, [16] = 125, [17] = 125, [18] = 125, [32] = 175, [33] = 175,
 				[34] = 175, [36] = 200, [37] = 200 },
 		}
+		-- (2026-12-23) ce que ces paliers donnaient en version 3, FIGÉ (le passe a encore changé depuis : version 4 plus bas)
+		local V3 = {
+			rf = { [4] = 100, [5] = 100, [7] = 150, [9] = 150, [11] = 150, [13] = 0, [14] = 300, [16] = 150, [18] = 200, [19] = 200,
+				[21] = 225, [23] = 0, [26] = 225, [27] = 0, [30] = 0 },
+			rp = { [4] = 100, [6] = 100, [7] = 125, [8] = 0, [14] = 150, [16] = 175, [17] = 175, [18] = 0, [32] = 225, [33] = 225,
+				[34] = 225, [36] = 250, [37] = 0 },
+		}
 		local du = 0
 		for champ, t in pairs(AVANT) do
-			local piste = champ == "rp" and C.PASSE.PREMIUM or C.PASSE.GRATUIT
 			for n, avant in pairs(t) do
-				if pa[champ][tostring(n)] == true then du += (piste[n].t == "pieces" and piste[n].n or 0) - avant end
+				if pa[champ][tostring(n)] == true then du += V3[champ][n] - avant end
 			end
 		end
 		if du > 0 then d.pieces = (tonumber(d.pieces) or 0) + du end
@@ -617,6 +630,36 @@ function E.migrer(joueur, d)
 			end
 		end
 		d.versionPasse = 3
+	end
+	-- (2026-12-23, versionPasse 4 : docs/economie_v7) des caisses à la place d'une partie des pièces. Un palier DÉJÀ RÉCLAMÉ qui
+	-- donne maintenant une caisse redevient à réclamer, et les pièces déjà reçues restent ; un palier de pièces augmenté verse la
+	-- différence. Personne ne perd rien. AVANT = les pièces que donnaient ces paliers (figées ici).
+	if (tonumber(d.versionPasse) or 0) < 4 then
+		local AVANT = {
+			rf = { [1] = 50, [4] = 100, [5] = 100, [7] = 150, [9] = 150, [11] = 150, [16] = 150, [18] = 200, [19] = 200, [21] = 225,
+				[26] = 225, [29] = 200, [31] = 200, [32] = 225, [34] = 225, [36] = 250, [38] = 250, [39] = 250, [41] = 275, [43] = 275,
+				[45] = 300, [46] = 300, [48] = 350, [49] = 350 },
+			rp = { [2] = 50, [3] = 50, [4] = 100, [5] = 300, [6] = 100, [7] = 125, [9] = 100, [11] = 100, [12] = 100, [13] = 100,
+				[14] = 150, [15] = 400, [16] = 175, [17] = 175, [19] = 150, [21] = 150, [22] = 150, [23] = 150, [24] = 150, [25] = 400,
+				[26] = 150, [27] = 150, [28] = 175, [29] = 175, [31] = 175, [32] = 225, [33] = 225, [34] = 225, [35] = 500, [36] = 250,
+				[38] = 200, [39] = 200, [41] = 200, [42] = 200, [43] = 225, [44] = 225, [45] = 600, [46] = 225, [47] = 250, [48] = 250,
+				[49] = 250 },
+		}
+		-- palier 50 déjà atteint mais pas encore réclamé : ses 500 pièces (parties du passe) étaient gagnées
+		if (tonumber(d.niveau) or 1) >= 50 and pa.rf["50"] ~= true then d.pieces = (tonumber(d.pieces) or 0) + 500 end
+		for champ, t in pairs(AVANT) do
+			local piste = champ == "rp" and C.PASSE.PREMIUM or C.PASSE.GRATUIT
+			for n, avant in pairs(t) do
+				if pa[champ][tostring(n)] == true then
+					if piste[n].t == "pieces" then
+						d.pieces = (tonumber(d.pieces) or 0) + math.max(0, piste[n].n - avant)
+					else
+						pa[champ][tostring(n)] = nil
+					end
+				end
+			end
+		end
+		d.versionPasse = 4
 	end
 end
 
@@ -666,6 +709,7 @@ function E.publier(joueur)
 			k = cl.kills, sm = cl.serieMax, su = cl.suite, sum = cl.suiteMax,
 			ok = (niv >= C.CLASSE.PALIER_MIN or ctx.estAdmin(joueur)), file = ctx.classe and ctx.classe.enFile(joueur) or nil },
 		off = d.offres, x2 = E.x2[joueur] == true, restr = E.restreint[joueur] == true,
+		pol = E.politiqueSure[joueur] or nil, -- (2026-12-23) son pays est vraiment connu (restr = true tant qu'il ne l'est pas)
 		bj = (d.jourBonus.date == aujourdhui()) and math.max(0, C.ECO.BONUS_JOUR - d.jourBonus.n) or C.ECO.BONUS_JOUR,
 		adm = ctx.estAdmin(joueur) or nil, -- admin : peut entrer dans le classé avant son ouverture (tests)
 		-- (2026-12-13, LOBBY v5) luck { m, perm, temp, fin, bloque }, VIP, couleurs gardées d'avant la v5 (liste d'ids)
@@ -677,7 +721,7 @@ function E.publier(joueur)
 		-- (2026-12-19) DOUBLONS ET ÉCHANGES : nb = { ["S:Gaia"] = 2, ["K:Hollyquill"] = 1 } (toutes les parties possédées),
 		-- num = numéros des exemplaires numérotés par partie, ech = true : il peut échanger (PolicyService)
 		nb = {}, num = {}, ech = E.echangePermis[joueur] == true or nil,
-		ami = d.invites > 0 and d.invites or nil, -- (2026-12-23) amis invités qui ont fini leur première partie
+		sout = d.soutien, -- (2026-12-23) stand « FREE CRATE » : { like, favori, ami, recu }
 	}
 	for _, e in ipairs(E.collection(d)) do
 		local cle = C.clePartie(e.g, e.id)
@@ -849,7 +893,8 @@ end
 ---------------------------------------------------------------------------
 -- donne une récompense ; renvoie une liste de « lignes » pour l'écran (objets obtenus, doublons...)
 local donnerObjet
-function E.donner(joueur, d, r, lignes)
+-- (2026-12-23) payee = true : récompense payée (Robux ou pièces) ; ses caisses sont comptées dans d.caissesPay (E.ouvrir)
+function E.donner(joueur, d, r, lignes, payee)
 	lignes = lignes or {}
 	if type(r) ~= "table" then return lignes end
 	if r.t == "pieces" then
@@ -860,11 +905,12 @@ function E.donner(joueur, d, r, lignes)
 		task.defer(E.donnerXp, joueur, r.n)
 	elseif r.t == "caisse" then
 		d.caisses[r.id] = (d.caisses[r.id] or 0) + (r.n or 1)
+		if payee then d.caissesPay[r.id] = entier(d.caissesPay[r.id]) + (r.n or 1) end
 		table.insert(lignes, { t = "caisse", id = r.id, n = r.n or 1 })
 	elseif r.t == "objet" then
 		table.insert(lignes, donnerObjet(joueur, d, r.id))
 	elseif r.t == "lot" then
-		for _, x in ipairs(r.liste) do E.donner(joueur, d, x, lignes) end
+		for _, x in ipairs(r.liste) do E.donner(joueur, d, x, lignes, payee) end
 	end
 	return lignes
 end
@@ -1125,6 +1171,14 @@ end
 -- pareil pour toutes les caisses d'un admin (E.numeroZero).
 function E.ouvrir(joueur, d, caisseId, horsCompte)
 	if (d.caisses[caisseId] or 0) <= 0 then return nil, "No crate" end
+	-- (2026-12-23) caisses PAYÉES (d.caissesPay) : jamais ouvertes dans un pays qui interdit les objets aléatoires payants (un joueur
+	-- en voyage les garde pour plus tard) ; ailleurs elles partent en premier. Une caisse sortie d'une caisse payée l'est aussi.
+	local pay = math.min(entier(d.caissesPay[caisseId]), d.caisses[caisseId])
+	if pay > 0 and E.restreint[joueur] and pay >= d.caisses[caisseId] then
+		return nil, E.politiqueSure[joueur] and "This crate can't be opened in your country" or "Try again in a moment"
+	end
+	local payee = pay > 0 and not E.restreint[joueur]
+	d.caissesPay[caisseId] = payee and pay > 1 and pay - 1 or (not payee and pay > 0 and pay) or nil
 	retenirNiveau(joueur) -- (v2) le LEVEL UP d'un lot d'XP attend la fin de l'ouverture (action FinOuverture)
 	d.caisses[caisseId] -= 1
 	local exclure = {}
@@ -1144,13 +1198,14 @@ function E.ouvrir(joueur, d, caisseId, horsCompte)
 	end
 	if not o then
 		d.caisses[caisseId] += 1
+		if payee then d.caissesPay[caisseId] = pay end
 		return nil, "Try again"
 	end
 	local res
 	if C.LOT[id] then
 		-- (2026-12-12, LOBBY v4) un LOT : donné tout de suite (pièces, caisse ; l'XP passe par E.donnerXp juste après)
 		local r = C.LOT[id].r
-		E.donner(joueur, d, r)
+		E.donner(joueur, d, r, nil, payee)
 		res = { caisse = caisseId, id = id, rarete = o.rarete, lot = table.clone(r) }
 	else
 		local ligne = donnerObjet(joueur, d, id, numero)
@@ -1438,6 +1493,9 @@ local function appliquerProduit(joueur, d, produit)
 		if produit.type == "premiumPlus" then
 			E.donnerPaliers(joueur, d, produit.n, lignes)
 		end
+	elseif produit.type == "paliers" and E.restreint[joueur] then
+		-- (2026-12-23) des paliers donnent des caisses : cachés dans ces pays (ne devrait pas arriver) -> le prix rendu en pièces
+		E.donner(joueur, d, { t = "pieces", n = produit.robux * C.ECO.PIECES_PAR_ROBUX }, lignes)
 	elseif produit.type == "paliers" then
 		E.donnerPaliers(joueur, d, produit.n, lignes)
 	elseif produit.type == "caisse" then
@@ -1447,6 +1505,7 @@ local function appliquerProduit(joueur, d, produit)
 			E.donner(joueur, d, { t = "pieces", n = C.CAISSE[produit.id].prix or produit.robux * 15 }, lignes)
 		else
 			d.caisses[produit.id] = (d.caisses[produit.id] or 0) + 1
+			d.caissesPay[produit.id] = entier(d.caissesPay[produit.id]) + 1
 			ouverture = produit.id
 		end
 	elseif produit.type == "pack" then
@@ -1455,7 +1514,11 @@ local function appliquerProduit(joueur, d, produit)
 			E.donner(joueur, d, { t = "pieces", n = produit.robux * C.ECO.PIECES_PAR_ROBUX }, lignes)
 		else
 			d.offres[produit.cle] = true
-			for _, r in ipairs(produit.liste) do E.donner(joueur, d, r, lignes) end
+			for _, r in ipairs(produit.liste) do
+				-- (2026-12-23) pays sans caisses (le pack y est caché, ne devrait pas arriver) : le prix de sa caisse en pièces
+				if r.t == "caisse" and E.restreint[joueur] then r = { t = "pieces", n = C.CAISSE[r.id].prix * (r.n or 1) } end
+				E.donner(joueur, d, r, lignes, true)
+			end
 		end
 	elseif produit.type == "luck" then
 		-- (2026-12-13, LOBBY v5) une luck achetée est un objet aléatoire payant (elle modifie une probabilité) : refusée
@@ -1614,6 +1677,18 @@ local function verifierPolitique(joueur)
 	E.restreint[joueur] = true
 	E.politiqueVue[joueur] = true -- (2026-12-13, LOBBY v5)
 	E.publier(joueur)
+	-- (2026-12-23) on redemande toutes les 30 s : les caisses du passe premium attendent cette réponse
+	while joueur.Parent do
+		task.wait(30)
+		local ok, info = pcall(function() return PolicyService:GetPolicyInfoForPlayerAsync(joueur) end)
+		if ok and type(info) == "table" and joueur.Parent then
+			E.restreint[joueur] = info.ArePaidRandomItemsRestricted == true
+			E.echangePermis[joueur] = info.IsPaidItemTradingAllowed == true
+			E.politiqueSure[joueur] = true
+			E.publier(joueur)
+			return
+		end
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -1679,6 +1754,7 @@ A.Ouvrir = function(joueur, d, caisseId, mode)
 		if d.pieces < c.prix then return false, "Not enough coins" end
 		d.pieces -= c.prix
 		d.caisses[caisseId] = (d.caisses[caisseId] or 0) + 1
+		d.caissesPay[caisseId] = entier(d.caissesPay[caisseId]) + 1
 	elseif (d.caisses[caisseId] or 0) <= 0 then
 		return false, "You don't have this crate"
 	end
@@ -1705,6 +1781,16 @@ A.OuvrirLot = function(joueur, d, caisseId, n)
 	end
 	return true, liste
 end
+-- (2026-12-23) récompense premium du palier n pour CE joueur : dans un pays sans objets aléatoires payants, une caisse devient son
+-- prix en pièces. nil = son pays n'est pas encore connu : on ne donne rien et on ne coche rien.
+local function recompensePremium(joueur, d, n)
+	local r = C.recompensePasse("P", n, d.starter)
+	if type(r) == "table" and r.t == "caisse" then
+		if not E.politiqueSure[joueur] then return nil end
+		return C.recompensePasse("P", n, d.starter, E.restreint[joueur] == true)
+	end
+	return r
+end
 A.Reclamer = function(joueur, d, piste, n)
 	n = math.floor(tonumber(n) or 0)
 	local fait = (piste == "P") and d.passe.rp or d.passe.rf
@@ -1713,8 +1799,12 @@ A.Reclamer = function(joueur, d, piste, n)
 	if n > d.niveau then return false, "Reach tier " .. n .. " first" end
 	if piste == "P" and not d.passe.premium and n ~= 1 then return false, "Premium Pass needed" end
 	if fait[tostring(n)] then return false, "Already claimed" end
+	if piste == "P" then
+		r = recompensePremium(joueur, d, n)
+		if not r then return false, "Try again in a moment" end
+	end
 	fait[tostring(n)] = true
-	local lignes = E.donner(joueur, d, r)
+	local lignes = E.donner(joueur, d, r, nil, piste == "P")
 	ctx.publier(joueur)
 	ctx.sauvegarderAsync(joueur)
 	return true, lignes
@@ -1727,13 +1817,39 @@ A.ReclamerTout = function(joueur, d)
 			E.donner(joueur, d, C.recompensePasse("F", n, d.starter), lignes)
 		end
 		if (d.passe.premium or n == 1) and not d.passe.rp[tostring(n)] then
-			d.passe.rp[tostring(n)] = true
-			E.donner(joueur, d, C.recompensePasse("P", n, d.starter), lignes)
+			local r = recompensePremium(joueur, d, n)
+			if r then
+				d.passe.rp[tostring(n)] = true
+				E.donner(joueur, d, r, lignes, true)
+			end
 		end
 	end
 	ctx.publier(joueur)
 	ctx.sauvegarderAsync(joueur)
 	return true, lignes
+end
+-- (2026-12-23) STAND « FREE CRATE » : une étape est faite. like et favori : dits par le joueur (son client connaît la réponse de la
+-- fenêtre de Roblox, le serveur ne peut rien vérifier) ; ami : seulement par Invitations. Toutes faites : UNE caisse par compte.
+function E.etapeSoutien(joueur, d, quoi)
+	local s = d.soutien
+	if quoi and s[quoi] ~= true then
+		s[quoi] = true
+		if quoi == "ami" and not s.recu then evt(joueur, { t = "ami" }) end
+	end
+	local toutes = true
+	for _, x in ipairs(C.etapesSoutien()) do toutes = toutes and s[x] == true end
+	if toutes and not s.recu then
+		s.recu = true
+		E.donner(joueur, d, { t = "caisse", id = C.SOUTIEN.CAISSE, n = 1 })
+		evt(joueur, { t = "soutien" })
+	end
+	ctx.publier(joueur)
+	ctx.sauvegarderAsync(joueur)
+end
+A.Soutien = function(joueur, d, quoi)
+	if quoi ~= "like" and quoi ~= "favori" then return false, "?" end
+	if d.soutien[quoi] ~= true then E.etapeSoutien(joueur, d, quoi) end
+	return true
 end
 A.VuJour = function(joueur, d)
 	d.connexion.vu = true
@@ -1756,6 +1872,8 @@ A.AcheterDirect = function(joueur, d, id)
 	if not prix or d.pieces < prix then return false, "Not enough coins" end
 	d.pieces -= prix
 	E.ajouterUn(d, C.partiePrincipale(id), id) -- (2026-12-19) un bundle : son Sheriff et son couteau
+	-- (2026-12-23) lié à ce compte : sinon un joueur d'un autre pays prendrait un VPN, choisirait ses MYTHIC ici et les échangerait
+	d.lies[id] = entier(d.lies[id]) + 1
 	if C.partiePrincipale(id) == "S" and C.partieExiste("K", id) then E.ajouterUn(d, "K", id) end
 	ctx.publier(joueur)
 	ctx.sauvegarderAsync(joueur)
@@ -1785,9 +1903,11 @@ A.AcheterCouleur = function(joueur, d, id)
 end
 -- (2026-12-22) remettre sa série de kills perdue : la fenêtre d'achat ne s'ouvre que s'il y a une série à remettre
 A.RestaurerSerie = function(joueur, d)
-	if (tonumber(d.seriePerdue) or 0) < C.SERIE.MIN_RESTAURER then return false, "No streak to restore" end
+	local n = ctx.serie and ctx.serie.offre(d) -- (2026-12-23) une minute après la mort, pas plus
+	if not n then return false, "No streak to restore" end
 	local pid = C.ID_PRODUITS.RESTORE_STREAK
 	if not pid or pid == 0 then return false, "Coming soon" end
+	d.serieAchat = n -- ce qu'il paie : rendu même si Roblox confirme après la minute (ArenaServer, LOBBY.SK)
 	local okP = pcall(function() MarketplaceService:PromptProductPurchase(joueur, pid) end)
 	if not okP then return false, "Connection problem" end
 	return true, "Prompt"
@@ -1898,11 +2018,16 @@ A.Test = function(joueur, d, quoi, valeur)
 		if not (g and C.partieExiste(g, id)) then return false, "bad part" end
 		E.ajouterUn(d, g, id, tonumber(num))
 	elseif quoi == "serie" then
-		-- (2026-12-22) série de kills : valeur = « 12|30 » (série en cours | série perdue à restaurer)
-		local a, b = string.match(tostring(valeur), "^(%d+)|?(%d*)$")
+		-- (2026-12-22) série de kills : valeur = « 12|30 » (série en cours | série perdue à restaurer) ; « 12|30|5 » = il
+		-- reste 5 s pour la racheter
+		local a, b, reste = string.match(tostring(valeur), "^(%d+)|?(%d*)|?(%d*)$")
 		d.seriePersistante = tonumber(a) or 0
 		d.seriePerdue = tonumber(b)
-		if ctx.serie then ctx.serie.montrer(joueur, d) end
+		d.seriePerdueFin = d.seriePerdue and workspace:GetServerTimeNow() + (tonumber(reste) or C.SERIE.DUREE_RACHAT) or nil
+		if ctx.serie then
+			ctx.serie.minuter(joueur, d)
+			ctx.serie.montrer(joueur, d)
+		end
 	elseif quoi == "restreint" then
 		E.restreint[joueur] = not E.restreint[joueur]
 	elseif quoi == "echanges" then
@@ -2023,7 +2148,7 @@ function E.init(contexte)
 			warn("[LOBBY] Echanges : " .. tostring(Ech))
 		end
 	end
-	-- (2026-12-23) INVITATIONS D'AMIS (ServerScriptService.Invitations) : une OUTLAW CRATE par ami, 5 au plus
+	-- (2026-12-23) INVITATIONS D'AMIS (ServerScriptService.Invitations) : l'étape « ami » du stand FREE CRATE
 	local modInv = script.Parent:FindFirstChild("Invitations")
 	if modInv then
 		local okV, Inv = pcall(require, modInv)
@@ -2107,6 +2232,21 @@ function E.init(contexte)
 			end
 		end
 	end
+	-- (2026-12-23) le passe : 5 CHRISTMAS CRATE dans le premium (une par palier), aucune dans le gratuit, rien d'aléatoire au palier 1
+	-- premium (offert à tous), et chaque caisse premium a un prix (son remplacement dans les pays sans caisses)
+	do
+		local noel = 0
+		for n, r in ipairs(C.PASSE.PREMIUM) do
+			if r.t == "caisse" then
+				if r.id == "Noel" and (r.n or 1) == 1 then noel += 1 end
+				if n == 1 or not (C.CAISSE[r.id] and C.CAISSE[r.id].prix) then warn("[LOBBY] passe premium, palier " .. n .. " : caisse à revoir") end
+			end
+		end
+		for n, r in ipairs(C.PASSE.GRATUIT) do
+			if r.t == "caisse" and r.id == "Noel" then warn("[LOBBY] passe gratuit, palier " .. n .. " : CHRISTMAS CRATE") end
+		end
+		if noel ~= 5 or #C.PASSE.PREMIUM ~= 50 or #C.PASSE.GRATUIT ~= 50 then warn("[LOBBY] passe : " .. noel .. " CHRISTMAS CRATE dans le premium") end
+	end
 	-- fin de l'événement de Noël : le global change tout seul à l'heure dite
 	task.spawn(function()
 		local actif = C.noelActif()
@@ -2131,6 +2271,7 @@ function E.surArrivee(joueur)
 	task.spawn(verifierX2, joueur)
 	task.spawn(verifierVIP, joueur) -- (2026-12-23) VIP de la saison, badges, ancien game pass
 	if ctx.invitations then task.spawn(ctx.invitations.surArrivee, joueur) end
+	if not d.soutien.recu then E.etapeSoutien(joueur, d) end -- (règle changée entre deux visites : sa caisse peut être due)
 	task.spawn(E.rendreNumeros, joueur, d) -- (2026-12-22) admin : ses vrais numéros (passés en #000) reviennent aux joueurs
 end
 
