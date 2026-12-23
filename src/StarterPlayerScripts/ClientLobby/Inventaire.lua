@@ -60,6 +60,7 @@ local achat = { jusqua = 0 }                                  -- (LOBBY v5) BUY 
 local baseConnue = false                                      -- un objet du catalogue a un champ « base » (sinon : repli RGX)
 local cachePastilles = {}                                     -- [genre:id] = couleur de sa pastille
 local tourne = { angle = 25, glisse = false, x = 0, conn = nil, etat = nil, cle = nil } -- rotation du héros
+local Quetes = require(ReplicatedStorage:WaitForChild("QuetesCommun")) -- (2026-12-23) les Sheriffs COMMON
 local Pret = require(ReplicatedStorage:WaitForChild("PretChargement")) -- (2026-12-23, textures_v7) textures d'avance
 local NOIR = Color3.new(0, 0, 0)
 local BLANC = Color3.new(1, 1, 1)
@@ -587,10 +588,9 @@ local function commentObtenir(id, genre, interne)
 	end
 	if C.estStarter and C.estStarter(o.id) then
 		if o.id == Et.etat.st then return avant .. "Starter weapon", nil end
-		local n, piste = chercherPasse(o.id)
-		if n then
-			return avant .. "Battle Pass tier " .. n .. (piste == "P" and " (Premium)" or ""), { texte = "OPEN BATTLE PASS", nom = "passe" }
-		end
+		-- (2026-12-23) les 4 autres Sheriffs COMMON se gagnent dans les quêtes (avant : le passe)
+		local x = Quetes.PAR_ARME[o.id]
+		if x and Et.etat.st then return avant .. Quetes.texte(x), { texte = "OPEN QUESTS", nom = "quetes", args = { onglet = "a" } } end
 		return avant .. "Starter weapon", nil
 	end
 	if o.source == "depart" then

@@ -1,5 +1,8 @@
 # Passe de combat, palier par palier (écrit par calculs.py)
 
+> 2026-12-23, plus tard : les 4 Sheriffs COMMON sont partis dans les quêtes. Paliers gratuits changés : 3 = 300 pièces, 6 = 2 STARTER CRATE,
+> 10 = OUTLAW CRATE, 15 = 2 STARTER CRATE (le tableau dessous montre encore les Sheriffs).
+
 En gras : ce qui change.
 
 | Palier | Gratuit avant | Gratuit après | Premium avant | Premium après |

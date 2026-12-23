@@ -106,12 +106,13 @@ end
 ---------------------------------------------------------------------------
 local c3 = Color3.fromRGB
 C.OBJETS = {
-	-- SHERIFF : les 5 skins de base (COMMON gris ; le joueur en choisit 1 à son entrée, les 4 autres sont dans le passe)
+	-- SHERIFF : les 5 skins de base (COMMON gris ; le joueur en choisit 1 à son entrée, les 4 autres se gagnent dans les QUÊTES :
+	-- ReplicatedStorage.QuetesCommun ; (2026-12-23, demande du user) avant : dans le passe)
 	{ id = "Service",  type = "sheriff", nom = "Service",  rarete = "COMMON", source = "depart" },
-	{ id = "Frontier", type = "sheriff", nom = "Frontier", rarete = "COMMON", source = "passe" },
-	{ id = "Marshal",  type = "sheriff", nom = "Marshal",  rarete = "COMMON", source = "passe" },
-	{ id = "Ironclad", type = "sheriff", nom = "Ironclad", rarete = "COMMON", source = "passe" },
-	{ id = "Tactical", type = "sheriff", nom = "Tactical", rarete = "COMMON", source = "passe" },
+	{ id = "Frontier", type = "sheriff", nom = "Frontier", rarete = "COMMON", source = "quete" },
+	{ id = "Marshal",  type = "sheriff", nom = "Marshal",  rarete = "COMMON", source = "quete" },
+	{ id = "Ironclad", type = "sheriff", nom = "Ironclad", rarete = "COMMON", source = "quete" },
+	{ id = "Tactical", type = "sheriff", nom = "Tactical", rarete = "COMMON", source = "quete" },
 	-- (2026-12-14 -> 2026-12-15) Lot de 10 Sheriffs PEU COMMUN sculptés (UNCOMMON vert)
 	{ id = "Sovereign",   type = "sheriff", nom = "Sovereign",   rarete = "UNCOMMON", source = "passe" },
 	{ id = "Glacier",     type = "sheriff", nom = "Glacier",     rarete = "UNCOMMON", source = "caisse" },
@@ -248,9 +249,8 @@ function C.familleKills(id)
 	local o = C.OBJET[base]
 	return (o and o.compteur) or base
 end
--- (2026-12-16) LES 5 SHERIFFS DE DÉPART : le joueur en choisit 1 gratuitement à son entrée ; les 4 autres se débloquent
--- dans la piste gratuite du passe (paliers 3, 6, 10, 15). Si le joueur a choisi Frontier/Marshal/Ironclad/Tactical au
--- départ, ce palier lui donne Service à la place pour que les 5 restent tous obtenables sans doublon gâché.
+-- (2026-12-16) LES 5 SHERIFFS DE DÉPART : le joueur en choisit 1 gratuitement à son entrée. (2026-12-23, demande du user) les 4
+-- autres se débloquent dans les QUÊTES (QuetesCommun.ARMES) ; avant : piste gratuite du passe, paliers 3, 6, 10 et 15.
 C.STARTERS = { "Service", "Frontier", "Marshal", "Ironclad", "Tactical" }
 C.STARTER = { Service = true, Frontier = true, Marshal = true, Ironclad = true, Tactical = true }
 function C.estStarter(id)
@@ -664,9 +664,11 @@ local function K(id, n) return { t = "caisse", id = id, n = n or 1 } end
 -- CHRONOS (37). Changer un palier déjà joué = une migration (Economie, versionPasse).
 -- (2026-12-23, demande du user) des caisses à la place d'une partie des pièces. Aucun skin ne bouge, aucune caisse d'avant
 -- n'est retirée, aucun palier ne vaut moins qu'avant (sauf les 500 pièces du 50, retirées exprès : LEGEND VAULT seule).
+-- (2026-12-23, demande du user) les 4 Sheriffs COMMON sont partis dans les QUÊTES (paliers 3, 6, 10, 15) : des pièces et des caisses à
+-- leur place. Pas de migration : celui qui avait déjà réclamé un de ces paliers garde son Sheriff.
 C.PASSE.GRATUIT = {
-	P(100), K("Starter"), O("Frontier"), K("Starter"), P(150), O("Marshal"), K("Outlaw"), K("Starter"), P(200), O("Ironclad"),    -- 1-10
-	K("Starter", 2), K("Outlaw"), O("Solaris"), P(300), O("Tactical"), P(200), K("Starter"), K("Outlaw"), P(250), K("Bounty"),    -- 11-20
+	P(100), K("Starter"), P(300), K("Starter"), P(150), K("Starter", 2), K("Outlaw"), K("Starter"), P(200), K("Outlaw"),         -- 1-10
+	K("Starter", 2), K("Outlaw"), O("Solaris"), P(300), K("Starter", 2), P(200), K("Starter"), K("Outlaw"), P(250), K("Bounty"),    -- 11-20
 	P(250), K("Starter"), O("Eclipse"), K("Outlaw"), K("Starter", 2), P(300), K("Bounty"), K("Starter"), P(300), O("Frostwyrm"),  -- 21-30
 	K("Outlaw"), P(300), K("Outlaw"), P(300), K("Starter", 2), P(350), K("Starter"), K("Outlaw"), P(350), K("Bounty"),            -- 31-40
 	K("Starter", 2), K("Outlaw"), P(350), K("Starter", 2), K("Bounty"), P(400), K("Outlaw"), P(500), K("Outlaw"),                 -- 41-49
@@ -683,7 +685,8 @@ C.PASSE.PREMIUM = {
 	K("Outlaw"), P(400), K("Bounty"), P(400), K("Noel"), K("Outlaw"), P(500), K("Vault"), P(500),                                 -- 41-49
 	O("Wyrmfire"),                                                                                                                 -- 50
 }
--- (2026-12-16) récompense du palier n de la piste ("F" ou "P") adaptée au Sheriff de départ choisi par le joueur
+-- (2026-12-16) récompense du palier n de la piste ("F" ou "P") adaptée au Sheriff de départ choisi par le joueur (starter : ne sert
+-- plus depuis que les COMMON sont dans les quêtes ; gardé au cas où l'un d'eux reviendrait dans le passe)
 -- (2026-12-23) sansCaisses = true : pays où les objets aléatoires payants sont interdits (caisse premium -> son prix en pièces)
 function C.recompensePasse(piste, n, starter, sansCaisses)
 	local liste = (piste == "P") and C.PASSE.PREMIUM or C.PASSE.GRATUIT
@@ -831,9 +834,9 @@ C.CLASSE = {
 	KILLS_VICTOIRE = 7, DUREE = 240,
 	MEME_ADVERSAIRE_MAX = 3,                    -- plus de 3 duels en 1 h contre le même joueur : plus de RP ni de récompenses
 	-- (2026-12-12) RÉGLAGE FACILE : le classé est FERMÉ jusqu'à cette date (heure UNIVERSELLE, UTC), avec un compte à
-	-- rebours partout (« RANKED OPENS IN 10 DAYS »). Proposé : 2026-12-23 17:00 UTC (18:00 en France), à confirmer
-	-- par le user. Les admins peuvent y entrer avant (tests).
-	OUVERTURE = { annee = 2026, mois = 12, jour = 23, heure = 17 },
+	-- rebours partout (« RANKED OPENS IN 10 DAYS »). (2026-12-23, le user : « remets en ouverture dans 15 jours »)
+	-- 2027-01-07 17:00 UTC (18:00 en France). Les admins peuvent y entrer avant (tests).
+	OUVERTURE = { annee = 2027, mois = 1, jour = 7, heure = 17 },
 }
 function C.classeOuverture()
 	local o = C.CLASSE.OUVERTURE

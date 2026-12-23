@@ -8,7 +8,8 @@
 	  - (2026-12-19) les DOUBLONS gardés (exemplaires de chaque partie : E.nombre / E.ajouterUn / E.retirerUn), leur
 	    VENTE, et le branchement des PROFILS / ÉCHANGES entre joueurs (module ServerScriptService.Echanges),
 	  - les récompenses de CONNEXION, les ACHATS ROBUX (ProcessReceipt : jamais payé sans rien, jamais reçu 2 fois),
-	  - les règles Roblox des objets aléatoires payants (PolicyService : pays où c'est interdit).
+	  - les règles Roblox des objets aléatoires payants (PolicyService : pays où c'est interdit),
+	  - (2026-12-23) le branchement des QUÊTES (module ServerScriptService.Quetes : E.quetes).
 	Catalogue et chiffres : ReplicatedStorage.LobbyCommun. Détails : docs/lobby/ECONOMIE.md.
 ]]
 
@@ -479,6 +480,7 @@ function E.migrer(joueur, d)
 	-- (2026-12-23) stand « FREE CRATE » : étapes faites { like, favori, ami } et recu = sa caisse est donnée (une par compte). Un
 	-- compte qui a déjà eu une caisse par ami (l'ancienne règle) l'a donc déjà reçue.
 	if type(d.soutien) ~= "table" then d.soutien = d.invites > 0 and { ami = true, recu = true } or {} end
+	if E.quetes then E.quetes.migrer(d) end -- (2026-12-23) quêtes du jour, de la semaine, des Sheriffs COMMON
 	d.premiereCaisse = d.premiereCaisse == true -- sa première caisse (« FIRST SHOT CRATE ») lui a été donnée
 	for id, n in pairs(d.lames) do d.lames[id] = (C.partieExiste("K", id) and entier(n) > 0) and entier(n) or nil end
 	for cle, l in pairs(d.numeros) do
@@ -722,6 +724,7 @@ function E.publier(joueur)
 		-- num = numéros des exemplaires numérotés par partie, ech = true : il peut échanger (PolicyService)
 		nb = {}, num = {}, ech = E.echangePermis[joueur] == true or nil,
 		sout = d.soutien, -- (2026-12-23) stand « FREE CRATE » : { like, favori, ami, recu }
+		q = E.quetes and E.quetes.etat(d) or nil, -- (2026-12-23) quêtes (format : ServerScriptService.Quetes)
 	}
 	for _, e in ipairs(E.collection(d)) do
 		local cle = C.clePartie(e.g, e.id)
@@ -833,11 +836,17 @@ local function piecesJeu(joueur, n)
 	return n * ((E.x2[joueur] or E.estVIP(joueur)) and C.ECO.MULT_X2 or 1) -- (2026-12-23) VIP de saison : x2 aussi (pas x4)
 end
 -- kill (bot ou joueur) : pièces + XP, plafonnés par partie. Renvoie les pièces gagnées.
-function E.recompenseKill(joueur, tete)
+-- (2026-12-23) infos (quêtes) = { couteau, glisse, serie = kills sans mourir }
+function E.recompenseKill(joueur, tete, infos)
 	local d = donnees(joueur)
 	if not d then return 0 end
 	local f = fiche(joueur)
 	f.kills += 1
+	if E.quetes and infos then -- (une erreur dans une quête ne doit jamais coûter le kill)
+		infos.tete = tete
+		local ok, err = pcall(E.quetes.kill, joueur, d, infos)
+		if not ok then warn("[LOBBY] quêtes : " .. tostring(err)) end
+	end
 	if f.kills > C.ECO.KILLS_PAYES_MAX then return 0 end
 	local gain = piecesJeu(joueur, C.ECO.PIECES_KILL + (tete and C.ECO.PIECES_TETE or 0))
 	d.pieces += gain
@@ -881,6 +890,10 @@ function E.finMatch(joueur, rang, classe, victoire)
 	local mult = math.min(1 + (vip and 1 or 0) + (double and 1 or 0), C.ECO.XP_MULT_MAX)
 	xp = xp * mult + (double and f.xp or 0)
 	d.pieces += pieces
+	if E.quetes then
+		local ok, err = pcall(E.quetes.partie, joueur, d, rang, classe, victoire, f.kills)
+		if not ok then warn("[LOBBY] quêtes : " .. tostring(err)) end
+	end
 	E.donnerXp(joueur, xp)
 	-- (2026-12-23) parties finies : ouvrent les échanges (C.ECHANGE.PARTIES_MIN) ; la 1re récompense l'ami qui l'a invité
 	d.parties = entier(d.parties) + 1
@@ -2064,6 +2077,11 @@ A.Test = function(joueur, d, quoi, valeur)
 			E.donnerVIP(joueur, d, valeur)
 		end
 		E.majVIP(joueur)
+	elseif quoi == "quete" then
+		-- (2026-12-23) quêtes : « j|2|99 », « a|Frontier|39 », « jours|1 », « zero » (Quetes.test)
+		if not E.quetes then return false, "?" end
+		local okQ, msgQ = E.quetes.test(joueur, d, valeur)
+		if not okQ then return false, msgQ end
 	elseif quoi == "resetStarter" then
 		d.starter = nil
 	elseif quoi == "ouvertureClasse" then
@@ -2157,6 +2175,13 @@ function E.init(contexte)
 		local okV, Inv = pcall(require, modInv)
 		if okV and type(Inv) == "table" then okV, Inv = pcall(function() Inv.init(ctx, E) return Inv end) end
 		if okV then ctx.invitations = Inv else warn("[LOBBY] Invitations : " .. tostring(Inv)) end
+	end
+	-- (2026-12-23) QUÊTES (ServerScriptService.Quetes)
+	local modQ = script.Parent:FindFirstChild("Quetes")
+	if modQ then
+		local okQ, Qt = pcall(require, modQ)
+		if okQ then okQ, Qt = pcall(function() Qt.init(ctx, E, A) return Qt end) end
+		if okQ then E.quetes = Qt else warn("[LOBBY] Quetes : " .. tostring(Qt)) end
 	end
 	Players.PlayerRemoving:Connect(function(j)
 		derniers[j] = nil
@@ -2270,6 +2295,7 @@ function E.surArrivee(joueur)
 	if not d then return end
 	if E.restreint[joueur] == nil then E.restreint[joueur] = true end -- prudent tant que PolicyService n'a pas répondu
 	E.connexion(joueur, d)
+	if E.quetes then E.quetes.surArrivee(joueur, d) end -- (2026-12-23) ses quêtes du jour et de la semaine
 	task.spawn(verifierPolitique, joueur)
 	task.spawn(verifierX2, joueur)
 	task.spawn(verifierVIP, joueur) -- (2026-12-23) VIP de la saison, badges, ancien game pass

@@ -234,6 +234,7 @@ local function obtenir(arme, id)
 	if not o then return "", nil end
 	if o.source == "depart" then return "Everyone has it", nil end
 	if o.source == "passe" then return "Battle Pass", { nom = "passe" } end
+	if o.source == "quete" then return "Quests", { nom = "quetes", args = { onglet = "a" } } end
 	if o.source == "caisse" then return "Crates", { nom = "caisses" } end
 	if o.source == "noel" then return "Christmas Crate", { nom = "caisses", args = { caisse = "Noel" } } end
 	if o.source == "offre" then return "Starter Pack (Shop)", { nom = "boutique", args = { onglet = "offres" } } end

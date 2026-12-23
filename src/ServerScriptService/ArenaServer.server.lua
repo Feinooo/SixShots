@@ -4993,7 +4993,7 @@ R.CouteauTouche.OnServerEvent:Connect(function(joueur, partie, posVue, oeil, loo
 	end
 end)
 
-local function recompenserKill(joueur, tete, serie)
+local function recompenserKill(joueur, tete, serie, infos)
 	local d = donnees[joueur]
 	if not d then return 0 end
 	-- (2026-12-11, mission LOBBY) en duel classé, les stats du mode normal (classements) ne bougent pas ; pièces et
@@ -5006,7 +5006,7 @@ local function recompenserKill(joueur, tete, serie)
 		d.classe.kills = (tonumber(d.classe.kills) or 0) + 1
 		d.classe.serieMax = math.max(tonumber(d.classe.serieMax) or 0, serie)
 	end
-	return LOBBY.E.recompenseKill(joueur, tete)
+	return LOBBY.E.recompenseKill(joueur, tete, infos)
 end
 
 -- À LA MORT, L'ARME DISPARAÎT tout de suite (elle ne reste pas en l'air et ne tombe pas avec le corps)
@@ -5204,7 +5204,9 @@ surMort = function(fiche)
 				end
 				sauvegarderAsync(tueur.joueur)
 			end
-			local gain = recompenserKill(tueur.joueur, att.tete, serieVue)
+			-- (2026-12-23) infos des quêtes : l'arme du coup, en glissade ou non, kills sans mourir (tueur.serie, pas la cumulée)
+			local gain = recompenserKill(tueur.joueur, att.tete, serieVue, { couteau = att.arme == "Knife",
+				glisse = tueur.modele ~= nil and tueur.modele:GetAttribute("Glisse") == true, serie = tueur.serie })
 			local ls = tueur.joueur:FindFirstChild("leaderstats")
 			local kv = ls and ls:FindFirstChild("Kills")
 			if kv and sk then kv.Value = sk.kills end

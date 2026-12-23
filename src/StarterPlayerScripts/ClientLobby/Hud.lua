@@ -7,8 +7,8 @@
 	  - à gauche : UN seul petit panneau sombre, l'objectif du moment (BATTLE PASS : palier / 50 + barre + le WYRMFIRE
 	    du palier 50 qui tourne) ;
 	  - bas centre : le gros bouton vert PLAY (son état dessus : « Finding a match... »...), à sa droite le bouton RANKED
-	    (cadenas + « OPENS IN » + compte à rebours tant que le classé est fermé) ; dessous, UNE rangée de 8 icônes avec
-	    leur nom (INVENTORY, CRATES, REWARDS, PASS, RANKED, SHOP, LEADERBOARDS, SETTINGS) et leurs pastilles.
+	    (cadenas + « OPENS IN » + compte à rebours tant que le classé est fermé) ; dessous, UNE rangée de 9 icônes avec
+	    leur nom (INVENTORY, CRATES, QUESTS (2026-12-23), REWARDS, PASS, RANKED, SHOP, LEADERBOARDS, SETTINGS) et leurs pastilles.
 	2026-12-12 (LOBBY v4, agent MENUS) : noms de la rangée tous à la même taille (largeur du nom traduit), barre d'XP
 	de la pilule visible même vide, panneau de gauche plus lisible. Règle du portail du pilote (M.portailFerme,
 	M.entrerPortail) et rôles de PLAY (PLAY, JOIN MATCH, CANCEL, RANKED DUEL) inchangés.
@@ -30,6 +30,7 @@ local M = {}
 local MENUS = {
 	{ "inventaire", "INVENTORY" },
 	{ "caisses", "CRATES" },
+	{ "quetes", "QUESTS" }, -- (2026-12-23) sa pastille vient du module Quetes
 	{ "connexion", "REWARDS" },
 	{ "passe", "PASS" },
 	{ "classe", "RANKED" },
@@ -292,7 +293,7 @@ end
 local function construireRangee(ctx, U)
 	local S, P = ctx.S, ctx.P
 	local D = U.dim
-	-- (LOBBY v4) les 8 noms ont TOUS la même taille (avant : TextScaled, et en français « RÉCOMPENSES » sortait bien
+	-- (LOBBY v4) les noms ont TOUS la même taille (avant : TextScaled, et en français « RÉCOMPENSES » sortait bien
 	-- plus petit que « CAISSES ») : chaque case prend la largeur de son nom TRADUIT (recalculée quand le traducteur
 	-- change le texte) ; si la rangée dépasse D.max, tous les noms rétrécissent ensemble. Les noms grandissent tout
 	-- seuls (AutomaticSize X) : le traducteur ne les fait pas rétrécir un par un.

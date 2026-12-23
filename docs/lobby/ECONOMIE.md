@@ -546,7 +546,7 @@ dépensée, que l'OUTLAW.
 | Pièces par Robux | 10 à 19 (caisses : 12,5) | **16 à 20** (caisses : 15 à 19 ; Christmas : 18,8) |
 | Premium déjà possédé / palier en trop (rendu en pièces) | 4 000 / 400 | **6 000 / 500** |
 | Skin shop (pays restreints), STANDARD ... MYTHIC | 150 / 400 / 1 000 / 2 500 / 6 000 / 14 000 | **300 / 750 / 2 000 / 5 000 / 12 000 / 25 000** |
-| Mode classé | ouvert dès le palier 5 | **fermé jusqu'au 2026-12-23 17:00 UTC** (proposé), puis palier 5 |
+| Mode classé | ouvert dès le palier 5 | **fermé jusqu'au 2027-01-07 17:00 UTC** (le user, 2026-12-23), puis palier 5 |
 
 ### Pourquoi ces choix
 
@@ -951,12 +951,29 @@ Une récompense par jour (UTC). Un jour raté ne remet rien à zéro (on reprend
 comptant les caisses à leur prix : **6 600 pièces** (avant 4 700), soit 94 % de ce que rapporte 1 h de jeu par jour
 pendant 10 jours (avant : 38 %). La BOUNTY CRATE du jour 10 pèse à elle seule 4 000 des 6 600.
 
+## 5 bis. Quêtes (2026-12-23)
+
+Catalogue et chiffres : `ReplicatedStorage.QuetesCommun`. Serveur : `ServerScriptService.Quetes`. Menu : `ClientLobby/Quetes`.
+
+| | Quêtes | Récompenses | Bonus si les 3 sont faites |
+|---|---|---|---|
+| Jour (minuit UTC) | 3, les mêmes pour tous | 75 à 120 pièces + 100 à 150 XP chacune (≈ 290 pièces par jour) | 1 STARTER CRATE |
+| Semaine (lundi, minuit UTC) | 3 | 350 à 450 pièces + 500 XP chacune (≈ 1 200 pièces) | 1 OUTLAW CRATE |
+| Revolvers (sans limite de temps) | 4 : tous les COMMON sauf celui du départ | le Sheriff | |
+
+- Revolvers : Service = finir 3 parties, Frontier = 40 kills, Marshal = 20 kills à la tête, Ironclad = 3 fois dans les 3 premiers,
+  Tactical = 10 kills au couteau. Ils ne sont **plus dans le passe** : paliers gratuits 3, 6, 10 et 15 = 300 pièces, 2 STARTER,
+  1 OUTLAW, 2 STARTER. Qui avait déjà réclamé un de ces paliers garde son Sheriff.
+- Jamais multipliées par le VIP ni par 2X COINS. Podium et victoire : pas en classé (à deux, on est toujours dans les 3 premiers).
+- Quêtes finies et pas réclamées au changement de jour ou de semaine : payées toutes seules.
+- Tout faire rapporte environ 3 200 pièces par semaine, et 4 000 XP sur les 79 800 du passe : un coup de pouce, pas un raccourci.
+
 ## 6. Mode classé
 
 - Duel 1 contre 1 entre vrais joueurs, premier à 7 kills (4 min au plus ; égalité = nul).
 - Débloqué au palier 5 du passe (≈ 7 parties).
-- **Fermé jusqu'à `C.CLASSE.OUVERTURE`** : proposé **2026-12-23 à 17:00 UTC (18:00 en France)**, à confirmer par le
-  user. Compte à rebours partout (« RANKED OPENS IN 10 DAYS »). Les admins peuvent y entrer avant (tests).
+- **Fermé jusqu'à `C.CLASSE.OUVERTURE`** : **2027-01-07 à 17:00 UTC (18:00 en France)**, décidé par le user le 2026-12-23
+  (« remets en ouverture dans 15 jours »). Compte à rebours partout (« RANKED OPENS IN 10 DAYS »). Les admins peuvent y entrer avant (tests).
 - Récompenses : duel fini 20 pièces + 60 XP ; duel gagné +35 pièces + 80 XP (avant 30 / +60 pièces).
   Le bonus du jour (XP x2) et le game pass 2X COINS s'appliquent aussi.
 - Points RP façon Elo :
@@ -1062,7 +1079,8 @@ Règles :
 
 ## Annexe : les 50 paliers du passe (SEASON 1)
 
-(2026-12-23) Ce tableau est ancien. Les 50 paliers en vigueur : `docs/economie_v7/tableau_passe.md` (colonnes « après »).
+(2026-12-23) Ce tableau est ancien. Les 50 paliers en vigueur : `docs/economie_v7/tableau_passe.md` (colonnes « après »), sauf les paliers
+gratuits 3, 6, 10 et 15, changés le même jour (section 5 bis).
 
 | Palier | Piste gratuite | Piste premium |
 |---|---|---|

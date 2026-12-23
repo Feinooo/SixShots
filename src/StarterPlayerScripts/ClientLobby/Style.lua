@@ -666,6 +666,7 @@ S.IMAGES = {
 	menu_inventaire = "rbxassetid://86081016959862", menu_caisses = "rbxassetid://138506160660989",
 	menu_connexion = "rbxassetid://125396747996751", menu_passe = "rbxassetid://78761315215422",
 	menu_classe = "rbxassetid://119365820677620", menu_boutique = "rbxassetid://122615505532161",
+	menu_quetes = "rbxassetid://110742324230202", -- (2026-12-23) blender/lobby/quetes
 	menu_classements = "rbxassetid://140216116092776", menu_reglages = "rbxassetid://109730080796096",
 }
 function S.img(nom)

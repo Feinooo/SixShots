@@ -3,7 +3,7 @@
 	2026-12-16. Dès que le joueur entre dans le jeu et que l'écran de chargement s'efface, s'il n'a pas encore choisi
 	son revolver de départ (Et.etat.st == false), cet écran plein-écran lui présente les 5 Sheriffs basiques en 3D
 	(Service, Frontier, Marshal, Ironclad, Tactical). Il en choisit 1 gratuitement (débloqué + équipé immédiatement via
-	l'action serveur « ChoisirStarter ») ; les 4 autres restent débloquables dans le Passe de combat.
+	l'action serveur « ChoisirStarter ») ; les 4 autres se débloquent dans les QUÊTES (2026-12-23 ; avant : le passe).
 	Pose l'attribut local « ChoixDepartOuvert » = true tant qu'il est ouvert pour que Daily Rewards attende son tour.
 ]]
 
@@ -376,7 +376,7 @@ local function construireUI()
 	local sousTitre = S.texte(racine, {
 		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 102),
 		Size = UDim2.fromOffset(920, 26),
-		Text = "Pick 1 of the 5 starter revolvers for free. Unlock the other 4 in the Battle Pass!",
+		Text = "Pick 1 of the 5 starter revolvers for free. Unlock the other 4 by completing quests!",
 		TextSize = 19, TextColor3 = GRIS, ZIndex = 6,
 	})
 	S.contourTexte(sousTitre, 1.3, ENCRE, 0.1)

@@ -284,6 +284,7 @@ end
 -- d'où vient un objet (affiché dans OBJETS)
 local function sourceTexte(o)
 	if o.source == "depart" then return "Skin de départ (tout le monde l'a)." end
+	if o.source == "quete" then return "Quêtes, onglet REVOLVERS (gratuit)." end
 	if o.source == "passe" then
 		for n, r in ipairs(C.PASSE.GRATUIT) do
 			if contient(r, o.id) then return "Passe de combat, palier " .. n .. " (gratuit)." end

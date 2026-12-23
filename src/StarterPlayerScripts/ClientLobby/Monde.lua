@@ -1044,7 +1044,7 @@ local function listeCollection()
 		if x.type == "sheriff" and Et.installe(x.id) then
 			if Et.possede(x.id) then
 				table.insert(possedes, x)
-			elseif x.id ~= objectif and (x.source == "caisse" or x.source == "passe" or (x.source == "noel" and Et.noelActif())) then
+			elseif x.id ~= objectif and (x.source == "caisse" or x.source == "passe" or x.source == "quete" or (x.source == "noel" and Et.noelActif())) then
 				table.insert(aGagner, x)
 			end
 		end
