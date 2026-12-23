@@ -9,6 +9,8 @@
 	Tout est local, sans collision, borné par les murs autour (rien ne dépasse derrière) et disparaît à la fin.
 ]]
 local M = {}
+local COULEURS = require(game:GetService("ReplicatedStorage"):WaitForChild("CouleursSkins")) -- (2026-12-23) couleurs à 10 Robux
+local Color3 = COULEURS.pour(script)
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local O = require(ReplicatedStorage:WaitForChild("OutilsPremium"))
@@ -54,14 +56,14 @@ function M.eclat(serie) return M.estSpecial(serie) and SPECIAL.CLOS or NORMAL.CL
 -- objets d'effets (lus une seule fois)
 local gab, rep
 local function charger()
-	if not gab then gab, rep = O.gabarits(ReplicatedStorage:FindFirstChild("DawnlotusEffets")) end
+	if not gab then gab, rep = O.gabarits(COULEURS.objets(script, "DawnlotusEffets")) end
 	return gab
 end
 task.spawn(function()
 	if ReplicatedStorage:WaitForChild("DawnlotusEffets", 20) then
 		task.wait(1)
 		pcall(charger)
-		pcall(O.precharger, ReplicatedStorage.DawnlotusEffets, require(ReplicatedStorage.AnimsDawnlotus).IMAGES)
+		pcall(O.precharger, COULEURS.objets(script, "DawnlotusEffets"), require(ReplicatedStorage.AnimsDawnlotus).IMAGES)
 	end
 end)
 
@@ -293,7 +295,7 @@ function M.demarrer(modele, impact, posTueur, serie, dossierParent, charge)
 	if not f then return nil end
 	f.maj = maj
 	local D = f.dossier
-	local IMG = require(ReplicatedStorage.AnimsDawnlotus).IMAGES
+	local IMG, TEINTE = COULEURS.images(script, require(ReplicatedStorage.AnimsDawnlotus).IMAGES)
 
 	-- place : hauteur du bouton (plafond), rayon libre autour de la fleur, étang écarté des murs
 	local plafond = O.plafond(f, f.centre, 20) + (f.centre.Y - f.ySol)
@@ -364,7 +366,7 @@ function M.demarrer(modele, impact, posTueur, serie, dossierParent, charge)
 	f.lum = O.lumiereFinisher(f, h, teinte, C.special and 20 or 14)
 	local function petales(props)
 		local p = {
-			Texture = IMG.petale, LightEmission = 0.05, Lifetime = nombre(0.9, 1.6), Speed = nombre(7, 17), SpreadAngle = Vector2.new(180, 180),
+			Texture = IMG.petale, Color = TEINTE.petale, LightEmission = 0.05, Lifetime = nombre(0.9, 1.6), Speed = nombre(7, 17), SpreadAngle = Vector2.new(180, 180),
 			Acceleration = Vector3.new(0, -4, 0), Drag = 3.2, Rotation = nombre(0, 360), RotSpeed = nombre(-220, 220),
 			Size = suite(0, 0.3, 0.12, 0.85, 0.8, 0.75, 1, 0.3), Transparency = suite(0, 0, 0.75, 0.1, 1, 1),
 		}

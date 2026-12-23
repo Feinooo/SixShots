@@ -1,0 +1,330 @@
+[
+ {
+  "id": "Gaia_Grove",
+  "base": "Gaia",
+  "nom": "Gaia Grove",
+  "court": "Grove",
+  "idee": "La forêt a repris l'arme : écorce brune, mousse épaisse et sève verte.",
+  "matiere": "Écorce brune, mousse, bronze vieilli",
+  "lueur": "Vert sève",
+  "pastille": [
+   112,
+   146,
+   54
+  ],
+  "corps": [
+   108,
+   122,
+   54
+  ],
+  "crosse": [
+   84,
+   58,
+   40
+  ],
+  "detail": [
+   206,
+   158,
+   88
+  ],
+  "accent": [
+   104,
+   244,
+   24
+  ],
+  "unis": {
+   "Neon_": {
+    "couleur": [
+     96,
+     238,
+     16
+    ]
+   },
+   "Barillet_Neon": {
+    "couleur": [
+     96,
+     238,
+     16
+    ]
+   },
+   "Chien_Neon": {
+    "couleur": [
+     96,
+     238,
+     16
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Gaia/Gaia_Grove_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    100,
+    212,
+    30
+   ],
+   "clair": [
+    238,
+    255,
+    208
+   ],
+   "sombre": [
+    56,
+    66,
+    34
+   ],
+   "second": [
+    206,
+    158,
+    88
+   ]
+  }
+ },
+ {
+  "id": "Gaia_Amber",
+  "base": "Gaia",
+  "nom": "Gaia Amber",
+  "court": "Amber",
+  "idee": "Pin doré d'où perle une résine de miel, bagues d'or.",
+  "matiere": "Pin verni couleur miel, or jaune, cuir chocolat",
+  "lueur": "Ambre miel",
+  "pastille": [
+   182,
+   114,
+   56
+  ],
+  "corps": [
+   178,
+   112,
+   56
+  ],
+  "crosse": [
+   76,
+   50,
+   40
+  ],
+  "detail": [
+   250,
+   194,
+   88
+  ],
+  "accent": [
+   255,
+   156,
+   0
+  ],
+  "unis": {
+   "Neon_": {
+    "couleur": [
+     255,
+     148,
+     0
+    ]
+   },
+   "Barillet_Neon": {
+    "couleur": [
+     255,
+     148,
+     0
+    ]
+   },
+   "Chien_Neon": {
+    "couleur": [
+     255,
+     148,
+     0
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Gaia/Gaia_Amber_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    180,
+    50
+   ],
+   "clair": [
+    255,
+    240,
+    200
+   ],
+   "sombre": [
+    74,
+    42,
+    30
+   ],
+   "second": [
+    250,
+    194,
+    88
+   ]
+  }
+ },
+ {
+  "id": "Gaia_Lagoon",
+  "base": "Gaia",
+  "nom": "Gaia Lagoon",
+  "court": "Lagoon",
+  "idee": "Bois flotté blanchi par le sel, cuivre verdi et cristaux de lagon.",
+  "matiere": "Bois flotté gris bleu, cuivre oxydé, cuir bleu pétrole",
+  "lueur": "Turquoise profond",
+  "pastille": [
+   120,
+   180,
+   184
+  ],
+  "corps": [
+   158,
+   190,
+   192
+  ],
+  "crosse": [
+   34,
+   88,
+   100
+  ],
+  "detail": [
+   94,
+   196,
+   176
+  ],
+  "accent": [
+   0,
+   206,
+   214
+  ],
+  "unis": {
+   "Neon_": {
+    "couleur": [
+     0,
+     196,
+     208
+    ]
+   },
+   "Barillet_Neon": {
+    "couleur": [
+     0,
+     196,
+     208
+    ]
+   },
+   "Chien_Neon": {
+    "couleur": [
+     0,
+     196,
+     208
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Gaia/Gaia_Lagoon_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    44,
+    224,
+    228
+   ],
+   "clair": [
+    222,
+    252,
+    250
+   ],
+   "sombre": [
+    30,
+    74,
+    86
+   ],
+   "second": [
+    214,
+    152,
+    112
+   ]
+  }
+ },
+ {
+  "id": "Gaia_Orchid",
+  "base": "Gaia",
+  "nom": "Gaia Orchid",
+  "court": "Orchid",
+  "idee": "Amarante, le bois violet des tropiques, et des cristaux roses comme une orchidée.",
+  "matiere": "Bois violet satiné, or blanc rosé, cuir aubergine",
+  "lueur": "Rose orchidée",
+  "pastille": [
+   180,
+   94,
+   180
+  ],
+  "corps": [
+   178,
+   92,
+   178
+  ],
+  "crosse": [
+   84,
+   48,
+   96
+  ],
+  "detail": [
+   255,
+   226,
+   230
+  ],
+  "accent": [
+   255,
+   48,
+   176
+  ],
+  "unis": {
+   "Neon_": {
+    "couleur": [
+     255,
+     40,
+     170
+    ]
+   },
+   "Barillet_Neon": {
+    "couleur": [
+     255,
+     40,
+     170
+    ]
+   },
+   "Chien_Neon": {
+    "couleur": [
+     255,
+     40,
+     170
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Gaia/Gaia_Orchid_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    100,
+    196
+   ],
+   "clair": [
+    255,
+    230,
+    246
+   ],
+   "sombre": [
+    88,
+    42,
+    100
+   ],
+   "second": [
+    240,
+    206,
+    222
+   ]
+  }
+ }
+]

@@ -14,6 +14,7 @@
 	Purement cosmétique : mêmes durées et mêmes délais que les autres Sheriffs.
 ]]
 local M = {}
+local Color3 = require(game:GetService("ReplicatedStorage"):WaitForChild("CouleursSkins")).pour(script) -- (2026-12-23) couleurs à 10 Robux : voir CouleursSkins
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -55,7 +56,7 @@ M.son, M.sonKill = B.son, B.kill
 M.IMAGES = { eclair = "rbxassetid://102063615265652", feuille = "rbxassetid://77610964172358",
 	cire = "rbxassetid://114773389387918", choc = "rbxassetid://133836197746507",
 	lueur = "rbxassetid://113374688455200", rayon = "rbxassetid://108828097340441" }
-local IMG = M.IMAGES
+local IMG, TEINTE = require(game:GetService("ReplicatedStorage").CouleursSkins).images(script, M.IMAGES)
 
 local LUMIERE = Color3.fromRGB(255, 226, 168)
 local LUMIERE_VIVE = Color3.fromRGB(255, 246, 224)
@@ -242,7 +243,7 @@ local function preparer(info, vue, etat)
 		local aL = O.repere(info, "ReckLame", bout + Vector3.new(0, -0.25, 0.7))
 		-- cire qui se brise
 		w.eCire = O.emetteur(aS, {
-			Texture = IMG.cire, LightEmission = 0, Lifetime = nombre(0.30, 0.6), Speed = nombre(1.6 * e, 4.2 * e), SpreadAngle = Vector2.new(48, 48),
+			Texture = IMG.cire, Color = TEINTE.cire, LightEmission = 0, Lifetime = nombre(0.30, 0.6), Speed = nombre(1.6 * e, 4.2 * e), SpreadAngle = Vector2.new(48, 48),
 			EmissionDirection = Enum.NormalId.Top, Acceleration = Vector3.new(0, -11 * e, 0), Rotation = nombre(0, 360), RotSpeed = nombre(-420, 420),
 			Size = suite(0, 0.10 * e, 0.8, 0.09 * e, 1, 0), Transparency = suite(0, 0, 0.8, 0, 1, 1),
 		})
@@ -256,7 +257,7 @@ local function preparer(info, vue, etat)
 		-- feuilles d'or qui montent (kill, 5 kills et plus)
 		local function feuilles(a, vie, vit)
 			return O.emetteur(a, {
-				Texture = IMG.feuille, LightEmission = 0.15, Lifetime = nombre(vie[1], vie[2]), Speed = nombre(vit[1] * e, vit[2] * e),
+				Texture = IMG.feuille, Color = TEINTE.feuille, LightEmission = 0.15, Lifetime = nombre(vie[1], vie[2]), Speed = nombre(vit[1] * e, vit[2] * e),
 				SpreadAngle = Vector2.new(50, 50), EmissionDirection = Enum.NormalId.Top, Acceleration = Vector3.new(0, 1.1 * e, 0), Drag = 1.8,
 				Rotation = nombre(0, 360), RotSpeed = nombre(-170, 170),
 				Size = suite(0, 0.02 * e, 0.2, 0.12 * e, 0.8, 0.10 * e, 1, 0), Transparency = suite(0, 0.1, 0.8, 0.15, 1, 1),
@@ -604,7 +605,7 @@ function M.tir(position, direction, echelle, parent)
 	p.Name = "ReckoningTir"
 	local g = vise and 0.55 or 1
 	O.emetteur(p, {
-		Texture = IMG.eclair, LightEmission = 0.5, Lifetime = nombre(0.07, 0.09), Speed = nombre(0.5 * k, 0.5 * k),
+		Texture = IMG.eclair, Color = TEINTE.eclair, LightEmission = 0.5, Lifetime = nombre(0.07, 0.09), Speed = nombre(0.5 * k, 0.5 * k),
 		EmissionDirection = Enum.NormalId.Front, Rotation = nombre(-12, 12),
 		Size = suite(0, 0.8 * k * g, 0.3, 1.45 * k * g, 1, 1.6 * k * g), Transparency = suite(0, 0, 0.4, 0.3, 1, 1), -- (la cible reste visible)
 	}):Emit(1)
@@ -619,7 +620,7 @@ function M.tir(position, direction, echelle, parent)
 		Size = suite(0, 0.22 * k, 1, 0.05 * k), Transparency = suite(0, 0, 0.7, 0.2, 1, 1),
 	}):Emit(vise and 4 or 8)
 	O.emetteur(p, {
-		Texture = IMG.cire, LightEmission = 0, Lifetime = nombre(0.15, 0.22), Speed = nombre(7 * k, 14 * k),
+		Texture = IMG.cire, Color = TEINTE.cire, LightEmission = 0, Lifetime = nombre(0.15, 0.22), Speed = nombre(7 * k, 14 * k),
 		EmissionDirection = Enum.NormalId.Front, SpreadAngle = Vector2.new(34, 34), Rotation = nombre(0, 360), RotSpeed = nombre(-500, 500),
 		Size = suite(0, 0.16 * k, 1, 0.10 * k), Transparency = suite(0, 0, 0.7, 0, 1, 1),
 	}):Emit(vise and 1 or 3)

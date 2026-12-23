@@ -1,0 +1,309 @@
+[
+ {
+  "id": "Kraken_Abyss",
+  "base": "Kraken",
+  "nom": "Kraken Abyss",
+  "court": "Abyss",
+  "idee": "Peau de calmar géant des grands fonds, semée de points qui luisent, colliers de nickel froid.",
+  "matiere": "Laque bleu-violet nacrée, nickel satiné, cuir de calmar violet",
+  "lueur": "Bleu-violet des abysses",
+  "pastille": [
+   58,
+   62,
+   158
+  ],
+  "corps": [
+   52,
+   62,
+   150
+  ],
+  "crosse": [
+   54,
+   58,
+   98
+  ],
+  "detail": [
+   184,
+   192,
+   206
+  ],
+  "accent": [
+   96,
+   84,
+   255
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     92,
+     88,
+     255
+    ]
+   },
+   "Corps_Hublot_Vitre": {
+    "couleur": [
+     150,
+     156,
+     255
+    ],
+    "transparence": 0.62
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Kraken/Kraken_Abyss_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    160,
+    164,
+    255
+   ],
+   "clair": [
+    222,
+    224,
+    255
+   ],
+   "sombre": [
+    34,
+    32,
+    92
+   ],
+   "second": [
+    184,
+    192,
+    206
+   ]
+  }
+ },
+ {
+  "id": "Kraken_Coral",
+  "base": "Kraken",
+  "nom": "Kraken Coral",
+  "court": "Coral",
+  "idee": "Un récif de corail vivant a poussé sur le scaphandre ; ferrures couleur coquillage.",
+  "matiere": "Corail rose orangé poreux, laiton pâle coquille, bois flotté clair, liane bleu lagon",
+  "lueur": "Bleu lagon",
+  "pastille": [
+   240,
+   114,
+   96
+  ],
+  "corps": [
+   236,
+   104,
+   88
+  ],
+  "crosse": [
+   222,
+   190,
+   154
+  ],
+  "detail": [
+   255,
+   214,
+   150
+  ],
+  "accent": [
+   16,
+   150,
+   255
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     16,
+     150,
+     255
+    ]
+   },
+   "Corps_Hublot_Vitre": {
+    "couleur": [
+     140,
+     210,
+     255
+    ],
+    "transparence": 0.62
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Kraken/Kraken_Coral_Couleur.png",
+   "metal": "blender/couleurs/Kraken/Kraken_Mineral_Metal.png"
+  },
+  "effets": {
+   "principal": [
+    40,
+    168,
+    255
+   ],
+   "clair": [
+    255,
+    214,
+    190
+   ],
+   "sombre": [
+    128,
+    40,
+    58
+   ],
+   "second": [
+    240,
+    118,
+    100
+   ]
+  }
+ },
+ {
+  "id": "Kraken_Shipwreck",
+  "base": "Kraken",
+  "nom": "Kraken Shipwreck",
+  "court": "Shipwreck",
+  "idee": "Remonté d'une épave : rouille, bernacles, cordage, et la lanterne qui brûle encore.",
+  "matiere": "Acier rouillé, fer noirci, bois délavé, corde de chanvre",
+  "lueur": "Lanterne ambre",
+  "pastille": [
+   160,
+   86,
+   46
+  ],
+  "corps": [
+   158,
+   84,
+   44
+  ],
+  "crosse": [
+   140,
+   128,
+   110
+  ],
+  "detail": [
+   104,
+   102,
+   104
+  ],
+  "accent": [
+   255,
+   166,
+   36
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     255,
+     160,
+     32
+    ]
+   },
+   "Corps_Hublot_Vitre": {
+    "couleur": [
+     255,
+     214,
+     140
+    ],
+    "transparence": 0.62
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Kraken/Kraken_Shipwreck_Couleur.png",
+   "metal": "blender/couleurs/Kraken/Kraken_Mineral_Metal.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    170,
+    48
+   ],
+   "clair": [
+    255,
+    232,
+    184
+   ],
+   "sombre": [
+    74,
+    40,
+    28
+   ],
+   "second": [
+    170,
+    96,
+    54
+   ]
+  }
+ },
+ {
+  "id": "Kraken_Pearl",
+  "base": "Kraken",
+  "nom": "Kraken Pearl",
+  "court": "Pearl",
+  "idee": "Taillé dans la nacre d'un coquillage géant, cerclé de cuivre rose.",
+  "matiere": "Nacre irisée, cuivre rose satiné, cuir rose fumé",
+  "lueur": "Rose perle",
+  "pastille": [
+   238,
+   212,
+   230
+  ],
+  "corps": [
+   244,
+   230,
+   238
+  ],
+  "crosse": [
+   166,
+   112,
+   134
+  ],
+  "detail": [
+   246,
+   180,
+   160
+  ],
+  "accent": [
+   255,
+   92,
+   176
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     255,
+     84,
+     172
+    ]
+   },
+   "Corps_Hublot_Vitre": {
+    "couleur": [
+     255,
+     206,
+     232
+    ],
+    "transparence": 0.62
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Kraken/Kraken_Pearl_Couleur.png",
+   "metal": "blender/couleurs/Kraken/Kraken_Mineral_Metal.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    104,
+    182
+   ],
+   "clair": [
+    255,
+    234,
+    246
+   ],
+   "sombre": [
+    124,
+    66,
+    104
+   ],
+   "second": [
+    226,
+    150,
+    128
+   ]
+  }
+ }
+]

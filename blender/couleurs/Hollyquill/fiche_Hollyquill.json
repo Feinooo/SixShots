@@ -1,0 +1,415 @@
+[
+ {
+  "id": "Hollyquill_SilentNight",
+  "base": "Hollyquill",
+  "nom": "Hollyquill Silent Night",
+  "court": "Silent Night",
+  "idee": "La nuit de Noël : ciel étoilé, neige sur le canon, givre d'argent et bougies aux fenêtres.",
+  "matiere": "Laque bleu nuit étoilée, neige, argent, crosse bleu sapin",
+  "lueur": "Guirlande or, bleu et glace",
+  "pastille": [
+   34,
+   54,
+   138
+  ],
+  "corps": [
+   30,
+   48,
+   124
+  ],
+  "crosse": [
+   24,
+   74,
+   96
+  ],
+  "detail": [
+   208,
+   216,
+   234
+  ],
+  "accent": [
+   255,
+   190,
+   56
+  ],
+  "unis": {
+   "Ampoule_1": {
+    "couleur": [
+     255,
+     180,
+     40
+    ]
+   },
+   "Ampoule_4": {
+    "couleur": [
+     255,
+     180,
+     40
+    ]
+   },
+   "Ampoule_2": {
+    "couleur": [
+     40,
+     110,
+     255
+    ]
+   },
+   "Ampoule_5": {
+    "couleur": [
+     40,
+     110,
+     255
+    ]
+   },
+   "Ampoule_3": {
+    "couleur": [
+     30,
+     196,
+     255
+    ]
+   },
+   "Ampoule_6": {
+    "couleur": [
+     30,
+     196,
+     255
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Hollyquill/Hollyquill_SilentNight_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    150,
+    184,
+    255
+   ],
+   "clair": [
+    246,
+    250,
+    255
+   ],
+   "sombre": [
+    40,
+    52,
+    104
+   ],
+   "second": [
+    255,
+    208,
+    96
+   ]
+  }
+ },
+ {
+  "id": "Hollyquill_Gingerbread",
+  "base": "Hollyquill",
+  "nom": "Hollyquill Gingerbread",
+  "court": "Gingerbread",
+  "idee": "Tout droit sorti du four : biscuit au gingembre, glaçage blanc, chocolat et sucre d'orge.",
+  "matiere": "Pain d'épices, glaçage royal, chocolat, sucre d'orge",
+  "lueur": "Guirlande de bonbons",
+  "pastille": [
+   188,
+   112,
+   56
+  ],
+  "corps": [
+   186,
+   110,
+   54
+  ],
+  "crosse": [
+   104,
+   58,
+   38
+  ],
+  "detail": [
+   255,
+   250,
+   240
+  ],
+  "accent": [
+   255,
+   70,
+   120
+  ],
+  "unis": {
+   "Ampoule_1": {
+    "couleur": [
+     255,
+     40,
+     96
+    ]
+   },
+   "Ampoule_4": {
+    "couleur": [
+     255,
+     40,
+     96
+    ]
+   },
+   "Ampoule_2": {
+    "couleur": [
+     0,
+     206,
+     150
+    ]
+   },
+   "Ampoule_5": {
+    "couleur": [
+     0,
+     206,
+     150
+    ]
+   },
+   "Ampoule_3": {
+    "couleur": [
+     255,
+     186,
+     20
+    ]
+   },
+   "Ampoule_6": {
+    "couleur": [
+     255,
+     186,
+     20
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Hollyquill/Hollyquill_Gingerbread_Couleur.png",
+   "metal": "blender/couleurs/Hollyquill/Hollyquill_Biscuit_Metal.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    186,
+    104
+   ],
+   "clair": [
+    255,
+    248,
+    236
+   ],
+   "sombre": [
+    92,
+    52,
+    34
+   ],
+   "second": [
+    255,
+    96,
+    116
+   ]
+  }
+ },
+ {
+  "id": "Hollyquill_Sugarplum",
+  "base": "Hollyquill",
+  "nom": "Hollyquill Sugarplum",
+  "court": "Sugarplum",
+  "idee": "La fée des bonbons : prune pailletée de sucre, or rose et ruban de satin.",
+  "matiere": "Laque prune à paillettes de sucre, or rose, satin rose",
+  "lueur": "Guirlande rose, violet et or",
+  "pastille": [
+   132,
+   46,
+   146
+  ],
+  "corps": [
+   126,
+   42,
+   140
+  ],
+  "crosse": [
+   232,
+   104,
+   160
+  ],
+  "detail": [
+   246,
+   180,
+   164
+  ],
+  "accent": [
+   255,
+   64,
+   160
+  ],
+  "unis": {
+   "Ampoule_1": {
+    "couleur": [
+     255,
+     40,
+     150
+    ]
+   },
+   "Ampoule_4": {
+    "couleur": [
+     255,
+     40,
+     150
+    ]
+   },
+   "Ampoule_2": {
+    "couleur": [
+     150,
+     50,
+     255
+    ]
+   },
+   "Ampoule_5": {
+    "couleur": [
+     150,
+     50,
+     255
+    ]
+   },
+   "Ampoule_3": {
+    "couleur": [
+     255,
+     176,
+     40
+    ]
+   },
+   "Ampoule_6": {
+    "couleur": [
+     255,
+     176,
+     40
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Hollyquill/Hollyquill_Sugarplum_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    156,
+    212
+   ],
+   "clair": [
+    255,
+    244,
+    252
+   ],
+   "sombre": [
+    92,
+    36,
+    96
+   ],
+   "second": [
+    255,
+    206,
+    130
+   ]
+  }
+ },
+ {
+  "id": "Hollyquill_FirstSnow",
+  "base": "Hollyquill",
+  "nom": "Hollyquill First Snow",
+  "court": "First Snow",
+  "idee": "Le premier matin blanc : neige nacrée, givre d'argent, un ruban rouge et des baies.",
+  "matiere": "Laque blanche nacrée, argent, crosse bleu glace, ruban rouge",
+  "lueur": "Guirlande bleu glace et rouge",
+  "pastille": [
+   236,
+   241,
+   250
+  ],
+  "corps": [
+   238,
+   242,
+   250
+  ],
+  "crosse": [
+   132,
+   176,
+   226
+  ],
+  "detail": [
+   206,
+   26,
+   46
+  ],
+  "accent": [
+   48,
+   176,
+   255
+  ],
+  "unis": {
+   "Ampoule_1": {
+    "couleur": [
+     30,
+     160,
+     255
+    ]
+   },
+   "Ampoule_4": {
+    "couleur": [
+     30,
+     160,
+     255
+    ]
+   },
+   "Ampoule_2": {
+    "couleur": [
+     255,
+     40,
+     60
+    ]
+   },
+   "Ampoule_5": {
+    "couleur": [
+     255,
+     40,
+     60
+    ]
+   },
+   "Ampoule_3": {
+    "couleur": [
+     0,
+     210,
+     240
+    ]
+   },
+   "Ampoule_6": {
+    "couleur": [
+     0,
+     210,
+     240
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Hollyquill/Hollyquill_FirstSnow_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    140,
+    206,
+    255
+   ],
+   "clair": [
+    246,
+    250,
+    255
+   ],
+   "sombre": [
+    56,
+    76,
+    116
+   ],
+   "second": [
+    255,
+    92,
+    106
+   ]
+  }
+ }
+]

@@ -1,0 +1,278 @@
+[
+ {
+  "id": "Specter_Sandstorm",
+  "base": "Specter",
+  "nom": "Specter Sandstorm",
+  "court": "Sandstorm",
+  "idee": "Camouflage du désert, rayé par le vent de sable.",
+  "matiere": "Peinture mate sable rayée de brun, acier bronzé, carbone havane",
+  "lueur": "Orange brûlant",
+  "pastille": [
+   214,
+   178,
+   124
+  ],
+  "corps": [
+   218,
+   182,
+   128
+  ],
+  "crosse": [
+   126,
+   92,
+   60
+  ],
+  "detail": [
+   116,
+   100,
+   88
+  ],
+  "accent": [
+   255,
+   92,
+   16
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     255,
+     88,
+     14
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Specter/Specter_Sandstorm_Couleur.png",
+   "metal": "blender/couleurs/Specter/Specter_Mat_Metal.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    138,
+    58
+   ],
+   "clair": [
+    255,
+    236,
+    206
+   ],
+   "sombre": [
+    82,
+    62,
+    46
+   ],
+   "second": [
+    214,
+    178,
+    124
+   ]
+  }
+ },
+ {
+  "id": "Specter_Whiteout",
+  "base": "Specter",
+  "nom": "Specter Whiteout",
+  "court": "Whiteout",
+  "idee": "Camouflage de neige en éclats anguleux : on ne voit que ses viseurs bleus.",
+  "matiere": "Peinture mate blanche et grise à éclats, carbone ardoise",
+  "lueur": "Bleu électrique",
+  "pastille": [
+   232,
+   237,
+   243
+  ],
+  "corps": [
+   236,
+   240,
+   244
+  ],
+  "crosse": [
+   92,
+   104,
+   124
+  ],
+  "detail": [
+   140,
+   154,
+   176
+  ],
+  "accent": [
+   28,
+   108,
+   255
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     24,
+     100,
+     255
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Specter/Specter_Whiteout_Couleur.png",
+   "metal": "blender/couleurs/Specter/Specter_Mat_Metal.png"
+  },
+  "effets": {
+   "principal": [
+    90,
+    156,
+    255
+   ],
+   "clair": [
+    232,
+    242,
+    255
+   ],
+   "sombre": [
+    52,
+    62,
+    84
+   ],
+   "second": [
+    180,
+    192,
+    210
+   ]
+  }
+ },
+ {
+  "id": "Specter_Thermal",
+  "base": "Specter",
+  "nom": "Specter Thermal",
+  "court": "Thermal",
+  "idee": "Vue par une caméra thermique : la crosse est froide, le canon est brûlant.",
+  "matiere": "Peinture mate dégradée violet, magenta, orange, jaune",
+  "lueur": "Jaune incandescent",
+  "pastille": [
+   232,
+   52,
+   100
+  ],
+  "corps": [
+   226,
+   46,
+   104
+  ],
+  "crosse": [
+   90,
+   40,
+   150
+  ],
+  "detail": [
+   255,
+   140,
+   40
+  ],
+  "accent": [
+   255,
+   214,
+   24
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     255,
+     208,
+     16
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Specter/Specter_Thermal_Couleur.png",
+   "metal": "blender/couleurs/Specter/Specter_Mat_Metal.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    206,
+    60
+   ],
+   "clair": [
+    255,
+    244,
+    190
+   ],
+   "sombre": [
+    78,
+    36,
+    140
+   ],
+   "second": [
+    236,
+    60,
+    104
+   ]
+  }
+ },
+ {
+  "id": "Specter_Ranger",
+  "base": "Specter",
+  "nom": "Specter Ranger",
+  "court": "Ranger",
+  "idee": "Camouflage de forêt peint à la main, laiton de fusil de chasse.",
+  "matiere": "Peinture mate olive, brun et sable, laiton vieilli",
+  "lueur": "Ambre",
+  "pastille": [
+   112,
+   124,
+   70
+  ],
+  "corps": [
+   112,
+   124,
+   70
+  ],
+  "crosse": [
+   78,
+   66,
+   50
+  ],
+  "detail": [
+   180,
+   146,
+   82
+  ],
+  "accent": [
+   255,
+   164,
+   16
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     255,
+     158,
+     12
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Specter/Specter_Ranger_Couleur.png",
+   "metal": "blender/couleurs/Specter/Specter_Mat_Metal.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    184,
+    60
+   ],
+   "clair": [
+    250,
+    240,
+    200
+   ],
+   "sombre": [
+    52,
+    56,
+    38
+   ],
+   "second": [
+    128,
+    140,
+    84
+   ]
+  }
+ }
+]

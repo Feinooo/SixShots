@@ -30,6 +30,7 @@
 	pièces si l'effet est loin ou si plusieurs finishers tournent déjà.
 ]]
 local M = {}
+local Color3 = require(game:GetService("ReplicatedStorage"):WaitForChild("CouleursSkins")).pour(script) -- (2026-12-23) couleurs à 10 Robux : voir CouleursSkins
 
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")

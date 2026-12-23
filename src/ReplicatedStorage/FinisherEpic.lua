@@ -16,6 +16,7 @@
 	 10. Frostwyrm — GLACIAL SHATTER     : congélation montante + 8 pics de glacier -> éclatement cristallin de glace
 ]]
 local M = {}
+local Color3 = require(game:GetService("ReplicatedStorage"):WaitForChild("CouleursSkins")).pour(script) -- (2026-12-23) couleurs à 10 Robux : voir CouleursSkins
 
 local Players = game:GetService("Players")
 local SoundService = game:GetService("SoundService")

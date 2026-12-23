@@ -1,0 +1,331 @@
+[
+ {
+  "id": "Wyrmfire_Jade",
+  "base": "Wyrmfire",
+  "nom": "Wyrmfire Jade",
+  "court": "Jade",
+  "idee": "Le dragon des rivières, taillé dans le jade et cerclé d'or.",
+  "matiere": "Écailles de jade poli, or, cuir vert forêt",
+  "lueur": "Feu vert émeraude",
+  "pastille": [
+   84,
+   172,
+   118
+  ],
+  "corps": [
+   74,
+   160,
+   110
+  ],
+  "crosse": [
+   32,
+   84,
+   64
+  ],
+  "detail": [
+   242,
+   192,
+   90
+  ],
+  "accent": [
+   0,
+   226,
+   136
+  ],
+  "unis": {
+   "Lave_": {
+    "couleur": [
+     0,
+     206,
+     120
+    ]
+   },
+   "Barillet_Lave": {
+    "couleur": [
+     0,
+     206,
+     120
+    ]
+   },
+   "Yeux": {
+    "couleur": [
+     255,
+     204,
+     30
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Wyrmfire/Wyrmfire_Jade_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    40,
+    232,
+    150
+   ],
+   "clair": [
+    224,
+    255,
+    236
+   ],
+   "sombre": [
+    10,
+    84,
+    58
+   ],
+   "second": [
+    170,
+    250,
+    190
+   ]
+  }
+ },
+ {
+  "id": "Wyrmfire_Thunder",
+  "base": "Wyrmfire",
+  "nom": "Wyrmfire Thunder",
+  "court": "Thunder",
+  "idee": "Il dort dans l'orage : écailles bleu nuit parcourues d'éclairs.",
+  "matiere": "Écailles bleu orage veinées d'éclairs, argent, cuir gris nuage",
+  "lueur": "Bleu foudre",
+  "pastille": [
+   60,
+   80,
+   164
+  ],
+  "corps": [
+   52,
+   70,
+   146
+  ],
+  "crosse": [
+   184,
+   192,
+   210
+  ],
+  "detail": [
+   202,
+   212,
+   232
+  ],
+  "accent": [
+   32,
+   128,
+   255
+  ],
+  "unis": {
+   "Lave_": {
+    "couleur": [
+     24,
+     116,
+     255
+    ]
+   },
+   "Barillet_Lave": {
+    "couleur": [
+     24,
+     116,
+     255
+    ]
+   },
+   "Yeux": {
+    "couleur": [
+     120,
+     226,
+     255
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Wyrmfire/Wyrmfire_Thunder_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    70,
+    156,
+    255
+   ],
+   "clair": [
+    226,
+    242,
+    255
+   ],
+   "sombre": [
+    16,
+    44,
+    120
+   ],
+   "second": [
+    164,
+    214,
+    255
+   ]
+  }
+ },
+ {
+  "id": "Wyrmfire_Albino",
+  "base": "Wyrmfire",
+  "nom": "Wyrmfire Albino",
+  "court": "Albino",
+  "idee": "Le plus rare des dragons : blanc comme la craie, yeux rouges, souffle rose.",
+  "matiere": "Écailles ivoire à reflets roses, or rose, cuir vieux rose",
+  "lueur": "Feu magenta",
+  "pastille": [
+   244,
+   226,
+   218
+  ],
+  "corps": [
+   240,
+   224,
+   214
+  ],
+  "crosse": [
+   176,
+   82,
+   106
+  ],
+  "detail": [
+   238,
+   170,
+   148
+  ],
+  "accent": [
+   240,
+   24,
+   116
+  ],
+  "unis": {
+   "Lave_": {
+    "couleur": [
+     236,
+     16,
+     106
+    ]
+   },
+   "Barillet_Lave": {
+    "couleur": [
+     236,
+     16,
+     106
+    ]
+   },
+   "Yeux": {
+    "couleur": [
+     255,
+     26,
+     40
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Wyrmfire/Wyrmfire_Albino_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    84,
+    158
+   ],
+   "clair": [
+    255,
+    232,
+    240
+   ],
+   "sombre": [
+    122,
+    16,
+    60
+   ],
+   "second": [
+    255,
+    186,
+    196
+   ]
+  }
+ },
+ {
+  "id": "Wyrmfire_Hoard",
+  "base": "Wyrmfire",
+  "nom": "Wyrmfire Hoard",
+  "court": "Hoard",
+  "idee": "À force de dormir sur son trésor, il est devenu l'or et les rubis.",
+  "matiere": "Écailles d'or massif, rubis incrustés, cuir bordeaux",
+  "lueur": "Rouge rubis",
+  "pastille": [
+   232,
+   174,
+   64
+  ],
+  "corps": [
+   226,
+   166,
+   58
+  ],
+  "crosse": [
+   112,
+   26,
+   44
+  ],
+  "detail": [
+   206,
+   20,
+   56
+  ],
+  "accent": [
+   255,
+   20,
+   64
+  ],
+  "unis": {
+   "Lave_": {
+    "couleur": [
+     226,
+     8,
+     50
+    ]
+   },
+   "Barillet_Lave": {
+    "couleur": [
+     226,
+     8,
+     50
+    ]
+   },
+   "Yeux": {
+    "couleur": [
+     255,
+     28,
+     60
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Wyrmfire/Wyrmfire_Hoard_Couleur.png",
+   "metal": "blender/couleurs/Wyrmfire/Wyrmfire_Or_Metal.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    72,
+    96
+   ],
+   "clair": [
+    255,
+    240,
+    206
+   ],
+   "sombre": [
+    116,
+    18,
+    34
+   ],
+   "second": [
+    255,
+    206,
+    96
+   ]
+  }
+ }
+]

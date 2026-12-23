@@ -20,6 +20,7 @@
 	  2,25       GRAND EFFONDREMENT ABYSSAL : rayon d'abysse, disparition de la victime, constellation d'âmes (2,25-3,90 s)
 ]]
 local M = {}
+local Color3 = require(game:GetService("ReplicatedStorage"):WaitForChild("CouleursSkins")).pour(script) -- (2026-12-23) couleurs à 10 Robux : voir CouleursSkins
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

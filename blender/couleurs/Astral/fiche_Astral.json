@@ -1,0 +1,274 @@
+[
+ {
+  "id": "Astral_Jupiter",
+  "base": "Astral",
+  "nom": "Astral Jupiter",
+  "court": "Jupiter",
+  "idee": "Les bandes de la planète géante enroulées autour du canon, bronze sombre et cuir bleu gris comme ses pôles.",
+  "matiere": "Émail strié crème, ocre et sienne, bronze brun, cuir bleu ardoise",
+  "lueur": "Orange orage",
+  "pastille": [
+   222,
+   152,
+   90
+  ],
+  "corps": [
+   232,
+   200,
+   150
+  ],
+  "crosse": [
+   66,
+   98,
+   118
+  ],
+  "detail": [
+   158,
+   100,
+   66
+  ],
+  "accent": [
+   255,
+   120,
+   28
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     255,
+     116,
+     26
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Astral/Astral_Jupiter_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    146,
+    56
+   ],
+   "clair": [
+    255,
+    230,
+    190
+   ],
+   "sombre": [
+    108,
+    50,
+    32
+   ],
+   "second": [
+    214,
+    156,
+    102
+   ]
+  }
+ },
+ {
+  "id": "Astral_Lunar",
+  "base": "Astral",
+  "nom": "Astral Lunar",
+  "court": "Lunar",
+  "idee": "Sol de Lune blanc cendré criblé de cratères, monture graphite, crosse lavande.",
+  "matiere": "Régolithe clair à cratères, graphite satiné, tissu lavande",
+  "lueur": "Lavande lunaire",
+  "pastille": [
+   198,
+   198,
+   206
+  ],
+  "corps": [
+   212,
+   212,
+   216
+  ],
+  "crosse": [
+   120,
+   108,
+   180
+  ],
+  "detail": [
+   92,
+   94,
+   108
+  ],
+  "accent": [
+   134,
+   112,
+   255
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     128,
+     104,
+     255
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Astral/Astral_Lunar_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    158,
+    140,
+    255
+   ],
+   "clair": [
+    232,
+    230,
+    250
+   ],
+   "sombre": [
+    62,
+    62,
+    82
+   ],
+   "second": [
+    206,
+    206,
+    214
+   ]
+  }
+ },
+ {
+  "id": "Astral_Aurora",
+  "base": "Astral",
+  "nom": "Astral Aurora",
+  "court": "Aurora",
+  "idee": "Rideaux d'aurore boréale verts et violets sur un ciel de sapin, laiton changé en argent.",
+  "matiere": "Émail translucide vert nuit à voiles lumineux, argent satiné, cuir bleu-vert",
+  "lueur": "Vert aurore",
+  "pastille": [
+   24,
+   172,
+   120
+  ],
+  "corps": [
+   20,
+   128,
+   108
+  ],
+  "crosse": [
+   26,
+   84,
+   90
+  ],
+  "detail": [
+   196,
+   212,
+   216
+  ],
+  "accent": [
+   48,
+   255,
+   132
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     44,
+     250,
+     128
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Astral/Astral_Aurora_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    80,
+    255,
+    156
+   ],
+   "clair": [
+    214,
+    255,
+    232
+   ],
+   "sombre": [
+    26,
+    66,
+    96
+   ],
+   "second": [
+    150,
+    128,
+    240
+   ]
+  }
+ },
+ {
+  "id": "Astral_Zodiac",
+  "base": "Astral",
+  "nom": "Astral Zodiac",
+  "court": "Zodiac",
+  "idee": "Carte du ciel d'un vieux grimoire : constellations de cuivre sur émail lie-de-vin.",
+  "matiere": "Émail bordeaux étoilé, cuivre poli, cuir prune",
+  "lueur": "Rose étoile",
+  "pastille": [
+   126,
+   30,
+   74
+  ],
+  "corps": [
+   122,
+   30,
+   72
+  ],
+  "crosse": [
+   84,
+   34,
+   62
+  ],
+  "detail": [
+   230,
+   138,
+   94
+  ],
+  "accent": [
+   255,
+   60,
+   120
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     255,
+     56,
+     116
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Astral/Astral_Zodiac_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    92,
+    144
+   ],
+   "clair": [
+    255,
+    220,
+    216
+   ],
+   "sombre": [
+    86,
+    20,
+    58
+   ],
+   "second": [
+    236,
+    152,
+    108
+   ]
+  }
+ }
+]

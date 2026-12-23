@@ -1,0 +1,277 @@
+[
+ {
+  "id": "Titan_Rescue",
+  "base": "Titan",
+  "nom": "Titan Rescue",
+  "court": "Rescue",
+  "idee": "Camion de pompiers : laque rouge, panneaux blancs et gyrophare bleu.",
+  "matiere": "Laque rouge de carrosserie, blanc, chrome",
+  "lueur": "Bleu gyrophare",
+  "pastille": [
+   206,
+   28,
+   30
+  ],
+  "corps": [
+   206,
+   28,
+   30
+  ],
+  "crosse": [
+   58,
+   58,
+   66
+  ],
+  "detail": [
+   246,
+   246,
+   244
+  ],
+  "accent": [
+   24,
+   100,
+   255
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     20,
+     92,
+     255
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Titan/Titan_Rescue_Couleur.png",
+   "metal": "blender/couleurs/Titan/Titan_Peint_Metal.png"
+  },
+  "effets": {
+   "principal": [
+    88,
+    148,
+    255
+   ],
+   "clair": [
+    232,
+    240,
+    255
+   ],
+   "sombre": [
+    96,
+    26,
+    30
+   ],
+   "second": [
+    236,
+    62,
+    58
+   ]
+  }
+ },
+ {
+  "id": "Titan_Mecha",
+  "base": "Titan",
+  "nom": "Titan Mecha",
+  "court": "Mecha",
+  "idee": "Pièce détachée d'un robot géant : blindage blanc, cobalt et une pointe de rouge.",
+  "matiere": "Blindage laqué blanc, panneaux cobalt, crosse et touches rouges",
+  "lueur": "Vert visière",
+  "pastille": [
+   238,
+   241,
+   247
+  ],
+  "corps": [
+   238,
+   241,
+   247
+  ],
+  "crosse": [
+   172,
+   40,
+   44
+  ],
+  "detail": [
+   28,
+   82,
+   210
+  ],
+  "accent": [
+   40,
+   250,
+   112
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     32,
+     244,
+     104
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Titan/Titan_Mecha_Couleur.png",
+   "metal": "blender/couleurs/Titan/Titan_Peint_Metal.png"
+  },
+  "effets": {
+   "principal": [
+    92,
+    255,
+    150
+   ],
+   "clair": [
+    226,
+    255,
+    238
+   ],
+   "sombre": [
+    44,
+    62,
+    108
+   ],
+   "second": [
+    64,
+    118,
+    236
+   ]
+  }
+ },
+ {
+  "id": "Titan_Locomotive",
+  "base": "Titan",
+  "nom": "Titan Locomotive",
+  "court": "Locomotive",
+  "idee": "Une vieille loco à vapeur : vert bouteille, filets crème, laiton astiqué.",
+  "matiere": "Laque vert bouteille, laiton poli, fer noir, cuir brun",
+  "lueur": "Orange chaudière",
+  "pastille": [
+   28,
+   94,
+   66
+  ],
+  "corps": [
+   28,
+   94,
+   66
+  ],
+  "crosse": [
+   112,
+   64,
+   42
+  ],
+  "detail": [
+   240,
+   184,
+   86
+  ],
+  "accent": [
+   255,
+   112,
+   16
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     255,
+     106,
+     12
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Titan/Titan_Locomotive_Couleur.png",
+   "metal": "blender/couleurs/Titan/Titan_Peint_Metal.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    146,
+    54
+   ],
+   "clair": [
+    255,
+    236,
+    202
+   ],
+   "sombre": [
+    34,
+    62,
+    50
+   ],
+   "second": [
+    240,
+    184,
+    86
+   ]
+  }
+ },
+ {
+  "id": "Titan_BigRig",
+  "base": "Titan",
+  "nom": "Titan Big Rig",
+  "court": "Big Rig",
+  "idee": "Gros camion customisé : violet pailleté, nez en dégradé de coucher de soleil, chromes à perte de vue.",
+  "matiere": "Peinture candy en dégradé orange, rose et violet, chrome, blanc nacré",
+  "lueur": "Cyan néon",
+  "pastille": [
+   130,
+   50,
+   190
+  ],
+  "corps": [
+   130,
+   50,
+   190
+  ],
+  "crosse": [
+   66,
+   52,
+   84
+  ],
+  "detail": [
+   230,
+   234,
+   244
+  ],
+  "accent": [
+   0,
+   212,
+   255
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     0,
+     204,
+     255
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Titan/Titan_BigRig_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    64,
+    224,
+    255
+   ],
+   "clair": [
+    228,
+    250,
+    255
+   ],
+   "sombre": [
+    70,
+    36,
+    106
+   ],
+   "second": [
+    236,
+    120,
+    200
+   ]
+  }
+ }
+]

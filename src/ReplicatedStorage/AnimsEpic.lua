@@ -18,6 +18,7 @@
 	     modifier les mécaniques ou l'équilibrage du Sheriff.
 ]]
 local M = {}
+local Color3 = require(game:GetService("ReplicatedStorage"):WaitForChild("CouleursSkins")).pour(script) -- (2026-12-23) couleurs à 10 Robux : voir CouleursSkins
 
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
@@ -366,7 +367,10 @@ local function autour(p, rot) return CFrame.new(p) * rot * CFrame.new(-p) end
 
 local function skinDe(vue, skinId)
 	local id = skinId or (vue and vue.skinId)
-	if type(id) == "string" and PALETTES[id] then return id end
+	if type(id) == "string" then
+		id = string.match(id, "^(.-)_") or id -- (2026-12-23) « Kitsune_Matcha » : les gestes et les sons du Kitsune
+		if PALETTES[id] then return id end
+	end
 	return "Astral"
 end
 

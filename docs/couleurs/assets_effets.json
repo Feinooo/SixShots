@@ -1,0 +1,20 @@
+{
+ "modeles": {
+  "Dawnlotus_Moonrise": 124970422418191,
+  "Dawnlotus_Marigold": 112215842771633,
+  "Dawnlotus_Nile": 123007123229345,
+  "Dawnlotus_Hibiscus": 128616358535498,
+  "Reckoning_Grace": 108161523306984,
+  "Reckoning_Liberty": 95939391226188,
+  "Reckoning_Wrath": 118289438589756,
+  "Reckoning_Imperial": 99488889080725,
+  "WaterGunEauNeutre": 88393579946980
+ },
+ "images": {
+  "DL_Petale_Neutre": 87985918414740,
+  "DL_Eclair_Neutre": 111208288104848,
+  "RK_Feuille_Neutre": 80236532521846,
+  "RK_Cire_Neutre": 75907736140882,
+  "RK_Eclair_Neutre": 109653838994621
+ }
+}

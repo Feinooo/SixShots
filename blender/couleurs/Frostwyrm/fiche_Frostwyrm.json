@@ -1,0 +1,277 @@
+[
+ {
+  "id": "Frostwyrm_Orca",
+  "base": "Frostwyrm",
+  "nom": "Frostwyrm Orca",
+  "court": "Orca",
+  "idee": "Le roi des mers glacées : dos noir brillant, ventre blanc et cette tache derrière l'oeil.",
+  "matiere": "Laque noire et blanche, ivoire de neige, acier, cuir ardoise",
+  "lueur": "Vert boréal",
+  "pastille": [
+   66,
+   70,
+   84
+  ],
+  "corps": [
+   58,
+   62,
+   74
+  ],
+  "crosse": [
+   66,
+   72,
+   86
+  ],
+  "detail": [
+   240,
+   244,
+   250
+  ],
+  "accent": [
+   0,
+   232,
+   150
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     0,
+     222,
+     140
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Frostwyrm/Frostwyrm_Orca_Couleur.png",
+   "metal": "blender/couleurs/Frostwyrm/Frostwyrm_Mineral_Metal.png"
+  },
+  "effets": {
+   "principal": [
+    40,
+    236,
+    164
+   ],
+   "clair": [
+    232,
+    252,
+    244
+   ],
+   "sombre": [
+    40,
+    48,
+    60
+   ],
+   "second": [
+    222,
+    232,
+    244
+   ]
+  }
+ },
+ {
+  "id": "Frostwyrm_Sunrise",
+  "base": "Frostwyrm",
+  "nom": "Frostwyrm Sunrise",
+  "court": "Sunrise",
+  "idee": "Le glacier au lever du soleil : pêche, rose et lilas dans la même glace.",
+  "matiere": "Glace teintée en dégradé pêche à lilas, neige rosée, cuir prune",
+  "lueur": "Rose de l'aube",
+  "pastille": [
+   250,
+   152,
+   158
+  ],
+  "corps": [
+   246,
+   150,
+   162
+  ],
+  "crosse": [
+   124,
+   70,
+   124
+  ],
+  "detail": [
+   255,
+   234,
+   228
+  ],
+  "accent": [
+   255,
+   70,
+   104
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     255,
+     62,
+     98
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Frostwyrm/Frostwyrm_Sunrise_Couleur.png",
+   "metal": "blender/couleurs/Frostwyrm/Frostwyrm_Mineral_Metal.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    128,
+    146
+   ],
+   "clair": [
+    255,
+    236,
+    230
+   ],
+   "sombre": [
+    104,
+    66,
+    122
+   ],
+   "second": [
+    255,
+    196,
+    160
+   ]
+  }
+ },
+ {
+  "id": "Frostwyrm_Mammoth",
+  "base": "Frostwyrm",
+  "nom": "Frostwyrm Mammoth",
+  "court": "Mammoth",
+  "idee": "Un mammouth sorti du pergélisol : pelage brun, défenses d'ivoire jauni.",
+  "matiere": "Pelage laineux brun, ivoire fossile, cuir tanné",
+  "lueur": "Ambre fossile",
+  "pastille": [
+   170,
+   126,
+   84
+  ],
+  "corps": [
+   142,
+   92,
+   60
+  ],
+  "crosse": [
+   94,
+   56,
+   40
+  ],
+  "detail": [
+   248,
+   230,
+   190
+  ],
+  "accent": [
+   255,
+   164,
+   32
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     255,
+     158,
+     26
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Frostwyrm/Frostwyrm_Mammoth_Couleur.png",
+   "metal": "blender/couleurs/Frostwyrm/Frostwyrm_Mineral_Metal.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    184,
+    84
+   ],
+   "clair": [
+    255,
+    242,
+    212
+   ],
+   "sombre": [
+    80,
+    50,
+    40
+   ],
+   "second": [
+    232,
+    204,
+    154
+   ]
+  }
+ },
+ {
+  "id": "Frostwyrm_Viking",
+  "base": "Frostwyrm",
+  "nom": "Frostwyrm Viking",
+  "court": "Viking",
+  "idee": "Figure de proue d'un drakkar : fer peint rouge, crocs de fer forgé et chêne sculpté.",
+  "matiere": "Fer laqué rouge usé, fer forgé, chêne, clous dorés, cuir noir",
+  "lueur": "Bleu des fjords",
+  "pastille": [
+   190,
+   40,
+   34
+  ],
+  "corps": [
+   186,
+   38,
+   34
+  ],
+  "crosse": [
+   168,
+   110,
+   64
+  ],
+  "detail": [
+   158,
+   158,
+   164
+  ],
+  "accent": [
+   28,
+   130,
+   255
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     22,
+     122,
+     255
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Frostwyrm/Frostwyrm_Viking_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    86,
+    168,
+    255
+   ],
+   "clair": [
+    230,
+    244,
+    255
+   ],
+   "sombre": [
+    98,
+    34,
+    32
+   ],
+   "second": [
+    240,
+    190,
+    100
+   ]
+  }
+ }
+]

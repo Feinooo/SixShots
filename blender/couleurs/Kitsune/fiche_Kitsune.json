@@ -1,0 +1,274 @@
+[
+ {
+  "id": "Kitsune_Willow",
+  "base": "Kitsune",
+  "nom": "Kitsune Willow",
+  "court": "Willow",
+  "idee": "Vaisselle bleue et blanche peinte au pinceau, comme les vieilles assiettes au saule.",
+  "matiere": "Porcelaine blanche peinte au bleu de cobalt, argent, cuir blanc, soie bleue",
+  "lueur": "Feu follet bleu",
+  "pastille": [
+   44,
+   80,
+   184
+  ],
+  "corps": [
+   240,
+   243,
+   248
+  ],
+  "crosse": [
+   226,
+   230,
+   240
+  ],
+  "detail": [
+   34,
+   70,
+   176
+  ],
+  "accent": [
+   56,
+   112,
+   255
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     48,
+     104,
+     255
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Kitsune/Kitsune_Willow_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    102,
+    152,
+    255
+   ],
+   "clair": [
+    232,
+    240,
+    255
+   ],
+   "sombre": [
+    32,
+    48,
+    116
+   ],
+   "second": [
+    206,
+    216,
+    232
+   ]
+  }
+ },
+ {
+  "id": "Kitsune_Lantern",
+  "base": "Kitsune",
+  "nom": "Kitsune Lantern",
+  "court": "Lantern",
+  "idee": "Nuit de fête : laque noire saupoudrée d'or, soie dorée et lanternes rouges allumées.",
+  "matiere": "Laque urushi noire à poudre d'or, or poli, soie dorée",
+  "lueur": "Orange lanterne",
+  "pastille": [
+   62,
+   46,
+   48
+  ],
+  "corps": [
+   58,
+   44,
+   48
+  ],
+  "crosse": [
+   66,
+   40,
+   40
+  ],
+  "detail": [
+   242,
+   194,
+   96
+  ],
+  "accent": [
+   255,
+   116,
+   18
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     255,
+     110,
+     14
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Kitsune/Kitsune_Lantern_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    142,
+    52
+   ],
+   "clair": [
+    255,
+    236,
+    196
+   ],
+   "sombre": [
+    78,
+    34,
+    34
+   ],
+   "second": [
+    242,
+    194,
+    96
+   ]
+  }
+ },
+ {
+  "id": "Kitsune_Matcha",
+  "base": "Kitsune",
+  "nom": "Kitsune Matcha",
+  "court": "Matcha",
+  "idee": "Bol à thé japonais : vert matcha craquelé, crème et poignée de bambou.",
+  "matiere": "Céladon vert craquelé, crème, bambou, bronze doux",
+  "lueur": "Vert tendre",
+  "pastille": [
+   160,
+   192,
+   104
+  ],
+  "corps": [
+   164,
+   194,
+   110
+  ],
+  "crosse": [
+   206,
+   172,
+   104
+  ],
+  "detail": [
+   188,
+   144,
+   84
+  ],
+  "accent": [
+   132,
+   232,
+   44
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     124,
+     226,
+     36
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Kitsune/Kitsune_Matcha_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    172,
+    240,
+    96
+   ],
+   "clair": [
+    244,
+    252,
+    214
+   ],
+   "sombre": [
+    74,
+    96,
+    50
+   ],
+   "second": [
+    222,
+    204,
+    156
+   ]
+  }
+ },
+ {
+  "id": "Kitsune_Maple",
+  "base": "Kitsune",
+  "nom": "Kitsune Maple",
+  "court": "Maple",
+  "idee": "Le vrai pelage du renard : dos roux, ventre crème, pattes brunes, un soir d'automne.",
+  "matiere": "Porcelaine rousse et crème, laque brune, soie crème",
+  "lueur": "Jaune feuille d'or",
+  "pastille": [
+   230,
+   112,
+   38
+  ],
+  "corps": [
+   230,
+   112,
+   38
+  ],
+  "crosse": [
+   122,
+   58,
+   34
+  ],
+  "detail": [
+   252,
+   236,
+   208
+  ],
+  "accent": [
+   255,
+   196,
+   20
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     255,
+     190,
+     14
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Kitsune/Kitsune_Maple_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    204,
+    64
+   ],
+   "clair": [
+    255,
+    244,
+    208
+   ],
+   "sombre": [
+    108,
+    48,
+    30
+   ],
+   "second": [
+    236,
+    126,
+    52
+   ]
+  }
+ }
+]

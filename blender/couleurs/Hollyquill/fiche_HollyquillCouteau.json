@@ -1,0 +1,242 @@
+[
+ {
+  "id": "Hollyquill_SilentNight",
+  "base": "HollyquillCouteau",
+  "nom": "HollyquillCouteau Silent Night",
+  "court": "Silent Night",
+  "idee": "La nuit de Noël : ciel étoilé, givre d'argent.",
+  "matiere": "Acier bleui givré, argent",
+  "lueur": "",
+  "pastille": [
+   34,
+   54,
+   138
+  ],
+  "corps": [
+   92,
+   122,
+   204
+  ],
+  "crosse": [
+   26,
+   38,
+   98
+  ],
+  "detail": [
+   208,
+   216,
+   234
+  ],
+  "accent": [
+   255,
+   190,
+   56
+  ],
+  "unis": {},
+  "textures": {
+   "couleur": "blender/couleurs/Hollyquill/Hollyquill_SilentNight_Couteau_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    150,
+    184,
+    255
+   ],
+   "clair": [
+    246,
+    250,
+    255
+   ],
+   "sombre": [
+    40,
+    52,
+    104
+   ],
+   "second": [
+    255,
+    208,
+    96
+   ]
+  }
+ },
+ {
+  "id": "Hollyquill_Gingerbread",
+  "base": "HollyquillCouteau",
+  "nom": "HollyquillCouteau Gingerbread",
+  "court": "Gingerbread",
+  "idee": "Biscuit au gingembre, glaçage et sucre d'orge.",
+  "matiere": "Caramel, glaçage, chocolat",
+  "lueur": "",
+  "pastille": [
+   188,
+   112,
+   56
+  ],
+  "corps": [
+   204,
+   128,
+   70
+  ],
+  "crosse": [
+   96,
+   50,
+   34
+  ],
+  "detail": [
+   255,
+   250,
+   240
+  ],
+  "accent": [
+   255,
+   70,
+   120
+  ],
+  "unis": {},
+  "textures": {
+   "couleur": "blender/couleurs/Hollyquill/Hollyquill_Gingerbread_Couteau_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    186,
+    104
+   ],
+   "clair": [
+    255,
+    248,
+    236
+   ],
+   "sombre": [
+    92,
+    52,
+    34
+   ],
+   "second": [
+    255,
+    96,
+    116
+   ]
+  }
+ },
+ {
+  "id": "Hollyquill_Sugarplum",
+  "base": "HollyquillCouteau",
+  "nom": "HollyquillCouteau Sugarplum",
+  "court": "Sugarplum",
+  "idee": "Prune, sucre et or rose.",
+  "matiere": "Acier rose givré, or rose",
+  "lueur": "",
+  "pastille": [
+   132,
+   46,
+   146
+  ],
+  "corps": [
+   206,
+   104,
+   190
+  ],
+  "crosse": [
+   98,
+   30,
+   114
+  ],
+  "detail": [
+   246,
+   180,
+   164
+  ],
+  "accent": [
+   255,
+   64,
+   160
+  ],
+  "unis": {},
+  "textures": {
+   "couleur": "blender/couleurs/Hollyquill/Hollyquill_Sugarplum_Couteau_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    156,
+    212
+   ],
+   "clair": [
+    255,
+    244,
+    252
+   ],
+   "sombre": [
+    92,
+    36,
+    96
+   ],
+   "second": [
+    255,
+    206,
+    130
+   ]
+  }
+ },
+ {
+  "id": "Hollyquill_FirstSnow",
+  "base": "HollyquillCouteau",
+  "nom": "HollyquillCouteau First Snow",
+  "court": "First Snow",
+  "idee": "Neige nacrée, givre, ruban rouge.",
+  "matiere": "Acier blanc givré, argent",
+  "lueur": "",
+  "pastille": [
+   236,
+   241,
+   250
+  ],
+  "corps": [
+   222,
+   234,
+   250
+  ],
+  "crosse": [
+   104,
+   142,
+   208
+  ],
+  "detail": [
+   206,
+   26,
+   46
+  ],
+  "accent": [
+   48,
+   176,
+   255
+  ],
+  "unis": {},
+  "textures": {
+   "couleur": "blender/couleurs/Hollyquill/Hollyquill_FirstSnow_Couteau_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    140,
+    206,
+    255
+   ],
+   "clair": [
+    246,
+    250,
+    255
+   ],
+   "sombre": [
+    56,
+    76,
+    116
+   ],
+   "second": [
+    255,
+    92,
+    106
+   ]
+  }
+ }
+]

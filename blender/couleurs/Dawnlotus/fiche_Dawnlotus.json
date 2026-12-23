@@ -1,0 +1,306 @@
+[
+ {
+  "id": "Dawnlotus_Moonrise",
+  "base": "Dawnlotus",
+  "nom": "Dawnlotus Moonrise",
+  "court": "Moonrise",
+  "idee": "Le lotus de minuit : pétales blancs et laque lilas pâle sous la pleine lune.",
+  "matiere": "Laque lilas nacrée, argent, pétales blancs à pointe indigo",
+  "lueur": "Bleu clair de lune",
+  "pastille": [
+   198,
+   168,
+   230
+  ],
+  "corps": [
+   190,
+   156,
+   222
+  ],
+  "crosse": [
+   190,
+   156,
+   222
+  ],
+  "detail": [
+   236,
+   240,
+   255
+  ],
+  "accent": [
+   92,
+   140,
+   255
+  ],
+  "unis": {
+   "Coeur_": {
+    "couleur": [
+     84,
+     132,
+     255
+    ]
+   },
+   "Goutte": {
+    "couleur": [
+     196,
+     216,
+     255
+    ],
+    "transparence": 0.35
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Dawnlotus/Dawnlotus_Moonrise_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    146,
+    172,
+    255
+   ],
+   "clair": [
+    238,
+    244,
+    255
+   ],
+   "sombre": [
+    56,
+    70,
+    136
+   ],
+   "second": [
+    208,
+    220,
+    250
+   ]
+  }
+ },
+ {
+  "id": "Dawnlotus_Marigold",
+  "base": "Dawnlotus",
+  "nom": "Dawnlotus Marigold",
+  "court": "Marigold",
+  "idee": "Collier de fête : fleurs de souci jaune d'or sur laque cinabre.",
+  "matiere": "Laque rouge cinabre, or jaune, pétales safran",
+  "lueur": "Jaune safran",
+  "pastille": [
+   255,
+   184,
+   28
+  ],
+  "corps": [
+   184,
+   48,
+   28
+  ],
+  "crosse": [
+   184,
+   48,
+   28
+  ],
+  "detail": [
+   255,
+   188,
+   24
+  ],
+  "accent": [
+   255,
+   176,
+   16
+  ],
+  "unis": {
+   "Coeur_": {
+    "couleur": [
+     255,
+     168,
+     10
+    ]
+   },
+   "Goutte": {
+    "couleur": [
+     255,
+     224,
+     150
+    ],
+    "transparence": 0.35
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Dawnlotus/Dawnlotus_Marigold_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    178,
+    48
+   ],
+   "clair": [
+    255,
+    246,
+    214
+   ],
+   "sombre": [
+    140,
+    52,
+    22
+   ],
+   "second": [
+    255,
+    216,
+    96
+   ]
+  }
+ },
+ {
+  "id": "Dawnlotus_Nile",
+  "base": "Dawnlotus",
+  "nom": "Dawnlotus Nile",
+  "court": "Nile",
+  "idee": "Le lotus bleu des pharaons : ivoire, or et pétales couleur de lapis.",
+  "matiere": "Laque ivoire, or, pétales lapis, turquoise",
+  "lueur": "Turquoise d'Égypte",
+  "pastille": [
+   242,
+   228,
+   196
+  ],
+  "corps": [
+   242,
+   228,
+   196
+  ],
+  "crosse": [
+   242,
+   228,
+   196
+  ],
+  "detail": [
+   104,
+   124,
+   240
+  ],
+  "accent": [
+   0,
+   200,
+   214
+  ],
+  "unis": {
+   "Coeur_": {
+    "couleur": [
+     0,
+     192,
+     208
+    ]
+   },
+   "Goutte": {
+    "couleur": [
+     150,
+     232,
+     240
+    ],
+    "transparence": 0.35
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Dawnlotus/Dawnlotus_Nile_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    116,
+    146,
+    255
+   ],
+   "clair": [
+    255,
+    246,
+    224
+   ],
+   "sombre": [
+    126,
+    88,
+    38
+   ],
+   "second": [
+    70,
+    214,
+    220
+   ]
+  }
+ },
+ {
+  "id": "Dawnlotus_Hibiscus",
+  "base": "Dawnlotus",
+  "nom": "Dawnlotus Hibiscus",
+  "court": "Hibiscus",
+  "idee": "Fleur des îles : pétales corail sur laque verte comme un lagon.",
+  "matiere": "Laque bleu canard, or pâle, pétales écarlate et corail",
+  "lueur": "Corail",
+  "pastille": [
+   255,
+   82,
+   72
+  ],
+  "corps": [
+   18,
+   132,
+   138
+  ],
+  "crosse": [
+   18,
+   132,
+   138
+  ],
+  "detail": [
+   255,
+   88,
+   72
+  ],
+  "accent": [
+   255,
+   70,
+   64
+  ],
+  "unis": {
+   "Coeur_": {
+    "couleur": [
+     255,
+     190,
+     20
+    ]
+   },
+   "Goutte": {
+    "couleur": [
+     150,
+     236,
+     226
+    ],
+    "transparence": 0.35
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Dawnlotus/Dawnlotus_Hibiscus_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    116,
+    96
+   ],
+   "clair": [
+    255,
+    244,
+    220
+   ],
+   "sombre": [
+    18,
+    92,
+    98
+   ],
+   "second": [
+    255,
+    206,
+    84
+   ]
+  }
+ }
+]

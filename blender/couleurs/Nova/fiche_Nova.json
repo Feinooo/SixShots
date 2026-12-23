@@ -1,0 +1,274 @@
+[
+ {
+  "id": "Nova_Rocket",
+  "base": "Nova",
+  "nom": "Nova Rocket",
+  "court": "Rocket",
+  "idee": "Fusée d'un vieux film : chrome miroir, nez orange en flammes, cuir rouge.",
+  "matiere": "Chrome satiné à flammes peintes, orange brûlé, cuir rouge brique",
+  "lueur": "Bleu réacteur",
+  "pastille": [
+   244,
+   108,
+   34
+  ],
+  "corps": [
+   206,
+   214,
+   228
+  ],
+  "crosse": [
+   156,
+   44,
+   30
+  ],
+  "detail": [
+   255,
+   132,
+   52
+  ],
+  "accent": [
+   24,
+   144,
+   255
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     18,
+     136,
+     255
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Nova/Nova_Rocket_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    92,
+    182,
+    255
+   ],
+   "clair": [
+    232,
+    244,
+    255
+   ],
+   "sombre": [
+    184,
+    66,
+    34
+   ],
+   "second": [
+    255,
+    140,
+    60
+   ]
+  }
+ },
+ {
+  "id": "Nova_Retro",
+  "base": "Nova",
+  "nom": "Nova Retro",
+  "court": "Retro",
+  "idee": "Soucoupe volante des années 50 : tôle turquoise, crème et skaï corail.",
+  "matiere": "Aluminium anodisé turquoise, nickel crème, chrome, skaï corail",
+  "lueur": "Corail néon",
+  "pastille": [
+   88,
+   206,
+   196
+  ],
+  "corps": [
+   88,
+   206,
+   196
+  ],
+  "crosse": [
+   238,
+   96,
+   82
+  ],
+  "detail": [
+   250,
+   236,
+   206
+  ],
+  "accent": [
+   255,
+   84,
+   60
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     255,
+     76,
+     52
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Nova/Nova_Retro_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    126,
+    104
+   ],
+   "clair": [
+    255,
+    238,
+    224
+   ],
+   "sombre": [
+    30,
+    104,
+    108
+   ],
+   "second": [
+    120,
+    220,
+    210
+   ]
+  }
+ },
+ {
+  "id": "Nova_Prism",
+  "base": "Nova",
+  "nom": "Nova Prism",
+  "court": "Prism",
+  "idee": "Un arc-en-ciel enfermé dans du métal : la couleur change à chaque angle.",
+  "matiere": "Métal holographique irisé, platine, velours lilas",
+  "lueur": "Bleu laser",
+  "pastille": [
+   190,
+   216,
+   255
+  ],
+  "corps": [
+   210,
+   214,
+   250
+  ],
+  "crosse": [
+   158,
+   142,
+   218
+  ],
+  "detail": [
+   240,
+   242,
+   252
+  ],
+  "accent": [
+   0,
+   176,
+   255
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     0,
+     168,
+     255
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Nova/Nova_Prism_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    72,
+    200,
+    255
+   ],
+   "clair": [
+    246,
+    240,
+    255
+   ],
+   "sombre": [
+    92,
+    80,
+    160
+   ],
+   "second": [
+    255,
+    176,
+    214
+   ]
+  }
+ },
+ {
+  "id": "Nova_BlackHole",
+  "base": "Nova",
+  "nom": "Nova Black Hole",
+  "court": "Black Hole",
+  "idee": "Autour de l'anneau, la lumière tombe dans un trou noir et chauffe à blanc.",
+  "matiere": "Métal graphite piqué d'étoiles, or incandescent, velours sombre",
+  "lueur": "Orange disque d'accrétion",
+  "pastille": [
+   78,
+   74,
+   94
+  ],
+  "corps": [
+   94,
+   92,
+   112
+  ],
+  "crosse": [
+   62,
+   56,
+   74
+  ],
+  "detail": [
+   255,
+   184,
+   84
+  ],
+  "accent": [
+   255,
+   116,
+   8
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     255,
+     110,
+     6
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Nova/Nova_BlackHole_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    150,
+    48
+   ],
+   "clair": [
+    255,
+    240,
+    206
+   ],
+   "sombre": [
+    172,
+    78,
+    26
+   ],
+   "second": [
+    255,
+    196,
+    104
+   ]
+  }
+ }
+]

@@ -27,6 +27,7 @@
 	HQ_Finisher_Special ; moments du contrat docs/hollyquill/CONTRAT_SONS.md).
 ]]
 local M = {}
+local Color3 = require(game:GetService("ReplicatedStorage"):WaitForChild("CouleursSkins")).pour(script) -- (2026-12-23) couleurs à 10 Robux : voir CouleursSkins
 
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")

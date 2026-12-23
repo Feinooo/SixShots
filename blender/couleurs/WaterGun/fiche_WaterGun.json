@@ -1,0 +1,506 @@
+[
+ {
+  "id": "WaterGun_Lemonade",
+  "base": "WaterGun",
+  "nom": "Water Gun Lemonade",
+  "court": "Lemonade",
+  "idee": "Citronnade glacée d'été : jaune citron, blanc crème et feuilles vertes.",
+  "matiere": "Plastique jaune citron et crème, touches vert feuille",
+  "lueur": "Jaune citron",
+  "pastille": [
+   255,
+   208,
+   30
+  ],
+  "corps": [
+   255,
+   206,
+   28
+  ],
+  "crosse": [
+   242,
+   146,
+   30
+  ],
+  "detail": [
+   98,
+   180,
+   56
+  ],
+  "accent": [
+   255,
+   226,
+   20
+  ],
+  "unis": {
+   "Flux_": {
+    "couleur": [
+     255,
+     220,
+     10
+    ]
+   },
+   "Lueur_": {
+    "couleur": [
+     255,
+     220,
+     10
+    ]
+   },
+   "Crete_Splash": {
+    "couleur": [
+     255,
+     214,
+     36
+    ]
+   },
+   "Reservoir_Verre": {
+    "couleur": [
+     255,
+     250,
+     206
+    ],
+    "transparence": 0.72
+   },
+   "Ressort": {
+    "couleur": [
+     200,
+     208,
+     220
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/WaterGun/WaterGun_Lemonade_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    222,
+    60
+   ],
+   "clair": [
+    255,
+    252,
+    214
+   ],
+   "sombre": [
+    158,
+    98,
+    0
+   ],
+   "second": [
+    120,
+    200,
+    70
+   ]
+  },
+  "sommets": {
+   "pieces": "Eau_",
+   "rampe": [
+    [
+     0.0,
+     [
+      236,
+      170,
+      0
+     ]
+    ],
+    [
+     0.35,
+     [
+      255,
+      214,
+      30
+     ]
+    ],
+    [
+     1.0,
+     [
+      255,
+      250,
+      180
+     ]
+    ]
+   ]
+  }
+ },
+ {
+  "id": "WaterGun_Watermelon",
+  "base": "WaterGun",
+  "nom": "Water Gun Watermelon",
+  "court": "Watermelon",
+  "idee": "Une tranche de pastèque : écorce rayée, chair rose et pépins.",
+  "matiere": "Plastique vert rayé, rose pastèque à pépins, liseré blanc",
+  "lueur": "Rose pastèque",
+  "pastille": [
+   70,
+   172,
+   78
+  ],
+  "corps": [
+   70,
+   172,
+   78
+  ],
+  "crosse": [
+   30,
+   98,
+   54
+  ],
+  "detail": [
+   252,
+   88,
+   106
+  ],
+  "accent": [
+   255,
+   48,
+   92
+  ],
+  "unis": {
+   "Flux_": {
+    "couleur": [
+     255,
+     44,
+     88
+    ]
+   },
+   "Lueur_": {
+    "couleur": [
+     255,
+     44,
+     88
+    ]
+   },
+   "Crete_Splash": {
+    "couleur": [
+     252,
+     88,
+     106
+    ]
+   },
+   "Reservoir_Verre": {
+    "couleur": [
+     255,
+     224,
+     226
+    ],
+    "transparence": 0.72
+   },
+   "Ressort": {
+    "couleur": [
+     200,
+     208,
+     220
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/WaterGun/WaterGun_Watermelon_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    104,
+    128
+   ],
+   "clair": [
+    255,
+    232,
+    232
+   ],
+   "sombre": [
+    190,
+    30,
+    66
+   ],
+   "second": [
+    84,
+    190,
+    92
+   ]
+  },
+  "sommets": {
+   "pieces": "Eau_",
+   "rampe": [
+    [
+     0.0,
+     [
+      206,
+      20,
+      60
+     ]
+    ],
+    [
+     0.35,
+     [
+      255,
+      70,
+      104
+     ]
+    ],
+    [
+     1.0,
+     [
+      255,
+      190,
+      196
+     ]
+    ]
+   ]
+  }
+ },
+ {
+  "id": "WaterGun_Slime",
+  "base": "WaterGun",
+  "nom": "Water Gun Slime",
+  "court": "Slime",
+  "idee": "Du slime vert fluo dégouline sur un pistolet violet : un vrai jouet de savant fou.",
+  "matiere": "Plastique violet, coulures de slime vert, caoutchouc nuit",
+  "lueur": "Vert slime",
+  "pastille": [
+   116,
+   58,
+   190
+  ],
+  "corps": [
+   116,
+   58,
+   190
+  ],
+  "crosse": [
+   66,
+   52,
+   96
+  ],
+  "detail": [
+   130,
+   236,
+   36
+  ],
+  "accent": [
+   98,
+   246,
+   10
+  ],
+  "unis": {
+   "Flux_": {
+    "couleur": [
+     92,
+     240,
+     6
+    ]
+   },
+   "Lueur_": {
+    "couleur": [
+     92,
+     240,
+     6
+    ]
+   },
+   "Crete_Splash": {
+    "couleur": [
+     118,
+     236,
+     26
+    ]
+   },
+   "Reservoir_Verre": {
+    "couleur": [
+     222,
+     255,
+     196
+    ],
+    "transparence": 0.72
+   },
+   "Ressort": {
+    "couleur": [
+     200,
+     208,
+     220
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/WaterGun/WaterGun_Slime_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    136,
+    250,
+    60
+   ],
+   "clair": [
+    232,
+    255,
+    200
+   ],
+   "sombre": [
+    56,
+    140,
+    20
+   ],
+   "second": [
+    146,
+    88,
+    220
+   ]
+  },
+  "sommets": {
+   "pieces": "Eau_",
+   "rampe": [
+    [
+     0.0,
+     [
+      44,
+      160,
+      0
+     ]
+    ],
+    [
+     0.35,
+     [
+      110,
+      236,
+      20
+     ]
+    ],
+    [
+     1.0,
+     [
+      214,
+      255,
+      140
+     ]
+    ]
+   ]
+  }
+ },
+ {
+  "id": "WaterGun_Lava",
+  "base": "WaterGun",
+  "nom": "Water Gun Lava",
+  "court": "Lava",
+  "idee": "Rempli de lave : roche craquelée, coulée incandescente et réservoir en fusion.",
+  "matiere": "Roche volcanique craquelée, dégradé orange en fusion",
+  "lueur": "Orange lave",
+  "pastille": [
+   240,
+   88,
+   20
+  ],
+  "corps": [
+   92,
+   78,
+   80
+  ],
+  "crosse": [
+   68,
+   58,
+   62
+  ],
+  "detail": [
+   236,
+   78,
+   20
+  ],
+  "accent": [
+   255,
+   88,
+   4
+  ],
+  "unis": {
+   "Flux_": {
+    "couleur": [
+     255,
+     82,
+     0
+    ]
+   },
+   "Lueur_": {
+    "couleur": [
+     255,
+     82,
+     0
+    ]
+   },
+   "Crete_Splash": {
+    "couleur": [
+     255,
+     104,
+     12
+    ]
+   },
+   "Reservoir_Verre": {
+    "couleur": [
+     255,
+     226,
+     190
+    ],
+    "transparence": 0.72
+   },
+   "Ressort": {
+    "couleur": [
+     200,
+     208,
+     220
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/WaterGun/WaterGun_Lava_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    124,
+    34
+   ],
+   "clair": [
+    255,
+    236,
+    186
+   ],
+   "sombre": [
+    176,
+    36,
+    6
+   ],
+   "second": [
+    255,
+    190,
+    60
+   ]
+  },
+  "sommets": {
+   "pieces": "Eau_",
+   "rampe": [
+    [
+     0.0,
+     [
+      186,
+      26,
+      0
+     ]
+    ],
+    [
+     0.35,
+     [
+      255,
+      96,
+      6
+     ]
+    ],
+    [
+     1.0,
+     [
+      255,
+      214,
+      90
+     ]
+    ]
+   ]
+  }
+ }
+]

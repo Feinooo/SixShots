@@ -1,0 +1,302 @@
+[
+ {
+  "id": "Requiem_Boneyard",
+  "base": "Requiem",
+  "nom": "Requiem Boneyard",
+  "court": "Boneyard",
+  "idee": "Taillé dans un vieil ossuaire : os jauni, bronze moussu et feux follets.",
+  "matiere": "Os poli et fissuré, bronze verdi, cuir vert cimetière",
+  "lueur": "Vert feu follet",
+  "pastille": [
+   226,
+   210,
+   176
+  ],
+  "corps": [
+   228,
+   212,
+   178
+  ],
+  "crosse": [
+   62,
+   84,
+   64
+  ],
+  "detail": [
+   124,
+   128,
+   88
+  ],
+  "accent": [
+   48,
+   240,
+   104
+  ],
+  "unis": {
+   "Ame_": {
+    "couleur": [
+     40,
+     232,
+     96
+    ]
+   },
+   "Barillet_Ame": {
+    "couleur": [
+     40,
+     232,
+     96
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Requiem/Requiem_Boneyard_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    34,
+    192,
+    88
+   ],
+   "clair": [
+    226,
+    255,
+    232
+   ],
+   "sombre": [
+    54,
+    58,
+    44
+   ],
+   "second": [
+    214,
+    196,
+    160
+   ]
+  }
+ },
+ {
+  "id": "Requiem_Vampire",
+  "base": "Requiem",
+  "nom": "Requiem Vampire",
+  "court": "Vampire",
+  "idee": "Le cercueil du comte : bois-de-rose laqué, argent brillant et doublure de velours.",
+  "matiere": "Laque bordeaux, argent poli, velours lie-de-vin",
+  "lueur": "Rouge rubis",
+  "pastille": [
+   134,
+   20,
+   46
+  ],
+  "corps": [
+   132,
+   20,
+   44
+  ],
+  "crosse": [
+   88,
+   24,
+   46
+  ],
+  "detail": [
+   208,
+   212,
+   226
+  ],
+  "accent": [
+   255,
+   16,
+   44
+  ],
+  "unis": {
+   "Ame_": {
+    "couleur": [
+     246,
+     10,
+     38
+    ]
+   },
+   "Barillet_Ame": {
+    "couleur": [
+     246,
+     10,
+     38
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Requiem/Requiem_Vampire_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    60,
+    80
+   ],
+   "clair": [
+    255,
+    222,
+    226
+   ],
+   "sombre": [
+    70,
+    14,
+    32
+   ],
+   "second": [
+    208,
+    212,
+    226
+   ]
+  }
+ },
+ {
+  "id": "Requiem_Banshee",
+  "base": "Requiem",
+  "nom": "Requiem Banshee",
+  "court": "Banshee",
+  "idee": "L'ange de pierre d'un cimetière sous la lune, usé par la pluie.",
+  "matiere": "Marbre bleu pâle veiné, étain sombre, cuir ardoise",
+  "lueur": "Bleu glacé",
+  "pastille": [
+   156,
+   186,
+   222
+  ],
+  "corps": [
+   156,
+   186,
+   222
+  ],
+  "crosse": [
+   62,
+   76,
+   108
+  ],
+  "detail": [
+   104,
+   116,
+   144
+  ],
+  "accent": [
+   28,
+   140,
+   255
+  ],
+  "unis": {
+   "Ame_": {
+    "couleur": [
+     20,
+     130,
+     255
+    ]
+   },
+   "Barillet_Ame": {
+    "couleur": [
+     20,
+     130,
+     255
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Requiem/Requiem_Banshee_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    40,
+    138,
+    246
+   ],
+   "clair": [
+    228,
+    244,
+    255
+   ],
+   "sombre": [
+    44,
+    58,
+    96
+   ],
+   "second": [
+    190,
+    208,
+    232
+   ]
+  }
+ },
+ {
+  "id": "Requiem_Candlelit",
+  "base": "Requiem",
+  "nom": "Requiem Candlelit",
+  "court": "Candlelit",
+  "idee": "Châsse d'or vieilli noircie par la fumée de mille cierges.",
+  "matiere": "Or ancien patiné, fer enfumé, cuir brun noir",
+  "lueur": "Flamme de cierge",
+  "pastille": [
+   206,
+   152,
+   66
+  ],
+  "corps": [
+   206,
+   152,
+   66
+  ],
+  "crosse": [
+   82,
+   58,
+   46
+  ],
+  "detail": [
+   104,
+   92,
+   88
+  ],
+  "accent": [
+   255,
+   128,
+   12
+  ],
+  "unis": {
+   "Ame_": {
+    "couleur": [
+     255,
+     120,
+     8
+    ]
+   },
+   "Barillet_Ame": {
+    "couleur": [
+     255,
+     120,
+     8
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Requiem/Requiem_Candlelit_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    236,
+    118,
+    14
+   ],
+   "clair": [
+    255,
+    240,
+    204
+   ],
+   "sombre": [
+    72,
+    48,
+    34
+   ],
+   "second": [
+    214,
+    164,
+    82
+   ]
+  }
+ }
+]

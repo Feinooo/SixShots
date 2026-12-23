@@ -9,6 +9,8 @@
 	Tout est local, sans collision, à la taille de la place libre (rien ne dépasse derrière un mur) et disparaît à la fin.
 ]]
 local M = {}
+local COULEURS = require(game:GetService("ReplicatedStorage"):WaitForChild("CouleursSkins")) -- (2026-12-23) couleurs à 10 Robux
+local Color3 = COULEURS.pour(script)
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local O = require(ReplicatedStorage:WaitForChild("OutilsPremium"))
@@ -47,14 +49,14 @@ function M.eclat(serie) return M.estSpecial(serie) and SPECIAL.SENTENCE or NORMA
 
 local gab, rep
 local function charger()
-	if not gab then gab, rep = O.gabarits(ReplicatedStorage:FindFirstChild("ReckoningEffets")) end
+	if not gab then gab, rep = O.gabarits(COULEURS.objets(script, "ReckoningEffets")) end
 	return gab
 end
 task.spawn(function()
 	if ReplicatedStorage:WaitForChild("ReckoningEffets", 20) then
 		task.wait(1)
 		pcall(charger)
-		pcall(O.precharger, ReplicatedStorage.ReckoningEffets, require(ReplicatedStorage.AnimsReckoning).IMAGES)
+		pcall(O.precharger, COULEURS.objets(script, "ReckoningEffets"), require(ReplicatedStorage.AnimsReckoning).IMAGES)
 	end
 end)
 
@@ -339,7 +341,7 @@ local function preparerJuge(f, libre, plafond)
 	end
 	f.hCire = O.hote(CFrame.new(f.centre), Vector3.one * 0.6, D)
 	f.cire = O.emetteur(f.hCire, {
-		Texture = f.IMG.cire, LightEmission = 0, Lifetime = nombre(0.4, 0.8), Speed = nombre(4, 11), SpreadAngle = Vector2.new(180, 180),
+		Texture = f.IMG.cire, Color = f.TEINTE.cire, LightEmission = 0, Lifetime = nombre(0.4, 0.8), Speed = nombre(4, 11), SpreadAngle = Vector2.new(180, 180),
 		Acceleration = Vector3.new(0, -26, 0), Rotation = nombre(0, 360), RotSpeed = nombre(-400, 400),
 		Size = suite(0, 0.30, 1, 0.12), Transparency = suite(0, 0, 0.8, 0, 1, 1),
 	})
@@ -472,8 +474,8 @@ function M.demarrer(modele, impact, posTueur, serie, dossierParent, charge)
 	if not f then return nil end
 	f.maj = maj
 	local D = f.dossier
-	local IMG = require(ReplicatedStorage.AnimsReckoning).IMAGES
-	f.IMG = IMG
+	local IMG, TEINTE = COULEURS.images(script, require(ReplicatedStorage.AnimsReckoning).IMAGES)
+	f.IMG, f.TEINTE = IMG, TEINTE
 	local pied = Vector3.new(f.centre.X, f.ySol, f.centre.Z)
 	local _, r, libre = O.placerCercle(f, pied, 14, 0)
 	f.tire = Vector3.zero
@@ -514,7 +516,7 @@ function M.demarrer(modele, impact, posTueur, serie, dossierParent, charge)
 	function f.disparait(fin) return f.creux and doux(fin) or seg(fin, 0.8, 1) end
 	f.hSol = O.hote(CFrame.new(pied + HAUT * 0.4), Vector3.new(3, 0.3, 3) * f.serre, D)
 	f.eclair = O.emetteur(h, {
-		Texture = IMG.eclair, LightEmission = 0.6, Lifetime = nombre(0.18, 0.24), Speed = nombre(0, 0), Rotation = nombre(-10, 10), ZOffset = 1,
+		Texture = IMG.eclair, Color = TEINTE.eclair, LightEmission = 0.6, Lifetime = nombre(0.18, 0.24), Speed = nombre(0, 0), Rotation = nombre(-10, 10), ZOffset = 1,
 		Size = suite(0, 4, 0.25, C.special and 17 or 11, 1, C.special and 19 or 12.5), Transparency = suite(0, 0, 0.5, 0.2, 1, 1),
 	})
 	-- onde de choc à plat sur le sol, jamais plus large que la place libre
@@ -525,7 +527,7 @@ function M.demarrer(modele, impact, posTueur, serie, dossierParent, charge)
 	})
 	local function feuilles(props)
 		local p = {
-			Texture = IMG.feuille, LightEmission = 0.12, Lifetime = nombre(0.9, 1.7), Speed = nombre(6 * f.serre, 16 * f.serre), SpreadAngle = Vector2.new(180, 180),
+			Texture = IMG.feuille, Color = TEINTE.feuille, LightEmission = 0.12, Lifetime = nombre(0.9, 1.7), Speed = nombre(6 * f.serre, 16 * f.serre), SpreadAngle = Vector2.new(180, 180),
 			Acceleration = Vector3.new(0, 3, 0), Drag = 3, Rotation = nombre(0, 360), RotSpeed = nombre(-260, 260),
 			Size = suite(0, 0.15, 0.12, 0.62, 0.8, 0.5, 1, 0), Transparency = suite(0, 0, 0.8, 0.1, 1, 1),
 		}

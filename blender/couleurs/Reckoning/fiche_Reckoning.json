@@ -1,0 +1,302 @@
+[
+ {
+  "id": "Reckoning_Grace",
+  "base": "Reckoning",
+  "nom": "Reckoning Grace",
+  "court": "Grace",
+  "idee": "Le jugement clément : marbre blanc de cathédrale, argent et bleu du ciel.",
+  "matiere": "Marbre de Carrare veiné, argent, cuir bleu ciel",
+  "lueur": "Bleu céleste",
+  "pastille": [
+   238,
+   241,
+   248
+  ],
+  "corps": [
+   240,
+   242,
+   248
+  ],
+  "crosse": [
+   112,
+   164,
+   226
+  ],
+  "detail": [
+   204,
+   212,
+   228
+  ],
+  "accent": [
+   40,
+   128,
+   255
+  ],
+  "unis": {
+   "Iris_": {
+    "couleur": [
+     30,
+     120,
+     255
+    ]
+   },
+   "Lueur_": {
+    "couleur": [
+     30,
+     120,
+     255
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Reckoning/Reckoning_Grace_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    126,
+    186,
+    255
+   ],
+   "clair": [
+    238,
+    246,
+    255
+   ],
+   "sombre": [
+    62,
+    80,
+    122
+   ],
+   "second": [
+    212,
+    220,
+    236
+   ]
+  }
+ },
+ {
+  "id": "Reckoning_Liberty",
+  "base": "Reckoning",
+  "nom": "Reckoning Liberty",
+  "court": "Liberty",
+  "idee": "Une grande statue de cuivre verdie par la mer, torche allumée.",
+  "matiere": "Cuivre vert-de-gris, cuivre poli, pierre blonde, cuir bleu nuit",
+  "lueur": "Flamme de torche",
+  "pastille": [
+   106,
+   186,
+   158
+  ],
+  "corps": [
+   104,
+   184,
+   156
+  ],
+  "crosse": [
+   36,
+   74,
+   92
+  ],
+  "detail": [
+   212,
+   120,
+   76
+  ],
+  "accent": [
+   255,
+   150,
+   24
+  ],
+  "unis": {
+   "Iris_": {
+    "couleur": [
+     255,
+     136,
+     14
+    ]
+   },
+   "Lueur_": {
+    "couleur": [
+     255,
+     136,
+     14
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Reckoning/Reckoning_Liberty_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    186,
+    84
+   ],
+   "clair": [
+    255,
+    244,
+    216
+   ],
+   "sombre": [
+    44,
+    92,
+    82
+   ],
+   "second": [
+    150,
+    214,
+    190
+   ]
+  }
+ },
+ {
+  "id": "Reckoning_Wrath",
+  "base": "Reckoning",
+  "nom": "Reckoning Wrath",
+  "court": "Wrath",
+  "idee": "La colère du juge : marbre rouge sang, fer forgé et lame encore brûlante.",
+  "matiere": "Marbre rouge veiné de crème, fer sombre, lame rougie",
+  "lueur": "Rouge braise",
+  "pastille": [
+   172,
+   34,
+   34
+  ],
+  "corps": [
+   170,
+   34,
+   34
+  ],
+  "crosse": [
+   84,
+   60,
+   62
+  ],
+  "detail": [
+   104,
+   98,
+   106
+  ],
+  "accent": [
+   255,
+   72,
+   8
+  ],
+  "unis": {
+   "Iris_": {
+    "couleur": [
+     255,
+     62,
+     4
+    ]
+   },
+   "Lueur_": {
+    "couleur": [
+     255,
+     62,
+     4
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Reckoning/Reckoning_Wrath_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    142,
+    64
+   ],
+   "clair": [
+    255,
+    232,
+    206
+   ],
+   "sombre": [
+    98,
+    34,
+    30
+   ],
+   "second": [
+    214,
+    176,
+    166
+   ]
+  }
+ },
+ {
+  "id": "Reckoning_Imperial",
+  "base": "Reckoning",
+  "nom": "Reckoning Imperial",
+  "court": "Imperial",
+  "idee": "La pierre réservée aux empereurs : porphyre pourpre moucheté, or et ivoire.",
+  "matiere": "Porphyre pourpre moucheté, or jaune, ivoire, cuir crème",
+  "lueur": "Violet impérial",
+  "pastille": [
+   118,
+   46,
+   118
+  ],
+  "corps": [
+   112,
+   44,
+   112
+  ],
+  "crosse": [
+   240,
+   224,
+   192
+  ],
+  "detail": [
+   246,
+   192,
+   82
+  ],
+  "accent": [
+   160,
+   56,
+   255
+  ],
+  "unis": {
+   "Iris_": {
+    "couleur": [
+     152,
+     44,
+     255
+    ]
+   },
+   "Lueur_": {
+    "couleur": [
+     152,
+     44,
+     255
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Reckoning/Reckoning_Imperial_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    206,
+    150,
+    255
+   ],
+   "clair": [
+    250,
+    240,
+    255
+   ],
+   "sombre": [
+    78,
+    38,
+    88
+   ],
+   "second": [
+    255,
+    214,
+    120
+   ]
+  }
+ }
+]

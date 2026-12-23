@@ -1,0 +1,274 @@
+[
+ {
+  "id": "Plasma_Reactor",
+  "base": "Plasma",
+  "nom": "Plasma Reactor",
+  "court": "Reactor",
+  "idee": "Vieille centrale : émail vert d'hôpital écaillé, bobines de nickel, cœur d'uranium.",
+  "matiere": "Émail menthe usé, nickel, acier vert-de-gris",
+  "lueur": "Vert uranium",
+  "pastille": [
+   148,
+   206,
+   180
+  ],
+  "corps": [
+   152,
+   208,
+   182
+  ],
+  "crosse": [
+   62,
+   78,
+   72
+  ],
+  "detail": [
+   216,
+   222,
+   220
+  ],
+  "accent": [
+   76,
+   250,
+   24
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     70,
+     246,
+     18
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Plasma/Plasma_Reactor_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    84,
+    224,
+    40
+   ],
+   "clair": [
+    232,
+    255,
+    214
+   ],
+   "sombre": [
+    44,
+    70,
+    58
+   ],
+   "second": [
+    176,
+    214,
+    196
+   ]
+  }
+ },
+ {
+  "id": "Plasma_Bakelite",
+  "base": "Plasma",
+  "nom": "Plasma Bakelite",
+  "court": "Bakelite",
+  "idee": "Poste de radio des années 30 : bakélite marbrée, laiton et lampes qui chauffent.",
+  "matiere": "Bakélite brun-rouge marbrée, laiton brossé, cuir brun",
+  "lueur": "Orange lampe à tube",
+  "pastille": [
+   150,
+   54,
+   28
+  ],
+  "corps": [
+   142,
+   48,
+   26
+  ],
+  "crosse": [
+   78,
+   48,
+   38
+  ],
+  "detail": [
+   198,
+   154,
+   82
+  ],
+  "accent": [
+   255,
+   120,
+   18
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     255,
+     112,
+     14
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Plasma/Plasma_Bakelite_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    152,
+    56
+   ],
+   "clair": [
+    255,
+    234,
+    196
+   ],
+   "sombre": [
+    84,
+    34,
+    24
+   ],
+   "second": [
+    214,
+    168,
+    94
+   ]
+  }
+ },
+ {
+  "id": "Plasma_Bubblegum",
+  "base": "Plasma",
+  "nom": "Plasma Bubblegum",
+  "court": "Bubblegum",
+  "idee": "Un labo de bonbons : rose chewing-gum, vermicelles et métal menthe à l'eau.",
+  "matiere": "Céramique rose à vermicelles, métal turquoise, chrome blanc",
+  "lueur": "Turquoise acidulé",
+  "pastille": [
+   255,
+   142,
+   186
+  ],
+  "corps": [
+   255,
+   142,
+   186
+  ],
+  "crosse": [
+   186,
+   62,
+   122
+  ],
+  "detail": [
+   92,
+   212,
+   214
+  ],
+  "accent": [
+   0,
+   208,
+   232
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     0,
+     200,
+     228
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Plasma/Plasma_Bubblegum_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    64,
+    224,
+    240
+   ],
+   "clair": [
+    255,
+    230,
+    242
+   ],
+   "sombre": [
+    128,
+    40,
+    92
+   ],
+   "second": [
+    255,
+    150,
+    192
+   ]
+  }
+ },
+ {
+  "id": "Plasma_Voltage",
+  "base": "Plasma",
+  "nom": "Plasma Voltage",
+  "court": "Voltage",
+  "idee": "Isolateur haute tension : cobalt émaillé frappé par la foudre, bobines jaune vif.",
+  "matiere": "Porcelaine émaillée bleu cobalt à éclairs, aluminium, bobines jaunes",
+  "lueur": "Jaune éclair",
+  "pastille": [
+   30,
+   66,
+   184
+  ],
+  "corps": [
+   30,
+   66,
+   184
+  ],
+  "crosse": [
+   44,
+   52,
+   88
+  ],
+  "detail": [
+   255,
+   210,
+   44
+  ],
+  "accent": [
+   255,
+   222,
+   10
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     255,
+     216,
+     6
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Plasma/Plasma_Voltage_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    236,
+    188,
+    0
+   ],
+   "clair": [
+    255,
+    250,
+    206
+   ],
+   "sombre": [
+    28,
+    44,
+    116
+   ],
+   "second": [
+    92,
+    140,
+    255
+   ]
+  }
+ }
+]

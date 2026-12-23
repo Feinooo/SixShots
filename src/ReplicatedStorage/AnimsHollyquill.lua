@@ -27,6 +27,7 @@
 	Les moments ci-dessous sont ceux de CONTRAT_SONS.md (et du générateur des sons) : changer les deux ensemble.
 ]]
 local M = {}
+local Color3 = require(game:GetService("ReplicatedStorage"):WaitForChild("CouleursSkins")).pour(script) -- (2026-12-23) couleurs à 10 Robux : voir CouleursSkins
 
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")

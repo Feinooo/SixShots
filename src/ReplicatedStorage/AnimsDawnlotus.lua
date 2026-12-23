@@ -14,6 +14,7 @@
 	Purement cosmétique : mêmes durées et mêmes délais que les autres Sheriffs.
 ]]
 local M = {}
+local Color3 = require(game:GetService("ReplicatedStorage"):WaitForChild("CouleursSkins")).pour(script) -- (2026-12-23) couleurs à 10 Robux : voir CouleursSkins
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -53,7 +54,7 @@ M.son, M.sonKill = B.son, B.kill
 
 M.IMAGES = { petale = "rbxassetid://73004993262560", onde = "rbxassetid://80535389390886",
 	lueur = "rbxassetid://113374688455200", eclair = "rbxassetid://120952976527292" }
-local IMG = M.IMAGES
+local IMG, TEINTE = require(game:GetService("ReplicatedStorage").CouleursSkins).images(script, M.IMAGES)
 
 local ROSE = Color3.fromRGB(255, 104, 164)
 local ROSE_CLAIR = Color3.fromRGB(255, 176, 204)
@@ -243,7 +244,7 @@ local function preparer(info, vue, etat)
 		local e = ech
 		local function petales(a, vie, vit, angle, grav)
 			return O.emetteur(a, {
-				Texture = IMG.petale, Color = ColorSequence.new(BLANC), LightEmission = 0.05,
+				Texture = IMG.petale, Color = TEINTE.petale, LightEmission = 0.05,
 				Lifetime = nombre(vie[1], vie[2]), Speed = nombre(vit[1] * e, vit[2] * e), SpreadAngle = Vector2.new(angle, angle),
 				Acceleration = Vector3.new(0, grav * e, 0), Drag = 2.2, Rotation = nombre(0, 360), RotSpeed = nombre(-160, 160),
 				Size = suite(0, 0.05 * e, 0.15, 0.19 * e, 0.8, 0.16 * e, 1, 0.06 * e),
@@ -302,7 +303,7 @@ local LONGUEUR = 0.46 -- studs, dans le repère de l'outil
 local AILES = { AvG = 1, AvD = -1, ArG = 1, ArD = -1 }
 local function preparerLibellule(w, vue)
 	if gabarits == nil then
-		local m = ReplicatedStorage:FindFirstChild("DawnlotusEffets")
+		local m = require(ReplicatedStorage.CouleursSkins).objets(script, "DawnlotusEffets")
 		gabarits, reperes = O.gabarits(m)
 		gabarits = gabarits or false
 	end
@@ -647,7 +648,7 @@ function M.tir(position, direction, echelle, parent)
 	p.Name = "DawnlotusTir"
 	local g = vise and 0.55 or 1 -- en visée la bouche est juste sous la cible : tout est plus petit
 	O.emetteur(p, {
-		Texture = IMG.eclair, LightEmission = 0.35, Lifetime = nombre(0.07, 0.09), Speed = nombre(0.5 * k, 0.5 * k),
+		Texture = IMG.eclair, Color = TEINTE.eclair, LightEmission = 0.35, Lifetime = nombre(0.07, 0.09), Speed = nombre(0.5 * k, 0.5 * k),
 		EmissionDirection = Enum.NormalId.Front, Rotation = nombre(0, 360), RotSpeed = nombre(-60, 60),
 		Size = suite(0, 0.6 * k * g, 0.4, 1.05 * k * g, 1, 1.15 * k * g), Transparency = suite(0, 0.05, 0.4, 0.35, 1, 1), -- (la cible reste visible)
 	}):Emit(1)
@@ -657,7 +658,7 @@ function M.tir(position, direction, echelle, parent)
 		Size = suite(0, 0.3 * k * g, 0.5, 1.3 * k * g, 1, 1.8 * k * g), Transparency = suite(0, 0.15, 0.5, 0.45, 1, 1),
 	}):Emit(1)
 	O.emetteur(p, {
-		Texture = IMG.petale, LightEmission = 0.05, Lifetime = nombre(0.16, 0.25), Speed = nombre(9 * k, 22 * k),
+		Texture = IMG.petale, Color = TEINTE.petale, LightEmission = 0.05, Lifetime = nombre(0.16, 0.25), Speed = nombre(9 * k, 22 * k),
 		EmissionDirection = Enum.NormalId.Front, SpreadAngle = Vector2.new(24, 24), Drag = 5, Rotation = nombre(0, 360),
 		RotSpeed = nombre(-400, 400), Size = suite(0, 0.24 * k, 0.4, 0.42 * k, 1, 0.24 * k), Transparency = suite(0, 0, 0.6, 0.15, 1, 1),
 	}):Emit(vise and 3 or 6)

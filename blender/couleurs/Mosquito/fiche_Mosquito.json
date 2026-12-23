@@ -1,0 +1,506 @@
+[
+ {
+  "id": "Mosquito_Scarab",
+  "base": "Mosquito",
+  "nom": "Mosquito Scarab",
+  "court": "Scarab",
+  "idee": "Un scarabée bijou : une carapace qui vire du vert à l'or, puis au cuivre, segment par segment.",
+  "matiere": "Chitine irisée émeraude, or et cuivre, anneaux d'or rose",
+  "lueur": "Violet améthyste",
+  "pastille": [
+   10,
+   152,
+   86
+  ],
+  "corps": [
+   10,
+   146,
+   88
+  ],
+  "crosse": [
+   20,
+   150,
+   90
+  ],
+  "detail": [
+   240,
+   184,
+   128
+  ],
+  "accent": [
+   190,
+   44,
+   255
+  ],
+  "unis": {
+   "Lueur_Thorax_": {
+    "couleur": [
+     190,
+     44,
+     255
+    ]
+   },
+   "Lueur_Trompe_": {
+    "couleur": [
+     190,
+     44,
+     255
+    ]
+   },
+   "Barillet_Serum_": {
+    "couleur": [
+     190,
+     44,
+     255
+    ]
+   },
+   "Facette_": {
+    "couleur": [
+     150,
+     58,
+     40
+    ]
+   },
+   "Membrane_": {
+    "couleur": [
+     96,
+     206,
+     160
+    ],
+    "transparence": 0.5
+   },
+   "Nervure_": {
+    "couleur": [
+     226,
+     150,
+     84
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Mosquito/Mosquito_Scarab_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    198,
+    70,
+    255
+   ],
+   "clair": [
+    240,
+    218,
+    255
+   ],
+   "sombre": [
+    58,
+    18,
+    84
+   ],
+   "second": [
+    40,
+    196,
+    150
+   ]
+  },
+  "lumieres": {
+   "eteint": [
+    58,
+    14,
+    84
+   ],
+   "allume": [
+    190,
+    44,
+    255
+   ],
+   "plein_feu": [
+    216,
+    118,
+    255
+   ],
+   "second": [
+    40,
+    200,
+    170
+   ]
+  }
+ },
+ {
+  "id": "Mosquito_Wasp",
+  "base": "Mosquito",
+  "nom": "Mosquito Wasp",
+  "court": "Wasp",
+  "idee": "Une guêpe : jaune ciré, bandes noires en pointe et dard prêt à piquer.",
+  "matiere": "Chitine jaune cirée à bandes noires, métal bruni",
+  "lueur": "Orange venin",
+  "pastille": [
+   255,
+   192,
+   10
+  ],
+  "corps": [
+   255,
+   192,
+   10
+  ],
+  "crosse": [
+   255,
+   192,
+   10
+  ],
+  "detail": [
+   98,
+   88,
+   86
+  ],
+  "accent": [
+   255,
+   104,
+   0
+  ],
+  "unis": {
+   "Lueur_Thorax_": {
+    "couleur": [
+     255,
+     104,
+     0
+    ]
+   },
+   "Lueur_Trompe_": {
+    "couleur": [
+     255,
+     104,
+     0
+    ]
+   },
+   "Barillet_Serum_": {
+    "couleur": [
+     255,
+     104,
+     0
+    ]
+   },
+   "Facette_": {
+    "couleur": [
+     96,
+     40,
+     20
+    ]
+   },
+   "Membrane_": {
+    "couleur": [
+     232,
+     152,
+     52
+    ],
+    "transparence": 0.5
+   },
+   "Nervure_": {
+    "couleur": [
+     92,
+     54,
+     26
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Mosquito/Mosquito_Wasp_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    126,
+    14
+   ],
+   "clair": [
+    255,
+    236,
+    170
+   ],
+   "sombre": [
+    88,
+    40,
+    8
+   ],
+   "second": [
+    110,
+    170,
+    20
+   ]
+  },
+  "lumieres": {
+   "eteint": [
+    80,
+    30,
+    6
+   ],
+   "allume": [
+    255,
+    104,
+    0
+   ],
+   "plein_feu": [
+    255,
+    150,
+    34
+   ],
+   "second": [
+    110,
+    170,
+    20
+   ]
+  }
+ },
+ {
+  "id": "Mosquito_Dragonfly",
+  "base": "Mosquito",
+  "nom": "Mosquito Dragonfly",
+  "court": "Dragonfly",
+  "idee": "Une libellule au-dessus de l'eau : corps bleu électrique, joints bleu nuit et ailes de verre.",
+  "matiere": "Émail bleu irisé, joints bleu nuit, anneaux de nacre",
+  "lueur": "Vert menthe",
+  "pastille": [
+   0,
+   128,
+   238
+  ],
+  "corps": [
+   0,
+   124,
+   236
+  ],
+  "crosse": [
+   0,
+   112,
+   220
+  ],
+  "detail": [
+   200,
+   236,
+   234
+  ],
+  "accent": [
+   16,
+   214,
+   120
+  ],
+  "unis": {
+   "Lueur_Thorax_": {
+    "couleur": [
+     16,
+     214,
+     120
+    ]
+   },
+   "Lueur_Trompe_": {
+    "couleur": [
+     16,
+     214,
+     120
+    ]
+   },
+   "Barillet_Serum_": {
+    "couleur": [
+     16,
+     214,
+     120
+    ]
+   },
+   "Facette_": {
+    "couleur": [
+     12,
+     130,
+     92
+    ]
+   },
+   "Membrane_": {
+    "couleur": [
+     206,
+     238,
+     246
+    ],
+    "transparence": 0.62
+   },
+   "Nervure_": {
+    "couleur": [
+     44,
+     60,
+     124
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Mosquito/Mosquito_Dragonfly_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    40,
+    224,
+    134
+   ],
+   "clair": [
+    220,
+    255,
+    236
+   ],
+   "sombre": [
+    10,
+    66,
+    58
+   ],
+   "second": [
+    84,
+    120,
+    255
+   ]
+  },
+  "lumieres": {
+   "eteint": [
+    6,
+    66,
+    44
+   ],
+   "allume": [
+    16,
+    214,
+    120
+   ],
+   "plein_feu": [
+    96,
+    240,
+    146
+   ],
+   "second": [
+    84,
+    110,
+    255
+   ]
+  }
+ },
+ {
+  "id": "Mosquito_RosyMoth",
+  "base": "Mosquito",
+  "nom": "Mosquito Rosy Moth",
+  "court": "Rosy Moth",
+  "idee": "Le papillon de nuit rose et jaune : duvet citron, écailles roses poudrées, ailes bonbon.",
+  "matiere": "Écailles roses poudrées, duvet jaune crème, or rose",
+  "lueur": "Fuchsia",
+  "pastille": [
+   244,
+   112,
+   158
+  ],
+  "corps": [
+   244,
+   104,
+   154
+  ],
+  "crosse": [
+   250,
+   160,
+   146
+  ],
+  "detail": [
+   255,
+   230,
+   128
+  ],
+  "accent": [
+   255,
+   18,
+   118
+  ],
+  "unis": {
+   "Lueur_Thorax_": {
+    "couleur": [
+     255,
+     18,
+     118
+    ]
+   },
+   "Lueur_Trompe_": {
+    "couleur": [
+     255,
+     18,
+     118
+    ]
+   },
+   "Barillet_Serum_": {
+    "couleur": [
+     255,
+     18,
+     118
+    ]
+   },
+   "Facette_": {
+    "couleur": [
+     112,
+     28,
+     70
+    ]
+   },
+   "Membrane_": {
+    "couleur": [
+     255,
+     122,
+     172
+    ],
+    "transparence": 0.44
+   },
+   "Nervure_": {
+    "couleur": [
+     255,
+     224,
+     120
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Mosquito/Mosquito_RosyMoth_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    60,
+    138
+   ],
+   "clair": [
+    255,
+    234,
+    214
+   ],
+   "sombre": [
+    96,
+    16,
+    56
+   ],
+   "second": [
+    238,
+    122,
+    60
+   ]
+  },
+  "lumieres": {
+   "eteint": [
+    94,
+    8,
+    50
+   ],
+   "allume": [
+    255,
+    18,
+    118
+   ],
+   "plein_feu": [
+    255,
+    98,
+    146
+   ],
+   "second": [
+    236,
+    116,
+    52
+   ]
+  }
+ }
+]

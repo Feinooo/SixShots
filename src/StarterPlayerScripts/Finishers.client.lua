@@ -95,6 +95,19 @@ local sourceArme = ReplicatedStorage:FindFirstChild("SheriffMesh_Gaia") or Repli
 local CRISTAL_COEUR = sourceArme and sourceArme:FindFirstChild("Barillet_Neon_CrystalCore", true)
 local CRISTAL_GRAPPE = sourceArme and sourceArme:FindFirstChild("Barillet_Neon_CrystalShards", true)
 
+-- (2026-12-23) COULEURS À 10 ROBUX : le finisher d'une couleur s'appelle « <finisher>@<id> ». lancerFinisher sépare les deux et
+-- pose ici la couleur en cours ; les modules sont alors pris aux teintes de cette couleur (nil : ceux d'origine).
+local COULEURS = require(ReplicatedStorage:WaitForChild("CouleursSkins"))
+COULEURS.veiller()
+local couleurEnCours = nil
+-- les teintes du finisher de Gaia, qui n'a pas de module à lui : posées au départ et à chaque image de chaque effet
+local TEINTES_GAIA = { BLANC = GAIA.BLANC, RUBIS = GAIA.RUBIS, ROSE = GAIA.ROSE }
+local function teindreGaia(id)
+	if GAIA.couleur == id then return end
+	GAIA.couleur = id
+	for cle, c in pairs(TEINTES_GAIA) do GAIA[cle] = id and COULEURS.teinte(id, c, true) or c end
+end
+
 local dossierEffets = Instance.new("Folder")
 dossierEffets.Name = "ArenaFinishers"
 dossierEffets.Parent = workspace
@@ -302,11 +315,12 @@ local actifs = {}
 local function demarrerGaia(modele, impact, posTueur, tete)
 	local torse = torseDe(modele)
 	if not torse then return end
+	teindreGaia(couleurEnCours)
 	local centre = torse.Position
 	local f = {
 		t0 = os.clock(), modele = modele, pieces = {}, pics = {}, plumes = {}, eclats = {}, sons = 1,
 		centre = centre, cfTorse = torse.CFrame, tailleTorse = torse.Size, volume = volumeEffets(),
-		params = paramsSol(modele),
+		params = paramsSol(modele), couleurSkin = couleurEnCours,
 		-- (tests) attribut « TestFinisherVitesse » sur le joueur local : 0.1 = 10 fois plus lent, pour voir chaque étape
 		vitesse = math.clamp(tonumber(joueur:GetAttribute("TestFinisherVitesse")) or 1, 0.02, 1),
 	}
@@ -511,6 +525,7 @@ local function eclater(f)
 end
 
 local function majGaia(f, t, dt)
+	teindreGaia(f.couleurSkin)
 	-- sons
 	while SONS_GAIA[f.sons] and t >= SONS_GAIA[f.sons].t do
 		jouerSon(f.ancre, SONS_GAIA[f.sons], f.volume)
@@ -1249,7 +1264,7 @@ local function demarrerEau(modele, impact, posTueur, tete, couleur, tueur, serie
 		EAU.module = (ok and r) or false
 	end
 	if EAU.module then
-		local f = EAU.module.demarrer(modele, impact, posTueur, serie, dossierEffets, #actifs)
+		local f = COULEURS.choisir(EAU.module, "FinisherEau", couleurEnCours).demarrer(modele, impact, posTueur, serie, dossierEffets, #actifs)
 		if f then table.insert(actifs, f) end
 		return
 	end
@@ -1427,7 +1442,7 @@ local function moduleHolly()
 		local ok, r = pcall(function() return m and require(m) end)
 		HOLLY.module = (ok and r) or false
 	end
-	return HOLLY.module
+	return COULEURS.choisir(HOLLY.module, "FinisherHollyquill", couleurEnCours)
 end
 local function demarrerHolly(modele, impact, posTueur, tete, couleur, tueur, serie)
 	local mod = moduleHolly()
@@ -1467,7 +1482,7 @@ local function moduleWyrm()
 		local ok, r = pcall(function() return m and require(m) end)
 		WYRM.module = (ok and r) or false
 	end
-	return WYRM.module
+	return COULEURS.choisir(WYRM.module, "FinisherWyrmfire", couleurEnCours)
 end
 local function demarrerWyrm(modele, impact, posTueur, tete, couleur, tueur, serie)
 	local mod = moduleWyrm()
@@ -1526,7 +1541,7 @@ local function moduleEpic()
 		local ok, r = pcall(function() return m and require(m) end)
 		EPIC_FIN.module = (ok and r) or false
 	end
-	return EPIC_FIN.module
+	return COULEURS.choisir(EPIC_FIN.module, "FinisherEpic", couleurEnCours)
 end
 local function demarrerEpic(nom, modele, impact, posTueur, tete, couleur, tueur, serie)
 	local mod = moduleEpic()
@@ -1555,7 +1570,7 @@ local function moduleRequiem()
 		local ok, r = pcall(function() return m and require(m) end)
 		REQUIEM_FIN.module = (ok and r) or false
 	end
-	return REQUIEM_FIN.module
+	return COULEURS.choisir(REQUIEM_FIN.module, "FinisherRequiem", couleurEnCours)
 end
 local function demarrerRequiem(modele, impact, posTueur, tete, couleur, tueur, serie)
 	local mod = moduleRequiem()
@@ -1600,6 +1615,7 @@ end
 
 local function lancerFinisher(nom, modele, impact, posTueur, tete, couleur, tueur, serie, arme)
 	if PREMIUM and PREMIUM.est(nom) then return lancerPremium(nom, modele, impact, posTueur, serie) end
+	nom, couleurEnCours = COULEURS.decoupe(nom) -- (2026-12-23) « Eau@WaterGun_Lava » -> « Eau », aux teintes de WaterGun_Lava
 	local estEpic = estFinisherEpic(nom)
 	if (nom ~= "Gaia" and nom ~= "RGX" and nom ~= "Eau" and nom ~= "Couteau" and nom ~= "Ragdoll" and nom ~= "Hollyquill"
 		and nom ~= "CouteauHollyquill" and nom ~= "Wyrmfire" and nom ~= "Requiem" and nom ~= "Rare" and not estEpic)

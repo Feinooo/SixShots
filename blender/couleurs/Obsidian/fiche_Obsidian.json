@@ -1,0 +1,274 @@
+[
+ {
+  "id": "Obsidian_Sulfur",
+  "base": "Obsidian",
+  "nom": "Obsidian Sulfur",
+  "court": "Sulfur",
+  "idee": "Croûte de soufre jaune d'un volcan où, la nuit, la lave brûle en bleu.",
+  "matiere": "Cristaux de soufre sur roche grise, acier bleui, caoutchouc bleu nuit",
+  "lueur": "Flamme bleue du soufre",
+  "pastille": [
+   230,
+   208,
+   62
+  ],
+  "corps": [
+   230,
+   208,
+   62
+  ],
+  "crosse": [
+   46,
+   62,
+   122
+  ],
+  "detail": [
+   96,
+   118,
+   178
+  ],
+  "accent": [
+   40,
+   100,
+   255
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     36,
+     92,
+     255
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Obsidian/Obsidian_Sulfur_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    76,
+    132,
+    255
+   ],
+   "clair": [
+    250,
+    240,
+    160
+   ],
+   "sombre": [
+    72,
+    64,
+    40
+   ],
+   "second": [
+    174,
+    150,
+    34
+   ]
+  }
+ },
+ {
+  "id": "Obsidian_Geode",
+  "base": "Obsidian",
+  "nom": "Obsidian Geode",
+  "court": "Geode",
+  "idee": "Une roche ordinaire dehors, un cœur de cristaux d'améthyste dedans.",
+  "matiere": "Facettes d'améthyste, agate rubanée claire, crosse de pierre brute, argent",
+  "lueur": "Magenta cristal",
+  "pastille": [
+   150,
+   96,
+   206
+  ],
+  "corps": [
+   150,
+   98,
+   206
+  ],
+  "crosse": [
+   150,
+   138,
+   134
+  ],
+  "detail": [
+   210,
+   208,
+   224
+  ],
+  "accent": [
+   226,
+   56,
+   255
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     222,
+     48,
+     255
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Obsidian/Obsidian_Geode_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    228,
+    104,
+    255
+   ],
+   "clair": [
+    246,
+    224,
+    255
+   ],
+   "sombre": [
+    64,
+    38,
+    104
+   ],
+   "second": [
+    164,
+    152,
+    142
+   ]
+  }
+ },
+ {
+  "id": "Obsidian_Malachite",
+  "base": "Obsidian",
+  "nom": "Obsidian Malachite",
+  "court": "Malachite",
+  "idee": "Pierre verte aux cent anneaux, polie et sertie d'or.",
+  "matiere": "Malachite rubanée polie, or jaune, cuir vert bouteille",
+  "lueur": "Vert citron",
+  "pastille": [
+   24,
+   146,
+   100
+  ],
+  "corps": [
+   24,
+   132,
+   92
+  ],
+  "crosse": [
+   40,
+   74,
+   60
+  ],
+  "detail": [
+   236,
+   188,
+   92
+  ],
+  "accent": [
+   176,
+   255,
+   36
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     164,
+     250,
+     28
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Obsidian/Obsidian_Malachite_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    132,
+    222,
+    36
+   ],
+   "clair": [
+    236,
+    255,
+    190
+   ],
+   "sombre": [
+    14,
+    66,
+    50
+   ],
+   "second": [
+    198,
+    148,
+    62
+   ]
+  }
+ },
+ {
+  "id": "Obsidian_Ashfall",
+  "base": "Obsidian",
+  "nom": "Obsidian Ashfall",
+  "court": "Ashfall",
+  "idee": "Cendre blanche retombée sur la forge ; dessous, le feu rouge couve encore.",
+  "matiere": "Pierre de cendre blanche fissurée de rouge, fer noirci, crosse terre cuite",
+  "lueur": "Braise rouge vif",
+  "pastille": [
+   214,
+   210,
+   204
+  ],
+  "corps": [
+   216,
+   212,
+   206
+  ],
+  "crosse": [
+   130,
+   52,
+   44
+  ],
+  "detail": [
+   96,
+   92,
+   98
+  ],
+  "accent": [
+   255,
+   34,
+   24
+  ],
+  "unis": {
+   "*_Lueur": {
+    "couleur": [
+     255,
+     28,
+     20
+    ]
+   }
+  },
+  "textures": {
+   "couleur": "blender/couleurs/Obsidian/Obsidian_Ashfall_Couleur.png"
+  },
+  "effets": {
+   "principal": [
+    255,
+    72,
+    48
+   ],
+   "clair": [
+    255,
+    226,
+    214
+   ],
+   "sombre": [
+    66,
+    58,
+    60
+   ],
+   "second": [
+    168,
+    162,
+    158
+   ]
+  }
+ }
+]

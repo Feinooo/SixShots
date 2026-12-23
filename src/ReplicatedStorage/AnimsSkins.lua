@@ -114,7 +114,14 @@ do
 	end
 end
 local function animsPremium(vue)
-	return Premium and vue and vue.type == "Sheriff" and Premium.anims(vue.profil) or nil
+	return Premium and vue and vue.type == "Sheriff" and Premium.anims(vue.profil, vue.skinId) or nil
+end
+-- (2026-12-23) COULEURS À 10 ROBUX (CouleursSkins) : le module d'un skin, ou sa copie aux teintes de la couleur (v = la vue,
+-- ou l'id du skin ; nil ou skin d'origine : le module lui-même)
+local Couleurs = require(script.Parent:WaitForChild("CouleursSkins"))
+local function de(mod, nom, v)
+	if type(v) == "table" then v = v.skinId end
+	return Couleurs.choisir(mod, nom, v)
 end
 
 local GAIA = {
@@ -640,10 +647,11 @@ local function analyser(vue)
 	info.rgx = info.pieces.Aile_Gauche ~= nil and info.pieces.Shroud_Haut ~= nil
 	info.eau = Eau ~= nil and info.pieces.Reservoir_Verre_G ~= nil and info.pieces.Eau_G_0 ~= nil
 	if info.gaia then
+		local rouge = Couleurs.PAR_ID[vue.skinId] and Couleurs.PAR_ID[vue.skinId].accent or ROUGE_GAIA
 		for nom, piece in pairs(info.pieces) do
 			if nom:find("Neon") and piece.p then
 				piece.p.Material = Enum.Material.Neon
-				piece.p.Color = ROUGE_GAIA
+				piece.p.Color = rouge
 			end
 		end
 	elseif info.rgx then
@@ -970,13 +978,13 @@ end
 ---------------------------------------------------------------------------
 function M.nettoyer(vue)
 	if vue and vue.profil == "Rare" and Rare then pcall(Rare.nettoyer, vue) end
-	if vue and vue.profil == "Epic" and Epic then pcall(Epic.nettoyer, vue) end
+	if vue and vue.profil == "Epic" and Epic then pcall(de(Epic, "AnimsEpic", vue).nettoyer, vue) end
 	if not (vue and vue._skin) then return end
-	if vue._skin.eau then pcall(Eau.nettoyer, vue._skin) end
-	if vue._skin.holly and Holly then pcall(Holly.nettoyer, vue._skin) end
-	if vue._skin.wyrm and Wyrm then pcall(Wyrm.nettoyer, vue._skin) end
+	if vue._skin.eau then pcall(de(Eau, "AnimsWaterGun", vue).nettoyer, vue._skin) end
+	if vue._skin.holly and Holly then pcall(de(Holly, "AnimsHollyquill", vue).nettoyer, vue._skin) end
+	if vue._skin.wyrm and Wyrm then pcall(de(Wyrm, "AnimsWyrmfire", vue).nettoyer, vue._skin) end
 	if vue._skin.premium and animsPremium(vue) then pcall(animsPremium(vue).nettoyer, vue._skin) end
-	if vue._skin.requiem and Requiem then pcall(Requiem.nettoyer, vue._skin) end
+	if vue._skin.requiem and Requiem then pcall(de(Requiem, "AnimsRequiem", vue).nettoyer, vue._skin) end
 	arreterPiste(vue._skin, "recharge")
 	arreterPiste(vue._skin, "inspect")
 	arreterPiste(vue._skin, "sortie")
@@ -986,7 +994,7 @@ function M.kill(vue, volume)
 	if not vue or vue.type ~= "Sheriff" then return false end
 	vue._skin = vue._skin or analyser(vue)
 	if vue._skin.eau then
-		pcall(Eau.kill, vue._skin) -- la boule bouillonne + le canal lumineux flashe (le son : M.killEau, joué par le jeu)
+		pcall(de(Eau, "AnimsWaterGun", vue).kill, vue._skin) -- la boule bouillonne + le canal lumineux flashe (le son : M.killEau, joué par le jeu)
 		return false
 	end
 	if vue._skin.rgx then
@@ -1128,8 +1136,8 @@ function M.tirEauDistant(position, volume, parent)
 	return false
 end
 
-function M.tirEau(position, direction, echelle, parent)
-	if Eau then Eau.tir(position, direction, echelle, parent) end
+function M.tirEau(position, direction, echelle, parent, skinId)
+	if Eau then de(Eau, "AnimsWaterGun", skinId).tir(position, direction, echelle, parent) end
 end
 
 function M.ace(vue, volume)
@@ -1155,7 +1163,7 @@ function M.recharge(vue, p)
 	-- (2026-12-16) Requiem : recharge télékinétique 2,00 s (le barillet lévite à gauche de l'arme)
 	if vue.profil == "Requiem" and Requiem then return Requiem.recharge(p) end
 	-- (2026-12-15) Tier 4 EPIC v2 : recharge compétitive 2.00 s personnalisée par skin
-	if vue.profil == "Epic" and Epic and Epic.recharge then return Epic.recharge(vue, p) end
+	if vue.profil == "Epic" and Epic and Epic.recharge then return de(Epic, "AnimsEpic", vue).recharge(vue, p) end
 	vue._skin = vue._skin or analyser(vue)
 	local info = vue._skin
 	if info and info.eau then return Eau.recharge(p) end
@@ -1785,12 +1793,12 @@ function M.killHolly(vue, rang, volume)
 	Holly.sonKill(rang, volume)
 	if vue and vue.type == "Sheriff" and vue.profil == "Hollyquill" then
 		vue._skin = vue._skin or analyser(vue)
-		pcall(Holly.kill, vue._skin, rang)
+		pcall(de(Holly, "AnimsHollyquill", vue).kill, vue._skin, rang)
 	end
 	return true
 end
-function M.tirHolly(position, direction, echelle, parent)
-	if Holly then Holly.tir(position, direction, echelle, parent) end
+function M.tirHolly(position, direction, echelle, parent, skinId)
+	if Holly then de(Holly, "AnimsHollyquill", skinId).tir(position, direction, echelle, parent) end
 end
 function M.tirHollyDistant(position, volume, parent)
 	return Holly ~= nil and Holly.tirDistant(position, volume, parent) == true
@@ -1805,12 +1813,12 @@ function M.killWyrm(vue, rang, volume)
 	Wyrm.sonKill(rang, volume)
 	if vue and vue.type == "Sheriff" and vue.profil == "Wyrmfire" then
 		vue._skin = vue._skin or analyser(vue)
-		pcall(Wyrm.kill, vue._skin, rang)
+		pcall(de(Wyrm, "AnimsWyrmfire", vue).kill, vue._skin, rang)
 	end
 	return true
 end
-function M.tirWyrm(position, direction, echelle, parent)
-	if Wyrm then Wyrm.tir(position, direction, echelle, parent) end
+function M.tirWyrm(position, direction, echelle, parent, skinId)
+	if Wyrm then de(Wyrm, "AnimsWyrmfire", skinId).tir(position, direction, echelle, parent) end
 end
 function M.tirWyrmDistant(position, volume, parent)
 	return Wyrm ~= nil and Wyrm.tirDistant(position, volume, parent) == true
@@ -1842,14 +1850,14 @@ M.epic = Epic
 function M.killEpic(vue, rang, volume, skinId)
 	if not Epic then return false end
 	local v = (vue and vue.type == "Sheriff" and vue.profil == "Epic") and vue or nil
-	pcall(Epic.kill, v, rang, volume, skinId or (v and v.skinId))
+	pcall(de(Epic, "AnimsEpic", skinId or v).kill, v, rang, volume, skinId or (v and v.skinId))
 	return true
 end
 function M.tirEpic(position, direction, echelle, parent, couleur, volume, skinId)
-	if Epic then Epic.tir(position, direction, echelle, parent, couleur, volume, skinId) end
+	if Epic then de(Epic, "AnimsEpic", skinId).tir(position, direction, echelle, parent, couleur, volume, skinId) end
 end
 function M.tirEpicDistant(position, direction, couleur, parent, skinId)
-	if Epic then Epic.tirDistant(position, direction, couleur, parent, skinId) end
+	if Epic then de(Epic, "AnimsEpic", skinId).tirDistant(position, direction, couleur, parent, skinId) end
 end
 function M.sonEpic(cle, volume, skinId)
 	if not Epic then return false end
@@ -1873,12 +1881,12 @@ function M.killRequiem(vue, rang, volume)
 	Requiem.sonKill(rang, volume)
 	if vue and vue.type == "Sheriff" and vue.profil == "Requiem" then
 		vue._skin = vue._skin or analyser(vue)
-		pcall(Requiem.kill, vue._skin, rang)
+		pcall(de(Requiem, "AnimsRequiem", vue).kill, vue._skin, rang)
 	end
 	return true
 end
-function M.tirRequiem(position, direction, echelle, parent)
-	if Requiem then Requiem.tir(position, direction, echelle, parent) end
+function M.tirRequiem(position, direction, echelle, parent, skinId)
+	if Requiem then de(Requiem, "AnimsRequiem", skinId).tir(position, direction, echelle, parent) end
 end
 function M.tirRequiemDistant(position, volume, parent)
 	return Requiem ~= nil and Requiem.tirDistant(position, volume, parent) == true
@@ -1890,10 +1898,11 @@ end
 -- (2026-12-22) skins premium : son de la série de kills (Sheriff en main ou rangé) ; en main, l'arme réagit aussi
 M.premium = Premium
 function M.killPremium(profil, vue, rang, volume)
-	local a = Premium and Premium.anims(profil)
+	local enMain = animsPremium(vue)
+	local a = enMain or (Premium and Premium.anims(profil))
 	if not a then return false end
 	a.sonKill(rang, volume)
-	if animsPremium(vue) == a then
+	if enMain then
 		vue._skin = vue._skin or analyser(vue)
 		pcall(a.kill, vue._skin, rang)
 	end
@@ -1908,19 +1917,19 @@ function M.offsets(vue, etat, t)
 	-- (2026-12-10) bundle Hollyquill : Sheriff ET couteau (piquants, ampoules, barillet, grelot...)
 	if vue and vue.profil == "Hollyquill" and Holly then
 		vue._skin = vue._skin or analyser(vue)
-		if vue.type == "Sheriff" then return Holly.offsets(vue._skin, vue, etat, t) end
-		return Holly.offsetsCouteau(vue._skin, vue, etat, t)
+		if vue.type == "Sheriff" then return de(Holly, "AnimsHollyquill", vue).offsets(vue._skin, vue, etat, t) end
+		return de(Holly, "AnimsHollyquill", vue).offsetsCouteau(vue._skin, vue, etat, t)
 	end
 	-- (2026-12-11) Wyrmfire : mâchoire, chaleur de la lave, yeux, barillet, balles (Sheriff seulement : couteau de base)
 	if vue and vue.profil == "Wyrmfire" and Wyrm and vue.type == "Sheriff" then
 		vue._skin = vue._skin or analyser(vue)
 		-- (_skin.wyrm = l'état d'AnimsWyrmfire, posé par son preparer : ne PAS l'écraser, il sert aussi au nettoyage)
-		return Wyrm.offsets(vue._skin, vue, etat, t)
+		return de(Wyrm, "AnimsWyrmfire", vue).offsets(vue._skin, vue, etat, t)
 	end
 	-- (2026-12-16) Légendaire Requiem : linceuls flottants, couronne, barillet télékinétique, sceau 3D, 6 balles
 	if vue and vue.profil == "Requiem" and Requiem and vue.type == "Sheriff" then
 		vue._skin = vue._skin or analyser(vue)
-		return Requiem.offsets(vue._skin, vue, etat, t)
+		return de(Requiem, "AnimsRequiem", vue).offsets(vue._skin, vue, etat, t)
 	end
 	-- (2026-12-15) Tier 3 RARE (profil « Rare » : ailes/volets latéraux + glissière + néons réactifs)
 	if vue and vue.profil == "Rare" and Rare and vue.type == "Sheriff" then
@@ -1928,7 +1937,7 @@ function M.offsets(vue, etat, t)
 	end
 	-- (2026-12-15) Tier 4 EPIC (profil « Epic » : ailes + glissière fendue + noyau gyroscopique rotatif)
 	if vue and vue.profil == "Epic" and Epic and vue.type == "Sheriff" then
-		return Epic.offsets(vue, etat, t)
+		return de(Epic, "AnimsEpic", vue).offsets(vue, etat, t)
 	end
 	if not vue or vue.type ~= "Sheriff" or not etat.centre then return nil end
 	vue._skin = vue._skin or analyser(vue)
@@ -1940,7 +1949,7 @@ function M.offsets(vue, etat, t)
 		return offsetsRGX(info, vue, etat, t)
 	end
 	if info.eau then
-		return Eau.offsets(info, vue, etat, t)
+		return de(Eau, "AnimsWaterGun", vue).offsets(info, vue, etat, t)
 	end
 	if not info.gaia then return nil end
 
