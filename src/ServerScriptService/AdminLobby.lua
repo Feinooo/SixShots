@@ -568,6 +568,39 @@ local function joueurCible(admin, cible)
 	return uid and uid ~= 0 and Players:GetPlayerByUserId(uid) or nil
 end
 
+-- (2026-12-23, décision du user : le mode admin reste SON mode) ce qu'un admin nommé ne peut PAS faire à un autre joueur.
+-- Sur lui-même, il fait ce qu'il veut ; le OWNER peut tout. Renvoie la raison du refus, ou nil.
+-- 1) RETIRER : premium, luck, skins, pièces (tout ça s'achète en Robux). 2) DONNER un HOLLYQUILL (un des 100).
+local function reserve(quoi, a)
+	if (quoi == "premium" and a == false) or quoi == "retirerLuck" or quoi == "retirer" or (quoi == "pieces" and a < 0) then
+		return "Réservé au OWNER : retirer quelque chose à un autre joueur"
+	end
+	if quoi == "objet" and C.OBJET[a].limite then return "Réservé au OWNER : donner un " .. nomObjet(a) .. " (100 dans tout le jeu)" end
+	return nil
+end
+local function estOwner(uid) return table.find(ctx.CONFIG.ADMIN.IDS, uid) ~= nil end
+-- 3) toucher au OWNER. 4) les retraits déguisés : un palier plus bas, une luck plus faible ou plus courte à la place de la
+-- sienne. d = données de la cible (nil = hors ligne : on ne sait pas ce qu'il a)
+local function refuse(admin, uid, quoi, a, b, d)
+	if ctx.CONFIG.ADMIN.role(admin) == "OWNER" or uid == admin.UserId then return nil end
+	if estOwner(uid) then return "Réservé au OWNER : personne d'autre ne change son compte" end
+	local raison = reserve(quoi, a)
+	if raison then return raison end
+	if quoi == "palier" then
+		if not d then return "Palier : il doit être sur ce serveur (seul le OWNER peut le changer hors ligne)" end
+		if a <= (tonumber(d.niveau) or 1) then return "Réservé au OWNER : baisser un palier (il est au palier " .. tostring(d.niveau) .. ")" end
+	elseif quoi == "luck" then
+		if not d then return "Luck : il doit être sur ce serveur (seul le OWNER peut la donner hors ligne)" end
+		local l = type(d.luck) == "table" and d.luck or {}
+		if b == "perm" then
+			if a < (tonumber(l.perm) or 1) then return "Réservé au OWNER : baisser une luck permanente" end
+		elseif tonumber(l.temp) and tonumber(l.fin) and l.fin > os.time() and (a < l.temp or os.time() + b < l.fin) then
+			return "Réservé au OWNER : remplacer sa luck par une plus faible ou plus courte"
+		end
+	end
+	return nil
+end
+
 local function donner(admin, quoi, cible, a, b)
 	local def = type(quoi) == "string" and DEF[quoi]
 	if not def then return false, "Demande inconnue" end
@@ -580,6 +613,9 @@ local function donner(admin, quoi, cible, a, b)
 		local uid = entier(tonumber(hl), 1, 9e15)
 		if not uid then return false, "ID Roblox invalide" end
 		if not def.horsLigne then return false, "Pas pour un joueur hors ligne : il doit être sur ce serveur" end
+		local ici = Players:GetPlayerByUserId(uid)
+		local non = refuse(admin, uid, quoi, va, vb, ici and ctx.donnees[ici] or nil)
+		if non then return false, non end
 		-- il est sur ce serveur : donné tout de suite (dans Studio on passe quand même par la boîte, pour la tester)
 		if Players:GetPlayerByUserId(uid) and not STUDIO then
 			cible = uid
@@ -591,6 +627,8 @@ local function donner(admin, quoi, cible, a, b)
 	local liste, mode
 	if cible == "tous" then
 		if not def.tous then return false, "Pas pour TOUT LE MONDE : choisis un joueur" end
+		local non = ctx.CONFIG.ADMIN.role(admin) ~= "OWNER" and reserve(quoi, va)
+		if non then return false, non end
 		if not attendreTour(dernierTous, admin, LIM.PAUSE_TOUS) then return false, "Réessaie" end
 		liste, mode = Players:GetPlayers(), "tous"
 	else
@@ -602,7 +640,11 @@ local function donner(admin, quoi, cible, a, b)
 	local nOk, nSaute, desc, erreur = 0, 0, nil, nil
 	for _, j in ipairs(liste) do
 		local d = ctx.donnees[j]
-		if d and chargeOk(j) then
+		local non = d and refuse(admin, j.UserId, quoi, va, vb, d)
+		if non then
+			nSaute += 1
+			erreur = non
+		elseif d and chargeOk(j) then
 			local ok, r1, r2, r3 = pcall(def.appliquer, j, d, va, vb)
 			if ok and r1 then
 				nOk += 1
@@ -820,7 +862,8 @@ end
 -- et retire des admins depuis son panneau, présents ou absents. Liste gardée dans le DataStore « Admins » (clé « liste » :
 -- { l = { ["userId"] = { n = pseudo, t = heure } } }), recopiée dans CONFIG.ADMIN.NOMMES sur CHAQUE serveur : tout de suite
 -- par MessagingService, et relue toutes les 60 s au cas où un message se perd. Une lecture ratée ne change rien (jamais
--- une liste vidée par une panne). Les admins ont tout le panneau SAUF nommer / retirer (rôle revérifié ici).
+-- une liste vidée par une panne). Les admins ont le panneau SAUF : nommer / retirer un admin, retirer quoi que ce soit à un
+-- autre joueur, donner un HOLLYQUILL, toucher au OWNER (reserve / refuse, plus haut ; rôle revérifié à chaque demande).
 -- JOURNAL : DataStore « AdminJournal » (clé « j »), les 150 dernières actions de tous les admins sur tous les serveurs.
 ---------------------------------------------------------------------------
 local SUJET_ADMINS, ADMINS_MAX, JOURNAL_MAX = "SixShotsAdmins", 25, 150
@@ -1025,6 +1068,7 @@ local function infos(admin, cible)
 			-- (2026-12-13, LOBBY v5) outils de test : branchés ou pas (boutons grisés sinon)
 			luck = luckBranchee() or nil, luckR = (type(E.retirerLuck) == "function") or nil, luckMax = luckMax(),
 			vip = vipBranche() or nil, normal = admin:GetAttribute("VueNormale") == true or nil,
+			proprio = role(admin) == "OWNER" or nil,
 		},
 	}
 	local j = joueurCible(admin, cible)
@@ -1119,6 +1163,7 @@ end
 A.boiteVider = function(admin, uid)
 	uid = entier(uid, 1, 9e15)
 	if not uid or not boite then return false, "Demande invalide" end
+	if estOwner(uid) and role(admin) ~= "OWNER" then return false, "Réservé au OWNER : personne d'autre ne change son compte" end
 	if boiteTropVite(admin) then return false, "Réessaie" end
 	local n = 0
 	local ok = pcall(function()
@@ -1222,6 +1267,9 @@ A.vip = function(admin, cible, valeur)
 	if not vipBranche() then return false, "Le VIP n'est pas encore branché (E.basculerVIPTest manque dans Economie)" end
 	local j = joueurCible(admin, cible)
 	if not j then return false, "Choisis un joueur de ce serveur" end
+	if j ~= admin and role(admin) ~= "OWNER" and (estOwner(j.UserId) or valeur == false) then
+		return false, estOwner(j.UserId) and "Réservé au OWNER : personne d'autre ne change son compte" or "Réservé au OWNER : couper le VIP d'un autre joueur"
+	end
 	local ok, err = pcall(E.basculerVIPTest, j, valeur)
 	if not ok then
 		warn("[ADMIN] E.basculerVIPTest : " .. tostring(err))

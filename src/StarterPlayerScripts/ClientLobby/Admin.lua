@@ -716,6 +716,10 @@ local function majJoueur()
 	else
 		aide = "Le joueur reçoit un message pour chaque cadeau (pièces, XP, caisses, objets, premium)."
 	end
+	-- (2026-12-23) admin nommé : ce que le serveur lui refuse (AdminLobby : reserve / refuse)
+	if etat.cible ~= "moi" and inf.studio ~= nil and not inf.proprio then
+		aide ..= "  Réservé au OWNER : retirer quelque chose, donner un HOLLYQUILL."
+	end
 	if cd and not cd.ok then aide ..= "  ATTENTION : ses données n'ont pas chargé, rien ne peut être changé pour lui." end
 	U.aide.Text = aide
 	U.rBoite.Visible = m == "hl"
@@ -1562,7 +1566,7 @@ local function pageAdmins(page)
 	U.rNommer = c1
 	local tb = champ(r1, "pseudo Roblox", 230, { LayoutOrder = 1 })
 	local function nommer(qui, nom)
-		confirmer("NOMMER ADMIN ?", nom .. " aura le même panneau que toi (donner, retirer, ouvrir des caisses, gérer le match...), sauf nommer ou retirer des admins.", "NOMMER", function()
+		confirmer("NOMMER ADMIN ?", nom .. " aura ton panneau (donner, ouvrir des caisses, gérer le match...). Toi seul peux : retirer quelque chose à un joueur, donner un HOLLYQUILL, changer ton compte, nommer des admins.", "NOMMER", function()
 			if agirSeul("nommer", qui) then tb.Text = "" end
 			majAdmins(true)
 		end)
@@ -1579,7 +1583,7 @@ local function pageAdmins(page)
 		end
 		nommer(etat.cible == "hl" and etat.hl or etat.cible, texteCible())
 	end, { LayoutOrder = 3 })
-	note(c1, "Le titre ADMIN apparaît au-dessus de sa tête au lobby. Ses exemplaires numérotés deviennent #000, comme les tiens. Toi seul peux nommer ou retirer.", 3)
+	note(c1, "Le titre ADMIN apparaît au-dessus de sa tête au lobby. Ses exemplaires numérotés deviennent #000, comme les tiens. Toi seul peux nommer des admins, retirer quelque chose à un joueur ou donner un HOLLYQUILL.", 3)
 	local c2, r2, v2 = rubrique(sc, "LES ADMINS", 2, S.THEME.cyan)
 	U.vAdmins = v2
 	r2:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0, 6)
