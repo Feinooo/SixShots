@@ -272,9 +272,19 @@ local function construireJouer(ctx, U)
 		local place = c.AbsoluteSize.X * (J.clL - J.x - 8) / J.clL
 		if large < 2 or place < 2 then return end
 		local k = math.clamp(place / large, 0.5, 1)
-		if math.abs(k - ech.Scale) > 0.01 then ech.Scale = k end
+		if math.abs(k - ech.Scale) > 0.03 or (k == 1 and ech.Scale ~= 1) then ech.Scale = k end
 	end
-	l:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function() task.defer(ajuster) end)
+	-- (une mesure à la fois, un peu plus tard : changer l'échelle change la largeur, qui rappelait aussitôt cette fonction
+	-- jusqu'à « Maximum re-entrancy depth » au démarrage)
+	local prevu = false
+	l:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+		if prevu then return end
+		prevu = true
+		task.delay(0.1, function()
+			prevu = false
+			ajuster()
+		end)
+	end)
 	task.defer(ajuster)
 	c.Activated:Connect(function() ctx.ouvrir("classe") end)
 end

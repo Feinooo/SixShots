@@ -1838,7 +1838,7 @@ do
 			return Traduction.NOMS[code] or string.upper(tostring(code))
 		end)
 	end
-	curseur(pages[1], "Mouse sensitivity", "sensi", 0.1, 3, 0.05, function(v) return string.format("%.2f", v) end)
+	curseur(pages[1], "Camera sensitivity", "sensi", 0.1, 3, 0.05, function(v) return string.format("%.2f", v) end)
 	curseur(pages[1], "Aim sensitivity (multiplier)", "sensiVisee", 0.2, 1.5, 0.05, function(v) return string.format("%.2f", v) end)
 	-- (2026-12-21, revu le 12-22) AIDE À LA VISÉE (ArenaJeu, CFG.AIDE_VISEE). Téléphone / tablette : forte (par défaut) /
 	-- normale / coupée. Console (manette) : normale (par défaut) / coupée seulement. Clavier et souris : pas d'aide, donc
@@ -2081,7 +2081,11 @@ U.fermerReglages.Activated:Connect(function()
 end)
 
 -- clic sur le voile hors panneau = ferme le panneau ouvert (ou reprend le match en pause)
-U.voileModal.Activated:Connect(function()
+-- (2026-12-23) seulement si l'appui ET le relâché sont hors du panneau (ClicDehors) ; dans le lobby, le voile du lobby regarde
+-- aussi ce panneau des réglages
+U.ClicDehors = require(ReplicatedStorage:WaitForChild("ClicDehors"))
+U.ClicDehors.zones.reglages = P.reglages
+U.ClicDehors.brancher(U.voileModal, P, function()
 	if capture then return end
 	sonClic(0.95)
 	if enArene and P.reglages.Visible then

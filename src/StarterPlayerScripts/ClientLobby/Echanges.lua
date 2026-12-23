@@ -775,7 +775,7 @@ majEchange = function()
 		U.bandeau.Text = "TRADING IN " .. reste .. "..."
 		U.bandeau.TextColor3 = S.THEME.vertHaut
 	elseif vide then
-		U.bandeau.Text = "Click your skins below to add them to the trade."
+		U.bandeau.Text = "Choose your skins below to add them to the trade."
 		U.bandeau.TextColor3 = S.THEME.gris
 	elseif moi.pret and not lui.pret then
 		U.bandeau.Text = "Waiting for " .. tostring(lui.nom or "") .. " to accept..."
@@ -838,7 +838,7 @@ local function recap(t)
 		if S.animerSortie then S.animerSortie(boite, function() fond:Destroy() end) else fond:Destroy() end
 	end
 	ok.Activated:Connect(fermer)
-	fond.Activated:Connect(fermer)
+	S.clicDehors(fond, boite, fermer)
 	S.son(#recu > 0 and "Reclamer" or "Achat")
 end
 

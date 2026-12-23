@@ -272,7 +272,7 @@ local SKINS = {
 	{ id = "RGX_Violet",  nom = "RGX Violet",  prix = 10000, niveau = 1,  famille = "RGX", couteauBase = true, camo = true, corps = Color3.fromRGB(24, 28, 36),    matCorps = "Metal",  crosse = Color3.fromRGB(16, 18, 22),  matCrosse = "SmoothPlastic", detail = Color3.fromRGB(184, 51, 255),  accent = Color3.fromRGB(184, 51, 255) },
 	-- Water Gun : pistolet à eau (modèle SheriffMesh_WaterGun, attribut « CouleursFixes » : ses pièces gardent leurs matières).
 	-- Les couleurs ci-dessous ne servent qu'à l'interface (couteauBase = true : son couteau = le Classic).
-	{ id = "WaterGun",    nom = "Water Gun",   prix = 12000, niveau = 1,  famille = "WaterGun", couteauBase = true, corps = Color3.fromRGB(238, 242, 247), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(20, 32, 66), matCrosse = "SmoothPlastic", detail = Color3.fromRGB(40, 224, 255), accent = Color3.fromRGB(40, 224, 255), modele = "SheriffMesh_WaterGun" },
+	{ id = "WaterGun",    nom = "Water Gun",   prix = 10000, niveau = 1,  famille = "WaterGun", couteauBase = true, corps = Color3.fromRGB(238, 242, 247), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(20, 32, 66), matCrosse = "SmoothPlastic", detail = Color3.fromRGB(40, 224, 255), accent = Color3.fromRGB(40, 224, 255), modele = "SheriffMesh_WaterGun" },
 	-- (2026-12-11) « WYRMFIRE » : le revolver dragon (docs/wyrmfire), 10e revolver du LOADOUT, MYTHIC (le plus cher de la
 	-- boutique ; le bundle Hollyquill reste au-dessus de tout). Revolver seul : le couteau reste celui de base. Profil
 	-- « Wyrmfire » : ses gestes, ses sons, sa mâchoire, sa lave, ses yeux (ClientJeu, AnimsWyrmfire), son finisher
@@ -283,7 +283,7 @@ local SKINS = {
 	{ id = "Wyrmfire", nom = "Wyrmfire", prix = 15000, niveau = 1, famille = "Wyrmfire", profil = "Wyrmfire", finisher = "Wyrmfire", couteauBase = true, rarete = "Season1",
 		modele = "SheriffMesh_Wyrmfire", corps = Color3.fromRGB(104, 62, 50), matCorps = "Slate", crosse = Color3.fromRGB(128, 30, 26),
 		matCrosse = "Fabric", detail = Color3.fromRGB(206, 134, 58), accent = Color3.fromRGB(255, 110, 24) },
-	-- (2026-12-22) « DAWNLOTUS » (LEGENDARY, docs/dawnlotus) : lotus de laque prune et d'or rose. Profil et finisher = la clé du
+	-- (2026-12-22) « DAWNLOTUS » (MYTHIC, docs/dawnlotus) : lotus de laque prune et d'or rose. Profil et finisher = la clé du
 	-- registre SkinsPremium (AnimsDawnlotus, FinisherDawnlotus : « MIRROR POND », « KOI ASCENSION » à 5 kills). Modèle
 	-- « CouleursFixes », couteau de base ; les couleurs ci-dessous ne servent qu'à l'interface.
 	{ id = "Dawnlotus", nom = "Dawnlotus", prix = 12000, niveau = 1, famille = "Dawnlotus", profil = "Dawnlotus", finisher = "Dawnlotus", couteauBase = true,
@@ -295,7 +295,7 @@ local SKINS = {
 	{ id = "Reckoning", nom = "Reckoning", prix = 12000, niveau = 1, famille = "Reckoning", profil = "Reckoning", finisher = "Reckoning", couteauBase = true,
 		modele = "SheriffMesh_Reckoning", corps = Color3.fromRGB(56, 53, 62), matCorps = "Marble", crosse = Color3.fromRGB(140, 19, 35),
 		matCrosse = "Fabric", detail = Color3.fromRGB(207, 141, 52), accent = Color3.fromRGB(255, 236, 196) },
-	-- (2026-12-23) « MOSQUITO » (LEGENDARY, docs/moustique) : revolver laqué noir à 6 chambres de sérum, ailes de verre qui frémissent,
+	-- (2026-12-23) « MOSQUITO » (MYTHIC, docs/moustique) : revolver laqué noir à 6 chambres de sérum, ailes de verre qui frémissent,
 	-- trompe sous le canon. AnimsMosquito, FinisherMosquito : « LAST BITE », « THE QUEEN » à 5 kills. Revolver seul.
 	{ id = "Mosquito", nom = "Mosquito", prix = 12000, niveau = 1, famille = "Mosquito", profil = "Mosquito", finisher = "Mosquito", couteauBase = true,
 		modele = "SheriffMesh_Mosquito", corps = Color3.fromRGB(34, 32, 42), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(34, 32, 42),
@@ -3325,6 +3325,7 @@ local function charger(joueur)
 	d.seriePersistante = math.max(0, math.floor(d.seriePersistante))
 	-- (2026-12-22) série perdue qui peut être restaurée (nil : aucune)
 	d.seriePerdue = tonumber(d.seriePerdue) and math.floor(tonumber(d.seriePerdue)) or nil
+	LOBBY.SK.charger(joueur, d) -- (2026-12-23) l'offre de rachat dure une minute, même s'il a quitté entre-temps
 	d.niveau = math.max(1, tonumber(d.niveau) or 1)
 	if type(d.skins) ~= "table" then d.skins = {} end
 	-- (2026-12-10) MIGRATION vers le nouveau skin de départ (une seule fois, versionSkins 2). (2026-12-12, LOBBY v4) les
@@ -3487,6 +3488,7 @@ local function publier(joueur)
 	joueur:SetAttribute("MeilleureSuite", d.meilleureSuite)
 	joueur:SetAttribute("SuiteVictoires", d.suiteVictoires)
 	joueur:SetAttribute("KillStreakPersistant", d.seriePersistante or 0)
+	joueur:SetAttribute("SeriePerdueFin", d.seriePerdueFin or 0)
 	joueur:SetAttribute("SeriePerdue", d.seriePerdue or 0) -- (2026-12-22) flamme à gauche : série à restaurer
 	joueur:SetAttribute("KillsArmes", HttpService:JSONEncode(d.killsArmes or {}))
 	local ls = joueur:FindFirstChild("leaderstats")
@@ -3608,7 +3610,10 @@ end
 -- (2026-12-22, demandes du user) SÉRIE DE KILLS CUMULÉE des joueurs : d.seriePersistante continue de partie en partie
 -- (tuiles du haut, fil des kills, résultats, meilleure série et grosse flamme à gauche : StarterPlayerScripts.FlammeSerie)
 -- et ne s'arrête qu'à une mort EN MATCH. Une série perdue assez longue (LobbyCommun.SERIE) reste dans d.seriePerdue : le
--- produit RESTORE_STREAK la remet là où elle était. La série DE LA VIE (fiche.serie, attribut « Serie ») ne change
+-- produit RESTORE_STREAK la remet là où elle était. (2026-12-23) Pendant UNE MINUTE (d.seriePerdueFin, heure du serveur) :
+-- après, elle est vraiment perdue. d.serieAchat = la série montrée quand la fenêtre d'achat s'est ouverte, et
+-- d.serieExpiree = la dernière offre finie : un paiement fait à temps mais confirmé plus tard par Roblox (même au
+-- retour du joueur) rend toujours la série. La série DE LA VIE (fiche.serie, attribut « Serie ») ne change
 -- pas : finishers à 5 kills, sons, chat des bots. En duel classé, la série cumulée ne bouge pas.
 LOBBY.SK = {}
 function LOBBY.SK.compte() return not LOBBY.CL.estServeurClasse end
@@ -3617,8 +3622,44 @@ function LOBBY.SK.depart(joueur)
 	local d = joueur and donnees[joueur]
 	return (d and LOBBY.SK.compte()) and (d.seriePersistante or 0) or 0
 end
+-- l'offre est finie : plus rien à racheter
+function LOBBY.SK.expirer(joueur, d)
+	if d.seriePerdue then d.serieExpiree = d.seriePerdue end
+	d.seriePerdue, d.seriePerdueFin = nil, nil
+	joueur:SetAttribute("SeriePerdue", 0)
+	joueur:SetAttribute("SeriePerdueFin", 0)
+end
+-- lance la minute (ou ce qu'il en reste) ; une offre plus récente remplace l'ancienne
+function LOBBY.SK.minuter(joueur, d)
+	local fin = d.seriePerdueFin
+	if not (d.seriePerdue and fin) then return end
+	task.delay(math.max(0, fin - workspace:GetServerTimeNow()) + 0.05, function()
+		if joueur.Parent and d.seriePerdueFin == fin then LOBBY.SK.expirer(joueur, d) end
+	end)
+end
+function LOBBY.SK.charger(joueur, d)
+	local maintenant = workspace:GetServerTimeNow()
+	if not d.seriePerdue then
+		d.seriePerdueFin = nil
+		return
+	end
+	-- (série perdue avant cette règle : une minute à partir de maintenant ; jamais plus d'une minute)
+	d.seriePerdueFin = math.min(tonumber(d.seriePerdueFin) or math.huge, maintenant + LOBBY.C.SERIE.DUREE_RACHAT)
+	if d.seriePerdueFin <= maintenant then
+		LOBBY.SK.expirer(joueur, d)
+	else
+		LOBBY.SK.minuter(joueur, d)
+	end
+end
+-- Economie, au moment d'ouvrir la fenêtre d'achat : la série à racheter, ou nil (rien, ou trop tard)
+function LOBBY.SK.offre(d)
+	local n = tonumber(d.seriePerdue) or 0
+	if n < LOBBY.C.SERIE.MIN_RESTAURER or workspace:GetServerTimeNow() >= (d.seriePerdueFin or 0) then return nil end
+	return n
+end
 function LOBBY.SK.montrer(joueur, d)
 	joueur:SetAttribute("KillStreakPersistant", d.seriePersistante or 0)
+	joueur:SetAttribute("SeriePerdueFin", d.seriePerdueFin or 0)
 	joueur:SetAttribute("SeriePerdue", d.seriePerdue or 0)
 	local s = scores["J" .. joueur.UserId]
 	if s and LOBBY.SK.compte() then
@@ -3642,15 +3683,22 @@ function LOBBY.SK.perdre(joueur)
 	if n <= 0 then return end
 	d.seriePersistante = 0
 	-- (une série plus courte n'efface pas la plus longue pas encore restaurée)
-	if n >= LOBBY.C.SERIE.MIN_RESTAURER and n >= (d.seriePerdue or 0) then d.seriePerdue = n end
+	if n >= LOBBY.C.SERIE.MIN_RESTAURER and n >= (d.seriePerdue or 0) then
+		d.seriePerdue = n
+		d.seriePerdueFin = workspace:GetServerTimeNow() + LOBBY.C.SERIE.DUREE_RACHAT
+		LOBBY.SK.minuter(joueur, d)
+	end
+	joueur:SetAttribute("SeriePerdueFin", d.seriePerdueFin or 0)
 	joueur:SetAttribute("SeriePerdue", d.seriePerdue or 0)
 	joueur:SetAttribute("KillStreakPersistant", 0)
 	sauvegarderAsync(joueur)
 end
 -- achat RESTORE_STREAK : la série perdue + les kills faits depuis ; renvoie la nouvelle série, ou nil (rien à remettre)
 function LOBBY.SK.restaurer(joueur, d)
-	local perdue = d.seriePerdue or 0
+	local perdue = math.max(d.seriePerdue or 0, tonumber(d.serieAchat) or 0)
+	if perdue <= 0 then perdue = tonumber(d.serieExpiree) or 0 end
 	if perdue <= 0 then return nil end
+	d.serieAchat, d.serieExpiree, d.seriePerdueFin = nil, nil, nil
 	d.seriePersistante = perdue + (d.seriePersistante or 0)
 	d.seriePerdue = nil
 	d.meilleureSerie = math.max(d.meilleureSerie or 0, d.seriePersistante)

@@ -86,8 +86,8 @@ local RONDS = {
 	{ zone = "Inventaire", menu = "inventaire", nom = "INVENTORY", couleur = Color3.fromRGB(90, 160, 255) },
 	{ zone = "Passe", menu = "passe", nom = "BATTLE PASS", couleur = Color3.fromRGB(60, 220, 255) },
 	{ zone = "Caisses", menu = "caisses", nom = "CRATES", couleur = Color3.fromRGB(255, 200, 90) },
-	-- (2026-12-23) le stand « inviter des amis » (ClientLobby.Amis) ; son marqueur Rond_Amis arrive avec lui
-	{ zone = "Amis", menu = "amis", nom = "INVITE", couleur = Color3.fromRGB(110, 225, 130) },
+	-- (2026-12-23) le stand « FREE CRATE » (like, favori, ami) (ClientLobby.Amis) ; son marqueur Rond_Amis arrive avec lui
+	{ zone = "Amis", menu = "amis", nom = "FREE CRATE", couleur = Color3.fromRGB(110, 225, 130) },
 }
 
 -- couleurs des tourbillons : { fond, principale, claire, coeur } (v5 : vert JOUER, violet + champagne CLASSÉ, fermé

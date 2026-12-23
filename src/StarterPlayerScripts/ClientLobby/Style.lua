@@ -67,6 +67,9 @@ S.TRANSPARENCE_PANNEAU = 0.1
 
 -- (2026-12-21) tailles selon l'écran (téléphone, tablette, PC) + boutons ronds tactiles : communs au lobby et au match
 S.Ecran = require(ReplicatedStorage:WaitForChild("EchelleEcran"))
+-- (2026-12-23) voile derrière un panneau : S.clicDehors(voile, boite, fermer) ne ferme que si l'appui ET le relâché sont dehors
+S.ClicDehors = require(game:GetService("ReplicatedStorage"):WaitForChild("ClicDehors"))
+S.clicDehors = S.ClicDehors.brancher
 
 -- écran tactile (téléphone / tablette) : boutons plus gros
 function S.tactile()

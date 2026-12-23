@@ -1,7 +1,8 @@
 --[[
 	SIX SHOTS — INVITATIONS D'AMIS (ModuleScript, ServerScriptService) — 2026-12-23, demande du user
-	Une OUTLAW CRATE par ami invité (C.INVITATIONS : 5 au plus), avec le système OFFICIEL de Roblox : l'ami arrive par une
-	invitation ou un lien d'invitation, et Player:GetJoinData().ReferredByPlayerId donne le compte de celui qui l'a invité
+	L'étape « INVITE A FRIEND » du stand FREE CRATE (C.SOUTIEN ; Economie E.etapeSoutien donne la caisse quand toutes les étapes
+	sont faites, une fois par compte), avec le système OFFICIEL de Roblox : l'ami arrive par une invitation ou un lien
+	d'invitation, et Player:GetJoinData().ReferredByPlayerId donne le compte de celui qui l'a invité
 	(https://create.roblox.com/docs/production/promotion/referral-system). Rien à taper, rien à déclarer.
 
 	RÈGLES
@@ -9,10 +10,10 @@
 	    SES données ; le premier qui l'a invité compte) ;
 	  - il compte quand il a FINI sa première partie (Economie E.finMatch : présent 90 s au moins et récompensé), UNE fois par
 	    compte (d.parrainRecu = son numéro de reçu, d.parrainFait = écrit) ;
-	  - celui qui invite reçoit ses caisses où qu'il soit : tout de suite sur ce serveur, dans la seconde sur un autre
+	  - celui qui invite a son étape cochée où qu'il soit : tout de suite sur ce serveur, dans la seconde sur un autre
 	    (MessagingService), sinon à sa prochaine visite (registre SS_Invitations_v1, clé = son UserId).
 	JAMAIS DEUX FOIS, JAMAIS PERDU : le registre garde les reçus (des numéros au hasard, aucun compte d'ami) ; d.invites = nombre
-	déjà donné dans SES données. On donne la différence, d'un seul bloc (aucune attente entre le calcul et le don).
+	déjà compté dans SES données. Un seul ami suffit (C.INVITATIONS.MAX = 1).
 
 	ctx.invitations.partieFinie(joueur, d) : appelé par Economie à chaque partie finie. Tests (Studio) : action Test
 	« invitation » avec « amis|2 », « parrain|UserId » ou « zero ».
@@ -33,20 +34,15 @@ local registre = nil
 
 local function entier(v) return math.max(0, math.floor(tonumber(v) or 0)) end
 
--- donne à celui qui invite ce que son registre lui doit encore
+-- coche l'étape « ami » de celui qui invite quand son registre a un reçu
 local function relever(joueur)
 	if not registre or not ctx.chargeOk[joueur] then return end
 	local ok, v = pcall(function() return registre:GetAsync(tostring(joueur.UserId)) end)
 	local d = ctx.donnees[joueur]
 	if not ok or type(v) ~= "table" or type(v.r) ~= "table" or not d or not ctx.chargeOk[joueur] then return end
-	local I = C.INVITATIONS
-	local du = math.min(#v.r, I.MAX) - entier(d.invites)
-	if du <= 0 then return end
-	d.invites = entier(d.invites) + du
-	d.caisses[I.CAISSE] = (d.caisses[I.CAISSE] or 0) + du
-	ctx.publier(joueur)
-	ctx.sauvegarderAsync(joueur)
-	if joueur.Parent then ctx.evt:FireClient(joueur, { t = "ami", n = du, total = d.invites }) end
+	if #v.r <= entier(d.invites) or entier(d.invites) >= C.INVITATIONS.MAX then return end
+	d.invites = math.min(#v.r, C.INVITATIONS.MAX)
+	E.etapeSoutien(joueur, d, "ami")
 end
 
 -- écrit le reçu de l'ami dans le registre de celui qui l'a invité (le même reçu deux fois = une seule)
@@ -57,7 +53,7 @@ local function ecrireRecu(parrain, recu)
 			registre:UpdateAsync(tostring(parrain), function(v)
 				v = type(v) == "table" and v or {}
 				v.r = type(v.r) == "table" and v.r or {}
-				if table.find(v.r, recu) or #v.r >= C.INVITATIONS.MAX then return nil end -- déjà là, ou les 5 sont faits
+				if table.find(v.r, recu) or #v.r >= C.INVITATIONS.MAX then return nil end -- déjà là, ou son compte est fait
 				table.insert(v.r, recu)
 				return v, { parrain }
 			end)
@@ -111,7 +107,7 @@ function M.surArrivee(joueur)
 	relever(joueur)
 end
 
--- (Studio) « amis|2 » : deux amis de plus ont fini leur première partie ; « parrain|UserId » : ce joueur a été invité par ce
+-- (Studio) « amis|1 » : un ami de plus a fini sa première partie ; « parrain|UserId » : ce joueur a été invité par ce
 -- compte ; « zero » : tout à zéro
 function M.test(joueur, d, valeur)
 	if not STUDIO then return end
@@ -123,6 +119,7 @@ function M.test(joueur, d, valeur)
 		d.parrain, d.parrainRecu, d.parrainFait = tonumber(n), nil, nil
 	elseif quoi == "zero" then
 		d.invites, d.parrain, d.parrainRecu, d.parrainFait = 0, nil, nil, nil
+		d.soutien = {}
 		pcall(function() registre:RemoveAsync(tostring(joueur.UserId)) end)
 	end
 end

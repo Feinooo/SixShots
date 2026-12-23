@@ -442,7 +442,7 @@ local function confirmer(titre, texte, libelleOui, surOui)
 	local non = S.boutonGris(boite, "ANNULER", { Position = UDim2.new(0, 22, 1, -(hB + 18)), Size = UDim2.new(0.5, -28, 0, hB), TextSize = 20, ZIndex = 52 })
 	local oui = S.boutonVert(boite, libelleOui or "OUI", { Position = UDim2.new(0.5, 6, 1, -(hB + 18)), Size = UDim2.new(0.5, -28, 0, hB), TextSize = 20, ZIndex = 52 })
 	local fait = false
-	fond.Activated:Connect(fermerF)
+	S.clicDehors(fond, boite, fermerF)
 	non.Activated:Connect(fermerF)
 	oui.Activated:Connect(function()
 		if fait then return end

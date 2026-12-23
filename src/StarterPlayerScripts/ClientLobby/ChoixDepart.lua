@@ -149,7 +149,7 @@ local function majSelection()
 	else
 		U.infoNom.Text = "PICK YOUR FIRST REVOLVER"
 		U.infoNom.TextColor3 = CHAMPAGNE
-		U.infoDesc.Text = "Click any of the 5 Sheriffs above to inspect it in 3D, then confirm your free starter weapon."
+		U.infoDesc.Text = "Choose any of the 5 Sheriffs above to inspect it in 3D, then confirm your free starter weapon."
 		U.infoTagCadre.Visible = false
 		U.pastille.Visible = false
 		if not etat.occupe and not etat.valide then
@@ -585,7 +585,7 @@ local function construireUI()
 
 	local infoDesc = S.texte(infos, {
 		Position = UDim2.fromOffset(0, 42), Size = UDim2.new(1, 0, 0, 44),
-		Text = "Click any of the 5 Sheriffs above to inspect it in 3D, then confirm your free starter weapon.",
+		Text = "Choose any of the 5 Sheriffs above to inspect it in 3D, then confirm your free starter weapon.",
 		TextSize = 18, TextColor3 = GRIS, TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 9,
 	})

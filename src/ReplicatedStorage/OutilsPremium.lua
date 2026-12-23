@@ -195,6 +195,7 @@ M.PSE = {
 	WHOOSH = "rbxassetid://9119467553",
 }
 local function valide(id) return type(id) == "string" and id ~= "" and id ~= "rbxassetid://0" end
+local partages = {} -- (2026-12-23) un son chargé sert à toutes les couleurs du skin : pas de premier essai muet
 function M.banque(nom, ids, vol, secours)
 	local B = { ids = ids }
 	local dossier = SoundService:FindFirstChild(nom .. "Cache")
@@ -203,7 +204,8 @@ function M.banque(nom, ids, vol, secours)
 		dossier.Name = nom .. "Cache"
 		dossier.Parent = SoundService
 	end
-	local modeles = {}
+	local modeles = partages[nom] or {}
+	partages[nom] = modeles
 	local function modele(id)
 		local m = modeles[id]
 		if not (m and m.Parent) then
@@ -256,6 +258,19 @@ function M.banque(nom, ids, vol, secours)
 		w.pistes[cle] = pistes
 		if B.pret(ids[cle]) then
 			table.insert(pistes, B.jouer(ids[cle], (vol[cle] or 1) * volume, vitesse, vie))
+			return
+		end
+		-- (2026-12-23) pas encore chargé et rien pour le remplacer : il part dès qu'il arrive, calé sur le geste (avant : silence)
+		if not secours[cle] and valide(ids[cle]) then
+			task.spawn(function()
+				local t0 = os.clock()
+				pcall(function() ContentProvider:PreloadAsync({ modele(ids[cle]) }) end)
+				local retard = (os.clock() - t0) * (vitesse or 1)
+				if w.pistes[cle] ~= pistes or retard > 1.2 or not B.pret(ids[cle]) then return end
+				local son = B.jouer(ids[cle], (vol[cle] or 1) * volume, vitesse, vie)
+				son.TimePosition = retard
+				table.insert(pistes, son)
+			end)
 			return
 		end
 		for _, s in ipairs(secours[cle] or {}) do

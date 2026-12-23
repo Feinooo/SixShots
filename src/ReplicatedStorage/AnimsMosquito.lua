@@ -545,8 +545,9 @@ function M.offsets(info, vue, etat, t)
 		if w.attente then B.arreter(w, w.attente) end
 		w.attente = cle
 		-- (le geste revient toutes les 8 à 12 s ; son petit son, au plus une fois toutes les 40 s : jamais un bourdon qui se répète)
-		if os.clock() - (M.sonAttenteA or -100) > 40 then
-			M.sonAttenteA = os.clock()
+		-- (2026-12-23, le user : « parfois je n'entends pas le son ») dans l'aperçu, il se joue à chaque clic
+		if etat.vitrine or os.clock() - (M.sonAttenteA or -100) > 40 then
+			if not etat.vitrine then M.sonAttenteA = os.clock() end
 			B.anim(w, cle, vol, 1, 3.4)
 		end
 	elseif not cle and w.attente then

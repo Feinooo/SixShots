@@ -86,7 +86,11 @@ function P.init(gui, style)
 	P.voile.Visible = false
 	P.voile.ZIndex = 29 -- sous le HUD (30) : ses menus restent cliquables quand un panneau est ouvert
 	P.voile.Parent = gui
-	P.voile.Activated:Connect(function()
+	-- (2026-12-23) faire tourner l'arme ou défiler une liste, puis relâcher n'importe où, ne ferme plus rien (ClicDehors)
+	S.clicDehors(P.voile, function()
+		if ouvert then return panneaux[ouvert].cadre end
+		return S.ClicDehors.zones.reglages
+	end, function()
 		-- (2026-12-12) les RÉGLAGES (dessinés par ArenaMenu) se servent aussi de ce voile dans le lobby
 		if joueur:GetAttribute("ReglagesLobby") == true then joueur:SetAttribute("FermerReglages", os.clock()) end
 		P.fermer()
@@ -333,7 +337,7 @@ function P.confirmer(titre, texte, libelleOui, surOui)
 			fond:Destroy()
 		end
 	end
-	fond.Activated:Connect(fermer)
+	S.clicDehors(fond, boite, fermer)
 	non.Activated:Connect(fermer)
 	oui.Activated:Connect(function()
 		if fini then return end
