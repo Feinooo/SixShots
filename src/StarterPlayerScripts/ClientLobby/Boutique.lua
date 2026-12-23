@@ -1550,7 +1550,7 @@ local function signature(nom)
 	local g = type(Et.global.noel) == "table" and Et.global.noel or {}
 	local l = luckTable()
 	local inv = type(e.inv) == "table" and table.concat(e.inv, ",") or ""
-	return table.concat({ nom, tostring(e.prem), tostring(e.x2), tostring(Et.restreint()), tostring(Et.niveau()), tostring(Et.noelActif()),
+	return table.concat({ nom, tostring(e.prem), tostring(e.x2), tostring(Et.restreint()), tostring(Et.sansCaisses()), tostring(Et.niveau()), tostring(Et.noelActif()),
 		tostring(g.restants), table.concat(off, ","), tostring(l.m), tostring(l.perm), tostring(l.temp), tostring(l.fin), tostring(l.bloque),
 		tostring(estVIP()), inv, tostring(e.eqS), tostring(C.ID_PRODUITS.VIP), tostring(l.vip), table.concat(Et.badges(), ","), tostring(e.badE),
 		tostring(Et.saison() ~= nil) }, "|")

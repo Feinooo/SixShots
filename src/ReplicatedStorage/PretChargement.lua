@@ -233,6 +233,30 @@ local function etatPaquet(paquet)
 	return ok and s or nil
 end
 
+-- Paquet pas encore préparé par Roblox : le moteur télécharge les cartes une par une (couleur, métal, rugosité, relief), puis les
+-- assemble. Tant qu'elles ne sont pas là, la vue doit RESTER : retirée trop tôt, l'arme n'était pas prête du tout (2026-12-23).
+-- Renvoie : toutes arrivées ?, une en route ?
+local function cartesArrivees(x)
+	if not x.cartes then
+		x.cartes = {}
+		pcall(function()
+			for _, c in ipairs({ x.sa.ColorMapContent, x.sa.MetalnessMapContent, x.sa.RoughnessMapContent, x.sa.NormalMapContent }) do
+				if c.Uri and c.Uri ~= "" then table.insert(x.cartes, c.Uri) end
+			end
+		end)
+	end
+	local toutes, enRoute = true, false
+	for i, uri in ipairs(x.cartes) do
+		local s = etatPaquet(uri)
+		if s == Enum.AssetFetchStatus.Loading then
+			toutes, enRoute = false, true
+		elseif i == 1 and s == Enum.AssetFetchStatus.None then
+			toutes = false -- (la carte couleur n'est même pas demandée : le moteur n'a pas commencé)
+		end
+	end
+	return toutes, enRoute
+end
+
 -- où en est une arme en cours : "pret", "refus" ou nil (attendre encore)
 local function examiner(e, t)
 	local age = t - e.t0
@@ -242,10 +266,15 @@ local function examiner(e, t)
 			local s = x.paquet and etatPaquet(x.paquet)
 			if CFG.CROIRE_REFUS and (s == Enum.AssetFetchStatus.Failure or s == Enum.AssetFetchStatus.TimedOut) then
 				return "refus"
-			elseif s == Enum.AssetFetchStatus.Success or s == Enum.AssetFetchStatus.Failure or s == Enum.AssetFetchStatus.TimedOut then
-				-- (Failure : Roblox n'a pas encore préparé ce paquet, trop récent ; il prend alors les cartes une par une, juste après)
+			elseif s == Enum.AssetFetchStatus.Success then
 				x.recuA = x.recuA or t
-				if t - x.recuA < (s == Enum.AssetFetchStatus.Success and 0.15 or 0.7) then manque = true end -- (le temps qu'elle soit dessinée)
+				if t - x.recuA < 0.15 then manque = true end -- (le temps qu'elle soit dessinée)
+			elseif s == Enum.AssetFetchStatus.Failure or s == Enum.AssetFetchStatus.TimedOut then
+				-- (Roblox n'a pas encore préparé ce paquet, trop récent : il prend les cartes une par une, puis les assemble)
+				local toutes, route = cartesArrivees(x)
+				if toutes then x.recuA = x.recuA or t end
+				if not toutes or t - x.recuA < 0.7 then manque = true end
+				enRoute = enRoute or route
 			elseif s == Enum.AssetFetchStatus.Loading then
 				manque, enRoute = true, true
 			elseif age < CFG.VUE_MIN or t - math.max(calmeDepuis, e.t0) < CFG.CALME then

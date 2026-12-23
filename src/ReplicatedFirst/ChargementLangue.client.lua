@@ -1146,8 +1146,10 @@ if Pret and total == 0 then
 end
 local faitAvant, bougeA = 0, os.clock()
 while joueur.Parent and total > 0 and not passer do
-	local ok, fait = pcall(Pret.progression)
+	local ok, fait, attendues = pcall(Pret.progression)
 	if not ok then break end
+	if attendues == 0 then break end
+	total = attendues or total -- (mémoire pleine : PretChargement retire des armes de la liste, la barre doit pouvoir finir)
 	if fait > faitAvant then faitAvant, bougeA = fait, os.clock() end
 	definirEtape(2, 0.28 + 0.68 * fait / total)
 	if lblEtape then lblEtape.Text = lblEtape.Text .. "  " .. fait .. " / " .. total end

@@ -3619,7 +3619,7 @@ end
 -- produit RESTORE_STREAK la remet là où elle était. (2026-12-23) Pendant UNE MINUTE (d.seriePerdueFin, heure du serveur) :
 -- après, elle est vraiment perdue. d.serieAchat = la série montrée quand la fenêtre d'achat s'est ouverte, et
 -- d.serieExpiree = la dernière offre finie : un paiement fait à temps mais confirmé plus tard par Roblox (même au
--- retour du joueur) rend toujours la série. La série DE LA VIE (fiche.serie, attribut « Serie ») ne change
+-- retour du joueur : un jour au plus, dix minutes sans fenêtre ouverte) rend la série. La série DE LA VIE (fiche.serie, attribut « Serie ») ne change
 -- pas : finishers à 5 kills, sons, chat des bots. En duel classé, la série cumulée ne bouge pas.
 LOBBY.SK = {}
 function LOBBY.SK.compte() return not LOBBY.CL.estServeurClasse end
@@ -3630,7 +3630,7 @@ function LOBBY.SK.depart(joueur)
 end
 -- l'offre est finie : plus rien à racheter
 function LOBBY.SK.expirer(joueur, d)
-	if d.seriePerdue then d.serieExpiree = d.seriePerdue end
+	if d.seriePerdue then d.serieExpiree, d.serieExpireeA = d.seriePerdue, os.time() end
 	d.seriePerdue, d.seriePerdueFin = nil, nil
 	joueur:SetAttribute("SeriePerdue", 0)
 	joueur:SetAttribute("SeriePerdueFin", 0)
@@ -3701,10 +3701,13 @@ function LOBBY.SK.perdre(joueur)
 end
 -- achat RESTORE_STREAK : la série perdue + les kills faits depuis ; renvoie la nouvelle série, ou nil (rien à remettre)
 function LOBBY.SK.restaurer(joueur, d)
-	local perdue = math.max(d.seriePerdue or 0, tonumber(d.serieAchat) or 0)
-	if perdue <= 0 then perdue = tonumber(d.serieExpiree) or 0 end
-	if perdue <= 0 then return nil end
-	d.serieAchat, d.serieExpiree, d.seriePerdueFin = nil, nil, nil
+	-- (les séries gardées pour un paiement en retard ont une date : un client modifié ne rachète pas une vieille série des jours après)
+	local function encore(v, depuis, delai) return os.time() - (tonumber(depuis) or 0) <= delai and tonumber(v) or 0 end
+	local perdue = math.max(d.seriePerdue or 0, encore(d.serieAchat, d.serieAchatA, 86400))
+	if perdue <= 0 then perdue = encore(d.serieExpiree, d.serieExpireeA, 600) end
+	d.serieAchat, d.serieAchatA, d.serieExpiree, d.serieExpireeA = nil, nil, nil, nil
+	if perdue <= 0 then return nil end -- (rien à remettre : Economie rend le prix en pièces)
+	d.seriePerdueFin = nil
 	d.seriePersistante = perdue + (d.seriePersistante or 0)
 	d.seriePerdue = nil
 	d.meilleureSerie = math.max(d.meilleureSerie or 0, d.seriePersistante)

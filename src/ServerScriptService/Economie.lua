@@ -1490,7 +1490,10 @@ local function appliquerProduit(joueur, d, produit)
 			d.passe.premium = true
 			table.insert(lignes, { t = "premium" })
 		end
-		if produit.type == "premiumPlus" then
+		if produit.type == "premiumPlus" and E.restreint[joueur] then
+			-- (pays sans objets aléatoires payants : des paliers donnent des caisses ; le bouton est caché, le supplément est rendu en pièces)
+			E.donner(joueur, d, { t = "pieces", n = math.max(produit.robux - C.PRODUIT.PASS_PREMIUM.robux, 0) * C.ECO.PIECES_PAR_ROBUX }, lignes)
+		elseif produit.type == "premiumPlus" then
 			E.donnerPaliers(joueur, d, produit.n, lignes)
 		end
 	elseif produit.type == "paliers" and E.restreint[joueur] then
@@ -1907,7 +1910,7 @@ A.RestaurerSerie = function(joueur, d)
 	if not n then return false, "No streak to restore" end
 	local pid = C.ID_PRODUITS.RESTORE_STREAK
 	if not pid or pid == 0 then return false, "Coming soon" end
-	d.serieAchat = n -- ce qu'il paie : rendu même si Roblox confirme après la minute (ArenaServer, LOBBY.SK)
+	d.serieAchat, d.serieAchatA = n, os.time() -- ce qu'il paie : rendu même si Roblox confirme après la minute (ArenaServer, LOBBY.SK)
 	local okP = pcall(function() MarketplaceService:PromptProductPurchase(joueur, pid) end)
 	if not okP then return false, "Connection problem" end
 	return true, "Prompt"

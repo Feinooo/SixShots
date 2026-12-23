@@ -21,7 +21,8 @@
 	UTILISATION :
 	  P.demarrer()                        une fois (écran de chargement, puis CouleursSkins.veiller ; les appels suivants ne font rien)
 	  P.couvrir(true / false)             l'écran de chargement cache tout : vues plus grandes, plus d'armes à la fois
-	  P.preparerEcran()                   dresse la liste de l'écran de chargement ; P.progression() -> passées, total
+	  P.preparerEcran()                   dresse la liste de l'écran de chargement (tout le jeu, les siennes d'abord) ;
+	                                      P.progression() -> passées, total
 	  P.demander(genre, id, ordre)        met une arme dans la file, ou l'avance ; genre = "Sheriff" ou "Knife"
 	  P.pret(genre, id)                   vrai si sa texture est arrivée
 	  P.attendre(genre, id, secondes)     attend un peu ; renvoie P.pret
@@ -46,22 +47,26 @@ local C = require(ReplicatedStorage:WaitForChild("LobbyCommun"))
 ---------------------------------------------------------------------------
 local DOIGT = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local CFG = {
-	LOT_ECRAN = DOIGT and 4 or 8,     -- armes à la fois sous l'écran de chargement (mesure 03)
+	LOT_ECRAN = DOIGT and 12 or 26,   -- armes à la fois sous l'écran de chargement
 	LOT_LOBBY = DOIGT and 2 or 4,     -- au lobby
 	LOT_MATCH = 1,                    -- en match (ordres 1 et 2 seulement)
-	ECRAN_MAX = DOIGT and 10 or 30,   -- armes attendues au plus par l'écran de chargement ; le reste suit au lobby
+	ECRAN_MAX = 400,                  -- armes attendues au plus par l'écran de chargement (400 = tout le jeu : demande du user)
 	VUE_MIN = DOIGT and 1.2 or 0.8,   -- une vue reste au moins ce temps quand on ne connaît pas l'état du paquet (mesure 03)
-	VUE_MAX = DOIGT and 6 or 4,       -- au-delà, l'arme est « passée » : on n'attend plus qu'elle
+	PIC_MEMOIRE = DOIGT and 450 or 2000, -- (mesuré le 2026-12-23) décoder des textures prend beaucoup de mémoire pendant 1 à 3 s : au-delà
+	                                  -- de ce pic, on attend qu'il redescende avant de lancer d'autres armes (petits téléphones)
+	VUE_MAX = 3.5,                    -- au-delà, l'arme est « passée » : on n'attend plus qu'elle
 	CALME = 0.4,                      -- file de Roblox vide depuis ce temps = texture arrivée (si le paquet est inconnu)
 	ATTENTES = { 3, 8, 20, 120, 300 }, -- secondes avant de réessayer après un refus (1er, 2e, 3e...)
 	REFUS_MAX = 3,                    -- à partir de là, l'arme est notée « refusée » (on réessaie quand même, de loin en loin)
 	GARDEES = DOIGT and 6 or 20,      -- dernières armes gardées dans une vue de 4 pixels : leur texture reste en mémoire (mesure 05)
-	MARGE_MEMOIRE = DOIGT and 150 or 600, -- Mo pris en plus depuis l'arrivée au lobby : au-delà, le fond s'arrête (mesure 05)
+	MARGE_TEXTURES = DOIGT and 150 or 500, -- Mo de TEXTURES pris en plus : au-delà, on ne charge plus que ce qu'on demande
+	MARGE_MEMOIRE = DOIGT and 200 or 600, -- Mo pris en plus en tout, au lobby seulement (sous l'écran de chargement, c'est surtout
+	                                      -- le lobby lui-même qui arrive : ce compte-là arrêtait tout, à tort)
 	TOUT = true,                      -- ordre 5 : false = ne charge pas ce que le joueur ne possède pas
 	COTE_ECRAN = 64, COTE_FOND = 4,   -- côté des vues, en pixels
 	UNE_PAR_PIECE = false,            -- true si la mesure 01 dit que chaque pièce d'une arme a son propre paquet
-	CROIRE_REFUS = true,              -- false si la mesure 06 dit qu'un paquet « Failure » s'affiche quand même aussi vite que les autres
-	SECOURS_IMAGE = false,            -- true si la mesure 06 dit qu'un paquet refusé ne s'affiche JAMAIS : sa carte couleur, en image
+	CROIRE_REFUS = false,             -- (mesuré le 2026-12-23 : un paquet récent « Failure » s'affiche quand même ; le refus est du bruit)
+	SECOURS_IMAGE = false,            -- true si un paquet refusé ne s'affichait JAMAIS : sa carte couleur, en image
 }
 P.CFG = CFG
 P.DOIGT = DOIGT
@@ -79,7 +84,7 @@ local ecran = {}        -- armes attendues par l'écran de chargement
 local couvert = false
 local calmeDepuis = os.clock()
 local demarre, listeComplete = false, false
-local memoire0, pauseFond, memoirePleine = nil, 0, 0
+local memoire0, textures0, pauseFond, memoirePleine = nil, nil, 0, 0
 local equipes = {}      -- [cle] = true : l'arme et le couteau équipés gardent toujours leur vue
 
 local function cleDe(genre, id) return genre .. "_" .. tostring(id) end
@@ -228,6 +233,30 @@ local function etatPaquet(paquet)
 	return ok and s or nil
 end
 
+-- Paquet pas encore préparé par Roblox : le moteur télécharge les cartes une par une (couleur, métal, rugosité, relief), puis les
+-- assemble. Tant qu'elles ne sont pas là, la vue doit RESTER : retirée trop tôt, l'arme n'était pas prête du tout (2026-12-23).
+-- Renvoie : toutes arrivées ?, une en route ?
+local function cartesArrivees(x)
+	if not x.cartes then
+		x.cartes = {}
+		pcall(function()
+			for _, c in ipairs({ x.sa.ColorMapContent, x.sa.MetalnessMapContent, x.sa.RoughnessMapContent, x.sa.NormalMapContent }) do
+				if c.Uri and c.Uri ~= "" then table.insert(x.cartes, c.Uri) end
+			end
+		end)
+	end
+	local toutes, enRoute = true, false
+	for i, uri in ipairs(x.cartes) do
+		local s = etatPaquet(uri)
+		if s == Enum.AssetFetchStatus.Loading then
+			toutes, enRoute = false, true
+		elseif i == 1 and s == Enum.AssetFetchStatus.None then
+			toutes = false -- (la carte couleur n'est même pas demandée : le moteur n'a pas commencé)
+		end
+	end
+	return toutes, enRoute
+end
+
 -- où en est une arme en cours : "pret", "refus" ou nil (attendre encore)
 local function examiner(e, t)
 	local age = t - e.t0
@@ -240,6 +269,12 @@ local function examiner(e, t)
 			elseif s == Enum.AssetFetchStatus.Success then
 				x.recuA = x.recuA or t
 				if t - x.recuA < 0.15 then manque = true end -- (le temps qu'elle soit dessinée)
+			elseif s == Enum.AssetFetchStatus.Failure or s == Enum.AssetFetchStatus.TimedOut then
+				-- (Roblox n'a pas encore préparé ce paquet, trop récent : il prend les cartes une par une, puis les assemble)
+				local toutes, route = cartesArrivees(x)
+				if toutes then x.recuA = x.recuA or t end
+				if not toutes or t - x.recuA < 0.7 then manque = true end
+				enRoute = enRoute or route
 			elseif s == Enum.AssetFetchStatus.Loading then
 				manque, enRoute = true, true
 			elseif age < CFG.VUE_MIN or t - math.max(calmeDepuis, e.t0) < CFG.CALME then
@@ -323,11 +358,18 @@ local function enMatch()
 	return joueur:GetAttribute("EnArene") == true or joueur:GetAttribute("EntreeArene") == true
 end
 local function fondPermis(t)
-	if couvert or enMatch() or joueur:GetAttribute("OuvertureCaisse") == true or t < pauseFond or memoirePleine >= 4 then return false end
-	local ok, m = pcall(function() return Stats:GetTotalMemoryUsageMb() end)
+	if enMatch() or joueur:GetAttribute("OuvertureCaisse") == true or t < pauseFond or memoirePleine >= 4 then return false end
+	local ok, m, x = pcall(function()
+		return Stats:GetTotalMemoryUsageMb(), Stats:GetMemoryUsageMbForTag(Enum.DeveloperMemoryTag.GraphicsTexture)
+	end)
 	if not ok then return true end
-	memoire0 = memoire0 or m
-	if m - memoire0 > CFG.MARGE_MEMOIRE then
+	memoire0, textures0 = memoire0 or m, textures0 or x
+	if x - textures0 > CFG.MARGE_TEXTURES or (not couvert and m - memoire0 > CFG.MARGE_MEMOIRE) then
+		if couvert then -- (écran de chargement : ce qui n'est pas au joueur sort du compte, la barre ne le dit pas chargé)
+			for i = #ecran, 1, -1 do
+				if ecran[i].ordre > 3 and ecran[i].etat == "attente" and not ecran[i].passe then table.remove(ecran, i) end
+			end
+		end
 		memoirePleine += 1 -- (4 fois de suite : le fond s'arrête pour cette visite du lobby ; ce qu'on demande passe toujours)
 		pauseFond = t + 15
 		reduireGardees(0)
@@ -335,6 +377,14 @@ local function fondPermis(t)
 	end
 	memoirePleine = 0
 	return true
+end
+-- pic de mémoire en cours ? (la base remonte doucement : ce qui reste pour de bon, comme le lobby, n'est pas un pic)
+local memoireBasse
+local function picMemoire()
+	local ok, m = pcall(function() return Stats:GetTotalMemoryUsageMb() end)
+	if not ok then return false end
+	memoireBasse = math.min((memoireBasse or m) + 2, m)
+	return m - memoireBasse > CFG.PIC_MEMOIRE
 end
 local function places()
 	if couvert then return CFG.LOT_ECRAN end
@@ -365,8 +415,10 @@ local function tour()
 			if r == "pret" then reussir(e, t) else refuser(e, t) end
 		end
 	end
+	local pic = picMemoire()
 	for _ = 1, 12 do
 		local e = prochaine(t)
+		if pic and e and e.ordre > 2 then break end
 		local libres = places() - #enCours
 		-- (ce qu'on regarde maintenant n'attend pas son tour : deux places de plus)
 		if not e or libres <= (e.ordre == 1 and -2 or 0) then break end
@@ -418,7 +470,8 @@ end
 local function effets(id)
 	task.defer(function()
 		local ok, premium = pcall(function() return require(ReplicatedStorage:FindFirstChild("SkinsPremium") :: any) end)
-		if ok and premium.FICHES and premium.FICHES[id] then pcall(premium.finisher, id) end
+		local base = COULEURS.base(id)
+		if ok and premium.FICHES and premium.FICHES[base] then pcall(premium.finisher, id == base and id or base .. "@" .. id) end
 	end)
 end
 local function suivreJoueur(j)
@@ -453,19 +506,21 @@ end
 function P.couvrir(oui)
 	couvert = oui == true
 	for n, vue in pairs(cases) do placerVue(vue, n) end
-	if not couvert then toutLeReste() end
+	if not couvert then
+		memoire0, textures0, memoirePleine, pauseFond = nil, nil, 0, os.clock() + 3 -- (le lobby est là : on compte à partir de maintenant)
+		toutLeReste()
+	end
 end
--- à appeler quand le profil est là (ou quand on renonce à l'attendre) : le total ne bouge plus ensuite, la barre dit vrai
+-- à appeler quand le profil est là (ou quand on renonce à l'attendre) : le total ne bouge plus ensuite (sauf mémoire pleine)
 function P.preparerEcran()
 	suivreProfil()
 	if not profil() then
 		P.demander("Sheriff", ReplicatedStorage:GetAttribute("SkinDepart"), 1)
 		P.demander("Knife", C.COUTEAU_CLASSIC, 1)
 	end
+	toutLeReste()
 	local liste = {}
-	for _, e in pairs(entrees) do
-		if e.ordre <= 3 then table.insert(liste, e) end
-	end
+	for _, e in pairs(entrees) do table.insert(liste, e) end
 	table.sort(liste, function(a, b)
 		if a.ordre ~= b.ordre then return a.ordre < b.ordre end
 		return a.rang < b.rang
@@ -495,7 +550,7 @@ function P.demarrer()
 		if enMatch() then
 			skinsDesBots(2)
 		else
-			memoire0, memoirePleine, pauseFond = nil, 0, os.clock() + 3 -- (retour au lobby : on repart de la mémoire du moment)
+			memoire0, textures0, memoirePleine, pauseFond = nil, nil, 0, os.clock() + 3 -- (retour au lobby : on repart de la mémoire du moment)
 		end
 	end)
 	task.spawn(function()
@@ -511,6 +566,15 @@ function P.demarrer()
 	end)
 	-- sans écran de chargement (en erreur, ou module démarré plus tard) : le reste suit quand même
 	task.delay(45, toutLeReste)
+	-- (Studio seulement) le compte des textures, à lire sur le joueur pendant un essai
+	if game:GetService("RunService"):IsStudio() then
+		task.spawn(function()
+			while true do
+				joueur:SetAttribute("TexturesRapport", P.rapport())
+				task.wait(1)
+			end
+		end)
+	end
 end
 
 function P.rapport()
