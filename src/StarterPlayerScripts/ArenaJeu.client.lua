@@ -78,7 +78,10 @@ local CFG = { cadence = 0.42, recharge = 2, balles = 6, portee = 600, couteau = 
 -- même que le nôtre (x1,5) ; il s'installe en ~0,12 s (en douceur) et repart ~0,10 s juste après le coup.
 --  ZOOM / DEZOOM = durée de l'entrée / de la sortie de visée au doigt (secondes)
 --  ATTENTE = relâché pendant la cadence (ou pendant la sortie de l'arme) : le coup part dès que possible, au plus tard ça
-CFG.VISEE_DOIGT = { ZOOM = 0.12, DEZOOM = 0.10, ATTENTE = 0.5 }
+--  MINI = (2026-12-23) un appui éclair lève quand même l'arme pendant ce temps : en tapotant vite, chaque appui se voit
+-- (2026-12-23, le user : « spam FIRE ») relâcher ramène l'arme en main TOUT DE SUITE, même si le coup attend encore la cadence
+-- (avant, la visée tenait jusqu'au coup : en tapotant, elle ne retombait jamais). DEZOOM 0,10 -> 0,08 : retombée entre deux appuis.
+CFG.VISEE_DOIGT = { ZOOM = 0.12, DEZOOM = 0.08, ATTENTE = 0.5, MINI = 0.06 }
 -- AIDE À LA VISÉE (téléphone, tablette et manette ; jamais à la souris). Réglage : SETTINGS > GAMEPLAY > « Aim assist » =
 -- STRONG (par défaut) / NORMAL / OFF au doigt, NORMAL (par défaut) / OFF à la manette (REG.aideVisee = "fort" / "normal" /
 -- "off" ; à la manette, « fort » compte comme « normal »).
@@ -97,12 +100,21 @@ CFG.VISEE_DOIGT = { ZOOM = 0.12, DEZOOM = 0.10, ATTENTE = 0.5 }
 -- LACHE     = le doigt s'éloigne de l'ennemi à cette vitesse (degrés/s) : elle le laisse partir, sans le retenir
 -- RÈGLE DU USER : c'est LUI qui dirige la caméra. Joystick SEUL = elle ne bouge jamais ; il faut un AUTRE doigt posé (zone
 -- caméra ou bouton FIRE) ou le stick droit, et un ennemi près du réticule.
+-- SANS VISER (2026-12-23, le user : « l'aim assist ne fonctionne vraiment que lorsque je vise »). Mesuré au doigt simulé : doigt
+-- POSÉ, l'aide était la même à la hanche et en visée ; mais à la hanche on tourne par petits coups de doigt, et elle s'éteignait
+-- dès le doigt levé ; et la vue y est plus large (80 degrés au lieu de 58), donc la même aide y paraît 1,5 fois plus faible.
+--  HANCHE    = ce que l'aide devient sans viser (x ces valeurs ; BULLE = taille de la zone où il ralentit ; il attire d'aussi loin) ; en visée : inchangée
+--  SILLAGE   = le geste fini, elle finit de se poser sur l'ennemi qu'elle tenait déjà pendant ce temps (s), en s'effaçant. Elle ne
+--              démarre jamais seule : sans un geste du joueur juste avant, le joystick ne tourne toujours pas la caméra.
 -- Elle bouge la CAMÉRA, jamais la balle (hitbox et serveur inchangés), et ne voit ni à travers les murs, ni les protégés.
 CFG.AIDE_VISEE = {
 	NIVEAUX = {
 		fort = { FREIN = 0.40, SUIVRE = 0.70, RECENTRE = 6, SOI = 0.60, MAX = 90 },
 		normal = { FREIN = 0.25, SUIVRE = 0.45, RECENTRE = 3, SOI = 0.35, MAX = 55 },
 	},
+	HANCHE = { FREIN = 1.4, SUIVRE = 1.2, RECENTRE = 1.5, SOI = 1.25, MAX = 1.4, LACHE = 1.4, BULLE = 1.4 },
+	SILLAGE = 0.45,
+	SILLAGE_PRES = 8,   -- ... et seulement si le réticule est à moins de 8 degrés de lui quand le doigt se lève
 	EN_COURSE = 0.8,
 	LACHE = 40,
 	CONE = 18,          -- elle s'occupe de l'ennemi le plus près du réticule, à moins de 18 degrés...
@@ -5152,7 +5164,7 @@ local function tirer()
 			touche and touche.partie.Position or nil)
 	end
 	if touche and afficherToucheLocal then afficherToucheLocal(touche) end
-	local kick = S.vise and 0.03 or 0.045
+	local kick = (S.vise or S.tirDiffere) and 0.03 or 0.045 -- (tir au doigt relâché : même recul qu'en visée)
 	S.pitch += kick
 	S.recup += kick * 0.7
 	S.yaw += (math.random() - 0.5) * 0.016
@@ -5950,8 +5962,8 @@ end)
 
 -- (2026-12-21) VISÉE AU DOIGT, comme Arène des revolvers (clips mobile du user mesurés image par image) : FIRE maintenu
 -- avec le Sheriff = visée, le coup part quand on RELÂCHE (même si le doigt a glissé hors du bouton). Si la cadence ou la
--- sortie de l'arme ne le permet pas encore, il part dès que possible (CFG.VISEE_DOIGT.ATTENTE s au plus) et la visée
--- tient jusque-là. Recharge, changement d'arme, mort ou menu pendant l'appui = pas de coup.
+-- sortie de l'arme ne le permet pas encore, il part dès que possible (CFG.VISEE_DOIGT.ATTENTE s au plus) ; l'arme, elle,
+-- est déjà revenue en main (2026-12-23). Recharge, changement d'arme, mort ou menu pendant l'appui = pas de coup.
 -- (Fonctions rangées dans S : pas de local de plus au niveau du script, limite des registres Luau.)
 S.essaiTirDiffere = function()
 	if not S.tirDiffere then return end
@@ -6041,10 +6053,18 @@ UI.mTir.InputBegan:Connect(function(input)
 	-- (2026-12-22) le doigt de la caméra qui PASSE sur le bouton en glissant n'est pas un appui (un coup partait tout seul)
 	if input == S.toucheCamera then return end
 	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		-- (2026-12-23) deux pouces qui se relaient sur FIRE : le nouvel appui vaut relâché du précédent (son coup n'est pas perdu)
+		if S.tirAuRelache and S.tirAuRelache ~= input then S.relacheTirMobile() end
 		S.tirMobile = input
 		S.tirAuRelache = nil
-		if S.outil and S.outil.Name == "Sheriff" and S.balles > 0 and not S.rechargeDebut and not S.mort and not S.uiOuverte then
+		local sheriff = S.outil and S.outil.Name == "Sheriff" and not S.rechargeDebut and not S.mort and not S.uiOuverte
+		if sheriff and S.balles > 0 then
 			S.tirAuRelache = input
+			S.viseJusqua = os.clock() + CFG.VISEE_DOIGT.MINI
+		elseif sheriff then
+			-- (2026-12-23) barillet vide, juste après la dernière balle : l'appui attend la cadence au lieu d'être ignoré, puis recharge
+			S.tirDiffere = os.clock() + CFG.VISEE_DOIGT.ATTENTE
+			S.essaiTirDiffere()
 		else
 			action()
 		end
@@ -7055,7 +7075,7 @@ S.mortPredite = function(touche)
 	local couleur = outil:GetAttribute("AccentRGX")
 	local hrp = perso and perso:FindFirstChild("HumanoidRootPart")
 	-- série du serveur (attribut « Serie ») + nos kills joués d'avance pas encore confirmés (celui-ci compris) : les
-	-- finishers spéciaux à 5 kills (GEYSER, YULE STORM...) partent au bon kill
+	-- finishers spéciaux à 5 kills (YULE STORM, THE QUEEN...) partent au bon kill
 	local enAttente = 0
 	for _, q in pairs(S.killsPredits) do
 		if not q.expire then enAttente += 1 end
@@ -8803,6 +8823,13 @@ do
 		return S.enArene and not S.vitrine and not S.mort and not S.uiOuverte
 			and not fige and S.outil ~= nil and S.outil.Name == "Sheriff" and not S.rechargeDebut
 	end
+	-- (2026-12-23) les réglages du moment : ceux du niveau en visée, renforcés à la hanche (A.HANCHE), en douceur entre les deux
+	local reglages = {}
+	local function selonVisee(N)
+		local h = 1 - math.clamp(S.adsAlpha or 0, 0, 1)
+		for cle, k in pairs(A.HANCHE) do reglages[cle] = (N[cle] or A[cle] or 1) * (1 + (k - 1) * h) end
+		return reglages
+	end
 	-- le joueur dirige-t-il la caméra en ce moment ? (doigt sur la zone caméra ou sur FIRE ; jamais celui du joystick)
 	local function dirige()
 		if S.entree == "doigt" then
@@ -8812,6 +8839,19 @@ do
 			return false
 		end
 		return S.entree == "manette" and S.stickCamera ~= nil and S.stickCamera.Magnitude > 0
+	end
+	-- 1 = il dirige la caméra ; juste après son geste, retombe à 0 en A.SILLAGE s, et seulement si elle tenait déjà un ennemi
+	local function tenue()
+		if dirige() then
+			E.leveA = nil
+			return 1
+		end
+		if not E.cible then return 0 end
+		if not E.leveA then
+			if (E.err or 1) > math.rad(A.SILLAGE_PRES) then return 0 end
+			E.leveA = os.clock()
+		end
+		return math.clamp(2 * (1 - (os.clock() - E.leveA) / A.SILLAGE), 0, 1)
 	end
 	local function forceDistance(dist)
 		if dist <= A.PLEINE then return 1 end
@@ -8877,7 +8917,7 @@ do
 	function S.aideVisee.oublier()
 		E.cible, E.c, E.pPrec, E.oeilPrec = nil, nil, nil, nil
 		E.vYaw, E.vPitch, E.course, E.gain, E.gainF, E.tourne = 0, 0, 0, 0, 0, 0
-		E.vSoi, E.lache = 0, 0
+		E.vSoi, E.lache, E.leveA = 0, 0, nil
 	end
 	-- AVANT le geste : choisit l'ennemi visé et renvoie le multiplicateur du geste (1 = rien)
 	function S.aideVisee.frein(dt, fige)
@@ -8886,10 +8926,12 @@ do
 		E.appel = maintenant
 		E.c = nil
 		local N = niveau()
-		if not N or not active(fige) or not dirige() then
+		local tient = (N and active(fige)) and tenue() or 0
+		if tient <= 0 then
 			S.aideVisee.oublier()
 			return 1
 		end
+		N = selonVisee(N)
 		-- l'œil de cette image et le réticule tel qu'il est affiché (secousses, coup du kill, geste compris)
 		local perso = joueur.Character
 		local hrp = perso and perso:FindFirstChild("HumanoidRootPart")
@@ -8898,10 +8940,11 @@ do
 		E.dYaw = math.clamp(ecartAngle(yC - S.yaw), -0.1, 0.1)
 		E.dPitch = math.clamp(pC - S.pitch, -0.1, 0.1)
 		local c = choisir(oeil)
-		if not c then
+		if not c or (E.leveA and c.modele ~= E.cible) then -- (doigt levé : jamais un nouvel ennemi)
 			S.aideVisee.oublier()
 			return 1
 		end
+		c.force *= tient
 		if c.modele ~= E.cible then
 			E.cible, E.pPrec, E.oeilPrec, E.vYaw, E.vPitch, E.course, E.gain = c.modele, nil, nil, 0, 0, 0, 0
 			E.vSoi, E.lache = 0, 0
@@ -8910,8 +8953,8 @@ do
 		E.yawAvant = S.yaw
 		E.c = c
 		local _, _, err = ecart(c.p, c.haut, oeil)
-		local plein = math.max(math.atan(A.FREIN_PLEIN / c.dist), math.rad(0.6))
-		local bord = math.max(math.atan(A.FREIN_BORD / c.dist), plein + math.rad(0.6))
+		local plein = math.max(math.atan(A.FREIN_PLEIN * N.BULLE / c.dist), math.rad(0.6))
+		local bord = math.max(math.atan(A.FREIN_BORD * N.BULLE / c.dist), plein + math.rad(0.6))
 		E.gainF = douceur(E.gainF, N.FREIN * c.force * (1 - math.clamp((err - plein) / (bord - plein), 0, 1)), dt)
 		return 1 - E.gainF
 	end
@@ -8941,6 +8984,7 @@ do
 		E.pPrec, E.oeilPrec = c.p, oeil
 		local ex, ey, _, cosP = ecart(c.point, c.point, oeil)
 		local err = math.sqrt(ex * ex + (ey * A.VERTICAL) ^ 2)
+		E.err = err
 		-- course : 0 = on recentre, 1 = on suit (l'ennemi court)
 		local court = math.sqrt((E.vYaw * cosP) ^ 2 + E.vPitch ^ 2) > math.rad(A.SEUIL)
 		if court then
@@ -8951,7 +8995,7 @@ do
 		E.gain = douceur(E.gain, c.force, dt)
 		-- le geste du joueur l'éloigne de l'ennemi : l'aide lâche (elle ne retient jamais celui qui veut partir)
 		local geste = (S.yaw - E.yawAvant) * cosP / dt
-		local part = geste * ex < 0 and math.clamp(math.abs(geste) / math.rad(A.LACHE), 0, 1) or 0
+		local part = geste * ex < 0 and math.clamp(math.abs(geste) / math.rad(N.LACHE), 0, 1) or 0
 		E.lache += (part - E.lache) * (1 - math.exp(-dt / 0.04))
 		local tient = 1 - E.lache
 		local r = (1 - E.course * (1 - A.EN_COURSE)) * N.RECENTRE * math.exp(-(err / math.rad(A.LARGEUR)) ^ 2) * tient
@@ -8995,9 +9039,9 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	camera.CameraType = Enum.CameraType.Scriptable
 
 	-- vise / états
-	-- (2026-12-21) VISÉE AU DOIGT (bouton FIRE, Sheriff), comme Arène des revolvers : FIRE maintenu = visée ; elle tient
-	-- aussi le temps qu'un coup relâché pendant la cadence parte (S.tirDiffere). Rien hors du Sheriff, mort, menu, fin.
-	S.vise = (S.viseMaintenu or S.viseMobile or S.tirAuRelache ~= nil or S.tirDiffere ~= nil) and S.outil ~= nil and S.outil.Name == "Sheriff" and not S.mort and not S.uiOuverte and not fige and not S.rechargeDebut -- on peut viser en glissant (demande du user)
+	-- (2026-12-21) VISÉE AU DOIGT (bouton FIRE, Sheriff), comme Arène des revolvers : FIRE maintenu = visée ; relâché = l'arme
+	-- revient tout de suite en main (2026-12-23), même si le coup attend la cadence. Rien hors du Sheriff, mort, menu, fin.
+	S.vise = (S.viseMaintenu or S.viseMobile or S.tirAuRelache ~= nil or os.clock() < (S.viseJusqua or 0)) and S.outil ~= nil and S.outil.Name == "Sheriff" and not S.mort and not S.uiOuverte and not fige and not S.rechargeDebut -- on peut viser en glissant (demande du user)
 	if S.vise then S.inspectDebut = nil end
 	if TACTILE then
 		-- (2026-12-21) au doigt, l'entrée et la sortie de visée ont la durée mesurée dans Arène (CFG.VISEE_DOIGT : zoom en
@@ -10020,7 +10064,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			volume = REG.volEffets, ads = ads,
 			glisse = S.glisseAlpha or 0, vitesseH = S.vitesseH or 0,
 			enAir = S.enAirAlpha or 0, atterrissage = S.atterrissage or 0,
-			balles = S.balles,
+			balles = S.balles, vitrine = S.vitrine ~= nil and S.vitrine ~= false, -- (aperçu du lobby : sons d'attente sans limite)
 			recharge = S.rechargeDebut, rechargeDuree = CFG.recharge,
 			inspect = S.inspectDebut, inspectDuree = defInspectAct and defInspectAct.duree,
 			-- (2026-12-10) Hollyquill : série de kills de la partie (piquants), geste en cours (attentes, couteau)
