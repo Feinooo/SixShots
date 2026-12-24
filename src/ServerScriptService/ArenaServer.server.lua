@@ -5202,7 +5202,8 @@ surMort = function(fiche)
 	local cause = att and (att.tue and att.arme or "Vide") or nil
 	-- (2026-12-09) kill au couteau AVEC son finisher (coupe horizontale) : « KnifeFinisher » (icône du couteau + trait
 	-- de coupe) ; sans finisher (le tueur est un bot...) : « Knife », l'élimination classique au couteau
-	if cause == "Knife" and finisherOk and (finisher == "Couteau" or finisher == "CouteauHollyquill") then cause = "KnifeFinisher" end
+	-- (2026-12-24 : aussi « CouteauHollyquill@<couleur> »)
+	if cause == "Knife" and finisherOk and type(finisher) == "string" and finisher:sub(1, 7) == "Couteau" then cause = "KnifeFinisher" end
 	local serieVue = 0
 	if tueur and enCours then
 		local sk = scores[tueur.cle]

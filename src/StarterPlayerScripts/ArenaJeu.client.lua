@@ -6455,12 +6455,16 @@ local function surPerso(perso)
 	UI.mort.Visible = false
 	desequiper(true)
 	S.balles = joueur:GetAttribute("Balles") or CFG.balles
-	S.partsPerso = {}
+	-- (2026-12-24) [pièce] = true, et une pièce qui part en sort : l'arme était rajoutée à chaque changement d'arme sans
+	-- jamais être enlevée, et cette liste est parcourue à chaque image (de plus en plus longue dans une longue vie)
+	local parts = {}
+	S.partsPerso = parts
 	local function ajouter(o)
-		if o:IsA("BasePart") then table.insert(S.partsPerso, o) end
+		if o:IsA("BasePart") then parts[o] = true end
 	end
 	for _, o in ipairs(perso:GetDescendants()) do ajouter(o) end
 	perso.DescendantAdded:Connect(ajouter)
+	perso.DescendantRemoving:Connect(function(o) parts[o] = nil end)
 	local hum = perso:WaitForChild("Humanoid", 10)
 	if not hum then return end
 	-- (2026-12-12) hauteur des hanches du NOUVEAU perso, tout de suite : avant, la valeur de l'ancien perso (abaissée si
@@ -6901,13 +6905,15 @@ end
 -- (passe 2, marges des membres, enveloppes, visibilité « point d'entrée OU centre »). Le kill ne part donc d'avance que
 -- si le coup est SÛR : notre écran refait ici les contrôles du serveur. Sinon rien ne change au tir (croix, son de
 -- touché, chiffre : tout de suite) et le kill arrive avec la réponse du serveur (RE.Touche), un aller-retour plus tard.
+-- (2026-12-24, le user : « vérifie qu'il n'y a pas de décalage quand je tue ») une cible QUI GLISSE et un tir AU BORD
+-- attendaient toujours le serveur (mesuré : son du kill 76-125 ms après le clic sans lag, contre 15-20 ms). Depuis que
+-- le serveur accepte la position vue par le tireur (verifierParVue, 0bb98d9), seul un MUR peut encore faire refuser ces
+-- coups : cible entièrement à découvert (CHAMP LIBRE, point 3) = coup sûr. À moitié cachée : les contrôles stricts.
 S.coupSur = function(touche)
 	local modele, partie, origine, dir = touche.modele, touche.partie, touche.origine, touche.dir
-	if touche.passe ~= 1 or typeof(origine) ~= "Vector3" or typeof(dir) ~= "Vector3" then return false end
+	if typeof(origine) ~= "Vector3" or typeof(dir) ~= "Vector3" then return false end
 	if typeof(modele) ~= "Instance" or typeof(partie) ~= "Instance" or not partie:IsA("BasePart") or not partie.Parent then return false end
-	-- 1. cible en glissade : notre écran la dessine couchée (PosesPersos), le serveur la voit debout
-	if modele:GetAttribute("Glisse") == true then return false end
-	-- 2. tireur qui file (saut de baril, double satchel) : le serveur jette sans rien dire un tir parti à plus de
+	-- 1. tireur qui file (saut de baril, double satchel) : le serveur jette sans rien dire un tir parti à plus de
 	--    24 studs de SA tête à lui (qui a du retard sur la nôtre)
 	local perso = joueur.Character
 	local hrp = perso and perso:FindFirstChild("HumanoidRootPart")
@@ -6927,7 +6933,36 @@ S.coupSur = function(touche)
 		local r = workspace:Raycast(origine, v, paramsMurs)
 		return r == nil or r.Distance >= v.Magnitude - 0.05
 	end
-	-- 3. la ligne de tir traverse la VRAIE silhouette (pièces sans marge ni enveloppe), sans rien de la carte avant
+	-- 2. la pièce que le serveur teste (la tête sur un headshot), à son point le plus proche de la ligne de tir, est
+	--    visible (verifierTir : « cible derrière un mur »)
+	local test = partie
+	if touche.zone == "tete" then test = modele:FindFirstChild("Head") or partie end
+	local cf, demi = test.CFrame, test.Size * 0.5
+	local enFace = origine + dir * math.max(0, (cf.Position - origine):Dot(dir)) -- (la ligne de tir, à hauteur de la pièce)
+	local o = cf:PointToObjectSpace(enFace)
+	local q = cf * Vector3.new(math.clamp(o.X, -demi.X, demi.X), math.clamp(o.Y, -demi.Y, demi.Y), math.clamp(o.Z, -demi.Z, demi.Z))
+	if not vu(q) then return false end
+	-- le cœur du perso (bassin, tête, 2 côtés du torse) : combien de points voit-on ?
+	local nbCoeur, nbVus = 0, 0
+	local function point(pt)
+		nbCoeur += 1
+		if vu(pt) then nbVus += 1 end
+	end
+	for _, nom in ipairs({ "HumanoidRootPart", "Head" }) do
+		local p = modele:FindFirstChild(nom)
+		if p then point(p.Position) end
+	end
+	local up = modele:FindFirstChild("UpperTorso")
+	if up then
+		point((up.CFrame * CFrame.new(0.8, 0, 0)).Position)
+		point((up.CFrame * CFrame.new(-0.8, 0, 0)).Position)
+	end
+	-- 3. CHAMP LIBRE : tout le cœur est visible et rien de la carte n'est sur la ligne de tir jusqu'à la cible. Le serveur
+	--    ne peut plus refuser, même au bord du corps ou en glissade (dessinée couchée chez nous, debout chez lui)
+	if nbCoeur >= 4 and nbVus == nbCoeur and vu(enFace) then return true end
+	-- 4. cible à moitié cachée : ni tolérance de bord ni glissade, et la ligne de tir traverse la VRAIE silhouette
+	--    (pièces sans marge ni enveloppe), sans rien de la carte avant
+	if touche.passe ~= 1 or modele:GetAttribute("Glisse") == true then return false end
 	local dReel
 	local function traverse(p)
 		local d = rayonBoite(origine, dir, CFG.portee, p.CFrame, p.Size)
@@ -6942,40 +6977,13 @@ S.coupSur = function(touche)
 		end
 	end
 	if not dReel or not vu(origine + dir * dReel) then return false end
-	-- 4. la pièce que le serveur teste (la tête sur un headshot), à son point le plus proche de la ligne de tir, est
-	--    visible (verifierTir : « cible derrière un mur »)
-	local test = partie
-	if touche.zone == "tete" then test = modele:FindFirstChild("Head") or partie end
-	local cf, demi = test.CFrame, test.Size * 0.5
-	local o = cf:PointToObjectSpace(origine + dir * math.max(0, (cf.Position - origine):Dot(dir)))
-	local q = cf * Vector3.new(math.clamp(o.X, -demi.X, demi.X), math.clamp(o.Y, -demi.Y, demi.Y), math.clamp(o.Z, -demi.Z, demi.Z))
-	if not vu(q) then return false end
 	-- 5. pièce qui rentre dans la carte alors que le cœur du perso est caché (verifierTir : « pièce enfoncée dans un mur »)
-	if cartes then
+	if cartes and nbVus == 0 then
 		local op = OverlapParams.new()
 		op.FilterType = Enum.RaycastFilterType.Include
 		op.FilterDescendantsInstances = { cartes }
 		pcall(function() op.CollisionGroup = "ArenaRayonTir" end)
-		if #workspace:GetPartBoundsInBox(cf, test.Size, op) > 0 then
-			local coeur = {}
-			for _, nom in ipairs({ "HumanoidRootPart", "Head" }) do
-				local p = modele:FindFirstChild(nom)
-				if p then table.insert(coeur, p.Position) end
-			end
-			local up = modele:FindFirstChild("UpperTorso")
-			if up then
-				table.insert(coeur, (up.CFrame * CFrame.new(0.8, 0, 0)).Position)
-				table.insert(coeur, (up.CFrame * CFrame.new(-0.8, 0, 0)).Position)
-			end
-			local unVu = false
-			for _, pt in ipairs(coeur) do
-				if vu(pt) then
-					unVu = true
-					break
-				end
-			end
-			if not unVu then return false end
-		end
+		if #workspace:GetPartBoundsInBox(cf, test.Size, op) > 0 then return false end
 	end
 	return true
 end
@@ -7022,6 +7030,7 @@ S.annulerKill = function(modele)
 	local p = modele and S.killsPredits[modele]
 	if not p then return end
 	S.killsPredits[modele] = nil
+	p.refuse = true -- (2026-12-24) la coupe du finisher du couteau, si elle n'est pas encore partie, ne partira pas
 	if not p.expire then S.annulerSerie(p) end
 	S.annulerMortPredite(modele) -- (2026-12-19) le corps qui était tombé au tir revient tel qu'il était
 	-- (2026-12-19, kill fantôme) ce qui reste du kill joué d'avance s'efface tout de suite : la queue du son de kill est
@@ -7107,18 +7116,29 @@ S.serviceFinishers = function()
 	local ok, service = pcall(function() return m and require(m) end)
 	return ok and type(service) == "table" and service.finishers or nil
 end
-S.mortPredite = function(touche)
+-- (2026-12-24) arme = "Knife" : le finisher du couteau aussi. Rend le corps sur lequel il se joue (nil = rien de joué)
+S.mortPredite = function(touche, arme)
+	arme = arme or "Sheriff"
 	local fin = S.serviceFinishers()
-	if not (fin and fin.predire) then return end
+	if not (fin and fin.predire) then return nil end
 	local perso = joueur.Character
 	local sac = joueur:FindFirstChildOfClass("Backpack")
-	local outil = (perso and perso:FindFirstChild("Sheriff")) or (sac and sac:FindFirstChild("Sheriff"))
-	if not outil then return end
-	local nom = outil:GetAttribute("Finisher")
-	if type(nom) ~= "string" or nom == "" then
-		nom = outil:FindFirstChild("Wing_Left", true) and "Gaia" or (outil:FindFirstChild("Reservoir_Verre_G", true) and "Eau") or "RGX"
+	local outil = (perso and perso:FindFirstChild(arme)) or (sac and sac:FindFirstChild(arme))
+	if not outil then return nil end
+	local nom, couleur
+	if arme == "Knife" then
+		nom = "Couteau"
+		if outil:GetAttribute("Profil") == "Hollyquill" then
+			local v = outil:GetAttribute("Variante")
+			nom = "CouteauHollyquill" .. (type(v) == "string" and "@" .. v or "")
+		end
+	else
+		nom = outil:GetAttribute("Finisher")
+		if type(nom) ~= "string" or nom == "" then
+			nom = outil:FindFirstChild("Wing_Left", true) and "Gaia" or (outil:FindFirstChild("Reservoir_Verre_G", true) and "Eau") or "RGX"
+		end
+		couleur = outil:GetAttribute("AccentRGX")
 	end
-	local couleur = outil:GetAttribute("AccentRGX")
 	local hrp = perso and perso:FindFirstChild("HumanoidRootPart")
 	-- série du serveur (attribut « Serie ») + nos kills joués d'avance pas encore confirmés (celui-ci compris) : les
 	-- finishers spéciaux à 5 kills (YULE STORM, THE QUEEN...) partent au bon kill
@@ -7127,9 +7147,10 @@ S.mortPredite = function(touche)
 		if not q.expire then enAttente += 1 end
 	end
 	local serie = (tonumber(joueur:GetAttribute("Serie")) or 0) + math.max(1, enAttente)
-	local ok, err = pcall(fin.predire, nom, touche.modele, touche.point, hrp and hrp.Position or nil, touche.zone == "tete",
-		typeof(couleur) == "Color3" and couleur or nil, serie, "Sheriff")
-	if not ok then warn("[Kill] mort prédite :", err) end
+	local ok, joue, corps = pcall(fin.predire, nom, touche.modele, touche.point, hrp and hrp.Position or nil, touche.zone == "tete",
+		typeof(couleur) == "Color3" and couleur or nil, serie, arme)
+	if not ok then warn("[Kill] mort prédite :", joue) end
+	return ok and joue and (corps or touche.modele) or nil
 end
 S.annulerMortPredite = function(modele)
 	local fin = S.serviceFinishers()
@@ -7182,7 +7203,21 @@ S.toucheCouteauLocale = function(partie)
 	if tue then
 		local p = S.noterKillPredit(modele, "Knife")
 		-- couteau qui tue : son son de kill SEUL (un seul son par kill) ; (2026-12-19) gardé pour être coupé si le serveur refuse
-		p.sons = S.sonsLances(function() jouerSonKill(false, true) end)
+		local corps
+		p.sons = S.sonsLances(function()
+			jouerSonKill(false, true)
+			-- (2026-12-24) et le corps meurt (finisher du couteau) dans cette même image, comme au Sheriff : il attendait le
+			-- serveur (mesuré : 80-173 ms après le coup sans lag, 192-273 ms en 4G)
+			corps = S.mortPredite({ modele = modele, point = partie.Position, zone = "corps" }, "Knife")
+		end)
+		if corps then
+			-- la coupe horizontale part 0,30 s après, comme au signal du serveur (qui ne la rejouera pas)
+			local t = os.clock()
+			S.coupesPredites[modele] = p
+			task.delay(0.30, function()
+				if not p.refuse and not p.expire then S.coupeFinisher(corps, t) end
+			end)
+		end
 		S.killPunch = 1
 		S.killCote = (math.random() < 0.5) and -1 or 1
 		S.recul = math.max(S.recul, 1.5)
@@ -7280,6 +7315,7 @@ RE.KillFeed.OnClientEvent:Connect(ajouterKillFeed)
 -- n'est bloqué, et un clic pendant la coupe la remplace aussitôt (fondu depuis la pose en cours).
 -- (LOBBY v4) la coupe est rangée dans S.coupeFinisher(modele, recu) (mêmes lignes qu'avant) : la vitrine d'armes du
 -- lobby la rejoue pour son finisher de démonstration ; en match, c'est toujours le remote « Finisher » qui l'appelle
+S.coupesPredites = setmetatable({}, { __mode = "k" }) -- (2026-12-24) [victime] = fiche du kill dont la coupe est déjà prévue
 S.coupeFinisher = function(modele, recu)
 	if S.mort or not S.outil or S.outil.Name ~= "Knife" or not S.vue or S.vue.type ~= "Knife" then return end
 	if (S.dernierCouteau or 0) > recu or gesteBloque() then return end
@@ -7309,7 +7345,14 @@ task.spawn(function()
 	local r = dossierRemotes:WaitForChild("Finisher", 30)
 	if not r then return end
 	r.OnClientEvent:Connect(function(nom, modele, _, _, _, _, tueur)
-		if (nom ~= "Couteau" and nom ~= "CouteauHollyquill") or tueur ~= joueur then return end -- (2026-12-11 : + coupe givrée)
+		-- (2026-12-11 : + coupe givrée ; 2026-12-24 : aussi « CouteauHollyquill@<couleur> », sa coupe ne partait pas)
+		if tueur ~= joueur or type(nom) ~= "string" or nom:sub(1, 7) ~= "Couteau" then return end
+		-- (2026-12-24) kill déjà joué au moment du coup : sa coupe est déjà prévue
+		local p = typeof(modele) == "Instance" and S.coupesPredites[modele]
+		if p then
+			S.coupesPredites[modele] = nil
+			if not p.refuse and not p.expire then return end
+		end
 		local recu = os.clock()
 		task.delay(0.30, function() S.coupeFinisher(modele, recu) end)
 	end)
@@ -9394,7 +9437,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	camera.FieldOfView = S.fovBase * (TACTILE and (1 - 0.28 * S.adsAlpha) or 1) * (1 - 0.07 * kick)
 
 	if not S.vitrine then -- (LOBBY v4 : la vitrine ne cache pas le perso du lobby)
-		for _, p in ipairs(S.partsPerso) do p.LocalTransparencyModifier = 1 end
+		for p in pairs(S.partsPerso) do p.LocalTransparencyModifier = 1 end
 	end
 
 	-- réticule

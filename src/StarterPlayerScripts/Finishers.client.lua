@@ -1658,6 +1658,8 @@ end
 -- Quand R.Finisher arrive pour ce corps, rien n'est rejoué. Si le serveur ne confirme pas (coup refusé, la cible
 -- survit, pas de réponse à temps), ArenaJeu appelle annulerPredit : l'effet s'arrête et le vrai corps réapparaît tel
 -- qu'il était. Les autres joueurs voient la mort comme avant (au signal du serveur). Rien ne change au jeu.
+-- (2026-12-24) le COUTEAU aussi (ArenaJeu : S.toucheCouteauLocale) : « Couteau » fait sa propre copie du corps, comme
+-- « Ragdoll » ; la coupe givrée du Hollyquill se joue sur une copie figée, comme les Sheriffs.
 ---------------------------------------------------------------------------
 local predits = setmetatable({}, { __mode = "k" }) -- [corps d'origine] = { etat, copie, confirme }
 
@@ -1706,7 +1708,8 @@ local function annulerPredit(modele)
 	return true
 end
 
--- au moment du tir qui tue (chez le tireur) : le même finisher que celui que le serveur va envoyer
+-- au moment du tir qui tue (chez le tireur) : le même finisher que celui que le serveur va envoyer.
+-- Rend vrai + le corps sur lequel il se joue (le vrai ou sa copie), ou faux
 local function predire(nom, modele, impact, posTueur, tete, couleur, serie, arme)
 	if typeof(modele) ~= "Instance" or not modele.Parent or predits[modele] then return false end
 	local torse = torseDe(modele)
@@ -1714,10 +1717,10 @@ local function predire(nom, modele, impact, posTueur, tete, couleur, serie, arme
 	local p = { etat = etatCorps(modele) }
 	vivantJusqua[modele] = nil
 	local loin = (camera.CFrame.Position - torse.Position).Magnitude > DISTANCE_MAX
-	if nom == "Ragdoll" and not loin and #actifs < MAX_EN_MEME_TEMPS then
+	if (nom == "Ragdoll" or nom == "Couteau") and not loin and #actifs < MAX_EN_MEME_TEMPS then
 		predits[modele] = p
 		lancerFinisher(nom, modele, impact, posTueur, tete, couleur, joueur, serie, arme)
-		return true
+		return true, modele
 	end
 	if RAGDOLL.module == nil then
 		local m = ReplicatedStorage:FindFirstChild("FinisherRagdoll")
@@ -1734,7 +1737,7 @@ local function predire(nom, modele, impact, posTueur, tete, couleur, serie, arme
 	task.delay(15, function()
 		if copie.Parent then copie:Destroy() end
 	end)
-	return true
+	return true, copie
 end
 
 remote.OnClientEvent:Connect(function(nom, modele, impact, posTueur, tete, couleur, tueur, serie, arme)
