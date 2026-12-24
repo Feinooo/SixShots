@@ -46,7 +46,9 @@ local function fermer()
 	local e = ecran
 	ecran = nil
 	joueur:SetAttribute("FeteOuverte", nil)
-	if e then joueur:SetAttribute("UIOuverte", P.ouvert() ~= nil) end
+	-- (2026-12-24) OPEN IT : l'ouverture a déjà pris l'écran quand on ferme celui-ci, il reste donc occupé (sinon le vote des
+	-- maps revenait par-dessus la caisse et le skin)
+	if e then joueur:SetAttribute("UIOuverte", P.ouvert() ~= nil or joueur:GetAttribute("OuvertureCaisse") == true) end
 	if e and e.Parent then e:Destroy() end
 	D.oublier("premiere")
 	D.activer(nil)

@@ -2255,7 +2255,9 @@ task.spawn(function()
 		-- [UI-A v2] DÉBUT BLOC « VOTE (mise à jour) » : 2 ou 3 vignettes selon VoteChoix ; mêmes données qu'avant
 		-- un panneau du lobby ouvert (INVENTORY, SHOP...) : le vote s'efface le temps qu'il est ouvert (sinon il passerait
 		-- par-dessus le panneau, l'écran du lobby étant sous celui-ci)
-		if U.vote.Visible and modeLobby() and joueur:GetAttribute("UIOuverte") == true then
+		-- (2026-12-24, demande du user) pareil pendant l'ouverture d'une caisse et la vitrine : rien sur l'arme débloquée
+		if U.vote.Visible and modeLobby() and (joueur:GetAttribute("UIOuverte") == true
+			or joueur:GetAttribute("OuvertureCaisse") == true or joueur:GetAttribute("VitrineOuverte") == true) then
 			U.vote.Visible = false
 			U.voteAdmin.Visible = false
 		end
