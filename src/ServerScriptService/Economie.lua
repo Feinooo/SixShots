@@ -1665,6 +1665,7 @@ local function traiterRecu(info, produitForce)
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 	d.recus[cle] = os.time()
+	if ctx.stats then ctx.stats.achat(joueur, produit.cle) end -- (2026-12-24) statistiques
 	-- on garde les 80 derniers reçus (les plus vieux sont réglés depuis longtemps)
 	local n = 0
 	for _ in pairs(d.recus) do n += 1 end
@@ -1772,6 +1773,7 @@ A.ChoisirStarter = function(joueur, d, id)
 	d.starter = id
 	d.skins[id] = true
 	d.skin = id
+	if ctx.stats then ctx.stats.starter(joueur) end -- (2026-12-24) statistiques
 	ctx.publier(joueur)
 	ctx.sauvegarderAsync(joueur)
 	return true, id
@@ -2239,6 +2241,7 @@ function E.init(contexte)
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(joueur, id, achete)
 		if achete and id == C.ID_PRODUITS.X2_COINS then
 			E.x2[joueur] = true
+			if ctx.stats then ctx.stats.achat(joueur, "X2_COINS") end -- (2026-12-24) statistiques
 			E.publier(joueur)
 		end
 		-- (2026-12-23) l'ancien game pass VIP (plus en vente) : acheté quand même = le VIP de la saison 1

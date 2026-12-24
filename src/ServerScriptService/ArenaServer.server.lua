@@ -200,6 +200,14 @@ LOBBY.EM = (function()
 	if not ok then warn("[SIX SHOTS] EntreeMatch : " .. tostring(r)) end
 	return (ok and type(r) == "table") and r or {}
 end)()
+-- (2026-12-24, demande du user) STATISTIQUES : étapes des joueurs (funnels) et endroit où ils quittent (module
+-- ServerScriptService.Statistiques ; absent ou en erreur : chaque appel LOBBY.ST.xxx ne fait rien). Pas de local ici.
+LOBBY.ST = (function()
+	local m = script.Parent:FindFirstChild("Statistiques")
+	local ok, r = pcall(function() return m and require(m) end)
+	if not ok then warn("[SIX SHOTS] Statistiques : " .. tostring(r)) end
+	return (ok and type(r) == "table") and r or setmetatable({}, { __index = function() return function() end end })
+end)()
 
 -- Skins (le couteau prend les mêmes couleurs). mat* = nom d'un Enum.Material.
 -- Champs en plus des SKINS SIMPLES (2026-12-10, voir docs/skins_simples/CONTRAT.md et AJOUTER_UN_SKIN.md) :
@@ -4878,6 +4886,7 @@ R.Tir.OnServerEvent:Connect(function(joueur, origine, direction, partie, zone, h
 	local tete = perso:FindFirstChild("Head")
 	-- Tolérance 24 studs (avant 10) : évite les tirs jetés silencieusement pendant un slide-jump / double-satchel avec du ping
 	if not tete or (tete.Position - origine).Magnitude > 24 then refus() return end
+	LOBBY.ST.tir(joueur)
 	local e = etatArme[fiche.cle]
 	local now = os.clock()
 	if not e or e.rechargeFin or e.balles <= 0 then refus() return end
@@ -5183,6 +5192,7 @@ surMort = function(fiche)
 		donnees[fiche.joueur].morts += 1
 		if enCours then LOBBY.SK.perdre(fiche.joueur) end -- (2026-12-22) la série cumulée s'arrête (elle peut se restaurer)
 	end
+	if fiche.joueur then LOBBY.ST.mort(fiche.joueur) end
 
 	local att = fiche.derniereAttaque
 	local tueur = att and att.par
@@ -5209,6 +5219,7 @@ surMort = function(fiche)
 		end
 		if tueur.joueur then
 			tueur.joueur:SetAttribute("Serie", tueur.serie)
+			LOBBY.ST.kill(tueur.joueur)
 			local dt = donnees[tueur.joueur]
 			if dt then
 				-- KILLS À VIE de l'arme (2026-12-09) : chaque kill AU SHERIFF compte pour la famille de son skin (l'écran du
@@ -5381,6 +5392,7 @@ local function faireApparaitre(joueur)
 	elseif not cfLobby then
 		hrp.Anchored = true
 	end
+	LOBBY.ST.apparu(joueur, enArene, entree)
 end
 
 ---------------------------------------------------------------------------
@@ -6235,6 +6247,7 @@ end
 R.Voter.OnServerEvent:Connect(function(joueur, i)
 	if manche.etat ~= "Vote" or (i ~= 1 and i ~= 2) then return end
 	votes[joueur] = i
+	LOBBY.ST.veutJouer(joueur)
 	publierVotes()
 end)
 
@@ -6335,6 +6348,7 @@ end)
 
 R.Jouer.OnServerEvent:Connect(function(joueur, pret)
 	pret = pret == true
+	if pret then LOBBY.ST.veutJouer(joueur) end
 	-- (2026-12-18, FIN DE PARTIE) partie automatique : au lobby PLAY = « PLAY NOW » (prêt à partir) ; pendant la fin, ni
 	-- entrée ni retour au lobby (cinématique) ; en match : comme avant (JOIN MATCH, bouton LOBBY)
 	if LOBBY.PA.surJouer and LOBBY.PA.surJouer(joueur, pret) then return end
@@ -6449,6 +6463,7 @@ finirMatch = function()
 			local estGagnant = gagnant ~= nil and gagnant.cle == cle
 			-- (2026-12-11, mission LOBBY) récompenses : LobbyCommun.ECO (présence >= 90 s, place, bonus du jour)
 			pieces, xp, raison, multVip = LOBBY.E.finMatch(j, rang, duelClasse, estGagnant)
+			LOBBY.ST.finMatch(j, rang, liste[rang].kills)
 			if d and not duelClasse then
 				if estGagnant then
 					d.victoires += 1
@@ -6644,8 +6659,13 @@ do
 		publier = publier, sauvegarderAsync = sauvegarderAsync, sauvegarder = sauvegarder, estAdmin = estAdmin, R = R,
 		dossierRemotes = dossierRemotes, dossierModeles = dossierModeles, classe = LOBBY.CL,
 		serie = LOBBY.SK, -- (2026-12-22) série de kills cumulée (Economie : achat RESTORE_STREAK)
+		stats = LOBBY.ST, -- (2026-12-24) statistiques (Economie : Sheriff de départ choisi, achats)
 		finirMatch = function() finirMatch() end,
 	}
+	do -- (2026-12-24) statistiques (funnels) ; en erreur : rien n'est compté, le jeu continue
+		local ok, err = pcall(LOBBY.ST.init, { donnees = donnees, manche = manche, estAdmin = estAdmin, dossierRemotes = dossierRemotes, classe = LOBBY.CL })
+		if not ok then warn("[SIX SHOTS] Statistiques.init : " .. tostring(err)) end
+	end
 	LOBBY.E.init(ctxLobby)
 	ctxLobby.publierGlobal = LOBBY.E.publierGlobal
 	LOBBY.CL.init(ctxLobby)
@@ -6737,6 +6757,7 @@ Players.PlayerAdded:Connect(surJoueur)
 for _, j in ipairs(Players:GetPlayers()) do task.spawn(surJoueur, j) end
 
 Players.PlayerRemoving:Connect(function(joueur)
+	LOBBY.ST.depart(joueur) -- (2026-12-24) où il était en partant (en premier : ses données sont encore là)
 	LOBBY.CL.surDepart(joueur) -- (2026-12-11, mission LOBBY) file classée / abandon d'un duel = défaite (avant la sauvegarde)
 	votes[joueur] = nil
 	dernierSave[joueur] = nil

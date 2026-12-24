@@ -130,12 +130,14 @@ local function partirEnDuel(joueur, matchId)
 	local options = Instance.new("TeleportOptions")
 	options.ReservedServerId = matchId
 	options:SetTeleportData({ duel = matchId })
+	joueur:SetAttribute("VersDuel", true) -- (2026-12-24) statistiques : il change de serveur, il ne quitte pas le jeu
 	for essai = 1, 3 do
 		local ok, err = pcall(function() TeleportService:TeleportAsync(game.PlaceId, { joueur }, options) end)
 		if ok then return end
 		warn("[CLASSÉ] Téléportation ratée (" .. essai .. ") : " .. tostring(err))
 		task.wait(2)
 	end
+	joueur:SetAttribute("VersDuel", nil)
 	file[joueur] = nil
 	if fileMS then pcall(function() fileMS:RemoveAsync(tostring(joueur.UserId)) end) end
 	msg(joueur, "Couldn't join the duel. Try again.")
@@ -443,6 +445,7 @@ function Cl.init(contexte)
 	end
 	TeleportService.TeleportInitFailed:Connect(function(joueur, resultat, message)
 		warn("[CLASSÉ] TeleportInitFailed " .. joueur.Name .. " : " .. tostring(resultat) .. " " .. tostring(message))
+		joueur:SetAttribute("VersDuel", nil)
 		if file[joueur] then
 			file[joueur] = nil
 			msg(joueur, "Couldn't join the duel. Try again.")
