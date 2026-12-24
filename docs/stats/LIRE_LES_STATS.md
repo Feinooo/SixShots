@@ -41,7 +41,7 @@ La fenêtre d'achat n'est vue que si elle est refermée sans acheter, ou complé
 
 `Ou` = Ecran de chargement, Choix du Sheriff, Lobby - pas encore vote, Lobby - attend le depart, Chargement de la map,
 En match - vivant, En match - mort, Fin du match, Lobby - sorti du match avant la fin, Lobby - apres un match,
-Parti en duel classe, Serveur ferme (ces deux-là ne sont pas de vrais départs).
+Parti en duel classe, Serveur plein (envoyé vers un autre serveur), Serveur ferme (ces trois-là ne sont pas de vrais départs).
 
 L'appareil, le pays, la langue, nouveau / ancien joueur : Roblox les ajoute tout seul (filtres des graphiques).
 

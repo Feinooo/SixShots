@@ -132,6 +132,7 @@ end
 local function lieu(joueur, f)
 	if fermeture then return "Serveur ferme" end
 	if joueur:GetAttribute("VersDuel") == true then return "Parti en duel classe" end
+	if joueur:GetAttribute("ServeurPlein") == true then return "Serveur plein" end -- (2026-12-24) envoyé vers un autre serveur
 	if not f.charge then return "Ecran de chargement" end
 	local d = donnees(joueur)
 	if d and type(d.starter) ~= "string" then return "Choix du Sheriff" end

@@ -5278,7 +5278,7 @@ surMort = function(fiche)
 	if fiche.bot then
 		task.delay(CONFIG.REAPPARITION_BOT, function()
 			if fiche.modele then fiche.modele:Destroy() end
-			if manche.etat == "Match" and manche.numero == numero then apparaitreBot(fiche.bot) end
+			if manche.etat == "Match" and manche.numero == numero and not fiche.bot.retire then apparaitreBot(fiche.bot) end
 		end)
 	end
 end
@@ -5546,7 +5546,7 @@ apparaitreBot = function(id)
 		id.modeleBase = m:Clone() -- modèle neuf gardé hors du jeu pour les réapparitions de ce bot
 		modele = m
 	end
-	if manche.etat ~= "Match" then modele:Destroy() return end
+	if manche.etat ~= "Match" or id.retire then modele:Destroy() return end -- (retire : il a laissé sa place à un joueur)
 	modele.Name = id.nom
 	local hum = modele:FindFirstChildOfClass("Humanoid")
 	local hrp = modele:FindFirstChild("HumanoidRootPart")
@@ -6392,8 +6392,9 @@ local function demarrerMatch(carte)
 	publierScores()
 	local prets = joueursPrets()
 	for _, j in ipairs(prets) do task.spawn(faireApparaitre, j) end
-	-- (2026-12-18, FIN DE PARTIE) les joueurs occupés au départ (ils suivent dès qu'ils ont fini) comptent déjà
-	local nbBots = math.max(0, CONFIG.REMPLIR_AVEC_BOTS - #prets - ((LOBBY.PA.nbDifferes and LOBBY.PA.nbDifferes()) or 0))
+	-- (2026-12-24, demande du user) 8 au plus sur le serveur, bots compris : TOUS les joueurs présents comptent, même ceux qui
+	-- restent au lobby (avant : 8 bots en match + 1 joueur au lobby). PartieAuto ajuste ensuite pendant le match.
+	local nbBots = (LOBBY.PA.nbBots and LOBBY.PA.nbBots()) or math.max(0, CONFIG.REMPLIR_AVEC_BOTS - #Players:GetPlayers())
 	local pris, avatarsPris = {}, {}
 	for _, j in ipairs(Players:GetPlayers()) do
 		pris[string.lower(j.Name)] = true
@@ -6599,6 +6600,8 @@ end)
 -- JOUEURS
 ---------------------------------------------------------------------------
 local function surJoueur(joueur)
+	-- (2026-12-24) serveur plein : il part vers un autre serveur, rien n'est chargé pour lui ici
+	if LOBBY.PA.accueillir and LOBBY.PA.accueillir(joueur) then return end
 	joueur.DevEnableMouseLock = false
 	local ls = nouveau("Folder", { Name = "leaderstats" }, joueur)
 	nouveau("IntValue", { Name = "Kills", Value = 0 }, ls)
@@ -6729,6 +6732,20 @@ do
 			scores = function() return scores end, combattants = function() return combattants end,
 			creerIdentiteBot = creerIdentiteBot, faireApparaitre = faireApparaitre, joueursPrets = joueursPrets,
 			definirEtat = definirEtat, minimumPrets = minimumPrets,
+			-- (2026-12-24) 8 places, bots compris : un bot arrive ou s'en va en plein match
+			apparaitreBot = apparaitreBot, ligneLibre = ligneLibre,
+			retirerBotMatch = function(id)
+				id.retire = true -- mort en ce moment, ou en construction : il ne réapparaît pas
+				for m, f in pairs(combattants) do
+					if f.bot == id then
+						f.mort = true
+						combattants[m] = nil
+						m:Destroy()
+					end
+				end
+				scores[id.cle] = nil
+				publierScores()
+			end,
 			-- (2026-12-19) seuls ceux qui ont voté partent ; les bots du lobby votent aussi
 			aVote = function(j) return votes[j] ~= nil end,
 			voterBot = function(cle, i)

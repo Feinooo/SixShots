@@ -25,11 +25,18 @@
 	     y sont envoyés ; les autres restent au lobby (JOIN MATCH / portail possibles). Les bots du lobby votent aussi.
 	     Et les bots du lobby glissent sur le ventre de temps en temps, comme les joueurs (attribut « GlisseLobby »).
 	     Réglages : VOTE_POUR_PARTIR, VOTE_BOTS..., GLISSE_BOTS... (false = comme avant).
+	  5. (2026-12-24, demande du user) JAMAIS PLUS DE 8 PERSOS SUR LE SERVEUR, bots compris : 1 bot de moins par joueur PRÉSENT
+	     SUR LE SERVEUR (même s'il reste au lobby), aussi en plein match : un joueur arrive = un bot s'en va, un joueur quitte
+	     le serveur = un bot revient (tickMatch). Seule exception : le OWNER, qui entre même si le serveur est plein. Il lui
+	     faut pour ça une 9e place sur Roblox (Creator Dashboard, taille du serveur = 9) ; si quelqu'un d'autre la prend, il
+	     est envoyé vers un autre serveur (PA.accueillir). Réglage : PLACES.
 	Sans ce module (ou en erreur) : LOBBY.PA = {} dans ArenaServer et tout marche comme avant (PLAY + vote).
 
 	Attributs publiés :
 	  ReplicatedStorage : PartieAuto (bool, ce serveur est en partie automatique), DepartRetenu (bool ou nil)
-	  joueur : PartirVite (a appuyé sur PLAY NOW), DepartDiffere (occupé au départ : rejoindra dès qu'il a fini)
+	  joueur : PartirVite (a appuyé sur PLAY NOW), DepartDiffere (occupé au départ : rejoindra dès qu'il a fini),
+	    ServeurPlein (pas de place : il part vers un autre serveur)
+	(Studio) ServerStorage « TestPlaces » (nombre) : remplace PLACES pour tester sans 8 joueurs
 	Remote : ArenaRemotes.PartieAuto (client -> serveur) : ("occupe", bool)
 	Dossier : workspace.LobbyBots (les bots qui se promènent au lobby)
 ]]
@@ -39,12 +46,19 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local PathfindingService = game:GetService("PathfindingService")
 local PhysicsService = game:GetService("PhysicsService")
+local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
+local TeleportService = game:GetService("TeleportService")
 
 local PA = {}
 
 -- RÉGLAGES (le user peut les changer ici)
 PA.REGLAGES = {
 	ACTIF = true,               -- false = l'ancien déroulé (bouton PLAY puis vote), sans bots au lobby
+	PLACES = 8,                 -- joueurs + bots sur le serveur, au plus (le OWNER peut entrer en plus)
+	BOT_VU_MAX = 12,            -- (s) en match, le bot qui laisse sa place part hors de vue des joueurs ; après 12 s, tant pis
+	BOT_RETOUR = 5,             -- (s) en match, une place libre depuis 5 s est reprise par un bot
+	RENVOIS_MAX = 3,            -- serveur plein : envoyé vers un autre au plus 3 fois de suite, puis un message
 	DUREE_LOBBY = 25,           -- (s) temps au lobby avant le départ (compte à rebours + vote de la map) ; 45 avant le 2026-12-19 (« mets moins de temps entre chaque game »)
 	DUREE_RACCOURCI = 5,        -- (s) tous les joueurs présents ont appuyé sur PLAY NOW : départ dans 5 s
 	DUREE_REPRISE = 3,          -- (s) après un départ retenu : départ 3 s après qu'un joueur peut partir
@@ -124,7 +138,9 @@ local activite = {}        -- [joueur] = os.clock() de sa dernière touche
 local occupe = {}          -- [joueur] = true : caisse en cours d'ouverture, confirmation d'achat, choix du 1er Sheriff
 local compteMsg = {}       -- [joueur] = { s, n } : messages du client par seconde
 local differes = {}        -- [joueur] = true : occupé au départ, partira dès qu'il sera libre
-local nbDifferesDepart = 0
+local admis = {}           -- [joueur] = true : il a sa place sur ce serveur (les autres sont envoyés ailleurs)
+local ecartDepuis = nil    -- os.clock() depuis lequel il y a un bot de trop, ou de moins, dans le match
+local nbRemplacants = 0    -- bots arrivés en plein match (pour leur clé de score)
 local departEnCours = false
 local roster = {}          -- identités des bots (gardées d'un match à l'autre : ce sont LES MÊMES bots)
 local botsParId = {}       -- [identité] = bot du lobby { id, modele, hum, hrp, ao, anims, etat... }
@@ -148,10 +164,13 @@ local function connecte(j)
 	return true -- propriété absente (vieux moteur) : on ne bloque personne
 end
 
+local function places()
+	return RunService:IsStudio() and tonumber(ServerStorage:GetAttribute("TestPlaces")) or PA.REGLAGES.PLACES
+end
 local function nbCible()
 	local n = #Players:GetPlayers()
 	if n == 0 or not ctx then return 0 end
-	return math.max(0, (ctx.CONFIG.REMPLIR_AVEC_BOTS or 0) - n)
+	return math.max(0, math.min(places(), ctx.CONFIG.REMPLIR_AVEC_BOTS or 0) - n)
 end
 
 -- "ok" = peut partir ; "occupe" / "charge" = partira dès qu'il le peut ; "absent" = n'est pas envoyé
@@ -872,6 +891,7 @@ local function tickBots()
 	local cible = pretsLobby and nbCible() or 0
 	if cible == 0 then
 		if next(botsParId) ~= nil then retirerTousLesBots() end
+		if pretsLobby then table.clear(roster) end -- (2026-12-24) que de vrais joueurs : plus aucun pseudo de bot au tableau
 		return
 	end
 	-- pas d'arrivée / de départ de bot dans les dernières secondes avant le départ
@@ -920,15 +940,105 @@ local function tickBots()
 end
 
 ---------------------------------------------------------------------------
+-- 8 PLACES, BOTS COMPRIS (2026-12-24, demande du user)
+---------------------------------------------------------------------------
+-- numéro (dans roster) du bot qui laisse sa place en plein match, ou nil (attendre un peu) : d'abord un bot mort (il ne
+-- réapparaît pas), sinon un bot qu'aucun joueur ne voit ; à égalité, celui qui a le moins de kills
+local function choisirPartant(attente)
+	local scores, tetes, yeux = ctx.scores() or {}, {}, {}
+	for m, f in pairs(ctx.combattants()) do
+		local tete = not f.mort and m:FindFirstChild("Head")
+		if tete and f.bot then
+			tetes[f.bot] = tete.Position
+		elseif tete and f.joueur then
+			table.insert(yeux, tete.Position)
+		end
+	end
+	local choix, note = nil, math.huge
+	for i, id in ipairs(roster) do
+		local s, tete, vu = scores[id.cle], tetes[id], false
+		if tete then
+			for _, p in ipairs(yeux) do vu = vu or ctx.ligneLibre(p, tete) end
+		end
+		if not vu or attente >= PA.REGLAGES.BOT_VU_MAX then
+			local n = (s and s.kills or 0) + (tete and 100 or 0) + (vu and 1000 or 0)
+			if n < note then choix, note = i, n end
+		end
+	end
+	return choix
+end
+
+-- pendant un match : joueurs du serveur + bots = 8 (un seul bot à la fois, à chaque passage)
+local function tickMatch()
+	local ecart = ctx.manche.etat == "Match" and #roster - nbCible() or 0
+	if ecart == 0 then
+		ecartDepuis = nil
+		return
+	end
+	local now = os.clock()
+	ecartDepuis = ecartDepuis or now
+	if ecart > 0 then
+		local i = choisirPartant(now - ecartDepuis)
+		if not i then return end
+		ctx.retirerBotMatch(table.remove(roster, i))
+	else
+		local fin = tonumber(ReplicatedStorage:GetAttribute("Fin")) or 0
+		if now - ecartDepuis < PA.REGLAGES.BOT_RETOUR then return end
+		if fin > 0 and fin - workspace:GetServerTimeNow() < PA.REGLAGES.REJOINDRE_FIN_MIN then return end
+		local id = nouvelleIdentite()
+		nbRemplacants += 1
+		id.cle = "R" .. nbRemplacants -- (jamais la clé « B1 »... d'un bot du départ)
+		table.insert(roster, id)
+		task.spawn(ctx.apparaitreBot, id)
+	end
+	ecartDepuis = nil
+end
+
+-- pas de place pour lui : vers un autre serveur public (au plus RENVOIS_MAX fois de suite), sinon un message clair
+local function renvoyer(joueur)
+	joueur:SetAttribute("ServeurPlein", true) -- (statistiques : il n'a pas quitté le jeu)
+	local ok, infos = pcall(function() return joueur:GetJoinData().TeleportData end)
+	local n = ok and type(infos) == "table" and tonumber(infos.serveurPlein) or 0
+	if n < PA.REGLAGES.RENVOIS_MAX then
+		local options = Instance.new("TeleportOptions")
+		options:SetTeleportData({ serveurPlein = n + 1 })
+		for _ = 1, 2 do
+			local parti, err = pcall(function() TeleportService:TeleportAsync(game.PlaceId, { joueur }, options) end)
+			if not parti then warn("[PARTIE AUTO] serveur plein, envoi raté : " .. tostring(err)) end
+			for _ = 1, parti and 20 or 3 do
+				if not joueur.Parent then return end
+				task.wait(1)
+			end
+		end
+	end
+	if joueur.Parent then joueur:Kick("This server is full (" .. places() .. " / " .. places() .. "). Join again to get another server!") end
+end
+
+-- appelé par ArenaServer à l'arrivée d'un joueur, avant tout le reste : true = pas de place, il est envoyé ailleurs
+function PA.accueillir(joueur)
+	if not actifServeur then return false end
+	local n = 0
+	for j in pairs(admis) do
+		if j.Parent then n += 1 end
+	end
+	if n < places() or ctx.CONFIG.ADMIN.role(joueur) == "OWNER" then
+		admis[joueur] = true
+		return false
+	end
+	task.spawn(renvoyer, joueur)
+	return true
+end
+
+---------------------------------------------------------------------------
 -- DÉROULÉ (appelé par la boucle des parties d'ArenaServer)
 ---------------------------------------------------------------------------
 function PA.actif()
 	return actifServeur
 end
 
--- nombre de joueurs occupés au dernier départ (ils comptent dans le match : un bot de moins chacun)
-function PA.nbDifferes()
-	return actifServeur and nbDifferesDepart or 0
+-- nombre de bots du match qui commence (nil = pas de partie automatique ici : ArenaServer compte lui-même)
+function PA.nbBots()
+	return actifServeur and nbCible() or nil
 end
 
 -- attend au moins `minimumPrets()` joueurs vraiment chargés (Presence == Connected) avec un perso
@@ -984,13 +1094,13 @@ end
 function PA.depart()
 	departEnCours = true
 	retirerTousLesBots()
+	while #roster > nbCible() do table.remove(roster) end -- (un joueur arrivé dans les dernières secondes)
 	local env, dif = trier()
 	differes = {}
 	for _, j in ipairs(dif) do
 		differes[j] = true
 		j:SetAttribute("DepartDiffere", true)
 	end
-	nbDifferesDepart = #dif
 	for _, j in ipairs(env) do
 		j:SetAttribute("PartirVite", nil)
 		j:SetAttribute("Pret", true)
@@ -1096,7 +1206,6 @@ end
 function PA.retourLobby()
 	if not actifServeur then return end
 	departEnCours = false
-	nbDifferesDepart = 0
 	for j in pairs(differes) do
 		if j.Parent then j:SetAttribute("DepartDiffere", nil) end
 	end
@@ -1277,7 +1386,7 @@ local function initInterne()
 	Players.PlayerAdded:Connect(surJoueur)
 	for _, j in ipairs(Players:GetPlayers()) do surJoueur(j) end
 	Players.PlayerRemoving:Connect(function(joueur)
-		activite[joueur], occupe[joueur], compteMsg[joueur], differes[joueur] = nil, nil, nil, nil
+		activite[joueur], occupe[joueur], compteMsg[joueur], differes[joueur], admis[joueur] = nil, nil, nil, nil, nil
 	end)
 
 	dossierLobbyBots = workspace:FindFirstChild("LobbyBots") or Instance.new("Folder")
@@ -1290,9 +1399,10 @@ local function initInterne()
 		while true do
 			task.wait(0.2)
 			local ok2, err2 = pcall(tickBots)
+			local ok3, err3 = pcall(tickMatch)
 			publierNoms()
-			if not ok2 then
-				warn("[PARTIE AUTO] bots du lobby : " .. tostring(err2))
+			if not (ok2 and ok3) then
+				warn("[PARTIE AUTO] bots : " .. tostring(not ok2 and err2 or err3))
 				task.wait(1)
 			end
 		end

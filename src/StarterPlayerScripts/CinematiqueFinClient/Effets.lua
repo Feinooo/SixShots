@@ -52,9 +52,12 @@ local SECOURS = {
 local SOMMET = { FIN_Elan = 0.376 }
 local VOLUME = { FIN_Elan = 0.8, FIN_Clap = 1.1, FIN_ClapCrack = 0.6, FIN_ClapCoup = 0.45, FIN_Eclat = 0.45, FIN_Cartes = 0.7, FIN_Pop = 0.35 }
 -- musique de fin : DROP = instant du drop dans le morceau (s) ; VOLUME_MUSIQUE x volume musique des réglages (0,4 par
--- défaut -> 0,22 : un fond, sous la tape et les effets)
+-- défaut -> 0,48 ; jamais plus de 0,8 : au-dessus, elle sature avec la tape). (2026-12-24, le user : « je n'entends pas les musiques lors du check parfait ») avant : 0,55 -> 0,22, et
+-- 89 % du son du drop est sous 250 Hz (mesuré) : inaudible sur un téléphone ou un portable. Plus fort, et les médiums et
+-- les aigus remontés (EGALISEUR, en dB).
 local DROP_MUSIQUE = 15.02
-local VOLUME_MUSIQUE = 0.55
+local VOLUME_MUSIQUE = 1.2
+local EGALISEUR = { LowGain = -3, MidGain = 5, HighGain = 3, MidRange = NumberRange.new(250, 4000) }
 
 local dossierSons, sortie
 local voix = {} -- [nom] = { AudioPlayer, ... }
@@ -121,10 +124,14 @@ function Effets.init()
 		pcall(function() p.AutoLoad = true end)
 		p.Volume = 0
 		p.Parent = dossierSons
-		local w = Instance.new("Wire")
-		w.SourceInstance = p
-		w.TargetInstance = sortie
-		w.Parent = p
+		local eq = Instance.new("AudioEqualizer")
+		for prop, valeur in pairs(EGALISEUR) do eq[prop] = valeur end
+		eq.Parent = p
+		for _, lien in ipairs({ { p, eq }, { eq, sortie } }) do
+			local w = Instance.new("Wire")
+			w.SourceInstance, w.TargetInstance = lien[1], lien[2]
+			w.Parent = p
+		end
 		musique = p
 		table.insert(aCharger, p)
 	end)
@@ -165,7 +172,7 @@ local function volumeMusique()
 			if tonumber(t.volMusique) then v = tonumber(t.volMusique) end
 		end
 	end
-	return actif and math.clamp(v, 0, 1) * VOLUME_MUSIQUE or 0
+	return actif and math.min(0.8, math.clamp(v, 0, 1) * VOLUME_MUSIQUE) or 0
 end
 
 local function fondreMusique(cible, duree, puisArreter)
