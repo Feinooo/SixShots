@@ -3644,6 +3644,8 @@ end
 -- pas : finishers à 5 kills, sons, chat des bots. En duel classé, la série cumulée ne bouge pas.
 LOBBY.SK = {}
 function LOBBY.SK.compte() return not LOBBY.CL.estServeurClasse end
+-- (2026-12-25, demande du user) un nouveau ne voit jamais l'achat RESTORE : seulement après PARTIES_MIN matchs finis
+function LOBBY.SK.rachetable(d) return (tonumber(d.parties) or 0) >= LOBBY.C.SERIE.PARTIES_MIN end
 -- série montrée sur la tuile du joueur à son arrivée dans le match
 function LOBBY.SK.depart(joueur)
 	local d = joueur and donnees[joueur]
@@ -3681,7 +3683,7 @@ end
 -- Economie, au moment d'ouvrir la fenêtre d'achat : la série à racheter, ou nil (rien, ou trop tard)
 function LOBBY.SK.offre(d)
 	local n = tonumber(d.seriePerdue) or 0
-	if n < LOBBY.C.SERIE.MIN_RESTAURER or workspace:GetServerTimeNow() >= (d.seriePerdueFin or 0) then return nil end
+	if not LOBBY.SK.rachetable(d) or n < LOBBY.C.SERIE.MIN_RESTAURER or workspace:GetServerTimeNow() >= (d.seriePerdueFin or 0) then return nil end
 	return n
 end
 function LOBBY.SK.montrer(joueur, d)
@@ -3710,7 +3712,7 @@ function LOBBY.SK.perdre(joueur)
 	if n <= 0 then return end
 	d.seriePersistante = 0
 	-- (une série plus courte n'efface pas la plus longue pas encore restaurée)
-	if n >= LOBBY.C.SERIE.MIN_RESTAURER and n >= (d.seriePerdue or 0) then
+	if LOBBY.SK.rachetable(d) and n >= LOBBY.C.SERIE.MIN_RESTAURER and n >= (d.seriePerdue or 0) then
 		d.seriePerdue = n
 		d.seriePerdueFin = workspace:GetServerTimeNow() + LOBBY.C.SERIE.DUREE_RACHAT
 		LOBBY.SK.minuter(joueur, d)
@@ -5192,7 +5194,7 @@ surMort = function(fiche)
 		donnees[fiche.joueur].morts += 1
 		if enCours then LOBBY.SK.perdre(fiche.joueur) end -- (2026-12-22) la série cumulée s'arrête (elle peut se restaurer)
 	end
-	if fiche.joueur then LOBBY.ST.mort(fiche.joueur) end
+	if fiche.joueur then LOBBY.ST.mort(fiche.joueur, fiche.derniereAttaque) end
 
 	local att = fiche.derniereAttaque
 	local tueur = att and att.par

@@ -1064,6 +1064,7 @@ return {
 		["FIRST SHOT CRATE"] = "İLK ATIŞ SANDIĞI",
 		["Your very first crate"] = "İlk sandığın",
 		["YOU FINISHED YOUR FIRST MATCH!"] = "İLK MAÇINI BİTİRDİN!",
+		["Finish this match to get it!"] = "Almak için bu maçı bitir!",
 		["Your very first crate is here. What's inside?"] = "İşte ilk sandığın. İçinde ne var?",
 		["Your crate is waiting in CRATES"] = "Sandığın SANDIKLAR'da seni bekliyor",
 		["{1}! IN YOUR VERY FIRST CRATE!"] = "{1}! HEM DE İLK SANDIĞINDA!",

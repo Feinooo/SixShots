@@ -1066,6 +1066,7 @@ return {
 		["FIRST SHOT CRATE"] = "第一槍箱",
 		["Your very first crate"] = "你的第一個箱子",
 		["YOU FINISHED YOUR FIRST MATCH!"] = "你完成了第一場比賽！",
+		["Finish this match to get it!"] = "打完這場比賽就能拿到！",
 		["Your very first crate is here. What's inside?"] = "你的第一個箱子到了。裡面是什麼呢？",
 		["Your crate is waiting in CRATES"] = "你的箱子在「箱子」裡等著你",
 		["{1}! IN YOUR VERY FIRST CRATE!"] = "{1}！第一個箱子就開出來了！",

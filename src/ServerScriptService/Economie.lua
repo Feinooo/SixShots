@@ -712,6 +712,7 @@ function E.publier(joueur)
 		inv = inv, couteaux = E.couteauxPossedes(joueur, d), tout = tout or nil,
 		eqS = d.skin, eqK = d.couteau, ex = d.exemplaires, cai = cai,
 		st = d.starter or false, -- (2026-12-16) Sheriff de départ choisi (false = doit encore choisir parmi les 5)
+		pc = not d.premiereCaisse or nil, -- (2026-12-25) sa première caisse reste à gagner : annoncée en match (StarterPlayerScripts.CaissePremierMatch)
 		cx = { j = d.connexion.jour, vu = d.connexion.vu == true, prochain = prochainMinuitUTC() },
 		cl = { rp = cl.rp, n = cl.n, v = cl.v, d = cl.d, nul = cl.nul, best = cl.best,
 			k = cl.kills, sm = cl.serieMax, su = cl.suite, sum = cl.suiteMax,

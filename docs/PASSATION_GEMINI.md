@@ -263,6 +263,11 @@ Notions clés :
    - Inspection à la **main droite seule** ; finisher unique « THE CAPTAIN'S DUE » ; 4 couleurs à 10 Robux (Ghost Ship, Buccaneer, Old Map, Parrot) ; dans BOUNTY, VAULT et les deux caisses de Noël.
    - **Pièges** : les lueurs or sont à (255,146,34), sinon le néon du jeu vire au jaune citron ; les pièces du finisher changent de teinte grâce à `ReplicatedStorage.PirateEffetsNeutres` ; les kills se jouent sur une **copie figée** du corps, donc on peut changer sa matière (jamais sur le vrai corps).
 
+40. **12-25 : GARDER LES NOUVEAUX JUSQU'À LA FIN DU 1er MATCH** :
+   - **Caisse annoncée** : `StarterPlayerScripts.CaissePremierMatch` montre « FREE CRATE » et le temps qui reste, sous le classement du haut, et au-dessus de BACK TO LOBBY à la mort. Seulement tant que la FIRST SHOT CRATE n'a pas été donnée (`pc` dans l'attribut `Lobby`, Economie).
+   - **RESTORE** : jamais proposé avant `C.SERIE.PARTIES_MIN` = 3 matchs finis (`LOBBY.SK.rachetable`). Au doigt, il faut maintenir le bouton partout (écran de mort et lobby aussi).
+   - **Statistiques** : funnels « Premier match » et « Premiere mort », événement « Premiere mort » (`docs/stats/LIRE_LES_STATS.md`).
+
 L'historique complet est dans `git log` (plus de 200 commits). La mémoire détaillée de Claude (plus de 100 Ko, commit par commit) existe côté Claude : demande au user ou à Claude de t'en extraire un passage précis si tu en as besoin.
 
 ## 5. Règles à ne JAMAIS enfreindre

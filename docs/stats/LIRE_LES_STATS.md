@@ -27,6 +27,14 @@ But (demande du user) : savoir **où et pourquoi les joueurs quittent**, et lui 
 **Funnel « Match »** (à chaque match) : Entre dans le match > Premier kill > Match fini > Rejoue. Champs : `Map - ...`,
 `Match no - 1 / 2-3 / 4-9 / 10+`. (Roblox complète les étapes sautées : un joueur sans kill qui finit compte à « Premier kill ».)
 
+**Funnel « Premier match »** (2026-12-25, demande du user : à quel moment quittent-ils leur 1er match ?), seulement tant que le joueur n'a fini
+aucun match : Entre dans le 1er match > Encore la a 30 s > 1 min > 2 min > 3 min > 1er match fini. Champs de l'étape 1 : `Map - ...`,
+`Reste - plus de 3 min / 1 a 3 min / moins de 1 min` (ce qu'il restait à jouer à son entrée : quelqu'un arrivé en cours de route peut finir sans
+avoir tenu 3 min, et Roblox complète alors les étapes sautées ; pour lire les départs, filtrer sur « plus de 3 min »).
+
+**Funnel « Premiere mort »** (2026-12-25, même match) : Premiere mort > Reapparu > Encore la 30 s apres > 1er match fini. Champs de l'étape 1 :
+`Par - un bot / un joueur / personne`, `Kills avant - ...`. Grosse chute à l'étape 2 : ils partent sur l'écran de mort ; à l'étape 3 : dégoûtés juste après.
+
 **Funnel « Achat Robux »** : Boutique ouverte > Fenetre achat vue > Achete. Champ : `Produit - ...`.
 La fenêtre d'achat n'est vue que si elle est refermée sans acheter, ou complétée par l'achat.
 
@@ -38,6 +46,7 @@ La fenêtre d'achat n'est vue que si elle est refermée sans acheter, ou complé
 | `Resultat du match` | kills | `Place - ...`, `Map - ...`, `Match no - ...` |
 | `Duree du chargement` | secondes | |
 | `Attente avant 1er match` | secondes, de la fin du chargement à l'arène | |
+| `Premiere mort` | secondes depuis son entrée dans son 1er match | `Par - ...`, `Arme - ...`, `Kills avant - ...` |
 
 `Ou` = Ecran de chargement, Choix du Sheriff, Lobby - pas encore vote, Lobby - attend le depart, Chargement de la map,
 En match - vivant, En match - mort, Fin du match, Lobby - sorti du match avant la fin, Lobby - apres un match,

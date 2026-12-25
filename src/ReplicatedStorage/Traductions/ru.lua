@@ -1064,6 +1064,7 @@ return {
 		["FIRST SHOT CRATE"] = "КЕЙС ПЕРВОГО ВЫСТРЕЛА",
 		["Your very first crate"] = "Твой самый первый кейс",
 		["YOU FINISHED YOUR FIRST MATCH!"] = "ТВОЙ ПЕРВЫЙ МАТЧ ПОЗАДИ!",
+		["Finish this match to get it!"] = "Доиграй этот матч и забирай!",
 		["Your very first crate is here. What's inside?"] = "Вот твой самый первый кейс. Что же внутри?",
 		["Your crate is waiting in CRATES"] = "Твой кейс ждёт тебя в разделе КЕЙСЫ",
 		["{1}! IN YOUR VERY FIRST CRATE!"] = "{1}! В ТВОЁМ САМОМ ПЕРВОМ КЕЙСЕ!",

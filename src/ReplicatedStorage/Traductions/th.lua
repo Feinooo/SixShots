@@ -1066,6 +1066,7 @@ return {
 		["FIRST SHOT CRATE"] = "กล่องยิงนัดแรก",
 		["Your very first crate"] = "กล่องแรกสุดของคุณ",
 		["YOU FINISHED YOUR FIRST MATCH!"] = "คุณเล่นจบแมตช์แรกแล้ว!",
+		["Finish this match to get it!"] = "เล่นแมตช์นี้ให้จบเพื่อรับเลย!",
 		["Your very first crate is here. What's inside?"] = "กล่องแรกสุดของคุณมาแล้ว ข้างในมีอะไรนะ?",
 		["Your crate is waiting in CRATES"] = "กล่องของคุณรออยู่ที่เมนู กล่อง",
 		["{1}! IN YOUR VERY FIRST CRATE!"] = "{1}! ในกล่องแรกสุดของคุณ!",

@@ -8,8 +8,11 @@
 	  FUNNEL DE DÉPART (une fois par joueur) : ETAPES ci-dessous. Où on perd les nouveaux, de l'arrivée au 3e match.
 	  FUNNEL « Match » (à chaque match)      : entré > premier kill > match fini > rejoue.
 	  FUNNEL « Achat Robux »                 : boutique ouverte > fenêtre d'achat vue > acheté.
+	  FUNNEL « Premier match » (2026-12-25)  : jusqu'où il tient dans son 1er match : 30 s, 1, 2, 3 min, fini.
+	  FUNNEL « Premiere mort » (2026-12-25)  : meurt > réapparaît > encore là 30 s après > match fini (part-il à cause d'elle ?).
 	  ÉVÉNEMENTS : « Depart » (OÙ il était quand il a quitté), « Resultat du match » (kills, place, map),
-	               « Duree du chargement » et « Attente avant 1er match » (secondes).
+	               « Duree du chargement » et « Attente avant 1er match » (secondes),
+	               « Premiere mort » (secondes depuis l'entrée ; par qui, avec quoi, kills avant).
 
 	RÈGLES
 	  - Rien ne part de Studio (Roblox ne le permet pas) : attribut ServerStorage « TestStats » = true pour voir dans la Sortie ce
@@ -44,6 +47,10 @@ local ETAPES = {
 }
 local MATCH = { "Entre dans le match", "Premier kill", "Match fini", "Rejoue" }
 local ACHAT = { "Boutique ouverte", "Fenetre achat vue", "Achete" }
+-- (2026-12-25, demande du user : savoir à quel moment ils quittent leur premier match) seulement tant qu'il n'a fini aucun match
+local PREMIER = { "Entre dans le 1er match", "Encore la a 30 s", "Encore la a 1 min", "Encore la a 2 min", "Encore la a 3 min", "1er match fini" }
+local REPERES = { 30, 60, 120, 180 } -- (s) les étapes 2 à 5 de PREMIER
+local MORT = { "Premiere mort", "Reapparu", "Encore la 30 s apres", "1er match fini" }
 
 local STUDIO = RunService:IsStudio()
 local CHAMPS = {
@@ -119,6 +126,21 @@ local function tranche(n)
 	return n <= 3 and "2-3" or n <= 9 and "4-9" or "10+"
 end
 
+-- toujours dans l'arène, dans CE match pas encore fini ?
+local function dansLeMatch(joueur, f, m)
+	return joueur.Parent == Players and fiches[joueur] == f and f.match == m and not m.fini and m.numero == ctx.manche.numero
+		and joueur:GetAttribute("EnArene") == true
+end
+-- dans « delai » secondes, s'il y est encore : cette étape
+local function repere(joueur, f, m, delai, funnel, noms, n)
+	task.delay(delai, function()
+		local ok, err = pcall(function()
+			if dansLeMatch(joueur, f, m) then etapeFunnel(joueur, funnel, m.id, noms, n) end
+		end)
+		if not ok then warn("[STATS] " .. funnel .. " : " .. tostring(err)) end
+	end)
+end
+
 -- étape du funnel de départ : jamais en arrière, une fois par visite (Roblox ignore celles des visites d'avant)
 local function etape(joueur, f, n)
 	if n <= f.etape then return end
@@ -171,10 +193,22 @@ end)
 public("tir", function(joueur, f)
 	if f.etape < 6 then etape(joueur, f, 6) end
 end)
-public("mort", function(_, f) f.mort = true end)
+-- attaque = le dernier coup reçu (ArenaServer, fiche.derniereAttaque : par, arme, t) ; plus de 10 s avant : il est mort tout seul
+public("mort", function(joueur, f, attaque)
+	f.mort = true
+	local m = f.match
+	if not (m and m.premier) or m.mort or not dansLeMatch(joueur, f, m) then return end
+	m.mort = true
+	local a = attaque and attaque.par and os.clock() - attaque.t <= 10 and attaque or nil
+	local par = "Par - " .. (not a and "personne" or a.par.joueur and "un joueur" or "un bot")
+	local avant = "Kills avant - " .. tranche(m.kills or 0)
+	etapeFunnel(joueur, "Premiere mort", m.id, MORT, 1, par, avant)
+	evenement(joueur, "Premiere mort", math.floor(os.clock() - m.t0 + 0.5), par, "Arme - " .. (a and tostring(a.arme) or "aucune"), avant)
+end)
 public("kill", function(joueur, f)
 	etape(joueur, f, 7)
 	local m = f.match
+	if m then m.kills = (m.kills or 0) + 1 end
 	if m and not m.kill then
 		m.kill = true
 		etapeFunnel(joueur, "Match", m.id, MATCH, 2)
@@ -188,7 +222,15 @@ public("apparu", function(joueur, f, enArene, entree)
 		f.veut = false
 		return
 	end
-	if not entree then return end
+	if not entree then
+		local m = f.match -- réapparaît après une mort
+		if m and m.mort and not m.revenu then
+			m.revenu = true
+			etapeFunnel(joueur, "Premiere mort", m.id, MORT, 2)
+			repere(joueur, f, m, 30, "Premiere mort", MORT, 3)
+		end
+		return
+	end
 	local numero = ctx.manche.numero
 	local avant = f.match
 	if avant and avant.numero == numero then return end -- repassé par le lobby pendant le même match
@@ -203,6 +245,14 @@ public("apparu", function(joueur, f, enArene, entree)
 	f.match = { id = joueur.UserId .. ":" .. string.sub(game.JobId, 1, 8) .. ":" .. numero, numero = numero, no = no, carte = carte }
 	etape(joueur, f, finies >= 1 and 9 or 5)
 	etapeFunnel(joueur, "Match", f.match.id, MATCH, 1, carte, no)
+	if finies == 0 then
+		-- (il peut arriver en cours de route : ce qu'il restait à jouer est dans les champs)
+		local m = f.match
+		local reste = (ReplicatedStorage:GetAttribute("Fin") or 0) - workspace:GetServerTimeNow()
+		m.premier, m.t0 = true, os.clock()
+		etapeFunnel(joueur, "Premier match", m.id, PREMIER, 1, carte, "Reste - " .. (reste > 180 and "plus de 3 min" or reste > 60 and "1 a 3 min" or "moins de 1 min"))
+		for i, s in ipairs(REPERES) do repere(joueur, f, m, s, "Premier match", PREMIER, i + 1) end
+	end
 end)
 
 -- fin d'un match (après les récompenses : d.parties compte déjà celui-ci)
@@ -214,6 +264,8 @@ public("finMatch", function(joueur, f, rang, kills)
 	f.rang = rang
 	etape(joueur, f, partiesFinies(joueur) >= 3 and 10 or 8)
 	etapeFunnel(joueur, "Match", m.id, MATCH, 3)
+	if m.premier then etapeFunnel(joueur, "Premier match", m.id, PREMIER, 6) end
+	if m.mort then etapeFunnel(joueur, "Premiere mort", m.id, MORT, 4) end
 	evenement(joueur, "Resultat du match", kills, "Place - " .. rang, m.carte, m.no)
 end)
 

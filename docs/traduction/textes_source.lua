@@ -1149,6 +1149,7 @@ return {
 	{ t = "INVITE", ou = "mot au sol devant le stand d'invitation (une seule ligne, très court)", max = 10 },
 	{ t = "INVITE A FRIEND", ou = "titre du panneau du stand dans le lobby", max = 22 },
 	{ t = "FREE CRATE", ou = "titre du menu du stand, son panneau, et le mot au sol", max = 16 },
+	{ t = "Finish this match to get it!", ou = "en match, sous FREE CRATE (première caisse, 2026-12-25)", max = 38 },
 	{ t = "3 QUICK STEPS", ou = "panneau du stand", max = 24 },
 	{ t = "DO ALL 3, GET 1 OUTLAW CRATE!", ou = "titre dans le menu du stand", max = 44 },
 	{ t = "DO BOTH, GET 1 OUTLAW CRATE!", ou = "le même, si le LIKE ne compte pas (C.SOUTIEN.LIKE_COMPTE = false)", max = 44 },

@@ -16,7 +16,9 @@
 	  - en match, vivant : la flamme et, s'il y a une série à racheter, le bouton. La souris y est tenue par la visée et les
 	    doigts sont sur les commandes : il faut MAINTENIR (touche B, ou la 1re libre de TOUCHES ; doigt sur le bouton ; croix
 	    gauche de la manette) pendant MAINTIEN s, pour ne jamais ouvrir l'achat par erreur ;
-	  - écran de mort et lobby : la même chose, un simple clic suffit ;
+	  - écran de mort et lobby : la même chose, un simple clic suffit ; (2026-12-25, demande du user) AU DOIGT il faut maintenir
+	    là aussi, pour ne jamais ouvrir l'achat par erreur ;
+	  - (2026-12-25) jamais à un nouveau : l'offre commence après LobbyCommun.SERIE.PARTIES_MIN matchs finis (ArenaServer) ;
 	  - cachée : menus ouverts, vote, fin de partie, vitrine, ouverture de caisse, duel classé.
 	OÙ : à gauche. En match PC : au-dessus des aides des touches ; au téléphone : au-dessus du joystick ; au lobby : juste
 	sous la carte BATTLE PASS (ClientLobby.Hud, « Objectif »). Échelle : ReplicatedStorage.EchelleEcran.
@@ -215,6 +217,10 @@ do
 	msg.bouton = boutonRachat(msg.cadre, { Name = "Racheter", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, x, 1, -16), Size = UDim2.fromOffset(190, 48), ZIndex = 22 })
 	msg.temps = S.texte(msg.cadre, { Name = "Reste", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, x + 200, 1, -26), Size = UDim2.new(1, -x - 214, 0, 28), Text = "", TextSize = 24, TextColor3 = DORE, ZIndex = 22 })
 	S.contourTexte(msg.temps, 2, S.ENCRE, 0)
+	-- au doigt : « HOLD » au-dessus du temps
+	msg.aide = S.texte(msg.cadre, { Name = "Aide", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, x + 200, 1, -42), Size = UDim2.new(1, -x - 206, 0, 20), Text = "HOLD", TextColor3 = BLANC, Visible = false, ZIndex = 22 })
+	S.uneLigne(msg.aide, 16, 7)
+	S.contourTexte(msg.aide, 2, S.ENCRE, 0)
 	local f = Ecran.TACTILE and 44 or 34
 	msg.croix = S.boutonRond(msg.cadre, "X", S.THEME.rouge, { Name = "Fermer", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -9, 0, 9), Size = UDim2.fromOffset(f, f), TextSize = 17, ZIndex = 24 })
 	msg.croix.Selectable = false
@@ -414,6 +420,9 @@ end
 ---------------------------------------------------------------------------
 -- MISE À JOUR
 ---------------------------------------------------------------------------
+-- en match, ou au doigt où qu'on soit : maintenir ; sinon un simple clic
+local function auDoigt() return UserInputService.PreferredInput == Enum.PreferredInput.Touch end
+local function doitMaintenir() return vu.mode == "match" or auDoigt() end
 local enAchat = false
 local payeJusqua = 0 -- payé, la série arrive : plus de bouton en attendant
 -- la série qui se rachète encore et ses secondes restantes (0, 0 : rien)
@@ -440,6 +449,8 @@ function msg.montrer(mode, perdue)
 	local vs = workspace.CurrentCamera.ViewportSize
 	local s = Ecran.hud(vs) * (Ecran.telephone(vs) and 0.86 or 1)
 	msg.nombre.Text = tostring(perdue)
+	msg.aide.Visible = auDoigt()
+	msg.temps.Position = UDim2.new(0, 334, 1, msg.aide.Visible and -14 or -26)
 	local p = PALETTES[palierDe(perdue)]
 	msg.contour.Color = p.bord
 	for cle, i in pairs(msg.calques) do i.ImageColor3 = p[cle] end
@@ -489,8 +500,8 @@ local function maj()
 	ligneTemps.Visible = perdue > 0
 	-- en match il faut maintenir ; la touche n'est écrite que là où on s'en sert
 	local entree = UserInputService.PreferredInput
-	aideMaintien.Visible = mode == "match"
-	aideMaintien.Text = entree == Enum.PreferredInput.KeyboardAndMouse and "HOLD " .. touche or "HOLD"
+	aideMaintien.Visible = doitMaintenir()
+	aideMaintien.Text = (mode == "match" and entree == Enum.PreferredInput.KeyboardAndMouse) and "HOLD " .. touche or "HOLD"
 	croixManette.Visible = mode == "match" and entree == Enum.PreferredInput.Gamepad
 	if croixManette.Visible then croixManette.Image = UserInputService:GetImageForKeyCode(Enum.KeyCode.DPadLeft) end
 	bouton.Texte.Text = eteinte and "RESTORE" or ("RESTORE " .. perdue)
@@ -583,26 +594,34 @@ local function acheter()
 	enAchat = false
 end
 msg.croix.Activated:Connect(function() msg.fermer() end)
-msg.bouton.Activated:Connect(acheter)
+msg.bouton.Activated:Connect(function()
+	if not auDoigt() then acheter() end
+end)
 bouton.Activated:Connect(function()
-	if vu.mode ~= "match" then acheter() end -- (en match : maintenir, voir dessous)
+	if not doitMaintenir() then acheter() end -- (en match ou au doigt : maintenir, voir dessous)
 end)
 
--- EN MATCH : maintenir la touche, le doigt ou la croix gauche ; relâcher avant la fin annule
+-- MAINTENIR la touche (en match), le doigt ou la croix gauche ; relâcher avant la fin annule. b = le bouton tenu
 local maintien = nil -- { entree = InputObject, depuis = os.clock() }
 local function lacher()
 	maintien = nil
 	bouton.Plein.Size = UDim2.fromScale(0, 1)
+	msg.bouton.Plein.Size = UDim2.fromScale(0, 1)
 end
-local function maintenir(entree)
-	if maintien or vu.mode ~= "match" or not bouton.Visible or not racine.Visible or fenetre then return end
+local function tenable(b)
+	if not doitMaintenir() or offreEnCours() <= 0 then return false end
+	if b == msg.bouton then return msg.ouvert == true end
+	return bouton.Visible and racine.Visible
+end
+local function maintenir(entree, b)
+	if maintien or fenetre or not tenable(b) then return end
 	local m = { entree = entree, depuis = os.clock() }
 	maintien = m
 	task.spawn(function()
 		while maintien == m do
 			local k = (os.clock() - m.depuis) / MAINTIEN
-			if vu.mode ~= "match" or not bouton.Visible then return lacher() end
-			bouton.Plein.Size = UDim2.fromScale(math.clamp(k, 0, 1), 1)
+			if not tenable(b) then return lacher() end
+			b.Plein.Size = UDim2.fromScale(math.clamp(k, 0, 1), 1)
 			if k >= 1 then
 				lacher()
 				return acheter()
@@ -613,16 +632,19 @@ local function maintenir(entree)
 end
 UserInputService.InputBegan:Connect(function(i, pris)
 	if pris then return end
-	if i.KeyCode == Enum.KeyCode[touche] or i.KeyCode == Enum.KeyCode.DPadLeft then maintenir(i) end
+	if vu.mode == "match" and (i.KeyCode == Enum.KeyCode[touche] or i.KeyCode == Enum.KeyCode.DPadLeft) then maintenir(i, bouton) end
 end)
-bouton.InputBegan:Connect(function(i)
-	if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then maintenir(i) end
-end)
+for _, b in ipairs({ bouton, msg.bouton }) do
+	b.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then maintenir(i, b) end
+	end)
+end
 local function finMaintien(i)
 	if maintien and (maintien.entree == i or (i.KeyCode ~= Enum.KeyCode.Unknown and i.KeyCode == maintien.entree.KeyCode)) then lacher() end
 end
 UserInputService.InputEnded:Connect(finMaintien)
 bouton.InputEnded:Connect(finMaintien)
+msg.bouton.InputEnded:Connect(finMaintien)
 -- achat reçu : elle se rallume
 remotes:WaitForChild("LobbyEvt").OnClientEvent:Connect(function(t)
 	if type(t) ~= "table" or t.t ~= "achat" or type(t.lignes) ~= "table" then return end

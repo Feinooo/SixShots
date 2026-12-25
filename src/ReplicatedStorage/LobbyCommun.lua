@@ -778,6 +778,7 @@ C.CONNEXION = {
 C.SERIE = {
 	MIN_RESTAURER = 3,       -- une série plus petite ne se rachète pas (rien n'est proposé)
 	DUREE_RACHAT = 60,       -- (2026-12-23) secondes après la mort pour la racheter ; après, elle est vraiment perdue
+	PARTIES_MIN = 3,         -- (2026-12-25, demande du user) rien n'est proposé à un nouveau : il faut avoir fini ce nombre de matchs
 	PALIERS = { 1, 5, 10, 25, 50, 100 }, -- la flamme change de couleur à chaque palier
 }
 

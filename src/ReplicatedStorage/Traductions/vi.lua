@@ -1064,6 +1064,7 @@ return {
 		["FIRST SHOT CRATE"] = "RƯƠNG PHÁT SÚNG ĐẦU",
 		["Your very first crate"] = "Chiếc rương đầu tiên của bạn",
 		["YOU FINISHED YOUR FIRST MATCH!"] = "BẠN ĐÃ XONG TRẬN ĐẦU TIÊN!",
+		["Finish this match to get it!"] = "Chơi hết trận này để nhận!",
 		["Your very first crate is here. What's inside?"] = "Chiếc rương đầu tiên của bạn đây. Bên trong có gì?",
 		["Your crate is waiting in CRATES"] = "Rương của bạn đang chờ trong mục RƯƠNG",
 		["{1}! IN YOUR VERY FIRST CRATE!"] = "{1}! NGAY Ở RƯƠNG ĐẦU TIÊN!",

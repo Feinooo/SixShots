@@ -1064,6 +1064,7 @@ return {
 		["FIRST SHOT CRATE"] = "SKRZYNIA 1. STRZAŁU",
 		["Your very first crate"] = "Twoja pierwsza w życiu skrzynia",
 		["YOU FINISHED YOUR FIRST MATCH!"] = "PIERWSZY MECZ ZA TOBĄ!",
+		["Finish this match to get it!"] = "Dokończ ten mecz, żeby ją zdobyć!",
 		["Your very first crate is here. What's inside?"] = "Oto twoja pierwsza w życiu skrzynia. Co jest w środku?",
 		["Your crate is waiting in CRATES"] = "Twoja skrzynia czeka w zakładce SKRZYNIE",
 		["{1}! IN YOUR VERY FIRST CRATE!"] = "{1}! W TWOJEJ PIERWSZEJ SKRZYNI!",

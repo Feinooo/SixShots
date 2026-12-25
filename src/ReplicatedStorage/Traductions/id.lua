@@ -1064,6 +1064,7 @@ return {
 		["FIRST SHOT CRATE"] = "PETI TEMBAKAN PERTAMA",
 		["Your very first crate"] = "Peti paling pertamamu",
 		["YOU FINISHED YOUR FIRST MATCH!"] = "MATCH PERTAMAMU SELESAI!",
+		["Finish this match to get it!"] = "Selesaikan match ini untuk mendapatkannya!",
 		["Your very first crate is here. What's inside?"] = "Ini peti paling pertamamu. Apa isinya?",
 		["Your crate is waiting in CRATES"] = "Petimu menunggu di PETI",
 		["{1}! IN YOUR VERY FIRST CRATE!"] = "{1}! DI PETI PALING PERTAMAMU!",

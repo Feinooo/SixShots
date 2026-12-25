@@ -1066,6 +1066,7 @@ return {
 		["FIRST SHOT CRATE"] = "ファーストショットクレート",
 		["Your very first crate"] = "はじめてのクレート",
 		["YOU FINISHED YOUR FIRST MATCH!"] = "はじめての試合をやりきったね！",
+		["Finish this match to get it!"] = "この試合を最後までやるともらえるよ！",
 		["Your very first crate is here. What's inside?"] = "はじめてのクレートが届いたよ。中身は何かな？",
 		["Your crate is waiting in CRATES"] = "クレートは「クレート」メニューで待ってるよ",
 		["{1}! IN YOUR VERY FIRST CRATE!"] = "{1}！はじめてのクレートから出た！",

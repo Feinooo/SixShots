@@ -1066,6 +1066,7 @@ return {
 		["FIRST SHOT CRATE"] = "첫 발 상자",
 		["Your very first crate"] = "생애 첫 상자",
 		["YOU FINISHED YOUR FIRST MATCH!"] = "첫 경기를 끝냈어요!",
+		["Finish this match to get it!"] = "이 경기를 끝까지 하면 받아요!",
 		["Your very first crate is here. What's inside?"] = "생애 첫 상자가 도착했어요. 안에 뭐가 있을까요?",
 		["Your crate is waiting in CRATES"] = "상자는 '상자' 메뉴에서 기다리고 있어요",
 		["{1}! IN YOUR VERY FIRST CRATE!"] = "{1}! 첫 상자부터 나왔어요!",

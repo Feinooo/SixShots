@@ -1115,6 +1115,7 @@ return {
 		["FIRST SHOT CRATE"] = "CAJA PRIMER DISPARO",
 		["Your very first crate"] = "Tu primerísima caja",
 		["YOU FINISHED YOUR FIRST MATCH!"] = "¡TERMINASTE TU PRIMERA PARTIDA!",
+		["Finish this match to get it!"] = "¡Termina esta partida para conseguirla!",
 		["Your very first crate is here. What's inside?"] = "Ya llegó tu primerísima caja. ¿Qué habrá dentro?",
 		["Your crate is waiting in CRATES"] = "Tu caja te espera en CAJAS",
 		["{1}! IN YOUR VERY FIRST CRATE!"] = "¡{1}! ¡EN TU PRIMERÍSIMA CAJA!",
