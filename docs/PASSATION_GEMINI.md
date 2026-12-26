@@ -268,11 +268,17 @@ Notions clés :
    - **RESTORE** : jamais proposé avant `C.SERIE.PARTIES_MIN` = 3 matchs finis (`LOBBY.SK.rachetable`). Au doigt, il faut maintenir le bouton partout (écran de mort et lobby aussi).
    - **Statistiques** : funnels « Premier match » et « Premiere mort », événement « Premiere mort » (`docs/stats/LIRE_LES_STATS.md`).
 
+41. **12-27 : BOTS PLUS DOUX PENDANT LE TOUT PREMIER MATCH** (demande du user : garder les nouveaux) :
+   - **Pour qui** : seulement un joueur qui n'a encore fini aucun match (`LOBBY.DB.premierMatch` dans ArenaServer : même règle que la FIRST SHOT CRATE, et au plus 25 kills à vie). Décidé à son entrée, gardé jusqu'à la fin de ce match. Jamais en classé.
+   - **Comment** : tout dépend de la CIBLE du bot. Contre les autres joueurs et entre eux, les bots gardent `CONFIG.BOT`, inchangé.
+   - **Réglages** : `CONFIG.BOT_DEBUTANT` (chance de toucher qui monte doucement à chaque vie et baisse après chaque mort, quelques secondes sans tir après l'apparition, une balle à la fois tous bots réunis, balles ratées qui passent vraiment à côté, jamais de couteau contre lui).
+   - **À savoir** : `BOT.PRECISION` n'est PAS la vraie chance de toucher. Une balle « ratée » n'est décalée que de 2,5 à 5,5 studs et touche encore environ une fois sur cinq ; au Sheriff, chaque touche tue. Pour changer la difficulté normale, c'est ce décalage (`tirBot`) qui compte le plus.
+
 L'historique complet est dans `git log` (plus de 200 commits). La mémoire détaillée de Claude (plus de 100 Ko, commit par commit) existe côté Claude : demande au user ou à Claude de t'en extraire un passage précis si tu en as besoin.
 
 ## 5. Règles à ne JAMAIS enfreindre
 
-- **Ne touche pas à la difficulté des bots** (`CONFIG.BOT`) sauf demande explicite. Valeurs validées (12-10 soir, « un poil meilleurs ») : `CADENCE 2.8, PRECISION 0.10, VUE 120, TETE 0.01, REACTION 1.4, PORTEE 60` (avant 3.0 / 0.09 / 1.5). S'il demande de les changer, fais de **petits pas** : il les trouve souvent trop forts.
+- **Ne touche pas à la difficulté des bots** (`CONFIG.BOT`, et `CONFIG.BOT_DEBUTANT` pour le tout premier match) sauf demande explicite. Valeurs validées (12-10 soir, « un poil meilleurs ») : `CADENCE 2.8, PRECISION 0.10, VUE 120, TETE 0.01, REACTION 1.4, PORTEE 60` (avant 3.0 / 0.09 / 1.5). S'il demande de les changer, fais de **petits pas** : il les trouve souvent trop forts.
 - **Sons** : uniquement des sons **sous licence** du Creator Store / Toolbox. On n'extrait **jamais** un son d'un clip ou d'un autre jeu. Pour imiter un timbre, on mesure une empreinte et on cherche un son libre équivalent.
 - **Dépôt public** : ne commite jamais un fichier qui n'est pas à lui (photos du web, sons d'artistes, clips). Les `*.mp3 *.mp4 *.webp` sont ignorés. Pas d'adresse e-mail ni d'identifiant personnel dans le code ou les docs.
 - **Ne repropose pas** ce qu'il a refusé : spectateur à la 1re personne, HUD « verre fumé + barillet », vert sur la barre de vie, panneaux sombres derrière le HUD, mode nuit sur l'Arcade.

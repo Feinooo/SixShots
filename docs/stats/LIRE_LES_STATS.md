@@ -34,6 +34,8 @@ avoir tenu 3 min, et Roblox complète alors les étapes sautées ; pour lire les
 
 **Funnel « Premiere mort »** (2026-12-25, même match) : Premiere mort > Reapparu > Encore la 30 s apres > 1er match fini. Champs de l'étape 1 :
 `Par - un bot / un joueur / personne`, `Kills avant - ...`. Grosse chute à l'étape 2 : ils partent sur l'écran de mort ; à l'étape 3 : dégoûtés juste après.
+Depuis le 2026-12-27, les bots sont plus doux pendant ce premier match (`CONFIG.BOT_DEBUTANT`, ArenaServer) : pour voir l'effet, comparer ces deux
+funnels avant et après la version publiée qui le contient.
 
 **Funnel « Achat Robux »** : Boutique ouverte > Fenetre achat vue > Achete. Champ : `Produit - ...`.
 La fenêtre d'achat n'est vue que si elle est refermée sans acheter, ou complétée par l'achat.
