@@ -151,6 +151,8 @@ local function montrer()
 end
 
 function M.enCours() return ecran ~= nil end
+-- (2026-12-28) elle va bientôt lui être présentée (Connexion attend son tour derrière elle)
+function M.aVenir() return not vue and ecran == nil and Et.caisses(ID) > 0 end
 
 function M.init(contexte)
 	ctx = contexte

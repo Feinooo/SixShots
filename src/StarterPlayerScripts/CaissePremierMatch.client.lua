@@ -6,10 +6,12 @@
 	CE QU'ELLE MONTRE : [ caisse | FREE CRATE | 3:12 ] et une barre qui se remplit avec le temps joué.
 	  - à l'entrée dans l'arène, en plus grand pendant ANNONCE s, avec « Finish this match to get it! » dessous ; puis en petit,
 	    sous le classement du haut ;
-	  - à l'écran de mort : au-dessus du bouton BACK TO LOBBY, avec la phrase (c'est là qu'on a envie de partir).
+	  - à l'écran de mort : au-dessus du bouton BACK TO LOBBY, avec la phrase (c'est là qu'on a envie de partir) ;
+	  - (2026-12-28) à la fin du match : « FREE CRATE UNLOCKED! », pendant toute la scène des deux premiers. La caisse n'arrive qu'au lobby,
+	    une douzaine de secondes plus tard, et rien ne disait qu'elle était gagnée : des nouveaux partaient juste avant.
 	POUR QUI : ceux qui n'ont pas encore eu cette caisse (attribut « Lobby » du joueur, pc = true). Une fois donnée, plus jamais.
 	HONNÊTE : le temps est celui du match (attribut « Fin », heure du serveur), et on ne dit pas ce qu'il y a dedans.
-	CACHÉE : menus ouverts, chargement de la map, fin de partie, duel classé. Elle ne prend aucun clic.
+	CACHÉE : menus ouverts, chargement de la map, duel classé. Elle ne prend aucun clic.
 ]]
 
 local Players = game:GetService("Players")
@@ -25,6 +27,7 @@ local S = require(script.Parent:WaitForChild("ClientLobby"):WaitForChild("Style"
 local ANNONCE = 7      -- (s) en grand à l'entrée dans le match
 local GRAND = 1.25
 local L, H = 256, 36   -- la pastille (unités du HUD)
+local L_FIN = 344      -- plus large à la fin du match (« FREE CRATE UNLOCKED! »)
 local H_PHRASE = 24
 local CHAMPAGNE = Color3.fromRGB(236, 206, 146)
 local BLANC = Color3.new(1, 1, 1)
@@ -62,9 +65,12 @@ local contourPhrase = S.contourTexte(phrase, 1.8, S.ENCRE, 0)
 -- QUAND
 ---------------------------------------------------------------------------
 local aGagner = false -- sa première caisse est encore à gagner
+local gagnee = false  -- (2026-12-28) il vient de la gagner : le match est fini, il n'est pas encore revenu au lobby
 local function lire()
+	local avant = aGagner
 	local ok, t = pcall(function() return HttpService:JSONDecode(joueur:GetAttribute("Lobby")) end)
 	aGagner = ok and type(t) == "table" and t.pc == true
+	if avant and not aGagner and joueur:GetAttribute("EnArene") == true then gagnee = true end
 end
 local duree = 240 -- (s) durée d'un match (réglages du serveur)
 do
@@ -72,8 +78,12 @@ do
 	if ok and type(t) == "table" and tonumber(t.dureeMatch) and t.dureeMatch > 0 then duree = t.dureeMatch end
 end
 
--- "match" (vivant), "mort" (écran de mort), ou nil (cachée)
+-- "match" (vivant), "mort" (écran de mort), "fin" (caisse gagnée, scène de fin), ou nil (cachée)
 local function modeActuel()
+	if gagnee then
+		if joueur:GetAttribute("EnArene") == true and ReplicatedStorage:GetAttribute("Etat") ~= "Match" then return "fin" end
+		gagnee = false
+	end
 	if not aGagner or ReplicatedStorage:GetAttribute("ServeurClasse") == true then return nil end
 	if joueur:GetAttribute("EnArene") ~= true or ReplicatedStorage:GetAttribute("Etat") ~= "Match" then return nil end
 	if joueur:GetAttribute("EntreeArene") or joueur:GetAttribute("UIOuverte") == true then return nil end
@@ -92,9 +102,26 @@ local vu = nil           -- dernier mode montré
 local grande = nil       -- en grand avec la phrase ?
 local annoncee = 0       -- le match déjà annoncé (sa fin)
 local grandeJusqua = 0
+local souffle = nil      -- la pastille respire pendant la scène de fin
+
+-- les textes et la largeur : pendant le match, ou une fois la caisse gagnée
+local function habiller(fin)
+	local l = fin and L_FIN or L
+	racine.Size = UDim2.fromOffset(l, H + H_PHRASE)
+	pastille.Size = UDim2.fromOffset(l, H)
+	titre.Text = fin and "FREE CRATE UNLOCKED!" or "FREE CRATE"
+	titre.TextXAlignment = fin and Enum.TextXAlignment.Center or Enum.TextXAlignment.Left
+	titre.Size = UDim2.new(1, -52 - (fin and 18 or 62), 1, -5)
+	phrase.Text = fin and "Open it in the lobby!" or "Finish this match to get it!"
+	temps.Visible = not fin
+end
 
 local function maj()
 	local mode = modeActuel()
+	if souffle and mode ~= vu then
+		souffle:Cancel()
+		souffle = nil
+	end
 	if not mode then
 		if vu then racine.Visible = false end
 		vu, grande = nil, nil
@@ -110,12 +137,18 @@ local function maj()
 	end
 	local reste = math.max(0, math.ceil(fin - workspace:GetServerTimeNow()))
 	temps.Text = string.format("%d:%02d", reste // 60, reste % 60)
-	plein.Size = UDim2.fromScale(math.clamp(1 - reste / duree, 0, 1), 1)
+	plein.Size = UDim2.fromScale(mode == "fin" and 1 or math.clamp(1 - reste / duree, 0, 1), 1)
 
 	local s = Ecran.hud(vs)
-	local avecPhrase = mode == "mort" or os.clock() < grandeJusqua
-	local but = s * ((mode == "match" and avecPhrase) and GRAND or 1)
-	if mode == "mort" then
+	local avecPhrase = mode ~= "match" or os.clock() < grandeJusqua
+	local but = s * ((mode ~= "mort" and avecPhrase) and GRAND or 1)
+	if mode ~= vu then habiller(mode == "fin") end
+	if mode == "fin" then
+		-- aux pieds des deux premiers, au-dessus de la bande noire du bas (sa hauteur : CinematiqueFinClient.Ecran, hBande)
+		local bande = math.max(vs.Y * 0.075, 44 * math.clamp(vs.Y / 820, 0.66, 1.3) + 6)
+		racine.AnchorPoint = Vector2.new(0.5, 1)
+		racine.Position = UDim2.new(0.5, 0, 1, -math.floor(bande + 14 * s))
+	elseif mode == "mort" then
 		-- au-dessus de BACK TO LOBBY (ArenaJeu : 22 du bas, 62 de haut au doigt, 44 sinon)
 		racine.AnchorPoint = Vector2.new(0, 1)
 		racine.Position = UDim2.new(0, math.floor(28 * s), 1, -math.floor((Ecran.TACTILE and 92 or 74) * s))
@@ -124,13 +157,20 @@ local function maj()
 		racine.AnchorPoint = Vector2.new(0.5, 0)
 		racine.Position = UDim2.new(0.5, 0, 0, math.floor(158 * s))
 	end
-	-- vivant : sous le HUD du combat (le tableau des scores passe devant) ; mort : devant son voile sombre
-	gui.DisplayOrder = mode == "mort" and 2 or 0
+	-- vivant : sous le HUD du combat (le tableau des scores passe devant) ; mort : devant son voile sombre ; fin : devant la scène (40)
+	gui.DisplayOrder = mode == "fin" and 41 or mode == "mort" and 2 or 0
 	if mode ~= vu then
 		racine.Visible = true
 		phrase.TextTransparency, contourPhrase.Transparency = avecPhrase and 0 or 1, avecPhrase and 0 or 1
 		echelle.Scale = but * 0.6
 		TweenService:Create(echelle, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = but }):Play()
+		if mode == "fin" then
+			S.son("Palier")
+			souffle = TweenService:Create(echelle, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true, 0), { Scale = but * 1.05 })
+			task.delay(0.4, function()
+				if vu == "fin" and souffle then souffle:Play() end
+			end)
+		end
 	elseif avecPhrase ~= grande then
 		local ti = TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 		TweenService:Create(echelle, ti, { Scale = but }):Play()

@@ -131,16 +131,21 @@ local CONFIG = {
 	BOT = { VITESSE = 18, CADENCE = 2.4, PRECISION = 0.12, VUE = 120, TETE = 0.01, REACTION = 1.2, PORTEE = 60 }, -- 2026-12-11 (le user : « réaugmente un poil ») : avant 2.6 / 0.11 / 1.3 ; 2026-12-11 (le user : « un poil plus forts ») : avant 2.8 / 0.10 / 1.4 ; 2026-12-10 soir (le user : « un poil meilleurs ») : avant 3.0 / 0.09 / 1.5 ; 2026-12-07 réaugmenté encore un peu (avant 3.15 / 0.085 / 1.58) ; RÉGLAGE FINAL (le user : « réaugmente un petit et là c'est bon ») : entre 3.0 / 0.09 / 1.5 et 3.3 / 0.08 / 1.65 ; (5e fois, « niveau d'un joueur sur mobile » : avant 2.5 / 0.125 / vue 160 / 0.02 / 1.2 / portée 75) ; (4e fois : avant 2.3 / 0.14 / 0.025 / 1.1) ; (3e fois : avant 2.15 / 0.155 / 0.03 / 1.0) ; 2026-12-07 (2e fois, « encore un tout petit poil » : avant 2.0 / 0.17 / 0.95) ; 2026-12-07 (« trop abusé ») : bien plus faciles (avant 1.75 / 0.21 / 0.03 / 0.78) et PORTEE = au-delà de 75 studs le bot ne tire plus (il s'approche d'abord) ; 2026-12-06 nuit : avant 1.65 / 0.23 / 0.05 / 0.7 ; plus tôt le 2026-12-06 (avant 1.55 / 0.26 / 0.6) ; le 2026-12-05 (« trop de flicks ») : avant 0.3 / 0.07 / 0.45
 	-- (2026-12-27, demande du user) BOTS PLUS DOUX PENDANT LE TOUT PREMIER MATCH d'un joueur, et SEULEMENT lui (LOBBY.DB). Tout
 	-- est décidé par la CIBLE : ce que les bots font aux autres joueurs et entre eux reste réglé par BOT, juste au-dessus.
+	-- (2026-12-28) PUIS ILS DURCISSENT PETIT À PETIT aux matchs 2 et 3 (avant : d'un coup, dès le 2e match). Une ligne par match :
+	-- [1] il n'en a fini aucun, [2] il en a fini un, [3] deux ; à partir de trois matchs finis : BOT, comme tout le monde.
+	--   TOUCHE     : chance qu'une balle de bot le touche de tout près (baisse avec la distance et ses mouvements)
+	--   MONTEE     : (s) à chaque vie, cette chance monte doucement de 0 à TOUCHE
+	--   APRES_MORT : elle est multipliée par ça à chacune de ses morts dans ce match, sans descendre sous x MINI
+	--   CALME      : (s) après son bouclier d'apparition : les bots le voient, bougent, mais ne tirent pas encore sur lui
+	--   ENTRE_TIRS : (s) au moins entre deux balles vers lui, TOUS les bots réunis (jamais 3 bots qui tirent ensemble)
+	--   REACTION   : (s) au lieu de BOT.REACTION
+	--   KILLS_MAX  : déjà plus de kills que ça à vie : il sait jouer, il passe tout de suite à la ligne d'après
+	--   COUTEAU    : true = les bots peuvent sortir leur couteau contre lui
 	BOT_DEBUTANT = {
-		TOUCHE = 0.08,         -- chance qu'une balle de bot le touche de tout près (baisse avec la distance et ses mouvements)
-		MONTEE = 20,           -- (s) à chaque vie, cette chance monte doucement de 0 à TOUCHE
-		APRES_MORT = 0.7,      -- x0,7 à chacune de ses morts dans ce match...
-		MINI = 0.4,            -- ... sans descendre sous x0,4
-		CALME = 3,             -- (s) après son bouclier d'apparition : les bots le voient, bougent, mais ne tirent pas encore sur lui
-		ENTRE_TIRS = 1.8,      -- (s) au moins entre deux balles vers lui, TOUS les bots réunis (jamais 3 bots qui tirent ensemble)
-		REACTION = 2,          -- (s) au lieu de BOT.REACTION
+		{ TOUCHE = 0.08, MONTEE = 20, APRES_MORT = 0.7, MINI = 0.4, CALME = 3, ENTRE_TIRS = 1.8, REACTION = 2, KILLS_MAX = 25 },
+		{ TOUCHE = 0.14, MONTEE = 12, APRES_MORT = 0.8, MINI = 0.5, CALME = 2, ENTRE_TIRS = 1.3, REACTION = 1.7, KILLS_MAX = 50 },
+		{ TOUCHE = 0.22, MONTEE = 6, APRES_MORT = 0.9, MINI = 0.65, CALME = 1, ENTRE_TIRS = 0.8, REACTION = 1.4, KILLS_MAX = 80, COUTEAU = true },
 		ECART = { 3.6, 5.6 },  -- une balle ratée passe à côté (studs) : il l'entend siffler, elle ne le touche pas par hasard
-		KILLS_MAX = 25,        -- déjà plus de kills que ça à vie : il sait jouer, même s'il n'a jamais fini un match
 	},
 
 	PARC = Vector3.new(0, 400, -3000),   -- là où attendent les persos des joueurs qui sont dans le menu
@@ -3753,23 +3758,28 @@ end
 
 -- (2026-12-27, demande du user) LE TOUT PREMIER MATCH : bots plus doux avec CE joueur (réglages : CONFIG.BOT_DEBUTANT). Pas de
 -- local ici (limite des 200).
---   * premier match = il n'en a encore fini aucun (même règle que sa FIRST SHOT CRATE : Economie, E.finMatch). Dès qu'il en a
---     fini un, plus jamais. Décidé à son entrée et gardé jusqu'à la fin de ce match (mort, retour par le lobby...).
+--   * premier match = il n'en a encore fini aucun (même règle que sa FIRST SHOT CRATE : Economie, E.finMatch).
+--   * (2026-12-28) matchs 2 et 3 : une ligne de réglages chacun, de plus en plus proche des bots normaux ; ensuite, plus jamais.
+--   * Décidé à son entrée et gardé jusqu'à la fin de ce match (mort, retour par le lobby...).
 --   * jamais en duel classé, ni si sa sauvegarde n'a pas pu être lue (il a peut-être déjà joué).
-LOBBY.DB = { matchs = {} } -- matchs[joueur] = { numero = match, oui = premier match ? }
-function LOBBY.DB.premierMatch(joueur)
-	if LOBBY.CL.estServeurClasse then return false end
+LOBBY.DB = { matchs = {} } -- matchs[joueur] = { numero = match, reglages = sa ligne de BOT_DEBUTANT, ou false = bots normaux }
+function LOBBY.DB.reglages(joueur)
+	if LOBBY.CL.estServeurClasse then return nil end
 	local r = LOBBY.DB.matchs[joueur]
-	if r and r.numero == manche.numero then return r.oui end
+	if r and r.numero == manche.numero then return r.reglages or nil end
 	local d = donnees[joueur]
-	if not d or not chargeOk[joueur] then return false end
-	local oui = d.premiereCaisse ~= true and (tonumber(d.parties) or 0) == 0 and (tonumber(d.kills) or 0) <= CONFIG.BOT_DEBUTANT.KILLS_MAX
-	LOBBY.DB.matchs[joueur] = { numero = manche.numero, oui = oui }
-	return oui
+	if not d or not chargeOk[joueur] then return nil end
+	-- (un match rejoint tard n'entre pas dans d.parties, mais sa première caisse dit qu'il en a fini un)
+	local finis = math.max(math.floor(tonumber(d.parties) or 0), d.premiereCaisse == true and 1 or 0)
+	local L = CONFIG.BOT_DEBUTANT
+	local n = finis + 1
+	if L[n] and (tonumber(d.kills) or 0) > L[n].KILLS_MAX then n += 1 end
+	LOBBY.DB.matchs[joueur] = { numero = manche.numero, reglages = L[n] or false }
+	return L[n]
 end
 -- chance qu'une balle de bot touche ce joueur (malus = ses mouvements, malusCibleMobile)
 function LOBBY.DB.chance(cible, dist, malus)
-	local D = CONFIG.BOT_DEBUTANT
+	local D = cible.debutant
 	local sv = scores[cible.cle]
 	local doux = math.max(D.MINI, D.APRES_MORT ^ (sv and sv.morts or 0))
 	local montee = math.clamp((os.clock() - cible.finCalme) / D.MONTEE, 0, 1)
@@ -3777,7 +3787,7 @@ function LOBBY.DB.chance(cible, dist, malus)
 end
 -- quand un bot pourra-t-il tirer sur lui ? (calme de l'apparition, puis une balle à la fois)
 function LOBBY.DB.tirPossible(cible)
-	return math.max(cible.finCalme, (cible.dernierTirBot or 0) + CONFIG.BOT_DEBUTANT.ENTRE_TIRS)
+	return math.max(cible.finCalme, (cible.dernierTirBot or 0) + cible.debutant.ENTRE_TIRS)
 end
 -- où part une balle RATÉE : à sa gauche ou à sa droite, au-delà de ses bras ; pas dans un baril (l'explosion le tuerait)
 function LOBBY.DB.aCote(origine, point)
@@ -3971,11 +3981,9 @@ local function enregistrer(modele, infos)
 		nom = infos.nom, cle = infos.cle, serie = 0, protegeJusqua = os.clock() + (infos.protection or CONFIG.PROTECTION),
 		protection = infos.protection, -- (2026-12-23) entrée dans le match : un peu plus long (l'écran s'ouvre après l'arrivée)
 	}
-	-- (2026-12-27) tout premier match de ce joueur : bots plus doux avec lui (LOBBY.DB)
-	if infos.joueur and LOBBY.DB.premierMatch(infos.joueur) then
-		fiche.debutant = true
-		fiche.finCalme = fiche.protegeJusqua + CONFIG.BOT_DEBUTANT.CALME
-	end
+	-- (2026-12-27) ses tout premiers matchs : bots plus doux avec lui (LOBBY.DB) ; debutant = sa ligne de réglages
+	fiche.debutant = infos.joueur and LOBBY.DB.reglages(infos.joueur) or nil
+	if fiche.debutant then fiche.finCalme = fiche.protegeJusqua + fiche.debutant.CALME end
 	combattants[modele] = fiche
 	etatArme[infos.cle] = { balles = CONFIG.SHERIFF.BALLES, dernierTir = 0, dernierCouteau = 0 }
 	if infos.joueur then
@@ -5805,7 +5813,7 @@ local function tirBot(fiche, cible, dist)
 	local origine = tete.Position
 	-- la précision tombe avec la distance : presque nulle au bout de sa portée (CONFIG.BOT.PORTEE)
 	local chance = math.clamp(CONFIG.BOT.PRECISION * (1.25 - dist / CONFIG.BOT.PORTEE), 0.03, 0.7) * malus
-	if cible.debutant then chance = LOBBY.DB.chance(cible, dist, malus) end -- (2026-12-27) son tout premier match
+	if cible.debutant then chance = LOBBY.DB.chance(cible, dist, malus) end -- (2026-12-27) un de ses tout premiers matchs
 	local point = visee.Position
 	if math.random() > chance then
 		if cible.debutant then
@@ -6042,7 +6050,7 @@ local function ia(fiche)
 	local visible = thrp ~= nil and voit(fiche, cible)
 	-- temps de réaction : quand une cible apparaît, le bot ne tire pas tout de suite
 	if visible and etat.cibleVue ~= cible then
-		etat.prochainTir = math.max(etat.prochainTir, now + (cible.debutant and CONFIG.BOT_DEBUTANT or CONFIG.BOT).REACTION + math.random() * 0.35)
+		etat.prochainTir = math.max(etat.prochainTir, now + (cible.debutant or CONFIG.BOT).REACTION + math.random() * 0.35)
 	end
 	etat.cibleVue = visible and cible or nil
 	local glisse = etat.glisse ~= nil
@@ -6060,15 +6068,16 @@ local function ia(fiche)
 		-- COUTEAU (2026-12-10 nuit) : de près, de temps en temps il le SORT, fonce et frappe ; plus jamais de coup
 		-- revolver en main (avant : coup invisible à moins de 6 studs toutes les 1,2 s)
 		local BC = CONFIG.COUTEAU.BOT
+		local sansCouteau = cible.debutant ~= nil and not cible.debutant.COUTEAU -- (2026-12-27) jamais de couteau contre un débutant
 		if etat.couteauSorti then
-			if not visible or dist > BC.RANGER or now >= etat.couteauFin or cible.debutant then -- (2026-12-27) jamais de couteau contre un débutant
+			if not visible or dist > BC.RANGER or now >= etat.couteauFin or sansCouteau then
 				ZONE_COUTEAU.rangerBot(fiche, now)
 			elseif dist <= BC.FRAPPE and now >= etat.prochainCouteau and now >= etat.couteauPret then
 				etat.prochainCouteau = now + BC.CADENCE * (0.9 + math.random() * 0.3)
 				if fiche.anims and fiche.anims.coupe then fiche.anims.coupe:Play(0.05) end
 				coupCouteau(fiche, versCible.Unit)
 			end
-		elseif visible and dist <= BC.SORTIR and not glisse and not cible.debutant and now >= (etat.prochainChoixCouteau or 0) then
+		elseif visible and dist <= BC.SORTIR and not glisse and not sansCouteau and now >= (etat.prochainChoixCouteau or 0) then
 			etat.prochainChoixCouteau = now + BC.REESSAI
 			if math.random() < BC.CHANCE then ZONE_COUTEAU.sortirBot(fiche, now) end
 		end

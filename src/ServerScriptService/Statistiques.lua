@@ -8,7 +8,7 @@
 	  FUNNEL DE DÉPART (une fois par joueur) : ETAPES ci-dessous. Où on perd les nouveaux, de l'arrivée au 3e match.
 	  FUNNEL « Match » (à chaque match)      : entré > premier kill > match fini > rejoue.
 	  FUNNEL « Achat Robux »                 : boutique ouverte > fenêtre d'achat vue > acheté.
-	  FUNNEL « Premier match » (2026-12-25)  : jusqu'où il tient dans son 1er match : 30 s, 1, 2, 3 min, fini.
+	  FUNNEL « Premier match » (2026-12-25)  : jusqu'où il tient dans son 1er match : 30 s, 1, 2, 3 min, fini, caisse ouverte.
 	  FUNNEL « Premiere mort » (2026-12-25)  : meurt > réapparaît > encore là 30 s après > match fini (part-il à cause d'elle ?).
 	  ÉVÉNEMENTS : « Depart » (OÙ il était quand il a quitté), « Resultat du match » (kills, place, map),
 	               « Duree du chargement » et « Attente avant 1er match » (secondes),
@@ -48,7 +48,8 @@ local ETAPES = {
 local MATCH = { "Entre dans le match", "Premier kill", "Match fini", "Rejoue" }
 local ACHAT = { "Boutique ouverte", "Fenetre achat vue", "Achete" }
 -- (2026-12-25, demande du user : savoir à quel moment ils quittent leur premier match) seulement tant qu'il n'a fini aucun match
-local PREMIER = { "Entre dans le 1er match", "Encore la a 30 s", "Encore la a 1 min", "Encore la a 2 min", "Encore la a 3 min", "1er match fini" }
+local PREMIER = { "Entre dans le 1er match", "Encore la a 30 s", "Encore la a 1 min", "Encore la a 2 min", "Encore la a 3 min", "1er match fini",
+	"1re caisse ouverte" } -- (2026-12-28) 7 : combien partent entre la fin du match et leur caisse gratuite ?
 local REPERES = { 30, 60, 120, 180 } -- (s) les étapes 2 à 5 de PREMIER
 local MORT = { "Premiere mort", "Reapparu", "Encore la 30 s apres", "1er match fini" }
 
@@ -267,6 +268,14 @@ public("finMatch", function(joueur, f, rang, kills)
 	if m.premier then etapeFunnel(joueur, "Premier match", m.id, PREMIER, 6) end
 	if m.mort then etapeFunnel(joueur, "Premiere mort", m.id, MORT, 4) end
 	evenement(joueur, "Resultat du match", kills, "Place - " .. rang, m.carte, m.no)
+end)
+
+-- (2026-12-28) une caisse vient d'être ouverte : seule compte sa toute première, gagnée à la fin du match qu'il vient de finir
+public("caisse", function(joueur, f, id)
+	local m = f.match
+	if id ~= "Premiere" or not (m and m.premier and m.fini) or m.caisse then return end
+	m.caisse = true
+	etapeFunnel(joueur, "Premier match", m.id, PREMIER, 7)
 end)
 
 -- un achat Robux vient d'être donné (reçu)

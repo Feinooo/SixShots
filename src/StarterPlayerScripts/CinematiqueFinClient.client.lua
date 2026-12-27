@@ -41,6 +41,7 @@ local PRIORITE = Enum.RenderPriority.Last.Value + 20 -- après ArenaJeu (Camera 
 local GARDER = {
 	CinematiqueFin = true, ArenaTransition = true, BarrePasseZoneSure = true, ChargementLangue = true,
 	ArenaAdminPanneau = true, ArenaAdminAnnonce = true,
+	CaissePremierMatch = true, -- (2026-12-28) « FREE CRATE UNLOCKED! » : un nouveau vient de gagner sa première caisse
 }
 -- ce qui s'éteint (Enabled = false) dans les persos et effets cachés
 local ACTIFS = { "ParticleEmitter", "Beam", "Trail", "Light", "Highlight", "BillboardGui", "SurfaceGui", "Fire", "Smoke", "Sparkles" }

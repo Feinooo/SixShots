@@ -1240,6 +1240,7 @@ function E.ouvrir(joueur, d, caisseId, horsCompte)
 	-- (2026-12-13, LOBBY v5) luck appliquée à ce tirage (l'écran peut afficher « 2X LUCK »)
 	local luckTirage = E.luckDe(joueur, d)
 	if luckTirage > 1 then res.luck = luckTirage end
+	if ctx.stats then ctx.stats.caisse(joueur, caisseId) end -- (2026-12-28) statistiques
 	ctx.publier(joueur)
 	if numero then
 		-- un HOLLYQUILL : écrit tout de suite

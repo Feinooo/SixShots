@@ -28,14 +28,16 @@ But (demande du user) : savoir **où et pourquoi les joueurs quittent**, et lui 
 `Match no - 1 / 2-3 / 4-9 / 10+`. (Roblox complète les étapes sautées : un joueur sans kill qui finit compte à « Premier kill ».)
 
 **Funnel « Premier match »** (2026-12-25, demande du user : à quel moment quittent-ils leur 1er match ?), seulement tant que le joueur n'a fini
-aucun match : Entre dans le 1er match > Encore la a 30 s > 1 min > 2 min > 3 min > 1er match fini. Champs de l'étape 1 : `Map - ...`,
+aucun match : Entre dans le 1er match > Encore la a 30 s > 1 min > 2 min > 3 min > 1er match fini >
+1re caisse ouverte (2026-12-28 : combien partent entre la fin du match et leur caisse gratuite). Champs de l'étape 1 : `Map - ...`,
 `Reste - plus de 3 min / 1 a 3 min / moins de 1 min` (ce qu'il restait à jouer à son entrée : quelqu'un arrivé en cours de route peut finir sans
 avoir tenu 3 min, et Roblox complète alors les étapes sautées ; pour lire les départs, filtrer sur « plus de 3 min »).
 
 **Funnel « Premiere mort »** (2026-12-25, même match) : Premiere mort > Reapparu > Encore la 30 s apres > 1er match fini. Champs de l'étape 1 :
 `Par - un bot / un joueur / personne`, `Kills avant - ...`. Grosse chute à l'étape 2 : ils partent sur l'écran de mort ; à l'étape 3 : dégoûtés juste après.
 Depuis le 2026-12-27, les bots sont plus doux pendant ce premier match (`CONFIG.BOT_DEBUTANT`, ArenaServer) : pour voir l'effet, comparer ces deux
-funnels avant et après la version publiée qui le contient.
+funnels avant et après la version publiée qui le contient. Depuis le 2026-12-28, ils durcissent petit à petit aux matchs 2 et 3 (avant : normaux dès
+le 2e) : regarder les étapes 9 et 10 du funnel de départ.
 
 **Funnel « Achat Robux »** : Boutique ouverte > Fenetre achat vue > Achete. Champ : `Produit - ...`.
 La fenêtre d'achat n'est vue que si elle est refermée sans acheter, ou complétée par l'achat.

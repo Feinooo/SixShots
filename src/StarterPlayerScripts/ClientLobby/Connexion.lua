@@ -20,6 +20,8 @@
 	inchangé) en bas, LE CADEAU DE DEMAIN en grand (image, nom, ce qu'il peut donner, compte à rebours) : il saute aux yeux juste après
 	celui du jour ; chaque case prend la couleur de son cadeau ; le jour 7 (vedette) est mis en avant. Minuit passé pendant qu'on
 	joue : le cadeau arrive tout seul (Economie.surveillerJour) et le menu se rouvre.
+	(2026-12-28) UN NOUVEAU ne le voit plus en arrivant : ce menu passait entre lui et son premier match, et « STARTER CRATE demain » ne lui
+	disait rien. Il s'ouvre juste après sa toute première caisse (PremiereCaisse), avec un bouton COLLECT & PLAY! qui le renvoie jouer.
 ]]
 
 local M = {}
@@ -31,6 +33,7 @@ local construit = false
 local aVoir = false       -- le cadeau du jour n'a pas encore été vu (cx.vu == false à l'ouverture)
 local autoPour = false    -- jour (cx.prochain) pour lequel le menu s'est déjà ouvert, tout seul ou à la main
 local attenteAuto = false
+local nouveau = false     -- (2026-12-28) 1er jour et aucun match fini : le menu attend la fin de son premier match (tropTot)
 local jeton = 0           -- change à chaque ouverture / fermeture (arrête le compte à rebours)
 local recu = nil          -- lignes reçues aujourd'hui (action Jour)
 local NB_JOURS = 10
@@ -415,6 +418,27 @@ local function eclat(parent, couleur)
 end
 
 ---------------------------------------------------------------------------
+-- (2026-12-28) COLLECT & PLAY! : un nouveau qui vient d'ouvrir sa première caisse repart jouer d'un seul appui
+---------------------------------------------------------------------------
+local function apresPremierMatch() return aVoir and nouveau and Et.etat.pc ~= true end
+
+local function rejouer()
+	local hud = ctx.modules.Hud
+	if not (hud and hud.jouer) then return end
+	local rs = game:GetService("ReplicatedStorage")
+	local t0 = os.clock()
+	-- (entre deux matchs, le vote peut mettre quelques secondes à commencer)
+	while ctx.dansLobby() and os.clock() - t0 < 20 do
+		local etat = rs:GetAttribute("Etat")
+		if etat == "Vote" or etat == "Match" then
+			hud.jouer(true) -- comme PLAY NOW / JOIN MATCH
+			return
+		end
+		task.wait(0.25)
+	end
+end
+
+---------------------------------------------------------------------------
 -- CONSTRUCTION
 ---------------------------------------------------------------------------
 -- une case de la grille (jours 1 à 10)
@@ -537,7 +561,14 @@ local function construireBas(contenu, hBas, hB)
 	U.ok, U.sOk = boutonDans("Vert", bas, "COLLECT!", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.new(0, lB, 0.5, -4) }, 22)
 	U.ouvrirCaisse, U.sOuvrirCaisse = boutonDans("Bleu", bas, "OPEN CRATE", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0),
 		Size = UDim2.new(0, lB, 0.5, -4), Visible = false }, 20)
-	U.ok.Activated:Connect(function() P.fermer() end)
+	U.ok.Activated:Connect(function()
+		local encore = apresPremierMatch()
+		P.fermer()
+		if encore then
+			nouveau = false
+			task.spawn(rejouer)
+		end
+	end)
 	-- OPEN CRATE : le menu des caisses sur la caisse reçue ; OPEN ALL (5) : le menu, puis les 5 s'ouvrent d'un coup
 	U.ouvrirCaisse.Activated:Connect(function()
 		local id = U.caisseRecue
@@ -733,7 +764,7 @@ local function majTout()
 	U.sOk.Size = UDim2.new(0, L_DIX, U.caisseRecue and 0.5 or 0.62, U.caisseRecue and -4 or 0)
 	local nb = U.caisseRecue and Et.caisses(U.caisseRecue) or 0
 	U.ouvrirCaisse.Text = nb >= 2 and ("OPEN ALL (" .. math.min(nb, 5) .. ")") or "OPEN CRATE"
-	desactiver(U.ok, false, aVoir and "COLLECT!" or "OK")
+	desactiver(U.ok, false, apresPremierMatch() and "COLLECT & PLAY!" or aVoir and "COLLECT!" or "OK")
 	majRetour()
 end
 
@@ -782,15 +813,36 @@ end
 ---------------------------------------------------------------------------
 -- OUVERTURE AUTOMATIQUE À L'ARRIVÉE (cx.vu == false)
 ---------------------------------------------------------------------------
+-- (2026-12-28) pas maintenant : un nouveau joue d'abord son premier match et ouvre sa première caisse
+local function tropTot(pl)
+	if cx().j == 1 and Et.etat.pc == true then
+		nouveau = true
+		return true
+	end
+	if not nouveau then return false end
+	local pr, ou = ctx.modules.PremiereCaisse, ctx.modules.Ouverture
+	if pr and (pr.aVenir() or pr.enCours()) or ou and ou.enCours() then return true end
+	for _, a in ipairs({ "OuvertureCaisse", "VitrineOuverte", "EchangeOuvert", "PartirVite" }) do
+		if pl:GetAttribute(a) == true then return true end
+	end
+	-- le départ est dans un instant : à son prochain retour au lobby
+	local rs = game:GetService("ReplicatedStorage")
+	return rs:GetAttribute("Etat") == "Vote" and (rs:GetAttribute("Fin") or 0) - workspace:GetServerTimeNow() < 4
+end
+
 local function essayerAuto()
 	if attenteAuto or cx().vu ~= false or autoPour == (cx().prochain or 0) then return end
 	attenteAuto = true
-	task.delay(2.5, function()
+	task.delay(nouveau and 0.8 or 2.5, function()
 		attenteAuto = false
 		if cx().vu ~= false or autoPour == (cx().prochain or 0) then return end
 		if not ctx.dansLobby() then return end -- en match : on réessaiera au retour dans le lobby
-		-- (2026-12-16) attend la fin de l'écran de chargement et du choix du Sheriff de départ avant Daily Rewards
 		local pl = game:GetService("Players").LocalPlayer
+		if tropTot(pl) then
+			essayerAuto()
+			return
+		end
+		-- (2026-12-16) attend la fin de l'écran de chargement et du choix du Sheriff de départ avant Daily Rewards
 		local pg = pl and pl:FindFirstChild("PlayerGui")
 		local enChargement = pl ~= nil and pl:GetAttribute("ChargementFini") ~= true and pg ~= nil and pg:FindFirstChild("CouvertureLangue") ~= nil
 		local choixEnCours = Et.etat.st == false or (pl ~= nil and pl:GetAttribute("ChoixDepartOuvert") == true)

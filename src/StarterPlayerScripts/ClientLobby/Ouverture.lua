@@ -1270,7 +1270,14 @@ function Bt.creer(ss)
 	ss.bEncore = U.bouton("Bleu", barre, "OPEN ANOTHER", { Size = UDim2.fromOffset(350, h), LayoutOrder = 3, TextSize = 21 })
 	ss.bCotes = U.bouton("Gris", barre, "ODDS", { Size = UDim2.fromOffset(110, h), LayoutOrder = 4, TextSize = 21 })
 	local bF = U.bouton("Gris", barre, "CLOSE", { Size = UDim2.fromOffset(140, h), LayoutOrder = 5, TextSize = 22 })
-	ss.bEquip.Activated:Connect(function() Bt.equiper(ss) end)
+	ss.bEquip.Activated:Connect(function()
+		Bt.equiper(ss)
+		-- (2026-12-28) sa toute première caisse : une fois équipé, l'écran se referme tout seul (un nouveau n'a plus qu'à rejouer)
+		if ss.premiere and ss.equipeLocal and not ss.fini then
+			task.wait(1)
+			if session == ss then fermer(ss) end
+		end
+	end)
 	ss.bEncore.Activated:Connect(function() Bt.encore(ss) end)
 	ss.bCotes.Activated:Connect(function()
 		local id = ss.caisse and ss.caisse.id
