@@ -462,6 +462,8 @@ return {
 
 		-- LOBBY v2 : OUVERTURE D'UNE CAISSE (ClientLobby/Ouverture, plein écran) + annonce à tout le serveur
 		["SHERIFF + KNIFE"] = "SHERIFF + DAO",
+		["HOLD TO AIM"] = "GIỮ ĐỂ NGẮM",
+		["RELEASE TO SHOOT"] = "THẢ ĐỂ BẮN",
 		["TAP TO SKIP"] = "CHẠM ĐỂ BỎ QUA",
 		["CLICK TO SKIP"] = "BẤM ĐỂ BỎ QUA",
 		["OPEN ANOTHER  -  FREE ({#1})"] = "MỞ TIẾP  -  MIỄN PHÍ ({#1})",

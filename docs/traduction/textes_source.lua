@@ -527,6 +527,8 @@ return {
 	-- LOBBY v2 : OUVERTURE D'UNE CAISSE (ClientLobby/Ouverture, plein écran) + annonce à tout le serveur
 	---------------------------------------------------------------------------
 	{ t = "SHERIFF + KNIFE", ou = "ClientLobby/Ouverture:563 type de l'objet gagné (bundle)", max = 20, note = "TextSize 18 ; SHERIFF / KNIFE peuvent rester en anglais" },
+	{ t = "HOLD TO AIM", ou = "ArenaJeu (UI.aideTir) : tout premier match au téléphone, à gauche du bouton FIRE", max = 24, note = "TextSize 24 x échelle du HUD, 380 px" },
+	{ t = "RELEASE TO SHOOT", ou = "ArenaJeu (UI.aideTir) : la ligne du dessous", max = 24, note = "idem" },
 	{ t = "TAP TO SKIP", ou = "ClientLobby/Ouverture:605 aide en bas de l'écran (téléphone)", max = 18, note = "TextSize 15" },
 	{ t = "CLICK TO SKIP", ou = "ClientLobby/Ouverture:605 aide en bas de l'écran (souris)", max = 18, note = "TextSize 15" },
 	{ t = "OPEN ANOTHER  -  FREE ({#1})", ou = "ClientLobby/Ouverture:642 bouton pour rouvrir la même caisse (on en a encore)", max = 32, note = "{#1} = caisses restantes (NOMBRE seulement)" },

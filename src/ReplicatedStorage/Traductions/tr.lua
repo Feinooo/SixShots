@@ -462,6 +462,8 @@ return {
 
 		-- LOBBY v2 : OUVERTURE D'UNE CAISSE (ClientLobby/Ouverture, plein écran) + annonce à tout le serveur
 		["SHERIFF + KNIFE"] = "SHERIFF + BIÇAK",
+		["HOLD TO AIM"] = "NİŞAN İÇİN BASILI TUT",
+		["RELEASE TO SHOOT"] = "ATEŞ İÇİN BIRAK",
 		["TAP TO SKIP"] = "GEÇMEK İÇİN DOKUN",
 		["CLICK TO SKIP"] = "GEÇMEK İÇİN TIKLA",
 		["OPEN ANOTHER  -  FREE ({#1})"] = "BİR DAHA AÇ  -  BEDAVA ({#1})",

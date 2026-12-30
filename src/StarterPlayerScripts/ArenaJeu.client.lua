@@ -1981,10 +1981,10 @@ do
 	strokeNet(UI.mortAide, 1.8)
 	-- sur mobile : toucher l'écran = joueur suivant, bouton RESPAWN = réapparaître dans le match
 	UI.mortBouton = bouton(UI.mort, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Visible = TACTILE })
-	UI.mortLobby = arrondi(bouton(UI.mort, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -20, 1, -20), Size = UDim2.fromOffset(200, 66), Text = "RESPAWN", TextSize = 22, BackgroundColor3 = THEME.accent, TextColor3 = Color3.fromRGB(12, 14, 20), ZIndex = 2, Visible = TACTILE }), 10)
+	UI.mortLobby = arrondi(bouton(UI.mort, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -20, 1, -20), Size = UDim2.fromOffset(270, 78), Text = "RESPAWN", TextSize = 26, BackgroundColor3 = THEME.accent, TextColor3 = Color3.fromRGB(12, 14, 20), ZIndex = 2, Visible = TACTILE }), 10)
 	contour(UI.mortLobby, 2, Color3.new(0, 0, 0), 0.1)
 	-- bouton LOBBY (PC et mobile) : quitter le match depuis le mode spectateur
-	UI.mortRetour = arrondi(bouton(UI.mort, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -22), Size = TACTILE and UDim2.fromOffset(230, 62) or UDim2.fromOffset(162, 44), Text = "BACK TO LOBBY", TextSize = TACTILE and 19 or 14, BackgroundColor3 = THEME.carte, ZIndex = 2 }), 10)
+	UI.mortRetour = arrondi(bouton(UI.mort, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -22), Size = TACTILE and UDim2.fromOffset(176, 62) or UDim2.fromOffset(162, 44), Text = "BACK TO LOBBY", TextSize = TACTILE and 16 or 14, BackgroundColor3 = THEME.carte, ZIndex = 2 }), 10)
 	contour(UI.mortRetour, 2, Color3.new(0, 0, 0), 0.1)
 end
 
@@ -2056,12 +2056,23 @@ do
 	UI.mSwap = rond("echange", 50) -- (2026-12-07) arme rapide : du Sheriff au couteau et inversement
 	UI.mInspecte = rond("inspecte", 44) -- (2026-12-22, demande du user) inspecter l'arme (PC : V, manette : croix du haut)
 	if TACTILE then
+		-- (2026-12-30) son tout premier match, au doigt : comment tirer est écrit à côté de FIRE (S.aidePremierMatch, plus bas)
+		UI.aideTir = cadre(UI.combat, { Name = "AideTir", AnchorPoint = Vector2.new(1, 0.5), Size = UDim2.fromOffset(380, 60), BackgroundTransparency = 1, Visible = false })
+		for i, t in ipairs({ "HOLD TO AIM", "RELEASE TO SHOOT" }) do
+			local l = texte(UI.aideTir, { Position = UDim2.fromOffset(0, (i - 1) * 30), Size = UDim2.new(1, 0, 0, 30), Text = t, Font = F.titre, TextSize = 24, TextXAlignment = Enum.TextXAlignment.Right,
+				TextColor3 = i == 1 and Color3.new(1, 1, 1) or THEME.accent })
+			local c = Instance.new("UIStroke")
+			c.Thickness = 2.4
+			c.LineJoinMode = Enum.LineJoinMode.Round
+			c.Parent = l
+		end
 		UI.mMenu = rond("menu", 36)
 		UI.mMenu:SetAttribute("BoutonTactile", nil)
 		UI.Ecran.placerAutourDuSaut(gui, UI.echelle, { tir = UI.mTir, recharge = UI.mRecharge, glisse = UI.mAccroupi, echange = UI.mSwap, inspecte = UI.mInspecte }, function(s, _, f)
 			local d = 36 * f
 			UI.mMenu.Size = UDim2.fromOffset(d / s, d / s)
 			UI.mMenu.Position = UDim2.new(1, -(8 + d / 2) / s, 0, (8 + d / 2) / s)
+			UI.aideTir.Position = UI.mTir.Position - UDim2.fromOffset(UI.mTir.Size.X.Offset / 2 + 12 / s, 0)
 			UI.feed.Position = UDim2.new(1, -8 / s, 0, (14 + d) / s) -- le fil des kills, juste sous le bouton menu
 			if UI.pieces then
 				UI.pieces.AnchorPoint = Vector2.new(1, 0.5)
@@ -6075,6 +6086,7 @@ UI.mTir.InputBegan:Connect(function(input)
 		-- (2026-12-23) deux pouces qui se relaient sur FIRE : le nouvel appui vaut relâché du précédent (son coup n'est pas perdu)
 		if S.tirAuRelache and S.tirAuRelache ~= input then S.relacheTirMobile() end
 		S.tirMobile = input
+		S.appuisTir = (S.appuisTir or 0) + 1
 		S.tirAuRelache = nil
 		local sheriff = S.outil and S.outil.Name == "Sheriff" and not S.rechargeDebut and not S.mort and not S.uiOuverte
 		if sheriff and S.balles > 0 then
@@ -6101,6 +6113,39 @@ end)
 if UI.mMenu then UI.mMenu.Activated:Connect(function() joueur:SetAttribute("DemandePause", os.clock()) end) end
 UI.mortBouton.Activated:Connect(function() if S.mort then specSuivant(1) end end)
 UI.mortLobby.Activated:Connect(demanderReapparition)
+-- (2026-12-30) LE TOUT PREMIER MATCH, AU DOIGT : le but de la partie en clair, puis comment tirer (jusqu'à 3 appuis sur FIRE,
+-- 20 s au plus). Le bouton INSPECTER, collé à FIRE, n'arrive qu'après ce match (des doigts l'attrapaient par erreur).
+-- S.nouveauDoigt() : au doigt, et sa première caisse est encore à gagner (attribut « Lobby », pc = true)
+S.nouveauDoigt = function()
+	local brut = joueur:GetAttribute("Lobby")
+	return TACTILE and type(brut) == "string" and string.find(brut, '"pc":true', 1, true) ~= nil
+end
+if TACTILE then
+	local function majInspecte() UI.mInspecte.Visible = not S.nouveauDoigt() end
+	joueur:GetAttributeChangedSignal("Lobby"):Connect(majInspecte)
+	majInspecte()
+	task.spawn(function()
+		local vu, butDit = 0, false
+		while vu < 24 and (S.appuisTir or 0) < 3 do
+			local dt = task.wait(0.2)
+			if type(joueur:GetAttribute("Lobby")) == "string" and not S.nouveauDoigt() then break end
+			local oui = S.nouveauDoigt() and S.enArene and not S.mort and not S.uiOuverte and UI.combat.Visible
+			if oui then
+				vu += dt
+				if not butDit then
+					butDit = true
+					UI.annonce.TextSize = 27
+					apparaitre(UI.annonce, "Free For All  ·  Most kills wins", 3.6, THEME.accent)
+				end
+			end
+			local aider = oui and vu > 4.2 -- (le but d'abord, seul)
+			UI.aideTir.Visible = aider
+			UI.Ecran.alerte(UI.mTir, aider)
+		end
+		UI.aideTir.Visible = false
+		UI.Ecran.alerte(UI.mTir, false)
+	end)
+end
 UI.mortRetour.Activated:Connect(function()
 	if not S.mort or S.reapDemandee then return end
 	S.reapDemandee = true
@@ -7588,6 +7633,9 @@ RE.Mort.OnClientEvent:Connect(function(tueur, delai, positionTueur, pvTueur, mod
 	local id = {}
 	S.mortId = id
 	local dureeTotal = math.max(1, delai or CFG.reapparition)
+	-- (2026-12-30) son tout premier match, au doigt : il revient tout seul au bout de 3 s (beaucoup attendaient sans voir RESPAWN)
+	local retourSeul = S.nouveauDoigt()
+	if retourSeul then dureeTotal = math.min(dureeTotal, 3) end
 	UI.mortBarre.Size = UDim2.fromScale(1, 1)
 	if UI.mortBarreTween then UI.mortBarreTween:Cancel() end
 	UI.mortBarreTween = TweenService:Create(UI.mortBarre, TweenInfo.new(dureeTotal, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(0, 1) })
@@ -7598,7 +7646,10 @@ RE.Mort.OnClientEvent:Connect(function(tueur, delai, positionTueur, pvTueur, mod
 			UI.mortChrono.Text = "RESPAWN IN " .. i .. "s"
 			task.wait(1)
 		end
-		if UI.mort.Visible and S.mortId == id and not S.reapDemandee then UI.mortChrono.Text = "RESPAWNING..." end
+		if UI.mort.Visible and S.mortId == id and not S.reapDemandee then
+			UI.mortChrono.Text = "RESPAWNING..."
+			if retourSeul then demanderReapparition() end
+		end
 	end)
 end)
 

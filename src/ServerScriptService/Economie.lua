@@ -475,9 +475,9 @@ function E.migrer(joueur, d)
 	end
 	for id, n in pairs(d.doublons) do d.doublons[id] = (C.OBJET[id] and entier(n) > 0) and entier(n) or nil end
 	-- (2026-12-23) d.lies[id] = exemplaires liés à ce compte (E.nombreLies) ; d.parties = parties FINIES (récompense de fin
-	-- reçue) : les échanges s'ouvrent à C.ECHANGE.PARTIES_MIN. Un profil d'avant qui a déjà bien joué les garde ouverts.
+	-- reçue) : l'achat RESTORE attend C.SERIE.PARTIES_MIN (les échanges : C.ECHANGE.PARTIES_MIN, 0 depuis le 2026-12-30).
 	for id, n in pairs(d.lies) do d.lies[id] = (C.OBJET[id] and entier(n) > 0) and entier(n) or nil end
-	if tonumber(d.parties) == nil then d.parties = entier(d.kills) >= 50 and C.ECHANGE.PARTIES_MIN or 0 end
+	if tonumber(d.parties) == nil then d.parties = entier(d.kills) >= 50 and 10 or 0 end
 	d.invites = entier(d.invites) -- amis invités comptés (ServerScriptService.Invitations)
 	-- (2026-12-23) stand « FREE CRATE » : étapes faites { like, favori, ami } et recu = sa caisse est donnée (une par compte). Un
 	-- compte qui a déjà eu une caisse par ami (l'ancienne règle) l'a donc déjà reçue.
@@ -1808,14 +1808,28 @@ A.Ouvrir = function(joueur, d, caisseId, mode)
 	if not res then return false, msg end
 	return true, res
 end
--- (2026-12-12, LOBBY v3) ouvre n caisses DÉJÀ POSSÉDÉES d'un coup (les 5 CHRISTMAS CRATE X2 du 10e jour) : jamais
--- d'achat ici. Renvoie la liste des résultats (même format que Ouvrir), dans l'ordre des tirages.
-A.OuvrirLot = function(joueur, d, caisseId, n)
-	if not C.CAISSE[caisseId] then return false, "?" end
+-- (2026-12-12, LOBBY v3) ouvre n caisses d'un coup. Sans mode : des caisses DÉJÀ POSSÉDÉES (les 5 CHRISTMAS CRATE X2 du
+-- 10e jour). (2026-12-30, demande du user) mode "pieces" : n caisses payées en pièces d'un coup (OPEN 5), mêmes contrôles
+-- que A.Ouvrir ; tout est payé d'avance, une caisse qui n'a pas pu s'ouvrir reste dans son stock (jamais perdue).
+-- Renvoie la liste des résultats (même format que Ouvrir), dans l'ordre des tirages.
+A.OuvrirLot = function(joueur, d, caisseId, n, mode)
+	local c = C.CAISSE[caisseId]
+	if not c then return false, "?" end
 	if joueur:GetAttribute("EnArene") then return false, "Finish your match first" end
 	n = math.floor(tonumber(n) or 0)
-	if n < 1 or n > 5 then return false, "?" end
-	if (d.caisses[caisseId] or 0) < n then return false, "You don't have this crate" end
+	if not (n >= 1 and n <= 5) then return false, "?" end -- (écrit ainsi, un « NaN » envoyé par un tricheur est refusé aussi)
+	if mode == "pieces" then
+		if c.gagnable or not c.prix then return false, "This crate can only be won" end
+		if E.restreint[joueur] then return false, "Crates can't be bought in your country" end
+		if not E.caisseDisponible(caisseId) then return false, "This crate is no longer available" end
+		local total = c.prix * n
+		if d.pieces < total then return false, "Not enough coins" end
+		d.pieces -= total
+		d.caisses[caisseId] = (d.caisses[caisseId] or 0) + n
+		d.caissesPay[caisseId] = entier(d.caissesPay[caisseId]) + n
+	elseif (d.caisses[caisseId] or 0) < n then
+		return false, "You don't have this crate"
+	end
 	local liste = {}
 	for _ = 1, n do
 		local res, msg = E.ouvrir(joueur, d, caisseId)

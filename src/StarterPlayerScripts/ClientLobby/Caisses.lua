@@ -21,7 +21,9 @@
 	Ouverture.outils, attributs Animations / Effets des caisses v3 ; elle tombe quand on la choisit, fait un petit bond
 	de temps en temps en laissant fuir sa lumière, étoiles à ses points d'éclat, paillettes / flocons / braises selon
 	son ambiance, elle trépigne quand la souris est sur OPEN), reflet qui balaie les boutons OPEN, gros « x5 » quand
-	on en a plusieurs et OPEN ALL (5) (action OuvrirLot : Ouverture.ouvrirLot, jamais d'achat). M.ouvrirTout(id).
+	on en a plusieurs et OPEN ALL (5) (action OuvrirLot : Ouverture.ouvrirLot). M.ouvrirTout(id).
+	(2026-12-30, demande du user) OPEN 5 : 5 caisses payées en pièces d'un coup ; plus de message « êtes-vous sûr » (les
+	chances sont affichées à côté des boutons, et rien ne s'achète avant qu'elles soient chargées).
 	v4 (2026-12-12, LOBBY v4, agent OUVERTURE ; contrat docs/lobby_v4/CONTRAT_OUVERTURE_V4.md, notes
 	docs/lobby_v4/ouverture/COMPTE_RENDU.md) :
 	  - le CONTENU vient du catalogue (action Cotes = C.chances) : skins ET LOTS (pièces, XP, caisse ; FORMAT_LOTS.md),
@@ -943,6 +945,14 @@ majActions = function()
 		U.prixTexte.TextColor3 = manque > 0 and ROUGE or PIECE
 		griser(U.bPieces, not (cotesPretes and manque <= 0 and not occupe), nil)
 	end
+	-- (2026-12-30) OPEN 5 en pièces : grisé tant qu'il n'a pas de quoi en payer 5
+	U.caseCinq.Visible = achat
+	if achat then
+		local assez = Et.pieces() >= prix * 5
+		U.prixCinq.Text = C.formater(prix * 5)
+		U.prixCinq.TextColor3 = assez and PIECE or ROUGE
+		griser(U.bCinq, not (cotesPretes and assez and not occupe), nil)
+	end
 	-- achat en Robux
 	local robux = achat and robuxVisible(c)
 	U.bRobux.Visible = robux
@@ -1068,21 +1078,47 @@ local function clicGratuit()
 	ouvrirCaisse(selection, "gratuite")
 end
 
-local function clicPieces()
+-- la caisse choisie, si on peut en payer n en pièces maintenant (sinon un message dit pourquoi)
+local function payable(n)
 	local c = C.CAISSE[selection or ""]
-	if not c or occupe or Et.restreint() or not vendue(c) then return end
+	if not c or occupe or Et.restreint() or not vendue(c) then return nil end
 	local e = cotes[c.id]
 	if not (e and e.liste) then
 		P.toast("Wait for the odds to load", false)
-		return
+		return nil
 	end
-	local manque = c.prix - Et.pieces()
+	local manque = c.prix * n - Et.pieces()
 	if manque > 0 then
 		P.toast("Need " .. C.formater(manque) .. " more coins", false)
+		return nil
+	end
+	return c
+end
+
+-- (2026-12-30, demande du user) un clic ouvre, sans message de confirmation
+local function clicPieces()
+	local c = payable(1)
+	if c then ouvrirCaisse(c.id, "pieces") end
+end
+
+local function clicCinq()
+	local c = payable(5)
+	local O = ctx.modules.Ouverture
+	if not c or not (O and O.ouvrirLot) then return end
+	if not ctx.dansLobby() then
+		P.toast("Finish your match first", false)
 		return
 	end
-	P.confirmer("OPEN CRATE?", "Spend " .. C.formater(c.prix) .. " coins to open the " .. c.nom .. "?\nYou have " .. C.formater(Et.pieces()) .. " coins.",
-		"OPEN", function() ouvrirCaisse(c.id, "pieces") end)
+	occupe = true
+	majActions()
+	local ok, msg = O.ouvrirLot(c.id, 5, "pieces")
+	occupe = false
+	if ok then
+		if estOuvert then chargerCotes(c.id, true) end
+	else
+		P.toast(type(msg) == "string" and msg or "Try again", false)
+	end
+	majActions()
 end
 
 local function clicRobux()
@@ -1253,17 +1289,26 @@ local function construireActions(h)
 	U.prixTexte = txt(U.prix, { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = "", TextSize = 24, TextColor3 = PIECE,
 		LayoutOrder = 2, ZIndex = 3 }, 2)
 	U.bPieces = bouton("Vert", rang, "OPEN", { Size = UDim2.fromOffset(170, hB), LayoutOrder = 3, TextSize = 24, ZIndex = 3 })
-	U.bRobux = bouton("Bleu", rang, "R$", { Size = UDim2.fromOffset(120, hB), LayoutOrder = 4, TextSize = 20, ZIndex = 3 })
+	-- (2026-12-30) OPEN 5, son prix posé sur le bord du haut
+	U.caseCinq = S.cadre(rang, { Name = "Cinq", Size = UDim2.fromOffset(150, hB), BackgroundTransparency = 1, LayoutOrder = 4, ZIndex = 3 })
+	U.bCinq = bouton("Or", U.caseCinq, "OPEN 5", { Size = UDim2.fromScale(1, 1), TextSize = 24, ZIndex = 3 })
+	local pil = pilule(U.caseCinq, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, -8), Size = UDim2.fromOffset(0, 26), ZIndex = 5 })
+	pil.BackgroundTransparency = 0
+	S.icPiece(pil, 18, { LayoutOrder = 1, ZIndex = 5 })
+	U.prixCinq = txt(pil, { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = "", TextSize = 17, TextColor3 = PIECE,
+		LayoutOrder = 2, ZIndex = 5 }, 1.5)
+	U.bRobux = bouton("Bleu", rang, "R$", { Size = UDim2.fromOffset(120, hB), LayoutOrder = 5, TextSize = 20, ZIndex = 3 })
 	-- OPEN ALL (5) : à droite d'OPEN FREE, doré (seulement des caisses déjà possédées)
 	U.bTout = bouton("Or", rang, "OPEN ALL", { Size = UDim2.fromOffset(230, hB), LayoutOrder = 2, TextSize = 24, ZIndex = 3, Visible = false })
 	U.message = txt(h, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(1, -24, 0, 32), Text = "", TextSize = 14,
 		TextColor3 = GRIS, TextWrapped = true, ZIndex = 3 })
 	U.bGratuit.Activated:Connect(clicGratuit)
 	U.bPieces.Activated:Connect(clicPieces)
+	U.bCinq.Activated:Connect(clicCinq)
 	U.bRobux.Activated:Connect(clicRobux)
 	U.bTout.Activated:Connect(clicTout)
 	-- souris sur un bouton OPEN : la caisse trépigne ; un reflet balaie ces boutons de temps en temps
-	for _, b in ipairs({ U.bGratuit, U.bPieces, U.bTout }) do
+	for _, b in ipairs({ U.bGratuit, U.bPieces, U.bTout, U.bCinq }) do
 		ajouterReflet(b)
 		b.MouseEnter:Connect(function() survolOpen = not b:GetAttribute("Desactive") end)
 		b.MouseLeave:Connect(function() survolOpen = false end)

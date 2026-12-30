@@ -464,6 +464,8 @@ return {
 
 		-- LOBBY v2 : OUVERTURE D'UNE CAISSE (ClientLobby/Ouverture, plein écran) + annonce à tout le serveur
 		["SHERIFF + KNIFE"] = "SHERIFF + 刀",
+		["HOLD TO AIM"] = "按住瞄準",
+		["RELEASE TO SHOOT"] = "放開射擊",
 		["TAP TO SKIP"] = "輕觸跳過",
 		["CLICK TO SKIP"] = "點擊跳過",
 		["OPEN ANOTHER  -  FREE ({#1})"] = "再開一個  -  免費（{#1}）",

@@ -1042,7 +1042,8 @@ C.ECHANGE = {
 	COMPTE = 5,              -- s de compte à rebours quand les deux ont accepté (chacun peut encore annuler)
 	ATTENTE_DEMANDE = 6,     -- s entre deux demandes au même joueur (pas de harcèlement)
 	HISTORIQUE = 20,         -- derniers échanges gardés dans la sauvegarde du joueur
-	PARTIES_MIN = 10,        -- (2026-12-23) parties finies avant de pouvoir échanger (contre les comptes multiples)
+	PARTIES_MIN = 0,         -- (2026-12-30, demande du user) échanges ouverts à tous tout de suite (avant : 10 parties finies, contre
+	                         -- les comptes multiples ; remettre un nombre ici suffit à le rétablir)
 	DISTANCE_CLIC = 90,      -- studs : on ne clique pas sur un avatar plus loin que ça
 }
 -- partie principale d'un objet : "K" pour un couteau seul, "S" pour un skin de Sheriff (nil : pas un objet)

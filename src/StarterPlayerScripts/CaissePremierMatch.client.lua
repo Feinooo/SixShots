@@ -6,6 +6,8 @@
 	CE QU'ELLE MONTRE : [ caisse | FREE CRATE | 3:12 ] et une barre qui se remplit avec le temps joué.
 	  - à l'entrée dans l'arène, en plus grand pendant ANNONCE s, avec « Finish this match to get it! » dessous ; puis en petit,
 	    sous le classement du haut ;
+	  - (2026-12-30) au doigt, elle regrandit RAPPEL s avec la phrase : au 1er kill, puis quand il reste 3 min, 2 min et 1 min
+	    (celui qui ne mourait pas ne la revoyait jamais) ;
 	  - à l'écran de mort : au-dessus du bouton BACK TO LOBBY, avec la phrase (c'est là qu'on a envie de partir) ;
 	  - (2026-12-28) à la fin du match : « FREE CRATE UNLOCKED! », pendant toute la scène des deux premiers. La caisse n'arrive qu'au lobby,
 	    une douzaine de secondes plus tard, et rien ne disait qu'elle était gagnée : des nouveaux partaient juste avant.
@@ -25,6 +27,7 @@ local Ecran = require(ReplicatedStorage:WaitForChild("EchelleEcran"))
 local S = require(script.Parent:WaitForChild("ClientLobby"):WaitForChild("Style"))
 
 local ANNONCE = 7      -- (s) en grand à l'entrée dans le match
+local RAPPEL = 4
 local GRAND = 1.25
 local L, H = 256, 36   -- la pastille (unités du HUD)
 local L_FIN = 344      -- plus large à la fin du match (« FREE CRATE UNLOCKED! »)
@@ -102,6 +105,7 @@ local vu = nil           -- dernier mode montré
 local grande = nil       -- en grand avec la phrase ?
 local annoncee = 0       -- le match déjà annoncé (sa fin)
 local grandeJusqua = 0
+local rappelsFaits = {}  -- (au doigt) rappels déjà montrés pendant ce match
 local souffle = nil      -- la pastille respire pendant la scène de fin
 
 -- les textes et la largeur : pendant le match, ou une fois la caisse gagnée
@@ -134,8 +138,20 @@ local function maj()
 	if mode == "match" and annoncee ~= fin then
 		annoncee = fin
 		grandeJusqua = os.clock() + ANNONCE
+		rappelsFaits = {}
 	end
 	local reste = math.max(0, math.ceil(fin - workspace:GetServerTimeNow()))
+	if Ecran.TACTILE and mode == "match" then
+		local function rappeler(cle)
+			if rappelsFaits[cle] then return end
+			rappelsFaits[cle] = true
+			grandeJusqua = math.max(grandeJusqua, os.clock() + RAPPEL)
+		end
+		if (joueur:GetAttribute("Serie") or 0) >= 1 then rappeler("kill") end
+		for _, s in ipairs({ 180, 120, 60 }) do
+			if reste <= s and reste > s - 5 then rappeler(s) end
+		end
+	end
 	temps.Text = string.format("%d:%02d", reste // 60, reste % 60)
 	plein.Size = UDim2.fromScale(mode == "fin" and 1 or math.clamp(1 - reste / duree, 0, 1), 1)
 

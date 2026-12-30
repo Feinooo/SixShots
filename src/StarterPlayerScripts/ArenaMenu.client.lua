@@ -243,6 +243,25 @@ end
 joueur:GetAttributeChangedSignal("ReglagesSauves"):Connect(chargerSauves)
 chargerSauves()
 
+-- (2026-12-30) un NOUVEAU au téléphone (aucun réglage sauvé, première caisse encore à gagner) : la caméra du match tournait
+-- environ 8 fois moins vite que celle du lobby (demi-tour = 3 balayages du pouce). Il démarre à 1.8 au lieu de 1 ; c'est
+-- sauvé et réglable (Camera sensitivity). Les habitués et la souris ne changent pas.
+if require(ReplicatedStorage:WaitForChild("EchelleEcran")).TACTILE then
+	local lien
+	local function essayer()
+		local brut = joueur:GetAttribute("Lobby")
+		if type(brut) ~= "string" or type(joueur:GetAttribute("ReglagesSauves")) ~= "string" then return end
+		if lien then lien:Disconnect() end
+		lien = nil
+		if joueur:GetAttribute("ReglagesSauves") == "" and REG.sensi == DEFAUTS.sensi and string.find(brut, '"pc":true', 1, true) then
+			REG.sensi = 1.8
+			publierReglages(true)
+		end
+	end
+	lien = joueur:GetAttributeChangedSignal("Lobby"):Connect(essayer)
+	essayer()
+end
+
 ---------------------------------------------------------------------------
 -- STYLE + SONS DISCRETS + OUTILS D'INTERFACE (DA saturée, contours noirs nets)
 ---------------------------------------------------------------------------

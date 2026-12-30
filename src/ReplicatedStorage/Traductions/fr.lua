@@ -508,6 +508,8 @@ return {
 		-- LOBBY v2 : OUVERTURE D'UNE CAISSE (ClientLobby/Ouverture, plein écran) + annonce à tout le serveur
 		---------------------------------------------------------------------------
 		["SHERIFF + KNIFE"] = "SHERIFF + COUTEAU",
+		["HOLD TO AIM"] = "MAINTIENS POUR VISER",
+		["RELEASE TO SHOOT"] = "RELÂCHE POUR TIRER",
 		["TAP TO SKIP"] = "TOUCHE POUR PASSER",
 		["CLICK TO SKIP"] = "CLIQUE POUR PASSER",
 		["OPEN ANOTHER  -  FREE ({#1})"] = "OUVRIR ENCORE  -  GRATUIT ({#1})",

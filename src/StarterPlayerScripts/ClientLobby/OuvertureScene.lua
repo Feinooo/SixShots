@@ -21,7 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Sc = {}
-local C, S, Out, Caisse
+local C, S, Out, Caisse, Fx -- Fx = OuvertureEffets (v6, 2026-12-30)
 
 -- GÉOMÉTRIE (studs) et réglages visuels
 local ORIGINE = Vector3.new(5200, 2600, 5200)
@@ -153,7 +153,10 @@ local function faisceau(st, a0, a1, props)
 	local b = Instance.new("Beam")
 	b.Attachment0 = a0
 	b.Attachment1 = a1
-	b.Texture = ""
+	b.Texture = Fx.TEX.halo -- (v6) étiré le long du faisceau : des bords doux au lieu d'un trapèze net
+	b.TextureMode = Enum.TextureMode.Stretch
+	b.TextureLength = 1
+	b.TextureSpeed = 0
 	b.FaceCamera = true
 	b.Segments = 1
 	b.LightEmission = 1
@@ -208,30 +211,19 @@ local function construireSalle(st)
 	local g = Instance.new("UIGradient")
 	g.Rotation = 90
 	g.Parent = base
-	local F = { part = fond, sg = sg, gradient = g, halos = {}, rayons = {}, couleur = CHAMPAGNE, force = 0.35, angle = 0 }
+	local F = { part = fond, sg = sg, gradient = g, couleur = CHAMPAGNE, force = 0.35, angle = 0 }
 	-- halo et rayons : centrés sur l'endroit du fond qui est DERRIÈRE l'objet vu de la caméra (Sc.etape)
 	local centre = S.cadre(sg, { Name = "Centre", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(0, 0), BackgroundTransparency = 1, ZIndex = 2 })
 	F.centre = centre
-	local rayons = S.cadre(centre, { Name = "Rayons", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(0, 0), BackgroundTransparency = 1, ZIndex = 2 })
-	F.cadreRayons = rayons
-	for i = 1, 14 do
-		local r = S.cadre(rayons, { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(1500, (i % 2 == 0) and 34 or 70),
-			BackgroundColor3 = BLANC, BackgroundTransparency = 1, Rotation = (i - 1) * 180 / 14, ZIndex = 2 })
-		local gr = Instance.new("UIGradient")
-		gr.Transparency = nsq(0, 1, 0.5, 0.2, 1, 1)
-		gr.Parent = r
-		table.insert(F.rayons, r)
-	end
-	for i, def in ipairs({ { 300, 0.9 }, { 200, 0.85 }, { 120, 0.78 }, { 56, 0.7 } }) do
-		local h = rond(S.cadre(centre, { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(def[1], def[1]), BackgroundColor3 = BLANC,
-			BackgroundTransparency = 1, ZIndex = 2 + i }))
-		table.insert(F.halos, { cadre = h, transp = def[2] })
-	end
+	-- (v6, 2026-12-30) textures douces : plus de bandes ni de ronds à bords durs
+	F.cadreRayons = Fx.image(centre, "soleil", 1500, 2)
+	F.halo = Fx.image(centre, "halo", 1100, 3)
+	F.coeur = Fx.image(centre, "halo", 420, 4)
 	st.fond = F
 	-- lumières : clé (haut gauche devant, ombres), contre-jour couleur, appoint froid côté caméra, douche du projecteur
 	st.cle = lumiere(d, o + Vector3.new(-9, 15, 10), o + Vector3.new(0, 2, 0), "SpotLight",
-		{ Brightness = st.n > 1 and 1.2 or 2.2, Range = 40, Angle = 62, Shadows = true, Face = Enum.NormalId.Front, Color = Color3.fromRGB(255, 240, 226) })
+		{ Brightness = st.n > 1 and 0.6 or 0.75, Range = 40, Angle = 62, Shadows = true, Face = Enum.NormalId.Front, Color = Color3.fromRGB(255, 240, 226) })
 	st.contre = lumiere(d, o + Vector3.new(0, 6, -6), o + Vector3.new(0, 2, 0), "PointLight", { Brightness = 1.2, Range = 16, Color = CHAMPAGNE })
 	st.appoint = lumiere(d, o + Vector3.new(0, 7, 16), o, "PointLight", { Brightness = 0.55, Range = 40, Color = Color3.fromRGB(190, 205, 255) })
 	st.douche = lumiere(d, o + Vector3.new(0, GEO.PLAFOND - 1, 0), o, "SpotLight",
@@ -267,19 +259,17 @@ local function peindreFond(st, couleur)
 	local F = st.fond
 	local f = math.clamp(F.force, 0, 1)
 	F.gradient.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, couleur:Lerp(NOIR, 0.78 - 0.35 * f)),
-		ColorSequenceKeypoint.new(0.45, couleur:Lerp(MUR, 0.86 - 0.3 * f)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(14, 15, 21)),
+		ColorSequenceKeypoint.new(0, couleur:Lerp(NOIR, 0.82 - 0.3 * f)),
+		ColorSequenceKeypoint.new(0.5, couleur:Lerp(MUR, 0.84 - 0.34 * f)),
+		ColorSequenceKeypoint.new(1, couleur:Lerp(NOIR, 0.8 - 0.3 * f)), -- (v6) le bas rejoint la lueur du sol
 	})
-	for i, h in ipairs(F.halos) do
-		h.cadre.BackgroundColor3 = (i == #F.halos) and couleur:Lerp(BLANC, 0.35) or couleur
-		h.cadre.BackgroundTransparency = 1 - (1 - h.transp) * (0.25 + 0.75 * f)
-	end
-	local tr = 1 - 0.55 * math.clamp(F.rayonsVoulus or 0, 0, 1)
-	for _, r in ipairs(F.rayons) do
-		r.BackgroundColor3 = couleur
-		r.BackgroundTransparency = tr
-	end
+	F.halo.ImageColor3 = couleur
+	F.halo.ImageTransparency = 1 - (0.2 + 0.5 * f)
+	F.coeur.ImageColor3 = couleur:Lerp(BLANC, 0.3)
+	F.coeur.ImageTransparency = 1 - (0.1 + 0.3 * f)
+	F.cadreRayons.ImageColor3 = couleur
+	F.cadreRayons.ImageTransparency = 1 - 0.4 * math.clamp(F.rayonsVoulus or 0, 0, 1)
+	Fx.lueurSol(st, couleur:Lerp(MUR, 0.84 - 0.34 * f):Lerp(couleur:Lerp(NOIR, 0.8 - 0.3 * f), 0.65), couleur, f) -- (la couleur du mur à hauteur du sol)
 	st.contre.Color = couleur
 end
 
@@ -290,10 +280,11 @@ local function construireSocle(st, slot, rayon)
 	local d = st.dossier
 	local P = slot.x
 	local h = GEO.HAUT_SOCLE
-	cylindre(d, P - Vector3.new(0, h / 2 + 0.06, 0), rayon, h - 0.12, { Name = "Socle", Color = GRAPHITE, CastShadow = true })
-	cylindre(d, P - Vector3.new(0, 0.2, 0), rayon + 0.05, 0.14, { Name = "Liseré", Color = CHAMPAGNE, Material = Enum.Material.Metal, Reflectance = 0.1 })
+	local s1 = cylindre(d, P - Vector3.new(0, h / 2 + 0.06, 0), rayon, h - 0.12, { Name = "Socle", Color = GRAPHITE, CastShadow = true })
+	local s2 = cylindre(d, P - Vector3.new(0, 0.2, 0), rayon + 0.05, 0.14, { Name = "Liseré", Color = CHAMPAGNE, Material = Enum.Material.Metal, Reflectance = 0.1 })
 	slot.led = cylindre(d, P - Vector3.new(0, 0.07, 0), rayon + 0.08, 0.06, { Name = "LED", Color = LED_CHAUD, Material = Enum.Material.Neon })
-	cylindre(d, P - Vector3.new(0, 0.02, 0), rayon - 0.1, 0.06, { Name = "Dessus", Color = Color3.fromRGB(30, 33, 42), Reflectance = 0.05 })
+	local s3 = cylindre(d, P - Vector3.new(0, 0.02, 0), rayon - 0.1, 0.06, { Name = "Dessus", Color = Color3.fromRGB(30, 33, 42), Reflectance = 0.05 })
+	slot.socle = { s1, s2, s3, slot.led }
 	-- lueur au sol autour du socle
 	local plaque = piece(d, { Name = "Lueur", Size = Vector3.new(rayon * 5, 0.05, rayon * 5), Transparency = 1,
 		CFrame = CFrame.new(Vector3.new(P.X, ORIGINE.Y + 0.03, P.Z)) })
@@ -304,11 +295,6 @@ local function construireSocle(st, slot, rayon)
 			BackgroundColor3 = LED_CHAUD, BackgroundTransparency = def[2], ZIndex = i }))
 		table.insert(slot.cercles, { cadre = c, transp = def[2] })
 	end
-	-- le cône de lumière du projecteur (éteint jusqu'au « clonk »)
-	local a0 = attache(st, P + Vector3.new(0, GEO.PLAFOND - 1.2 - GEO.HAUT_SOCLE, 0))
-	local a1 = attache(st, P + Vector3.new(0, 0.05, 0))
-	slot.cone = faisceau(st, a0, a1, { Width0 = 0.8, Width1 = rayon * 2.3, Color = csq(LED_CHAUD), Transparency = nsq(0, 0.9, 0.6, 0.93, 1, 0.95),
-		LightEmission = 0.8, Enabled = false })
 	-- points d'attache des effets de la caisse (replacés à chaque image)
 	slot.aJail = attache(st, P + Vector3.new(0, 1.5, 0))
 	slot.aSol = attache(st, P + Vector3.new(0, 0.1, 0))
@@ -561,21 +547,12 @@ local function construireReserves(st)
 		bb.Enabled = false
 		bb.Parent = a
 		local f = S.cadre(bb, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
-		local barres = {}
-		for j = 0, 1 do
-			local b = S.cadre(f, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-				Size = j == 0 and UDim2.fromScale(1, 0.09) or UDim2.fromScale(0.09, 1), BackgroundColor3 = BLANC })
-			local g = Instance.new("UIGradient")
-			g.Rotation = j == 0 and 0 or 90
-			g.Transparency = nsq(0, 1, 0.5, 0, 1, 1)
-			g.Parent = b
-			table.insert(barres, b)
-		end
-		rond(S.cadre(f, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.2, 0.2), BackgroundColor3 = BLANC }))
+		local img = Fx.image(f, "etoile", nil, 1) -- (v6) une vraie étoile de lumière
+		img.Size = UDim2.fromScale(1.3, 1.3)
 		local ech = Instance.new("UIScale")
 		ech.Scale = 0
 		ech.Parent = f
-		st.etoiles[i] = { a = a, bb = bb, f = f, ech = ech, barres = barres, libre = true }
+		st.etoiles[i] = { a = a, bb = bb, f = f, ech = ech, img = img, libre = true }
 	end
 	for i = 1, GEO.NB_ONDES do
 		local a = attache(st, PARC)
@@ -584,13 +561,7 @@ local function construireReserves(st)
 		bb.LightInfluence = 0
 		bb.Enabled = false
 		bb.Parent = a
-		local anneau = rond(S.cadre(bb, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.9, 0.9),
-			BackgroundTransparency = 1 }))
-		local tr = Instance.new("UIStroke")
-		tr.Thickness = 9
-		tr.Color = BLANC
-		tr.Parent = anneau
-		st.ondes[i] = { a = a, bb = bb, trait = tr, actif = false }
+		st.ondes[i] = { a = a, bb = bb, img = Fx.image(bb, "onde", nil, 1), actif = false } -- (v6) un anneau doux
 	end
 	st.conf = { libres = {}, actifs = {} }
 	for _ = 1, GEO.NB_CONFETTIS do
@@ -614,10 +585,10 @@ function Sc.etoile(st, pos, couleur, taille, duree)
 	duree = duree or 0.55
 	placerAttache(st, e.a, pos)
 	e.bb.Size = UDim2.fromScale(taille or 2.4, taille or 2.4)
-	for _, b in ipairs(e.barres) do b.BackgroundColor3 = couleur or BLANC end
+	e.img.ImageColor3 = couleur or BLANC
 	e.bb.Enabled = true
 	e.ech.Scale = 0.1
-	e.f.Rotation = math.random(0, 45)
+	e.f.Rotation = math.random(-40, 0)
 	TweenService:Create(e.ech, TweenInfo.new(duree * 0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	TweenService:Create(e.f, TweenInfo.new(duree), { Rotation = e.f.Rotation + 90 }):Play()
 	task.delay(duree * 0.35, function()
@@ -640,8 +611,8 @@ function Sc.onde(st, pos, couleur, taille, duree)
 			o.duree = duree or 0.55
 			o.taille = taille or 12
 			placerAttache(st, o.a, pos)
-			o.trait.Color = couleur or BLANC
-			o.trait.Transparency = 0
+			o.img.ImageColor3 = couleur or BLANC
+			o.img.ImageTransparency = 0
 			o.bb.Size = UDim2.fromScale(1, 1)
 			o.bb.Enabled = true
 			return
@@ -707,8 +678,7 @@ local function majOndes(st)
 			local k = math.clamp((st.t - o.t0) / o.duree, 0, 1)
 			local s = 1 + (o.taille - 1) * outCubic(k)
 			o.bb.Size = UDim2.fromScale(s, s)
-			o.trait.Transparency = k
-			o.trait.Thickness = 10 - 7 * k
+			o.img.ImageTransparency = k
 			if k >= 1 then
 				o.actif = false
 				o.bb.Enabled = false
@@ -720,10 +690,12 @@ end
 ---------------------------------------------------------------------------
 -- CRÉER / DÉTRUIRE
 ---------------------------------------------------------------------------
-function Sc.init(ctx, outils)
+function Sc.init(ctx, outils, effets)
 	C, S = ctx.C, ctx.S
 	Out = outils
 	Caisse = outils.Caisse
+	Fx = effets
+	Fx.init(outils, { piece = piece, attache = attache, placerAttache = placerAttache, emetteur = emetteur })
 end
 
 -- opts = { n (1..5), caisse (C.CAISSE[...]), fx (Effets de la caisse) } -> scène
@@ -752,6 +724,7 @@ function Sc.creer(opts)
 		slot.recap = Vector3.new(x.X, ORIGINE.Y + GEO.HAUT_SOCLE + 2.2, ORIGINE.Z)
 	end
 	construireReserves(st)
+	Fx.creer(st, ORIGINE, GEO.FOND_Z, PARC) -- (v6)
 	-- post-effets À LA SCÈNE (sous la caméra ; Lighting n'est jamais touché)
 	local cam = workspace.CurrentCamera
 	st.cc = Instance.new("ColorCorrectionEffect")
@@ -909,9 +882,9 @@ end
 function Sc.allumer(st)
 	-- (v2) OPEN ALL : 5 caisses claires sous un projecteur large, plus doux (elles finissaient toutes blanches)
 	-- (2026-12-23) la première caisse est en ivoire : même douceur, sinon elle devient un bloc blanc sans détail
-	st.douche.Brightness = st.n > 1 and 0.9 or (st.ivoire and 0.35 or 2.6)
-	if st.ivoire then st.cle.Brightness = 1.3 end
-	for _, slot in ipairs(st.slots) do slot.cone.Enabled = true end
+	-- (v6, 2026-12-30) mesuré image arrêtée : au-delà, l'or de la caisse devient jaune fluo et son bois rose
+	st.douche.Brightness = st.n > 1 and 0.45 or (st.ivoire and 0.25 or 0.6)
+	-- (v6) plus de cône de lumière : presque invisible, et ses bords nets apparaissaient d'un coup le temps d'une image
 	st.allume = true
 end
 
@@ -933,6 +906,24 @@ function Sc.secouer(st, force)
 	Sc.secousseEcran(st, (st.n > 1 and 0.12 or 0.16) + 0.14 * force)
 end
 
+-- (v6, 2026-12-30) LA MONTÉE : un coup, et la caisse passe à la couleur de cette rareté (r). On part de la rareté la plus
+-- basse de la caisse et on s'arrête à la vraie : ce qu'on voit n'est JAMAIS mieux que ce qui sort. k = marches déjà montées.
+function Sc.palier(st, slot, r, k, gros)
+	if slot.tPop then return end
+	slot.palier = true
+	slot.couleur = Out.lumiere(r)
+	slot.choc = { t = st.t, f = 0.045 + 0.012 * k }
+	slot.Ibase = 0.3 + 0.08 * k
+	slot.I = 0.9 + 0.15 * k
+	if slot.d3 then Caisse.neons(slot.d3, slot.couleur:Lerp(NOIR, (r.rang <= 1 and 0.3 or 0) + (st.n > 1 and 0.2 or 0))) end
+	Fx.palier(st, slot, Sc.posCaisse(slot), slot.couleur, k, gros)
+end
+
+-- un coup de caméra : elle se rapproche d'un coup, puis revient (force 0..1)
+function Sc.coupZoom(st, force)
+	st.cam.fov = math.max(st.cam.fov - 5 * force, GEO.FOV - 9)
+end
+
 -- la serrure cède : la VRAIE couleur de la rareté envahit la caisse (toujours la bonne)
 function Sc.declic(st, slot, r, fort)
 	slot.r = r
@@ -952,12 +943,13 @@ function Sc.declic(st, slot, r, fort)
 	slot.rayons = {}
 	for i = 1, nb do
 		local a1 = attache(st, slot.x)
-		local b = faisceau(st, slot.aJail, a1, { Width0 = 0.12, Width1 = 1.1, Color = csq(slot.couleur), Transparency = nsq(0, 0.25, 1, 1), Enabled = true })
+		local b = faisceau(st, slot.aJail, a1, { Width0 = 0.5, Width1 = 2.6, Color = csq(slot.couleur), Transparency = nsq(0, 0.25, 1, 1), Enabled = true })
 		local az = (i / nb) * math.pi * 2 + math.random() * 0.4
 		local el = math.rad(30 + math.random() * 45)
 		table.insert(slot.rayons, { a = a1, b = b, dir = Vector3.new(math.cos(el) * math.cos(az), math.sin(el), math.cos(el) * math.sin(az)) })
 	end
 	if fort then
+		Fx.aspirer(st, Sc.posCaisse(slot), slot.couleur, r.rang) -- (v6) la lumière est aspirée dedans
 		Sc.fond(st, slot.couleur, 0.45 + 0.06 * r.rang, 0)
 		Sc.etoile(st, Sc.posCaisse(slot), slot.couleur:Lerp(BLANC, 0.4), 3.2, 0.5)
 	end
@@ -984,6 +976,8 @@ function Sc.ouvrir(st, slot, p)
 	slot.Ibase = 0.4 -- (v2 : 0.9 éclairait l'objet par en dessous, couleur de la rareté, et le brûlait)
 	local pos = Sc.posCaisse(slot)
 	local couleurs = p.couleurs or { slot.couleur or BLANC }
+	if p.rang then Fx.exploser(st, slot, pos, couleurs, p.rang, p.gros) else Fx.aspirerFin(st) end -- (v6)
+	if p.gros and p.rang then st.cam.fov = GEO.FOV + 4 + 1.6 * p.rang end -- (la caméra recule d'un coup, puis revient)
 	slot.gerbe:Emit(p.eclats or 20)
 	slot.fuite.Rate = 0
 	if (p.confettis or 0) > 0 then Sc.confettis(st, pos + Vector3.new(0, 0.6, 0), p.confettis, couleurs, p.forceConfettis or 1) end
@@ -1011,7 +1005,7 @@ function Sc.ouvrir(st, slot, p)
 	-- pilier de lumière jusqu'au plafond
 	if p.pilier then
 		local a1 = attache(st, pos + Vector3.new(0, 30, 0))
-		slot.pilier = faisceau(st, slot.aJail, a1, { Width0 = 1.4, Width1 = 3.4, Color = csq(slot.couleur or BLANC), Transparency = NumberSequence.new(0.2) })
+		slot.pilier = faisceau(st, slot.aJail, a1, { Width0 = 5, Width1 = 9, Color = csq(slot.couleur or BLANC), Transparency = NumberSequence.new(0.1) })
 		slot.tPilier = st.t
 	end
 	slot.tRayons = st.t
@@ -1070,7 +1064,10 @@ function Sc.poof(st, slot)
 		Sc.onde(st, pos, slot.couleur or BLANC, 7, 0.45)
 	end
 	if slot.d3 then slot.d3.modele.Parent = nil end
-	slot.cone.Enabled = false -- (v2) le cône du projecteur sur un socle vide faisait une colonne derrière les textes
+	if st.n == 1 then -- (v6) le socle vide passait derrière les textes et les boutons
+		for _, p in ipairs(slot.socle) do TweenService:Create(p, TweenInfo.new(0.35), { Transparency = 1 }):Play() end
+		for _, c in ipairs(slot.cercles) do c.cadre.BackgroundTransparency = 1 end
+	end
 	slot.lueur.Brightness = 0
 	for _, r in ipairs(slot.rayons or {}) do r.b.Enabled = false end
 end
@@ -1130,14 +1127,14 @@ local function majCaisse(st, slot, dt)
 		if d3 and not slot.parti then Caisse.neons(d3, coul) end
 	end
 	slot.lueur.Color = coul
-	local kL = (st.n > 1 and 0.5) or (st.ivoire and 0.1) or 1 -- (v2) OPEN ALL : 5 lueurs côte à côte, chacune plus douce
+	local kL = (st.n > 1 and 0.1) or (st.ivoire and 0.08) or 0.14 -- (v6 : 0.5 et 1 brûlaient la caisse en jaune) (v2) OPEN ALL : 5 lueurs côte à côte, chacune plus douce
 	slot.lueur.Brightness = slot.parti and 0 or (slot.I * (slot.declique and 3.2 or 2.2) * kL * (0.9 + 0.1 * math.sin(t * 23)))
 	-- pilier de lumière : il s'efface en 1,4 s, MÊME caisse partie (v2 : sinon il restait figé à l'écran)
 	if slot.pilier then
 		local k = math.clamp((t - slot.tPilier) / 1.4, 0, 1)
-		slot.pilier.Width0 = 1.4 + 1.6 * k
-		slot.pilier.Width1 = 3.4 + 3 * k
-		slot.pilier.Transparency = NumberSequence.new(0.2 + 0.8 * k)
+		slot.pilier.Width0 = 5 + 4 * k
+		slot.pilier.Width1 = 9 + 6 * k
+		slot.pilier.Transparency = NumberSequence.new(0.1 + 0.9 * k)
 		if slot.degrade then slot.pilier.Color = csq(coul) end
 		if k >= 1 then
 			slot.pilier:Destroy()
@@ -1258,8 +1255,8 @@ local function majPost(st, dtr)
 	local pr = st.presente
 	local kP = pr and outCubic(math.clamp((st.t - pr.t0) / 0.6, 0, 1)) or 0
 	local LP = GEO.LUM_PRES
-	local b0, s0 = 0.35, 0.95
-	if st.n > 1 then b0, s0 = 0.15, 1.05 end -- (v2) OPEN ALL : moins de halo sur la rangée
+	local b0, s0 = 0.22, 1.1 -- (v6 : 0.35 / 0.95)
+	if st.n > 1 then b0, s0 = 0.12, 1.15 end -- (v2) OPEN ALL : moins de halo sur la rangée
 	if st.ivoire then b0, s0 = 0.18, 1.1 end -- (2026-12-23) caisse en ivoire : même chose
 	st.bloom.Intensity = (b0 + st.bloomBonus) * (1 - kP) + LP.bloom * kP + f * 1.1
 	st.bloom.Threshold = s0 * (1 - kP) + LP.seuil * kP - f * 0.25
@@ -1280,7 +1277,7 @@ local function majPost(st, dtr)
 		if slot.degrade and slot.r then coul = Out.couleurDegrade(st.t, slot.r) end
 		if slot.coulLed ~= coul then
 			slot.coulLed = coul
-			slot.led.Color = slot.declique and coul or LED_CHAUD:Lerp(coul, 0.35)
+			slot.led.Color = (slot.declique or slot.palier) and coul or LED_CHAUD:Lerp(coul, 0.35)
 			for _, c in ipairs(slot.cercles) do c.cadre.BackgroundColor3 = coul end
 		end
 	end
@@ -1297,6 +1294,7 @@ function Sc.etape(st, dt, dtr)
 	end
 	majConfettis(st, dt)
 	majOndes(st)
+	Fx.etape(st, dt, dtr)
 	majPost(st, dtr)
 	Sc.appliquerCamera(st, dtr)
 	majFond(st, dtr)

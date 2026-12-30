@@ -32,7 +32,7 @@
 	Sécurité : une partie qui démarre, la file du match (Pret), un nouveau perso ou la mort ferment tout de suite, sans
 	  rien laisser (ce qui n'a pas été vu se rejoue au retour au lobby). Rien ne tourne quand c'est fermé.
 
-	API (inchangée) : M.jouer(res, opts) ; M.jouerLot(liste, opts) ; M.ouvrirLot(caisseId, n) -> ok, message ;
+	API (inchangée) : M.jouer(res, opts) ; M.jouerLot(liste, opts) ; M.ouvrirLot(caisseId, n, mode, extra) -> ok, message ;
 	  M.enCours() ; M.differer(f) ; M.debutDemande() / M.finDemande() ; M.outils (menu des caisses) ; M.init(ctx).
 	  res = { caisse, id, rarete, doublon, pieces, numero, lot, luck } ; opts = { mode, cotesVues, surFin }.
 ]]
@@ -64,6 +64,7 @@ end
 local Out = charger("OuvertureOutils")
 local Son = charger("OuvertureSons")
 local Sc = charger("OuvertureScene")
+local Fx = charger("OuvertureEffets") -- (v6, 2026-12-30)
 local Lots = Out and Out.Lots
 local PRET = false
 
@@ -81,6 +82,11 @@ local REG = {
 	SECOUSSES = { 0.75, 1.20, 1.60 }, -- calées sur LB_Caisse_Secousse (coups à 0 / 0,45 / 0,85)
 	FORCES = { 0.55, 0.75, 1 },
 	DECLIC = 1.95,              -- la serrure cède : la VRAIE couleur de la rareté (jamais une autre)
+	-- (v6, 2026-12-30) LA MONTÉE : un coup par rareté, de la plus basse de la caisse jusqu'à la vraie (jamais au-dessus)
+	MARCHE = { DEBUT = 1.22, PAS = 0.42, AVANT = 0.42, ENCHAINE = -0.25, LOT_APRES = 0.45,
+		NOTES = { 1, 1.122, 1.26, 1.498, 1.682, 2, 2, 2 } }, -- LB_Fente_Note : la, si, do#, mi, fa#, la
+	FONDU_ENCHAINE = 0.14,      -- OPEN ANOTHER : la suivante arrive presque tout de suite
+	GARDE_BOUTONS = 0.45,       -- un toucher pour passer ne doit jamais dépenser : les boutons payants attendent ce temps
 	TENUE = { 0.20, 0.32, 0.50, 0.70, 1.00, 1.25, 1.60, 1.25 },   -- du déclic au saut du couvercle
 	-- la montée du son de révélation joue AVANT le saut (audio/lobby/SONS.md)
 	AVANCE_REVELE = { Revele_Legendary = 0.23, Revele_Mythic = 0.61, Revele_Limited = 0.80 },
@@ -92,7 +98,7 @@ local REG = {
 	BOUTONS = { 0.9, 0.95, 1.05, 1.25, 1.6, 1.8, 2.8, 1.8 },       -- les boutons, après le saut
 	VICTOIRE = 0.95,            -- OV5_Victoire (LEGENDARY / MYTHIC), après le saut
 	ECLATS = { 14, 20, 28, 40, 56, 70, 90, 70 },                  -- étincelles du saut
-	CONFETTIS = { 0, 0, 16, 28, 44, 60, 80, 60 },                 -- confettis 3D
+	CONFETTIS = { 0, 10, 26, 40, 56, 70, 80, 70 },                -- confettis 3D (v6 : plus)
 	ONDE = { 0, 8, 10, 13, 16, 18, 20, 18 },                      -- onde de choc (studs, 0 = aucune)
 	SECOUSSE_ECRAN = { 0.1, 0.15, 0.22, 0.35, 0.5, 0.62, 0.7, 0.62 },
 	FLASH = { 0.15, 0.25, 0.35, 0.55, 0.8, 0.95, 1, 0.95 },
@@ -352,6 +358,60 @@ function Tl.sonRevele(r)
 	return SON_REVELE[r.id] or (((r.rang or 1) >= 6) and "Revele_Mythic") or "Revele_Standard"
 end
 
+-- (v6) les raretés que la caisse traverse avant de s'ouvrir : de la plus basse qu'elle contient à la VRAIE
+function Tl.marches(ss, it)
+	local l = {}
+	for rar in pairs((ss.caisse and ss.caisse.chances) or {}) do
+		local r = Out.infoRarete(rar)
+		if (r.rang or 1) < it.rang then table.insert(l, r) end
+	end
+	table.sort(l, function(a, b) return (a.rang or 1) < (b.rang or 1) end)
+	table.insert(l, it.r)
+	return l
+end
+
+-- (v6) une marche : toutes les caisses qui montent encore prennent le coup ensemble (k = 0, 1, 2...)
+function Tl.marche(ss, k, montent)
+	local st = ss.st
+	for _, m in ipairs(montent) do Sc.palier(st, m.it.slot, m.r, k, ss.n == 1) end
+	jouer(ss, "Caisse_Choc", 0.96 + 0.06 * k, math.min(0.75, 0.42 + 0.07 * k))
+	jouer(ss, "Fente_Note", parRang(REG.MARCHE.NOTES, k + 1), math.min(0.7, 0.45 + 0.06 * k))
+	Sc.secousseEcran(st, 0.2 + 0.05 * k)
+	Sc.coupZoom(st, ss.n == 1 and 0.5 + 0.12 * k or 0.15) -- (un lot : les caisses des bords doivent rester à l'écran)
+	if ss.n == 1 then
+		local m = montent[1]
+		Sc.fond(st, Out.lumiere(m.r), 0.3 + 0.06 * (m.r.rang or 1), 0)
+		Sc.cadrer(st, "tenue", m.it.slot, 2.4, math.min(1, 0.2 * (k + 1)))
+	end
+end
+
+-- (v6) la montée (une caisse, ou toutes celles d'un lot en même temps) ; -> instant du dernier coup
+function Tl.montee(ss)
+	local st, m = ss.st, REG.MARCHE
+	local t = m.DEBUT + (ss.opts.enchaine and m.ENCHAINE or 0)
+	if ss.n > 1 then t += (ss.n - 1) * REG.ECART_CHUTE end
+	-- un premier coup, neutre
+	Tl.planifier(ss, t - m.AVANT, function()
+		st.tSecousses = st.t
+		st.instantsSecousses = { 0, m.PAS, m.PAS * 2 }
+		Sc.secouer(st, 0.7)
+		jouer(ss, "Caisse_Choc", 0.9, 0.42)
+	end)
+	local listes, nb = {}, 0
+	for i, it in ipairs(ss.items) do
+		listes[i] = Tl.marches(ss, it)
+		nb = math.max(nb, #listes[i])
+	end
+	for s = 1, nb do
+		local montent = {}
+		for i, it in ipairs(ss.items) do
+			if listes[i][s] then table.insert(montent, { it = it, r = listes[i][s] }) end
+		end
+		Tl.planifier(ss, t + (s - 1) * m.PAS, function() Tl.marche(ss, s - 1, montent) end)
+	end
+	return t + (nb - 1) * m.PAS
+end
+
 -- l'arrivée, les secousses, puis l'ouverture (une caisse) ou les ouvertures (OPEN ALL)
 function Tl.construire(ss)
 	local st, n = ss.st, ss.n
@@ -366,9 +426,19 @@ function Tl.construire(ss)
 	end)
 	Tl.planifier(ss, 0.3, function() UI.montrerHaut(ss) end)
 	Tl.planifier(ss, 0.5, function() Sc.cadrer(st, n == 1 and "caisse" or "rangee", ss.items[1].slot, 2.6) end)
-	-- secousses : les mêmes pour toutes les raretés (rien n'est dit avant le déclic)
+	-- (v6) la montée des raretés, coup par coup ; la toute première caisse garde ses 6 secousses neutres
 	local PR = ss.premiere and REG.PREMIERE or nil
-	local secousses, forces = PR and PR.SECOUSSES or REG.SECOUSSES, PR and PR.FORCES or REG.FORCES
+	if not PR then
+		local tD = Tl.montee(ss)
+		if n == 1 then
+			local tPop = Tl.grande(ss, ss.items[1], tD)
+			Tl.planifier(ss, tPop + parRang(REG.BOUTONS, ss.items[1].rang), function() UI.montrerBoutons(ss) end)
+		else
+			Tl.lot(ss, tD + REG.MARCHE.LOT_APRES)
+		end
+		return
+	end
+	local secousses, forces = PR.SECOUSSES, PR.FORCES
 	for s = 1, #secousses, 3 do
 		Tl.planifier(ss, secousses[s], function()
 			st.tSecousses = st.t
@@ -379,15 +449,11 @@ function Tl.construire(ss)
 	for i, t in ipairs(secousses) do
 		Tl.planifier(ss, t, function()
 			Sc.secouer(st, forces[i])
-			if n == 1 then Sc.cadrer(st, "tenue", ss.items[1].slot, 2, (i - 1) * 0.75 / #secousses) end
+			Sc.cadrer(st, "tenue", ss.items[1].slot, 2, (i - 1) * 0.75 / #secousses)
 		end)
 	end
-	if n == 1 then
-		local tPop = Tl.grande(ss, ss.items[1], PR and PR.DECLIC or REG.DECLIC)
-		Tl.planifier(ss, tPop + (PR and PR.BOUTONS or parRang(REG.BOUTONS, ss.items[1].rang)), function() UI.montrerBoutons(ss) end)
-	else
-		Tl.lot(ss)
-	end
+	local tPop = Tl.grande(ss, ss.items[1], PR.DECLIC)
+	Tl.planifier(ss, tPop + PR.BOUTONS, function() UI.montrerBoutons(ss) end)
 end
 
 -- LA GRANDE OUVERTURE (une caisse, ou la meilleure d'un OPEN ALL) : déclic à tD ; -> instant du saut
@@ -435,9 +501,9 @@ function Tl.petite(ss, it, tD, k)
 	return tPop
 end
 
-function Tl.lot(ss)
+function Tl.lot(ss, t0)
 	local items, n = ss.items, ss.n
-	local t, pas = REG.DECLIC, REG.PAS_LOT
+	local t, pas = t0 or REG.DECLIC, REG.PAS_LOT
 	for k = 1, n - 1 do
 		Tl.petite(ss, items[k], t, k)
 		t += pas
@@ -514,6 +580,7 @@ function Ev.grandSaut(ss, it)
 		onde = (not inst and rang >= 2) and parRang(REG.ONDE, re) or nil,
 		pilier = (not inst) and rang >= 4,
 		couleurs = couleurs,
+		rang = (not inst) and re or nil, gros = true, -- (v6 : anneaux, éclats de néon, étoiles)
 		trauma = (not inst) and parRang(REG.SECOUSSE_ECRAN, re) or nil,
 		flash = (not inst) and (ss.premiere and REG.PREMIERE.FLASH or parRang(REG.FLASH, rang)) or nil,
 		etoiles = not inst,
@@ -536,17 +603,21 @@ function Ev.grandSaut(ss, it)
 	end)
 	Sc.assombrir(st, 0)
 	Sc.fond(st, Out.lumiere(r), parRang(REG.FOND, re), parRang(REG.RAYONS, re))
+	Fx.soleil(st, slot, couleurs, rang)
 	st.bloomBonus = parRang(REG.BLOOM, rang)
 	if r.degrade then Sc.limited(st, true, r) end
 	if ss.n == 1 then
 		ss.phase = "resultat"
 		ss.tResultat = os.clock()
+	else
+		ss.grandPlan = true
 	end
 	UI.cacherIndice(ss, ss.n == 1)
 	if inst then return end
 	local f = parRang(REG.RALENTI, rang)
 	if f < 1 and ss.vitesse <= 1 then ss.ral = { f = f, fin = os.clock() + REG.RALENTI_DUREE } end
 	if rang >= 4 then UI.flash(ss, Out.lumiere(r), math.min(0.7, 0.3 + 0.1 * (rang - 4))) end
+	if rang >= 3 then Fx.vitesse(ss.effets, S, Out.lumiere(r), math.min(0.9, 0.35 + 0.1 * (rang - 2))) end
 	-- sons : l'éclat, la révélation (sa montée a pu commencer avant), l'envol, les scintillements
 	jouer(ss, "OV5_Eclat_" .. parRang(REG.SON_ECLAT, rang), 1, 0.6)
 	local nomRev = Tl.sonRevele(r)
@@ -595,7 +666,8 @@ function Ev.petitSaut(ss, it, k)
 	it.revele = true
 	Sc.ouvrir(st, slot, {
 		eclats = inst and 4 or (8 + 3 * rang),
-		confettis = (not inst and rang >= 4) and 12 or 0,
+		confettis = (not inst and rang >= 3) and 6 + 3 * (rang - 2) or 0,
+		rang = (not inst) and rang or nil,
 		onde = (not inst and rang >= 3) and 7 or nil,
 		couleurs = Sc.couleursDe(r),
 		trauma = (not inst) and (0.08 + 0.03 * rang) or nil,
@@ -622,6 +694,7 @@ function Ev.recap(ss)
 	Sc.fond(st, Out.lumiere(best.r), math.min(0.7, parRang(REG.FOND, best.rang)), (best.rang >= 4) and 0.5 or 0)
 	st.bloomBonus = 0.12
 	st.focus = nil
+	Fx.soleil(st, nil)
 	Sc.presenter(st, nil) -- (v2) les objets rangés, éclairés comme en vitrine
 	for k, it in ipairs(ss.items) do
 		if it.tag then
@@ -684,7 +757,7 @@ function UI.construire(ss)
 		S.arrondi(px, 20)
 		S.contour(px, 2.5, ENCRE, 0)
 		S.marge(px, 0, 14, 0, 14)
-		U.txt(px, { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = AX, Text = "x" .. ss.n, TextSize = 28, TextColor3 = ENCRE }, 1)
+		U.txt(px, { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = AX, Text = "x" .. ss.n, TextSize = 28, TextColor3 = BLANC }, 2.5)
 	end
 	ss.haut = haut
 	-- la luck (« LUCK x2 ACTIVE  71:59:12 » ou PERMANENT), sous le nom
@@ -803,9 +876,9 @@ function UI.textes(ss, it)
 	elseif r.id == "LIMITED" then
 		tete = U.txt(b, { Size = UDim2.fromOffset(0, 36), AutomaticSize = AX, Text = "LIMITED EDITION", TextSize = 30, TextColor3 = OR, LayoutOrder = 1 }, 2.5)
 	else
-		tete = U.rarete(b, r, { LayoutOrder = 1 }, 20)
+		tete = U.rarete(b, r, { LayoutOrder = 1 }, S.tactile() and 24 or 28)
 	end
-	local grand = S.tactile() and 44 or 54
+	local grand = S.tactile() and 48 or 66
 	local nom = U.txt(b, { Size = UDim2.new(1, 0, 0, grand + 6), Text = it.nom or "?", TextSize = grand, TextScaled = true, LayoutOrder = 2 }, 3)
 	local lim = Instance.new("UITextSizeConstraint")
 	lim.MaxTextSize = grand
@@ -832,6 +905,7 @@ function UI.textes(ss, it)
 		nom.Visible = true
 		if not ss.instant then
 			U.pop(nom, 0.4, 0.4)
+			if (r.rang or 1) >= 4 and not r.degrade then Fx.reflet(nom, S) end
 			jouer(ss, "Texte_Pop", 1.12, 0.6)
 		end
 		UI.remplirSous(ss, it)
@@ -1008,7 +1082,7 @@ function UI.carte(ss, it, meilleur)
 		S.arrondi(ruban, 13)
 		S.contour(ruban, 2, ENCRE, 0)
 		S.marge(ruban, 0, 10, 0, 10)
-		U.txt(ruban, { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = AX, Text = "BEST!", TextSize = 17, TextColor3 = ENCRE }, 1)
+		U.txt(ruban, { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = AX, Text = "BEST!", TextSize = 17, TextColor3 = BLANC }, 2)
 	end
 	it.carte = porte
 	U.pop(porte, 0.3, 0.3)
@@ -1104,6 +1178,8 @@ function UI.image(ss, dt)
 			local obj = it.slot.obj
 			local p = Sc.projeter(ss.st, ((obj and obj.pos) or it.slot.survol) + Vector3.new(0, 1.3, 0))
 			if p then it.tag.Position = UDim2.fromScale(p.X, p.Y) end
+			-- (v6) pendant le gros plan sur la dernière caisse, les autres sortent de l'écran : leurs pastilles s'empilaient dans le coin
+			it.tag.Visible = p ~= nil and not ss.grandPlan and p.X > 0.08 and p.X < 0.92 and p.Y > 0.1
 		end
 		if it.carte then cartes = true end
 	end
@@ -1123,6 +1199,7 @@ end
 function UI.montrerBoutons(ss)
 	if ss.fini or ss.boutonsVisibles then return end
 	ss.boutonsVisibles = true
+	ss.tBoutons = os.clock()
 	ss.phase = "boutons"
 	UI.cacherIndice(ss, true)
 	Bt.creer(ss)
@@ -1155,49 +1232,6 @@ function UI.toast(ss, texte, ok)
 	end)
 end
 
--- « Are you sure? » dans notre écran ; surOui() si confirmé
-function UI.confirmer(ss, titre, texte, libelle, surOui)
-	if ss.fini then return end
-	if ss.confirmation then ss.confirmation:Destroy() end
-	local hB = hauteurBouton(52)
-	local fond = Instance.new("TextButton")
-	fond.Name = "Confirmation"
-	fond.Text = ""
-	fond.AutoButtonColor = false
-	fond.BorderSizePixel = 0
-	fond.BackgroundColor3 = Color3.fromRGB(8, 10, 20)
-	fond.BackgroundTransparency = 0.4
-	fond.Size = UDim2.fromScale(1, 1)
-	fond.ZIndex = 10
-	fond:SetAttribute("PasDeSon", true)
-	fond:SetAttribute("SansSon", true)
-	fond.Parent = ss.ui
-	local boite = S.panneauSombre(fond, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(500, 196 + hB),
-		BackgroundTransparency = 0.03, Active = true })
-	U.pop(boite, 0.92, 0.18)
-	S.titre(boite, titre or "", { Position = UDim2.fromOffset(22, 16), Size = UDim2.new(1, -44, 0, 38), TextSize = 28 })
-	S.texte(boite, { Position = UDim2.fromOffset(22, 60), Size = UDim2.new(1, -44, 1, -(hB + 96)), Text = texte or "", TextSize = 18, TextWrapped = true,
-		TextColor3 = GRIS })
-	local non = U.bouton("Gris", boite, "CANCEL", { Position = UDim2.new(0, 22, 1, -(hB + 18)), Size = UDim2.new(0.5, -28, 0, hB), TextSize = 20 })
-	non:SetAttribute("SonBouton", "Retour")
-	local oui = U.bouton("Vert", boite, libelle or "YES", { Position = UDim2.new(0.5, 6, 1, -(hB + 18)), Size = UDim2.new(0.5, -28, 0, hB), TextSize = 22 })
-	ss.confirmation = fond
-	local fini = false
-	local function fermerC()
-		if fini then return end
-		fini = true
-		if ss.confirmation == fond then ss.confirmation = nil end
-		fond:Destroy()
-	end
-	S.clicDehors(fond, boite, fermerC)
-	non.Activated:Connect(fermerC)
-	oui.Activated:Connect(function()
-		if fini then return end
-		fermerC()
-		if surOui then surOui() end
-	end)
-end
-
 ---------------------------------------------------------------------------
 -- LES BOUTONS : EQUIP (EQUIP BOTH, OPEN IT) / VIEW / OPEN ANOTHER (+ ODDS) / CLOSE ; OPEN ALL : OPEN ALL (n) / CLOSE
 ---------------------------------------------------------------------------
@@ -1211,6 +1245,54 @@ function Bt.modeEncore(caisseId)
 	if c.evenement == "noel" and not Et.noelActif() then return nil end
 	if Et.pieces() >= c.prix then return "pieces" end
 	return nil
+end
+
+-- (v6, 2026-12-30) plusieurs d'un coup : "gratuite", n (il en a au moins 2) ; "pieces", 5 (il a de quoi en payer 5) ; ou nil
+function Bt.modeCinq(caisseId)
+	local c = C.CAISSE[caisseId or ""]
+	if not c then return nil end
+	local nb = Et.caisses(c.id)
+	if nb >= 2 then return "gratuite", math.min(nb, 5) end
+	if nb == 0 and Bt.modeEncore(c.id) == "pieces" and Et.pieces() >= c.prix * 5 then return "pieces", 5 end
+	return nil
+end
+
+-- (v6) un bouton d'ouverture, dans une case de taille fixe (il peut respirer sans pousser ses voisins), son prix en
+-- pièces posé sur le bord du haut. Bt.regler(e, visible, texte, prix ou nil, largeur, gris)
+function Bt.boutonPrix(parent, genre, largeur, h, ordre)
+	local hote = S.cadre(parent, { Name = "Case", Size = UDim2.fromOffset(largeur, h), BackgroundTransparency = 1, LayoutOrder = ordre })
+	local b = U.bouton(genre, hote, "", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1),
+		TextSize = 22, TextScaled = true })
+	local lt = Instance.new("UITextSizeConstraint")
+	lt.MaxTextSize = 24
+	lt.Parent = b
+	S.marge(b, 6, 12, 8, 12)
+	local pil = S.cadre(hote, { Name = "Prix", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, -9), Size = UDim2.fromOffset(0, 28),
+		AutomaticSize = AX, BackgroundColor3 = FOND, ZIndex = 3 })
+	S.arrondi(pil, 14)
+	S.contour(pil, 2, ENCRE, 0)
+	S.marge(pil, 0, 10, 0, 4)
+	U.liste(pil, 4, true)
+	S.icPiece(pil, 20, { LayoutOrder = 1, ZIndex = 3 })
+	local prix = U.txt(pil, { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = AX, Text = "", TextSize = 18, TextColor3 = PIECE, LayoutOrder = 2, ZIndex = 3 }, 1.5)
+	return { hote = hote, b = b, pil = pil, prix = prix, h = h }
+end
+
+function Bt.regler(e, visible, texte, prix, largeur, gris)
+	e.hote.Visible = visible
+	if not visible then return end
+	e.hote.Size = UDim2.fromOffset(largeur, e.h)
+	e.pil.Visible = prix ~= nil
+	if prix then e.prix.Text = C.formater(prix) end
+	U.griser(e.b, gris, texte)
+end
+
+-- (v6) un toucher de trop pour passer l'animation ne dépense rien : les boutons payants attendent un instant, et un doigt
+-- qui martèle fait repartir l'attente (il faut un vrai clic, posé)
+function Bt.tropTot(ss)
+	if os.clock() - (ss.tBoutons or 0) >= REG.GARDE_BOUTONS then return false end
+	ss.tBoutons = os.clock()
+	return true
 end
 
 function Bt.estEquipe(o)
@@ -1253,23 +1335,36 @@ function Bt.creer(ss)
 		BackgroundTransparency = 1, ZIndex = 7, Visible = false })
 	U.liste(barre, 14, true, Enum.HorizontalAlignment.Center)
 	ss.barre = barre
+	local function odds()
+		local id = ss.caisse and ss.caisse.id
+		fermer(ss, true)
+		if id then ctx.ouvrir("caisses", { caisse = id, cotes = true }) end
+	end
 	if ss.n > 1 then
-		ss.bEncore = U.bouton("Bleu", barre, "OPEN ALL", { Size = UDim2.fromOffset(330, h), LayoutOrder = 1, TextSize = 21 })
-		local bF = U.bouton("Gris", barre, "CLOSE", { Size = UDim2.fromOffset(150, h), LayoutOrder = 2, TextSize = 22 })
-		ss.bEncore.Activated:Connect(function() Bt.encoreLot(ss) end)
+		ss.eCinq = Bt.boutonPrix(barre, "Vert", 230, h, 1)
+		ss.eEncore = Bt.boutonPrix(barre, "Bleu", 230, h, 2)
+		ss.bCotes = U.bouton("Gris", barre, "ODDS", { Size = UDim2.fromOffset(110, h), LayoutOrder = 3, TextSize = 21 })
+		local bF = U.bouton("Gris", barre, "CLOSE", { Size = UDim2.fromOffset(150, h), LayoutOrder = 4, TextSize = 22 })
+		ss.eCinq.b.Activated:Connect(function() Bt.encoreLot(ss) end)
+		ss.eEncore.b.Activated:Connect(function() Bt.encore(ss) end)
+		ss.bCotes.Activated:Connect(odds)
 		bF.Activated:Connect(function() fermer(ss) end)
+		Fx.respirer(ss.eCinq.b, S)
 		return
 	end
 	local o = ss.items[1].objet
 	local bundle = o ~= nil and o.bundle == true
-	ss.bEquip = U.bouton("Vert", barre, Bt.texteEquiper(ss, o), { Size = UDim2.fromOffset(ss.premiere and 290 or (bundle and 230 or 190), h), LayoutOrder = 1, TextSize = ss.premiere and 28 or 24 })
+	-- (v6) le bouton qu'on attend est le gros vert qui respire : OPEN ANOTHER (EQUIP NOW pour la toute première caisse)
+	ss.eEncore = Bt.boutonPrix(barre, "Vert", 250, h, 1)
+	ss.eCinq = Bt.boutonPrix(barre, "Or", 160, h, 2)
+	if not ss.premiere then Fx.respirer(ss.eEncore.b, S) end
+	ss.bEquip = U.bouton(ss.premiere and "Vert" or "Bleu", barre, Bt.texteEquiper(ss, o), { Size = UDim2.fromOffset(ss.premiere and 290 or (bundle and 210 or 160), h), LayoutOrder = 3, TextSize = ss.premiere and 28 or 22 })
 	if o then
-		ss.bVoir = U.bouton("Or", barre, "VIEW", { Size = UDim2.fromOffset(130, h), LayoutOrder = 2, TextSize = 22 })
+		ss.bVoir = U.bouton("Gris", barre, "VIEW", { Size = UDim2.fromOffset(110, h), LayoutOrder = 4, TextSize = 21 })
 		ss.bVoir.Activated:Connect(function() Bt.voir(ss) end)
 	end
-	ss.bEncore = U.bouton("Bleu", barre, "OPEN ANOTHER", { Size = UDim2.fromOffset(350, h), LayoutOrder = 3, TextSize = 21 })
-	ss.bCotes = U.bouton("Gris", barre, "ODDS", { Size = UDim2.fromOffset(110, h), LayoutOrder = 4, TextSize = 21 })
-	local bF = U.bouton("Gris", barre, "CLOSE", { Size = UDim2.fromOffset(140, h), LayoutOrder = 5, TextSize = 22 })
+	ss.bCotes = U.bouton("Gris", barre, "ODDS", { Size = UDim2.fromOffset(100, h), LayoutOrder = 5, TextSize = 21 })
+	local bF = U.bouton("Gris", barre, "CLOSE", { Size = UDim2.fromOffset(120, h), LayoutOrder = 6, TextSize = 21 })
 	ss.bEquip.Activated:Connect(function()
 		Bt.equiper(ss)
 		-- (2026-12-28) sa toute première caisse : une fois équipé, l'écran se referme tout seul (un nouveau n'a plus qu'à rejouer)
@@ -1278,12 +1373,9 @@ function Bt.creer(ss)
 			if session == ss then fermer(ss) end
 		end
 	end)
-	ss.bEncore.Activated:Connect(function() Bt.encore(ss) end)
-	ss.bCotes.Activated:Connect(function()
-		local id = ss.caisse and ss.caisse.id
-		fermer(ss, true)
-		if id then ctx.ouvrir("caisses", { caisse = id, cotes = true }) end
-	end)
+	ss.eEncore.b.Activated:Connect(function() Bt.encore(ss) end)
+	ss.eCinq.b.Activated:Connect(function() Bt.encoreLot(ss) end)
+	ss.bCotes.Activated:Connect(odds)
 	bF.Activated:Connect(function() fermer(ss) end)
 end
 
@@ -1310,14 +1402,26 @@ function Bt.maj(ss)
 		end
 	end
 	if ss.bVoir then ss.bVoir.Visible = o ~= nil and Bt.vitrine() ~= nil end
+	Bt.majOuvrir(ss)
+end
+
+-- (v6) OPEN ANOTHER et OPEN 5 / OPEN ALL (n), avec leur prix (écran d'une caisse et écran d'un lot)
+function Bt.majOuvrir(ss)
+	local c = ss.caisse
+	local gris = ss.occupe == true
 	local mode = Bt.modeEncore(c and c.id)
-	ss.bEncore.Visible = mode ~= nil
-	ss.bCotes.Visible = mode == "pieces"
 	if mode == "gratuite" then
-		U.griser(ss.bEncore, ss.occupe == true, "OPEN ANOTHER  -  FREE (" .. tostring(Et.caisses(c.id)) .. ")")
-	elseif mode == "pieces" then
-		U.griser(ss.bEncore, ss.occupe == true, "OPEN ANOTHER  -  " .. C.formater(c.prix) .. " COINS")
+		Bt.regler(ss.eEncore, true, "OPEN ANOTHER  -  FREE (" .. tostring(Et.caisses(c.id)) .. ")", nil, 310, gris)
+	else
+		Bt.regler(ss.eEncore, mode ~= nil, "OPEN ANOTHER", c and c.prix, 250, gris)
 	end
+	local mode5, nb = Bt.modeCinq(c and c.id)
+	if mode5 == "gratuite" then
+		Bt.regler(ss.eCinq, true, "OPEN ALL (" .. nb .. ")", nil, ss.n > 1 and 250 or 190, gris)
+	else
+		Bt.regler(ss.eCinq, mode5 ~= nil, "OPEN 5", c and c.prix and c.prix * 5, ss.n > 1 and 250 or 160, gris)
+	end
+	ss.bCotes.Visible = mode == "pieces"
 end
 
 function Bt.majLot(ss)
@@ -1328,15 +1432,7 @@ function Bt.majLot(ss)
 			U.griser(it.bEquip, equipe or it.occupe == true, equipe and "EQUIPPED" or (o.bundle and "EQUIP BOTH" or "EQUIP"))
 		end
 	end
-	if not ss.bEncore then return end
-	local id = ss.caisse and ss.caisse.id
-	local nb = id and Et.caisses(id) or 0
-	ss.bEncore.Visible = nb > 0
-	if nb >= 2 then
-		U.griser(ss.bEncore, ss.occupe == true, "OPEN ALL (" .. math.min(nb, 5) .. ")")
-	elseif nb == 1 then
-		U.griser(ss.bEncore, ss.occupe == true, "OPEN ANOTHER  -  FREE (1)")
-	end
+	if ss.eEncore then Bt.majOuvrir(ss) end
 end
 
 -- OPEN IT : ouvre tout de suite la caisse gagnée (gratuite : elle est dans le stock)
@@ -1408,46 +1504,49 @@ function Bt.encore(ss)
 	-- règle Roblox : on n'achète pas sans avoir vu les chances. Ouverture lancée d'ailleurs que le menu CRATES (achat
 	-- Robux, cadeau) : on y passe d'abord, chances en évidence, le bouton OPEN est juste à côté.
 	local cotesVues = ss.opts.cotesVues == true
+	if mode == "pieces" and Bt.tropTot(ss) then return end
 	if mode == "pieces" and not cotesVues then
 		fermer(ss, true)
 		ctx.ouvrir("caisses", { caisse = c.id, cotes = true })
 		return
 	end
-	local function lancerEncore()
-		if ss.occupe or ss.fini then return end
-		ss.occupe = true
+	-- (v6, demande du user : « une seule fois, pas de message êtes-vous sûr ») le clic ouvre, tout de suite
+	ss.occupe = true
+	Bt.maj(ss)
+	M.debutDemande()
+	local ok, res = Et.action("Ouvrir", c.id, mode)
+	M.finDemande()
+	ss.occupe = false
+	if ok and type(res) == "table" then
+		fermer(ss, true, true)
+		M.jouer(res, { mode = mode, cotesVues = cotesVues, enchaine = true })
+	elseif not ss.fini then
+		UI.toast(ss, type(res) == "string" and res or "Try again", false)
 		Bt.maj(ss)
-		M.debutDemande()
-		local ok, res = Et.action("Ouvrir", c.id, mode)
-		M.finDemande()
-		ss.occupe = false
-		if ok and type(res) == "table" then
-			fermer(ss, true, true)
-			M.jouer(res, { mode = mode, cotesVues = cotesVues })
-		else
-			UI.toast(ss, type(res) == "string" and res or "Try again", false)
-			Bt.maj(ss)
-		end
-	end
-	if mode == "pieces" then
-		UI.confirmer(ss, "OPEN ANOTHER?", "Spend " .. C.formater(c.prix) .. " coins to open another " .. c.nom .. "?", "OPEN", lancerEncore)
-	else
-		lancerEncore()
 	end
 end
 
 function Bt.encoreLot(ss)
 	if ss.occupe or ss.fini or not ss.caisse then return end
 	local id = ss.caisse.id
-	local nb = Et.caisses(id)
-	if nb <= 0 then
+	local mode, nb = Bt.modeCinq(id)
+	if not mode then
 		UI.toast(ss, "No crate to open", false)
 		Bt.maj(ss)
 		return
 	end
+	local cotesVues = ss.opts.cotesVues == true
+	if mode == "pieces" then
+		if Bt.tropTot(ss) then return end
+		if not cotesVues then -- (même règle que Bt.encore : les chances d'abord)
+			fermer(ss, true)
+			ctx.ouvrir("caisses", { caisse = id, cotes = true })
+			return
+		end
+	end
 	ss.occupe = true
 	Bt.maj(ss)
-	local ok, msg = M.ouvrirLot(id, math.min(nb, 5))
+	local ok, msg = M.ouvrirLot(id, nb, mode, { enchaine = true, cotesVues = cotesVues })
 	ss.occupe = false
 	if ok then
 		fermer(ss, true, true) -- (le nouveau lot attend son tour : il part tout de suite)
@@ -1602,7 +1701,7 @@ end
 
 -- toucher l'écran (clic, tap, Échap) : 1er = plus vite ; 2e = le résultat ; après : les boutons
 local function toucher(ss)
-	if ss.fini or ss.confirmation or ss.boutonsVisibles then return end
+	if ss.fini or ss.boutonsVisibles then return end
 	if os.clock() - ss.t0 < REG.SKIP_MIN then return end
 	if ss.phase == "deroule" then
 		if not ss.passe then
@@ -1650,16 +1749,13 @@ function Scn.ouvrir(liste, opts, partiel)
 	session = ss
 	G.gui.Enabled = true
 	G.fondu.BackgroundTransparency = 0
-	S.tween(G.fondu, REG.FONDU, { BackgroundTransparency = 1 })
+	S.tween(G.fondu, ss.opts.enchaine and REG.FONDU_ENCHAINE or REG.FONDU, { BackgroundTransparency = 1 })
 	-- entrées et urgences
 	table.insert(ss.conns, ss.zone.Activated:Connect(function() toucher(ss) end))
 	table.insert(ss.conns, UserInputService.InputBegan:Connect(function(input)
 		if input.KeyCode ~= Enum.KeyCode.Escape and input.KeyCode ~= Enum.KeyCode.ButtonB then return end
 		if UserInputService:GetFocusedTextBox() then return end
-		if ss.confirmation then
-			ss.confirmation:Destroy()
-			ss.confirmation = nil
-		elseif ss.boutonsVisibles then
+		if ss.boutonsVisibles then
 			fermer(ss)
 		else
 			toucher(ss)
@@ -1863,22 +1959,33 @@ function M.differer(f)
 	end)
 end
 
--- ouvre n (1..5) caisses POSSÉDÉES d'un coup (action OuvrirLot, jamais d'achat) et joue le lot ; -> ok, message
-local function ouvrirInterne(caisseId, n)
+-- ouvre n (1..5) caisses d'un coup (action OuvrirLot) et joue le lot ; -> ok, message. mode "gratuite" (défaut) : celles
+-- qu'il POSSÈDE ; mode "pieces" (2026-12-30) : 5 payées en pièces, d'un coup. extra = { cotesVues, enchaine }
+local function ouvrirInterne(caisseId, n, mode, extra)
+	extra = extra or {}
+	local opts = { mode = mode or "gratuite", cotesVues = extra.cotesVues ~= false, enchaine = extra.enchaine }
+	if mode == "pieces" then
+		local ok, res = Et.action("OuvrirLot", caisseId, 5, "pieces")
+		if ok and type(res) == "table" then
+			M.jouerLot(res, opts)
+			return true
+		end
+		return false, (res ~= "?") and res or nil
+	end
 	local nb = Et.caisses(caisseId)
 	n = math.min(math.clamp(math.floor(tonumber(n) or 1), 1, 5), nb)
 	if n <= 0 then return false, "You don't have this crate" end
 	if n == 1 then
 		local ok, res = Et.action("Ouvrir", caisseId, "gratuite")
 		if ok and type(res) == "table" then
-			M.jouer(res, { mode = "gratuite", cotesVues = true })
+			M.jouer(res, opts)
 			return true
 		end
 		return false, res
 	end
 	local ok, res = Et.action("OuvrirLot", caisseId, n)
 	if ok and type(res) == "table" then
-		M.jouerLot(res, { mode = "gratuite", cotesVues = true })
+		M.jouerLot(res, opts)
 		return true
 	end
 	if res == "?" then
@@ -1891,16 +1998,16 @@ local function ouvrirInterne(caisseId, n)
 			task.wait(0.15)
 		end
 		if #liste > 0 then
-			M.jouerLot(liste, { mode = "gratuite", cotesVues = true })
+			M.jouerLot(liste, opts)
 			return true
 		end
 	end
 	return false, res
 end
 
-function M.ouvrirLot(caisseId, n)
+function M.ouvrirLot(caisseId, n, mode, extra)
 	M.debutDemande()
-	local ok, a, b = pcall(ouvrirInterne, caisseId, n)
+	local ok, a, b = pcall(ouvrirInterne, caisseId, n, mode, extra)
 	M.finDemande()
 	if not ok then
 		warn("[LOBBY] ouverture du lot (demande) : " .. tostring(a))
@@ -1971,8 +2078,8 @@ function M.init(contexte)
 		local ok, err = pcall(Son.init, ctx)
 		if not ok then warn("[LOBBY] ouverture (sons) : " .. tostring(err)) end
 	end
-	if Sc and Out then Sc.init(ctx, Out) end
-	PRET = Out ~= nil and Sc ~= nil and Son ~= nil
+	if Sc and Out and Fx then Sc.init(ctx, Out, Fx) end
+	PRET = Out ~= nil and Sc ~= nil and Son ~= nil and Fx ~= nil
 	-- caisse achetée en Robux : le serveur l'a ouverte, on joue l'ouverture
 	Et.surEvt("ouverture", function(t)
 		if type(t) == "table" and type(t.res) == "table" then M.jouer(t.res, nil) end
