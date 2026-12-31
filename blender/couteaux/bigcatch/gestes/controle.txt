@@ -1,0 +1,193 @@
+BIG CATCH (BigCatch) : contrôle des gestes, écrit par simuler.py -- controle. Ne pas remplir à la main.
+Module : AnimsBigCatch.lua ; formules et nombres lus dans src/ (ArenaJeu.client.lua) ; pas de temps 1/240 s ; points : sommets du vrai FBX.
+
+1. L'ANNEAU RESTE AU MÊME POINT DE LA MAIN (repère du bloc du bras, studs ; rayon de l'anneau 0,235)
+----------------------------------------------------------------------------------------------------
+Mesuré quand le couteau est sur le doigt (Doigt à plus de 95 % de sa course). Écart au poing : du centre de l'anneau à la surface du bloc.
+  sortie      OK      place (-0.64 ; 0.42 ; -0.67), bouge de 0.11 au plus pendant 0.41 s ; écart au poing 0.21 à 0.23
+  inspection  OK      place (-0.63 ; 0.42 ; -0.66), bouge de 0.06 au plus pendant 1.31 s ; écart au poing 0.19 à 0.23
+  attente A   OK      place (-0.64 ; 0.42 ; -0.65), bouge de 0.14 au plus pendant 0.82 s ; écart au poing 0.20 à 0.26
+  attente B   OK      place (-0.64 ; 0.43 ; -0.65), bouge de 0.05 au plus pendant 0.99 s ; écart au poing 0.21 à 0.22
+  coup 1      OK      place (-0.68 ; 0.63 ; -0.24), bouge de 0.13 au plus pendant 0.07 s ; écart au poing 0.22 à 0.28
+  coup 2      OK      place (-0.68 ; 0.65 ; -0.01), bouge de 0.73 au plus pendant 0.07 s ; écart au poing 0.02 à 0.29
+  coupe       À VOIR  place (-0.34 ; -0.06 ; -0.74), bouge de 0.99 au plus pendant 0.17 s ; écart au poing 0.12 à 0.42
+  (coups et coupe : la main du Classic tourne sur elle-même par rapport à l'avant-bras, l'anneau tourne avec elle ; au repos l'écart est de 0,37)
+
+2. POING ET AVANT-BRAS TRAVERSÉS (bloc du bras droit, 0,96 x 0,93, prolongé jusqu'au coude)
+-------------------------------------------------------------------------------------------
+Tenu dans la main (Doigt à moins de 60 % de sa course), le poisson est dans le poing : c'est voulu. Compté : tout le couteau sur le doigt, et la lame seule partout ; à plus de 0,02 stud, dans l'écran.
+  sortie      OK      poisson : 58 ms, au pire 0.05 stud à 0.108 s (T -288)
+  inspection  OK      poisson : 250 ms, au pire 0.06 stud à 1.212 s (T 435)
+  attente A   OK      poisson : 33 ms, au pire 0.04 stud à 0.108 s (T 4)
+  attente B   OK      poisson : 108 ms, au pire 0.06 stud à 0.358 s (T 75)
+  coup 1      OK      rien   (la lame du Classic, au même coup : 0.00)
+  coup 2      OK      lame : 167 ms, au pire 0.23 stud à 0.408 s (T 0) ; poisson : 8 ms, au pire 0.08 stud à 0.512 s (T -118)   (la lame du Classic, au même coup : 0.32)
+  coupe       OK      poisson : 158 ms, au pire 0.08 stud à 0.379 s (T -216)   (la lame du Classic, au même coup : 0.00)
+
+3. RÉTICULE (carré de 80 px autour du centre, écran 1080p) : caché par le couteau ? par le bras ?
+-------------------------------------------------------------------------------------------------
+  sortie      OK      jamais
+  inspection  OK      jamais
+  attente A   OK      jamais
+  attente B   OK      jamais
+  coup 1      OK      jamais   (Classic au même coup : lame 0.00 s, bras 0.00 s) ; pendant le retour : 0.00 s
+  coup 2      OK      couteau 0.03 s, bras 0.02 s   (Classic au même coup : lame 0.03 s, bras 0.02 s) ; pendant le retour : 0.00 s
+  coupe       OK      couteau 0.02 s, bras 0.08 s   (Classic au même coup : lame 0.00 s, bras 0.08 s) ; pendant le retour : 0.00 s
+
+3 bis. HAUTEUR À L'ÉCRAN (tout le couteau, au 1/60 s) : au-dessus de la barre XP (690 sur 764) et loin du réticule (90 px)
+--------------------------------------------------------------------------------------------------------------------------
+  pixels d'un écran de 764 de haut, champ 80. Sortie : comptée dès 0,13 s, quand le couteau est entré par le bas. Coups : le retour, dès 0,56 s.
+  sortie      OK      point le plus bas 691 à 0.450 s (0 image(s) sous 690) ; réticule : couteau à 93 px au plus près (0.367 s), bras à 153 px ; bord droit à 482 px du centre (l'écran 16:9 finit à 679) ; champ 60 / 100 : plus bas 831 / 599
+  inspection  OK      point le plus bas 690 à 0.983 s (0 image(s) sous 690) ; réticule : couteau à 91 px au plus près (1.067 s), bras à 143 px ; bord droit à 593 px du centre (l'écran 16:9 finit à 679) ; champ 60 / 100 : plus bas 829 / 599
+  attente A   OK      point le plus bas 687 à 0.233 s (0 image(s) sous 690) ; réticule : couteau à 96 px au plus près (0.117 s), bras à 134 px ; bord droit à 301 px du centre (l'écran 16:9 finit à 679) ; champ 60 / 100 : plus bas 825 / 597
+  attente B   OK      point le plus bas 687 à 1.233 s (0 image(s) sous 690) ; réticule : couteau à 91 px au plus près (1.133 s), bras à 152 px ; bord droit à 477 px du centre (l'écran 16:9 finit à 679) ; champ 60 / 100 : plus bas 826 / 597
+  coup 1      OK      point le plus bas 699 à 0.650 s (1 image(s) sous 690) ; réticule : couteau à 63 px au plus près (0.583 s), bras à 144 px ; bord droit à 153 px du centre (l'écran 16:9 finit à 679) ; champ 60 / 100 : plus bas 842 / 605
+  coup 2      OK      point le plus bas 703 à 0.650 s (2 image(s) sous 690) ; réticule : couteau à 58 px au plus près (0.583 s), bras à 146 px ; bord droit à 167 px du centre (l'écran 16:9 finit à 679) ; champ 60 / 100 : plus bas 849 / 608
+  coupe       À VOIR  point le plus bas 650 à 0.800 s (0 image(s) sous 690) ; réticule : couteau à 37 px au plus près (0.633 s), bras à 147 px ; bord droit à 225 px du centre (l'écran 16:9 finit à 679) ; champ 60 / 100 : plus bas 772 / 571
+  (au repos : point le plus bas 650 au champ 80, 772 au champ 60, comme le Classic)
+
+4. VITESSE : le tour a de l'élan (degrés par seconde ; limite 1 950, soit 32 degrés par image à 60 i/s)
+-------------------------------------------------------------------------------------------------------
+  haut = la lame passe au-dessus de l'anneau (T vers 210) ; bas = elle passe dessous (T vers 30). Une hélice aurait partout la même vitesse.
+  sortie      OK      maximum  1622 à 0.067 s ; en haut 678 à 718 ; en bas 1622 à 1622
+  inspection  OK      maximum  1921 à 1.225 s ; en haut 573 à 1609 ; en bas 719 à 1921
+  attente A   OK      maximum   395 à 0.183 s ; en haut n'y passe pas ; en bas 202 à 395
+  attente B   OK      maximum   864 à 1.167 s ; en haut 105 à 164 ; en bas 481 à 613
+  coup 1      OK      maximum  1381 à 0.642 s ; en haut 776 à 776 ; en bas n'y passe pas lancé
+  coup 2      OK      maximum  1644 à 0.642 s ; en haut n'y passe pas ; en bas n'y passe pas lancé
+  coupe       OK      maximum  1714 à 0.292 s ; en haut 866 à 1714 ; en bas n'y passe pas lancé
+  inspection : 1er tour en 0.50 s, 2e en 0.21 s (il accélère) ; à l'envers : 1er en 0.28 s, 2e en 0.35 s (il s'essouffle)
+
+5. VALEURS DE FIN (angles à 0 ou à un tour complet, glissière à 0, main à moins de 0,002)
+-----------------------------------------------------------------------------------------
+  sortie      OK      Doigt 0, Bascule 0, Tour 0 ; main 0.000 ; flip 0, roule 0
+  inspection  OK      Doigt 0, Bascule 0, Tour 0 ; main 0.000 ; flip 0, roule 0
+  attente A   OK      Doigt 0, Bascule 0, Tour 0 ; main 0.000 ; flip 0, roule 0
+  attente B   OK      Doigt 0, Bascule 0, Tour 360 ; main 0.000 ; flip 0, roule 0
+  coup 1      OK      Doigt 0, Bascule 0, Tour 360 ; main 0.000 ; flip 0, roule 0 ; tout est fini à 0.738 s
+  coup 2      OK      Doigt 0, Bascule 0, Tour 0 ; main 0.000 ; flip 0, roule 0 ; tout est fini à 0.738 s
+  coupe       OK      Doigt 0, Bascule 0, Tour 0 ; main 0.000 ; flip 0, roule 0 ; tout est fini à 0.760 s
+  V pendant la sortie (l'inspection part à 0,60 s, sans fondu de la main) : main à 0.000 stud et 0.0 degré(s) du repos : OK
+
+6. CONTACTS : les arrêts trouvés dans les courbes face à contacts.json
+----------------------------------------------------------------------
+  sortie      0.400 le tour s'arrête (1421 degrés/s) ; 0.490 la paume se referme (11 studs/s)
+      BC_Sortie    courbe du moulinet identique à celle du module : OK (écart 0.09 degré)
+          arret      0.400 : OK
+          choc mat   0.490 : OK
+      BC_Sortie_b  courbe du moulinet identique à celle du module : OK (écart 0.09 degré)
+          arret      0.400 : OK
+          choc mat   0.490 : OK
+  inspection  0.800 la paume se referme (17 studs/s) ; 0.800 le tour s'arrête (1892 degrés/s) ; 1.600 le tour s'arrête (1317 degrés/s) ; 1.720 la paume se referme (10 studs/s)
+      BC_Inspect   courbe du moulinet identique à celle du module : OK (écart 0.19 degré)
+          arret      0.800 : OK
+          arret      1.600 : OK
+          choc mat   1.720 : OK
+  attente A   aucun choc
+      BC_AttenteA  courbe du moulinet identique à celle du module : OK (écart 0.02 degré)
+  attente B   1.180 le tour s'arrête (864 degrés/s) ; 1.220 la paume se referme (8 studs/s)
+      BC_AttenteB  courbe du moulinet identique à celle du module : OK (écart 0.08 degré)
+          pose       1.180 : OK
+  coup 1      0.645 le tour s'arrête (1381 degrés/s) ; 0.650 la paume se referme (8 studs/s)
+  coup 2      0.645 le tour s'arrête (1644 degrés/s) ; 0.650 la paume se referme (8 studs/s)
+  coupe       0.690 le tour s'arrête (1327 degrés/s) ; 0.710 la paume se referme (6 studs/s)
+
+7. LA GRIFFE PENDANT LES COUPS, face à la lame du Classic au même instant
+-------------------------------------------------------------------------
+  (le touché se calcule avec la lame fantôme du Classic : ici on vérifie que l'image dit la même chose)
+  écart = distance à l'écran (1080p) entre trois points du milieu de la griffe et les trois points de même rang de la lame droite ; plat = part du plat tournée vers le joueur (0 : on ne voit que la tranche).
+  coup 1      OK      de 0.03 à 0.17 s : écart moyen 17 px, au pire 28 ; plat visible 0.75 en moyenne, 0.50 au pire (Classic 0.70 et 0.27)
+              écarts par image : 28 17 14 12 10 11 15 21 28
+  coup 2      OK      de 0.07 à 0.43 s : écart moyen 25 px, au pire 31 ; plat visible 0.73 en moyenne, 0.53 au pire (Classic 0.39 et 0.18)
+              écarts par image : 30 25 20 17 16 15 16 18 21 23 24 25 26 28 29 30 31 31 31 31 31
+  coupe       OK      de 0.00 à 0.15 s : écart moyen 37 px, au pire 55 ; plat visible 0.74 en moyenne, 0.51 au pire (Classic 0.42 et 0.00)
+              écarts par image : 55 43 36 35 33 31 31 29 27 52
+  Coup lancé au milieu d'un geste (les pièces rejoignent la main en 0,08 s) : angle restant du tour, pire départ possible (tous les 1/60 s) :
+  sortie      0 ms 177°  17 ms 157°  33 ms 110°  50 ms 56°  67 ms 13°  83 ms 0°  100 ms 0°  117 ms 0°   OK
+  inspection  0 ms 179°  17 ms 159°  33 ms 112°  50 ms 57°  67 ms 13°  83 ms 0°  100 ms 0°  117 ms 0°   OK
+  attente A   0 ms 48°  17 ms 43°  33 ms 30°  50 ms 15°  67 ms 4°  83 ms 0°  100 ms 0°  117 ms 0°   OK
+  attente B   0 ms 179°  17 ms 159°  33 ms 112°  50 ms 57°  67 ms 13°  83 ms 0°  100 ms 0°  117 ms 0°   OK
+  Coup relancé dès que le jeu le permet (0,48 s) : coups_enchaines, voir la planche ; bloque et durées : ceux du Classic (Couteaux.preparer).
+
+8. AUTRES ÉCRANS : le bout du bras (côté coude) apparaît-il ? quelque chose passe-t-il trop près de l'œil ? le réticule reste-t-il libre ?
+------------------------------------------------------------------------------------------------------------------------------------------
+  champ 60           sortie OK (bras 0.00 s, au plus près 2.42, réticule 0.00 s)
+                     inspection OK (bras 0.00 s, au plus près 2.53, réticule 0.00 s)
+                     attente A OK (bras 0.00 s, au plus près 2.44, réticule 0.00 s)
+                     attente B OK (bras 0.00 s, au plus près 2.52, réticule 0.00 s)
+                     coup 1 OK (bras 0.00 s ; Classic 0.00, au plus près 3.54, réticule 0.00 s)
+                     coup 2 OK (bras 0.00 s ; Classic 0.00, au plus près 3.51, réticule 0.00 s)
+                     coupe OK (bras 0.00 s ; Classic 0.00, au plus près 3.53, réticule 0.00 s)
+  champ 80           sortie OK (bras 0.00 s, au plus près 2.42, réticule 0.00 s)
+                     inspection OK (bras 0.00 s, au plus près 2.53, réticule 0.00 s)
+                     attente A OK (bras 0.00 s, au plus près 2.44, réticule 0.00 s)
+                     attente B OK (bras 0.00 s, au plus près 2.52, réticule 0.00 s)
+                     coup 1 OK (bras 0.00 s ; Classic 0.00, au plus près 3.54, réticule 0.00 s)
+                     coup 2 OK (bras 0.00 s ; Classic 0.00, au plus près 3.51, réticule 0.00 s)
+                     coupe OK (bras 0.00 s ; Classic 0.00, au plus près 3.53, réticule 0.00 s)
+  champ 100          sortie OK (bras 0.00 s, au plus près 2.42, réticule 0.00 s)
+                     inspection OK (bras 0.00 s, au plus près 2.53, réticule 0.00 s)
+                     attente A OK (bras 0.00 s, au plus près 2.44, réticule 0.00 s)
+                     attente B OK (bras 0.00 s, au plus près 2.52, réticule 0.00 s)
+                     coup 1 OK (bras 0.00 s ; Classic 0.00, au plus près 3.54, réticule 0.00 s)
+                     coup 2 OK (bras 0.00 s ; Classic 0.00, au plus près 3.51, réticule 0.00 s)
+                     coupe À VOIR (bras 0.00 s ; Classic 0.00, au plus près 3.53, réticule 0.02 s)
+  champ 60 en 20:9   sortie OK (bras 0.00 s, au plus près 2.42, réticule 0.00 s)
+                     inspection OK (bras 0.00 s, au plus près 2.53, réticule 0.00 s)
+                     attente A OK (bras 0.00 s, au plus près 2.44, réticule 0.00 s)
+                     attente B OK (bras 0.00 s, au plus près 2.52, réticule 0.00 s)
+                     coup 1 OK (bras 0.00 s ; Classic 0.00, au plus près 3.54, réticule 0.00 s)
+                     coup 2 OK (bras 0.00 s ; Classic 0.00, au plus près 3.51, réticule 0.00 s)
+                     coupe OK (bras 0.00 s ; Classic 0.00, au plus près 3.53, réticule 0.00 s)
+  champ 80 en 20:9   sortie OK (bras 0.00 s, au plus près 2.42, réticule 0.00 s)
+                     inspection OK (bras 0.00 s, au plus près 2.53, réticule 0.00 s)
+                     attente A OK (bras 0.00 s, au plus près 2.44, réticule 0.00 s)
+                     attente B OK (bras 0.00 s, au plus près 2.52, réticule 0.00 s)
+                     coup 1 OK (bras 0.00 s ; Classic 0.00, au plus près 3.54, réticule 0.00 s)
+                     coup 2 OK (bras 0.00 s ; Classic 0.00, au plus près 3.51, réticule 0.00 s)
+                     coupe OK (bras 0.00 s ; Classic 0.00, au plus près 3.53, réticule 0.00 s)
+  champ 100 en 20:9  sortie OK (bras 0.00 s, au plus près 2.42, réticule 0.00 s)
+                     inspection OK (bras 0.00 s, au plus près 2.53, réticule 0.00 s)
+                     attente A OK (bras 0.00 s, au plus près 2.44, réticule 0.00 s)
+                     attente B OK (bras 0.00 s, au plus près 2.52, réticule 0.00 s)
+                     coup 1 OK (bras 0.00 s ; Classic 0.00, au plus près 3.54, réticule 0.00 s)
+                     coup 2 OK (bras 0.00 s ; Classic 0.00, au plus près 3.51, réticule 0.00 s)
+                     coupe À VOIR (bras 0.00 s ; Classic 0.00, au plus près 3.53, réticule 0.02 s)
+  (plan proche : 0,40. Champ 60 : tout est 1,45 fois plus gros, le bas du couteau du Classic au repos passe déjà sous la barre XP, voir 3 bis)
+
+9. RELANCE EN RAFALE ET COUPURES : à chaque image possible, plus grand saut d'une image à la suivante (60 i/s)
+--------------------------------------------------------------------------------------------------------------
+  saut = déplacement à l'écran de la pointe, de l'anneau et de la queue du poisson, pixels à 1080p ; « seul » = le même geste jamais coupé. Tour = plus grande vitesse du tour, degrés par seconde.
+  inspection  coupée par V : OK      pointe 280 px (coupée à 0.650 s ; seul 280), anneau 75 px (1.283 s ; seul 43) ; tour 1921°/s (1.250 s) ; réticule couvert au passage : jamais pour 81 % des coupures, 4 image(s) au pire
+  attente A   coupée par V : OK      pointe 132 px (coupée à 1.250 s ; seul 57), anneau 41 px (0.233 s ; seul 13) ; tour 1163°/s (0.317 s) ; réticule couvert au passage : jamais pour 100 % des coupures, 0 image(s) au pire
+  attente B   coupée par V : OK      pointe 247 px (coupée à 0.367 s ; seul 102), anneau 57 px (1.133 s ; seul 28) ; tour 1981°/s (0.367 s) ; réticule couvert au passage : jamais pour 51 % des coupures, 5 image(s) au pire
+  rafale V à 0 / 0,35 / 0,72 / 1,02 / 1,22 s : pointe 287 px, anneau 39 px au plus d'une image à l'autre
+
+10. ÉCHELLE : l'image à ECHELLE_VUE 0,25 (réduit et rapproché) est-elle la même ?
+---------------------------------------------------------------------------------
+  écart maximal : 0.000000 px
+
+11. LE VRAI CODE DU JEU (Couteaux.lua et les fonctions d'ArenaJeu, exécutés par LuaJIT) FACE AU SIMULATEUR
+----------------------------------------------------------------------------------------------------------
+  Le module se charge et passe dans Couteaux.preparer sans avertissement ; sons appelés par les gestes, SWISH : 6 trouvés dans SONS : tous
+  sortie                  55 images : écart maximal pièces 1e-04, main 7e-12, bras 9e-12
+  inspection             136 images : écart maximal pièces 1e-04, main 1e-11, bras 9e-12
+  attente_A               82 images : écart maximal pièces 8e-05, main 2e-12, bras 8e-12
+  attente_B               94 images : écart maximal pièces 1e-04, main 6e-12, bras 1e-11
+  coup_1                  49 images : écart maximal pièces 1e-04, bras 6e-11, flip 3e-12
+  coup_2                  49 images : écart maximal pièces 1e-04, bras 1e-11, flip 5e-12
+  coupe                   50 images : écart maximal pièces 1e-04, bras 1e-11, flip 6e-12
+  coups_enchaines        107 images : écart maximal pièces 1e-04, bras 9e-11, flip 5e-12
+  sortie_frappe_016       38 images : écart maximal pièces 1e-04, main 7e-12, bras 4e-11, flip 3e-12
+  sortie_frappe_030       46 images : écart maximal pièces 1e-04, main 7e-12, bras 5e-11, flip 3e-12
+  sortie_V                67 images : écart maximal pièces 1e-04, main 7e-12, bras 9e-12
+  inspections_rafale     115 images : écart maximal pièces 1e-04, main 7e-12, bras 9e-12
+  inspection_coupee_tour1  55 images : écart maximal pièces 1e-04, main 9e-12, bras 4e-11, flip 3e-12
+  inspection_coupee_tour2 103 images : écart maximal pièces 1e-04, main 1e-11, bras 4e-11, flip 3e-12
+  OK : places de toutes les pièces, main, flip des coups et avant-bras, vrai code face au simulateur, sur 1046 images (le second fondu d'ArenaJeu à part)
+
+À VOIR : 
+  - anneau : coupe
+  - hauteur : coupe
+  - écran 100 : coupe
+  - écran 100 en 20:9 : coupe

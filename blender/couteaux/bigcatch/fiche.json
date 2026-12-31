@@ -1,0 +1,236 @@
+{
+ "id": "BigCatch",
+ "nom_affiche": "BIG CATCH",
+ "modele": "KnifeMesh_BigCatch",
+ "fbx": "Knife_BigCatch.fbx",
+ "pose_exportee": "prêt à frapper : toutes les articulations à 0",
+ "repere": "Blender du modèle, comme blender/Knife.fbx : -y la pointe, z+ le bas de l'écran, x- vers l'oeil. Outil Roblox = (-x, z, y).",
+ "groupes": {
+  "Tour": [
+   "Teinte_Lame",
+   "Corps_Poisson",
+   "Corps_Anneau",
+   "Corps_Queue",
+   "Corps_Nageoire",
+   "Corps_Bavette",
+   "Corps_Virole",
+   "Corps_Oeil"
+  ]
+ },
+ "articulations": [
+  {
+   "nom": "Avance",
+   "parent": null,
+   "type": "glisse",
+   "axe": [
+    0,
+    -0.3,
+    -0.86
+   ],
+   "direction": [
+    -1,
+    0,
+    0
+   ],
+   "direction_outil": "Vector3.xAxis",
+   "min": 0,
+   "max": 0.85
+  },
+  {
+   "nom": "Tour",
+   "parent": "Avance",
+   "type": "pivot",
+   "axe": [
+    0,
+    -0.3,
+    -0.86
+   ],
+   "direction": [
+    -1,
+    0,
+    0
+   ],
+   "direction_outil": "Vector3.xAxis",
+   "min": -1080,
+   "max": 1080,
+   "libre": true
+  }
+ ],
+ "sens": "angle + = sens inverse des aiguilles d'une montre à l'écran ; Tour est libre (aucune butée), 0 = prêt à frapper",
+ "reperes": {
+  "Marqueur_AxeAvance": [
+   0.0,
+   -0.3,
+   -0.86
+  ],
+  "Marqueur_AxeTour": [
+   0.0,
+   -0.3,
+   -0.86
+  ],
+  "Marqueur_Bout": [
+   0.0,
+   -2.3,
+   -0.01578
+  ],
+  "Marqueur_Haut": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "Marqueur_Prise": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "ecart_reperes_classic": {
+  "Prise": 0.0,
+  "Haut": 0.0,
+  "Bout": 0.0
+ },
+ "anneau": {
+  "centre": [
+   0,
+   -0.3,
+   -0.86
+  ],
+  "rayon_exterieur": 0.235,
+  "rayon_interieur": 0.14,
+  "epaisseur": 0.13
+ },
+ "pointe_visible": [
+  0,
+  -2.1,
+  0.06
+ ],
+ "lame": {
+  "piece": "Teinte_Lame",
+  "note": "un seul maillage fermé : plat, biseau, contre-tranchant et ardillon. Aucune pièce Poli_.",
+  "centre": [
+   0.0,
+   -1.345,
+   0.31492
+  ],
+  "taille": [
+   0.058,
+   1.51,
+   0.52985
+  ]
+ },
+ "pieces": {
+  "Teinte_Lame": {
+   "triangles": 778,
+   "centre": [
+    0.0,
+    -1.345,
+    0.31492
+   ],
+   "taille": [
+    0.058,
+    1.51,
+    0.52985
+   ]
+  },
+  "Corps_Poisson": {
+   "triangles": 2324,
+   "centre": [
+    0.0,
+    -0.46799,
+    -0.31653
+   ],
+   "taille": [
+    0.21197,
+    0.57277,
+    0.85239
+   ]
+  },
+  "Corps_Anneau": {
+   "triangles": 1008,
+   "centre": [
+    0.0,
+    -0.3,
+    -0.82813
+   ],
+   "taille": [
+    0.13,
+    0.46995,
+    0.53291
+   ]
+  },
+  "Corps_Queue": {
+   "triangles": 1304,
+   "centre": [
+    0.0,
+    -0.75172,
+    0.22428
+   ],
+   "taille": [
+    0.166,
+    0.40904,
+    0.41775
+   ]
+  },
+  "Corps_Nageoire": {
+   "triangles": 1408,
+   "centre": [
+    0.0,
+    -0.54834,
+    -0.25245
+   ],
+   "taille": [
+    0.068,
+    0.63156,
+    0.44527
+   ]
+  },
+  "Corps_Bavette": {
+   "triangles": 704,
+   "centre": [
+    0.0,
+    -0.57194,
+    -0.75436
+   ],
+   "taille": [
+    0.1952,
+    0.28312,
+    0.24768
+   ]
+  },
+  "Corps_Virole": {
+   "triangles": 1230,
+   "centre": [
+    0.0,
+    -0.65531,
+    -0.33578
+   ],
+   "taille": [
+    0.19131,
+    0.21221,
+    0.87381
+   ]
+  },
+  "Corps_Oeil": {
+   "triangles": 716,
+   "centre": [
+    0.0,
+    -0.36978,
+    -0.55419
+   ],
+   "taille": [
+    0.269,
+    0.15404,
+    0.15392
+   ]
+  }
+ },
+ "triangles": 9472,
+ "textures": {
+  "taille": 2048,
+  "couleur": "BigCatch_Couleur.png",
+  "metal": "BigCatch_Metal.png",
+  "rugosite": "BigCatch_Rugosite.png",
+  "normale": "BigCatch_Normale.png",
+  "emissif": null
+ }
+}

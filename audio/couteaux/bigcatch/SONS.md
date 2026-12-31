@@ -14,19 +14,19 @@ Mono, 44,1 kHz, 16 bits. 100 % synthèse numpy, aucun enregistrement. **Personne
 
 | Fichier | Durée | Crête | RMS | Sonie (fichier) | Sonie (100 ms) | > 8 kHz | 2,5-5 kHz | Volume conseillé | Sonie en jeu |
 |---|---|---|---|---|---|---|---|---|---|
-| `BC_Sortie` | 0.75 s | -1.5 | -22.8 | -22.6 | -16.1 | 0.09 % | 7 % | **0.90** | -17.0 |
-| `BC_Sortie_b` | 0.75 s | -1.5 | -22.9 | -22.7 | -16.0 | 0.09 % | 7 % | **0.89** | -17.0 |
+| `BC_Sortie` | 0.75 s | -1.5 | -22.8 | -22.6 | -16.2 | 0.06 % | 8 % | **0.91** | -17.0 |
+| `BC_Sortie_b` | 0.75 s | -1.5 | -23.0 | -22.7 | -16.1 | 0.06 % | 9 % | **0.90** | -17.0 |
 | `BC_Swish_1` | 0.35 s | -3.0 | -24.5 | -23.4 | -18.0 | 7.83 % | 2 % | **0.85** | -19.4 |
 | `BC_Swish_2` | 0.35 s | -3.0 | -22.4 | -21.7 | -16.2 | 4.75 % | 2 % | **0.69** | -19.4 |
-| `BC_Inspect` | 1.80 s | -1.5 | -23.0 | -22.6 | -15.5 | 0.09 % | 10 % | **0.71** | -18.5 |
-| `BC_AttenteA` | 1.10 s | -1.5 | -26.9 | -26.3 | -21.2 | 0.19 % | 10 % | **0.41** | -28.9 |
-| `BC_AttenteB` | 1.30 s | -1.5 | -20.6 | -19.6 | -14.8 | 0.20 % | 20 % | **0.19** | -29.2 |
+| `BC_Inspect` | 1.80 s | -1.5 | -23.1 | -22.7 | -15.8 | 0.10 % | 11 % | **0.73** | -18.5 |
+| `BC_AttenteA` | 1.10 s | -1.5 | -23.2 | -22.2 | -17.4 | 0.32 % | 18 % | **0.26** | -29.1 |
+| `BC_AttenteB` | 1.30 s | -1.5 | -20.9 | -19.9 | -13.4 | 0.19 % | 22 % | **0.17** | -28.8 |
 | `BC_Finisher` | 1.60 s | -1.2 | -15.5 | -15.4 | -8.4 | 0.03 % | 5 % | **1.10** | -10.0 (400 ms) |
 
 Quand les lancer : tout à 0,000 s du geste (ou du finisher), sauf `BC_Swish_1` à 0,187 s du coup 1 et `BC_Swish_2` à 0,189 s du coup 2.
 Sortie : `BC_Sortie` (avec la goutte) une fois sur trois, `BC_Sortie_b` deux fois sur trois. Son de kill : le commun, sans rien de plus.
 
-Acuité (1 = rond, 3 = perçant ; coup du Classic 2,36, sortie du Classic 3,69) : `BC_Sortie` 1.26 ; `BC_Sortie_b` 1.06 ; `BC_Swish_1` 2.46 ; `BC_Swish_2` 2.29 ; `BC_Inspect` 1.24 ; `BC_AttenteA` 1.21 ; `BC_AttenteB` 0.90 ; `BC_Finisher` 0.69
+Acuité (1 = rond, 3 = perçant ; coup du Classic 2,36, sortie du Classic 3,69) : `BC_Sortie` 1.26 ; `BC_Sortie_b` 1.26 ; `BC_Swish_1` 2.46 ; `BC_Swish_2` 2.29 ; `BC_Inspect` 1.23 ; `BC_AttenteA` 1.00 ; `BC_AttenteB` 1.34 ; `BC_Finisher` 0.69
 
 ## Référence : le Classic
 
@@ -59,18 +59,18 @@ Une dent tous les 24 degrés, au milieu d'un creux au repos : les petits dépass
 
 | Fichier | Clés T prises dans | Clics | Du premier au dernier | Cadence (clics/s) | Retrouvés à l'aveugle, à 3 ms près | Pire écart | Au hasard |
 |---|---|---|---|---|---|---|---|
-| `BC_Sortie` | direction artistique | 19 | 0.012 à 0.390 s | 21 à 50 | 19 sur 19 | 0.5 ms | 28 % |
-| `BC_Inspect` | direction artistique | 60 | 0.163 à 1.592 s | 16 à 60 | 60 sur 60 | 0.5 ms | 24 % |
-| `BC_AttenteA` | direction artistique | 4 | 0.228 à 0.895 s | 6 à 12 | 4 sur 4 | 0.4 ms | 5 % |
-| `BC_AttenteB` | direction artistique | 15 | 0.272 à 1.068 s | 9 à 22 | 15 sur 15 | 0.5 ms | 13 % |
+| `BC_Sortie` | contacts.json | 19 | 0.005 à 0.392 s | 28 à 68 | 18 sur 19 | 0.5 ms | 28 % |
+| `BC_Inspect` | contacts.json | 64 | 0.066 à 1.591 s | 7 à 80 | 64 sur 64 | 0.6 ms | 25 % |
+| `BC_AttenteA` | contacts.json | 8 | 0.145 à 0.934 s | 8 à 12 | 8 sur 8 | 0.4 ms | 5 % |
+| `BC_AttenteB` | contacts.json | 15 | 0.252 à 1.166 s | 5 à 36 | 15 sur 15 | 0.5 ms | 13 % |
 | `BC_Finisher` | direction artistique | 22 | 0.634 à 0.962 s | 36 à 95 | 20 sur 22 | 1.9 ms | 36 % |
-| `BC_Sortie_b` | direction artistique | 19 | 0.012 à 0.390 s | 21 à 50 | 19 sur 19 | 0.5 ms | 28 % |
+| `BC_Sortie_b` | contacts.json | 19 | 0.005 à 0.392 s | 28 à 68 | 19 sur 19 | 0.5 ms | 28 % |
 
 ## Instants
 
-Pire écart : attaque 1 ms (BC_Sortie choc), sommet de souffle 12 ms (BC_Finisher souffle_fil). Un instant tiré au hasard tomberait juste (à 5 ms) 17 fois sur 100.
+Pire écart : attaque 1 ms (BC_AttenteB ARRET), sommet de souffle 12 ms (BC_Finisher souffle_fil). Un instant tiré au hasard tomberait juste (à 5 ms) 18 fois sur 100.
 
-contacts.json n'existe pas encore (ou ne dit rien de ces sons) : instants de la direction artistique.
+contacts.json : 8 contacts sur 8 à 5 ms près.
 
 | Fichier | Instants : demandé -> mesuré (s) |
 |---|---|
@@ -80,5 +80,5 @@ contacts.json n'existe pas encore (ou ne dit rien de ces sons) : instants de la 
 | `BC_Swish_2` | sommet 0.040 -> **0.036** |
 | `BC_Inspect` | ARRET1 0.800 -> **0.800** ; ARRET2 1.600 -> **1.600** ; choc 1.720 -> **1.720** |
 | `BC_AttenteA` |  |
-| `BC_AttenteB` | ARRET 1.180 -> **1.180** |
+| `BC_AttenteB` | ARRET 1.180 -> **1.179** |
 | `BC_Finisher` | souffle_fil 0.400 -> **0.388** ; TWANG 0.500 -> **0.500** ; PLOC 1.000 -> **1.000** ; gouttes 1 1.170 -> **1.170** ; gouttes 2 1.290 -> **1.290** ; gouttes 3 1.440 -> **1.440** |
