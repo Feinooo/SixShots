@@ -15,6 +15,7 @@ Règles de forme, de noms et de textures : [CONTRAT_COMMUN.md](CONTRAT_COMMUN.md
 - mêmes repères que le Classic (`Marqueur_Prise`, `Marqueur_Haut`, `Marqueur_Bout`), donc même longueur en main ;
 - exporté **ouvert, prêt à frapper** : c'est la pose vue par les autres joueurs, dans l'inventaire et au repos ;
 - chaque pièce qui bouge est un objet séparé, avec son repère `Marqueur_Axe<Nom>` posé sur l'axe ;
+- **la lame est UN SEUL maillage soudé** (biseau compris). Deux maillages bord à bord laissent des points noirs dans le contour ;
 - dans Studio, attribut `CouleursFixes = true` sur le modèle (il garde ses couleurs et ses textures) et textures
   (SurfaceAppearance) posées en mode Edit.
 
@@ -30,7 +31,7 @@ Dans `ReplicatedStorage.LobbyCommun`, un objet `type = "couteau"` avec `modele`,
 Une ligne dans `M.FICHES` de `ReplicatedStorage.Couteaux`, dont la clé est le `profil` :
 
 ```lua
-Monarch = { anims = "AnimsMonarch", finisher = "FinisherMonarch", cache = 1.2 },
+Monarch = { anims = "AnimsMonarch", finisher = "FinisherMonarch", cache = 1.95 },
 ```
 
 `finisher` est facultatif : sans lui, c'est la coupe commune à tous les couteaux. Avec lui, le finisher s'appelle
@@ -76,6 +77,9 @@ return M
 - Un tour complet se note 360 : 0 et 360 sont la même place, on peut finir à 360 sans saut.
 - Mouvement continu (roue, moulinet, foyer) : `M.offsets(info, vue, etat, t, valeurs)`, qui peut changer `valeurs`.
   `etat.serie` = la série de kills en cours.
+- Son tiré au hasard : `{ ids = { "rbxassetid://...", ... }, hasard = true, volume = 0.8, fondu = 0 }`. Sans `hasard`, un son de
+  geste joue toujours le premier.
+- Un long son de geste (plus de 0,25 s à jouer) est coupé en 0,07 s si le geste est interrompu (`Couteaux.suivreSon`).
 - Signature par-dessus le son de kill commun : `M.sonKill(rang) -> nom, volume, hauteur`.
 
 ## 5. Le finisher
@@ -85,6 +89,8 @@ Même interface que les finishers premium (`FinisherPirate` est un bon modèle) 
 `M.SERIE_SPECIAL` (série qui déclenche la version spéciale). Un corps rendu après un kill refusé, les effets trop loin et
 les effets trop nombreux sont gérés par `Finishers`.
 
+Il se charge tout seul dès que ce couteau est vu dans une main, donc avant son premier kill (`Couteaux.prechauffer`).
+
 ## Équité : pourquoi un couteau ne peut pas être avantagé
 
 Le touché du couteau suit la lame à l'écran. Un couteau aux gestes différents toucherait donc différemment. Pour l'éviter :
@@ -93,8 +99,23 @@ Le touché du couteau suit la lame à l'écran. Un couteau aux gestes différent
    gestes du **Classic** aux mêmes instants. La lame affichée ne compte pas.
 2. **Temps imposés** (`Couteaux.preparer`) : délai avant de frapper, durée des coups et gestes interruptibles sont recopiés du
    Classic, quoi qu'écrive le module. Un geste ne peut ni bouger la caméra ni lancer le couteau en l'air.
+   Le délai avant le premier coup se compte depuis l'appui sur la touche (`S.demandeArme`), pour tous les couteaux : un modèle plus
+   long à construire ne gagne ni ne perd d'image.
 3. Dégâts, portée, zone, cadence, boost et vérifications restent au serveur (`CONFIG.COUTEAU`), qui ne regarde pas le couteau.
 
 **Vérifier** : en match, Classic en main, attribut `TestFantome = true` sur `workspace`. L'écart maximal entre la vraie lame et
 la lame fantôme s'écrit dans `FantomeEcart` (studs) et doit rester à 0. Mesuré le 2026-12-31 : 0 sur 3 414 images (sortie,
 inspection relancée, coups enchaînés, sauts, kill et coupe). Toute modification des gestes du Classic doit repasser ce test.
+
+**À refaire pour chaque nouveau couteau** : mêmes places et mêmes distances qu'avec le Classic (0 à 11,5 studs, de face et de côté), et
+le délai sortie -> premier coup. Mesuré le 2026-12-31 pour le papillon : mêmes touches sur 26 cas limites, 0,178 s dans les deux cas.
+
+## Ce que le jeu fait tout seul pour un couteau à lui
+
+- L'éclat blanc de la lame (`Eclat_Lame`) est réduit à 15 %, sinon il efface les textures.
+- L'étirement de la lame contre les trous entre deux images est coupé (il décollait les pièces).
+- Chez les autres joueurs, le modèle entier est affiché ouvert ; seuls le finisher et la coupe diffèrent du Classic.
+
+## Avant de sauver la place
+
+Aucun modèle provisoire, pas d'objet `ZZ_`, `MODE_TESTEUR = false`, et la date de sortie du couteau dans le catalogue.

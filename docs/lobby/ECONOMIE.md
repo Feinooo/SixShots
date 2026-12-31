@@ -11,9 +11,35 @@ git, et celle d'après). Hypothèses de temps : **cycle = 4,6 min par partie** (
 13,04 parties par heure ; **partie typique** = 6 kills dont 2 à la tête, 4e place ; **bonne partie** = 12 kills dont
 4 à la tête, 1er.
 
+## 2026-12-31 (demande du user) : COUTEAUX, 4 modèles en caisse et 4 camouflages à 10 R$, à partir du 8 janvier 2027 à 18 h (Paris)
+
+Avant la date, **rien ne change** : les tirages et les chances affichées restent ceux du tableau du 2026-12-23. Date réglable par
+sortie : `C.SORTIES` dans `LobbyCommun`. Étude complète, abus et cas limites : `docs/couteaux/ECONOMIE_COUTEAUX.md`.
+
+- **COUTEAUX** (`type = "couteau"`) : QUICKDRAW **RARE**, BIG CATCH **EPIC**, WINGBEAT (`K_Monarch`) **LEGENDARY**, LAST TRAIN **MYTHIC**.
+  Revente d'un doublon, SKIN SHOP, échanges et liens : exactement ceux d'un Sheriff de la même rareté.
+- **RÈGLE** : la part de chaque rareté ne bouge pas, les objets d'une rareté se la partagent. Le RGX (4,5 % BOUNTY, 10 % VAULT) et le
+  HOLLYQUILL (0,2 % et 0,4 %) gardent leur chance. Pas de WINGBEAT dans l'OUTLAW, aucun couteau dans la STARTER ni la FIRST SHOT.
+
+| Sans luck / luck x2 (%) | OUTLAW | BOUNTY | LEGEND VAULT | CHRISTMAS | CHRISTMAS X2 |
+|---|---|---|---|---|---|
+| QUICKDRAW | 3,5556 / 3,5556 | 5,3333 / 3,5556 | | | 5,4556 / 3,8 |
+| BIG CATCH | 1 / 1 | 3,6 / 3,6 | 6,2 / 2,4 | 6,28 / 2,56 | 3,6 / 3,6 |
+| WINGBEAT | | 2,25 / 4,5 | 5 / 10 | 6 / 12 | 2,4 / 4,8 |
+| LAST TRAIN | | 0,4167 / 0,8333 | 1,6 / 3,2 | 1,1667 / 2,3333 | 0,4167 / 0,8333 |
+
+- Ce que ça prend aux autres (sans luck) : Sheriffs EPIC 1,1111 -> 1 (OUTLAW), 4 -> 3,6 (BOUNTY), 6,8889 -> 6,2 (VAULT) ; RARE 4 -> 3,5556
+  et 6 -> 5,3333 ; Gaia, Water Gun, Cursed Treasure 3 -> 2,25 et 6,6667 -> 5 ; MYTHIC 0,5 -> 0,4167 et 2 -> 1,6.
+- **Revente** : au pire (tout possédé, luck x2) une caisse rend 42,8 % de son prix en moyenne.
+- **CHANCES QUI CHANGENT PENDANT QU'ON JOUE** : à l'heure de la sortie, une caisse dont le joueur n'a pas vu les nouvelles chances ne
+  s'ouvre pas (rien n'est débité, « The odds just changed ») ; payée en Robux, elle va dans son stock.
+- **CAMOUFLAGES DU CLASSIC** (10 R$, sans luck ni hasard, une seule fois) : OIL SLICK 3756744324, DAZZLE 3756744355, DOODLE
+  3756744380, WILDFLOWER 3756744401. Tout le monde a le Classic, donc tout le monde peut les acheter. Jamais en caisse, jamais
+  revendus ; ils s'échangent comme les autres couleurs. Acheté avant la date (client modifié) : gardé, et caché jusqu'à la date.
+
 ## 2026-12-23 (demandes du user) : VIP de saison, luck à vie x2, caisses pleines de skins, couleurs, première caisse
 
-**C'est cette section qui compte** ; les chances, le VIP et la luck des sections plus bas sont l'histoire.
+**C'est cette section qui compte** (avec celle des couteaux, juste au-dessus) ; les chances, le VIP et la luck des sections plus bas sont l'histoire.
 
 - **VIP DE SAISON** (« VIP - Season 1 », produit 3750276757, **149 R$**) : luck x2, pièces x2, XP x2, titre et tag VIP,
   pendant la saison (**60 jours** à partir du jour de sortie). À la fin, tout s'arrête et chacun de ceux qui l'ont eu reçoit
