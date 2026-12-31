@@ -129,8 +129,9 @@ DOS, NUIT, OLIVE = rgb(34, 66, 38), rgb(16, 34, 22), rgb(126, 146, 66)
 ROUGE, ORANGE, BRAISE = rgb(196, 38, 26), rgb(222, 92, 24), rgb(146, 34, 18)
 ENCRE = rgb(16, 20, 18)
 LAITON, LAITON_F = rgb(210, 162, 82), rgb(126, 88, 38)
-PLAT, POLI, GRAVE = rgb(142, 149, 160), rgb(214, 219, 227), rgb(66, 72, 82)
-ANNEAU = rgb(182, 188, 196)
+# L'acier (retouche vue en jeu) : au soleil de GRIDLOCK, un plat de lame s'affiche 2,2 fois plus clair (en lumière) que sa couleur peinte et finit blanc
+# au-dessus de 150. Les reflets du jeu n'y ajoutent presque rien : zones sombres et bandes claires sont donc PEINTES, en gris 0..255, puis teintées.
+GRAVE, FILET = 42, 50                               # fond des écailles gravées ; filet sombre au pied du biseau
 VERNIS = 0.36                                       # rugosité du vernis : le corps est rond, le soleil n'y fait qu'un trait
 
 
@@ -341,54 +342,95 @@ def place_lame(Y, Z):
     return t, np.sum((np.stack([Y, Z], -1) - O) * d, -1)
 
 
+def rampe(x, pts):
+    """gris selon x : passe en douceur par [(x, gris)...]"""
+    P = np.array(pts, float)
+    i = np.clip(np.searchsorted(P[:, 0], x, "right") - 1, 0, len(P) - 2)
+    return P[i, 1] + (P[i + 1, 1] - P[i, 1]) * doux(x, P[i, 0], P[i + 1, 0])
+
+
+def acier(g):
+    """gris 0..255 -> couleur d'acier : bleuté dans les ombres, presque neutre dans les clairs"""
+    g = np.clip(np.asarray(g, float), 0, 245)
+    f = (1 - g / 245)[..., None]
+    return ((g / 255)[..., None] * (1 + f * np.array((-0.085, 0.0, 0.125)) + (1 - f) * np.array((-0.022, 0.0, 0.034)))).astype(np.float32)
+
+
+def metal_de(c):
+    """un métal plus sombre que 86 est rendu noir pur par Roblox : dans les ombres peintes, le métal descend à 0,82"""
+    return (0.82 + 0.18 * doux(c.max(-1), 88 / 255, 104 / 255)).astype(np.float32)
+
+
 def lame():
     Y, Z = plan("lame")
     aa = 0.8 / ILES["lame"][2]
     t, k = place_lame(Y, Z)
     B = Fo.lame_bandes(t)
     A = t * 1.95                                                     # longueur le long de la courbe
-    C = Couche(Y.shape, PLAT, 1.0, 0.42)
+    C = Couche(Y.shape, 0, 1.0, 0.42)
     s = brosse(A, k, 20)
-    voile = 0.5 + 0.5 * np.sin(A * 7.0 + k * 9.0 + 0.6)
-    haut = 1 - doux(k, B["ar"] - 0.002, B["ar"] + 0.002)            # le pan du dos, un peu plus sombre
-    C.c = mel(np.broadcast_to(PLAT, C.c.shape), rgb(118, 125, 138), haut)
-    C.c *= (1 + 0.12 * s + 0.07 * (voile - 0.5))[..., None]
-    C.r = 0.42 + 0.07 * s + 0.03 * (1 - voile)
-    C.h = 0.00035 * s
+    # --- le plat : deux pans. Chacun va du clair au sombre en travers, avec une arête vive entre les deux
+    n = (k - B["ch"]) / (B["bi"] - B["ch"])                          # 0 au chanfrein du dos, 0,4 à l'arête, 1 au pied du biseau, plus de 1 sur le biseau
+    g = rampe(np.clip(n, 0, 1), [(0, 152), (0.12, 138), (0.36, 98), (0.40, 94), (0.42, 88), (0.62, 106), (0.90, 142), (1, 148)])
+    # le long de la courbe : le reflet peint. Sombre sous la queue, clair au milieu, une coupure franche, un éclat, sombre, clair à la pointe
+    b = t + 0.15 * (n - 0.5) - 0.05 * np.clip(n * (1 - n), 0, 1)                    # les bandes traversent la lame en biais, un peu courbes
+    lo = rampe(np.clip(b, 0, 1), [(0, 0.74), (0.10, 0.84), (0.30, 1.06), (0.42, 1.10), (0.53, 0.80), (0.590, 0.74), (0.603, 1.40), (0.622, 1.40), (0.634, 0.80), (0.655, 0.80), (0.668, 1.52),
+                   (0.72, 1.22), (0.80, 0.90), (0.88, 0.86), (0.95, 1.15), (1, 1.2)])
+    g = g * lo
     # --- écailles gravées, qui s'effacent vers la pointe : l'acier continue le poisson
     r, par, pl, ide = ecailles(A + 0.02, k / 0.36, 0.088, 4.4)
-    fond = 1 - doux(t + 0.05 * (fbm(A * 9, k * 9, 3, 41) - 0.5), 0.30, 0.56)
-    dans = doux(k, B["ch"] + 0.004, B["ch"] + 0.012) * (1 - doux(k, B["bi"] - 0.014, B["bi"] - 0.006))
-    g = doux(r, 0.83, 0.92) * fond * dans
-    C.pose(0.92 * g, GRAVE, 0.8, 0.50)
-    C.pose(0.35 * np.exp(-((r - 0.76) / 0.05) ** 2) * fond * dans, rgb(196, 202, 212), 1.0, 0.36)
-    C.h -= 0.0030 * g
-    C.h += fond * dans * (1 - doux(r, 0.80, 0.95)) * np.where(par > 0.5, 1, -1) * 0.06 * (pl - 0.5) * 0.088
-    # --- bandes polies : biseau (et ardillon), contre-tranchant
+    fond = 1 - doux(t + 0.05 * (fbm(A * 9, k * 9, 3, 41) - 0.5), 0.36, 0.56)
+    dans = doux(k, B["ch"] + 0.004, B["ch"] + 0.012) * (1 - doux(k, B["bi"] - 0.016, B["bi"] - 0.008))
+    ec = fond * dans
+    g = g * (1 + ec * (rampe(r, [(0, -0.17), (0.35, -0.08), (0.66, 0.30), (0.76, 0.26), (1, 0)])))      # chaque écaille : creux sombre, bord clair
+    g = g * (1 + 0.16 * s)
+    ar = np.exp(-((k - B["ar"]) / 0.0042) ** 2) * (1 - 0.85 * ec)    # l'arête des deux pans accroche la lumière
+    g = g + (186 - g) * 0.75 * ar
+    sil = doux(r, 0.745, 0.845) * ec                                 # sillons 1,6 fois plus larges
+    g = g + (GRAVE - g) * 0.95 * sil
+    C.c = acier(g)
+    C.r = 0.42 + 0.07 * s
+    C.r += (0.50 - C.r) * 0.9 * sil
+    C.h = 0.00035 * s - 0.0048 * sil
+    C.h += ec * (1 - doux(r, 0.70, 0.90)) * np.where(par > 0.5, 1, -1) * 0.06 * (pl - 0.5) * 0.088
+    # --- biseau (et ardillon) : poli, froid à son pied, clair au fil ; le reflet du plat s'y prolonge, plus doux
     bis = doux(k, B["bi"] - aa, B["bi"] + aa)
     s2 = brosse(k, A, 31, 6, 210)                                    # affûtage en travers, très fin
-    C.pose(bis, POLI, 1.0, 0.33)
-    C.c *= (1 + 0.04 * s2 * bis)[..., None]
-    C.pose(np.exp(-((k - B["bi"] + 0.0035) / 0.0030) ** 2), rgb(96, 103, 114), 1.0, 0.45)      # l'ombre de l'arête du biseau
-    C.pose(bis * doux(k, B["fil"] - 0.012, B["fil"] - 0.007), rgb(230, 234, 240), 1.0, 0.33)
+    kb = np.clip((k - B["bi"]) / np.maximum(B["fil"] - B["bi"], 1e-4), 0, 1)
+    gb = rampe(kb, [(0, 154), (0.30, 182), (0.62, 210), (1, 226)]) * (1 + 0.34 * (np.minimum(lo, 1.12) - 1)) * (1 + 0.05 * s2)
+    C.pose(bis, acier(gb), 1.0, 0.33)
+    fi = np.exp(-(np.maximum(np.abs(k - B["bi"] + 0.0065) - 0.0030, 0) / 0.0026) ** 2)              # le filet sombre entre le plat et le biseau
+    C.pose(0.95 * fi, acier(np.full(k.shape, FILET)), 1.0, 0.45)
+    C.h -= 0.0016 * fi
+    C.pose(bis * doux(k, B["fil"] - 0.012, B["fil"] - 0.007), acier(np.full(k.shape, 232)), 1.0, 0.33)
+    # --- contre-tranchant : une bande claire, moins que le fil
     ct = 1 - doux(k, B["ch"] - aa, B["ch"] + aa)
-    C.pose(ct, rgb(200, 206, 216), 1.0, 0.34)
+    C.pose(ct, acier(182 * (1 + 0.35 * (np.minimum(lo, 1.12) - 1))), 1.0, 0.34)
+    C.pose(0.75 * np.exp(-((k - B["ch"] - 0.0035) / 0.0028) ** 2), acier(np.full(k.shape, 64)), 1.0, 0.45)
     C.r = np.maximum(C.r, 0.33)
+    C.m = metal_de(C.c)
     return C
 
 
 # ------------------------------------------------------------------ MÉTAUX
 def anneau():
     A, B = plan("anneau")
-    C = Couche(A.shape, ANNEAU, 1.0, 0.36)
+    C = Couche(A.shape, 0, 1.0, 0.36)
     k = np.clip(B / 0.36, 0, 1) * 2 * math.pi
     s = brosse(A, B, 50, 3.0, 260)
-    C.c *= (1 + 0.10 * s)[..., None]
-    C.r = 0.36 + 0.05 * s
     cs = np.cos(k)                                                   # +1 dehors, -1 dans le trou
-    # bague intérieure de laiton, un sillon de chaque côté
     ec = np.sign(cs) * np.abs(cs) ** 0.62
-    da = (A / 1.18 * 2 * math.pi + math.pi) % (2 * math.pi) - math.pi
+    da = (A / 1.18 * 2 * math.pi + math.pi) % (2 * math.pi) - math.pi          # angle autour de l'anneau : 0 côté poisson (bas de l'écran), +90° à gauche, 180° en haut
+    # acier poli : la moitié basse reflète le sol sombre, un éclat clair en haut à gauche, un rappel étroit en bas à gauche
+    g = rampe(da, [(-math.pi, 184), (-2.55, 160), (-1.95, 130), (-1.35, 102), (-0.6, 92), (0.45, 92), (0.95, 100), (1.12, 146), (1.30, 148), (1.48, 104), (1.90, 116), (2.12, 200), (2.62, 216), (math.pi, 184)])
+    haut = doux(np.abs(da), 1.55, 2.3)
+    # en travers du jonc : bord extérieur sombre, un trait de lumière, puis l'ombre avant le laiton
+    g = g * rampe(ec, [(-1, 0.72), (-0.45, 0.72), (-0.10, 0.92), (0.16, 1.06), (0.50, 1.0), (0.72, 0.74), (1, 0.80)])
+    g = g + (226 - g) * (0.30 + 0.50 * haut) * np.exp(-((ec - 0.26) / 0.085) ** 2)
+    C.c = acier(g * (1 + 0.10 * s))
+    C.r = 0.36 + 0.05 * s
+    C.m = metal_de(C.c)
+    # bague intérieure de laiton, un sillon de chaque côté
     prof = (ec + 1) * (Fo.anneau_ext(Fo.A_TIGE + da) - Fo.R_INT) / 2             # distance au trou : la bague garde sa largeur près de la bouche
     lai = 1 - doux(prof, 0.0195, 0.0210)
     sil = np.exp(-((prof - 0.0228) / 0.0018) ** 2)
@@ -396,8 +438,6 @@ def anneau():
     C.pose(lai, LAITON * (0.96 + 0.10 * (n - 0.5))[..., None], 1.0, 0.36)
     C.pose(0.95 * sil, rgb(60, 54, 48), 0.6, 0.55)
     C.h -= 0.0028 * sil
-    # usure du bord extérieur : l'acier s'éclaircit
-    C.pose(0.5 * doux(ec, 0.80, 0.97), rgb(214, 219, 226), 1.0, 0.34)
     return C
 
 
@@ -434,13 +474,14 @@ def bavette():
     """acier poli ; une rainure suit le bord ; le bout, qui racle le fond du lac, est éclairci"""
     A, B = plan("bavette")
     u, v = (A - 0.10) / 0.098, B / 0.32
-    C = Couche(A.shape, rgb(186, 193, 202), 1.0, 0.36)
+    C = Couche(A.shape, 0, 1.0, 0.36)
     s = brosse(B, A, 70, 3.0, 240)
-    C.c *= (1 + 0.10 * s)[..., None]
+    C.c = acier(rampe(v + 0.10 * u, [(0, 92), (0.30, 104), (0.46, 164), (0.56, 170), (0.64, 116), (1, 146)]) * (1 + 0.10 * s))
     g = np.exp(-((np.abs(u) - 0.72) / 0.05) ** 2) * (1 - doux(v, 0.80, 0.86)) * doux(v, 0.36, 0.42)
-    C.pose(0.8 * g, rgb(100, 106, 116), 1.0, 0.45)
+    C.pose(0.85 * g, acier(np.full(A.shape, 54)), 1.0, 0.45)
     C.h -= 0.003 * g
-    C.pose(doux(np.maximum(np.abs(u), v), 0.90, 0.99), rgb(216, 221, 228), 1.0, 0.34)
+    C.pose(doux(np.maximum(np.abs(u), v), 0.88, 0.97), acier(np.full(A.shape, 190)), 1.0, 0.34)
+    C.m = metal_de(C.c)
     return C
 
 

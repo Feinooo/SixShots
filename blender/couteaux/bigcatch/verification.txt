@@ -1,4 +1,4 @@
-BIG CATCH (BigCatch) : vérification écrite par build_bigcatch.py le 2026-12-31 05:02
+BIG CATCH (BigCatch) : vérification écrite par build_bigcatch.py le 2026-12-31 07:18
 
 1. TRIANGLES PAR PIÈCE (repères exclus)
    Teinte_Lame        778
@@ -7,9 +7,9 @@ BIG CATCH (BigCatch) : vérification écrite par build_bigcatch.py le 2026-12-31
    Corps_Queue       1304
    Corps_Nageoire    1408
    Corps_Bavette      704
-   Corps_Virole      1230
+   Corps_Virole       708
    Corps_Oeil         716
-   TOTAL             9472   (DA : 7 000 à 9 000 ; contrat : 5 000 à 12 000, aucune pièce au-dessus de 6 000)
+   TOTAL             8950   (DA : 7 000 à 9 000 ; contrat : 5 000 à 12 000, aucune pièce au-dessus de 6 000)
 
 2. MAILLAGES FERMÉS (arêtes ouvertes / arêtes à plus de deux faces), mesuré à la construction puis dans le FBX réimporté
    Teinte_Lame      0 / 0      FBX : 0
@@ -24,15 +24,16 @@ BIG CATCH (BigCatch) : vérification écrite par build_bigcatch.py le 2026-12-31
 
 3. RAYONS : la lame arrête tout
    109281 points de la lame. Perpendiculaire au plat, des deux côtés : 0 rayon traverse. Depuis l'oeil du joueur : 0 rayon traverse.
-   Vue du jeu, tout le couteau, 9 rayons par pixel d'écran (198523 touchent) : jours fermés (surface en pixels, place à l'écran) : [(1065.4, 1097, 645), (25.4, 1066, 712)] (attendu : le trou de l'anneau et celui du piton)
+   Vue du jeu, tout le couteau, 9 rayons par pixel d'écran (194444 touchent) : jours fermés (surface en pixels, place à l'écran) : [(1065.4, 1097, 645)] (attendu : un seul, le trou de l'anneau)
 
 4. PIÈCES QUI SE TOUCHENT : profondeur d'enfoncement (0,02 au moins demandé)
    Corps_Anneau dans Corps_Poisson      0.081 stud  (218 points dedans)
    Corps_Queue dans Corps_Poisson       0.035 stud  (210 points dedans)
    Teinte_Lame dans Corps_Queue         0.053 stud  (156 points dedans)
-   Corps_Virole dans Corps_Poisson      0.030 stud  (486 points dedans)
+   Corps_Virole dans Corps_Poisson      0.023 stud  (488 points dedans)
    Corps_Nageoire dans Corps_Poisson    0.082 stud  (724 points dedans)
-   Corps_Bavette dans Corps_Poisson     0.070 stud  (238 points dedans)
+   Corps_Bavette dans Corps_Poisson     0.070 stud  (361 points dedans)
+   Corps_Bavette dans Corps_Anneau      0.026 stud  (239 points dedans)
    Corps_Oeil dans Corps_Poisson        0.028 stud  (464 points dedans)
 
 5. LA COURSE DES PIÈCES MOBILES (tout tourne d'un bloc : seul le bras peut être traversé), vrai modèle contre le bras du jeu
@@ -45,7 +46,7 @@ BIG CATCH (BigCatch) : vérification écrite par build_bigcatch.py le 2026-12-31
    Gestes de la DA rejoués avec ce modèle (part dans le bras quand Avance > 0,80 ; distance la plus courte au réticule, 40 px au moins) :
      BIG CATCH sortie          0.0 %     96 px
      BIG CATCH inspection      0.0 %     79 px
-     BIG CATCH attente A       0.0 %    101 px
+     BIG CATCH attente A       0.0 %    120 px
      BIG CATCH attente B       0.0 %     78 px
    Au repos, à l'écran (1920 x 1080) : x 861 à 1136, y 628 à 919
 

@@ -188,26 +188,26 @@
    "triangles": 704,
    "centre": [
     0.0,
-    -0.57194,
-    -0.75436
+    -0.48356,
+    -0.73586
    ],
    "taille": [
-    0.1952,
-    0.28312,
-    0.24768
+    0.19393,
+    0.10415,
+    0.20813
    ]
   },
   "Corps_Virole": {
-   "triangles": 1230,
+   "triangles": 708,
    "centre": [
     0.0,
     -0.65531,
-    -0.33578
+    0.04246
    ],
    "taille": [
     0.19131,
     0.21221,
-    0.87381
+    0.11734
    ]
   },
   "Corps_Oeil": {
@@ -224,7 +224,7 @@
    ]
   }
  },
- "triangles": 9472,
+ "triangles": 8950,
  "textures": {
   "taille": 2048,
   "couleur": "BigCatch_Couleur.png",

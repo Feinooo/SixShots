@@ -99,6 +99,12 @@ local ANCRES = {
 	-- (orange des vitraux, de la lumière et de la traînée ; ambre du voile ; écailles. Les croissants d'air prennent la teinte CLAIRE :
 	-- rouges sur la victime (Peacock), ils faisaient penser à un coup de lame)
 	K_Monarch = { { 235, 118, 20, "principal" }, { 235, 132, 40, "clair" }, { 235, 166, 84, "clair" }, { 235, 104, 14, "second" }, { 150, 52, 8, "sombre" } },
+	-- (la ligne et la boucle ; leur bord foncé ; les ronds et les gouttes)
+	K_BigCatch = { { 150, 220, 150, "principal" }, { 58, 128, 84, "sombre" }, { 120, 205, 165, "second" } },
+	-- (en main : le foyer et la vapeur ; finisher : arêtes et rails, roues, fanal et fenêtres, volumes, fumée ; teintes dans p.lumieres)
+	K_LastTrain = { { 70, 16, 6, "eteint" }, { 204, 70, 16, "allume" }, { 235, 128, 34, "plein_feu" }, { 246, 249, 255, "vapeur" },
+		{ 200, 90, 20, "allume|principal" }, { 200, 54, 15, "allume|second" }, { 200, 118, 44, "plein_feu|clair" },
+		{ 70, 84, 110, "volume" }, { 206, 212, 222, "fumee" } },
 }
 
 -- OKLab : la distance et les mélanges y suivent l'œil (en RVB, un jaune assombri vire au vert)

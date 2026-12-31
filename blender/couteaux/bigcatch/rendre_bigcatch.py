@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 """
 SIX SHOTS, couteau BIG CATCH (identifiants « BigCatch ») : LES RENDUS, depuis le FBX livré et les cartes livrées (rien d'autre).
-Lancer : "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --factory-startup -P rendre_bigcatch.py [-- vues...] [dossier=<sortie>]
+Lancer : "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --factory-startup -P rendre_bigcatch.py [-- vues...] [dossier=<sortie>] [source=<dossier>] [avant=<dossier>]
   vues : les noms de VUES ci-dessous, ou « planche » (assemble planche_bigcatch.png). Rien = tout.
+  source : prend le FBX et les 4 cartes dans un autre dossier (une ancienne version). « avant_apres » assemble planche_avant_apres.png avec les vues
+  déjà rendues de l'ancienne version (avant=<dossier>) et celles de rendus/.
 
 La vue de jeu est celle du jeu : pose, caméra (champ vertical 80°) et bras lus dans ArenaJeu.client.lua, 1920 x 1080.
 « taille » = recadrage, 1 pixel d'image = 1 pixel d'écran ; « gros » = la même vue, 3 fois plus fine.
@@ -19,6 +21,10 @@ BL = os.path.normpath(os.path.join(ICI, "..", ".."))
 LUA = os.path.join(BL, "..", "src", "StarterPlayerScripts", "ArenaJeu.client.lua")
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 SORTIE = next((a[8:] for a in ARGS if a.startswith("dossier=")), os.path.join(ICI, "rendus"))
+SOURCE = next((a[7:] for a in ARGS if a.startswith("source=")), None)
+AVANT = next((a[6:] for a in ARGS if a.startswith("avant=")), None)
+if SOURCE:
+    B.ICI, B.FBX = SOURCE, os.path.join(SOURCE, "Knife_BigCatch.fbx")
 C_CAM = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))        # caméra Roblox -> monde Blender
 L_MOD = Matrix(((-1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))        # modèle Blender -> repère de l'outil
 lin = B.lin
@@ -35,6 +41,11 @@ VUES = {
     "classic_soleil": ("jeu", REPOS, "soleil", T, 1, "classic"), "classic_gros": ("jeu", REPOS, "soleil", G, 3, "classic"),
     "tour_060": ("jeu", TOUR(60), "soleil", GR, 1), "tour_150": ("jeu", TOUR(150), "soleil", GR, 1), "tour_270": ("jeu", TOUR(270), "soleil", GR, 1),
     "tour_060_ombre": ("jeu", TOUR(60), "ombre", GR, 1), "tour_150_gridlock": ("jeu", TOUR(150), "gridlock", GR, 1), "tour_270_ombre": ("jeu", TOUR(270), "ombre", GR, 1),
+    "tour_060_gridlock": ("jeu", TOUR(60), "gridlock", GR, 1), "tour_270_gridlock": ("jeu", TOUR(270), "gridlock", GR, 1),
+    "gros_060_gridlock": ("jeu", TOUR(60), "gridlock", (900, 620, 1400, 1080), 2), "gros_150_gridlock": ("jeu", TOUR(150), "gridlock", (980, 520, 1480, 840), 2),
+    "gros_270_gridlock": ("jeu", TOUR(270), "gridlock", (900, 520, 1400, 840), 2),
+    "roule_20_gridlock": ("jeu", dict(Ro=20), "gridlock", G, 3), "roule_m20_gridlock": ("jeu", dict(Ro=-20), "gridlock", G, 3),
+    "silhouette": ("jeu", REPOS, "noir", G, 3), "taille_silhouette": ("jeu", REPOS, "noir", T, 1),
     "roule_20": ("jeu", dict(Ro=20), "soleil", G, 3), "roule_m20": ("jeu", dict(Ro=-20), "soleil", G, 3),
     "profil_recto": ("profil", REPOS, "studio", (-1,), 1), "profil_verso": ("profil", REPOS, "studio", (1,), 1),
     "hero": ("hero", REPOS, "studio", None, 1), "detail_tete": ("detail", REPOS, "studio", None, 1), "detail_queue": ("detail_q", REPOS, "studio", None, 1),
@@ -176,7 +187,9 @@ def scene():
     S.cycles.sample_clamp_indirect = 3
     LUM["soleil"], LUM["ombre"], LUM["studio"] = monde("soleil", 0.80, 0.6), monde("ombre", 2.1), monde("studio", 1.1)
     LUM["cargo"] = monde("cargo", 2.4)
-    LUM["gridlock"], LUM["vitrine"] = monde("gridlock", 1.15, 0.6), monde("studio", 1.75)
+    LUM["noir"] = LUM["ombre"]
+    # gridlock : recalé sur une vraie capture du jeu (plats, biseau, laiton, crème de la version du 31 décembre 05:00), un peu plus sévère que le jeu
+    LUM["gridlock"], LUM["vitrine"] = monde("gridlock", 1.65, 0.6), monde("studio", 1.75)
     d = bpy.data.lights.new("Soleil", "SUN")
     d.energy, d.angle, d.color = 2.6, 0.03, (1, 0.96, 0.89)
     o = bpy.data.objects.new("Soleil", d)
@@ -364,7 +377,7 @@ def vue(nom, v):
     poser(arme, pose, jeu)
     S.world = LUM[lum]
     LUM["lampe"].hide_render = lum not in ("soleil", "gridlock")
-    LUM["lampe"].data.energy = 4.2 if lum == "gridlock" else 2.6
+    LUM["lampe"].data.energy = 3.6 if lum == "gridlock" else 2.6
     if jeu:
         c = camera(Matrix.Rotation(math.pi / 2, 4, "X"), 80)
         a = tirer(c, 1920, 1080, cadre, ech, 256 if ech == 1 else 160)
@@ -373,6 +386,12 @@ def vue(nom, v):
         k = tirer(c, 1920, 1080, cadre, ech, 16)[..., 3]
         for o in OBJ["bras"]:
             o.is_holdout = False
+        if lum == "noir":                            # silhouette seule : le couteau en noir, le bras en gris
+            f = np.ones(a.shape[:2] + (3,), np.float32) * 0.93
+            f = f + (0.72 - f) * np.clip(a[..., 3:] - k[..., None], 0, 1)
+            ecrire(f * (1 - k[..., None]), os.path.join(SORTIE, nom + ".png"))
+            print("  %-20s %.1f s" % (nom, time.time() - t0), flush=True)
+            return
         im = decor(lum, cadre, ech)
         tout = a[..., 3]
         e = 1.7 * ech
@@ -468,6 +487,44 @@ def reduire(a, w):
     return b.astype(np.float32)
 
 
+def avant_apres():
+    """rendus/planche_avant_apres.png : l'ancienne version (dossier avant=) à gauche, la nouvelle à droite, mêmes vues, même lumière"""
+    L = lambda d, n: lire(os.path.join(d, n + ".png"))[..., :3]
+    ap = os.path.join(ICI, "rendus")
+    W, mg, e = 2400, 40, 24
+    blocs, txt = [], [(mg, 62, 46, "BIG CATCH : AVANT / APRÈS", True), (mg + 760, 62, 24, "l'acier, l'anneau, la bavette ; lumière de GRIDLOCK recalée sur une capture du jeu", False)]
+    y = 118
+    def rang(t, noms, l=None):
+        nonlocal y
+        txt.append((mg, y + 4, 25, t, True))
+        y += 20
+        x, hm = mg, 0
+        for d, n, leg in noms:
+            a = L(d, n)
+            if l and l != a.shape[1]:
+                a = reduire(a, l)
+            blocs.append((x, y, a))
+            txt.append((x + 4, y + a.shape[0] + 24, 19, leg, False))
+            x += a.shape[1] + e
+            hm = max(hm, a.shape[0])
+        y += hm + 68
+    rang("AU SOLEIL DE GRIDLOCK, TAILLE RÉELLE (1920 x 1080, 1 pixel = 1 pixel)", [(AVANT, "taille_gridlock", "avant"), (ap, "taille_gridlock", "après"),
+         (AVANT, "taille_silhouette", "silhouette avant"), (ap, "taille_silhouette", "silhouette après")])
+    rang("LA MÊME VUE, 3 FOIS PLUS FINE", [(AVANT, "gros_gridlock", "avant"), (ap, "gros_gridlock", "après")], 1080)
+    for g in (60, 150, 270):
+        rang("EN ROTATION, %d° (2 fois plus fin)" % g, [(AVANT, "gros_%03d_gridlock" % g, "avant"), (ap, "gros_%03d_gridlock" % g, "après")], 1000)
+    rang("SOLEIL SUR SABLE, OMBRE, HANGAR DE PORT CARGO", [(d, n, "%s, %s" % (q, m)) for n, m in (("taille_soleil", "sable"), ("taille_ombre", "ombre")) for d, q in ((AVANT, "avant"), (ap, "après"))])
+    rang("HANGAR DE PORT CARGO", [(AVANT, "gros_cargo", "avant"), (ap, "gros_cargo", "après")], 1080)
+    rang("SILHOUETTE", [(AVANT, "silhouette", "avant"), (ap, "silhouette", "après")], 1080)
+    H = int(y + 10)
+    im = np.zeros((H, W, 3), np.float32)
+    im[:] = np.array((24, 25, 30), np.float32) / 255
+    for x, yy, a in blocs:
+        im[yy:yy + a.shape[0], x:x + a.shape[1]] = a[:, :W - x]
+    t = ecrire_textes(W, H, txt)[..., None]
+    ecrire(im * (1 - t) + np.array((232, 232, 236), np.float32) / 255 * t, os.path.join(ap, "planche_avant_apres.png"))
+
+
 def planche():
     R = lambda n: lire(os.path.join(SORTIE, n + ".png"))[..., :3]
     W = 2400
@@ -527,3 +584,5 @@ if __name__ == "__main__":
             vue(n, VUES[n])
     if not noms or "planche" in noms:
         planche()
+    if "avant_apres" in noms:
+        avant_apres()

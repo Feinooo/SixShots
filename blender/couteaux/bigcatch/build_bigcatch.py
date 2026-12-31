@@ -298,14 +298,14 @@ def bavette(M, nu=10, nv=13):
     W = Fo.bavette(u, v)
     N = np.cross(np.gradient(W, axis=0), np.gradient(W, axis=1))
     N /= np.linalg.norm(N, axis=-1, keepdims=True)
-    N[N @ Z([0, 0.7, -0.7]) < 0] *= -1             # côté anneau
+    N[np.sum(N * (Z([0, *Fo.C_ANNEAU]) - W), -1) < 0] *= -1        # côté anneau
     n, m = nu, nv
     C = [(i, m) for i in range(n)] + [(n, j) for j in range(m, 0, -1)] + [(i, 0) for i in range(n, 0, -1)] + [(0, j) for j in range(m)]
     mil = W[n // 2, m // 2]
     t = lambda i, j: uv("bavette", 0.10 + 0.098 * u[i, j], 0.32 * v[i, j])
     S = {}
     for c in (1, -1):
-        S[c] = W + N * Fo.EP_BAV * c
+        S[c] = W + N * Fo.ep_bavette(v)[..., None] * c
         M.grille([[(S[c][i, j], N[i, j] * c, t(i, j)) for j in range(m + 1)] for i in range(n + 1)])
     Q = Z([W[k] for k in C])
     e = np.roll(Q, -1, 0) - np.roll(Q, 1, 0)
@@ -388,23 +388,6 @@ def virole(M, ns=26):
         M.bande(f(a), f(b), False)
 
 
-def piton(M, na=16, nk=7):
-    """un petit anneau de laiton vissé dans le ventre, avec sa coupelle : rigide, vide"""
-    p, e = Fo.piton()
-    g, r, h = Fo.PITON["grand"], Fo.PITON["petit"], Fo.PITON["sortie"]
-    c = Z([0, *(p + e * h)])
-    E1, E2, X = Z([0, *e]), Z([0, -e[1], e[0]]), Z([1.0, 0, 0])
-    G = []
-    for i in range(na + 1):
-        a = 2 * math.pi * (i % na) / na
-        q = E1 * math.cos(a) + E2 * math.sin(a)
-        G.append([(c + q * (g + r * math.cos(k)) + X * r * math.sin(k), q * math.cos(k) + X * math.sin(k), uv("tete", 0.030 * math.cos(k), 0.030 + 0.004 * math.sin(k)))
-                  for k in (2 * math.pi * (j % nk) / nk for j in range(nk + 1))])
-    M.grille(G)
-    rond(M, Z([0, *(p - e * 0.004)]), Z([0, *e]), [(0, 0.012), (0.012, 0.011), (0.022, 0.009), (0.030, 0.003), (0.030, -0.026)], lambda x, y: uv("tete", 0.030 + x * 0.1, 0.030 + y * 0.1), 14,
-         axe_=Z([1.0, 0, 0]))
-
-
 def construire(mat):
     """[(nom, maillage)] dans l'ordre du montage"""
     M = {n: Maille() for n in GROUPES["Tour"]}
@@ -415,19 +398,15 @@ def construire(mat):
     N = M["Corps_Nageoire"]
     eventail(N, Fo.VENTRALE, "ventrale")
     eventail(N, Fo.DORSALE, "dorsale")
-    W, Nb, bu, bv = bavette(M["Corps_Bavette"])
+    bavette(M["Corps_Bavette"])
     V = M["Corps_Virole"]
     virole(V)
-    for i in (3, 7):                                # deux rivets de laiton sur la bavette, au ras de la mâchoire
-        j = 6
-        tete(V, W[i, j] + Nb[i, j] * Fo.EP_BAV, Nb[i, j], 0.017, 0.010, Z([0, -0.7, -0.7]))
     s0 = Fo.VIROLE[0]
     p, n = peau_normale(s0, math.pi / 2)
     _, t = Fo.axe(s0)
     for c in (-1, 1):                               # une vis de chaque côté de la virole : elle tient la soie de la lame
         f = Z([c, 1, 1.0])
         tete(V, (p + n * 0.007) * f, n * f, 0.0205, 0.012, Z([0, 0.35 * c, 1.0]))
-    piton(V)
     oeil(M["Corps_Oeil"])
     ordre = ["Teinte_Lame", "Corps_Anneau", "Corps_Poisson", "Corps_Queue", "Corps_Virole", "Corps_Nageoire", "Corps_Bavette", "Corps_Oeil"]
     return [(n, M[n].objet(n, mat)) for n in ordre]
@@ -643,7 +622,7 @@ def verifier(objs):
             r.append(c % 2)
         return r == [1, 1]
     paires = [("Corps_Anneau", "Corps_Poisson"), ("Corps_Queue", "Corps_Poisson"), ("Teinte_Lame", "Corps_Queue"), ("Corps_Virole", "Corps_Poisson"),
-              ("Corps_Nageoire", "Corps_Poisson"), ("Corps_Bavette", "Corps_Poisson"), ("Corps_Oeil", "Corps_Poisson")]
+              ("Corps_Nageoire", "Corps_Poisson"), ("Corps_Bavette", "Corps_Poisson"), ("Corps_Bavette", "Corps_Anneau"), ("Corps_Oeil", "Corps_Poisson")]
     R["enfonce"] = {}
     for a, b in paires:
         E = echantillons(*geo[a], 0.02)
@@ -771,7 +750,7 @@ def rapport(R, tri, mes, f):
     L += ["   ARÊTES OUVERTES SUR LA LAME = %d (un seul maillage soudé : plat, biseau, contre-tranchant, ardillon)" % m["Teinte_Lame"]["ouvertes"], "",
           "3. RAYONS : la lame arrête tout",
           "   %d points de la lame. Perpendiculaire au plat, des deux côtés : %d rayon traverse. Depuis l'oeil du joueur : %d rayon traverse." % R["rayons"],
-          "   Vue du jeu, tout le couteau, 9 rayons par pixel d'écran (%d touchent) : jours fermés (surface en pixels, place à l'écran) : %s (attendu : le trou de l'anneau et celui du piton)" % R["trous"], "",
+          "   Vue du jeu, tout le couteau, 9 rayons par pixel d'écran (%d touchent) : jours fermés (surface en pixels, place à l'écran) : %s (attendu : un seul, le trou de l'anneau)" % R["trous"], "",
           "4. PIÈCES QUI SE TOUCHENT : profondeur d'enfoncement (0,02 au moins demandé)"]
     L += ["   %-36s %.3f stud  (%d points dedans)" % (k, z, n) for k, (n, z) in R["enfonce"].items()]
     L += ["", "5. LA COURSE DES PIÈCES MOBILES (tout tourne d'un bloc : seul le bras peut être traversé), vrai modèle contre le bras du jeu",

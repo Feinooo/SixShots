@@ -774,8 +774,10 @@ end
 local function majPoints(c, montre)
 	if not c.points then return end
 	-- (2026-12-23) carte numérotée (« #37 » sous le nom) : le nom est plus haut, les points aussi
-	local f = c.cadre:FindFirstChild("Variantes")
-	if f then f.Position = UDim2.new(0.5, 0, 1, c.cadre:FindFirstChild("Marque") and -51 or -37) end
+	-- (2026-12-31) nom sur deux lignes (« LAST TRAIN TURQUOISE ») : les points montent encore, ils cachaient la première ligne
+	local f, nom = c.cadre:FindFirstChild("Variantes"), c.cadre:FindFirstChild("Nom")
+	local deux = nom and nom:IsA("TextLabel") and nom.Size.Y.Offset > 24
+	if f then f.Position = UDim2.new(0.5, 0, 1, (c.cadre:FindFirstChild("Marque") and -51 or -37) - (deux and 12 or 0)) end
 	for x, pt in pairs(c.points) do
 		pt.cadre.BackgroundTransparency = possede(c.genre, x) and 0 or 0.6
 		pt.trait.Color = (x == montre) and BLANC or encre()

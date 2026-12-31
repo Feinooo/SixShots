@@ -19,6 +19,8 @@ if os.path.exists(KD + "textures.json"):
         if e["id"] + "_Couleur" in kt:
             if e["id"] in kp:
                 PROD["K_" + e["id"]] = kp[e["id"]]
+            if e.get("lumieres", {}).get("eteint"): # (le foyer du LAST TRAIN n'a pas de texture : éteint à la teinte de la couleur, aperçu et cartes compris)
+                e["couteau"]["unis"]["Corps_Foyer"] = {"couleur": e["lumieres"]["eteint"]}
             L.append({**e, "id": "K_" + e["id"], "base": "K_" + e["base"]})
 # pastille des skins de base (inventaire, boutique) : la couleur qu'on retient de l'arme
 BASES = {"Astral": (54, 70, 128), "Obsidian": (110, 96, 108), "Seraph": (236, 230, 218), "Specter": (78, 88, 96), "Plasma": (226, 230, 240),

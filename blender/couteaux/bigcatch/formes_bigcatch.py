@@ -263,33 +263,29 @@ DORSALE = Eventail([(-0.332, -0.468), (-0.377, -0.360), (-0.428, -0.250), (-0.48
 
 
 # ------------------------------------------------------------------ LA BAVETTE (plaque de plongée du leurre, en acier) : v le long, u en travers
-BAV_AXE = courbe([(-0.448, -0.640), (-0.520, -0.690), (-0.606, -0.756), (-0.716, -0.856)], 24)
-EP_BAV = 0.0115                                    # demi-épaisseur
+# (retouche vue en jeu) un tiers plus courte, couchée contre l'anneau, qu'elle épouse ; ses bords l'enveloppent et son bout rond y plonge de 0,026.
+# Posée à fleur, elle laissait une fente de moins d'un pixel (points noirs du contour en jeu) ; couchée en rasant, elle le coupait en dents de scie.
+_polaire = lambda r, a: (C_ANNEAU[0] + r * math.cos(math.radians(a)), C_ANNEAU[1] + r * math.sin(math.radians(a)))
+BAV_AXE = courbe([(-0.448, -0.640), _polaire(0.2590, 137), _polaire(0.2505, 150), _polaire(0.2420, 161), _polaire(0.2120, 173)], 24)
+
+
+def ep_bavette(v):
+    """demi-épaisseur : elle s'affine vers le bout"""
+    return 0.0115 - 0.0070 * doux(v, 0.30, 1.0)
 
 
 def bavette(u, v):
-    """milieu de l'épaisseur (x, y, z), u de -1 à 1, v de 0 (dans la mâchoire) à 1 (bout) ; une cuillère : les bords se relèvent"""
+    """milieu de l'épaisseur (x, y, z), u de -1 à 1, v de 0 (dans la mâchoire) à 1 (bout) ; une cuillère : les bords se relèvent vers l'anneau"""
     u, v = np.broadcast_arrays(np.asarray(u, float), np.asarray(v, float))
     p = le_long(BAV_AXE, v)
-    n = np.array([0.7071, -0.7071])                # vers l'anneau
+    n = np.array(C_ANNEAU) - p                      # vers le centre de l'anneau
+    n = n / np.linalg.norm(n, axis=-1, keepdims=True)
     lar = 0.052 + 0.040 * doux(v, 0.15, 0.62)
     lar = lar * (0.24 + 0.76 * np.sqrt(np.clip(1 - np.clip((v - 0.62) / 0.38, 0, 1) ** 2.3, 0, 1)))
-    creux = 0.030 * u ** 2 * (lar / 0.092) + 0.016 * v ** 3
+    creux = 0.030 * u ** 2 * (lar / 0.092) * (1 - doux(v, 0.70, 1.0))
     q = p + n * creux[..., None]
     return np.stack([u * lar, q[..., 0], q[..., 1]], -1)
 
 
 S_FIN = 0.945                                      # le corps s'arrête là, noyé dans la queue
 VIROLE = (0.905, 0.026)                            # le cerclage de la queue : place sur l'axe, demi-longueur
-
-
-# le piton de laiton du ventre : l'attache d'un vrai leurre, vide et rigide (rien n'y pend)
-PITON_S = 0.330
-PITON = dict(grand=0.0310, petit=0.0115, sortie=0.035)
-
-
-def piton():
-    """(pied sur la peau, direction vers l'extérieur) dans le plan (y, z)"""
-    p, t = axe(PITON_S)
-    e = np.array([-t[1], t[0]])
-    return p + e * float(L_VENTRE(PITON_S)), e
