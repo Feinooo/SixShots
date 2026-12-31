@@ -31,8 +31,10 @@ sortie : `C.SORTIES` dans `LobbyCommun`. Étude complète, abus et cas limites :
 - Ce que ça prend aux autres (sans luck) : Sheriffs EPIC 1,1111 -> 1 (OUTLAW), 4 -> 3,6 (BOUNTY), 6,8889 -> 6,2 (VAULT) ; RARE 4 -> 3,5556
   et 6 -> 5,3333 ; Gaia, Water Gun, Cursed Treasure 3 -> 2,25 et 6,6667 -> 5 ; MYTHIC 0,5 -> 0,4167 et 2 -> 1,6.
 - **Revente** : au pire (tout possédé, luck x2) une caisse rend 42,8 % de son prix en moyenne.
-- **CHANCES QUI CHANGENT PENDANT QU'ON JOUE** : à l'heure de la sortie, une caisse dont le joueur n'a pas vu les nouvelles chances ne
-  s'ouvre pas (rien n'est débité, « The odds just changed ») ; payée en Robux, elle va dans son stock.
+- **CHANCES QUI CHANGENT PENDANT QU'ON JOUE** (sortie des couteaux, ou fin de la luck) : le client envoie avec chaque ouverture l'empreinte
+  des chances qu'il a affichées (`ep`). Si elles ont changé depuis, une caisse payée en pièces ne s'ouvre pas (rien n'est débité, « The odds
+  just changed ») ; payée en Robux, elle va dans son stock. Une caisse GAGNÉE (« OPEN IT » : passe, quêtes, cadeaux) n'envoie pas
+  d'empreinte : elle s'ouvre toujours, aux chances du moment.
 - **CAMOUFLAGES DU CLASSIC** (10 R$, sans luck ni hasard, une seule fois) : OIL SLICK 3756744324, DAZZLE 3756744355, DOODLE
   3756744380, WILDFLOWER 3756744401. Tout le monde a le Classic, donc tout le monde peut les acheter. Jamais en caisse, jamais
   revendus ; ils s'échangent comme les autres couleurs. Acheté avant la date (client modifié) : gardé, et caché jusqu'à la date.

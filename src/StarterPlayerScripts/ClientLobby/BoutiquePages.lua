@@ -918,7 +918,7 @@ function Pg.ficheLuck(cle)
 	if sansLuck then
 		phrase("2X LUCK is not part of the VIP in your country", GRIS)
 	else
-		phrase("Luck makes LEGENDARY, MYTHIC and LIMITED prizes more likely in every crate. The most common prize of the crate gets less.", BLANC, 42)
+		phrase("Luck makes LEGENDARY, MYTHIC and LIMITED prizes more likely in every crate. The most common prizes of the crate get less.", BLANC, 42)
 	end
 	if sansLuck then
 		-- (rien de plus : aucune luck dans ce qu'il achète)
@@ -969,7 +969,7 @@ function Pg.ficheLuck(cle)
 		for _, cai in ipairs(caissesLuck()) do
 			tableauCaisse(zone, suivant(), cai, lucks, enAvant, actuelle)
 		end
-		phrase("Inside a rarity, every item has the same chance. Odds are rounded: they add up to 100% in every crate.", GRIS, 42)
+		phrase("Inside a rarity, items share the chance equally. Only RGX Cyber keeps its own fixed chance. Odds are rounded: they add up to 100% in every crate.", GRIS, 42)
 	end
 	-- boutons
 	local bas = S.cadre(bx, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, hB + 8), BackgroundTransparency = 1, ZIndex = 3 })

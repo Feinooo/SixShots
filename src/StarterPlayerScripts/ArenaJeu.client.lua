@@ -1806,7 +1806,8 @@ do
 		-- (2026-12-10, le user) 1re ligne = le nom de l'ARME (SHERIFF / KNIFE), 2e ligne = le nom du SKIN équipé (couleur de
 		-- sa rareté). Sans skin à afficher (couteau de base), le nom de l'arme descend seul au milieu de la zone de texte.
 		local nom = texte(f, { Position = UDim2.new(0, 9, 1, -26), Size = UDim2.new(1, -18, 0, 15), Text = info[2], Font = F.titre, TextSize = 13, TextStrokeTransparency = 0.5, TextTransparency = 0.4, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3 })
-		local nomSkin = texte(f, { Position = UDim2.new(0, 9, 1, -19), Size = UDim2.new(1, -18, 0, 11), Text = "", Font = F.gras, TextSize = 10, TextStrokeTransparency = 0.55, TextTransparency = 0.25, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Visible = false, ZIndex = 3 })
+		local nomSkin = texte(f, { Position = UDim2.new(0, 9, 1, -19), Size = UDim2.new(1, -18, 0, 11), Text = "", Font = F.gras, TextSize = 10, TextStrokeTransparency = 0.55, TextTransparency = 0.25, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Visible = false, ZIndex = 3, TextScaled = true })
+		Instance.new("UITextSizeConstraint", nomSkin).MaxTextSize = 10 -- (2026-12-31) un nom long (« WINGBEAT GLASSWING ») rétrécit au lieu d'être coupé
 		local barre = arrondi(cadre(f, { Position = UDim2.new(0, 8, 1, -7), Size = UDim2.new(1, -16, 0, 3), BackgroundColor3 = couleurRarete(0), BackgroundTransparency = 0.6, ZIndex = 3 }), 2)
 		if TACTILE then
 			-- (2026-12-21) petites cartes : l'image de l'arme et la barre de rareté suffisent (textes illisibles à cette taille)

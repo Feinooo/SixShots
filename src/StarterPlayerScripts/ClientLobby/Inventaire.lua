@@ -558,7 +558,7 @@ end
 local function caissesDe(id)
 	local res = {}
 	for _, c in ipairs(C.CAISSES) do
-		if not c.gagnable then
+		if not c.gagnable and (c.id ~= "Noel" or Et.noelActif()) then -- (2026-12-31 : la caisse de Noël seulement pendant l'événement)
 			for _, x in ipairs(c.objets) do
 				if x == id then
 					table.insert(res, c)
