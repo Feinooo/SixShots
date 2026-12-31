@@ -141,7 +141,8 @@ end
 -- l'heure. Une ouverture garde la photo de son début. E.epoque = numéro de la photo : l'écran renvoie celui des chances qu'il montre.
 ---------------------------------------------------------------------------
 E.sortis, E.epoque = {}, 0
-E.cotesVues = setmetatable({}, { __mode = "k" }) -- [joueur] = { [caisse] = époque des dernières chances envoyées }
+E.cotesVues = setmetatable({}, { __mode = "k" }) -- [joueur] = { [caisse] = jeton des dernières chances envoyées }
+E.luckVue = setmetatable({}, { __mode = "k" }) -- [joueur] = { m = luck des dernières chances envoyées, baisse = quand elle a baissé }
 -- Studio seulement : attribut ReplicatedStorage « SortiesTest » = secondes ajoutées à l'heure (action Test « sorties »)
 function E.decalageSorties()
 	return STUDIO and tonumber(ReplicatedStorage:GetAttribute("SortiesTest")) or 0
@@ -1247,7 +1248,7 @@ function E.cotes(joueur, caisseId)
 	end
 	for _, e in ipairs(C.chances(caisseId, indispo, luck)) do
 		table.insert(res, { id = e.id, rarete = e.rarete, pct = e.pct, possede = d and E.possede(d, e.id) or false, lot = e.lot,
-			base = sans[e.id], ep = E.epoque }) -- (2026-12-31) ep : à renvoyer avec Ouvrir / OuvrirLot
+			base = sans[e.id], ep = E.jetonCotes(joueur, d) }) -- (2026-12-31) ep : à renvoyer avec Ouvrir / OuvrirLot
 	end
 	return res
 end
@@ -1370,6 +1371,11 @@ end
 function E.luckDe(joueur, d)
 	if not d or E.restreint[joueur] then return 1 end
 	return C.luckActive(E.luckComplete(joueur, d), os.time())
+end
+-- (2026-12-31) ce dont dépendent les chances montrées à ce joueur : la photo des sorties et sa luck. Les chances affichées repartent
+-- avec l'ouverture : si l'un des deux a bougé, on ne tire pas (sinon des chances x2 à l'écran, et un tirage sans luck)
+function E.jetonCotes(joueur, d)
+	return E.epoque .. "|" .. E.luckDe(joueur, d)
 end
 -- (2026-12-23) d.luck + la luck du VIP de la saison (vip = heure de fin). Jamais écrite dans d.luck : elle finit avec le VIP
 function E.luckComplete(joueur, d)
@@ -1771,12 +1777,13 @@ local function traiterRecu(info, produitForce)
 		for i = 1, n - 80 do d.recus[tri[i].k] = nil end
 	end
 	local res
-	-- (2026-12-31) les chances ont changé entre l'écran d'achat et le reçu (sortie d'un couteau) : la caisse reste dans son stock, il
+	-- (2026-12-31) les chances ont changé entre l'écran d'achat et le reçu (sortie d'un couteau, fin de sa luck) : la caisse reste dans son stock, il
 	-- l'ouvrira en voyant les nouvelles. Pareil s'il ne les a pas vues sur ce serveur (reçu rejoué après une reconnexion) ou si elles
 	-- ont changé il y a moins de 2 minutes (rechargées derrière la fenêtre d'achat)
 	local vues = ouverture and E.cotesVues[joueur] and E.cotesVues[joueur][ouverture]
-	local recent = E.changeA ~= nil and os.clock() - E.changeA < 120
-	if ouverture and (vues ~= E.epoque or recent) then
+	local baisse = E.luckVue[joueur] and E.luckVue[joueur].baisse
+	local recent = (E.changeA ~= nil and os.clock() - E.changeA < 120) or (baisse ~= nil and os.clock() - baisse < 120)
+	if ouverture and (vues ~= E.jetonCotes(joueur, d) or recent) then
 		table.insert(lignes, { t = "caisse", id = ouverture, n = 1 })
 	elseif ouverture then
 		res = E.ouvrir(joueur, d, ouverture)
@@ -1894,18 +1901,20 @@ end
 A.Cotes = function(joueur, d, caisseId)
 	if not C.CAISSE[caisseId] then return false, "?" end
 	E.cotesVues[joueur] = E.cotesVues[joueur] or {}
-	E.cotesVues[joueur][caisseId] = E.epoque
+	E.cotesVues[joueur][caisseId] = E.jetonCotes(joueur, d)
+	local vue, m = E.luckVue[joueur], E.luckDe(joueur, d)
+	E.luckVue[joueur] = { m = m, baisse = vue and (m < vue.m and os.clock() or vue.baisse) or nil }
 	return true, E.cotes(joueur, caisseId)
 end
--- (2026-12-31, mission COUTEAUX) ep = l'époque des chances que son écran montre. Elles viennent de changer : on refuse AVANT de
--- prendre quoi que ce soit, son écran les recharge.
-local function cotesPerimees(ep)
-	return ep ~= nil and ep ~= E.epoque
+-- (2026-12-31, mission COUTEAUX) ep = le jeton des chances que son écran montre. Elles viennent de changer (un couteau sort, sa luck
+-- finit) : on refuse AVANT de prendre quoi que ce soit, son écran les recharge.
+local function cotesPerimees(joueur, d, ep)
+	return ep ~= nil and ep ~= E.jetonCotes(joueur, d)
 end
 A.Ouvrir = function(joueur, d, caisseId, mode, ep)
 	local c = C.CAISSE[caisseId]
 	if not c then return false, "?" end
-	if cotesPerimees(ep) then return false, C.COTES_CHANGEES end
+	if cotesPerimees(joueur, d, ep) then return false, C.COTES_CHANGEES end
 	if joueur:GetAttribute("EnArene") then return false, "Finish your match first" end
 	if mode == "pieces" then
 		if c.gagnable or not c.prix then return false, "This crate can only be won" end
@@ -1929,7 +1938,7 @@ end
 A.OuvrirLot = function(joueur, d, caisseId, n, mode, ep)
 	local c = C.CAISSE[caisseId]
 	if not c then return false, "?" end
-	if cotesPerimees(ep) then return false, C.COTES_CHANGEES end
+	if cotesPerimees(joueur, d, ep) then return false, C.COTES_CHANGEES end
 	if joueur:GetAttribute("EnArene") then return false, "Finish your match first" end
 	n = math.floor(tonumber(n) or 0)
 	if not (n >= 1 and n <= 5) then return false, "?" end -- (écrit ainsi, un « NaN » envoyé par un tricheur est refusé aussi)

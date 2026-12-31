@@ -1785,6 +1785,12 @@ function M.init(contexte)
 	end)
 	-- (LOBBY v5) la luck temporaire vient de finir (événement de l'agent ÉCONOMIE)
 	Et.surEvt("luck", function(t)
+		-- (2026-12-31) la fiche ouverte montre des chances avec l'ancienne luck : elle est refaite
+		local fc = U.ficheCotes
+		if fc then
+			U.ficheCotes = nil
+			if fc.fond == U.fiche and fc.fond.Parent then task.defer(M.ficheAchat, fc.cle) end
+		end
 		if type(t) == "table" and t.raison == "fin" and ctx.dansLobby() then P.toast("Your luck has ended", true) end
 	end)
 	-- game pass 2X COINS acheté (le VIP, lui, a son événement « achat » envoyé par le serveur)
