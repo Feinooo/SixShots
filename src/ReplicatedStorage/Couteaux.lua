@@ -40,6 +40,8 @@ M.FICHES = {
 	Monarch = { anims = "AnimsMonarch", finisher = "FinisherMonarch", cache = 1.95 },
 	-- QUICKDRAW, le couteau automatique (la coupe de tous les couteaux)
 	Quickdraw = { anims = "AnimsQuickdraw" },
+	-- BIG CATCH, le karambit en leurre de pêche ; cache = 1,00 s, le ploc : la victime a disparu
+	BigCatch = { anims = "AnimsBigCatch", finisher = "FinisherBigCatch", cache = 1.00 },
 }
 
 ---------------------------------------------------------------------------
