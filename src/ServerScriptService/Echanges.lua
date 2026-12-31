@@ -102,7 +102,7 @@ local function lireOffre(d, brut)
 		if type(x) ~= "table" then return nil, "?" end
 		local g, id, num = x.g, x.id, x.num
 		if (g ~= "S" and g ~= "K") or type(id) ~= "string" then return nil, "?" end
-		if not C.echangeable(g, id) then return nil, "This skin can't be traded" end
+		if not C.echangeable(g, id) or not E.sorti(id) then return nil, "This skin can't be traded" end -- (2026-12-31) ni avant sa sortie
 		if num ~= nil then
 			num = tonumber(num)
 			if not num then return nil, "?" end
@@ -274,13 +274,18 @@ end
 ---------------------------------------------------------------------------
 local function profilJoueur(p, d)
 	local cl = type(d.classe) == "table" and d.classe or {}
+	-- (2026-12-31) ce qui n'est pas encore sorti (chez le OWNER) ne se montre à personne
+	local col = {}
+	for _, e in ipairs(E.collection(d)) do
+		if E.sorti(e.id) then table.insert(col, e) end
+	end
 	return {
 		bot = false, uid = p.UserId, nom = p.DisplayName, pseudo = p.Name,
 		niv = tonumber(d.niveau) or 1, kills = tonumber(d.kills) or 0, morts = tonumber(d.morts) or 0,
 		victoires = tonumber(d.victoires) or 0, serie = tonumber(d.meilleureSerie) or 0,
 		rp = (tonumber(cl.n) or 0) > 0 and tonumber(cl.rp) or nil,
-		skin = d.skin, couteau = d.couteau, vip = E.estVIP and E.estVIP(p) or nil,
-		col = E.collection(d),
+		skin = d.skin, couteau = E.sorti(d.couteau) and d.couteau or C.COUTEAU_CLASSIC, vip = E.estVIP and E.estVIP(p) or nil,
+		col = col,
 	}
 end
 

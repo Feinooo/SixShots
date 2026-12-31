@@ -199,6 +199,7 @@ local survolOpen = false    -- la souris est sur un bouton OPEN (la caisse trép
 local reflets = {}          -- reflets qui balaient les boutons OPEN
 local rendu = nil           -- connexion RenderStepped (balancement)
 local jeton = 0             -- boucle du compte à rebours (une seule à la fois)
+local epoque = nil          -- (2026-12-31) numéro de la photo des sorties (Et.global.ep) : il change quand un couteau sort
 local dernierRestants = nil -- compteur des HOLLYQUILL (épuisé : chances de Noël rechargées)
 local luckVue = nil         -- (v5) la luck vue au dernier contrôle (« 2|perm », « 1 »...) : elle change -> chances rechargées
 
@@ -455,7 +456,7 @@ local function chargerCotes(id, force)
 		end
 	end
 	task.spawn(function()
-		local ok, res = Et.action("Cotes", id)
+		local ok, res = Et.cotes(id)
 		if numero ~= demandes[id] then return end -- une demande plus récente est partie
 		if ok and type(res) == "table" then
 			cotes[id] = { liste = res }
@@ -465,6 +466,12 @@ local function chargerCotes(id, force)
 		if estOuvert and selection == id then
 			afficherCotes(id)
 			majActions()
+		end
+		-- (2026-12-31) étiquette NEW de cette caisse : partie une fois ses chances regardées un moment
+		if cotes[id] and cotes[id].liste and Et.nouveau(id) then
+			task.delay(2.5, function()
+				if estOuvert and selection == id then Et.vuNouveau(id) end
+			end)
 		end
 	end)
 end
@@ -594,6 +601,7 @@ local function ligneObjet(x, ordre)
 		end
 	else
 		if o and o.bundle then info, couleurInfo = "BUNDLE: SHERIFF + KNIFE", OR end
+		if o and o.type == "couteau" then info = "KNIFE" end -- (2026-12-31) son nom seul ne le dit pas
 		if x.possede then
 			local r = C.RARETE[x.rarete]
 			-- (2026-12-19, DOUBLONS ET ÉCHANGES) un skin qui s'échange est GARDÉ en double (à échanger ou vendre)
@@ -797,6 +805,7 @@ local function majTuiles()
 		local n = Et.caisses(id)
 		tu.compteur.Visible = n > 0
 		tu.compteurTexte.Text = "x" .. n
+		tu.neuf.Visible = Et.nouveau(id)
 		if tu.prix then tu.prix.Visible = vendue(tu.caisse) and not Et.restreint() end
 		local choisi = id == selection
 		if tu.noel then
@@ -1023,7 +1032,7 @@ local function ouvrirCaisse(id, mode)
 	local O = ctx.modules.Ouverture
 	-- (v4) la demande est « en route » : le bandeau d'un palier (XP d'un lot) attendra la révélation
 	if O and O.debutDemande then O.debutDemande() end
-	local ok, res = Et.action("Ouvrir", id, mode)
+	local ok, res = Et.ouvrirCaisse(id, mode)
 	if O and O.finDemande then O.finDemande() end
 	occupe = false
 	if ok and type(res) == "table" then
@@ -1207,7 +1216,8 @@ local function construireTuile(c)
 		son("clic")
 		choisir(c.id)
 	end)
-	local tu = { bouton = b, ech = ech, sel = sel, noel = noel, compteur = compteur, compteurTexte = compteurTexte, prix = prix, caisse = c }
+	local neuf = badge(carte, "NEW", ROUGE, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, -10), ZIndex = 5, Visible = false }) -- (2026-12-31) au-dessus de la tuile : prix et nom restent lisibles
+	local tu = { bouton = b, ech = ech, sel = sel, noel = noel, neuf = neuf, compteur = compteur, compteurTexte = compteurTexte, prix = prix, caisse = c }
 	tuiles[c.id] = tu
 	-- survol (souris) : la vignette se soulève un peu
 	b.MouseEnter:Connect(function()
@@ -1460,6 +1470,7 @@ local function surOuvrir(args)
 	if not construit then return end
 	estOuvert = true
 	cotes = {} -- chances rechargées à chaque ouverture du panneau
+	epoque = Et.global.ep
 	args = type(args) == "table" and args or {}
 	forcee = (type(args.caisse) == "string" and C.CAISSE[args.caisse]) and args.caisse or nil
 	local vis = caissesVisibles()
@@ -1528,6 +1539,12 @@ function M.init(contexte)
 		local vis = caissesVisibles()
 		if selection and not table.find(vis, selection) and vis[1] then
 			choisir(vis[1])
+		end
+		-- (2026-12-31) un couteau vient de sortir : toutes les chances sont redemandées
+		if epoque ~= Et.global.ep then
+			epoque = Et.global.ep
+			cotes = {}
+			if selection then chargerCotes(selection, true) end
 		end
 		-- les HOLLYQUILL viennent de s'épuiser : les chances de Noël changent
 		local restants = infoNoel()

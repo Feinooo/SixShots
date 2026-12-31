@@ -141,8 +141,13 @@ local function modeleArme(genre, id)
 	return Couleurs.modele(genre, tostring(id))
 end
 
--- (2026-12-23) le couteau d'une couleur (Hollyquill) n'est pas un objet à part : on l'achète et on l'équipe par son Sheriff
-local function armeObjet(arme, id) return Couleurs.est(id) and "sheriff" or arme end
+-- (2026-12-23) le couteau d'une couleur (Hollyquill) n'est pas un objet à part : on l'achète et on l'équipe par son Sheriff.
+-- (2026-12-31) la couleur d'un couteau seul, elle, est bien un couteau
+local function armeObjet(arme, id)
+	local o = C.OBJET[id]
+	if o and o.type == "couteau" then return "couteau" end
+	return Couleurs.est(id) and "sheriff" or arme
+end
 
 local function estClassic(arme, id) return arme == "couteau" and id == C.COUTEAU_CLASSIC end
 
@@ -189,7 +194,7 @@ end
 
 -- la famille d'un skin : { base, couleur1, ... } (installées) ; { id } s'il n'a pas de couleurs
 local function famille(id)
-	local ok, r = appelInventaire("famille", id)
+	local ok, r = appelInventaire("famille", id, V.arme)
 	if ok and type(r) == "table" and #r > 0 then return r end
 	return { id }
 end
@@ -1816,7 +1821,7 @@ function M.ouvrir(id, opts)
 			peindreScene()
 			majTout()
 		end
-		if arme ~= "couteau" then Pret.famille(id) end
+		Pret.famille(id, genreModele(arme))
 		if avant == "fps" then
 			Pret.demander(genreModele(arme), id, 1)
 			fondu(changer)
@@ -1869,7 +1874,7 @@ ouvrirInterne = function()
 	ORIGINE = origineProche()
 	construireScene()
 	Pret.demander(genreModele(V.arme), V.id, 1)
-	if V.arme ~= "couteau" then Pret.famille(V.id) end
+	Pret.famille(V.id, genreModele(V.arme))
 	if not U.gui then construireUI() end -- (la vue de l'arme en fait partie)
 	U.vue.Visible = true
 	chargerPlateau()

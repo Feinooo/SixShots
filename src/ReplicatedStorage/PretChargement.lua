@@ -222,15 +222,21 @@ function P.attendre(genre, id, secondes)
 end
 -- les armes que la même page peut montrer au prochain clic : les couleurs du skin, et le skin de base
 -- (2026-12-23) déjà chargées mais plus montrées, Roblox a pu les jeter de la mémoire : leur petite vue revient, AVANT le clic
-function P.famille(id)
+-- (2026-12-31) genre = "Knife" : seulement la famille d'un couteau seul (le couteau d'un bundle suit son Sheriff)
+function P.famille(id, genre)
+	local o = C.OBJET[id]
+	local couteau = (o ~= nil and o.type == "couteau") or (genre == "Knife" and id == C.COUTEAU_CLASSIC)
+	if genre == "Knife" and not couteau then return end
 	local base = COULEURS.base(id)
 	base = C.baseDe(base) or base -- (les couleurs du RGX ne passent pas par CouleursSkins)
 	local function revenir(x)
-		local e = P.demander("Sheriff", x, 2)
+		local e = P.demander(couteau and "Knife" or "Sheriff", x, 2)
 		if e and e.etat == "pret" and not e.vues then e.etat, e.essaiA = "attente", 0 end
 	end
 	revenir(base)
-	for _, x in ipairs(C.COULEURS[base] or {}) do revenir(x) end
+	for _, x in ipairs(C.couleursDe(base, couteau and "couteau" or "sheriff")) do
+		if not P.aVenir(x) then revenir(x) end
+	end
 end
 
 local function etatPaquet(paquet)
@@ -440,6 +446,22 @@ local function profil()
 	local ok, t = pcall(function() return HttpService:JSONDecode(brut) end)
 	return ok and type(t) == "table" and t or nil
 end
+-- (2026-12-31, mission COUTEAUX) pas encore sorti pour ce joueur (LobbyGlobal.avenir ; Lobby.av = le OWNER) : rien n'est téléchargé
+local sorties = {} -- { texte du profil, il voit tout, texte global, liste } : relus seulement quand ils changent
+function P.aVenir(id)
+	if C.dateSortie(id) == nil then return false end
+	local moi, brut = joueur:GetAttribute("Lobby"), ReplicatedStorage:GetAttribute("LobbyGlobal")
+	if sorties.moi ~= moi then
+		local t = profil()
+		sorties.moi, sorties.tout = moi, t ~= nil and t.av == true
+	end
+	if sorties.brut ~= brut then
+		local ok, g = pcall(function() return HttpService:JSONDecode(brut or "{}") end)
+		sorties.brut, sorties.avenir = brut, ok and type(g) == "table" and type(g.avenir) == "table" and g.avenir or nil
+	end
+	if sorties.tout then return false end
+	return sorties.avenir == nil or table.find(sorties.avenir, id) ~= nil
+end
 -- un objet du catalogue -> ses armes (un bundle a aussi son couteau)
 local function chaqueArme(id, f)
 	local o = C.OBJET[id]
@@ -467,7 +489,10 @@ local function suivreProfil()
 		chaqueArme(inv[i], function(genre, id) P.demander(genre, id, 3) end)
 	end
 	for _, id in ipairs(inv) do
-		for _, x in ipairs(C.COULEURS[id] or {}) do P.demander("Sheriff", x, 4) end
+		local genre = C.OBJET[id] and C.OBJET[id].type
+		for _, x in ipairs(C.couleursDe(id, genre)) do
+			if not P.aVenir(x) then P.demander(genre == "couteau" and "Knife" or "Sheriff", x, 4) end
+		end
 	end
 end
 
@@ -500,8 +525,27 @@ local function toutLeReste()
 	listeComplete = true
 	skinsDesBots(4)
 	if not CFG.TOUT then return end
+	local attendent = {}
 	for _, o in ipairs(C.OBJETS) do
-		chaqueArme(o.id, function(genre, id) P.demander(genre, id, 5) end)
+		if P.aVenir(o.id) then
+			table.insert(attendent, o.id)
+		else
+			chaqueArme(o.id, function(genre, id) P.demander(genre, id, 5) end)
+		end
+	end
+	-- (2026-12-31) ce qui sort pendant qu'il joue arrive à ce moment-là, au calme
+	if #attendent > 0 then
+		local function maj()
+			for i = #attendent, 1, -1 do
+				if not P.aVenir(attendent[i]) then
+					chaqueArme(table.remove(attendent, i), function(genre, id) P.demander(genre, id, 5) end)
+				end
+			end
+		end
+		ReplicatedStorage:GetAttributeChangedSignal("LobbyGlobal"):Connect(maj)
+		joueur:GetAttributeChangedSignal("Lobby"):Connect(function()
+			if #attendent > 0 then maj() end
+		end)
 	end
 end
 

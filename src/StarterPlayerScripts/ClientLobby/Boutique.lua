@@ -159,12 +159,12 @@ local function vitrineDispo()
 	return type(V) == "table" and type(V.ouvrir) == "function"
 end
 -- rend un cadre cliquable : un clic ouvre la vitrine du skin (retour à la boutique en la fermant)
-local function clicVitrine(parent, id, props)
+local function clicVitrine(parent, id, props, genre)
 	if not vitrineDispo() then return nil end
 	local b = S.bouton(parent, { Name = "Vitrine", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 5 })
 	S.appliquer(b, props)
 	b.Activated:Connect(function()
-		if S.vitrine then S.vitrine(ctx, id, "boutique") end
+		if S.vitrine then S.vitrine(ctx, id, "boutique", genre) end
 	end)
 	return b
 end
@@ -785,6 +785,7 @@ function M.ficheAchat(cle)
 	fermerFiche()
 	local fond = voile(84, 0.35)
 	U.fiche = fond
+	U.ficheCotes = { cle = cle, fond = fond, ep = Et.global.ep } -- (2026-12-31) refaite si les chances changent pendant qu'il la lit
 	local b = boite(fond, 840, 640)
 	local t = titre(b, string.upper(p.nom), { Position = UDim2.fromOffset(20, 14), Size = UDim2.new(1, -220, 0, 38), TextScaled = true,
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 })
@@ -839,7 +840,7 @@ function M.ficheAchat(cle)
 		local gr = S.cadre(zone, { LayoutOrder = suivant(), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 })
 		local attente = texte(gr, { Size = UDim2.new(1, 0, 0, 26), Text = "Loading the odds...", TextSize = 16, TextColor3 = GRIS }, 1)
 		task.spawn(function()
-			local ok, res = Et.action("Cotes", id)
+			local ok, res = Et.cotes(id)
 			if not fond.Parent then return end
 			attente:Destroy()
 			if ok and type(res) == "table" and #res > 0 then
@@ -1244,6 +1245,9 @@ local function carteCaisseShop(parent, groupe, i, cai, poids)
 	tailleMax(acc, 15, 7)
 	y += 20
 	local nom = titre(f, cai.nom, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -y), Size = UDim2.new(1, -20, 0, 30), TextScaled = true, ZIndex = 3 })
+	if not noel and Et.nouveau(cai.id) then -- (2026-12-31) un couteau vient d'y entrer (au-dessus du nom : le haut est pris par la rareté)
+		D.puce(f, "NEW", ROUGE, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -(y + 32)), ZIndex = 4 })
+	end
 	tailleMax(nom, noel and 30 or 24, 9)
 	y += 34
 	-- en haut : le gros lot (pastille de rareté) et la luck active (déjà comptée dans les chances)
@@ -1760,6 +1764,11 @@ function M.init(contexte)
 	-- les animations : seulement quand la boutique (ou une de ses fiches) se voit
 	if P.surChange then P.surChange(function() majAnim() end) end
 	Et.surChange(function()
+		local fc = U.ficheCotes
+		if fc and fc.ep ~= Et.global.ep then
+			U.ficheCotes = nil
+			if fc.fond == U.fiche and fc.fond.Parent then task.defer(M.ficheAchat, fc.cle) end
+		end
 		if construit and P.ouvert() == "boutique" then majPage() end
 	end)
 	-- achat Robux reçu : écran THANK YOU (une caisse achetée : c'est l'écran d'ouverture qui s'en occupe)

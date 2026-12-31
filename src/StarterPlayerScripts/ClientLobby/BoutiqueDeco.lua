@@ -612,7 +612,8 @@ function D.arme3D(zone, id, groupe, opts)
 	vp.Size = UDim2.fromScale(1, 1)
 	vp.ZIndex = opts.ZIndex or 2
 	vp.Parent = zone
-	local e = S.apercuArme(vp, opts.genre or "Sheriff", id, { angle = opts.angle or 18, recul = opts.recul or 1.05 })
+	local o = C.OBJET[id] -- (2026-12-31) un couteau seul se montre en couteau
+	local e = S.apercuArme(vp, opts.genre or (o and o.type == "couteau" and "Knife") or "Sheriff", id, { angle = opts.angle or 18, recul = opts.recul or 1.05 })
 	if not e then
 		vp:Destroy()
 		local o = C.OBJET[id]

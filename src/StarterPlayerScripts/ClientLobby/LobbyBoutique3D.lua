@@ -257,7 +257,7 @@ local function resoudre(d)
 		local o = C.OBJET[p.objet] or {}
 		local sous = "Yours forever"
 		local base = type(C.baseDe) == "function" and C.baseDe(p.objet) or nil
-		if base and not E.Et.possede(base) then
+		if base and not C.possedeBase(E.Et.possede, o) then
 			local ob = C.OBJET[base]
 			sous = string.format("Get %s first", (ob and ob.nom) or base)
 		end
@@ -384,7 +384,8 @@ local function visuel(zone, v, accent)
 		vp.Size = UDim2.fromScale(1.15, 1.15)
 		vp.Position = UDim2.fromScale(-0.075, -0.075)
 		vp.Parent = zone
-		local ok, etat = pcall(E.S.apercuArme, vp, "Sheriff", v.id, { recul = 1.05 })
+		local o = E.C.OBJET[v.id]
+		local ok, etat = pcall(E.S.apercuArme, vp, o and o.type == "couteau" and "Knife" or "Sheriff", v.id, { recul = 1.05 })
 		if ok and type(etat) == "table" and type(etat.placer) == "function" then return etat end
 	elseif v.genre == "vip" then
 		dessinVIP(zone)
@@ -658,11 +659,16 @@ local function sourceCaisse(id)
 	return d and d:FindFirstChild(id) or nil
 end
 
+-- (2026-12-31) la couleur d'un couteau ou un camouflage du Classic : un couteau sur l'étagère
+local function genreDe(id)
+	local o = E.C.OBJET[id]
+	return o and o.type == "couteau" and "Knife" or "Sheriff"
+end
 local function sourceArme(id)
-	local ok, src = pcall(E.S.modeleArme, "Sheriff", id)
+	local ok, src = pcall(E.S.modeleArme, genreDe(id), id)
 	if ok and typeof(src) == "Instance" then return src end
 	local d = ReplicatedStorage:FindFirstChild("ArenaModeles")
-	return d and d:FindFirstChild("Sheriff_" .. tostring(id)) or nil
+	return d and d:FindFirstChild(genreDe(id) .. "_" .. tostring(id)) or nil
 end
 
 local function copieCaisse(src)
@@ -806,8 +812,8 @@ local function majObjets()
 		local v = voulus[nom]
 		local cle = v and (v.genre .. ":" .. tostring(v.id)) or ""
 		-- (2026-12-23, textures_v7) texture pas encore là, ou refusée par Roblox : l'arme d'avant reste sur l'étagère
-		local attend = s.modele ~= nil and s.cle ~= cle and v ~= nil and v.genre == "arme" and not Pret.pret("Sheriff", v.id)
-		if attend then Pret.demander("Sheriff", v.id, 3) end
+		local attend = s.modele ~= nil and s.cle ~= cle and v ~= nil and v.genre == "arme" and not Pret.pret(genreDe(v.id), v.id)
+		if attend then Pret.demander(genreDe(v.id), v.id, 3) end
 		if s.cle ~= cle and not attend then
 			local m = v and fabriquer(v, s) or nil
 			if not v or m then -- (modèle pas encore chargé : on garde l'ancien, on réessaie au prochain contrôle)

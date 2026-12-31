@@ -306,11 +306,11 @@ local function baseDe(id)
 end
 
 -- les couleurs d'un skin de base (ids, dans l'ordre voulu par le catalogue), sans la base
-local function couleursDe(base)
+local function couleursDe(base, genre)
 	local res = {}
 	if type(base) ~= "string" then return res end
 	if type(C.couleursDe) == "function" then
-		local ok, l = pcall(C.couleursDe, base)
+		local ok, l = pcall(C.couleursDe, base, genre)
 		if ok and type(l) == "table" then
 			for _, e in ipairs(l) do
 				local x = type(e) == "table" and e.id or e
@@ -325,13 +325,15 @@ local function couleursDe(base)
 	return res
 end
 
--- la famille d'un skin (sa base puis ses couleurs, celles qui sont installées) ; { id } s'il n'a pas de couleurs
-local function famille(id)
+-- la famille d'un skin (sa base puis ses couleurs, celles qui sont installées) ; { id } s'il n'a pas de couleurs. (2026-12-31)
+-- genre = "couteau" pour le Classic et ses camouflages (le Classic a le même id que le Sheriff Service)
+local function famille(id, genre)
 	if type(id) ~= "string" then return {} end
 	local base = baseDe(id) or id
+	local o = C.OBJET[id]
 	local res = {}
 	if Et.installe(base) then table.insert(res, base) end
-	for _, x in ipairs(couleursDe(base)) do
+	for _, x in ipairs(couleursDe(base, (o and o.base and o.type) or genre)) do
 		if Et.installe(x) then table.insert(res, x) end
 	end
 	if #res < 2 then return { id } end
@@ -360,14 +362,15 @@ local function infoCouleur(id)
 	local base = baseDe(id)
 	if not base then return nil end
 	local ob = C.OBJET[base]
+	local couteau = C.OBJET[id].type == "couteau" -- (2026-12-31) couleur de couteau, ou camouflage du Classic (tout le monde l'a)
 	local cle, prix = produitCouleur(id)
-	local aMoi, aBase = Et.possede(id), Et.possede(base)
+	local aMoi, aBase = Et.possede(id), C.possedeBase(Et.possede, C.OBJET[id])
 	local peutAcheter = aBase and not aMoi
 	if type(C.peutAcheterCouleur) == "function" then
 		local ok, r = pcall(C.peutAcheterCouleur, Et.possede, id)
 		if ok and type(r) == "boolean" then peutAcheter = r end
 	end
-	return { id = id, base = base, nomBase = (ob and ob.nom) or base, produit = cle, prix = prix, aMoi = aMoi, aBase = aBase,
+	return { id = id, base = base, nomBase = (couteau and C.nomCouteau(base)) or (ob and ob.nom) or base, camo = couteau and base == C.COUTEAU_CLASSIC, produit = cle, prix = prix, aMoi = aMoi, aBase = aBase,
 		ok = aMoi and (aBase or couleurAncienne(id)), peutAcheter = peutAcheter }
 end
 
@@ -401,6 +404,7 @@ end
 -- couleur de la pastille d'un skin : champ « teinte » de l'objet, sinon attribut Teinte / AccentRGX du modèle, sinon
 -- sa couleur dominante (calculée une fois), sinon la couleur de sa rareté
 local function couleurPastille(id, genre)
+	if estClassic(genre, id) then return Color3.fromRGB(150, 158, 172) end -- (2026-12-31) l'acier du couteau de base
 	local o = C.OBJET[id]
 	if o and typeof(o.teinte) == "Color3" then return o.teinte end
 	local cle = tostring(genre) .. ":" .. tostring(id)
@@ -419,7 +423,7 @@ local function equipable(genre, id)
 	if Et.etat.tout == true then return true end
 	if not (possede(genre, id) or (genre == "couteau" and dansListeCouteaux(id))) then return false end
 	local base = baseDe(id)
-	return base == nil or Et.possede(base) or couleurAncienne(id)
+	return base == nil or C.possedeBase(Et.possede, C.OBJET[id]) or couleurAncienne(id)
 end
 
 -- marque d'un exemplaire numéroté possédé (HOLLYQUILL : « #37 », (2026-12-22, demande du user) juste le numéro) ou nil
@@ -501,7 +505,7 @@ local function construireIds()
 		-- ordre des couleurs : celui de C.couleursDe (la base d'abord)
 		for base, liste in pairs(fam) do
 			local rangees = { base }
-			for _, x in ipairs(couleursDe(base)) do
+			for _, x in ipairs(couleursDe(base, genre)) do
 				if table.find(liste, x) then table.insert(rangees, x) end
 			end
 			for _, x in ipairs(liste) do
@@ -580,6 +584,7 @@ local function commentObtenir(id, genre, interne)
 	end
 	local coul = (not interne) and infoCouleur(id) or nil
 	if coul then
+		if coul.camo then return coul.ok and "A look for the Classic knife" or "Buy this look for R$ " .. tostring(coul.prix), nil end
 		if coul.ok then return avant .. "A color of " .. coul.nomBase, nil end
 		if coul.aBase then return avant .. "Buy this color for R$ " .. tostring(coul.prix), nil end
 		local ob = C.OBJET[coul.base]
@@ -1233,7 +1238,7 @@ local function majHeros()
 				montrer()
 			end)
 		end
-		if modele == "Sheriff" then Pret.famille(id) end -- (ses couleurs : le prochain clic, sans doute)
+		Pret.famille(id, modele) -- (ses couleurs : le prochain clic, sans doute)
 		if r.degrade then
 			local pts = {}
 			for i, coul in ipairs(r.degrade) do
@@ -1534,6 +1539,13 @@ majTout = function()
 		U.totalCaisses = total
 		U.barre.badge(3, total > 0 and tostring(total) or nil)
 	end
+	-- (2026-12-31) des couteaux viennent de sortir : NEW sur l'onglet KNIFE, jusqu'à ce qu'il l'ouvre
+	local neuf = Et.nouveau("COUTEAUX")
+	if U.couteauxNeufs ~= neuf then
+		U.couteauxNeufs = neuf
+		U.barre.badge(2, neuf and "NEW" or nil)
+	end
+	if neuf and onglet == "couteau" and P.ouvert() == "inventaire" then Et.vuNouveau("COUTEAUX") end
 	U.testeur.Visible = Et.etat.tout == true
 	U.compte.Visible = onglet ~= "caisses" and onglet ~= "titres"
 	if onglet == "titres" then
@@ -1593,14 +1605,14 @@ end
 M.commentObtenir = commentObtenir
 -- (LOBBY v5) COULEURS DE SKIN : la même règle pour la vitrine et les autres menus
 -- M.baseDe(id)               -> id du skin de base d'une couleur, ou nil
--- M.famille(id)              -> { base, couleur1, ... } (installées) ; { id } si ce skin n'a pas de couleurs
+-- M.famille(id, genre)       -> { base, couleur1, ... } (installées) ; { id } si ce skin n'a pas de couleurs
 -- M.couleur(id)              -> nil (pas une couleur) ou { id, base, nomBase, produit, prix, aMoi, aBase, ok, peutAcheter }
 --                               (possession RÉELLE ; ok = il peut l'équiper pour de vrai)
 -- M.acheterCouleur(id)       -> ok, message : la fenêtre d'achat Roblox (10 R$), jamais sans la base (peut attendre)
 -- M.achatEnCours()           -> true pendant 1,5 s après un BUY (le bouton affiche « ... »)
 -- M.couleurPastille(id, genre) -> Color3 de sa pastille
 M.baseDe = function(id) return baseDe(id) end
-M.famille = function(id) return famille(id) end
+M.famille = function(id, genre) return famille(id, genre) end
 M.couleur = function(id) return infoCouleur(id) end
 M.acheterCouleur = function(id) return acheterCouleur(id) end
 M.achatEnCours = function() return os.clock() < achat.jusqua end

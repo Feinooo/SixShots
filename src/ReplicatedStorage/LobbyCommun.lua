@@ -173,10 +173,40 @@ C.OBJETS = {
 	-- NOËL 2026 (CHRISTMAS CRATE seulement, jusqu'à la fin de l'événement)
 	{ id = "Hollyquill", type = "sheriff", nom = "Hollyquill", rarete = "LIMITED",   source = "noel", couteau = true, bundle = true, limite = "Hollyquill" },
 
-	-- COUTEAUX SEULS (type « couteau ») : aucun pour l'instant (LOBBY v4). Format prêt : look = { garde, matGarde,
-	-- refletGarde, manche, matManche, stries, matStries, plaquettes, matPlaquettes, vis, matVis, lame, matLame,
-	-- refletLame, transLame } (ArenaServer, boucle « COUTEAUX SEULS »).
+	-- (2026-12-31, mission COUTEAUX) COUTEAUX SEULS : modele = son modèle dans ReplicatedStorage, profil = sa fiche du registre
+	-- ReplicatedStorage.Couteaux (gestes, sons, finisher). Ils touchent tous EXACTEMENT comme le Classic. Leur date : C.SORTIES.
+	-- Ajouter un couteau : docs/couteaux/AJOUTER_UN_COUTEAU.md
+	{ id = "K_Quickdraw", type = "couteau", nom = "Quickdraw",  rarete = "RARE",      source = "caisse", modele = "KnifeMesh_Quickdraw", profil = "Quickdraw" },
+	{ id = "K_BigCatch",  type = "couteau", nom = "Big Catch",  rarete = "EPIC",      source = "caisse", modele = "KnifeMesh_BigCatch",  profil = "BigCatch" },
+	{ id = "K_Monarch",   type = "couteau", nom = "Wingbeat",   rarete = "LEGENDARY", source = "caisse", modele = "KnifeMesh_Monarch",   profil = "Monarch" },
+	{ id = "K_LastTrain", type = "couteau", nom = "Last Train", rarete = "MYTHIC",    source = "caisse", modele = "KnifeMesh_LastTrain", profil = "LastTrain" },
+	-- LES 4 CAMOUFLAGES DU CLASSIC : 10 Robux chacun, pour tout le monde (tout le monde a le Classic). textures = leur dossier
+	-- SkinsSA, sortie = leur ligne de C.SORTIES. base = le Classic, qui porte le même id que le Sheriff Service : passer par
+	-- C.possedeBase et C.couleursDe(base, "couteau"), jamais par possede(o.base).
+	{ id = "K_OilSlick",   type = "couteau", nom = "Oil Slick",  rarete = "COMMON", source = "couleur", base = "Service", sortie = "CAMOS",
+		produit = "COULEUR_K_OilSlick",   modele = "KnifeMesh_Camo", textures = "K_OilSlick",   teinte = c3(86, 74, 168) },
+	{ id = "K_Dazzle",     type = "couteau", nom = "Dazzle",     rarete = "COMMON", source = "couleur", base = "Service", sortie = "CAMOS",
+		produit = "COULEUR_K_Dazzle",     modele = "KnifeMesh_Camo", textures = "K_Dazzle",     teinte = c3(236, 236, 230) },
+	{ id = "K_Doodle",     type = "couteau", nom = "Doodle",     rarete = "COMMON", source = "couleur", base = "Service", sortie = "CAMOS",
+		produit = "COULEUR_K_Doodle",     modele = "KnifeMesh_Camo", textures = "K_Doodle",     teinte = c3(66, 96, 200) },
+	{ id = "K_Wildflower", type = "couteau", nom = "Wildflower", rarete = "COMMON", source = "couleur", base = "Service", sortie = "CAMOS",
+		produit = "COULEUR_K_Wildflower", modele = "KnifeMesh_Camo", textures = "K_Wildflower", teinte = c3(238, 120, 150) },
 }
+
+---------------------------------------------------------------------------
+-- (2026-12-31, mission COUTEAUX) DATES DE SORTIE : RÉGLAGE FACILE, une ligne par couteau (heure UNIVERSELLE, UTC : l'hiver, l'heure
+-- de Paris moins 1). Avant sa date, un couteau n'existe pour personne sauf le OWNER : ni menu, ni caisse, ni achat, ni échange.
+-- À l'heure dite tout s'ouvre seul, même pour ceux qui jouent déjà (Economie.surveillerSorties). Une couleur suit son couteau.
+-- Garder un couteau pour plus tard : changer sa ligne. Un couteau sans ligne ne sort jamais.
+---------------------------------------------------------------------------
+C.SORTIES = {
+	K_Monarch   = { annee = 2027, mois = 1, jour = 8, heure = 17 }, -- vendredi 8 janvier 2027, 18 h à Paris
+	K_LastTrain = { annee = 2027, mois = 1, jour = 8, heure = 17 },
+	K_BigCatch  = { annee = 2027, mois = 1, jour = 8, heure = 17 },
+	K_Quickdraw = { annee = 2027, mois = 1, jour = 8, heure = 17 },
+	CAMOS       = { annee = 2027, mois = 1, jour = 8, heure = 17 }, -- les 4 camouflages du Classic
+}
+C.NOUVEAU_JOURS = 14 -- l'étiquette NEW reste au plus 14 jours
 -- (2026-12-23, demande du user) LES AUTRES COULEURS À 10 ROBUX : 4 par skin au-dessus de RARE. Leurs lignes (objet, produit) sont
 -- écrites ici depuis PalettesCouleurs, avec la rareté de leur skin de base ; leur arme : CouleursSkins.
 local PALETTES = require(script.Parent:WaitForChild("PalettesCouleurs"))
@@ -189,7 +219,7 @@ do
 	for _, p in ipairs(PALETTES.LISTE) do
 		local b = parId[p.base]
 		if b then
-			table.insert(C.OBJETS, { id = p.id, type = "sheriff", nom = p.nom, court = p.court, rarete = b.rarete, source = "couleur", base = p.base,
+			table.insert(C.OBJETS, { id = p.id, type = b.type, nom = p.nom, court = p.court, rarete = b.rarete, source = "couleur", base = p.base,
 				produit = "COULEUR_" .. p.id, teinte = p.pastille })
 		end
 	end
@@ -199,12 +229,30 @@ for i, o in ipairs(C.OBJETS) do
 	o.ordre = i
 	C.OBJET[o.id] = o
 end
--- (2026-12-13, LOBBY v5) COULEURS DE SKIN : [id de base] = { ids de ses couleurs, dans l'ordre de C.OBJETS }
+-- heure unix de sortie d'un objet ; nil = pas de date (il est là) ; un couteau de caisse ou un camouflage sans date : jamais
+do
+	local dates = {}
+	for _, o in ipairs(C.OBJETS) do
+		local s = C.SORTIES[o.sortie or o.base or o.id]
+		if s then
+			dates[o.id] = DateTime.fromUniversalTime(s.annee, s.mois, s.jour, s.heure or 0, s.minute or 0, 0).UnixTimestamp
+		elseif o.type == "couteau" then
+			dates[o.id] = math.huge
+		end
+	end
+	function C.dateSortie(id) return id ~= nil and dates[id] or nil end
+end
+-- (2026-12-13, LOBBY v5) COULEURS DE SKIN : [famille] = { ids de ses couleurs, dans l'ordre de C.OBJETS }. (2026-12-31) famille = l'id
+-- du skin de base, sauf les camouflages du couteau Classic : « K:Service » (le Classic et le Sheriff Service ont le même id)
+function C.cleFamille(genre, base)
+	return (genre == "couteau" and base == "Service") and "K:Service" or base
+end
 C.COULEURS = {}
 for _, o in ipairs(C.OBJETS) do
 	if o.base then
-		C.COULEURS[o.base] = C.COULEURS[o.base] or {}
-		table.insert(C.COULEURS[o.base], o.id)
+		local cle = C.cleFamille(o.type, o.base)
+		C.COULEURS[cle] = C.COULEURS[cle] or {}
+		table.insert(C.COULEURS[cle], o.id)
 	end
 end
 -- est-ce une couleur d'un skin ?
@@ -217,16 +265,23 @@ function C.baseDe(id)
 	local o = id ~= nil and C.OBJET[id] or nil
 	return o and o.base or nil
 end
--- couleurs d'un skin de base, dans l'ordre (sans la base ; {} s'il n'en a pas). Copie : on peut la modifier.
-function C.couleursDe(baseId)
-	return table.clone(C.COULEURS[baseId] or {})
+-- couleurs d'un skin de base, dans l'ordre (sans la base ; {} s'il n'en a pas). Copie : on peut la modifier. genre = "couteau" pour
+-- les camouflages du Classic (sans genre, « Service » = le Sheriff)
+function C.couleursDe(baseId, genre)
+	return table.clone(C.COULEURS[C.cleFamille(genre, baseId)] or {})
+end
+-- a-t-il le skin de BASE de cette couleur ? possede(id) -> bool. Le couteau Classic : tout le monde l'a.
+function C.possedeBase(possede, o)
+	if o.type == "couteau" and o.base == "Service" then return true end
+	return possede(o.base) == true
 end
 -- la gamme d'un skin (pour ses pastilles) : { base, couleur 1, couleur 2... } depuis la base OU une de ses couleurs ;
 -- { id } pour un skin sans couleur
-function C.gammeDe(id)
+function C.gammeDe(id, genre)
+	local o = id ~= nil and C.OBJET[id] or nil
 	local base = C.baseDe(id) or id
 	local t = { base }
-	for _, c in ipairs(C.COULEURS[base] or {}) do table.insert(t, c) end
+	for _, c in ipairs(C.COULEURS[C.cleFamille((o and o.base and o.type) or genre, base)] or {}) do table.insert(t, c) end
 	return t
 end
 -- peut-il ACHETER cette couleur ? possede(id) -> bool (possession réelle, pas le mode testeur). Vrai seulement si
@@ -236,7 +291,7 @@ function C.peutAcheterCouleur(possede, id)
 	local o = id ~= nil and C.OBJET[id] or nil
 	if not o or not o.base or not o.produit or not C.PRODUIT[o.produit] then return false, "inconnu" end
 	if possede(id) then return false, "possede" end
-	if not possede(o.base) then return false, "base" end
+	if not C.possedeBase(possede, o) then return false, "base" end
 	return true
 end
 -- clé du compteur de KILLS À VIE d'un skin (attribut KillsArmes) : une couleur compte avec son skin de base ; un skin
@@ -324,6 +379,13 @@ local MYTHIQUES = { "Mosquito", "Requiem", "Dawnlotus", "Reckoning" }
 -- (2026-12-23) les parts par rareté n'ont pas bougé : Mosquito, Water Gun et Pirate se rangent dans leur rareté, qui se partage
 -- autrement. Le RGX est à part : sa chance est fixe. Calculs et contre-calcul : docs/economie_v7.
 local LEGENDAIRES = { "Gaia", "WaterGun", "Pirate" }
+-- (2026-12-31, mission COUTEAUX) les couteaux se rangent dans la part de LEUR rareté, qui ne bouge pas. Listes à part : EPIQUES sert
+-- aussi à la FIRST SHOT CRATE, qui ne donne que des Sheriffs. Avant leur date (C.SORTIES) ils sont « indisponibles » : les chances
+-- sont exactement celles d'avant. Pas de WINGBEAT (id K_Monarch) dans l'OUTLAW (la place de Gaia). Calculs : docs/couteaux/ECONOMIE_COUTEAUX.md
+local COUTEAUX_RARES = { "K_Quickdraw" }
+local COUTEAUX_EPIQUES = { "K_BigCatch" }
+local COUTEAUX_LEGENDAIRES = { "K_Monarch" }
+local COUTEAUX_MYTHIQUES = { "K_LastTrain" }
 -- entrees("Gaia", RARES, ...) : une seule liste d'ids
 local function entrees(...)
 	local l = {}
@@ -341,7 +403,7 @@ C.CAISSES = {
 		objets = entrees("L_CRATE_Bounty", "L_CRATE_Outlaw", "L_COINS_600", "L_XP_1500", PEU_COMMUNS, "L_XP_750", "L_COINS_100", "L_XP_300") },
 	{ id = "Outlaw", nom = "OUTLAW CRATE", prix = 1250, produit = "CAISSE_OUTLAW", couleur = c3(70, 140, 255),
 		accroche = "Chance of GAIA", chances = { LEGENDARY = 2, EPIC = 10, RARE = 32, UNCOMMON = 56 },
-		objets = entrees("Gaia", "L_CRATE_Bounty", EPIQUES, RARES, PEU_COMMUNS) },
+		objets = entrees("Gaia", "L_CRATE_Bounty", EPIQUES, COUTEAUX_EPIQUES, RARES, COUTEAUX_RARES, PEU_COMMUNS) },
 	{ id = "Bounty", nom = "BOUNTY CRATE", prix = 3250, produit = "CAISSE_BOUNTY", couleur = c3(165, 90, 245),
 		-- (2026-12-13, LOBBY v5) les 4 couleurs du RGX sortent des caisses (10 Robux chacune, il faut le RGX Cyber) : chaque
 		-- entrée qui reste garde EXACTEMENT sa chance (RGX Cyber, Water Gun, LEGEND VAULT : 0,714 % chacun) ; la part
@@ -351,14 +413,14 @@ C.CAISSES = {
 		-- (2026-12-23) des skins à la place des pièces : RGX 4,5 % (fixe), les 3 autres LEGENDARY 3 % chacun, les 4 MYTHIC et la
 		-- LEGEND VAULT 0,5 % chacun
 		accroche = "Chance of a Mythic", chances = { MYTHIC = 2.5, LEGENDARY = 13.5, EPIC = 36, RARE = 48 }, fixe = { RGX_Green = 4.5 },
-		objets = entrees(MYTHIQUES, "L_CRATE_Vault", "RGX_Green", LEGENDAIRES, EPIQUES, RARES) },
+		objets = entrees(MYTHIQUES, COUTEAUX_MYTHIQUES, "L_CRATE_Vault", "RGX_Green", LEGENDAIRES, COUTEAUX_LEGENDAIRES, EPIQUES, COUTEAUX_EPIQUES, RARES, COUTEAUX_RARES) },
 	{ id = "Vault", nom = "LEGEND VAULT", prix = 8000, produit = "CAISSE_VAULT", couleur = c3(255, 165, 40),
 		-- (2026-12-13, LOBBY v5) sans les 4 couleurs du RGX : RGX Cyber, Water Gun et 5,000 COINS gardent 2,857 % chacun ;
 		-- la part libérée (11,43 %) va aux lots les plus communs (2,000 et 1,500 COINS : 25 % -> 30,71 % chacun).
 		-- (2026-12-22) le RGX devient LEGENDARY : 10 % comme les autres légendaires de la VAULT (la part EPIC paie)
 		-- (2026-12-23) plus une seule pièce : EPIC ou mieux à chaque fois ; RGX 10 % (fixe), les 4 MYTHIC 2 % chacun
 		accroche = "Best Mythic odds", chances = { MYTHIC = 8, LEGENDARY = 30, EPIC = 62 }, fixe = { RGX_Green = 10 },
-		objets = entrees(MYTHIQUES, "RGX_Green", LEGENDAIRES, EPIQUES) },
+		objets = entrees(MYTHIQUES, COUTEAUX_MYTHIQUES, "RGX_Green", LEGENDAIRES, COUTEAUX_LEGENDAIRES, EPIQUES, COUTEAUX_EPIQUES) },
 	-- NOËL 2026 : seule source du bundle HOLLYQUILL (100 exemplaires dans tout le jeu). evenement = "noel".
 	-- (2026-12-12) TRÈS TRÈS RARE (demande du user) : 15 000 pièces ou 799 R$, HOLLYQUILL 0,2 % (avant 1 500 / 119 R$ / 0,5 %).
 	-- (2026-12-12, LOBBY v4) le HOLLYQUILL est le seul skin ; le reste : une vraie caisse 1 fois sur 4 (LEGEND VAULT 4 %,
@@ -366,13 +428,13 @@ C.CAISSES = {
 	{ id = "Noel", nom = "CHRISTMAS CRATE", prix = 12500, produit = "CAISSE_NOEL", couleur = c3(255, 46, 86), evenement = "noel",
 		-- (2026-12-23) HOLLYQUILL inchangé ; le reste devient EPIC ou mieux à chaque fois (une vraie caisse 1 fois sur 9)
 		accroche = "Only 100 HOLLYQUILL in the whole game", chances = { LIMITED = 0.2, MYTHIC = 7, LEGENDARY = 30, EPIC = 62.8 },
-		objets = entrees("Hollyquill", MYTHIQUES, "L_CRATE_Vault", LEGENDAIRES, "L_CRATE_Bounty", EPIQUES) },
+		objets = entrees("Hollyquill", MYTHIQUES, COUTEAUX_MYTHIQUES, "L_CRATE_Vault", LEGENDAIRES, COUTEAUX_LEGENDAIRES, "L_CRATE_Bounty", EPIQUES, COUTEAUX_EPIQUES) },
 	-- CHRISTMAS CRATE X2 : le cadeau du 10e jour pendant Noël. Mêmes entrées, chances propres (affichées) : HOLLYQUILL
 	-- x2 (0,4 %) et LEGEND VAULT x2 (8 %), le reste pareil, moins de 300 COINS. Jamais achetable.
 	{ id = "NoelX2", nom = "CHRISTMAS CRATE X2", gagnable = true, x2 = true, base = "Noel", couleur = c3(255, 196, 70), evenement = "noel",
 		-- (2026-12-23) gratuite et par 5 : HOLLYQUILL doublé, le reste plus modeste que dans la caisse payante
 		accroche = "2X HOLLYQUILL CHANCE", chances = { LIMITED = 0.4, MYTHIC = 2.5, LEGENDARY = 12, EPIC = 36, RARE = 49.1 },
-		objets = entrees("Hollyquill", MYTHIQUES, "L_CRATE_Vault", LEGENDAIRES, "L_CRATE_Bounty", EPIQUES, RARES) },
+		objets = entrees("Hollyquill", MYTHIQUES, COUTEAUX_MYTHIQUES, "L_CRATE_Vault", LEGENDAIRES, COUTEAUX_LEGENDAIRES, "L_CRATE_Bounty", EPIQUES, COUTEAUX_EPIQUES, RARES, COUTEAUX_RARES) },
 	-- (2026-12-23, demande du user) LA PREMIÈRE CAISSE : donnée UNE fois par compte, à la fin de sa toute première partie
 	-- (Economie, E.finMatch). Un skin EPIC à chaque fois, et son détail le dit (100 % EPIC). Caisse à part : son nom et son
 	-- look à elle. premiere = true : son écran s'ouvre tout seul au retour au lobby. sansDoublon = true : un skin qu'il n'a pas
@@ -384,6 +446,26 @@ C.CAISSE = {}
 for i, c in ipairs(C.CAISSES) do
 	c.ordre = i
 	C.CAISSE[c.id] = c
+end
+-- refus d'une ouverture quand les chances affichées ne sont plus les bonnes (un couteau vient de sortir) : rien n'est pris
+C.COTES_CHANGEES = "The odds just changed. Take a look and open again!"
+-- (2026-12-31, mission COUTEAUX) ÉTIQUETTE NEW : date de la sortie la plus récente à un endroit ("COUTEAUX" = l'onglet KNIFE, ou l'id
+-- d'une caisse), si elle a moins de C.NOUVEAU_JOURS jours ; nil sinon. sorti(id) -> bool, t = l'heure
+function C.sortieRecente(lieu, sorti, t)
+	local ids = C.CAISSE[lieu] and C.CAISSE[lieu].objets
+	if not ids then
+		if lieu ~= "COUTEAUX" then return nil end
+		ids = {}
+		for _, o in ipairs(C.OBJETS) do
+			if o.type == "couteau" then table.insert(ids, o.id) end
+		end
+	end
+	local recente = nil
+	for _, id in ipairs(ids) do
+		local q = C.dateSortie(id)
+		if q and sorti(id) and t - q < C.NOUVEAU_JOURS * 86400 and (not recente or q > recente) then recente = q end
+	end
+	return recente
 end
 
 -- ÉVÉNEMENT DE NOËL 2026 : RÉGLAGE FACILE de la date de fin (heure UNIVERSELLE, UTC). Après cette date, la CHRISTMAS
@@ -867,10 +949,16 @@ for _, p in ipairs(PALETTES.LISTE) do
 	local b = C.OBJET[p.base]
 	if b then
 		table.insert(C.PRODUITS, { cle = "COULEUR_" .. p.id, nom = p.nom, type = "couleur", objet = p.id, robux = 10, unique = true,
-			description = "The " .. p.court .. " color of the " .. b.nom .. " revolver" .. (b.bundle and " and its knife" or "") .. ". You need the " .. b.nom
+			description = "The " .. p.court .. " color of the " .. b.nom .. (b.type == "couteau" and " knife" or " revolver") .. (b.bundle and " and its knife" or "") .. ". You need the " .. b.nom
 				.. " first. Yours forever, nothing random." })
 		C.ID_PRODUITS["COULEUR_" .. p.id] = p.produit
 	end
+end
+-- (2026-12-31, mission COUTEAUX) les 4 camouflages du couteau Classic (0 = produit pas encore créé : « Coming soon »)
+for id, produit in pairs({ K_OilSlick = 0, K_Dazzle = 0, K_Doodle = 0, K_Wildflower = 0 }) do
+	table.insert(C.PRODUITS, { cle = "COULEUR_" .. id, nom = C.OBJET[id].nom, type = "couleur", objet = id, robux = 10, unique = true,
+		description = "The " .. C.OBJET[id].nom .. " look for the Classic knife, the one everybody has. Yours forever, nothing random." })
+	C.ID_PRODUITS["COULEUR_" .. id] = produit
 end
 C.PRODUIT = {}
 for _, p in ipairs(C.PRODUITS) do C.PRODUIT[p.cle] = p end

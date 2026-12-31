@@ -548,7 +548,7 @@ local function disponibles()
 	local res = {}
 	for i, o in ipairs(C.OBJETS) do
 		for _, g in ipairs({ "S", "K" }) do
-			if C.echangeable(g, o.id) then
+			if C.echangeable(g, o.id) and not Et.aVenir(o.id) then -- (2026-12-31) pas avant sa sortie
 				local n = Et.nombre(g, o.id) - Et.lies(g, o.id) -- (2026-12-23) les exemplaires liés restent à lui
 				if n > 0 then
 					local pris, numsPris, nNumsPris = dansMonOffre(g, o.id)

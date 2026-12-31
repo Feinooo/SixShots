@@ -151,10 +151,11 @@ local function avantage(parent, ordre, txt, couleur, h, maxT)
 end
 
 -- comment avoir un skin (texte + bouton du module INVENTAIRE ; secours : « Crates »)
-local function commentAvoir(id)
+local function commentAvoir(id, genre)
 	local I = ctx.modules and ctx.modules.Inventaire
 	if type(I) == "table" and type(I.commentObtenir) == "function" then
-		local ok, txt, action = pcall(I.commentObtenir, id, "sheriff")
+		local o = C.OBJET[id]
+		local ok, txt, action = pcall(I.commentObtenir, id, genre or (o and o.type) or "sheriff")
 		if ok and type(txt) == "string" then return txt, action end
 	end
 	return "HOW TO GET: Crates", { texte = "SEE CRATES", nom = "caisses" }
@@ -462,42 +463,52 @@ local function baseDe(id)
 	return o and o.base or nil
 end
 
--- les skins de base qui ont des couleurs : { { base = id, couleurs = { id... } }, ... } (couleurs installées)
+-- les skins de base qui ont des couleurs : { { base = id, couleurs = { id... }, cle, genre }, ... } (couleurs installées). (2026-12-31)
+-- cle = C.cleFamille : le couteau Classic (camouflages) et le Sheriff Service ont le même id de base
 local function familles()
 	local res = {}
 	local vus = {}
 	local I = inv()
 	for _, o in ipairs(C.OBJETS) do
 		local base = baseDe(o.id)
-		if base and not vus[base] then
-			vus[base] = true
+		local cle = base and C.cleFamille(o.type, base)
+		if base and not vus[cle] then
+			vus[cle] = true
 			local liste = {}
 			if I then
-				local ok, fam = pcall(I.famille, base)
+				local ok, fam = pcall(I.famille, base, o.type)
 				if ok and type(fam) == "table" then
 					for _, id in ipairs(fam) do
 						if id ~= base then table.insert(liste, id) end
 					end
 				end
 			elseif type(C.couleursDe) == "function" then
-				for _, id in ipairs(C.couleursDe(base)) do
+				for _, id in ipairs(C.couleursDe(base, o.type)) do
 					if Et.installe(id) then table.insert(liste, id) end
 				end
 			end
-			if #liste > 0 then table.insert(res, { base = base, couleurs = liste }) end
+			if #liste > 0 then table.insert(res, { base = base, couleurs = liste, cle = cle, genre = o.type }) end
 		end
 	end
 	return res
 end
+-- nom et possession du skin de base d'une famille (le Classic : tout le monde l'a)
+local function nomBase(fam)
+	local o = C.OBJET[fam.base]
+	return string.upper((fam.genre == "couteau" and C.nomCouteau(fam.base) .. " knife") or (o and o.nom) or fam.base)
+end
+local function aLaBase(fam)
+	return (fam.genre == "couteau" and fam.base == C.COUTEAU_CLASSIC) or Et.possede(fam.base) == true
+end
 
 -- couleur de la pastille d'un skin
-local function pastille(id)
+local function pastille(id, genre)
 	local I = inv()
+	local o = C.OBJET[id]
 	if I and type(I.couleurPastille) == "function" then
-		local ok, c = pcall(I.couleurPastille, id, "sheriff")
+		local ok, c = pcall(I.couleurPastille, id, genre or (o and o.type) or "sheriff")
 		if ok and typeof(c) == "Color3" then return c end
 	end
-	local o = C.OBJET[id]
 	return (o and typeof(o.teinte) == "Color3") and o.teinte or S.couleurRarete(o and o.rarete)
 end
 
@@ -539,7 +550,7 @@ local function etatCouleur(id)
 		end
 	end
 	if Et.possede(id) then return "aMoi", cle, true end
-	if not (o and o.base and Et.possede(o.base)) then return "base", cle end
+	if not (o and o.base and C.possedeBase(Et.possede, o)) then return "base", cle end
 	return (cle and C.PRODUIT[cle]) and "achetable" or "indispo", cle
 end
 
@@ -634,16 +645,18 @@ local function carteCouleur(parent, groupe, ordre, largeur, id, baseId)
 end
 
 -- la carte du skin de base (à gauche de ses couleurs) : à lui, ou comment l'avoir
-local function carteBase(parent, groupe, largeur, baseId)
+local function carteBase(parent, groupe, largeur, fam)
 	local hB = B.hBouton()
+	local baseId = fam.base
 	local o = C.OBJET[baseId]
-	local teinte = pastille(baseId)
-	local aLui = Et.possede(baseId)
+	local teinte = pastille(baseId, fam.genre)
+	local aLui = aLaBase(fam)
+	local genreModele = fam.genre == "couteau" and "Knife" or "Sheriff"
 	local k = D.carte(parent, { Name = "Base", LayoutOrder = 0, Size = UDim2.new(largeur, -10, 1, 0), couleur = S.couleurRarete(o and o.rarete), groupe = groupe, teinte = 0.18,
 		fond = Color3.fromRGB(26, 30, 46), survol = false })
 	local f = k.corps
 	B.etiquette(f, "BASE SKIN", CARTE:Lerp(BLANC, 0.2), { Position = UDim2.fromOffset(10, 10), ZIndex = 3 })
-	local nom = ligne(f, o and string.upper(o.nom) or baseId, { Position = UDim2.fromOffset(10, 40), Size = UDim2.new(1, -20, 0, 26), ZIndex = 3 }, 22)
+	local nom = ligne(f, nomBase(fam), { Position = UDim2.fromOffset(10, 40), Size = UDim2.new(1, -20, 0, 26), ZIndex = 3 }, 22)
 	nom.TextXAlignment = Enum.TextXAlignment.Center
 	local y = 10
 	if aLui then
@@ -651,7 +664,7 @@ local function carteBase(parent, groupe, largeur, baseId)
 		B.desactiver(b, true, "OWNED")
 		y += hB + 8
 	else
-		local txt, action = commentAvoir(baseId)
+		local txt, action = commentAvoir(baseId, fam.genre)
 		if type(action) == "table" and action.nom then
 			local b = B.boutonDans("Bleu", f, action.texte or "GO", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -y), Size = UDim2.new(1, -16, 0, hB + 4), ZIndex = 3 }, 18)
 			b.Activated:Connect(function() ctx.ouvrir(action.nom, action.args) end)
@@ -663,8 +676,8 @@ local function carteBase(parent, groupe, largeur, baseId)
 	end
 	local zone = S.cadre(f, { Position = UDim2.fromOffset(8, 70), Size = UDim2.new(1, -16, 1, -(70 + y + 4)), BackgroundTransparency = 1, ZIndex = 2 })
 	D.halo(zone, teinte, { Size = UDim2.fromScale(0.95, 0.95), ZIndex = 1 }, groupe, 0.45)
-	D.arme3D(zone, baseId, groupe, { angle = 20, amplitude = 18, recul = 1.0 })
-	B.clicVitrine(zone, baseId)
+	D.arme3D(zone, baseId, groupe, { angle = 20, amplitude = 18, recul = 1.0, genre = genreModele })
+	B.clicVitrine(zone, baseId, nil, genreModele)
 	D.apparaitre(k.cadre, 0)
 end
 
@@ -674,7 +687,7 @@ local function famillesTriees()
 	for i, fam in ipairs(familles()) do
 		local o = C.OBJET[fam.base]
 		local r = o and C.RARETE[o.rarete]
-		table.insert(t, { base = fam.base, couleurs = fam.couleurs, aLui = Et.possede(fam.base) == true, rang = r and r.rang or 0, ordre = i })
+		table.insert(t, { base = fam.base, couleurs = fam.couleurs, cle = fam.cle, genre = fam.genre, aLui = aLaBase(fam), rang = r and r.rang or 0, ordre = i })
 	end
 	table.sort(t, function(a, b)
 		if a.aLui ~= b.aLui then return a.aLui end
@@ -687,11 +700,11 @@ end
 -- un skin dans la liste : sa rareté, son nom, ses couleurs en pastilles (cerclées de blanc = à lui)
 local function ligneFamille(parent, ordre, fam, taille, choisir)
 	local o = C.OBJET[fam.base]
-	local b = S.boutonAction(parent, "", S.THEME.carte, { Name = "Skin_" .. fam.base, LayoutOrder = ordre, Size = taille })
+	local b = S.boutonAction(parent, "", S.THEME.carte, { Name = "Skin_" .. fam.cle, LayoutOrder = ordre, Size = taille })
 	local trait = S.cadre(b, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 7, 0.5, 0), Size = UDim2.new(0, 5, 1, -16), ZIndex = 3 })
 	S.arrondi(trait, 3)
 	S.peindreRarete(trait, o and o.rarete)
-	local nom = ligne(b, o and string.upper(o.nom) or fam.base, { Position = UDim2.new(0, 20, 0, 5), Size = UDim2.new(1, -28, 0.5, -5), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 }, 17)
+	local nom = ligne(b, nomBase(fam), { Position = UDim2.new(0, 20, 0, 5), Size = UDim2.new(1, -28, 0.5, -5), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 }, 17)
 	nom.TextColor3 = fam.aLui and BLANC or GRIS
 	local rangee = S.cadre(b, { Position = UDim2.new(0, 20, 0.5, 2), Size = UDim2.new(1, -28, 0.5, -7), BackgroundTransparency = 1, ZIndex = 3 })
 	local l = S.liste(rangee, 6, true)
@@ -702,13 +715,14 @@ local function ligneFamille(parent, ordre, fam, taille, choisir)
 		local aLui = Et.possede(id)
 		S.contour(p, aLui and 2 or 1.5, aLui and BLANC or S.ENCRE, 0)
 	end
-	b.Activated:Connect(function() choisir(fam.base) end)
+	b.Activated:Connect(function() choisir(fam.cle) end)
 	return b
 end
 
-local familleChoisie -- le skin montré (gardé quand la page est refaite, après un achat par exemple)
+local familleChoisie -- le skin montré, par sa clé de famille (gardé quand la page est refaite, après un achat par exemple)
 function Pg.choisirFamille(id)
-	if id ~= nil then familleChoisie = C.baseDe(id) or id end
+	local o = id ~= nil and C.OBJET[id] or nil
+	if id ~= nil then familleChoisie = C.cleFamille(o and o.base and o.type, C.baseDe(id) or id) end
 end
 
 -- la page : la liste des skins, et SEULEMENT les couleurs du skin choisi (5 armes en 3D au plus, jamais 95)
@@ -717,12 +731,12 @@ function Pg.pageCouleurs(page, groupe)
 	if #fams == 0 then return end
 	local tactile = S.tactile()
 	local parBase = {}
-	for _, fam in ipairs(fams) do parBase[fam.base] = fam end
+	for _, fam in ipairs(fams) do parBase[fam.cle] = fam end
 	if not parBase[familleChoisie or ""] then
 		-- d'abord le skin en main, sinon son plus rare
 		local eq = Et.etat.eqS
 		eq = eq and (C.baseDe(eq) or eq)
-		familleChoisie = parBase[eq or ""] and eq or fams[1].base
+		familleChoisie = parBase[eq or ""] and eq or fams[1].cle
 	end
 	local boutons, zone = {}, nil
 	local function montrer()
@@ -734,13 +748,13 @@ function Pg.pageCouleurs(page, groupe)
 			local l = S.liste(zone, 8, true, Enum.HorizontalAlignment.Center)
 			l.VerticalAlignment = Enum.VerticalAlignment.Center
 			local n = math.max(#fam.couleurs, 3)
-			carteBase(zone, groupe, 1 / (n + 1), fam.base)
+			carteBase(zone, groupe, 1 / (n + 1), fam)
 			for j, id in ipairs(fam.couleurs) do carteCouleur(zone, groupe, j, 1 / (n + 1), id, fam.base) end
 			return
 		end
 		-- ordinateur : le skin de base à gauche, ses couleurs deux par deux
 		local gauche = S.cadre(zone, { Size = UDim2.new(0.3, 0, 1, 0), BackgroundTransparency = 1 })
-		carteBase(gauche, groupe, 1, fam.base)
+		carteBase(gauche, groupe, 1, fam)
 		local droite = S.cadre(zone, { Position = UDim2.new(0.3, 0, 0, 0), Size = UDim2.new(0.7, 0, 1, 0), BackgroundTransparency = 1 })
 		local rangees = math.max(1, math.ceil(#fam.couleurs / 2))
 		for r = 1, rangees do
@@ -777,7 +791,7 @@ function Pg.pageCouleurs(page, groupe)
 			ligne(liste, fam.aLui and "YOUR SKINS" or "OTHER SKINS", { LayoutOrder = ordre, Size = UDim2.new(1, 0, 0, 22), TextXAlignment = Enum.TextXAlignment.Left }, 15, GRIS)
 			ordre += 1
 		end
-		boutons[fam.base] = ligneFamille(liste, ordre, fam, tactile and UDim2.fromOffset(138, 46) or UDim2.new(1, 0, 0, 52), choisir)
+		boutons[fam.cle] = ligneFamille(liste, ordre, fam, tactile and UDim2.fromOffset(138, 46) or UDim2.new(1, 0, 0, 52), choisir)
 	end
 	montrer()
 	-- la liste s'ouvre sur le skin choisi (il peut être loin dans la liste)

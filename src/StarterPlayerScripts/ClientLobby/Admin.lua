@@ -283,6 +283,15 @@ local function baseDe(o)
 end
 -- d'où vient un objet (affiché dans OBJETS)
 local function sourceTexte(o)
+	-- (2026-12-31) pas encore sorti (C.SORTIES) : sa date, en heure de Paris l'hiver
+	if Et.aVenir(o.id) then
+		local q = C.dateSortie(o.id)
+		return q == math.huge and "Aucune date de sortie : personne ne peut l'avoir."
+			or "Sort le " .. os.date("!%d/%m/%Y à %H:%M", q + 3600) .. " (heure de Paris). Avant, seul le OWNER le voit."
+	end
+	if o.type == "couteau" and o.base == C.COUTEAU_CLASSIC then
+		return "Camouflage du couteau Classic : seulement en Robux (10 R$), pour tout le monde."
+	end
 	if o.source == "depart" then return "Skin de départ (tout le monde l'a)." end
 	if o.source == "quete" then return "Quêtes, onglet REVOLVERS (gratuit)." end
 	if o.source == "passe" then

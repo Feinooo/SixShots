@@ -340,6 +340,7 @@ DEF.objet = { tous = true, horsLigne = true,
 		local o = chaine(id) and C.OBJET[id]
 		if not o then return false, "Objet inconnu" end
 		if not E.installe(id) then return false, nomObjet(id) .. " n'est pas installé dans ce jeu" end
+		if not E.sorti(id) then return false, nomObjet(id) .. " n'est pas encore sorti : personne ne peut l'avoir avant sa date" end -- (2026-12-31)
 		-- objet numéroté ou réservé au palier 50 premium : seulement après la question du panneau
 		if (o.limite or passeSeulement(id)) and confirme ~= true then return false, "Confirme d'abord" end
 		return true, id, confirme == true

@@ -90,15 +90,46 @@ function Et.equipable(id)
 	if Et.etat.tout == true then return true end
 	if not Et.possede(id) then return false end
 	local base = C.baseDe and C.baseDe(id) or nil
-	if base and not Et.possede(base) and not table.find(type(Et.etat.ca) == "table" and Et.etat.ca or {}, id) then return false end
+	if base and not C.possedeBase(Et.possede, C.OBJET[id]) and not table.find(type(Et.etat.ca) == "table" and Et.etat.ca or {}, id) then return false end
 	return true
 end
+-- (2026-12-31, mission COUTEAUX) pas encore sorti (C.SORTIES ; la liste vient du serveur, et sans elle on cache)
+function Et.aVenir(id)
+	if C.dateSortie(id) == nil then return false end
+	local l = Et.global.avenir
+	return type(l) ~= "table" or table.find(l, id) ~= nil
+end
+-- montrable dans les menus : installé dans le jeu, et sorti (av = le OWNER, qui voit tout avant)
 function Et.installe(id)
+	if Et.etat.av ~= true and Et.aVenir(id) then return false end
 	for _, x in ipairs(Et.global.manquants or {}) do
 		if x == id then return false end
 	end
 	return C.OBJET[id] ~= nil or id == C.COUTEAU_CLASSIC
 end
+-- étiquette NEW à cet endroit ("COUTEAUX" = onglet KNIFE, ou l'id d'une caisse) ? Jamais pour un nouveau joueur (nv absent)
+function Et.nouveau(lieu)
+	local nv = Et.etat.nv
+	if type(nv) ~= "table" or type(Et.global.avenir) ~= "table" then return false end
+	local q = C.sortieRecente(lieu, function(id) return Et.installe(id) and not Et.aVenir(id) end,
+		workspace:GetServerTimeNow() + (tonumber(Et.global.ds) or 0))
+	return q ~= nil and (tonumber(type(nv.vu) == "table" and nv.vu[lieu]) or 0) < q
+end
+function Et.vuNouveau(lieu)
+	if Et.nouveau(lieu) then task.spawn(Et.action, "VuNouveau", lieu) end
+end
+-- CHANCES ET OUVERTURES : epoques[caisse] = numéro de la photo des sorties des chances reçues. Il repart avec l'ouverture ; s'il est
+-- périmé le serveur refuse sans rien prendre (C.COTES_CHANGEES)
+local epoques = {}
+function Et.cotes(id)
+	local ok, res = Et.action("Cotes", id)
+	if ok and type(res) == "table" and res[1] then epoques[id] = res[1].ep end
+	return ok, res
+end
+-- ep = la photo que le joueur a VUE, si ce n'est pas la dernière reçue (écran d'ouverture : le menu CRATES caché derrière se recharge)
+function Et.epoqueVue(id) return epoques[id] end
+function Et.ouvrirCaisse(id, mode, ep) return Et.action("Ouvrir", id, mode, ep or epoques[id]) end
+function Et.ouvrirLot(id, n, mode, ep) return Et.action("OuvrirLot", id, n, mode or "gratuite", ep or epoques[id]) end
 function Et.exemplaire(id)
 	local ex = Et.etat.ex
 	return type(ex) == "table" and ex[id] or nil
@@ -214,7 +245,7 @@ function Et.estVIP(pl) return pl ~= nil and pl:GetAttribute("VIP") == true end
 -- (2026-12-22) un HOLLYQUILL déjà à lui peut ressortir (doublon avec son propre numéro)
 function Et.indispo()
 	return function(id)
-		if not Et.installe(id) then return true end
+		if not Et.installe(id) or Et.aVenir(id) then return true end -- (le OWNER a les chances de tout le monde)
 		local o = C.OBJET[id]
 		if o and o.limite then
 			local n = Et.global.noel
@@ -234,7 +265,7 @@ function Et.etatCouleur(id)
 	local o = C.OBJET[id]
 	if not o or not o.base or not o.produit or not C.PRODUIT[o.produit] or not Et.installe(id) then return "indispo" end
 	if Et.possede(id) then return Et.equipable(id) and "equipable" or "sansBase" end
-	return Et.possede(o.base) and "achetable" or "base"
+	return C.possedeBase(Et.possede, o) and "achetable" or "base"
 end
 function Et.peutAcheterCouleur(id)
 	return C.peutAcheterCouleur(Et.possede, id)

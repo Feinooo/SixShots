@@ -1,0 +1,302 @@
+SIX SHOTS - MISSION COUTEAUX - RÉSULTATS (écrit par calculs_couteaux.py ; ne pas modifier à la main)
+Couteaux déjà écrits dans LobbyCommun.lua : K_Quickdraw, K_BigCatch, K_Monarch, K_LastTrain
+
+======================================================================================================================
+1. PART DE CHAQUE RARETÉ (en %) : avant = après, sans luck et avec luck x2
+======================================================================================================================
+caisse     luck    LIMITED     MYTHIC  LEGENDARY       EPIC       RARE   UNCOMMON     COMMON    total   avant = après ?
+Starter      x1          -          -        0.5        3.5         12         64         20      100   oui
+Starter      x2          -          -          1        3.5         12         64       19.5      100   oui
+Outlaw       x1          -          -          2         10         32         56          -      100   oui
+Outlaw       x2          -          -          4         10         32         54          -      100   oui
+Bounty       x1          -        2.5       13.5         36         48          -          -      100   oui
+Bounty       x2          -          5         27         36         32          -          -      100   oui
+Vault        x1          -          8         30         62          -          -          -      100   oui
+Vault        x2          -         16         60         24          -          -          -      100   oui
+Noel         x1        0.2          7         30       62.8          -          -          -      100   oui
+Noel         x2        0.4         14         60       25.6          -          -          -      100   oui
+NoelX2       x1        0.4        2.5         12         36       49.1          -          -      100   oui
+NoelX2       x2        0.8          5         24         36       34.2          -          -      100   oui
+Premiere     x1          -          -          -        100          -          -          -      100   oui
+Premiere     x2          -          -          -        100          -          -          -      100   oui
+
+======================================================================================================================
+2. CHANCE DE CHAQUE ENTRÉE (en %), objet par objet : avant x1 -> après x1 | avant x2 -> après x2
+======================================================================================================================
+
+--- STARTER CRATE (Starter) ---   (ne change pas)
+   entrée            rareté       avant x1  après x1   avant x2  après x2
+   L_CRATE_Bounty    LEGENDARY         0.5       0.5          1         1
+   L_CRATE_Outlaw    EPIC              3.5       3.5        3.5       3.5
+   L_COINS_600       RARE                6         6          6         6
+   L_XP_1500         RARE                6         6          6         6
+   Glacier           UNCOMMON            8         8          8         8
+   Venom             UNCOMMON            8         8          8         8
+   Sakura            UNCOMMON            8         8          8         8
+   Cobalt            UNCOMMON            8         8          8         8
+   Viper             UNCOMMON            8         8          8         8
+   Nebula            UNCOMMON            8         8          8         8
+   Aegis             UNCOMMON            8         8          8         8
+   L_XP_750          UNCOMMON            8         8          8         8
+   L_COINS_100       COMMON             10        10       9.75      9.75
+   L_XP_300          COMMON             10        10       9.75      9.75
+   TOTAL                               100       100        100       100
+
+--- OUTLAW CRATE (Outlaw) ---
+   entrée            rareté       avant x1  après x1   avant x2  après x2
+   Gaia              LEGENDARY           1         1          2         2
+   L_CRATE_Bounty    LEGENDARY           1         1          2         2
+   Astral            EPIC           1.1111         1     1.1111         1
+   Obsidian          EPIC           1.1111         1     1.1111         1
+   Seraph            EPIC           1.1111         1     1.1111         1
+   Specter           EPIC           1.1111         1     1.1111         1
+   Plasma            EPIC           1.1111         1     1.1111         1
+   Kitsune           EPIC           1.1111         1     1.1111         1
+   Kraken            EPIC           1.1111         1     1.1111         1
+   Titan             EPIC           1.1111         1     1.1111         1
+   Nova              EPIC           1.1111         1     1.1111         1
+   * BIG CATCH       EPIC                -         1          -         1
+   Valkyrie          RARE                4    3.5556          4    3.5556
+   Tempest           RARE                4    3.5556          4    3.5556
+   Phantom           RARE                4    3.5556          4    3.5556
+   Inferno           RARE                4    3.5556          4    3.5556
+   Ronin             RARE                4    3.5556          4    3.5556
+   Pulse             RARE                4    3.5556          4    3.5556
+   Zenith            RARE                4    3.5556          4    3.5556
+   Vortex            RARE                4    3.5556          4    3.5556
+   * QUICKDRAW       RARE                -    3.5556          -    3.5556
+   Glacier           UNCOMMON            8         8     7.7143    7.7143
+   Venom             UNCOMMON            8         8     7.7143    7.7143
+   Sakura            UNCOMMON            8         8     7.7143    7.7143
+   Cobalt            UNCOMMON            8         8     7.7143    7.7143
+   Viper             UNCOMMON            8         8     7.7143    7.7143
+   Nebula            UNCOMMON            8         8     7.7143    7.7143
+   Aegis             UNCOMMON            8         8     7.7143    7.7143
+   TOTAL                               100       100        100       100
+
+--- BOUNTY CRATE (Bounty) ---
+   entrée            rareté       avant x1  après x1   avant x2  après x2
+   Mosquito          MYTHIC            0.5    0.4167          1    0.8333
+   Requiem           MYTHIC            0.5    0.4167          1    0.8333
+   Dawnlotus         MYTHIC            0.5    0.4167          1    0.8333
+   Reckoning         MYTHIC            0.5    0.4167          1    0.8333
+   * LAST TRAIN      MYTHIC              -    0.4167          -    0.8333
+   L_CRATE_Vault     MYTHIC            0.5    0.4167          1    0.8333
+   RGX_Green         LEGENDARY         4.5       4.5          9         9
+   Gaia              LEGENDARY           3      2.25          6       4.5
+   WaterGun          LEGENDARY           3      2.25          6       4.5
+   Pirate            LEGENDARY           3      2.25          6       4.5
+   * MONARCH         LEGENDARY           -      2.25          -       4.5
+   Astral            EPIC                4       3.6          4       3.6
+   Obsidian          EPIC                4       3.6          4       3.6
+   Seraph            EPIC                4       3.6          4       3.6
+   Specter           EPIC                4       3.6          4       3.6
+   Plasma            EPIC                4       3.6          4       3.6
+   Kitsune           EPIC                4       3.6          4       3.6
+   Kraken            EPIC                4       3.6          4       3.6
+   Titan             EPIC                4       3.6          4       3.6
+   Nova              EPIC                4       3.6          4       3.6
+   * BIG CATCH       EPIC                -       3.6          -       3.6
+   Valkyrie          RARE                6    5.3333          4    3.5556
+   Tempest           RARE                6    5.3333          4    3.5556
+   Phantom           RARE                6    5.3333          4    3.5556
+   Inferno           RARE                6    5.3333          4    3.5556
+   Ronin             RARE                6    5.3333          4    3.5556
+   Pulse             RARE                6    5.3333          4    3.5556
+   Zenith            RARE                6    5.3333          4    3.5556
+   Vortex            RARE                6    5.3333          4    3.5556
+   * QUICKDRAW       RARE                -    5.3333          -    3.5556
+   TOTAL                               100       100        100       100
+
+--- LEGEND VAULT (Vault) ---
+   entrée            rareté       avant x1  après x1   avant x2  après x2
+   Mosquito          MYTHIC              2       1.6          4       3.2
+   Requiem           MYTHIC              2       1.6          4       3.2
+   Dawnlotus         MYTHIC              2       1.6          4       3.2
+   Reckoning         MYTHIC              2       1.6          4       3.2
+   * LAST TRAIN      MYTHIC              -       1.6          -       3.2
+   RGX_Green         LEGENDARY          10        10         20        20
+   Gaia              LEGENDARY      6.6667         5    13.3333        10
+   WaterGun          LEGENDARY      6.6667         5    13.3333        10
+   Pirate            LEGENDARY      6.6667         5    13.3333        10
+   * MONARCH         LEGENDARY           -         5          -        10
+   Astral            EPIC           6.8889       6.2     2.6667       2.4
+   Obsidian          EPIC           6.8889       6.2     2.6667       2.4
+   Seraph            EPIC           6.8889       6.2     2.6667       2.4
+   Specter           EPIC           6.8889       6.2     2.6667       2.4
+   Plasma            EPIC           6.8889       6.2     2.6667       2.4
+   Kitsune           EPIC           6.8889       6.2     2.6667       2.4
+   Kraken            EPIC           6.8889       6.2     2.6667       2.4
+   Titan             EPIC           6.8889       6.2     2.6667       2.4
+   Nova              EPIC           6.8889       6.2     2.6667       2.4
+   * BIG CATCH       EPIC                -       6.2          -       2.4
+   TOTAL                               100       100        100       100
+
+--- CHRISTMAS CRATE (Noel) ---
+   entrée            rareté       avant x1  après x1   avant x2  après x2
+   Hollyquill        LIMITED           0.2       0.2        0.4       0.4
+   Mosquito          MYTHIC            1.4    1.1667        2.8    2.3333
+   Requiem           MYTHIC            1.4    1.1667        2.8    2.3333
+   Dawnlotus         MYTHIC            1.4    1.1667        2.8    2.3333
+   Reckoning         MYTHIC            1.4    1.1667        2.8    2.3333
+   * LAST TRAIN      MYTHIC              -    1.1667          -    2.3333
+   L_CRATE_Vault     MYTHIC            1.4    1.1667        2.8    2.3333
+   Gaia              LEGENDARY         7.5         6         15        12
+   WaterGun          LEGENDARY         7.5         6         15        12
+   Pirate            LEGENDARY         7.5         6         15        12
+   * MONARCH         LEGENDARY           -         6          -        12
+   L_CRATE_Bounty    LEGENDARY         7.5         6         15        12
+   Astral            EPIC           6.9778      6.28     2.8444      2.56
+   Obsidian          EPIC           6.9778      6.28     2.8444      2.56
+   Seraph            EPIC           6.9778      6.28     2.8444      2.56
+   Specter           EPIC           6.9778      6.28     2.8444      2.56
+   Plasma            EPIC           6.9778      6.28     2.8444      2.56
+   Kitsune           EPIC           6.9778      6.28     2.8444      2.56
+   Kraken            EPIC           6.9778      6.28     2.8444      2.56
+   Titan             EPIC           6.9778      6.28     2.8444      2.56
+   Nova              EPIC           6.9778      6.28     2.8444      2.56
+   * BIG CATCH       EPIC                -      6.28          -      2.56
+   TOTAL                               100       100        100       100
+
+--- CHRISTMAS CRATE X2 (NoelX2) ---
+   entrée            rareté       avant x1  après x1   avant x2  après x2
+   Hollyquill        LIMITED           0.4       0.4        0.8       0.8
+   Mosquito          MYTHIC            0.5    0.4167          1    0.8333
+   Requiem           MYTHIC            0.5    0.4167          1    0.8333
+   Dawnlotus         MYTHIC            0.5    0.4167          1    0.8333
+   Reckoning         MYTHIC            0.5    0.4167          1    0.8333
+   * LAST TRAIN      MYTHIC              -    0.4167          -    0.8333
+   L_CRATE_Vault     MYTHIC            0.5    0.4167          1    0.8333
+   Gaia              LEGENDARY           3       2.4          6       4.8
+   WaterGun          LEGENDARY           3       2.4          6       4.8
+   Pirate            LEGENDARY           3       2.4          6       4.8
+   * MONARCH         LEGENDARY           -       2.4          -       4.8
+   L_CRATE_Bounty    LEGENDARY           3       2.4          6       4.8
+   Astral            EPIC                4       3.6          4       3.6
+   Obsidian          EPIC                4       3.6          4       3.6
+   Seraph            EPIC                4       3.6          4       3.6
+   Specter           EPIC                4       3.6          4       3.6
+   Plasma            EPIC                4       3.6          4       3.6
+   Kitsune           EPIC                4       3.6          4       3.6
+   Kraken            EPIC                4       3.6          4       3.6
+   Titan             EPIC                4       3.6          4       3.6
+   Nova              EPIC                4       3.6          4       3.6
+   * BIG CATCH       EPIC                -       3.6          -       3.6
+   Valkyrie          RARE           6.1375    5.4556      4.275       3.8
+   Tempest           RARE           6.1375    5.4556      4.275       3.8
+   Phantom           RARE           6.1375    5.4556      4.275       3.8
+   Inferno           RARE           6.1375    5.4556      4.275       3.8
+   Ronin             RARE           6.1375    5.4556      4.275       3.8
+   Pulse             RARE           6.1375    5.4556      4.275       3.8
+   Zenith            RARE           6.1375    5.4556      4.275       3.8
+   Vortex            RARE           6.1375    5.4556      4.275       3.8
+   * QUICKDRAW       RARE                -    5.4556          -       3.8
+   TOTAL                               100       100        100       100
+
+--- FIRST SHOT CRATE (Premiere) ---   (ne change pas)
+   entrée            rareté       avant x1  après x1   avant x2  après x2
+   Astral            EPIC          11.1111   11.1111    11.1111   11.1111
+   Obsidian          EPIC          11.1111   11.1111    11.1111   11.1111
+   Seraph            EPIC          11.1111   11.1111    11.1111   11.1111
+   Specter           EPIC          11.1111   11.1111    11.1111   11.1111
+   Plasma            EPIC          11.1111   11.1111    11.1111   11.1111
+   Kitsune           EPIC          11.1111   11.1111    11.1111   11.1111
+   Kraken            EPIC          11.1111   11.1111    11.1111   11.1111
+   Titan             EPIC          11.1111   11.1111    11.1111   11.1111
+   Nova              EPIC          11.1111   11.1111    11.1111   11.1111
+   TOTAL                               100       100        100       100
+
+======================================================================================================================
+3. LES 4 COUTEAUX, en résumé : chance directe par caisse (sans luck / luck x2)
+======================================================================================================================
+                    OUTLAW CRATE        BOUNTY CRATE        LEGEND VAULT     CHRISTMAS CRATE  CHRISTMAS CRATE X2
+QUICKDRAW        3.5556 / 3.5556     5.3333 / 3.5556                   -                   -        5.4556 / 3.8
+BIG CATCH                  1 / 1           3.6 / 3.6           6.2 / 2.4         6.28 / 2.56           3.6 / 3.6
+MONARCH                        -          2.25 / 4.5              5 / 10              6 / 12           2.4 / 4.8
+LAST TRAIN                     -     0.4167 / 0.8333           1.6 / 3.2     1.1667 / 2.3333     0.4167 / 0.8333
+
+Même chose en comptant la caisse qu'on peut gagner dans la caisse (sans luck), et le nombre moyen de caisses pour l'avoir :
+  QUICKDRAW  Starter 0.153 % (1 sur 654) | Outlaw 3.6089 % (1 sur 28, 34 637 pièces) | Bounty 5.3333 % (1 sur 19, 60 938 pièces) | Vault - | Noel 0.32 % (1 sur 313, 3 906 250 pièces) | NoelX2 5.5836 % (1 sur 18)
+  BIG CATCH  Starter 0.0544 % (1 sur 1838) | Outlaw 1.0363 % (1 sur 97, 120 626 pièces) | Bounty 3.6258 % (1 sur 28, 89 635 pièces) | Vault 6.2 % (1 sur 16, 129 032 pièces) | Noel 6.5699 % (1 sur 15, 190 262 pièces) | NoelX2 3.7129 % (1 sur 27)
+  MONARCH    Starter 0.0121 % (1 sur 8231) | Outlaw 0.0227 % (1 sur 4404, 5 504 587 pièces) | Bounty 2.2708 % (1 sur 44, 143 119 pièces) | Vault 5 % (1 sur 20, 160 000 pièces) | Noel 6.1946 % (1 sur 16, 201 789 pièces) | NoelX2 2.4753 % (1 sur 40)
+  LAST TRAIN Starter 0.0023 % (1 sur 44153) | Outlaw 0.0042 % (1 sur 23622, 29 527 559 pièces) | Bounty 0.4233 % (1 sur 236, 767 717 pièces) | Vault 1.6 % (1 sur 62, 500 000 pièces) | Noel 1.2107 % (1 sur 83, 1 032 432 pièces) | NoelX2 0.4335 % (1 sur 231)
+
+======================================================================================================================
+4. CONTRÔLES : les 16 mélanges de dates possibles x luck 1 / 1,5 / 2 x HOLLYQUILL épuisé ou non, sur les 7 caisses
+======================================================================================================================
+  [OK] 100 % dans les 672 cas
+  [OK] aucune chance négative
+  [OK] la part de chaque rareté ne bouge dans aucun mélange
+  [OK] RGX : même chance avec ou sans couteaux
+  [OK] HOLLYQUILL : même chance avec ou sans couteaux
+  [OK] un MYTHIC est toujours plus rare qu'un LEGENDARY
+  [OK] un couteau pas sorti n'a aucune chance
+  [OK] RGX_Green dans Bounty : 4.500000 % ; luck x2 9.000000 %
+  [OK] RGX_Green dans Vault : 10.000000 % ; luck x2 20.000000 %
+  [OK] Hollyquill dans Noel : 0.200000 % ; luck x2 0.400000 %
+  [OK] Hollyquill dans NoelX2 : 0.400000 % ; luck x2 0.800000 %
+  [OK] les 4 couteaux ont la bonne rareté et sont dans les bonnes caisses : QUICKDRAW RARE, BIG CATCH EPIC, MONARCH LEGENDARY, LAST TRAIN MYTHIC
+  [OK] OUTLAW : la place LEGENDARY reste à Gaia (et à la BOUNTY CRATE) : Gaia, L_CRATE_Bounty
+  [OK] FIRST SHOT CRATE : que des Sheriffs : 9 skins
+  [OK] STARTER, FIRST SHOT : inchangées
+  [OK] toute entrée de caisse a la source « caisse » ou « noel »
+
+======================================================================================================================
+5. REVENDRE LES DOUBLONS : moyenne rendue par caisse à un joueur qui possède DÉJÀ TOUT (le pire cas)
+======================================================================================================================
+caisse        prix          avant x1          après x1          avant x2          après x2  meilleur doublon
+Starter          -            147.14            147.15            157.17            157.21               150
+Outlaw       1 250   346.98 (27.8 %)   347.01 (27.8 %)   386.77 (30.9 %)   386.85 (30.9 %)              2500
+Bounty       3 250   998.35 (30.7 %)  1001.04 (30.8 %)  1388.40 (42.7 %)  1392.50 (42.8 %)              5000
+Vault        8 000  1770.00 (22.1 %)  1770.00 (22.1 %)  2540.00 (31.7 %)  2540.00 (31.8 %)              5000
+Noel        12 500  1570.16 (12.6 %)  1600.38 (12.8 %)  2220.38 (17.8 %)  2265.70 (18.1 %)              5000
+NoelX2           -            920.20            931.97           1255.50           1273.14              5000
+Premiere         -           1000.00           1000.00           1000.00           1000.00              1000
+  [OK] en moyenne, revendre rend toujours moins que le prix de la caisse (16 mélanges de dates, 3 lucks) : pire cas 42.8 % (Bounty, luck x2)
+  [OK] l'arrivée des couteaux change la revente de moins de 0,5 point du prix : au plus +0.36 point (Noel, luck x2)
+  (Elle monte un tout petit peu : une caisse gagnée DANS une caisse vaut moins à la revente qu'un skin de sa rareté, et sa part baisse
+  quand un couteau s'ajoute à cette rareté. La part des raretés, elle, ne bouge pas.)
+  À savoir : c'est vrai EN MOYENNE. Une ouverture très chanceuse peut rendre plus que le prix (Gaia en double dans l'OUTLAW : 2 500
+  pièces pour 1 250 ; un MYTHIC en double dans la BOUNTY : 5 000 pour 3 250). C'était déjà vrai avant, et les chances n'en changent pas.
+
+======================================================================================================================
+6. CHAQUE COUTEAU : vente d'un doublon, skin shop, et ce que ça vaut
+======================================================================================================================
+couteau     rareté      vente doublon  skin shop vente / shop   Sheriffs de la même rareté
+QUICKDRAW   RARE                  400      2 000        20.0%   mêmes prix : ils sont lus dans C.RARETES
+BIG CATCH   EPIC                1 000      5 000        20.0%   mêmes prix : ils sont lus dans C.RARETES
+MONARCH     LEGENDARY           2 500     12 000        20.8%   mêmes prix : ils sont lus dans C.RARETES
+LAST TRAIN  MYTHIC              5 000     25 000        20.0%   mêmes prix : ils sont lus dans C.RARETES
+  Camouflage ou couleur (10 R$) : ne se vend pas ; reçu en trop = 450 pièces (45 par R$, comme le meilleur pack de pièces).
+
+======================================================================================================================
+7. GRANDS TIRAGES (après) : 2 000 000 ouvertures par ligne, comparées aux chances affichées
+======================================================================================================================
+sigmas = plus grand écart entre tirage et chance affichée, en écarts-types (normal : moins de 4,5)
+  Starter  x1  sigmas 1.94  revente    147.0 (exact    147.2)   
+  Starter  x2  sigmas 1.69  revente    157.3 (exact    157.2)   
+  Outlaw   x1  sigmas 1.58  revente    347.1 (exact    347.0)   QUICKDRAW 3.555/3.556  BIG CATCH 0.995/1.000
+  Outlaw   x2  sigmas 2.77  revente    387.1 (exact    386.8)   QUICKDRAW 3.559/3.556  BIG CATCH 1.019/1.000
+  Bounty   x1  sigmas 1.63  revente   1001.5 (exact   1001.0)   QUICKDRAW 5.341/5.333  BIG CATCH 3.608/3.600  MONARCH 2.257/2.250  LAST TRAIN 0.418/0.417
+  Bounty   x2  sigmas 2.47  revente   1391.8 (exact   1392.5)   QUICKDRAW 3.586/3.556  BIG CATCH 3.596/3.600  MONARCH 4.495/4.500  LAST TRAIN 0.833/0.833
+  Vault    x1  sigmas 1.97  revente   1769.0 (exact   1770.0)   BIG CATCH 6.216/6.200  MONARCH 4.970/5.000  LAST TRAIN 1.604/1.600
+  Vault    x2  sigmas 2.59  revente   2540.2 (exact   2540.0)   BIG CATCH 2.391/2.400  MONARCH 10.004/10.000  LAST TRAIN 3.198/3.200
+  Noel     x1  sigmas 2.14  revente   1600.7 (exact   1600.4)   BIG CATCH 6.302/6.280  MONARCH 5.986/6.000  LAST TRAIN 1.162/1.167
+  Noel     x2  sigmas 2.22  revente   2265.8 (exact   2265.7)   BIG CATCH 2.585/2.560  MONARCH 11.999/12.000  LAST TRAIN 2.328/2.333
+  NoelX2   x1  sigmas 2.39  revente    931.2 (exact    932.0)   QUICKDRAW 5.458/5.456  BIG CATCH 3.594/3.600  MONARCH 2.404/2.400  LAST TRAIN 0.417/0.417
+  NoelX2   x2  sigmas 2.29  revente   1274.3 (exact   1273.1)   QUICKDRAW 3.786/3.800  BIG CATCH 3.603/3.600  MONARCH 4.816/4.800  LAST TRAIN 0.838/0.833
+  Premiere x1  sigmas 1.72  revente   1000.0 (exact   1000.0)   
+  Premiere x2  sigmas 2.18  revente   1000.0 (exact   1000.0)   
+  [OK] les tirages donnent les chances affichées : pire écart 2.77 sigmas
+
+Séries de caisses, tout revendu (joueur qui possède déjà tout), 20 000 joueurs : part du prix rendue, moyenne / le plus chanceux
+  Outlaw  x1 10: 28 / 85 % | x1 50: 28 / 47 % | x1 200: 28 / 38 % | x2 10: 31 / 103 % | x2 50: 31 / 69 % | x2 200: 31 / 43 %
+  Bounty  x1 10: 31 / 79 % | x1 50: 31 / 51 % | x1 200: 31 / 38 % | x2 10: 43 / 92 % | x2 50: 43 / 64 % | x2 200: 43 / 52 %
+  Vault   x1 10: 22 / 45 % | x1 50: 22 / 32 % | x1 200: 22 / 27 % | x2 10: 32 / 56 % | x2 50: 32 / 41 % | x2 200: 32 / 36 %
+  Noel    x1 10: 13 / 26 % | x1 50: 13 / 18 % | x1 200: 13 / 15 % | x2 10: 18 / 32 % | x2 50: 18 / 24 % | x2 200: 18 / 21 %
+  [OK] à partir de 50 caisses, même le plus chanceux des 20 000 perd des pièces
+
+======================================================================================================================
+BILAN
+======================================================================================================================
+Tout est bon.

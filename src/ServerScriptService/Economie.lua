@@ -105,7 +105,11 @@ function E.installe(id)
 	local o = C.OBJET[id]
 	local ok = false
 	if o and o.type == "couteau" then
-		ok = ctx.dossierModeles:FindFirstChild("Knife_" .. id) ~= nil
+		-- (2026-12-31) une couleur de couteau : le modèle de son couteau + sa texture ; un camouflage : son dossier de textures
+		local sa = ReplicatedStorage:FindFirstChild("SkinsSA")
+		ok = ctx.dossierModeles:FindFirstChild("Knife_" .. Couleurs.base(id)) ~= nil
+		if ok and Couleurs.est(id) then ok = sa ~= nil and sa:FindFirstChild(id) ~= nil end
+		if ok and o.textures then ok = sa ~= nil and sa:FindFirstChild(o.textures) ~= nil end
 	elseif o and o.type == "sheriff" then
 		local s = ctx.SKIN_PAR_ID[id]
 		-- (2026-12-23) couleur à 10 Robux : l'arme de son skin de base + sa texture (CouleursSkins la monte à la demande)
@@ -126,6 +130,45 @@ end
 function E.possede(d, id)
 	if id == (d.starter or ctx.CONFIG.SKIN_DEPART) then return true end
 	return d.skins[id] == true
+end
+
+---------------------------------------------------------------------------
+-- (2026-12-31, mission COUTEAUX) DATES DE SORTIE (LobbyCommun.SORTIES). E.sortis = la PHOTO des objets datés déjà sortis, changée
+-- en un seul endroit (E.surveillerSorties, chaque seconde) : le tirage, les chances affichées et les refus la lisent tous, jamais
+-- l'heure. Une ouverture garde la photo de son début. E.epoque = numéro de la photo : l'écran renvoie celui des chances qu'il montre.
+---------------------------------------------------------------------------
+E.sortis, E.epoque = {}, 0
+E.cotesVues = setmetatable({}, { __mode = "k" }) -- [joueur] = { [caisse] = époque des dernières chances envoyées }
+-- Studio seulement : attribut ReplicatedStorage « SortiesTest » = secondes ajoutées à l'heure (action Test « sorties »)
+function E.decalageSorties()
+	return STUDIO and tonumber(ReplicatedStorage:GetAttribute("SortiesTest")) or 0
+end
+function E.surveillerSorties()
+	local t, photo, change = os.time() + E.decalageSorties(), {}, false
+	for _, o in ipairs(C.OBJETS) do
+		local q = C.dateSortie(o.id)
+		if q and t >= q then photo[o.id] = true end
+		if photo[o.id] ~= E.sortis[o.id] then change = true end
+	end
+	if not change then return end
+	E.sortis, E.epoque = photo, E.epoque + 1
+	E.publierGlobal()
+	for _, j in ipairs(Players:GetPlayers()) do
+		if ctx.donnees[j] then ctx.publier(j) end
+	end
+end
+-- sorti pour tout le monde ?
+function E.sorti(id)
+	return C.dateSortie(id) == nil or E.sortis[id] == true
+end
+-- le OWNER voit, équipe et achète tout avant la date (en Studio : tout testeur) ; « Voir comme un joueur normal » le lui recache
+function E.voitAvance(joueur)
+	if typeof(joueur) ~= "Instance" or joueur:GetAttribute("VueNormale") == true then return false end
+	local role = ctx.CONFIG.ADMIN.role(joueur)
+	return role == "OWNER" or (STUDIO and role ~= nil)
+end
+function E.visible(joueur, id)
+	return E.sorti(id) or E.voitAvance(joueur)
 end
 
 ---------------------------------------------------------------------------
@@ -267,7 +310,8 @@ function E.couteauxPossedes(joueur, d)
 	local liste = { C.COUTEAU_CLASSIC }
 	local tout = E.estTesteur(joueur)
 	for _, o in ipairs(C.OBJETS) do
-		if E.installe(o.id) and (o.type == "couteau" or (o.type == "sheriff" and o.couteau)) and (tout or E.possedeCouteau(d, o.id)) then
+		if E.installe(o.id) and (o.type == "couteau" or (o.type == "sheriff" and o.couteau)) and (tout or E.possedeCouteau(d, o.id))
+			and E.visible(joueur, o.id) then
 			table.insert(liste, o.id)
 		end
 	end
@@ -295,7 +339,12 @@ local function peutEquiperCouteau(joueur, d, id)
 	local o = C.OBJET[id]
 	if not o or not E.installe(id) then return false end
 	if o.type == "sheriff" and not o.couteau then return false end
-	return E.possedeCouteau(d, id) or E.estTesteur(joueur) -- (2026-12-19) le couteau du bundle à part
+	if not E.visible(joueur, id) then return false end -- (2026-12-31) pas encore sorti
+	if E.estTesteur(joueur) then return true end
+	if not E.possedeCouteau(d, id) then return false end -- (2026-12-19) le couteau du bundle à part
+	-- (2026-12-31) une couleur de couteau exige SON couteau, comme pour les Sheriffs (un camouflage : le Classic, que tous ont)
+	if o.type == "couteau" and o.base and not C.possedeBase(function(x) return E.possede(d, x) end, o) then return false, "base" end
+	return true
 end
 E.peutEquiperSheriff = peutEquiperSheriff
 -- (2026-12-13, LOBBY v5) l'arme équipée n'est plus équipable (ex. l'admin a retiré la BASE d'une couleur équipée) :
@@ -316,7 +365,7 @@ end
 -- id du modèle de couteau à donner (ArenaModeles.Knife_<id>) : le couteau choisi, sinon le Classic
 function E.couteauModele(joueur, d)
 	local id = d and d.couteau or C.COUTEAU_CLASSIC
-	if not d or not peutEquiperCouteau(joueur, d, id) or not ctx.dossierModeles:FindFirstChild("Knife_" .. id) then
+	if not d or not peutEquiperCouteau(joueur, d, id) or not ctx.dossierModeles:FindFirstChild("Knife_" .. Couleurs.base(id)) then
 		id = C.COUTEAU_CLASSIC
 	end
 	return id
@@ -433,6 +482,16 @@ function E.ecrireDonnees(joueur, d, liberer)
 				return nil
 			end
 			d.verrou = (not liberer) and { job = game.JobId, t = os.time() } or nil
+			-- (2026-12-31, mission COUTEAUX) copie des doublons et des liens des couteaux : une version du jeu d'AVANT les couteaux les
+			-- efface à la lecture (elle ne les connaît pas) ; E.migrer les remet au retour de la nouvelle
+			local secours = { dbl = {}, lies = {} }
+			for id, n in pairs(d.doublons or {}) do
+				if C.OBJET[id] and C.OBJET[id].type == "couteau" then secours.dbl[id] = n end
+			end
+			for id, n in pairs(d.lies or {}) do
+				if C.OBJET[id] and C.OBJET[id].type == "couteau" then secours.lies[id] = n end
+			end
+			d.secoursCouteaux = (next(secours.dbl) or next(secours.lies)) and secours or nil
 			return d
 		end)
 	end)
@@ -473,6 +532,16 @@ function E.migrer(joueur, d)
 	for _, champ in ipairs({ "doublons", "lames", "numeros", "limitesRecus", "recusLimite", "lies" }) do
 		if type(d[champ]) ~= "table" then d[champ] = {} end
 	end
+	-- (2026-12-31) revenu d'une version d'avant les couteaux : ses doublons et ses liens de couteaux (E.ecrireDonnees). Seulement ce
+	-- qu'il possède encore ; la copie est réécrite à chaque sauvegarde, elle ne vaut jamais plus que le vrai compte.
+	if type(d.secoursCouteaux) == "table" then
+		for champ, cible in pairs({ dbl = "doublons", lies = "lies" }) do
+			for id, n in pairs(type(d.secoursCouteaux[champ]) == "table" and d.secoursCouteaux[champ] or {}) do
+				if d.skins[id] == true and entier(d[cible][id]) < entier(n) then d[cible][id] = entier(n) end
+			end
+		end
+	end
+	if type(d.nouveauxVus) ~= "table" then d.nouveauxVus = {} end -- étiquettes NEW déjà vues : { [lieu] = date de sortie }
 	for id, n in pairs(d.doublons) do d.doublons[id] = (C.OBJET[id] and entier(n) > 0) and entier(n) or nil end
 	-- (2026-12-23) d.lies[id] = exemplaires liés à ce compte (E.nombreLies) ; d.parties = parties FINIES (récompense de fin
 	-- reçue) : l'achat RESTORE attend C.SERIE.PARTIES_MIN (les échanges : C.ECHANGE.PARTIES_MIN, 0 depuis le 2026-12-30).
@@ -697,7 +766,7 @@ function E.publier(joueur)
 	local inv = {}
 	local tout = E.estTesteur(joueur)
 	for _, o in ipairs(C.OBJETS) do
-		if E.possede(d, o.id) then table.insert(inv, o.id) end
+		if E.possede(d, o.id) and E.visible(joueur, o.id) then table.insert(inv, o.id) end
 	end
 	local cai = {}
 	for id, n in pairs(d.caisses) do
@@ -710,7 +779,7 @@ function E.publier(joueur)
 		xpMax = niv < C.PASSE.PALIERS_MAX and C.coutPalier(niv) or C.ECO.XP_BONUS,
 		prem = d.passe.premium, rf = liste(d.passe.rf), rp = liste(d.passe.rp),
 		inv = inv, couteaux = E.couteauxPossedes(joueur, d), tout = tout or nil,
-		eqS = d.skin, eqK = d.couteau, ex = d.exemplaires, cai = cai,
+		eqS = d.skin, eqK = E.visible(joueur, d.couteau) and d.couteau or C.COUTEAU_CLASSIC, ex = d.exemplaires, cai = cai,
 		st = d.starter or false, -- (2026-12-16) Sheriff de départ choisi (false = doit encore choisir parmi les 5)
 		pc = not d.premiereCaisse or nil, -- (2026-12-25) sa première caisse reste à gagner : annoncée en match (StarterPlayerScripts.CaissePremierMatch)
 		cx = { j = d.connexion.jour, vu = d.connexion.vu == true, prochain = prochainMinuitUTC() },
@@ -732,8 +801,13 @@ function E.publier(joueur)
 		nb = {}, num = {}, ech = E.echangePermis[joueur] == true or nil,
 		sout = d.soutien, -- (2026-12-23) stand « FREE CRATE » : { like, favori, ami, recu }
 		q = E.quetes and E.quetes.etat(d) or nil, -- (2026-12-23) quêtes (format : ServerScriptService.Quetes)
+		-- (2026-12-31, mission COUTEAUX) av = il voit ce qui n'est pas encore sorti (OWNER) ; nv = étiquettes NEW déjà vues, absent pour un
+		-- nouveau joueur (sa première caisse, puis 3 parties finies) : rien de plus sur son écran
+		av = E.voitAvance(joueur) or nil,
+		nv = (d.premiereCaisse and entier(d.parties) >= 3) and { vu = d.nouveauxVus } or nil,
 	}
 	for _, e in ipairs(E.collection(d)) do
+		if not E.visible(joueur, e.id) then continue end
 		local cle = C.clePartie(e.g, e.id)
 		etat.nb[cle] = e.n
 		if e.nums then etat.num[cle] = e.nums end
@@ -752,9 +826,14 @@ function E.publierGlobal()
 	for _, o in ipairs(C.OBJETS) do
 		if not E.installe(o.id) then table.insert(manquants, o.id) end
 	end
+	-- (2026-12-31) avenir = objets pas encore sortis (cachés par Et.installe, sauf au OWNER), ep = numéro de la photo des sorties
+	local avenir = {}
+	for _, o in ipairs(C.OBJETS) do
+		if not E.sorti(o.id) then table.insert(avenir, o.id) end
+	end
 	ReplicatedStorage:SetAttribute("LobbyGlobal", HttpService:JSONEncode({
 		noel = { actif = C.noelActif(), fin = C.finNoel(), restants = math.max(0, limite - E.limite.n), limite = limite },
-		manquants = manquants, ids = C.ID_PRODUITS, file = ctx.classe and ctx.classe.nbFile or 0,
+		manquants = manquants, avenir = avenir, ep = E.epoque, ds = STUDIO and E.decalageSorties() or nil, ids = C.ID_PRODUITS, file = ctx.classe and ctx.classe.nbFile or 0,
 		classeServeur = ctx.classe and ctx.classe.estServeurClasse or nil,
 		classeOuverture = E.classeOuverture(), -- heure unix d'ouverture du classé (compte à rebours des menus)
 	}))
@@ -1129,7 +1208,10 @@ end
 -- objets qui ne peuvent PAS sortir pour ce joueur (pas installés, HOLLYQUILL épuisé). (2026-12-22, demande du user) un
 -- HOLLYQUILL déjà possédé peut ressortir : c'est un doublon, avec son propre numéro.
 -- (2026-12-23) la première caisse (sansDoublon) ne sort que des skins qu'il n'a pas encore, sauf s'il les a déjà tous.
-function E.indispo(joueur, d, caisseId)
+-- (2026-12-31) ni un objet pas encore sorti, pour PERSONNE (les chances du OWNER sont celles de tout le monde). photo = E.sortis au
+-- début de l'ouverture (nil : maintenant)
+function E.indispo(joueur, d, caisseId, photo)
+	photo = photo or E.sortis
 	local limite = E.limiteTest or C.NOEL.LIMITE
 	local c = caisseId and C.CAISSE[caisseId]
 	local neufs = false
@@ -1140,6 +1222,7 @@ function E.indispo(joueur, d, caisseId)
 	end
 	return function(id)
 		if not E.installe(id) then return true end
+		if C.dateSortie(id) and not photo[id] then return true end
 		if neufs and E.possede(d, id) then return true end
 		local o = C.OBJET[id]
 		if o and o.limite then
@@ -1161,13 +1244,13 @@ function E.cotes(joueur, caisseId)
 	end
 	for _, e in ipairs(C.chances(caisseId, indispo, luck)) do
 		table.insert(res, { id = e.id, rarete = e.rarete, pct = e.pct, possede = d and E.possede(d, e.id) or false, lot = e.lot,
-			base = sans[e.id] })
+			base = sans[e.id], ep = E.epoque }) -- (2026-12-31) ep : à renvoyer avec Ouvrir / OuvrirLot
 	end
 	return res
 end
 local rng = Random.new()
-local function tirer(joueur, d, caisseId, exclure)
-	local base = E.indispo(joueur, d, caisseId)
+local function tirer(joueur, d, caisseId, exclure, photo)
+	local base = E.indispo(joueur, d, caisseId, photo)
 	local luck = E.luckDe(joueur, d) -- (2026-12-13, LOBBY v5) la luck du joueur, pour TOUTES les ouvertures
 	-- Studio (action Test « forcer ») : le prochain tirage donne cet objet s'il peut sortir de cette caisse
 	if STUDIO and E.forcer then
@@ -1189,7 +1272,9 @@ end
 -- ouvre une caisse (déjà payée ou gagnée : le compte d.caisses est décrémenté ici). Renvoie le résultat ou nil, msg.
 -- horsCompte = true (panneau admin, OPEN FREE) : un HOLLYQUILL qui sort ne prend PAS un des 100 (#000). (2026-12-22)
 -- pareil pour toutes les caisses d'un admin (E.numeroZero).
-function E.ouvrir(joueur, d, caisseId, horsCompte)
+-- photo = les sorties au début d'une ouverture de plusieurs caisses (mêmes chances pour toutes)
+function E.ouvrir(joueur, d, caisseId, horsCompte, photo)
+	photo = photo or E.sortis
 	if (d.caisses[caisseId] or 0) <= 0 then return nil, "No crate" end
 	-- (2026-12-23) caisses PAYÉES (d.caissesPay) : jamais ouvertes dans un pays qui interdit les objets aléatoires payants (un joueur
 	-- en voyage les garde pour plus tard) ; ailleurs elles partent en premier. Une caisse sortie d'une caisse payée l'est aussi.
@@ -1202,7 +1287,7 @@ function E.ouvrir(joueur, d, caisseId, horsCompte)
 	retenirNiveau(joueur) -- (v2) le LEVEL UP d'un lot d'XP attend la fin de l'ouverture (action FinOuverture)
 	d.caisses[caisseId] -= 1
 	local exclure = {}
-	local id = tirer(joueur, d, caisseId, exclure)
+	local id = tirer(joueur, d, caisseId, exclure, photo)
 	local numero
 	local o = id and C.entree(id) -- (2026-12-12, LOBBY v4) un skin ou un LOT
 	if o and o.limite and (horsCompte or E.numeroZero(joueur)) then
@@ -1212,7 +1297,7 @@ function E.ouvrir(joueur, d, caisseId, horsCompte)
 		if not numero then
 			-- épuisé entre-temps (ou panne) : on retire depuis les chances sans lui
 			exclure[id] = true
-			id = tirer(joueur, d, caisseId, exclure)
+			id = tirer(joueur, d, caisseId, exclure, photo)
 			o = id and C.entree(id)
 		end
 	end
@@ -1579,7 +1664,12 @@ local function appliquerProduit(joueur, d, produit)
 		local id = produit.objet
 		if C.OBJET[id] and not E.possede(d, id) then
 			d.skins[id] = true
-			table.insert(lignes, { t = "objet", id = id })
+			-- (2026-12-31) pas encore sorti (aucun menu ne le propose : fenêtre ouverte par un tricheur) : gardé, caché jusqu'à la date
+			if E.visible(joueur, id) then
+				table.insert(lignes, { t = "objet", id = id })
+			else
+				warn("[LOBBY] " .. joueur.Name .. " a acheté " .. id .. " avant sa sortie : gardé, caché jusqu'à la date")
+			end
 		else
 			E.donner(joueur, d, { t = "pieces", n = produit.robux * C.ECO.PIECES_PAR_ROBUX }, lignes)
 		end
@@ -1678,7 +1768,14 @@ local function traiterRecu(info, produitForce)
 		for i = 1, n - 80 do d.recus[tri[i].k] = nil end
 	end
 	local res
-	if ouverture then res = E.ouvrir(joueur, d, ouverture) end
+	-- (2026-12-31) les chances ont changé entre l'écran d'achat et le reçu (sortie d'un couteau) : la caisse reste dans son stock, il
+	-- l'ouvrira en voyant les nouvelles
+	local vues = ouverture and E.cotesVues[joueur] and E.cotesVues[joueur][ouverture]
+	if ouverture and vues and vues ~= E.epoque then
+		table.insert(lignes, { t = "caisse", id = ouverture, n = 1 })
+	elseif ouverture then
+		res = E.ouvrir(joueur, d, ouverture)
+	end
 	ctx.publier(joueur)
 	local ecrit = E.ecrireDonnees(joueur, d, false)
 	evt(joueur, { t = "achat", cle = produit.cle, lignes = lignes })
@@ -1753,7 +1850,11 @@ A.Equiper = function(joueur, d, genre, id)
 		end
 		d.skin = id
 	elseif genre == "couteau" then
-		if not peutEquiperCouteau(joueur, d, id) then return false, "Not owned" end
+		local ok, pourquoi = peutEquiperCouteau(joueur, d, id)
+		if not ok then
+			local b = pourquoi == "base" and C.OBJET[C.baseDe(id) or ""]
+			return false, b and ("Get " .. b.nom .. " first") or "Not owned"
+		end
 		d.couteau = id
 	else
 		return false, "?"
@@ -1787,11 +1888,19 @@ A.FinOuverture = function(joueur, d)
 end
 A.Cotes = function(joueur, d, caisseId)
 	if not C.CAISSE[caisseId] then return false, "?" end
+	E.cotesVues[joueur] = E.cotesVues[joueur] or {}
+	E.cotesVues[joueur][caisseId] = E.epoque
 	return true, E.cotes(joueur, caisseId)
 end
-A.Ouvrir = function(joueur, d, caisseId, mode)
+-- (2026-12-31, mission COUTEAUX) ep = l'époque des chances que son écran montre. Elles viennent de changer : on refuse AVANT de
+-- prendre quoi que ce soit, son écran les recharge.
+local function cotesPerimees(ep)
+	return ep ~= nil and ep ~= E.epoque
+end
+A.Ouvrir = function(joueur, d, caisseId, mode, ep)
 	local c = C.CAISSE[caisseId]
 	if not c then return false, "?" end
+	if cotesPerimees(ep) then return false, C.COTES_CHANGEES end
 	if joueur:GetAttribute("EnArene") then return false, "Finish your match first" end
 	if mode == "pieces" then
 		if c.gagnable or not c.prix then return false, "This crate can only be won" end
@@ -1812,9 +1921,10 @@ end
 -- 10e jour). (2026-12-30, demande du user) mode "pieces" : n caisses payées en pièces d'un coup (OPEN 5), mêmes contrôles
 -- que A.Ouvrir ; tout est payé d'avance, une caisse qui n'a pas pu s'ouvrir reste dans son stock (jamais perdue).
 -- Renvoie la liste des résultats (même format que Ouvrir), dans l'ordre des tirages.
-A.OuvrirLot = function(joueur, d, caisseId, n, mode)
+A.OuvrirLot = function(joueur, d, caisseId, n, mode, ep)
 	local c = C.CAISSE[caisseId]
 	if not c then return false, "?" end
+	if cotesPerimees(ep) then return false, C.COTES_CHANGEES end
 	if joueur:GetAttribute("EnArene") then return false, "Finish your match first" end
 	n = math.floor(tonumber(n) or 0)
 	if not (n >= 1 and n <= 5) then return false, "?" end -- (écrit ainsi, un « NaN » envoyé par un tricheur est refusé aussi)
@@ -1831,8 +1941,9 @@ A.OuvrirLot = function(joueur, d, caisseId, n, mode)
 		return false, "You don't have this crate"
 	end
 	local liste = {}
+	local photo = E.sortis -- les mêmes chances pour toutes, même si un couteau sort pendant l'ouverture
 	for _ = 1, n do
-		local res, msg = E.ouvrir(joueur, d, caisseId)
+		local res, msg = E.ouvrir(joueur, d, caisseId, nil, photo)
 		if not res then
 			if #liste == 0 then return false, msg end
 			break
@@ -1926,6 +2037,7 @@ A.AcheterDirect = function(joueur, d, id)
 	if not E.restreint[joueur] or not E.politiqueSure[joueur] then return false, "Open crates to get skins" end
 	local o = C.OBJET[id]
 	if not o or not E.installe(id) then return false, "?" end
+	if not E.sorti(id) then return false, "Not for sale" end -- (2026-12-31) avant sa date
 	if o.source ~= "caisse" and not (o.source == "noel" and not o.limite and C.noelActif()) then return false, "Not for sale" end
 	if E.possede(d, id) then return false, "Already owned" end
 	local prix = C.RARETE[o.rarete].direct
@@ -1945,7 +2057,7 @@ end
 A.AcheterCouleur = function(joueur, d, id)
 	local o = type(id) == "string" and C.OBJET[id] or nil
 	if not o or not C.estCouleur(id) or not o.produit then return false, "?" end
-	if not E.installe(id) then return false, "Not available" end
+	if not E.installe(id) or not E.visible(joueur, id) then return false, "Not available" end
 	local ok, pourquoi = C.peutAcheterCouleur(function(x) return E.possede(d, x) end, id)
 	if not ok then
 		if pourquoi == "possede" then return false, "Already owned" end
@@ -1977,7 +2089,7 @@ end
 A.VendreDoublon = function(joueur, d, g, id)
 	if type(g) ~= "string" or type(id) ~= "string" then return false, "?" end
 	local prix = C.prixVente(g, id)
-	if not prix then return false, "This skin can't be sold" end
+	if not prix or not E.sorti(id) then return false, "This skin can't be sold" end
 	if E.echanges and E.echanges.enCours(joueur) then return false, "Finish your trade first" end
 	local n = E.nombre(d, g, id)
 	if n < 2 then return false, "You need a duplicate to sell" end
@@ -1989,6 +2101,16 @@ A.VendreDoublon = function(joueur, d, g, id)
 	ctx.publier(joueur)
 	ctx.sauvegarderAsync(joueur)
 	return true, { pieces = prix, n = E.nombre(d, g, id) }
+end
+-- (2026-12-31, mission COUTEAUX) il a regardé un endroit marqué NEW : l'étiquette part, et ne revient qu'à la sortie suivante
+A.VuNouveau = function(joueur, d, lieu)
+	if type(lieu) ~= "string" or (lieu ~= "COUTEAUX" and not C.CAISSE[lieu]) then return false, "?" end
+	local q = C.sortieRecente(lieu, E.sorti, os.time() + E.decalageSorties())
+	if q and (tonumber(d.nouveauxVus[lieu]) or 0) < q then
+		d.nouveauxVus[lieu] = q
+		ctx.publier(joueur)
+	end
+	return true
 end
 A.Classe = function(joueur, d, quoi)
 	if not ctx.classe then return false, "Ranked unavailable" end
@@ -2074,6 +2196,7 @@ A.Test = function(joueur, d, quoi, valeur)
 		d.parrain, d.parrainFait = nil, nil
 	elseif quoi == "parties" then
 		d.parties = math.max(0, math.floor(tonumber(valeur) or 0))
+		d.premiereCaisse = d.premiereCaisse or d.parties > 0 -- (donnée à la fin de la 1re partie)
 	elseif quoi == "invitation" then
 		-- (2026-12-23) « amis|5 » : un ami de plus a fini sa première partie (pour CE joueur) ; « zero » : tout à zéro
 		if not ctx.invitations then return false, "?" end
@@ -2145,6 +2268,14 @@ A.Test = function(joueur, d, quoi, valeur)
 		if not okQ then return false, msgQ end
 	elseif quoi == "resetStarter" then
 		d.starter = nil
+	elseif quoi == "sorties" then
+		-- (2026-12-31) essai de la sortie des couteaux : valeur = secondes avant l'heure du 1er couteau (0 = tout de suite, 30 = dans
+		-- 30 s, -86400 = un jour après) ; nil = la vraie heure
+		local s, q = tonumber(valeur), math.huge
+		for _, o in ipairs(C.OBJETS) do q = math.min(q, C.dateSortie(o.id) or math.huge) end
+		ReplicatedStorage:SetAttribute("SortiesTest", s and q < math.huge and (q - os.time() - s) or nil)
+		E.surveillerSorties()
+		E.publierGlobal()
 	elseif quoi == "ouvertureClasse" then
 		-- (2026-12-12) essai de l'ouverture du classé : valeur = secondes à partir de maintenant (0 = ouvert tout de
 		-- suite, 30 = dans 30 s) ; nil = retour au vrai réglage C.CLASSE.OUVERTURE
@@ -2277,6 +2408,8 @@ function E.init(contexte)
 	task.spawn(function()
 		while true do
 			task.wait(1)
+			local okS, errS = pcall(E.surveillerSorties) -- (2026-12-31) un couteau sort : tout s'ouvre dans la seconde
+			if not okS then warn("[LOBBY] sorties : " .. tostring(errS)) end
 			E.surveillerSaison() -- (2026-12-23) fin de saison : VIP, luck, badges
 			E.surveillerJour() -- (2026-12-23) nouveau jour : le cadeau de ceux qui jouent
 			local maintenant = os.time()
@@ -2308,8 +2441,14 @@ function E.init(contexte)
 			warn("[LOBBY] luck x" .. C.LUCK.MAX .. " : chances à revoir pour la caisse " .. c.id .. " (docs/lobby/ECONOMIE.md, v5)")
 		end
 		-- (2026-12-23) les skins du passe et les couleurs ne sont JAMAIS dans une caisse ; chaque skin des caisses existe
+		local vus = {}
 		for _, id in ipairs(c.objets) do
 			local o = C.OBJET[id]
+			-- (2026-12-31) jamais deux fois le même objet (il compterait double), pas de couteau dans la première caisse, une date par couteau
+			if vus[id] or (c.premiere and o and o.type ~= "sheriff") or (o and o.type == "couteau" and C.dateSortie(id) == math.huge) then
+				warn("[LOBBY] caisse " .. c.id .. " : " .. tostring(id) .. " en double, ou couteau sans date, ou couteau dans la première caisse")
+			end
+			vus[id] = true
 			if not C.entree(id) or (o and o.source ~= "caisse" and o.source ~= "noel") then
 				warn("[LOBBY] caisse " .. c.id .. " : " .. tostring(id) .. " n'a rien à y faire (source " .. tostring(o and o.source) .. ")")
 			end
@@ -2349,6 +2488,7 @@ function E.init(contexte)
 			end
 		end
 	end)
+	E.surveillerSorties() -- (2026-12-31) la photo des sorties avant l'arrivée du premier joueur
 	E.publierGlobal()
 end
 

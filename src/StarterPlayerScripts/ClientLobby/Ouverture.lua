@@ -1514,12 +1514,16 @@ function Bt.encore(ss)
 	ss.occupe = true
 	Bt.maj(ss)
 	M.debutDemande()
-	local ok, res = Et.action("Ouvrir", c.id, mode)
+	local ok, res = Et.ouvrirCaisse(c.id, mode, ss.epVue)
 	M.finDemande()
 	ss.occupe = false
 	if ok and type(res) == "table" then
 		fermer(ss, true, true)
 		M.jouer(res, { mode = mode, cotesVues = cotesVues, enchaine = true })
+	elseif res == C.COTES_CHANGEES and not ss.fini then -- (2026-12-31) un couteau vient de sortir : d'abord les nouvelles chances
+		fermer(ss, true)
+		ctx.ouvrir("caisses", { caisse = c.id, cotes = true })
+		P.toast(res, false)
 	elseif not ss.fini then
 		UI.toast(ss, type(res) == "string" and res or "Try again", false)
 		Bt.maj(ss)
@@ -1546,10 +1550,14 @@ function Bt.encoreLot(ss)
 	end
 	ss.occupe = true
 	Bt.maj(ss)
-	local ok, msg = M.ouvrirLot(id, nb, mode, { enchaine = true, cotesVues = cotesVues })
+	local ok, msg = M.ouvrirLot(id, nb, mode, { enchaine = true, cotesVues = cotesVues, ep = ss.epVue })
 	ss.occupe = false
 	if ok then
 		fermer(ss, true, true) -- (le nouveau lot attend son tour : il part tout de suite)
+	elseif msg == C.COTES_CHANGEES and not ss.fini then -- (2026-12-31) même règle que Bt.encore
+		fermer(ss, true)
+		ctx.ouvrir("caisses", { caisse = id, cotes = true })
+		P.toast(msg, false)
 	elseif not ss.fini then
 		UI.toast(ss, type(msg) == "string" and msg or "Try again", false)
 		Bt.maj(ss)
@@ -1728,6 +1736,7 @@ function Scn.ouvrir(liste, opts, partiel)
 	local ss = { liste = liste, opts = opts or {}, items = items, n = #items, caisse = c, fx = fx, ev = {}, iev = 1, evR = {}, t = 0, vitesse = 1,
 		sons = {}, conns = {}, phase = "deroule", t0 = os.clock(), tLuck = 1, piecesRestantes = 0 }
 	partiel.ss = ss
+	ss.epVue = c and Et.epoqueVue(c.id) or nil -- (2026-12-31) les chances qu'il a vues avant d'ouvrir : « OPEN AGAIN » repart avec
 	ss.premiere = ss.n == 1 and c ~= nil and c.premiere == true -- (2026-12-23) sa toute première caisse : REG.PREMIERE
 	-- les pièces que CETTE ouverture va montrer (le serveur les a déjà comptées)
 	for _, it in ipairs(items) do
@@ -1965,7 +1974,7 @@ local function ouvrirInterne(caisseId, n, mode, extra)
 	extra = extra or {}
 	local opts = { mode = mode or "gratuite", cotesVues = extra.cotesVues ~= false, enchaine = extra.enchaine }
 	if mode == "pieces" then
-		local ok, res = Et.action("OuvrirLot", caisseId, 5, "pieces")
+		local ok, res = Et.ouvrirLot(caisseId, 5, "pieces", extra.ep)
 		if ok and type(res) == "table" then
 			M.jouerLot(res, opts)
 			return true
@@ -1976,14 +1985,14 @@ local function ouvrirInterne(caisseId, n, mode, extra)
 	n = math.min(math.clamp(math.floor(tonumber(n) or 1), 1, 5), nb)
 	if n <= 0 then return false, "You don't have this crate" end
 	if n == 1 then
-		local ok, res = Et.action("Ouvrir", caisseId, "gratuite")
+		local ok, res = Et.ouvrirCaisse(caisseId, "gratuite", extra.ep)
 		if ok and type(res) == "table" then
 			M.jouer(res, opts)
 			return true
 		end
 		return false, res
 	end
-	local ok, res = Et.action("OuvrirLot", caisseId, n)
+	local ok, res = Et.ouvrirLot(caisseId, n, "gratuite", extra.ep)
 	if ok and type(res) == "table" then
 		M.jouerLot(res, opts)
 		return true
