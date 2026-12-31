@@ -1597,7 +1597,15 @@ task.defer(function()
 	PREMIUM = ok and r or nil
 	for nom in pairs(PREMIUM and PREMIUM.FICHES or {}) do PREMIUM.finisher(nom) end
 end)
-local function lancerPremium(nom, modele, impact, posTueur, serie)
+-- (2026-12-31) finishers des couteaux à eux (« CouteauMonarch »... : registre Couteaux), même interface et même lancement
+local COUTEAUX
+task.defer(function()
+	local m = ReplicatedStorage:WaitForChild("Couteaux", 15)
+	local ok, r = pcall(function() return m and require(m) end)
+	COUTEAUX = ok and r or nil
+end)
+local function lancerPremium(nom, modele, impact, posTueur, serie, registre)
+	local PREMIUM = registre or PREMIUM
 	if typeof(modele) ~= "Instance" or not modele.Parent then return end
 	local torse = torseDe(modele)
 	if not torse then return end
@@ -1615,6 +1623,7 @@ end
 
 local function lancerFinisher(nom, modele, impact, posTueur, tete, couleur, tueur, serie, arme)
 	if PREMIUM and PREMIUM.est(nom) then return lancerPremium(nom, modele, impact, posTueur, serie) end
+	if COUTEAUX and COUTEAUX.estFinisher(nom) then return lancerPremium(nom, modele, impact, posTueur, serie, COUTEAUX) end
 	nom, couleurEnCours = COULEURS.decoupe(nom) -- (2026-12-23) « Eau@WaterGun_Lava » -> « Eau », aux teintes de WaterGun_Lava
 	local estEpic = estFinisherEpic(nom)
 	if (nom ~= "Gaia" and nom ~= "RGX" and nom ~= "Eau" and nom ~= "Couteau" and nom ~= "Ragdoll" and nom ~= "Hollyquill"

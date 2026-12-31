@@ -113,6 +113,8 @@ do
 		warn("[SIX SHOTS] SkinsPremium : " .. tostring(r))
 	end
 end
+-- (2026-12-31) couteaux à eux (MONARCH, QUICKDRAW...) : pièces mobiles et module d'animations (registre Couteaux)
+local Couteaux = require(script.Parent:WaitForChild("Couteaux"))
 local function animsPremium(vue)
 	return Premium and vue and vue.type == "Sheriff" and Premium.anims(vue.profil, vue.skinId) or nil
 end
@@ -977,6 +979,7 @@ end
 -- API PUBLIQUE (COMPATIBLE GAIA + NOUVELLES FONCTIONS RGX)
 ---------------------------------------------------------------------------
 function M.nettoyer(vue)
+	if vue and vue.couteau then Couteaux.nettoyer(vue) end
 	if vue and vue.profil == "Rare" and Rare then pcall(Rare.nettoyer, vue) end
 	if vue and vue.profil == "Epic" and Epic then pcall(de(Epic, "AnimsEpic", vue).nettoyer, vue) end
 	if not (vue and vue._skin) then return end
@@ -1910,6 +1913,7 @@ function M.killPremium(profil, vue, rang, volume)
 end
 
 function M.offsets(vue, etat, t)
+	if vue and vue.couteau then return Couteaux.offsets(vue, etat, t) end
 	if animsPremium(vue) then
 		vue._skin = vue._skin or analyser(vue)
 		return animsPremium(vue).offsets(vue._skin, vue, etat, t)

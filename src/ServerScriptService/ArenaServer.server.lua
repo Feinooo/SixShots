@@ -362,6 +362,7 @@ for _, s in ipairs(SKINS) do SKIN_PAR_ID[s.id] = s end
 -- (2026-12-23) COULEURS À 10 ROBUX (CouleursSkins) : la fiche de leur skin de base, à leur nom. Pas dans SKINS : leur arme n'est
 -- pas fabriquée au démarrage ni envoyée aux clients (72 modèles), elle est montée quand on la donne (cloneArme).
 LOBBY.Couleurs = require(ReplicatedStorage:WaitForChild("CouleursSkins"))
+LOBBY.Couteaux = require(ReplicatedStorage:WaitForChild("Couteaux")) -- (2026-12-31) registre des couteaux à eux
 for _, p in ipairs(LOBBY.Couleurs.LISTE) do
 	local base = SKIN_PAR_ID[p.base]
 	if base then
@@ -775,7 +776,8 @@ local function construireArmeMesh(nomOutil, skin, source, longueur)
 	end
 	local dossierSA = type(skin.textures) == "string" and ReplicatedStorage:FindFirstChild("SkinsSA")
 	dossierSA = dossierSA and dossierSA:FindFirstChild(skin.textures)
-	local saSkin = dossierSA and dossierSA:FindFirstChild(nomOutil == "Knife" and "Lame" or "Arme")
+	local saEntier = nomOutil == "Knife" and dossierSA and dossierSA:FindFirstChild("Couteau") -- (camouflage : tout le couteau)
+	local saSkin = saEntier or (dossierSA and dossierSA:FindFirstChild(nomOutil == "Knife" and "Lame" or "Arme"))
 	if type(skin.textures) == "string" and not saSkin and nomOutil == "Sheriff" then
 		warn("[SIX SHOTS] skin " .. skin.id .. " : ReplicatedStorage.SkinsSA." .. skin.textures .. ".Arme introuvable (textures de base gardées).")
 	end
@@ -790,7 +792,7 @@ local function construireArmeMesh(nomOutil, skin, source, longueur)
 			end
 			-- textures du skin simple : remplace la SurfaceAppearance des pièces texturées (Sheriff : toutes celles
 			-- qui en ont une = l'atlas ; couteau : seulement le plat de la lame « Teinte_Lame »)
-			if saSkin and c:FindFirstChildOfClass("SurfaceAppearance") and (nomOutil ~= "Knife" or string.find(c.Name, "Teinte", 1, true)) then
+			if saSkin and c:FindFirstChildOfClass("SurfaceAppearance") and (nomOutil ~= "Knife" or saEntier or string.find(c.Name, "Teinte", 1, true)) then
 				for _, enfant in ipairs(c:GetChildren()) do
 					if enfant:IsA("SurfaceAppearance") then enfant:Destroy() end
 				end
@@ -1029,10 +1031,16 @@ end
 -- garde / manche / stries / plaquettes / vis / lame) ; mêmes animations, même portée, même touché
 for _, o in ipairs(LOBBY.C.OBJETS) do
 	local base = CONFIG.COUTEAU_BASE -- la fiche du Classic
-	if o.type == "couteau" and type(o.look) == "table" and base and sourceCouteau then
+	-- (2026-12-31, mission COUTEAUX) ou un couteau à lui : `modele` = son modèle dans ReplicatedStorage (mêmes repères de prise
+	-- que le Classic), `profil` = sa fiche du registre Couteaux (gestes, sons, finisher), `textures` = son dossier SkinsSA (un
+	-- camouflage : la SurfaceAppearance « Couteau » habille toutes les pièces texturées). Modèle absent : pas fabriqué, donc
+	-- jamais montré ni équipé (Economie.installe)
+	local source = o.modele and ReplicatedStorage:FindFirstChild(o.modele) or (type(o.look) == "table" and sourceCouteau) or nil
+	if o.type == "couteau" and base and source then
 		local s = table.clone(base)
-		s.id, s.nom, s.prix, s.couteau, s.accent = o.id, o.nom, LOBBY.C.RARETE[o.rarete].prixEq, o.look, nil
-		local k = construireArmeMesh("Knife", s, sourceCouteau, LONGUEUR_COUTEAU)
+		s.id, s.nom, s.prix, s.couteau, s.accent = o.id, o.nom, LOBBY.C.RARETE[o.rarete].prixEq, o.look or {}, nil
+		s.rarete, s.modeleCouteau, s.profil, s.textures = o.rarete, o.modele, o.profil, o.textures
+		local k = construireArmeMesh("Knife", s, source, LONGUEUR_COUTEAU)
 		if k then
 			k:SetAttribute("Skin", o.id)
 			k.Name = "Knife_" .. o.id
@@ -5197,12 +5205,9 @@ local function lancerFinisher(fiche)
 		-- habillée comme le finisher de son Sheriff (FinisherHollyquill.demarrerCouteau)
 		local sac = tueur.joueur:FindFirstChildOfClass("Backpack")
 		local couteau = (tueur.modele and tueur.modele:FindFirstChild("Knife")) or (sac and sac:FindFirstChild("Knife"))
-		if couteau and couteau:GetAttribute("Profil") == "Hollyquill" then
-			nom = "CouteauHollyquill"
-			-- (2026-12-23) « @<couleur> » : la coupe aux teintes de sa couleur (CouleursSkins.decoupe ; le Sheriff l'a dans « Finisher »)
-			local v = couteau:GetAttribute("Variante")
-			if type(v) == "string" then nom ..= "@" .. v end
-		end
+		-- (2026-12-31) et les couteaux à eux (MONARCH...), « Couteau<Profil> » : la règle est dans ReplicatedStorage.Couteaux
+		-- (« @<couleur> » : le finisher aux teintes de sa couleur, CouleursSkins.decoupe)
+		if couteau then nom = LOBBY.Couteaux.nomFinisher(couteau) end
 	else
 		local outil = tueur.modele and tueur.modele:FindFirstChild("Sheriff")
 		if not outil then

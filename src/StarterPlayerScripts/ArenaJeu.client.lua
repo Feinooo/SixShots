@@ -366,6 +366,9 @@ do
 end
 -- (2026-12-23) couleurs à 10 Robux : S.couleurs.modele (l'arme d'une couleur, montée à la demande) et .teinte (traînées)
 S.couleurs = require(ReplicatedStorage:WaitForChild("CouleursSkins"))
+-- (2026-12-31) couteaux à eux (pièces mobiles, gestes, sons, finisher) : registre commun, ReplicatedStorage.Couteaux
+S.couteaux = require(ReplicatedStorage:WaitForChild("Couteaux"))
+S.couteaux.verserSons(SONS)
 
 -- position de l'arme à la hanche (coordonnées caméra, avant ECHELLE_VUE)
 local SHERIFF_HANCHE = CFrame.new(1.05, -1.25, -2.6) * CFrame.Angles(0.12, 0.24, 0.16)
@@ -838,6 +841,7 @@ end
 task.spawn(function()
 	local aCharger = {}
 	for _, s in pairs(SONS) do
+		if s.demande then continue end -- (sons d'un couteau à lui : chargés avec ce couteau, S.couteaux.prechargerSons)
 		for _, id in ipairs(s.ids or { s.id }) do table.insert(aCharger, modeleSon(type(id) == "table" and id.id or id)) end
 	end
 	pcall(function() game:GetService("ContentProvider"):PreloadAsync(aCharger) end)
@@ -1081,6 +1085,11 @@ local function jouerSonKill(auSheriff, auCouteau)
 			jouerSon("hqkKill", nil, 1, 1)
 		else
 			jouerSon("killCouteau", nil, 1, 1)
+			-- (2026-12-31) + la signature d'un couteau à lui (MONARCH, LAST TRAIN), selon la série
+			if S.vue and S.vue.couteau then
+				local nomS, volS, hautS = S.couteaux.kill(S.vue, S.serieKillsRGX)
+				if nomS then jouerSon(nomS, nil, volS or 1, hautS or 1) end
+			end
 		end
 		return true
 	end
@@ -4694,7 +4703,10 @@ local function construireVue(outil)
 		estEpic = outil.Name == "Sheriff" and modele:GetAttribute("Profil") == "Epic",
 		-- (2026-12-16) LÉGENDAIRE REQUIEM (Sheriff seulement : couteau de base) : reliquaire gothique maudit
 		estRequiem = outil.Name == "Sheriff" and modele:GetAttribute("Profil") == "Requiem",
+		-- (2026-12-31) couteau à lui (MONARCH, QUICKDRAW...) : son module d'animations (registre Couteaux) ; nil = Classic
+		couteau = outil.Name == "Knife" and S.couteaux.anims(modele:GetAttribute("Profil"), outil:GetAttribute("Skin")) or nil,
 	}
+	if S.vue.couteau then S.couteaux.prechargerSons(S.vue.profil) end
 	-- cache tout jusqu'au premier calcul de position (évite un flash à l'origine)
 	for _, piece in ipairs(parts) do piece.p.CFrame = camera.CFrame * CFrame.new(0, -50, 0) end
 	if jouerGeste then
@@ -4711,6 +4723,7 @@ local function construireVue(outil)
 		-- (2026-12-15) Tier 3 RARE : sortie cinétique nerveuse (déploiement ailes + glissière + vague néon)
 		if S.vue.estRare then nomSortie = "sortieSheriffRare" end
 		if S.vue.premium then nomSortie = S.vue.premium.SORTIE end
+		if S.vue.couteau then nomSortie = S.vue.couteau.SORTIE end
 		-- (2026-12-15) Tier 4 EPIC v2 : sortie 100 % sur mesure par skin (AnimsEpic.GESTES)
 		if S.vue.estEpic then
 			nomSortie = (animsSkins and animsSkins.nomSortieEpic and animsSkins.nomSortieEpic(S.vue.skinId)) or "sortieSheriffEpic"
@@ -4730,7 +4743,8 @@ local function desequiper(immediat)
 		if S.vue and S.vue.estHolly and SONS.hqkSwish1.id ~= "" then
 			jouerSon(S.numCoup == 2 and "hqkSwish2" or "hqkSwish1", nil, 1, 1)
 		else
-			jouerSon("coupSwish", nil, 1, 1)
+			local souffles = S.vue and S.vue.couteau and S.vue.couteau.SWISH
+			jouerSon(souffles and souffles[S.numCoup == 2 and 2 or 1] or "coupSwish", nil, 1, 1)
 		end
 	end
 	S.outil = nil
@@ -5324,14 +5338,18 @@ do
 		return true, dist, q
 	end
 	-- directions (repère caméra) de la pointe, du milieu et de la garde de la lame du couteau tenu
+	-- (2026-12-31) un couteau à lui (MONARCH, QUICKDRAW...) touche EXACTEMENT comme le Classic : sa lame affichée ne
+	-- compte pas, on prend la lame du Classic jouant les gestes du Classic aux mêmes instants (S.fantome)
 	local function dirsLame(cf)
 		local vueM = camera:FindFirstChild("ArenaVueArme")
 		local lame = vueM and vueM:FindFirstChild("Teinte_Lame")
-		if not lame then return nil end
-		local L = lame.Size.Z * 0.5 -- la pointe est en -Z de la pièce
+		local fantome = S.vue and S.vue.couteau and S.vue.lameFantome
+		if not (lame or fantome) then return nil end
+		local place = fantome and fantome.cf or lame.CFrame
+		local L = fantome and fantome.demi or lame.Size.Z * 0.5 -- la pointe est en -Z de la pièce
 		local dirs = {}
 		for i, z in ipairs({ -L, 0, L }) do
-			dirs[i] = cf:PointToObjectSpace(lame.CFrame * Vector3.new(0, 0, z)).Unit
+			dirs[i] = cf:PointToObjectSpace(place * Vector3.new(0, 0, z)).Unit
 		end
 		return dirs
 	end
@@ -5500,7 +5518,7 @@ local function inspecter()
 	if S.outil.Name == "Knife" and S.geste then
 		-- (2026-12-09) T pendant la sortie du couteau (lame en l'air) : l'inspection part toute seule dès qu'il est
 		-- rattrapé et calé (avant : la touche était ignorée) ; (2026-12-10) pareil pour la sortie du couteau Hollyquill
-		if (S.geste.nom == "sortieCouteau" or S.geste.nom == "sortieCouteauHolly") and S.geste.def.inspectApres then
+		if (S.geste.nom == "sortieCouteau" or S.geste.nom == "sortieCouteauHolly" or S.geste.def.sortie) and S.geste.def.inspectApres then
 			local depart = S.geste.debut + S.geste.def.inspectApres
 			if os.clock() < depart then S.geste.inspectApres = depart return end
 		end
@@ -5518,7 +5536,7 @@ local function inspecter()
 	if S.geste and S.geste.def.annulable then S.geste = nil end
 	if S.outil.Name == "Knife" then
 		if S.vue and S.vue.porteur == "droite" and not S.vue.vol then
-			jouerGeste(S.vue.estHolly and "inspectionCouteauHolly" or "inspectionCouteau")
+			jouerGeste((S.vue.couteau and S.couteaux.inspection(S.vue)) or (S.vue.estHolly and "inspectionCouteauHolly") or "inspectionCouteau")
 		end
 		return
 	end
@@ -7172,11 +7190,7 @@ S.mortPredite = function(touche, arme)
 	if not outil then return nil end
 	local nom, couleur
 	if arme == "Knife" then
-		nom = "Couteau"
-		if outil:GetAttribute("Profil") == "Hollyquill" then
-			local v = outil:GetAttribute("Variante")
-			nom = "CouteauHollyquill" .. (type(v) == "string" and "@" .. v or "")
-		end
+		nom = S.couteaux.nomFinisher(outil) -- (2026-12-31) la même règle que le serveur (registre Couteaux)
 	else
 		nom = outil:GetAttribute("Finisher")
 		if type(nom) ~= "string" or nom == "" then
@@ -8763,6 +8777,137 @@ do
 end
 -- les 4 coups de couteau joués à la suite au clic gauche (S.numCoup : 1 = A, 2 = B, 3 = C, 4 = D)
 local COUPS_COUTEAU = { GESTES.coupClip1, GESTES.coupClip2, GESTES.coupFinisher } -- (3 = la coupe du finisher)
+S.couteaux.preparer(GESTES, COUPS_COUTEAU) -- (2026-12-31) + les gestes des couteaux à eux, aux temps du Classic
+
+-- LAME FANTÔME (2026-12-31, mission COUTEAUX) : un couteau à lui ne doit toucher ni plus ni moins que le Classic, or le
+-- touché suit la lame à l'écran (ArenaCouteauTouche). Pour ces couteaux on calcule donc, à chaque image, où serait la lame
+-- du CLASSIC : mêmes gestes, mêmes instants, mêmes fondus, même main (marche, saut, mur...). C'est la copie du calcul de
+-- la boucle de rendu pour les gestes du Classic (sortie, inspection, roulé, coups 1 et 2, coupe) : si on change l'un, on
+-- change l'autre. Preuve : attribut TestFantome = true sur workspace, avec le Classic en main -> l'écart maximal entre la
+-- vraie lame et la lame fantôme s'écrit dans les attributs FantomeEcart (studs) et FantomeAngle (degrés) : 0 attendu.
+do
+	local AXE = COUTEAU_DIR.Unit
+	local RIEN = CFrame.new()
+	local function souple(x) return x * x * (3 - 2 * x) end
+	local function part(p, a, b) return math.clamp((p - a) / (b - a), 0, 1) end
+	local boite
+	local function boiteClassic()
+		if not boite then
+			local m = S.couleurs.modele("Knife", S.couteaux.CLASSIC)
+			local h, l = m and m:FindFirstChild("Handle"), m and m:FindFirstChild("Teinte_Lame")
+			if h and l then -- (mêmes place et longueur que dans construireVue)
+				boite = { o = COUTEAU_ROT * h.CFrame:ToObjectSpace(l.CFrame), demi = l.Size.Z * ECHELLE_VUE * 1.012 / 2 }
+			end
+		end
+		return boite
+	end
+	S.fantome = function(vue, t, camCF, RsansPiste, rueKill, special, impA)
+		local b = boiteClassic()
+		if not b then return end
+		local f = vue.fantome
+		if not f then
+			f = { piste = RIEN }
+			vue.fantome = f
+		end
+		-- 1. le geste en cours (sortie, inspection, attente) : son équivalent du Classic
+		local piste, tourA, flip = RIEN, nil, 0
+		local g = S.geste
+		local def = g and GESTES[g.def.equivalent or g.nom]
+		if def and def.droite then
+			local pG = (t - g.debut) / def.duree
+			local fige = workspace:GetAttribute("GesteFige")
+			if type(fige) == "number" then pG = math.clamp(fige, 0, 0.999) end
+			local poids = g.annuleA and 1 - math.clamp((t - g.annuleA) / 0.15, 0, 1) or 1
+			if pG < 1 and poids > 0 then
+				pG = math.max(pG, 0)
+				piste = RIEN:Lerp(poseCles(def.droite, pG), poids)
+				if def.rotLame then piste = piste * CFrame.fromAxisAngle(AXE, valeurCles(def.rotLame, pG) * poids) end
+				if def.tremble then
+					local e = math.sin(math.clamp(pG, 0, 1) * math.pi) * poids
+					piste = piste * CFrame.Angles(math.sin(t * 7.3) * 0.012 * e, math.sin(t * 5.1) * 0.014 * e, math.sin(t * 6.2) * 0.01 * e)
+				end
+				for _, r in ipairs(def.roules or (def.roule and { def.roule }) or {}) do
+					if pG > r.debut and pG < r.fin then
+						local u = (pG - r.debut) / (r.fin - r.debut)
+						tourA = CFrame.fromAxisAngle(AXE, math.pi * 2 * r.tours * (u * u * (3 - 2 * u)) * poids)
+					end
+				end
+				if def.flip then flip = valeurCles(def.flip, pG) * poids end
+			end
+		end
+		-- inspection relancée en plein milieu : fondu depuis la pose d'avant (bloc « INSPECTION RELANCÉE »)
+		local r = S.inspectFondu
+		if r ~= f.fonduRef then
+			f.fonduRef = r
+			f.fonduPiste, f.fonduTour = f.piste, f.tour
+		end
+		if r then
+			local a = souple(math.clamp((t - r.debut) / 0.08, 0, 1))
+			piste = f.fonduPiste:Lerp(piste, a)
+			if f.fonduTour or tourA then tourA = (f.fonduTour or RIEN):Lerp(tourA or RIEN, a) end
+		end
+		f.piste, f.tour = piste, tourA
+		-- 2. le coup (bloc « COUP DE COUTEAU »)
+		local coup = RIEN
+		if S.coupDebut then
+			local tc = t - S.coupDebut
+			if S.coupGel and t < S.coupGel.debut + 0.04 then tc = S.coupGel.debut - S.coupDebut end
+			local fige = workspace:GetAttribute("CoupFige")
+			if type(fige) == "number" then tc = fige end
+			if f.coupRef ~= S.coupSons then -- (une table neuve à chaque coup)
+				f.coupRef = S.coupSons
+				f.depart = f.actuel
+			end
+			local d = COUPS_COUTEAU[S.numCoup or 1] or COUPS_COUTEAU[1]
+			coup = (lirePiste(d.piste, tc))
+			if d.decalY and S.coupDecalY then
+				local k = d.decalY
+				coup = CFrame.new(0, S.coupDecalY * souple(part(tc, k[1], k[2])) * (1 - souple(part(tc, k[3], k[4]))), 0) * coup
+			end
+			local dep = f.depart
+			if dep then
+				local eb = d.entreeBas
+				local dessous = eb and dep.X > eb.seuilX
+				local a = math.clamp(tc / (dessous and eb.fin or d.fondu or 0.1), 0, 1)
+				if a >= 1 then
+					f.depart = nil
+				elseif dessous then
+					local rejoint = (lirePiste(d.piste, eb.fin))
+					local sousDroite = CFrame.new(dep.X, eb.y, dep.Z) * dep.Rotation
+					local sousGauche = CFrame.new(rejoint.X, eb.y, rejoint.Z) * rejoint.Rotation
+					if tc < eb.t1 then
+						coup = dep:Lerp(sousDroite, souple(tc / eb.t1))
+					elseif tc < eb.t2 then
+						coup = sousDroite:Lerp(sousGauche, souple((tc - eb.t1) / (eb.t2 - eb.t1)))
+					else
+						coup = sousGauche:Lerp(coup, souple((tc - eb.t2) / (eb.fin - eb.t2)))
+					end
+				else
+					coup = dep:Lerp(coup, a)
+				end
+			end
+			f.actuel = coup
+		else
+			f.actuel, f.depart = nil, nil
+		end
+		-- 3. la lame, au même endroit de la vue
+		local W = RsansPiste * piste * rueKill * special * coup * impA
+		if tourA then W = W * tourA end
+		if flip ~= 0 then W = W * CFrame.fromAxisAngle(W:VectorToObjectSpace(Vector3.zAxis), flip) end
+		local rel = W * b.o
+		vue.lameFantome = { cf = camCF * CFrame.new(rel.Position * ECHELLE_VUE) * rel.Rotation, demi = b.demi }
+	end
+	-- (test) écart entre la lame affichée et la lame fantôme, depuis que TestFantome est allumé
+	S.testFantome = function(vue)
+		local lame = vue.modele:FindFirstChild("Teinte_Lame")
+		if not (lame and vue.lameFantome) or vue.vol then return end
+		local o = vue.lameFantome.cf:ToObjectSpace(lame.CFrame)
+		local _, angle = o:ToAxisAngle()
+		workspace:SetAttribute("FantomeEcart", math.max(workspace:GetAttribute("FantomeEcart") or 0, o.Position.Magnitude))
+		workspace:SetAttribute("FantomeAngle", math.max(workspace:GetAttribute("FantomeAngle") or 0, math.deg(math.abs(angle))))
+		workspace:SetAttribute("FantomeImages", (workspace:GetAttribute("FantomeImages") or 0) + 1)
+	end
+end
 
 jouerGeste = function(nom, debut)
 	local def = GESTES[nom]
@@ -9573,6 +9718,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		-- (2026-12-15) Tier 3 RARE : flexion cinétique des ailes & de la glissière
 		if vue.estRare then choix = { "attenteRare", "attenteSheriffBarillet" } end
 		if vue.premium then choix = vue.premium.ATTENTES end
+		if vue.couteau then choix = vue.couteau.ATTENTES end
 		-- (2026-12-15) Tier 4 EPIC v2 : attente dédiée à chaque skin + barillet
 		if vue.estEpic then
 			choix = { (animsSkins and animsSkins.nomAttenteEpic and animsSkins.nomAttenteEpic(vue.skinId)) or "attenteEpic", "attenteSheriffBarillet" }
@@ -9642,7 +9788,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	-- (2026-12-09) inspection du couteau demandée pendant sa sortie : elle part dès que le couteau est calé
 	if g and g.inspectApres and t >= g.inspectApres and S.vue and not S.vue.vol then
 		g.inspectApres = nil
-		jouerGeste((S.vue.estHolly and "inspectionCouteauHolly") or "inspectionCouteau", t)
+		jouerGeste((S.vue.couteau and S.couteaux.inspection(S.vue)) or (S.vue.estHolly and "inspectionCouteauHolly") or "inspectionCouteau", t)
 		g = S.geste
 	end
 	local pG
@@ -9846,10 +9992,11 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			end
 		end
 		local c = S.coteCoup
-		local defCoup = COUPS_COUTEAU[S.numCoup or 1] or COUPS_COUTEAU[1]
+		local defCoup = (vue.couteau and S.couteaux.coup(vue, S.numCoup)) or COUPS_COUTEAU[S.numCoup or 1] or COUPS_COUTEAU[1]
 		-- (test) attribut CoupFige (s depuis le clic) sur workspace : le coup reste figé à ce moment, pour le vérifier en capture
 		local figeCoup = workspace:GetAttribute("CoupFige")
 		if type(figeCoup) == "number" then tc = figeCoup end
+		S.coupTc = tc
 		local p = tc / (defCoup.duree or DUREE_COUP)
 		if p < 1 then
 			if defCoup.piste then
@@ -10154,6 +10301,9 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		end
 	end
 	vue.dernierW = W
+	if vue.type == "Knife" and (vue.couteau or workspace:GetAttribute("TestFantome")) then
+		S.fantome(vue, t, camCF, RsansPiste, rueKill, special, impA)
+	end
 	if tourArme then W = W * tourArme end
 	-- (+ = sens inverse des aiguilles d'une montre à l'écran, autour de l'origine de l'arme)
 	if S.flipArme and S.flipArme ~= 0 then W = W * CFrame.fromAxisAngle(W:VectorToObjectSpace(Vector3.zAxis), S.flipArme) end
@@ -10209,6 +10359,8 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			inspect = S.inspectDebut, inspectDuree = defInspectAct and defInspectAct.duree,
 			-- (2026-12-10) Hollyquill : série de kills de la partie (piquants), geste en cours (attentes, couteau)
 			serie = S.serieKillsRGX, geste = S.geste and S.geste.nom, gesteDebut = S.geste and S.geste.debut,
+			-- (2026-12-31) couteaux à eux (registre Couteaux) : le geste et le coup en cours
+			gesteRef = S.geste, coupRef = S.coupDebut and S.coupSons or nil, coupNum = S.numCoup, coupTemps = S.coupTc,
 		}, t)
 		if ok then extras = r end
 		-- (2026-12-22) inspection relancée : les pièces du skin (ailes, mâchoire, pétales...) reviennent aussi sans saut
@@ -10248,6 +10400,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		animsSkins.syncCompteur(vue.compteurEcran, t)
 	end
 	vue.aDejaBouge = true
+	if vue.type == "Knife" and not vue.couteau and workspace:GetAttribute("TestFantome") then S.testFantome(vue) end
 
 	-- REFLET DU SOLEIL sur la lame : on calcule où part la lumière du soleil qui rebondit sur le plat
 	-- de la lame. Si elle arrive dans l'œil, l'acier poli s'éclaire et une bande de lumière apparaît ;

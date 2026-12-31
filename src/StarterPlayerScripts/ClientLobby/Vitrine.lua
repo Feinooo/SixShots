@@ -247,8 +247,7 @@ local function nomFinisher(genre, id)
 	local m = modeleArme(genre, id)
 	if not m then return nil, nil end
 	if genre == "Knife" then
-		local v = m:GetAttribute("Variante")
-		return (m:GetAttribute("Profil") == "Hollyquill") and ("CouteauHollyquill" .. (v and "@" .. v or "")) or "Couteau", nil
+		return require(ReplicatedStorage.Couteaux).nomFinisher(m), nil -- (2026-12-31) registre des couteaux
 	end
 	local nom = m:GetAttribute("Finisher")
 	if type(nom) ~= "string" or nom == "" then
@@ -263,6 +262,8 @@ local function serieSpeciale(nom)
 	-- (2026-12-22) skins premium : leur module est rangé dans SkinsPremium
 	local okP, premium = pcall(function() return require(ReplicatedStorage.SkinsPremium).finisher(nom) end)
 	if okP and premium then return premium.SERIE_SPECIAL end
+	local okC, couteau = pcall(function() return require(ReplicatedStorage.Couteaux).finisher(nom) end)
+	if okC and couteau then return couteau.SERIE_SPECIAL end
 	local nomModule = MODULE_SPECIAL[Couleurs.decoupe(nom) or ""]
 	local m = nomModule and ReplicatedStorage:FindFirstChild(nomModule)
 	if not m then return nil end
@@ -280,6 +281,8 @@ local function attentesDe(genre, id)
 	local wyrm = genre == "Sheriff" and m ~= nil and m:GetAttribute("Profil") == "Wyrmfire"
 	local premium = genre == "Sheriff" and m ~= nil and J.animsSkins and J.animsSkins.premium and J.animsSkins.premium.anims(m:GetAttribute("Profil"))
 	if premium then return table.clone(premium.ATTENTES) end
+	local couteau = genre == "Knife" and m ~= nil and require(ReplicatedStorage.Couteaux).anims(m:GetAttribute("Profil"), id)
+	if couteau then return table.clone(couteau.ATTENTES) end
 	local requiem = genre == "Sheriff" and m ~= nil and m:GetAttribute("Profil") == "Requiem"
 	local rare = genre == "Sheriff" and m ~= nil and m:GetAttribute("Profil") == "Rare"
 	local epic = genre == "Sheriff" and m ~= nil and m:GetAttribute("Profil") == "Epic"
