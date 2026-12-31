@@ -1,0 +1,77 @@
+LAST TRAIN (LastTrain) : vérification écrite par build_lasttrain.py le 2026-12-31 05:17
+
+1. TRIANGLES PAR PIÈCE (repères exclus)
+   Teinte_Lame       1704
+   Corps_Chassis     1558
+   Corps_Foyer         62
+   Corps_Cheminee    1004
+   Corps_Laiton      1408
+   Corps_Manche       380
+   Corps_Pommeau      482
+   Corps_RoueA       2376
+   Corps_RoueB       2376
+   Corps_Bielle       528
+   TOTAL            11878   (DA : 10 000 à 12 000, aucune pièce au-dessus de 6 000)
+
+2. LE MÉCANISME SUR UN TOUR COMPLET (360 positions, degré par degré) : triangles qui se coupent
+   pièces fixes / RoueA / RoueB / Bielle, chacune contre toutes les autres.
+   Résultat : 0 contact.
+   Témoin (bielle penchée exprès de 6 degrés) : 70 contacts trouvés, donc le contrôle voit bien les contacts.
+   Bielle = -RoueA : ses deux trous restent sur les deux manetons à 0.000000 stud près, elle ne penche jamais.
+   Jeu le plus petit (tous les 30 degrés) :
+     fixe / RoueA       0.0038 stud, à 240°
+     fixe / RoueB       0.0038 stud, à 150°
+     fixe / Bielle      0.0679 stud, à 120°
+     RoueA / Bielle     0.0023 stud, à 60°
+     RoueB / Bielle     0.0023 stud, à 90°
+     RoueA / RoueB      0.0350 stud, à 0°
+   Dans le bras du jeu, au repos, un tour complet : RoueA 0 point, RoueB 0 point, Bielle 0 point
+
+3. MAILLAGES FERMÉS (arêtes qui n'ont pas exactement deux faces), à la construction puis dans le FBX réimporté
+   Teinte_Lame      0      FBX : 0 sur 2556 arêtes, 1 volume   <- la lame : UN SEUL maillage soudé
+   Corps_Chassis    0      FBX : 0 sur 2337 arêtes, 19 volumes
+   Corps_Foyer      0      FBX : 0 sur 93 arêtes, 1 volume
+   Corps_Cheminee   0      FBX : 0 sur 1506 arêtes, 1 volume
+   Corps_Laiton     0      FBX : 0 sur 2112 arêtes, 32 volumes
+   Corps_Manche     0      FBX : 0 sur 570 arêtes, 1 volume
+   Corps_Pommeau    0      FBX : 0 sur 723 arêtes, 1 volume
+   Corps_RoueA      0      FBX : 0 sur 3564 arêtes, 21 volumes
+   Corps_RoueB      0      FBX : 0 sur 3564 arêtes, 21 volumes
+   Corps_Bielle     0      FBX : 0 sur 792 arêtes, 2 volumes
+
+4. RAYONS
+   Lame seule, 130319 points : perpendiculaire au plat, des deux côtés, 0 rayon traverse ; depuis l'oeil du joueur, 0 rayon traverse.
+   Couteau entier : jours enfermés dans la silhouette (surface en px d'écran, place) ; aucun attendu
+     oeil, roues à 0°           114210 rayons touchent, jours : aucun
+     de côté, roues à 0°         80557 rayons touchent, jours : aucun
+     oeil, roues à 30°          114210 rayons touchent, jours : aucun
+     oeil, roues à 70°          114210 rayons touchent, jours : aucun
+     oeil, roues à 110°         114210 rayons touchent, jours : aucun
+     oeil, roues à 160°         114210 rayons touchent, jours : aucun
+     oeil, roues à 200°         114210 rayons touchent, jours : aucun
+     de côté, roues à 200°       80557 rayons touchent, jours : aucun
+     oeil, roues à 250°         114522 rayons touchent, jours : aucun
+     oeil, roues à 290°         114843 rayons touchent, jours : aucun
+     oeil, roues à 330°         114522 rayons touchent, jours : aucun
+
+5. PIÈCES FIXES : chaque volume s'enfonce dans son voisin (0,02 au moins demandé). Le moins enfoncé de chaque pièce :
+   Teinte_Lame      0.058 stud  (1 volumes ; dans Corps_Chassis, vers (-1.59 ; -0.02))
+   Corps_Chassis    0.017 stud  (12 volumes ; dans Teinte_Lame, vers (-1.02 ; -0.08))   <- à revoir
+   Corps_Foyer      0.058 stud  (1 volumes ; dans Corps_Chassis, vers (-0.63 ; -0.09))
+   Corps_Cheminee   0.029 stud  (1 volumes ; dans Corps_Chassis, vers (-0.62 ; -0.38))
+   Corps_Laiton     0.020 stud  (17 volumes ; dans Corps_Chassis, vers (-0.81 ; 0.12))
+   Corps_Manche     0.027 stud  (1 volumes ; dans Corps_Pommeau, vers (0.06 ; 0.01))
+   Corps_Pommeau    0.027 stud  (1 volumes ; dans Corps_Manche, vers (0.71 ; 0.01))
+   Corps_Chassis : c'est l'éclisse boulonnée sur l'âme du rail. L'âme ne fait que 0,034 stud d'épaisseur : on ne peut pas s'y enfoncer de plus de
+   0,017 par côté. L'éclisse la traverse de part en part (un seul volume, visible des deux côtés) : rien ne flotte et aucune face n'est confondue.
+
+6. REPÈRES, FBX réimporté dans un Blender à part (écart maximal avec blender/Knife.fbx)
+   Marqueur_Prise  0.000000
+   Marqueur_Haut   0.000000
+   Marqueur_Bout   0.000000
+   Pointe visible en y = -2.3000 (Marqueur_Bout : -2.3000)
+   Marqueur_AxeRoueA (-0.625 ; 0.330), Marqueur_AxeRoueB (-1.000 ; 0.330), Marqueur_AxeBielle (-0.539 ; 0.361), Marqueur_Cheminee (-0.620 ; -0.500)
+   À l'écran au repos (1920 x 1080) : x 831 à 1328, y 714 à 897 (manche compris, caché par le poing) ; bouche de la cheminée en [1069, 719]
+
+7. PIÈCES DU FBX : Corps_Bielle, Corps_Chassis, Corps_Cheminee, Corps_Foyer, Corps_Laiton, Corps_Manche, Corps_Pommeau, Corps_RoueA, Corps_RoueB, Marqueur_AxeBielle, Marqueur_AxeRoueA, Marqueur_AxeRoueB, Marqueur_Bout, Marqueur_Cheminee, Marqueur_Haut, Marqueur_Prise, Teinte_Lame
+   UV : une seule carte UVMap partout

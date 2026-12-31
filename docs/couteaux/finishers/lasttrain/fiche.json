@@ -1,0 +1,259 @@
+{
+ "repere": "Blender : -Y l'avant du train, +Z le haut, 1 = 1 stud. Dans le jeu : (-x, z, y).",
+ "objets": {
+  "Loco_Proue_Corps": {
+   "triangles": 24,
+   "min": [
+    -1.7,
+    0.0,
+    0.22
+   ],
+   "max": [
+    1.7,
+    2.95,
+    1.5
+   ]
+  },
+  "Loco_Proue_Traits": {
+   "triangles": 88,
+   "min": [
+    -1.794,
+    -0.094,
+    0.128
+   ],
+   "max": [
+    1.794,
+    2.95,
+    1.585
+   ]
+  },
+  "Loco_Chaudiere_Corps": {
+   "triangles": 476,
+   "min": [
+    -1.66,
+    2.64,
+    0.72
+   ],
+   "max": [
+    1.66,
+    6.6,
+    5.98
+   ]
+  },
+  "Loco_Chaudiere_Traits": {
+   "triangles": 1152,
+   "min": [
+    -1.764,
+    2.546,
+    0.007
+   ],
+   "max": [
+    1.764,
+    6.6,
+    6.01
+   ]
+  },
+  "Loco_Cabine_Corps": {
+   "triangles": 148,
+   "min": [
+    -1.92,
+    6.18,
+    1.1
+   ],
+   "max": [
+    1.92,
+    9.0,
+    5.595
+   ]
+  },
+  "Loco_Cabine_Traits": {
+   "triangles": 176,
+   "min": [
+    -2.029,
+    6.104,
+    1.379
+   ],
+   "max": [
+    2.029,
+    9.076,
+    5.657
+   ]
+  },
+  "Loco_Roue": {
+   "triangles": 368,
+   "min": [
+    -1.506,
+    -0.96,
+    -0.945
+   ],
+   "max": [
+    1.506,
+    0.959,
+    0.945
+   ]
+  },
+  "Loco_Bielle": {
+   "triangles": 160,
+   "min": [
+    -1.72,
+    -1.414,
+    -0.186
+   ],
+   "max": [
+    1.72,
+    1.408,
+    0.186
+   ]
+  },
+  "Loco_Phare": {
+   "triangles": 52,
+   "min": [
+    -0.351,
+    2.53,
+    4.2
+   ],
+   "max": [
+    0.351,
+    2.64,
+    4.92
+   ]
+  },
+  "Loco_Vitre": {
+   "triangles": 24,
+   "min": [
+    -1.63,
+    7.15,
+    3.25
+   ],
+   "max": [
+    1.63,
+    8.45,
+    4.62
+   ]
+  },
+  "Wagon_Corps": {
+   "triangles": 148,
+   "min": [
+    -1.84,
+    -0.02,
+    0.97
+   ],
+   "max": [
+    1.84,
+    3.5,
+    5.56
+   ]
+  },
+  "Wagon_Traits": {
+   "triangles": 452,
+   "min": [
+    -1.952,
+    -0.096,
+    0.026
+   ],
+   "max": [
+    1.952,
+    3.5,
+    5.623
+   ]
+  },
+  "Wagon_Vitres": {
+   "triangles": 48,
+   "min": [
+    -1.65,
+    0.62,
+    2.45
+   ],
+   "max": [
+    1.65,
+    3.18,
+    4.2
+   ]
+  },
+  "Queue_Corps": {
+   "triangles": 116,
+   "min": [
+    -1.84,
+    0.0,
+    0.97
+   ],
+   "max": [
+    1.84,
+    3.5,
+    5.56
+   ]
+  },
+  "Queue_Traits": {
+   "triangles": 480,
+   "min": [
+    -1.952,
+    -0.096,
+    0.026
+   ],
+   "max": [
+    1.952,
+    3.501,
+    5.623
+   ]
+  },
+  "Queue_Lanternes": {
+   "triangles": 152,
+   "min": [
+    -1.61,
+    -0.05,
+    2.55
+   ],
+   "max": [
+    1.61,
+    0.45,
+    3.22
+   ]
+  },
+  "Rails": {
+   "triangles": 40,
+   "min": [
+    -1.73,
+    -0.5,
+    0.0
+   ],
+   "max": [
+    1.73,
+    0.5,
+    0.15
+   ]
+  },
+  "Traverse": {
+   "triangles": 12,
+   "min": [
+    -2.1,
+    -0.24,
+    -0.1
+   ],
+   "max": [
+    2.1,
+    0.24,
+    0.0
+   ]
+  },
+  "Rond": {
+   "triangles": 480,
+   "min": [
+    -1.19,
+    -0.211,
+    -1.183
+   ],
+   "max": [
+    1.21,
+    0.211,
+    1.163
+   ]
+  }
+ },
+ "affiches": {
+  "locomotive": 3036,
+  "wagon": 1296,
+  "dernier wagon": 1396,
+  "ALL ABOARD": 3996,
+  "END OF THE LINE": 8144
+ }
+}

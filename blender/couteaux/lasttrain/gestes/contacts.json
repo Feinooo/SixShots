@@ -1,0 +1,9 @@
+{
+  "LT_Sortie": [[0.04, "cuir et metal"], [0.2, "grincement"], [0.36, "CHOC"], [0.38, "bouffee"], [0.62, "cliquet (les roues s'arretent)"]],
+  "LT_Inspect": [[0.5, "tchouf 1"], [0.78, "tchouf 2"], [1.0, "tchouf 3"], [1.16, "tchouf 4"], [1.3, "frein"], [1.65, "tintement"], [2.05, "CHOC"]],
+  "LT_Swish_1": [[0.04, "sommet (joue a 0,187 s du coup 1)"]],
+  "LT_Swish_2": [[0.04, "sommet (joue a 0,189 s du coup 2)"]],
+  "LT_Tchouf_1": [[0, "bouffee (coup 2 : 0,560 s ; attente B : 0,400 s)"]],
+  "LT_Tchouf_2": [[0, "bouffee (coup 2 : 0,560 s ; attente B : 0,400 s)"]],
+  "LT_Tchouf_3": [[0, "bouffee (coup 2 : 0,560 s ; attente B : 0,400 s)"]]
+}

@@ -85,7 +85,7 @@ Kill commun + `LT_Kill_5` + `LT_EndOfLine` (réglage 0,8) : crête 0.58 dBFS (ki
 
 Pire écart : attaque 4 ms (LT_Sortie cuir), sommet de souffle 2 ms (LT_Swish_1 sommet). Un instant tiré au hasard tomberait juste (à 5 ms) 5 fois sur 100.
 
-contacts.json n'existe pas encore (ou ne dit rien de ces sons) : instants de la direction artistique.
+contacts.json : 17 contacts sur 17 à 5 ms près.
 `LT_Kill_5` : sifflet lancé à 0.470 s (la vapeur d'abord), la note est là (6 dB sous son plein) à 0.638 s.
 `LT_EndOfLine` : sifflet lancé à 0.700 s (la vapeur d'abord), la note est là (6 dB sous son plein) à 0.743 s.
 Non mesurés à part : la bouffée de `LT_Sortie` (0,380 s, 20 ms après le choc qui la couvre), les rails et le passage du train (ils gonflent, ils n'attaquent pas), et quatre traverses couvertes : celle de 0,475 s (la lame passe) et les trois d'après 0,70 s (le sifflet).

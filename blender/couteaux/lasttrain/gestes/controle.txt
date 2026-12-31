@@ -1,0 +1,212 @@
+LAST TRAIN : contrôle des gestes et de l'état vivant, écrit par simuler.py -- controle. Ne pas remplir à la main.
+Module : AnimsLastTrain.lua dans le vrai Couteaux.lua (LuaJIT) ; formules et nombres lus dans src/ (ArenaJeu.client.lua) ; pas de temps 1/240 s ; volumes : le vrai modèle (Knife_LastTrain.fbx).
+
+1. POING ET AVANT-BRAS TRAVERSÉS (bloc du bras droit, 0,96 x 0,93, prolongé jusqu'au coude)
+-------------------------------------------------------------------------------------------
+  Tenu dans le poing par construction : le manche, le pommeau, le châssis au-dessus de y -0,45 (et les braises, enfermées dans le châssis). Compté : tout le reste, dans l'écran, s'il entre de 0,06 stud (10 px) de plus qu'au repos.
+  Coups : au retour (dès 0,55 s). Avant, la place du couteau et celle du bras sont celles du Classic, qui passent l'une dans l'autre hors champ ou en 1 ou 2 images.
+  (au repos : Cheminee 0.04, Laiton 0.07, Chassis 0.07)
+  sortie      OK      rien
+  inspection  OK      rien
+  attente A   OK      rien
+  attente B   OK      rien
+  coup 1      OK      rien
+  coup 2      OK      rien
+  coupe       OK      rien
+
+2. RÉTICULE (carré de 80 px autour du centre, 1080p) : caché par le couteau ? par le bras ?
+-------------------------------------------------------------------------------------------
+  sortie      OK      jamais
+  inspection  OK      jamais
+  attente A   OK      jamais
+  attente B   OK      jamais
+  coup 1      OK      couteau 0.02 s   (Classic au même coup : bras 0.00 s)
+  coup 2      OK      couteau 0.02 s, bras 0.02 s   (Classic au même coup : bras 0.02 s)
+  coupe       OK      bras 0.08 s   (Classic au même coup : bras 0.08 s)
+
+2 bis. HAUTEUR ET DISTANCE AU RÉTICULE (px à 1080p, réticule = 0 ; la barre XP commence à +432)
+-----------------------------------------------------------------------------------------------
+  sortie      champ  80       OK      point le plus bas +431 à 0.200 s (au repos +356) ; couteau à  95 px du réticule au plus près (0.200 s ; au repos 204), bras à 216
+  sortie      champ  60               point le plus bas +626 à 0.200 s (au repos +517) ; couteau à 138 px du réticule au plus près (0.200 s ; au repos 296), bras à 314
+  sortie      champ 100               point le plus bas +303 à 0.200 s (au repos +251) ; couteau à  67 px du réticule au plus près (0.200 s ; au repos 143), bras à 152
+  sortie      champ  80 20:9          point le plus bas +431 à 0.200 s (au repos +356) ; couteau à  95 px du réticule au plus près (0.200 s ; au repos 204), bras à 216
+  inspection  champ  80       OK      point le plus bas +414 à 1.300 s (au repos +356) ; couteau à 102 px du réticule au plus près (1.883 s ; au repos 204), bras à 218
+  inspection  champ  60               point le plus bas +602 à 1.300 s (au repos +517) ; couteau à 149 px du réticule au plus près (1.883 s ; au repos 296), bras à 316
+  inspection  champ 100               point le plus bas +292 à 1.300 s (au repos +251) ; couteau à  72 px du réticule au plus près (1.883 s ; au repos 143), bras à 153
+  inspection  champ  80 20:9          point le plus bas +414 à 1.300 s (au repos +356) ; couteau à 102 px du réticule au plus près (1.883 s ; au repos 204), bras à 218
+  attente A   champ  80       OK      point le plus bas +397 à 0.383 s (au repos +356) ; couteau à 186 px du réticule au plus près (0.767 s ; au repos 204), bras à 216
+  attente A   champ  60               point le plus bas +577 à 0.383 s (au repos +517) ; couteau à 270 px du réticule au plus près (0.767 s ; au repos 296), bras à 314
+  attente A   champ 100               point le plus bas +279 à 0.383 s (au repos +251) ; couteau à 131 px du réticule au plus près (0.767 s ; au repos 143), bras à 152
+  attente A   champ  80 20:9          point le plus bas +397 à 0.383 s (au repos +356) ; couteau à 186 px du réticule au plus près (0.767 s ; au repos 204), bras à 216
+  attente B   champ  80       OK      point le plus bas +361 à 0.300 s (au repos +356) ; couteau à 200 px du réticule au plus près (0.450 s ; au repos 204), bras à 220
+  attente B   champ  60               point le plus bas +525 à 0.300 s (au repos +517) ; couteau à 291 px du réticule au plus près (0.450 s ; au repos 296), bras à 320
+  attente B   champ 100               point le plus bas +254 à 0.300 s (au repos +251) ; couteau à 141 px du réticule au plus près (0.450 s ; au repos 143), bras à 155
+  attente B   champ  80 20:9          point le plus bas +361 à 0.300 s (au repos +356) ; couteau à 200 px du réticule au plus près (0.450 s ; au repos 204), bras à 220
+  (sortie : comptée dès 0,20 s ; avant, le couteau entre par le bas et passe devant la barre, comme celui du Classic)
+
+3. VITESSES (degrés par seconde ; limites : 1 950 par axe, soit 32 degrés par image à 60 i/s ; 2 500 à l'écran)
+---------------------------------------------------------------------------------------------------------------
+  coups : pendant le retour visible (dès 0,55 s). Roues : au pire des séries 0, 3 et 5 kills.
+  sortie      OK      Paume   505  Roulis     0  roues  1900  |  la lame à l'écran   505
+  inspection  OK      Paume   338  Roulis  1554  roues  1900  |  la lame à l'écran   338
+  attente A   OK      Paume    58  Roulis     0  roues  1112  |  la lame à l'écran    58
+  attente B   OK      Paume   172  Roulis     0  roues   792  |  la lame à l'écran   172
+  coup 1      OK      Paume     0  Roulis     0  roues   792  |  la lame à l'écran   394
+  coup 2      OK      Paume     0  Roulis     0  roues  1900  |  la lame à l'écran   119
+  coupe       OK      Paume     0  Roulis     0  roues   792  |  la lame à l'écran   153
+
+4. VALEURS DE FIN (Paume et Roulis à 0 ou à un tour complet, main à moins de 0,002 ; les roues gardent leur angle)
+------------------------------------------------------------------------------------------------------------------
+  sortie      OK      Paume 0, RoueA 360 ; main 0.000 ; flip 0, roulé 0
+  inspection  OK      Paume 0, Roulis 360, RoueA 810 ; main 0.000 ; flip 0, roulé 0
+  attente A   OK      Paume 0, RoueA 0 ; main 0.000 ; flip 0, roulé 0
+  attente B   OK      Paume 0 ; main 0.000 ; flip 0, roulé 0
+  coup 1      OK      pas de piste ; main 0.000 ; flip 0, roulé 0
+  coup 2      OK      RoueA 180 ; main 0.000 ; flip 0, roulé 0
+  coupe       OK      pas de piste ; main 0.000 ; flip 0, roulé 0
+  V pendant la sortie (l'inspection part à 0,60 s, sans fondu de la main) : main à 0.000 stud et 0.0 degré(s) du repos : OK
+  On frappe dès 0.16 s de la sortie, comme avec le Classic (0.16 s) ; aux coups suivants, dès 0,48 s (réglage du jeu, inchangé).
+
+5. CONTACTS : les chocs des courbes face à contacts.json
+--------------------------------------------------------
+  sortie      CHOC       0.360 : la lame tape à 0.360 s (760 degrés/s arrêtés) : OK
+  sortie      bouffee    0.380 : vapeur à 0 ms ; les roues partent à 0.383 s : OK
+  inspection  tchouf 1   0.500 : vapeur à 0 ms ; les roues partent à 0.504 s : OK
+  inspection  tchouf 2   0.780 : vapeur à 0 ms ; les roues partent à 0.783 s : OK
+  inspection  tchouf 3   1.000 : vapeur à 0 ms ; les roues partent à 1.004 s : OK
+  inspection  tchouf 4   1.160 : vapeur à 0 ms ; les roues partent à 1.163 s : OK
+  inspection  frein      1.300 : la lame tape à 1.300 s (554 degrés/s arrêtés) : OK
+  inspection  CHOC       2.050 : la lame tape à 2.050 s (524 degrés/s arrêtés) : OK
+  coup 2 : bouffée et son à 0.56 ; attente B : bouffée 0.4, son 0.4
+
+6. LA LAME PENDANT LES COUPS : milieu et pointe de la lame visible, face au Classic au même instant
+---------------------------------------------------------------------------------------------------
+  (le touché se calcule avec la lame fantôme du Classic : ici on vérifie que l'image dit la même chose. 0,032 = la pointe, 0,016 à côté de l'axe, vue de l'autre côté)
+  coup 1      OK      de 0.00 à 0.19 s : écart maximal 0.0319 stud ; roulé de la lame pendant la touche : 180 à 180 degrés
+  coup 2      OK      de 0.06 à 0.45 s : écart maximal 0.0001 stud ; roulé de la lame pendant la touche : 0 à 0 degrés
+  coupe       OK      de 0.00 à 0.48 s : écart maximal 0.0001 stud ; roulé de la lame pendant la touche : 0 à 0 degrés
+  Coup lancé au milieu d'un geste : écart restant du milieu de la lame avec le Classic, pire départ possible (tous les 1/60 s) :
+  sortie      coup 1 : 0 ms 2.20  17 ms 1.98  33 ms 1.56  50 ms 0.98  67 ms 0.47  83 ms 0.24  100 ms 0.13  117 ms 0.06 stud
+  sortie      coup 2 : 0 ms 1.56  17 ms 1.39  33 ms 1.00  50 ms 0.53  67 ms 0.21  83 ms 0.16  100 ms 0.12  117 ms 0.07 stud
+  inspection  coup 1 : 0 ms 1.69  17 ms 1.64  33 ms 1.78  50 ms 2.46  67 ms 2.44  83 ms 2.06  100 ms 1.64  117 ms 1.05 stud
+  inspection  coup 2 : 0 ms 0.98  17 ms 0.85  33 ms 0.84  50 ms 0.93  67 ms 0.98  83 ms 0.90  100 ms 0.78  117 ms 0.62 stud
+  attente A   coup 1 : 0 ms 0.17  17 ms 0.15  33 ms 0.15  50 ms 0.21  67 ms 0.21  83 ms 0.18  100 ms 0.15  117 ms 0.10 stud
+  attente A   coup 2 : 0 ms 0.32  17 ms 0.27  33 ms 0.20  50 ms 0.13  67 ms 0.08  83 ms 0.06  100 ms 0.06  117 ms 0.05 stud
+  attente B   coup 1 : 0 ms 0.06  17 ms 0.07  33 ms 0.07  50 ms 0.08  67 ms 0.08  83 ms 0.07  100 ms 0.06  117 ms 0.04 stud
+  attente B   coup 2 : 0 ms 0.10  17 ms 0.09  33 ms 0.06  50 ms 0.03  67 ms 0.03  83 ms 0.02  100 ms 0.02  117 ms 0.02 stud
+  (Classic, sortieCouteau, coup 1 : 0 ms 2.12  17 ms 1.82  33 ms 1.37  50 ms 1.02  67 ms 0.85  83 ms 0.72  100 ms 0.57  117 ms 0.43 stud)
+  (Classic, inspectionCouteau, coup 1 : 0 ms 5.07  17 ms 4.63  33 ms 4.26  50 ms 6.89  67 ms 7.54  83 ms 6.74  100 ms 5.71  117 ms 3.82 stud)
+
+7. AUTRES ÉCRANS : le bout du bras (côté coude) apparaît-il ? les pièces passent-elles trop près de l'œil ? réticule ?
+----------------------------------------------------------------------------------------------------------------------
+  champ 60           le reste : rien à signaler
+  champ 80           sortie      OK      bout du bras visible 0.00 s ; pièce la plus proche de l'œil à 3.41 (plan proche 0,40)
+  champ 80           inspection  OK      bout du bras visible 0.00 s ; pièce la plus proche de l'œil à 2.57 (plan proche 0,40)
+  champ 80           attente A   OK      bout du bras visible 0.00 s ; pièce la plus proche de l'œil à 3.59 (plan proche 0,40)
+  champ 80           attente B   OK      bout du bras visible 0.00 s ; pièce la plus proche de l'œil à 3.67 (plan proche 0,40)
+  champ 80           coup 1      OK      bout du bras visible 0.00 s (Classic 0.00 s) ; pièce la plus proche de l'œil à 3.50 (plan proche 0,40)
+  champ 80           coup 2      OK      bout du bras visible 0.00 s (Classic 0.00 s) ; pièce la plus proche de l'œil à 3.51 (plan proche 0,40)
+  champ 80           coupe       OK      bout du bras visible 0.00 s (Classic 0.00 s) ; pièce la plus proche de l'œil à 3.68 (plan proche 0,40)
+  champ 80           le reste : rien à signaler
+  champ 100          le reste : rien à signaler
+  champ 80 en 20:9   le reste : rien à signaler
+  champ 100 en 20:9  le reste : rien à signaler
+
+8. COUPURES ET RAFALES : à chaque image possible, plus grand saut d'une image à la suivante (60 i/s)
+----------------------------------------------------------------------------------------------------
+  saut = déplacement à l'écran de la pointe, d'une roue et du pommeau (px à 1080p) ; « seul » = le geste non coupé. Roues : plus grand pas d'une image (32 degrés au plus).
+  inspection  OK      coupée par V : saut maximal   72 px (à 1.550 s) ; seul :   43 px ; roues, coupée par V ou par un coup : 31.7 degrés par image au plus
+  attente A   OK      coupée par V : saut maximal   20 px (à 0.783 s) ; seul :    9 px ; roues, coupée par V ou par un coup : 31.7 degrés par image au plus
+  attente B   OK      coupée par V : saut maximal   16 px (à 0.917 s) ; seul :   10 px ; roues, coupée par V ou par un coup : 13.2 degrés par image au plus
+  sortie      OK      coupée par V : saut maximal    0 px (à 0.000 s) ; seul :   45 px ; roues, coupée par V ou par un coup : 31.7 degrés par image au plus
+  rafale de 8 coups et 4 kills : roulé de la lame qui bouge pendant qu'elle est à l'écran (hors image du clic) : jamais ; roues : 31.7 degrés par image au plus : OK
+
+9. L'ÉTAT VIVANT : roues, foyer
+-------------------------------
+  série 0 : 0.00 tour/s ; foyer 70, 16, 6 ; bielle = -RoueA à 0.0000 degré près
+  série 1 : 0.30 tour/s ; foyer 124, 30, 10 ; bielle = -RoueA à 0.0000 degré près
+  série 2 : 0.60 tour/s ; foyer 168, 46, 12 ; bielle = -RoueA à 0.0000 degré près
+  série 3 : 1.00 tour/s ; foyer 204, 70, 16 ; bielle = -RoueA à 0.0000 degré près
+  série 4 : 1.50 tour/s ; foyer 224, 98, 22 ; bielle = -RoueA à 0.0000 degré près
+  série 5 : 2.20 tour/s ; foyer 235, 128, 34 (respire : de 188 à 235 sur le rouge) ; bielle = -RoueA à 0.0000 degré près
+  fin de série (5 -> 0) à 0,20 s : foyer éteint à 1.60 s, roues arrêtées à 1.67 s : OK
+  kill à 0,10 s (série 2 -> 3) : roues, tours/s : 0.0 s 0.6  0.2 s 2.8  0.4 s 3.0  0.6 s 3.0  0.8 s 3.0  1.0 s 3.0  1.2 s 2.0  1.4 s 1.5  1.6 s 1.2  1.8 s 1.1  2.0 s 1.1 ; foyer à sa nouvelle couleur à 0.35 s
+  couteau sorti à 9 kills : roues à 2.2 tours/s, aucune bouffée de kill (0 volute) : OK
+  la série monte 0,8 s après le kill (serveur lent) : un seul coup de fouet (0.9 tours/s à 1,6 s, 0.6 à 2,9 s), 1 bouffée(s) : OK
+
+10. LA VAPEUR (px à 1080p ; bords des bouffées compris)
+-------------------------------------------------------
+  champ  60  sortie                 série 0 : OK      à 271 px du réticule au plus près ; opacité au plus 34 % ;  2 volutes au plus ; visible 0.52 s ; pendant une frappe : 0 image(s)
+  champ  60  sortie                 série 5 : OK      à 271 px du réticule au plus près ; opacité au plus 34 % ;  2 volutes au plus ; visible 0.52 s ; pendant une frappe : 0 image(s)
+  champ  60  inspection             série 0 : OK      à 286 px du réticule au plus près ; opacité au plus 34 % ;  4 volutes au plus ; visible 1.35 s ; pendant une frappe : 0 image(s)
+  champ  60  inspection             série 5 : OK      à 286 px du réticule au plus près ; opacité au plus 34 % ;  4 volutes au plus ; visible 1.35 s ; pendant une frappe : 0 image(s)
+  champ  60  attente B              série 0 : OK      à 264 px du réticule au plus près ; opacité au plus 29 % ;  1 volutes au plus ; visible 0.47 s ; pendant une frappe : 0 image(s)
+  champ  60  attente B              série 5 : OK      à 264 px du réticule au plus près ; opacité au plus 29 % ;  1 volutes au plus ; visible 0.47 s ; pendant une frappe : 0 image(s)
+  champ  60  coup 2                 série 0 : OK      à 198 px du réticule au plus près ; opacité au plus 34 % ;  2 volutes au plus ; visible 0.52 s ; pendant une frappe : 0 image(s)
+  champ  60  coup 2                 série 5 : OK      à 198 px du réticule au plus près ; opacité au plus 34 % ;  2 volutes au plus ; visible 0.52 s ; pendant une frappe : 0 image(s)
+  champ  60  kill                   série 0 : OK      à 257 px du réticule au plus près ; opacité au plus 32 % ;  3 volutes au plus ; visible 0.52 s ; pendant une frappe : 0 image(s)
+  champ  60  kill                   série 4 : OK      à 253 px du réticule au plus près ; opacité au plus 34 % ;  5 volutes au plus ; visible 1.05 s ; pendant une frappe : 0 image(s)
+  champ  60  kill, puis on frappe   série 0 : OK      à 196 px du réticule au plus près ; opacité au plus 34 % ;  3 volutes au plus ; visible 0.78 s ; pendant une frappe : 0 image(s)
+  champ  60  kill, puis on frappe   série 4 : OK      à 166 px du réticule au plus près ; opacité au plus 32 % ;  5 volutes au plus ; visible 1.00 s ; pendant une frappe : 0 image(s)
+  champ  60  repos                  série 5 : OK      à 269 px du réticule au plus près ; opacité au plus 29 % ;  1 volutes au plus ; visible 0.98 s ; pendant une frappe : 0 image(s)
+  champ  60  coups enchaînés        série 0 : aucune bouffée
+  champ  60  coups enchaînés        série 5 : aucune bouffée
+  champ  80  sortie                 série 0 : OK      à 187 px du réticule au plus près ; opacité au plus 34 % ;  2 volutes au plus ; visible 0.52 s ; pendant une frappe : 0 image(s)
+  champ  80  sortie                 série 5 : OK      à 187 px du réticule au plus près ; opacité au plus 34 % ;  2 volutes au plus ; visible 0.52 s ; pendant une frappe : 0 image(s)
+  champ  80  inspection             série 0 : OK      à 197 px du réticule au plus près ; opacité au plus 34 % ;  4 volutes au plus ; visible 1.35 s ; pendant une frappe : 0 image(s)
+  champ  80  inspection             série 5 : OK      à 197 px du réticule au plus près ; opacité au plus 34 % ;  4 volutes au plus ; visible 1.35 s ; pendant une frappe : 0 image(s)
+  champ  80  attente B              série 0 : OK      à 182 px du réticule au plus près ; opacité au plus 29 % ;  1 volutes au plus ; visible 0.47 s ; pendant une frappe : 0 image(s)
+  champ  80  attente B              série 5 : OK      à 182 px du réticule au plus près ; opacité au plus 29 % ;  1 volutes au plus ; visible 0.47 s ; pendant une frappe : 0 image(s)
+  champ  80  coup 2                 série 0 : OK      à 157 px du réticule au plus près ; opacité au plus 34 % ;  2 volutes au plus ; visible 0.52 s ; pendant une frappe : 0 image(s)
+  champ  80  coup 2                 série 5 : OK      à 157 px du réticule au plus près ; opacité au plus 34 % ;  2 volutes au plus ; visible 0.52 s ; pendant une frappe : 0 image(s)
+  champ  80  kill                   série 0 : OK      à 177 px du réticule au plus près ; opacité au plus 32 % ;  3 volutes au plus ; visible 0.52 s ; pendant une frappe : 0 image(s)
+  champ  80  kill                   série 4 : OK      à 174 px du réticule au plus près ; opacité au plus 34 % ;  5 volutes au plus ; visible 1.05 s ; pendant une frappe : 0 image(s)
+  champ  80  kill, puis on frappe   série 0 : OK      à 156 px du réticule au plus près ; opacité au plus 34 % ;  3 volutes au plus ; visible 0.78 s ; pendant une frappe : 0 image(s)
+  champ  80  kill, puis on frappe   série 4 : OK      à 159 px du réticule au plus près ; opacité au plus 32 % ;  5 volutes au plus ; visible 1.00 s ; pendant une frappe : 0 image(s)
+  champ  80  repos                  série 5 : OK      à 185 px du réticule au plus près ; opacité au plus 29 % ;  1 volutes au plus ; visible 0.98 s ; pendant une frappe : 0 image(s)
+  champ  80  coups enchaînés        série 0 : aucune bouffée
+  champ  80  coups enchaînés        série 5 : aucune bouffée
+  champ 100  sortie                 série 0 : aucune bouffée
+  champ 100  sortie                 série 5 : aucune bouffée
+  champ 100  inspection             série 0 : OK      à 155 px du réticule au plus près ; opacité au plus 34 % ;  3 volutes au plus ; visible 1.25 s ; pendant une frappe : 0 image(s)
+  champ 100  inspection             série 5 : OK      à 155 px du réticule au plus près ; opacité au plus 34 % ;  3 volutes au plus ; visible 1.25 s ; pendant une frappe : 0 image(s)
+  champ 100  attente B              série 0 : aucune bouffée
+  champ 100  attente B              série 5 : aucune bouffée
+  champ 100  coup 2                 série 0 : OK      à 155 px du réticule au plus près ; opacité au plus 34 % ;  2 volutes au plus ; visible 0.52 s ; pendant une frappe : 0 image(s)
+  champ 100  coup 2                 série 5 : OK      à 155 px du réticule au plus près ; opacité au plus 34 % ;  2 volutes au plus ; visible 0.52 s ; pendant une frappe : 0 image(s)
+  champ 100  kill                   série 0 : aucune bouffée
+  champ 100  kill                   série 4 : aucune bouffée
+  champ 100  kill, puis on frappe   série 0 : OK      à 155 px du réticule au plus près ; opacité au plus 34 % ;  2 volutes au plus ; visible 0.52 s ; pendant une frappe : 0 image(s)
+  champ 100  kill, puis on frappe   série 4 : OK      à 155 px du réticule au plus près ; opacité au plus 32 % ;  3 volutes au plus ; visible 0.52 s ; pendant une frappe : 0 image(s)
+  champ 100  repos                  série 5 : aucune bouffée
+  champ 100  coups enchaînés        série 0 : aucune bouffée
+  champ 100  coups enchaînés        série 5 : aucune bouffée
+  Pièces fabriquées : 4 parts et 4 émetteurs, à la première image de la vue ; aucune ensuite (moteur.py lève une erreur sinon : aucune levée sur tout ce contrôle).
+  Couteau rangé ou mort au milieu d'une bouffée (nettoyer) : il reste 0 volute(s) : OK
+
+11. LE VRAI CODE DU JEU (Couteaux.lua et ArenaJeu, exécutés par LuaJIT) FACE AU SIMULATEUR
+------------------------------------------------------------------------------------------
+  Le module se charge et passe dans Couteaux.preparer sans avertissement ; sons appelés par les gestes, SWISH et sonKill(1 à 9) : 17, tous trouvés dans SONS : OK
+  sortie                        55 images : écart maximal bras 9e-12, main 3e-12
+  inspection                   160 images : écart maximal bras 1e-11, main 9e-12
+  attente_A                     88 images : écart maximal bras 1e-11, main 5e-13
+  attente_B                     76 images : écart maximal bras 9e-12, main 5e-13
+  coup_1                        49 images : écart maximal bras 6e-11, flip 5e-10
+  coup_2                        49 images : écart maximal bras 1e-11, flip 8e-13
+  coupe                         50 images : écart maximal bras 1e-11, flip 9e-13
+  coups_enchaines              107 images : écart maximal bras 9e-11, flip 9e-10
+  kill                          97 images : écart maximal bras 6e-11, flip 5e-10
+  repos                         61 images : écart maximal bras 8e-13
+  gros_plan_kill                97 images : écart maximal bras 6e-11, flip 5e-10
+  gros_plan_inspection          91 images : écart maximal bras 9e-12, main 6e-12
+  sortie_frappe_016             38 images : écart maximal bras 4e-11, flip 9e-10, main 3e-12
+  sortie_frappe_030             46 images : écart maximal bras 5e-11, flip 5e-10, main 3e-12
+  sortie_V                      67 images : écart maximal bras 9e-12, main 5e-12
+  inspections_rafale           145 images : écart maximal bras 1e-11, main 8e-12
+  inspection_relancee_retournee 139 images : écart maximal bras 1e-11, main 6e-12
+  inspection_coupee_haut        64 images : écart maximal bras 2e-11, flip 5e-10, main 5e-12
+  inspection_coupee_retournee  136 images : écart maximal bras 3e-11, flip 5e-10, main 6e-12
+  mort                          97 images : écart maximal bras 8e-13
+  OK : main, flip et roulé des coups, avant-bras, sur 1712 images
+
+À VOIR : rien

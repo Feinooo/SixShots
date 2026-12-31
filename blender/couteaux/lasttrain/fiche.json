@@ -1,0 +1,361 @@
+{
+ "id": "LastTrain",
+ "nom_affiche": "LAST TRAIN",
+ "modele": "KnifeMesh_LastTrain",
+ "fbx": "Knife_LastTrain.fbx",
+ "pose_exportee": "prêt à frapper : toutes les articulations à 0 (manetons à 20 degrés, vers la main)",
+ "repere": "Blender du modèle, comme blender/Knife.fbx : -y la pointe, z+ le bas de l'écran, x- vers l'oeil. Outil Roblox = (-x, z, y).",
+ "groupes": {
+  "RoueA": [
+   "Corps_RoueA"
+  ],
+  "RoueB": [
+   "Corps_RoueB"
+  ],
+  "Bielle": [
+   "Corps_Bielle"
+  ]
+ },
+ "pieces_fixes": [
+  "Teinte_Lame",
+  "Corps_Chassis",
+  "Corps_Foyer",
+  "Corps_Cheminee",
+  "Corps_Laiton",
+  "Corps_Manche",
+  "Corps_Pommeau"
+ ],
+ "articulations": [
+  {
+   "nom": "RoueA",
+   "parent": null,
+   "type": "pivot",
+   "axe": [
+    0,
+    -0.625,
+    0.33
+   ],
+   "direction": [
+    -1,
+    0,
+    0
+   ],
+   "direction_outil": "Vector3.xAxis",
+   "min": null,
+   "max": null
+  },
+  {
+   "nom": "RoueB",
+   "parent": null,
+   "type": "pivot",
+   "axe": [
+    0,
+    -1.0,
+    0.33
+   ],
+   "direction": [
+    -1,
+    0,
+    0
+   ],
+   "direction_outil": "Vector3.xAxis",
+   "min": null,
+   "max": null
+  },
+  {
+   "nom": "Bielle",
+   "parent": "RoueA",
+   "type": "pivot",
+   "axe": [
+    0,
+    -0.53855,
+    0.36147
+   ],
+   "direction": [
+    -1,
+    0,
+    0
+   ],
+   "direction_outil": "Vector3.xAxis",
+   "min": null,
+   "max": null
+  }
+ ],
+ "liaison": "RoueB = RoueA, toujours. Bielle = -RoueA (elle reste horizontale). Aucune butée : les roues tournent sans fin.",
+ "sens": "angle + = sens inverse des aiguilles d'une montre à l'écran = le train avance vers la pointe ; 0 = pose exportée",
+ "reperes": {
+  "Marqueur_AxeBielle": [
+   0.0,
+   -0.53855,
+   0.36147
+  ],
+  "Marqueur_AxeRoueA": [
+   0.0,
+   -0.625,
+   0.33
+  ],
+  "Marqueur_AxeRoueB": [
+   0.0,
+   -1.0,
+   0.33
+  ],
+  "Marqueur_Bout": [
+   0.0,
+   -2.3,
+   -0.01578
+  ],
+  "Marqueur_Cheminee": [
+   0.0,
+   -0.62,
+   -0.5
+  ],
+  "Marqueur_Haut": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "Marqueur_Prise": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "ecart_reperes_classic": {
+  "Prise": 0.0,
+  "Haut": 0.0,
+  "Bout": 0.0
+ },
+ "lame": {
+  "centre": [
+   0.0,
+   -1.5375,
+   0.0685
+  ],
+  "taille": [
+   0.086,
+   1.525,
+   0.507
+  ]
+ },
+ "pieces": {
+  "Teinte_Lame": {
+   "triangles": 1704,
+   "centre": [
+    0.0,
+    -1.5375,
+    0.0685
+   ],
+   "taille": [
+    0.086,
+    1.525,
+    0.507
+   ]
+  },
+  "Corps_Chassis": {
+   "triangles": 1558,
+   "centre": [
+    0.0,
+    -0.813,
+    0.09
+   ],
+   "taille": [
+    0.308,
+    0.786,
+    0.63
+   ]
+  },
+  "Corps_Foyer": {
+   "triangles": 62,
+   "centre": [
+    0.0,
+    -0.63,
+    -0.03
+   ],
+   "taille": [
+    0.16,
+    0.302,
+    0.262
+   ]
+  },
+  "Corps_Cheminee": {
+   "triangles": 1004,
+   "centre": [
+    0.0,
+    -0.62,
+    -0.348
+   ],
+   "taille": [
+    0.284,
+    0.284,
+    0.304
+   ]
+  },
+  "Corps_Laiton": {
+   "triangles": 1408,
+   "centre": [
+    0.0,
+    -0.34391,
+    -0.05625
+   ],
+   "taille": [
+    0.31,
+    1.63217,
+    0.3655
+   ]
+  },
+  "Corps_Manche": {
+   "triangles": 380,
+   "centre": [
+    0.0,
+    0.0925,
+    0.009
+   ],
+   "taille": [
+    0.2,
+    1.065,
+    0.282
+   ]
+  },
+  "Corps_Pommeau": {
+   "triangles": 482,
+   "centre": [
+    0.0,
+    0.724,
+    0.012
+   ],
+   "taille": [
+    0.29695,
+    0.252,
+    0.3
+   ]
+  },
+  "Corps_RoueA": {
+   "triangles": 2376,
+   "centre": [
+    0.0,
+    -0.625,
+    0.33
+   ],
+   "taille": [
+    0.402,
+    0.34,
+    0.34
+   ]
+  },
+  "Corps_RoueB": {
+   "triangles": 2376,
+   "centre": [
+    0.0,
+    -1.0,
+    0.33
+   ],
+   "taille": [
+    0.402,
+    0.34,
+    0.34
+   ]
+  },
+  "Corps_Bielle": {
+   "triangles": 528,
+   "centre": [
+    0.0,
+    -0.72605,
+    0.36147
+   ],
+   "taille": [
+    0.374,
+    0.447,
+    0.07191
+   ]
+  }
+ },
+ "triangles": 11878,
+ "textures": {
+  "taille": 2048,
+  "couleur": "LastTrain_Couleur.png",
+  "metal": "LastTrain_Metal.png",
+  "rugosite": "LastTrain_Rugosite.png",
+  "normale": "LastTrain_Normale.png",
+  "emissif": "LastTrain_Emissif.png"
+ },
+ "foyer": {
+  "piece": "Corps_Foyer",
+  "materiau": "Neon, sans texture (pas de SurfaceAppearance sur cette pièce)",
+  "serie": [
+   {
+    "serie": 0,
+    "couleur": [
+     70,
+     16,
+     6
+    ],
+    "tours_par_seconde": 0.0,
+    "reflet": 0.0
+   },
+   {
+    "serie": 1,
+    "couleur": [
+     124,
+     30,
+     10
+    ],
+    "tours_par_seconde": 0.3,
+    "reflet": 0.1
+   },
+   {
+    "serie": 2,
+    "couleur": [
+     168,
+     46,
+     12
+    ],
+    "tours_par_seconde": 0.6,
+    "reflet": 0.2
+   },
+   {
+    "serie": 3,
+    "couleur": [
+     204,
+     70,
+     16
+    ],
+    "tours_par_seconde": 1.0,
+    "reflet": 0.32
+   },
+   {
+    "serie": 4,
+    "couleur": [
+     224,
+     98,
+     22
+    ],
+    "tours_par_seconde": 1.5,
+    "reflet": 0.42
+   },
+   {
+    "serie": 5,
+    "couleur": [
+     235,
+     128,
+     34
+    ],
+    "tours_par_seconde": 2.2,
+    "reflet": 0.55
+   }
+  ],
+  "battement": "à 5 : la couleur bat de 10 % à chaque tour de roue"
+ },
+ "emissif": {
+  "carte": "masque gris : le reflet du feu sur les barreaux, le cadre et le charbon",
+  "teinte": [
+   235,
+   96,
+   24
+  ],
+  "force": "colonne « reflet » du tableau foyer ; 0 = éteint, l'image reste juste",
+  "pieces": [
+   "Corps_Chassis"
+  ]
+ },
+ "vapeur": "Marqueur_Cheminee = le centre de la bouche de la cheminée ; vers le haut = z- du modèle"
+}
