@@ -10083,9 +10083,15 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 				end
 			end
 			S.coupActuel = { d = coup, g = coupGauche, poids = poidsBrasCoup, stable = hautStableCoup }
+			if vue.couteau then -- (2026-12-31) couteau à lui : il peut pivoter ou rouler dans la main pendant le coup
+				local flip, roule = S.couteaux.figureCoup(vue, defCoup, S.coupSons, tc)
+				S.flipArme = (S.flipArme or 0) + flip
+				if roule ~= 0 then tourArme = (tourArme or CFrame.new()) * CFrame.fromAxisAngle(COUTEAU_DIR.Unit, roule) end
+			end
 		else
 			S.coupDebut = nil
 			S.coupActuel, S.coupDepart = nil, nil
+			vue._figure = nil
 		end
 	end
 

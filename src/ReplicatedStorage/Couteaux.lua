@@ -17,7 +17,8 @@
 
 	Interface d'un module d'animations (tout est facultatif sauf SORTIE, INSPECTIONS, ATTENTES, COUPS, GESTES) :
 	  SORTIE = nom ; INSPECTIONS = { noms, joués à tour de rôle } ; ATTENTES = { noms }
-	  COUPS = { coup 1, coup 2, coupe du finisher } (noms de GESTES)
+	  COUPS = { coup 1, coup 2, coupe du finisher } (noms de GESTES) : ce qu'un coup n'écrit pas (trajet des mains, son)
+	           vient du Classic ; en plus, `flip` et `roule` = { { secondes, degrés }, ... } (voir M.figureCoup)
 	  GESTES = { [nom] = geste au format de ClientJeu, + `pieces` = { [articulation] = { { moment, valeur [, courbe] }, ... } } }
 	           moment : 0..1 pour un geste, secondes depuis le clic pour un coup ; valeur : degrés (pivot) ou studs (glisse)
 	           courbe du segment qui PART de la clé : "doux" (par défaut), "lin", "vif", "lent"
@@ -128,7 +129,13 @@ function M.preparer(GESTES, coupsClassic)
 			regler(liste(a.ATTENTES), "attenteCouteauRoule", { annulable = true })
 			for i, nom in ipairs(a.COUPS or {}) do
 				local def, classic = GESTES[nom], coupsClassic[i]
-				if def and classic then def.duree = classic.duree end
+				if def and classic then
+					-- ce que le module n'écrit pas vient du Classic (trajet des mains, son, fondus) ; la durée, toujours
+					for k, v in pairs(classic) do
+						if def[k] == nil then def[k] = v end
+					end
+					def.duree = classic.duree
+				end
 			end
 		end
 	end
@@ -166,6 +173,24 @@ end
 function M.coup(vue, num)
 	local a = vue and vue.couteau
 	return a and M.GESTES and M.GESTES[(a.COUPS or {})[num or 1] or ""] or nil
+end
+-- pendant un coup, le couteau peut aussi pivoter dans la paume (`flip`) ou rouler autour de sa lame (`roule`) : clés
+-- { secondes depuis le clic, degrés [, courbe] }. Rend flip (rad), roule (rad) ; d'un coup à l'autre, fondu sans saut
+function M.figureCoup(vue, def, ref, tc)
+	local f = vue._figure
+	if not f then
+		f = { flip = 0, roule = 0 }
+		vue._figure = f
+	end
+	if f.ref ~= ref then
+		f.ref = ref
+		f.flip0, f.roule0 = (f.flip + 180) % 360 - 180, (f.roule + 180) % 360 - 180
+	end
+	local reste = 1 - math.clamp(tc / 0.08, 0, 1)
+	reste = reste * reste * (3 - 2 * reste)
+	f.flip = (def.flip and M.valeur(def.flip, tc) or 0) + f.flip0 * reste
+	f.roule = (def.roule and M.valeur(def.roule, tc) or 0) + f.roule0 * reste
+	return math.rad(f.flip), math.rad(f.roule)
 end
 -- la figure d'inspection suivante : à tour de rôle, la première d'abord
 local tour = {}
