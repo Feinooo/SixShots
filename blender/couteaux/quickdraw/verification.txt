@@ -1,0 +1,38 @@
+QUICKDRAW : vérification écrite par build_quickdraw.py le 2026-12-31 04:36
+
+1. TRIANGLES PAR PIÈCE (repères exclus)
+   Corps_Manche       444
+   Corps_Vis          496
+   Teinte_Lame       1932
+   Corps_Poussoir     268
+   TOTAL             3140   (aucune pièce au-dessus de 6 000)
+
+2. MAILLAGES FERMÉS (une arête ouverte = une fente possible = des points noirs du contour en jeu)
+   OK     Corps_Manche     arêtes ouvertes 0, arêtes à plus de 2 faces 0, sommets isolés 0, volume +0.04622
+   OK     Corps_Vis        arêtes ouvertes 0, arêtes à plus de 2 faces 0, sommets isolés 0, volume +0.00021
+   OK     Teinte_Lame      arêtes ouvertes 0, arêtes à plus de 2 faces 0, sommets isolés 0, volume +0.00941
+   OK     Corps_Poussoir   arêtes ouvertes 0, arêtes à plus de 2 faces 0, sommets isolés 0, volume +0.00097
+   La lame est une seule pièce soudée (Teinte_Lame : plat, gorge, tranchant et contre-tranchant).
+   Vis enfoncées de 0,021 dans le manche ; poussoir enfoncé de 0.0215 dans sa rainure ; lame engagée de 0.18 dans la bouche.
+
+3. RIEN NE SE TRAVERSE (positions où au moins deux triangles se coupent)
+   OK     lame / manche      0 position(s) en contact sur 261
+   OK     poussoir / manche  0 position(s) en contact sur 81
+   OK     lame / poussoir    0 position(s) en contact sur 1113
+   Lame : course 0 à 1.30, tous les 0,005 ; poussoir : 0 à 0.20, tous les 0,0025 ; lame et poussoir croisés.
+   Témoin (lame décalée exprès de 0,010 en largeur, poussoir enfoncé de 0,006) : 138 et 16 triangles en contact trouvés, donc le contrôle voit bien les contacts.
+   Jeu le plus petit mesuré : lame 0.0059, poussoir 0.0025.
+
+4. RAYONS
+   OK     à travers la lame, de face : 0 rayon(s) sur 21420 passent
+   OK     trous dans la silhouette entre la bouche et le poing (lame sortie, à mi-course, rentrée ; 17 angles de roulis) : 0 point(s) sur 1419126
+
+5. REPÈRES, FBX réimporté dans un Blender à part (écart maximal avec blender/Knife.fbx)
+   OK     Marqueur_Prise  0.000000
+   OK     Marqueur_Haut   0.000000
+   OK     Marqueur_Bout   0.000000
+   Pointe visible en y = -2.3000 (Marqueur_Bout : -2.3000)
+   Lame rentrée : pointe en y = -1.000, bouche en y = -1.040 ; racine en y = 0.440, fond de la gaine en y = 0.500
+
+6. PIÈCES DU FBX : Corps_Manche, Corps_Poussoir, Corps_Vis, Marqueur_AxeLame, Marqueur_AxePoussoir, Marqueur_AxeRoulis, Marqueur_Bout, Marqueur_Haut, Marqueur_Prise, Teinte_Lame
+   UV : une seule carte UVMap partout

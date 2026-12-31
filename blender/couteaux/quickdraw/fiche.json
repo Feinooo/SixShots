@@ -1,0 +1,190 @@
+{
+ "id": "Quickdraw",
+ "nom_affiche": "QUICKDRAW",
+ "modele": "KnifeMesh_Quickdraw",
+ "fbx": "Knife_Quickdraw.fbx",
+ "pose_exportee": "lame sortie et verrouillée, prête à frapper : toutes les articulations à 0",
+ "repere": "Blender du modèle, comme blender/Knife.fbx : -y la pointe, z+ le bas de l'écran, x- vers l'oeil. Outil Roblox = (-x, z, y).",
+ "groupes": {
+  "Roulis": [
+   "Corps_Manche",
+   "Corps_Vis"
+  ],
+  "Lame": [
+   "Teinte_Lame"
+  ],
+  "Poussoir": [
+   "Corps_Poussoir"
+  ]
+ },
+ "articulations": [
+  {
+   "nom": "Roulis",
+   "parent": null,
+   "type": "pivot",
+   "axe": [
+    0,
+    -0.6,
+    0
+   ],
+   "direction": [
+    0,
+    1,
+    0
+   ],
+   "direction_outil": "Vector3.zAxis",
+   "min": -360,
+   "max": 360
+  },
+  {
+   "nom": "Lame",
+   "parent": "Roulis",
+   "type": "glisse",
+   "axe": [
+    0,
+    -1.04,
+    0
+   ],
+   "direction": [
+    0,
+    1,
+    0
+   ],
+   "direction_outil": "Vector3.zAxis",
+   "min": 0,
+   "max": 1.3
+  },
+  {
+   "nom": "Poussoir",
+   "parent": "Roulis",
+   "type": "glisse",
+   "axe": [
+    0,
+    -0.77,
+    -0.134
+   ],
+   "direction": [
+    0,
+    1,
+    0
+   ],
+   "direction_outil": "Vector3.zAxis",
+   "min": 0,
+   "max": 0.2
+  }
+ ],
+ "note_articulations": "le module AnimsQuickdraw ajoute des articulations sans pièce (Paume, Dos, Recul) au-dessus de Roulis : c'est M.ARTICULATIONS qui compte.",
+ "sens": "Lame : 0 = sortie et verrouillée, 1,30 = rentrée. Poussoir : 0 = en avant, 0,20 = en arrière.",
+ "reperes": {
+  "Marqueur_AxeLame": [
+   0.0,
+   -1.04,
+   0.0
+  ],
+  "Marqueur_AxePoussoir": [
+   0.0,
+   -0.77,
+   -0.134
+  ],
+  "Marqueur_AxeRoulis": [
+   0.0,
+   -0.6,
+   0.0
+  ],
+  "Marqueur_Bout": [
+   0.0,
+   -2.3,
+   -0.01578
+  ],
+  "Marqueur_Haut": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "Marqueur_Prise": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "ecart_reperes_classic": {
+  "Prise": 0.0,
+  "Haut": 0.0,
+  "Bout": 0.0
+ },
+ "lame": {
+  "centre": [
+   0.0,
+   -1.58,
+   0.0
+  ],
+  "taille": [
+   0.052,
+   1.44,
+   0.18918
+  ]
+ },
+ "pieces": {
+  "Corps_Manche": {
+   "triangles": 444,
+   "centre": [
+    0.0,
+    -0.16,
+    0.0
+   ],
+   "taille": [
+    0.156,
+    1.76,
+    0.268
+   ]
+  },
+  "Corps_Vis": {
+   "triangles": 496,
+   "centre": [
+    0.0,
+    -0.26101,
+    0.0
+   ],
+   "taille": [
+    0.173,
+    1.21076,
+    0.04856
+   ]
+  },
+  "Teinte_Lame": {
+   "triangles": 1932,
+   "centre": [
+    0.0,
+    -1.58,
+    0.0
+   ],
+   "taille": [
+    0.052,
+    1.44,
+    0.18918
+   ]
+  },
+  "Corps_Poussoir": {
+   "triangles": 268,
+   "centre": [
+    0.0,
+    -0.7665,
+    -0.17925
+   ],
+   "taille": [
+    0.06,
+    0.211,
+    0.1335
+   ]
+  }
+ },
+ "triangles": 3140,
+ "textures": {
+  "taille": 2048,
+  "couleur": "Quickdraw_Couleur.png",
+  "metal": "Quickdraw_Metal.png",
+  "rugosite": "Quickdraw_Rugosite.png",
+  "normale": "Quickdraw_Normale.png"
+ },
+ "emissif": null
+}

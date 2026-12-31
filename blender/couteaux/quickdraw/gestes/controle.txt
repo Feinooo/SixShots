@@ -1,0 +1,138 @@
+QUICKDRAW : contrôle des gestes, écrit par simuler.py -- controle. Ne pas remplir à la main.
+Module : AnimsQuickdraw.lua ; formules et nombres lus dans src/ (ArenaJeu.client.lua) ; pas de temps 1/240 s.
+
+1. POING ET AVANT-BRAS TRAVERSÉS (bloc du bras droit, 0,96 x 0,93, prolongé jusqu'au coude)
+-------------------------------------------------------------------------------------------
+Tenu dans la main, donc dans le poing par construction : le manche (et la lame rangée dedans) tant qu'il pointe vers l'avant du poing (moins de 15 degrés).
+Compté comme traversé : le manche en train de tourner autour du doigt, ou la lame sortie, dans le bloc à plus de 0,02 stud, et dans l'écran.
+  sortie      OK      rien
+  inspection  OK      rien
+  attente A   OK      rien
+  attente B   OK      rien
+  coup 1      OK      rien
+  coup 2      OK      rien
+  coupe       OK      rien
+  Inspection : le manche passe devant le poing en 250 ms et y rentre en 321 ms, tourné de 179 degrés au plus à ces moments-là.
+
+2. RÉTICULE (carré de 80 px autour du centre, écran 1080p) : caché par le couteau ? par le bras ?
+-------------------------------------------------------------------------------------------------
+  sortie      OK      jamais
+  inspection  OK      jamais
+  attente A   OK      jamais
+  attente B   OK      jamais
+  coup 1      OK      jamais   (Classic au même coup : couteau 0.00 s, bras 0.00 s)
+  coup 2      OK      couteau 0.02 s, bras 0.02 s   (Classic au même coup : couteau 0.02 s, bras 0.02 s)
+  coupe       OK      bras 0.08 s   (Classic au même coup : couteau 0.00 s, bras 0.08 s)
+
+2 bis. HAUTEUR À L'ÉCRAN (tout le couteau, au 1/60 s) : au-dessus de la barre XP (690 sur 764, 90,3 % de la hauteur) et loin du réticule
+----------------------------------------------------------------------------------------------------------------------------------------
+  pixels d'un écran de 764 de haut, champ 80. Sortie : comptée dès 0,10 s, quand le couteau est entré par le bas. Téléphone (844x390) : barre XP et cartes d'armes.
+  sortie      OK      point le plus bas 616 à 0.267 s ; réticule : couteau à 141 px au plus près (0.183 s), bras à 149 px ; haut du bras à 435 ; téléphone : couteau caché à 1 % en moyenne, 11 % au pire ; champ 60 / 100 : plus bas 721 / 546
+  inspection  OK      point le plus bas 641 à 0.567 s ; réticule : couteau à 77 px au plus près (0.433 s), bras à 120 px ; haut du bras à 392 ; téléphone : couteau caché à 1 % en moyenne, 15 % au pire ; champ 60 / 100 : plus bas 758 / 564
+  attente A   OK      point le plus bas 608 à 0.583 s ; réticule : couteau à 160 px au plus près (0.500 s), bras à 149 px ; haut du bras à 439 ; téléphone : couteau caché à 1 % en moyenne, 5 % au pire ; champ 60 / 100 : plus bas 710 / 541
+  attente B   OK      point le plus bas 613 à 0.133 s ; réticule : couteau à 165 px au plus près (0.383 s), bras à 150 px ; haut du bras à 440 ; téléphone : couteau caché à 2 % en moyenne, 10 % au pire ; champ 60 / 100 : plus bas 717 / 544
+  (au repos, comme le Classic : point le plus bas 601 au champ 80, 700 au champ 60 ; caché à 0 % au téléphone)
+
+3. VITESSE MAXIMALE (degrés par seconde ; limite 1 950 par axe, soit 32 degrés par image à 60 i/s ; 2 500 à l'écran)
+--------------------------------------------------------------------------------------------------------------------
+  Coups : pendant le retour visible (dès 0,55 s). La lame, elle, est faite pour être instantanée : sa course en ms.
+  sortie      OK      Paume     0  Roulis  1846  |  à l'écran   659  |  lame : 30 ms (sort à 0.160)
+  inspection  OK      Paume  1892  Roulis  1482  |  à l'écran  1902  |  lame : 30 ms (rentre à 0.140), 30 ms (sort à 0.850), 30 ms (rentre à 1.530), 30 ms (sort à 1.690), 30 ms (rentre à 1.830), 30 ms (sort à 1.980)
+  attente A   OK      Paume     0  Roulis     0  |  à l'écran   243  |  lame : 30 ms (rentre à 0.200), 30 ms (sort à 0.480), 30 ms (rentre à 0.680), 30 ms (sort à 0.960)
+  attente B   OK      Paume     0  Roulis  1240  |  à l'écran    31  |  lame : ne bouge pas
+  coup 1      OK      Paume   467  Roulis     0  |  à l'écran   467  |  lame : 30 ms (rentre à 0.530), 30 ms (sort à 0.640)
+  coup 2      OK      Paume   279  Roulis  1870  |  à l'écran   279  |  lame : ne bouge pas
+  coupe       OK      Paume   467  Roulis     0  |  à l'écran   467  |  lame : 30 ms (rentre à 0.560), 30 ms (sort à 0.665)
+
+4. VALEURS DE FIN (tout revient au repos : angles à 0 ou à un tour complet, glissières à 0, main à moins de 0,002) et BUTÉES
+----------------------------------------------------------------------------------------------------------------------------
+  sortie      OK      Roulis 360, Lame 0, Poussoir 0 ; main 0.0000 ; butées (lame 0 à 1,30, poussoir 0 à 0,20) respectées
+  inspection  OK      Dos 0, Paume -720, Roulis 360, Lame 0, Poussoir 0 ; main 0.0000 ; butées (lame 0 à 1,30, poussoir 0 à 0,20) respectées
+  attente A   OK      Lame 0, Poussoir 0 ; main 0.0000 ; butées (lame 0 à 1,30, poussoir 0 à 0,20) respectées
+  attente B   OK      Roulis -360 ; main 0.0000 ; butées (lame 0 à 1,30, poussoir 0 à 0,20) respectées
+  coup 1      OK      Paume 0, Recul 0, Lame 0, Poussoir 0 ; main 0.0000 ; butées (lame 0 à 1,30, poussoir 0 à 0,20) respectées
+  coup 2      OK      Paume 0, Roulis 360 ; main 0.0000 ; butées (lame 0 à 1,30, poussoir 0 à 0,20) respectées
+  coupe       OK      Paume 0, Recul 0, Lame 0, Poussoir 0 ; main 0.0000 ; butées (lame 0 à 1,30, poussoir 0 à 0,20) respectées
+  V pendant la sortie (l'inspection part à 0,60 s, sans fondu de la main) : main à 0.0000 stud et 0.01 degré(s) du repos : OK
+  Coup pendant la sortie : possible dès 0.16 s, comme le Classic (0.16) ; la lame est verrouillée à 0,160 s : OK
+
+5. SONS ET CONTACTS : chaque choc de la lame a son son, lancé 0,055 s avant (sortie) ou 0,060 s avant (rentrée)
+---------------------------------------------------------------------------------------------------------------
+  sortie      0.160 Sort : son à 0.0 ms de l'instant voulu, contacts.json à 0.0 ms
+              sons : 0.105 quickdrawSort x1, 0.315 quickdrawRoule x1
+  inspection  0.140 Rentre : son à 0.1 ms de l'instant voulu, contacts.json à 0.1 ms | 0.850 Sort : son à 0.1 ms de l'instant voulu, contacts.json à 0.1 ms | 1.530 Rentre : son à 0.0 ms de l'instant voulu, contacts.json à 0.0 ms | 1.690 Sort : son à 0.0 ms de l'instant voulu, contacts.json à 0.0 ms | 1.830 Rentre : son à 0.1 ms de l'instant voulu, contacts.json à 0.1 ms | 1.980 Sort : son à 0.1 ms de l'instant voulu, contacts.json à 0.1 ms
+              sons : 0.080 quickdrawRentre x0.85, 0.795 quickdrawSort x0.85, 0.980 quickdrawRoule x0.85, 1.470 quickdrawRentre x0.85, 1.635 quickdrawSort x0.85, 1.770 quickdrawRentre x0.85, 1.925 quickdrawSort x0.85
+  attente A   0.200 Rentre : son à 0.0 ms de l'instant voulu, contacts.json à 0.0 ms | 0.480 Sort : son à 0.0 ms de l'instant voulu, contacts.json à 0.0 ms | 0.680 Rentre : son à 0.0 ms de l'instant voulu, contacts.json à 0.0 ms | 0.960 Sort : son à 0.0 ms de l'instant voulu, contacts.json à 0.0 ms
+              sons : 0.140 quickdrawRentre x0.35, 0.425 quickdrawSort x0.35, 0.620 quickdrawRentre x0.35, 0.905 quickdrawSort x0.35
+  attente B   aucun choc
+              sons : 0.260 quickdrawRoule x0.35
+  coup 1      0.530 Rentre : son aucun (hors de l'écran), contacts.json à - | 0.640 Sort : son à 0.0 ms de l'instant voulu, contacts.json à 0.0 ms
+              sons : 0.187 quickdrawSwish1 x1, 0.585 quickdrawSort x1
+  coup 2      aucun choc
+              sons : 0.189 quickdrawSwish2 x1, 0.480 quickdrawRoule x1
+  coupe       0.560 Rentre : son aucun (hors de l'écran), contacts.json à - | 0.665 Sort : son à 0.0 ms de l'instant voulu, contacts.json à 0.0 ms
+              sons : 0.610 quickdrawSort x0.5
+  Tous les noms sont dans SONS : OK ; premier son de chaque coup = le souffle (ArenaJeu le rejoue si on range le couteau tôt) : OK
+
+6. LA LAME PENDANT LES COUPS : milieu et pointe de la lame visible, face au Classic au même instant
+---------------------------------------------------------------------------------------------------
+  (le touché se calcule avec la lame fantôme du Classic : ici on vérifie que l'image dit la même chose)
+  coup 1      OK      de 0.00 à 0.48 s : écart maximal 0.0000 stud ; lame rentrée de 0.000 au plus (0 = verrouillée)
+  coup 2      OK      de 0.00 à 0.47 s : écart maximal 0.0005 stud ; lame rentrée de 0.000 au plus (0 = verrouillée)
+  coupe       OK      de 0.00 à 0.49 s : écart maximal 0.0000 stud ; lame rentrée de 0.000 au plus (0 = verrouillée)
+  Fenêtres de touche du Classic : coup 1 de 0 à 0,19 s, coup 2 de 0,06 à 0,45 s ; coups enchaînés dès 0,48 s.
+  Coup lancé au milieu d'un geste : pire départ possible (tous les 1/60 s). Écart du milieu de la lame avec le Classic / course qui reste à la lame (doit être 0 dès 50 ms) :
+  sortie      coup 1 OK     : 0 ms 0.60/0.51  17 ms 0.56/0.26  33 ms 0.42/0.01  50 ms 0.25/0.00  67 ms 0.20/0.00  83 ms 0.18/0.00  100 ms 0.19/0.00  117 ms 0.16/0.00
+  sortie      coup 2 OK     : 0 ms 1.24/0.51  17 ms 1.11/0.26  33 ms 0.74/0.01  50 ms 0.41/0.00  67 ms 0.36/0.00  83 ms 0.28/0.00  100 ms 0.19/0.00  117 ms 0.12/0.00
+  inspection  coup 1 OK     : 0 ms 1.92/1.30  17 ms 1.72/0.66  33 ms 1.03/0.03  50 ms 1.01/0.00  67 ms 0.78/0.00  83 ms 0.56/0.00  100 ms 0.66/0.00  117 ms 0.66/0.00
+  inspection  coup 2 OK     : 0 ms 3.36/1.30  17 ms 3.05/0.66  33 ms 2.74/0.03  50 ms 2.34/0.00  67 ms 1.99/0.00  83 ms 1.56/0.00  100 ms 1.04/0.00  117 ms 0.58/0.00
+  attente A   coup 1 OK     : 0 ms 1.28/1.30  17 ms 0.64/0.66  33 ms 0.26/0.03  50 ms 0.23/0.00  67 ms 0.16/0.00  83 ms 0.11/0.00  100 ms 0.10/0.00  117 ms 0.11/0.00
+  attente A   coup 2 OK     : 0 ms 1.49/1.30  17 ms 0.79/0.66  33 ms 0.49/0.03  50 ms 0.43/0.00  67 ms 0.37/0.00  83 ms 0.29/0.00  100 ms 0.19/0.00  117 ms 0.11/0.00
+  attente B   coup 1 OK     : 0 ms 0.16/0.00  17 ms 0.14/0.00  33 ms 0.10/0.00  50 ms 0.10/0.00  67 ms 0.12/0.00  83 ms 0.13/0.00  100 ms 0.14/0.00  117 ms 0.12/0.00
+  attente B   coup 2 OK     : 0 ms 0.40/0.00  17 ms 0.37/0.00  33 ms 0.34/0.00  50 ms 0.30/0.00  67 ms 0.26/0.00  83 ms 0.21/0.00  100 ms 0.14/0.00  117 ms 0.08/0.00
+  Coups enchaînés au plus vite (0,48 s) : la lame ne quitte jamais son verrou : OK (0.000)
+  Coup 2 lancé pendant le retour du coup 1, à toute image (0,48 à 0,77 s) : lame dehors 50 ms après au pire (la touche du coup 2 commence à 0,06 s) : OK (0.000)
+
+7. AUTRES ÉCRANS : le bout du bras (côté coude) apparaît-il ? les pièces passent-elles trop près de l'œil ? le réticule reste-t-il libre ?
+------------------------------------------------------------------------------------------------------------------------------------------
+  champ 60           sortie OK (bras 0.00 s, au plus près 3.7) ; inspection OK (bras 0.00 s, au plus près 2.7) ; attente A OK (bras 0.00 s, au plus près 3.8) ; attente B OK (bras 0.00 s, au plus près 3.8) ; coup 1 OK (bras 0.00 s, Classic 0.00, au plus près 3.6) ; coup 2 OK (bras 0.00 s, Classic 0.00, au plus près 3.6) ; coupe OK (bras 0.00 s, Classic 0.00, au plus près 3.8)
+  champ 80           sortie OK (bras 0.00 s, au plus près 3.7) ; inspection OK (bras 0.00 s, au plus près 2.7) ; attente A OK (bras 0.00 s, au plus près 3.8) ; attente B OK (bras 0.00 s, au plus près 3.8) ; coup 1 OK (bras 0.00 s, Classic 0.00, au plus près 3.6) ; coup 2 OK (bras 0.00 s, Classic 0.00, au plus près 3.6) ; coupe OK (bras 0.00 s, Classic 0.00, au plus près 3.8)
+  champ 100          sortie OK (bras 0.00 s, au plus près 3.7) ; inspection OK (bras 0.00 s, au plus près 2.7) ; attente A OK (bras 0.00 s, au plus près 3.8) ; attente B OK (bras 0.00 s, au plus près 3.8) ; coup 1 OK (bras 0.00 s, Classic 0.00, au plus près 3.6) ; coup 2 OK (bras 0.00 s, Classic 0.00, au plus près 3.6) ; coupe OK (bras 0.00 s, Classic 0.00, au plus près 3.8)
+  champ 80 en 20:9   sortie OK (bras 0.00 s, au plus près 3.7) ; inspection OK (bras 0.00 s, au plus près 2.7) ; attente A OK (bras 0.00 s, au plus près 3.8) ; attente B OK (bras 0.00 s, au plus près 3.8) ; coup 1 OK (bras 0.00 s, Classic 0.00, au plus près 3.6) ; coup 2 OK (bras 0.00 s, Classic 0.00, au plus près 3.6) ; coupe OK (bras 0.00 s, Classic 0.00, au plus près 3.8)
+  champ 100 en 20:9  sortie OK (bras 0.00 s, au plus près 3.7) ; inspection OK (bras 0.00 s, au plus près 2.7) ; attente A OK (bras 0.00 s, au plus près 3.8) ; attente B OK (bras 0.00 s, au plus près 3.8) ; coup 1 OK (bras 0.00 s, Classic 0.00, au plus près 3.6) ; coup 2 OK (bras 0.00 s, Classic 0.00, au plus près 3.6) ; coupe OK (bras 0.00 s, Classic 0.00, au plus près 3.8)
+
+8. RELANCE EN RAFALE ET COUPURES : à chaque image possible, plus grand saut d'une image à la suivante (60 i/s)
+--------------------------------------------------------------------------------------------------------------
+  saut = déplacement à l'écran de la bouche du manche et de son talon, en pixels à 1080p (la pointe est à part : elle est faite pour jaillir).
+  sortie      coupée par un coup OK      lame hors de son rail 0.0000 (0 = toujours assemblés) ; la main saute comme celle du Classic
+  inspection  coupée par V       OK      saut maximal du manche  144 px par image (coupée à 0.350 s ; geste non coupé : 139 px) ; lame rentrée qui ressort pour rien : 0.000 stud ; lame hors de son rail 0.0000
+  inspection  coupée par un coup OK      lame hors de son rail 0.0000 (0 = toujours assemblés) ; la main saute comme celle du Classic
+  attente A   coupée par V       OK      saut maximal du manche   60 px par image (coupée à 1.167 s ; geste non coupé : 14 px) ; lame rentrée qui ressort pour rien : 0.000 stud ; lame hors de son rail 0.0000
+  attente A   coupée par un coup OK      lame hors de son rail 0.0000 (0 = toujours assemblés) ; la main saute comme celle du Classic
+  attente B   coupée par V       OK      saut maximal du manche   60 px par image (coupée à 0.983 s ; geste non coupé : 3 px) ; lame rentrée qui ressort pour rien : 0.000 stud ; lame hors de son rail 0.0000
+  attente B   coupée par un coup OK      lame hors de son rail 0.0000 (0 = toujours assemblés) ; la main saute comme celle du Classic
+
+9. ÉCHELLE : l'image à ECHELLE_VUE 0,25 (réduit et rapproché) est-elle la même ?
+--------------------------------------------------------------------------------
+  écart maximal : 0.000000 px
+
+10. LE VRAI CODE DU JEU (Couteaux.lua et les fonctions d'ArenaJeu, exécutés par LuaJIT) FACE AU SIMULATEUR
+----------------------------------------------------------------------------------------------------------
+  Le module se charge et passe dans Couteaux.preparer sans avertissement ; sons appelés par les gestes et SWISH : 19 trouvés dans SONS : tous ; pas de sonKill : nil
+  sortie                  55 images : écart maximal pièces 9e-05, main 4e-12, bras 9e-12
+  inspection             142 images : écart maximal pièces 1e-04, main 5e-12, bras 1e-11
+  attente_A               76 images : écart maximal pièces 8e-05, main 1e-12, bras 1e-11
+  attente_B               64 images : écart maximal pièces 9e-05, main 5e-13, bras 9e-12
+  coup_1                  49 images : écart maximal pièces 8e-05, bras 6e-11, flip 0e+00
+  coup_2                  49 images : écart maximal pièces 9e-05, bras 1e-11, flip 0e+00
+  coupe                   50 images : écart maximal pièces 8e-05, bras 1e-11, flip 0e+00
+  coups_enchaines        107 images : écart maximal pièces 8e-05, bras 9e-11, flip 0e+00
+  coup_1_relance_056      59 images : écart maximal pièces 8e-05, bras 6e-11, flip 0e+00
+  sortie_frappe_016       38 images : écart maximal pièces 8e-05, main 4e-12, bras 7e-11, flip 0e+00
+  sortie_V                67 images : écart maximal pièces 1e-04, main 4e-12, bras 9e-12
+  inspections_rafale      97 images : écart maximal pièces 1e-04, main 2e-12, bras 9e-12
+  inspection_coupee_fermee  49 images : écart maximal pièces 1e-04, main 2e-12, bras 7e-11, flip 0e+00
+  attente_A_coupee_fermee  46 images : écart maximal pièces 8e-05, main 6e-13, bras 6e-11, flip 0e+00
+  OK : places de toutes les pièces, main, flip des coups et avant-bras, vrai code face au simulateur, sur 948 images
+
+À VOIR : rien

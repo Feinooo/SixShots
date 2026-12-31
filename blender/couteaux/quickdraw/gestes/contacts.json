@@ -1,0 +1,9 @@
+{
+  "sortieQuickdraw": {"contacts": [[0.16, "CLAC : la lame se verrouille"]], "sons": [[0.105, "quickdrawSort", 1.0], [0.315, "quickdrawRoule", 1]]},
+  "inspectionQuickdraw": {"contacts": [[0.14, "clac de fermeture"], [0.85, "CLAC : la lame se verrouille"], [1.53, "clac de fermeture"], [1.69, "CLAC : la lame se verrouille"], [1.83, "clac de fermeture"], [1.98, "CLAC : la lame se verrouille"]], "sons": [[0.08, "quickdrawRentre", 0.85], [0.795, "quickdrawSort", 0.85], [0.98, "quickdrawRoule", 0.85], [1.47, "quickdrawRentre", 0.85], [1.635, "quickdrawSort", 0.85], [1.77, "quickdrawRentre", 0.85], [1.925, "quickdrawSort", 0.85]]},
+  "attenteQuickdrawA": {"contacts": [[0.2, "clac de fermeture"], [0.48, "CLAC"], [0.68, "clac de fermeture"], [0.96, "CLAC"]], "sons": [[0.14, "quickdrawRentre", 0.35], [0.425, "quickdrawSort", 0.35], [0.62, "quickdrawRentre", 0.35], [0.905, "quickdrawSort", 0.35]]},
+  "attenteQuickdrawB": {"contacts": [], "sons": [[0.26, "quickdrawRoule", 0.35]]},
+  "coupQuickdraw1": {"contacts": [[0.64, "CLAC : la lame se verrouille"]], "sons": [[0.187, "quickdrawSwish1", 1], [0.585, "quickdrawSort", 1.0]]},
+  "coupQuickdraw2": {"contacts": [], "sons": [[0.189, "quickdrawSwish2", 1], [0.48, "quickdrawRoule", 1]]},
+  "coupeQuickdraw": {"contacts": [[0.665, "CLAC"]], "sons": [[0.61, "quickdrawSort", 0.5]]}
+}

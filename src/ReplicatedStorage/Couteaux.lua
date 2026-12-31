@@ -38,6 +38,8 @@ M.CLASSIC = "Service" -- (= LobbyCommun.COUTEAU_CLASSIC : l'id du couteau de bas
 M.FICHES = {
 	-- WINGBEAT, le couteau papillon (finisher BUTTERFLY EFFECT)
 	Monarch = { anims = "AnimsMonarch", finisher = "FinisherMonarch", cache = 1.95 },
+	-- QUICKDRAW, le couteau automatique (la coupe de tous les couteaux)
+	Quickdraw = { anims = "AnimsQuickdraw" },
 }
 
 ---------------------------------------------------------------------------
