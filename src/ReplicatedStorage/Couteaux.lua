@@ -42,6 +42,9 @@ M.FICHES = {
 	Quickdraw = { anims = "AnimsQuickdraw" },
 	-- BIG CATCH, le karambit en leurre de pêche ; cache = 1,00 s, le ploc : la victime a disparu
 	BigCatch = { anims = "AnimsBigCatch", finisher = "FinisherBigCatch", cache = 1.00 },
+	-- LAST TRAIN, le Bowie en pièces de locomotive ; son finisher dit lui-même quand la victime a disparu (0,85 s ALL
+	-- ABOARD ; 1,55 s END OF THE LINE, à 5 kills d'affilée et plus)
+	LastTrain = { anims = "AnimsLastTrain", finisher = "FinisherLastTrain", cache = 0.85 },
 }
 
 ---------------------------------------------------------------------------
