@@ -954,8 +954,9 @@ for _, p in ipairs(PALETTES.LISTE) do
 		C.ID_PRODUITS["COULEUR_" .. p.id] = p.produit
 	end
 end
--- (2026-12-31, mission COUTEAUX) les 4 camouflages du couteau Classic (0 = produit pas encore créé : « Coming soon »)
-for id, produit in pairs({ K_OilSlick = 0, K_Dazzle = 0, K_Doodle = 0, K_Wildflower = 0 }) do
+-- (2026-12-31, mission COUTEAUX) les 4 camouflages du couteau Classic, 10 R$ (produits créés le 31 décembre ; 0 = « Coming soon »)
+for _, x in ipairs({ { "K_OilSlick", 3756744324 }, { "K_Dazzle", 3756744355 }, { "K_Doodle", 3756744380 }, { "K_Wildflower", 3756744401 } }) do
+	local id, produit = x[1], x[2]
 	table.insert(C.PRODUITS, { cle = "COULEUR_" .. id, nom = C.OBJET[id].nom, type = "couleur", objet = id, robux = 10, unique = true,
 		description = "The " .. C.OBJET[id].nom .. " look for the Classic knife, the one everybody has. Yours forever, nothing random." })
 	C.ID_PRODUITS["COULEUR_" .. id] = produit

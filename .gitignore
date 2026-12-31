@@ -33,3 +33,7 @@ blender/couleurs/Pirate/outils/_cache/
 blender/couleurs/Pirate/outils/_outils/
 blender/couleurs/WaterGun/*.fbx
 docs/traduction/lots/tmp_envoi/
+
+# Couteaux : calculs, planches et videos refaits par les scripts de chaque dossier
+blender/couteaux/**/_cache/
+blender/couteaux/**/planches/

@@ -1,0 +1,17 @@
+VÉRIFICATION : Knife_Camo.fbx contre Knife.fbx
+
+Noms des pièces et des repères identiques : OUI (44 objets)
+Faces (ordre et sommets) identiques dans le fichier brut : OUI
+Écart le plus grand sur un point du fichier brut : 0.00e+00 (unités du fichier)
+Écart le plus grand sur une position, une rotation ou une échelle de pièce : 2.05e-05
+Après ré-import, écart le plus grand entre deux sommets : 8.20e-08 stud (soit 0.00008 mm si 1 stud = 1 m)
+Après ré-import, faces identiques : OUI
+Après ré-import, écart le plus grand entre deux normales : 3.32e-04
+Marqueur_Prise  centre Knife [0.0, 0.0, 0.0]   centre Knife_Camo [0.0, 0.0, 0.0]
+Marqueur_Haut   centre Knife [0.0, 0.0, 1.0]   centre Knife_Camo [0.0, 0.0, 1.0]
+Marqueur_Bout   centre Knife [0.0, -2.299999952316284, -0.015780000016093254]   centre Knife_Camo [0.0, -2.299999952316284, -0.015780000016093254]
+Toutes les pièces visibles ont des UV : OUI
+Triangles (repères et reflets compris) : 9910, comme Knife.fbx : 9910
+Atlas : 100 îlots, aucun en miroir, 1054 px par stud en 2048 ; texels partagés par deux faces : 0
+
+RÉSULTAT : 0 erreur, la forme est identique, seules les UV changent.

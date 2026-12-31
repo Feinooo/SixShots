@@ -1,0 +1,786 @@
+{
+ "modele": "Knife_Camo.fbx",
+ "note": "Même forme et mêmes noms de pièces que Knife.fbx ; une seule SurfaceAppearance par camouflage, posée sur toutes les pièces visibles. teinte_attente = couleur moyenne de la texture sur la pièce.",
+ "camouflages": [
+  {
+   "id": "K_OilSlick",
+   "nom": "Oil Slick",
+   "idee": "Acier noir poli couvert du film arc-en-ciel que fait l'essence sur l'eau ; manche en caoutchouc noir quadrillé.",
+   "couleur_interface": [
+    20,
+    220,
+    200
+   ],
+   "taille": 2048,
+   "cartes": {
+    "Couleur": "K_OilSlick/K_OilSlick_Couleur.png",
+    "Metal": "K_OilSlick/K_OilSlick_Metal.png",
+    "Rugosite": "K_OilSlick/K_OilSlick_Rugosite.png",
+    "Normale": "K_OilSlick/K_OilSlick_Normale.png"
+   },
+   "icone": "K_OilSlick/K_OilSlick_Icone.png",
+   "teinte_attente": {
+    "Acier_Vis": [
+     195,
+     199,
+     209
+    ],
+    "Acier_Vis.001": [
+     194,
+     198,
+     208
+    ],
+    "Acier_Vis.002": [
+     190,
+     194,
+     204
+    ],
+    "Acier_Vis.003": [
+     190,
+     194,
+     204
+    ],
+    "Bordeaux_Anneau": [
+     138,
+     70,
+     118
+    ],
+    "Bordeaux_Bride": [
+     161,
+     134,
+     115
+    ],
+    "Bordeaux_Capot": [
+     158,
+     121,
+     135
+    ],
+    "Bordeaux_Ergot": [
+     91,
+     81,
+     85
+    ],
+    "Bordeaux_Garde": [
+     93,
+     109,
+     152
+    ],
+    "Clair_Fil": [
+     222,
+     226,
+     232
+    ],
+    "Fonce_Plaquette": [
+     36,
+     37,
+     47
+    ],
+    "Fonce_Plaquette.001": [
+     37,
+     37,
+     47
+    ],
+    "Noir_Ame": [
+     30,
+     30,
+     40
+    ],
+    "Noir_Arriere": [
+     110,
+     149,
+     155
+    ],
+    "Noir_Strie_Bloc": [
+     42,
+     43,
+     53
+    ],
+    "Noir_Strie_Bloc.001": [
+     42,
+     42,
+     53
+    ],
+    "Noir_Strie_Bloc.002": [
+     42,
+     42,
+     53
+    ],
+    "Noir_Strie_Bloc.003": [
+     42,
+     43,
+     53
+    ],
+    "Noir_Strie_Bloc.004": [
+     43,
+     44,
+     54
+    ],
+    "Noir_Strie_Bloc.005": [
+     43,
+     44,
+     54
+    ],
+    "Noir_Strie_Bloc.006": [
+     43,
+     43,
+     54
+    ],
+    "Noir_Strie_Bloc.007": [
+     43,
+     44,
+     54
+    ],
+    "Noir_Strie_Bloc.008": [
+     43,
+     43,
+     54
+    ],
+    "Noir_Strie_Bloc.009": [
+     43,
+     43,
+     54
+    ],
+    "Noir_Strie_Bloc.010": [
+     41,
+     42,
+     53
+    ],
+    "Noir_Strie_Bloc.011": [
+     41,
+     42,
+     53
+    ],
+    "Noir_Strie_Bloc.012": [
+     42,
+     43,
+     53
+    ],
+    "Noir_Strie_Bloc.013": [
+     42,
+     43,
+     53
+    ],
+    "Noir_Strie_Bloc.014": [
+     40,
+     41,
+     52
+    ],
+    "Noir_Strie_Bloc.015": [
+     41,
+     41,
+     52
+    ],
+    "Noir_Strie_Pommeau": [
+     130,
+     147,
+     141
+    ],
+    "Noir_Virole": [
+     131,
+     86,
+     72
+    ],
+    "Poli_Biseau": [
+     157,
+     145,
+     156
+    ],
+    "Poli_ContreTranchant": [
+     128,
+     117,
+     176
+    ],
+    "Teinte_Lame": [
+     129,
+     99,
+     138
+    ]
+   }
+  },
+  {
+   "id": "K_Dazzle",
+   "nom": "Dazzle",
+   "idee": "Le camouflage géométrique des navires d'il y a cent ans, en violet, bleu canard et corail ; la peinture est usée jusqu'à l'acier sur les bords.",
+   "couleur_interface": [
+    255,
+    98,
+    78
+   ],
+   "taille": 2048,
+   "cartes": {
+    "Couleur": "K_Dazzle/K_Dazzle_Couleur.png",
+    "Metal": "K_Dazzle/K_Dazzle_Metal.png",
+    "Rugosite": "K_Dazzle/K_Dazzle_Rugosite.png",
+    "Normale": "K_Dazzle/K_Dazzle_Normale.png"
+   },
+   "icone": "K_Dazzle/K_Dazzle_Icone.png",
+   "teinte_attente": {
+    "Acier_Vis": [
+     203,
+     206,
+     217
+    ],
+    "Acier_Vis.001": [
+     203,
+     206,
+     217
+    ],
+    "Acier_Vis.002": [
+     202,
+     206,
+     217
+    ],
+    "Acier_Vis.003": [
+     202,
+     206,
+     217
+    ],
+    "Bordeaux_Anneau": [
+     101,
+     64,
+     178
+    ],
+    "Bordeaux_Bride": [
+     120,
+     167,
+     177
+    ],
+    "Bordeaux_Capot": [
+     167,
+     164,
+     199
+    ],
+    "Bordeaux_Ergot": [
+     190,
+     165,
+     172
+    ],
+    "Bordeaux_Garde": [
+     229,
+     129,
+     125
+    ],
+    "Clair_Fil": [
+     222,
+     226,
+     232
+    ],
+    "Fonce_Plaquette": [
+     195,
+     199,
+     211
+    ],
+    "Fonce_Plaquette.001": [
+     193,
+     196,
+     208
+    ],
+    "Noir_Ame": [
+     166,
+     169,
+     181
+    ],
+    "Noir_Arriere": [
+     179,
+     170,
+     191
+    ],
+    "Noir_Strie_Bloc": [
+     131,
+     151,
+     162
+    ],
+    "Noir_Strie_Bloc.001": [
+     131,
+     150,
+     161
+    ],
+    "Noir_Strie_Bloc.002": [
+     135,
+     154,
+     165
+    ],
+    "Noir_Strie_Bloc.003": [
+     133,
+     152,
+     163
+    ],
+    "Noir_Strie_Bloc.004": [
+     135,
+     154,
+     166
+    ],
+    "Noir_Strie_Bloc.005": [
+     130,
+     150,
+     161
+    ],
+    "Noir_Strie_Bloc.006": [
+     131,
+     151,
+     163
+    ],
+    "Noir_Strie_Bloc.007": [
+     134,
+     152,
+     164
+    ],
+    "Noir_Strie_Bloc.008": [
+     216,
+     181,
+     180
+    ],
+    "Noir_Strie_Bloc.009": [
+     215,
+     183,
+     182
+    ],
+    "Noir_Strie_Bloc.010": [
+     209,
+     182,
+     183
+    ],
+    "Noir_Strie_Bloc.011": [
+     211,
+     180,
+     182
+    ],
+    "Noir_Strie_Bloc.012": [
+     215,
+     181,
+     181
+    ],
+    "Noir_Strie_Bloc.013": [
+     214,
+     181,
+     180
+    ],
+    "Noir_Strie_Bloc.014": [
+     209,
+     183,
+     185
+    ],
+    "Noir_Strie_Bloc.015": [
+     209,
+     179,
+     180
+    ],
+    "Noir_Strie_Pommeau": [
+     188,
+     140,
+     147
+    ],
+    "Noir_Virole": [
+     184,
+     178,
+     198
+    ],
+    "Poli_Biseau": [
+     169,
+     145,
+     159
+    ],
+    "Poli_ContreTranchant": [
+     186,
+     171,
+     191
+    ],
+    "Teinte_Lame": [
+     186,
+     175,
+     187
+    ]
+   }
+  },
+  {
+   "id": "K_Doodle",
+   "nom": "Doodle",
+   "idee": "Une page de cahier couverte de petits dessins à l'encre ; le manche est un crayon jaune, sa bague de métal et sa gomme rose.",
+   "couleur_interface": [
+    255,
+    214,
+    40
+   ],
+   "taille": 2048,
+   "cartes": {
+    "Couleur": "K_Doodle/K_Doodle_Couleur.png",
+    "Metal": "K_Doodle/K_Doodle_Metal.png",
+    "Rugosite": "K_Doodle/K_Doodle_Rugosite.png",
+    "Normale": "K_Doodle/K_Doodle_Normale.png"
+   },
+   "icone": "K_Doodle/K_Doodle_Icone.png",
+   "teinte_attente": {
+    "Acier_Vis": [
+     195,
+     159,
+     103
+    ],
+    "Acier_Vis.001": [
+     195,
+     159,
+     103
+    ],
+    "Acier_Vis.002": [
+     190,
+     154,
+     98
+    ],
+    "Acier_Vis.003": [
+     191,
+     155,
+     99
+    ],
+    "Bordeaux_Anneau": [
+     221,
+     35,
+     47
+    ],
+    "Bordeaux_Bride": [
+     202,
+     102,
+     113
+    ],
+    "Bordeaux_Capot": [
+     216,
+     103,
+     113
+    ],
+    "Bordeaux_Ergot": [
+     215,
+     102,
+     113
+    ],
+    "Bordeaux_Garde": [
+     211,
+     36,
+     45
+    ],
+    "Clair_Fil": [
+     222,
+     226,
+     232
+    ],
+    "Fonce_Plaquette": [
+     49,
+     98,
+     67
+    ],
+    "Fonce_Plaquette.001": [
+     49,
+     98,
+     67
+    ],
+    "Noir_Ame": [
+     101,
+     54,
+     16
+    ],
+    "Noir_Arriere": [
+     157,
+     171,
+     161
+    ],
+    "Noir_Strie_Bloc": [
+     231,
+     176,
+     77
+    ],
+    "Noir_Strie_Bloc.001": [
+     231,
+     176,
+     77
+    ],
+    "Noir_Strie_Bloc.002": [
+     231,
+     176,
+     79
+    ],
+    "Noir_Strie_Bloc.003": [
+     231,
+     176,
+     78
+    ],
+    "Noir_Strie_Bloc.004": [
+     233,
+     177,
+     79
+    ],
+    "Noir_Strie_Bloc.005": [
+     232,
+     177,
+     77
+    ],
+    "Noir_Strie_Bloc.006": [
+     232,
+     177,
+     78
+    ],
+    "Noir_Strie_Bloc.007": [
+     232,
+     177,
+     79
+    ],
+    "Noir_Strie_Bloc.008": [
+     232,
+     176,
+     76
+    ],
+    "Noir_Strie_Bloc.009": [
+     232,
+     177,
+     77
+    ],
+    "Noir_Strie_Bloc.010": [
+     229,
+     175,
+     82
+    ],
+    "Noir_Strie_Bloc.011": [
+     229,
+     175,
+     81
+    ],
+    "Noir_Strie_Bloc.012": [
+     231,
+     176,
+     77
+    ],
+    "Noir_Strie_Bloc.013": [
+     231,
+     175,
+     75
+    ],
+    "Noir_Strie_Bloc.014": [
+     228,
+     174,
+     83
+    ],
+    "Noir_Strie_Bloc.015": [
+     228,
+     174,
+     80
+    ],
+    "Noir_Strie_Pommeau": [
+     226,
+     108,
+     120
+    ],
+    "Noir_Virole": [
+     221,
+     167,
+     69
+    ],
+    "Poli_Biseau": [
+     163,
+     158,
+     151
+    ],
+    "Poli_ContreTranchant": [
+     189,
+     187,
+     181
+    ],
+    "Teinte_Lame": [
+     179,
+     173,
+     165
+    ]
+   }
+  },
+  {
+   "id": "K_Wildflower",
+   "nom": "Wildflower",
+   "idee": "Fleurs des champs pressées sous un vernis bleu nuit pailleté d'or ; garde, anneau et pommeau en laiton.",
+   "couleur_interface": [
+    98,
+    140,
+    255
+   ],
+   "taille": 2048,
+   "cartes": {
+    "Couleur": "K_Wildflower/K_Wildflower_Couleur.png",
+    "Metal": "K_Wildflower/K_Wildflower_Metal.png",
+    "Rugosite": "K_Wildflower/K_Wildflower_Rugosite.png",
+    "Normale": "K_Wildflower/K_Wildflower_Normale.png"
+   },
+   "icone": "K_Wildflower/K_Wildflower_Icone.png",
+   "teinte_attente": {
+    "Acier_Vis": [
+     172,
+     148,
+     106
+    ],
+    "Acier_Vis.001": [
+     171,
+     147,
+     105
+    ],
+    "Acier_Vis.002": [
+     166,
+     142,
+     101
+    ],
+    "Acier_Vis.003": [
+     167,
+     143,
+     102
+    ],
+    "Bordeaux_Anneau": [
+     212,
+     169,
+     93
+    ],
+    "Bordeaux_Bride": [
+     213,
+     174,
+     105
+    ],
+    "Bordeaux_Capot": [
+     220,
+     185,
+     120
+    ],
+    "Bordeaux_Ergot": [
+     210,
+     177,
+     117
+    ],
+    "Bordeaux_Garde": [
+     209,
+     170,
+     101
+    ],
+    "Clair_Fil": [
+     222,
+     226,
+     232
+    ],
+    "Fonce_Plaquette": [
+     182,
+     159,
+     113
+    ],
+    "Fonce_Plaquette.001": [
+     183,
+     159,
+     113
+    ],
+    "Noir_Ame": [
+     8,
+     12,
+     44
+    ],
+    "Noir_Arriere": [
+     130,
+     80,
+     117
+    ],
+    "Noir_Strie_Bloc": [
+     86,
+     88,
+     105
+    ],
+    "Noir_Strie_Bloc.001": [
+     101,
+     82,
+     83
+    ],
+    "Noir_Strie_Bloc.002": [
+     161,
+     92,
+     129
+    ],
+    "Noir_Strie_Bloc.003": [
+     151,
+     143,
+     155
+    ],
+    "Noir_Strie_Bloc.004": [
+     180,
+     56,
+     59
+    ],
+    "Noir_Strie_Bloc.005": [
+     62,
+     82,
+     166
+    ],
+    "Noir_Strie_Bloc.006": [
+     109,
+     129,
+     95
+    ],
+    "Noir_Strie_Bloc.007": [
+     90,
+     88,
+     108
+    ],
+    "Noir_Strie_Bloc.008": [
+     102,
+     105,
+     141
+    ],
+    "Noir_Strie_Bloc.009": [
+     116,
+     112,
+     135
+    ],
+    "Noir_Strie_Bloc.010": [
+     59,
+     89,
+     155
+    ],
+    "Noir_Strie_Bloc.011": [
+     147,
+     83,
+     121
+    ],
+    "Noir_Strie_Bloc.012": [
+     140,
+     135,
+     93
+    ],
+    "Noir_Strie_Bloc.013": [
+     160,
+     57,
+     77
+    ],
+    "Noir_Strie_Bloc.014": [
+     121,
+     107,
+     130
+    ],
+    "Noir_Strie_Bloc.015": [
+     100,
+     102,
+     137
+    ],
+    "Noir_Strie_Pommeau": [
+     131,
+     90,
+     98
+    ],
+    "Noir_Virole": [
+     104,
+     66,
+     118
+    ],
+    "Poli_Biseau": [
+     182,
+     142,
+     147
+    ],
+    "Poli_ContreTranchant": [
+     80,
+     94,
+     113
+    ],
+    "Teinte_Lame": [
+     137,
+     103,
+     131
+    ]
+   }
+  }
+ ]
+}
