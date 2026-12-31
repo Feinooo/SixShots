@@ -866,7 +866,8 @@ Players.PlayerAdded:Connect(brancherSonsJoueur)
 local function jouerSon(nom, position, volumeMult, vitesseMult)
 	local s = SONS[nom]
 	if not s then return end
-	local id = s.ids and s.ids[vitesseMult and 1 or math.random(1, #s.ids)] or s.id
+	-- (2026-12-31) `hasard` : un fichier au hasard même avec une hauteur imposée (sons des gestes d'un couteau à lui)
+	local id = s.ids and s.ids[(vitesseMult and not s.hasard) and 1 or math.random(1, #s.ids)] or s.id
 	local variante = type(id) == "table" and id or nil -- { id, debut, volume } : réglages propres à cette variante
 	if variante then id = variante.id end
 	if not id or id == "" then return end
@@ -4461,7 +4462,8 @@ local function construireVue(outil)
 			-- (Highlight) dessine un petit rond noir autour de chacune -> pointillés qui clignotent le long de la lame.
 			-- On fait chevaucher les morceaux de < 1 pixel à l'écran : bandes un poil plus épaisses (devant la lame,
 			-- pas de scintillement), plus hautes, et allongées seulement côté garde (la pointe, en -Z, ne bouge pas).
-			if outil.Name == "Knife" then
+			-- (2026-12-31) pas pour un couteau à lui : ses morceaux se chevauchent déjà, l'étirement y OUVRAIT une fente.
+			if outil.Name == "Knife" and not outil:GetAttribute("Profil") then
 				if p.Name == "Teinte_Lame" then
 					c.Size = c.Size * Vector3.new(1, 1.05, 1.012)
 				elseif string.find(p.Name, "Poli", 1, true) or string.find(p.Name, "Clair", 1, true) then
@@ -4705,6 +4707,10 @@ local function construireVue(outil)
 		estRequiem = outil.Name == "Sheriff" and modele:GetAttribute("Profil") == "Requiem",
 		-- (2026-12-31) couteau à lui (MONARCH, QUICKDRAW...) : son module d'animations (registre Couteaux) ; nil = Classic
 		couteau = outil.Name == "Knife" and S.couteaux.anims(modele:GetAttribute("Profil"), outil:GetAttribute("Skin")) or nil,
+		-- sa lame ne compte jamais pour le touché, même si son module n'a pas pu se charger (lame fantôme)
+		aLui = outil.Name == "Knife" and not table.find({ "", "Hollyquill" }, modele:GetAttribute("Profil") or ""),
+		-- l'éclat blanc de l'acier (Eclat_Lame) : à peine visible sur une lame peinte ou gravée, il effaçait le dessin au soleil
+		partEclat = outil.Name == "Knife" and string.sub(tostring(outil:GetAttribute("Skin")), 1, 2) == "K_" and 0.15 or 1,
 	}
 	if S.vue.couteau then S.couteaux.prechargerSons(S.vue.profil) end
 	-- cache tout jusqu'au premier calcul de position (évite un flash à l'origine)
@@ -4758,7 +4764,16 @@ local function equiper(outil)
 	desequiper()
 	S.outil = outil
 	S.coupDebut = nil
+	local recu = os.clock()
 	construireVue(outil)
+	-- (2026-12-31) MÊME DÉLAI POUR TOUS LES COUTEAUX : « on peut frapper dès 0,16 s » comptait à partir du montage de la
+	-- vue, or un modèle avec moins de pièces se monte plus vite (mesuré : 4 ms, donc parfois une image d'avance sur le
+	-- Classic). Le délai part maintenant de l'appui sur la touche ; + 0,01 s = le montage du Classic, son délai ne bouge pas.
+	if outil.Name == "Knife" and S.geste and (S.geste.def.bloque or 0) > 0 then
+		local demande = S.demandeArme or 0
+		if os.clock() - demande > 0.15 then demande = recu end -- couteau donné par le serveur (réapparition), ou PC figé
+		S.geste.bloqueJusqua = demande + S.geste.def.bloque + 0.01
+	end
 	-- couteau : ses sons sont joués par le geste de sortie lui-même ; RGX & Epic v2 : son dédié joué par AnimsSkins
 	if outil.Name ~= "Knife" and not (S.vue and (S.vue.estRGX or S.vue.estEpic or S.vue.premium)) then jouerSon("sortir") end
 	majMunitions()
@@ -4775,6 +4790,7 @@ local function equiperNom(nom)
 	local perso = joueur.Character
 	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
 	if not hum or S.mort then return end
+	S.demandeArme = os.clock() -- (2026-12-31) voir « MÊME DÉLAI POUR TOUS LES COUTEAUX » dans equiper
 	if S.outil and S.outil.Name == nom then
 		if S.rechargeDebut then return end -- pas de ressortie de l'arme pendant une recharge (elle continue)
 		-- re-appui sur la touche de l'arme déjà en main : on REJOUE l'animation de sortie (et son son), autant de fois
@@ -5343,7 +5359,7 @@ do
 	local function dirsLame(cf)
 		local vueM = camera:FindFirstChild("ArenaVueArme")
 		local lame = vueM and vueM:FindFirstChild("Teinte_Lame")
-		local fantome = S.vue and S.vue.couteau and S.vue.lameFantome
+		local fantome = S.vue and S.vue.aLui and S.vue.lameFantome
 		if not (lame or fantome) then return nil end
 		local place = fantome and fantome.cf or lame.CFrame
 		local L = fantome and fantome.demi or lame.Size.Z * 0.5 -- la pointe est en -Z de la pièce
@@ -10219,6 +10235,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 					g.faits[i] = true
 					local son = jouerSon(s[2], nil, s[3], s[4] or 1)
 					if s[2] == "hqkInspect" then S.sonInspect = son end -- (coupé si on relance l'inspection)
+					if son and def.equivalent then S.couteaux.suivreSon(S, son, g) end -- (couteau à lui) coupé avec son geste
 				end
 			end
 		end
@@ -10307,7 +10324,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		end
 	end
 	vue.dernierW = W
-	if vue.type == "Knife" and (vue.couteau or workspace:GetAttribute("TestFantome")) then
+	if vue.type == "Knife" and (vue.aLui or workspace:GetAttribute("TestFantome")) then
 		S.fantome(vue, t, camCF, RsansPiste, rueKill, special, impA)
 	end
 	if tourArme then W = W * tourArme end
@@ -10371,7 +10388,8 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		if ok then extras = r end
 		-- (2026-12-22) inspection relancée : les pièces du skin (ailes, mâchoire, pétales...) reviennent aussi sans saut
 		local f = S.inspectFondu
-		if extras and f and f.extras then
+		-- (2026-12-31) pas pour un couteau à lui : son moteur raccorde déjà ses pièces, un 2e fondu décollait les ailes de leur axe
+		if extras and f and f.extras and not vue.couteau then
 			local a = doux(math.clamp((t - f.debut) / 0.08, 0, 1))
 			local mel = table.clone(extras)
 			for nom, c in pairs(f.extras) do
@@ -10406,7 +10424,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 		animsSkins.syncCompteur(vue.compteurEcran, t)
 	end
 	vue.aDejaBouge = true
-	if vue.type == "Knife" and not vue.couteau and workspace:GetAttribute("TestFantome") then S.testFantome(vue) end
+	if vue.type == "Knife" and not vue.aLui and workspace:GetAttribute("TestFantome") then S.testFantome(vue) end
 
 	-- REFLET DU SOLEIL sur la lame : on calcule où part la lumière du soleil qui rebondit sur le plat
 	-- de la lame. Si elle arrive dans l'œil, l'acier poli s'éclaire et une bande de lumière apparaît ;
@@ -10437,7 +10455,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			local miroite = 0.08 + 0.06 * math.sin(t * 1.3 + rebond.X * 6)
 			local force = math.max(total, miroite * (1 - total))
 			for _, e in ipairs(vue.eclats) do
-				e.Transparency = 1 - math.clamp(0.1 * lueur + 0.5 * eclat + 0.35 * vue.flash, 0, 0.7)
+				e.Transparency = 1 - math.clamp(0.1 * lueur + 0.5 * eclat + 0.35 * vue.flash, 0, 0.7) * vue.partEclat
 			end
 			local n = #vue.reflets
 			if n > 0 then

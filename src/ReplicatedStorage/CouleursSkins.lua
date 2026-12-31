@@ -397,6 +397,17 @@ function X.preparer(id, noms)
 end
 local EFFETS = { WaterGun = { "AnimsWaterGun", "FinisherEau" }, Gaia = {} } -- (Gaia : ses effets lisent la palette directement)
 for _, b in ipairs({ "Hollyquill", "Wyrmfire", "Requiem", "Dawnlotus", "Reckoning", "Mosquito", "Pirate" }) do EFFETS[b] = { "Anims" .. b, "Finisher" .. b } end
+-- (2026-12-31) couleur d'un couteau à lui : les modules de sa fiche (Couteaux, lu à la demande : il charge déjà ce module)
+local function effets(base)
+	local profil = string.match(base, "^K_(.+)$")
+	if not profil then return EFFETS[base] or { "AnimsEpic", "FinisherEpic" } end
+	local noms = {}
+	local ok, r = pcall(function() return require(ReplicatedStorage:WaitForChild("Couteaux")).FICHES[profil] end)
+	for _, cle in ipairs({ "anims", "finisher" }) do
+		if ok and r and r[cle] then table.insert(noms, r[cle]) end
+	end
+	return noms
+end
 -- chez le client (Finishers) : dès qu'un joueur a en main une arme de couleur, ses effets se préparent ; la couleur que CE joueur
 -- équipe se prépare tout de suite (au lobby, avant le match)
 function X.veiller()
@@ -408,17 +419,22 @@ function X.veiller()
 		if ok and type(r) == "table" then r.demarrer() else warn("[SIX SHOTS] PretChargement : " .. tostring(r or "module absent")) end
 	end)
 	local function equipee()
-		local id = string.match(tostring(moi:GetAttribute("Lobby")), '"eqS":"([^"]+)"')
-		local p = id and X.PAR_ID[id]
-		if not p then return end
-		X.preparer(id, EFFETS[p.base] or { "AnimsEpic", "FinisherEpic" })
+		for _, cle in ipairs({ "eqS", "eqK" }) do
+			local id = string.match(tostring(moi:GetAttribute("Lobby")), '"' .. cle .. '":"([^"]+)"')
+			local p = id and X.PAR_ID[id]
+			if p then X.preparer(id, effets(p.base)) end
+		end
 	end
 	moi:GetAttributeChangedSignal("Lobby"):Connect(equipee)
 	task.defer(equipee)
 	local function outil(o)
 		local id = o:IsA("Tool") and o:GetAttribute("Variante")
 		local p = id and X.PAR_ID[id]
-		if p then X.preparer(id, EFFETS[p.base] or { "AnimsEpic", "FinisherEpic" }) end
+		if p then X.preparer(id, effets(p.base)) end
+		if o:IsA("Tool") and o.Name == "Knife" and o:GetAttribute("Profil") ~= nil then -- (2026-12-31) couteau à lui
+			local ok, C = pcall(function() return require(ReplicatedStorage:WaitForChild("Couteaux")) end)
+			if ok then C.prechauffer(o) end
+		end
 	end
 	local function perso(c)
 		c.ChildAdded:Connect(outil)

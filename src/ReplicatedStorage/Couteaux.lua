@@ -36,6 +36,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 M.CLASSIC = "Service" -- (= LobbyCommun.COUTEAU_CLASSIC : l'id du couteau de base)
 
 M.FICHES = {
+	-- WINGBEAT, le couteau papillon (finisher BUTTERFLY EFFECT)
+	Monarch = { anims = "AnimsMonarch", finisher = "FinisherMonarch", cache = 1.95 },
 }
 
 ---------------------------------------------------------------------------
@@ -86,6 +88,16 @@ function M.finisher(nom)
 	return f and Couleurs.choisir(charger(f.finisher), f.finisher, couleur) or nil
 end
 function M.estFinisher(nom) return ficheFinisher(nom) ~= nil end
+-- ses gestes et son finisher se chargent dès qu'on voit ce couteau en main (chez n'importe qui), avant son premier kill
+function M.prechauffer(outil)
+	local nom = M.nomFinisher(outil)
+	if not ficheFinisher(nom) then return end
+	task.defer(function()
+		M.finisher(nom)
+		task.wait(0.1)
+		M.anims(outil:GetAttribute("Profil"), outil:GetAttribute("Skin"))
+	end)
+end
 function M.cache(nom, serie)
 	local mod = M.finisher(nom)
 	local ok, s = pcall(function() return mod and mod.eclat(serie) end)
@@ -167,6 +179,26 @@ function M.prechargerSons(profil)
 		end
 		pcall(function() game:GetService("ContentProvider"):PreloadAsync(sons) end)
 		for _, son in ipairs(sons) do son:Destroy() end
+	end)
+end
+-- le son long d'un geste s'arrête avec lui (coup, changement d'arme, inspection relancée, mort) : fondu de 0,07 s. Un son
+-- presque fini (moins de 0,25 s) se termine tout seul, comme la fin d'un geste joué jusqu'au bout.
+function M.suivreSon(S, son, g)
+	task.spawn(function()
+		local fin = os.clock() + 6
+		while son.Parent and os.clock() < fin do
+			local coupe = g.annuleA or (S.coupDebut or 0) > g.debut or (S.geste ~= g and os.clock() < g.debut + g.def.duree - 0.05)
+			if coupe then
+				local reste = son.TimeLength > 0 and (son.TimeLength - son.TimePosition) / math.max(0.01, son.PlaybackSpeed) or 1
+				if reste > 0.25 then
+					game:GetService("TweenService"):Create(son, TweenInfo.new(0.07), { Volume = 0 }):Play()
+					game:GetService("Debris"):AddItem(son, 0.1)
+				end
+				return
+			end
+			if S.geste ~= g then return end -- geste fini tout seul
+			task.wait()
+		end
 	end)
 end
 -- le coup n° num de cette vue (nil : ceux du Classic)
