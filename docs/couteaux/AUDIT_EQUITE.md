@@ -221,15 +221,35 @@ gardé), mais leur rendu et leurs lueurs n'ont pas été mesurés.
 | Défaut | Suite |
 |---|---|
 | 1, REELED IN au-dessus des murs | **corrigé** : un écran qui ne voit pas la victime n'a ni ligne au ciel ni remontée. Vu en jeu, caché puis en vue |
-| 2, le grand train fait écran | en cours chez l'agent du finisher : wagons plus transparents, seule la locomotive est pleine et passe en un dixième de seconde |
+| 2, le grand train fait écran | **corrigé** : wagons à 0,22 (arêtes 0,45), seule la locomotive est pleine et passe en 0,12 s au plus ; translucide si elle est plus lente ou passe à moins de 4 studs des yeux |
 | 3, lueurs dans la main | **corrigé** dans `cloneArme` : 0 pour les autres, inchangé pour le porteur (lu en jeu : 0,9 dans sa vue, 0 sur l'outil) |
 | 4, secours avec la vraie lame | **corrigé** : sans lame fantôme, le viseur seul |
 | 5, lame du Hollyquill | **corrigé** : son étirement est revenu |
 | 6, corps debout trop longtemps | **corrigé** : 0,50 s, comme la coupe commune |
-| 7, effets qui sortent de la place du kill | **corrigé** pour le WINGBEAT (vu en jeu) ; LAST TRAIN avec le défaut 2 |
+| 7, effets qui sortent de la place du kill | **corrigé** pour le WINGBEAT et le LAST TRAIN (vus en jeu) : 4 studs de voie au plus de chaque côté quand un mur cache la victime |
 | 8, finisher inconnu à l'arrivée | **corrigé** : la coupe commune |
 
 **M1, faite en jeu** : place de la lame qui touche, lue à chaque image dans la vue, pour le Classic et les 4 couteaux, sur la même série (sortie, inspection, premier
 coup donné pendant l'inspection, puis clic gardé : 8 coups). Au repos : 0,0000 stud d'écart. Sortie et inspection : 0,009 stud au plus. Coups : médiane de 0,004 à
 0,067 stud, le même ordre de grandeur que le Classic comparé à lui-même deux coups plus tard (0,015 à 0,033). Les plus grands écarts, au milieu du fouet, viennent du
 calcul entre deux images, et le Classic a les mêmes avec lui-même.
+
+**M2, faite en jeu** : clic gardé sur un mannequin, 8 cibles (face à 5 studs / face à 10,25 / droite 6 à 5 / gauche 6 à 5 / profil à 9 / face à 11,75, hors de portée /
+cible qui traverse à 24 studs par seconde / cible qui recule et revient de 5 à 13), images par seconde bridées. À 60, mesure plus longue faite avant (19 cibles) : pareil.
+
+| Couteau | 20 images/s | 30 images/s |
+|---|---|---|
+| Classic | 4 4 4 3 4 **0** 9 8 | 4 4 4 4 4 **0** 11 10 |
+| WINGBEAT | 4 4 3 3 4 **0** (fin de la partie) | 4 4 3 4 4 **0** 11 9 |
+| QUICKDRAW | 4 4 4 4 4 **0** 11 9 | 4 4 4 3 4 **0** 9 8 |
+| BIG CATCH | 4 4 3 3 4 **0** 10 7 | 4 4 4 4 3 **0** 9 8 |
+| LAST TRAIN | 4 3 4 3 4 **0** 10 7 | 4 4 4 4 4 **0** 11 9 |
+
+Cibles fixes : une touche d'écart au plus par cible, et jamais une touche hors de portée. Cibles mobiles : la même fourchette pour tous (le coup part au hasard du trajet).
+
+**M3, faite en jeu** : de l'appui sur la touche au premier coup, clic gardé, 5 sorties par couteau : Classic 180 à 187 ms, WINGBEAT 177 à 183, QUICKDRAW 178 à 184,
+BIG CATCH 181 à 183, LAST TRAIN 174 à 184. Cadence ensuite : 483 ou 484 ms pour les cinq.
+
+**M5** : lue sur l'arme que voient les autres joueurs : plus aucun Neon, `EmissiveStrength` à 0 sur toutes les pièces, ni lumière ni particule.
+**M7, faite en jeu** : deux adversaires 5 et 10 studs derrière la voie, à 1,20, 1,40 et 1,66 s : silhouettes, visages et barres de vie lisibles à travers les wagons.
+**M8, faite en jeu** : kill refusé par le serveur, corps rendu en 0,05 s, `ArenaFinishers` vide. **M9**, par le code : sortir, inspecter, attendre n'envoient rien au serveur.

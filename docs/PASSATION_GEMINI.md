@@ -274,6 +274,14 @@ Notions clés :
    - **Réglages** : `CONFIG.BOT_DEBUTANT` (chance de toucher qui monte doucement à chaque vie et baisse après chaque mort, quelques secondes sans tir après l'apparition, une balle à la fois tous bots réunis, balles ratées qui passent vraiment à côté, jamais de couteau contre lui).
    - **À savoir** : `BOT.PRECISION` n'est PAS la vraie chance de toucher. Une balle « ratée » n'est décalée que de 2,5 à 5,5 studs et touche encore environ une fois sur cinq ; au Sheriff, chaque touche tue. Pour changer la difficulté normale, c'est ce décalage (`tirBot`) qui compte le plus.
 
+42. **12-31 : COUTEAUX** (demande du user) : 4 couteaux avec leurs pièces mobiles, 4 camouflages du Classic, 12 couleurs. **Cachés jusqu'au vendredi 8 janvier 2027, 18 h à Paris.**
+   - **Lesquels** : QUICKDRAW (automatique, RARE), BIG CATCH (karambit en leurre de pêche, EPIC), WINGBEAT (papillon, LEGENDARY, id `K_Monarch` : « Monarch » est déjà un skin de Counter-Strike 2), LAST TRAIN (Bowie en pièces de locomotive, MYTHIC). Camouflages à 10 Robux : OIL SLICK, DAZZLE, DOODLE, WILDFLOWER. Couleurs à 10 Robux : 4 pour chacun des trois plus rares.
+   - **Où** : registre `ReplicatedStorage.Couteaux` ; `Anims<Profil>` et `Finisher<Profil>` ; modèles `KnifeMesh_<Profil>` dans la place ; catalogue, caisses et dates dans `LobbyCommun` ; couleurs dans `PalettesCouleurs` et `CouleursSkins`. **Mode d'emploi : `docs/couteaux/AJOUTER_UN_COUTEAU.md`, à lire avant d'y toucher.**
+   - **Date** : `C.SORTIES` (`LobbyCommun`), une ligne par couteau, en heure UTC. Avant, seul le OWNER les voit. La mise à jour doit être publiée AVANT la date ; ensuite tout s'ouvre seul.
+   - **RÈGLE D'OR** : un couteau est cosmétique. Le touché se calcule avec la lame du Classic (« lame fantôme », `S.fantome` dans `ArenaJeu`), jamais avec la lame affichée. Mesures et défauts corrigés : `docs/couteaux/AUDIT_EQUITE.md`. Tout changement des gestes du Classic oblige à refaire ces mesures.
+   - **Chances** : la part de chaque rareté ne bouge pas (`docs/lobby/ECONOMIE.md`). Les bots gardent le Classic.
+   - **À écouter** : les sons des 4 couteaux ont été faits et mesurés par synthèse, jamais écoutés par Claude.
+
 L'historique complet est dans `git log` (plus de 200 commits). La mémoire détaillée de Claude (plus de 100 Ko, commit par commit) existe côté Claude : demande au user ou à Claude de t'en extraire un passage précis si tu en as besoin.
 
 ## 5. Règles à ne JAMAIS enfreindre

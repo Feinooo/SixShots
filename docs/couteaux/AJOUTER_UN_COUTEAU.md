@@ -26,6 +26,13 @@ Un modèle absent de ReplicatedStorage n'est pas fabriqué : l'objet reste cach�
 Dans `ReplicatedStorage.LobbyCommun`, un objet `type = "couteau"` avec `modele`, `profil` (couteau à lui) ou `textures`
 (camouflage : le dossier `SkinsSA.<textures>` contient une SurfaceAppearance `Couteau`, posée sur toutes les pièces texturées).
 
+**Date de sortie** : une ligne dans `C.SORTIES` (même fichier), en heure UTC (Paris moins 1 h l'hiver). Avant elle, seul le OWNER voit et
+essaie le couteau ; à l'heure dite tout s'ouvre seul, sans relancer les serveurs. **Un couteau sans ligne ne sort jamais.** Une couleur
+suit son couteau, un camouflage suit la ligne `CAMOS`. Attention : le OWNER qui équipe un couteau secret dans une partie publique le montre à tous.
+
+**Caisses** : un couteau entre dans les groupes de rareté de `C.CAISSES`, comme un Sheriff ; la part de la rareté ne bouge pas. Chances et
+calculs : `docs/lobby/ECONOMIE.md`. Les textes « où l'avoir » (listes de caisses) doivent exister dans les 15 langues ; les noms ne se traduisent pas.
+
 ## 3. La fiche du registre (couteau à lui)
 
 Une ligne dans `M.FICHES` de `ReplicatedStorage.Couteaux`, dont la clé est le `profil` :
@@ -82,6 +89,11 @@ return M
 - Un long son de geste (plus de 0,25 s à jouer) est coupé en 0,07 s si le geste est interrompu (`Couteaux.suivreSon`).
 - Signature par-dessus le son de kill commun : `M.sonKill(rang) -> nom, volume, hauteur`.
 
+**Lueurs** : une carte émissive dans la SurfaceAppearance (`EmissiveStrength`) plutôt qu'une pièce en Neon. Elles se voient dans la main du
+porteur seulement : `cloneArme` (ArenaServer) les met à 0 sur l'arme que voient les autres, sinon le couteau se repérerait dans l'ombre.
+
+**Acier au soleil** : une texture de lame claire devient « porcelaine » en plein soleil. Juger chaque lame à l'ombre ET au soleil, en Play.
+
 ## 5. Le finisher
 
 Même interface que les finishers premium (`FinisherPirate` est un bon modèle) :
@@ -90,6 +102,26 @@ Même interface que les finishers premium (`FinisherPirate` est un bon modèle) 
 les effets trop nombreux sont gérés par `Finishers`.
 
 Il se charge tout seul dès que ce couteau est vu dans une main, donc avant son premier kill (`Couteaux.prechauffer`).
+
+Quatre règles, toutes payées par un défaut trouvé en jeu (détail : [AUDIT_EQUITE.md](AUDIT_EQUITE.md)) :
+
+- **Écran qui ne voit pas la victime** : le finisher le vérifie lui-même au départ (rayon caméra -> victime). Il joue une version réduite, sans rien au-dessus ni au travers des murs, sinon
+  l'effet donne la place du kill (grand train, ligne de pêche qui monte).
+- **Rien d'opaque devant les yeux** : une grosse pièce qui passe lentement, ou à moins de 4 studs de la caméra, devient translucide
+  (`FROLE` dans `FinisherLastTrain`). Le défaut n'apparaît que près d'un mur, quand la voie pivote : toujours essayer collé à un mur.
+- **Kill refusé** : le corps revient et le dossier `ArenaFinishers` se vide.
+- **Rien ne reste au sol**, et 4 kills d'affilée doivent tenir la cadence sur téléphone.
+
+## 6. Les couleurs à 10 R$
+
+Quatre par couteau au-dessus de RARE. Une couleur = une ligne dans `PalettesCouleurs.LISTE` (id `K_<Profil>_<Nom>`, `base`, `produit`, teintes,
+textures `tex` / `metal` / `lame` / `lameMetal`, `emissif`, `lumieres`). Le catalogue, la boutique et l'inventaire la lisent de là.
+
+- **Repères** (`ANCRES` dans `CouleursSkins`) : les couleurs d'origine du module d'animations et du finisher, à remplacer par celles de la
+  palette. Changer une couleur dans un module oblige à changer son repère, sinon elle ne se recolore plus.
+- La couleur habille aussi le finisher ; elle ne change ni la forme, ni les gestes, ni les sons.
+- L'acier reste de l'acier : pas de lame simplement peinte.
+- Contrat, idées, produits : dossier [couleurs](couleurs/). Les produits Roblox existent déjà : ne pas les recréer.
 
 ## Équité : pourquoi un couteau ne peut pas être avantagé
 
@@ -109,6 +141,10 @@ inspection relancée, coups enchaînés, sauts, kill et coupe). Toute modificati
 
 **À refaire pour chaque nouveau couteau** : mêmes places et mêmes distances qu'avec le Classic (0 à 11,5 studs, de face et de côté), et
 le délai sortie -> premier coup. Mesuré le 2026-12-31 pour le papillon : mêmes touches sur 26 cas limites, 0,178 s dans les deux cas.
+
+**Pièges de mesure** : à 20 images par seconde, un clic simulé peut se perdre (le refaire, ce n'est pas le couteau) ; `CorpsMortPredite`
+reste 15 s, invisible, dans `ArenaFinishers` après chaque kill, avec toutes les armes (ce n'est pas une fuite) ; juger une pose après 4 s
+immobile, car la main remonte encore juste après la sortie.
 
 ## Ce que le jeu fait tout seul pour un couteau à lui
 
