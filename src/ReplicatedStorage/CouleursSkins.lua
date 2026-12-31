@@ -95,6 +95,10 @@ local ANCRES = {
 	Pirate = { { 70, 44, 16, "eteint" }, { 255, 146, 34, "allume" }, { 255, 172, 74, "plein_feu" }, { 12, 60, 58, "maudit_eteint" },
 		{ 38, 214, 190, "maudit_allume" }, { 120, 250, 226, "maudit_plein_feu" }, { 255, 186, 78, "principal" }, { 255, 236, 190, "clair" },
 		{ 196, 146, 62, "detail" }, { 74, 40, 26, "crosse" }, { 62, 50, 44, "garde" } },
+	-- (2026-12-31, mission COUTEAUX) les couteaux à eux : leurs repères viennent de docs/couteaux/couleurs/ANCRES.lua
+	-- (orange des vitraux, de la lumière et de la traînée ; ambre du voile ; écailles. Les croissants d'air prennent la teinte CLAIRE :
+	-- rouges sur la victime (Peacock), ils faisaient penser à un coup de lame)
+	K_Monarch = { { 235, 118, 20, "principal" }, { 235, 132, 40, "clair" }, { 235, 166, 84, "clair" }, { 235, 104, 14, "second" }, { 150, 52, 8, "sombre" } },
 }
 
 -- OKLab : la distance et les mélanges y suivent l'œil (en RVB, un jaune assombri vire au vert)
@@ -240,7 +244,10 @@ X.VITRINE = {
 	WaterGun_Watermelon = .77, Wyrmfire_Albino = .32, Wyrmfire_Hoard = .55, Wyrmfire_Jade = .46, Wyrmfire_Thunder = .51,
 }
 function X.vitrine(id, couteau)
-	return X.VITRINE[couteau and id .. "_Couteau" or id] or (X.PAR_ID[id] and 1) or nil
+	local p = X.PAR_ID[id]
+	-- (2026-12-31) la couleur d'un couteau à lui : la lumière de son couteau de base (la grande lame est la même)
+	if p and string.sub(p.base, 1, 2) == "K_" then return X.VITRINE[id] end
+	return X.VITRINE[couteau and id .. "_Couteau" or id] or (p and 1) or nil
 end
 
 ---------------------------------------------------------------------------
@@ -300,6 +307,15 @@ local function matiere(nom)
 	return ok and m or nil
 end
 local NEUTRES = { Mosquito = "MosquitoAilesNeutres", WaterGun = "WaterGunEauNeutre" }
+-- (2026-12-31) les lueurs d'un couteau (carte émissive) : la palette donne la teinte de chaque pièce, et sa force si elle change ;
+-- sans palette, celles du couteau de base (le foyer du LAST TRAIN reste piloté par AnimsLastTrain)
+local function lueurs(neuf, avant, emissif, piece)
+	local l = emissif and (emissif[piece] or emissif.defaut)
+	pcall(function()
+		neuf.EmissiveTint = l and l[1] or avant.EmissiveTint
+		neuf.EmissiveStrength = l and l[2] or avant.EmissiveStrength
+	end)
+end
 -- genre = "Sheriff" ou "Knife" (le couteau d'un bundle)
 function X.habiller(outil, id, genre)
 	local p = X.PAR_ID[id]
@@ -316,8 +332,10 @@ function X.habiller(outil, id, genre)
 			local avant = d:FindFirstChildOfClass("SurfaceAppearance")
 			if avant then
 				if sa then
+					local neuf = sa:Clone()
+					if genre == "Knife" and string.sub(p.base, 1, 2) == "K_" then lueurs(neuf, avant, p.emissif, d.Name) end
 					avant:Destroy()
-					sa:Clone().Parent = d
+					neuf.Parent = d
 					-- (le temps que sa texture arrive : la couleur moyenne de CETTE pièce dans sa texture, calculée en mode Edit)
 					d.Color = dossier:GetAttribute((genre == "Knife" and "K_" or "") .. d.Name) or p.corps
 				end

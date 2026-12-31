@@ -452,7 +452,7 @@ local function dessiner(f, t, dt)
 		end
 		if f.voile then
 			local fige, k = seg(t, C.FIGE - 0.08, C.FIGE + 0.10), seg(t, C.EFFRITE - 0.08, C.EFFRITE + 0.12)
-			f.voile.FillColor = AMBRE:Lerp(ORANGE, k)
+			f.voile.FillColor = AMBRE:Lerp(AIR, k) -- (jamais la teinte « principal » SUR la victime : rouge sur le Peacock)
 			f.voile.FillTransparency = 1 - 0.20 * fige - 0.45 * k
 			f.voile.OutlineTransparency = 1 - 0.45 * fige
 		end
@@ -693,7 +693,7 @@ local function preparer(f, modele, posTueur)
 	-- (la lueur est moins large quand un mur est tout près : son bord ne doit pas le traverser)
 	local kH = math.clamp(math.min(f.libre - avance - f.trajet, serre) / 2, 0.35, 1)
 	local halo = {
-		Texture = image("lueur"), Color = ColorSequence.new(ORANGE), LightEmission = 0.6, Lifetime = nombre(0.24, 0.24), Speed = nombre(0, 0),
+		Texture = image("lueur"), Color = ColorSequence.new(AIR), LightEmission = 0.6, Lifetime = nombre(0.24, 0.24), Speed = nombre(0, 0),
 		Size = suite(0, 1.2 * kH, 0.35, 3.4 * kH, 1, 4.2 * kH), Transparency = suite(0, 0.55, 0.35, 0.68, 1, 1),
 	}
 

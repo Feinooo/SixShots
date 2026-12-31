@@ -1,7 +1,9 @@
 # -*- coding: utf-8 -*-
 """docs/couleurs/palettes.json + docs/couleurs/produits.json -> src/ReplicatedStorage/PalettesCouleurs.lua
    python.exe -I vers_luau.py
-(produits.json : { "Kitsune_Matcha": id Roblox du produit à 10 Robux, ... }, rempli à la création des produits)"""
+(produits.json : { "Kitsune_Matcha": id Roblox du produit à 10 Robux, ... }, rempli à la création des produits)
+(2026-12-31) + les couleurs des couteaux : docs/couteaux/couleurs/palettes_couteaux.json, avec ses produits.json et textures.json à côté. Leurs
+identifiants prennent « K_ » (Monarch_Morpho -> K_Monarch_Morpho, base K_Monarch) ; une couleur sans texture envoyée n'est pas écrite."""
 import json, os
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(os.path.dirname(ICI))
@@ -9,11 +11,21 @@ L = json.load(open(RACINE + "/docs/couleurs/palettes.json", encoding="utf-8"))
 f = RACINE + "/docs/couleurs/produits.json"
 TEX = json.load(open(RACINE + "/docs/couleurs/textures.json", encoding="utf-8"))
 PROD = json.load(open(f, encoding="utf-8")) if os.path.exists(f) else {}
+KD = RACINE + "/docs/couteaux/couleurs/"
+if os.path.exists(KD + "textures.json"):
+    kt, kp = json.load(open(KD + "textures.json", encoding="utf-8")), json.load(open(KD + "produits.json", encoding="utf-8"))
+    TEX.update(kt)
+    for e in json.load(open(KD + "palettes_couteaux.json", encoding="utf-8")):
+        if e["id"] + "_Couleur" in kt:
+            if e["id"] in kp:
+                PROD["K_" + e["id"]] = kp[e["id"]]
+            L.append({**e, "id": "K_" + e["id"], "base": "K_" + e["base"]})
 # pastille des skins de base (inventaire, boutique) : la couleur qu'on retient de l'arme
 BASES = {"Astral": (54, 70, 128), "Obsidian": (110, 96, 108), "Seraph": (236, 230, 218), "Specter": (78, 88, 96), "Plasma": (226, 230, 240),
          "Kitsune": (198, 46, 56), "Kraken": (70, 116, 122), "Titan": (234, 170, 44), "Nova": (112, 76, 168), "Frostwyrm": (110, 150, 200),
          "Gaia": (235, 232, 224), "WaterGun": (24, 132, 230), "Requiem": (74, 70, 92), "Dawnlotus": (120, 50, 96), "Reckoning": (56, 53, 62),
-         "Wyrmfire": (128, 70, 50), "Hollyquill": (176, 22, 38), "Mosquito": (186, 26, 52), "Pirate": (150, 104, 48)}
+         "Wyrmfire": (128, 70, 50), "Hollyquill": (176, 22, 38), "Mosquito": (186, 26, 52), "Pirate": (150, 104, 48),
+         "K_Monarch": (232, 100, 16), "K_BigCatch": (96, 124, 58), "K_LastTrain": (36, 46, 78)}
 
 
 def c(v):
@@ -62,6 +74,12 @@ for e in L:
     l = "\t\tunis = { " + ", ".join(piece(k, d) for k, d in e["unis"].items()) + " }"
     if e.get("couteau") and e["couteau"].get("unis"):
         l += ", couteau = { " + ", ".join(piece(k, d) for k, d in e["couteau"]["unis"].items()) + " }"
+    em = e.get("couteau", {}).get("emissif")
+    if em: # (lueurs d'un couteau : teinte et force de sa carte émissive, pièce par pièce ; force absente = celle du couteau de base)
+        def lueur(d):
+            return "{ %s%s }" % (c(d["teinte"]), (", %g" % d["force"]) if d.get("force") is not None else "")
+        l += ",\n\t\temissif = { defaut = %s" % lueur(em["defaut"]) if em.get("defaut") else ",\n\t\temissif = { "
+        l += "".join((", " if em.get("defaut") or i else "") + "%s = %s" % (k, lueur(d)) for i, (k, d) in enumerate(em.get("pieces", {}).items())) + " }"
     if e.get("sommets"):
         l += ",\n\t\teau = { " + ", ".join("{ %g, %s }" % (t, c(v)) for t, v in e["sommets"]["rampe"]) + " }"
     if e.get("lumieres"):
