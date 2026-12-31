@@ -1,21 +1,29 @@
 # -*- coding: utf-8 -*-
 """
-Le modèle LastTrain_Effets.fbx tout seul, monté comme dans le jeu (locomotive, un wagon, le dernier wagon, rails, traverses, un rond) : pour juger la silhouette.
-    blender.exe -b --factory-startup -P maquette.py -- <dossier de sortie> [largeur]
+Le modèle LastTrain_Effets.fbx tout seul, monté comme dans le jeu : pour juger la forme et les matières.
+    blender.exe -b --factory-startup -P maquette.py -- <dossier de sortie> [largeur] [decor] [vues] [op loco] [op wagon] [op vitre] [op arêtes wagon]
+decor : clair, bleu ou nuit ; vues : trois_quarts,flanc,face,joueur,wagons,queue,haut. Deux adversaires attendent 5 et 10 studs derrière le train.
 """
 import bpy
+import bmesh
 import math
 import os
 import sys
 from mathutils import Matrix, Vector
 
 ICI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ICI)
+import rendu as R
 a = sys.argv[sys.argv.index("--") + 1:]
 SORTIE, LARG = a[0], int(a[1]) if len(a) > 1 else 960
+DECOR = a[2] if len(a) > 2 else "clair"
+VUES = a[3].split(",") if len(a) > 3 else ["trois_quarts", "flanc", "face", "wagons", "queue"]
+OL, OW, OV, OA = (float(a[i]) if len(a) > i else d for i, d in ((4, .9), (5, .22), (6, .22), (7, .45)))
+FBX = os.environ.get("LT_FBX") or os.path.join(ICI, "..", "LastTrain_Effets.fbx")
 SC = bpy.context.scene
 for o in list(SC.objects):
     bpy.data.objects.remove(o, do_unlink=True)
-bpy.ops.import_scene.fbx(filepath=os.path.join(ICI, "..", "LastTrain_Effets.fbx"))
+bpy.ops.import_scene.fbx(filepath=FBX)
 bpy.context.view_layer.update()
 M = {}
 for o in list(SC.objects):
@@ -23,122 +31,72 @@ for o in list(SC.objects):
     me.transform(o.matrix_world)
     M[o.name] = me
     bpy.data.objects.remove(o, do_unlink=True)
+C = lambda *c: [x / 255 for x in c]
+NUIT, ORANGE, BRAISE, AMBRE = C(70, 84, 110), C(200, 90, 20), C(200, 54, 15), C(200, 118, 44)
+PLEIN = "Loco_Chaudiere_Laiton" in M
 
 
-def lin(c):
-    return [(x / 255 / 12.92 if x / 255 <= .04045 else ((x / 255 + .055) / 1.055) ** 2.4) for x in c]
-
-
-def mat(c, alpha, neon):
-    m = bpy.data.materials.new("m")
-    m.use_nodes = True
-    N, L = m.node_tree.nodes, m.node_tree.links
-    b = next(n for n in N if n.type == "BSDF_PRINCIPLED")
-    out = next(n for n in N if n.type == "OUTPUT_MATERIAL")
-    v = N.new("ShaderNodeVertexColor")
-    v.layer_name = "Couleur"
-    x = N.new("ShaderNodeVectorMath")
-    x.operation = "MULTIPLY"
-    L.new(v.outputs[0], x.inputs[0])
-    x.inputs[1].default_value = lin(c)
-    if neon:
-        e = N.new("ShaderNodeEmission")
-        L.new(x.outputs[0], e.inputs[0])
-        s = e.outputs[0]
-    else:
-        L.new(x.outputs[0], b.inputs["Base Color"])
-        b.inputs["Roughness"].default_value = .6
-        s = b.outputs[0]
-    if alpha < 1:
-        t, mx = N.new("ShaderNodeBsdfTransparent"), N.new("ShaderNodeMixShader")
-        g = N.new("ShaderNodeNewGeometry")           # faces arrière invisibles, comme dans Roblox
-        k = N.new("ShaderNodeMath")
-        k.operation = "MULTIPLY_ADD"
-        L.new(g.outputs["Backfacing"], k.inputs[0])
-        k.inputs[1].default_value, k.inputs[2].default_value = -alpha, alpha
-        L.new(k.outputs[0], mx.inputs[0])
-        L.new(t.outputs[0], mx.inputs[1])
-        L.new(s, mx.inputs[2])
-        L.new(mx.outputs[0], out.inputs[0])
-        m.surface_render_method = "BLENDED"
-        m.use_transparency_overlap = True
-    else:
-        L.new(s, out.inputs[0])
-    return m
-
-
-BLEU, ORANGE, AMBRE, ROUGE, VAPEUR = (70, 84, 110), (235, 140, 50), (235, 176, 90), (235, 70, 28), (206, 212, 222)
-REGLES = [("Corps", BLEU, .40, False), ("Traits", ORANGE, 1, True), ("Roue", (235, 104, 34), 1, True), ("Bielle", AMBRE, 1, True), ("Phare", AMBRE, 1, True), ("Vitre", AMBRE, .35, True),
-          ("Lanternes", ROUGE, 1, True), ("Rails", ORANGE, 1, True), ("Traverse", AMBRE, .40, True), ("Rond", VAPEUR, .45, False)]
-MATS = {r[0]: mat(*r[1:]) for r in REGLES}
-
-
-def pose(nom, T):
+def poser(nom, mat, y=0, retour=False, z=0.0, ech=(1, 1, 1)):
     me = M[nom].copy()
     me.materials.clear()
-    me.materials.append(next(MATS[r[0]] for r in REGLES if r[0] in nom))
+    me.materials.append(mat)
     o = bpy.data.objects.new(nom, me)
-    o.matrix_world = T
+    o.matrix_world = Matrix.Translation((0, y + (7 if retour else 0), z)) @ (Matrix.Rotation(math.pi, 4, "Z") if retour else Matrix()) @ Matrix.Diagonal((*ech, 1))
+    o.visible_shadow = False
     SC.collection.objects.link(o)
 
 
-Id = Matrix()
-for n in M:
-    if n.startswith("Loco_") and "Roue" not in n and "Bielle" not in n:
-        pose(n, Id)
-A = math.radians(40)
+m = lambda c, al=1.0, neon=False: R.materiau(c, al, neon, True)
+fer, fer2, trait = m(NUIT, OL), m(NUIT, OW), m(ORANGE, 1, True)
+for t in ("Proue", "Chaudiere", "Cabine"):
+    poser("Loco_%s_Corps" % t, fer)
+    poser("Loco_%s_Traits" % t, trait)
+if PLEIN:
+    poser("Loco_Chaudiere_Laiton", m(AMBRE, OL))
+poser("Loco_Vitre", m(AMBRE, .85 if PLEIN else .35, True))
+poser("Loco_Phare", m(AMBRE, 1, True))
 for y in (5.35, 7.75):
-    pose("Loco_Roue", Matrix.Translation((0, y, .98)) @ Matrix.Rotation(A, 4, "X"))
-pose("Loco_Bielle", Matrix.Translation((0, 6.55 + .52 * math.cos(A), .98 + .52 * math.sin(A))))
-
-
-def demi(n, y, retour):
-    for q in M:
-        if q.startswith(n):
-            pose(q, Matrix.Translation((0, y + (7 if retour else 0), 0)) @ (Matrix.Rotation(math.pi, 4, "Z") if retour else Id))
-
-
-demi("Wagon", 9, False)
-demi("Wagon", 9, True)
-demi("Wagon", 16, False)
-demi("Queue", 16, True)
-pose("Rails", Matrix.Translation((0, 11, -.15)) @ Matrix.Diagonal((1, 28, 1, 1)))
-for i in range(10):
-    pose("Traverse", Matrix.Translation((0, -1.5 + 2.8 * i, -.15)))
-pose("Rond", Matrix.Translation((0, 24.5, 3.2)) @ Matrix.Diagonal((2.6, 2.2, 3.1, 1)))
-
-w = bpy.data.worlds.new("W")
-w.use_nodes = True
-fond = next(x for x in w.node_tree.nodes if x.type == "BACKGROUND")
-SC.world = w
-s = bpy.data.lights.new("s", "SUN")
-s.energy = 3
-so = bpy.data.objects.new("s", s)
-so.rotation_euler = (math.radians(42), math.radians(-14), math.radians(-28))
-SC.collection.objects.link(so)
-sol = bpy.data.meshes.new("sol")
-sol.from_pydata([(-60, -60, -.27), (60, -60, -.27), (60, 60, -.27), (-60, 60, -.27)], [], [(0, 1, 2, 3)])
-ms = bpy.data.materials.new("sol")
-ms.use_nodes = True
-bs = next(n for n in ms.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-sol.materials.append(ms)
-SC.collection.objects.link(bpy.data.objects.new("sol", sol))
+    poser("Loco_Roue", m(BRAISE, 1, not PLEIN), y, z=.98)
+poser("Loco_Bielle", m(AMBRE, 1, True), 6.55, z=.98 - .52)
+for i, y in enumerate((9, 16)):
+    for retour in (False, True):
+        q = "Queue" if i == 1 and retour else "Wagon"
+        poser(q + "_Corps", fer2, y, retour)
+        poser(q + "_Traits", m(ORANGE, OA, True), y, retour)
+        poser("Queue_Lanternes" if q == "Queue" else "Wagon_Vitres", m(BRAISE, 1, True) if q == "Queue" else m(AMBRE, OV, True), y, retour)
+poser("Rails", trait, 8, z=-.26, ech=(1, 34, 1))
+for i in range(17):
+    poser("Traverse", m(AMBRE, .45, True), -8 + i * 2, z=-.26)
+sol, mur = R.lieu(SC, DECOR)
+for q, mt in (([(-60, -60, -.40), (60, -60, -.40), (60, 60, -.40), (-60, 60, -.40)], sol), ([(-14, -60, -.4), (-14, 60, -.4), (-14, 60, 18), (-14, -60, 18)], mur), ([(-60, 34, -.4), (60, 34, -.4), (60, 34, 14), (-60, 34, 14)], mur)):
+    me = bpy.data.meshes.new("d")
+    me.from_pydata(q, [], [(0, 1, 2, 3)])
+    me.materials.append(mt)
+    SC.collection.objects.link(bpy.data.objects.new("d", me))
+for x, y in ((-6.7, 11.5), (-11.7, 15.5), (-6.7, 2.5)):              # les adversaires, 5 et 10 studs derrière la voie
+    for (dy, z, l, h), c in (((0, 3.0, 2, 1.8), C(196, 70, 60)), ((0, 4.5, 1.2, 1.2), C(234, 184, 146)), ((-.5, 1.0, .95, 2), C(60, 64, 80)), ((.5, 1.0, .95, 2), C(60, 64, 80)), ((-1.5, 3.0, .9, 1.9), C(234, 184, 146)), ((1.5, 3.0, .9, 1.9), C(234, 184, 146))):
+        b = bmesh.new()
+        bmesh.ops.create_cube(b, size=1)
+        me = bpy.data.meshes.new("a")
+        b.to_mesh(me)
+        me.materials.append(R.materiau(c))
+        o = bpy.data.objects.new("a", me)
+        o.matrix_world = Matrix.Translation((x, y + dy, z - .4)) @ Matrix.Diagonal((1, l, h, 1))
+        SC.collection.objects.link(o)
 cam = bpy.data.cameras.new("c")
 co = bpy.data.objects.new("c", cam)
 SC.collection.objects.link(co)
 SC.camera = co
+cam.sensor_fit = "VERTICAL"
 SC.render.engine = "BLENDER_EEVEE"
 SC.view_settings.view_transform = "Standard"
-SC.eevee.taa_render_samples = 16
-SC.render.image_settings.file_format = "PNG"
-for nom, oeil, vise, fov, jour in (("profil", (-26, 11, 4), (0, 11, 2.6), 52, 1), ("avant", (-7, -7, 4.2), (0, 3.2, 2.7), 52, 1), ("arriere", (-7, 31, 4.4), (0, 21, 2.8), 52, 1), ("nuit", (-13, 4, 3.4), (0, 7, 2.8), 62, 0)):
-    fond.inputs[0].default_value = (.36, .52, .74, 1) if jour else (.012, .015, .03, 1)
-    s.energy = 3 if jour else .05
-    bs.inputs["Base Color"].default_value = (.62, .60, .56, 1) if jour else (.10, .11, .14, 1)
-    cam.sensor_fit = "HORIZONTAL"
+SC.eevee.taa_render_samples = 24
+SC.render.resolution_x, SC.render.resolution_y = LARG, LARG * 9 // 16
+V = {"trois_quarts": ((8.5, -6.5, 4.6), (0, 3.2, 2.7), 60), "flanc": ((13, 4.5, 4.2), (0, 4.5, 2.7), 50), "face": ((2.2, -10, 3.6), (0, 0, 2.8), 50),
+     "joueur": ((7, 7.5, 4.6), (0, 3.6, 3.0), 80), "wagons": ((8, 11.5, 4.6), (0, 13.0, 2.8), 70), "queue": ((8, 26, 4.6), (0, 19.5, 2.8), 60), "haut": ((8, -3, 11), (0, 4, 2.5), 55)}
+for n in VUES:
+    p, q, fov = V[n]
     cam.angle = math.radians(fov)
-    co.matrix_world = Matrix.Translation(oeil) @ (Vector(vise) - Vector(oeil)).to_track_quat("-Z", "Y").to_matrix().to_4x4()
-    SC.render.resolution_x, SC.render.resolution_y = LARG, LARG * (5 if nom == "profil" else 9) // 16
-    SC.render.filepath = os.path.join(SORTIE, "maquette_" + nom + ".png")
-    bpy.ops.render.render(write_still=True)
+    co.matrix_world = Matrix.Translation(p) @ (Vector(q) - Vector(p)).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    R.finir(SC, os.path.join(SORTIE, "m_%s_%s.png" % (DECOR, n)))
 print("FINI")

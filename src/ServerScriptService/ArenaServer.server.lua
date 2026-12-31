@@ -1054,6 +1054,14 @@ local function cloneArme(type, skinId)
 	local modele = LOBBY.Couleurs.modele(type, skinId) or dossierModeles:FindFirstChild(type .. "_" .. CONFIG.SKIN_DEPART)
 	local o = modele:Clone()
 	o.Name = type
+	-- (2026-12-31, équité) dans la main, vu par les autres, un couteau à lui n'est pas plus lumineux que le Classic. Celui de son
+	-- porteur est fabriqué chez lui (ArenaModeles) : il garde ses lueurs
+	if type == "Knife" and LOBBY.Couteaux.FICHES[o:GetAttribute("Profil") or ""] then
+		for _, d in ipairs(o:GetDescendants()) do
+			if d.Name == "Corps_Foyer" then d.Material = Enum.Material.SmoothPlastic end
+			if d:IsA("SurfaceAppearance") then pcall(function() d.EmissiveStrength = 0 end) end
+		end
+	end
 	return o
 end
 

@@ -660,13 +660,16 @@ local function preparer(f, modele)
 	-- LE CIEL : le plafond, la surface de l'eau (1 stud dessous), la hauteur du saut et de la remontée
 	local axe = fige * f.noeudLocal
 	f.axe, f.yFige = axe, axe.Y
+	-- (équité) un mur entre cet écran et elle : rien ne dépasse au-dessus, sinon la ligne montrerait où est le tueur
+	local cachee = not O.libre(f, f.cam, f.centre)
+	local ciel, hauteur = cachee and 4 or CIEL, cachee and 3 or HAUTEUR
 	local portee = CIEL + 6
 	local libre = plafonds(f, c1, portee)
 	local yPlafond = c1.Y + libre
 	local ligne = O.plafond(f, axe, portee)
-	f.ouvert = ligne > CIEL
-	f.yCiel = axe.Y + math.min(ligne - 0.05, CIEL)
-	f.ySurface = math.min(yPlafond - SURFACE, axe.Y + HAUTEUR)
+	f.ouvert = ligne > ciel
+	f.yCiel = axe.Y + math.min(ligne - 0.05, ciel)
+	f.ySurface = math.min(yPlafond - SURFACE, axe.Y + hauteur)
 	-- le sursaut : pendue toute droite, ses pieds quittent le sol de SAUT studs (mesuré sur la vraie pose : elle a pu mourir
 	-- accroupie, en glissade...), sans que sa tête touche le plafond
 	f.ySaut, f.monte, f.elan = axe.Y, 0, 1

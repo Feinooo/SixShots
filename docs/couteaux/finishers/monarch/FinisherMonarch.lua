@@ -556,7 +556,9 @@ local function preparer(f, modele, posTueur)
 	choisirVent(f)
 	f.travers = f.vent:Cross(HAUT).Unit
 	local avance = (f.c1 - f.centre):Dot(f.vent) -- (penchée, elle a déjà fait un bout du chemin)
-	f.trajet = math.clamp(f.libre - MARGE - avance, 0, TRAJET)
+	-- (équité) un mur entre cet écran et elle : tout reste sur place, rien ne passe au coin du mur
+	local vue = O.libre(f, f.cam, f.centre)
+	f.trajet = math.clamp(f.libre - MARGE - avance, 0, vue and TRAJET or 3)
 	local bouche = f.libre - MARGE < MINIMUM -- trois côtés bouchés : elle tourne sur place
 	if bouche then
 		f.trajet = math.max(math.min(f.trajet, f.libre - 2.2 - avance), 0)
@@ -571,7 +573,7 @@ local function preparer(f, modele, posTueur)
 	f.posCorps = f.c1 + f.vent * f.trajet + HAUT * f.montee
 
 	-- le souffle : jusqu'où, et la place sur les côtés tout le long
-	f.soufflePortee = math.clamp(f.libre - 0.6 - avance, 0.1, 11)
+	f.soufflePortee = math.clamp(f.libre - 0.6 - avance, 0.1, vue and 11 or 4)
 	local derriere = O.libreVers(autour, -f.vent)
 	f.souffleRecul = math.clamp(derriere - 1.2, 0, 1.2) -- (il part de derrière elle, côté tueur)
 	-- le papillon recule d'un demi-stud, plus si elle tourne sur place (elle l'avalerait) ; puis il s'en va en reculant encore

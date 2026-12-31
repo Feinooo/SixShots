@@ -1618,12 +1618,15 @@ local function lancerPremium(nom, modele, impact, posTueur, serie, registre)
 		end
 		if not ok then warn("[SIX SHOTS] Finisher " .. nom .. " : " .. tostring(f)) end
 	end
-	task.delay(PREMIUM.cache(nom, serie), function() cacherCorps(modele) end)
+	-- (un couteau dont l'effet ne se joue pas : le corps part comme avec la coupe commune, sinon il ferait un leurre)
+	task.delay(registre and COUTEAU.CACHE or PREMIUM.cache(nom, serie), function() cacherCorps(modele) end)
 end
 
 local function lancerFinisher(nom, modele, impact, posTueur, tete, couleur, tueur, serie, arme)
 	if PREMIUM and PREMIUM.est(nom) then return lancerPremium(nom, modele, impact, posTueur, serie) end
 	if COUTEAUX and COUTEAUX.estFinisher(nom) then return lancerPremium(nom, modele, impact, posTueur, serie, COUTEAUX) end
+	-- (2026-12-31) registre des couteaux pas encore chargé (on vient d'arriver) : la coupe commune
+	if not COUTEAUX and type(nom) == "string" and nom:sub(1, 7) == "Couteau" and nom:sub(1, 17) ~= "CouteauHollyquill" then nom = "Couteau" end
 	nom, couleurEnCours = COULEURS.decoupe(nom) -- (2026-12-23) « Eau@WaterGun_Lava » -> « Eau », aux teintes de WaterGun_Lava
 	local estEpic = estFinisherEpic(nom)
 	if (nom ~= "Gaia" and nom ~= "RGX" and nom ~= "Eau" and nom ~= "Couteau" and nom ~= "Ragdoll" and nom ~= "Hollyquill"

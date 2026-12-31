@@ -151,6 +151,10 @@ local function photo(t, dossier, modele)
 		ajoute(d)
 		if d:IsA("PointLight") then r.lumiere = d.Brightness r.lumPos = d.Parent.Position r.lumPortee = d.Range end
 		if d:IsA("Highlight") then r.voile = { c = d.FillColor, tr = d.FillTransparency } end
+		if d:IsA("Decal") and d.Transparency < .995 then -- (un rond de vapeur : une image sur une face d'une plaque invisible)
+			r.images = r.images or {}
+			table.insert(r.images, { cf = d.Parent.CFrame * (d.Face == "Enum.NormalId.Back" and CFrame.Angles(0, math.pi, 0) or CFrame.new()), taille = d.Parent.Size, tr = d.Transparency, c = d.Color3, im = "rond" })
+		end
 	end
 	for _, q in ipairs(PART) do
 		local u = q.t / q.vie
@@ -182,6 +186,11 @@ function JOUER(opt)
 	local f = fin.demarrer(modele, Vector3.new(0, 3.4, 0), tueur, serie, arene, opt.charge or 0)
 	local msDepart = (VRAI_TEMPS() - t0) * 1000
 	assert(f, "demarrer a rendu nil")
+	-- ÉQUITÉ : qui ne voit pas la victime n'a qu'une voie courte
+	if opt.cachee then
+		assert(f.portee == 4 and f.dd <= 4.001 and f.dg <= 4.001, "caméra derrière un mur, voie longue : " .. f.dg .. " / " .. f.dd)
+		RECORDS.cachees = (RECORDS.cachees or 0) + 1
+	elseif not f.bouche and not opt.camera and not opt.libre then assert(f.portee == C.PORTEE, "elle est en vue, voie courte") end
 	for _, k in ipairs({ "t0", "vitesse", "maj", "fin", "dossier", "modele" }) do assert(f[k] ~= nil, "champ manquant : " .. k) end
 	local rayons, blocs, auDepart = MESURES.rayons, MESURES.blocs, #f.dossier:GetDescendants()
 	local fautes, dejaDedans, sorties = {}, {}, {}
@@ -225,18 +234,36 @@ function JOUER(opt)
 				if d.Transparency < .999 then
 					tri = tri + TRIANGLES[d.Name]
 					local op = 1 - d.Transparency
-					if (d.Name:find("Corps") or d.Name:find("Vitre") or d.Name == "Rond" or d.Name == "Traverse") and op > .4501 then faute("OPACITÉ " .. d.Name, t, op) end
+					-- ÉQUITÉ : les wagons à 0,22 (leurs traits à 0,45) ; la locomotive pleine seulement si elle passe assez vite
+					if (d.Name:find("Wagon_") or d.Name:find("Queue_")) and op > ((d.Name:find("Corps") or d.Name:find("Vitre")) and .2201 or d.Name:find("Traits") and .4501 or 1) then faute("OPACITÉ " .. d.Name, t, op) end
+					if d.Name == "Traverse" and op > .4501 then faute("OPACITÉ " .. d.Name, t, op) end
+					if d.Name:find("^Loco_") and (d.Name:find("Corps") or d.Name:find("Laiton") or d.Name:find("Vitre")) and op > .4501 then
+						local passe = 8 * f.k / f.v
+						RECORDS.passe = math.max(RECORDS.passe or 0, passe)
+						if passe > .1202 then faute("LOCOMOTIVE PLEINE ET LENTE", t, passe) end
+					end
 					local volant = d.Name == "Loco_Roue"
 					for _, p in ipairs(coins(d, volant and .7 or 1)) do
 						voir(p, d.Name, (d.Name == "Rails" or d.Name == "Traverse") and .12 or .06)
 						-- 2. RIEN HORS DES DEUX RONDS (le rond lui-même, épais, dépasse un peu de son plan)
 						local s = -(voie * p).Z
 						local dehors = math.max(s - f.dd, -f.dg - s)
-						if dehors > (d.Name == "Rond" and .42 or d.Name == "Traverse" and .25 or .03) then faute("HORS DES RONDS " .. d.Name, t, dehors) end
+						if dehors > (d.Name == "Traverse" and .25 or .03) then faute("HORS DES RONDS " .. d.Name, t, dehors) end
 					end
 				end
 			elseif d:IsA("Highlight") then assert(d.DepthMode == "Enum.HighlightDepthMode.Occluded")
-			elseif d:IsA("ParticleEmitter") then assert(d.Enabled == false, "débit continu") end
+			elseif d:IsA("ParticleEmitter") then assert(d.Enabled == false, "débit continu")
+			elseif d:IsA("Decal") then
+				if d.Transparency < .999 then -- (le tour de la couronne : là où l'image s'arrête)
+					tri = tri + 1
+					if 1 - d.Transparency > .63 then faute("OPACITÉ rond", t, 1 - d.Transparency) end
+					local q = d.Parent
+					for i = 0, 11 do
+						local a = i / 12 * 2 * math.pi
+						voir(q.CFrame * Vector3.new(q.Size.X / 2 * .93 * math.cos(a), q.Size.Y / 2 * .93 * math.sin(a), 0), "rond", .06)
+					end
+				end
+			end
 		end
 		mxPieces, mxTri = math.max(mxPieces, pieces), math.max(mxTri, tri)
 		local tete = f.tete(t)
@@ -296,7 +323,7 @@ function JOUER(opt)
 	local reste = #PART
 	if not opt.coupe then
 		for _, d in ipairs(modele:GetDescendants()) do if d:IsA("BasePart") or d:IsA("Decal") then assert(d.Transparency == 1, d.Name .. " encore visible à la fin") end end
-		for _, d in ipairs(f.dossier:GetDescendants()) do if d:IsA("BasePart") then assert(d.Transparency == 1, d.Name .. " (effet) encore visible à la fin") end end
+		for _, d in ipairs(f.dossier:GetDescendants()) do if d:IsA("BasePart") or d:IsA("Decal") then assert(d.Transparency == 1, d.Name .. " (effet) encore visible à la fin") end end
 		f.dossier:Destroy() modele:Destroy()
 	end
 	arene:Destroy()
@@ -311,7 +338,7 @@ function JOUER(opt)
 	RECORDS.passage = math.max(RECORDS.passage, dedansTrain)
 	if relatif then RECORDS.relatif = math.max(RECORDS.relatif, math.abs(relatif)) end
 	if not opt.muet or #l > 0 or fuite > 0 then
-		print(("%-30s %s  voie %+3d°  gauche %.1f  droite %.1f  derrière %.2f  échelle %.2f x %.2f  %.0f studs/s%s"):format(opt.nom, special and "END OF THE LINE" or "ALL ABOARD", f.angle, f.dg, f.dd, (f.origine - f.centre):Dot(f.voie.RightVector) * -1, f.k, f.kw, f.v, f.bouche and "  PAS DE TRAIN" or ""))
+		print(("%-30s %s  voie %+3d°  gauche %.1f  droite %.1f  derrière %.2f  échelle %.2f x %.2f  %.0f studs/s%s"):format(opt.nom, special and "END OF THE LINE" or "ALL ABOARD", f.angle, f.dg, f.dd, (f.origine - f.centre):Dot(f.voie.RightVector) * -1, f.k, f.kw, f.v, f.bouche and "  PAS DE TRAIN" or f.pleine and "" or "  (lente, translucide)"))
 		print(("    %d pièces, %d triangles affichés au plus, %d bouffées au plus (%d à la fin), %d déplacées par image, %d rayons et %d blocs au départ, %d tailles changées ; fuites %d ; module %.2f ms au départ (%d objets), %.3f ms par image, pire %.2f")
 			:format(mxPieces, mxTri, mxPart, reste, MESURES.bulk, rayons, blocs, MESURES.tailles, fuite, msDepart, auDepart, msTotal / math.max(n, 1), msMax))
 		if contact then print(("    le siège la rejoint à %.3f s, à %.1f studs/s d'écart ; pénétration avant le contact %.2f stud"):format(contact, relatif, dedansTrain)) end

@@ -78,6 +78,13 @@ deux({ nom = "grand chapeau", boites = { SOL, PLAFOND(8) }, victime = { lacet = 
 for i = 1, 5 do deux({ nom = "charge " .. i, boites = { SOL }, victime = face, charge = i, fichier = i == 1 and "charge1" or nil }) end
 deux({ nom = "vu de 200 studs", boites = { SOL }, victime = face, camera = V(0, 5, 200) })
 deux({ nom = "spectateur sur la voie", boites = { SOL }, victime = face, camera = V(4, 4.5, -1.6) })
+-- (équité) la caméra est derrière un mur : elle ne voit pas la victime, le train ne doit pas filer au coin
+local ECRAN = boite("écran", V(-3, 0, 10), V(3, 12, 11))
+deux({ nom = "caché par un mur", boites = { SOL, ECRAN }, victime = face, camera = V(0, 5, 20), cachee = true, fichier = "cachee" })
+deux({ nom = "caché, mur à droite à 3", boites = { SOL, ECRAN, DROITE(3) }, victime = face, camera = V(0, 5, 20), cachee = true })
+deux({ nom = "caché, couloir de 4", boites = { SOL, ECRAN, GAUCHE(2), DROITE(2) }, victime = face, camera = V(0, 5, 20), cachee = true })
+deux({ nom = "caché, plafond à 5,6", boites = { SOL, ECRAN, PLAFOND(5.6) }, victime = face, camera = V(0, 5, 20), cachee = true })
+deux({ nom = "caché, 12 images/s, charge 1", boites = { SOL, ECRAN }, victime = face, camera = V(0, 5, 20), cachee = true, pas = 1 / 12, charge = 1 })
 deux({ nom = "sans tête", boites = { SOL }, victime = { lacet = math.pi, sansTete = true } })
 deux({ nom = "sans repères R15", boites = { SOL }, victime = { lacet = math.pi, sansReperes = true } })
 deux({ nom = "cheveux sans soudure", boites = { SOL }, victime = { lacet = math.pi, sansSoudure = true } })
@@ -94,7 +101,9 @@ for i = 1, HASARD do -- murs, plafond, caisses, tueur et victime au hasard (touj
 		local x, z, l = (math.random() < .5 and -1 or 1) * (2.2 + math.random() * 7), -3 + math.random() * 3, .5 + math.random() * 2
 		b[#b + 1] = boite("caisse", V(x - l / 2, 0, z - l / 2), V(x + l / 2, 1 + math.random() * 4, z + l / 2))
 	end
-	deux({ nom = "hasard " .. i, boites = b, victime = { lacet = a }, tueur = V((math.random() - .5) * 3, 3, 2 + math.random() * 7), pas = 1 / (15 + math.random() * 45), charge = math.random() < .3 and 1 or 0, muet = true })
+	local cachee = i % 4 == 0
+	if cachee then b[#b + 1] = ECRAN end
+	deux({ nom = "hasard " .. i, boites = b, cachee = cachee, camera = cachee and V(0, 5, 20) or nil, libre = true, victime = { lacet = a }, tueur = V((math.random() - .5) * 3, 3, 2 + math.random() * 7), pas = 1 / (15 + math.random() * 45), charge = math.random() < .3 and 1 or 0, muet = true })
 end
 -- les maillages arrivent tournés dans leur propre repère : le train doit être le même
 game:GetService("ReplicatedStorage"):FindFirstChild("LastTrainEffets"):Destroy()
@@ -109,4 +118,5 @@ for _, k in ipairs({ "normal0", "normal1", "special0", "special1", "special3", "
 	print(("%-9s  pièces %d, triangles %d, bouffées %d, déplacées par image %d, rayons %d"):format(k, RECORDS.pieces[k] or 0, RECORDS.triangles[k] or 0, RECORDS.particules[k] or 0, RECORDS.bulk[k] or 0, RECORDS.rayons[k] or 0))
 end
 print(("écart de vitesse au contact, au pire : %.1f studs/s ; pénétration avant le contact, au pire : %.2f stud"):format(RECORDS.relatif, RECORDS.passage))
+print(("locomotive pleine : un point caché %.3f s au plus (8 studs du modèle / vitesse) ; situations où la caméra ne voit pas la victime : %d"):format(RECORDS.passe or 0, RECORDS.cachees or 0))
 print(nb .. " situations. " .. (ok and "TOUT EST BON" or "!!! À CORRIGER"))

@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
 """
 Images d'étude des finishers ALL ABOARD et END OF THE LINE, à partir de ce que le VRAI module a calculé (banc.py -> *.json).
-    blender.exe -b --factory-startup -P etude.py -- <scene.json> <dossier de sortie> <vue> [t1,t2,...] [largeur] [nuit]
+    blender.exe -b --factory-startup -P etude.py -- <scene.json> <dossier de sortie> <vue> [t1,t2,...|tout] [largeur] [decor] [adversaires]
 vues : pres (l'écran du tueur, FOV 80), loin (à 40 studs, FOV 80, le centre de l'écran), cote (un autre joueur, de côté, à 20 studs)
-Le rendu est celui de Blender : couleurs et néon approchés, pas Roblox.
+decor : clair (sol presque blanc, murs bleu pâle), bleu (murs bleu vif) ou nuit ; « adversaires » : deux joueurs 5 et 10 studs derrière la voie.
+Le rendu est celui de Blender, calé sur les captures du jeu (rendu.py) : ce n'est pas Roblox. LT_FBX=<fichier> : un autre modèle (l'avant / après).
 """
 import bpy
+import bmesh
 import json
 import math
 import os
@@ -15,21 +17,21 @@ from mathutils import Matrix, Vector
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 MON = os.path.dirname(ICI)
+sys.path.insert(0, ICI)
+import rendu as R
 args = sys.argv[sys.argv.index("--") + 1:]
 SCENE, SORTIE, VUE = args[0], args[1], args[2]
 TEMPS = [float(x) for x in args[3].split(",")] if len(args) > 3 and args[3] != "tout" else None
 LARG = int(args[4]) if len(args) > 4 else 960
-NUIT = len(args) > 5 and args[5] == "nuit"
+DECOR = args[5] if len(args) > 5 else "clair"
+ADVERSAIRES = len(args) > 6 and args[6] == "adversaires"
+NUIT = DECOR == "nuit"
 d = json.load(open(SCENE, encoding="utf-8"))
 A = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 Ai = A.inverted()
 SC = bpy.context.scene
 for o in list(SC.objects):
     bpy.data.objects.remove(o, do_unlink=True)
-
-
-def lin(c):
-    return [x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c]
 
 
 def P(v):
@@ -42,7 +44,7 @@ def mat44(cf):
 
 
 # ---- le train : le vrai FBX, chaque maille dans le repère du jeu, centrée, ramenée à une boîte de 1
-bpy.ops.import_scene.fbx(filepath=os.path.join(MON, "LastTrain_Effets.fbx"))
+bpy.ops.import_scene.fbx(filepath=os.environ.get("LT_FBX") or os.path.join(MON, "LastTrain_Effets.fbx"))
 bpy.context.view_layer.update()
 MAILLES = {}
 for o in list(SC.objects):
@@ -58,94 +60,11 @@ for o in list(SC.objects):
         MAILLES[o.name] = me
 for o in list(SC.objects):
     bpy.data.objects.remove(o, do_unlink=True)
-
-
-def cube():
-    import bmesh
-    b = bmesh.new()
-    bmesh.ops.create_cube(b, size=1)
-    me = bpy.data.meshes.new("cube")
-    b.to_mesh(me)
-    return me
-
-
-CUBE = cube()
-
-
-def materiau(c, alpha=1.0, neon=False, sommet=False, image=None, uv=None, lueur=0.0):
-    m = bpy.data.materials.new("m")
-    m.use_nodes = True
-    t = m.node_tree
-    N, L = t.nodes, t.links
-    b = next(n for n in N if n.type == "BSDF_PRINCIPLED")
-    out = next(n for n in N if n.type == "OUTPUT_MATERIAL")
-    col = lin(c)
-    src = None
-    if sommet:
-        v = N.new("ShaderNodeVertexColor")
-        v.layer_name = "Couleur"
-        x = N.new("ShaderNodeVectorMath")
-        x.operation = "MULTIPLY"
-        L.new(v.outputs[0], x.inputs[0])
-        x.inputs[1].default_value = col
-        src = x.outputs[0]
-    a = None
-    if image:
-        im = N.new("ShaderNodeTexImage")
-        im.image = image
-        im.interpolation = "Linear"
-        x = N.new("ShaderNodeVectorMath")
-        x.operation = "MULTIPLY"
-        L.new(im.outputs[0], x.inputs[0])
-        x.inputs[1].default_value = col
-        src = x.outputs[0]
-        y = N.new("ShaderNodeMath")
-        y.operation = "MULTIPLY"
-        L.new(im.outputs[1], y.inputs[0])
-        y.inputs[1].default_value = alpha
-        a = y.outputs[0]
-    if neon:
-        e = N.new("ShaderNodeEmission")
-        e.inputs[1].default_value = 1.0
-        if src:
-            L.new(src, e.inputs[0])
-        else:
-            e.inputs[0].default_value = (*col, 1)
-        sh = e.outputs[0]
-    else:
-        if src:
-            L.new(src, b.inputs["Base Color"])
-        else:
-            b.inputs["Base Color"].default_value = (*col, 1)
-        b.inputs["Roughness"].default_value = .6
-        b.inputs["Emission Color"].default_value = (*col, 1)
-        b.inputs["Emission Strength"].default_value = lueur
-        sh = b.outputs[0]
-    if alpha < .999 or a:
-        tr = N.new("ShaderNodeBsdfTransparent")
-        mx = N.new("ShaderNodeMixShader")
-        if a:
-            L.new(a, mx.inputs[0])
-        else:
-            g, k = N.new("ShaderNodeNewGeometry"), N.new("ShaderNodeMath")
-            k.operation = "MULTIPLY_ADD"
-            L.new(g.outputs["Backfacing"], k.inputs[0])
-            k.inputs[1].default_value, k.inputs[2].default_value = -alpha, alpha
-            L.new(k.outputs[0], mx.inputs[0])
-        L.new(tr.outputs[0], mx.inputs[1])
-        L.new(sh, mx.inputs[2])
-        L.new(mx.outputs[0], out.inputs[0])
-        m.surface_render_method = "BLENDED"
-        m.use_transparency_overlap = True
-    else:
-        L.new(sh, out.inputs[0])
-    return m
-
-
+b = bmesh.new()
+bmesh.ops.create_cube(b, size=1)
+CUBE = bpy.data.meshes.new("cube")
+b.to_mesh(CUBE)
 IMGS = {"bouffee": bpy.data.images.load(os.path.join(MON, "LT_Bouffee.png")), "rond": bpy.data.images.load(os.path.join(MON, "LT_Rond.png"))}
-
-# ---- le décor
-fixe = []
 
 
 def poser(me, M, m, ombre=True):
@@ -159,35 +78,39 @@ def poser(me, M, m, ombre=True):
     return o
 
 
+def boite(c, taille, m, ombre=True):
+    return poser(CUBE, A @ Matrix.Translation(c) @ Matrix.Diagonal((*taille, 1)) @ Ai, m, ombre)
+
+
+def carre(c, x, y, m):
+    """un carré texturé de centre c, demi-côtés x et y (vecteurs)"""
+    me = bpy.data.meshes.new("q")
+    me.from_pydata([tuple(c - x - y), tuple(c + x - y), tuple(c + x + y), tuple(c - x + y)], [], [(0, 1, 2, 3)])
+    u = me.uv_layers.new(name="UV")
+    for l, uv in zip(range(4), ((0, 0), (1, 0), (1, 1), (0, 1))):
+        u.data[l].uv = uv
+    return poser(me, Matrix(), m, False)
+
+
+# ---- le décor
+MSOL, MMUR = R.lieu(SC, DECOR)
+nus = [b["nom"] for b in d["boites"]] == ["sol"]
 for b in d["boites"]:
     mi, ma = Vector(b["min"]), Vector(b["max"])
-    if b["nom"] == "sol":
-        m = bpy.data.materials.new("sol")
-        m.use_nodes = True
-        N, L = m.node_tree.nodes, m.node_tree.links
-        bs = next(x for x in N if x.type == "BSDF_PRINCIPLED")
-        ch = N.new("ShaderNodeTexChecker")
-        ch.inputs["Scale"].default_value = 1 / 4
-        ch.inputs[1].default_value, ch.inputs[2].default_value = (.30, .29, .27, 1), (.36, .35, .33, 1)
-        co = N.new("ShaderNodeNewGeometry")
-        L.new(co.outputs["Position"], ch.inputs[0])
-        L.new(ch.outputs[0], bs.inputs["Base Color"])
-        bs.inputs["Roughness"].default_value = .9
-    elif VUE == "cote" and ("gauche" in b["nom"] or "droite" in b["nom"]):
-        m = materiau((.55, .60, .66), .18)
-    else:
-        m = materiau((.56, .60, .66), .35 if VUE == "cote" and "plafond" in b["nom"] else 1)
-    fixe.append(poser(CUBE, A @ Matrix.Translation((mi + ma) / 2) @ Matrix.Diagonal((*(ma - mi), 1)) @ Ai, m, "plafond" not in b["nom"]))
-w = bpy.data.worlds.new("W")
-w.use_nodes = True
-bg = next(x for x in w.node_tree.nodes if x.type == "BACKGROUND")
-bg.inputs[0].default_value, bg.inputs[1].default_value = (.012, .015, .03, 1) if NUIT else (.36, .52, .74, 1), 1.0
-SC.world = w
-s = bpy.data.lights.new("soleil", "SUN")
-s.energy, s.angle = .25 if NUIT else 3.0, .02
-so = bpy.data.objects.new("soleil", s)
-so.rotation_euler = (math.radians(42), math.radians(-14), math.radians(-28))
-SC.collection.objects.link(so)
+    m = MSOL if b["nom"] == "sol" else MMUR
+    if VUE == "cote" and any(x in b["nom"] for x in ("gauche", "droite", "plafond", "écran")):
+        m = R.materiau(R.DECORS[DECOR][1], .22)
+    boite((mi + ma) / 2, ma - mi, m, "plafond" not in b["nom"])
+if nus:                                              # (en plein air : un mur au loin, comme sur les captures)
+    boite(Vector((0, 6, -21)), (120, 12, 2), MMUR)
+    boite(Vector((-34, 6, 0)), (2, 12, 120), MMUR)
+if ADVERSAIRES:
+    peau, bas = [x / 255 for x in (234, 184, 146)], [x / 255 for x in (58, 62, 78)]
+    voie = mat44(d["voie"])
+    for s, recul, haut in ((-3.2, 5, (.78, .26, .22)), (4.6, 10, (.24, .56, .30))):
+        c = voie @ Vector((-recul, 0, -s))
+        for (dx, y, l, h), t in (((0, 3.0, 2, 1.8), haut), ((0, 4.6, 1.2, 1.2), peau), ((-.5, 1.05, .95, 2.1), bas), ((.5, 1.05, .95, 2.1), bas), ((-1.5, 3.0, .9, 1.9), peau), ((1.5, 3.0, .9, 1.9), peau)):
+            boite(Vector((c.x + dx, y, c.z)), (l, h, 1), R.materiau(t))
 cam = bpy.data.cameras.new("c")
 co = bpy.data.objects.new("c", cam)
 SC.collection.objects.link(co)
@@ -211,14 +134,7 @@ if VUE == "loin":                                 # l'image d'un écran 1080p, d
     SC.render.resolution_x, SC.render.resolution_y = 1920, 1080
     SC.render.use_border, SC.render.use_crop_to_border = True, True
     SC.render.border_min_x, SC.render.border_max_x, SC.render.border_min_y, SC.render.border_max_y = 1 / 3, 2 / 3, 1 / 3, 2 / 3
-SC.render.use_stamp = True
-for k in ("date", "time", "render_time", "frame", "scene", "camera", "filename", "memory", "hostname", "frame_range", "lens", "marker", "sequencer_strip"):
-    if hasattr(SC.render, "use_stamp_" + k):
-        setattr(SC.render, "use_stamp_" + k, False)
-SC.render.use_stamp_note, SC.render.stamp_font_size = True, 26 if VUE != "loin" else 20
-SC.render.stamp_background = (0, 0, 0, .55)
-SC.render.image_settings.file_format = "PNG"
-
+JOUR = .45 if NUIT else 1.0
 
 for im in d["images"]:
     t = im["t"]
@@ -230,15 +146,19 @@ for im in d["images"]:
     for p in im["pieces"]:
         M = A @ mat44(p["cf"])
         if p["nom"] in MAILLES:
-            objs.append(poser(MAILLES[p["nom"]], M @ Matrix.Diagonal((*p["taille"], 1)), materiau(p["c"], 1 - p["tr"], p["neon"], True), False))
+            objs.append(poser(MAILLES[p["nom"]], M @ Matrix.Diagonal((*p["taille"], 1)), R.materiau(p["c"], 1 - p["tr"], p["neon"], True), False))
         else:
             c = [a + (b - a) * kv for a, b in zip(p["c"], voile["c"])] if voile else p["c"]
             if voile and p["tr"] > .02:
                 c = voile["c"]
-            objs.append(poser(CUBE, M @ Matrix.Diagonal((*[x * .985 for x in p["taille"]], 1)) @ Ai, materiau(c, 1 - p["tr"], False, lueur=kv * .55), False))
+            objs.append(poser(CUBE, M @ Matrix.Diagonal((*[x * .985 for x in p["taille"]], 1)) @ Ai, R.materiau(c, 1 - p["tr"], False, lueur=kv * .45), False))
             if p["nom"] == "Head":                # un visage simple, pour lire où elle regarde
                 for x, y, sx, sy in ((-.2, .1, .1, .2), (.2, .1, .1, .2), (0, -.24, .34, .07)):
-                    objs.append(poser(CUBE, M @ Matrix.Translation((x, y, -.60)) @ Matrix.Diagonal((sx, sy, .02, 1)) @ Ai, materiau((.10, .09, .09), 1 - p["tr"]), False))
+                    objs.append(poser(CUBE, M @ Matrix.Translation((x, y, -.60)) @ Matrix.Diagonal((sx, sy, .02, 1)) @ Ai, R.materiau((.10, .09, .09), 1 - p["tr"]), False))
+    for q in im.get("images", []):                # les images collées sur une plaque (face avant : -Z)
+        M = A @ mat44(q["cf"])
+        c, x, y = M @ Vector((0, 0, -q["taille"][2] / 2)), M.to_3x3() @ Vector((-q["taille"][0] / 2, 0, 0)), M.to_3x3() @ Vector((0, q["taille"][1] / 2, 0))
+        objs.append(carre(c, x, y, R.materiau([v * JOUR for v in q["c"]], 1 - q["tr"], True, image=IMGS[q["im"]], eclaire=.92)))
     for q in im["particules"]:
         if q["tr"] > .99 or q["s"] < .01:
             continue
@@ -250,23 +170,16 @@ for im in d["images"]:
         a = math.radians(q["rot"])
         x, y = x * math.cos(a) + y * math.sin(a), y * math.cos(a) - x * math.sin(a)
         h = q["s"] / 2
-        me = bpy.data.meshes.new("q")
-        me.from_pydata([tuple(c - x * h - y * h), tuple(c + x * h - y * h), tuple(c + x * h + y * h), tuple(c - x * h + y * h)], [], [(0, 1, 2, 3)])
-        u = me.uv_layers.new(name="UV")
-        for l, uv in zip(range(4), ((0, 0), (1, 0), (1, 1), (0, 1))):
-            u.data[l].uv = uv
-        objs.append(poser(me, Matrix(), materiau([x * (.45 if NUIT else 1) for x in q["c"]], 1 - q["tr"], True, image=IMGS[q["im"]]), False))
+        objs.append(carre(c, x * h, y * h, R.materiau([v * JOUR for v in q["c"]], 1 - q["tr"], True, image=IMGS[q["im"]], dos=True)))
     if im["lumiere"] > .01:
         l = bpy.data.lights.new("l", "POINT")
-        l.color, l.energy = lin((235 / 255, 176 / 255, 90 / 255)), 90 * im["lumiere"]
+        l.color, l.energy = R.lin((200 / 255, 118 / 255, 44 / 255)), 90 * im["lumiere"]
         lo = bpy.data.objects.new("l", l)
         lo.location = P(im["lumPos"])
         SC.collection.objects.link(lo)
         objs.append(lo)
-    SC.render.stamp_note_text = ("%.2f s" % t).replace(".", ",")
-    nom = "%s_%s_%03d" % (os.path.splitext(os.path.basename(SCENE))[0], VUE, round(t * 100))
-    SC.render.filepath = os.path.join(SORTIE, nom + ".png")
-    bpy.ops.render.render(write_still=True)
+    nom = "%s_%s%s_%03d" % (os.path.splitext(os.path.basename(SCENE))[0], VUE, "" if DECOR == "clair" else "_" + DECOR, round(t * 100))
+    R.finir(SC, os.path.join(SORTIE, nom + ".png"), ("%.2f s" % t).replace(".", ","), 1920 if VUE == "loin" else None)
     for o in objs:
         da = o.data
         bpy.data.objects.remove(o, do_unlink=True)

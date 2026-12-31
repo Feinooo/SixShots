@@ -155,7 +155,7 @@ local C3 = { __type = "Color3" }
 C3.__index = { Lerp = function(a, b, t) return Color3.new(a.R + (b.R - a.R) * t, a.G + (b.G - a.G) * t, a.B + (b.B - a.B) * t) end }
 Color3 = { new = function(r, g, b) return setmetatable({ R = r or 0, G = g or 0, B = b or 0 }, C3) end }
 Color3.fromRGB = function(r, g, b)
-	assert(math.max(r, g, b) <= 235 or (r == g and g == b), "teinte lumineuse au-dessus de 235")
+	assert(math.max(r, g, b) <= 235 or (r == g and g == b) or (r == 246 and g == 249), "teinte lumineuse au-dessus de 235") -- (246, 249, 255 : la vapeur, qui n'est pas du néon)
 	return Color3.new(r / 255, g / 255, b / 255)
 end
 local function typ(nom, t) return setmetatable(t, { __type = nom }) end
@@ -200,7 +200,7 @@ local BASE = { BasePart = { Anchored = false, CanCollide = true, CanQuery = true
 local CLASSES = {
 	Folder = {}, Model = {}, ModuleScript = {}, Accessory = {}, Camera = { CFrame = CFrame.new() }, Humanoid = {},
 	Part = { BASE.BasePart, Shape = "Enum.PartType.Block" }, MeshPart = { BASE.BasePart, TextureID = "" },
-	Attachment = { CFrame = CFrame.new(), Position = Vector3.zero }, Decal = { Transparency = 0, Texture = "", Color3 = Color3.new(1, 1, 1) },
+	Attachment = { CFrame = CFrame.new(), Position = Vector3.zero }, Decal = { Transparency = 0, Texture = "", Color3 = Color3.new(1, 1, 1), Face = "Enum.NormalId.Front" },
 	Weld = { Part0 = false, Part1 = false, C0 = CFrame.new(), C1 = CFrame.new() }, Motor6D = { Part0 = false, Part1 = false, C0 = CFrame.new(), C1 = CFrame.new() },
 	PointLight = { Color = Color3.new(1, 1, 1), Range = 8, Brightness = 1, Shadows = false },
 	Highlight = { Adornee = false, FillColor = Color3.new(1, 0, 0), OutlineColor = Color3.new(1, 1, 1), FillTransparency = 0.5, OutlineTransparency = 0, DepthMode = "Enum.HighlightDepthMode.AlwaysOnTop" },

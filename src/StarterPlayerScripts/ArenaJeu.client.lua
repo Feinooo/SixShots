@@ -4464,7 +4464,7 @@ local function construireVue(outil)
 			-- On fait chevaucher les morceaux de < 1 pixel à l'écran : bandes un poil plus épaisses (devant la lame,
 			-- pas de scintillement), plus hautes, et allongées seulement côté garde (la pointe, en -Z, ne bouge pas).
 			-- (2026-12-31) pas pour un couteau à lui : ses morceaux se chevauchent déjà, l'étirement y OUVRAIT une fente.
-			if outil.Name == "Knife" and not outil:GetAttribute("Profil") then
+			if outil.Name == "Knife" and not S.couteaux.FICHES[outil:GetAttribute("Profil") or ""] then
 				if p.Name == "Teinte_Lame" then
 					c.Size = c.Size * Vector3.new(1, 1.05, 1.012)
 				elseif string.find(p.Name, "Poli", 1, true) or string.find(p.Name, "Clair", 1, true) then
@@ -5360,8 +5360,9 @@ do
 	local function dirsLame(cf)
 		local vueM = camera:FindFirstChild("ArenaVueArme")
 		local lame = vueM and vueM:FindFirstChild("Teinte_Lame")
-		local fantome = S.vue and S.vue.aLui and S.vue.lameFantome
-		if not (lame or fantome) then return nil end
+		local aLui = S.vue and S.vue.aLui
+		local fantome = aLui and S.vue.lameFantome
+		if not fantome and (aLui or not lame) then return nil end -- (jamais la vraie lame d'un couteau à lui : le viseur seul)
 		local place = fantome and fantome.cf or lame.CFrame
 		local L = fantome and fantome.demi or lame.Size.Z * 0.5 -- la pointe est en -Z de la pièce
 		local dirs = {}
