@@ -1074,7 +1074,7 @@ local function filtrerObjets()
 		local okType = etat.filtre == 1 or (etat.filtre == 2 and o.type == "sheriff") or (etat.filtre == 3 and (o.type == "couteau" or o.bundle == true))
 		local okTexte = q == "" or string.find(string.lower(o.nom), q, 1, true) ~= nil or string.find(string.lower(o.id), q, 1, true) ~= nil
 			or string.find(string.lower(nomRarete(o.rarete)), q, 1, true) ~= nil
-		l.cadre.Visible = okType and okTexte
+		l.cadre.Visible = okType and okTexte and (Et.etat.av == true or not Et.aVenir(o.id)) -- (2026-12-31) pas encore sorti : OWNER seul
 	end
 end
 
@@ -1339,6 +1339,8 @@ local function pageObjets(page)
 	S.marge(liste, 2, 8, 2, 2)
 	U.lignesObjets = {}
 	for i, o in ipairs(C.OBJETS) do U.lignesObjets[o.id] = ligneObjet(liste, o, i) end
+	filtrerObjets()
+	Et.surChange(filtrerObjets) -- (2026-12-31) un couteau sort pendant que le panneau est là
 	-- détail de l'objet choisi (aperçu 3D qui tourne)
 	S.marge(droite, 12, 12, 12, 12)
 	local vp = Instance.new("ViewportFrame")

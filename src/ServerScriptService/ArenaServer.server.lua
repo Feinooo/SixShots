@@ -778,8 +778,9 @@ local function construireArmeMesh(nomOutil, skin, source, longueur)
 	dossierSA = dossierSA and dossierSA:FindFirstChild(skin.textures)
 	local saEntier = nomOutil == "Knife" and dossierSA and dossierSA:FindFirstChild("Couteau") -- (camouflage : tout le couteau)
 	local saSkin = saEntier or (dossierSA and dossierSA:FindFirstChild(nomOutil == "Knife" and "Lame" or "Arme"))
-	if type(skin.textures) == "string" and not saSkin and nomOutil == "Sheriff" then
-		warn("[SIX SHOTS] skin " .. skin.id .. " : ReplicatedStorage.SkinsSA." .. skin.textures .. ".Arme introuvable (textures de base gardées).")
+	if type(skin.textures) == "string" and not saSkin and (nomOutil == "Sheriff" or skin.modeleCouteau) then
+		warn("[SIX SHOTS] skin " .. skin.id .. " : ReplicatedStorage.SkinsSA." .. skin.textures .. (nomOutil == "Sheriff" and ".Arme" or ".Couteau")
+			.. " introuvable (textures de base gardées).")
 	end
 	local h = pieceArme(outil, "Handle", Vector3.new(0.25, 0.25, 0.25), CFrame.new(), skin.crosse, Enum.Material.SmoothPlastic)
 	h.Transparency = 1

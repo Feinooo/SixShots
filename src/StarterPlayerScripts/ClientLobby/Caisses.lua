@@ -1084,6 +1084,11 @@ local function clicGratuit()
 		P.toast("You don't have this crate", false)
 		return
 	end
+	local e = cotes[selection]
+	if not (e and e.liste) then
+		P.toast("Wait for the odds to load", false)
+		return
+	end
 	ouvrirCaisse(selection, "gratuite")
 end
 

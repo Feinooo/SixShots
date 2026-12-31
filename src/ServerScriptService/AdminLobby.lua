@@ -1054,14 +1054,15 @@ local function etatManche()
 	return m
 end
 
-local function detail(j)
+-- (2026-12-31) admin = celui qui regarde : seul le OWNER voit les couteaux pas encore sortis
+local function detail(j, admin)
 	local d = ctx.donnees[j]
 	local r = { u = j.UserId, n = j.Name, dn = j.DisplayName, ok = chargeOk(j) or nil,
 		vip = estVip(j) or nil, vipT = E.vipTest[j], normal = j:GetAttribute("VueNormale") == true or nil }
 	if not d then return r end
 	local inv = {}
 	for _, o in ipairs(C.OBJETS) do
-		if E.possede(d, o.id) then table.insert(inv, o.id) end
+		if E.possede(d, o.id) and E.visible(admin, o.id) then table.insert(inv, o.id) end
 	end
 	local cai = {}
 	for id, n in pairs(d.caisses or {}) do
@@ -1077,7 +1078,7 @@ local function detail(j)
 	r.inv = inv
 	r.cai = cai
 	r.eqS = d.skin
-	r.eqK = d.couteau
+	r.eqK = E.visible(admin, d.couteau) and d.couteau or C.COUTEAU_CLASSIC
 	r.ex = numerotes(d, true)
 	-- luck : multiplicateur actif, permanent, temporaire et secondes restantes (le client compte à rebours)
 	local l = type(d.luck) == "table" and d.luck or nil
@@ -1125,7 +1126,7 @@ local function infos(admin, cible)
 		},
 	}
 	local j = joueurCible(admin, cible)
-	if j then res.cible = detail(j) end
+	if j then res.cible = detail(j, admin) end
 	return true, res
 end
 
@@ -1533,7 +1534,9 @@ function M.joueurCharge(joueur)
 	if type(d.adminRecus) ~= "table" then d.adminRecus = {} end
 	local faits, textes = {}, {}
 	for _, cadeau in ipairs(v.l) do
-		if type(cadeau) == "table" and type(cadeau.id) == "string" then
+		-- (2026-12-31) un couteau pas encore sorti sur ce serveur (horloge en retard, date repoussée) attend dans la boîte
+		local pasSorti = type(cadeau) == "table" and cadeau.q == "objet" and C.OBJET[cadeau.a] ~= nil and not E.sorti(cadeau.a)
+		if type(cadeau) == "table" and type(cadeau.id) == "string" and not pasSorti then
 			faits[cadeau.id] = true
 			if not d.adminRecus[cadeau.id] then
 				d.adminRecus[cadeau.id] = os.time()

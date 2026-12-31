@@ -109,7 +109,10 @@ function E.installe(id)
 		local sa = ReplicatedStorage:FindFirstChild("SkinsSA")
 		ok = ctx.dossierModeles:FindFirstChild("Knife_" .. Couleurs.base(id)) ~= nil
 		if ok and Couleurs.est(id) then ok = sa ~= nil and sa:FindFirstChild(id) ~= nil end
-		if ok and o.textures then ok = sa ~= nil and sa:FindFirstChild(o.textures) ~= nil end
+		if ok and o.textures then
+			local dos = sa and sa:FindFirstChild(o.textures)
+			ok = dos ~= nil and dos:FindFirstChild("Couteau") ~= nil -- (jamais vendu sans son motif)
+		end
 	elseif o and o.type == "sheriff" then
 		local s = ctx.SKIN_PAR_ID[id]
 		-- (2026-12-23) couleur à 10 Robux : l'arme de son skin de base + sa texture (CouleursSkins la monte à la demande)
@@ -151,10 +154,10 @@ function E.surveillerSorties()
 		if photo[o.id] ~= E.sortis[o.id] then change = true end
 	end
 	if not change then return end
-	E.sortis, E.epoque = photo, E.epoque + 1
+	E.sortis, E.epoque, E.changeA = photo, E.epoque + 1, os.clock()
 	E.publierGlobal()
 	for _, j in ipairs(Players:GetPlayers()) do
-		if ctx.donnees[j] then ctx.publier(j) end
+		if ctx.donnees[j] then pcall(ctx.publier, j) end -- (une erreur chez l'un ne prive pas les suivants)
 	end
 end
 -- sorti pour tout le monde ?
@@ -1769,9 +1772,11 @@ local function traiterRecu(info, produitForce)
 	end
 	local res
 	-- (2026-12-31) les chances ont changé entre l'écran d'achat et le reçu (sortie d'un couteau) : la caisse reste dans son stock, il
-	-- l'ouvrira en voyant les nouvelles
+	-- l'ouvrira en voyant les nouvelles. Pareil s'il ne les a pas vues sur ce serveur (reçu rejoué après une reconnexion) ou si elles
+	-- ont changé il y a moins de 2 minutes (rechargées derrière la fenêtre d'achat)
 	local vues = ouverture and E.cotesVues[joueur] and E.cotesVues[joueur][ouverture]
-	if ouverture and vues and vues ~= E.epoque then
+	local recent = E.changeA ~= nil and os.clock() - E.changeA < 120
+	if ouverture and (vues ~= E.epoque or recent) then
 		table.insert(lignes, { t = "caisse", id = ouverture, n = 1 })
 	elseif ouverture then
 		res = E.ouvrir(joueur, d, ouverture)
@@ -2410,8 +2415,10 @@ function E.init(contexte)
 			task.wait(1)
 			local okS, errS = pcall(E.surveillerSorties) -- (2026-12-31) un couteau sort : tout s'ouvre dans la seconde
 			if not okS then warn("[LOBBY] sorties : " .. tostring(errS)) end
-			E.surveillerSaison() -- (2026-12-23) fin de saison : VIP, luck, badges
-			E.surveillerJour() -- (2026-12-23) nouveau jour : le cadeau de ceux qui jouent
+			for _, f in ipairs({ E.surveillerSaison, E.surveillerJour }) do -- (2026-12-23) fin de saison : VIP, luck, badges ; nouveau jour
+				local okF, errF = pcall(f)
+				if not okF then warn("[LOBBY] surveillance : " .. tostring(errF)) end
+			end
 			local maintenant = os.time()
 			for _, j in ipairs(Players:GetPlayers()) do
 				local dj = ctx.donnees[j]
@@ -2489,6 +2496,7 @@ function E.init(contexte)
 		end
 	end)
 	E.surveillerSorties() -- (2026-12-31) la photo des sorties avant l'arrivée du premier joueur
+	E.changeA = nil -- (ce n'est pas un changement : personne n'a vu d'autres chances)
 	E.publierGlobal()
 end
 
