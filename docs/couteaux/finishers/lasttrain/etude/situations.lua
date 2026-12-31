@@ -50,6 +50,9 @@ do
 end
 local face = { lacet = math.pi }
 deux({ nom = "plein air", boites = { SOL }, victime = face, fichier = "plein_air" })
+-- (les écrans des autres joueurs : chacun calcule ses propres transparences ; mêmes places que les vues « cote » et « loin » d'etude.py)
+deux({ nom = "plein air, vu de côté", boites = { SOL }, victime = face, camera = V(14, 6, 13), fichier = "vu_de_cote" })
+deux({ nom = "plein air, vu à 40 studs", boites = { SOL }, victime = face, camera = V(9, 6.5, 39), fichier = "vu_de_loin" })
 deux({ nom = "de dos", boites = { SOL }, victime = { lacet = 0 } })
 deux({ nom = "de profil", boites = { SOL }, victime = { lacet = 1.6 } })
 deux({ nom = "tueur à 9 studs", boites = { SOL }, victime = face, tueur = V(0, 3, 9), fichier = "neuf_studs" })
@@ -91,6 +94,7 @@ deux({ nom = "cheveux sans soudure", boites = { SOL }, victime = { lacet = math.
 deux({ nom = "téléphone, 12 images/s", boites = { SOL, DROITE(5) }, victime = face, pas = 1 / 12 })
 for _, t in ipairs({ .1, .45, .7, 1.05, 1.3, 1.6, 2.2 }) do deux({ nom = "kill refusé à " .. t, boites = { SOL }, victime = face, coupe = t, muet = true }) end
 for i = 1, HASARD do -- murs, plafond, caisses, tueur et victime au hasard (toujours la même suite)
+	GRAINE(i)
 	local a = math.random() * 6.28
 	local b = { SOL }
 	if math.random() < .5 then b[#b + 1] = FOND(1.2 + math.random() * 8) end

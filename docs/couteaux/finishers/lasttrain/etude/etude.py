@@ -3,8 +3,9 @@
 Images d'étude des finishers ALL ABOARD et END OF THE LINE, à partir de ce que le VRAI module a calculé (banc.py -> *.json).
     blender.exe -b --factory-startup -P etude.py -- <scene.json> <dossier de sortie> <vue> [t1,t2,...|tout] [largeur] [decor] [adversaires]
 vues : pres (l'écran du tueur, FOV 80), loin (à 40 studs, FOV 80, le centre de l'écran), cote (un autre joueur, de côté, à 20 studs)
+(cote et loin : prendre les scènes « vu_de_cote » et « vu_de_loin », calculées pour ces écrans-là)
 decor : clair (sol presque blanc, murs bleu pâle), bleu (murs bleu vif) ou nuit ; « adversaires » : deux joueurs 5 et 10 studs derrière la voie.
-Le rendu est celui de Blender, calé sur les captures du jeu (rendu.py) : ce n'est pas Roblox. LT_FBX=<fichier> : un autre modèle (l'avant / après).
+Le rendu est celui de Blender, calé sur les captures du jeu (rendu.py) : ce n'est pas Roblox. LT_FBX=<fichier>, LT_IMAGES=<dossier> : un autre modèle, d'autres images (l'avant / après).
 """
 import bpy
 import bmesh
@@ -64,7 +65,7 @@ b = bmesh.new()
 bmesh.ops.create_cube(b, size=1)
 CUBE = bpy.data.meshes.new("cube")
 b.to_mesh(CUBE)
-IMGS = {"bouffee": bpy.data.images.load(os.path.join(MON, "LT_Bouffee.png")), "rond": bpy.data.images.load(os.path.join(MON, "LT_Rond.png"))}
+IMGS = {k: bpy.data.images.load(os.path.join(os.environ.get("LT_IMAGES") or MON, n)) for k, n in (("bouffee", "LT_Bouffee.png"), ("rond", "LT_Rond.png"))}
 
 
 def poser(me, M, m, ombre=True):

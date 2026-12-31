@@ -4,7 +4,7 @@
 	LastTrainEffets (docs/couteaux/finishers/lasttrain/train.py) ; moments : docs/couteaux/DIRECTION_ARTISTIQUE.md §4.7 à §4.9, les
 	sons LT_AllAboard et LT_EndOfLine sont calés dessus (audio/couteaux/lasttrain/SONS.md).
 	  NORMAL « ALL ABOARD » (2 s) : la victime part mollement en arrière et se fige (0,30). À gauche, un rond de vapeur s'ouvre (0,36) ;
-	    un coussin de vapeur la soulève, une petite locomotive de lumière se glisse sous elle (0,62, la cloche) : la voilà assise à
+	    un coussin de vapeur la soulève, une petite locomotive de fonte se glisse sous elle (0,62, la cloche) : la voilà assise à
 	    l'avant, bras en l'air. Elles entrent dans un second rond (0,85). Cinq bouffées montent, la dernière fait un anneau.
 	  À 5 KILLS ET PLUS « END OF THE LINE » (3,20 s) : deux rails de lumière filent de gauche à droite, les traverses se posent une à une
 	    (0,34 à 0,79). Le sifflet (0,70), un fanal grandit à gauche, elle tourne la tête (0,95), saute dans une bouffée... Le train
@@ -34,8 +34,8 @@ local SON = {
 }
 local VOLUME = { normal = 1.19, special = 1.22 } -- (les volumes conseillés dans audio/couteaux/lasttrain/SONS.md)
 local IMAGES = {
-	bouffee = "rbxassetid://90354763912576", -- LT_Bouffee.png (« rbxassetid://0 » : la fumée de base de Roblox la remplace)
-	rond = "rbxassetid://136110477910019",    -- LT_Rond.png (idem : l'onde du Dawnlotus, déjà en ligne, le remplace)
+	bouffee = "rbxassetid://124907795471858", -- LT_Bouffee.png (« rbxassetid://0 » : la fumée de base de Roblox la remplace)
+	rond = "rbxassetid://80901117081598",    -- LT_Rond.png (idem : l'onde du Dawnlotus, déjà en ligne, le remplace)
 }
 M.SERIE_SPECIAL = 5
 local NORMAL = {
@@ -65,11 +65,12 @@ local ANGLES = { 0, 30, 60, -30, -60 } -- (degrés) les voies essayées, en trav
 local PENCHE = { normal = 0.5, special = 1.3 } -- (studs) ce qui dépasse du train côté tueur : ses genoux, elle à la fenêtre
 local VITESSE = { 18, 50 }       -- (studs par seconde) ALL ABOARD
 local PASSAGE = { 8, 0.1201 }    -- la locomotive est PLEINE si ses 8 studs (du modèle) qui cachent vraiment passent en 0,12 s au plus
+local FROLE = 4                  -- (studs) la voie passe plus près que ça des yeux (elle a pivoté, au pied d'un mur) : locomotive « lente » aussi
 local TOUR_ROUE = 21             -- (rad/s) au plus : au-delà, à 60 images par seconde, on ne voit plus tourner une roue à cinq rayons
 local WAGONS = 3
 -- opacités. La locomotive est un objet plein (fonte, laiton, roues) quand elle passe assez vite, sinon « lente ». Les wagons défilent
 -- longtemps devant le tueur : on doit lire d'un coup d'oeil un adversaire 5 ou 10 studs derrière (équité : ne pas les remonter)
-local OPACITE = { loco = 1, lente = 0.45, wagon = 0.22, vitre = 0.22, trait = 1, traitWagon = 0.45, phare = 1, rond = 0.62, traverse = 0.45, rail = 1 }
+local OPACITE = { loco = 1, lente = 0.45, traitLent = 0.60, wagon = 0.22, vitre = 0.22, trait = 1, traitWagon = 0.45, phare = 1, rond = 0.62, traverse = 0.45, rail = 1 }
 
 local NUIT = Color3.fromRGB(70, 84, 110)      -- la fonte (les volumes ; le modèle l'assombrit)
 -- (réglé en jeu le 2026-12-31 : le néon éclaircit beaucoup ; à 235, 140, 50 les arêtes viraient au jaune citron)
@@ -86,7 +87,7 @@ local PONT, DOSSIER, CHEMINEE = 1.50, 2.95, 3.62  -- le siège (hauteur), la bo�
 local ROUES, AXE_ROUE, MANETON = { 5.35, 7.75 }, 0.98, 0.52
 local FENETRE = { recul = WAGON - 2.26, appui = 2.45, mur = 1.70 } -- la grande fenêtre de la queue, depuis l'avant du dernier wagon
 local VOIE = { sol = 0.11, rail = 0.26 }          -- dessus des traverses, dessus des rails
-local COURONNE = { bord = 0.93, tour = 0.76 }      -- LT_Rond.png : où finit la vapeur, où est le milieu de l'anneau (1 = le bord de l'image)
+local COURONNE = { bord = 0.90, tour = 0.78 }      -- LT_Rond.png : où finit la vapeur, où est le milieu de l'anneau (1 = le bord de l'image)
 
 local AUCUNE = "rbxassetid://0"
 local SECOURS = { bouffee = "rbxasset://textures/particles/smoke_main.dds", rond = "rbxassetid://80535389390886" }
@@ -518,12 +519,16 @@ local function poserRond(f, r, t)
 		r.g = g
 		r.p.Size = Vector3.new(2 * f.rondX * g / COURONNE.bord, 2 * f.rondY * g / COURONNE.bord, 0.1)
 	end
-	local tr = 1 - OPACITE.rond * (1 - ferme) * math.min(1, seg(t, r.t0, r.t1) * 3) * proximite(f, r.s, r.s)
+	-- (vue par la tranche, une image plate ne serait qu'un trait : elle s'efface, les bouffées font le rond)
+	local c = f.camVoie
+	local dx, dy, dz = c.X, c.Y - f.rondH, c.Z + r.s
+	local face = seg(math.abs(dz) / math.max(math.sqrt(dx * dx + dy * dy + dz * dz), 0.1), 0.32, 0.60)
+	local tr = 1 - OPACITE.rond * face * (1 - ferme) * math.min(1, seg(t, r.t0, r.t1) * 3) * proximite(f, r.s, r.s)
 	if r.tr == nil or math.abs(r.tr - tr) > 0.004 then
 		r.tr = tr
 		for _, d in ipairs(r.images) do d.Transparency = tr end
 	end
-	-- son tour se dessine en s'ouvrant, une bouffée par image ; deux de plus quand le train passe, trois quand il se ferme
+	-- son tour se dessine en s'ouvrant, une bouffée par image ; deux de plus quand le train passe, deux quand il se ferme
 	local veut = math.floor(r.tour * seg(t, r.t0, r.t1 + 0.03) + 0.5)
 	if r.n < veut then
 		placerBouffee(f, r)
@@ -694,9 +699,9 @@ local function dessiner(f, t, dt)
 	-- la bouffée qui l'emporte (ou le coussin qui la soulève)
 	local saut = (C.special or f.bouche) and C.SAUT or C.SOULEVE[1]
 	if t >= saut - ((C.special or f.bouche) and 0.02 or 0) and unique(f, "bouffee", 1) then
-		if C.special or f.bouche then emettre(f.eSaut, 7) else emettre(f.eCoussin, math.max(4 * f.lod, 2)) end
+		if C.special or f.bouche then emettre(f.eSaut, 6) else emettre(f.eCoussin, math.max(4 * f.lod, 2)) end
 	end
-	if (C.special or f.bouche) and t >= saut + 0.03 and unique(f, "bouffee2", 1) then emettre(f.eSaut, 6) end
+	if (C.special or f.bouche) and t >= saut + 0.03 and unique(f, "bouffee2", 1) then emettre(f.eSaut, 5) end
 
 	if not f.bouche then
 		if C.special then poserVoie(f, t) end
@@ -740,7 +745,7 @@ local function preparerTrain(f)
 	local C = f.C
 	local leger = f.lod < 0.9 -- (un autre finisher joue déjà, ou il est loin)
 	local function volume(nom, op) return { nom .. "_Corps", P, NUIT, op } end
-	local function aretes(nom, op) return { nom .. "_Traits", N, ORANGE, op or OPACITE.trait } end
+	local function aretes(nom, op) return { nom .. "_Traits", N, ORANGE, op } end
 	if C.special then
 		f.rails = commander(f, decrire("Rails", 0, false), N, ORANGE, OPACITE.rail)
 		local n = #C.TRAVERSES
@@ -750,13 +755,14 @@ local function preparerTrain(f)
 			end
 		end
 	end
-	local loco = f.pleine and OPACITE.loco or OPACITE.lente
-	troncon(f, 0, false, { volume("Loco_Proue", loco), aretes("Loco_Proue") })
-	troncon(f, 0, false, { volume("Loco_Chaudiere", loco), aretes("Loco_Chaudiere"), { "Loco_Chaudiere_Laiton", P, AMBRE, loco } })
-	troncon(f, 0, false, { volume("Loco_Cabine", loco), aretes("Loco_Cabine"), { "Loco_Vitre", N, AMBRE, loco } })
+	local loco, trait = OPACITE.loco, OPACITE.trait
+	if not f.pleine then loco, trait = OPACITE.lente, OPACITE.traitLent end
+	troncon(f, 0, false, { volume("Loco_Proue", loco), aretes("Loco_Proue", trait) })
+	troncon(f, 0, false, { volume("Loco_Chaudiere", loco), aretes("Loco_Chaudiere", trait), { "Loco_Chaudiere_Laiton", P, AMBRE, loco } })
+	troncon(f, 0, false, { volume("Loco_Cabine", loco), aretes("Loco_Cabine", trait), { "Loco_Vitre", N, AMBRE, loco } })
 	f.phare = commander(f, decrire("Loco_Phare", 0, false), N, AMBRE, OPACITE.phare)
-	for i = 1, 2 do f.roues[i] = commander(f, decrire("Loco_Roue", 0, false), P, BRAISE, OPACITE.trait) end
-	if not leger then f.bielle = commander(f, decrire("Loco_Bielle", 0, false), N, AMBRE, OPACITE.trait) end
+	for i = 1, 2 do f.roues[i] = commander(f, decrire("Loco_Roue", 0, false), P, BRAISE, trait) end
+	if not leger then f.bielle = commander(f, decrire("Loco_Bielle", 0, false), N, AMBRE, trait) end
 	for i, s in ipairs({ -f.dg, f.dd }) do f.ronds[i] = { s = s, faits = {}, n = 0 } end -- (en vapeur : voir preparerVapeur)
 	if not C.special then return end
 
@@ -807,7 +813,7 @@ local function preparerVapeur(f)
 		local g = math.min(gros, (f.plafond - 2.3) / 3.9)
 		f.eSaut = vapeur(O.hote(CFrame.new(milieu + HAUT * 0.3 * g), Vector3.new(1.5, 3, 1.5) * g, D), {
 			Shape = Enum.ParticleEmitterShape.Box, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume, ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward,
-			Lifetime = nombre(0.22, 0.34), Speed = nombre(1.5 * g, 4 * g), SpreadAngle = Vector2.new(180, 180), Drag = 5, ZOffset = 1.2,
+			Lifetime = nombre(0.20, 0.30), Speed = nombre(1.5 * g, 4 * g), SpreadAngle = Vector2.new(180, 180), Drag = 5, ZOffset = 1.2,
 			Size = suite(0, 1.6 * g, 0.25, 2.4 * g, 1, 2.8 * g), Transparency = suite(0, 0.36, 0.4, 0.42, 1, 1),
 		})
 	end
@@ -850,8 +856,8 @@ local function preparerVapeur(f)
 		-- les bouffées de son tour : petites, denses, elles durent autant que lui et dérivent à peine, vers le milieu de la voie (jamais vers le mur)
 		r.vers = CFrame.Angles(0, i == 1 and 0 or PI, 0)
 		r.a, r.a0 = attache(f.voie * Vector3.new(0, f.rondH, -r.s)), i * 1.3
-		r.tour, r.passe, r.fin = math.max(math.floor(7 * f.lod + 0.5), 4), math.floor(2 * f.lod + 0.5), math.floor(3 * f.lod + 0.5)
-		local taille = math.min(0.62 * f.rondX, 0.30 * f.H, 1.6) * math.max(gros, 0.6)
+		r.tour, r.passe, r.fin = f.lod < 0.9 and 4 or C.special and 6 or 7, f.lod >= 0.9 and 2 or 0, f.lod >= 0.9 and 2 or 1
+		local taille = math.min(0.75 * f.rondX, 0.34 * f.H, 1.9) * math.max(gros, 0.6)
 		local vie = r.t2 - r.t0 + 0.10
 		r.e = vapeur(r.a, {
 			EmissionDirection = Enum.NormalId.Front, Lifetime = nombre(vie * 0.94, vie), Speed = nombre(0.3, 0.9), SpreadAngle = Vector2.new(12, 12), Drag = 1.5,
@@ -896,7 +902,7 @@ local function preparer(f, modele, posTueur)
 		if autour[i] < 4 then
 			local a = (i - 1) / ANNEAU * 2 * PI
 			local d = Vector3.new(math.cos(a), 0, math.sin(a))
-			local libre = autour[i] - math.max((f.c1 - f.centre):Dot(d), 0)
+			local libre = autour[i] - 0.12 - math.max((f.c1 - f.centre):Dot(d), 0)
 			f.serre = math.min(f.serre, libre)
 			local c = math.abs(epaules:Dot(d))
 			if c > 0.2 then f.place = math.min(f.place, (libre - 0.75 * math.sqrt(math.max(1 - c * c, 0))) / c) end
@@ -939,13 +945,15 @@ local function preparer(f, modele, posTueur)
 		f.t0Train = C.TRAIN
 		f.dd = math.min(f.dd, (C.RENTRE - C.TRAIN - C.DEFILE) * f.v)
 	else
-		f.v = math.clamp(math.min(math.max(f.dd, f.dg) / 0.18, f.dd / 0.09), VITESSE[1], VITESSE[2]) -- (rond de droite tout près : plus doux)
+		f.v = math.clamp(math.min(math.max(f.dd, f.dg) / 0.18, f.dd / 0.085), VITESSE[1], VITESSE[2]) -- (rond de droite tout près : plus doux)
 		f.recul = DOSSIER * f.k - 0.8 -- (son dos contre la boîte à fumée)
 		f.t0Train = C.ASSISE - f.recul / f.v
 		f.elan = math.clamp(0.7 * f.dd / f.v, 0.02, 0.16)
 	end
 	f.dg = math.min(f.dg, (f.t0Train - C.SORT) * f.v) -- (elle ne sort pas avant que le rond soit ouvert)
-	f.pleine = PASSAGE[1] * f.k / f.v <= PASSAGE[2]
+	local c = f.voie:PointToObjectSpace(f.cam)
+	local ecartVoie = Vector3.new(math.max(math.abs(c.X) - f.demi, 0), math.max(c.Y - f.H, -c.Y, 0), math.max(-c.Z - f.dd, c.Z - f.dg, 0)).Magnitude
+	f.pleine = PASSAGE[1] * f.k / f.v <= PASSAGE[2] and ecartVoie >= FROLE
 	function f.tete(t) return (t - f.t0Train) * f.v end
 	local long = (LOCO + WAGON * f.wagons) * f.k
 	f.tSort = f.t0Train - f.dg / f.v

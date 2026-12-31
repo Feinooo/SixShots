@@ -71,6 +71,7 @@ VICTIME = victime
 local PART = {}
 local alea = 7
 local function rnd() alea = (alea * 16807) % 2147483647 return alea / 2147483647 end
+function GRAINE(i) alea = (i * 7919 + 12345) % 2147483647 for _ = 1, 5 do rnd() end end -- (les murs d'un tirage ne dépendent que de son numéro)
 math.random = function(a, b) if a then return math.floor(lerp(a, b + .999, rnd())) end return rnd() end
 local DIRS = { Front = Vector3.new(0, 0, -1), Back = Vector3.new(0, 0, 1), Top = Vector3.yAxis, Bottom = Vector3.new(0, -1, 0), Right = Vector3.xAxis, Left = Vector3.new(-1, 0, 0) }
 function EMETTRE(e, n)

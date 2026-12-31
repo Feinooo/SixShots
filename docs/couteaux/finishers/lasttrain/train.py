@@ -226,14 +226,18 @@ def cote(f):
         f(s)
 
 
-def petite_roue(c, s, x, y, z, r, n=10):
-    """une roue de bogie, pleine : bandage clair, voile sombre"""
+def petite_roue(c, s, x, y, z, r, n=10, dos=False):
+    """une roue de bogie, pleine : bandage clair, voile sombre ; dos : fermée aussi derrière (pas sur les wagons : une couche de plus à voir à travers)"""
     R = lambda q, X: [(s * X, y + q * math.sin(2 * PI * i / n), z + q * math.cos(2 * PI * i / n)) for i in range(n)]
     c.anneaux([R(r, x - .14), R(r, x)], True, (False, False), ton=uni(.34), dehors=lambda p: p - Vector((p.x, y, z)))
     c.anneaux([R(r, x), R(r * .74, x)], False, (False, False), ton=uni(.92), dehors=(s, 0, 0))
     b = bmesh.new()
     b.faces.new([b.verts.new(p) for p in R(r * .74, x - .02)])
     c.bm(b, False, .30, (s, 0, 0))
+    if dos:
+        b = bmesh.new()
+        b.faces.new([b.verts.new(p) for p in R(r, x - .14)])
+        c.bm(b, False, .16, (-s, 0, 0))
 
 
 # ------------------------------------------------------------------ LA LOCOMOTIVE
@@ -248,12 +252,12 @@ def proue():
     c.bm(b, False, .16)
     for i in range(9):
         u = (i - 4) / 4
-        c.trait([(1.46 * u, abs(u) * 1.16 - .02, .20), (1.33 * u, 1.16, 1.12)], .062, ton=lambda p, n: .50 + .30 * max(n.z, 0) + .22 * max(-n.y, 0), section=CARRE)
+        c.trait([(1.40 * u, abs(u) * 1.16 + .10, .26), (1.33 * u, 1.16, 1.12)], .062, ton=lambda p, n: .50 + .30 * max(n.z, 0) + .22 * max(-n.y, 0), section=CARRE)
     c.bloc(-1.74, 1.74, 1.14, 1.50, 1.06, PONT, .07, fonte(.60))
     c.bloc(-1.56, 1.56, 1.50, Y_FUMEE + .1, 1.24, PONT - .01, 0, fonte(.52), bouts=(False, False))
     c.bloc(-.92, .92, 1.50, Y_FUMEE, .74, 1.24, 0, fonte(.30), bouts=(False, False))
     # la lumière : le V au ras du rail, et le début de la ligne qui file le long de la caisse
-    t.trait([(-1.56, 1.24, .19), (0, -.05, .19), (1.56, 1.24, .19)], .040)
+    t.trait([(-1.60, 1.24, .20), (0, -.04, .20), (1.60, 1.24, .20)], .046)
     t.trait([(-X_LIGNE, Y_FUMEE, PONT - .06), (-X_LIGNE - .08, 1.12, PONT - .06), (X_LIGNE + .08, 1.12, PONT - .06), (X_LIGNE, Y_FUMEE, PONT - .06)], .040)
     return {"Corps": c, "Traits": t}
 
@@ -295,7 +299,7 @@ def chaudiere():
         c.disque_y(Y_FUMEE + 1.34, .45, x=x, z=1.10, n=14, ton=.24, avant=1)
         c.bloc(s * .98, s * 1.58, Y_FUMEE + .22, Y_FUMEE + 1.24, 1.50, 2.00, 0, fonte(.44))
         for y in (3.10, 4.18):
-            petite_roue(c, s, 1.30, y, .46, .44)
+            petite_roue(c, s, 1.30, y, .46, .44, dos=True)
         # --- le laiton
         l.anneaux([[(x + r * math.sin(2 * PI * i / 12), y, 1.10 + r * math.cos(2 * PI * i / 12)) for i in range(12)] for r, y in ((.33, Y_FUMEE + .11), (.24, Y_FUMEE + .03))], True, (False, True),
                   dehors=lambda p: Vector(((p.x - x) * .5, -1, (p.z - 1.10) * .5)))
@@ -367,8 +371,15 @@ def cabine():
             c.flanc(s, x + .045, y - .045, y + .045, 1.98, h, .22)
         t.plaque([(s * (x + .02), p[0], p[1]) for p in FOYER], (s, 0, 0))
         t.trait([(s * (X_LIGNE + .05), y0, 1.56), (s * (X_LIGNE + .05), y1, 1.56)], .040)
-        c.bloc(s * 1.25, s * 1.62, y1 - .02, Y_FIN, .62, .72, 0, fonte(.60))               # le marchepied
     cote(f)
+    # le dos : ouvert sur la lueur du foyer, comme une vraie cabine (c'est la dernière chose qu'on voit partir)
+    porte = arche(-.62, .62, 1.72, 4.40, .34)
+    t.plaque([(p[0], y1 + .012, p[1]) for p in porte], (0, 1, 0), lambda p, n: 1.0 - .50 * max(0, (p.z - 1.72) / 2.7))
+    for a, b in ((-.74, -.62), (.62, .74)):
+        c.plaque([(a, y1 + .02, 1.60), (b, y1 + .02, 1.60), (b, y1 + .02, 4.10), (a, y1 + .02, 4.10)], (0, 1, 0), .90)
+    c.plaque([(-.74, y1 + .02, 1.60), (.74, y1 + .02, 1.60), (.74, y1 + .02, 1.72), (-.74, y1 + .02, 1.72)], (0, 1, 0), .90)
+    c.plaque([(-1.55, y1 + .02, 3.16), (-.74, y1 + .02, 3.16), (-.74, y1 + .02, 3.25), (-1.55, y1 + .02, 3.25)], (0, 1, 0), .80)
+    c.plaque([(.74, y1 + .02, 3.16), (1.55, y1 + .02, 3.16), (1.55, y1 + .02, 3.25), (.74, y1 + .02, 3.25)], (0, 1, 0), .80)
     # le toit : épais, bombé, il déborde
     T = toit(1.94, 5.08, 5.66)
     c.anneaux([[(p[0], y, p[1]) for p in T] for y in (y0 - .42, Y_FIN)], True, (False, False), ferme=False, dehors=lambda p: Vector((p.x * .3, 0, 1)),
@@ -402,6 +413,9 @@ def roue():
         b = bmesh.new()
         b.faces.new([b.verts.new(p) for p in R(R_ROUE - .16, x - .10)])
         c.bm(b, False, .13, (s, 0, 0))                # le fond, sombre : les rayons se découpent dessus
+        b = bmesh.new()
+        b.faces.new([b.verts.new(p) for p in R(R_ROUE, x - .24)])
+        c.bm(b, False, .16, (-s, 0, 0))               # l'arrière : vue de dessous (victime en l'air), la roue d'en face n'était qu'un arc
         for i in range(5):
             a = PI / 2 + 2 * PI * i / 5
             u, v = Vector((0, math.cos(a), math.sin(a))), Vector((0, -math.sin(a), math.cos(a)))

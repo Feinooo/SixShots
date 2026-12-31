@@ -5,8 +5,8 @@
    "triangles": 158,
    "min": [
     -1.74,
-    -0.058,
-    0.151
+    0.061,
+    0.212
    ],
    "max": [
     1.74,
@@ -18,8 +18,8 @@
    "triangles": 34,
    "min": [
     -1.794,
-    -0.105,
-    0.127
+    -0.102,
+    0.128
    ],
    "max": [
     1.794,
@@ -28,7 +28,7 @@
    ]
   },
   "Loco_Chaudiere_Corps": {
-   "triangles": 920,
+   "triangles": 952,
    "min": [
     -1.739,
     2.59,
@@ -67,11 +67,11 @@
    ]
   },
   "Loco_Cabine_Corps": {
-   "triangles": 200,
+   "triangles": 186,
    "min": [
     -1.945,
     6.18,
-    0.62
+    1.02
    ],
    "max": [
     1.945,
@@ -80,7 +80,7 @@
    ]
   },
   "Loco_Cabine_Traits": {
-   "triangles": 34,
+   "triangles": 41,
    "min": [
     -1.762,
     6.6,
@@ -88,12 +88,12 @@
    ],
    "max": [
     1.762,
-    8.88,
-    3.02
+    8.892,
+    4.4
    ]
   },
   "Loco_Roue": {
-   "triangles": 380,
+   "triangles": 416,
    "min": [
     -1.56,
     -0.98,
@@ -250,10 +250,10 @@
   }
  },
  "affiches": {
-  "locomotive": 3306,
+  "locomotive": 3403,
   "wagon": 644,
   "dernier wagon": 936,
-  "ALL ABOARD": 3306,
-  "END OF THE LINE": 5674
+  "ALL ABOARD": 3403,
+  "END OF THE LINE": 5771
  }
 }

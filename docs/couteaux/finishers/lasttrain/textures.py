@@ -2,8 +2,9 @@
 """
 SIX SHOTS : la vapeur des finishers du LAST TRAIN, dessinée par le calcul, en gris (le code la teinte).
     "C:\\Program Files\\Blender Foundation\\Blender 5.3\\5.3\\python\\bin\\python.exe" -I textures.py
-LT_Bouffee.png  256 x 256 : une bouffée ronde et joufflue, éclairée du dessus (le code la fait à peine tourner : son ombre reste dessous).
-LT_Rond.png     256 x 256 : un rond de vapeur, joufflu lui aussi.
+LT_Bouffee.png  256 x 256 : une bouffée ronde et douce, éclairée du dessus (le code la fait à peine tourner : son ombre reste dessous).
+LT_Rond.png     256 x 256 : un rond de vapeur, de la même pâte.
+(2026-12-31, après l'essai en jeu : plus blanches, plus fondues, bord plus doux ; avant, des plis nets et un gris à 0,66 faisaient « caillou ».)
 Aucune planche animée : un téléphone léger peut les désactiver (doc officielle), et une image fixe qui grossit suffit.
 """
 import os
@@ -38,33 +39,34 @@ g = (np.arange(N * S) + .5) / (N * S) * 2 - 1
 X, Y = np.meshgrid(g, -g)
 
 
-def boules(B):
-    """des boules qui fondent l'une dans l'autre : hauteur, ombre, bord"""
+def boules(B, fondu=4.5, bord=(.03, .80), sombre=.80):
+    """des boules qui fondent l'une dans l'autre : hauteur, ombre légère, bord perdu"""
     H = np.zeros_like(X)
     for x, y, r in B:
-        d = 1 - ((X - x) ** 2 + (Y - y) ** 2) / r ** 2
-        H = np.log(np.exp(9 * H) + np.exp(9 * np.sqrt(np.clip(d, 0, 1)) * r / .45) - 1) / 9
-    h = H * .45
+        d = np.clip(1 - ((X - x) ** 2 + (Y - y) ** 2) / r ** 2, 0, 1)
+        d = d * d * (3 - 2 * d)                             # (le pied de chaque boule s'étale : aucun pli)
+        H = np.log(np.exp(fondu * H) + np.exp(fondu * d * r / .45) - 1) / fondu
     e = 2 / (N * S)
-    gy, gx = np.gradient(h, e)
+    gy, gx = np.gradient(H * .34, e)
     n = 1 / np.sqrt(gx ** 2 + gy ** 2 + 1)
-    lum = np.clip((.30 * gx + .80 * gy + .52) * n, 0, 1)   # la lumière vient d'en haut, un peu de gauche
-    a = lisse(H, .10, .62)
-    gris = .66 + .34 * lisse(lum, .05, .95)
+    lum = np.clip((.22 * gx + .62 * gy + .62) * n, 0, 1)    # la lumière vient d'en haut, un peu de gauche
+    a = lisse(H, *bord)
+    gris = sombre + (1 - sombre) * lisse(lum, .10, .80)
     q = lambda M: M.reshape(N, S, N, S).mean((1, 3))
     A = q(a)
-    return np.where(A > .002, q(gris * a) / np.maximum(A, 1e-4), .85), A
+    return np.where(A > .002, q(gris * a) / np.maximum(A, 1e-4), .92), A
 
 
 rng = np.random.default_rng(5)
-B = [(0, -.02, .52)]
-for i in range(8):
-    t = 2 * np.pi * (i + .15 * rng.uniform(-1, 1)) / 8 + .3
-    r = rng.uniform(.27, .36)
-    B.append((.50 * np.cos(t), .50 * np.sin(t) - .01, r))
+B = [(0, -.02, .66)]
+for i in range(7):
+    t = 2 * np.pi * (i + .2 * rng.uniform(-1, 1)) / 7 + .35
+    r = rng.uniform(.36, .46)
+    B.append((.46 * np.cos(t), .44 * np.sin(t) - .01, r))
 png("LT_Bouffee.png", *boules(B))
 B = []
-for i in range(26):
-    t = 2 * np.pi * i / 26 + .2
-    B.append(((.68 + .015 * np.sin(4 * t)) * np.cos(t), (.68 + .015 * np.sin(4 * t)) * np.sin(t), .205 + .045 * np.cos(i * np.pi * 2 / 2.89)))
-png("LT_Rond.png", *boules(B))
+for i in range(48):
+    t = 2 * np.pi * i / 48 + .2
+    k = .70 + .012 * np.sin(4 * t)
+    B.append((k * np.cos(t), k * np.sin(t), .222 + .030 * np.cos(11 * t) + .016 * np.cos(5 * t + 1)))
+png("LT_Rond.png", *boules(B, 3.2, (.05, .85)))

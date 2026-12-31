@@ -32,3 +32,18 @@ Dossier de livraison : `docs/couteaux/finishers/lasttrain/`. Rien d'autre n'est 
 ## Trouvé et corrigé grâce au banc et aux images
 Pièces utilisées avant d'être fabriquées ; roues et bielle pas à l'échelle ; bras levés dans le mur de derrière ; caisse à moitié dans la zone de départ du tir ;
 fumée de cheminée dans un plafond bas ; bouffée trop petite pour cacher le corps ; saut trop tardif (la locomotive arrivait sur elle) ; anneaux de fin trop pâles.
+
+## Retouche du 2026-12-31 (captures en jeu du pilote + audit d'équité, défauts 2 et 7) : terminée hors Studio
+Demandé : une locomotive pleine et non en fil de fer, de la vraie vapeur au lieu de rochers de verre, des wagons à 0,22 / 0,45, la locomotive qui ne cache
+un point que 0,12 s au plus, et une voie courte pour qui ne voit pas la victime.
+- [x] `train.py` refait (couleurs de sommets lissées, laiton à part, plus de `Rond`), `textures.py` refait (vapeur plus blanche, sans plis).
+- [x] Module : `PASSAGE`, `lente` / `traitLent`, `COURONNE`, `f.portee`, ronds en image + bouffées, `VAPEUR` à 246,249,255. ALL ABOARD jusqu'à 50 studs/s.
+- [x] `etude/couverture.py` : 0,120 s au pire. Tableau dans `NOTES.md` §0.
+- [x] Banc : 899 bonnes sur 904, dont deux situations nouvelles vues par un autre joueur (de côté, à 40 studs) : mes vues de côté utilisaient jusque-là les
+  transparences calculées pour l'écran du tueur. Les murs de chaque tirage ont maintenant leur propre graine : avant, changer le nombre de bouffées changeait les murs, et
+  deux passages ne se comparaient pas. Reste une main dans un mur (tirages 149, 277, 286 ; l'ancien module l'a aussi sur 149 et 277).
+- [x] Planche `etude/0_avant_apres.jpg`, planches 1 à 9 et les deux films refaits ; `NOTES.md` à jour.
+- [ ] Pilote : renvoyer le FBX et les deux PNG, poser le module EN MÊME TEMPS que le FBX, puis `NOTES.md` §6, point 0.
+
+Trouvé en regardant les images : roues ouvertes à l'arrière (vues de dessous, victime en l'air), rond vu par la tranche réduit à un trait, vapeur grise en
+« chou-fleur ». Point encore faible : de côté, le rond de droite n'est que quelques bouffées séparées.
