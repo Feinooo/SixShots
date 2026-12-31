@@ -1,0 +1,44 @@
+WINGBEAT (Monarch) : vérification écrite par build_monarch.py le 2026-12-31 04:18
+
+1. TRIANGLES PAR PIÈCE (repères exclus)
+   Corps_MancheA     2892
+   Corps_JadeA        860
+   Corps_PivotA      1308
+   Teinte_Lame        552
+   Corps_Talon        220
+   Corps_MancheB     2916
+   Corps_JadeB        844
+   Corps_PivotB       856
+   TOTAL            10448   (budget 5 000 à 12 000, aucune pièce au-dessus de 6 000)
+
+2. RIEN NE SE TRAVERSE : triangles qui se coupent entre les trois groupes (Manche A fixe, Lame, Manche B)
+   Lame : tous les degrés de 0 à 180 contre le Manche A ; Manche B : tous les degrés de 0 à 180 contre la lame ;
+   Manche B contre Manche A : 8281 combinaisons (Lame 0 à 180 x MancheB 0 à 180, tous les 2 degrés).
+   Résultat : 0 triangle en contact, sur toute la course des deux pivots.
+   Témoin (B décalé exprès de 0,010 en largeur) : 181 triangles en contact trouvés, donc le contrôle voit bien les contacts.
+   Jeu le plus petit mesuré (sommets, tous les 15 degrés) :
+     Roulis / Lame        0.0105 stud en (180, 0)
+     Lame / MancheB       0.0060 stud en (0, 105)
+     Roulis / MancheB     0.0037 stud en (0, 0)
+   (La portée du pivot A rentre exprès de 0,003 dans le talon : même axe que la rotation, elle y tourne sur place. Elle est comptée à part.)
+
+3. VOLUMES FERMÉS : arêtes qui n'ont pas exactement deux faces (0 = pièce étanche), dans le FBX réimporté
+   Corps_MancheA    0 arête ouverte sur 3522, 2 volumes
+   Corps_JadeA      0 arête ouverte sur 1005, 4 volumes
+   Corps_PivotA     0 arête ouverte sur 1482, 21 volumes
+   Teinte_Lame      0 arête ouverte sur 560, 1 volume   <- la lame : un seul maillage soudé
+   Corps_Talon      0 arête ouverte sur 249, 1 volume
+   Corps_MancheB    0 arête ouverte sur 3552, 2 volumes
+   Corps_JadeB      0 arête ouverte sur 986, 3 volumes
+   Corps_PivotB     0 arête ouverte sur 964, 14 volumes
+   Fentes (taches de fond enfermées dans la silhouette, 8 directions) : lame et talon 0 sur 1296000 rayons ; pièces décalées exprès de 0,0015 : 0 ;
+   couteau entier 0 sur 1162916 rayons (4 directions).
+
+4. REPÈRES, FBX réimporté dans un Blender à part (écart maximal avec blender/Knife.fbx)
+   Marqueur_Prise  0.000000
+   Marqueur_Haut   0.000000
+   Marqueur_Bout   0.000000
+   Pointe visible en y = -2.3000 (Marqueur_Bout : -2.3000)
+
+5. PIÈCES DU FBX : Corps_JadeA, Corps_JadeB, Corps_MancheA, Corps_MancheB, Corps_PivotA, Corps_PivotB, Corps_Talon, Marqueur_AxeAvance, Marqueur_AxeLame, Marqueur_AxeMancheB, Marqueur_AxeRoulis, Marqueur_Bout, Marqueur_Haut, Marqueur_Prise, Teinte_Lame
+   UV : une seule carte UVMap partout

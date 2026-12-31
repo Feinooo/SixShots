@@ -1,0 +1,71 @@
+{
+ "repere": "Blender : -Y la tete, +Z le dos, 1 = 1 stud. Dans le jeu : (-x, z, y).",
+ "objets": {
+  "Monarque_Cadre_D": {
+   "triangles": 160,
+   "min": [
+    -0.55,
+    -0.447,
+    -0.012
+   ],
+   "max": [
+    -0.015,
+    0.44,
+    0.012
+   ]
+  },
+  "Monarque_Cadre_G": {
+   "triangles": 160,
+   "min": [
+    0.015,
+    -0.447,
+    -0.012
+   ],
+   "max": [
+    0.55,
+    0.44,
+    0.012
+   ]
+  },
+  "Monarque_Vitrail_D": {
+   "triangles": 86,
+   "min": [
+    -0.452,
+    -0.372,
+    -0.012
+   ],
+   "max": [
+    -0.045,
+    0.378,
+    0.012
+   ]
+  },
+  "Monarque_Vitrail_G": {
+   "triangles": 86,
+   "min": [
+    0.045,
+    -0.372,
+    -0.012
+   ],
+   "max": [
+    0.452,
+    0.378,
+    0.012
+   ]
+  },
+  "Monarque_Corps": {
+   "triangles": 138,
+   "min": [
+    -0.109,
+    -0.381,
+    -0.035
+   ],
+   "max": [
+    0.109,
+    0.305,
+    0.118
+   ]
+  }
+ },
+ "triangles": 630
+}

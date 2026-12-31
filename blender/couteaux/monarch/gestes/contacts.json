@@ -1,0 +1,9 @@
+{
+  "MN_Sortie": [[0.02, "souffle"], [0.24, "froissement d'aile"], [0.335, "froissement d'aile"], [0.4, "tic"], [0.57, "CLAC ouverture"], [0.63, "choc mat"]],
+  "MN_InspectA": [[0.3, "tic"], [0.61, "aile"], [0.9, "clac sourd"], [1.06, "souffle"], [1.22, "pose en main, tres doux"], [1.58, "CLAC ouverture"], [1.72, "tintement"], [1.95, "choc mat"]],
+  "MN_InspectB": [[0.26, "tic"], [0.42, "clac sourd"], [0.69, "fremissement"], [0.8, "fremissement"], [1.05, "aile"], [1.32, "clac ouverture"], [1.48, "tic"], [1.64, "clac sourd"], [1.86, "CLAC ouverture"], [2.23, "choc mat"]],
+  "MN_AttenteA": [[0.46, "tic"], [0.86, "tic"]],
+  "MN_AttenteB": [[0.42, "tic"], [1.08, "tic"]],
+  "MN_Retour_1": [[0, "tic (contact vu a 0,67 s du coup 1)"]],
+  "MN_Retour_2": [[0, "tic (contact vu a 0,66 s du coup 2)"]]
+}

@@ -1,0 +1,296 @@
+{
+ "id": "Monarch",
+ "nom_affiche": "WINGBEAT",
+ "modele": "KnifeMesh_Monarch",
+ "fbx": "Knife_Monarch.fbx",
+ "pose_exportee": "ouvert, prêt à frapper : toutes les articulations à 0",
+ "repere": "Blender du modèle, comme blender/Knife.fbx : -y la pointe, z+ le bas de l'écran, x- vers l'oeil. Outil Roblox = (-x, z, y).",
+ "groupes": {
+  "Roulis": [
+   "Corps_MancheA",
+   "Corps_JadeA",
+   "Corps_PivotA"
+  ],
+  "Lame": [
+   "Teinte_Lame",
+   "Corps_Talon"
+  ],
+  "MancheB": [
+   "Corps_MancheB",
+   "Corps_JadeB",
+   "Corps_PivotB"
+  ]
+ },
+ "articulations": [
+  {
+   "nom": "Avance",
+   "parent": null,
+   "type": "glisse",
+   "axe": [
+    0,
+    -0.98,
+    0
+   ],
+   "direction": [
+    -1,
+    0,
+    0
+   ],
+   "direction_outil": "Vector3.xAxis",
+   "min": 0,
+   "max": 0.85
+  },
+  {
+   "nom": "Roulis",
+   "parent": "Avance",
+   "type": "pivot",
+   "axe": [
+    0,
+    -0.98,
+    0
+   ],
+   "direction": [
+    0,
+    1,
+    0
+   ],
+   "direction_outil": "Vector3.zAxis",
+   "min": -360,
+   "max": 360
+  },
+  {
+   "nom": "Lame",
+   "parent": "Roulis",
+   "type": "pivot",
+   "axe": [
+    0,
+    -0.98,
+    0.085
+   ],
+   "direction": [
+    -1,
+    0,
+    0
+   ],
+   "direction_outil": "Vector3.xAxis",
+   "min": 0,
+   "max": 180
+  },
+  {
+   "nom": "MancheB",
+   "parent": "Lame",
+   "type": "pivot",
+   "axe": [
+    0,
+    -0.98,
+    -0.085
+   ],
+   "direction": [
+    -1,
+    0,
+    0
+   ],
+   "direction_outil": "Vector3.xAxis",
+   "min": 0,
+   "max": 180
+  }
+ ],
+ "sens": "angle + = sens inverse des aiguilles d'une montre à l'écran ; 0 = ouvert, 180 = fermé",
+ "reperes": {
+  "Marqueur_AxeAvance": [
+   0.0,
+   -0.98,
+   0.0
+  ],
+  "Marqueur_AxeLame": [
+   0.0,
+   -0.98,
+   0.085
+  ],
+  "Marqueur_AxeMancheB": [
+   0.0,
+   -0.98,
+   -0.085
+  ],
+  "Marqueur_AxeRoulis": [
+   0.0,
+   -0.98,
+   0.0
+  ],
+  "Marqueur_Bout": [
+   0.0,
+   -2.3,
+   -0.01578
+  ],
+  "Marqueur_Haut": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "Marqueur_Prise": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "ecart_reperes_classic": {
+  "Prise": 0.0,
+  "Haut": 0.0,
+  "Bout": 0.0
+ },
+ "lame": {
+  "centre": [
+   0.0,
+   -1.697,
+   -0.02326
+  ],
+  "taille": [
+   0.058,
+   1.206,
+   0.2939
+  ]
+ },
+ "pieces": {
+  "Corps_MancheA": {
+   "triangles": 2892,
+   "centre": [
+    0.0,
+    -0.293,
+    0.16359
+   ],
+   "taille": [
+    0.222,
+    1.546,
+    0.45324
+   ]
+  },
+  "Corps_JadeA": {
+   "triangles": 860,
+   "centre": [
+    0.0,
+    -0.29309,
+    0.16359
+   ],
+   "taille": [
+    0.18,
+    1.5417,
+    0.44923
+   ]
+  },
+  "Corps_PivotA": {
+   "triangles": 1308,
+   "centre": [
+    0.0,
+    -0.31841,
+    0.0763
+   ],
+   "taille": [
+    0.258,
+    1.42319,
+    0.1174
+   ]
+  },
+  "Teinte_Lame": {
+   "triangles": 552,
+   "centre": [
+    0.0,
+    -1.697,
+    -0.02326
+   ],
+   "taille": [
+    0.058,
+    1.206,
+    0.2939
+   ]
+  },
+  "Corps_Talon": {
+   "triangles": 220,
+   "centre": [
+    0.0,
+    -1.012,
+    -0.00014
+   ],
+   "taille": [
+    0.058,
+    0.212,
+    0.28167
+   ]
+  },
+  "Corps_MancheB": {
+   "triangles": 2916,
+   "centre": [
+    0.0,
+    -0.293,
+    -0.16359
+   ],
+   "taille": [
+    0.14,
+    1.546,
+    0.45324
+   ]
+  },
+  "Corps_JadeB": {
+   "triangles": 844,
+   "centre": [
+    0.0,
+    -0.29309,
+    -0.16359
+   ],
+   "taille": [
+    0.098,
+    1.5417,
+    0.44923
+   ]
+  },
+  "Corps_PivotB": {
+   "triangles": 856,
+   "centre": [
+    0.0,
+    -0.30217,
+    -0.0539
+   ],
+   "taille": [
+    0.176,
+    1.44028,
+    0.14684
+   ]
+  }
+ },
+ "triangles": 10448,
+ "textures": {
+  "taille": 2048,
+  "couleur": "Monarch_Couleur.png",
+  "metal": "Monarch_Metal.png",
+  "rugosite": "Monarch_Rugosite.png",
+  "normale": "Monarch_Normale.png",
+  "emissif": "Monarch_Emissif.png"
+ },
+ "emissif": {
+  "carte": "masque gris : blanc = brille",
+  "teinte": [
+   235,
+   118,
+   20
+  ],
+  "force": 0.5,
+  "par_piece": {
+   "Corps_JadeA": {
+    "teinte": [
+     60,
+     196,
+     140
+    ],
+    "force": 0.45
+   },
+   "Corps_JadeB": {
+    "teinte": [
+     60,
+     196,
+     140
+    ],
+    "force": 0.45
+   }
+  },
+  "note": "une SurfaceAppearance par pièce, mêmes images ; seule la teinte de la lueur change sur le jade. Sans lueur, le couteau reste juste."
+ }
+}
