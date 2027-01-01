@@ -50,5 +50,7 @@ Chaque module a son banc : le vrai code du jeu, joué hors de Roblox. À relance
 ## Ce qu'il faut savoir
 
 - **Première image d'un finisher en gris** : une texture posée pour la première fois sur une pièce met 1 à 3 secondes à s'afficher. `PretChargement` garde donc l'image du finisher dessinée dans sa petite vue cachée (`SkinsPremium.peinture`), et le finisher a des couleurs de secours tant que `OutilsPremium.prete(image)` dit non.
+- **Un finisher ne cache jamais un adversaire plus d'un quart de seconde.** Une grosse pièce (chrysalide, billet) s'efface quand quelqu'un est derrière : `OutilsPremium.adversaireDerriere(f, passe)`, où `passe(p)` dit si le regard vers le point `p` traverse la pièce.
+- **Mort prédite** : chez le tireur, le finisher part avant la réponse du serveur, et la vraie victime, cachée, continue de courir un instant. Pour la voir en Play : `settings().Network.InboundNetworkMinDelayMs` et `OutboundNetworkMinDelayMs` à 90, puis **les remettre à 0** (Studio garde ce réglage d'une fois sur l'autre).
 - **Le finisher spécial « 5 kills et plus »** est réservé aux MYTHIC, aux skins d'événement et de saison.
 - **Les collisions des maps** sont des blocs invisibles (`Col_…`) : un finisher qui cherche un mur ou un plafond doit les lire, pas le décor visible.

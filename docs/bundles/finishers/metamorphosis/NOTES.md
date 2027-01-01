@@ -6,8 +6,8 @@ comment, puis une bonne fois, file au ciel et se change en écailles de lumière
 
 **Moments : ceux de la DA §1.6, tous. Aucun n'a bougé, le son peut être fait dessus.**
 
-**État : écrit, exécuté hors de Roblox (voir §7). Jamais lancé dans Studio : c'est au pilote de le faire. Les images de `etude/` sont des dessins
-rapides, pas des rendus.**
+**État : dans le jeu depuis le 2027-01-01, essayé dans Studio sur plusieurs maps (voir §7). Les images de `etude/` sont des dessins rapides, pas des
+rendus.**
 
 ## 1. Ce qu'il y a dans le dossier
 
@@ -104,7 +104,7 @@ cadre prune ou brun, il faut ressortir le FBX dans `EffetsCouleurs` (`effets.py`
 
 **Vérifié**, hors de Roblox, avec le vrai module et le vrai `OutilsPremium` dans un faux moteur (`etude/banc.py`) :
 
-- 464 situations (murs, coins, couloirs, plafonds, en l'air, glissade, trapu, grand, tueur à 2 et 40 studs, 400 tirages au hasard) : rien n'est
+- 470 situations (murs, coins, couloirs, plafonds, en l'air, glissade, trapu, grand, tueur à 2 et 40 studs, 400 tirages au hasard) : rien n'est
   oublié à la fin, et rien ne dépasse derrière un mur, un plafond ou le sol **au-delà des marges du banc** : 0,17 stud pour les pièces (relevée de 0,14 à
   0,17 en fin de travail : un anneau dépassait de 0,16 stud pendant une image), 0,30 pour les traînées, 0,40 pour le centre des particules, 0,45 pour les
   mains et les pieds (plus si le passage est plus étroit que ses épaules), **0,65 pour une caisse étroite** tombée entre deux rayons.
@@ -118,19 +118,23 @@ cadre prune ou brun, il faut ressortir le FBX dans `EffetsCouleurs` (`effets.py`
 |---|---|---|
 | ailes seules (1,45 à 2,80 s) | 0,17 s | 0,17 s |
 | ouverture, morceaux et ailes (1,05 à 2,80 s) | 0,23 s | **0,32 s** |
-| chrysalide fermée (0 à 1,05 s) | **0,83 s** | **0,83 s** |
+| chrysalide fermée (0 à 1,05 s), sans la règle ci-dessous | 0,83 s | 0,83 s |
+| chrysalide fermée, **telle qu'elle est dans le jeu** | **0,07 s** | **0,07 s** |
 
-La règle du quart de seconde est donc **tenue pour les ailes, dépassée de peu à l'ouverture, et pas tenue par la chrysalide** : elle est opaque de 0,30 à
-1,05 s, comme la DA le demande, à la place même de la victime. Un point isolé, derrière une nervure noire, peut rester caché jusqu'à 1,1 s. Si c'est
-trop : raccourcir le silence, ou rendre l'émail translucide (dans `dessinerChrysalide`, la ligne
-`local trB, trH = naissance, naissance` devient deux fois `math.max(naissance, 0.25)`), au prix du « lourd ».
+**La coque s'efface quand quelqu'un est derrière** (ajouté le 2027-01-02 après une relecture) : si un adversaire vivant et visible est derrière la
+chrysalide, vu de la caméra, elle passe à 75 % de transparence en 0,09 s, et redevient pleine en 0,20 s quand il en sort (`translucide`, `derriere`,
+`DERRIERE = 0.75` ; vérifié 15 fois par seconde ; la détection est commune avec le billet : `OutilsPremium.adversaireDerriere`). Personne derrière = la coque
+reste pleine et lourde, comme la DA le demande. Un corps rendu invisible (la vraie victime d'une mort prédite) ou caché par un mur ne compte pas.
+La règle du quart de seconde est donc **tenue pour la chrysalide et pour les ailes, dépassée de peu à l'ouverture**.
+
+Essayé dans Studio (Play, GRIDLOCK, 2027-01-02) : un bot 8 studs derrière la victime -> coque à 0,75 dès 0,05 s, on lit son nom et son corps au travers ;
+personne derrière -> coque à 0. Départ du finisher : 4 ms (7,7 ms au pire) sur GRIDLOCK et CARGO.
 
 **Pas vérifié** :
 
-- **Rien n'a tourné dans Roblox Studio.** Aspect réel du néon, des reflets, du tri des transparences, du voile : inconnus.
 - **Les images finales ne sont pas des rendus.** `etude/*.jpg` et `film.mp4` sont dessinés par `croquis.py` (le vrai FBX, les vraies positions, une
   lumière simplifiée, pas d'ombres ; les particules sont des ronds, sans leur image). Les rendus Blender ont servi aux trois premiers tours ;
-  ceux de la version finale n'ont pas eu de place dans la file. Nuit et adversaires derrière : jamais vus. Pour les faire : `etude/etude.py`.
+  ceux de la version finale n'ont pas eu de place dans la file. Pour les faire : `etude/etude.py`. Dans le jeu, l'effet a été vu sur plusieurs maps.
 - Un vrai avatar (sac, cape, cheveux, accessoires) avec ces ailes au dos ; le rythme avec le vrai son ; un téléphone.
 
 ## 8. Écarts avec la DA, et pourquoi

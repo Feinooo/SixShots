@@ -193,6 +193,15 @@ function JOUER(opt)
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(opt.camera or (tueur + Vector3.new(0, 1.6, 0)), Vector3.new(0, 3, 0))
 	local arene = Instance.new("Folder") arene.Name = "ArenaFinishers" arene.Parent = workspace
 	local modele = victime(opt.victime or {})
+	local bots, autre
+	if opt.adversaire then -- (t -> sa place ; invisible : la victime d'une mort prédite ; trahit : un mur le cache)
+		bots = Instance.new("Folder") bots.Name = "ArenaBots" bots.Parent = workspace
+		autre = Instance.new("Model") autre.Parent = bots
+		local r = Instance.new("Part") r.Name = "HumanoidRootPart" r.Parent = autre
+		local u = Instance.new("Part") u.Name = "UpperTorso" u.Transparency = opt.invisible and 1 or 0 u.Parent = autre
+		Instance.new("Humanoid").Parent = autre
+	end
+	local cacheDepuis, cacheMax = nil, 0
 	local fin = require(game:GetService("ReplicatedStorage").FinisherSheriffWingbeat)
 	local avant = {}
 	for o in pairs(MESURES.vivants) do avant[o] = true end
@@ -221,9 +230,25 @@ function JOUER(opt)
 			f.dossier:Destroy() modele:Destroy()
 			break
 		end
+		if autre then autre.HumanoidRootPart.CFrame = CFrame.new(opt.adversaire(t)) end
 		local c0 = VRAI_TEMPS()
 		f.maj(f, t, math.min(t - tPrec, .1))
 		local ms = (VRAI_TEMPS() - c0) * 1000
+		-- 0. ÉQUITÉ : combien de temps un adversaire visible est-il caché en entier par la coquille (plus de la moitié de la lumière arrêtée) ?
+		if autre then
+			if opt.trahit or opt.invisible then assert(f.fantome == 0, "la chrysalide s'efface sans raison") end
+			local oeil, p, plat = workspace.CurrentCamera.CFrame.Position, autre.HumanoidRootPart.Position, Vector3.new(1, 0, 1)
+			local tous = t < C.POUSSIERE and not opt.invisible
+			for _, q in ipairs({ p + Vector3.yAxis * 1.5, p }) do
+				local d = (q - oeil) * plat
+				local s = ((f.pied - oeil) * plat):Dot(d) / math.max(d:Dot(d), .01)
+				local m = oeil + (q - oeil) * s
+				tous = tous and s > 0 and s < 1 and ((m - f.pied) * plat).Magnitude < f.rC * .95 and m.Y < f.y0 + 6 * f.kC and not workspace:Raycast(oeil, q - oeil, {})
+			end
+			local tr = 1
+			for _, c in ipairs(f.coques) do for _, e in ipairs({ c.b, c.h }) do tr = math.min(tr, e.p.Transparency) end end
+			if tous and tr * tr < .5 then cacheDepuis = cacheDepuis or t cacheMax = math.max(cacheMax, t - cacheDepuis + pas) else cacheDepuis = nil end
+		end
 		msMax, msTotal, n = math.max(msMax, ms), msTotal + ms, n + 1
 		-- 1. RIEN DERRIÈRE UN MUR
 		local function voir(p, quoi, tol)
@@ -299,8 +324,11 @@ function JOUER(opt)
 		f.dossier:Destroy() modele:Destroy()
 	end
 	arene:Destroy()
+	if bots then bots:Destroy() end
 	local fuite = 0
 	for o in pairs(MESURES.vivants) do if not avant[o] and o.ClassName ~= "Sound" then fuite = fuite + 1 end end
+	RECORDS.cache = math.max(RECORDS.cache or 0, cacheMax)
+	if cacheMax > .25 then faute("ADVERSAIRE CACHÉ", 0, cacheMax) end
 	if sauts > 95 then faute("SAUT du corps (studs/s)", 0, sauts) end
 	local l = {}
 	for k, v in pairs(fautes) do l[#l + 1] = ("%s %.2f, %.2f-%.2f s"):format(k, v.fond, v.t0, v.t1) end

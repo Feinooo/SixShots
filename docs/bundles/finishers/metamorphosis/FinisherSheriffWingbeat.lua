@@ -9,6 +9,7 @@
 	    comment (1,80 / 1,97), puis une bonne fois (2,12), file au ciel et se change en écailles de lumière (2,40).
 	Un seul finisher : skin LEGENDARY. Aucun animal, aucun choc, aucun sang : c'est la victime qui s'envole.
 	Tout est local, sans collision, borné par les murs et le plafond, translucide près de la caméra, et disparaît à la fin.
+	ÉQUITÉ : un adversaire que CET écran pourrait voir passe derrière la chrysalide : elle devient translucide en 0,1 s (voir `derriere`).
 	Coût mesuré : 34 pièces, 5 554 triangles affichés au plus, 58 particules au plus, 2 traînées, 1 lumière, 1 voile ; aucune connexion à lui.
 ]]
 local M = {}
@@ -40,6 +41,7 @@ local RETARD = 0.055             -- (s) les ailes arrière suivent les ailes ava
 local PLEIN, VERRE = 0.06, 0.28  -- transparence des vitraux : quand l'aile joue (voir FEUX), et entre-temps (équité : ne pas baisser)
 local LACET = 9                  -- (degrés) de trois quarts, à peine : on lit mieux le relief
 local ANTENNES = true            -- deux antennes dans les cheveux
+local DERRIERE = 0.75            -- transparence de la chrysalide quand un adversaire est derrière (il y a deux parois à traverser)
 
 M.SERIE_SPECIAL = nil -- (skin LEGENDARY : une seule version)
 M.NORMAL, M.IMAGES = C, IMAGES
@@ -64,11 +66,19 @@ local AUCUNE = "rbxassetid://0"
 local function image(nom) return IMAGES[nom] ~= AUCUNE and IMAGES[nom] or SECOURS[nom] end
 local B = O.banque("SheriffWingbeatFinisher", SON, {}, {})
 
-local gab -- objets d'effets (lus une seule fois)
+local gab -- objets d'effets (lus une seule fois, et seulement s'ils sont TOUS arrivés : un modèle incomplet n'est jamais gardé)
+local OBJETS = {
+	"Soie", "Coque_Bas", "Or_Bas", "Vitrail_Bas", "Coque_Haut", "Or_Haut", "Aile_Av_G", "Aile_Av_D", "Vitrail_Av_G", "Vitrail_Av_D", "Aile_Ar_G", "Aile_Ar_D",
+	"Vitrail_Ar_G", "Vitrail_Ar_D", "Attache", "Antennes",
+}
 local function charger()
 	if not gab then
 		local g = O.gabarits(ReplicatedStorage:FindFirstChild("SheriffWingbeatEffets"))
-		if g and g.Coque_Bas and g.Aile_Av_D and g.Aile_Av_G then gab = g end
+		if not g then return nil end
+		for _, nom in ipairs(OBJETS) do
+			if not g[nom] then return nil end
+		end
+		gab = g
 	end
 	return gab
 end
@@ -402,7 +412,28 @@ local function appui(b)
 	return y
 end
 local TIERS = { PI, rad(-60), rad(60) } -- le premier se ferme derrière elle, les deux autres comme deux portes : on voit son visage jusqu'au dernier clac
-local function dessinerChrysalide(f, t)
+-- un adversaire que cet écran verrait, sans la chrysalide, est-il derrière elle ? (le trait de l'oeil à l'adversaire passe-t-il dans ce cylindre ?)
+local PLAT = V3(1, 0, 1)
+local function derriere(f, t)
+	local r, y0, y1 = f.rC + 0.8 + (t > C.FEND and 1.1 or 0), f.y0 - 1, f.y0 + 6.7 * f.kC + 1
+	return O.adversaireDerriere(f, function(p)
+		local d = (p - f.cam) * PLAT
+		local s = ((f.pied - f.cam) * PLAT):Dot(d) / math.max(d:Dot(d), 0.01)
+		if s <= 0 or s >= 1 then return false end
+		local q = f.cam + (p - f.cam) * s
+		return ((q - f.pied) * PLAT).Magnitude < r and q.Y > y0 and q.Y < y1
+	end)
+end
+local function translucide(f, t, dt)
+	if t >= (f.verif or 0) then
+		f.verif = t + 1 / 15
+		if derriere(f, t) then f.libreA = t + 0.25 end
+	end
+	local but = t < (f.libreA or 0) and 1 or 0
+	f.fantome = but > f.fantome and math.min(f.fantome + dt / 0.09, 1) or math.max(f.fantome - dt / 0.20, but)
+	return DERRIERE * f.fantome
+end
+local function dessinerChrysalide(f, t, dt)
 	local k0 = f.kC
 	if t >= C.POUSSIERE or t < C.CRANS[1] - 0.14 then
 		if t >= C.POUSSIERE and unique(f, "finie", 1) then
@@ -437,6 +468,7 @@ local function dessinerChrysalide(f, t)
 	local eclair = math.max(choc, 0.7 * toc)
 	local dore = OR:Lerp(BLANC, 0.45 * eclair)
 	local yFente = 4.66 * k0
+	local laisse = translucide(f, t, dt)
 	for i, c in ipairs(f.coques) do
 		local clac = C.CRANS[i]
 		if t < clac - 0.13 then
@@ -465,11 +497,11 @@ local function dessinerChrysalide(f, t)
 			local p1, p2 = bas * V3(0, 2.4 * k0, -1.1 * k0), haut * V3(0, 5.3 * k0, -0.8 * k0)
 			for _, e in ipairs(c.bas) do
 				O.pose(f, e, bas, k)
-				voir(f, e, p1, trB, 0.9)
+				voir(f, e, p1, math.max(trB, laisse), 0.9)
 			end
 			for _, e in ipairs(c.haut) do
 				O.pose(f, e, haut, k)
-				voir(f, e, p2, trH, 0.9)
+				voir(f, e, p2, math.max(trH, laisse), 0.9)
 			end
 			if d <= 0 then
 				c.verre.p.Color = verre
@@ -594,7 +626,7 @@ local function dessiner(f, t, dt)
 	local S = f.S
 
 	dessinerSoie(f, t)
-	dessinerChrysalide(f, t)
+	dessinerChrysalide(f, t, dt)
 
 	-- LA VICTIME ------------------------------------------------------------------
 	local dy, place = 0, nil
@@ -756,7 +788,7 @@ end
 local function preparer(f, posTueur)
 	f.maj = maj
 	f.cam = workspace.CurrentCamera.CFrame.Position
-	f.dus = 0
+	f.dus, f.fantome = 0, 0
 	local D = f.dossier
 	local taille = math.clamp(f.haut - f.bas, 3.5, 9)
 	f.S = squelette(f)

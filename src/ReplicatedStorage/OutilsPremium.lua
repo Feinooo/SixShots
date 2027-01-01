@@ -519,6 +519,37 @@ function M.libre(f, a, b)
 	if d.Magnitude < 0.05 then return true end
 	return workspace:Raycast(a, d, f.params) == nil
 end
+-- (2027-01-02) ÉQUITÉ : l'effet cache-t-il un adversaire VIVANT que cet écran verrait sans lui ? `passe(p)` dit si le trait de l'oeil (f.cam) au
+-- point p traverse l'effet. Un rayon contre la map seulement dans ce cas : celui qui est déjà caché par un mur ne compte pas, l'effet ne trahit
+-- donc personne. Un corps invisible ne compte pas non plus : chez le tireur, la victime d'une mort prédite (Finishers) est cachée mais
+-- « vivante » jusqu'à la réponse du serveur.
+local VISIBLES = { "UpperTorso", "LowerTorso", "Head", "Torso" }
+function M.adversaireDerriere(f, passe)
+	local function cache(perso)
+		if not perso or perso == f.modele then return false end
+		local h, racine = perso:FindFirstChildWhichIsA("Humanoid"), perso:FindFirstChild("HumanoidRootPart")
+		if not racine or (h and h.Health <= 0) then return false end
+		local vu = false
+		for _, nom in ipairs(VISIBLES) do
+			local p = perso:FindFirstChild(nom)
+			vu = vu or (p ~= nil and p:IsA("BasePart") and p.Transparency < 1)
+		end
+		if not vu then return false end
+		for _, y in ipairs({ 1.5, -0.5 }) do
+			local p = racine.Position + Vector3.new(0, y, 0)
+			if passe(p) and M.libre(f, f.cam, p) then return true end
+		end
+		return false
+	end
+	for _, j in ipairs(Players:GetPlayers()) do
+		if j ~= joueur and cache(j.Character) then return true end
+	end
+	local bots = workspace:FindFirstChild("ArenaBots")
+	for _, b in ipairs(bots and bots:GetChildren() or {}) do
+		if b:IsA("Model") and cache(b) then return true end
+	end
+	return false
+end
 local DIRECTIONS = {}
 for i = 0, 15 do
 	local a = i / 16 * math.pi * 2

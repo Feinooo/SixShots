@@ -32,12 +32,17 @@ do
 	local r = mod.demarrer(corps, V(0, 3, 0), V(0, 3, 5), 1, dossier, 0)
 	print("modèle absent : " .. (r == nil and "nil, sans erreur" or "!!!") .. " ; éclat à " .. mod.eclat(1) .. " s")
 	effets.Name = "SheriffWingbeatEffets"
-	local q = effets:FindFirstChild("Aile_Av_D")
-	q.Name = "PasEncore"
-	r = mod.demarrer(corps, V(0, 3, 0), V(0, 3, 5), 5, dossier, 0)
-	print("modèle incomplet : " .. (r == nil and "nil, sans erreur" or "!!!"))
-	ok = ok and r == nil
-	q.Name = "Aile_Av_D"
+	-- (un joueur qui arrive : le modèle peut être là avant toutes ses pièces ; il ne doit jamais être gardé incomplet)
+	local manque = 0
+	for _, piece in ipairs(PIECES) do
+		local q = effets:FindFirstChild(piece[1])
+		q.Name = "PasEncore"
+		r = mod.demarrer(corps, V(0, 3, 0), V(0, 3, 5), 5, dossier, 0)
+		if r ~= nil then manque = manque + 1 print("!!! sans " .. piece[1] .. " : il démarre quand même") end
+		q.Name = piece[1]
+	end
+	print("modèle incomplet (" .. #PIECES .. " pièces, une à la fois) : " .. (manque == 0 and "nil, sans erreur" or "!!!"))
+	ok = ok and manque == 0
 	PANNE = 30 -- (le 30e rayon échoue)
 	local x = pcall(mod.demarrer, corps, V(0, 3, 0), V(0, 3, 5), 1, dossier, 0)
 	PANNE = nil
@@ -87,6 +92,12 @@ for i = 1, 5 do essai(images({ nom = "charge " .. i, boites = { SOL }, victime =
 essai({ nom = "vu de 200 studs", boites = { SOL }, victime = face, camera = V(0, 5, 200) })
 essai({ nom = "spectateur tout contre", boites = { SOL }, victime = face, camera = V(1.8, 4.5, -1.6) })
 essai({ nom = "caché par un mur", boites = { SOL, boite("écran", V(-3, 0, 8), V(3, 12, 9)) }, victime = face, camera = V(0, 5, 20) })
+essai(images({ nom = "adversaire immobile derrière", boites = { SOL }, victime = face, adversaire = function() return V(0, 3, -9) end, fichier = "adversaire" }, 1 / 60))
+essai({ nom = "adversaire qui passe derrière", boites = { SOL }, victime = face, adversaire = function(t) return V(-5 + 7 * t, 3, -6) end })
+essai({ nom = "adversaire tout près, derrière", boites = { SOL }, victime = face, adversaire = function(t) return V(3 - 4 * t, 3, -3.2) end })
+essai({ nom = "adversaire derrière un mur", boites = { SOL, FOND(6) }, victime = face, adversaire = function() return V(.5, 3, -16) end, trahit = true })
+essai({ nom = "adversaire à côté du tueur", boites = { SOL }, victime = face, adversaire = function() return V(2, 3, 9) end, trahit = true })
+essai({ nom = "mort prédite : la victime court", boites = { SOL }, victime = face, adversaire = function(t) return V(.2, 3, -.4 - 16 * math.min(t, .4)) end, invisible = true })
 essai({ nom = "sans tête", boites = { SOL }, victime = { lacet = math.pi, sansTete = true } })
 essai({ nom = "sans repères R15", boites = { SOL }, victime = { lacet = math.pi, sansReperes = true } })
 essai({ nom = "cheveux sans soudure", boites = { SOL }, victime = { lacet = math.pi, sansSoudure = true } })
@@ -121,4 +132,5 @@ essai(images({ nom = "maillages tournés", boites = { SOL, DROITE(5) }, victime 
 for k = 0, 5 do
 	print(("charge %d  pièces %d, triangles %d, particules %d, déplacées par image %d, rayons %d"):format(k, RECORDS.pieces[k] or 0, RECORDS.triangles[k] or 0, RECORDS.particules[k] or 0, RECORDS.bulk[k] or 0, RECORDS.rayons[k] or 0))
 end
+print(("adversaire caché par la coquille : %.3f s au pire"):format(RECORDS.cache or 0))
 print(nb .. " situations. " .. (ok and "TOUT EST BON" or "!!! À CORRIGER"))

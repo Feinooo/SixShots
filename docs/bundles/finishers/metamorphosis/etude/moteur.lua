@@ -198,7 +198,7 @@ end })
 local BASE = { BasePart = { Anchored = false, CanCollide = true, CanQuery = true, CanTouch = true, CastShadow = true, Size = Vector3.one, CFrame = CFrame.new(),
 	Color = Color3.new(1, 1, 1), Material = "Enum.Material.Plastic", Transparency = 0, Reflectance = 0, TopSurface = 0, BottomSurface = 0 } }
 local CLASSES = {
-	Folder = {}, Model = {}, ModuleScript = {}, Accessory = {}, Camera = { CFrame = CFrame.new() }, Humanoid = {},
+	Folder = {}, Model = {}, ModuleScript = {}, Accessory = {}, Camera = { CFrame = CFrame.new() }, Humanoid = { Health = 100 },
 	Part = { BASE.BasePart, Shape = "Enum.PartType.Block" }, MeshPart = { BASE.BasePart, TextureID = "" },
 	Attachment = { CFrame = CFrame.new(), Position = Vector3.zero }, Decal = { Transparency = 0, Texture = "", Color3 = Color3.new(1, 1, 1), Face = "Enum.NormalId.Front" },
 	Weld = { Part0 = false, Part1 = false, C0 = CFrame.new(), C1 = CFrame.new() }, Motor6D = { Part0 = false, Part1 = false, C0 = CFrame.new(), C1 = CFrame.new() },

@@ -134,6 +134,7 @@ essai({ nom = "téléphone, 12 images/s", boites = { SOL, DROITE(5) }, pas = 1 /
 essai({ nom = "adversaire immobile derrière", boites = { SOL }, adversaire = function() return V(1, 3, -9) end })
 essai({ nom = "adversaire tout près, derrière", boites = { SOL }, adversaire = function(t) return V(5 - 5 * t, 3, -3.2) end })
 essai({ nom = "adversaire derrière un mur", boites = { SOL, FOND(6) }, adversaire = function() return V(1, 3, -16) end, trahit = true })
+essai({ nom = "mort prédite : la victime court", boites = { SOL }, adversaire = function(t) return V(.2, 3, -.4 - 16 * math.min(t, .4)) end, invisible = true })
 if COURT == "" then
 	local x, err = pcall(RAFALE)
 	if not x then ok = false print("RAFALE : " .. tostring(err)) end

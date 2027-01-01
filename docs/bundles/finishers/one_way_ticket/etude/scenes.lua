@@ -218,6 +218,7 @@ function JOUER(opt)
 		bots = Instance.new("Folder") bots.Name = "ArenaBots" bots.Parent = workspace
 		autre = Instance.new("Model") autre.Parent = bots
 		local r = Instance.new("Part") r.Name = "HumanoidRootPart" r.Parent = autre
+		local u = Instance.new("Part") u.Name = "UpperTorso" u.Transparency = opt.invisible and 1 or 0 u.Parent = autre -- (invisible : la victime d'une mort prédite)
 		Instance.new("Humanoid").Parent = autre
 	end
 	local mod = require(game:GetService("ReplicatedStorage").FinisherSheriffLastTrain)
@@ -299,6 +300,7 @@ function JOUER(opt)
 			if workspace:Raycast(oeil, p + Vector3.yAxis * 1.5 - oeil, {}) and workspace:Raycast(oeil, p - oeil, {}) then op = 0 end
 			if op > .5 then cacheDepuis = cacheDepuis or t cacheMax = math.max(cacheMax, t - cacheDepuis + pas) else cacheDepuis = nil end
 			if opt.trahit then assert(f.fantome == 0, "le billet trahit un adversaire caché par un mur") end
+			if opt.invisible then assert(f.fantome == 0, "le billet s'efface devant la victime elle-même (mort prédite)") cacheDepuis, cacheMax = nil, 0 end
 		end
 		mxPart = math.max(mxPart, #PART)
 		if opt.photos and opt.photos[i] and t >= opt.photos[i] - 1e-6 then

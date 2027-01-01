@@ -16,7 +16,6 @@ local M = {}
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local COULEURS = require(ReplicatedStorage:WaitForChild("CouleursSkins"))
 local Color3 = COULEURS.pour(script) -- couleurs à 10 Robux : voir CouleursSkins
-local Players = game:GetService("Players")
 local O = require(ReplicatedStorage:WaitForChild("OutilsPremium"))
 local seg, out3, in2, doux, outBack = O.seg, O.out3, O.in2, O.doux, O.outBack
 local nombre, suite, emettre, unique, hasard = O.nombre, O.suite, O.emettre, O.unique, O.hasard
@@ -381,33 +380,16 @@ end
 ---------------------------------------------------------------------------
 -- ÉQUITÉ
 ---------------------------------------------------------------------------
--- un adversaire que cet écran verrait, sans le billet, est-il derrière lui ? (un rayon contre la map seulement si la ligne de vue traverse le
--- billet : celui qui est caché par un mur ne change rien, le billet ne trahit donc personne)
+-- un adversaire que cet écran verrait, sans le billet, est-il derrière lui ? (le trait de l'oeil à l'adversaire traverse-t-il le billet ?)
 local function derriere(f)
 	local base, k = f.place, f.k
 	local o = base:PointToObjectSpace(f.cam)
-	local function cache(perso)
-		if perso == f.modele or not perso then return false end
-		local h, racine = perso:FindFirstChildWhichIsA("Humanoid"), perso:FindFirstChild("HumanoidRootPart")
-		if not racine or (h and h.Health <= 0) then return false end
-		for _, y in ipairs({ 1.5, -0.5 }) do
-			local p = racine.Position + HAUT * y
-			local q = base:PointToObjectSpace(p)
-			if q.Z * o.Z < 0 then
-				local x = o:Lerp(q, o.Z / (o.Z - q.Z))
-				if math.abs(x.X) < (L / 2 + 0.6) * k + 0.8 and x.Y > -1 and x.Y < H * k + 1 and O.libre(f, f.cam, p) then return true end
-			end
-		end
-		return false
-	end
-	for _, j in ipairs(Players:GetPlayers()) do
-		if j ~= Players.LocalPlayer and cache(j.Character) then return true end
-	end
-	local bots = workspace:FindFirstChild("ArenaBots")
-	for _, b in ipairs(bots and bots:GetChildren() or {}) do
-		if b:IsA("Model") and cache(b) then return true end
-	end
-	return false
+	return O.adversaireDerriere(f, function(p)
+		local q = base:PointToObjectSpace(p)
+		if q.Z * o.Z >= 0 then return false end
+		local x = o:Lerp(q, o.Z / (o.Z - q.Z))
+		return math.abs(x.X) < (L / 2 + 0.6) * k + 0.8 and x.Y > -1 and x.Y < H * k + 1
+	end)
 end
 -- à quel point le billet se voit (1 = plein)
 local function plein(f, t, dt)
