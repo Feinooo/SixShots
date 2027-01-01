@@ -436,7 +436,7 @@ function C.jouer(infos)
 	-- 4. c'est parti
 	local maintenant = workspace:GetServerTimeNow()
 	local t0 = maintenant + REGLAGES.MARGE_DEBUT
-	e.fin = t0 + Choreo.DUREE_REELLE + REGLAGES.FONDU_SORTIE
+	e.fin = t0 + Choreo.duree(#acteurs) + REGLAGES.FONDU_SORTIE -- (2027-01-01 : à deux, le long check en plus)
 	local _, total = compter(e)
 	envoyer(e, "debut", {
 		id = e.id,

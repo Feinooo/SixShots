@@ -22,18 +22,25 @@
 	Repère du lieu (CFrame « lieu » envoyé par le serveur) : origine au sol au milieu ; X = ligne des deux persos
 	(le 1er côté +X, le 2e côté -X) ; LookVector (-Z) = côté caméra ; le fond est en +Z.
 
+	(2027-01-01) LE CHECK SIGNATURE : à deux, le check parfait est précédé d'un long check de 19 contacts calé sur la musique
+	(ReplicatedStorage.CinematiqueCheck : la partition). Il s'insère AVANT l'ancienne scène : « plan.decal » = sa durée (0 pour
+	un joueur seul). Dans ce module, t = tau - plan.decal est le temps de l'ancienne scène (T ci-dessous) ; avant T.IMPACT,
+	à deux, tout vient de CinematiqueCheck ; à T.IMPACT ils sont EN L'AIR et les deux paumes se touchent, sur le drop.
+
 	API :
 	  local rig = Choreo.rig(modele)                       -- nil si ce n'est pas un R15 complet
 	  local plan = Choreo.plan(lieu, rig1, rig2, options) -- options = { egalite = bool, cam = distance libre }
-	  local tau = Choreo.tempsScene(secondesReelles)       -- temps de la chorégraphie (ralenti du check compris)
+	  local tau = Choreo.tempsScene(secondesReelles, plan.decal) -- temps de la chorégraphie (ralenti du check compris)
 	  local poses = Choreo.poses(plan, tau)               -- { [1] = { racine = CFrame, T = { [nom] = CFrame } }, [2] = ... }
 	  Choreo.appliquer(rig, pose)                          -- écrit HRP.CFrame et les Transform (dans PreSimulation)
 	  local cf, fov, focus = Choreo.camera(plan, tau)
-	  Choreo.DUREE_REELLE, Choreo.IMPACT_REEL (secondes réelles), plan.contactMonde (point du check), Choreo.T (instants
-	  clés, en temps de chorégraphie ; Choreo.tempsReel(tau) pour les convertir)
+	  plan.DUREE_REELLE, plan.IMPACT_REEL (secondes réelles ; le serveur, sans plan : Choreo.duree(nombre d'acteurs)),
+	  plan.contactMonde (point du check parfait), plan.check.coups (les contacts du long check), Choreo.T (instants clés)
 	Vérifié dans Studio (mode Edit, rigs R15 hors du jeu, 2026-12-18) : au contact, distance entre les deux paumes
 	= 0,0000 stud, normales opposées (produit scalaire -1,000), avatars de tailles différentes (1,00 et 1,12 x).
 ]]
+
+local Check = require(script.Parent:WaitForChild("CinematiqueCheck"))
 
 local Choreo = {}
 
@@ -45,6 +52,8 @@ local T = {
 	MARCHE0 = 0.30, MARCHE1 = 1.35, -- approche
 	ARMER0 = 1.10, ARMER1 = 1.56,  -- le bras monte et s'arme derrière
 	IMPACT = 1.80,                -- LES MAINS SE TOUCHENT
+	COLLE = 1.91,                 -- (à deux) les paumes restent collées, en l'air, pendant le ralenti
+	SOL = 2.18,                   -- (à deux) ils retombent au sol
 	REBOND = 2.05, BAISSE = 2.45,  -- les mains rebondissent puis le bras redescend
 	REACTION0 = 2.10, REACTION1 = 2.95,
 	CARTES = 3.00,                -- les cartes de stats s'ouvrent (la caméra a reculé)
@@ -60,7 +69,7 @@ Choreo.T = T
 
 local MARCHE = 2.4      -- chaque perso fait 2,4 studs vers l'autre
 local ECART_FIN = 0.8   -- chacun recule de 0,8 stud en se tournant (les coudes ne se croisent pas)
-local ALLONGE = 0.93    -- au contact : distance épaule -> poignet = 93 % du bras tendu (coude plié d'environ 45°)
+local ALLONGE = 0.985   -- au contact : distance épaule -> poignet = 98,5 % du bras tendu (93 % avant le 2027-01-01)
 local DECALAGE_Z = 0.3  -- les épaules droites à ±0,3 stud du plan du contact (chacun tend un peu vers le milieu)
 local LACET_FIN = 0.40  -- (seul) en fin de scène : tourné vers la caméra, à 0,4 rad de face
 -- DOS À DOS (2026-12-19) : chacun regarde vers l'extérieur, tourné de ANGLE_DOS vers la caméra ; le buste et la tête
@@ -251,6 +260,12 @@ local function ikBras(b, cfTorse, G, n, f, pole)
 end
 Choreo.ikBras = ikBras
 
+-- même IK, à partir du CENTRE de la main et de son orientation (le long check : paume, revers, poing, avant-bras)
+local function ikMain(b, cfTorse, centre, R, pole)
+	local n = R.RightVector * -b.cote
+	return ikBras(b, cfTorse, centre + R:VectorToWorldSpace(b.p_h), n, -R.UpVector, pole)
+end
+
 ---------------------------------------------------------------------------
 -- POSES DIRECTES (angles)
 ---------------------------------------------------------------------------
@@ -282,13 +297,22 @@ end
 -- LE CORPS (sans les bras en IK) d'un rôle à l'instant tau
 --   role = 1 (le 1er), 2 (le 2e), "solo" ; renvoie Ts (articulations), et { pos (repère du lieu), lacet, saut }
 ---------------------------------------------------------------------------
+-- instant du long check (en temps de la musique, 0 = le drop) à l'instant tau
+local function tempsCheck(plan, tau)
+	return (tau - plan.decal - T.IMPACT - Choreo.AVANCE) / Check.TEMPS
+end
+
 local function corps(plan, role, tau)
+	local duo = role ~= "solo"
+	if duo and plan.check and tau < plan.decal + T.IMPACT then
+		return Check.corps(plan, role, tempsCheck(plan, tau), tau)
+	end
+	tau -= plan.decal -- temps de l'ancienne scène
 	local Ts = {}
 	local P = plan.acteurs[role]
 	local egal = plan.egalite
 	local gagnant = role == 1 or role == "solo" or egal
 	-- déplacement : approche puis (seul) petit recul en se tournant / (à deux) demi-tour puis pas vers l'autre : dos à dos
-	local duo = role ~= "solo"
 	local uM = lisse(seg(tau, T.MARCHE0, T.MARCHE1))
 	local uR, uL
 	if duo then
@@ -319,7 +343,7 @@ local function corps(plan, role, tau)
 	if gagnant then
 		-- petit saut de joie (2,30 -> 2,62), genoux pliés avant et à la réception
 		local s = seg(tau, 2.30, 2.62)
-		if s > 0 and s < 1 then saut = 0.55 * math.sin(math.pi * s) end
+		if s > 0 and s < 1 and not duo then saut = 0.55 * math.sin(math.pi * s) end
 		flex += 0.55 * cloche(tau, 2.16, 2.32) + 0.45 * cloche(tau, 2.58, 2.80)
 		penche += 0.08 * cloche(tau, 2.15, 2.85)
 	else
@@ -346,8 +370,15 @@ local function corps(plan, role, tau)
 	-- tête : regarde l'autre, puis la caméra (le lacet du corps a tourné : on corrige un peu)
 	local regardCam = duo and tournerTete or 0.18 * fin
 	Ts.Neck = A(-penche * 0.5 - fier * 0.5 - appui * 0.6 - 0.06 * fin + (gagnant and 0 or -0.18 * cloche(tau, 2.15, 3.0)), -torsion * 0.6 + regardCam, 0)
+	if duo then
+		-- (2027-01-01) ils sont en l'air au check parfait, retombent et amortissent
+		local u = seg(tau, T.IMPACT, T.SOL)
+		saut = Check.SAUT * (1 - u * u)
+		flex += 1.1 * cloche(tau, T.SOL - 0.08, T.SOL + 0.34)
+	end
 	jambes(Ts, phase, ampl, flex)
 	brasRepos(Ts, phase, ampl)
+	if duo then Check.jambesSaut(Ts, 1 - lisse(seg(tau, 1.93, T.SOL))) end
 	if duo and fin > 0 then
 		-- pieds un peu écartés, bien plantés
 		Ts.RightHip = Ts.RightHip * A(0, 0, 0.07 * fin)
@@ -376,7 +407,12 @@ local function mainHanche(w, rig, cote)
 	return G, n, f, pole
 end
 
-local function brasRole(plan, role, tau, rig, w, Ts, cfRacine)
+local function brasRole(plan, role, tau, rig, w, Ts, cfRacine, wAutre, saut)
+	if role ~= "solo" and wAutre and tau < plan.decal + T.IMPACT then
+		Check.bras(plan, role, tempsCheck(plan, tau), w, wAutre, Ts)
+		return
+	end
+	tau -= plan.decal
 	local P = plan.acteurs[role]
 	local egal = plan.egalite
 	local gagnant = role == 1 or role == "solo" or egal
@@ -401,8 +437,9 @@ local function brasRole(plan, role, tau, rig, w, Ts, cfRacine)
 			local ctrl = (arme + G) / 2 + haut * 0.45
 			cible = arme * (1 - u) * (1 - u) + ctrl * 2 * u * (1 - u) + G * u * u
 		else
-			local u = sortie(seg(tau, T.IMPACT, T.REBOND))
-			local rebond = G - n * 0.45 - haut * 0.12
+			local duo = role ~= "solo"
+			local u = sortie(seg(tau, duo and T.COLLE or T.IMPACT, T.REBOND))
+			local rebond = G - n * 0.45 - haut * (0.12 + (duo and Check.SAUT - (saut or 0) or 0)) -- (la main retombe avec le corps)
 			cible = G:Lerp(rebond, u)
 			local u2 = lisse(seg(tau, T.REBOND, T.BAISSE))
 			cible = cible:Lerp(repos, u2)
@@ -493,7 +530,8 @@ end
 ---------------------------------------------------------------------------
 -- POSE COMPLÈTE d'un rôle : racine (au sol) + toutes les articulations
 ---------------------------------------------------------------------------
-local function poseRole(plan, role, tau)
+-- le corps seul (sans les bras en IK) : pièces en monde
+local function corpsMonde(plan, role, tau)
 	local P = plan.acteurs[role]
 	local rig = P.rig
 	local Ts, pos, lacet, saut = corps(plan, role, tau)
@@ -504,15 +542,16 @@ local function poseRole(plan, role, tau)
 	local w0 = fk(rig, CFrame.new(base) * rot, Ts)
 	local dy = base.Y - piedBas(rig, w0)
 	local cfRacine = CFrame.new(base + Vector3.new(0, dy + saut, 0)) * rot
-	local w = fk(rig, cfRacine, Ts)
-	brasRole(plan, role, tau, rig, w, Ts, cfRacine)
-	return { racine = cfRacine, T = Ts }
+	return { Ts = Ts, w = fk(rig, cfRacine, Ts), racine = cfRacine, saut = saut }
 end
 
 function Choreo.poses(plan, tau)
-	local res = {}
-	for role in pairs(plan.acteurs) do
-		res[role] = poseRole(plan, role, tau)
+	local res, corpsDe = {}, {}
+	for role in pairs(plan.acteurs) do corpsDe[role] = corpsMonde(plan, role, tau) end
+	for role, c in pairs(corpsDe) do
+		local autre = role ~= "solo" and corpsDe[3 - role] or nil
+		brasRole(plan, role, tau, plan.acteurs[role].rig, c.w, c.Ts, c.racine, autre and autre.w, c.saut)
+		res[role] = { racine = c.racine, T = c.Ts }
 	end
 	return res
 end
@@ -538,6 +577,8 @@ end
 function Choreo.plan(lieu, rig1, rig2, options)
 	options = options or {}
 	local plan = { lieu = lieu, acteurs = {}, egalite = options.egalite == true, cam = math.clamp(options.cam or 15, 6, 15) }
+	local duo = rig1 ~= nil and rig2 ~= nil and rig1 ~= false and rig2 ~= false
+	plan.decal = duo and Choreo.DECALAGE or 0 -- durée du long check, avant l'ancienne scène
 	plan.contact = Vector3.new(0, 4.6, 0) -- (remplacé plus bas ; sert s'il n'y a aucun acteur animable)
 	plan.contactMonde = lieu * plan.contact
 	if rig1 and rig2 then
@@ -547,10 +588,10 @@ function Choreo.plan(lieu, rig1, rig2, options)
 			plan.acteurs[i] = { rig = rig, depart = Vector3.zero, contact = Vector3.zero, final = Vector3.zero, lacet0 = 0, lacetFin = 0 }
 		end
 		for i, rig in ipairs({ rig1, rig2 }) do
-			local Ts = corps(plan, i, T.IMPACT)
+			local Ts, _, _, saut = corps(plan, i, plan.decal + T.IMPACT)
 			local w = fk(rig, CFrame.identity, Ts)
 			local S = (w.UpperTorso * rig.brasD.js.C0).Position
-			mesures[i] = { S = S, y0 = -piedBas(rig, w) }
+			mesures[i] = { S = S, y0 = saut - piedBas(rig, w) } -- (en l'air)
 		end
 		-- hauteur du contact : un peu au-dessus de la plus basse des épaules (vers le haut des têtes)
 		local yEpaule = math.min(mesures[1].y0 + mesures[1].S.Y, mesures[2].y0 + mesures[2].S.Y)
@@ -585,7 +626,7 @@ function Choreo.plan(lieu, rig1, rig2, options)
 		end
 		plan.contactMonde = lieu * G
 		-- poitrine du 1er au moment où le 2e le montre du doigt (cible du geste)
-		plan.acteurs[1].poitrineMonde = lieu * (plan.acteurs[1].contact + Vector3.new(0, mesures[1].y0 + mesures[1].S.Y - 0.3, 0))
+		plan.acteurs[1].poitrineMonde = lieu * (plan.acteurs[1].contact + Vector3.new(0, rig1.hauteurRacine + mesures[1].S.Y - 0.3, 0))
 		-- (2026-12-19) DOS À DOS : chacun tourné vers l'extérieur ; on mesure, dans la pose finale (bras croisés), jusqu'où
 		-- son corps dépasse de sa racine vers l'autre, et on les place pour qu'ils se touchent sans se traverser
 		for i, rig in ipairs({ rig1, rig2 }) do
@@ -593,9 +634,9 @@ function Choreo.plan(lieu, rig1, rig2, options)
 			local P = plan.acteurs[i]
 			P.lacetFin = -s * (math.pi / 2 - ANGLE_DOS)
 			local cfRacine = CFrame.Angles(0, P.lacetFin, 0)
-			local Ts = corps(plan, i, T.FIN)
+			local Ts = corps(plan, i, plan.decal + T.FIN)
 			local w = fk(rig, cfRacine, Ts)
-			brasRole(plan, i, T.FIN, rig, w, Ts, cfRacine)
+			brasRole(plan, i, plan.decal + T.FIN, rig, w, Ts, cfRacine)
 			w = fk(rig, cfRacine, Ts)
 			local interieur = 0
 			for nom, cf in pairs(w) do
@@ -610,6 +651,20 @@ function Choreo.plan(lieu, rig1, rig2, options)
 				end
 			end
 			P.final = Vector3.new(s * math.max(0.3, interieur - CONTACT_DOS), 0, 0)
+		end
+		-- (2027-01-01) le long check : places, mains, contacts
+		Check.preparer(plan, {
+			fk = fk, piedBas = piedBas, ikMain = ikMain, jambes = jambes,
+			avanceImpact = Choreo.AVANCE, impactReel = Choreo.DECALAGE + Choreo.IMPACT_REEL,
+			corpsFinal = function(role)
+				local Ts = corps(plan, role, plan.decal + T.IMPACT)
+				return Ts
+			end,
+		})
+		plan.check.tetes = {}
+		for i = 1, 2 do -- les visages pendant la charge (gros plans)
+			local tau = plan.decal + T.IMPACT + Choreo.AVANCE - 1.5 * Check.TEMPS
+			plan.check.tetes[i] = lieu:PointToObjectSpace(corpsMonde(plan, i, tau).w.Head.Position)
 		end
 	elseif rig1 or rig2 then
 		-- SEUL : il avance vers la caméra, lève le poing (éclat au même moment que le check), mains sur les hanches
@@ -633,7 +688,7 @@ function Choreo.plan(lieu, rig1, rig2, options)
 		n += 1
 	end
 	plan.hautTete = n > 0 and h / n or 5.2
-	plan.DUREE_REELLE, plan.IMPACT_REEL = Choreo.DUREE_REELLE, Choreo.IMPACT_REEL
+	plan.DUREE_REELLE, plan.IMPACT_REEL = plan.decal + Choreo.DUREE_REELLE, plan.decal + Choreo.IMPACT_REEL
 	return plan
 end
 
@@ -657,7 +712,9 @@ do
 end
 
 -- temps de chorégraphie au temps réel r (s depuis le début de la scène) ; après la fin, le temps continue à vitesse 1
-function Choreo.tempsScene(r)
+-- decal = plan.decal : le long check, joué avant, à vitesse réelle
+function Choreo.tempsScene(r, decal)
+	if decal and decal > 0 then return r <= decal and math.max(0, r) or decal + Choreo.tempsScene(r - decal) end
 	if r <= 0 then return 0 end
 	if r >= tabReel[#tabReel] then return tabTau[#tabTau] + (r - tabReel[#tabReel]) end
 	local lo, hi = 1, #tabReel
@@ -682,18 +739,31 @@ function Choreo.tempsReel(tau)
 	return tabReel[lo] + (tabReel[hi] - tabReel[lo]) * u
 end
 
+-- (un joueur seul : sans le long check)
 Choreo.DUREE_REELLE = tabReel[#tabReel]     -- environ 7,2 s
 Choreo.IMPACT_REEL = Choreo.tempsReel(T.IMPACT) -- environ 2,0 s
+Choreo.AVANCE = Choreo.IMPACT_REEL - T.IMPACT  -- ce que le ralenti a déjà ajouté à l'instant du contact
+-- (à deux) le long check : 1,75 s d'approche puis 16 temps de musique avant le drop
+Choreo.DECALAGE = 1.75 - Check.PREMIER * Check.TEMPS - Choreo.IMPACT_REEL
+
+-- durée réelle de la scène selon le nombre d'acteurs (pour le serveur)
+function Choreo.duree(acteurs)
+	return Choreo.DUREE_REELLE + (acteurs >= 2 and Choreo.DECALAGE or 0)
+end
 
 ---------------------------------------------------------------------------
 -- CAMÉRA (repère du lieu ; côté caméra = -Z)
 ---------------------------------------------------------------------------
 -- { tau, position, visée, fov } ; z multiplié par k (place libre devant), x/y gardés
+-- (à deux, avant le saut : les plans de CinematiqueCheck)
 local CAM_DUO = {
-	{ 0.00, Vector3.new(-3.2, 4.4, -14.0), Vector3.new(0.4, 3.0, 0), 48 },
-	{ 1.20, Vector3.new(-2.2, 3.7, -10.6), Vector3.new(0.1, 3.3, 0), 46 },
-	{ 1.80, Vector3.new(-0.7, 3.0, -7.4), "contact", 44 },
-	{ 2.45, Vector3.new(-0.2, 3.4, -8.6), Vector3.new(0, 3.6, 0), 45 },
+	{ 1.55, Vector3.new(-4.6, 1.5, -7.6), Vector3.new(0, 3.9, 0), 50 },   -- le saut, vu d'en bas
+	{ 1.73, Vector3.new(-4.0, 3.6, -7.0), "contact", 38 },
+	{ 1.80, Vector3.new(-3.5, 5.2, -6.6), "contact", 27 },                -- LE CHECK PARFAIT : la caméra monte avec eux et plonge sur les mains
+	{ 1.90, Vector3.new(-2.6, 5.9, -6.4), "contact", 20 },
+	{ 1.97, Vector3.new(-2.2, 5.7, -6.6), "contact", 24 },
+	{ 2.22, Vector3.new(-0.6, 3.2, -9.6), Vector3.new(0, 3.7, 0), 50 },   -- puis elle est soufflée en arrière
+	{ 2.45, Vector3.new(-0.2, 3.4, -9.2), Vector3.new(0, 3.6, 0), 46 },
 	{ 3.45, Vector3.new(0.9, 3.9, -11.2), Vector3.new(-0.9, 3.5, 0), 46 },
 	{ 3.90, Vector3.new(0.5, 3.8, -10.6), Vector3.new(-0.6, 3.45, 0), 45 },
 	{ 6.90, Vector3.new(1.0, 3.9, -9.8), Vector3.new(-0.6, 3.45, 0), 44 }, -- (dos à dos) lente avancée
@@ -707,7 +777,23 @@ local CAM_SOLO = {
 	{ 6.90, Vector3.new(1.5, 4.0, -10.3), Vector3.new(-1.0, 3.3, 0), 46 },
 }
 
+-- renvoie : CFrame, focale, distance de mise au point, rayon de netteté (nil = celui d'avant : 8 studs)
 function Choreo.camera(plan, tau)
+	if plan.check then
+		local p, v, f, net = Check.camera(plan, tempsCheck(plan, tau))
+		if p then
+			-- place libre devant plus courte que prévu : on se rapproche et on ouvre l'objectif
+			local zMax = math.max(4, plan.cam - 0.8)
+			if -p.Z > zMax then
+				local k = zMax / -p.Z
+				p = Vector3.new(p.X, p.Y, -zMax)
+				f = math.min(80, math.deg(2 * math.atan(math.tan(math.rad(f) / 2) / k)))
+			end
+			local pw, vw = plan.lieu * p, plan.lieu * v
+			return CFrame.lookAt(pw, vw), f, (vw - pw).Magnitude, net
+		end
+	end
+	tau -= plan.decal
 	local liste = plan.solo and CAM_SOLO or CAM_DUO
 	local k = math.clamp((plan.cam - 0.8) / 14, 0.45, 1)
 	local echH = math.clamp(plan.hautTete / 5.2, 0.8, 1.4) -- grands avatars : caméra et visée un peu plus haut

@@ -162,6 +162,12 @@ end
 ---------------------------------------------------------------------------
 -- IMAGE PAR IMAGE
 ---------------------------------------------------------------------------
+local function montrerCaisse(oui)
+	local pg = joueur:FindFirstChildOfClass("PlayerGui")
+	local g = pg and pg:FindFirstChild("CaissePremierMatch")
+	if g and g.Enabled ~= oui then g.Enabled = oui end
+end
+
 local function une(S, cle, x, fenetre, f)
 	if S.fait[cle] or x < 0 then return end
 	S.fait[cle] = true
@@ -203,22 +209,56 @@ local function image(S)
 	if not S.plan then return end
 	local cam = workspace.CurrentCamera
 	local r = workspace:GetServerTimeNow() - S.t0
-	local tau = Choreo.tempsScene(math.max(0, r))
-	local cf, fov, focus = Choreo.camera(S.plan, tau)
-	-- petit tremblement au moment du check
-	local I = Choreo.IMPACT_REEL
+	local plan = S.plan
+	local tau = Choreo.tempsScene(math.max(0, r), plan.decal)
+	local cf, fov, focus, net = Choreo.camera(plan, tau)
+	local I = plan.IMPACT_REEL
 	-- (2026-12-19) musique de fin, calée pour que son drop tombe sur le check
 	une(S, "musique", r, 1e9, function() Effets.musique(I, r) end)
-	if r >= I and r < I + 0.55 then
-		local a = (1 - (r - I) / 0.55) ^ 2
-		local n = os.clock() * 38
-		cf = cf * CFrame.new(math.noise(n, 1.3) * 0.11 * a, math.noise(n, 7.1) * 0.11 * a, 0)
-			* CFrame.Angles(0, 0, math.noise(n, 3.7) * 0.025 * a)
+	-- (2027-01-01) à chaque contact du long check, l'image encaisse : coup de zoom et tremblement (proportionnels à la focale)
+	local zoom, secousse, eclat = 0, 0, 0
+	if plan.check then
+		for _, c in ipairs(plan.check.coups) do
+			local d = r - c.reel
+			if d >= 0 and d < 0.5 then
+				zoom = math.max(zoom, c.force * math.exp(-d / 0.11))
+				secousse = math.max(secousse, c.force * math.max(0, 1 - d / 0.26) ^ 2)
+				if c.sorte == "explosion" then eclat = math.exp(-d / 0.16) end
+			end
+		end
 	end
+	if r >= I and r < I + 0.7 then
+		zoom = math.max(zoom, 1.3 * math.exp(-(r - I) / 0.16))
+		secousse = math.max(secousse, 2.2 * math.max(0, 1 - (r - I) / 0.6) ^ 2)
+		eclat = math.max(eclat, 1.6 * math.exp(-(r - I) / 0.2))
+	end
+	fov *= 1 - 0.085 * zoom
+	if secousse > 0 then
+		local n, a = os.clock() * 34, math.rad(fov) * 0.05 * secousse
+		cf = cf * CFrame.Angles(math.noise(n, 1.3) * a, math.noise(n, 7.1) * a, math.noise(n, 3.7) * 0.035 * secousse)
+	end
+	-- la charge, avant le drop : les couleurs s'éteignent et l'image se resserre ; tout se rallume d'un coup au check parfait
+	local charge = 0
+	if plan.check and r < I then charge = math.clamp((r - (I - 2.45 * 0.46875)) / 0.75, 0, 1) end
+	if S.cc then
+		S.cc.Brightness = -0.09 * charge + 0.10 * eclat
+		S.cc.Saturation = 0.12 - 0.50 * charge + 0.22 * eclat
+		S.cc.Contrast = 0.06 + 0.16 * charge
+	end
+	if S.eclairage then
+		-- plein pendant le check, puis il s'efface avant les cartes
+		local u = math.clamp((r - 0.4) / 0.8, 0, 1) * (1 - math.clamp((r - I - 1.2) / 1.2, 0, 1) * 0.6)
+		S.eclairage(cf.Position, cf.Position + cf.LookVector * focus, 0.45 * u) -- (à 1,5, les peaux claires devenaient toutes blanches)
+	end
+	S.ecran:serrer(math.floor(charge * 100 + 0.5) / 100)
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.CFrame = cf
 	cam.FieldOfView = fov
-	if S.dof then S.dof.FocusDistance = focus end
+	if S.dof then
+		S.dof.FocusDistance = focus
+		S.dof.InFocusRadius = net or 8
+		S.dof.FarIntensity = (net and net < 4) and 0.7 or 0.28
+	end
 	-- interface : haut des têtes à l'écran
 	local positions = {}
 	for i, A in pairs(S.acteurs) do
@@ -228,9 +268,40 @@ local function image(S)
 			if devant then positions[i] = Vector2.new(v.X, v.Y) end
 		end
 	end
-	if not S.sortie then S.ecran:maj(tau, positions, cam.ViewportSize) end
+	-- l'interface compte en temps de l'ancienne scène : les étiquettes pendant l'approche, les cartes après le check parfait
+	local tauI = tau
+	if plan.decal > 0 then tauI = tau < 1.5 and tau or math.max(1.5, tau - plan.decal) end
+	-- (2027-01-01) « FREE CRATE UNLOCKED! » attend la fin du check : elle tombait juste entre les deux visages
+	if plan.check then montrerCaisse(tau - plan.decal > 2.6) end
+	if not S.sortie then S.ecran:maj(tauI, positions, cam.ViewportSize) end
 	-- moments
 	une(S, "ouverture", r, 1e9, function() S.ecran:noir(0, FONDU_DEBUT) end)
+	if plan.check then
+		local coups = plan.check.coups
+		for k, c in ipairs(coups) do
+			-- le souffle du bras, avant les contacts qui comptent
+			if c.force >= 0.5 and c.sorte ~= "tape" then
+				une(S, "souffle" .. k, r - (c.reel - Effets.avanceSouffle(1.7)), 0.12, function() Effets.souffle(0.30 + 0.30 * c.force, 1.7) end)
+			end
+			une(S, "coup" .. k, r - c.reel, 0.2, function()
+				Effets.sonCoup(c.sorte, c.force, k)
+				for _, p in ipairs(c.points) do Effets.coup(S.dossier, c.sorte, p, c.normale, c.force, (k - 1) / #coups) end
+				if c.sorte == "explosion" or c.sorte == "prise" then
+					S.ecran:impact(c.sorte == "explosion" and 0.6 or 0.3)
+					local v = cam:WorldToViewportPoint(c.points[1])
+					S.ecran:jaillir(Vector2.new(v.X, v.Y), cam.ViewportSize, c.force * 0.7)
+				end
+			end)
+		end
+		-- la montée de la charge : un long souffle dont le sommet tombe sur le drop
+		une(S, "montee", r - (I - Effets.avanceSouffle(0.36)), 0.3, function() Effets.souffle(0.9, 0.36) end)
+		for _, A in pairs(S.acteurs) do
+			if A.trainees then
+				for _, regler in ipairs(A.trainees) do regler(r > I - 17 * 0.46875 and r < I + 0.25) end
+				A.charge(r < I + 0.1 and charge or 0)
+			end
+		end
+	end
 	une(S, "elan", r - (I - Effets.avance("FIN_Elan")), 0.3, function() Effets.son("FIN_Elan") end)
 	une(S, "check", r - I, 0.4, function()
 		-- (2026-12-19) le vrai high five en 3 couches (corps, claquement, coup sourd)... et l'éclat qui brille par-dessus
@@ -238,24 +309,31 @@ local function image(S)
 		Effets.son("FIN_ClapCrack")
 		Effets.son("FIN_ClapCoup")
 		Effets.son("FIN_Eclat")
-		Effets.check(S.dossier, S.plan.contactMonde, S.plan.solo and S.lieu.LookVector or S.lieu.RightVector, 1.8)
+		Effets.check(S.dossier, S.plan.contactMonde, S.plan.solo and S.lieu.LookVector or S.lieu.RightVector, 1.8, plan.check ~= nil)
+		if plan.check then
+			-- (2027-01-01) sur le drop : le coup sourd, l'onde au sol et les lignes de vitesse en plus
+			Effets.son("FIN_Choc", 0.9, 0.62)
+			Effets.final(S.dossier, plan.contactMonde, S.lieu.Position)
+			local v = cam:WorldToViewportPoint(plan.contactMonde)
+			S.ecran:jaillir(Vector2.new(v.X, v.Y), cam.ViewportSize, 1)
+		end
 		S.ecran:impact()
 	end)
-	une(S, "cartes", tau - Ecran.MOMENTS.CARTES, 0.6, function()
+	une(S, "cartes", tauI - Ecran.MOMENTS.CARTES, 0.6, function()
 		Effets.son("FIN_Cartes")
 		Effets.confettis(S.dossier, S.lieu * Vector3.new(0, 0.3, 2.6))
 	end)
-	une(S, "classement", tau - Ecran.MOMENTS.CLASSEMENT - 0.15, 0.6, function()
+	une(S, "classement", tauI - Ecran.MOMENTS.CLASSEMENT - 0.15, 0.6, function()
 		if S.ecran.panneau then Effets.son("FIN_Pop") end
 	end)
-	if r >= Choreo.DUREE_REELLE then commencerSortie(S, FONDU_FIN) end
+	if r >= plan.DUREE_REELLE then commencerSortie(S, FONDU_FIN) end
 end
 
 -- poses (PreSimulation : après l'Animator, avant le moteur ; recommandation « Avatar Joint Upgrade »)
 local function poser(S)
 	if session ~= S or not S.plan then return end
 	local r = workspace:GetServerTimeNow() - S.t0
-	local tau = Choreo.tempsScene(math.max(0, r))
+	local tau = Choreo.tempsScene(math.max(0, r), S.plan.decal)
 	local poses = Choreo.poses(S.plan, tau)
 	for role, pose in pairs(poses) do
 		local A = S.parRole[role]
@@ -298,6 +376,7 @@ local function nettoyer(S)
 	pcall(function() RunService:UnbindFromRenderStep("CinematiqueFin") end)
 	for _, c in ipairs(S.conns) do c:Disconnect() end
 	toutRemettre(S)
+	montrerCaisse(true)
 	if S.dossier then S.dossier:Destroy() end
 	if S.dof then S.dof:Destroy() end
 	if S.cc then S.cc:Destroy() end
@@ -378,6 +457,15 @@ local function lancer(d)
 		S.parRole.solo = S.acteurs[i]
 	else
 		S.parRole[1], S.parRole[2] = S.acteurs[1], S.acteurs[2]
+		if S.plan.check then S.eclairage = Effets.eclairage(S.dossier) end
+		for role = 1, 2 do
+			local A = S.acteurs[role]
+			if A and A.rig and S.plan.check then
+				local P = A.rig.parts
+				A.trainees = { Effets.trainees(P.RightHand, role), Effets.trainees(P.LeftHand, role) }
+				A.charge = Effets.charge(P.RightHand, role)
+			end
+		end
 	end
 	-- un acteur sans rig R15 complet (rare) : debout, immobile, à sa place
 	for i, A in pairs(S.acteurs) do

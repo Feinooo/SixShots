@@ -98,6 +98,9 @@ function Ecran.nouveau(joueur, camera)
 	self.flashF = cadre(gui, { Name = "Flash", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, ZIndex = 90 })
 	self.haut = cadre(gui, { Name = "BandeHaut", Size = UDim2.new(1, 0, 0, 0), BackgroundColor3 = NOIR, ZIndex = 5, ClipsDescendants = true })
 	self.bas = cadre(gui, { Name = "BandeBas", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 0), BackgroundColor3 = NOIR, ZIndex = 5, ClipsDescendants = true })
+	-- (2027-01-01) pendant la charge, l'image se resserre (deux bandes de plus, derrière celles du haut et du bas)
+	self.serreH = cadre(gui, { Name = "SerreHaut", Size = UDim2.new(1, 0, 0, 0), BackgroundColor3 = NOIR, ZIndex = 4 })
+	self.serreB = cadre(gui, { Name = "SerreBas", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 0), BackgroundColor3 = NOIR, ZIndex = 4 })
 	self.cartes = {}
 	gui.Parent = joueur:WaitForChild("PlayerGui")
 	return self
@@ -118,9 +121,43 @@ function Ecran:bandes(ouvert)
 	tw(self.bas, 0.45, { Size = UDim2.new(1, 0, 0, h) }, Enum.EasingStyle.Quart)
 end
 
-function Ecran:impact()
-	self.flashF.BackgroundTransparency = 0.45
+-- force : 1 = le check parfait ; les contacts du long check, bien moins (jamais plus de 2 éclairs par seconde)
+function Ecran:impact(force)
+	self.flashF.BackgroundTransparency = 1 - 0.55 * (force or 1)
 	tw(self.flashF, 0.5, { BackgroundTransparency = 1 }, Enum.EasingStyle.Quad)
+end
+
+-- l'image se resserre pendant la charge (u = 0..1)
+function Ecran:serrer(u)
+	if not self.serreH or self.serreU == u then return end
+	self.serreU = u
+	local h = math.floor(self.hBande * (1 + 0.9 * u) + 0.5)
+	self.serreH.Size = UDim2.new(1, 0, 0, u > 0 and h or 0)
+	self.serreB.Size = UDim2.new(1, 0, 0, u > 0 and h or 0)
+end
+
+-- lignes de vitesse qui jaillissent du contact (point = pixels à l'écran)
+function Ecran:jaillir(point, viewport, force)
+	if not self.gui then return end
+	local grand = math.max(viewport.X, viewport.Y)
+	local n = math.floor(14 + 14 * force)
+	local hasard = Random.new()
+	for k = 1, n do
+		local a = (k + hasard:NextNumber(-0.35, 0.35)) / n * 2 * math.pi
+		local dir = Vector2.new(math.cos(a), math.sin(a))
+		local r0, long = grand * hasard:NextNumber(0.17, 0.26), grand * hasard:NextNumber(0.10, 0.24)
+		local d = hasard:NextNumber(0.22, 0.38)
+		local l = cadre(self.gui, {
+			Name = "Ligne", AnchorPoint = Vector2.new(0.5, 0.5), Rotation = math.deg(a), ZIndex = 3,
+			Size = UDim2.fromOffset(long, math.max(2, hasard:NextNumber(2, 5) * self.s)),
+			Position = UDim2.fromOffset(point.X + dir.X * (r0 + long / 2), point.Y + dir.Y * (r0 + long / 2)),
+			BackgroundColor3 = k % 3 == 0 and THEME.accent or THEME.texte, BackgroundTransparency = 0.25,
+		})
+		local r1 = r0 + grand * (0.18 + 0.16 * force)
+		local x = tw(l, d, { Position = UDim2.fromOffset(point.X + dir.X * (r1 + long / 2), point.Y + dir.Y * (r1 + long / 2)),
+			Size = UDim2.fromOffset(long * 0.5, 1), BackgroundTransparency = 1 }, Enum.EasingStyle.Quart)
+		x.Completed:Once(function() l:Destroy() end)
+	end
 end
 
 ---------------------------------------------------------------------------
