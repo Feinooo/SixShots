@@ -1,0 +1,566 @@
+{
+ "id": "LastTrain",
+ "nom": "LAST TRAIN",
+ "modele": "SheriffMesh_LastTrain",
+ "rarete": "MYTHIC",
+ "corps": [
+  72,
+  82,
+  102
+ ],
+ "crosse": [
+  88,
+  48,
+  30
+ ],
+ "detail": [
+  216,
+  160,
+  70
+ ],
+ "accent": [
+  235,
+  128,
+  34
+ ],
+ "repere": "Blender, mètres, +X = flanc gauche, -Y = avant, +Z = haut ; angles main droite",
+ "reperes": {
+  "AxeChien": [
+   0.0,
+   0.021,
+   0.041
+  ],
+  "AxeDetente": [
+   0.0,
+   -0.0075,
+   0.0115
+  ],
+  "AxeGrue": [
+   0.009,
+   -0.0457,
+   0.014
+  ],
+  "AxeRoue_D_1": [
+   -0.0175,
+   -0.089,
+   0.0345
+  ],
+  "AxeRoue_D_2": [
+   -0.0175,
+   -0.127,
+   0.0345
+  ],
+  "AxeRoue_D_3": [
+   -0.0175,
+   -0.163,
+   0.027
+  ],
+  "AxeRoue_G_1": [
+   0.0175,
+   -0.089,
+   0.0345
+  ],
+  "AxeRoue_G_2": [
+   0.0175,
+   -0.127,
+   0.0345
+  ],
+  "AxeRoue_G_3": [
+   0.0175,
+   -0.163,
+   0.027
+  ],
+  "Bout": [
+   0.0,
+   -0.236,
+   0.06
+  ],
+  "Centre": [
+   0.0,
+   -0.0185,
+   0.0465
+  ],
+  "Cheminee": [
+   0.0,
+   -0.21,
+   0.0915
+  ],
+  "Haut": [
+   0.0,
+   0.028,
+   0.106
+  ],
+  "Prise": [
+   0.0,
+   0.028,
+   -0.014
+  ],
+  "Visee": [
+   0.0,
+   0.0285,
+   0.0942
+  ]
+ },
+ "pivots": [
+  {
+   "pieces": [
+    "Chien"
+   ],
+   "point": [
+    0.0,
+    0.021,
+    0.041
+   ],
+   "axe": [
+    1,
+    0,
+    0
+   ],
+   "min_deg": -24.0,
+   "max_deg": 0,
+   "pose_deg": 0,
+   "note": "modelé abattu ; armé = -24° (soit -0,42 rad) autour de +X"
+  },
+  {
+   "pieces": [
+    "Detente"
+   ],
+   "point": [
+    0.0,
+    -0.0075,
+    0.0115
+   ],
+   "axe": [
+    1,
+    0,
+    0
+   ],
+   "min_deg": 0,
+   "max_deg": 26.0,
+   "pose_deg": 0,
+   "note": "tirée = +26°"
+  },
+  {
+   "pieces": [
+    "Barillet",
+    "Barillet_Cartouche_1",
+    "Barillet_Cartouche_2",
+    "Barillet_Cartouche_3",
+    "Barillet_Cartouche_4",
+    "Barillet_Cartouche_5",
+    "Barillet_Cartouche_6"
+   ],
+   "point": [
+    0.0,
+    -0.0185,
+    0.0465
+   ],
+   "axe": [
+    0,
+    1,
+    0
+   ],
+   "min_deg": -360,
+   "max_deg": 360,
+   "pose_deg": 0,
+   "note": "un cran = 60°"
+  },
+  {
+   "pieces": [
+    "Barillet",
+    "Barillet_Cartouche_1",
+    "Barillet_Cartouche_2",
+    "Barillet_Cartouche_3",
+    "Barillet_Cartouche_4",
+    "Barillet_Cartouche_5",
+    "Barillet_Cartouche_6",
+    "Grue"
+   ],
+   "point": [
+    0.009,
+    -0.0457,
+    0.014
+   ],
+   "axe": [
+    0,
+    1,
+    0
+   ],
+   "min_deg": 0,
+   "max_deg": 80,
+   "pose_deg": 0,
+   "note": "barillet sorti vers le flanc gauche = +80°"
+  },
+  {
+   "pieces": [
+    "Roue_G_1"
+   ],
+   "point": [
+    0.0175,
+    -0.089,
+    0.0345
+   ],
+   "axe": [
+    1,
+    0,
+    0
+   ],
+   "min_deg": 0,
+   "max_deg": 360,
+   "pose_deg": 0,
+   "tour_complet": true,
+   "rapport": 1.0,
+   "marqueur": "Marqueur_AxeRoue_G_1"
+  },
+  {
+   "pieces": [
+    "Roue_G_2"
+   ],
+   "point": [
+    0.0175,
+    -0.127,
+    0.0345
+   ],
+   "axe": [
+    1,
+    0,
+    0
+   ],
+   "min_deg": 0,
+   "max_deg": 360,
+   "pose_deg": 0,
+   "tour_complet": true,
+   "rapport": 1.0,
+   "marqueur": "Marqueur_AxeRoue_G_2"
+  },
+  {
+   "pieces": [
+    "Roue_G_3"
+   ],
+   "point": [
+    0.0175,
+    -0.163,
+    0.027
+   ],
+   "axe": [
+    1,
+    0,
+    0
+   ],
+   "min_deg": 0,
+   "max_deg": 360,
+   "pose_deg": 0,
+   "tour_complet": true,
+   "rapport": 1.85227,
+   "marqueur": "Marqueur_AxeRoue_G_3"
+  },
+  {
+   "pieces": [
+    "Roue_D_1"
+   ],
+   "point": [
+    -0.0175,
+    -0.089,
+    0.0345
+   ],
+   "axe": [
+    1,
+    0,
+    0
+   ],
+   "min_deg": 0,
+   "max_deg": 360,
+   "pose_deg": 0,
+   "tour_complet": true,
+   "rapport": 1.0,
+   "marqueur": "Marqueur_AxeRoue_D_1"
+  },
+  {
+   "pieces": [
+    "Roue_D_2"
+   ],
+   "point": [
+    -0.0175,
+    -0.127,
+    0.0345
+   ],
+   "axe": [
+    1,
+    0,
+    0
+   ],
+   "min_deg": 0,
+   "max_deg": 360,
+   "pose_deg": 0,
+   "tour_complet": true,
+   "rapport": 1.0,
+   "marqueur": "Marqueur_AxeRoue_D_2"
+  },
+  {
+   "pieces": [
+    "Roue_D_3"
+   ],
+   "point": [
+    -0.0175,
+    -0.163,
+    0.027
+   ],
+   "axe": [
+    1,
+    0,
+    0
+   ],
+   "min_deg": 0,
+   "max_deg": 360,
+   "pose_deg": 0,
+   "tour_complet": true,
+   "rapport": 1.85227,
+   "marqueur": "Marqueur_AxeRoue_D_3"
+  }
+ ],
+ "bielles": {
+  "explication": [
+   "t = angle du train en degrés depuis la pose modélisée ; t croissant = marche avant (rotation main droite autour de +X). Tout est exact, une seule variable par flanc : a = angle_repos_deg + t.",
+   "maneton(a) = (0, R cos a, R sin a), à ajouter au centre d'une roue ; l'angle part de +Y (la main) et monte vers +Z.",
+   "Roue_*_1 et _2 : rotation t autour de leur axe. Roue_*_3 (porteuse) : rotation t x rapport.",
+   "Bielle_* (accouplement) : TRANSLATION pure de maneton(a) - maneton(angle_repos_deg), sans rotation.",
+   "Coulisse_* : translation en Y de y_coulisse(a) - y_coulisse(angle_repos_deg), avec y_coulisse(a) = Y_roue2 + R cos a - racine(L² - (R sin a)²).",
+   "BielleAv_* (motrice) : translation maneton(a) - maneton(repos), puis rotation autour de +X, au maneton, de inclinaison(a) - inclinaison(repos), avec inclinaison(a) = arcsin(R sin a / L).",
+   "Les deux flancs sont décalés de 90°, comme sur une vraie locomotive."
+  ],
+  "rayon_maneton_m": 0.009,
+  "longueur_bielle_motrice_m": 0.034,
+  "entraxe_accouplement_m": 0.038,
+  "rayon_roue_motrice_m": 0.016300000000000002,
+  "rayon_roue_porteuse_m": 0.0088,
+  "rapport_porteuse": 1.85227,
+  "course_coulisse_m": 0.018,
+  "flancs": {
+   "G": {
+    "angle_repos_deg": -38.0,
+    "bielle": "Bielle_G",
+    "bielle_motrice": "BielleAv_G",
+    "coulisse": "Coulisse_G",
+    "roue_motrice": "Roue_G_2",
+    "centre_roue_1": [
+     0.0175,
+     -0.089,
+     0.0345
+    ],
+    "centre_roue_2": [
+     0.0175,
+     -0.127,
+     0.0345
+    ],
+    "centre_roue_3": [
+     0.0175,
+     -0.163,
+     0.027
+    ],
+    "maneton_1_au_repos": [
+     0.02205,
+     -0.081908,
+     0.028959
+    ],
+    "maneton_2_au_repos": [
+     0.02465,
+     -0.119908,
+     0.028959
+    ],
+    "axe_coulisse_au_repos": [
+     0.02465,
+     -0.153453,
+     0.0345
+    ],
+    "inclinaison_bielle_motrice_au_repos_deg": -9.3793,
+    "table_y_coulisse_m": {
+     "0": -0.153453,
+     "60": -0.152488,
+     "120": -0.158559,
+     "180": -0.167638,
+     "240": -0.169177,
+     "300": -0.161064
+    }
+   },
+   "D": {
+    "angle_repos_deg": 52.0,
+    "bielle": "Bielle_D",
+    "bielle_motrice": "BielleAv_D",
+    "coulisse": "Coulisse_D",
+    "roue_motrice": "Roue_D_2",
+    "centre_roue_1": [
+     -0.0175,
+     -0.089,
+     0.0345
+    ],
+    "centre_roue_2": [
+     -0.0175,
+     -0.127,
+     0.0345
+    ],
+    "centre_roue_3": [
+     -0.0175,
+     -0.163,
+     0.027
+    ],
+    "maneton_1_au_repos": [
+     -0.02205,
+     -0.083459,
+     0.041592
+    ],
+    "maneton_2_au_repos": [
+     -0.02465,
+     -0.121459,
+     0.041592
+    ],
+    "axe_coulisse_au_repos": [
+     -0.02465,
+     -0.154711,
+     0.0345
+    ],
+    "inclinaison_bielle_motrice_au_repos_deg": 12.0398,
+    "table_y_coulisse_m": {
+     "0": -0.154711,
+     "60": -0.163332,
+     "120": -0.169889,
+     "180": -0.165793,
+     "240": -0.156589,
+     "300": -0.152065
+    }
+   }
+  }
+ },
+ "foyer": {
+  "pieces": [
+   "Lueur_Foyer_G",
+   "Lueur_Foyer_D",
+   "Lueur_Foyer_Dos"
+  ],
+  "teinte_emissive": [
+   235,
+   96,
+   24
+  ],
+  "carte_emissive": "LastTrain_Emissif.png : masque gris, comme celui du couteau (sur Corps_Carcasse, EmissiveTint = teinte_emissive, EmissiveStrength = reflet)",
+  "serie": [
+   {
+    "kills": 0,
+    "couleur": [
+     70,
+     16,
+     6
+    ],
+    "reflet": 0,
+    "tours_par_seconde": 0
+   },
+   {
+    "kills": 1,
+    "couleur": [
+     124,
+     30,
+     10
+    ],
+    "reflet": 0.1,
+    "tours_par_seconde": 0.3
+   },
+   {
+    "kills": 2,
+    "couleur": [
+     168,
+     46,
+     12
+    ],
+    "reflet": 0.2,
+    "tours_par_seconde": 0.6
+   },
+   {
+    "kills": 3,
+    "couleur": [
+     204,
+     70,
+     16
+    ],
+    "reflet": 0.32,
+    "tours_par_seconde": 1.0
+   },
+   {
+    "kills": 4,
+    "couleur": [
+     224,
+     98,
+     22
+    ],
+    "reflet": 0.42,
+    "tours_par_seconde": 1.5
+   },
+   {
+    "kills": 5,
+    "couleur": [
+     235,
+     128,
+     34
+    ],
+    "reflet": 0.55,
+    "tours_par_seconde": 2.2
+   }
+  ]
+ },
+ "fumee": {
+  "point": [
+   0.0,
+   -0.21,
+   0.0915
+  ],
+  "direction": [
+   0,
+   0,
+   1
+  ],
+  "rayon_m": 0.0068
+ },
+ "rail": {
+  "points": [
+   [
+    0.0,
+    0.008,
+    0.0812
+   ],
+   [
+    0.0,
+    -0.203,
+    0.0812
+   ]
+  ]
+ },
+ "triangles": {
+  "Corps_Carcasse": 3592,
+  "Corps_Canon": 5596,
+  "Corps_Cheminee": 700,
+  "Corps_Crosse": 1046,
+  "Barillet": 1400,
+  "Barillet_Cartouche_1": 138,
+  "Barillet_Cartouche_2": 138,
+  "Barillet_Cartouche_3": 138,
+  "Barillet_Cartouche_4": 138,
+  "Barillet_Cartouche_5": 138,
+  "Barillet_Cartouche_6": 138,
+  "Grue": 356,
+  "Chien": 506,
+  "Detente": 164,
+  "Roue_G_1": 822,
+  "Roue_G_2": 822,
+  "Roue_G_3": 482,
+  "Roue_D_1": 822,
+  "Roue_D_2": 822,
+  "Roue_D_3": 482,
+  "Bielle_G": 224,
+  "Bielle_D": 224,
+  "BielleAv_G": 218,
+  "BielleAv_D": 218,
+  "Coulisse_G": 136,
+  "Coulisse_D": 136,
+  "Lueur_Foyer_G": 36,
+  "Lueur_Foyer_D": 36,
+  "Lueur_Foyer_Dos": 64
+ }
+}

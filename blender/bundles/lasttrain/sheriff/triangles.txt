@@ -1,0 +1,61 @@
+SIX SHOTS, Sheriff LAST TRAIN : triangles et contrôles
+
+   Corps_Carcasse           3592 triangles
+   Corps_Canon              5596 triangles
+   Corps_Cheminee            700 triangles
+   Corps_Crosse             1046 triangles
+   Barillet                 1400 triangles
+   Barillet_Cartouche_1      138 triangles
+   Barillet_Cartouche_2      138 triangles
+   Barillet_Cartouche_3      138 triangles
+   Barillet_Cartouche_4      138 triangles
+   Barillet_Cartouche_5      138 triangles
+   Barillet_Cartouche_6      138 triangles
+   Grue                      356 triangles
+   Chien                     506 triangles
+   Detente                   164 triangles
+   Roue_G_1                  822 triangles
+   Roue_G_2                  822 triangles
+   Roue_G_3                  482 triangles
+   Roue_D_1                  822 triangles
+   Roue_D_2                  822 triangles
+   Roue_D_3                  482 triangles
+   Bielle_G                  224 triangles
+   Bielle_D                  224 triangles
+   BielleAv_G                218 triangles
+   BielleAv_D                218 triangles
+   Coulisse_G                136 triangles
+   Coulisse_D                136 triangles
+   Lueur_Foyer_G              36 triangles
+   Lueur_Foyer_D              36 triangles
+   Lueur_Foyer_Dos            64 triangles
+   TOTAL                   19732 triangles, 29 pièces (budget 14 000 à 20 000 ; plus grosse : Corps_Canon, 5596, limite 9 500)
+
+Maillages (arêtes ouvertes, sens, faces doubles ou nulles, volumes retournés, UV hors atlas) : 0 erreur
+Noms interdits : aucun
+Encombrement (mm) : X -26.8 à 26.8, Y -238.0 à 78.6, Z -107.4 à 94.2 ; bas de la crosse Z -107.4, arrière Y 78.6
+
+Collisions (paires de pièces qui se touchent) : 0
+   train de roues, tour complet par pas de 5°     aucune
+   barillet, un cran (0 à 60° par 3°)             aucune
+   barillet et grue sortis (0 à 80° par 4°)       aucune
+   barillet ouvert, un tour (80°)                 aucune
+   chien (0 abattu, 24 armé, 29)                  aucune
+   détente (0 à 26°)                              aucune
+
+Plus petit jeu entre le train et les pièces fixes :
+   flanc G : Coulisse_G à 0.20 mm de Corps_Canon (0°)
+   flanc D : Coulisse_D à 0.20 mm de Corps_Canon (0°)
+
+Ligne de mire (guidon et œil à Z 94,2) : 0 erreur
+   repos (chien armé)   plus haut point hors guidon 91.3 ; rien au-dessus de 93,5 ; dans le cran : dégagé
+   tir (chien abattu)   plus haut point hors guidon 91.3 ; rien au-dessus de 93,5 ; dans le cran : dégagé
+   chien armé + 5°      plus haut point hors guidon 91.3 ; rien au-dessus de 93,5 ; dans le cran : dégagé
+   guidon : sommet Z 94.20, large de 3.2 ; tête de cheminée 91.5 ; cran : fond Z 87.6, jour de 5.8 mm entre les voûtes
+
+Garde au bras (au moins 5 mm pour les pièces mobiles) :
+   Chien (0 à 29°)                            28.2 mm
+   Barillet et grue (0 à 80°)                 33.1 mm
+   Détente                                    22.7 mm
+   Cabine et carcasse (au-dessus de Z 15)     0.1 mm
+   Roues, bielles                             99.0 mm
