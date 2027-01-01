@@ -1,0 +1,246 @@
+[
+ {
+  "id": "BigCatch_FireTiger",
+  "base": "BigCatch",
+  "nom": "Big Catch Fire Tiger",
+  "court": "Fire Tiger",
+  "idee": "La peinture de leurre la plus connue des pêcheurs : jaune fluo, ventre orange, rayures de tigre.",
+  "matiere": "Peinture fluo sur écailles, grandes rayures noires, nageoires orange bordées de jaune, acier bruni, bande du barillet et bague du pontet en aluminium vert acide",
+  "lueur": "Aucune (couleurs fluo)",
+  "pastille": [
+   208,
+   232,
+   36
+  ],
+  "corps": [
+   204,
+   230,
+   40
+  ],
+  "crosse": [
+   255,
+   104,
+   16
+  ],
+  "detail": [
+   186,
+   224,
+   44
+  ],
+  "accent": [
+   190,
+   240,
+   40
+  ],
+  "effets": {
+   "principal": [
+    184,
+    218,
+    44
+   ],
+   "clair": [
+    226,
+    240,
+    130
+   ],
+   "sombre": [
+    80,
+    112,
+    16
+   ],
+   "second": [
+    110,
+    205,
+    96
+   ]
+  },
+  "textures": {
+   "couleur": "blender/bundles/bigcatch/couleurs/BigCatch_FireTiger_Couleur.png",
+   "metal": "blender/bundles/bigcatch/couleurs/BigCatch_FireTiger_Metal.png"
+  },
+  "unis": {}
+ },
+ {
+  "id": "BigCatch_Bobber",
+  "base": "BigCatch",
+  "nom": "Big Catch Bobber",
+  "court": "Bobber",
+  "idee": "Le bouchon qui flotte sur le lac : une moitié rouge, une moitié blanche, une bague bleu nuit.",
+  "matiere": "Émail brillant rouge devant, blanc derrière, bague bleu nuit qui fait tout le tour de l'arme en passant par le barillet ; acier chromé, gravure bleu nuit",
+  "lueur": "Aucune",
+  "pastille": [
+   228,
+   36,
+   36
+  ],
+  "corps": [
+   214,
+   26,
+   26
+  ],
+  "crosse": [
+   244,
+   242,
+   234
+  ],
+  "detail": [
+   196,
+   201,
+   208
+  ],
+  "accent": [
+   235,
+   60,
+   50
+  ],
+  "effets": {
+   "principal": [
+    218,
+    216,
+    210
+   ],
+   "clair": [
+    250,
+    248,
+    240
+   ],
+   "sombre": [
+    34,
+    56,
+    122
+   ],
+   "second": [
+    98,
+    170,
+    204
+   ]
+  },
+  "textures": {
+   "couleur": "blender/bundles/bigcatch/couleurs/BigCatch_Bobber_Couleur.png",
+   "metal": "blender/bundles/bigcatch/couleurs/BigCatch_Bobber_Metal.png"
+  },
+  "unis": {}
+ },
+ {
+  "id": "BigCatch_Bluegill",
+  "base": "BigCatch",
+  "nom": "Big Catch Bluegill",
+  "court": "Bluegill",
+  "idee": "Le crapet bleu, le petit poisson que tout le monde attrape en premier : écailles bleues, ventre orange.",
+  "matiere": "Écailles bleu ardoise irisées, ventre orange, tache noire de l'ouïe cerclée de bleu, fil et bagues de cuivre ; acier gravé bleui",
+  "lueur": "Aucune",
+  "pastille": [
+   66,
+   98,
+   206
+  ],
+  "corps": [
+   80,
+   108,
+   200
+  ],
+  "crosse": [
+   244,
+   124,
+   24
+  ],
+  "detail": [
+   214,
+   126,
+   66
+  ],
+  "accent": [
+   90,
+   170,
+   246
+  ],
+  "effets": {
+   "principal": [
+    220,
+    144,
+    62
+   ],
+   "clair": [
+    170,
+    214,
+    244
+   ],
+   "sombre": [
+    38,
+    54,
+    146
+   ],
+   "second": [
+    84,
+    160,
+    204
+   ]
+  },
+  "textures": {
+   "couleur": "blender/bundles/bigcatch/couleurs/BigCatch_Bluegill_Couleur.png",
+   "metal": "blender/bundles/bigcatch/couleurs/BigCatch_Bluegill_Metal.png"
+  },
+  "unis": {}
+ },
+ {
+  "id": "BigCatch_RainbowTrout",
+  "base": "BigCatch",
+  "nom": "Big Catch Rainbow Trout",
+  "court": "Rainbow Trout",
+  "idee": "La truite arc-en-ciel : écailles d'argent, large bande rose et poivre noir sur le dos.",
+  "matiere": "Écailles de métal argent et sarcelle, large bande rose, poivre noir, nageoires roses mouchetées, métal rose pâle ; acier gravé prune",
+  "lueur": "Aucune (reflets des écailles)",
+  "pastille": [
+   246,
+   120,
+   166
+  ],
+  "corps": [
+   240,
+   130,
+   172
+  ],
+  "crosse": [
+   88,
+   146,
+   150
+  ],
+  "detail": [
+   196,
+   200,
+   210
+  ],
+  "accent": [
+   255,
+   120,
+   170
+  ],
+  "effets": {
+   "principal": [
+    220,
+    128,
+    168
+   ],
+   "clair": [
+    250,
+    214,
+    228
+   ],
+   "sombre": [
+    92,
+    54,
+    124
+   ],
+   "second": [
+    120,
+    200,
+    200
+   ]
+  },
+  "textures": {
+   "couleur": "blender/bundles/bigcatch/couleurs/BigCatch_RainbowTrout_Couleur.png",
+   "metal": "blender/bundles/bigcatch/couleurs/BigCatch_RainbowTrout_Metal.png"
+  },
+  "unis": {}
+ }
+]

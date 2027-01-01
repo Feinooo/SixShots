@@ -1,0 +1,251 @@
+{
+ "id": "BigCatch",
+ "nom": "BIG CATCH",
+ "modele": "SheriffMesh_BigCatch",
+ "rarete": "EPIC",
+ "corps": [
+  66,
+  118,
+  58
+ ],
+ "crosse": [
+  34,
+  66,
+  38
+ ],
+ "detail": [
+  210,
+  162,
+  82
+ ],
+ "accent": [
+  222,
+  92,
+  24
+ ],
+ "reperes": {
+  "AxeChien": [
+   0.0,
+   0.021,
+   0.041
+  ],
+  "AxeDetente": [
+   0.0,
+   -0.0075,
+   0.0115
+  ],
+  "AxeGrue": [
+   0.0085,
+   -0.0455,
+   0.015
+  ],
+  "AxeMachoire": [
+   0.0,
+   -0.172,
+   0.05
+  ],
+  "AxeNageoire_D": [
+   -0.01113,
+   -0.087017,
+   0.057078
+  ],
+  "AxeNageoire_G": [
+   0.01113,
+   -0.087017,
+   0.057078
+  ],
+  "AxeOeil_D": [
+   -0.010147,
+   -0.178262,
+   0.066573
+  ],
+  "AxeOeil_G": [
+   0.010147,
+   -0.178262,
+   0.066573
+  ],
+  "Bout": [
+   0.0,
+   -0.235,
+   0.06
+  ],
+  "Centre": [
+   0.0,
+   -0.0185,
+   0.0465
+  ],
+  "Haut": [
+   0.0,
+   0.028,
+   0.106
+  ],
+  "Prise": [
+   0.0,
+   0.028,
+   -0.014
+  ],
+  "Visee": [
+   0.0,
+   0.0285,
+   0.0942
+  ]
+ },
+ "convention_pivots": "repère Blender en mètres, règle de la main droite ; 0 deg = pose modélisée ; pos = point + R(axe, angle) * (pos0 - point). Repère outil Roblox : (x, y, z) - Prise -> (-x, z, y) * 8,75 ; un axe se transforme de la même façon, même angle, même signe.",
+ "pivots": [
+  {
+   "pieces": [
+    "Machoire"
+   ],
+   "repere": "AxeMachoire",
+   "point": [
+    0.0,
+    -0.172,
+    0.05
+   ],
+   "axe": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "min_deg": 0,
+   "max_deg": 18,
+   "pose_deg": 0,
+   "role": "machoire : positif = s'ouvre (le menton descend)"
+  },
+  {
+   "pieces": [
+    "Nageoire_G"
+   ],
+   "repere": "AxeNageoire_G",
+   "point": [
+    0.01113,
+    -0.087017,
+    0.057078
+   ],
+   "axe": [
+    0.079964,
+    0.359838,
+    -0.929582
+   ],
+   "min_deg": 0,
+   "max_deg": 55,
+   "pose_deg": 20,
+   "role": "nageoire : positif = s'écarte du corps, sur les deux flancs"
+  },
+  {
+   "pieces": [
+    "Nageoire_D"
+   ],
+   "repere": "AxeNageoire_D",
+   "point": [
+    -0.01113,
+    -0.087017,
+    0.057078
+   ],
+   "axe": [
+    0.079964,
+    -0.359838,
+    0.929582
+   ],
+   "min_deg": 0,
+   "max_deg": 55,
+   "pose_deg": 20,
+   "role": "nageoire : positif = s'écarte du corps, sur les deux flancs"
+  },
+  {
+   "pieces": [
+    "Oeil_G"
+   ],
+   "repere": "AxeOeil_G",
+   "point": [
+    0.010147,
+    -0.178262,
+    0.066573
+   ],
+   "axe": [
+    -0.157999,
+    -0.0,
+    0.987439
+   ],
+   "axe2": [
+    0.085937,
+    0.996206,
+    0.013751
+   ],
+   "regard": [
+    0.983693,
+    -0.08703,
+    0.1574
+   ],
+   "min_deg": -8,
+   "max_deg": 8,
+   "pose_deg": 0,
+   "role": "bille : tourne en tous sens ; axe = gauche/droite, axe2 = haut/bas, regard = la direction de la pupille"
+  },
+  {
+   "pieces": [
+    "Oeil_D"
+   ],
+   "repere": "AxeOeil_D",
+   "point": [
+    -0.010147,
+    -0.178262,
+    0.066573
+   ],
+   "axe": [
+    0.157999,
+    -0.0,
+    0.987439
+   ],
+   "axe2": [
+    -0.085937,
+    0.996206,
+    0.013751
+   ],
+   "regard": [
+    -0.983693,
+    -0.08703,
+    0.1574
+   ],
+   "min_deg": -8,
+   "max_deg": 8,
+   "pose_deg": 0,
+   "role": "bille : tourne en tous sens ; axe = gauche/droite, axe2 = haut/bas, regard = la direction de la pupille"
+  }
+ ],
+ "mecanique": {
+  "chien_arme_deg": 24,
+  "detente_tiree_deg": 26,
+  "barillet_pas_deg": 60,
+  "barillet_ouvert_deg": 80
+ },
+ "pieces": [
+  "Corps_Poisson",
+  "Machoire",
+  "Oeil_G",
+  "Oeil_D",
+  "Nageoire_G",
+  "Nageoire_D",
+  "Corps_Canon",
+  "Corps_Carcasse",
+  "Corps_Crosse",
+  "Barillet",
+  "Barillet_Cartouche_1",
+  "Barillet_Cartouche_2",
+  "Barillet_Cartouche_3",
+  "Barillet_Cartouche_4",
+  "Barillet_Cartouche_5",
+  "Barillet_Cartouche_6",
+  "Grue",
+  "Chien",
+  "Detente"
+ ],
+ "textures": {
+  "taille": 2048,
+  "couleur": "BigCatch_Couleur.png",
+  "metal": "BigCatch_Metal.png",
+  "rugosite": "BigCatch_Rugosite.png",
+  "normale": "BigCatch_Normale.png",
+  "emissif": null
+ }
+}

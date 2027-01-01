@@ -50,3 +50,7 @@ docs/bundles/gestes/*/planches/
 docs/bundles/finishers/*/etude/*.jpg
 docs/bundles/finishers/*/etude/*.png
 docs/bundles/finishers/*/etude/*.json
+
+# Bundles : vues d'essai refaites par les scripts (on garde l'image de chaque paire)
+blender/bundles/**/rendus/**
+!blender/bundles/**/rendus/paire.png

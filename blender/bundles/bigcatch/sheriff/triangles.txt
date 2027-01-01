@@ -1,0 +1,44 @@
+BIG CATCH (Sheriff), relu dans Sheriff_BigCatch.fbx
+Corps_Poisson              3340
+Machoire                    844
+Oeil_G                      250
+Oeil_D                      250
+Nageoire_G                  490
+Nageoire_D                  490
+Corps_Canon                 672
+Corps_Carcasse             3770
+Corps_Crosse               2184
+Barillet                   1680
+Barillet_Cartouche_1        196
+Barillet_Cartouche_2        196
+Barillet_Cartouche_3        196
+Barillet_Cartouche_4        196
+Barillet_Cartouche_5        196
+Barillet_Cartouche_6        196
+Grue                        168
+Chien                       390
+Detente                     120
+TOTAL                     15824  (budget 12000-16000)
+
+CONTRÔLES
+19 pièces, 15824 triangles (la plus lourde : Corps_Carcasse, 3770)
+mailles fermées et normales contrôlées île par île
+un atlas, UV dans [0.0021 ; 0.9979]
+13 repères à leur place
+Barillet, 0 a 60 deg               libre
+Barillet_Cartouche_1, 0 a 60 deg   libre
+barillet et grue, 4 a 80 deg : parcourus
+Chien, 0 a 24 deg                  libre
+Detente, 0 a 26 deg                libre
+Machoire, 3 a 18 deg               libre
+Machoire contre poisson et canon (contact voulu a la charniere) : {0: {'Corps_Poisson': 343, 'Corps_Canon': 184}, 6: {'Corps_Poisson': 335, 'Corps_Canon': 110}, 12: {'Corps_Poisson': 296, 'Corps_Canon': 110}, 18: {'Corps_Poisson': 260, 'Corps_Canon': 116}}
+Nageoire_G, 0 a 55 deg             libre
+Oeil_G : bille de 6.50 mm autour de son pivot
+Nageoire_D, 0 a 55 deg             libre
+Oeil_D : bille de 6.50 mm autour de son pivot
+guidon : sommet Z 94.19 a Y -171.2 ; le reste culmine a : repos 93.4 (Corps_Carcasse), tir 93.4 (Corps_Carcasse), serie 93.4 (Corps_Carcasse)
+cran : fond Z 89.6, largeur [5.8, 5.9, 11.9] mm
+largeur du guidon au-dessus de Z 88,5 : 3.0 mm
+bras : Corps_Crosse -31.3, Corps_Carcasse -8.6, Chien 29.3, Detente 34.2, Barillet 34.9, Barillet_Cartouche_4 35.3
+encombrement : X -24.3..24.3  Y -235.0..89.7  Z -123.6..94.2 mm
+TOUT PASSE
