@@ -1,0 +1,45 @@
+SHERIFF WINGBEAT : triangles et contrôles
+
+PIÈCES
+   Corps_Carcasse           5432
+   Corps_Canon              3262
+   Corps_Crosse             1920
+   Barillet                 1800
+   Barillet_Cartouche_1      144
+   Barillet_Cartouche_2      144
+   Barillet_Cartouche_3      144
+   Barillet_Cartouche_4      144
+   Barillet_Cartouche_5      144
+   Barillet_Cartouche_6      144
+   Barillet_Point_1           70
+   Barillet_Point_2           70
+   Barillet_Point_3           70
+   Barillet_Point_4           70
+   Barillet_Point_5           70
+   Barillet_Point_6           70
+   Grue                      372
+   Chien                     616
+   Detente                   220
+   Voilure_G_1              1174
+   Voilure_G_2              1308
+   Voilure_D_1              1174
+   Voilure_D_2              1308
+   TOTAL                   19870   (budget 14000 à 20000)
+MAILLAGES : arêtes ouvertes / sens contraire / faces doubles / normales de dos
+COLLISIONS
+   ailes de 0 à 165 deg, tous les 5 deg, contre tout le reste et entre elles : aucune
+   aile arrière en retard de 12 deg à l'ouverture : rien ne touche
+   aile arrière en avance de 1.0 deg à la fermeture : rien ne touche
+   chien 0 à 24, détente 0 à 26, barillet tourné, barillet ouvert de 5 à 80 (ailes à 0, 26, 70, 165) : voir ERREURS s'il y en a
+MIRE, repos : le plus haut dans l'axe hors guidon et antennes = Z 87.3 (Corps_Carcasse), limite 93,5
+MIRE, tir : le plus haut dans l'axe hors guidon et antennes = Z 87.3 (Corps_Carcasse), limite 93,5
+MIRE, série, visée : le plus haut dans l'axe hors guidon et antennes = Z 87.3 (Corps_Carcasse), limite 93,5
+MIRE : jour entre les antennes à la hauteur de visée = 22.4 mm
+BRAS : la pièce la plus proche (crosse et bas de carcasse exclus) est Corps_Carcasse, à 10.3 mm, vers (11, 43, 24)
+ERREURS : 0
+
+CONTRE-VÉRIFICATION du FBX réimporté seul
+   23 pièces, 19870 triangles relus dans le FBX (la plus lourde : Corps_Carcasse, 5432)
+   10 repères de fiche.json comparés au FBX (écart toléré 0,2 mm)
+   ailes rejouées depuis fiche.json, 0 à 165 degrés tous les 5 : 0 contact
+   ERREURS : 0

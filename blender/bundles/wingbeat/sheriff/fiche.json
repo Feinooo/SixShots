@@ -1,0 +1,193 @@
+{
+  "id": "Wingbeat",
+  "nom": "WINGBEAT",
+  "modele": "SheriffMesh_Wingbeat",
+  "rarete": "LEGENDARY",
+  "couteau": "Monarch",
+  "corps": [
+    13,
+    12,
+    14
+  ],
+  "crosse": [
+    226,
+    112,
+    8
+  ],
+  "detail": [
+    216,
+    166,
+    72
+  ],
+  "accent": [
+    42,
+    166,
+    124
+  ],
+  "reperes": {
+    "AxeChien": [
+      0.0,
+      0.021,
+      0.041
+    ],
+    "AxeDetente": [
+      0.0,
+      -0.0075,
+      0.0115
+    ],
+    "AxeGrue": [
+      0.009,
+      -0.0455,
+      0.014
+    ],
+    "AxeVoilure_D": [
+      -0.0105,
+      -0.131,
+      0.073
+    ],
+    "AxeVoilure_G": [
+      0.0105,
+      -0.131,
+      0.073
+    ],
+    "Bout": [
+      0.0,
+      -0.236,
+      0.06
+    ],
+    "Centre": [
+      0.0,
+      -0.0185,
+      0.0465
+    ],
+    "Haut": [
+      0.0,
+      0.028,
+      0.106
+    ],
+    "Prise": [
+      0.0,
+      0.028,
+      -0.014
+    ],
+    "Visee": [
+      0.0,
+      0.0285,
+      0.09
+    ]
+  },
+  "convention_pivots": "repère Blender en mètres (X+ = flanc gauche en jeu, -Y = avant, Z = haut), règle de la main droite ; pos = point + R(axe, angle) * (pos0 - point). Le FBX est modélisé AILES À 0 DEGRÉ (plaquées contre le canon) : angle = ouverture, sans décalage, positif = s'ouvre, sur les deux flancs.",
+  "pivots": [
+    {
+      "pieces": [
+        "Voilure_G_1"
+      ],
+      "point": [
+        0.0105,
+        -0.131,
+        0.073
+      ],
+      "axe": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "min_deg": 0.0,
+      "max_deg": 165.0,
+      "pose_deg": 0.0,
+      "role": "aile avant",
+      "repere": "AxeVoilure_G"
+    },
+    {
+      "pieces": [
+        "Voilure_G_2"
+      ],
+      "point": [
+        0.0105,
+        -0.131,
+        0.073
+      ],
+      "axe": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "min_deg": 0.0,
+      "max_deg": 165.0,
+      "pose_deg": 0.0,
+      "role": "aile arrière",
+      "repere": "AxeVoilure_G"
+    },
+    {
+      "pieces": [
+        "Voilure_D_1"
+      ],
+      "point": [
+        -0.0105,
+        -0.131,
+        0.073
+      ],
+      "axe": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "min_deg": 0.0,
+      "max_deg": 165.0,
+      "pose_deg": 0.0,
+      "role": "aile avant",
+      "repere": "AxeVoilure_D"
+    },
+    {
+      "pieces": [
+        "Voilure_D_2"
+      ],
+      "point": [
+        -0.0105,
+        -0.131,
+        0.073
+      ],
+      "axe": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "min_deg": 0.0,
+      "max_deg": 165.0,
+      "pose_deg": 0.0,
+      "role": "aile arrière",
+      "repere": "AxeVoilure_D"
+    }
+  ],
+  "poses_deg": {
+    "repos": 26,
+    "serie": [
+      26,
+      32,
+      38,
+      46,
+      54,
+      66
+    ],
+    "tir": 78,
+    "visee_repos_max": 40,
+    "visee_tir": 52,
+    "sortie": 95,
+    "horizontale": 90,
+    "relevees": 165,
+    "recharge": 70
+  },
+  "retard_max_deg": {
+    "ouverture": 12.0,
+    "fermeture": 1.0,
+    "note": "l'aile 2 (arrière) passe SOUS l'aile 1 : en s'ouvrant elle peut traîner de 12 deg derrière l'aile 1 ; en se fermant elle ne doit jamais être plus ouverte que l'aile 1 de plus de 1 deg."
+  },
+  "points_barillet": "Barillet_Point_1..6 : même numérotation que les cartouches (1 = en haut, puis sens horaire vu de derrière), or uni, sans texture",
+  "textures": [
+    "Wingbeat_Couleur.png",
+    "Wingbeat_Metal.png",
+    "Wingbeat_Rugosite.png",
+    "Wingbeat_Normale.png",
+    "Wingbeat_Emissif.png"
+  ]
+}
