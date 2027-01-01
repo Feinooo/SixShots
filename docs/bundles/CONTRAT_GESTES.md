@@ -19,6 +19,9 @@ Le pilote installe, envoie, teste en jeu et commite. **Tu n'écris que dans `doc
 
 `AnimsMonarch`, `AnimsBigCatch`, `AnimsLastTrain` sont les modules des **couteaux** : ne les touche pas. Donne à ta banque de sons, à tes attributs et à tes dossiers des noms qui commencent par `Sheriff<Id>`, pour ne jamais marcher sur ceux du couteau.
 
+**Noms des gestes : obligatoire.** Tous les gestes de toutes les armes vont dans une seule table du jeu. `sortieBigCatch`, `attenteBigCatchA`, `sortieLastTrain`, `attenteLastTrainB`, `sortieMonarch`... existent déjà (couteaux) et
+écraseraient les tiens. Les tiens contiennent tous `Sheriff<Id>` : `sortieSheriffBigCatch`, `inspectionSheriffBigCatch`, `attenteSheriffBigCatchBulle`, etc.
+
 ## Les règles
 
 - **Même arme que les autres en jeu** : durées (`SORTIE` 0,85 s, recharge 2,00 s, chien, délais de tir), recul, trajet de la main pendant la sortie et la recharge, position en visée : repris des modules modèles sans y toucher. Tu n'ajoutes que ce qui bouge **sur** l'arme, et l'inspection.
@@ -28,7 +31,10 @@ Le pilote installe, envoie, teste en jeu et commite. **Tu n'écris que dans `doc
 - **Coût** : aucune création de pièce pendant un tir ; les pièces d'effet sont fabriquées une fois et réutilisées ; rien à faire quand l'arme n'est pas en main ; 20 particules vivantes au plus au repos.
 - **Mains des autres joueurs** : même module, sans particules ni sons d'ambiance au-delà de ce que font les modules modèles.
 - **Couleurs** : `local Color3 = require(...CouleursSkins).pour(script)`, et des constantes nommées (au plus 10 teintes repères, listées dans `NOTES.md` avec leur rôle).
-- **Sons** : la table `M.SONS` avec des ids à 0 et le nom du fichier en commentaire : le pilote les remplira. Les contacts visibles tombent sur les moments de `audio/bundles/<...>/contacts.json` (à ±15 ms).
+- **Sons** : ils sont déjà en ligne. Remplis `M.SONS` avec les identifiants de [identifiants.json](identifiants.json) (nom du fichier en commentaire) ; détonation, volumes et secours comme dans `AnimsPirate.lua`. Les contacts visibles
+  tombent sur les moments de `audio/bundles/<...>/contacts.json` (à ±15 ms) ; lis aussi `SONS.md` à côté (pièces qui tournent, dents, bouffées). Trois consignes de l'auteur des sons : la couche du tir part à une vitesse au hasard entre 0,97 et
+  1,03 ; même Volume pour les cinq kills (la montée est dans les fichiers) ; **Wingbeat** : la piste du kill s'éteint de 0,60 à 0,68 s aux rangs 4, 5 et plus (le finisher a un silence juste après, il doit s'entendre).
+- **Images de particules** : reprends d'abord celles du module du couteau (`M.IMAGES`, déjà en ligne) ; une nouvelle image = un PNG carré dans ton dossier, id à 0 dans la table, nom du fichier en commentaire : le pilote l'envoie.
 
 ## Ce que tu livres
 

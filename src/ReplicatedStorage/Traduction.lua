@@ -14,7 +14,8 @@
 			bots = { gg = { "gg", "bien joué" }, ... },  -- phrases du chat des bots (clés de Traductions.en)
 		}
 	- Un modèle doit couvrir le texte ENTIER du label ; ses {n} peuvent changer de place dans la traduction.
-	- Une partie variable qui est elle-même un texte exact du dictionnaire est traduite aussi (« Swapped with Jump »).
+	- Une partie variable qui est elle-même un texte exact du dictionnaire est traduite aussi (« Swapped with Jump ») ;
+	  « WINGBEAT KNIFE » et « WINGBEAT SHERIFF » aussi (modèles « {1} KNIFE », « {1} SHERIFF » : LobbyCommun.nomPrecis).
 	- RichText : on essaie le texte entier, sinon chaque morceau entre les balises séparément ; texte sur plusieurs
 	  lignes : sinon chaque ligne séparément.
 	- Pas de traduction trouvée : le texte reste en anglais.
@@ -118,8 +119,9 @@ local function echapperMotif(s)
 end
 
 local function compiler(brut)
-	local d = { exact = {}, modeles = {}, bots = {}, cache = {}, nbCache = 0 }
+	local d = { exact = {}, modeles = {}, bots = {}, cache = {}, nbCache = 0, armes = {} }
 	if type(brut) ~= "table" then return d end
+	for _, genre in ipairs({ "KNIFE", "SHERIFF" }) do d.armes[genre] = (brut.textes or {})["{1} " .. genre] end
 	for source, cible in pairs(brut.textes or {}) do
 		if type(source) == "string" and type(cible) == "string" and cible ~= "" then
 			if string.find(source, "{#?%d+}") then
@@ -191,6 +193,14 @@ end
 ---------------------------------------------------------------------------
 -- TRADUIRE UN TEXTE
 ---------------------------------------------------------------------------
+-- une partie variable : un texte connu, ou (2027-01-01, bundles) le nom précis d'une arme (« WINGBEAT KNIFE » -> « COUTEAU WINGBEAT »)
+local function partie(d, v)
+	if d.exact[v] then return d.exact[v] end
+	local nom, genre = string.match(v, "^(.+) (%u+)$")
+	local modele = genre and d.armes[genre]
+	return modele and (string.gsub(modele, "{1}", function() return nom end)) or v
+end
+
 local function morceau(d, s)
 	-- garde les espaces autour (ex. "  PLAY ")
 	local avant, coeur, apres = string.match(s, "^(%s*)(.-)(%s*)$")
@@ -202,8 +212,7 @@ local function morceau(d, s)
 		if #caps > 0 then
 			local valeurs = {}
 			for i, n in ipairs(m.ordre) do
-				local v = caps[i] or ""
-				valeurs[n] = d.exact[v] or v -- une partie variable qui est un texte connu est traduite aussi
+				valeurs[n] = partie(d, caps[i] or "")
 			end
 			local res = string.gsub(m.cible, "{#?(%d+)}", function(n) return valeurs[tonumber(n)] or "" end)
 			return avant .. res .. apres

@@ -315,6 +315,7 @@ end
 local NEUTRES = { Mosquito = "MosquitoAilesNeutres", WaterGun = "WaterGunEauNeutre" }
 -- (2026-12-31) les lueurs d'un couteau (carte émissive) : la palette donne la teinte de chaque pièce, et sa force si elle change ;
 -- sans palette, celles du couteau de base (le foyer du LAST TRAIN reste piloté par AnimsLastTrain)
+-- (2027-01-01, bundles) pareil pour un Sheriff à carte émissive (WINGBEAT, LAST TRAIN) : sa palette a un champ `emissif`
 local function lueurs(neuf, avant, emissif, piece)
 	local l = emissif and (emissif[piece] or emissif.defaut)
 	pcall(function()
@@ -339,7 +340,7 @@ function X.habiller(outil, id, genre)
 			if avant then
 				if sa then
 					local neuf = sa:Clone()
-					if genre == "Knife" and string.sub(p.base, 1, 2) == "K_" then lueurs(neuf, avant, p.emissif, d.Name) end
+					if p.emissif or genre == "Knife" and string.sub(p.base, 1, 2) == "K_" then lueurs(neuf, avant, p.emissif, d.Name) end
 					avant:Destroy()
 					neuf.Parent = d
 					-- (le temps que sa texture arrive : la couleur moyenne de CETTE pièce dans sa texture, calculée en mode Edit)

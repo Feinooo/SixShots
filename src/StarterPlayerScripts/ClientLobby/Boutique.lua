@@ -1317,7 +1317,7 @@ local function acheterSkin(o)
 		P.toast("Need " .. C.formater(prix - Et.pieces()) .. " more coins", false)
 		return
 	end
-	P.confirmer("BUY THIS SKIN?", "Buy " .. string.upper(o.nom) .. " for " .. C.formater(prix) .. " coins?", "BUY", function()
+	P.confirmer("BUY THIS SKIN?", "Buy " .. string.upper(C.nomPrecis(o.id)) .. " for " .. C.formater(prix) .. " coins?", "BUY", function()
 		task.spawn(function()
 			if occupe then return end
 			occupe = true
@@ -1340,7 +1340,15 @@ local function carteSkin(parent, o)
 	local f = S.cadre(parent, { BackgroundTransparency = 1, Visible = false })
 	c.cadre = f
 	-- (LOBBY v4) un clic sur la carte : la vitrine du skin (s'il n'y a pas de vitrine, rien ne se passe, comme avant)
-	carteObjet(f, o.id, { Size = UDim2.new(1, 0, 1, -(hB + 30)), surClic = vitrineDispo() and function() S.vitrine(ctx, o.id, "boutique") end or nil })
+	-- (2027-01-01) une moitié de bundle s'achète seule : sa carte dit SHERIFF ou KNIFE, jamais « BUNDLE »
+	local paire = C.paireDe(o.id) ~= nil
+	carteObjet(f, o.id, { Size = UDim2.new(1, 0, 1, -(hB + 30)), bundle = if paire then false else nil,
+		surClic = vitrineDispo() and function() S.vitrine(ctx, o.id, "boutique") end or nil })
+	if paire then
+		local couteau = o.type == "couteau"
+		S.etiquette(f, couteau and "KNIFE" or "SHERIFF", couteau and Color3.fromRGB(60, 140, 255) or Color3.fromRGB(84, 94, 128),
+			{ Name = "Partie", Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(0, 20), ZIndex = 30 })
+	end
 	-- prix (pièce + nombre) puis le bouton
 	local ligne = S.cadre(f, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -(hB + 4)), Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1 })
 	local l = S.liste(ligne, 4, true, Enum.HorizontalAlignment.Center)

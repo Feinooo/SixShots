@@ -1105,6 +1105,14 @@ function C.nomCouteau(id)
 	local o = C.OBJET[id]
 	return o and o.nom or tostring(id)
 end
+-- (2027-01-01, mission BUNDLES) le Sheriff et le couteau d'un bundle portent le même nom : quand il faut savoir LEQUEL (achat, « GET ...
+-- FIRST », cadeau), « WINGBEAT KNIFE » ou « WINGBEAT SHERIFF » (traduits aussi dans une phrase, voir Traduction) ; sinon le nom tel quel
+function C.nomPrecis(id)
+	local o = id ~= nil and C.OBJET[id] or nil
+	if not o then return tostring(id) end
+	if not C.paireDe(id) then return o.nom end
+	return string.upper(o.nom) .. (o.type == "couteau" and " KNIFE" or " SHERIFF")
+end
 -- (2026-12-12, LOBBY v4) entrées d'une caisse : un skin (C.OBJET) ou un lot (C.LOT ; docs/lobby_v4/menage/FORMAT_LOTS.md)
 function C.estLot(id)
 	return id ~= nil and C.LOT[id] ~= nil

@@ -364,9 +364,9 @@ DEF.objet = { tous = true, horsLigne = true,
 		if g == "S" and C.partieExiste("K", id) then E.ajouterUn(d, "K", id, numero) end
 		local num = numero and (" " .. C.texteNumero(numero)) or ""
 		if deja then
-			return true, "doublon donné : " .. nomObjet(id) .. num .. " (x" .. E.nombre(d, g, id) .. ")", string.upper(o.nom) .. num
+			return true, "doublon donné : " .. nomObjet(id) .. num .. " (x" .. E.nombre(d, g, id) .. ")", string.upper(C.nomPrecis(id)) .. num
 		end
-		return true, "donné : " .. nomObjet(id) .. num, string.upper(o.nom) .. num
+		return true, "donné : " .. nomObjet(id) .. num, string.upper(C.nomPrecis(id)) .. num
 	end }
 
 DEF.retirer = { tous = false, horsLigne = false,
@@ -1078,7 +1078,7 @@ local function detail(j, admin)
 	r.jour = d.connexion and d.connexion.jour or nil
 	r.inv = inv
 	r.cai = cai
-	r.eqS = d.skin
+	r.eqS = E.visible(admin, d.skin) and d.skin or "Service"
 	r.eqK = E.visible(admin, d.couteau) and d.couteau or C.COUTEAU_CLASSIC
 	r.ex = numerotes(d, true)
 	-- luck : multiplicateur actif, permanent, temporaire et secondes restantes (le client compte à rebours)

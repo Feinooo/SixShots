@@ -1,0 +1,217 @@
+{
+ "SB_Attente_Bulle": {
+  "type": "Audio",
+  "id": "96374007422733",
+  "etat": "Approved"
+ },
+ "SB_Attente_Sursaut": {
+  "type": "Audio",
+  "id": "138475539082315",
+  "etat": "Reviewing"
+ },
+ "SB_Finisher": {
+  "type": "Audio",
+  "id": "139743940803276",
+  "etat": "Reviewing"
+ },
+ "SB_Inspect": {
+  "type": "Audio",
+  "id": "119005405227034",
+  "etat": "Reviewing"
+ },
+ "SB_Kill_1": {
+  "type": "Audio",
+  "id": "92430334195751",
+  "etat": "Approved"
+ },
+ "SB_Kill_2": {
+  "type": "Audio",
+  "id": "104573469303460",
+  "etat": "Approved"
+ },
+ "SB_Kill_3": {
+  "type": "Audio",
+  "id": "112219983002730",
+  "etat": "Reviewing"
+ },
+ "SB_Kill_4": {
+  "type": "Audio",
+  "id": "140692561131370",
+  "etat": "Reviewing"
+ },
+ "SB_Kill_5": {
+  "type": "Audio",
+  "id": "99619810176463",
+  "etat": "Reviewing"
+ },
+ "SB_Recharge": {
+  "type": "Audio",
+  "id": "103726323944178",
+  "etat": "Reviewing"
+ },
+ "SB_Sortie": {
+  "type": "Audio",
+  "id": "106372057240927",
+  "etat": "Reviewing"
+ },
+ "SB_Tir_Couche": {
+  "type": "Audio",
+  "id": "106601033803329",
+  "etat": "Reviewing"
+ },
+ "SB_Tir_Meca": {
+  "type": "Audio",
+  "id": "74932791686021",
+  "etat": "Reviewing"
+ },
+ "SB_Vide": {
+  "type": "Audio",
+  "id": "101223276912892",
+  "etat": "Reviewing"
+ },
+ "SL_Attente_Gare": {
+  "type": "Audio",
+  "id": "103407909800949",
+  "etat": "Reviewing"
+ },
+ "SL_Attente_Soupape": {
+  "type": "Audio",
+  "id": "114454976866202",
+  "etat": "Reviewing"
+ },
+ "SL_Finisher": {
+  "type": "Audio",
+  "id": "127968174695742",
+  "etat": "Reviewing"
+ },
+ "SL_Finisher_Special": {
+  "type": "Audio",
+  "id": "108468859582808",
+  "etat": "Reviewing"
+ },
+ "SL_Inspect": {
+  "type": "Audio",
+  "id": "129271381588527",
+  "etat": "Reviewing"
+ },
+ "SL_Kill_1": {
+  "type": "Audio",
+  "id": "79779528866149",
+  "etat": "Reviewing"
+ },
+ "SL_Kill_2": {
+  "type": "Audio",
+  "id": "125656626906277",
+  "etat": "Reviewing"
+ },
+ "SL_Kill_3": {
+  "type": "Audio",
+  "id": "107354128687380",
+  "etat": "Reviewing"
+ },
+ "SL_Kill_4": {
+  "type": "Audio",
+  "id": "105039902709387",
+  "etat": "Reviewing"
+ },
+ "SL_Kill_5": {
+  "type": "Audio",
+  "id": "130026361638734",
+  "etat": "Reviewing"
+ },
+ "SL_Recharge": {
+  "type": "Audio",
+  "id": "94774408322546",
+  "etat": "Reviewing"
+ },
+ "SL_Sortie": {
+  "type": "Audio",
+  "id": "88718713732438",
+  "etat": "Reviewing"
+ },
+ "SL_Tir_Couche": {
+  "type": "Audio",
+  "id": "111387248347874",
+  "etat": "Reviewing"
+ },
+ "SL_Tir_Meca": {
+  "type": "Audio",
+  "id": "86006634765459",
+  "etat": "Reviewing"
+ },
+ "SL_Vide": {
+  "type": "Audio",
+  "id": "74311662121787",
+  "etat": "Reviewing"
+ },
+ "SW_Attente_Soleil": {
+  "type": "Audio",
+  "id": "99501874504024",
+  "etat": "Reviewing"
+ },
+ "SW_Attente_Visite": {
+  "type": "Audio",
+  "id": "140721492243346",
+  "etat": "Reviewing"
+ },
+ "SW_Finisher": {
+  "type": "Audio",
+  "id": "126499141589020",
+  "etat": "Reviewing"
+ },
+ "SW_Inspect": {
+  "type": "Audio",
+  "id": "139782197456315",
+  "etat": "Reviewing"
+ },
+ "SW_Kill_1": {
+  "type": "Audio",
+  "id": "85959541659426",
+  "etat": "Reviewing"
+ },
+ "SW_Kill_2": {
+  "type": "Audio",
+  "id": "104704899189710",
+  "etat": "Reviewing"
+ },
+ "SW_Kill_3": {
+  "type": "Audio",
+  "id": "117932321565101",
+  "etat": "Reviewing"
+ },
+ "SW_Kill_4": {
+  "type": "Audio",
+  "id": "138770668347124",
+  "etat": "Reviewing"
+ },
+ "SW_Kill_5": {
+  "type": "Audio",
+  "id": "96692045899249",
+  "etat": "Reviewing"
+ },
+ "SW_Recharge": {
+  "type": "Audio",
+  "id": "124792736320910",
+  "etat": "Reviewing"
+ },
+ "SW_Sortie": {
+  "type": "Audio",
+  "id": "140315944787681",
+  "etat": "Reviewing"
+ },
+ "SW_Tir_Couche": {
+  "type": "Audio",
+  "id": "133793795184159",
+  "etat": "Reviewing"
+ },
+ "SW_Tir_Meca": {
+  "type": "Audio",
+  "id": "140587511970660",
+  "etat": "Reviewing"
+ },
+ "SW_Vide": {
+  "type": "Audio",
+  "id": "83330177162213",
+  "etat": "Reviewing"
+ }
+}

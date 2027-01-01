@@ -370,7 +370,7 @@ local function infoCouleur(id)
 		local ok, r = pcall(C.peutAcheterCouleur, Et.possede, id)
 		if ok and type(r) == "boolean" then peutAcheter = r end
 	end
-	return { id = id, base = base, nomBase = (couteau and C.nomCouteau(base)) or (ob and ob.nom) or base, camo = couteau and base == C.COUTEAU_CLASSIC, produit = cle, prix = prix, aMoi = aMoi, aBase = aBase,
+	return { id = id, base = base, nomBase = (C.paireDe(base) and C.nomPrecis(base)) or (couteau and C.nomCouteau(base)) or (ob and ob.nom) or base, camo = couteau and base == C.COUTEAU_CLASSIC, produit = cle, prix = prix, aMoi = aMoi, aBase = aBase,
 		ok = aMoi and (aBase or couleurAncienne(id)), peutAcheter = peutAcheter }
 end
 
@@ -953,7 +953,7 @@ local function construireHeros(zone)
 	l.VerticalAlignment = Enum.VerticalAlignment.Center
 	U.bundle = texte(U.ligne, { LayoutOrder = 2, Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = "BUNDLE: SHERIFF + KNIFE", TextSize = 15,
 		TextColor3 = OR, Visible = false })
-	-- (2027-01-01, mission BUNDLES) bundle en deux objets : « WINGBEAT BUNDLE » et combien de moitiés il a (« 1/2 »)
+	-- (2027-01-01, mission BUNDLES) bundle en deux objets : « BUNDLE » et combien de moitiés il a (« 1/2 »)
 	U.bundleNb = texte(U.ligne, { LayoutOrder = 3, Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = "", TextSize = 15, Visible = false })
 	-- (LOBBY v5) le prix d'une couleur qui n'est pas à lui (« R$ 10 »), à côté de sa rareté
 	U.prix, U.prixTxt = etiquette(U.ligne, "R$ 10", S.THEME.vertHaut or VERT, { Name = "Prix", LayoutOrder = 4, Visible = false, ZIndex = 3 })
@@ -1170,6 +1170,8 @@ end
 
 -- montre un seul support de bouton (ou deux : HOLLYQUILL, couleur en mode testeur)
 local function montrerBoutons(gauche, droite)
+	-- (2027-01-01) au téléphone il n'y a la place que de deux boutons : un doublon à vendre passe avant EQUIP BOTH
+	if U.court and droite == U.sLesDeux and U.bVendre.Visible then droite = nil end
 	for _, s in ipairs({ U.sEquiper, U.sEquipe, U.sAller, U.sVerrou, U.sLesDeux, U.sAcheter, U.sBase }) do
 		s.Visible = (s == gauche or s == droite)
 	end
@@ -1306,7 +1308,7 @@ local function majHeros()
 	U.bundle.Visible = (o ~= nil and o.bundle == true) or (moitie ~= nil and coul == nil)
 	U.bundleNb.Visible = moitie ~= nil and coul == nil
 	if moitie then
-		U.bundle.Text = string.upper(nomObjet(genre, id)) .. " BUNDLE"
+		U.bundle.Text = "BUNDLE" -- (son nom est juste au-dessus)
 		U.bundleNb.Text = tostring(C.moitiesBundle(Et.possede, id) or 0) .. "/2"
 	else
 		U.bundle.Text = "BUNDLE: SHERIFF + KNIFE"

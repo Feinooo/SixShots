@@ -495,7 +495,7 @@ end
 -- nom et possession du skin de base d'une famille (le Classic : tout le monde l'a)
 local function nomBase(fam)
 	local o = C.OBJET[fam.base]
-	return string.upper((fam.genre == "couteau" and C.nomCouteau(fam.base) .. " knife") or (o and o.nom) or fam.base)
+	return string.upper((fam.genre == "couteau" and C.nomCouteau(fam.base) .. " knife") or (o and C.nomPrecis(fam.base)) or fam.base)
 end
 local function aLaBase(fam)
 	return (fam.genre == "couteau" and fam.base == C.COUTEAU_CLASSIC) or Et.possede(fam.base) == true

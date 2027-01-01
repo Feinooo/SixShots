@@ -284,7 +284,7 @@ local function profilJoueur(p, d)
 		niv = tonumber(d.niveau) or 1, kills = tonumber(d.kills) or 0, morts = tonumber(d.morts) or 0,
 		victoires = tonumber(d.victoires) or 0, serie = tonumber(d.meilleureSerie) or 0,
 		rp = (tonumber(cl.n) or 0) > 0 and tonumber(cl.rp) or nil,
-		skin = d.skin, couteau = E.sorti(d.couteau) and d.couteau or C.COUTEAU_CLASSIC, vip = E.estVIP and E.estVIP(p) or nil,
+		skin = E.sorti(d.skin) and d.skin or "Service", couteau = E.sorti(d.couteau) and d.couteau or C.COUTEAU_CLASSIC, vip = E.estVIP and E.estVIP(p) or nil,
 		col = col,
 	}
 end

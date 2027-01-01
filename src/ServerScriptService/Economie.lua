@@ -784,7 +784,7 @@ function E.publier(joueur)
 		xpMax = niv < C.PASSE.PALIERS_MAX and C.coutPalier(niv) or C.ECO.XP_BONUS,
 		prem = d.passe.premium, rf = liste(d.passe.rf), rp = liste(d.passe.rp),
 		inv = inv, couteaux = E.couteauxPossedes(joueur, d), tout = tout or nil,
-		eqS = d.skin, eqK = E.visible(joueur, d.couteau) and d.couteau or C.COUTEAU_CLASSIC, ex = d.exemplaires, cai = cai,
+		eqS = E.visible(joueur, d.skin) and d.skin or "Service", eqK = E.visible(joueur, d.couteau) and d.couteau or C.COUTEAU_CLASSIC, ex = d.exemplaires, cai = cai,
 		st = d.starter or false, -- (2026-12-16) Sheriff de départ choisi (false = doit encore choisir parmi les 5)
 		pc = not d.premiereCaisse or nil, -- (2026-12-25) sa première caisse reste à gagner : annoncée en match (StarterPlayerScripts.CaissePremierMatch)
 		cx = { j = d.connexion.jour, vu = d.connexion.vu == true, prochain = prochainMinuitUTC() },
@@ -1857,7 +1857,7 @@ A.Equiper = function(joueur, d, genre, id)
 			-- (2026-12-13, LOBBY v5) une couleur sans son skin de base : on dit lequel il faut
 			if pourquoi == "base" then
 				local b = C.OBJET[C.baseDe(id) or ""]
-				return false, "Get " .. (b and b.nom or "the base skin") .. " first"
+				return false, "Get " .. (b and C.nomPrecis(b.id) or "the base skin") .. " first"
 			end
 			return false, "Not owned"
 		end
@@ -1866,7 +1866,7 @@ A.Equiper = function(joueur, d, genre, id)
 		local ok, pourquoi = peutEquiperCouteau(joueur, d, id)
 		if not ok then
 			local b = pourquoi == "base" and C.OBJET[C.baseDe(id) or ""]
-			return false, b and ("Get " .. b.nom .. " first") or "Not owned"
+			return false, b and ("Get " .. C.nomPrecis(b.id) .. " first") or "Not owned"
 		end
 		d.couteau = id
 	else
@@ -2078,7 +2078,7 @@ A.AcheterCouleur = function(joueur, d, id)
 		if pourquoi == "possede" then return false, "Already owned" end
 		if pourquoi == "base" then
 			local b = C.OBJET[o.base]
-			return false, "Get " .. (b and b.nom or "the base skin") .. " first"
+			return false, "Get " .. (b and C.nomPrecis(b.id) or "the base skin") .. " first"
 		end
 		return false, "?"
 	end
