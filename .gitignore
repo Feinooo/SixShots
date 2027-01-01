@@ -43,3 +43,10 @@ blender/bundles/.jetons/
 blender/bundles/**/_cache/
 blender/bundles/**/planches/
 docs/bundles/**/_cache/
+
+# Bundles (Sheriffs assortis aux couteaux) : calculs, planches et etudes refaits par les scripts de chaque dossier
+blender/bundles/**/_cache/
+docs/bundles/gestes/*/planches/
+docs/bundles/finishers/*/etude/*.jpg
+docs/bundles/finishers/*/etude/*.png
+docs/bundles/finishers/*/etude/*.json

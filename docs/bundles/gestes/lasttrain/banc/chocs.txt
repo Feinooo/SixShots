@@ -1,0 +1,6 @@
+pièces déjà emboîtées dans la pose modelée (nombre de triangles qui se croisent) : Corps_Canon / Corps_Carcasse 373, Corps_Canon / Corps_Cheminee 151, Corps_Carcasse / Corps_Crosse 106, Corps_Carcasse / Lueur_Foyer_D 242, Corps_Carcasse / Lueur_Foyer_Dos 202, Corps_Carcasse / Lueur_Foyer_G 242
+  OK   train de roues, un tour complet, tous les degrés (kill 5) (361 poses)
+  OK   inspection : roues, bielles, levier (301 poses)
+  OK   recharge : barillet, grue, cartouches, levier, roues (265 poses) ; douilles qui se touchent en tombant : 3 / 4 à 0.77, 2 / 5 à 0.72, 2 / 4 à 0.74
+  OK   sortie : roues, levier (133 poses)
+  OK   tir : roues, chien, détente, barillet (169 poses)

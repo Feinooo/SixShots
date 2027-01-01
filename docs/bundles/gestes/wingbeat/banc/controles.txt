@@ -1,0 +1,110 @@
+ok    visite      15 i/s : au bout, main à zéro, ailes 26.0 (repos 26), sommet 62, aile arrière de -4.1 à -1.1, particules 0 au plus
+ok    visite      30 i/s : au bout, main à zéro, ailes 24.0 (repos 26), sommet 62, aile arrière de -7.9 à -1.1, particules 0 au plus
+ok    visite      60 i/s : au bout, main à zéro, ailes 23.8 (repos 26), sommet 62, aile arrière de -9.6 à -1.2, particules 0 au plus
+ok    visite     144 i/s : au bout, main à zéro, ailes 24.3 (repos 26), sommet 62, aile arrière de -10.0 à -1.1, particules 0 au plus
+ok    soleil      15 i/s : au bout, main à zéro, ailes 28.2 (repos 26), sommet 88, aile arrière de -4.1 à -1.2, particules 2 au plus
+ok    soleil      30 i/s : au bout, main à zéro, ailes 28.3 (repos 26), sommet 88, aile arrière de -4.0 à -1.2, particules 2 au plus
+ok    soleil      60 i/s : au bout, main à zéro, ailes 28.4 (repos 26), sommet 88, aile arrière de -4.7 à -1.1, particules 2 au plus
+ok    soleil     144 i/s : au bout, main à zéro, ailes 27.9 (repos 26), sommet 88, aile arrière de -6.0 à -1.2, particules 2 au plus
+ok    recharge    15 i/s : au bout, main à zéro, ailes 26.2 (repos 26), sommet 71, aile arrière de -6.2 à -1.1, particules 5 au plus
+ok    recharge    30 i/s : au bout, main à zéro, ailes 25.4 (repos 26), sommet 74, aile arrière de -9.2 à -1.1, particules 5 au plus
+ok    recharge    60 i/s : au bout, main à zéro, ailes 26.3 (repos 26), sommet 74, aile arrière de -10.2 à -1.2, particules 5 au plus
+ok    recharge   144 i/s : au bout, main à zéro, ailes 28.1 (repos 26), sommet 74, aile arrière de -8.8 à -1.2, particules 6 au plus
+ok    sortie      15 i/s : au bout, main à zéro, ailes 28.1 (repos 26), sommet 95, aile arrière de -8.2 à -1.6, particules 3 au plus
+ok    sortie      30 i/s : au bout, main à zéro, ailes 25.6 (repos 26), sommet 99, aile arrière de -11.3 à -1.2, particules 3 au plus
+ok    sortie      60 i/s : au bout, main à zéro, ailes 25.8 (repos 26), sommet 99, aile arrière de -11.3 à +0.0, particules 3 au plus
+ok    sortie     144 i/s : au bout, main à zéro, ailes 25.1 (repos 26), sommet 99, aile arrière de -11.3 à +0.0, particules 3 au plus
+ok    inspection  15 i/s : au bout, main à zéro, ailes 28.3 (repos 26), sommet 165, aile arrière de -6.4 à -0.3, particules 10 au plus
+ok    inspection  30 i/s : au bout, main à zéro, ailes 26.6 (repos 26), sommet 165, aile arrière de -9.1 à -0.4, particules 10 au plus
+ok    inspection  60 i/s : au bout, main à zéro, ailes 23.6 (repos 26), sommet 165, aile arrière de -11.3 à -0.4, particules 10 au plus
+ok    inspection 144 i/s : au bout, main à zéro, ailes 27.2 (repos 26), sommet 165, aile arrière de -11.3 à -0.4, particules 10 au plus
+ok    rafale à la hanche, 0 kills : sommet 83.2, particules 8 au plus, aile arrière de -11.3 à -1.4
+ok    rafale en visée, 0 kills : ailes 52.0 au plus (52), écailles 0, aile arrière de -10.9 à -1.1
+ok    rafale à la hanche, 1 kills : sommet 84.3, particules 8 au plus, aile arrière de -11.3 à -1.2
+ok    rafale en visée, 1 kills : ailes 52.0 au plus (52), écailles 0, aile arrière de -9.6 à -1.2
+ok    rafale à la hanche, 2 kills : sommet 84.8, particules 8 au plus, aile arrière de -11.3 à -1.2
+ok    rafale en visée, 2 kills : ailes 52.0 au plus (52), écailles 0, aile arrière de -7.8 à -1.2
+ok    rafale à la hanche, 3 kills : sommet 88.6, particules 8 au plus, aile arrière de -11.3 à -1.2
+ok    rafale en visée, 3 kills : ailes 52.0 au plus (52), écailles 0, aile arrière de -7.9 à -1.1
+ok    rafale à la hanche, 4 kills : sommet 91.5, particules 8 au plus, aile arrière de -11.3 à -1.1
+ok    rafale en visée, 4 kills : ailes 52.0 au plus (52), écailles 0, aile arrière de -7.7 à -1.2
+ok    rafale à la hanche, 5 kills : sommet 94.4, particules 8 au plus, aile arrière de -10.6 à -1.2
+ok    rafale en visée, 5 kills : ailes 52.0 au plus (52), écailles 0, aile arrière de -6.9 à -1.2
+ok    rafale à la hanche, 6 kills : sommet 95.9, particules 8 au plus, aile arrière de -10.8 à -1.2
+ok    rafale en visée, 6 kills : ailes 52.0 au plus (52), écailles 0, aile arrière de -7.8 à -1.1
+ok    repos en visée, 0 kills : 27.0 au plus, écailles 0
+ok    repos en visée, 1 kills : 33.0 au plus, écailles 0
+ok    repos en visée, 2 kills : 39.0 au plus, écailles 0
+ok    repos en visée, 3 kills : 41.0 au plus, écailles 0
+ok    repos en visée, 4 kills : 41.0 au plus, écailles 0
+ok    repos en visée, 5 kills : 41.0 au plus, écailles 0
+ok    kill 1 à la hanche : sommet 96 à 0.067 s, puis repos 32.1 ; particules 10
+ok    kill 1 en visée   : sommet 51 à 0.067 s, puis repos 31.2 ; particules 0
+ok    kill 2 à la hanche : sommet 106 à 0.117 s, puis repos 40.0 ; particules 11
+ok    kill 2 en visée   : sommet 51 à 0.117 s, puis repos 37.2 ; particules 0
+ok    kill 3 à la hanche : sommet 111 à 0.200 s, puis repos 48.3 ; particules 12
+ok    kill 3 en visée   : sommet 52 à 0.200 s, puis repos 39.9 ; particules 0
+ok    kill 4 à la hanche : sommet 115 à 0.267 s, puis repos 52.5 ; particules 14
+ok    kill 4 en visée   : sommet 52 à 0.267 s, puis repos 40.7 ; particules 0
+ok    kill 5 à la hanche : sommet 135 à 0.417 s, puis repos 77.9 ; particules 24
+ok    kill 5 en visée   : sommet 52 à 0.417 s, puis repos 40.9 ; particules 0
+ok    kill 6 à la hanche : sommet 137 à 0.417 s, puis repos 81.0 ; particules 24
+ok    kill 6 en visée   : sommet 63 à -0.483 s, puis repos 39.6 ; particules 0
+ok    son du kill 1 : volume 1.00, hauteur 1.00, entier
+ok    son du kill 2 : volume 1.00, hauteur 1.00, entier
+ok    son du kill 3 : volume 1.00, hauteur 1.00, entier
+ok    son du kill 4 : volume 1.00, hauteur 1.00, s'éteint de 0.610 à 0.685 s
+ok    son du kill 5 : volume 1.00, hauteur 1.00, s'éteint de 0.610 à 0.685 s
+ok    son du kill 6 : volume 1.00, hauteur 1.03, s'éteint de 0.610 à 0.685 s
+ok    son du kill 7 : volume 1.00, hauteur 1.06, s'éteint de 0.610 à 0.685 s
+ok    coupé : inspection ailes relevées, visée ailes 164 -> 27 en 0,12 s
+ok    coupé : inspection ailes relevées, tir    ailes 164 -> 62 en 0,12 s
+ok    coupé : inspection ailes relevées, recharge ailes 164 -> 28 en 0,12 s
+ok    coupé : monarque entier, tir               ailes 113 -> 58 en 0,12 s
+ok    coupé : au soleil, visée                  ailes 85 -> 26 en 0,12 s
+ok    coupé : la visite, tir                     ailes 13 -> 57 en 0,12 s
+ok    coupé : recharge, rien ne la coupe (témoin) ailes 69 -> 70 en 0,12 s
+ok    viser juste après : tir        écailles encore là une fois en visée : 0
+ok    viser juste après : kill 5     écailles encore là une fois en visée : 0
+ok    viser juste après : éclosion  écailles encore là une fois en visée : 0
+ok    points d'or, recharge   : en néon 0.108 s au plus
+ok    points d'or, tir        : en néon 0.000 s au plus
+ok    points d'or, inspection : en néon 0.117 s au plus
+ok    recharge à vide : 6 douilles tombent, une toutes les 0.042 s au moins
+ok    inspection relancée toutes les 0.47 s : vitesse la plus haute 88 °/s à 0.53 s (éclosion : 2177)
+ok    inspection relancée toutes les 1.30 s : vitesse la plus haute 2033 °/s à 2.68 s (éclosion : 2177)
+ok    inspection relancée toutes les 1.75 s : vitesse la plus haute 2177 °/s à 1.58 s (éclosion : 2177)
+ok    inspection relancée toutes les 2.90 s : vitesse la plus haute 2177 °/s à 1.58 s (éclosion : 2177)
+ok    inspection relancée toutes les 3.90 s : vitesse la plus haute 2177 °/s à 1.58 s (éclosion : 2177)
+ok    tir à vide : sursaut à 39.6°, 0.067 s après l'appui (son : 0,064)
+ok    sans carte émissive ni repères, puis 14 s au hasard à cadence irrégulière
+ok    3 tirs : 9 objets fabriqués, dont 9 sons
+ok    60 s au repos à 5 kills : 1 particules au plus
+ok    instant sortie     petit battement 1                  son 0.167 s, aile +4 ms
+ok    instant sortie     petit battement 2                  son 0.287 s, aile +5 ms
+ok    instant sortie     CLAC                               son 0.400 s, aile -0 ms
+ok    instant recharge   les ailes se lèvent               son 0.210 s, aile -10 ms
+ok    instant recharge   CLAC du barillet                   son 1.360 s, aile -2 ms
+ok    instant recharge   battement lent                     son 1.495 s, aile +5 ms
+ok    instant inspection clac feutré : fermées            son 1.052 s, aile -2 ms
+ok    instant inspection frémissement 1                    son 1.204 s, aile +0 ms
+ok    instant inspection frémissement 2                    son 1.385 s, aile -2 ms
+ok    instant inspection CLAC CLAIR : le monarque entier    son 1.602 s, aile -2 ms
+ok    instant inspection battement lent 1                   son 1.949 s, aile +5 ms
+ok    instant inspection battement lent 2                   son 2.346 s, aile +4 ms
+ok    instant inspection clac feutré : plaquées           son 4.003 s, aile +1 ms
+ok    instant visite     il se pose                         son 0.952 s, aile +10 ms
+ok    instant visite     l'arme répond                     son 1.202 s, aile +2 ms
+ok    instant kill 2     note 2                             son 0.098 s, aile -11 ms
+ok    instant kill 3     note 2                             son 0.086 s, aile -11 ms
+ok    instant kill 3     note 3                             son 0.172 s, aile -14 ms
+ok    instant kill 4     note 2                             son 0.084 s, aile -13 ms
+ok    instant kill 4     note 3                             son 0.163 s, aile -13 ms
+ok    instant kill 4     note 4                             son 0.247 s, aile -14 ms
+ok    instant kill 5     note 2                             son 0.074 s, aile -12 ms
+ok    instant kill 5     note 3                             son 0.142 s, aile -13 ms
+ok    instant kill 5     note 4                             son 0.212 s, aile -12 ms
+ok    instant kill 5     note 5                             son 0.287 s, aile -12 ms
+ok    instant kill 5     LE GRAND FLAP                      son 0.387 s, aile +0 ms
+
+108 contrôles, 0 échec(s)

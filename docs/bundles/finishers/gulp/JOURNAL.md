@@ -1,0 +1,21 @@
+# JOURNAL : finisher GULP (Sheriff BIG CATCH)
+
+- 2027-01-01, 20 h 42 : début. Lectures (direction artistique, contrat, REELED IN, LAST TRAIN, MONARCH, OutilsPremium, Finishers, le couteau BIG CATCH et ses 4 couleurs).
+- 20 h 52 : `formes_leurre.py` (contours communs au modèle et à la peinture), `peindre_leurre.py` (une image de 1024, mêmes pinceaux et mêmes teintes que le couteau), `leurre.py` (FBX).
+- 20 h 53 à 20 h 57 : faces retournées corrigées (chaque nappe regarde à l'opposé de l'axe du corps), encoche au bout du museau fermée, ouïe plus haute sur le crâne, museau plus rond.
+- 21 h 00 : `textures.py` (rond d'eau, cercle, goutte, bulle, clac).
+- 21 h 05 : premier module entier, banc adapté de celui du LAST TRAIN (`moteur.lua`, `scenes.lua`, `situations.lua`) : il tourne du premier coup, 22 pièces.
+- 21 h 10, **TOUR 1** (écran du tueur à 14 studs, avec la place de l'arme) : la blague se lit tout de suite. À reprendre : l'arche a les épaules trop carrées, le leurre se bossue au moment du CLAC ; les traits du clac restent en arrière de lui ; les cercles et les nageoires frôlent les murs.
+- 21 h 12 : arche plus ronde, traits lancés à sa vitesse, nageoires couchées près d'un mur, cercles bornés au mur d'en face, leurre recentré dans le placard.
+- 21 h 18, **TOUR 2** (rendus de près, 0,25 à 1,73 s) : le rond, l'ombre, la gueule, le regard vers le tueur sont bons. À reprendre : un trou s'ouvre derrière la tête quand elle pique ; les bosses ne se voient pas (elles sortent vers la caméra) ; la gueule se rouvre après le CLAC ; les mains de la victime dépassent devant l'œil ; gouttes trop petites ; nageoires couchées comme des crayons.
+- 21 h 20 : une demi-bille de bois ferme le cou ; bosses refaites au ventre et au dos, dans la silhouette ; arche un peu plus haute, plongeon plus rapide (équité).
+- 21 h 27 : Blender est très demandé (file d'attente) : `mailles.py` et `apercu.py` donnent un aperçu sans lui, `couverture.py` aussi.
+- 21 h 32, **TOUR 3** : elle n'est plus en boule, il la gobe par les pieds, bras en l'air, les mains en dernier. Bien plus drôle, et rien ne cache plus l'œil. Gueule fermée net. Nageoires plaquées au flanc.
+- 21 h 37, **TOUR 4** (écran du tueur avec l'arme, tueur à 2 studs, murs) : à 2 studs le leurre était trop gros et transparent (on voyait ses morceaux) : plus petit de près, presque opaque. Le long d'un mur à 3 studs on ne voyait que son dos : plus de voie au-delà de 50°, le puits prend la place. Les rayons sur les côtés deviennent deux plaques poussées : plus sûr et deux fois moins de tirs.
+- 21 h 42 : banc de 466 situations, tout est bon. Équité : un adversaire derrière lui n'est pas caché plus de 0,25 s.
+- 21 h 44 : les 4 peintures de couleur, regardées sur le leurre en mouvement : toutes se reconnaissent.
+- 21 h 50, **TOUR 5** (cas difficiles) : victime en l'air, le leurre se coupait en deux au plongeon (l'arrière flottait seul au-dessus du rond) : il s'aplatit maintenant contre la surface en coulant.
+- 21 h 53 : test de quatre kills en deux secondes ajouté au banc ; `NOTES.md`.
+- 21 h 54 à 22 h 25, **TOUR 6** (rendus Blender avec le vrai FBX, planche 1) : la tête, les lèvres, l'œil et les écailles tiennent de près ; le cou ne montre plus de trou ; les deux bosses se lisent. Rien à reprendre. La carte graphique est partagée avec les autres missions (jusqu'à 50 s par image) : les planches 2 à 5 viennent de l'aperçu sans Blender.
+- 22 h 18 : tueur à 2 studs, le leurre reste opaque (à moitié transparent, on voyait l'intérieur de sa gueule). Équité mesurée à cette distance : 0,05 s. Banc : 467 situations, tout est bon.
+- 22 h 45 : rendu demandé tout de suite par le pilote, qui juge en jeu : encodage du film retiré de la file, pas de film. Dernière vérification : FBX et fiche issus du script actuel, peinture du FBX identique à `SB_Leurre.png`, banc relancé sur le module livré.

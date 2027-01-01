@@ -127,6 +127,11 @@ local function texturesDe(genre, id)
 			end
 		end
 	end
+	-- (2027-01-01) l'image que le finisher de ce skin pose sur ses pièces : sans sa petite vue, elles sortaient grises au premier kill
+	if genre == "Sheriff" then
+		local ok, image, forme = pcall(function() return require(ReplicatedStorage.SkinsPremium).peinture(id) end)
+		if ok and image then table.insert(liste, { carte = image, paquet = image, image = image, forme = forme }) end
+	end
 	return liste, base
 end
 
@@ -159,7 +164,7 @@ local function creerVue(x)
 	piece:ClearAllChildren()
 	piece.Anchored, piece.Transparency, piece.CFrame = true, 0, CFrame.new()
 	piece.Size *= 2 / piece.Size.Magnitude
-	x.sa:Clone().Parent = piece
+	if x.image then piece.TextureID = x.image else x.sa:Clone().Parent = piece end
 	piece.Parent = vue
 	local n = 0
 	while cases[n] do n += 1 end

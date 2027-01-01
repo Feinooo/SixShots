@@ -1,0 +1,31 @@
+{
+ "repere": "Blender -> jeu : (-x, z, y). Rayon 10, pas 11,2, un sixième de tour, devers 0,23 (pente en travers), dessus du rail à 0.",
+ "objets": {
+  "Helice_D": {
+   "triangles": 120,
+   "min": [
+    -10.1585,
+    4.135,
+    -0.7253
+   ],
+   "max": [
+    -0.0,
+    12.1272,
+    2.2347
+   ]
+  },
+  "Helice_G": {
+   "triangles": 120,
+   "min": [
+    0.0,
+    4.135,
+    -0.7253
+   ],
+   "max": [
+    10.1585,
+    12.1272,
+    2.2347
+   ]
+  }
+ }
+}

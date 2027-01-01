@@ -1,0 +1,22 @@
+# Journal : ONE WAY TICKET
+
+- **Départ.** Lu : DA (§0, 3, 4, 5), les contrats, les finishers lasttrain et monarch, OutilsPremium, Pirate, Reckoning, Mosquito, Finishers.client, CouleursSkins, SkinsPremium.
+- **Choix de départ.**
+  - Le billet est une chaîne de 9 bandes d'un stud (3 par « tac ») : il sort net de sa fente, se courbe et s'enroule sans maillage à os.
+  - Une seule image en couleurs, posée par `TextureID` ; une version par couleur à 10 Robux (même script, palette en paramètre).
+  - Pas de portrait ovale, pas de gros chiffre dans les coins, pas de vert : ce serait un billet de banque. La victime pose debout sur le quai, devant sa locomotive.
+  - L'emporte-pièce découpe de VRAIS jours dans le maillage : les cinq fenêtres d'une roue.
+  - Équité : 5,4 x 9 studs pleins pendant une seconde cacheraient un adversaire. Le billet devient translucide dès qu'un adversaire visible passe derrière lui.
+- **21:07, un accident.** Le dossier de travail temporaire est partagé avec les autres agents : mon premier lancement du banc a vidé le début du `banc.txt` d'un autre (celui de GULP, d'après son contenu), et j'ai écrit `ed.py` et `ed2.py` au même endroit, peut-être par-dessus les siens. Rien du dépôt n'est touché. Depuis, je travaille dans un sous-dossier à moi (`owt`).
+- **Banc d'essai, premiers passages.** Trouvé et corrigé : l'envol entrait dans les murs proches (il est maintenant joué d'avance au départ, et réduit s'il toucherait) ; une main traversait le mur pendant que la victime se retourne ; confettis dans le mur ou le plafond ; pas de pince dans un couloir ni sous un plafond bas (elle essaie six angles, puis l'autre coin).
+- **Équité.** Le billet ne devient translucide que pour un adversaire que l'écran verrait sans lui. Sinon, le voir s'effacer dirait « quelqu'un est derrière ce mur ».
+- **Images, tour 1** (12 images, oeil du tueur). Le gag se comprend d'un coup. À refaire : gravure trop sombre, tailles trop grosses (des rayures), bras plié en enveloppe ; l'oblitération invisible (faces à l'envers) ; la poussière du coup de tampon tachait son corps, on aurait dit des impacts (elle sort maintenant de derrière le papier) ; pince trop maigre ; ses membres traversaient le dos du billet pendant l'envol.
+- **21:34, banc d'essai : tout est bon** (266 situations, dont quatre kills en deux secondes, un vieux chapeau à SpecialMesh et un blouson en couches, ajoutés ce soir). Corrigé en chemin : fond de biais (le billet dérive vers la droite, le mur aussi se rapproche), tête de pince dans un plafond bas, bouffée du coup de tampon trop large contre un mur.
+- **Turquoise** : sur papier vert, le billet faisait billet de banque. Papier crème, encre turquoise foncé, rouge corail.
+- **Images, tour 2.** La gravure se lit, l'oblitération aussi, la pince pèse. À refaire : tailles trop régulières et trop larges (un pull rayé), les confettis semblaient traverser le bec, la lumière du coup de tampon rosissait le papier, joue de la pince plate (un disque de laiton sans relief).
+- **Images, tour 3** (38 images : de près, à 40 studs, de côté, murs, couloir, plafond, en l'air, tueur à 2 studs, adversaire derrière). La gravure est une vraie gravure, la pince est un objet. Corrigé : **la fente flottait à 0,58 stud du sol** (elle suivait les pieds de la victime, or en courant ils ne touchent pas le sol : à moins de 3 studs, le billet sort maintenant du sol) ; la petite lumière éclairait son cou (elle est passée près du coin à poinçonner, et ne s'allume qu'aux deux chocs) ; l'ombre gravée couvrait ses yeux (elle est sur la joue).
+- La pince arrêtait de chercher trop tard : 134 rayons au départ au lieu de 85. Elle s'arrête au premier angle qui va.
+- **Le départ du kill allégé.** Tout se préparait dans l'image du kill (19 ms au banc). Étalé sur quatre images : 3 ms. Le banc contrôle une panne à chaque étape et un kill refusé pendant l'étalement.
+- **Images, tour 4** (l'écran du tueur à 14 studs). Chaque temps se lit d'un coup d'oeil ; ONE WAY et N° 5 restent lisibles ; la fente est posée au sol.
+- **22:46, rendus arrêtés** à la demande du pilote, qui juge en jeu. Planches 1, 1b, 2, 3 et 4 faites ; la planche 5 (nuit, couleurs) et le film ne le sont pas.
+- **Relais en couleur.** Le banc remplaçait `CouleursSkins.choisir` par une fonction qui ignorait la couleur : le relais n'était donc pas contrôlé. Il l'est maintenant avec la vraie copie de module du jeu, dans les quatre couleurs. Tout est bon (321 situations).

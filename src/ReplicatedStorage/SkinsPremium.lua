@@ -1,5 +1,6 @@
 --[[
-	SIX SHOTS — REGISTRE DES SKINS « PREMIUM » (2026-12-22 : Dawnlotus, Reckoning ; 2026-12-23 : Mosquito, Pirate).
+	SIX SHOTS — REGISTRE DES SKINS « PREMIUM » (2026-12-22 : Dawnlotus, Reckoning ; 2026-12-23 : Mosquito, Pirate ;
+	2027-01-01 : Wingbeat, BigCatch, LastTrain, les Sheriffs assortis aux couteaux du même nom).
 	ModuleScript « SkinsPremium » dans ReplicatedStorage. Un skin premium = UNE ligne ici + ses deux modules :
 	  anims    : gestes, sons, pièces qui bougent, effet de tir (interface ci-dessous) ;
 	  finisher : M.demarrer(modele, impact, posTueur, serie, dossier, charge), M.eclat(serie), M.SERIE_SPECIAL.
@@ -22,6 +23,10 @@ M.FICHES = {
 	Dawnlotus = { anims = "AnimsDawnlotus", finisher = "FinisherDawnlotus", cache = 0.85, secousse = 0.65, vitrine = 0.35 },
 	Mosquito = { anims = "AnimsMosquito", finisher = "FinisherMosquito", cache = 1.65, secousse = 0.6, vitrine = 0.35 }, -- (2026-12-23)
 	Pirate = { anims = "AnimsPirate", finisher = "FinisherPirate", cache = 1.60, secousse = 0.55, vitrine = 0.45 }, -- (2026-12-23) « Cursed Treasure »
+	-- (2027-01-01, mission BUNDLES) leurs modules portent « Sheriff » : AnimsBigCatch, FinisherLastTrain... sont ceux des COUTEAUX
+	Wingbeat = { anims = "AnimsSheriffWingbeat", finisher = "FinisherSheriffWingbeat", cache = 2.40, secousse = 0.5, vitrine = 0.40 }, -- METAMORPHOSIS
+	BigCatch = { anims = "AnimsSheriffBigCatch", finisher = "FinisherSheriffBigCatch", cache = 0.70, secousse = 0.45, vitrine = 0.40 }, -- GULP
+	LastTrain = { anims = "AnimsSheriffLastTrain", finisher = "FinisherSheriffLastTrain", cache = 0.62, secousse = 0.75, vitrine = 0.40 }, -- ONE WAY TICKET ; NIGHT EXPRESS à 5 kills
 }
 
 local modules = {}
@@ -55,6 +60,19 @@ end
 function M.est(nom)
 	local base = Couleurs.decoupe(nom)
 	return base ~= nil and M.FICHES[base] ~= nil
+end
+-- (2027-01-01) l'image que le finisher de ce skin pose sur ses pièces (le leurre de GULP, le billet de ONE WAY TICKET) et une pièce qui
+-- la porte : PretChargement la garde dessinée avec l'arme. nil : ce finisher n'en a pas, ou son module n'est pas encore là (n'attend jamais)
+function M.peinture(id)
+	local f = id ~= nil and M.FICHES[Couleurs.base(id)]
+	if not (f and ReplicatedStorage:FindFirstChild(f.finisher)) then return nil end
+	local mod = charger(f.finisher)
+	if not (mod and mod.peinture) then return nil end
+	local image, dossier, nom = mod.peinture(id)
+	local forme = ReplicatedStorage:FindFirstChild(dossier)
+	forme = forme and forme:FindFirstChild(nom, true)
+	if not (forme and image and image ~= "rbxassetid://0") then return nil end
+	return image, forme
 end
 -- moment où le corps disparaît (effet pas joué : trop loin, trop d'effets, ou module en erreur)
 function M.cache(nom, serie)

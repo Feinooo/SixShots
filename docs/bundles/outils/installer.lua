@@ -25,7 +25,8 @@ local function image(id)
 	return "rbxassetid://" .. id
 end
 
--- options : emissif = { force = 0.5, teinte = Color3, motif = "..." } ; unis = { { "motif", Color3, Enum.Material, transparence, ombre } }
+-- options : emissif = { force = 0.5, teinte = Color3, motif = "...", parties = { { "motif", force, Color3 } } } (parties : une autre lueur
+-- pour ces pièces-là, ex. le jade du barillet) ; unis = { { "motif", Color3, Enum.Material, transparence, ombre } }
 function _G.poserSheriff(id, modeleId, cartes, options)
 	options = options or {}
 	local ref = pieces(RS.SheriffMesh_Mosquito)
@@ -78,6 +79,9 @@ function _G.poserSheriff(id, modeleId, cartes, options)
 				if cartes.emissif and e and (not e.motif or string.find(nom, e.motif)) then
 					sa.EmissiveMaskContent = Content.fromUri(image(cartes.emissif))
 					sa.EmissiveStrength, sa.EmissiveTint = e.force or 0.5, e.teinte or Color3.new(1, 1, 1)
+					for _, x in ipairs(e.parties or {}) do
+						if string.find(nom, x[1], 1, true) then sa.EmissiveStrength, sa.EmissiveTint = x[2], x[3] break end
+					end
 				end
 				sa.Parent = c
 				rapport.texturees += 1

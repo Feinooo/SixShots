@@ -158,6 +158,11 @@ function M.precharger(modele, images)
 	end
 	game:GetService("ContentProvider"):PreloadAsync(liste)
 end
+-- (2027-01-01) l'image est-elle vraiment là ? Posée trop tôt sur une pièce (TextureID), Roblox l'affiche toute grise
+function M.prete(id)
+	local ok, s = pcall(function() return game:GetService("ContentProvider"):GetAssetFetchStatus(id) end)
+	return not ok or s == Enum.AssetFetchStatus.Success
+end
 -- clone une pièce d'effet : { p, g, k } ; M.pose la place (échelle k : nombre, ou Vector3 dans le cadre de l'objet)
 function M.cloner(gabarits, nom, parent, props)
 	local g = gabarits and gabarits[nom]

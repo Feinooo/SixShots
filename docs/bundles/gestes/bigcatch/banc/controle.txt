@@ -1,0 +1,65 @@
+module chargé ; 19 pièces, 15824 triangles
+1. au bout, et retour à 0
+  ok     sortie           arme 0.0000 stud 0.000 deg, mâchoire 0.00, nageoires 21.4 21.4, barillet 0.00 deg de son cran
+  ok     tir_hanche       arme 0.0000 stud 0.000 deg, mâchoire 0.00, nageoires 18.6 18.6, barillet 0.00 deg de son cran
+  ok     tir_visee        arme 0.0000 stud 0.000 deg, mâchoire 0.00, nageoires 19.6 19.6, barillet 0.00 deg de son cran
+  ok     recharge         arme 0.0000 stud 0.000 deg, mâchoire 0.00, nageoires 20.0 20.0, barillet 0.00 deg de son cran
+  ok     inspection       arme 0.0000 stud 0.000 deg, mâchoire 0.00, nageoires 20.7 20.7, barillet 0.00 deg de son cran
+  ok     attente_bulle    arme 0.0000 stud 0.000 deg, mâchoire 0.00, nageoires 20.0 20.0, barillet 0.00 deg de son cran
+  ok     attente_sursaut  arme 0.0000 stud 0.000 deg, mâchoire 0.00, nageoires 22.5 22.5, barillet 0.00 deg de son cran
+  ok     kill_1           arme 0.0000 stud 0.000 deg, mâchoire 0.00, nageoires 22.8 22.8, barillet 0.00 deg de son cran
+  ok     kill_2           arme 0.0000 stud 0.000 deg, mâchoire 0.00, nageoires 22.8 22.8, barillet 0.00 deg de son cran
+  ok     kill_3           arme 0.0000 stud 0.000 deg, mâchoire 0.00, nageoires 36.8 36.8, barillet 0.00 deg de son cran
+  ok     kill_4           arme 0.0000 stud 0.000 deg, mâchoire 0.00, nageoires 36.8 36.8, barillet 0.00 deg de son cran
+  ok     kill_5           arme 0.0000 stud 0.000 deg, mâchoire 0.00, nageoires 43.1 43.1, barillet 0.00 deg de son cran
+  ok     kill_visee       arme 0.0000 stud 0.000 deg, mâchoire 0.00, nageoires 20.8 20.8, barillet 0.00 deg de son cran
+  ok     repos_0          arme 0.0000 stud 0.000 deg, mâchoire 0.00, nageoires 18.6 18.6, barillet 0.00 deg de son cran
+  ok     repos_3          arme 0.0000 stud 0.000 deg, mâchoire 0.00, nageoires 32.6 32.6, barillet 0.00 deg de son cran
+2. gestes coupés à chaque dixième : remis en 0,12 s, sans saut
+  ok     inspect  coupé par tir      : 0,12 s après, arme à 0.0000 stud et 0.000 deg de sa place ; plus grand pas 8.7 deg par image
+  ok     inspect  coupé par recharge : 0,12 s après, arme à 0.0000 stud et 0.000 deg de sa place ; plus grand pas 7.8 deg par image
+  ok     inspect  coupé par ads      : 0,12 s après, arme à 0.0000 stud et 0.000 deg de sa place ; plus grand pas 8.2 deg par image
+  ok     attente Bulle coupé par tir      : 0,12 s après, arme à 0.0000 stud et 0.000 deg de sa place ; plus grand pas 5.9 deg par image
+  ok     attente Bulle coupé par recharge : 0,12 s après, arme à 0.0000 stud et 0.000 deg de sa place ; plus grand pas 8.2 deg par image
+  ok     attente Bulle coupé par ads      : 0,12 s après, arme à 0.0000 stud et 0.000 deg de sa place ; plus grand pas 6.0 deg par image
+  ok     attente Sursaut coupé par tir      : 0,12 s après, arme à 0.0000 stud et 0.000 deg de sa place ; plus grand pas 9.2 deg par image
+  ok     attente Sursaut coupé par recharge : 0,12 s après, arme à 0.0000 stud et 0.000 deg de sa place ; plus grand pas 6.5 deg par image
+  ok     attente Sursaut coupé par ads      : 0,12 s après, arme à 0.0000 stud et 0.000 deg de sa place ; plus grand pas 8.8 deg par image
+  ok     sortie  coupé par tir      : 0,12 s après, arme à 0.0000 stud et 0.000 deg de sa place ; plus grand pas 5.1 deg par image
+  ok     sortie  coupé par recharge : 0,12 s après, arme à 0.0000 stud et 0.000 deg de sa place ; plus grand pas 8.2 deg par image
+3. inspection relancée
+  ok     relancée à tout moment : plus grand pas du bout 1.68 stud par image (relance à 2.85 s, 0.067 s après) ; une pièce s'écarte de sa charnière de 3.62 mm au plus (à 2.35 s)
+4. contacts visibles contre contacts.json (15 ms au plus)
+  ok     tir              mâchoire 0.090/0.090
+  ok     sortie           frétille 0.089/0.081  frétille 0.192/0.192  frétille 0.300/0.300  CLAC 0.400/0.400  nageoires 0.453/0.460  chien 0.587/0.588
+  ok     recharge         bouchée 0.800/0.800  bouchée 0.900/0.900  bouchée 1.000/1.000  bouchée 1.100/1.100  bouchée 1.200/1.200  bouchée 1.300/1.300  FERME 1.360/1.360  mâchoire 1.360/1.360  moulinet 1.452/1.447  chien 1.800/1.800
+  ok     inspection       clac 2.050/2.050  clac 2.250/2.250  arrêt 3.098/3.100  moulinet 3.251/3.246  fin 3.743/3.750
+  ok     la bulle         gueule 0.290/0.300  nageoires 1.222/1.222  nageoires 1.381/1.381
+  ok     le sursaut       secousse 0.600/0.600  secousse 0.700/0.700  secousse 0.800/0.800
+  ok     kill 1           bat 0.090/0.090
+  ok     kill 2           bat 0.085/0.085  bat 0.160/0.160
+  ok     kill 3           bat 0.080/0.080  bat 0.150/0.150  bat 0.220/0.220
+  ok     kill 4           bat 0.080/0.080  bat 0.145/0.145  bat 0.210/0.210  bat 0.275/0.275
+  ok     kill 5           bat 0.080/0.080  bat 0.140/0.140  bat 0.200/0.200  bat 0.260/0.260  bat 0.320/0.320  bat 0.420/0.420
+5. collisions
+         (la racine des nageoires, plantée dans le flanc : contact à 6.1 mm au plus de la charnière)
+  ok     11419 poses différentes des 15 scènes : nageoires, mâchoire, barillet, cartouches, aucun contact nouveau (contacts d'origine : aucun)
+6. le tour autour de l'index et le bras
+  ok     l'arme passe à 0.31 stud de l'axe de l'avant-bras au plus près (t = 1.12 s)
+  ok     le canon n'est jamais à moins de 63 deg de l'axe de l'oeil (t = 2.75 s)
+7. en visée (1280 x 720, px depuis le réticule)
+  ok     tir_visee  ce qui bouge reste 20 px SOUS la ligne de mire (Nageoire_D, t = 0.10) ; le corps fixe culmine à -0 px
+  ok     tir_visee  12 images de particules, l'éclat de la bouche seulement (0,12 s) : centre à 39 px du réticule, le haut reste à -20 px
+  ok     kill_visee ce qui bouge reste 20 px SOUS la ligne de mire (Nageoire_D, t = 0.03) ; le corps fixe culmine à -0 px
+  ok     kill_visee 12 images de particules, l'éclat de la bouche seulement (0,12 s) : centre à 39 px du réticule, le haut reste à -20 px
+8. à la hanche (1280 x 720)
+         tir_hanche      6 particules au plus ; le bord le plus proche du réticule : 688455200 16 px (0.05 s) /SB_Gerbe 9 px (0.12 s) SB_Goutte 41 px (0.02 s)
+         kill_1          7 particules au plus ; le bord le plus proche du réticule : 688455200 16 px (0.05 s) /SB_Gerbe 9 px (0.12 s) SB_Goutte 33 px (0.23 s)
+         kill_3          6 particules au plus ; le bord le plus proche du réticule : 688455200 16 px (0.05 s) /SB_Gerbe 9 px (0.12 s) SB_Goutte 35 px (0.22 s)
+         kill_5         28 particules au plus ; le bord le plus proche du réticule : 688455200 16 px (0.05 s) SB_Cercle 32 px (0.75 s) /SB_Gerbe 9 px (0.12 s) SB_Goutte 34 px (0.47 s)
+         attente_bulle   8 particules au plus ; le bord le plus proche du réticule : /SB_Bulle 101 px (0.32 s) SB_Cercle 202 px (1.07 s) SB_Goutte 176 px (1.15 s)
+9. coût
+  ok     six tirs et six kills de suite : 0 objet créé (hors sons) ; une image coûte 0.930 ms, toute la boucle comprise, dans la LuaJIT sans compilation
+  ok     images pas encore en ligne, tir d'un autre joueur, clic à vide : pas d'erreur
+
+TOUT EST BON

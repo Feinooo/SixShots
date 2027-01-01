@@ -105,6 +105,15 @@ local ANCRES = {
 	K_LastTrain = { { 70, 16, 6, "eteint" }, { 204, 70, 16, "allume" }, { 235, 128, 34, "plein_feu" }, { 246, 249, 255, "vapeur" },
 		{ 200, 90, 20, "allume|principal" }, { 200, 54, 15, "allume|second" }, { 200, 118, 44, "plein_feu|clair" },
 		{ 70, 84, 110, "volume" }, { 206, 212, 222, "fumee" } },
+	-- (2027-01-01, mission BUNDLES) les Sheriffs assortis : les mêmes rôles que leur couteau, plus ce qui n'est qu'à eux
+	-- (l'émail de la chrysalide « jade » / « jade_f », l'or « dore » ; l'eau, la soie et le laiton de la pince ne changent jamais)
+	Wingbeat = { { 235, 118, 20, "principal" }, { 235, 132, 40, "clair" }, { 235, 166, 84, "clair" }, { 235, 104, 14, "second" }, { 150, 52, 8, "sombre" },
+		{ 42, 166, 124, "jade" }, { 18, 104, 80, "jade_f" }, { 216, 166, 72, "dore" }, { 235, 200, 120, "dore" }, { 58, 42, 18, "garde" }, { 150, 96, 24, "garde" },
+		{ 235, 232, 222, "garde" } },
+	BigCatch = { { 150, 220, 150, "principal" }, { 120, 205, 165, "garde" }, { 200, 235, 215, "garde" }, { 46, 98, 48, "garde" }, { 232, 218, 184, "garde" } },
+	LastTrain = { { 70, 16, 6, "eteint" }, { 204, 70, 16, "allume" }, { 235, 128, 34, "plein_feu" }, { 246, 249, 255, "vapeur" },
+		{ 200, 90, 20, "allume|principal" }, { 200, 54, 15, "allume|second" }, { 200, 118, 44, "plein_feu|clair" },
+		{ 70, 84, 110, "volume" }, { 206, 212, 222, "fumee" }, { 216, 160, 70, "garde" } },
 }
 
 -- OKLab : la distance et les mélanges y suivent l'œil (en RVB, un jaune assombri vire au vert)
@@ -424,6 +433,7 @@ local EFFETS = { WaterGun = { "AnimsWaterGun", "FinisherEau" }, Gaia = {} } -- (
 for _, b in ipairs({ "Hollyquill", "Wyrmfire", "Requiem", "Dawnlotus", "Reckoning", "Mosquito", "Pirate" }) do EFFETS[b] = { "Anims" .. b, "Finisher" .. b } end
 -- (2027-01-01, mission BUNDLES) les Sheriffs assortis aux couteaux : « AnimsBigCatch » est le module du couteau, le leur dit « Sheriff »
 for _, b in ipairs({ "Wingbeat", "BigCatch", "LastTrain" }) do EFFETS[b] = { "AnimsSheriff" .. b, "FinisherSheriff" .. b } end
+table.insert(EFFETS.LastTrain, "FinisherSheriffLastTrainNuit") -- (NIGHT EXPRESS, son finisher à 5 kills)
 -- (2026-12-31) couleur d'un couteau à lui : les modules de sa fiche (Couteaux, lu à la demande : il charge déjà ce module)
 local function effets(base)
 	local profil = string.match(base, "^K_(.+)$")

@@ -1,0 +1,16 @@
+ok     témoins (aile arrière 20° devant l'autre ; aile rentrée de 25° dans le canon) : 31 et 22 triangles croisés, vus
+ok     aile avant / arrière, écarts 0.00 à 11.50 : 0 triangles croisés au pire (écart 0.00) ; au dessin du modèle (écart 0) : 0
+ok     aile 1 / arme, 0 à 165° : rien ne se croise
+ok     aile 2 / arme, 0 à 164° : rien ne se croise
+ok     ailes gauches / droites au-dessus du canon : 0 triangles croisés au pire (165 / 164°)
+ok     recharge, barillet ouvert contre les ailes : rien ne se croise
+ok     ailes contre le bras : {'inspection|2.900': 276}
+ok     visée, ailes de 0 à 53° : le plus haut point reste 17 px SOUS la ligne de mire
+ok     sortie         écailles  au plus près du réticule :  67 px (0.440 s)
+ok     tir_hanche     écailles  au plus près du réticule :  45 px (0.008 s)
+ok     visite         monarque  au plus près du réticule :  37 px (0.900 s)
+ok     kill_1         écailles  au plus près du réticule :  50 px (0.025 s)
+ok     kill_3         écailles  au plus près du réticule :  56 px (0.040 s)
+ok     kill_5         écailles  au plus près du réticule :  51 px (0.470 s)
+ailes au plus près du réticule (px) : repos 34, repos_visee 20, sortie 6, tir_hanche 21, tir_visee 10, tir_visee_5 10, recharge 0, inspection 1, visite 51, soleil 38, kill_1 14, kill_3 17, kill_5 13, kill_5_visee 10, vide 42, coupee 3
+0 échec(s)
