@@ -257,6 +257,10 @@ X.VITRINE = {
 	Seraph_Cameo = .30, Seraph_Eden = .55, Seraph_Fallen = .61, Seraph_Mosaic = .74, Specter_Sandstorm = .83, Specter_Thermal = .92,
 	Specter_Whiteout = .48, Titan_BigRig = .49, Titan_Locomotive = .60, Titan_Mecha = .52, Titan_Rescue = .55, WaterGun_Lemonade = .33,
 	WaterGun_Watermelon = .77, Wyrmfire_Albino = .32, Wyrmfire_Hoard = .55, Wyrmfire_Jade = .46, Wyrmfire_Thunder = .51,
+	-- (2027-01-01) les Sheriffs des bundles
+	BigCatch_Bluegill = .61, BigCatch_Bobber = .40, BigCatch_FireTiger = .49, BigCatch_RainbowTrout = .41, LastTrain_GoldenSpike = .52,
+	LastTrain_NightOwl = .50, LastTrain_Snowplow = .29, LastTrain_Turquoise = .48, Wingbeat_Glasswing = .53, Wingbeat_LunaMoth = .67,
+	Wingbeat_Morpho = .72, Wingbeat_Peacock = .86,
 }
 function X.vitrine(id, couteau)
 	local p = X.PAR_ID[id]
