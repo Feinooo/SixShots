@@ -664,6 +664,7 @@ return {
 		["Vote for the map!"] = "Pilih map-nya!",
 		["OPENS IN"] = "BUKA DALAM",
 		["BUNDLE"] = "PAKET",
+		["BUNDLE COMPLETE!"] = "PAKET LENGKAP!",
 		["{#1}D {#2}H"] = "{#1}HR {#2}J",
 		["{#1}H {#2}M"] = "{#1}J {#2}M",
 		["XP TO NEXT TIER"] = "XP KE TIER BERIKUTNYA",

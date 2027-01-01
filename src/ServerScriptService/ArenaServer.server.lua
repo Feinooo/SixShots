@@ -340,6 +340,19 @@ local SKINS = {
 	{ id = "Pirate", nom = "Cursed Treasure", prix = 10000, niveau = 1, famille = "Pirate", profil = "Pirate", finisher = "Pirate", couteauBase = true,
 		modele = "SheriffMesh_Pirate", corps = Color3.fromRGB(58, 54, 56), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(74, 40, 26),
 		matCrosse = "SmoothPlastic", detail = Color3.fromRGB(196, 146, 62), accent = Color3.fromRGB(38, 214, 190) },
+	-- (2027-01-01, demande du user) LES 3 SHERIFFS ASSORTIS AUX COUTEAUX WINGBEAT, BIG CATCH et LAST TRAIN (docs/bundles) : mêmes
+	-- couleurs, mêmes matières, même histoire. Le couteau s'obtient à part (LobbyCommun : champ `paire`), d'où couteauBase = true.
+	-- Cachés jusqu'à leur date (LobbyCommun : SORTIE_BUNDLES). Un seul finisher chacun (METAMORPHOSIS, GULP), sauf LAST TRAIN,
+	-- MYTHIC : ONE WAY TICKET, et NIGHT EXPRESS à 5 kills d'affilée.
+	{ id = "BigCatch", nom = "Big Catch", prix = 3000, niveau = 1, famille = "BigCatch", profil = "BigCatch", finisher = "BigCatch", couteauBase = true,
+		modele = "SheriffMesh_BigCatch", corps = Color3.fromRGB(96, 124, 58), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(34, 66, 38),
+		matCrosse = "SmoothPlastic", detail = Color3.fromRGB(210, 162, 82), accent = Color3.fromRGB(222, 92, 24) },
+	{ id = "Wingbeat", nom = "Wingbeat", prix = 8000, niveau = 1, famille = "Wingbeat", profil = "Wingbeat", finisher = "Wingbeat", couteauBase = true,
+		modele = "SheriffMesh_Wingbeat", corps = Color3.fromRGB(232, 100, 16), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(26, 24, 28),
+		matCrosse = "SmoothPlastic", detail = Color3.fromRGB(42, 166, 124), accent = Color3.fromRGB(235, 118, 20) },
+	{ id = "LastTrain", nom = "Last Train", prix = 12000, niveau = 1, famille = "LastTrain", profil = "LastTrain", finisher = "LastTrain", couteauBase = true,
+		modele = "SheriffMesh_LastTrain", corps = Color3.fromRGB(72, 82, 102), matCorps = "Metal", crosse = Color3.fromRGB(88, 48, 30),
+		matCrosse = "Wood", detail = Color3.fromRGB(216, 160, 70), accent = Color3.fromRGB(235, 128, 34) },
 	-- BUNDLE EXCLUSIF « HOLLYQUILL » (Noël 2026, le « hérisson de Noël » : docs/hollyquill) : Sheriff ET couteau à lui,
 	-- le skin le plus rare du jeu. Profil « Hollyquill » : ses gestes, ses sons, ses piquants et ses ampoules (ClientJeu,
 	-- AnimsHollyquill), son finisher (FinisherHollyquill ; « YULE STORM » à 5 kills). Le couteau garde le finisher et le

@@ -664,6 +664,7 @@ return {
 		["Vote for the map!"] = "Zagłosuj na mapę!",
 		["OPENS IN"] = "OTWARCIE ZA",
 		["BUNDLE"] = "PAKIET",
+		["BUNDLE COMPLETE!"] = "PAKIET KOMPLETNY!",
 		["{#1}D {#2}H"] = "{#1}D {#2}H",
 		["{#1}H {#2}M"] = "{#1}H {#2}MIN",
 		["XP TO NEXT TIER"] = "XP DO NASTĘPNEGO STOPNIA",

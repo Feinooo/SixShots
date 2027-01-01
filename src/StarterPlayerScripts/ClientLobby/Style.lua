@@ -1036,7 +1036,8 @@ local function decrireCarte(id, opts)
 		end
 		d.rarete = o and o.rarete or "COMMON"
 		d.couleur = S.couleurRarete(d.rarete)
-		d.bundle = o ~= nil and o.bundle == true and not couteau
+		-- (2027-01-01, mission BUNDLES) et sur les deux moitiés d'un bundle en deux objets (Sheriff et couteau assortis)
+		d.bundle = o ~= nil and ((o.bundle == true and not couteau) or C.paireDe(cible) ~= nil)
 		-- HOLLYQUILL possédé : toujours avec sa marque d'exemplaire
 		if opts.marque ~= nil then
 			d.marque = opts.marque or nil -- (2026-12-19) imposée (carte d'un autre joueur) ; false = aucune

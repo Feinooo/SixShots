@@ -666,6 +666,7 @@ return {
 		["Vote for the map!"] = "맵에 투표하세요!",
 		["OPENS IN"] = "오픈까지",
 		["BUNDLE"] = "번들",
+		["BUNDLE COMPLETE!"] = "번들 완성!",
 		["{#1}D {#2}H"] = "{#1}일 {#2}시간",
 		["{#1}H {#2}M"] = "{#1}시간 {#2}분",
 		["XP TO NEXT TIER"] = "다음 티어까지 XP",

@@ -1293,6 +1293,10 @@ local function majEntete()
 	local o = C.OBJET[Couleurs.base(id)]
 	local deux = o ~= nil and o.type == "sheriff" and (o.bundle == true or o.couteau == true)
 		and modeleArme("Sheriff", id) ~= nil and modeleArme("Knife", id) ~= nil
+	-- (2027-01-01, mission BUNDLES) bundle en deux objets : l'autre moitié, dans la même couleur si elle existe
+	V.autre = (not estClassic(arme, id)) and C.paireDe(id, Et.installe) or nil
+	if V.autre and not (Et.installe(V.autre) and modeleArme(arme == "couteau" and "Sheriff" or "Knife", V.autre)) then V.autre = nil end
+	deux = deux or V.autre ~= nil
 	U.bundle.Visible = deux
 	if deux then
 		local s = arme == "sheriff"
@@ -1494,8 +1498,8 @@ local function construireUI()
 	U.bundle = bundle
 	U.bSheriff = S.boutonBleu(bundle, "SHERIFF", { Name = "Onglet_Sheriff", Size = UDim2.fromOffset(140, hB), TextSize = 19, ZIndex = 5 })
 	U.bCouteau = S.boutonGris(bundle, "KNIFE", { Name = "Onglet_Knife", Position = UDim2.fromOffset(148, 0), Size = UDim2.fromOffset(140, hB), TextSize = 19, ZIndex = 5 })
-	U.bSheriff.Activated:Connect(function() if V.arme ~= "sheriff" then M.ouvrir(V.id, { arme = "sheriff" }) end end)
-	U.bCouteau.Activated:Connect(function() if V.arme ~= "couteau" then M.ouvrir(V.id, { arme = "couteau" }) end end)
+	U.bSheriff.Activated:Connect(function() if V.arme ~= "sheriff" then M.ouvrir(V.autre or V.id, { arme = "sheriff" }) end end)
+	U.bCouteau.Activated:Connect(function() if V.arme ~= "couteau" then M.ouvrir(V.autre or V.id, { arme = "couteau" }) end end)
 	-- À GAUCHE : les aperçus
 	local yCol = 18 + hB + 10 + 22 + 14
 	local col = S.cadre(racine, { Name = "Apercus", Position = UDim2.fromOffset(24, yCol), Size = UDim2.fromOffset(largeurColonne(), 0),

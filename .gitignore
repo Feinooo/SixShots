@@ -37,3 +37,9 @@ docs/traduction/lots/tmp_envoi/
 # Couteaux : calculs, planches et videos refaits par les scripts de chaque dossier
 blender/couteaux/**/_cache/
 blender/couteaux/**/planches/
+
+# Bundles : jetons du lanceur de Blender, calculs et planches refaits par les scripts
+blender/bundles/.jetons/
+blender/bundles/**/_cache/
+blender/bundles/**/planches/
+docs/bundles/**/_cache/

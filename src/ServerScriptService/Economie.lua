@@ -333,6 +333,7 @@ end
 local function peutEquiperSheriff(joueur, d, id)
 	local o = C.OBJET[id]
 	if not o or o.type ~= "sheriff" or not E.installe(id) then return false end
+	if not E.visible(joueur, id) then return false end -- (2027-01-01, mission BUNDLES) Sheriff pas encore sorti
 	if E.estTesteur(joueur) then return true end
 	if not E.possede(d, id) then return false end
 	if o.base and not E.possede(d, o.base) and not couleurAncienne(d, id) then return false, "base" end
@@ -2460,9 +2461,10 @@ function E.init(contexte)
 		local vus = {}
 		for _, id in ipairs(c.objets) do
 			local o = C.OBJET[id]
-			-- (2026-12-31) jamais deux fois le même objet (il compterait double), pas de couteau dans la première caisse, une date par couteau
-			if vus[id] or (c.premiere and o and o.type ~= "sheriff") or (o and o.type == "couteau" and C.dateSortie(id) == math.huge) then
-				warn("[LOBBY] caisse " .. c.id .. " : " .. tostring(id) .. " en double, ou couteau sans date, ou couteau dans la première caisse")
+			-- (2026-12-31) jamais deux fois le même objet (il compterait double), rien de daté dans la première caisse (un skin déjà sorti à
+			-- chaque fois), une date par couteau et par Sheriff de bundle
+			if vus[id] or (c.premiere and o and (o.type ~= "sheriff" or C.dateSortie(id))) or (o and C.dateSortie(id) == math.huge) then
+				warn("[LOBBY] caisse " .. c.id .. " : " .. tostring(id) .. " en double, ou sans date de sortie, ou pas à sa place dans la première caisse")
 			end
 			vus[id] = true
 			if not C.entree(id) or (o and o.source ~= "caisse" and o.source ~= "noel") then

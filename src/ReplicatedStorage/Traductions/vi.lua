@@ -664,6 +664,7 @@ return {
 		["Vote for the map!"] = "Bầu chọn map đi!",
 		["OPENS IN"] = "MỞ SAU",
 		["BUNDLE"] = "GÓI",
+		["BUNDLE COMPLETE!"] = "ĐÃ ĐỦ BỘ!",
 		["{#1}D {#2}H"] = "{#1}N {#2}G",
 		["{#1}H {#2}M"] = "{#1}G {#2}P",
 		["XP TO NEXT TIER"] = "XP ĐẾN BẬC TIẾP THEO",

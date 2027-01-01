@@ -150,6 +150,7 @@ local ROUGE = Color3.fromRGB(255, 90, 100)
 local GRIS = Color3.fromRGB(176, 184, 206)
 local PIECE = Color3.fromRGB(255, 200, 40)
 local OR = Color3.fromRGB(255, 196, 70)
+local OR_FONCE = Color3.fromRGB(206, 128, 18) -- fond des pilules dorées (le texte blanc s'y lit)
 local AX, AY = Enum.AutomaticSize.X, Enum.AutomaticSize.Y
 local Z_BANDEAU = 74        -- bandeau d'annonce d'un HOLLYQUILL (dans l'écran du lobby)
 local Y_ANNONCE_LOBBY = 140
@@ -923,7 +924,7 @@ function UI.remplirSous(ss, it)
 		local texte = Lots.statut(lot)
 		if lot.t == "pieces" then
 			S.icPiece(sous, 30, { LayoutOrder = 1 })
-			U.pilule(sous, texte, Color3.fromRGB(206, 128, 18), 2, 20)
+			U.pilule(sous, texte, OR_FONCE, 2, 20)
 			jouer(ss, "Lot_Pieces", 1, 0.55)
 			UI.volPieces(ss, it, 14, math.floor(tonumber(lot.n) or 0))
 		elseif lot.t == "xp" then
@@ -960,9 +961,22 @@ function UI.remplirSous(ss, it)
 		end
 	elseif it.r.id ~= "LIMITED" then
 		U.pilule(sous, "NEW!", VERT, 1, 20)
-		if it.objet and it.objet.bundle then U.pilule(sous, "BUNDLE: SHERIFF + KNIFE", OR, 2, 18, ENCRE) end
+		if it.objet and it.objet.bundle then U.pilule(sous, "BUNDLE: SHERIFF + KNIFE", OR_FONCE, 2, 18) end
+		-- (2027-01-01, mission BUNDLES) une moitié de bundle : « WINGBEAT BUNDLE » « 1/2 », ou « BUNDLE COMPLETE! » s'il avait déjà l'autre
+		-- (les deux moitiés dans le même OPEN 5 : la première à sortir ne dévoile pas la deuxième)
+		local paire = it.objet and C.paireDe(C.baseDe(it.objet.id) or it.objet.id)
+		local aVoir = false
+		for _, x in ipairs(ss.items) do
+			aVoir = aVoir or (paire ~= nil and x.objet ~= nil and x.objet.id == paire and not x.res.doublon and not x.revele)
+		end
+		if paire and Et.possede(paire) and not aVoir then
+			U.pilule(sous, "BUNDLE COMPLETE!", OR_FONCE, 2, 18)
+		elseif paire and Et.installe(paire) then
+			U.pilule(sous, string.upper(it.objet.nom) .. " BUNDLE", OR_FONCE, 2, 18)
+			U.pilule(sous, "1/2", OR_FONCE, 3, 18)
+		end
 		-- (2026-12-23) ce skin reste sur ce compte : dit tout de suite, sans mauvaise surprise dans un échange
-		if it.res.lie then U.pilule(sous, "A GIFT: IT CAN'T BE TRADED OR SOLD", CARTE, 3, 16) end
+		if it.res.lie then U.pilule(sous, "A GIFT: IT CAN'T BE TRADED OR SOLD", CARTE, 4, 16) end
 	else
 		return
 	end
@@ -1073,7 +1087,7 @@ function UI.carte(ss, it, meilleur)
 			LayoutOrder = 4 }, 1.5)
 	end
 	if o and not Bt.estEquipe(o) then
-		it.bEquip = U.bouton("Vert", carte, o.bundle and "EQUIP BOTH" or "EQUIP", { Size = UDim2.new(1, -6, 0, hauteurBouton(38)), TextSize = 17, LayoutOrder = 5 })
+		it.bEquip = U.bouton("Vert", carte, Bt.lesDeux(o) and "EQUIP BOTH" or "EQUIP", { Size = UDim2.new(1, -6, 0, hauteurBouton(38)), TextSize = 17, LayoutOrder = 5 })
 		it.bEquip.Activated:Connect(function() Bt.equiperLot(ss, it) end)
 	end
 	if meilleur then
@@ -1295,11 +1309,32 @@ function Bt.tropTot(ss)
 	return true
 end
 
+-- (2027-01-01, mission BUNDLES) ce que EQUIP équipe : { { genre, id }, ... }. Le HOLLYQUILL : ses deux armes. Une moitié de bundle :
+-- l'autre aussi, si elle est à lui et pas encore dans sa main
+function Bt.armes(o)
+	local genre = o.type == "couteau" and "couteau" or "sheriff"
+	local l = { { genre, o.id } }
+	if o.bundle then
+		table.insert(l, { "couteau", o.id })
+	else
+		local autre = C.paireDe(o.id, Et.equipable)
+		if autre and Et.installe(autre) and Et.equipable(autre) then table.insert(l, { genre == "couteau" and "sheriff" or "couteau", autre }) end
+	end
+	return l
+end
+function Bt.enMain(a) return (a[1] == "couteau" and Et.etat.eqK or Et.etat.eqS) == a[2] end
 function Bt.estEquipe(o)
 	if not o then return false end
-	if o.type == "couteau" then return Et.etat.eqK == o.id end
-	if o.bundle then return Et.etat.eqS == o.id and Et.etat.eqK == o.id end
-	return Et.etat.eqS == o.id
+	for _, a in ipairs(Bt.armes(o)) do
+		if not Bt.enMain(a) then return false end
+	end
+	return true
+end
+-- le bouton dit-il « EQUIP BOTH » ?
+function Bt.lesDeux(o)
+	if not o then return false end
+	local l = Bt.armes(o)
+	return l[2] ~= nil and (o.bundle == true or not Bt.enMain(l[2]))
 end
 
 function Bt.vitrine()
@@ -1313,10 +1348,12 @@ end
 
 -- équipe un objet (bundle : le Sheriff ET le couteau) ; -> ok
 function Bt.equiperObjet(ss, o)
-	local ok, msg = Et.action("Equiper", o.type == "couteau" and "couteau" or "sheriff", o.id)
-	if ok and o.bundle then ok, msg = Et.action("Equiper", "couteau", o.id) end
+	local ok, msg, deux = true, nil, Bt.lesDeux(o)
+	for i, a in ipairs(Bt.armes(o)) do
+		if ok and (i == 1 or o.bundle or not Bt.enMain(a)) then ok, msg = Et.action("Equiper", a[1], a[2]) end
+	end
 	if ok then
-		UI.toast(ss, o.bundle and "Sheriff and knife equipped!" or "Equipped!", true)
+		UI.toast(ss, deux and "Sheriff and knife equipped!" or "Equipped!", true)
 	else
 		UI.toast(ss, type(msg) == "string" and msg or "Try again", false)
 	end
@@ -1325,7 +1362,7 @@ end
 
 function Bt.texteEquiper(ss, o)
 	if ss.premiere then return "EQUIP NOW" end
-	return o ~= nil and o.bundle == true and "EQUIP BOTH" or "EQUIP"
+	return Bt.lesDeux(o) and "EQUIP BOTH" or "EQUIP"
 end
 
 function Bt.creer(ss)
@@ -1353,7 +1390,7 @@ function Bt.creer(ss)
 		return
 	end
 	local o = ss.items[1].objet
-	local bundle = o ~= nil and o.bundle == true
+	local bundle = Bt.lesDeux(o)
 	-- (v6) le bouton qu'on attend est le gros vert qui respire : OPEN ANOTHER (EQUIP NOW pour la toute première caisse)
 	ss.eEncore = Bt.boutonPrix(barre, "Vert", 250, h, 1)
 	ss.eCinq = Bt.boutonPrix(barre, "Or", 160, h, 2)
@@ -1429,7 +1466,7 @@ function Bt.majLot(ss)
 		local o = it.objet
 		if it.bEquip and o then
 			local equipe = Bt.estEquipe(o)
-			U.griser(it.bEquip, equipe or it.occupe == true, equipe and "EQUIPPED" or (o.bundle and "EQUIP BOTH" or "EQUIP"))
+			U.griser(it.bEquip, equipe or it.occupe == true, equipe and "EQUIPPED" or (Bt.lesDeux(o) and "EQUIP BOTH" or "EQUIP"))
 		end
 	end
 	if ss.eEncore then Bt.majOuvrir(ss) end

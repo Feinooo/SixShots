@@ -602,6 +602,8 @@ local function ligneObjet(x, ordre)
 	else
 		if o and o.bundle then info, couleurInfo = "BUNDLE: SHERIFF + KNIFE", OR end
 		if o and o.type == "couteau" then info = "KNIFE" end -- (2026-12-31) son nom seul ne le dit pas
+		-- (2027-01-01, mission BUNDLES) le Sheriff porte le nom de son couteau : on dit lequel sort (jamais « BUNDLE » : un seul des deux)
+		if o and o.type == "sheriff" and C.paireDe(x.id) then info = "SHERIFF" end
 		if x.possede then
 			local r = C.RARETE[x.rarete]
 			-- (2026-12-19, DOUBLONS ET ÉCHANGES) un skin qui s'échange est GARDÉ en double (à échanger ou vendre)

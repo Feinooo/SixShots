@@ -666,6 +666,7 @@ return {
 		["Vote for the map!"] = "為地圖投票！",
 		["OPENS IN"] = "距開啟",
 		["BUNDLE"] = "組合包",
+		["BUNDLE COMPLETE!"] = "組合包集齊！",
 		["{#1}D {#2}H"] = "{#1}天 {#2}時",
 		["{#1}H {#2}M"] = "{#1}時 {#2}分",
 		["XP TO NEXT TIER"] = "升下一階所需經驗",

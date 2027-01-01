@@ -158,7 +158,8 @@ end
 -- un skin ou un LOT (« GAIA », « 2 500 pièces », « CAISSE DE PRIME ») : historique des ouvertures
 local function nomObjet(id)
 	local o = C.OBJET[id]
-	if o then return string.upper(o.nom) end
+	-- (2027-01-01, mission BUNDLES) un Sheriff et son couteau assorti portent le même nom : on dit lequel
+	if o then return string.upper(o.nom) .. (C.paireDe(id) and (o.type == "couteau" and " (COUTEAU)" or " (SHERIFF)") or "") end
 	local l = C.LOT[id]
 	return l and frRecompense(l.r) or tostring(id)
 end

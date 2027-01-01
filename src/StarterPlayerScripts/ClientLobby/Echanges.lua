@@ -94,7 +94,7 @@ local function carte(parent, x, props)
 	local c = S.carteObjet(parent, x.id, opts)
 	-- le couteau d'un skin de Sheriff (ou le Sheriff d'un bundle) porte le même nom : une petite pastille les distingue
 	local o = C.OBJET[x.id]
-	if o and (x.g == "K" or o.couteau) then
+	if o and (x.g == "K" or o.couteau or C.paireDe(x.id)) then -- (2027-01-01) et le Sheriff assorti à un couteau
 		S.etiquette(c.cadre, x.g == "K" and "KNIFE" or "SHERIFF", x.g == "K" and Color3.fromRGB(60, 140, 255) or Color3.fromRGB(84, 94, 128),
 			{ Name = "Partie", Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(0, 20), ZIndex = 30 })
 	end

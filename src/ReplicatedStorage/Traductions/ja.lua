@@ -666,6 +666,7 @@ return {
 		["Vote for the map!"] = "マップに投票しよう！",
 		["OPENS IN"] = "オープンまで",
 		["BUNDLE"] = "セット",
+		["BUNDLE COMPLETE!"] = "セット完成！",
 		["{#1}D {#2}H"] = "{#1}日 {#2}時間",
 		["{#1}H {#2}M"] = "{#1}時間 {#2}分",
 		["XP TO NEXT TIER"] = "次のティアまでXP",

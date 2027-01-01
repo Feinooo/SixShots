@@ -664,6 +664,7 @@ return {
 		["Vote for the map!"] = "Haritaya oy ver!",
 		["OPENS IN"] = "AÇILIŞA KALAN",
 		["BUNDLE"] = "PAKET",
+		["BUNDLE COMPLETE!"] = "PAKET TAMAMLANDI!",
 		["{#1}D {#2}H"] = "{#1}G {#2}SA",
 		["{#1}H {#2}M"] = "{#1}SA {#2}DK",
 		["XP TO NEXT TIER"] = "SONRAKİ KADEMEYE XP",

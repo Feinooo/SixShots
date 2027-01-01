@@ -426,6 +426,16 @@ local function equipable(genre, id)
 	return base == nil or C.possedeBase(Et.possede, C.OBJET[id]) or couleurAncienne(id)
 end
 
+-- (2027-01-01, mission BUNDLES) l'AUTRE MOITIÉ d'un bundle en deux objets (le couteau de ce Sheriff, le Sheriff de ce couteau), dans la
+-- même couleur s'il peut l'équiper, sinon son skin de base ; nil si cette arme n'en a pas
+local function autreGenre(genre) return genre == "couteau" and "sheriff" or "couteau" end
+local function autreMoitie(genre, id)
+	if estClassic(genre, id) then return nil end
+	local g = autreGenre(genre)
+	local x = C.paireDe(id, function(c) return Et.installe(c) and equipable(g, c) end)
+	return x ~= nil and Et.installe(x) and x or nil
+end
+
 -- marque d'un exemplaire numéroté possédé (HOLLYQUILL : « #37 », (2026-12-22, demande du user) juste le numéro) ou nil
 -- (2026-12-19) le numéro de LA partie montrée (Sheriff ou couteau : ils peuvent venir de deux exemplaires) ; plusieurs
 -- exemplaires numérotés : le plus petit, « +N » pour les autres
@@ -901,6 +911,7 @@ local function placerVue(avecCouleurs, avecDetail)
 		local y = U.yDetail + (avecDetail and 28 or 0)
 		U.ligne.Position = UDim2.new(0, 16, 1, -y)
 		U.nom.Position = UDim2.new(0, 16, 1, -(y + 24))
+		U.autre.Position = UDim2.new(1, -14, 1, -y)
 		U.couleurs.Position = UDim2.new(0, 12, 1, -(y + 24 + 32 + 2))
 		y += 24 + 32 + 2 + (avecCouleurs and (U.hCouleurs + 6) or 0)
 		U.vp.Position = UDim2.fromOffset(166, 6)
@@ -942,16 +953,41 @@ local function construireHeros(zone)
 	l.VerticalAlignment = Enum.VerticalAlignment.Center
 	U.bundle = texte(U.ligne, { LayoutOrder = 2, Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = "BUNDLE: SHERIFF + KNIFE", TextSize = 15,
 		TextColor3 = OR, Visible = false })
+	-- (2027-01-01, mission BUNDLES) bundle en deux objets : « WINGBEAT BUNDLE » et combien de moitiés il a (« 1/2 »)
+	U.bundleNb = texte(U.ligne, { LayoutOrder = 3, Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = "", TextSize = 15, Visible = false })
 	-- (LOBBY v5) le prix d'une couleur qui n'est pas à lui (« R$ 10 »), à côté de sa rareté
-	U.prix, U.prixTxt = etiquette(U.ligne, "R$ 10", S.THEME.vertHaut or VERT, { Name = "Prix", LayoutOrder = 3, Visible = false, ZIndex = 3 })
+	U.prix, U.prixTxt = etiquette(U.ligne, "R$ 10", S.THEME.vertHaut or VERT, { Name = "Prix", LayoutOrder = 4, Visible = false, ZIndex = 3 })
 	U.prixTxt.TextSize = 14
 	-- (2026-12-19, DOUBLONS ET ÉCHANGES) exemplaires possédés (« x3 »), à côté de la rareté
-	U.qte, U.qteTxt = etiquette(U.ligne, "x2", Color3.fromRGB(40, 46, 66), { Name = "Quantite", LayoutOrder = 4, Visible = false, ZIndex = 3 })
+	U.qte, U.qteTxt = etiquette(U.ligne, "x2", Color3.fromRGB(40, 46, 66), { Name = "Quantite", LayoutOrder = 5, Visible = false, ZIndex = 3 })
 	U.qteTxt.TextSize = 14
 	local yNom = yLigne + 22 + 4
 	U.nom = titre(h, "", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -yNom), Size = UDim2.new(1, -32, 0, U.court and 32 or 40), TextScaled = true,
 		TextXAlignment = Enum.TextXAlignment.Left })
 	tailleMax(U.nom, U.court and 30 or 38, 14)
+	-- (2027-01-01, mission BUNDLES) l'AUTRE MOITIÉ du bundle, en petit à droite du nom : son arme, KNIFE ou SHERIFF, un cadenas si elle
+	-- n'est pas à lui. Un clic la montre (l'onglet change avec elle)
+	U.lAutre = U.court and 92 or 112
+	U.autre = S.bouton(h, { Name = "AutreMoitie", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -14, 1, -yLigne),
+		Size = UDim2.fromOffset(U.lAutre, 22 + 4 + (U.court and 32 or 40)), Text = "", AutoButtonColor = false, BackgroundColor3 = encre(),
+		BackgroundTransparency = 0.15, Visible = false, ZIndex = 4 })
+	S.arrondi(U.autre, 12)
+	U.autreTrait = S.contour(U.autre, 2, OR, 0)
+	U.autreVp = Instance.new("ViewportFrame")
+	U.autreVp.BackgroundTransparency = 1
+	U.autreVp.Position, U.autreVp.Size = UDim2.fromOffset(4, 2), UDim2.new(1, -8, 1, -16)
+	U.autreVp.ZIndex = 5
+	U.autreVp.Parent = U.autre
+	U.autreTxt = texte(U.autre, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 4, 1, -2), Size = UDim2.new(1, -8, 0, 15), Text = "KNIFE", TextScaled = true, ZIndex = 6 }, 1.2)
+	tailleMax(U.autreTxt, 13, 7)
+	U.autreCadenas = S.dessin(U.autre, "cadenas", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -5, 0, 5), Size = UDim2.fromOffset(18, 18), ZIndex = 6, Visible = false })
+	U.autre.Activated:Connect(function()
+		local genre, x = onglet, U.autreId
+		if not x or genre == "caisses" or genre == "titres" then return end
+		local g = autreGenre(genre)
+		selection[g] = x
+		changerOnglet(g)
+	end)
 	-- (LOBBY v5) les COULEURS du skin, sous l'arme : pastilles cliquables (aperçu sur l'arme, même sans la posséder) ;
 	-- elles défilent de côté s'il y en a beaucoup (le user en fera pour tous les skins)
 	U.hCouleurs = U.court and 42 or (S.tactile() and 46 or 38)
@@ -1052,19 +1088,22 @@ local function construireHeros(zone)
 		end
 		majTout()
 	end)
-	-- HOLLYQUILL (bundle) : le Sheriff ET son couteau
+	-- HOLLYQUILL (bundle) : le Sheriff ET son couteau ; (2027-01-01) bundle en deux objets : cette arme ET son autre moitié
 	U.bLesDeux.Activated:Connect(function()
 		local genre = onglet
 		local id = selection[genre]
-		if not id or genre == "caisses" or (enRoute.sheriff == id and enRoute.couteau == id) then return end
-		enRoute.sheriff, enRoute.couteau = id, id
+		if not id or genre == "caisses" then return end
+		local veut = { [genre] = id, [autreGenre(genre)] = autreMoitie(genre, id) or id }
+		if enRoute.sheriff == veut.sheriff and enRoute.couteau == veut.couteau then return end
+		enRoute.sheriff, enRoute.couteau = veut.sheriff, veut.couteau
 		desactiver(U.bLesDeux, true, "...")
 		local ok, msg = true, nil
-		if equipe("sheriff") ~= id and equipable("sheriff", id) then ok, msg = equiper("sheriff", id) end
-		if ok and enRoute.couteau == id and equipe("couteau") ~= id and equipable("couteau", id) then ok, msg = equiper("couteau", id) end
-		local remplace = enRoute.sheriff ~= id or enRoute.couteau ~= id -- un autre choix est parti depuis
-		if enRoute.sheriff == id then enRoute.sheriff = nil end
-		if enRoute.couteau == id then enRoute.couteau = nil end
+		for _, g in ipairs({ "sheriff", "couteau" }) do
+			if ok and enRoute[g] == veut[g] and equipe(g) ~= veut[g] and equipable(g, veut[g]) then ok, msg = equiper(g, veut[g]) end
+		end
+		local remplace = enRoute.sheriff ~= veut.sheriff or enRoute.couteau ~= veut.couteau -- un autre choix est parti depuis
+		if enRoute.sheriff == veut.sheriff then enRoute.sheriff = nil end
+		if enRoute.couteau == veut.couteau then enRoute.couteau = nil end
 		if remplace then return end
 		if ok then
 			P.toast("Sheriff and knife equipped!", true)
@@ -1258,11 +1297,42 @@ local function majHeros()
 	local o = C.OBJET[id]
 	local estEquipe = equipe(genre) == id
 	local peut = equipable(genre, id)
-	local bundle = o ~= nil and o.bundle == true
 	local coul = infoCouleur(id) -- (LOBBY v5) nil si ce n'est pas une couleur
+	-- l'autre arme qu'EQUIP BOTH équipe : la même id (HOLLYQUILL : un objet, deux armes), ou (2027-01-01) l'autre moitié si elle est à lui
+	local moitie = autreMoitie(genre, id)
+	local autreId = (moitie and equipable(autreGenre(genre), moitie) and moitie) or (o ~= nil and o.bundle == true and id) or nil
 	U.bApercu.Visible = vitrineDispo()
 	U.nom.Text = string.upper(nomObjet(genre, id))
-	U.bundle.Visible = bundle
+	U.bundle.Visible = (o ~= nil and o.bundle == true) or (moitie ~= nil and coul == nil)
+	U.bundleNb.Visible = moitie ~= nil and coul == nil
+	if moitie then
+		U.bundle.Text = string.upper(nomObjet(genre, id)) .. " BUNDLE"
+		U.bundleNb.Text = tostring(C.moitiesBundle(Et.possede, id) or 0) .. "/2"
+	else
+		U.bundle.Text = "BUNDLE: SHERIFF + KNIFE"
+	end
+	-- la petite carte de l'autre moitié
+	U.autreId = moitie
+	U.autre.Visible = moitie ~= nil
+	U.nom.Size = UDim2.new(1, moitie and -(32 + U.lAutre + 6) or -32, 0, U.nom.Size.Y.Offset)
+	if moitie then
+		local g = autreGenre(genre)
+		if U.autreCle ~= moitie then
+			U.autreCle = moitie
+			Pret.demander(genreModele(g), moitie, 2)
+			local e = S.apercuArme(U.autreVp, genreModele(g), moitie)
+			if e then -- (cette vue est basse et large : l'arme la remplit, au lieu de tenir dans sa hauteur)
+				local t, v = math.tan(math.rad(e.cam.FieldOfView / 2)) * 2, U.autreVp.AbsoluteSize
+				e.d = math.max(e.taille.Y / t, e.taille.Z / (t * math.max(1, v.X / math.max(1, v.Y)))) * 1.14 + e.taille.X / 2
+				e.placer(g == "couteau" and 12 or 18)
+			end
+			U.autreTrait.Color = r.couleur
+		end
+		U.autreTxt.Text = g == "couteau" and "KNIFE" or "SHERIFF"
+		local aLui = possede(g, moitie)
+		U.autreCadenas.Visible = not aLui
+		U.autreVp.ImageTransparency = aLui and 0 or 0.25
+	end
 	majCouleursHeros(genre, id)
 	-- (LOBBY v5) prix d'une couleur qui n'est pas à lui
 	local prix = coul ~= nil and not coul.aMoi
@@ -1298,9 +1368,9 @@ local function majHeros()
 	U.comment.Text = comment
 	-- boutons (attente = CE skin est en train d'être équipé ; les autres restent cliquables)
 	local attente = enRoute[genre] == id
-	if bundle and peut and (coul == nil or coul.ok) then
-		local autre = genre == "couteau" and "sheriff" or "couteau"
-		local autreFait = equipe(autre) == id or not equipable(autre, id)
+	if autreId and peut and (coul == nil or coul.ok) then
+		local autre = autreGenre(genre)
+		local autreFait = equipe(autre) == autreId or not equipable(autre, autreId)
 		if estEquipe and autreFait then
 			montrerBoutons(U.sEquipe)
 		elseif estEquipe then

@@ -99,6 +99,8 @@ end
 --   C.baseDe, C.couleursDe, C.gammeDe, C.peutAcheterCouleur. Ajouter une couleur : docs/lobby/ECONOMIE.md (v5).
 --   teinte (sur une base qui a des couleurs aussi) = pastille ; compteur = clé de ses kills à vie (C.familleKills).
 -- bundle = true : Sheriff + couteau à lui (Hollyquill).
+-- (2027-01-01, mission BUNDLES) paire = "K_..." (sur un Sheriff) : l'id du couteau assorti. DEUX objets du même nom et de la même
+--   rareté, qui sortent des caisses, s'échangent et se vendent chacun de leur côté ; les menus les relient (C.paireDe).
 -- (2026-12-12, LOBBY v4) MÉNAGE (demande du user, « pour l'instant ») : restent les 10 revolvers et les 4 couleurs du
 -- RGX, et 2 couteaux : le Classic (tout le monde) et celui du bundle HOLLYQUILL. Les camos, les couteaux seuls et les
 -- couteaux assortis (Gaia, Water Gun, RGX : ils prennent le Classic) sont supprimés ; leurs sources Blender et leurs
@@ -170,6 +172,10 @@ C.OBJETS = {
 	-- VAULT et Noël (avant : source = "bientot", « Coming soon » partout ; la source reste prête pour un prochain skin).
 	{ id = "Dawnlotus",   type = "sheriff", nom = "Dawnlotus",   rarete = "MYTHIC", source = "caisse" }, -- (2026-12-22, demande du user) avant LEGENDARY
 	{ id = "Reckoning",   type = "sheriff", nom = "Reckoning",   rarete = "MYTHIC", source = "caisse" },
+	-- (2027-01-01, demande du user) LES SHERIFFS ASSORTIS AUX COUTEAUX du 31 décembre : 3 bundles. Leur date : C.SORTIES
+	{ id = "BigCatch",    type = "sheriff", nom = "Big Catch",   rarete = "EPIC",      source = "caisse", paire = "K_BigCatch" },
+	{ id = "Wingbeat",    type = "sheriff", nom = "Wingbeat",    rarete = "LEGENDARY", source = "caisse", paire = "K_Monarch" },
+	{ id = "LastTrain",   type = "sheriff", nom = "Last Train",  rarete = "MYTHIC",    source = "caisse", paire = "K_LastTrain" },
 	-- NOËL 2026 (CHRISTMAS CRATE seulement, jusqu'à la fin de l'événement)
 	{ id = "Hollyquill", type = "sheriff", nom = "Hollyquill", rarete = "LIMITED",   source = "noel", couteau = true, bundle = true, limite = "Hollyquill" },
 
@@ -194,17 +200,19 @@ C.OBJETS = {
 }
 
 ---------------------------------------------------------------------------
--- (2026-12-31, mission COUTEAUX) DATES DE SORTIE : RÉGLAGE FACILE, une ligne par couteau (heure UNIVERSELLE, UTC : l'hiver, l'heure
--- de Paris moins 1). Avant sa date, un couteau n'existe pour personne sauf le OWNER : ni menu, ni caisse, ni achat, ni échange.
--- À l'heure dite tout s'ouvre seul, même pour ceux qui jouent déjà (Economie.surveillerSorties). Une couleur suit son couteau.
--- Garder un couteau pour plus tard : changer sa ligne. Un couteau sans ligne ne sort jamais.
+-- (2026-12-31, mission COUTEAUX) DATES DE SORTIE : RÉGLAGE FACILE, une ligne par arme (heure UNIVERSELLE, UTC : l'hiver, l'heure
+-- de Paris moins 1). Avant sa date, une arme n'existe pour personne sauf le OWNER : ni menu, ni caisse, ni achat, ni échange.
+-- À l'heure dite tout s'ouvre seul, même pour ceux qui jouent déjà (Economie.surveillerSorties). Une couleur suit son arme.
+-- Garder une arme pour plus tard : changer sa ligne. Un couteau ou un Sheriff de bundle (paire) sans ligne ne sort jamais.
+-- (2027-01-01, mission BUNDLES) TOUTE LA VAGUE DES COUTEAUX ET DES 3 BUNDLES SORT À LA MÊME HEURE : changer SORTIE_BUNDLES, et elle seule.
 ---------------------------------------------------------------------------
+local SORTIE_BUNDLES = { annee = 2027, mois = 1, jour = 8, heure = 17 } -- vendredi 8 janvier 2027, 18 h à Paris
 C.SORTIES = {
-	K_Monarch   = { annee = 2027, mois = 1, jour = 8, heure = 17 }, -- vendredi 8 janvier 2027, 18 h à Paris
-	K_LastTrain = { annee = 2027, mois = 1, jour = 8, heure = 17 },
-	K_BigCatch  = { annee = 2027, mois = 1, jour = 8, heure = 17 },
-	K_Quickdraw = { annee = 2027, mois = 1, jour = 8, heure = 17 },
-	CAMOS       = { annee = 2027, mois = 1, jour = 8, heure = 17 }, -- les 4 camouflages du Classic
+	K_Monarch   = SORTIE_BUNDLES, Wingbeat  = SORTIE_BUNDLES,
+	K_LastTrain = SORTIE_BUNDLES, LastTrain = SORTIE_BUNDLES,
+	K_BigCatch  = SORTIE_BUNDLES, BigCatch  = SORTIE_BUNDLES,
+	K_Quickdraw = SORTIE_BUNDLES,
+	CAMOS       = SORTIE_BUNDLES, -- les 4 camouflages du Classic
 }
 C.NOUVEAU_JOURS = 14 -- l'étiquette NEW reste au plus 14 jours
 -- (2026-12-23, demande du user) LES AUTRES COULEURS À 10 ROBUX : 4 par skin au-dessus de RARE. Leurs lignes (objet, produit) sont
@@ -229,14 +237,15 @@ for i, o in ipairs(C.OBJETS) do
 	o.ordre = i
 	C.OBJET[o.id] = o
 end
--- heure unix de sortie d'un objet ; nil = pas de date (il est là) ; un couteau de caisse ou un camouflage sans date : jamais
+-- heure unix de sortie d'un objet ; nil = pas de date (il est là) ; un couteau de caisse, un camouflage ou un Sheriff de bundle sans
+-- date : jamais
 do
 	local dates = {}
 	for _, o in ipairs(C.OBJETS) do
 		local s = C.SORTIES[o.sortie or o.base or o.id]
 		if s then
 			dates[o.id] = DateTime.fromUniversalTime(s.annee, s.mois, s.jour, s.heure or 0, s.minute or 0, 0).UnixTimestamp
-		elseif o.type == "couteau" then
+		elseif o.type == "couteau" or (C.OBJET[o.base or o.id] and C.OBJET[o.base or o.id].paire) then
 			dates[o.id] = math.huge
 		end
 	end
@@ -269,6 +278,32 @@ end
 -- les camouflages du Classic (sans genre, « Service » = le Sheriff)
 function C.couleursDe(baseId, genre)
 	return table.clone(C.COULEURS[C.cleFamille(genre, baseId)] or {})
+end
+-- (2027-01-01, mission BUNDLES) L'AUTRE MOITIÉ D'UN BUNDLE EN DEUX OBJETS (champ paire) : l'id du couteau d'un Sheriff, ou du Sheriff
+-- d'un couteau ; nil s'il n'en a pas. Une couleur donne la couleur du même nom de l'autre arme (Wingbeat Morpho <-> le couteau Morpho)
+-- si ok(id) l'accepte, sinon son skin de base. Le HOLLYQUILL n'est pas concerné : UN objet, deux armes (bundle = true).
+do
+	local paires = {}
+	for _, o in ipairs(C.OBJETS) do
+		if o.paire and C.OBJET[o.paire] then paires[o.id], paires[o.paire] = o.paire, o.id end
+	end
+	function C.paireDe(id, ok)
+		local o = id ~= nil and C.OBJET[id] or nil
+		local autre = o and paires[o.base or o.id] or nil
+		if autre and o.court then
+			for _, x in ipairs(C.couleursDe(autre)) do
+				if C.OBJET[x].court == o.court and (ok == nil or ok(x)) then return x end
+			end
+		end
+		return autre
+	end
+	-- combien de moitiés de ce bundle a-t-il : 0, 1 ou 2 (nil : pas un bundle en deux objets). possede(id) -> bool
+	function C.moitiesBundle(possede, id)
+		local o = id ~= nil and C.OBJET[id] or nil
+		local base = o and (o.base or o.id)
+		if not base or not paires[base] then return nil end
+		return (possede(base) and 1 or 0) + (possede(paires[base]) and 1 or 0)
+	end
 end
 -- a-t-il le skin de BASE de cette couleur ? possede(id) -> bool. Le couteau Classic : tout le monde l'a.
 function C.possedeBase(possede, o)
@@ -380,12 +415,13 @@ local MYTHIQUES = { "Mosquito", "Requiem", "Dawnlotus", "Reckoning" }
 -- autrement. Le RGX est à part : sa chance est fixe. Calculs et contre-calcul : docs/economie_v7.
 local LEGENDAIRES = { "Gaia", "WaterGun", "Pirate" }
 -- (2026-12-31, mission COUTEAUX) les couteaux se rangent dans la part de LEUR rareté, qui ne bouge pas. Listes à part : EPIQUES sert
--- aussi à la FIRST SHOT CRATE, qui ne donne que des Sheriffs. Avant leur date (C.SORTIES) ils sont « indisponibles » : les chances
--- sont exactement celles d'avant. Pas de WINGBEAT (id K_Monarch) dans l'OUTLAW (la place de Gaia). Calculs : docs/couteaux/ECONOMIE_COUTEAUX.md
+-- aussi à la FIRST SHOT CRATE, qui ne donne que des Sheriffs déjà sortis. Avant leur date (C.SORTIES) ils sont « indisponibles » : les
+-- chances sont exactement celles d'avant. Pas de WINGBEAT dans l'OUTLAW (la place de Gaia). Calculs : docs/couteaux/ECONOMIE_COUTEAUX.md
+-- (2027-01-01, mission BUNDLES) chaque bundle = deux entrées, son Sheriff et son couteau, dans les mêmes caisses : docs/bundles/ECONOMIE_BUNDLES.md
 local COUTEAUX_RARES = { "K_Quickdraw" }
-local COUTEAUX_EPIQUES = { "K_BigCatch" }
-local COUTEAUX_LEGENDAIRES = { "K_Monarch" }
-local COUTEAUX_MYTHIQUES = { "K_LastTrain" }
+local BUNDLES_EPIQUES = { "BigCatch", "K_BigCatch" }
+local BUNDLES_LEGENDAIRES = { "Wingbeat", "K_Monarch" }
+local BUNDLES_MYTHIQUES = { "LastTrain", "K_LastTrain" }
 -- entrees("Gaia", RARES, ...) : une seule liste d'ids
 local function entrees(...)
 	local l = {}
@@ -403,7 +439,7 @@ C.CAISSES = {
 		objets = entrees("L_CRATE_Bounty", "L_CRATE_Outlaw", "L_COINS_600", "L_XP_1500", PEU_COMMUNS, "L_XP_750", "L_COINS_100", "L_XP_300") },
 	{ id = "Outlaw", nom = "OUTLAW CRATE", prix = 1250, produit = "CAISSE_OUTLAW", couleur = c3(70, 140, 255),
 		accroche = "Chance of GAIA", chances = { LEGENDARY = 2, EPIC = 10, RARE = 32, UNCOMMON = 56 },
-		objets = entrees("Gaia", "L_CRATE_Bounty", EPIQUES, COUTEAUX_EPIQUES, RARES, COUTEAUX_RARES, PEU_COMMUNS) },
+		objets = entrees("Gaia", "L_CRATE_Bounty", EPIQUES, BUNDLES_EPIQUES, RARES, COUTEAUX_RARES, PEU_COMMUNS) },
 	{ id = "Bounty", nom = "BOUNTY CRATE", prix = 3250, produit = "CAISSE_BOUNTY", couleur = c3(165, 90, 245),
 		-- (2026-12-13, LOBBY v5) les 4 couleurs du RGX sortent des caisses (10 Robux chacune, il faut le RGX Cyber) : chaque
 		-- entrée qui reste garde EXACTEMENT sa chance (RGX Cyber, Water Gun, LEGEND VAULT : 0,714 % chacun) ; la part
@@ -413,14 +449,14 @@ C.CAISSES = {
 		-- (2026-12-23) des skins à la place des pièces : RGX 4,5 % (fixe), les 3 autres LEGENDARY 3 % chacun, les 4 MYTHIC et la
 		-- LEGEND VAULT 0,5 % chacun
 		accroche = "Chance of a Mythic", chances = { MYTHIC = 2.5, LEGENDARY = 13.5, EPIC = 36, RARE = 48 }, fixe = { RGX_Green = 4.5 },
-		objets = entrees(MYTHIQUES, COUTEAUX_MYTHIQUES, "L_CRATE_Vault", "RGX_Green", LEGENDAIRES, COUTEAUX_LEGENDAIRES, EPIQUES, COUTEAUX_EPIQUES, RARES, COUTEAUX_RARES) },
+		objets = entrees(MYTHIQUES, BUNDLES_MYTHIQUES, "L_CRATE_Vault", "RGX_Green", LEGENDAIRES, BUNDLES_LEGENDAIRES, EPIQUES, BUNDLES_EPIQUES, RARES, COUTEAUX_RARES) },
 	{ id = "Vault", nom = "LEGEND VAULT", prix = 8000, produit = "CAISSE_VAULT", couleur = c3(255, 165, 40),
 		-- (2026-12-13, LOBBY v5) sans les 4 couleurs du RGX : RGX Cyber, Water Gun et 5,000 COINS gardent 2,857 % chacun ;
 		-- la part libérée (11,43 %) va aux lots les plus communs (2,000 et 1,500 COINS : 25 % -> 30,71 % chacun).
 		-- (2026-12-22) le RGX devient LEGENDARY : 10 % comme les autres légendaires de la VAULT (la part EPIC paie)
 		-- (2026-12-23) plus une seule pièce : EPIC ou mieux à chaque fois ; RGX 10 % (fixe), les 4 MYTHIC 2 % chacun
 		accroche = "Best Mythic odds", chances = { MYTHIC = 8, LEGENDARY = 30, EPIC = 62 }, fixe = { RGX_Green = 10 },
-		objets = entrees(MYTHIQUES, COUTEAUX_MYTHIQUES, "RGX_Green", LEGENDAIRES, COUTEAUX_LEGENDAIRES, EPIQUES, COUTEAUX_EPIQUES) },
+		objets = entrees(MYTHIQUES, BUNDLES_MYTHIQUES, "RGX_Green", LEGENDAIRES, BUNDLES_LEGENDAIRES, EPIQUES, BUNDLES_EPIQUES) },
 	-- NOËL 2026 : seule source du bundle HOLLYQUILL (100 exemplaires dans tout le jeu). evenement = "noel".
 	-- (2026-12-12) TRÈS TRÈS RARE (demande du user) : 15 000 pièces ou 799 R$, HOLLYQUILL 0,2 % (avant 1 500 / 119 R$ / 0,5 %).
 	-- (2026-12-12, LOBBY v4) le HOLLYQUILL est le seul skin ; le reste : une vraie caisse 1 fois sur 4 (LEGEND VAULT 4 %,
@@ -428,13 +464,13 @@ C.CAISSES = {
 	{ id = "Noel", nom = "CHRISTMAS CRATE", prix = 12500, produit = "CAISSE_NOEL", couleur = c3(255, 46, 86), evenement = "noel",
 		-- (2026-12-23) HOLLYQUILL inchangé ; le reste devient EPIC ou mieux à chaque fois (une vraie caisse 1 fois sur 9)
 		accroche = "Only 100 HOLLYQUILL in the whole game", chances = { LIMITED = 0.2, MYTHIC = 7, LEGENDARY = 30, EPIC = 62.8 },
-		objets = entrees("Hollyquill", MYTHIQUES, COUTEAUX_MYTHIQUES, "L_CRATE_Vault", LEGENDAIRES, COUTEAUX_LEGENDAIRES, "L_CRATE_Bounty", EPIQUES, COUTEAUX_EPIQUES) },
+		objets = entrees("Hollyquill", MYTHIQUES, BUNDLES_MYTHIQUES, "L_CRATE_Vault", LEGENDAIRES, BUNDLES_LEGENDAIRES, "L_CRATE_Bounty", EPIQUES, BUNDLES_EPIQUES) },
 	-- CHRISTMAS CRATE X2 : le cadeau du 10e jour pendant Noël. Mêmes entrées, chances propres (affichées) : HOLLYQUILL
 	-- x2 (0,4 %) et LEGEND VAULT x2 (8 %), le reste pareil, moins de 300 COINS. Jamais achetable.
 	{ id = "NoelX2", nom = "CHRISTMAS CRATE X2", gagnable = true, x2 = true, base = "Noel", couleur = c3(255, 196, 70), evenement = "noel",
 		-- (2026-12-23) gratuite et par 5 : HOLLYQUILL doublé, le reste plus modeste que dans la caisse payante
 		accroche = "2X HOLLYQUILL CHANCE", chances = { LIMITED = 0.4, MYTHIC = 2.5, LEGENDARY = 12, EPIC = 36, RARE = 49.1 },
-		objets = entrees("Hollyquill", MYTHIQUES, COUTEAUX_MYTHIQUES, "L_CRATE_Vault", LEGENDAIRES, COUTEAUX_LEGENDAIRES, "L_CRATE_Bounty", EPIQUES, COUTEAUX_EPIQUES, RARES, COUTEAUX_RARES) },
+		objets = entrees("Hollyquill", MYTHIQUES, BUNDLES_MYTHIQUES, "L_CRATE_Vault", LEGENDAIRES, BUNDLES_LEGENDAIRES, "L_CRATE_Bounty", EPIQUES, BUNDLES_EPIQUES, RARES, COUTEAUX_RARES) },
 	-- (2026-12-23, demande du user) LA PREMIÈRE CAISSE : donnée UNE fois par compte, à la fin de sa toute première partie
 	-- (Economie, E.finMatch). Un skin EPIC à chaque fois, et son détail le dit (100 % EPIC). Caisse à part : son nom et son
 	-- look à elle. premiere = true : son écran s'ouvre tout seul au retour au lobby. sansDoublon = true : un skin qu'il n'a pas
@@ -950,7 +986,7 @@ for _, p in ipairs(PALETTES.LISTE) do
 	if b then
 		table.insert(C.PRODUITS, { cle = "COULEUR_" .. p.id, nom = p.nom, type = "couleur", objet = p.id, robux = 10, unique = true,
 			description = "The " .. p.court .. " color of the " .. b.nom .. (b.type == "couteau" and " knife" or " revolver") .. (b.bundle and " and its knife" or "") .. ". You need the " .. b.nom
-				.. " first. Yours forever, nothing random." })
+				.. (C.paireDe(b.id) and (b.type == "couteau" and " knife" or " revolver") or "") .. " first. Yours forever, nothing random." })
 		C.ID_PRODUITS["COULEUR_" .. p.id] = p.produit
 	end
 end

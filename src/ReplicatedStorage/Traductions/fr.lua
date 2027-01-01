@@ -715,6 +715,7 @@ return {
 		["Vote for the map!"] = "Vote pour la map !",
 		["OPENS IN"] = "OUVRE DANS",
 		["BUNDLE"] = "PACK",
+		["BUNDLE COMPLETE!"] = "PACK COMPLET !",
 		["{#1}D {#2}H"] = "{#1}J {#2}H",
 		["{#1}H {#2}M"] = "{#1}H {#2}MIN",
 		["XP TO NEXT TIER"] = "XP AU PALIER SUIVANT",
