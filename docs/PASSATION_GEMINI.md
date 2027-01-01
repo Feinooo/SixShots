@@ -282,6 +282,13 @@ Notions clés :
    - **Chances** : la part de chaque rareté ne bouge pas (`docs/lobby/ECONOMIE.md`). Les bots gardent le Classic.
    - **À écouter** : les sons des 4 couteaux ont été faits et mesurés par synthèse, jamais écoutés par Claude.
 
+43. **01-01 : BUNDLES** (demande du user : des Sheriffs « qui collent parfaitement » à ses couteaux) : WINGBEAT (LEGENDARY), BIG CATCH (EPIC) et LAST TRAIN (MYTHIC) ont maintenant chacun leur Sheriff, avec ses gestes, ses sons, sa série de kills, son finisher et 4 couleurs à 10 Robux, les mêmes que le couteau. **Cachés jusqu'au vendredi 8 janvier 2027, 18 h à Paris**, comme les couteaux.
+   - **Un bundle = deux objets** (`S:Wingbeat` et `K:K_Monarch`…), reliés par `paire` dans `LobbyCommun` : chacun tombe, se vend et s'échange tout seul ; les menus montrent l'autre moitié et EQUIP BOTH. HOLLYQUILL reste un seul objet à deux armes.
+   - **Finishers** : METAMORPHOSIS (la victime devient chrysalide, puis papillon), GULP (un poisson géant l'avale), ONE WAY TICKET (elle devient un billet qu'on composte), et NIGHT EXPRESS (un train de nuit passe) pour LAST TRAIN à 5 kills et plus. La règle ne change pas : ce finisher spécial est réservé aux MYTHIC, aux événements et aux saisons.
+   - **Où** : `SkinsPremium.FICHES`, `AnimsSheriff<Nom>`, `FinisherSheriff<Nom>` (les modules sans « Sheriff » dans leur nom sont ceux du couteau), modèles `SheriffMesh_<Nom>` dans la place. **Mode d'emploi : `docs/bundles/AJOUTER_UN_BUNDLE.md`.**
+   - **Date** : une seule ligne, `SORTIE_BUNDLES` dans `LobbyCommun`, pour les couteaux et les Sheriffs.
+   - **À écouter** : les 43 sons ont été faits et mesurés par synthèse, jamais écoutés par Claude.
+
 L'historique complet est dans `git log` (plus de 200 commits). La mémoire détaillée de Claude (plus de 100 Ko, commit par commit) existe côté Claude : demande au user ou à Claude de t'en extraire un passage précis si tu en as besoin.
 
 ## 5. Règles à ne JAMAIS enfreindre
