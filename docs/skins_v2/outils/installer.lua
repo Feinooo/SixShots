@@ -1,6 +1,6 @@
 -- SKINS V2 : pose une arme dans ReplicatedStorage (Edit, par execute_luau).
 --   _G.poserArme("Knife", "Andromeda", idModele, { couleur, metal, rugosite, normale, emissif? }, { force = 1, teinte = Color3, source = "..." , unis = {...} })
--- genre « Knife » : KnifeMesh_<Id>, à la taille et à la place de KnifeMesh_LastTrain ; « Sheriff » : SheriffMesh_<Id>, comme SheriffMesh_Mosquito.
+-- genre « Knife » : KnifeMesh_<Id>, à la taille et à la place de KnifeMesh_Switchback ; « Sheriff » : SheriffMesh_<Id>, comme SheriffMesh_Mosquito.
 -- Les repères Prise, Bout et Haut tombent au même endroit que ceux de la référence : même arme en main que les autres.
 -- Les textures sont posées une pièce à la fois (trop d'un coup : Roblox répond 429).
 local RS = game:GetService("ReplicatedStorage")
@@ -22,7 +22,7 @@ local function repere(prise, bout, haut)
 end
 function _G.poserArme(genre, id, modeleId, cartes, o)
 	o = o or {}
-	local ref = pieces(RS[genre == "Knife" and "KnifeMesh_LastTrain" or "SheriffMesh_Mosquito"])
+	local ref = pieces(RS[genre == "Knife" and "KnifeMesh_Switchback" or "SheriffMesh_Mosquito"])
 	local imp = game:GetObjects("rbxassetid://" .. modeleId)[1]
 	local P = pieces(imp)
 	local a, b, h = P.Marqueur_Prise.Position, P.Marqueur_Bout.Position, P.Marqueur_Haut.Position
