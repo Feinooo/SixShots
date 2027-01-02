@@ -9,7 +9,8 @@ TR = SRC + "/ReplicatedStorage/Traductions/"
 LANGUES = ["fr", "es", "pt", "de", "it", "pl", "tr", "ru", "id", "vi", "th", "ja", "ko", "zh-cn", "zh-tw"]
 RETIRES = ["INVITE FRIENDS", "INVITE", "INVITE A FRIEND", "Your friend must be new to Six Shots, join from your invite and finish a first match.",
            "Once per account. Your steps are saved, and your friend counts even if you are offline.", "You can't send invites right now",
-           "Your friend finished a first match!", "DO ALL 3, GET 1 OUTLAW CRATE!", "3 QUICK STEPS", "Skins, coins and XP"]
+           "Your friend finished a first match!", "DO ALL 3, GET 1 OUTLAW CRATE!", "3 QUICK STEPS", "Skins, coins and XP",
+           "DO BOTH, GET 1 OUTLAW CRATE!", "ADD TO FAVORITES, GET 1 OUTLAW CRATE!", "1 QUICK STEP"]
 def lua(s): return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 textes = {}
 for f in sorted(glob.glob(ICI + "/textes_*.json")):

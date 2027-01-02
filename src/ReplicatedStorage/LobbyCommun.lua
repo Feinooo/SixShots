@@ -1179,10 +1179,12 @@ for _, l in ipairs(C.LOTS) do l.nom = C.texteRecompense(l.r) end
 -- LIKE_COMPTE = false : il reste montré mais ne compte pas pour la caisse, car les Roblox Terms of Use (textes des créateurs) disent
 -- « You may not artificially manipulate the user review system for your UGC » : récompenser un like y tombe très probablement.
 -- FAVORI : fenêtre officielle de Roblox, avec sa réponse. (2027-01-02, demande du user) plus d'étape « INVITE A FRIEND ».
-C.SOUTIEN = { CAISSE = "Outlaw", LIKE_COMPTE = false }
+-- PARTIES_MIN (2027-01-02, demande du user) : matchs à FINIR avant la caisse, comptés par le serveur (d.parties). Sans ça, des comptes
+-- neufs créés exprès la prenaient sans jouer, puis échangeaient leur skin vers le compte principal.
+C.SOUTIEN = { CAISSE = "Outlaw", LIKE_COMPTE = false, PARTIES_MIN = 1 }
 -- étapes à faire, dans l'ordre du menu
 function C.etapesSoutien()
-	return C.SOUTIEN.LIKE_COMPTE and { "like", "favori" } or { "favori" }
+	return C.SOUTIEN.LIKE_COMPTE and { "match", "like", "favori" } or { "match", "favori" }
 end
 C.ECHANGE = {
 	MAX_OBJETS = 8,          -- objets au plus de chaque côté d'un échange

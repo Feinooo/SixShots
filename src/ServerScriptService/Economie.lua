@@ -600,7 +600,7 @@ function E.migrer(joueur, d)
 	for id, n in pairs(d.lies) do d.lies[id] = (C.OBJET[id] and entier(n) > 0) and entier(n) or nil end
 	if tonumber(d.parties) == nil then d.parties = entier(d.kills) >= 50 and 10 or 0 end
 	d.invites = entier(d.invites) -- amis invités comptés (ancienne étape « INVITE A FRIEND », retirée le 2027-01-02)
-	-- (2026-12-23) stand « FREE CRATE » : étapes faites { like, favori } et recu = sa caisse est donnée (une par compte). Un
+	-- (2026-12-23) stand « FREE CRATE » : étapes faites { match, like, favori } et recu = sa caisse est donnée (une par compte). Un
 	-- compte qui a déjà eu une caisse par ami (l'ancienne règle) l'a donc déjà reçue.
 	if type(d.soutien) ~= "table" then d.soutien = d.invites > 0 and { ami = true, recu = true } or {} end
 	if E.quetes then E.quetes.migrer(d) end -- (2026-12-23) quêtes du jour, de la semaine, des Sheriffs COMMON
@@ -855,7 +855,7 @@ function E.publier(joueur)
 		-- (2026-12-19) DOUBLONS ET ÉCHANGES : nb = { ["S:Gaia"] = 2, ["K:Hollyquill"] = 1 } (toutes les parties possédées),
 		-- num = numéros des exemplaires numérotés par partie, ech = true : il peut échanger (PolicyService)
 		nb = {}, num = {}, ech = E.echangePermis[joueur] == true or nil,
-		sout = d.soutien, -- (2026-12-23) stand « FREE CRATE » : { like, favori, ami, recu }
+		sout = d.soutien, -- (2026-12-23) stand « FREE CRATE » : { match, like, favori, ami, recu }
 		q = E.quetes and E.quetes.etat(d) or nil, -- (2026-12-23) quêtes (format : ServerScriptService.Quetes)
 		-- (2026-12-31, mission COUTEAUX) av = il voit ce qui n'est pas encore sorti (OWNER) ; nv = étiquettes NEW déjà vues, absent pour un
 		-- nouveau joueur (sa première caisse, puis 3 parties finies) : rien de plus sur son écran
@@ -1038,6 +1038,8 @@ function E.finMatch(joueur, rang, classe, victoire)
 	end
 	E.donnerXp(joueur, xp)
 	d.parties = entier(d.parties) + 1 -- (2026-12-23) parties finies : ouvrent les échanges (C.ECHANGE.PARTIES_MIN)
+	-- (2027-01-02) la caisse gratuite attend un match fini : favori déjà mis, elle arrive ici
+	if not d.soutien.recu and d.soutien.match ~= true then E.etapeSoutien(joueur, d) end
 	return pieces, xp, double and "bonus" or nil, vip and mult or nil
 end
 
@@ -2079,10 +2081,12 @@ A.ReclamerTout = function(joueur, d)
 	return true, lignes
 end
 -- (2026-12-23) STAND « FREE CRATE » : une étape est faite. like et favori : dits par le joueur (son client connaît la réponse de la
--- fenêtre de Roblox, le serveur ne peut rien vérifier). Toutes faites (C.etapesSoutien) : UNE caisse par compte.
+-- fenêtre de Roblox, le serveur ne peut rien vérifier). match (2027-01-02) : compté ici, jamais dit par le joueur.
+-- Toutes faites (C.etapesSoutien) : UNE caisse par compte.
 function E.etapeSoutien(joueur, d, quoi)
 	local s = d.soutien
 	if quoi then s[quoi] = true end
+	s.match = entier(d.parties) >= C.SOUTIEN.PARTIES_MIN or nil
 	local toutes = true
 	for _, x in ipairs(C.etapesSoutien()) do toutes = toutes and s[x] == true end
 	if toutes and not s.recu then
@@ -2290,6 +2294,7 @@ A.Test = function(joueur, d, quoi, valeur)
 		d.premiereCaisse = d.premiereCaisse or d.parties > 0 -- (donnée à la fin de la 1re partie)
 	elseif quoi == "soutien" then
 		d.soutien = {} -- (2027-01-02) la caisse gratuite (stand FREE CRATE) à refaire
+		E.etapeSoutien(joueur, d) -- (un match déjà fini compte)
 	elseif quoi == "retirer" then
 		d.lies[valeur] = nil
 		d.skins[valeur] = nil

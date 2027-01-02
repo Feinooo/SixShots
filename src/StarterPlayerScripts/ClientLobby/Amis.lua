@@ -2,6 +2,8 @@
 	SIX SHOTS — LOBBY : LA CAISSE GRATUITE (ModuleScript, enfant du LocalScript ClientLobby) — 2026-12-23, demande du user
 	Un joli endroit du lobby (stand Stand_Amis, entre le podium et les classements) et son menu, ouvert en marchant sur le rond
 	du stand (Zones : Rond_Amis). Les étapes de C.etapesSoutien, puis UNE OUTLAW CRATE par compte :
+	  - MATCH (2027-01-02, demande du user) : un match fini, compté par le serveur (contre les comptes créés exprès). Le favori peut
+	    être mis avant : la caisse arrive alors à la fin du match ;
 	  - FAVORITE : la fenêtre officielle de Roblox (AvatarEditorService:PromptSetFavorite) et sa réponse ; si elle ne marche pas
 	    ici, l'explication (où cliquer sur la page du jeu) ;
 	  - LIKE : aucun jeu ne peut l'ouvrir ni le vérifier. Le bouton explique où cliquer ; on ne prétend jamais l'avoir vérifié.
@@ -35,7 +37,7 @@ local function nombre()
 end
 
 ---------------------------------------------------------------------------
--- LES DEUX ÉTAPES
+-- LES ÉTAPES
 ---------------------------------------------------------------------------
 -- LIKE et FAVORI dits par le joueur (on ne peut pas vérifier : on le lui dit)
 local function etapeFaite(quoi)
@@ -78,10 +80,19 @@ AvatarEditorService.PromptSetFavoriteCompleted:Connect(function(resultat)
 	end
 end)
 
+-- MATCH : le même départ que PLAY NOW / JOIN MATCH ; entre deux matchs, le prochain part tout seul
+local function allerJouer()
+	P.fermer()
+	local etat = ReplicatedStorage:GetAttribute("Etat")
+	local hud = ctx.modules and ctx.modules.Hud
+	if (etat == "Vote" or etat == "Match") and hud and hud.jouer then hud.jouer(true) else P.toast("Next match starts soon...", true) end
+end
+
 ---------------------------------------------------------------------------
 -- LE MENU
 ---------------------------------------------------------------------------
 local ETAPES = {
+	match = { titre = "1 MATCH", bouton = "PLAY", image = "mode_normal", texte = "Stay in a match until the end, for at least 90 seconds.", surClic = allerJouer },
 	like = { titre = "LIKE", bouton = "LIKE", image = "amis_pouce", texte = "Give the game a thumbs up on its Roblox page.", surClic = aimer },
 	favori = { titre = "FAVORITE", bouton = "FAVORITE", image = "amis_etoile", texte = "Add the game to your favorites.", surClic = mettreEnFavori },
 }
@@ -107,15 +118,15 @@ local function construire(contenu)
 	S.image(im, { Size = UDim2.fromScale(1, 1), Image = S.img("caisse_" .. C.SOUTIEN.CAISSE) or "", ScaleType = Enum.ScaleType.Fit })
 	local x = S.tactile() and 152 or 176
 	texteAjuste(haut, { Position = UDim2.new(0, x, 0.1, 0), Size = UDim2.new(1, -x - 130, 0.38, 0), TextColor3 = OR, TextXAlignment = gauche,
-		Text = C.SOUTIEN.LIKE_COMPTE and "DO BOTH, GET 1 OUTLAW CRATE!" or "ADD TO FAVORITES, GET 1 OUTLAW CRATE!" }, 32)
+		Text = "FINISH 1 MATCH + FAVORITE = 1 OUTLAW CRATE!" }, 32)
 	U.phrase = texteAjuste(haut, { Position = UDim2.new(0, x, 0.52, 0), Size = UDim2.new(1, -x - 130, 0.38, 0), TextColor3 = S.THEME.gris, TextXAlignment = gauche, Text = "" }, 18)
 	U.compte = texteAjuste(haut, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -20, 0.5, 0), Size = UDim2.new(0, 100, 0.6, 0), Text = "" }, 44)
 	-- en bas : les étapes, une carte chacune (le LIKE reste montré même s'il ne compte pas)
 	local rang = S.cadre(contenu, { Name = "Etapes", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0.71, -6), BackgroundTransparency = 1 })
 	U.cartes = {}
-	for i, id in ipairs({ "favori", "like" }) do
+	for i, id in ipairs({ "match", "favori", "like" }) do
 		local e = ETAPES[id]
-		local k = S.encart(rang, { Name = "Etape_" .. id, Position = UDim2.new((i - 1) / 2, i == 1 and 0 or 5, 0, 0), Size = UDim2.new(1 / 2, -5, 1, 0) })
+		local k = S.encart(rang, { Name = "Etape_" .. id, Position = UDim2.new((i - 1) / 3, i == 1 and 0 or 5, 0, 0), Size = UDim2.new(1 / 3, i == 2 and -10 or -5, 1, 0) })
 		local trait = S.contour(k, 2, S.ENCRE, 0)
 		local zi = S.cadre(k, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.04, 0), Size = UDim2.fromScale(0.34, 0.34), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1 })
 		local image = S.image(zi, { Size = UDim2.fromScale(1, 1), Image = S.img(e.image) or "", ScaleType = Enum.ScaleType.Fit })
@@ -145,6 +156,7 @@ local function maj()
 	U.compte.Text = n .. " / " .. max
 	U.compte.TextColor3 = n >= max and VERT or BLANC
 	U.phrase.Text = f.recu == true and "Crate received. Thank you for your support!"
+		or (f.favori == true and f.match ~= true) and "Your crate arrives at the end of your match!"
 		or "Once per account."
 end
 
@@ -189,7 +201,7 @@ local function installerStand(lobby)
 		end
 		local titre, fine = police("Montserrat", Enum.FontWeight.Bold), police("BuilderSans", Enum.FontWeight.Bold)
 		txt("FREE CRATE", 0.08, 0.32, Color3.fromRGB(255, 243, 226), titre)
-		txt(C.SOUTIEN.LIKE_COMPTE and "2 QUICK STEPS" or "1 QUICK STEP", 0.42, 0.22, Color3.fromRGB(236, 206, 146), titre)
+		txt("2 QUICK STEPS", 0.42, 0.22, Color3.fromRGB(236, 206, 146), titre)
 		Stand.compte = txt("", 0.67, 0.25, BLANC, fine)
 	end
 	-- les symboles qui flottent, la vraie OUTLAW CRATE en réduction
