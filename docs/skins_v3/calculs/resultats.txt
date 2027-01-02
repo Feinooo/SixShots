@@ -1,0 +1,343 @@
+SIX SHOTS - MISSION SKINS V3 - RÉSULTATS (écrit par calculs_v3.py ; ne pas modifier à la main)
+Objets qui sortent ce jour-là (LobbyCommun.lua) : Switchback, Andromeda, Blackthorn, K_Quickdraw, K_Switchback, K_Andromeda, K_Blackthorn
+  [OK] chaque bundle a ses deux moitiés : un Sheriff, un couteau, même rareté : Switchback + K_Switchback, Andromeda + K_Andromeda, Blackthorn + K_Blackthorn
+
+======================================================================================================================
+1. PART DE CHAQUE RARETÉ (en %) : avant = après, sans luck et avec luck x2
+======================================================================================================================
+caisse     luck    LIMITED     MYTHIC  LEGENDARY       EPIC       RARE   UNCOMMON     COMMON    total   avant = après ?
+Starter      x1          -          -        0.5        3.5         12         84          -      100   oui
+Starter      x2          -          -          1        3.5         12       83.5          -      100   oui
+Outlaw       x1          -          -          2         10         32         56          -      100   oui
+Outlaw       x2          -          -          4         10         32         54          -      100   oui
+Bounty       x1          -        2.5       13.5         36         48          -          -      100   oui
+Bounty       x2          -          5         27         36         32          -          -      100   oui
+Vault        x1          -          8         30         62          -          -          -      100   oui
+Vault        x2          -         16         60         24          -          -          -      100   oui
+Noel         x1        0.2          7         30       62.8          -          -          -      100   oui
+Noel         x2        0.4         14         60       25.6          -          -          -      100   oui
+NoelX2       x1        0.4        2.5         12         36       49.1          -          -      100   oui
+NoelX2       x2        0.8          5         24         36       34.2          -          -      100   oui
+Premiere     x1          -          -          -         40         60          -          -      100   oui
+Premiere     x2          -          -          -         40         60          -          -      100   oui
+
+======================================================================================================================
+2. CHANCE DE CHAQUE ENTRÉE (en %), objet par objet : avant x1 -> après x1 | avant x2 -> après x2
+======================================================================================================================
+
+--- STARTER CRATE (Starter) ---   (ne change pas)
+   entrée                  rareté       avant x1  après x1   avant x2  après x2
+   L_CRATE_Bounty          LEGENDARY         0.5       0.5          1         1
+   L_CRATE_Outlaw          EPIC              3.5       3.5        3.5       3.5
+   Valkyrie                RARE              1.5       1.5        1.5       1.5
+   Tempest                 RARE              1.5       1.5        1.5       1.5
+   Phantom                 RARE              1.5       1.5        1.5       1.5
+   Inferno                 RARE              1.5       1.5        1.5       1.5
+   Ronin                   RARE              1.5       1.5        1.5       1.5
+   Pulse                   RARE              1.5       1.5        1.5       1.5
+   Zenith                  RARE              1.5       1.5        1.5       1.5
+   Vortex                  RARE              1.5       1.5        1.5       1.5
+   Glacier                 UNCOMMON           12        12    11.9286   11.9286
+   Venom                   UNCOMMON           12        12    11.9286   11.9286
+   Sakura                  UNCOMMON           12        12    11.9286   11.9286
+   Cobalt                  UNCOMMON           12        12    11.9286   11.9286
+   Viper                   UNCOMMON           12        12    11.9286   11.9286
+   Nebula                  UNCOMMON           12        12    11.9286   11.9286
+   Aegis                   UNCOMMON           12        12    11.9286   11.9286
+   TOTAL                                     100       100        100       100
+
+--- OUTLAW CRATE (Outlaw) ---
+   entrée                  rareté       avant x1  après x1   avant x2  après x2
+   Gaia                    LEGENDARY           1         1          2         2
+   L_CRATE_Bounty          LEGENDARY           1         1          2         2
+   Astral                  EPIC           1.1111    0.9091     1.1111    0.9091
+   Obsidian                EPIC           1.1111    0.9091     1.1111    0.9091
+   Seraph                  EPIC           1.1111    0.9091     1.1111    0.9091
+   Specter                 EPIC           1.1111    0.9091     1.1111    0.9091
+   Plasma                  EPIC           1.1111    0.9091     1.1111    0.9091
+   Kitsune                 EPIC           1.1111    0.9091     1.1111    0.9091
+   Kraken                  EPIC           1.1111    0.9091     1.1111    0.9091
+   Titan                   EPIC           1.1111    0.9091     1.1111    0.9091
+   Nova                    EPIC           1.1111    0.9091     1.1111    0.9091
+   * BLACKTHORN (Sheriff)  EPIC                -    0.9091          -    0.9091
+   * BLACKTHORN (couteau)  EPIC                -    0.9091          -    0.9091
+   Valkyrie                RARE                4    3.5556          4    3.5556
+   Tempest                 RARE                4    3.5556          4    3.5556
+   Phantom                 RARE                4    3.5556          4    3.5556
+   Inferno                 RARE                4    3.5556          4    3.5556
+   Ronin                   RARE                4    3.5556          4    3.5556
+   Pulse                   RARE                4    3.5556          4    3.5556
+   Zenith                  RARE                4    3.5556          4    3.5556
+   Vortex                  RARE                4    3.5556          4    3.5556
+   * QUICKDRAW (couteau)   RARE                -    3.5556          -    3.5556
+   Glacier                 UNCOMMON            8         8     7.7143    7.7143
+   Venom                   UNCOMMON            8         8     7.7143    7.7143
+   Sakura                  UNCOMMON            8         8     7.7143    7.7143
+   Cobalt                  UNCOMMON            8         8     7.7143    7.7143
+   Viper                   UNCOMMON            8         8     7.7143    7.7143
+   Nebula                  UNCOMMON            8         8     7.7143    7.7143
+   Aegis                   UNCOMMON            8         8     7.7143    7.7143
+   TOTAL                                     100       100        100       100
+
+--- BOUNTY CRATE (Bounty) ---
+   entrée                  rareté       avant x1  après x1   avant x2  après x2
+   Mosquito                MYTHIC            0.5    0.3571          1    0.7143
+   Requiem                 MYTHIC            0.5    0.3571          1    0.7143
+   Dawnlotus               MYTHIC            0.5    0.3571          1    0.7143
+   Reckoning               MYTHIC            0.5    0.3571          1    0.7143
+   * ANDROMEDA (Sheriff)   MYTHIC              -    0.3571          -    0.7143
+   * ANDROMEDA (couteau)   MYTHIC              -    0.3571          -    0.7143
+   L_CRATE_Vault           MYTHIC            0.5    0.3571          1    0.7143
+   RGX_Green               LEGENDARY         4.5       4.5          9         9
+   Gaia                    LEGENDARY           3       1.8          6       3.6
+   WaterGun                LEGENDARY           3       1.8          6       3.6
+   Pirate                  LEGENDARY           3       1.8          6       3.6
+   * SWITCHBACK (Sheriff)  LEGENDARY           -       1.8          -       3.6
+   * SWITCHBACK (couteau)  LEGENDARY           -       1.8          -       3.6
+   Astral                  EPIC                4    3.2727          4    3.2727
+   Obsidian                EPIC                4    3.2727          4    3.2727
+   Seraph                  EPIC                4    3.2727          4    3.2727
+   Specter                 EPIC                4    3.2727          4    3.2727
+   Plasma                  EPIC                4    3.2727          4    3.2727
+   Kitsune                 EPIC                4    3.2727          4    3.2727
+   Kraken                  EPIC                4    3.2727          4    3.2727
+   Titan                   EPIC                4    3.2727          4    3.2727
+   Nova                    EPIC                4    3.2727          4    3.2727
+   * BLACKTHORN (Sheriff)  EPIC                -    3.2727          -    3.2727
+   * BLACKTHORN (couteau)  EPIC                -    3.2727          -    3.2727
+   Valkyrie                RARE                6    5.3333          4    3.5556
+   Tempest                 RARE                6    5.3333          4    3.5556
+   Phantom                 RARE                6    5.3333          4    3.5556
+   Inferno                 RARE                6    5.3333          4    3.5556
+   Ronin                   RARE                6    5.3333          4    3.5556
+   Pulse                   RARE                6    5.3333          4    3.5556
+   Zenith                  RARE                6    5.3333          4    3.5556
+   Vortex                  RARE                6    5.3333          4    3.5556
+   * QUICKDRAW (couteau)   RARE                -    5.3333          -    3.5556
+   TOTAL                                     100       100        100       100
+
+--- LEGEND VAULT (Vault) ---
+   entrée                  rareté       avant x1  après x1   avant x2  après x2
+   Mosquito                MYTHIC              2    1.3333          4    2.6667
+   Requiem                 MYTHIC              2    1.3333          4    2.6667
+   Dawnlotus               MYTHIC              2    1.3333          4    2.6667
+   Reckoning               MYTHIC              2    1.3333          4    2.6667
+   * ANDROMEDA (Sheriff)   MYTHIC              -    1.3333          -    2.6667
+   * ANDROMEDA (couteau)   MYTHIC              -    1.3333          -    2.6667
+   RGX_Green               LEGENDARY          10        10         20        20
+   Gaia                    LEGENDARY      6.6667         4    13.3333         8
+   WaterGun                LEGENDARY      6.6667         4    13.3333         8
+   Pirate                  LEGENDARY      6.6667         4    13.3333         8
+   * SWITCHBACK (Sheriff)  LEGENDARY           -         4          -         8
+   * SWITCHBACK (couteau)  LEGENDARY           -         4          -         8
+   Astral                  EPIC           6.8889    5.6364     2.6667    2.1818
+   Obsidian                EPIC           6.8889    5.6364     2.6667    2.1818
+   Seraph                  EPIC           6.8889    5.6364     2.6667    2.1818
+   Specter                 EPIC           6.8889    5.6364     2.6667    2.1818
+   Plasma                  EPIC           6.8889    5.6364     2.6667    2.1818
+   Kitsune                 EPIC           6.8889    5.6364     2.6667    2.1818
+   Kraken                  EPIC           6.8889    5.6364     2.6667    2.1818
+   Titan                   EPIC           6.8889    5.6364     2.6667    2.1818
+   Nova                    EPIC           6.8889    5.6364     2.6667    2.1818
+   * BLACKTHORN (Sheriff)  EPIC                -    5.6364          -    2.1818
+   * BLACKTHORN (couteau)  EPIC                -    5.6364          -    2.1818
+   TOTAL                                     100       100        100       100
+
+--- CHRISTMAS CRATE (Noel) ---
+   entrée                  rareté       avant x1  après x1   avant x2  après x2
+   Hollyquill              LIMITED           0.2       0.2        0.4       0.4
+   Mosquito                MYTHIC            1.4         1        2.8         2
+   Requiem                 MYTHIC            1.4         1        2.8         2
+   Dawnlotus               MYTHIC            1.4         1        2.8         2
+   Reckoning               MYTHIC            1.4         1        2.8         2
+   * ANDROMEDA (Sheriff)   MYTHIC              -         1          -         2
+   * ANDROMEDA (couteau)   MYTHIC              -         1          -         2
+   L_CRATE_Vault           MYTHIC            1.4         1        2.8         2
+   Gaia                    LEGENDARY         7.5         5         15        10
+   WaterGun                LEGENDARY         7.5         5         15        10
+   Pirate                  LEGENDARY         7.5         5         15        10
+   * SWITCHBACK (Sheriff)  LEGENDARY           -         5          -        10
+   * SWITCHBACK (couteau)  LEGENDARY           -         5          -        10
+   L_CRATE_Bounty          LEGENDARY         7.5         5         15        10
+   Astral                  EPIC           6.9778    5.7091     2.8444    2.3273
+   Obsidian                EPIC           6.9778    5.7091     2.8444    2.3273
+   Seraph                  EPIC           6.9778    5.7091     2.8444    2.3273
+   Specter                 EPIC           6.9778    5.7091     2.8444    2.3273
+   Plasma                  EPIC           6.9778    5.7091     2.8444    2.3273
+   Kitsune                 EPIC           6.9778    5.7091     2.8444    2.3273
+   Kraken                  EPIC           6.9778    5.7091     2.8444    2.3273
+   Titan                   EPIC           6.9778    5.7091     2.8444    2.3273
+   Nova                    EPIC           6.9778    5.7091     2.8444    2.3273
+   * BLACKTHORN (Sheriff)  EPIC                -    5.7091          -    2.3273
+   * BLACKTHORN (couteau)  EPIC                -    5.7091          -    2.3273
+   TOTAL                                     100       100        100       100
+
+--- CHRISTMAS CRATE X2 (NoelX2) ---
+   entrée                  rareté       avant x1  après x1   avant x2  après x2
+   Hollyquill              LIMITED           0.4       0.4        0.8       0.8
+   Mosquito                MYTHIC            0.5    0.3571          1    0.7143
+   Requiem                 MYTHIC            0.5    0.3571          1    0.7143
+   Dawnlotus               MYTHIC            0.5    0.3571          1    0.7143
+   Reckoning               MYTHIC            0.5    0.3571          1    0.7143
+   * ANDROMEDA (Sheriff)   MYTHIC              -    0.3571          -    0.7143
+   * ANDROMEDA (couteau)   MYTHIC              -    0.3571          -    0.7143
+   L_CRATE_Vault           MYTHIC            0.5    0.3571          1    0.7143
+   Gaia                    LEGENDARY           3         2          6         4
+   WaterGun                LEGENDARY           3         2          6         4
+   Pirate                  LEGENDARY           3         2          6         4
+   * SWITCHBACK (Sheriff)  LEGENDARY           -         2          -         4
+   * SWITCHBACK (couteau)  LEGENDARY           -         2          -         4
+   L_CRATE_Bounty          LEGENDARY           3         2          6         4
+   Astral                  EPIC                4    3.2727          4    3.2727
+   Obsidian                EPIC                4    3.2727          4    3.2727
+   Seraph                  EPIC                4    3.2727          4    3.2727
+   Specter                 EPIC                4    3.2727          4    3.2727
+   Plasma                  EPIC                4    3.2727          4    3.2727
+   Kitsune                 EPIC                4    3.2727          4    3.2727
+   Kraken                  EPIC                4    3.2727          4    3.2727
+   Titan                   EPIC                4    3.2727          4    3.2727
+   Nova                    EPIC                4    3.2727          4    3.2727
+   * BLACKTHORN (Sheriff)  EPIC                -    3.2727          -    3.2727
+   * BLACKTHORN (couteau)  EPIC                -    3.2727          -    3.2727
+   Valkyrie                RARE           6.1375    5.4556      4.275       3.8
+   Tempest                 RARE           6.1375    5.4556      4.275       3.8
+   Phantom                 RARE           6.1375    5.4556      4.275       3.8
+   Inferno                 RARE           6.1375    5.4556      4.275       3.8
+   Ronin                   RARE           6.1375    5.4556      4.275       3.8
+   Pulse                   RARE           6.1375    5.4556      4.275       3.8
+   Zenith                  RARE           6.1375    5.4556      4.275       3.8
+   Vortex                  RARE           6.1375    5.4556      4.275       3.8
+   * QUICKDRAW (couteau)   RARE                -    5.4556          -       3.8
+   TOTAL                                     100       100        100       100
+
+--- FIRST SHOT CRATE (Premiere) ---
+   entrée                  rareté       avant x1  après x1   avant x2  après x2
+   Astral                  EPIC           4.4444    3.6364     4.4444    3.6364
+   Obsidian                EPIC           4.4444    3.6364     4.4444    3.6364
+   Seraph                  EPIC           4.4444    3.6364     4.4444    3.6364
+   Specter                 EPIC           4.4444    3.6364     4.4444    3.6364
+   Plasma                  EPIC           4.4444    3.6364     4.4444    3.6364
+   Kitsune                 EPIC           4.4444    3.6364     4.4444    3.6364
+   Kraken                  EPIC           4.4444    3.6364     4.4444    3.6364
+   Titan                   EPIC           4.4444    3.6364     4.4444    3.6364
+   Nova                    EPIC           4.4444    3.6364     4.4444    3.6364
+   * BLACKTHORN (Sheriff)  EPIC                -    3.6364          -    3.6364
+   * BLACKTHORN (couteau)  EPIC                -    3.6364          -    3.6364
+   Valkyrie                RARE              7.5    6.6667        7.5    6.6667
+   Tempest                 RARE              7.5    6.6667        7.5    6.6667
+   Phantom                 RARE              7.5    6.6667        7.5    6.6667
+   Inferno                 RARE              7.5    6.6667        7.5    6.6667
+   Ronin                   RARE              7.5    6.6667        7.5    6.6667
+   Pulse                   RARE              7.5    6.6667        7.5    6.6667
+   Zenith                  RARE              7.5    6.6667        7.5    6.6667
+   Vortex                  RARE              7.5    6.6667        7.5    6.6667
+   * QUICKDRAW (couteau)   RARE                -    6.6667          -    6.6667
+   TOTAL                                     100       100        100       100
+
+======================================================================================================================
+3. LES 7 OBJETS, en résumé : chance directe par caisse (sans luck / luck x2)
+======================================================================================================================
+                              OUTLAW CRATE        BOUNTY CRATE        LEGEND VAULT     CHRISTMAS CRATE  CHRISTMAS CRATE X2    FIRST SHOT CRATE
+SWITCHBACK (Sheriff)                     -           1.8 / 3.6               4 / 8              5 / 10               2 / 4                   -
+ANDROMEDA (Sheriff)                      -     0.3571 / 0.7143     1.3333 / 2.6667               1 / 2     0.3571 / 0.7143                   -
+BLACKTHORN (Sheriff)       0.9091 / 0.9091     3.2727 / 3.2727     5.6364 / 2.1818     5.7091 / 2.3273     3.2727 / 3.2727     3.6364 / 3.6364
+QUICKDRAW (couteau)        3.5556 / 3.5556     5.3333 / 3.5556                   -                   -        5.4556 / 3.8     6.6667 / 6.6667
+SWITCHBACK (couteau)                     -           1.8 / 3.6               4 / 8              5 / 10               2 / 4                   -
+ANDROMEDA (couteau)                      -     0.3571 / 0.7143     1.3333 / 2.6667               1 / 2     0.3571 / 0.7143                   -
+BLACKTHORN (couteau)       0.9091 / 0.9091     3.2727 / 3.2727     5.6364 / 2.1818     5.7091 / 2.3273     3.2727 / 3.2727     3.6364 / 3.6364
+
+Même chose en comptant la caisse qu'on peut gagner dans la caisse (sans luck), et le nombre moyen de caisses pour l'avoir :
+  SWITCHBACK (Sheriff) Starter 0.0097 % (1 sur 10302) | Outlaw 0.0181 % (1 sur 5512, 6 889 764 pièces) | Bounty 1.8143 % (1 sur 55, 179 134 pièces) | Vault 4 % (1 sur 25, 200 000 pièces) | Noel 5.1307 % (1 sur 19, 243 631 pièces) | NoelX2 2.0506 % (1 sur 49) | Premiere -
+  ANDROMEDA (Sheriff)  Starter 0.0019 % (1 sur 51648) | Outlaw 0.0036 % (1 sur 27632, 34 539 474 pièces) | Bounty 0.3619 % (1 sur 276, 898 026 pièces) | Vault 1.3333 % (1 sur 75, 600 000 pièces) | Noel 1.0314 % (1 sur 97, 1 211 911 pièces) | NoelX2 0.3691 % (1 sur 271) | Premiere -
+  BLACKTHORN (Sheriff) Starter 0.0494 % (1 sur 2023) | Outlaw 0.942 % (1 sur 106, 132 694 pièces) | Bounty 3.2929 % (1 sur 30, 98 698 pièces) | Vault 5.6364 % (1 sur 18, 141 935 pièces) | Noel 5.9301 % (1 sur 17, 210 789 pièces) | NoelX2 3.3587 % (1 sur 30) | Premiere 3.6364 % (1 sur 28)
+  QUICKDRAW (couteau)  Starter 0.153 % (1 sur 654) | Outlaw 3.6089 % (1 sur 28, 34 637 pièces) | Bounty 5.3333 % (1 sur 19, 60 938 pièces) | Vault - | Noel 0.2667 % (1 sur 375, 4 687 500 pièces) | NoelX2 5.5622 % (1 sur 18) | Premiere 6.6667 % (1 sur 15)
+  SWITCHBACK (couteau) Starter 0.0097 % (1 sur 10302) | Outlaw 0.0181 % (1 sur 5512, 6 889 764 pièces) | Bounty 1.8143 % (1 sur 55, 179 134 pièces) | Vault 4 % (1 sur 25, 200 000 pièces) | Noel 5.1307 % (1 sur 19, 243 631 pièces) | NoelX2 2.0506 % (1 sur 49) | Premiere -
+  ANDROMEDA (couteau)  Starter 0.0019 % (1 sur 51648) | Outlaw 0.0036 % (1 sur 27632, 34 539 474 pièces) | Bounty 0.3619 % (1 sur 276, 898 026 pièces) | Vault 1.3333 % (1 sur 75, 600 000 pièces) | Noel 1.0314 % (1 sur 97, 1 211 911 pièces) | NoelX2 0.3691 % (1 sur 271) | Premiere -
+  BLACKTHORN (couteau) Starter 0.0494 % (1 sur 2023) | Outlaw 0.942 % (1 sur 106, 132 694 pièces) | Bounty 3.2929 % (1 sur 30, 98 698 pièces) | Vault 5.6364 % (1 sur 18, 141 935 pièces) | Noel 5.9301 % (1 sur 17, 210 789 pièces) | NoelX2 3.3587 % (1 sur 30) | Premiere 3.6364 % (1 sur 28)
+
+======================================================================================================================
+4. CONTRÔLES : les 128 mélanges de dates possibles x luck 1 / 1,5 / 2 x HOLLYQUILL épuisé ou non, sur les 7 caisses
+======================================================================================================================
+  [OK] 100 % dans les 5376 cas
+  [OK] aucune chance négative
+  [OK] la part de chaque rareté ne bouge dans aucun mélange
+  [OK] RGX : même chance avec ou sans eux
+  [OK] HOLLYQUILL : même chance avec ou sans eux
+  [OK] un MYTHIC est toujours plus rare qu'un LEGENDARY
+  [OK] un objet pas sorti n'a aucune chance
+  [OK] RGX_Green dans Bounty : 4.500000 % ; luck x2 9.000000 %
+  [OK] RGX_Green dans Vault : 10.000000 % ; luck x2 20.000000 %
+  [OK] Hollyquill dans Noel : 0.200000 % ; luck x2 0.400000 %
+  [OK] Hollyquill dans NoelX2 : 0.400000 % ; luck x2 0.800000 %
+  [OK] les 7 objets ont la bonne rareté et sont dans les bonnes caisses : SWITCHBACK (Sheriff) LEGENDARY, ANDROMEDA (Sheriff) MYTHIC, BLACKTHORN (Sheriff) EPIC, QUICKDRAW (couteau) RARE, SWITCHBACK (couteau) LEGENDARY, ANDROMEDA (couteau) MYTHIC, BLACKTHORN (couteau) EPIC
+  [OK] OUTLAW : la place LEGENDARY reste à Gaia (et à la BOUNTY CRATE) : Gaia, L_CRATE_Bounty
+  [OK] FIRST SHOT CRATE : 40 % EPIC, 60 % RARE, rien d'autre (avant la sortie)
+  [OK] FIRST SHOT CRATE : 40 % EPIC, 60 % RARE, rien d'autre (couteaux sortis)
+  [OK] FIRST SHOT CRATE : la luck n'y change rien
+  [OK] FIRST SHOT CRATE : des Sheriffs et des couteaux : 20 objets, un couteau dans 10.3 % des cas une fois sortis
+  [OK] aucune caisse ne donne de pièces ni d'XP
+  [OK] STARTER : inchangée par la sortie
+  [OK] toute entrée de caisse a la source « caisse » ou « noel »
+
+======================================================================================================================
+5. REVENDRE LES DOUBLONS : moyenne rendue par caisse à un joueur qui possède DÉJÀ TOUT (le pire cas)
+======================================================================================================================
+caisse        prix          avant x1          après x1          avant x2          après x2  meilleur doublon
+Starter          -            191.14            191.16            200.67            200.75               400
+Outlaw       1 250   346.98 (27.8 %)   347.03 (27.8 %)   386.77 (30.9 %)   386.91 (31.0 %)              2500
+Bounty       3 250   998.35 (30.7 %)  1002.96 (30.9 %)  1388.40 (42.7 %)  1395.43 (42.9 %)              5000
+Vault        8 000  1770.00 (22.1 %)  1770.00 (22.1 %)  2540.00 (31.7 %)  2540.00 (31.8 %)              5000
+Noel        12 500  1570.16 (12.6 %)  1620.85 (13.0 %)  2220.38 (17.8 %)  2296.34 (18.4 %)              5000
+NoelX2           -            920.20            939.92           1255.50           1285.05              5000
+Premiere         -            640.00            640.00            640.00            640.00              1000
+  [OK] en moyenne, revendre rend toujours moins que le prix de la caisse (128 mélanges de dates, 3 lucks) : pire cas 42.9 % (Bounty, luck x2)
+  [OK] leur arrivée change la revente de moins de 1 point du prix (limite de 0,5 pour les 4 couteaux seuls) : au plus +0.61 point (Noel, luck x2)
+  (Elle monte un tout petit peu : une caisse gagnée DANS une caisse vaut moins à la revente qu'un skin de sa rareté, et sa part baisse
+  quand un objet s'ajoute à cette rareté. La part des raretés, elle, ne bouge pas.)
+  À savoir : c'est vrai EN MOYENNE. Une ouverture très chanceuse peut rendre plus que le prix (Gaia en double dans l'OUTLAW : 2 500
+  pièces pour 1 250 ; un MYTHIC en double dans la BOUNTY : 5 000 pour 3 250). C'était déjà vrai avant, et les chances n'en changent pas.
+
+======================================================================================================================
+6. CHAQUE OBJET : vente d'un doublon, skin shop, et ce que ça vaut
+======================================================================================================================
+objet                 rareté      vente doublon  skin shop vente / shop   Sheriffs de la même rareté
+SWITCHBACK (Sheriff)  LEGENDARY           2 500     12 000        20.8%   mêmes prix : ils sont lus dans C.RARETES
+ANDROMEDA (Sheriff)   MYTHIC              5 000     25 000        20.0%   mêmes prix : ils sont lus dans C.RARETES
+BLACKTHORN (Sheriff)  EPIC                1 000      5 000        20.0%   mêmes prix : ils sont lus dans C.RARETES
+QUICKDRAW (couteau)   RARE                  400      2 000        20.0%   mêmes prix : ils sont lus dans C.RARETES
+SWITCHBACK (couteau)  LEGENDARY           2 500     12 000        20.8%   mêmes prix : ils sont lus dans C.RARETES
+ANDROMEDA (couteau)   MYTHIC              5 000     25 000        20.0%   mêmes prix : ils sont lus dans C.RARETES
+BLACKTHORN (couteau)  EPIC                1 000      5 000        20.0%   mêmes prix : ils sont lus dans C.RARETES
+  Camouflage ou couleur (10 R$) : ne se vend pas ; reçu en trop = 450 pièces (45 par R$, comme le meilleur pack de pièces).
+
+======================================================================================================================
+7. GRANDS TIRAGES (après) : 2 000 000 ouvertures par ligne, comparées aux chances affichées
+======================================================================================================================
+sigmas = plus grand écart entre tirage et chance affichée, en écarts-types (normal : moins de 4,5)
+  Starter  x1  sigmas 1.94  revente    191.1 (exact    191.2)   
+  Starter  x2  sigmas 1.42  revente    200.7 (exact    200.7)   
+  Outlaw   x1  sigmas 1.74  revente    347.2 (exact    347.0)   BLACKTHORN (Sheriff) 0.921/0.909  QUICKDRAW (couteau) 3.555/3.556  BLACKTHORN (couteau) 0.904/0.909
+  Outlaw   x2  sigmas 2.75  revente    387.1 (exact    386.9)   BLACKTHORN (Sheriff) 0.904/0.909  QUICKDRAW (couteau) 3.559/3.556  BLACKTHORN (couteau) 0.923/0.909
+  Bounty   x1  sigmas 2.03  revente   1003.4 (exact   1003.0)   SWITCHBACK (Sheriff) 1.805/1.800  ANDROMEDA (Sheriff) 0.359/0.357  BLACKTHORN (Sheriff) 3.247/3.273  QUICKDRAW (couteau) 5.341/5.333  SWITCHBACK (couteau) 1.800/1.800  ANDROMEDA (couteau) 0.355/0.357  BLACKTHORN (couteau) 3.285/3.273
+  Bounty   x2  sigmas 2.25  revente   1394.6 (exact   1395.4)   SWITCHBACK (Sheriff) 3.580/3.600  ANDROMEDA (Sheriff) 0.704/0.714  BLACKTHORN (Sheriff) 3.259/3.273  QUICKDRAW (couteau) 3.585/3.556  SWITCHBACK (couteau) 3.595/3.600  ANDROMEDA (couteau) 0.707/0.714  BLACKTHORN (couteau) 3.270/3.273
+  Vault    x1  sigmas 2.09  revente   1769.0 (exact   1770.0)   SWITCHBACK (Sheriff) 3.980/4.000  ANDROMEDA (Sheriff) 1.339/1.333  BLACKTHORN (Sheriff) 5.636/5.636  SWITCHBACK (couteau) 3.971/4.000  ANDROMEDA (couteau) 1.331/1.333  BLACKTHORN (couteau) 5.653/5.636
+  Vault    x2  sigmas 2.70  revente   2540.2 (exact   2540.0)   SWITCHBACK (Sheriff) 7.971/8.000  ANDROMEDA (Sheriff) 2.670/2.667  BLACKTHORN (Sheriff) 2.171/2.182  SWITCHBACK (couteau) 8.004/8.000  ANDROMEDA (couteau) 2.662/2.667  BLACKTHORN (couteau) 2.172/2.182
+  Noel     x1  sigmas 2.01  revente   1621.0 (exact   1620.8)   SWITCHBACK (Sheriff) 4.998/5.000  ANDROMEDA (Sheriff) 1.001/1.000  BLACKTHORN (Sheriff) 5.686/5.709  SWITCHBACK (couteau) 4.989/5.000  ANDROMEDA (couteau) 0.992/1.000  BLACKTHORN (couteau) 5.742/5.709
+  Noel     x2  sigmas 2.39  revente   2296.6 (exact   2296.3)   SWITCHBACK (Sheriff) 10.017/10.000  ANDROMEDA (Sheriff) 2.020/2.000  BLACKTHORN (Sheriff) 2.303/2.327  SWITCHBACK (couteau) 9.984/10.000  ANDROMEDA (couteau) 1.987/2.000  BLACKTHORN (couteau) 2.353/2.327
+  NoelX2   x1  sigmas 2.39  revente    939.1 (exact    939.9)   SWITCHBACK (Sheriff) 2.006/2.000  ANDROMEDA (Sheriff) 0.352/0.357  BLACKTHORN (Sheriff) 3.294/3.273  QUICKDRAW (couteau) 5.463/5.456  SWITCHBACK (couteau) 2.010/2.000  ANDROMEDA (couteau) 0.354/0.357  BLACKTHORN (couteau) 3.264/3.273
+  NoelX2   x2  sigmas 2.28  revente   1286.1 (exact   1285.0)   SWITCHBACK (Sheriff) 4.002/4.000  ANDROMEDA (Sheriff) 0.718/0.714  BLACKTHORN (Sheriff) 3.266/3.273  QUICKDRAW (couteau) 3.793/3.800  SWITCHBACK (couteau) 4.011/4.000  ANDROMEDA (couteau) 0.722/0.714  BLACKTHORN (couteau) 3.265/3.273
+  Premiere x1  sigmas 2.32  revente    640.0 (exact    640.0)   BLACKTHORN (Sheriff) 3.667/3.636  QUICKDRAW (couteau) 6.677/6.667  BLACKTHORN (couteau) 3.657/3.636
+  Premiere x2  sigmas 2.38  revente    639.9 (exact    640.0)   BLACKTHORN (Sheriff) 3.627/3.636  QUICKDRAW (couteau) 6.669/6.667  BLACKTHORN (couteau) 3.614/3.636
+  [OK] les tirages donnent les chances affichées : pire écart 2.75 sigmas
+
+Séries de caisses, tout revendu (joueur qui possède déjà tout), 20 000 joueurs : part du prix rendue, moyenne / le plus chanceux
+  Outlaw  x1 10: 28 / 90 % | x1 50: 28 / 48 % | x1 200: 28 / 37 % | x2 10: 31 / 110 % | x2 50: 31 / 57 % | x2 200: 31 / 43 %
+  Bounty  x1 10: 31 / 78 % | x1 50: 31 / 52 % | x1 200: 31 / 40 % | x2 10: 43 / 93 % | x2 50: 43 / 64 % | x2 200: 43 / 54 %
+  Vault   x1 10: 22 / 42 % | x1 50: 22 / 32 % | x1 200: 22 / 27 % | x2 10: 32 / 53 % | x2 50: 32 / 40 % | x2 200: 32 / 36 %
+  Noel    x1 10: 13 / 28 % | x1 50: 13 / 19 % | x1 200: 13 / 16 % | x2 10: 18 / 31 % | x2 50: 18 / 24 % | x2 200: 18 / 21 %
+  [OK] à partir de 50 caisses, même le plus chanceux des 20 000 perd des pièces
+
+======================================================================================================================
+BILAN
+======================================================================================================================
+Tout est bon.

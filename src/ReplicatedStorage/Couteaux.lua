@@ -42,9 +42,8 @@ M.FICHES = {
 	Quickdraw = { anims = "AnimsQuickdraw" },
 	-- ANDROMEDA, le karambit galaxie (2027-01-02, EVENT HORIZON ; MILKY WAY à 5 kills d'affilée et plus)
 	Andromeda = { anims = "AnimsAndromeda", finisher = "FinisherAndromeda", cache = 0.70 },
-	-- LAST TRAIN, le Bowie en pièces de locomotive ; son finisher dit lui-même quand la victime a disparu (0,85 s ALL
-	-- ABOARD ; 1,55 s END OF THE LINE, à 5 kills d'affilée et plus)
-	LastTrain = { anims = "AnimsLastTrain", finisher = "FinisherLastTrain", cache = 0.85 },
+	-- BLACKTHORN, le couteau Bowie (2027-01-02, EPIC, à la place de LAST TRAIN ; un seul finisher, PLANTED)
+	Blackthorn = { anims = "AnimsBlackthorn", finisher = "FinisherBlackthorn", cache = 0.40 },
 }
 
 ---------------------------------------------------------------------------

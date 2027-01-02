@@ -1,0 +1,26 @@
+{
+  "ADD TO FAVORITES, GET 1 OUTLAW CRATE!": {
+    "fr": "AJOUTE AUX FAVORIS, GAGNE 1 CAISSE HORS-LA-LOI !", "es": "¡AÑADE A FAVORITOS Y GANA 1 CAJA FORAJIDO!", "pt": "ADICIONE AOS FAVORITOS E GANHE 1 CAIXA FORA DA LEI!",
+    "de": "ZU FAVORITEN HINZUFÜGEN, 1 BANDITENKISTE HOLEN!", "it": "AGGIUNGI AI PREFERITI, OTTIENI 1 CASSA FUORILEGGE!", "pl": "DODAJ DO ULUBIONYCH, ZGARNIJ 1 SKRZYNIĘ BANDYTY!",
+    "tr": "FAVORİLERE EKLE, 1 OUTLAW SANDIĞI KAZAN!", "ru": "ДОБАВЬ В ИЗБРАННОЕ И ПОЛУЧИ 1 КЕЙС БАНДИТА!", "id": "TAMBAHKAN KE FAVORIT, DAPAT 1 PETI OUTLAW!",
+    "vi": "THÊM VÀO YÊU THÍCH, NHẬN 1 RƯƠNG OUTLAW!", "th": "เพิ่มในรายการโปรด รับกล่อง OUTLAW 1 ใบ!", "ja": "お気に入り登録でアウトロークレート1個！", "ko": "즐겨찾기에 추가하면 무법자 상자 1개!",
+    "zh-cn": "加入收藏，获得1个亡命徒箱！", "zh-tw": "加入收藏，獲得1個亡命徒箱！" },
+  "1 QUICK STEP": {
+    "fr": "1 ÉTAPE RAPIDE", "es": "1 PASO RÁPIDO", "pt": "1 PASSO RÁPIDO", "de": "1 KURZER SCHRITT", "it": "1 PASSO VELOCE", "pl": "1 SZYBKI KROK", "tr": "1 HIZLI ADIM", "ru": "1 БЫСТРЫЙ ШАГ",
+    "id": "1 LANGKAH CEPAT", "vi": "1 BƯỚC NHANH", "th": "1 ขั้นตอนง่ายๆ", "ja": "かんたん1ステップ", "ko": "간단한 1단계", "zh-cn": "简单1步", "zh-tw": "簡單1步" },
+  "Once per account.": {
+    "fr": "Une fois par compte.", "es": "Una vez por cuenta.", "pt": "Uma vez por conta.", "de": "Einmal pro Konto.", "it": "Una volta per account.", "pl": "Raz na konto.", "tr": "Hesap başına bir kez.",
+    "ru": "Один раз на аккаунт.", "id": "Sekali per akun.", "vi": "Mỗi tài khoản một lần.", "th": "หนึ่งครั้งต่อบัญชี", "ja": "1アカウント1回まで。", "ko": "계정당 한 번.", "zh-cn": "每个账号一次。", "zh-tw": "每個帳號一次。" },
+  "WHAT'S INSIDE": {
+    "fr": "CONTENU", "es": "CONTENIDO", "pt": "CONTEÚDO", "de": "INHALT", "it": "CONTENUTO", "pl": "ZAWARTOŚĆ", "tr": "İÇİNDEKİLER", "ru": "СОДЕРЖИМОЕ", "id": "ISI PETI", "vi": "BÊN TRONG", "th": "ของในกล่อง",
+    "ja": "中身", "ko": "구성품", "zh-cn": "箱子内容", "zh-tw": "箱子內容" },
+  "You get one of these.": {
+    "fr": "Tu obtiens l'un de ceux-ci.", "es": "Consigues uno de estos.", "pt": "Você ganha um destes.", "de": "Du bekommst eins davon.", "it": "Ottieni uno di questi.", "pl": "Dostajesz jedną z tych rzeczy.",
+    "tr": "Bunlardan birini alırsın.", "ru": "Ты получишь что-то одно из этого.", "id": "Kamu dapat salah satunya.", "vi": "Bạn nhận một trong số này.", "th": "คุณจะได้หนึ่งชิ้นจากนี้", "ja": "この中から1つもらえるよ。",
+    "ko": "이 중 하나를 받아요.", "zh-cn": "你会获得其中一件。", "zh-tw": "你會獲得其中一件。" },
+  "A skin every time, or a better crate": {
+    "fr": "Un skin à chaque fois, ou une meilleure caisse", "es": "Un skin cada vez, o una caja mejor", "pt": "Uma skin toda vez, ou uma caixa melhor", "de": "Jedes Mal ein Skin oder eine bessere Kiste",
+    "it": "Una skin ogni volta, o una cassa migliore", "pl": "Za każdym razem skin albo lepsza skrzynia", "tr": "Her seferinde bir skin ya da daha iyi bir sandık", "ru": "Каждый раз скин или кейс получше",
+    "id": "Selalu dapat skin, atau peti yang lebih bagus", "vi": "Luôn có skin, hoặc một rương tốt hơn", "th": "ได้สกินทุกครั้ง หรือกล่องที่ดีกว่า", "ja": "毎回スキン、またはもっと良いクレート", "ko": "매번 스킨 또는 더 좋은 상자",
+    "zh-cn": "每次必得皮肤，或更好的箱子", "zh-tw": "每次必得造型，或更好的箱子" }
+}

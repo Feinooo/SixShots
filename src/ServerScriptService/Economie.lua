@@ -28,7 +28,10 @@ local E = {}
 -- (2027-01-02, SKINS V2) les skins remplacés et leurs couleurs : ancien -> nouveau (voir la migration du profil)
 E.REMPLACES = { Wingbeat = "Switchback", K_Monarch = "K_Switchback", BigCatch = "Andromeda", K_BigCatch = "K_Andromeda",
 	Morpho = "Rosewood", LunaMoth = "Ivory", Glasswing = "Blackout", Peacock = "Emerald",
-	FireTiger = "RedGiant", Bobber = "Pulsar", Bluegill = "Stardust", RainbowTrout = "Wormhole" }
+	FireTiger = "RedGiant", Bobber = "Pulsar", Bluegill = "Stardust", RainbowTrout = "Wormhole",
+	-- (2027-01-02, SKINS V3) LAST TRAIN -> BLACKTHORN
+	LastTrain = "Blackthorn", K_LastTrain = "K_Blackthorn",
+	GoldenSpike = "Sandstorm", Turquoise = "Redwood", Snowplow = "Snowblind", NightOwl = "NightPatrol" }
 local ctx -- donné par le Script principal (voir init)
 local STUDIO = RunService:IsStudio()
 local VERROU_EXPIRE = 150 -- s : un verrou plus vieux appartient à un serveur mort (sauvegarde auto toutes les 120 s)
@@ -556,8 +559,8 @@ function E.migrer(joueur, d)
 	-- reçue) : l'achat RESTORE attend C.SERIE.PARTIES_MIN (les échanges : C.ECHANGE.PARTIES_MIN, 0 depuis le 2026-12-30).
 	for id, n in pairs(d.lies) do d.lies[id] = (C.OBJET[id] and entier(n) > 0) and entier(n) or nil end
 	if tonumber(d.parties) == nil then d.parties = entier(d.kills) >= 50 and 10 or 0 end
-	d.invites = entier(d.invites) -- amis invités comptés (ServerScriptService.Invitations)
-	-- (2026-12-23) stand « FREE CRATE » : étapes faites { like, favori, ami } et recu = sa caisse est donnée (une par compte). Un
+	d.invites = entier(d.invites) -- amis invités comptés (ancienne étape « INVITE A FRIEND », retirée le 2027-01-02)
+	-- (2026-12-23) stand « FREE CRATE » : étapes faites { like, favori } et recu = sa caisse est donnée (une par compte). Un
 	-- compte qui a déjà eu une caisse par ami (l'ancienne règle) l'a donc déjà reçue.
 	if type(d.soutien) ~= "table" then d.soutien = d.invites > 0 and { ami = true, recu = true } or {} end
 	if E.quetes then E.quetes.migrer(d) end -- (2026-12-23) quêtes du jour, de la semaine, des Sheriffs COMMON
@@ -618,8 +621,8 @@ function E.migrer(joueur, d)
 		end
 		d.versionSkins = 3
 	end
-	-- (2027-01-02, mission SKINS V2) WINGBEAT et BIG CATCH ont été remplacés : qui en a un (ou une de leurs couleurs à 10 Robux, même
-	-- produit) reçoit SWITCHBACK ou ANDROMEDA à la place. Personne ne perd rien, même gagné sur un vieux serveur.
+	-- (2027-01-02, missions SKINS V2 et V3) WINGBEAT, BIG CATCH et LAST TRAIN ont été remplacés : qui en a un (ou une de leurs couleurs
+	-- à 10 Robux, même produit) reçoit SWITCHBACK, ANDROMEDA ou BLACKTHORN à la place. Personne ne perd rien, même gagné sur un vieux serveur.
 	local echanges = {}
 	for id in pairs(d.skins) do
 		local base = string.match(tostring(id), "^K_[^_]+") or string.match(tostring(id), "^[^_]+")
@@ -969,7 +972,7 @@ function E.finMatch(joueur, rang, classe, victoire)
 	local f = E.match[joueur]
 	if not d or not f or not rang then return 0, 0, "absent" end
 	-- (2026-12-23, demande du user) sa toute première partie jusqu'à la fin (même rejointe en route) : une FIRST SHOT CRATE (un
-	-- skin EPIC à coup sûr), UNE fois par compte. Parti avant la fin : il l'aura à la fin de la prochaine. Pas ouverte : elle
+	-- skin ou un couteau, RARE ou EPIC), UNE fois par compte. Parti avant la fin : il l'aura à la fin de la prochaine. Pas ouverte : elle
 	-- l'attend au lobby, sur tous les serveurs (elle est dans ses caisses).
 	if not d.premiereCaisse and joueur:GetAttribute("Pret") then
 		d.premiereCaisse = true
@@ -1003,9 +1006,7 @@ function E.finMatch(joueur, rang, classe, victoire)
 		if not ok then warn("[LOBBY] quêtes : " .. tostring(err)) end
 	end
 	E.donnerXp(joueur, xp)
-	-- (2026-12-23) parties finies : ouvrent les échanges (C.ECHANGE.PARTIES_MIN) ; la 1re récompense l'ami qui l'a invité
-	d.parties = entier(d.parties) + 1
-	if ctx.invitations then task.spawn(ctx.invitations.partieFinie, joueur, d) end
+	d.parties = entier(d.parties) + 1 -- (2026-12-23) parties finies : ouvrent les échanges (C.ECHANGE.PARTIES_MIN)
 	return pieces, xp, double and "bonus" or nil, vip and mult or nil
 end
 
@@ -1260,6 +1261,13 @@ function E.cotes(joueur, caisseId)
 	-- s'appliquent quand elle est active) ; base = le % sans luck (seulement si une luck est active : « 0.71% -> 1.43% »)
 	local luck = d and E.luckDe(joueur, d) or 1
 	local indispo = E.indispo(joueur, d, caisseId)
+	-- (2027-01-02, demande du user) la première caisse, offerte et jamais vendue : son contenu, sans aucun pourcentage
+	if C.CAISSE[caisseId] and C.CAISSE[caisseId].sansPourcent then
+		for _, e in ipairs(C.chances(caisseId, indispo)) do
+			table.insert(res, { id = e.id, rarete = e.rarete, possede = d and E.possede(d, e.id) or false, lot = e.lot, ep = E.jetonCotes(joueur, d) })
+		end
+		return res
+	end
 	local sans = {}
 	if luck > 1 then
 		for _, e in ipairs(C.chances(caisseId, indispo)) do sans[e.id] = e.pct end
@@ -1700,6 +1708,14 @@ local function appliquerProduit(joueur, d, produit)
 		else
 			E.donner(joueur, d, { t = "pieces", n = produit.robux * C.ECO.PIECES_PAR_ROBUX }, lignes)
 		end
+	elseif produit.type == "bundle" then
+		-- (2027-01-02, demande du user) BUNDLE : le Sheriff ET son couteau, toujours livrés tous les deux ; une moitié déjà à lui arrive
+		-- en double, à échanger ou à vendre (l'écran le dit avant l'achat)
+		local b = C.BUNDLE[produit.bundle]
+		for _, id in ipairs({ b.sheriff, b.couteau }) do
+			local ligne = donnerObjet(joueur, d, id)
+			if E.visible(joueur, id) then table.insert(lignes, ligne) end -- (pas encore sorti : fenêtre ouverte par un tricheur, gardé et caché)
+		end
 	elseif produit.type == "vip" then
 		-- (2026-12-23) VIP de la saison en cours. Reçu arrivé après la fin (achat de la dernière minute, serveur tombé) : il a
 		-- quand même son badge, et le prix rendu en pièces ; déjà VIP cette saison : le prix rendu en pièces.
@@ -2032,13 +2048,10 @@ A.ReclamerTout = function(joueur, d)
 	return true, lignes
 end
 -- (2026-12-23) STAND « FREE CRATE » : une étape est faite. like et favori : dits par le joueur (son client connaît la réponse de la
--- fenêtre de Roblox, le serveur ne peut rien vérifier) ; ami : seulement par Invitations. Toutes faites : UNE caisse par compte.
+-- fenêtre de Roblox, le serveur ne peut rien vérifier). Toutes faites (C.etapesSoutien) : UNE caisse par compte.
 function E.etapeSoutien(joueur, d, quoi)
 	local s = d.soutien
-	if quoi and s[quoi] ~= true then
-		s[quoi] = true
-		if quoi == "ami" and not s.recu then evt(joueur, { t = "ami" }) end
-	end
+	if quoi then s[quoi] = true end
 	local toutes = true
 	for _, x in ipairs(C.etapesSoutien()) do toutes = toutes and s[x] == true end
 	if toutes and not s.recu then
@@ -2100,6 +2113,21 @@ A.AcheterCouleur = function(joueur, d, id)
 		return false, "?"
 	end
 	local pid = C.ID_PRODUITS[o.produit]
+	if not pid or pid == 0 then return false, "Coming soon" end
+	local okP = pcall(function() MarketplaceService:PromptProductPurchase(joueur, pid) end)
+	if not okP then return false, "Connection problem" end
+	return true, "Prompt"
+end
+-- (2027-01-02, demande du user) BUNDLE EN ROBUX (stand du lobby et boutique) : le serveur vérifie qu'il est sorti, installé, et qu'il
+-- manque au moins une moitié, puis ouvre la fenêtre d'achat Roblox. Rien d'aléatoire : permis dans tous les pays.
+A.AcheterBundle = function(joueur, d, id)
+	local b = type(id) == "string" and C.BUNDLE[id] or nil
+	if not b then return false, "?" end
+	for _, x in ipairs({ b.sheriff, b.couteau }) do
+		if not E.installe(x) or not E.visible(joueur, x) then return false, "Not available" end
+	end
+	if E.possede(d, b.sheriff) and E.possede(d, b.couteau) then return false, "Already owned" end
+	local pid = C.ID_PRODUITS[b.cle]
 	if not pid or pid == 0 then return false, "Coming soon" end
 	local okP = pcall(function() MarketplaceService:PromptProductPurchase(joueur, pid) end)
 	if not okP then return false, "Connection problem" end
@@ -2229,10 +2257,8 @@ A.Test = function(joueur, d, quoi, valeur)
 	elseif quoi == "parties" then
 		d.parties = math.max(0, math.floor(tonumber(valeur) or 0))
 		d.premiereCaisse = d.premiereCaisse or d.parties > 0 -- (donnée à la fin de la 1re partie)
-	elseif quoi == "invitation" then
-		-- (2026-12-23) « amis|5 » : un ami de plus a fini sa première partie (pour CE joueur) ; « zero » : tout à zéro
-		if not ctx.invitations then return false, "?" end
-		ctx.invitations.test(joueur, d, valeur)
+	elseif quoi == "soutien" then
+		d.soutien = {} -- (2027-01-02) la caisse gratuite (stand FREE CRATE) à refaire
 	elseif quoi == "retirer" then
 		d.lies[valeur] = nil
 		d.skins[valeur] = nil
@@ -2393,13 +2419,6 @@ function E.init(contexte)
 			warn("[LOBBY] Echanges : " .. tostring(Ech))
 		end
 	end
-	-- (2026-12-23) INVITATIONS D'AMIS (ServerScriptService.Invitations) : l'étape « ami » du stand FREE CRATE
-	local modInv = script.Parent:FindFirstChild("Invitations")
-	if modInv then
-		local okV, Inv = pcall(require, modInv)
-		if okV and type(Inv) == "table" then okV, Inv = pcall(function() Inv.init(ctx, E) return Inv end) end
-		if okV then ctx.invitations = Inv else warn("[LOBBY] Invitations : " .. tostring(Inv)) end
-	end
 	-- (2026-12-23) QUÊTES (ServerScriptService.Quetes)
 	local modQ = script.Parent:FindFirstChild("Quetes")
 	if modQ then
@@ -2478,16 +2497,27 @@ function E.init(contexte)
 		local vus = {}
 		for _, id in ipairs(c.objets) do
 			local o = C.OBJET[id]
-			-- (2026-12-31) jamais deux fois le même objet (il compterait double), rien de daté dans la première caisse (un skin déjà sorti à
-			-- chaque fois), une date par couteau et par Sheriff de bundle
-			if vus[id] or (c.premiere and o and (o.type ~= "sheriff" or C.dateSortie(id))) or (o and C.dateSortie(id) == math.huge) then
+			-- (2026-12-31) jamais deux fois le même objet (il compterait double), une date par couteau et par Sheriff de bundle.
+			-- (2027-01-02, demandes du user) la première caisse : RARE et EPIC seulement, des skins seulement ; et NI PIÈCES NI XP
+			-- dans aucune caisse
+			if vus[id] or (c.premiere and not (o and (o.rarete == "RARE" or o.rarete == "EPIC"))) or (o and C.dateSortie(id) == math.huge) then
 				warn("[LOBBY] caisse " .. c.id .. " : " .. tostring(id) .. " en double, ou sans date de sortie, ou pas à sa place dans la première caisse")
 			end
+			if C.LOT[id] and C.LOT[id].r.t ~= "caisse" then warn("[LOBBY] caisse " .. c.id .. " : " .. id .. " donne des pièces ou de l'XP") end
 			vus[id] = true
 			if not C.entree(id) or (o and o.source ~= "caisse" and o.source ~= "noel") then
 				warn("[LOBBY] caisse " .. c.id .. " : " .. tostring(id) .. " n'a rien à y faire (source " .. tostring(o and o.source) .. ")")
 			end
 		end
+	end
+	-- (2027-01-02) sans pourcentages à l'écran = jamais vendue (règle Roblox des objets aléatoires payants)
+	for _, c in ipairs(C.CAISSES) do
+		if c.sansPourcent and (c.prix or c.produit) then warn("[LOBBY] caisse " .. c.id .. " : vendue, elle doit montrer ses chances") end
+	end
+	-- (2027-01-02) chaque bundle en vente : un Sheriff et un couteau du catalogue, de la même rareté
+	for _, b in ipairs(C.BUNDLES) do
+		local s, k = C.OBJET[b.sheriff], C.OBJET[b.couteau or ""]
+		if not (s and k and s.type == "sheriff" and k.type == "couteau" and s.rarete == k.rarete) then warn("[LOBBY] bundle " .. b.id .. " : à revoir") end
 	end
 	-- (2026-12-23) chances décidées par le user, telles qu'un joueur les voit : RGX 4,5 % et 10 %, HOLLYQUILL 0,2 % et 0,4 %
 	for _, x in ipairs({ { "Bounty", "RGX_Green", 4.5 }, { "Vault", "RGX_Green", 10 }, { "Noel", "Hollyquill", 0.2 }, { "NoelX2", "Hollyquill", 0.4 } }) do
@@ -2538,7 +2568,6 @@ function E.surArrivee(joueur)
 	task.spawn(verifierPolitique, joueur)
 	task.spawn(verifierX2, joueur)
 	task.spawn(verifierVIP, joueur) -- (2026-12-23) VIP de la saison, badges, ancien game pass
-	if ctx.invitations then task.spawn(ctx.invitations.surArrivee, joueur) end
 	if not d.soutien.recu then E.etapeSoutien(joueur, d) end -- (règle changée entre deux visites : sa caisse peut être due)
 	task.spawn(E.rendreNumeros, joueur, d) -- (2026-12-22) admin : ses vrais numéros (passés en #000) reviennent aux joueurs
 end

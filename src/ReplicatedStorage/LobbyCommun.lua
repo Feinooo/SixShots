@@ -177,7 +177,8 @@ C.OBJETS = {
 	-- jamais sortis
 	{ id = "Switchback",  type = "sheriff", nom = "Switchback",  rarete = "LEGENDARY", source = "caisse", paire = "K_Switchback" },
 	{ id = "Andromeda",   type = "sheriff", nom = "Andromeda",   rarete = "MYTHIC",    source = "caisse", paire = "K_Andromeda" },
-	{ id = "LastTrain",   type = "sheriff", nom = "Last Train",  rarete = "MYTHIC",    source = "caisse", paire = "K_LastTrain" },
+	-- (2027-01-02, demande du user) BLACKTHORN (couteau Bowie et son Sheriff, EPIC) remplace LAST TRAIN, jamais sorti
+	{ id = "Blackthorn",  type = "sheriff", nom = "Blackthorn",  rarete = "EPIC",      source = "caisse", paire = "K_Blackthorn" },
 	-- NOËL 2026 (CHRISTMAS CRATE seulement, jusqu'à la fin de l'événement)
 	{ id = "Hollyquill", type = "sheriff", nom = "Hollyquill", rarete = "LIMITED",   source = "noel", couteau = true, bundle = true, limite = "Hollyquill" },
 
@@ -187,7 +188,7 @@ C.OBJETS = {
 	{ id = "K_Quickdraw", type = "couteau", nom = "Quickdraw",  rarete = "RARE",      source = "caisse", modele = "KnifeMesh_Quickdraw", profil = "Quickdraw" },
 	{ id = "K_Switchback", type = "couteau", nom = "Switchback", rarete = "LEGENDARY", source = "caisse", modele = "KnifeMesh_Switchback", profil = "Switchback" },
 	{ id = "K_Andromeda", type = "couteau", nom = "Andromeda",  rarete = "MYTHIC",    source = "caisse", modele = "KnifeMesh_Andromeda", profil = "Andromeda" },
-	{ id = "K_LastTrain", type = "couteau", nom = "Last Train", rarete = "MYTHIC",    source = "caisse", modele = "KnifeMesh_LastTrain", profil = "LastTrain" },
+	{ id = "K_Blackthorn", type = "couteau", nom = "Blackthorn", rarete = "EPIC",     source = "caisse", modele = "KnifeMesh_Blackthorn", profil = "Blackthorn" },
 	-- LES 4 CAMOUFLAGES DU CLASSIC : 10 Robux chacun, pour tout le monde (tout le monde a le Classic). textures = leur dossier
 	-- SkinsSA, sortie = leur ligne de C.SORTIES. base = le Classic, qui porte le même id que le Sheriff Service : passer par
 	-- C.possedeBase et C.couleursDe(base, "couteau"), jamais par possede(o.base).
@@ -212,7 +213,7 @@ local SORTIE_BUNDLES = { annee = 2027, mois = 1, jour = 8, heure = 17 } -- vendr
 C.SORTIES = {
 	K_Switchback = SORTIE_BUNDLES, Switchback = SORTIE_BUNDLES,
 	K_Andromeda  = SORTIE_BUNDLES, Andromeda  = SORTIE_BUNDLES,
-	K_LastTrain  = SORTIE_BUNDLES, LastTrain  = SORTIE_BUNDLES,
+	K_Blackthorn = SORTIE_BUNDLES, Blackthorn = SORTIE_BUNDLES,
 	K_Quickdraw  = SORTIE_BUNDLES,
 	CAMOS       = SORTIE_BUNDLES, -- les 4 camouflages du Classic
 }
@@ -361,25 +362,14 @@ C.NOM_COUTEAU_CLASSIC = "Classic"
 -- RÈGLE DES RARETÉS (la même partout) : pièces < 200 COMMON, < 500 UNCOMMON, < 1 000 RARE, < 2 500 EPIC,
 -- < 5 000 LEGENDARY, sinon MYTHIC ; XP 300 / 750 / 1 500 = COMMON / UNCOMMON / RARE ; caisses : OUTLAW EPIC,
 -- BOUNTY LEGENDARY, LEGEND VAULT MYTHIC. Un lot ne donne jamais une caisse de Noël ni la STARTER (pas vendue).
+-- (2027-01-02, demande du user) PLUS DE PIÈCES NI D'XP DANS LES CAISSES : leurs lots sont supprimés, il reste les caisses. Le serveur
+-- le revérifie au démarrage (Economie).
 ---------------------------------------------------------------------------
 local function lot(id, rarete, r) return { id = id, rarete = rarete, r = r } end
 C.LOTS = {
 	lot("L_CRATE_Vault",  "MYTHIC",    { t = "caisse", id = "Vault", n = 1 }),
 	lot("L_CRATE_Bounty", "LEGENDARY", { t = "caisse", id = "Bounty", n = 1 }),
 	lot("L_CRATE_Outlaw", "EPIC",      { t = "caisse", id = "Outlaw", n = 1 }),
-	lot("L_COINS_5000",   "MYTHIC",    { t = "pieces", n = 5000 }),
-	lot("L_COINS_4000",   "LEGENDARY", { t = "pieces", n = 4000 }),
-	lot("L_COINS_2500",   "LEGENDARY", { t = "pieces", n = 2500 }),
-	lot("L_COINS_2000",   "EPIC",      { t = "pieces", n = 2000 }),
-	lot("L_COINS_1500",   "EPIC",      { t = "pieces", n = 1500 }),
-	lot("L_COINS_1000",   "EPIC",      { t = "pieces", n = 1000 }),
-	lot("L_COINS_750",    "RARE",      { t = "pieces", n = 750 }),
-	lot("L_COINS_600",    "RARE",      { t = "pieces", n = 600 }),
-	lot("L_COINS_300",    "UNCOMMON",  { t = "pieces", n = 300 }),
-	lot("L_COINS_100",    "COMMON",    { t = "pieces", n = 100 }),
-	lot("L_XP_1500",      "RARE",      { t = "xp", n = 1500 }),
-	lot("L_XP_750",       "UNCOMMON",  { t = "xp", n = 750 }),
-	lot("L_XP_300",       "COMMON",    { t = "xp", n = 300 }),
 }
 C.LOT = {}
 for i, l in ipairs(C.LOTS) do
@@ -417,13 +407,14 @@ local MYTHIQUES = { "Mosquito", "Requiem", "Dawnlotus", "Reckoning" }
 -- autrement. Le RGX est à part : sa chance est fixe. Calculs et contre-calcul : docs/economie_v7.
 local LEGENDAIRES = { "Gaia", "WaterGun", "Pirate" }
 -- (2026-12-31, mission COUTEAUX) les couteaux se rangent dans la part de LEUR rareté, qui ne bouge pas. Listes à part : EPIQUES sert
--- aussi à la FIRST SHOT CRATE, qui ne donne que des Sheriffs déjà sortis. Avant leur date (C.SORTIES) ils sont « indisponibles » : les
+-- aussi à la FIRST SHOT CRATE ((2027-01-02, demande du user) avec les couteaux RARE et EPIC dès leur sortie). Avant leur date (C.SORTIES) ils sont « indisponibles » : les
 -- chances sont exactement celles d'avant. Pas de SWITCHBACK dans l'OUTLAW (la place de Gaia). Calculs : docs/couteaux/ECONOMIE_COUTEAUX.md
 -- (2027-01-01, mission BUNDLES) chaque bundle = deux entrées, son Sheriff et son couteau, dans les mêmes caisses : docs/bundles/ECONOMIE_BUNDLES.md
 local COUTEAUX_RARES = { "K_Quickdraw" }
--- (2027-01-02, mission SKINS V2) plus de bundle EPIC : docs/skins_v2/ECONOMIE_SKINS_V2.md
+-- (2027-01-02, mission SKINS V3) BLACKTHORN, le bundle EPIC ; LAST TRAIN supprimé : docs/skins_v3/ECONOMIE_SKINS_V3.md
+local BUNDLES_EPIQUES = { "Blackthorn", "K_Blackthorn" }
 local BUNDLES_LEGENDAIRES = { "Switchback", "K_Switchback" }
-local BUNDLES_MYTHIQUES = { "LastTrain", "K_LastTrain", "Andromeda", "K_Andromeda" }
+local BUNDLES_MYTHIQUES = { "Andromeda", "K_Andromeda" }
 -- entrees("Gaia", RARES, ...) : une seule liste d'ids
 local function entrees(...)
 	local l = {}
@@ -434,14 +425,15 @@ local function entrees(...)
 end
 C.CAISSES = {
 	-- (2026-12-12, LOBBY v4) STARTER : plus vendue (sans skin, l'acheter serait une loterie de pièces) ; un cadeau du
-	-- passe gratuit (12 en tout) et de la connexion (jour 3) : pièces, XP (avance le passe) ou une vraie caisse.
+	-- passe gratuit (12 en tout) et de la connexion (jour 3) : un skin ou une vraie caisse.
 	{ id = "Starter", nom = "STARTER CRATE", couleur = c3(80, 195, 110),
-		-- (2026-12-23) 56 % de skins UNCOMMON (8 % chacun) + XP ; avant : aucun skin
-		accroche = "Skins, coins and XP", chances = { LEGENDARY = 0.5, EPIC = 3.5, RARE = 12, UNCOMMON = 64, COMMON = 20 },
-		objets = entrees("L_CRATE_Bounty", "L_CRATE_Outlaw", "L_COINS_600", "L_XP_1500", PEU_COMMUNS, "L_XP_750", "L_COINS_100", "L_XP_300") },
+		-- (2026-12-23) 56 % de skins UNCOMMON ; (2027-01-02, demande du user) ni pièces ni XP : un skin à chaque fois (84 % UNCOMMON,
+		-- 12 % RARE), ou une vraie caisse (4 %)
+		accroche = "A skin every time, or a better crate", chances = { LEGENDARY = 0.5, EPIC = 3.5, RARE = 12, UNCOMMON = 84 },
+		objets = entrees("L_CRATE_Bounty", "L_CRATE_Outlaw", RARES, PEU_COMMUNS) },
 	{ id = "Outlaw", nom = "OUTLAW CRATE", prix = 1250, produit = "CAISSE_OUTLAW", couleur = c3(70, 140, 255),
 		accroche = "Chance of GAIA", chances = { LEGENDARY = 2, EPIC = 10, RARE = 32, UNCOMMON = 56 },
-		objets = entrees("Gaia", "L_CRATE_Bounty", EPIQUES, RARES, COUTEAUX_RARES, PEU_COMMUNS) },
+		objets = entrees("Gaia", "L_CRATE_Bounty", EPIQUES, BUNDLES_EPIQUES, RARES, COUTEAUX_RARES, PEU_COMMUNS) },
 	{ id = "Bounty", nom = "BOUNTY CRATE", prix = 3250, produit = "CAISSE_BOUNTY", couleur = c3(165, 90, 245),
 		-- (2026-12-13, LOBBY v5) les 4 couleurs du RGX sortent des caisses (10 Robux chacune, il faut le RGX Cyber) : chaque
 		-- entrée qui reste garde EXACTEMENT sa chance (RGX Cyber, Water Gun, LEGEND VAULT : 0,714 % chacun) ; la part
@@ -451,14 +443,14 @@ C.CAISSES = {
 		-- (2026-12-23) des skins à la place des pièces : RGX 4,5 % (fixe), les 3 autres LEGENDARY 3 % chacun, les 4 MYTHIC et la
 		-- LEGEND VAULT 0,5 % chacun
 		accroche = "Chance of a Mythic", chances = { MYTHIC = 2.5, LEGENDARY = 13.5, EPIC = 36, RARE = 48 }, fixe = { RGX_Green = 4.5 },
-		objets = entrees(MYTHIQUES, BUNDLES_MYTHIQUES, "L_CRATE_Vault", "RGX_Green", LEGENDAIRES, BUNDLES_LEGENDAIRES, EPIQUES, RARES, COUTEAUX_RARES) },
+		objets = entrees(MYTHIQUES, BUNDLES_MYTHIQUES, "L_CRATE_Vault", "RGX_Green", LEGENDAIRES, BUNDLES_LEGENDAIRES, EPIQUES, BUNDLES_EPIQUES, RARES, COUTEAUX_RARES) },
 	{ id = "Vault", nom = "LEGEND VAULT", prix = 8000, produit = "CAISSE_VAULT", couleur = c3(255, 165, 40),
 		-- (2026-12-13, LOBBY v5) sans les 4 couleurs du RGX : RGX Cyber, Water Gun et 5,000 COINS gardent 2,857 % chacun ;
 		-- la part libérée (11,43 %) va aux lots les plus communs (2,000 et 1,500 COINS : 25 % -> 30,71 % chacun).
 		-- (2026-12-22) le RGX devient LEGENDARY : 10 % comme les autres légendaires de la VAULT (la part EPIC paie)
 		-- (2026-12-23) plus une seule pièce : EPIC ou mieux à chaque fois ; RGX 10 % (fixe), les 4 MYTHIC 2 % chacun
 		accroche = "Best Mythic odds", chances = { MYTHIC = 8, LEGENDARY = 30, EPIC = 62 }, fixe = { RGX_Green = 10 },
-		objets = entrees(MYTHIQUES, BUNDLES_MYTHIQUES, "RGX_Green", LEGENDAIRES, BUNDLES_LEGENDAIRES, EPIQUES) },
+		objets = entrees(MYTHIQUES, BUNDLES_MYTHIQUES, "RGX_Green", LEGENDAIRES, BUNDLES_LEGENDAIRES, EPIQUES, BUNDLES_EPIQUES) },
 	-- NOËL 2026 : seule source du bundle HOLLYQUILL (100 exemplaires dans tout le jeu). evenement = "noel".
 	-- (2026-12-12) TRÈS TRÈS RARE (demande du user) : 15 000 pièces ou 799 R$, HOLLYQUILL 0,2 % (avant 1 500 / 119 R$ / 0,5 %).
 	-- (2026-12-12, LOBBY v4) le HOLLYQUILL est le seul skin ; le reste : une vraie caisse 1 fois sur 4 (LEGEND VAULT 4 %,
@@ -466,19 +458,21 @@ C.CAISSES = {
 	{ id = "Noel", nom = "CHRISTMAS CRATE", prix = 12500, produit = "CAISSE_NOEL", couleur = c3(255, 46, 86), evenement = "noel",
 		-- (2026-12-23) HOLLYQUILL inchangé ; le reste devient EPIC ou mieux à chaque fois (une vraie caisse 1 fois sur 9)
 		accroche = "Only 100 HOLLYQUILL in the whole game", chances = { LIMITED = 0.2, MYTHIC = 7, LEGENDARY = 30, EPIC = 62.8 },
-		objets = entrees("Hollyquill", MYTHIQUES, BUNDLES_MYTHIQUES, "L_CRATE_Vault", LEGENDAIRES, BUNDLES_LEGENDAIRES, "L_CRATE_Bounty", EPIQUES) },
+		objets = entrees("Hollyquill", MYTHIQUES, BUNDLES_MYTHIQUES, "L_CRATE_Vault", LEGENDAIRES, BUNDLES_LEGENDAIRES, "L_CRATE_Bounty", EPIQUES, BUNDLES_EPIQUES) },
 	-- CHRISTMAS CRATE X2 : le cadeau du 10e jour pendant Noël. Mêmes entrées, chances propres (affichées) : HOLLYQUILL
 	-- x2 (0,4 %) et LEGEND VAULT x2 (8 %), le reste pareil, moins de 300 COINS. Jamais achetable.
 	{ id = "NoelX2", nom = "CHRISTMAS CRATE X2", gagnable = true, x2 = true, base = "Noel", couleur = c3(255, 196, 70), evenement = "noel",
 		-- (2026-12-23) gratuite et par 5 : HOLLYQUILL doublé, le reste plus modeste que dans la caisse payante
 		accroche = "2X HOLLYQUILL CHANCE", chances = { LIMITED = 0.4, MYTHIC = 2.5, LEGENDARY = 12, EPIC = 36, RARE = 49.1 },
-		objets = entrees("Hollyquill", MYTHIQUES, BUNDLES_MYTHIQUES, "L_CRATE_Vault", LEGENDAIRES, BUNDLES_LEGENDAIRES, "L_CRATE_Bounty", EPIQUES, RARES, COUTEAUX_RARES) },
+		objets = entrees("Hollyquill", MYTHIQUES, BUNDLES_MYTHIQUES, "L_CRATE_Vault", LEGENDAIRES, BUNDLES_LEGENDAIRES, "L_CRATE_Bounty", EPIQUES, BUNDLES_EPIQUES, RARES, COUTEAUX_RARES) },
 	-- (2026-12-23, demande du user) LA PREMIÈRE CAISSE : donnée UNE fois par compte, à la fin de sa toute première partie
-	-- (Economie, E.finMatch). Un skin EPIC à chaque fois, et son détail le dit (100 % EPIC). Caisse à part : son nom et son
-	-- look à elle. premiere = true : son écran s'ouvre tout seul au retour au lobby. sansDoublon = true : un skin qu'il n'a pas
-	-- encore. lie = true : ce skin ne s'échange pas et ne se vend pas (d.lies).
-	{ id = "Premiere", nom = "FIRST SHOT CRATE", gagnable = true, premiere = true, sansDoublon = true, lie = true, couleur = c3(236, 222, 190),
-		accroche = "Your very first crate", chances = { EPIC = 100 }, objets = entrees(EPIQUES) },
+	-- (Economie, E.finMatch). Caisse à part : son nom et son look à elle. premiere = true : son écran s'ouvre tout seul au retour au
+	-- lobby. sansDoublon = true : un skin qu'il n'a pas encore. lie = true : ce skin ne s'échange pas et ne se vend pas (d.lies).
+	-- (2027-01-02, demande du user) EPIC 40 %, RARE 60 %, Sheriffs ET couteaux (avant : 100 % EPIC). sansPourcent = true (demande du
+	-- user) : les écrans montrent ce qu'elle contient, sans aucun pourcentage. Permis par Roblox parce qu'elle est OFFERTE : jamais
+	-- vendue, ni en pièces ni en Robux. Si elle est vendue un jour, retirer sansPourcent (règle des objets aléatoires payants).
+	{ id = "Premiere", nom = "FIRST SHOT CRATE", gagnable = true, premiere = true, sansDoublon = true, lie = true, sansPourcent = true, couleur = c3(236, 222, 190),
+		accroche = "Your very first crate", chances = { EPIC = 40, RARE = 60 }, objets = entrees(EPIQUES, BUNDLES_EPIQUES, RARES, COUTEAUX_RARES) },
 }
 C.CAISSE = {}
 for i, c in ipairs(C.CAISSES) do
@@ -909,6 +903,7 @@ C.SERIE = {
 -- (objet = id de la couleur ; 10 R$, jamais aléatoire, il faut le skin de base). description = texte anglais de la
 -- page d'achat Roblox (créée par Open Cloud : docs/lobby_v5/economie/PRODUITS.md).
 -- (2026-12-22) "streak" : remet la série de kills perdue (d.seriePerdue) ; l'achat ne se lance que s'il y en a une.
+-- (2027-01-02) "bundle" (bundle = id dans C.BUNDLES) : un Sheriff et son couteau.
 -- unique = true : une seule fois par joueur. fiche = true : contenu et chances montrés avant l'achat. aleatoire = true : contient un objet au hasard (règles Roblox : chances
 -- affichées avant l'achat, caché dans les pays où c'est interdit).
 -- retire = true (2026-12-12, LOBBY v4) : plus proposé nulle part (Et.produitVisible) ; gardé pour honorer un achat en
@@ -998,6 +993,27 @@ for _, x in ipairs({ { "K_OilSlick", 3756744324 }, { "K_Dazzle", 3756744355 }, {
 	table.insert(C.PRODUITS, { cle = "COULEUR_" .. id, nom = C.OBJET[id].nom, type = "couleur", objet = id, robux = 10, unique = true,
 		description = "The " .. C.OBJET[id].nom .. " look for the Classic knife, the one everybody has. Yours forever, nothing random." })
 	C.ID_PRODUITS["COULEUR_" .. id] = produit
+end
+---------------------------------------------------------------------------
+-- (2027-01-02, demande du user) LES BUNDLES EN ROBUX : le Sheriff ET son couteau, d'un seul achat, rien d'aléatoire (permis dans tous
+-- les pays). Prix de lancement, exprès bas. Ils sortent aussi des caisses, une moitié à la fois. En vente dès leur date (C.SORTIES).
+-- Une moitié déjà à lui arrive en double (à échanger ou à vendre, l'écran le dit avant) ; les deux à lui : plus proposé.
+-- Le stand du lobby, la boutique (onglet BUNDLES) et le serveur (A.AcheterBundle, appliquerProduit) lisent cette liste. Ajouter un
+-- bundle = une ligne ici + son produit Roblox au MÊME prix. Ordre = celui de l'écran.
+---------------------------------------------------------------------------
+C.BUNDLES = {
+	{ id = "Andromeda",  robux = 249, produit = 3758726294 },
+	{ id = "Switchback", robux = 149, produit = 3758726306 },
+	{ id = "Blackthorn", robux = 79,  produit = 3758726321 },
+}
+C.BUNDLE = {}
+for i, b in ipairs(C.BUNDLES) do
+	local o = C.OBJET[b.id]
+	b.ordre, b.sheriff, b.couteau, b.rarete, b.nom, b.cle = i, b.id, o.paire, o.rarete, string.upper(o.nom), "BUNDLE_" .. b.id
+	C.BUNDLE[b.id] = b
+	table.insert(C.PRODUITS, { cle = b.cle, nom = b.nom .. " BUNDLE", type = "bundle", bundle = b.id, robux = b.robux,
+		description = "The " .. o.nom .. " revolver and the " .. o.nom .. " knife, together. Yours forever, nothing random. Looks only: no advantage in matches. If you already have one of them, you get a second copy to trade or sell." })
+	C.ID_PRODUITS[b.cle] = b.produit
 end
 C.PRODUIT = {}
 for _, p in ipairs(C.PRODUITS) do C.PRODUIT[p.cle] = p end
@@ -1159,17 +1175,14 @@ for _, l in ipairs(C.LOTS) do l.nom = C.texteRecompense(l.r) end
 -- Ne s'échangent JAMAIS (décision du user) : les 5 Sheriffs de départ, les skins du passe de combat (Wyrmfire), le
 -- couteau Classic. Pas de pièces dans un échange (que des skins).
 ---------------------------------------------------------------------------
--- (2026-12-23, demande du user) LE STAND « FREE CRATE » : trois étapes (LIKE, FAVORITE, INVITE A FRIEND), et UNE OUTLAW CRATE par
--- compte quand elles sont faites (avant : une par ami, 5 au plus). LIKE : aucun jeu ne peut le vérifier. LIKE_COMPTE = false : il
--- reste montré mais ne compte pas (caisse avec les deux autres), car les Roblox Terms of Use (textes des créateurs) disent « You
--- may not artificially manipulate the user review system for your UGC » : récompenser un like y tombe très probablement.
--- FAVORI : fenêtre officielle de Roblox, avec sa réponse. AMI : invitation officielle (ServerScriptService.Invitations), un ami
--- NOUVEAU qui finit sa première partie. INVITATIONS.MAX = amis comptés.
+-- (2026-12-23, demande du user) LE STAND « FREE CRATE » : UNE OUTLAW CRATE par compte. LIKE : aucun jeu ne peut le vérifier.
+-- LIKE_COMPTE = false : il reste montré mais ne compte pas pour la caisse, car les Roblox Terms of Use (textes des créateurs) disent
+-- « You may not artificially manipulate the user review system for your UGC » : récompenser un like y tombe très probablement.
+-- FAVORI : fenêtre officielle de Roblox, avec sa réponse. (2027-01-02, demande du user) plus d'étape « INVITE A FRIEND ».
 C.SOUTIEN = { CAISSE = "Outlaw", LIKE_COMPTE = false }
-C.INVITATIONS = { MAX = 1 }
 -- étapes à faire, dans l'ordre du menu
 function C.etapesSoutien()
-	return C.SOUTIEN.LIKE_COMPTE and { "like", "favori", "ami" } or { "favori", "ami" }
+	return C.SOUTIEN.LIKE_COMPTE and { "like", "favori" } or { "favori" }
 end
 C.ECHANGE = {
 	MAX_OBJETS = 8,          -- objets au plus de chaque côté d'un échange

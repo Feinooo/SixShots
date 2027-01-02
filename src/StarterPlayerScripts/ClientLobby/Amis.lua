@@ -1,21 +1,19 @@
 --[[
 	SIX SHOTS — LOBBY : LA CAISSE GRATUITE (ModuleScript, enfant du LocalScript ClientLobby) — 2026-12-23, demande du user
 	Un joli endroit du lobby (stand Stand_Amis, entre le podium et les classements) et son menu, ouvert en marchant sur le rond
-	du stand (Zones : Rond_Amis). TROIS ÉTAPES (C.etapesSoutien), puis UNE OUTLAW CRATE par compte :
-	  - LIKE : aucun jeu ne peut l'ouvrir ni le vérifier. Le bouton explique où cliquer ; on ne prétend jamais l'avoir vérifié.
-	    Il ne compte pas pour la caisse tant que C.SOUTIEN.LIKE_COMPTE = false (règles de Roblox, voir LobbyCommun) ;
+	du stand (Zones : Rond_Amis). Les étapes de C.etapesSoutien, puis UNE OUTLAW CRATE par compte :
 	  - FAVORITE : la fenêtre officielle de Roblox (AvatarEditorService:PromptSetFavorite) et sa réponse ; si elle ne marche pas
-	    ici, la même explication que pour le like ;
-	  - INVITE A FRIEND : la fenêtre officielle (SocialService:PromptGameInvite) ; le serveur compte l'ami quand il a fini son
-	    premier match, même si l'invitant n'est pas là (ServerScriptService.Invitations).
+	    ici, l'explication (où cliquer sur la page du jeu) ;
+	  - LIKE : aucun jeu ne peut l'ouvrir ni le vérifier. Le bouton explique où cliquer ; on ne prétend jamais l'avoir vérifié.
+	    Il ne compte pas pour la caisse tant que C.SOUTIEN.LIKE_COMPTE = false (règles de Roblox, voir LobbyCommun).
+	(2027-01-02, demande du user) plus d'étape « INVITE A FRIEND » (« Amis » reste le nom du stand dans la place).
 	Les étapes faites sont gardées dans la sauvegarde (d.soutien, publié : Et.etat.sout) ; c'est le serveur qui donne la caisse.
-	Le stand (3 symboles qui flottent, 3 cartouches lumineuses, vraie OUTLAW CRATE en réduction, texte) est animé ici.
+	Le stand (2 symboles qui flottent, une cartouche lumineuse par étape, vraie OUTLAW CRATE en réduction, texte) est animé ici.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local SocialService = game:GetService("SocialService")
 local AvatarEditorService = game:GetService("AvatarEditorService")
 
 local M = {}
@@ -23,7 +21,7 @@ local joueur = Players.LocalPlayer
 local ctx, C, S, Et, P, D
 local U = {}
 local construit = false
-local enAttente = nil    -- nouvelle arrivée pendant un match (« ami » ou « soutien ») : fêtée au retour
+local enAttente = false  -- caisse gagnée pendant un match : fêtée au retour
 
 local OR = Color3.fromRGB(255, 202, 90)
 local VERT = Color3.fromRGB(110, 210, 40)
@@ -37,24 +35,8 @@ local function nombre()
 end
 
 ---------------------------------------------------------------------------
--- INVITER (la fenêtre officielle de Roblox)
+-- LES DEUX ÉTAPES
 ---------------------------------------------------------------------------
-local demande = false
-local function inviter()
-	if demande then return end
-	demande = true
-	task.spawn(function()
-		local ok, peut = pcall(function() return SocialService:CanSendGameInviteAsync(joueur) end)
-		demande = false
-		if not (ok and peut) then
-			P.toast("You can't send invites right now", false)
-			return
-		end
-		local okP = pcall(function() SocialService:PromptGameInvite(joueur) end)
-		if not okP then P.toast("You can't send invites right now", false) end
-	end)
-end
-
 -- LIKE et FAVORI dits par le joueur (on ne peut pas vérifier : on le lui dit)
 local function etapeFaite(quoi)
 	task.spawn(function()
@@ -102,8 +84,6 @@ end)
 local ETAPES = {
 	like = { titre = "LIKE", bouton = "LIKE", image = "amis_pouce", texte = "Give the game a thumbs up on its Roblox page.", surClic = aimer },
 	favori = { titre = "FAVORITE", bouton = "FAVORITE", image = "amis_etoile", texte = "Add the game to your favorites.", surClic = mettreEnFavori },
-	ami = { titre = "INVITE A FRIEND", bouton = "INVITE", image = "menu_amis", surClic = inviter,
-		texte = "Your friend must be new to Six Shots, join from your invite and finish a first match." },
 }
 
 local function texteAjuste(parent, props, max)
@@ -127,15 +107,15 @@ local function construire(contenu)
 	S.image(im, { Size = UDim2.fromScale(1, 1), Image = S.img("caisse_" .. C.SOUTIEN.CAISSE) or "", ScaleType = Enum.ScaleType.Fit })
 	local x = S.tactile() and 152 or 176
 	texteAjuste(haut, { Position = UDim2.new(0, x, 0.1, 0), Size = UDim2.new(1, -x - 130, 0.38, 0), TextColor3 = OR, TextXAlignment = gauche,
-		Text = C.SOUTIEN.LIKE_COMPTE and "DO ALL 3, GET 1 OUTLAW CRATE!" or "DO BOTH, GET 1 OUTLAW CRATE!" }, 32)
+		Text = C.SOUTIEN.LIKE_COMPTE and "DO BOTH, GET 1 OUTLAW CRATE!" or "ADD TO FAVORITES, GET 1 OUTLAW CRATE!" }, 32)
 	U.phrase = texteAjuste(haut, { Position = UDim2.new(0, x, 0.52, 0), Size = UDim2.new(1, -x - 130, 0.38, 0), TextColor3 = S.THEME.gris, TextXAlignment = gauche, Text = "" }, 18)
-	U.compte = texteAjuste(haut, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -20, 0.5, 0), Size = UDim2.new(0, 100, 0.6, 0), Text = "0 / 3" }, 44)
+	U.compte = texteAjuste(haut, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -20, 0.5, 0), Size = UDim2.new(0, 100, 0.6, 0), Text = "" }, 44)
 	-- en bas : les étapes, une carte chacune (le LIKE reste montré même s'il ne compte pas)
 	local rang = S.cadre(contenu, { Name = "Etapes", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0.71, -6), BackgroundTransparency = 1 })
 	U.cartes = {}
-	for i, id in ipairs(C.SOUTIEN.LIKE_COMPTE and { "like", "favori", "ami" } or { "favori", "ami", "like" }) do
+	for i, id in ipairs({ "favori", "like" }) do
 		local e = ETAPES[id]
-		local k = S.encart(rang, { Name = "Etape_" .. id, Position = UDim2.new((i - 1) / 3, i == 1 and 0 or 5, 0, 0), Size = UDim2.new(1 / 3, (i == 1 or i == 3) and -5 or -10, 1, 0) })
+		local k = S.encart(rang, { Name = "Etape_" .. id, Position = UDim2.new((i - 1) / 2, i == 1 and 0 or 5, 0, 0), Size = UDim2.new(1 / 2, -5, 1, 0) })
 		local trait = S.contour(k, 2, S.ENCRE, 0)
 		local zi = S.cadre(k, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.04, 0), Size = UDim2.fromScale(0.34, 0.34), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1 })
 		local image = S.image(zi, { Size = UDim2.fromScale(1, 1), Image = S.img(e.image) or "", ScaleType = Enum.ScaleType.Fit })
@@ -165,7 +145,7 @@ local function maj()
 	U.compte.Text = n .. " / " .. max
 	U.compte.TextColor3 = n >= max and VERT or BLANC
 	U.phrase.Text = f.recu == true and "Crate received. Thank you for your support!"
-		or "Once per account. Your steps are saved, and your friend counts even if you are offline."
+		or "Once per account."
 end
 
 ---------------------------------------------------------------------------
@@ -209,12 +189,16 @@ local function installerStand(lobby)
 		end
 		local titre, fine = police("Montserrat", Enum.FontWeight.Bold), police("BuilderSans", Enum.FontWeight.Bold)
 		txt("FREE CRATE", 0.08, 0.32, Color3.fromRGB(255, 243, 226), titre)
-		txt(C.SOUTIEN.LIKE_COMPTE and "3 QUICK STEPS" or "2 QUICK STEPS", 0.42, 0.22, Color3.fromRGB(236, 206, 146), titre)
-		Stand.compte = txt("0 / 3", 0.67, 0.25, BLANC, fine)
+		txt(C.SOUTIEN.LIKE_COMPTE and "2 QUICK STEPS" or "1 QUICK STEP", 0.42, 0.22, Color3.fromRGB(236, 206, 146), titre)
+		Stand.compte = txt("", 0.67, 0.25, BLANC, fine)
 	end
 	-- les symboles qui flottent, la vraie OUTLAW CRATE en réduction
 	Stand.symboles = {}
-	for i, nom in ipairs({ "Symbole_Pouce", "Symbole_Amis", "Symbole_Etoile" }) do
+	for _, nom in ipairs({ "Symbole_Amis", "Neon_Symbole_Amis" }) do -- (2027-01-02) l'ancienne étape « INVITE A FRIEND » du modèle
+		local p = stand:FindFirstChild(nom)
+		if p then p:Destroy() end
+	end
+	for i, nom in ipairs({ "Symbole_Pouce", "Symbole_Etoile" }) do
 		local p = stand:FindFirstChild(nom)
 		if p and p:IsA("BasePart") then table.insert(Stand.symboles, { p = p, cf = p.CFrame, phase = i * 2.1 }) end
 	end
@@ -269,32 +253,29 @@ local function installerStand(lobby)
 end
 
 ---------------------------------------------------------------------------
--- UN AMI EST VENU, OU LA CAISSE EST GAGNÉE (« soutien » passe avant « ami » : la caisse arrive avec la dernière étape)
+-- LA CAISSE EST GAGNÉE
 ---------------------------------------------------------------------------
-local function feter(quoi)
+local function feter()
 	S.son("Reclamer")
-	P.toast(quoi == "soutien" and "Thank you for your support: +1 OUTLAW CRATE!" or "Your friend finished a first match!", true)
+	P.toast("Thank you for your support: +1 OUTLAW CRATE!", true)
 end
 
 function M.init(contexte)
 	ctx = contexte
 	C, S, Et, P = ctx.C, ctx.S, ctx.Et, ctx.P
 	if not C.SOUTIEN then return end
-	P.enregistrer("amis", { titre = "FREE CRATE", icone = "menu_amis", largeur = 980, hauteur = 640, couleur = VERT, construire = construire, ouvrir = maj })
+	P.enregistrer("amis", { titre = "FREE CRATE", icone = "amis_etoile", largeur = 760, hauteur = 600, couleur = VERT, construire = construire, ouvrir = maj })
 	Et.surChange(function()
 		if construit and P.ouvert() == "amis" then maj() end
 		if Stand.maj then pcall(Stand.maj) end
 	end)
-	for _, quoi in ipairs({ "ami", "soutien" }) do
-		Et.surEvt(quoi, function()
-			if ctx.dansLobby() then feter(quoi) elseif enAttente ~= "soutien" then enAttente = quoi end
-		end)
-	end
+	Et.surEvt("soutien", function()
+		if ctx.dansLobby() then feter() else enAttente = true end
+	end)
 	ctx.surMode(function(enLobby)
 		if enLobby and enAttente then
-			local quoi = enAttente
-			enAttente = nil
-			task.delay(4, feter, quoi)
+			enAttente = false
+			task.delay(4, feter)
 		end
 	end)
 	task.spawn(function()

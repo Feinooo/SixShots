@@ -343,16 +343,17 @@ local SKINS = {
 	-- (2027-01-01, demande du user) LES SHERIFFS ASSORTIS AUX COUTEAUX (docs/bundles) : mêmes couleurs, mêmes matières, même histoire. Le
 	-- couteau s'obtient à part (LobbyCommun : champ `paire`), d'où couteauBase = true. Cachés jusqu'à leur date (SORTIE_BUNDLES).
 	-- (2027-01-02, demande du user, docs/skins_v2) SWITCHBACK (LEGENDARY : acier usiné, un finisher, FANNED OUT) et ANDROMEDA (MYTHIC : galaxie,
-	-- CONSTELLATION, et NEW PLANET à 5 kills d'affilée) remplacent WINGBEAT et BIG CATCH. LAST TRAIN (MYTHIC) : ONE WAY TICKET, NIGHT EXPRESS à 5.
+	-- CONSTELLATION, et NEW PLANET à 5 kills d'affilée) remplacent WINGBEAT et BIG CATCH. BLACKTHORN (EPIC, docs/skins_v3 : un seul
+	-- finisher, ROPED IN) remplace LAST TRAIN.
 	{ id = "Switchback", nom = "Switchback", prix = 8000, niveau = 1, famille = "Switchback", profil = "Switchback", finisher = "Switchback", couteauBase = true,
 		modele = "SheriffMesh_Switchback", corps = Color3.fromRGB(92, 104, 108), matCorps = "Metal", crosse = Color3.fromRGB(92, 104, 108),
 		matCrosse = "Metal", detail = Color3.fromRGB(198, 164, 104), accent = Color3.fromRGB(214, 226, 232) },
 	{ id = "Andromeda", nom = "Andromeda", prix = 12000, niveau = 1, famille = "Andromeda", profil = "Andromeda", finisher = "Andromeda", couteauBase = true,
 		modele = "SheriffMesh_Andromeda", corps = Color3.fromRGB(26, 28, 48), matCorps = "SmoothPlastic", crosse = Color3.fromRGB(22, 26, 70),
 		matCrosse = "SmoothPlastic", detail = Color3.fromRGB(212, 162, 74), accent = Color3.fromRGB(96, 168, 226) },
-	{ id = "LastTrain", nom = "Last Train", prix = 12000, niveau = 1, famille = "LastTrain", profil = "LastTrain", finisher = "LastTrain", couteauBase = true,
-		modele = "SheriffMesh_LastTrain", corps = Color3.fromRGB(72, 82, 102), matCorps = "Metal", crosse = Color3.fromRGB(88, 48, 30),
-		matCrosse = "Wood", detail = Color3.fromRGB(216, 160, 70), accent = Color3.fromRGB(235, 128, 34) },
+	{ id = "Blackthorn", nom = "Blackthorn", prix = 5000, niveau = 1, famille = "Blackthorn", profil = "Blackthorn", finisher = "Blackthorn", couteauBase = true,
+		modele = "SheriffMesh_Blackthorn", corps = Color3.fromRGB(44, 46, 50), matCorps = "Metal", crosse = Color3.fromRGB(40, 32, 28),
+		matCrosse = "SmoothPlastic", detail = Color3.fromRGB(176, 180, 186), accent = Color3.fromRGB(206, 210, 216) },
 	-- BUNDLE EXCLUSIF « HOLLYQUILL » (Noël 2026, le « hérisson de Noël » : docs/hollyquill) : Sheriff ET couteau à lui,
 	-- le skin le plus rare du jeu. Profil « Hollyquill » : ses gestes, ses sons, ses piquants et ses ampoules (ClientJeu,
 	-- AnimsHollyquill), son finisher (FinisherHollyquill ; « YULE STORM » à 5 kills). Le couteau garde le finisher et le

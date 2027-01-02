@@ -545,6 +545,8 @@ end
 local function ligneRarete(rid, total, ordre)
 	local f = S.cadre(U.liste, { Size = UDim2.new(1, -4, 0, 30), BackgroundTransparency = 1, LayoutOrder = ordre })
 	S.pastilleRarete(f, rid, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 2, 0.5, 0) })
+	table.insert(rangees, f)
+	if not total then return end -- (2027-01-02) caisse sans pourcentages (sansPourcent)
 	local t = txt(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(90, 26),
 		Text = C.formaterPct(total), TextSize = 18, TextXAlignment = Enum.TextXAlignment.Right })
 	local r = C.RARETE[rid]
@@ -553,7 +555,6 @@ local function ligneRarete(rid, total, ordre)
 	else
 		t.TextColor3 = S.couleurRarete(rid):Lerp(BLANC, 0.25)
 	end
-	table.insert(rangees, f)
 end
 
 -- un objet : petit aperçu 3D (lot : son icône), nom (+ BUNDLE / OWNED / ce que fait le lot), % ; (v4) un skin se
@@ -627,6 +628,8 @@ local function ligneObjet(x, ordre)
 		S.contour(voir, 1.5, ENCRE, 0)
 		txt(voir, { Size = UDim2.fromScale(1, 1), Text = "VIEW", TextSize = 13 }, 1)
 	end
+	table.insert(rangees, f)
+	if x.pct == nil then return end -- (2027-01-02) caisse sans pourcentages
 	-- (v5) luck active : l'ancien % (sans luck, champ « base ») barré au-dessus du nouveau
 	local pct, base = tonumber(x.pct) or 0, tonumber(x.base)
 	local avecBase = base ~= nil and math.abs(base - pct) > 0.00001
@@ -636,7 +639,6 @@ local function ligneObjet(x, ordre)
 		txt(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, -12), Size = UDim2.fromOffset(92, 16), RichText = true,
 			Text = "<s>" .. C.formaterPct(base) .. "</s>", TextSize = 13, TextColor3 = GRIS, TextXAlignment = Enum.TextXAlignment.Right }, 1)
 	end
-	table.insert(rangees, f)
 end
 
 -- (v4) barre de la part de chaque rareté (de la plus commune, à gauche, à la plus rare) : on voit d'un coup d'oeil
@@ -679,6 +681,10 @@ afficherCotes = function(id)
 	rangees = {}
 	U.liste.CanvasPosition = Vector2.zero
 	local e = cotes[id]
+	-- (2027-01-02, demande du user) la première caisse, offerte et jamais vendue : ce qu'elle contient, sans pourcentages
+	local sans = C.CAISSE[id] ~= nil and C.CAISSE[id].sansPourcent == true
+	U.cotesTitre.Text = sans and "WHAT'S INSIDE" or "ODDS"
+	U.cotesSous.Text = sans and "You get one of these." or "Your chances for each item. They add up to 100%."
 	U.reessayer.Visible = false
 	if not e or e.charge then
 		U.cotesEtat.Text = "Loading the odds..."
@@ -722,7 +728,7 @@ afficherCotes = function(id)
 		if not estLot(x) and C.OBJET[x.id] then skins += 1 end
 	end
 	-- (v4) la barre des raretés, l'aide (s'il y a un skin à voir), puis la liste, puis le TOTAL
-	barreRaretes(raretes, totaux, 1)
+	if not sans then barreRaretes(raretes, totaux, 1) end
 	local n = 1
 	if skins > 0 and vitrine() then
 		n += 1
@@ -733,13 +739,13 @@ afficherCotes = function(id)
 		if x.rarete ~= derniere then
 			derniere = x.rarete
 			n += 1
-			ligneRarete(x.rarete, totaux[x.rarete] or 0, n)
+			ligneRarete(x.rarete, not sans and (totaux[x.rarete] or 0) or nil, n)
 		end
 		n += 1
 		ligneObjet(x, n)
 	end
-	ligneTotal(math.floor(somme * 100 + 0.5) / 100, n + 1)
-	ligneAide("Probabilities are rounded and may not add up to exactly 100%.", n + 2) -- (2026-12-23, règle Roblox)
+	if not sans then ligneTotal(math.floor(somme * 100 + 0.5) / 100, n + 1) end
+	if not sans then ligneAide("Probabilities are rounded and may not add up to exactly 100%.", n + 2) end -- (2026-12-23, règle Roblox)
 	if majTop then majTop(id, tri) end
 end
 
@@ -763,7 +769,7 @@ end
 -- et HOLLYQUILL LEFT le disent déjà)
 majTop = function(id, tri)
 	if not U.top or id ~= selection then return end
-	if C.CAISSE[id] and C.CAISSE[id].premiere then -- (2026-12-23) tous ses skins se valent : pas de « TOP PRIZE »
+	if C.CAISSE[id] and C.CAISSE[id].premiere then -- (2026-12-23) pas de « TOP PRIZE » pour la première caisse
 		U.top.Visible = false
 		return
 	end
@@ -1396,8 +1402,8 @@ end
 
 local function construireCotes(contenu)
 	local bloc = panneau(contenu, { Name = "Cotes", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.4, -6, 1, 0) })
-	titre(bloc, "ODDS", { Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -32, 0, 30), TextSize = 26, TextXAlignment = Enum.TextXAlignment.Left })
-	txt(bloc, { Position = UDim2.fromOffset(16, 42), Size = UDim2.new(1, -32, 0, 30), Text = "Your chances for each item. They add up to 100%.",
+	U.cotesTitre = titre(bloc, "ODDS", { Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -32, 0, 30), TextSize = 26, TextXAlignment = Enum.TextXAlignment.Left })
+	U.cotesSous = txt(bloc, { Position = UDim2.fromOffset(16, 42), Size = UDim2.new(1, -32, 0, 30), Text = "Your chances for each item. They add up to 100%.",
 		TextSize = 13, TextColor3 = GRIS, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top }, 1)
 	U.liste = S.defilante(bloc, { Position = UDim2.fromOffset(8, 78), Size = UDim2.new(1, -16, 1, -86) })
 	S.liste(U.liste, 5)

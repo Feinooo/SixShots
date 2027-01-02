@@ -1,11 +1,12 @@
 --[[
 	SIX SHOTS — LOBBY : LA PREMIÈRE CAISSE (ModuleScript, enfant du LocalScript ClientLobby) — 2026-12-23, demande du user
-	À la fin de sa toute première partie, le serveur donne une FIRST SHOT CRATE (Economie E.finMatch ; C.CAISSE.Premiere : un skin
-	EPIC à chaque fois, une fois par compte). Ici : de retour au lobby, dès que les résultats du match ont été vus, la caisse lui
+	À la fin de sa toute première partie, le serveur donne une FIRST SHOT CRATE (Economie E.finMatch ; C.CAISSE.Premiere : un
+	Sheriff ou un couteau, RARE ou EPIC, une fois par compte). Ici : de retour au lobby, dès que les résultats du match ont été vus, la caisse lui
 	est présentée en grand, avec un seul gros bouton OPEN IT ; l'ouverture (Ouverture.lua, REG.PREMIERE) fait le reste : suspense,
 	explosion, le skin en grand, EQUIP NOW.
 	HONNÊTE : on ne lui dit pas d'avance ce qu'il va avoir (surprise), mais on ne raconte rien de faux non plus (ni chance, ni
-	pourcentage) ; le détail de la caisse (menu CRATES, bouton ODDS) dit la vérité : 100 % EPIC.
+	pourcentage) ; le détail de la caisse (menu CRATES) montre son contenu, sans pourcentage
+	(demande du user du 2027-01-02 ; permis parce qu'elle est offerte et jamais vendue).
 	JAMAIS PERDUE : tant qu'elle n'est pas ouverte, elle est dans ses caisses (menu CRATES) et cet écran revient à son prochain
 	retour au lobby. Pendant cet écran (attribut FeteOuverte), le départ au match l'attend ; sans réponse en 45 s, il se ferme.
 ]]

@@ -271,6 +271,18 @@ function Et.peutAcheterCouleur(id)
 	return C.peutAcheterCouleur(Et.possede, id)
 end
 
+-- (2027-01-02, demande du user) BUNDLES (C.BUNDLES) montrables à ce joueur : les deux moitiés installées et sorties (le OWNER les voit
+-- avant), dans l'ordre de C.BUNDLES. Même quand il a déjà tout : l'écran dit alors OWNED.
+function Et.bundles()
+	local l = {}
+	for _, b in ipairs(C.BUNDLES) do
+		if Et.installe(b.sheriff) and Et.installe(b.couteau) then table.insert(l, b) end
+	end
+	return l
+end
+-- ses moitiés d'un bundle : aSheriff, aCouteau
+function Et.moities(b) return Et.possede(b.sheriff), Et.possede(b.couteau) end
+
 ---------------------------------------------------------------------------
 -- ACHATS ROBUX (cle = clé de LobbyCommun.PRODUITS)
 ---------------------------------------------------------------------------
@@ -297,6 +309,11 @@ function Et.produitVisible(cle)
 	-- (LOBBY v5) couleur : proposée tant qu'elle est installée et pas à lui (même sans la base : le menu dit alors
 	-- « GET <BASE> FIRST »)
 	if p.type == "couleur" and (not Et.installe(p.objet) or Et.possede(p.objet)) then return false end
+	-- (2027-01-02) bundle : sorti, installé, et il lui manque au moins une moitié
+	if p.type == "bundle" then
+		local b = C.BUNDLE[p.bundle]
+		return Et.installe(b.sheriff) and Et.installe(b.couteau) and not (Et.possede(b.sheriff) and Et.possede(b.couteau))
+	end
 	if p.type == "caisse" and C.CAISSE[p.id] and C.CAISSE[p.id].evenement == "noel" and not Et.noelActif() then return false end
 	if p.type == "paliers" and Et.niveau() >= C.PASSE.PALIERS_MAX then return false end
 	return true
@@ -311,6 +328,7 @@ function Et.acheter(cle)
 	if p.type == "couleur" then
 		return Et.action("AcheterCouleur", p.objet)
 	end
+	if p.type == "bundle" then return Et.action("AcheterBundle", p.bundle) end -- (2027-01-02) pareil : le serveur vérifie et ouvre la fenêtre
 	-- (2026-12-23) une luck à durée qui finirait avant son VIP serait perdue : on ne la vend pas
 	local deja, perdu = Et.achatInutile(cle)
 	if deja == "vip" and perdu then return false, "Your VIP already gives you 2X LUCK until the season ends" end

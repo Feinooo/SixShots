@@ -121,7 +121,7 @@ end
 local function compiler(brut)
 	local d = { exact = {}, modeles = {}, bots = {}, cache = {}, nbCache = 0, armes = {} }
 	if type(brut) ~= "table" then return d end
-	for _, genre in ipairs({ "KNIFE", "SHERIFF" }) do d.armes[genre] = (brut.textes or {})["{1} " .. genre] end
+	for _, genre in ipairs({ "KNIFE", "SHERIFF", "BUNDLE" }) do d.armes[genre] = (brut.textes or {})["{1} " .. genre] end
 	for source, cible in pairs(brut.textes or {}) do
 		if type(source) == "string" and type(cible) == "string" and cible ~= "" then
 			if string.find(source, "{#?%d+}") then

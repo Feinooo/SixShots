@@ -441,9 +441,8 @@ function X.preparer(id, noms)
 end
 local EFFETS = { WaterGun = { "AnimsWaterGun", "FinisherEau" }, Gaia = {} } -- (Gaia : ses effets lisent la palette directement)
 for _, b in ipairs({ "Hollyquill", "Wyrmfire", "Requiem", "Dawnlotus", "Reckoning", "Mosquito", "Pirate" }) do EFFETS[b] = { "Anims" .. b, "Finisher" .. b } end
--- (2027-01-01, mission BUNDLES) les Sheriffs assortis aux couteaux : « AnimsLastTrain » est le module du couteau, le leur dit « Sheriff »
-for _, b in ipairs({ "Switchback", "Andromeda", "LastTrain" }) do EFFETS[b] = { "AnimsSheriff" .. b, "FinisherSheriff" .. b } end
-table.insert(EFFETS.LastTrain, "FinisherSheriffLastTrainNuit") -- (NIGHT EXPRESS, son finisher à 5 kills)
+-- (2027-01-01, mission BUNDLES) les Sheriffs assortis aux couteaux : « AnimsAndromeda » est le module du couteau, le leur dit « Sheriff »
+for _, b in ipairs({ "Switchback", "Andromeda", "Blackthorn" }) do EFFETS[b] = { "AnimsSheriff" .. b, "FinisherSheriff" .. b } end
 -- (2026-12-31) couleur d'un couteau à lui : les modules de sa fiche (Couteaux, lu à la demande : il charge déjà ce module)
 local function effets(base)
 	local profil = string.match(base, "^K_(.+)$")
