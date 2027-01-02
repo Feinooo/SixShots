@@ -35,11 +35,11 @@ DOUILLES, CARTOUCHES = (0.360, 0.402, 0.449, 0.497, 0.551, 0.600), (0.80, 0.90, 
 # LES GESTES DU COUTEAU : la liste de ce qui se passe, dans l'ordre. C'est ICI qu'on recopie blender/skins_v2/switchback/gestes/contacts.json.
 #   ("vol", début, fin, force, (pics))  un manche vole : l'arc d'argent et le grain des axes ; pics = les instants où il va le plus vite (un souffle chacun)
 #   (pièce, instant, force)             verrou, tic, clac, CLAC (la lame sort), ferme (les manches se rejoignent), paume, pose, lumiere      (force : 1 si on ne dit rien)
-# Sortie et inspection : mesurées sur la vidéo par l'agent des gestes (version 1, à 0,01 s près). Les deux attentes y sont encore provisoires.
+# Sortie et inspection : mesurées sur la vidéo par l'agent des gestes (version définitive, à 0,015 s près).
 GESTES = {
     "KS_Sortie": [("verrou", .08), ("vol", .10, .215, .95, (.17,)), ("tic", .217), ("vol", .235, .345, 1.30, (.30,)), ("CLAC", .352), ("paume", .585)],
-    "KS_Inspect": [("tic", .10, .8), ("vol", .13, .295, 1.0, (.20, .26)), ("ferme", .305), ("vol", .395, .59, 1.15, (.41, .48, .55)), ("clac", .60, 1.35), ("pose", .80), ("lumiere", 1.70),
-                   ("tic", 2.82, .8), ("vol", 2.85, 3.11, 1.0, (2.92, 3.03)), ("ferme", 3.115), ("vol", 3.155, 3.28, 1.30, (3.19, 3.26)), ("CLAC", 3.285), ("paume", 3.82, .7)],
+    "KS_Inspect": [("tic", .10, .8), ("vol", .13, .295, 1.0, (.20, .26)), ("ferme", .305), ("vol", .370, .59, 1.15, (.38, .47, .50)), ("clac", .60, 1.35), ("pose", .80), ("lumiere", 1.70),
+                   ("tic", 2.82, .8), ("vol", 2.85, 3.11, 1.0, (2.92, 3.03)), ("ferme", 3.115), ("vol", 3.155, 3.28, 1.30, (3.21, 3.255)), ("CLAC", 3.285), ("paume", 3.82, .7)],
     "KS_Attente_A": [("tic", .20, 1.5), ("vol", .24, .61, 1.6), ("clac", .62, 1.50)],
     "KS_Attente_B": [("tic", .18, 1.4), ("tic", .42, 1.7), ("vol", .48, .85, 1.6), ("clac", .86, 1.45)],
 }

@@ -1,0 +1,109 @@
+SWITCHBACK : contrôle des gestes, écrit par controler.py. Ne pas remplir à la main.
+
+1. RIEN NE TRAVERSE LE POING NI L'AVANT-BRAS (bloc du bras droit, 0,96 x 0,93, jusqu'au coude ; compté : plus de 0,02 stud de profondeur, dans l'écran)
+-------------------------------------------------------------------------------------------------------------------------------------------------------
+  au repos et pendant les coups, les deux manches sont dans le poing (c'est la prise du jeu) ; ils en sortent au début d'un geste (0,03 à 0,13 s) et y rentrent à la fin
+  sortie      OK      manche libre : 8 ms, au pire 0.04 stud à 0.342 s
+  inspection  OK      manche tenu : 8 ms, au pire 0.03 stud à 0.467 s
+  attente A   OK      rien
+  attente B   OK      manche tenu : 17 ms, au pire 0.04 stud à 0.458 s
+
+2. HAUTEUR (90 % de l'écran) ET RÉTICULE (cercle de 40 px, écran de 1080)
+-------------------------------------------------------------------------
+  sortie      OK      lame et manche libre : au plus bas 97.6 % à 0.12 s (manche libre), 0.01 s sous 90,5 % ; réticule touché 0.17 s
+  inspection  OK      lame et manche libre : au plus bas 89.9 % à 0.63 s (manche libre), 0.00 s sous 90,5 % ; réticule touché 0.37 s
+  attente A   OK      lame et manche libre : au plus bas 77.9 % à 1.12 s (lame), 0.00 s sous 90,5 % ; réticule touché 0.10 s
+  attente B   OK      lame et manche libre : au plus bas 77.9 % à 1.32 s (lame), 0.00 s sous 90,5 % ; réticule touché 0.13 s
+
+3. LES COUPS : la lame au centre de l'écran (demandé : 0,10 à 0,16 s), la durée, la suite 1-2-1-2
+-------------------------------------------------------------------------------------------------
+  coup 1  OK      la lame touche le centre de 0.104 à 0.104 s (au plus près 7 px à 0.104 s)
+  coup 2  OK      la lame touche le centre de 0.096 à 0.113 s (au plus près 1 px à 0.100 s)
+  six coups à la suite (0,48 s) : plus grand pas d'une image 3.04 stud à 0.033 s (un coup seul : 3.04) : OK
+
+4. FIN DES GESTES : tout à 0, la main au repos ; V pendant la sortie ; relance en rafale
+----------------------------------------------------------------------------------------
+  sortie      OK      pièces à 0 ; main à 0.0000 stud, 0.00 degré ; butées (0 à 180) respectées
+  inspection  OK      pièces à 0 ; main à 0.0000 stud, 0.02 degré ; butées (0 à 180) respectées
+  attente A   OK      pièces à 0 ; main à 0.0000 stud, 0.00 degré ; butées (0 à 180) respectées
+  attente B   OK      pièces à 0 ; main à 0.0000 stud, 0.00 degré ; butées (0 à 180) respectées
+  sortie à 0,60 s : main à 0.000 stud et 0.00 degré du repos, pièces à 0.0 degré : OK
+  sortie_V               plus grand pas d'une image (1/60 s) : 1.01 stud à 1.083 s
+  inspections_rafale     plus grand pas d'une image (1/60 s) : 1.41 stud à 0.750 s
+  inspection_coupee      plus grand pas d'une image (1/60 s) : 2.55 stud à 0.433 s
+  inspection_coupee_fin  plus grand pas d'une image (1/60 s) : 2.73 stud à 3.083 s
+  sortie_frappe_016      plus grand pas d'une image (1/60 s) : 2.39 stud à 0.200 s
+  coup_puis_coupe        plus grand pas d'une image (1/60 s) : 3.04 stud à 0.033 s
+
+5. CONTACTS : les chocs des courbes face à contacts.json
+--------------------------------------------------------
+  sortie      tic : il arrive contre la lame               0.217 : arrêt net le plus proche à 0 ms : OK
+  sortie      CLAC : ouvert, verrouillé                    0.352 : arrêt net le plus proche à 2 ms : OK
+  inspection  tic 1 : le manche libre se décroche vers le  0.100 : arrêt net le plus proche à 75 ms : (départ)
+  inspection  clac 1 : tout est refermé                    0.305 : arrêt net le plus proche à 3 ms : OK
+  inspection  clac 2 : le manche libre s'arrête contre la  0.600 : arrêt net le plus proche à 0 ms : OK
+  inspection  tic 2 : le manche libre repart               2.820 : arrêt net le plus proche à 288 ms : (départ)
+  inspection  clac 3 : le manche se ferme sur la lame      3.115 : arrêt net le plus proche à 3 ms : OK
+  inspection  CLAC : ouvert, verrouillé                    3.285 : arrêt net le plus proche à 6 ms : OK
+  attente A   tic                                          0.200 : arrêt net le plus proche à 417 ms : (départ)
+  attente A   clac                                         0.620 : arrêt net le plus proche à 1 ms : OK
+  attente B   tic 1                                        0.180 : arrêt net le plus proche à 237 ms : (départ)
+  attente B   tic 2                                        0.420 : arrêt net le plus proche à 1 ms : OK
+  attente B   clac                                         0.860 : arrêt net le plus proche à 15 ms : OK
+
+6. VITESSES (degrés par seconde, autour des axes) : celles de la vidéo
+----------------------------------------------------------------------
+  sortie      Lame  1729   MancheA  4310   (par image à 60 i/s : 29 et 72 degrés)
+  inspection  Lame  2592   MancheA  5153   (par image à 60 i/s : 43 et 86 degrés)
+  attente A   Lame   121   MancheA  1058   (par image à 60 i/s : 2 et 18 degrés)
+  attente B   Lame   774   MancheA  1317   (par image à 60 i/s : 13 et 22 degrés)
+
+7. FIDÉLITÉ : le module face à la chorégraphie, et la chorégraphie face au relevé de la vidéo (écran de 1280 x 720)
+-------------------------------------------------------------------------------------------------------------------
+  sortie      OK      pointe, pivots, bout du manche : écart moyen 1.0 px, pire 6.6 px à 0.450 s
+  inspection  OK      pointe, pivots, bout du manche : écart moyen 1.2 px, pire 9.2 px à 2.633 s
+  attente A   OK      pointe, pivots, bout du manche : écart moyen 0.4 px, pire 1.6 px à 0.683 s
+  attente B   OK      pointe, pivots, bout du manche : écart moyen 0.8 px, pire 5.5 px à 0.450 s
+  coup 1      OK      pointe, pivots, bout du manche : écart moyen 0.7 px, pire 4.0 px à 0.183 s
+  coup 2      OK      pointe, pivots, bout du manche : écart moyen 1.0 px, pire 4.5 px à 0.367 s
+
+8. AUTRES ÉCRANS : champ 60 à 100, téléphone 20:9 : lame ou manche libre coupés par le plan proche (0,4) ?
+----------------------------------------------------------------------------------------------------------
+  sortie      OK      au plus près de l'œil : 0.94 stud
+  inspection  OK      au plus près de l'œil : 1.36 stud
+  attente A   OK      au plus près de l'œil : 3.29 stud
+  attente B   OK      au plus près de l'œil : 2.89 stud
+  coup 1      OK      au plus près de l'œil : 1.24 stud
+  coup 2      OK      au plus près de l'œil : 1.91 stud
+
+9. LES ARCS (vrai M.offsets, 60 images/s)
+-----------------------------------------
+  sortie           OK      allumés de 0.12 à 0.48 s, 4 faisceaux au plus ; au plus près du réticule 73 px ; étincelles 7 ; instances 36 ; après le geste : 0 écriture(s) par image
+  inspection       OK      allumés de 0.10 à 3.42 s, 4 faisceaux au plus ; au plus près du réticule 54 px ; étincelles 13 ; instances 36 ; après le geste : 0 écriture(s) par image
+  coup 1           OK      allumés de 0.03 à 0.78 s, 2 faisceaux au plus ; au plus près du réticule 131 px ; étincelles 0 ; instances 36 ; après le geste : 0 écriture(s) par image
+  kill 1, coup 1   OK      allumés de 0.03 à 0.78 s, 3 faisceaux au plus ; au plus près du réticule 46 px ; étincelles 0 ; instances 36 ; après le geste : 0 écriture(s) par image
+  kill 3, coup 2   OK      allumés de 0.03 à 0.82 s, 4 faisceaux au plus ; au plus près du réticule 46 px ; étincelles 0 ; instances 36 ; après le geste : 0 écriture(s) par image
+  kill 5, coup 1   OK      allumés de 0.03 à 0.78 s, 8 faisceaux au plus ; au plus près du réticule 46 px ; étincelles 0 ; instances 36 ; après le geste : 0 écriture(s) par image
+  kill 5, coup 2   OK      allumés de 0.03 à 0.82 s, 7 faisceaux au plus ; au plus près du réticule 46 px ; étincelles 0 ; instances 36 ; après le geste : 0 écriture(s) par image
+  coupe            OK      allumés de 0.03 à 0.65 s, 2 faisceaux au plus ; au plus près du réticule 105 px ; étincelles 0 ; instances 36 ; après le geste : 0 écriture(s) par image
+
+10. LE VRAI CODE DU JEU (Couteaux.lua, poseCles, cadreBras dans une LuaJIT) FACE AU SIMULATEUR
+----------------------------------------------------------------------------------------------
+  Le module se charge et passe dans Couteaux.preparer sans avertissement ; sons appelés par les gestes, SWISH et sonKill(1 à 9) : 6 trouvés dans SONS : tous
+  sortie                  55 images : écart maximal pièces 1e-04, main 1e-11, bras 9e-12
+  inspection             238 images : écart maximal pièces 1e-04, main 4e-11, bras 9e-12
+  attente_A               76 images : écart maximal pièces 1e-04, main 2e-12, bras 1e-11
+  attente_B               88 images : écart maximal pièces 1e-04, main 6e-12, bras 9e-12
+  coup_1                  49 images : écart maximal pièces 8e-05, bras 9e-12, flip 0e+00
+  coup_2                  49 images : écart maximal pièces 8e-05, bras 9e-12, flip 0e+00
+  coupe                   50 images : écart maximal pièces 8e-05, bras 1e-11, flip 0e+00
+  coups_enchaines        135 images : écart maximal pièces 8e-05, bras 9e-12, flip 0e+00
+  sortie_frappe_016       38 images : écart maximal pièces 1e-04, main 7e-12, bras 9e-12, flip 0e+00
+  sortie_V                67 images : écart maximal pièces 1e-04, main 3e-11, bras 9e-12
+  inspections_rafale      97 images : écart maximal pièces 1e-04, main 9e-12, bras 1e-11
+  inspection_coupee       43 images : écart maximal pièces 1e-04, main 2e-11, bras 8e-12, flip 0e+00
+  inspection_coupee_fin  229 images : écart maximal pièces 1e-04, main 4e-11, bras 9e-12, flip 0e+00
+  coup_puis_coupe         67 images : écart maximal pièces 8e-05, bras 1e-11, flip 0e+00
+  OK : places de toutes les pièces, main, flip des coups et avant-bras, vrai code face au simulateur, sur 1281 images (le second fondu d'ArenaJeu à part)
+
+À VOIR : rien

@@ -35,7 +35,7 @@
     "KS_Ferme": 106829261520997,
     "KS_Finisher": 121630445065918,
     "KS_Flip": 129296157580218,
-    "KS_Inspect": 83980796666529,
+    "KS_Inspect": 74908806833253,
     "KS_Kill_1": 93529426048175,
     "KS_Kill_2": 111793567197423,
     "KS_Kill_3": 129100197093925,
@@ -58,7 +58,9 @@
     "SS_Sortie": 117895302373869,
     "SS_Tir": 110636166238948,
     "SS_Tir_Meca": 90954857134295,
-    "SS_Vide": 131629901586242
+    "SS_Vide": 131629901586242,
+    "KS_Attente_A": 123394061210031,
+    "KS_Attente_B": 119584673031661
   },
   "modeles": {
     "SwitchbackEffets": 140036534687945,
@@ -66,8 +68,9 @@
     "SheriffAndromedaEffets": 108550006257583,
     "AndromedaEffets": 139938869454969,
     "K_Andromeda": 122068217120959,
-    "Andromeda": 139870440547167,
-    "K_Switchback": 83377011745084
+    "Andromeda": 125536230051837,
+    "K_Switchback": 83377011745084,
+    "Switchback": 77904582455075
   },
   "images": {
     "SB_Eclat": 112009485306965,
@@ -99,19 +102,23 @@
     "MW_Galaxie_Wormhole": 100603074833715
   },
   "cartes": {
-    "K_Andromeda_Couleur": 121755222883603,
-    "K_Andromeda_Metal": 76911180042198,
-    "K_Andromeda_Rugosite": 75867707094962,
-    "K_Andromeda_Normale": 131072218152024,
-    "K_Andromeda_Emissif_Gris": 117815379431555,
-    "K_Switchback_Couleur": 115431474211132,
-    "K_Switchback_Metal": 110740181881239,
-    "K_Switchback_Rugosite": 100228860631066,
-    "K_Switchback_Normale": 85615685692568,
-    "Andromeda_Couleur": 98987073290475,
-    "Andromeda_Metal": 108671890966793,
-    "Andromeda_Rugosite": 119466639414724,
-    "Andromeda_Normale": 95832776151313,
-    "Andromeda_Emissif_Gris": 112896515748877
+    "K_Andromeda_Couleur": 123139978949396,
+    "K_Andromeda_Metal": 77035563728852,
+    "K_Andromeda_Rugosite": 93147808099568,
+    "K_Andromeda_Normale": 83671397778881,
+    "K_Andromeda_Emissif_Gris": 139295123633420,
+    "K_Switchback_Couleur": 132510808215440,
+    "K_Switchback_Metal": 71281765533411,
+    "K_Switchback_Rugosite": 113252389843134,
+    "K_Switchback_Normale": 82551776813152,
+    "Andromeda_Couleur": 135127899981734,
+    "Andromeda_Metal": 79680280540553,
+    "Andromeda_Rugosite": 128309327293091,
+    "Andromeda_Normale": 99323367213985,
+    "Andromeda_Emissif_Gris": 92061631691581,
+    "Switchback_Couleur": 125549618749238,
+    "Switchback_Metal": 130395891448140,
+    "Switchback_Rugosite": 106483986009930,
+    "Switchback_Normale": 120907322536948
   }
 }

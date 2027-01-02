@@ -29,7 +29,7 @@ local SON = {
 	normal = "rbxassetid://91220460920798",  -- KA_Finisher.wav (« rbxassetid://0 » : un souffle du jeu le remplace)
 	special = "rbxassetid://108734412490332", -- KA_Finisher_Special.wav (idem)
 }
-local VOLUME = { normal = 1.40, special = 1.48 } -- (les volumes mesurés de audio/skins_v2/andromeda/SONS.md)
+local VOLUME = { normal = 1.18, special = 1.24 } -- (au niveau de LAST TRAIN : à 1,40 et 1,48 la somme avec le son de kill saturait)
 local IMAGES = {
 	disque = "rbxassetid://81708655039780",   -- EH_Disque.png
 	lentille = "rbxassetid://74271210810300", -- EH_Lentille.png

@@ -15,7 +15,7 @@ Mono, 44,1 kHz, 16 bits, 100 % synthèse numpy, aucun enregistrement. **Personne
 | Fichier | Durée | Crête | Sonie | m100 | m400 | Centre | < 200 Hz | 2,5-5 kHz | > 8 kHz | Pas | Raie | Acuité | Volume conseillé |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `KS_Sortie` | 0.85 s | -1.5 | -24.0 | -16.0 | -21.0 | 1599 Hz | 11 % | 19 % | 0.2 % | 0.05 s | 0.00 s | 1.15 | **0.89** |
-| `KS_Inspect` | 3.90 s | -1.5 | -26.5 | -15.8 | -19.9 | 1388 Hz | 8 % | 13 % | 0.1 % | 0.05 s | 0.06 s | 1.51 | **0.73** |
+| `KS_Inspect` | 3.90 s | -1.5 | -26.4 | -15.6 | -19.8 | 1382 Hz | 8 % | 13 % | 0.1 % | 0.05 s | 0.06 s | 1.52 | **0.71** |
 | `KS_Attente_A` | 1.00 s | -1.5 | -22.3 | -16.4 | -19.1 | 1859 Hz | 2 % | 23 % | 0.1 % | 0.04 s | 0.00 s | 1.74 | **0.26** |
 | `KS_Attente_B` | 1.20 s | -1.5 | -22.4 | -15.2 | -18.4 | 1682 Hz | 5 % | 19 % | 0.1 % | 0.05 s | 0.00 s | 1.30 | **0.23** |
 | `KS_Swish_1` | 0.40 s | -3.0 | -22.7 | -16.8 | -22.7 | 1385 Hz | 0 % | 4 % | 2.4 % | 0.00 s | 0.00 s | 2.01 | **0.74** |
@@ -98,9 +98,9 @@ L'inspection : deux flips, il s'ouvre en V, une lumière court sur l'acier, il s
 - arc1 : posé à 0.200 s (sous plus fort que lui)
 - arc2 : posé à 0.260 s (sous plus fort que lui)
 - ferme1 : 0.305 -> **0.305** s (-0 ms)
-- arc3 : posé à 0.410 s (sous plus fort que lui)
-- arc4 : posé à 0.480 s (sous plus fort que lui)
-- arc5 : posé à 0.550 s (sous plus fort que lui)
+- arc3 : posé à 0.380 s (sous plus fort que lui)
+- arc4 : posé à 0.470 s (sous plus fort que lui)
+- arc5 : posé à 0.500 s (sous plus fort que lui)
 - clac : 0.600 -> **0.600** s (-0 ms)
 - pose : 0.800 -> **0.800** s (+0 ms)
 - lumiere : 1.700 -> **1.702** s (+2 ms)
@@ -108,8 +108,8 @@ L'inspection : deux flips, il s'ouvre en V, une lumière court sur l'acier, il s
 - arc6 : posé à 2.920 s (sous plus fort que lui)
 - arc7 : posé à 3.030 s (sous plus fort que lui)
 - ferme2 : 3.115 -> **3.115** s (-0 ms)
-- arc8 : posé à 3.190 s (sous plus fort que lui)
-- arc9 : posé à 3.260 s (sous plus fort que lui)
+- arc8 : posé à 3.210 s (sous plus fort que lui)
+- arc9 : posé à 3.255 s (sous plus fort que lui)
 - CLAC : 3.285 -> **3.285** s (+0 ms)
 - paume : 3.820 -> **3.820** s (+0 ms)
 

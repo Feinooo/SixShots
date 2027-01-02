@@ -1,0 +1,9 @@
+{
+ "_": "SWITCHBACK : instants forts des gestes, en secondes depuis le début du geste (vitesse du jeu). Mesurés sur la vidéo (releve/*.csv), pas inventés. Définitif (2027-01-02) : instants vérifiés par controler.py sur le vrai module, à 0,015 s près. Changé depuis la version 1 : arc 2 de l'inspection (0,395 -> 0,370).",
+ "KS_Sortie": [[0.08, "verrou : le manche libre quitte l'autre"], [0.10, "arc 1 : il part à droite et passe par le haut (fin 0,215)"], [0.217, "tic : il arrive contre la lame"], [0.235, "arc 2 : la lame sort du manche tenu (fin 0,345, le plus vite à 0,30)"], [0.352, "CLAC : ouvert, verrouillé"], [0.585, "paume : la main se pose au repos"]],
+ "KS_Inspect": [[0.10, "tic 1 : le manche libre se décroche vers le bas"], [0.13, "arc 1 : il passe par le haut, la lame part derrière (fin 0,295, le plus vite à 0,20 et 0,26)"], [0.305, "clac 1 : tout est refermé"], [0.370, "arc 2 : lame et manche ressortent à droite (fin 0,59, le plus vite à 0,38, 0,47 et 0,50)"], [0.60, "clac 2 : le manche libre s'arrête contre la paume, en V"], [0.80, "pose : la main s'ouvre, le couteau de profil"], [1.70, "lumiere : reflet qui court sur l'acier (arrêt de 0,93 à 2,64)"], [2.82, "tic 2 : le manche libre repart"], [2.85, "arc 3 : il passe par le haut, puis la lame tombe avec lui (fin 3,11, le plus vite à 2,92 et 3,03)"], [3.115, "clac 3 : le manche se ferme sur la lame"], [3.155, "arc 4 : tout se rouvre vers la gauche (fin 3,28, le plus vite à 3,21 et 3,255)"], [3.285, "CLAC : ouvert, verrouillé"], [3.82, "paume : retour au repos (le geste dure 3,90)"]],
+ "KS_Attente_A": [[0.20, "tic"], [0.24, "arc"], [0.62, "clac"]],
+ "KS_Attente_B": [[0.18, "tic 1"], [0.42, "tic 2"], [0.48, "arc"], [0.86, "clac"]],
+ "KS_Swish_1": [[0.0, "départ du coup"], [0.11, "la lame passe au centre de l'écran, de droite à gauche vers le bas"]],
+ "KS_Swish_2": [[0.0, "départ du coup"], [0.105, "la lame passe au centre de l'écran, revers de droite à gauche"]]
+}
