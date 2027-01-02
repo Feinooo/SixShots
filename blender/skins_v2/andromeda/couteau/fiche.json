@@ -1,0 +1,499 @@
+{
+ "id": "Andromeda",
+ "id_jeu": "K_Andromeda",
+ "nom_affiche": "ANDROMEDA",
+ "modele": "KnifeMesh_Andromeda",
+ "fbx": "Knife_Andromeda.fbx",
+ "pose_exportee": "au repos : toutes les articulations à 0",
+ "repere": "Blender du modèle, comme blender/Knife.fbx : -y la pointe du Classic, z+ le bas de l'écran, x- vers l'oeil. Outil Roblox = (-x, z, y) ; direction_outil est déjà convertie.",
+ "tenue": "prise inversée, dans la géométrie : l'anneau à gauche du poing, la lame à droite. Le plan du couteau est tourné de 24 degrés ; il n'est PAS dans le plan x = 0.",
+ "groupes": {
+  "Anneau": [
+   "Teinte_Lame",
+   "Corps_Manche",
+   "Corps_Anneau",
+   "Corps_Collier",
+   "Corps_Constellation"
+  ],
+  "Galaxie": [
+   "Galaxie"
+  ],
+  "Orbite": [
+   "Anneau_Orbite"
+  ],
+  "Planete": [
+   "Planete"
+  ]
+ },
+ "articulations": [
+  {
+   "nom": "Avance",
+   "parent": null,
+   "type": "glisse",
+   "axe": [
+    -0.584,
+    -0.584,
+    -0.392
+   ],
+   "direction": [
+    -0.91355,
+    0.40056,
+    0.07063
+   ],
+   "direction_outil": [
+    0.91355,
+    0.07063,
+    0.40056
+   ],
+   "pieces": [],
+   "libre": true,
+   "note": "sans pièce : tout le couteau vient vers l'oeil (studs), pour passer devant le bras pendant un tour ; 0 = repos"
+  },
+  {
+   "nom": "Bascule",
+   "parent": "Avance",
+   "type": "pivot",
+   "axe": [
+    -0.584,
+    -0.584,
+    -0.392
+   ],
+   "direction": [
+    0.40674,
+    0.89967,
+    0.15864
+   ],
+   "direction_outil": [
+    -0.40674,
+    0.15864,
+    0.89967
+   ],
+   "marqueur": "AxeAnneau",
+   "pieces": [],
+   "libre": true,
+   "note": "sans pièce : le plat se couche autour de la ligne du manche ; 0 = repos"
+  },
+  {
+   "nom": "Roulis",
+   "parent": "Bascule",
+   "type": "pivot",
+   "axe": [
+    -0.584,
+    -0.584,
+    -0.392
+   ],
+   "direction": [
+    -0.0,
+    0.17365,
+    -0.98481
+   ],
+   "direction_outil": [
+    0.0,
+    -0.98481,
+    0.17365
+   ],
+   "marqueur": "AxeAnneau",
+   "pieces": [],
+   "libre": true,
+   "note": "sans pièce : le couteau pivote autour de la verticale de l'anneau ; 0 = repos"
+  },
+  {
+   "nom": "Anneau",
+   "parent": "Roulis",
+   "type": "pivot",
+   "axe": [
+    -0.584,
+    -0.584,
+    -0.392
+   ],
+   "direction": [
+    -0.91355,
+    0.40056,
+    0.07063
+   ],
+   "direction_outil": [
+    0.91355,
+    0.07063,
+    0.40056
+   ],
+   "pieces": [
+    "Teinte_Lame",
+    "Corps_Manche",
+    "Corps_Anneau",
+    "Corps_Collier",
+    "Corps_Constellation"
+   ],
+   "libre": true,
+   "note": "tout le couteau autour du doigt ; les trois autres sont ses enfants"
+  },
+  {
+   "nom": "Galaxie",
+   "parent": "Anneau",
+   "type": "pivot",
+   "axe": [
+    0.41509,
+    1.65509,
+    -0.16785
+   ],
+   "direction": [
+    -0.91355,
+    0.40056,
+    0.07063
+   ],
+   "direction_outil": [
+    0.91355,
+    0.07063,
+    0.40056
+   ],
+   "libre": true,
+   "note": "le disque du plat ; + = sens inverse des aiguilles d'une montre : les bras s'enroulent, comme une vraie galaxie"
+  },
+  {
+   "nom": "Orbite",
+   "parent": "Anneau",
+   "type": "pivot",
+   "axe": [
+    -0.584,
+    -0.584,
+    -0.392
+   ],
+   "direction": [
+    -0.89336,
+    -0.24824,
+    0.37454
+   ],
+   "direction_outil": [
+    0.89336,
+    0.37454,
+    -0.24824
+   ],
+   "libre": true,
+   "note": "le second anneau dans son plan incliné (trois perles le font voir)"
+  },
+  {
+   "nom": "Planete",
+   "parent": "Anneau",
+   "type": "pivot",
+   "axe": [
+    -0.584,
+    -0.584,
+    -0.392
+   ],
+   "direction": [
+    -0.89336,
+    -0.24824,
+    0.37454
+   ],
+   "direction_outil": [
+    0.89336,
+    0.37454,
+    -0.24824
+   ],
+   "libre": true,
+   "note": "la planète fait le tour sur le second anneau ; elle passe sur les perles sans les toucher du regard"
+  }
+ ],
+ "sens": "angle + = sens inverse des aiguilles d'une montre vu de l'oeil ; toutes les articulations sont libres (aucune butée), 0 = repos. Avance, Bascule et Roulis sont PROPOSÉES (l'agent des gestes garde, change ou retire) ; Anneau, Galaxie, Orbite et Planete sont définitives",
+ "main": {
+  "note": "le tour complet de l'Anneau traverse le bras si la main ne s'écarte pas. Écart mesuré pour zéro point dans le bras sur 360 degrés (c'est l'articulation « Avance »)",
+  "ecarts": [
+   {
+    "sens": "vers l'oeil (normale du plat)",
+    "direction": [
+     -0.9135,
+     0.4006,
+     0.0706
+    ],
+    "direction_outil": [
+     0.9135,
+     0.0706,
+     0.4006
+    ],
+    "distance": 1.4,
+    "part_restante": 0.0
+   },
+   {
+    "sens": "vers l'oeil (x- du modèle)",
+    "direction": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "direction_outil": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "distance": 1.4,
+    "part_restante": 0.0
+   },
+   {
+    "sens": "hors du poing, par la gauche du bras",
+    "direction": [
+     -0.7203,
+     -0.6142,
+     0.3224
+    ],
+    "direction_outil": [
+     0.7203,
+     0.3224,
+     -0.6142
+    ],
+    "distance": 1.6,
+    "part_restante": 0.05605935696619951
+   },
+   {
+    "sens": "devant le bout du poing",
+    "direction": [
+     0.0839,
+     -0.5386,
+     -0.8384
+    ],
+    "direction_outil": [
+     -0.0839,
+     -0.8384,
+     -0.5386
+    ],
+    "distance": 1.6,
+    "part_restante": 0.2822989047226475
+   }
+  ],
+  "bras_droite": [
+   0.72034,
+   0.61415,
+   -0.32243
+  ],
+  "bras_haut": [
+   -0.68853,
+   0.57685,
+   -0.43951
+  ],
+  "bras_vers_coude": [
+   -0.08385,
+   0.53857,
+   0.83837
+  ],
+  "bras_centre": [
+   0.00956,
+   0.22934,
+   -0.16437
+  ],
+  "bras_boite": "demi-largeurs 0,48 et 0,465 ; bout du poing à 0,50 devant le centre"
+ },
+ "reperes": {
+  "Marqueur_AxeAnneau": [
+   -0.584,
+   -0.584,
+   -0.392
+  ],
+  "Marqueur_AxeGalaxie": [
+   0.41509,
+   1.65509,
+   -0.16785
+  ],
+  "Marqueur_AxeOrbite": [
+   -0.584,
+   -0.584,
+   -0.392
+  ],
+  "Marqueur_AxePlanete": [
+   -0.584,
+   -0.584,
+   -0.392
+  ],
+  "Marqueur_Bout": [
+   0.0,
+   -2.3,
+   -0.01578
+  ],
+  "Marqueur_Haut": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "Marqueur_Planete": [
+   -0.72614,
+   -0.71763,
+   -0.8196
+  ],
+  "Marqueur_Pointe": [
+   0.51821,
+   2.08339,
+   -1.26305
+  ],
+  "Marqueur_Prise": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "ecart_reperes_classic": {
+  "Prise": 0.0,
+  "Haut": 0.0,
+  "Bout": 1e-06
+ },
+ "base": {
+  "u": [
+   0.40674,
+   0.89967,
+   0.15864
+  ],
+  "v": [
+   -0.0,
+   0.17365,
+   -0.98481
+  ],
+  "w": [
+   -0.91355,
+   0.40056,
+   0.07063
+  ],
+  "note": "u : anneau vers lame ; v : vers la pointe ; w : normale du plat, vers l'oeil"
+ },
+ "anneau": {
+  "centre": [
+   -0.584,
+   -0.584,
+   -0.392
+  ],
+  "rayon_exterieur": 0.36,
+  "rayon_interieur": 0.222,
+  "rayon_orbite": 0.47
+ },
+ "galaxie": {
+  "centre": [
+   0.41509,
+   1.65509,
+   -0.16785
+  ],
+  "rayon": 0.1735
+ },
+ "pointe_visible": [
+  0.51821,
+  2.08339,
+  -1.26305
+ ],
+ "pieces": {
+  "Teinte_Lame": {
+   "triangles": 2846,
+   "centre": [
+    0.41869,
+    1.71483,
+    -0.49682
+   ],
+   "taille": [
+    0.45352,
+    1.07069,
+    1.53247
+   ]
+  },
+  "Corps_Manche": {
+   "triangles": 1772,
+   "centre": [
+    -0.08342,
+    0.49605,
+    -0.13163
+   ],
+   "taille": [
+    0.77348,
+    1.38215,
+    0.57685
+   ]
+  },
+  "Corps_Anneau": {
+   "triangles": 2508,
+   "centre": [
+    -0.51602,
+    -0.4788,
+    -0.392
+   ],
+   "taille": [
+    0.5116,
+    0.88818,
+    0.72073
+   ]
+  },
+  "Corps_Collier": {
+   "triangles": 752,
+   "centre": [
+    0.22486,
+    1.25168,
+    0.01044
+   ],
+   "taille": [
+    0.31961,
+    0.43045,
+    0.58926
+   ]
+  },
+  "Corps_Constellation": {
+   "triangles": 1496,
+   "centre": [
+    -0.09256,
+    0.47423,
+    -0.09819
+   ],
+   "taille": [
+    0.68227,
+    1.10573,
+    0.30409
+   ]
+  },
+  "Galaxie": {
+   "triangles": 648,
+   "centre": [
+    0.41509,
+    1.65509,
+    -0.16785
+   ],
+   "taille": [
+    0.20037,
+    0.34393,
+    0.35075
+   ]
+  },
+  "Anneau_Orbite": {
+   "triangles": 944,
+   "centre": [
+    -0.58989,
+    -0.584,
+    -0.39059
+   ],
+   "taille": [
+    0.46745,
+    0.95382,
+    0.91771
+   ]
+  },
+  "Planete": {
+   "triangles": 552,
+   "centre": [
+    -0.72614,
+    -0.71763,
+    -0.8196
+   ],
+   "taille": [
+    0.17905,
+    0.14705,
+    0.17045
+   ]
+  }
+ },
+ "triangles": 11518,
+ "lueurs": {
+  "note": "Andromeda_Emissif.png : masque RVB x carte de couleur x EmissiveStrength, pièce par pièce",
+  "Galaxie": "noyau et bras (kills 1 à 3)",
+  "Teinte_Lame": "le reste de la voie lactée dans la fenêtre (kills 2 et 3)",
+  "Corps_Constellation": "la constellation du manche (kill 4)",
+  "Corps_Anneau": "le sillon de feu",
+  "Planete": "à peine"
+ },
+ "textures": {
+  "taille": 2048,
+  "couleur": "Andromeda_Couleur.png",
+  "metal": "Andromeda_Metal.png",
+  "rugosite": "Andromeda_Rugosite.png",
+  "normale": "Andromeda_Normale.png",
+  "emissif": "Andromeda_Emissif.png"
+ }
+}

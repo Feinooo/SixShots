@@ -1,0 +1,473 @@
+{
+ "id": "Andromeda",
+ "nom": "ANDROMEDA",
+ "modele": "SheriffMesh_Andromeda",
+ "rarete": "MYTHIC",
+ "corps": [
+  34,
+  38,
+  66
+ ],
+ "crosse": [
+  22,
+  26,
+  70
+ ],
+ "detail": [
+  212,
+  162,
+  74
+ ],
+ "accent": [
+  96,
+  168,
+  226
+ ],
+ "repere": "Blender, mètres, +X = flanc gauche, -Y = avant, +Z = haut ; angles main droite",
+ "reperes": {
+  "AxeChien": [
+   0.0,
+   0.021,
+   0.041
+  ],
+  "AxeDetente": [
+   0.0,
+   -0.0075,
+   0.0115
+  ],
+  "AxeGalaxie_D": [
+   -0.012469,
+   0.0266,
+   0.0465
+  ],
+  "AxeGalaxie_G": [
+   0.012469,
+   0.0266,
+   0.0465
+  ],
+  "AxeGrue": [
+   0.009,
+   -0.0457,
+   0.014
+  ],
+  "AxePlanete": [
+   0.0,
+   -0.112,
+   0.0327
+  ],
+  "Bout": [
+   0.0,
+   -0.2355,
+   0.06
+  ],
+  "Centre": [
+   0.0,
+   -0.0185,
+   0.0465
+  ],
+  "Haut": [
+   0.0,
+   0.028,
+   0.106
+  ],
+  "Prise": [
+   0.0,
+   0.028,
+   -0.014
+  ],
+  "Visee": [
+   0.0,
+   0.0285,
+   0.09
+  ]
+ },
+ "pivots": [
+  {
+   "pieces": [
+    "Chien"
+   ],
+   "point": [
+    0.0,
+    0.021,
+    0.041
+   ],
+   "axe": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "min_deg": -24.0,
+   "max_deg": 0,
+   "pose_deg": 0,
+   "note": "modelé abattu ; armé = -24° (soit -0,42 rad) autour de +X"
+  },
+  {
+   "pieces": [
+    "Detente"
+   ],
+   "point": [
+    0.0,
+    -0.0075,
+    0.0115
+   ],
+   "axe": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "min_deg": 0,
+   "max_deg": 26.0,
+   "pose_deg": 0,
+   "note": "tirée = +26°"
+  },
+  {
+   "pieces": [
+    "Barillet",
+    "Barillet_Cartouche_1",
+    "Barillet_Cartouche_2",
+    "Barillet_Cartouche_3",
+    "Barillet_Cartouche_4",
+    "Barillet_Cartouche_5",
+    "Barillet_Cartouche_6",
+    "Barillet_Planete_1",
+    "Barillet_Planete_2",
+    "Barillet_Planete_3",
+    "Barillet_Planete_4",
+    "Barillet_Planete_5",
+    "Barillet_Planete_6"
+   ],
+   "point": [
+    0.0,
+    -0.0185,
+    0.0465
+   ],
+   "axe": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "min_deg": -360,
+   "max_deg": 360,
+   "pose_deg": 0,
+   "note": "un cran = 60°"
+  },
+  {
+   "pieces": [
+    "Barillet",
+    "Barillet_Cartouche_1",
+    "Barillet_Cartouche_2",
+    "Barillet_Cartouche_3",
+    "Barillet_Cartouche_4",
+    "Barillet_Cartouche_5",
+    "Barillet_Cartouche_6",
+    "Barillet_Planete_1",
+    "Barillet_Planete_2",
+    "Barillet_Planete_3",
+    "Barillet_Planete_4",
+    "Barillet_Planete_5",
+    "Barillet_Planete_6",
+    "Grue"
+   ],
+   "point": [
+    0.009,
+    -0.0457,
+    0.014
+   ],
+   "axe": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "min_deg": 0,
+   "max_deg": 80,
+   "pose_deg": 0,
+   "note": "barillet sorti vers le flanc gauche = +80°"
+  },
+  {
+   "pieces": [
+    "Planete"
+   ],
+   "point": [
+    0.0,
+    -0.112,
+    0.0327
+   ],
+   "axe": [
+    0.359193,
+    -0.099776,
+    0.927915
+   ],
+   "min_deg": 0,
+   "max_deg": 360,
+   "pose_deg": 0,
+   "tour_complet": true,
+   "marqueur": "Marqueur_AxePlanete",
+   "note": "la planète tourne sur elle-même (ses bandes sont dans le plan de l'anneau 1) ; n'importe quel autre axe est libre aussi"
+  },
+  {
+   "pieces": [
+    "Anneau_1"
+   ],
+   "point": [
+    0.0,
+    -0.112,
+    0.0327
+   ],
+   "axe": [
+    0.036018,
+    0.99501,
+    0.093048
+   ],
+   "min_deg": 0,
+   "max_deg": 360,
+   "pose_deg": 0,
+   "tour_complet": true,
+   "marqueur": "Marqueur_AxePlanete",
+   "normale": [
+    0.359193,
+    -0.099776,
+    0.927915
+   ],
+   "note": "l'anneau plat de la planète bascule autour d'un de ses diamètres ; tourner autour de sa normale ne se voit pas"
+  },
+  {
+   "pieces": [
+    "Anneau_2"
+   ],
+   "point": [
+    0.0,
+    -0.112,
+    0.0327
+   ],
+   "axe": [
+    0.458882,
+    0.195025,
+    0.866829
+   ],
+   "min_deg": 0,
+   "max_deg": 360,
+   "pose_deg": 0,
+   "tour_complet": true,
+   "marqueur": "Marqueur_AxePlanete",
+   "normale": [
+    0.797769,
+    0.339052,
+    -0.498606
+   ],
+   "note": "l'anneau d'or extérieur bascule autour du diamètre qui porte ses deux perles"
+  },
+  {
+   "pieces": [
+    "Galaxie_G"
+   ],
+   "point": [
+    0.012469,
+    0.0266,
+    0.0465
+   ],
+   "axe": [
+    0.989541,
+    0.133588,
+    0.054425
+   ],
+   "min_deg": 0,
+   "max_deg": 360,
+   "pose_deg": 0,
+   "tour_complet": true,
+   "marqueur": "Marqueur_AxeGalaxie_G",
+   "note": "disque serti dans la hanche gauche : il tourne sur lui-même ; sens + = les bras s'enroulent (sens naturel)"
+  },
+  {
+   "pieces": [
+    "Galaxie_D"
+   ],
+   "point": [
+    -0.012469,
+    0.0266,
+    0.0465
+   ],
+   "axe": [
+    -0.989541,
+    0.133588,
+    0.054425
+   ],
+   "min_deg": 0,
+   "max_deg": 360,
+   "pose_deg": 0,
+   "tour_complet": true,
+   "marqueur": "Marqueur_AxeGalaxie_D",
+   "note": "miroir de la gauche : pour le même mouvement, tourner de l'angle OPPOSÉ autour de cet axe"
+  }
+ ],
+ "gyroscope": {
+  "centre": [
+   0.0,
+   -0.112,
+   0.0327
+  ],
+  "rayon_balaye_m": 0.0176,
+  "libre_m": 0.0182,
+  "explication": [
+   "Centre commun. Chaque pièce tient entre deux sphères qui ne se touchent pas : tours complets sans collision autour de N'IMPORTE QUEL axe passant par le centre, dans n'importe quel ordre.",
+   "Gyroscope vrai : Anneau_2 bascule (axe de ses perles), Anneau_1 bascule dans l'autre sens, la planète tourne lentement. Repos conseillé : 6, -10 et 14 degrés par seconde."
+  ]
+ },
+ "barillet_planetes": {
+  "explication": [
+   "Barillet_Planete_i est le culot de la cartouche i : elle la coiffe. Elle tourne avec le barillet ; à la recharge, elle doit partir AVEC Barillet_Cartouche_i (même CFrame) et revenir avec elle.",
+   "Chambre i : angle 60° x (i - 1) depuis le haut, vers le flanc gauche (+X). Au repos, le joueur voit les planètes des chambres 2 et 3 ; un tir en fait passer une autre."
+  ],
+  "planetes": [
+   "bleue et blanche",
+   "géante rayée",
+   "rouge",
+   "glacée",
+   "dorée",
+   "violette"
+  ],
+  "centres": {
+   "Barillet_Planete_1": [
+    0.0,
+    0.004,
+    0.06
+   ],
+   "Barillet_Planete_2": [
+    0.011691,
+    0.004,
+    0.05325
+   ],
+   "Barillet_Planete_3": [
+    0.011691,
+    0.004,
+    0.03975
+   ],
+   "Barillet_Planete_4": [
+    0.0,
+    0.004,
+    0.033
+   ],
+   "Barillet_Planete_5": [
+    -0.011691,
+    0.004,
+    0.03975
+   ],
+   "Barillet_Planete_6": [
+    -0.011691,
+    0.004,
+    0.05325
+   ]
+  },
+  "rayon_m": 0.00575,
+  "hauteur_m": 0.00435
+ },
+ "croissant": {
+  "fil": [
+   [
+    0.0,
+    -0.0555,
+    -8e-05
+   ],
+   [
+    0.0,
+    -0.060213,
+    -0.003519
+   ],
+   [
+    0.0,
+    -0.064926,
+    -0.006528
+   ],
+   [
+    0.0,
+    -0.069639,
+    -0.009155
+   ],
+   [
+    0.0,
+    -0.090088,
+    -0.01685
+   ],
+   [
+    0.0,
+    -0.113345,
+    -0.01949
+   ],
+   [
+    0.0,
+    -0.137067,
+    -0.016015
+   ],
+   [
+    0.0,
+    -0.15845,
+    -0.006897
+   ],
+   [
+    0.0,
+    -0.175428,
+    0.005898
+   ],
+   [
+    0.0,
+    -0.187401,
+    0.019861
+   ],
+   [
+    0.0,
+    -0.195041,
+    0.033033
+   ],
+   [
+    0.0,
+    -0.199585,
+    0.044571
+   ]
+  ],
+  "pointe": [
+   0.0,
+   -0.199585,
+   0.044571
+  ],
+  "note": "le tranchant, du talon à la pointe (traînées, étincelles)"
+ },
+ "emissif": {
+  "carte": "Andromeda_Emissif.png : en couleurs, sur fond noir. Andromeda_Emissif_Gris.png : le même en masque gris, si la teinte doit venir d'EmissiveTint (Roblox multiplie alors par la carte de couleur).",
+  "pieces": {
+   "Galaxie_G": 1.0,
+   "Galaxie_D": 1.0,
+   "Corps_Croissant": 0.9,
+   "Corps_Carcasse": 0.7,
+   "Corps_Crosse": 0.7,
+   "Barillet": 0.8,
+   "Planete": 0.5,
+   "Corps_Canon": 0.7
+  }
+ },
+ "triangles": {
+  "Corps_Carcasse": 3978,
+  "Corps_Canon": 1900,
+  "Corps_Croissant": 1770,
+  "Corps_Crosse": 1996,
+  "Barillet": 1718,
+  "Barillet_Cartouche_1": 138,
+  "Barillet_Cartouche_2": 138,
+  "Barillet_Cartouche_3": 138,
+  "Barillet_Cartouche_4": 138,
+  "Barillet_Cartouche_5": 138,
+  "Barillet_Cartouche_6": 138,
+  "Barillet_Planete_1": 138,
+  "Barillet_Planete_2": 138,
+  "Barillet_Planete_3": 138,
+  "Barillet_Planete_4": 138,
+  "Barillet_Planete_5": 138,
+  "Barillet_Planete_6": 138,
+  "Grue": 356,
+  "Chien": 852,
+  "Detente": 164,
+  "Planete": 528,
+  "Anneau_1": 320,
+  "Anneau_2": 800,
+  "Galaxie_G": 382,
+  "Galaxie_D": 382
+ }
+}

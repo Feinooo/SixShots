@@ -1,0 +1,308 @@
+{
+ "id": "Switchback",
+ "nom_affiche": "SWITCHBACK",
+ "rarete": "LEGENDARY",
+ "modele": "KnifeMesh_Switchback",
+ "fbx": "Knife_Switchback.fbx",
+ "pose_exportee": "ouvert, prêt à frapper : toutes les articulations à 0",
+ "repere": "Blender du modèle, comme blender/Knife.fbx : -y la pointe, z+ le bas de l'écran, x- vers l'oeil. Outil Roblox = (-x, z, y).",
+ "groupes": {
+  "Roulis": [
+   "Corps_MancheB",
+   "Corps_VisB"
+  ],
+  "Lame": [
+   "Teinte_Lame",
+   "Corps_Goujon"
+  ],
+  "MancheA": [
+   "Corps_MancheA",
+   "Corps_VisA"
+  ]
+ },
+ "articulations": [
+  {
+   "nom": "Dos",
+   "parent": null,
+   "type": "glisse",
+   "axe": [
+    0,
+    0,
+    0
+   ],
+   "direction": [
+    -1,
+    0,
+    0
+   ],
+   "direction_outil": "Vector3.xAxis",
+   "min": 0,
+   "max": 0.85,
+   "note": "tout le couteau passe sur le dos de la main, vers l'oeil"
+  },
+  {
+   "nom": "Paume",
+   "parent": "Dos",
+   "type": "pivot",
+   "axe": [
+    0,
+    0,
+    0
+   ],
+   "direction": [
+    -1,
+    0,
+    0
+   ],
+   "direction_outil": "Vector3.xAxis",
+   "min": -360,
+   "max": 360,
+   "note": "tout le couteau pivote dans la main, autour de la prise"
+  },
+  {
+   "nom": "Avance",
+   "parent": "Paume",
+   "type": "glisse",
+   "axe": [
+    0,
+    -0.9792,
+    0
+   ],
+   "direction": [
+    0,
+    -1,
+    0
+   ],
+   "direction_outil": "-Vector3.zAxis",
+   "min": 0,
+   "max": 0.85,
+   "note": "la main recule le long du manche B"
+  },
+  {
+   "nom": "Roulis",
+   "parent": "Avance",
+   "type": "pivot",
+   "axe": [
+    0,
+    -0.9792,
+    0
+   ],
+   "direction": [
+    0,
+    1,
+    0
+   ],
+   "direction_outil": "Vector3.zAxis",
+   "min": -360,
+   "max": 360
+  },
+  {
+   "nom": "Lame",
+   "parent": "Roulis",
+   "type": "pivot",
+   "axe": [
+    0,
+    -0.92802,
+    0.07497
+   ],
+   "direction": [
+    -1,
+    0,
+    0
+   ],
+   "direction_outil": "Vector3.xAxis",
+   "min": 0,
+   "max": 180
+  },
+  {
+   "nom": "MancheA",
+   "parent": "Lame",
+   "type": "pivot",
+   "axe": [
+    0,
+    -1.0302,
+    -0.10185
+   ],
+   "direction": [
+    -1,
+    0,
+    0
+   ],
+   "direction_outil": "Vector3.xAxis",
+   "min": 0,
+   "max": 180
+  }
+ ],
+ "sens": "angle + = sens inverse des aiguilles d'une montre à l'écran ; 0 = ouvert, 180 = fermé. TRANCHANT EN HAUT. Le manche B (côté dos, sans éperon) reste dans la main, la lame tourne sur B, le manche A (côté éperon) tourne sur la lame.",
+ "manche_exporte_angle": "les deux manches ne sont pas tout à fait parallèles à l'ouverture : 1.6 degrés, comme sur la référence",
+ "reperes": {
+  "Marqueur_AxeAvance": [
+   0.0,
+   -0.9792,
+   0.0
+  ],
+  "Marqueur_AxeLame": [
+   0.0,
+   -0.92802,
+   0.07497
+  ],
+  "Marqueur_AxeMancheA": [
+   0.0,
+   -1.0302,
+   -0.10185
+  ],
+  "Marqueur_AxeRoulis": [
+   0.0,
+   -0.9792,
+   0.0
+  ],
+  "Marqueur_Bout": [
+   0.0,
+   -2.3,
+   -0.01578
+  ],
+  "Marqueur_Haut": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "Marqueur_Prise": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "ecart_reperes_classic": {
+  "Prise": 0.0,
+  "Haut": 0.0,
+  "Bout": 0.0
+ },
+ "reperes_visuels": {
+  "pointe": [
+   0,
+   -2.3,
+   -0.01578
+  ],
+  "goujon": [
+   0,
+   -1.1898,
+   0.0112
+  ],
+  "eperon": [
+   0,
+   -0.9621,
+   -0.2147
+  ],
+  "bout_manche_A": [
+   0,
+   0.2992,
+   -0.0874
+  ],
+  "bout_manche_B": [
+   0,
+   0.4013,
+   0.0523
+  ],
+  "demi_epaisseur": 0.08
+ },
+ "lame": {
+  "centre": [
+   0.0,
+   -1.57751,
+   -0.05311
+  ],
+  "taille": [
+   0.058,
+   1.44496,
+   0.36785
+  ]
+ },
+ "pieces": {
+  "Corps_MancheA": {
+   "triangles": 3068,
+   "centre": [
+    0.0,
+    -0.37313,
+    -0.06742
+   ],
+   "taille": [
+    0.156,
+    1.45935,
+    0.21744
+   ]
+  },
+  "Corps_VisA": {
+   "triangles": 728,
+   "centre": [
+    0.0,
+    -1.0302,
+    -0.10184
+   ],
+   "taille": [
+    0.16,
+    0.10399,
+    0.10357
+   ]
+  },
+  "Teinte_Lame": {
+   "triangles": 1340,
+   "centre": [
+    0.0,
+    -1.57751,
+    -0.05311
+   ],
+   "taille": [
+    0.058,
+    1.44496,
+    0.36785
+   ]
+  },
+  "Corps_Goujon": {
+   "triangles": 328,
+   "centre": [
+    0.0,
+    -1.18977,
+    0.01118
+   ],
+   "taille": [
+    0.065,
+    0.0524,
+    0.0524
+   ]
+  },
+  "Corps_MancheB": {
+   "triangles": 3076,
+   "centre": [
+    0.0,
+    -0.27099,
+    0.09472
+   ],
+   "taille": [
+    0.156,
+    1.45955,
+    0.20092
+   ]
+  },
+  "Corps_VisB": {
+   "triangles": 788,
+   "centre": [
+    0.0,
+    -0.26351,
+    0.07477
+   ],
+   "taille": [
+    0.16,
+    1.433,
+    0.10398
+   ]
+  }
+ },
+ "triangles": 9328,
+ "textures": {
+  "taille": 2048,
+  "couleur": "Switchback_Couleur.png",
+  "metal": "Switchback_Metal.png",
+  "rugosite": "Switchback_Rugosite.png",
+  "normale": "Switchback_Normale.png"
+ }
+}

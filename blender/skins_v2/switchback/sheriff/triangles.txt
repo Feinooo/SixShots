@@ -1,0 +1,36 @@
+SHERIFF SWITCHBACK : triangles et contrôles
+
+PIÈCES
+   Corps_Carcasse           4818
+   Corps_Canon              2740
+   Corps_Crosse             5176
+   Barillet                 1644
+   Barillet_Cartouche_1      144
+   Barillet_Cartouche_2      144
+   Barillet_Cartouche_3      144
+   Barillet_Cartouche_4      144
+   Barillet_Cartouche_5      144
+   Barillet_Cartouche_6      144
+   Grue                      388
+   Chien                     480
+   Detente                   300
+   Manche_G                 1456
+   Manche_D                 1456
+   TOTAL                   19322   (budget 14000 à 20000)
+MAILLAGES : arêtes ouvertes / sens contraire / faces doubles / normales de dos
+COLLISIONS
+   bras, tour complet tous les 5 deg, contre tout le reste et entre eux : aucune ; jeu le plus petit 0.25 mm (Corps_Canon)
+   chien 0 à 28, détente 0 à 26, barillet tourné, barillet ouvert de 0 à 80 (bras à tous les angles) : voir ERREURS s'il y en a
+MIRE, repos : le plus haut dans l'axe hors guidon et hausse = Z 82.8 (Corps_Carcasse) ; partout = Z 82.8 (Corps_Carcasse) ; ligne à 90.0
+MIRE, tir : le plus haut dans l'axe hors guidon et hausse = Z 82.8 (Corps_Carcasse) ; partout = Z 82.8 (Corps_Carcasse) ; ligne à 90.0
+MIRE, clac +10 : le plus haut dans l'axe hors guidon et hausse = Z 87.4 (Manche_G) ; partout = Z 87.4 (Manche_G) ; ligne à 90.0
+MIRE, clac -10 : le plus haut dans l'axe hors guidon et hausse = Z 82.8 (Corps_Carcasse) ; partout = Z 82.8 (Corps_Carcasse) ; ligne à 90.0
+MIRE : jour entre les oreilles = 9.2 mm
+BRAS DU JOUEUR : la pièce la plus proche (au-dessus de Z 24) est Corps_Crosse, à 14.1 mm, vers (14, 37, 27)
+ERREURS : 0
+
+CONTRE-VÉRIFICATION du FBX réimporté seul
+   15 pièces, 19322 triangles relus dans le FBX (la plus lourde : Corps_Crosse, 5176)
+   10 repères de fiche.json comparés au FBX (écart toléré 0,2 mm)
+   bras rejoués depuis fiche.json, tour complet tous les 5 degrés : 0 contact
+   ERREURS : 0

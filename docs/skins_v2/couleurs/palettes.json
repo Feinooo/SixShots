@@ -1,5 +1,809 @@
 [
  {
+  "id": "K_Switchback_Rosewood",
+  "base": "K_Switchback",
+  "nom": "Switchback Rosewood",
+  "court": "Rosewood",
+  "idee": "Le couteau du collectionneur : deux manches en bois de rose huilé, vissés de laiton.",
+  "matiere": "Bois de rose à longues veines sombres, chanfreins patinés, filets et vis de laiton ; lame d'acier brossé à reflet chaud",
+  "lueur": "Aucune",
+  "pastille": [
+   128,
+   54,
+   38
+  ],
+  "corps": [
+   108,
+   46,
+   34
+  ],
+  "crosse": [
+   198,
+   158,
+   92
+  ],
+  "detail": [
+   206,
+   164,
+   96
+  ],
+  "accent": [
+   226,
+   176,
+   108
+  ],
+  "effets": {
+   "principal": [
+    214,
+    150,
+    96
+   ],
+   "clair": [
+    235,
+    214,
+    184
+   ],
+   "sombre": [
+    96,
+    42,
+    30
+   ],
+   "second": [
+    198,
+    158,
+    92
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v2/switchback/couteau/couleurs/K_Switchback_Rosewood_Couleur.png",
+   "metal": "blender/skins_v2/switchback/couteau/couleurs/K_Switchback_Rosewood_Metal.png"
+  },
+  "unis": {},
+  "couteau": {
+   "textures": {
+    "couleur": "blender/skins_v2/switchback/couteau/couleurs/K_Switchback_Rosewood_Couleur.png",
+    "metal": "blender/skins_v2/switchback/couteau/couleurs/K_Switchback_Rosewood_Metal.png"
+   },
+   "unis": {}
+  },
+  "lumieres": {
+   "manche": [
+    150,
+    68,
+    50
+   ],
+   "rainure": [
+    46,
+    22,
+    18
+   ],
+   "vis": [
+    206,
+    172,
+    108
+   ],
+   "laiton": [
+    206,
+    172,
+    108
+   ],
+   "lame": [
+    230,
+    222,
+    212
+   ],
+   "arc": [
+    236,
+    226,
+    214
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v2/switchback/couteau/couleurs/K_Switchback_Rosewood_Couleur.png",
+   "metal": "blender/skins_v2/switchback/couteau/couleurs/K_Switchback_Rosewood_Metal.png"
+  },
+  "icone": "blender/skins_v2/switchback/couteau/couleurs/K_Switchback_Rosewood_Icone.png"
+ },
+ {
+  "id": "K_Switchback_Ivory",
+  "base": "K_Switchback",
+  "nom": "Switchback Ivory",
+  "court": "Ivory",
+  "idee": "Blanc os et or : la version de vitrine, celle qu'on n'ose pas poser sur une table.",
+  "matiere": "Manches blanc os satinés, rainures bleu ardoise, vis, goujon et rondelles d'or ; lame d'acier clair au biseau bleu ardoise",
+  "lueur": "Aucune",
+  "pastille": [
+   224,
+   214,
+   194
+  ],
+  "corps": [
+   222,
+   214,
+   196
+  ],
+  "crosse": [
+   70,
+   88,
+   112
+  ],
+  "detail": [
+   222,
+   178,
+   92
+  ],
+  "accent": [
+   224,
+   184,
+   104
+  ],
+  "effets": {
+   "principal": [
+    226,
+    200,
+    142
+   ],
+   "clair": [
+    235,
+    228,
+    210
+   ],
+   "sombre": [
+    64,
+    80,
+    104
+   ],
+   "second": [
+    120,
+    144,
+    176
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v2/switchback/couteau/couleurs/K_Switchback_Ivory_Couleur.png",
+   "metal": "blender/skins_v2/switchback/couteau/couleurs/K_Switchback_Ivory_Metal.png"
+  },
+  "unis": {},
+  "couteau": {
+   "textures": {
+    "couleur": "blender/skins_v2/switchback/couteau/couleurs/K_Switchback_Ivory_Couleur.png",
+    "metal": "blender/skins_v2/switchback/couteau/couleurs/K_Switchback_Ivory_Metal.png"
+   },
+   "unis": {}
+  },
+  "lumieres": {
+   "manche": [
+    250,
+    242,
+    222
+   ],
+   "rainure": [
+    74,
+    92,
+    116
+   ],
+   "vis": [
+    222,
+    184,
+    104
+   ],
+   "laiton": [
+    222,
+    184,
+    104
+   ],
+   "lame": [
+    226,
+    228,
+    232
+   ],
+   "arc": [
+    236,
+    232,
+    220
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v2/switchback/couteau/couleurs/K_Switchback_Ivory_Couleur.png",
+   "metal": "blender/skins_v2/switchback/couteau/couleurs/K_Switchback_Ivory_Metal.png"
+  },
+  "icone": "blender/skins_v2/switchback/couteau/couleurs/K_Switchback_Ivory_Icone.png"
+ },
+ {
+  "id": "K_Switchback_Blackout",
+  "base": "K_Switchback",
+  "nom": "Switchback Blackout",
+  "court": "Blackout",
+  "idee": "Tout est éteint sauf le fil : on ne voit que la ligne de coupe.",
+  "matiere": "Manches noir satiné, lame d'acier noirci, fil et chanfreins polis, goujon rouge sombre",
+  "lueur": "Aucune",
+  "pastille": [
+   44,
+   46,
+   52
+  ],
+  "corps": [
+   38,
+   40,
+   45
+  ],
+  "crosse": [
+   150,
+   26,
+   32
+  ],
+  "detail": [
+   198,
+   202,
+   208
+  ],
+  "accent": [
+   196,
+   40,
+   44
+  ],
+  "effets": {
+   "principal": [
+    176,
+    34,
+    40
+   ],
+   "clair": [
+    214,
+    220,
+    228
+   ],
+   "sombre": [
+    30,
+    32,
+    38
+   ],
+   "second": [
+    128,
+    134,
+    144
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v2/switchback/couteau/couleurs/K_Switchback_Blackout_Couleur.png"
+  },
+  "unis": {},
+  "couteau": {
+   "textures": {
+    "couleur": "blender/skins_v2/switchback/couteau/couleurs/K_Switchback_Blackout_Couleur.png"
+   },
+   "unis": {}
+  },
+  "lumieres": {
+   "manche": [
+    52,
+    55,
+    62
+   ],
+   "rainure": [
+    20,
+    21,
+    25
+   ],
+   "vis": [
+    92,
+    96,
+    104
+   ],
+   "laiton": [
+    120,
+    26,
+    30
+   ],
+   "lame": [
+    104,
+    108,
+    116
+   ],
+   "arc": [
+    200,
+    206,
+    216
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v2/switchback/couteau/couleurs/K_Switchback_Blackout_Couleur.png"
+  },
+  "icone": "blender/skins_v2/switchback/couteau/couleurs/K_Switchback_Blackout_Icone.png"
+ },
+ {
+  "id": "K_Switchback_Emerald",
+  "base": "K_Switchback",
+  "nom": "Switchback Emerald",
+  "court": "Emerald",
+  "idee": "Un vert profond de vieille voiture anglaise, serti de laiton.",
+  "matiere": "Manches anodisés vert émeraude satinés, filets et vis de laiton ; lame d'acier brossé",
+  "lueur": "Aucune",
+  "pastille": [
+   20,
+   112,
+   84
+  ],
+  "corps": [
+   18,
+   92,
+   70
+  ],
+  "crosse": [
+   200,
+   164,
+   100
+  ],
+  "detail": [
+   206,
+   170,
+   104
+  ],
+  "accent": [
+   64,
+   190,
+   142
+  ],
+  "effets": {
+   "principal": [
+    44,
+    168,
+    124
+   ],
+   "clair": [
+    190,
+    226,
+    204
+   ],
+   "sombre": [
+    12,
+    62,
+    48
+   ],
+   "second": [
+    200,
+    164,
+    100
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v2/switchback/couteau/couleurs/K_Switchback_Emerald_Couleur.png"
+  },
+  "unis": {},
+  "couteau": {
+   "textures": {
+    "couleur": "blender/skins_v2/switchback/couteau/couleurs/K_Switchback_Emerald_Couleur.png"
+   },
+   "unis": {}
+  },
+  "lumieres": {
+   "manche": [
+    28,
+    126,
+    96
+   ],
+   "rainure": [
+    10,
+    44,
+    36
+   ],
+   "vis": [
+    196,
+    200,
+    204
+   ],
+   "laiton": [
+    204,
+    170,
+    104
+   ],
+   "lame": [
+    222,
+    228,
+    230
+   ],
+   "arc": [
+    212,
+    234,
+    226
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v2/switchback/couteau/couleurs/K_Switchback_Emerald_Couleur.png"
+  },
+  "icone": "blender/skins_v2/switchback/couteau/couleurs/K_Switchback_Emerald_Icone.png"
+ },
+ {
+  "id": "Switchback_Rosewood",
+  "base": "Switchback",
+  "nom": "Switchback Rosewood",
+  "court": "Rosewood",
+  "idee": "L'arme du collectionneur : deux manches en bois de rose huilé, vissés de laiton.",
+  "matiere": "Manches et bras en bois de rose à longues veines sombres, carcasse bronze sombre, chanfreins patinés, filets et vis de laiton ; lame, canon et barillet d'acier brossé à reflet chaud",
+  "lueur": "Aucune",
+  "pastille": [
+   128,
+   54,
+   38
+  ],
+  "corps": [
+   108,
+   46,
+   34
+  ],
+  "crosse": [
+   198,
+   158,
+   92
+  ],
+  "detail": [
+   206,
+   164,
+   96
+  ],
+  "accent": [
+   226,
+   176,
+   108
+  ],
+  "effets": {
+   "principal": [
+    214,
+    150,
+    96
+   ],
+   "clair": [
+    235,
+    214,
+    184
+   ],
+   "sombre": [
+    96,
+    42,
+    30
+   ],
+   "second": [
+    198,
+    158,
+    92
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v2/switchback/sheriff/couleurs/Switchback_Rosewood_Couleur.png",
+   "metal": "blender/skins_v2/switchback/sheriff/couleurs/Switchback_Rosewood_Metal.png"
+  },
+  "unis": {},
+  "icone": "blender/skins_v2/switchback/sheriff/couleurs/Switchback_Rosewood_Icone.png",
+  "lumieres": {
+   "manche": [
+    150,
+    68,
+    50
+   ],
+   "rainure": [
+    46,
+    22,
+    18
+   ],
+   "vis": [
+    206,
+    172,
+    108
+   ],
+   "laiton": [
+    206,
+    172,
+    108
+   ],
+   "lame": [
+    230,
+    222,
+    212
+   ],
+   "arc": [
+    236,
+    226,
+    214
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v2/switchback/sheriff/couleurs/Switchback_Rosewood_Couleur.png",
+   "metal": "blender/skins_v2/switchback/sheriff/couleurs/Switchback_Rosewood_Metal.png"
+  }
+ },
+ {
+  "id": "Switchback_Ivory",
+  "base": "Switchback",
+  "nom": "Switchback Ivory",
+  "court": "Ivory",
+  "idee": "Blanc os et or : la version de vitrine, celle qu'on n'ose pas poser sur une table.",
+  "matiere": "Manches et bras blanc os satinés, carcasse et rainures bleu ardoise, vis et goujon d'or ; acier clair au biseau bleu ardoise",
+  "lueur": "Aucune",
+  "pastille": [
+   224,
+   214,
+   194
+  ],
+  "corps": [
+   222,
+   214,
+   196
+  ],
+  "crosse": [
+   70,
+   88,
+   112
+  ],
+  "detail": [
+   222,
+   178,
+   92
+  ],
+  "accent": [
+   224,
+   184,
+   104
+  ],
+  "effets": {
+   "principal": [
+    226,
+    200,
+    142
+   ],
+   "clair": [
+    235,
+    228,
+    210
+   ],
+   "sombre": [
+    64,
+    80,
+    104
+   ],
+   "second": [
+    120,
+    144,
+    176
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v2/switchback/sheriff/couleurs/Switchback_Ivory_Couleur.png",
+   "metal": "blender/skins_v2/switchback/sheriff/couleurs/Switchback_Ivory_Metal.png"
+  },
+  "unis": {},
+  "icone": "blender/skins_v2/switchback/sheriff/couleurs/Switchback_Ivory_Icone.png",
+  "lumieres": {
+   "manche": [
+    250,
+    242,
+    222
+   ],
+   "rainure": [
+    74,
+    92,
+    116
+   ],
+   "vis": [
+    222,
+    184,
+    104
+   ],
+   "laiton": [
+    222,
+    184,
+    104
+   ],
+   "lame": [
+    226,
+    228,
+    232
+   ],
+   "arc": [
+    236,
+    232,
+    220
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v2/switchback/sheriff/couleurs/Switchback_Ivory_Couleur.png",
+   "metal": "blender/skins_v2/switchback/sheriff/couleurs/Switchback_Ivory_Metal.png"
+  }
+ },
+ {
+  "id": "Switchback_Blackout",
+  "base": "Switchback",
+  "nom": "Switchback Blackout",
+  "court": "Blackout",
+  "idee": "Tout est éteint sauf le fil : on ne voit que la ligne de coupe.",
+  "matiere": "Manches noir satiné, canon et barillet d'acier noirci, fil et chanfreins polis, goujon et bagues rouge sombre",
+  "lueur": "Aucune",
+  "pastille": [
+   44,
+   46,
+   52
+  ],
+  "corps": [
+   38,
+   40,
+   45
+  ],
+  "crosse": [
+   150,
+   26,
+   32
+  ],
+  "detail": [
+   198,
+   202,
+   208
+  ],
+  "accent": [
+   196,
+   40,
+   44
+  ],
+  "effets": {
+   "principal": [
+    176,
+    34,
+    40
+   ],
+   "clair": [
+    214,
+    220,
+    228
+   ],
+   "sombre": [
+    30,
+    32,
+    38
+   ],
+   "second": [
+    128,
+    134,
+    144
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v2/switchback/sheriff/couleurs/Switchback_Blackout_Couleur.png",
+   "metal": "blender/skins_v2/switchback/sheriff/couleurs/Switchback_Blackout_Metal.png"
+  },
+  "unis": {},
+  "icone": "blender/skins_v2/switchback/sheriff/couleurs/Switchback_Blackout_Icone.png",
+  "lumieres": {
+   "manche": [
+    52,
+    55,
+    62
+   ],
+   "rainure": [
+    20,
+    21,
+    25
+   ],
+   "vis": [
+    92,
+    96,
+    104
+   ],
+   "laiton": [
+    120,
+    26,
+    30
+   ],
+   "lame": [
+    104,
+    108,
+    116
+   ],
+   "arc": [
+    200,
+    206,
+    216
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v2/switchback/sheriff/couleurs/Switchback_Blackout_Couleur.png",
+   "metal": "blender/skins_v2/switchback/sheriff/couleurs/Switchback_Blackout_Metal.png"
+  }
+ },
+ {
+  "id": "Switchback_Emerald",
+  "base": "Switchback",
+  "nom": "Switchback Emerald",
+  "court": "Emerald",
+  "idee": "Un vert profond de vieille voiture anglaise, serti de laiton.",
+  "matiere": "Manches, carcasse et bras anodisés vert émeraude satinés, filets et vis de laiton ; lame, canon et barillet d'acier brossé",
+  "lueur": "Aucune",
+  "pastille": [
+   20,
+   112,
+   84
+  ],
+  "corps": [
+   18,
+   92,
+   70
+  ],
+  "crosse": [
+   200,
+   164,
+   100
+  ],
+  "detail": [
+   206,
+   170,
+   104
+  ],
+  "accent": [
+   64,
+   190,
+   142
+  ],
+  "effets": {
+   "principal": [
+    44,
+    168,
+    124
+   ],
+   "clair": [
+    190,
+    226,
+    204
+   ],
+   "sombre": [
+    12,
+    62,
+    48
+   ],
+   "second": [
+    200,
+    164,
+    100
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v2/switchback/sheriff/couleurs/Switchback_Emerald_Couleur.png"
+  },
+  "unis": {},
+  "icone": "blender/skins_v2/switchback/sheriff/couleurs/Switchback_Emerald_Icone.png",
+  "lumieres": {
+   "manche": [
+    28,
+    126,
+    96
+   ],
+   "rainure": [
+    10,
+    44,
+    36
+   ],
+   "vis": [
+    196,
+    200,
+    204
+   ],
+   "laiton": [
+    204,
+    170,
+    104
+   ],
+   "lame": [
+    222,
+    228,
+    230
+   ],
+   "arc": [
+    212,
+    234,
+    226
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v2/switchback/sheriff/couleurs/Switchback_Emerald_Couleur.png"
+  }
+ },
+ {
   "id": "K_Andromeda_RedGiant",
   "base": "K_Andromeda",
   "nom": "Andromeda Red Giant",
@@ -144,7 +948,8 @@
   "cartes": {
    "couleur": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_RedGiant_Couleur.png",
    "emissif": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_RedGiant_Emissif_Gris.png"
-  }
+  },
+  "icone": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_RedGiant_Icone.png"
  },
  {
   "id": "K_Andromeda_Pulsar",
@@ -291,7 +1096,8 @@
   "cartes": {
    "couleur": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Pulsar_Couleur.png",
    "emissif": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Pulsar_Emissif_Gris.png"
-  }
+  },
+  "icone": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Pulsar_Icone.png"
  },
  {
   "id": "K_Andromeda_Stardust",
@@ -438,7 +1244,8 @@
   "cartes": {
    "couleur": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Stardust_Couleur.png",
    "emissif": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Stardust_Emissif_Gris.png"
-  }
+  },
+  "icone": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Stardust_Icone.png"
  },
  {
   "id": "K_Andromeda_Wormhole",
@@ -585,7 +1392,8 @@
   "cartes": {
    "couleur": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Wormhole_Couleur.png",
    "emissif": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Wormhole_Emissif_Gris.png"
-  }
+  },
+  "icone": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Wormhole_Icone.png"
  },
  {
   "id": "Andromeda_RedGiant",
@@ -656,6 +1464,7 @@
     "force": 1
    }
   },
+  "icone": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_RedGiant_Icone.png",
   "lumieres": {
    "ciel": [
     70,
@@ -725,7 +1534,7 @@
   },
   "cartes": {
    "couleur": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_RedGiant_Couleur.png",
-   "emissif": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_RedGiant_Emissif.png"
+   "emissif": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_RedGiant_Emissif_Gris.png"
   }
  },
  {
@@ -797,6 +1606,7 @@
     "force": 1
    }
   },
+  "icone": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Pulsar_Icone.png",
   "lumieres": {
    "ciel": [
     10,
@@ -866,7 +1676,7 @@
   },
   "cartes": {
    "couleur": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Pulsar_Couleur.png",
-   "emissif": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Pulsar_Emissif.png"
+   "emissif": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Pulsar_Emissif_Gris.png"
   }
  },
  {
@@ -938,6 +1748,7 @@
     "force": 1
    }
   },
+  "icone": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Stardust_Icone.png",
   "lumieres": {
    "ciel": [
     84,
@@ -1007,7 +1818,7 @@
   },
   "cartes": {
    "couleur": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Stardust_Couleur.png",
-   "emissif": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Stardust_Emissif.png"
+   "emissif": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Stardust_Emissif_Gris.png"
   }
  },
  {
@@ -1079,6 +1890,7 @@
     "force": 1
    }
   },
+  "icone": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Wormhole_Icone.png",
   "lumieres": {
    "ciel": [
     12,
@@ -1148,7 +1960,7 @@
   },
   "cartes": {
    "couleur": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Wormhole_Couleur.png",
-   "emissif": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Wormhole_Emissif.png"
+   "emissif": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Wormhole_Emissif_Gris.png"
   }
  },
  {

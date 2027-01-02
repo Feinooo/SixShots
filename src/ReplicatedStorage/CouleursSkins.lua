@@ -107,9 +107,11 @@ local ANCRES = {
 	-- (2027-01-02, SKINS V2) SWITCHBACK et ANDROMEDA : le couteau et le Sheriff ont les mêmes rôles (teintes dans p.lumieres, réunies par
 	-- docs/skins_v2/outils/rassembler_couleurs.py). QUICKDRAW n'a aucune teinte dans son module : pas de repère.
 	K_Switchback = { { 160, 176, 180, "manche" }, { 52, 61, 67, "rainure" }, { 190, 196, 202, "vis" }, { 198, 164, 104, "laiton" },
-		{ 222, 226, 232, "lame" }, { 166, 174, 184, "garde" }, { 214, 226, 232, "arc" }, { 150, 166, 178, "garde" } },
+		{ 222, 226, 232, "lame" }, { 166, 174, 184, "garde" }, { 214, 226, 232, "arc" }, { 150, 166, 178, "garde" }, { 240, 246, 248, "garde" },
+		{ 190, 200, 206, "garde" } },
 	Switchback = { { 160, 176, 180, "manche" }, { 52, 61, 67, "rainure" }, { 190, 196, 202, "vis" }, { 198, 164, 104, "laiton" },
-		{ 222, 226, 232, "lame" }, { 166, 174, 184, "garde" }, { 214, 226, 232, "arc" }, { 150, 166, 178, "garde" } },
+		{ 222, 226, 232, "lame" }, { 166, 174, 184, "garde" }, { 214, 226, 232, "arc" }, { 150, 166, 178, "garde" }, { 240, 246, 248, "garde" },
+		{ 190, 200, 206, "garde" } },
 	-- (« voile_nuit » : la nuit posée sur la victime ; jamais rouge, même pour Red Giant)
 	K_Andromeda = { { 212, 162, 74, "oro" }, { 255, 226, 178, "noyau" }, { 190, 92, 26, "braise" }, { 22, 26, 70, "ciel|voile_nuit" },
 		{ 96, 168, 226, "bras" }, { 58, 92, 190, "bras_fonce" }, { 196, 62, 140, "neb_foncee" }, { 190, 134, 62, "noyau_dore" },
@@ -262,6 +264,9 @@ X.VITRINE = {
 	-- (2027-01-01) les Sheriffs des bundles
 	LastTrain_GoldenSpike = .52,
 	LastTrain_NightOwl = .50, LastTrain_Snowplow = .29, LastTrain_Turquoise = .48,
+	-- (2027-01-02, SKINS V2)
+	Switchback_Rosewood = .53, Switchback_Ivory = .37, Switchback_Blackout = 1, Switchback_Emerald = .50, Andromeda_RedGiant = .58,
+	Andromeda_Pulsar = .49, Andromeda_Stardust = .44, Andromeda_Wormhole = .62,
 }
 function X.vitrine(id, couteau)
 	local p = X.PAR_ID[id]

@@ -1,0 +1,57 @@
+ANDROMEDA (couteau) : contrôles écrits par build_andromeda.py le 2027-01-02 03:59
+
+1. TRIANGLES (6 000 à 12 000 ; aucune pièce au-dessus de 6 000)
+   Teinte_Lame           2846
+   Corps_Manche          1772
+   Corps_Anneau          2508
+   Corps_Collier          752
+   Corps_Constellation   1496
+   Galaxie                648
+   Anneau_Orbite          944
+   Planete                552
+   TOTAL                11518
+
+2. ARÊTES OUVERTES / à plus de deux faces, à la construction ; puis ouvertes dans le FBX réimporté
+   Teinte_Lame          0 / 0    FBX 0
+   Corps_Manche         0 / 0    FBX 0
+   Corps_Anneau         0 / 0    FBX 0
+   Corps_Collier        0 / 0    FBX 0
+   Corps_Constellation  0 / 0    FBX 0
+   Galaxie              0 / 0    FBX 0
+   Anneau_Orbite        0 / 0    FBX 0
+   Planete              0 / 0    FBX 0
+
+3. RAYONS SUR LA LAME : 9969 points ; perpendiculaire au plat, 0 traverse ; depuis l'oeil du joueur, 0 traverse
+   Jours fermés dans la vue du jeu, couteau seul (surface px, place) : [(6390, 1077, 629), (3465, 1063, 672), (1, 1031, 629)]   (attendus : le trou de l'anneau, l'espace entre les deux anneaux)
+
+4. PIÈCES QUI SE TOUCHENT : enfoncement (0,02 au moins ; la galaxie, elle, affleure de 0,012 et plonge de 0,034)
+   Teinte_Lame dans Corps_Collier               0.081  (192 points)
+   Corps_Manche dans Corps_Collier              0.059  (189 points)
+   Corps_Manche dans Corps_Anneau               0.059  (211 points)
+   Corps_Constellation dans Corps_Manche        0.024  (1114 points)
+   Galaxie dans Teinte_Lame                     0.034  (713 points)
+
+5. COURSES COMPLÈTES (360 degrés, pas de 2)
+   Orbite     0 angle en collision, jeu le plus petit 0.086
+   Planete    0 angle en collision, jeu le plus petit 0.045
+   Galaxie    pièce de révolution : tournée de 90 degrés elle retombe sur elle-même à 0.0000 près
+
+6. LE BRAS AU REPOS (part de chaque pièce dans la boîte du bras ; le manche et ses viroles traversent le poing, c'est la prise)
+   Teinte_Lame            0.0 %
+   Corps_Manche          79.3 %
+   Corps_Anneau           8.7 %
+   Corps_Collier          0.0 %
+   Corps_Constellation   95.8 %
+   Galaxie                0.0 %
+   Anneau_Orbite          0.0 %
+   Planete                0.0 %
+   À l'écran (1920 x 1080) : x 996 à 1465, y 580 à 800
+
+7. LE TOUR DE L'ANNEAU : écart de la main pour que rien ne touche le bras sur 360 degrés
+   vers l'oeil (normale du plat)            1.40 stud   (reste 0.0 %)
+   vers l'oeil (x- du modèle)               1.40 stud   (reste 0.0 %)
+   hors du poing, par la gauche du bras     1.60 stud   (reste 5.6 %)
+   devant le bout du poing                  1.60 stud   (reste 28.2 %)
+
+8. REPÈRES, FBX réimporté, écart avec blender/Knife.fbx : {'Prise': 0.0, 'Haut': 0.0, 'Bout': 1e-06}
+   UV : une carte UVMap partout

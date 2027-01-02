@@ -1,0 +1,56 @@
+SIX SHOTS, Sheriff ANDROMEDA : triangles et contrôles
+
+   Corps_Carcasse           3978 triangles
+   Corps_Canon              1900 triangles
+   Corps_Croissant          1770 triangles
+   Corps_Crosse             1996 triangles
+   Barillet                 1718 triangles
+   Barillet_Cartouche_1      138 triangles
+   Barillet_Cartouche_2      138 triangles
+   Barillet_Cartouche_3      138 triangles
+   Barillet_Cartouche_4      138 triangles
+   Barillet_Cartouche_5      138 triangles
+   Barillet_Cartouche_6      138 triangles
+   Barillet_Planete_1        138 triangles
+   Barillet_Planete_2        138 triangles
+   Barillet_Planete_3        138 triangles
+   Barillet_Planete_4        138 triangles
+   Barillet_Planete_5        138 triangles
+   Barillet_Planete_6        138 triangles
+   Grue                      356 triangles
+   Chien                     852 triangles
+   Detente                   164 triangles
+   Planete                   528 triangles
+   Anneau_1                  320 triangles
+   Anneau_2                  800 triangles
+   Galaxie_G                 382 triangles
+   Galaxie_D                 382 triangles
+   TOTAL                   16802 triangles, 25 pièces (budget 14 000 à 20 000 ; plus grosse : Corps_Carcasse, 3978, limite 9 500)
+
+Maillages (arêtes ouvertes, sens, faces doubles ou nulles, volumes retournés, UV hors atlas) : 0 erreur
+Noms interdits : aucun
+Encombrement (mm) : X -21.3 à 21.3, Y -235.5 à 86.2, Z -114.7 à 90.0 ; bas de la crosse Z -114.7, arrière Y 86.2
+
+Collisions (paires de pièces qui se touchent) : 0
+   barillet, un cran (0 à 60° par 3°)             aucune
+   barillet et grue sortis (0 à 80° par 4°)       aucune
+   barillet ouvert, un tour (80°)                 aucune
+   chien (0 abattu, 24 armé, 29)                  aucune
+   détente (0 à 26°)                              aucune
+   gyroscope (bascules de 0 à 350°)               aucune
+   galaxies (un tour)                             aucune
+   gyroscope, tous axes : planète jusqu'à 9.40, anneau 1 de 10.47 à 14.01, anneau 2 de 14.40 à 17.81 mm ; premier obstacle à 18.47 (Corps_Croissant) ; jeux 1.07, 0.39, 0.66 mm
+
+Ligne de mire (guidon et œil à Z 90.0) : 0 erreur
+   repos (chien armé)   plus haut point hors guidon 88.7 ; rien au-dessus de 89.3 ; dans le berceau : dégagé
+   tir (chien abattu)   plus haut point hors guidon 88.7 ; rien au-dessus de 89.3 ; dans le berceau : dégagé
+   chien armé + 5°      plus haut point hors guidon 88.7 ; rien au-dessus de 89.3 ; dans le berceau : dégagé
+   guidon : sommet Z 90.00, large de 3.1 ; berceau : fond Z 82.8, jour de 12.4 mm en haut
+
+Garde au bras (au moins 5 mm pour les pièces mobiles) :
+   Chien (0 à 29°)                            28.2 mm
+   Barillet, planètes et grue (0 à 80°)       33.1 mm
+   Détente                                    22.7 mm
+   Carcasse (au-dessus de Z 15), galaxies     5.3 mm
+   Gyroscope                                  99.0 mm
+   Anneau de crosse (sous Z -80)              1.1 mm
