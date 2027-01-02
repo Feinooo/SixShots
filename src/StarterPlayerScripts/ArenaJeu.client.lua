@@ -4717,36 +4717,51 @@ local function construireVue(outil)
 	-- (2027-01-02) l'AUTRE arme se charge pendant qu'on tient celle-ci : à sa toute première sortie, le couteau était invisible
 	S.armesChargees = S.armesChargees or {}
 	local sac = joueur:FindFirstChildOfClass("Backpack")
-	for _, o in ipairs(sac and sac:GetChildren() or {}) do
-		local cle = o.Name .. tostring(o:GetAttribute("Skin"))
-		if o:IsA("Tool") and not S.armesChargees[cle] then
-			S.armesChargees[cle] = true
-			task.spawn(function()
-				pcall(function() game:GetService("ContentProvider"):PreloadAsync({ o }) end)
-				-- téléchargée ne suffit pas : Roblox prépare sa peinture la première fois qu'elle est À L'ÉCRAN (essayé : hors champ, rien ne
-				-- se prépare). Une copie transparente à 99 % devant la caméra, 2 s : personne ne la voit
-				local copie, morceaux = Instance.new("Folder"), {}
-				copie.Name = "ArmePreparee"
-				for _, p in ipairs(o:GetDescendants()) do
-					if p:IsA("MeshPart") and p.Transparency < 1 then
-						local c = p:Clone()
-						for _, e in ipairs(c:GetChildren()) do if not e:IsA("SurfaceAppearance") then e:Destroy() end end
-						c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch, c.CastShadow = true, false, false, false, false
-						c.Transparency = 0.99
-						c.Parent = copie
-						table.insert(morceaux, c)
+	-- téléchargée ne suffit pas : Roblox prépare sa peinture la première fois qu'elle est À L'ÉCRAN (essayé : hors champ, rien ne
+	-- se prépare). Une copie transparente à 99 % devant la caméra, 2 s : personne ne la voit
+	local function preparer(o)
+		pcall(function() game:GetService("ContentProvider"):PreloadAsync({ o }) end)
+		-- pendant l'écran de chargement la file est pleine et les 2 s passaient pour rien : on attend qu'il soit fini
+		local limite = os.clock() + 20
+		while joueur:GetAttribute("ChargementFini") ~= true and os.clock() < limite do task.wait(0.25) end
+		if not o.Parent then return end
+		local copie, morceaux = Instance.new("Folder"), {}
+		copie.Name = "ArmePreparee"
+		for _, p in ipairs(o:GetDescendants()) do
+			if p:IsA("MeshPart") and p.Transparency < 1 then
+				local c = p:Clone()
+				for _, e in ipairs(c:GetChildren()) do if not e:IsA("SurfaceAppearance") then e:Destroy() end end
+				c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch, c.CastShadow = true, false, false, false, false
+				c.Transparency = 0.99
+				c.Parent = copie
+				table.insert(morceaux, c)
+			end
+		end
+		copie.Parent = camera
+		local fin = os.clock() + 2
+		while os.clock() < fin do
+			for _, c in ipairs(morceaux) do c.CFrame = camera.CFrame * CFrame.new(0, 0, -5) end
+			game:GetService("RunService").RenderStepped:Wait()
+		end
+		copie:Destroy()
+	end
+	task.spawn(function()
+		-- si l'autre arme n'est pas encore dans le sac (le serveur les donne une par une), on l'attend (15 s au plus)
+		local fin, vue = os.clock() + 15, false
+		while not vue and sac and sac.Parent and os.clock() < fin do
+			for _, o in ipairs(sac:GetChildren()) do
+				if o:IsA("Tool") and o:FindFirstChildWhichIsA("MeshPart", true) then
+					vue = true
+					local cle = o.Name .. tostring(o:GetAttribute("Skin"))
+					if not S.armesChargees[cle] then
+						S.armesChargees[cle] = true
+						task.spawn(preparer, o)
 					end
 				end
-				copie.Parent = camera
-				local fin = os.clock() + 2
-				while os.clock() < fin do
-					for _, c in ipairs(morceaux) do c.CFrame = camera.CFrame * CFrame.new(0, 0, -5) end
-					game:GetService("RunService").RenderStepped:Wait()
-				end
-				copie:Destroy()
-			end)
+			end
+			task.wait(0.25)
 		end
-	end
+	end)
 	-- cache tout jusqu'au premier calcul de position (évite un flash à l'origine)
 	for _, piece in ipairs(parts) do piece.p.CFrame = camera.CFrame * CFrame.new(0, -50, 0) end
 	if jouerGeste then
