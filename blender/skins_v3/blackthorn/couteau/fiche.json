@@ -1,0 +1,538 @@
+{
+ "id": "Blackthorn",
+ "id_jeu": "K_Blackthorn",
+ "nom_affiche": "BLACKTHORN",
+ "rarete": "EPIC",
+ "modele": "KnifeMesh_Blackthorn",
+ "fbx": "Knife_Blackthorn.fbx",
+ "pose_exportee": "au repos : toutes les articulations à 0",
+ "repere": "Blender du modèle, comme blender/Knife.fbx : -y la pointe, z+ le bas de l'écran, x- vers l'oeil. Outil Roblox = (-x, z, y) ; direction_outil est déjà convertie.",
+ "tenue": "lame vers la gauche comme le Classic, TRANCHANT EN HAUT et dents en bas, comme au repos dans la vidéo du user (et comme le SWITCHBACK). Bascule = 180 donne exactement la tenue de la photo (dents en haut).",
+ "groupes": {
+  "Pivot": [
+   "Teinte_Lame",
+   "Corps_Garde",
+   "Corps_Manche",
+   "Corps_Boulons",
+   "Corps_Pommeau"
+  ]
+ },
+ "articulations": [
+  {
+   "nom": "Avance",
+   "parent": null,
+   "type": "glisse",
+   "axe": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "direction": [
+    -1,
+    0,
+    0
+   ],
+   "direction_outil": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "pieces": [],
+   "libre": true,
+   "note": "sans pièce : tout le couteau vient vers l'oeil (studs), pour passer devant le bras pendant un tour ; 0 = repos"
+  },
+  {
+   "nom": "Bascule",
+   "parent": "Avance",
+   "type": "pivot",
+   "axe": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "direction": [
+    0.0,
+    -0.99998,
+    -0.00686
+   ],
+   "direction_outil": [
+    0.0,
+    -0.00686,
+    -0.99998
+   ],
+   "marqueur": "AxePivot",
+   "pieces": [],
+   "libre": true,
+   "note": "sans pièce : le plat se couche autour de la ligne prise -> pointe (180 = tranchant et dents échangés, la pointe ne bouge pas) ; 0 = repos"
+  },
+  {
+   "nom": "Roulis",
+   "parent": "Bascule",
+   "type": "pivot",
+   "axe": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "direction": [
+    0,
+    0,
+    -1
+   ],
+   "direction_outil": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "marqueur": "AxePivot",
+   "pieces": [],
+   "libre": true,
+   "note": "sans pièce : le couteau pivote autour de la verticale du poing (la pointe va vers l'oeil ou s'en éloigne) ; 0 = repos"
+  },
+  {
+   "nom": "Pivot",
+   "parent": "Roulis",
+   "type": "pivot",
+   "axe": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "direction": [
+    -1,
+    0,
+    0
+   ],
+   "direction_outil": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "marqueur": "AxePivot",
+   "pieces": [
+    "Teinte_Lame",
+    "Corps_Garde",
+    "Corps_Manche",
+    "Corps_Boulons",
+    "Corps_Pommeau"
+   ],
+   "libre": true,
+   "note": "tout le couteau tourne dans son plan autour de la prise : 180 = prise inversée, lame à droite"
+  }
+ ],
+ "facultative": {
+  "nom": "Glisse",
+  "parent": "Pivot",
+  "type": "glisse",
+  "axe": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "direction": [
+   0,
+   -1,
+   0
+  ],
+  "direction_outil": [
+   0.0,
+   0.0,
+   -1.0
+  ],
+  "min": -0.35,
+  "max": 0.35,
+  "note": "PROPOSÉE, à l'agent des gestes de décider : la main glisse le long du manche. -0,25 en prise inversée fait dépasser le second boulon et le pommeau du poing, comme dans la pose B de la vidéo."
+ },
+ "sens": "angle + = sens inverse des aiguilles d'une montre vu de l'oeil (Pivot) ; toutes les articulations sont libres (aucune butée), 0 = repos",
+ "main": {
+  "note": "part du couteau dans la boîte du bras, en moyenne sur un tour complet de Pivot, selon Avance (au repos le manche est dans le poing : c'est la prise)",
+  "tour_de_pivot": {
+   "0": 64.58,
+   "0.4": 34.31,
+   "0.6": 8.95,
+   "0.8": 0.09,
+   "1.0": 0.0,
+   "1.2": 0.0,
+   "1.4": 0.0
+  },
+  "bras_centre": [
+   0.00956,
+   0.22934,
+   -0.16437
+  ],
+  "bras_droite": [
+   0.72034,
+   0.61415,
+   -0.32243
+  ],
+  "bras_haut": [
+   -0.68853,
+   0.57685,
+   -0.43951
+  ],
+  "bras_vers_coude": [
+   -0.08385,
+   0.53857,
+   0.83837
+  ],
+  "bras_boite": "demi-largeurs 0,48 et 0,465 ; bout du poing à 0,50 devant le centre"
+ },
+ "reperes": {
+  "Marqueur_AxePivot": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "Marqueur_Bout": [
+   0.0,
+   -2.3,
+   -0.01578
+  ],
+  "Marqueur_Haut": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "Marqueur_Prise": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "ecart_reperes_classic": {
+  "Prise": 0.0,
+  "Haut": 0.0,
+  "Bout": 0.0
+ },
+ "reperes_visuels": {
+  "note": "points du plan x = 0 du modèle exporté (repère Blender)",
+  "pointe": [
+   0,
+   -2.3,
+   -0.01578
+  ],
+  "fil": [
+   [
+    0.0,
+    -2.2695,
+    -0.052
+   ],
+   [
+    0.0,
+    -2.1485,
+    -0.1263
+   ],
+   [
+    0.0,
+    -2.0279,
+    -0.1653
+   ],
+   [
+    0.0,
+    -1.9077,
+    -0.1815
+   ],
+   [
+    0.0,
+    -1.7877,
+    -0.1823
+   ],
+   [
+    0.0,
+    -1.6678,
+    -0.1714
+   ],
+   [
+    0.0,
+    -1.5481,
+    -0.1498
+   ],
+   [
+    0.0,
+    -1.4283,
+    -0.1315
+   ],
+   [
+    0.0,
+    -1.3085,
+    -0.1219
+   ],
+   [
+    0.0,
+    -1.1885,
+    -0.1187
+   ],
+   [
+    0.0,
+    -1.0684,
+    -0.1221
+   ],
+   [
+    0.0,
+    -0.9483,
+    -0.1282
+   ]
+  ],
+  "arete_du_biseau": [
+   [
+    0.0,
+    -2.2699,
+    -0.0207
+   ],
+   [
+    0.0,
+    -2.1498,
+    -0.027
+   ],
+   [
+    0.0,
+    -2.0292,
+    -0.0733
+   ],
+   [
+    0.0,
+    -1.909,
+    -0.088
+   ],
+   [
+    0.0,
+    -1.7889,
+    -0.0911
+   ],
+   [
+    0.0,
+    -1.6691,
+    -0.0753
+   ],
+   [
+    0.0,
+    -1.5494,
+    -0.0573
+   ],
+   [
+    0.0,
+    -1.4296,
+    -0.0415
+   ],
+   [
+    0.0,
+    -1.3097,
+    -0.0335
+   ],
+   [
+    0.0,
+    -1.1897,
+    -0.0306
+   ],
+   [
+    0.0,
+    -1.0697,
+    -0.0327
+   ],
+   [
+    0.0,
+    -0.9496,
+    -0.0392
+   ]
+  ],
+  "pic_du_contre_tranchant": [
+   0.0,
+   -1.8194,
+   0.0905
+  ],
+  "dents": [
+   [
+    0.0,
+    -1.5813,
+    0.0858
+   ],
+   [
+    0.0,
+    -1.5041,
+    0.0979
+   ],
+   [
+    0.0,
+    -1.4215,
+    0.099
+   ],
+   [
+    0.0,
+    -1.3445,
+    0.1006
+   ],
+   [
+    0.0,
+    -1.2685,
+    0.1026
+   ],
+   [
+    0.0,
+    -1.1896,
+    0.1062
+   ],
+   [
+    0.0,
+    -1.1105,
+    0.1048
+   ],
+   [
+    0.0,
+    -1.0286,
+    0.1084
+   ],
+   [
+    0.0,
+    -0.9516,
+    0.107
+   ]
+  ],
+  "marque": [
+   0.0,
+   -0.8295,
+   -0.0444
+  ],
+  "garde_avant": [
+   0.0,
+   -0.7474,
+   -0.0103
+  ],
+  "quillon_cote_tranchant": [
+   0.0,
+   -0.6259,
+   -0.3056
+  ],
+  "quillon_cote_dos": [
+   0.0,
+   -0.7547,
+   0.1907
+  ],
+  "boulons": [
+   [
+    0.0,
+    -0.3147,
+    -0.0043
+   ],
+   [
+    0.0,
+    0.1039,
+    0.0054
+   ]
+  ],
+  "bec_du_pommeau": [
+   0.0,
+   0.4188,
+   -0.2048
+  ],
+  "teton": [
+   0.0,
+   0.5044,
+   -0.0281
+  ],
+  "demi_epaisseur": {
+   "lame": 0.031,
+   "garde": 0.062,
+   "manche": 0.088,
+   "boulons": 0.0918,
+   "pommeau": 0.083
+  }
+ },
+ "lame": {
+  "centre": [
+   0.0,
+   -1.48941,
+   -0.03747
+  ],
+  "taille": [
+   0.062,
+   1.62115,
+   0.29173
+  ]
+ },
+ "pieces": {
+  "Teinte_Lame": {
+   "triangles": 1312,
+   "centre": [
+    0.0,
+    -1.48941,
+    -0.03747
+   ],
+   "taille": [
+    0.062,
+    1.62115,
+    0.29173
+   ]
+  },
+  "Corps_Garde": {
+   "triangles": 344,
+   "centre": [
+    0.0,
+    -0.6934,
+    -0.05705
+   ],
+   "taille": [
+    0.124,
+    0.15613,
+    0.50185
+   ]
+  },
+  "Corps_Manche": {
+   "triangles": 1892,
+   "centre": [
+    0.0,
+    -0.17936,
+    -0.04657
+   ],
+   "taille": [
+    0.17614,
+    1.02148,
+    0.31387
+   ]
+  },
+  "Corps_Boulons": {
+   "triangles": 880,
+   "centre": [
+    0.0,
+    -0.10537,
+    0.00055
+   ],
+   "taille": [
+    0.1835,
+    0.4796,
+    0.0704
+   ]
+  },
+  "Corps_Pommeau": {
+   "triangles": 1008,
+   "centre": [
+    0.0,
+    0.40082,
+    -0.05192
+   ],
+   "taille": [
+    0.166,
+    0.2077,
+    0.3062
+   ]
+  }
+ },
+ "triangles": 5436,
+ "lueurs": {
+  "note": "Blackthorn_Emissif.png (RVB) et _Emissif_Gris.png (1 canal, pour Roblox) : le biseau seul, plus fort vers le fil ; éteint au repos (EmissiveStrength 0), il rougit une seconde à 5 kills",
+  "Teinte_Lame": "le grand biseau, du talon à la pointe",
+  "teinte_conseillee": [
+   255,
+   96,
+   32
+  ]
+ },
+ "textures": {
+  "taille": 2048,
+  "couleur": "Blackthorn_Couleur.png",
+  "metal": "Blackthorn_Metal.png",
+  "rugosite": "Blackthorn_Rugosite.png",
+  "normale": "Blackthorn_Normale.png",
+  "emissif": "Blackthorn_Emissif.png",
+  "emissif_gris": "Blackthorn_Emissif_Gris.png"
+ }
+}

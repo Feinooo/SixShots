@@ -1,0 +1,14 @@
+{
+  "KA_Sortie": [[0.03, "tour (début)"], [0.033, "air"], [0.5, "CALE"], [0.56, "etoile"]],
+  "KA_Inspect": [[0.062, "air1"], [0.236, "air2"], [0.292, "tour1 (début)"], [0.665, "cale"], [0.863, "pose"], [1.1, "etoile1"], [1.32, "etoile2"], [1.54, "etoile3"], [1.76, "etoile4"], [2.444, "air3"], [2.613, "tour2 (début)"], [3.057, "CALE"], [3.17, "etoile5"]],
+  "KA_Attente_A": [[0.075, "air"], [0.283, "tour (début)"], [0.727, "CALE"], [0.98, "etoile1"], [1.05, "etoile2"]],
+  "KA_Attente_B": [[0.22, "air1"], [0.33, "cale"], [0.46, "etoile1"], [0.54, "etoile2"], [0.62, "etoile3"], [0.899, "air2"], [1.02, "CALE"]],
+  "KA_Tour": [[0.05, "tour (début)"], [0.35, "cale"]],
+  "SA_Sortie": [[0.04, "tour (début)"], [0.22, "GRIFFE"], [0.4, "CALE"], [0.47, "griffe"], [0.54, "chien"]],
+  "SA_Inspect": [[0.112, "air1"], [0.26, "tour1 (début)"], [0.62, "cale"], [0.94, "GRIFFE"], [1.14, "etoile"], [1.4, "crans 1"], [1.45, "crans 2"], [1.51, "crans 3"], [1.58, "crans 4"], [1.67, "crans 5"], [1.79, "crans 6"], [2.019, "griffe"], [2.114, "air2"], [2.24, "tour2 (début)"], [2.7, "CALE"]],
+  "SA_Attente_A": [[0.134, "air"], [0.24, "tour (début)"], [0.4, "GRIFFE"], [0.62, "cale1"], [0.74, "griffe"], [0.96, "cale2"]],
+  "SA_Attente_B": [[0.149, "air"], [0.359, "GRIFFE"], [0.52, "etoile"], [0.84, "griffe"], [1.0, "CALE"]],
+  "KA_Swish_1": [[0.044, "sommet"]],
+  "KA_Swish_2": [[0.046, "sommet"]],
+  "SA_Recharge": [[0.1, "loquet"], [0.36, "douilles 1"], [0.402, "douilles 2"], [0.449, "douilles 3"], [0.497, "douilles 4"], [0.55, "douilles 5"], [0.6, "douilles 6"], [0.8, "planetes 1"], [0.9, "planetes 2"], [1.0, "planetes 3"], [1.1, "planetes 4"], [1.2, "planetes 5"], [1.3, "planetes 6"], [1.36, "FERME"], [1.499, "griffe"], [1.8, "chien"]]
+}

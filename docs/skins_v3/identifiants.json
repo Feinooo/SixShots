@@ -1,0 +1,28 @@
+{
+ "images": {
+  "K_Blackthorn_Couleur": 135477669884904,
+  "K_Blackthorn_Emissif_Gris": 75990511005921,
+  "K_Blackthorn_Icone": 120278169773402,
+  "K_Blackthorn_Metal": 118729028597607,
+  "K_Blackthorn_NightPatrol_Couleur": 117989852087772,
+  "K_Blackthorn_NightPatrol_Icone": 85857896141407,
+  "K_Blackthorn_Normale": 93134316598412,
+  "K_Blackthorn_Redwood_Couleur": 100524037120018,
+  "K_Blackthorn_Redwood_Icone": 120324546266961,
+  "K_Blackthorn_Rugosite": 114846295308680,
+  "K_Blackthorn_Sandstorm_Couleur": 109251114999081,
+  "K_Blackthorn_Sandstorm_Icone": 105419513722892,
+  "K_Blackthorn_Snowblind_Couleur": 82661998451973,
+  "K_Blackthorn_Snowblind_Icone": 135357484533549,
+  "K_Blackthorn_Snowblind_Metal": 132449149467247,
+  "Stand_Bundles_Couleur": 82970290622688,
+  "Stand_Bundles_Metal": 137412693141740,
+  "Stand_Bundles_Normale": 84418849757077,
+  "Stand_Bundles_Rugosite": 91577978818736
+ },
+ "modeles": {
+  "Knife_Blackthorn": 138395673444575,
+  "Stand_Bundles": 88446364761029
+ },
+ "sons": {}
+}

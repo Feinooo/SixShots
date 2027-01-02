@@ -1,0 +1,1463 @@
+[
+ {
+  "id": "K_Blackthorn_Sandstorm",
+  "base": "K_Blackthorn",
+  "nom": "Blackthorn Sandstorm",
+  "court": "Sandstorm",
+  "idee": "Celui qui a traversé le désert : sable, poussière et acier poncé par le vent.",
+  "matiere": "Micarta sable à grain de toile, lame grise grenaillée, biseau d'acier clair ; garde et pommeau brun noir",
+  "lueur": "Aucune",
+  "pastille": [
+   196,
+   164,
+   118
+  ],
+  "corps": [
+   118,
+   117,
+   113
+  ],
+  "crosse": [
+   196,
+   164,
+   118
+  ],
+  "detail": [
+   168,
+   168,
+   166
+  ],
+  "accent": [
+   222,
+   190,
+   140
+  ],
+  "effets": {
+   "principal": [
+    214,
+    180,
+    128
+   ],
+   "clair": [
+    238,
+    222,
+    190
+   ],
+   "sombre": [
+    104,
+    84,
+    58
+   ],
+   "second": [
+    150,
+    150,
+    146
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v3/blackthorn/couteau/couleurs/K_Blackthorn_Sandstorm_Couleur.png"
+  },
+  "unis": {},
+  "couteau": {
+   "textures": {
+    "couleur": "blender/skins_v3/blackthorn/couteau/couleurs/K_Blackthorn_Sandstorm_Couleur.png"
+   },
+   "unis": {}
+  },
+  "lumieres": {
+   "plat": [
+    162,
+    157,
+    146
+   ],
+   "acier": [
+    214,
+    212,
+    206
+   ],
+   "monture": [
+    66,
+    60,
+    54
+   ],
+   "manche": [
+    224,
+    198,
+    154
+   ],
+   "boulon": [
+    164,
+    154,
+    138
+   ],
+   "corde": [
+    232,
+    206,
+    162
+   ],
+   "fibre": [
+    244,
+    226,
+    190
+   ],
+   "bouffee": [
+    226,
+    212,
+    184
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v3/blackthorn/couteau/couleurs/K_Blackthorn_Sandstorm_Couleur.png"
+  },
+  "icone": "blender/skins_v3/blackthorn/couteau/couleurs/K_Blackthorn_Sandstorm_Icone.png"
+ },
+ {
+  "id": "K_Blackthorn_Redwood",
+  "base": "K_Blackthorn",
+  "nom": "Blackthorn Redwood",
+  "court": "Redwood",
+  "idee": "Le couteau du grand-père : bois rouge verni, boulons de laiton, lame satinée.",
+  "matiere": "Bois rouge sombre verni à longues veines, boulons de laiton ; lame d'acier satiné clair",
+  "lueur": "Aucune",
+  "pastille": [
+   128,
+   48,
+   32
+  ],
+  "corps": [
+   146,
+   146,
+   148
+  ],
+  "crosse": [
+   112,
+   44,
+   30
+  ],
+  "detail": [
+   206,
+   166,
+   96
+  ],
+  "accent": [
+   216,
+   116,
+   74
+  ],
+  "effets": {
+   "principal": [
+    206,
+    104,
+    62
+   ],
+   "clair": [
+    236,
+    206,
+    170
+   ],
+   "sombre": [
+    84,
+    30,
+    20
+   ],
+   "second": [
+    206,
+    166,
+    96
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v3/blackthorn/couteau/couleurs/K_Blackthorn_Redwood_Couleur.png"
+  },
+  "unis": {},
+  "couteau": {
+   "textures": {
+    "couleur": "blender/skins_v3/blackthorn/couteau/couleurs/K_Blackthorn_Redwood_Couleur.png"
+   },
+   "unis": {}
+  },
+  "lumieres": {
+   "plat": [
+    232,
+    228,
+    222
+   ],
+   "acier": [
+    224,
+    224,
+    226
+   ],
+   "monture": [
+    58,
+    60,
+    62
+   ],
+   "manche": [
+    148,
+    62,
+    44
+   ],
+   "boulon": [
+    226,
+    184,
+    108
+   ],
+   "corde": [
+    176,
+    78,
+    56
+   ],
+   "fibre": [
+    226,
+    156,
+    126
+   ],
+   "bouffee": [
+    214,
+    192,
+    180
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v3/blackthorn/couteau/couleurs/K_Blackthorn_Redwood_Couleur.png"
+  },
+  "icone": "blender/skins_v3/blackthorn/couteau/couleurs/K_Blackthorn_Redwood_Icone.png"
+ },
+ {
+  "id": "K_Blackthorn_Snowblind",
+  "base": "K_Blackthorn",
+  "nom": "Blackthorn Snowblind",
+  "court": "Snowblind",
+  "idee": "Blanc sur blanc : on ne le voit pas venir, on voit juste l'éclair du fil.",
+  "matiere": "Micarta blanc os à grain de toile, lame polie, boulons d'acier bleui ; garde et pommeau noirs",
+  "lueur": "Aucune",
+  "pastille": [
+   222,
+   218,
+   206
+  ],
+  "corps": [
+   150,
+   154,
+   162
+  ],
+  "crosse": [
+   222,
+   218,
+   206
+  ],
+  "detail": [
+   78,
+   112,
+   164
+  ],
+  "accent": [
+   132,
+   172,
+   224
+  ],
+  "effets": {
+   "principal": [
+    168,
+    198,
+    232
+   ],
+   "clair": [
+    236,
+    240,
+    244
+   ],
+   "sombre": [
+    66,
+    78,
+    98
+   ],
+   "second": [
+    92,
+    130,
+    186
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v3/blackthorn/couteau/couleurs/K_Blackthorn_Snowblind_Couleur.png",
+   "metal": "blender/skins_v3/blackthorn/couteau/couleurs/K_Blackthorn_Snowblind_Metal.png"
+  },
+  "unis": {},
+  "couteau": {
+   "textures": {
+    "couleur": "blender/skins_v3/blackthorn/couteau/couleurs/K_Blackthorn_Snowblind_Couleur.png",
+    "metal": "blender/skins_v3/blackthorn/couteau/couleurs/K_Blackthorn_Snowblind_Metal.png"
+   },
+   "unis": {}
+  },
+  "lumieres": {
+   "plat": [
+    236,
+    242,
+    250
+   ],
+   "acier": [
+    216,
+    222,
+    234
+   ],
+   "monture": [
+    54,
+    58,
+    66
+   ],
+   "manche": [
+    236,
+    233,
+    224
+   ],
+   "boulon": [
+    118,
+    156,
+    214
+   ],
+   "corde": [
+    240,
+    237,
+    228
+   ],
+   "fibre": [
+    250,
+    248,
+    242
+   ],
+   "bouffee": [
+    236,
+    236,
+    232
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v3/blackthorn/couteau/couleurs/K_Blackthorn_Snowblind_Couleur.png",
+   "metal": "blender/skins_v3/blackthorn/couteau/couleurs/K_Blackthorn_Snowblind_Metal.png"
+  },
+  "icone": "blender/skins_v3/blackthorn/couteau/couleurs/K_Blackthorn_Snowblind_Icone.png"
+ },
+ {
+  "id": "K_Blackthorn_NightPatrol",
+  "base": "K_Blackthorn",
+  "nom": "Blackthorn Night Patrol",
+  "court": "Night Patrol",
+  "idee": "L'acier sorti de la trempe : violet, bleu, puis plus rien.",
+  "matiere": "Micarta bleu nuit à grain de toile ; lame noire trempée, reflets violets et bleus le long du biseau",
+  "lueur": "Aucune",
+  "pastille": [
+   44,
+   60,
+   104
+  ],
+  "corps": [
+   70,
+   62,
+   104
+  ],
+  "crosse": [
+   34,
+   48,
+   82
+  ],
+  "detail": [
+   122,
+   84,
+   170
+  ],
+  "accent": [
+   112,
+   132,
+   224
+  ],
+  "effets": {
+   "principal": [
+    112,
+    108,
+    214
+   ],
+   "clair": [
+    196,
+    204,
+    240
+   ],
+   "sombre": [
+    28,
+    34,
+    64
+   ],
+   "second": [
+    142,
+    84,
+    184
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v3/blackthorn/couteau/couleurs/K_Blackthorn_NightPatrol_Couleur.png"
+  },
+  "unis": {},
+  "couteau": {
+   "textures": {
+    "couleur": "blender/skins_v3/blackthorn/couteau/couleurs/K_Blackthorn_NightPatrol_Couleur.png"
+   },
+   "unis": {}
+  },
+  "lumieres": {
+   "plat": [
+    112,
+    98,
+    166
+   ],
+   "acier": [
+    196,
+    194,
+    222
+   ],
+   "monture": [
+    48,
+    52,
+    66
+   ],
+   "manche": [
+    62,
+    80,
+    124
+   ],
+   "boulon": [
+    146,
+    156,
+    188
+   ],
+   "corde": [
+    72,
+    92,
+    142
+   ],
+   "fibre": [
+    146,
+    164,
+    212
+   ],
+   "bouffee": [
+    176,
+    184,
+    206
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v3/blackthorn/couteau/couleurs/K_Blackthorn_NightPatrol_Couleur.png"
+  },
+  "icone": "blender/skins_v3/blackthorn/couteau/couleurs/K_Blackthorn_NightPatrol_Icone.png"
+ },
+ {
+  "id": "Blackthorn_Sandstorm",
+  "base": "Blackthorn",
+  "nom": "Blackthorn Sandstorm",
+  "court": "Sandstorm",
+  "idee": "Celui qui a traversé le désert : sable, poussière et acier poncé par le vent.",
+  "lueur": "Aucune",
+  "pastille": [
+   196,
+   164,
+   118
+  ],
+  "corps": [
+   118,
+   117,
+   113
+  ],
+  "crosse": [
+   196,
+   164,
+   118
+  ],
+  "detail": [
+   168,
+   168,
+   166
+  ],
+  "accent": [
+   222,
+   190,
+   140
+  ],
+  "effets": {
+   "principal": [
+    214,
+    180,
+    128
+   ],
+   "clair": [
+    238,
+    222,
+    190
+   ],
+   "sombre": [
+    104,
+    84,
+    58
+   ],
+   "second": [
+    150,
+    150,
+    146
+   ]
+  },
+  "matiere": "Plaquettes de micarta sable à grain de toile, canon et barillet gris grenaillés, biseau d'acier clair ; carcasse et pommeau brun noir",
+  "textures": {
+   "couleur": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_Sandstorm_Couleur.png"
+  },
+  "unis": {},
+  "lumieres": {
+   "plat": [
+    162,
+    157,
+    146
+   ],
+   "acier": [
+    214,
+    212,
+    206
+   ],
+   "monture": [
+    66,
+    60,
+    54
+   ],
+   "manche": [
+    224,
+    198,
+    154
+   ],
+   "boulon": [
+    164,
+    154,
+    138
+   ],
+   "corde": [
+    232,
+    206,
+    162
+   ],
+   "fibre": [
+    244,
+    226,
+    190
+   ],
+   "bouffee": [
+    226,
+    212,
+    184
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_Sandstorm_Couleur.png"
+  }
+ },
+ {
+  "id": "Blackthorn_Redwood",
+  "base": "Blackthorn",
+  "nom": "Blackthorn Redwood",
+  "court": "Redwood",
+  "idee": "Le revolver du grand-père : bois rouge verni, boulons de laiton, lame satinée.",
+  "lueur": "Aucune",
+  "pastille": [
+   128,
+   48,
+   32
+  ],
+  "corps": [
+   146,
+   146,
+   148
+  ],
+  "crosse": [
+   112,
+   44,
+   30
+  ],
+  "detail": [
+   206,
+   166,
+   96
+  ],
+  "accent": [
+   216,
+   116,
+   74
+  ],
+  "effets": {
+   "principal": [
+    206,
+    104,
+    62
+   ],
+   "clair": [
+    236,
+    206,
+    170
+   ],
+   "sombre": [
+    84,
+    30,
+    20
+   ],
+   "second": [
+    206,
+    166,
+    96
+   ]
+  },
+  "matiere": "Plaquettes de bois rouge sombre verni, boulons et cartouches de laiton ; canon et barillet d'acier satiné clair, carcasse noire",
+  "textures": {
+   "couleur": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_Redwood_Couleur.png"
+  },
+  "unis": {},
+  "lumieres": {
+   "plat": [
+    232,
+    228,
+    222
+   ],
+   "acier": [
+    224,
+    224,
+    226
+   ],
+   "monture": [
+    58,
+    60,
+    62
+   ],
+   "manche": [
+    148,
+    62,
+    44
+   ],
+   "boulon": [
+    226,
+    184,
+    108
+   ],
+   "corde": [
+    176,
+    78,
+    56
+   ],
+   "fibre": [
+    226,
+    156,
+    126
+   ],
+   "bouffee": [
+    214,
+    192,
+    180
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_Redwood_Couleur.png"
+  }
+ },
+ {
+  "id": "Blackthorn_Snowblind",
+  "base": "Blackthorn",
+  "nom": "Blackthorn Snowblind",
+  "court": "Snowblind",
+  "idee": "Blanc sur blanc : on ne le voit pas venir, on voit juste l'éclair du fil.",
+  "lueur": "Aucune",
+  "pastille": [
+   222,
+   218,
+   206
+  ],
+  "corps": [
+   150,
+   154,
+   162
+  ],
+  "crosse": [
+   222,
+   218,
+   206
+  ],
+  "detail": [
+   78,
+   112,
+   164
+  ],
+  "accent": [
+   132,
+   172,
+   224
+  ],
+  "effets": {
+   "principal": [
+    168,
+    198,
+    232
+   ],
+   "clair": [
+    236,
+    240,
+    244
+   ],
+   "sombre": [
+    66,
+    78,
+    98
+   ],
+   "second": [
+    92,
+    130,
+    186
+   ]
+  },
+  "matiere": "Plaquettes de micarta blanc os, canon et barillet polis, boulons d'acier bleui, cartouches nickelées ; carcasse noire",
+  "textures": {
+   "couleur": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_Snowblind_Couleur.png",
+   "metal": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_Snowblind_Metal.png"
+  },
+  "unis": {},
+  "lumieres": {
+   "plat": [
+    236,
+    242,
+    250
+   ],
+   "acier": [
+    216,
+    222,
+    234
+   ],
+   "monture": [
+    54,
+    58,
+    66
+   ],
+   "manche": [
+    236,
+    233,
+    224
+   ],
+   "boulon": [
+    118,
+    156,
+    214
+   ],
+   "corde": [
+    240,
+    237,
+    228
+   ],
+   "fibre": [
+    250,
+    248,
+    242
+   ],
+   "bouffee": [
+    236,
+    236,
+    232
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_Snowblind_Couleur.png",
+   "metal": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_Snowblind_Metal.png"
+  }
+ },
+ {
+  "id": "Blackthorn_NightPatrol",
+  "base": "Blackthorn",
+  "nom": "Blackthorn Night Patrol",
+  "court": "Night Patrol",
+  "idee": "L'acier sorti de la trempe : violet, bleu, puis plus rien.",
+  "lueur": "Aucune",
+  "pastille": [
+   44,
+   60,
+   104
+  ],
+  "corps": [
+   70,
+   62,
+   104
+  ],
+  "crosse": [
+   34,
+   48,
+   82
+  ],
+  "detail": [
+   122,
+   84,
+   170
+  ],
+  "accent": [
+   112,
+   132,
+   224
+  ],
+  "effets": {
+   "principal": [
+    112,
+    108,
+    214
+   ],
+   "clair": [
+    196,
+    204,
+    240
+   ],
+   "sombre": [
+    28,
+    34,
+    64
+   ],
+   "second": [
+    142,
+    84,
+    184
+   ]
+  },
+  "matiere": "Plaquettes de micarta bleu nuit ; canon noir trempé, reflets violets et bleus le long du biseau, carcasse bleu noir",
+  "textures": {
+   "couleur": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_NightPatrol_Couleur.png"
+  },
+  "unis": {},
+  "lumieres": {
+   "plat": [
+    112,
+    98,
+    166
+   ],
+   "acier": [
+    196,
+    194,
+    222
+   ],
+   "monture": [
+    48,
+    52,
+    66
+   ],
+   "manche": [
+    62,
+    80,
+    124
+   ],
+   "boulon": [
+    146,
+    156,
+    188
+   ],
+   "corde": [
+    72,
+    92,
+    142
+   ],
+   "fibre": [
+    146,
+    164,
+    212
+   ],
+   "bouffee": [
+    176,
+    184,
+    206
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_NightPatrol_Couleur.png"
+  }
+ },
+ {
+  "id": "K_Andromeda_RedGiant",
+  "base": "K_Andromeda",
+  "nom": "Andromeda Red Giant",
+  "court": "Red Giant",
+  "idee": "L'étoile rouge en fin de vie : une galaxie de braise dans un ciel brun-rouge, du fil de la lame à l'ergot de l'anneau.",
+  "matiere": "Laque brun-rouge sur acier ; tranchant d'acier ; manche noir, vis de cuivre rosé",
+  "lueur": "Braise et orange ; noyau crème",
+  "pastille": [
+   232,
+   104,
+   40
+  ],
+  "corps": [
+   92,
+   20,
+   22
+  ],
+  "crosse": [
+   37,
+   32,
+   32
+  ],
+  "detail": [
+   198,
+   138,
+   112
+  ],
+  "accent": [
+   255,
+   150,
+   70
+  ],
+  "effets": {
+   "principal": [
+    232,
+    104,
+    40
+   ],
+   "clair": [
+    255,
+    214,
+    150
+   ],
+   "sombre": [
+    96,
+    22,
+    16
+   ],
+   "second": [
+    214,
+    60,
+    64
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_RedGiant_Couleur.png"
+  },
+  "unis": {},
+  "couteau": {
+   "textures": {
+    "couleur": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_RedGiant_Couleur.png"
+   },
+   "unis": {},
+   "emissif": {
+    "defaut": {
+     "teinte": [
+      255,
+      255,
+      255
+     ],
+     "force": 1
+    }
+   }
+  },
+  "lumieres": {
+   "ciel": [
+    70,
+    20,
+    20
+   ],
+   "bras": [
+    232,
+    118,
+    40
+   ],
+   "nebuleuse": [
+    235,
+    84,
+    72
+   ],
+   "noyau": [
+    255,
+    236,
+    190
+   ],
+   "oro": [
+    214,
+    138,
+    108
+   ],
+   "or_clair": [
+    246,
+    190,
+    160
+   ],
+   "lave": [
+    210,
+    52,
+    16
+   ],
+   "terre": [
+    150,
+    62,
+    52
+   ],
+   "braise": [
+    150,
+    42,
+    24
+   ],
+   "voile_nuit": [
+    44,
+    28,
+    40
+   ],
+   "bras_fonce": [
+    176,
+    46,
+    18
+   ],
+   "neb_foncee": [
+    190,
+    26,
+    52
+   ],
+   "noyau_dore": [
+    214,
+    140,
+    70
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_RedGiant_Couleur.png",
+   "emissif": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_RedGiant_Emissif_Gris.png"
+  }
+ },
+ {
+  "id": "K_Andromeda_Pulsar",
+  "base": "K_Andromeda",
+  "nom": "Andromeda Pulsar",
+  "court": "Pulsar",
+  "idee": "L'étoile qui bat dans le noir : bras cyan glacé et blancs sur un ciel presque noir.",
+  "matiere": "Laque noire bleutée sur acier ; tranchant d'acier ; manche noir, vis d'argent",
+  "lueur": "Cyan glacé et blanc",
+  "pastille": [
+   70,
+   196,
+   226
+  ],
+  "corps": [
+   10,
+   30,
+   52
+  ],
+  "crosse": [
+   30,
+   33,
+   37
+  ],
+  "detail": [
+   206,
+   208,
+   212
+  ],
+  "accent": [
+   150,
+   232,
+   255
+  ],
+  "effets": {
+   "principal": [
+    70,
+    196,
+    226
+   ],
+   "clair": [
+    222,
+    246,
+    252
+   ],
+   "sombre": [
+    10,
+    44,
+    70
+   ],
+   "second": [
+    84,
+    130,
+    226
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_Pulsar_Couleur.png"
+  },
+  "unis": {},
+  "couteau": {
+   "textures": {
+    "couleur": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_Pulsar_Couleur.png"
+   },
+   "unis": {},
+   "emissif": {
+    "defaut": {
+     "teinte": [
+      255,
+      255,
+      255
+     ],
+     "force": 1
+    }
+   }
+  },
+  "lumieres": {
+   "ciel": [
+    10,
+    24,
+    42
+   ],
+   "bras": [
+    70,
+    196,
+    226
+   ],
+   "nebuleuse": [
+    110,
+    214,
+    235
+   ],
+   "noyau": [
+    236,
+    246,
+    250
+   ],
+   "oro": [
+    178,
+    186,
+    198
+   ],
+   "or_clair": [
+    226,
+    231,
+    235
+   ],
+   "lave": [
+    24,
+    120,
+    190
+   ],
+   "terre": [
+    206,
+    226,
+    234
+   ],
+   "braise": [
+    30,
+    92,
+    124
+   ],
+   "voile_nuit": [
+    10,
+    24,
+    42
+   ],
+   "bras_fonce": [
+    30,
+    84,
+    150
+   ],
+   "neb_foncee": [
+    60,
+    140,
+    200
+   ],
+   "noyau_dore": [
+    120,
+    190,
+    214
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_Pulsar_Couleur.png",
+   "emissif": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_Pulsar_Emissif_Gris.png"
+  }
+ },
+ {
+  "id": "K_Andromeda_Stardust",
+  "base": "K_Andromeda",
+  "nom": "Andromeda Stardust",
+  "court": "Stardust",
+  "idee": "La poussière d'étoiles : bras rose poudré et crème dans un ciel de lavande.",
+  "matiere": "Laque lavande sur acier ; tranchant d'acier ; manche noir violacé, vis d'étain rosé",
+  "lueur": "Rose poudré et crème",
+  "pastille": [
+   226,
+   146,
+   190
+  ],
+  "corps": [
+   112,
+   80,
+   164
+  ],
+  "crosse": [
+   42,
+   38,
+   50
+  ],
+  "detail": [
+   222,
+   198,
+   176
+  ],
+  "accent": [
+   255,
+   190,
+   214
+  ],
+  "effets": {
+   "principal": [
+    226,
+    146,
+    190
+   ],
+   "clair": [
+    252,
+    226,
+    214
+   ],
+   "sombre": [
+    78,
+    50,
+    116
+   ],
+   "second": [
+    166,
+    128,
+    214
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_Stardust_Couleur.png"
+  },
+  "unis": {},
+  "couteau": {
+   "textures": {
+    "couleur": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_Stardust_Couleur.png"
+   },
+   "unis": {},
+   "emissif": {
+    "defaut": {
+     "teinte": [
+      255,
+      255,
+      255
+     ],
+     "force": 1
+    }
+   }
+  },
+  "lumieres": {
+   "ciel": [
+    84,
+    60,
+    128
+   ],
+   "bras": [
+    232,
+    152,
+    186
+   ],
+   "nebuleuse": [
+    235,
+    176,
+    168
+   ],
+   "noyau": [
+    255,
+    240,
+    214
+   ],
+   "oro": [
+    222,
+    190,
+    132
+   ],
+   "or_clair": [
+    246,
+    226,
+    180
+   ],
+   "lave": [
+    214,
+    88,
+    130
+   ],
+   "terre": [
+    150,
+    128,
+    206
+   ],
+   "braise": [
+    176,
+    84,
+    120
+   ],
+   "voile_nuit": [
+    84,
+    60,
+    128
+   ],
+   "bras_fonce": [
+    150,
+    84,
+    160
+   ],
+   "neb_foncee": [
+    206,
+    84,
+    140
+   ],
+   "noyau_dore": [
+    214,
+    164,
+    120
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_Stardust_Couleur.png",
+   "emissif": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_Stardust_Emissif_Gris.png"
+  }
+ },
+ {
+  "id": "K_Andromeda_Wormhole",
+  "base": "K_Andromeda",
+  "nom": "Andromeda Wormhole",
+  "court": "Wormhole",
+  "idee": "Le trou de ver : bras turquoise et nébuleuses violettes dans un ciel vert nuit.",
+  "matiere": "Laque vert nuit sur acier ; tranchant d'acier ; manche noir, vis d'acier verdi",
+  "lueur": "Turquoise et violet",
+  "pastille": [
+   56,
+   200,
+   166
+  ],
+  "corps": [
+   10,
+   66,
+   60
+  ],
+  "crosse": [
+   30,
+   36,
+   36
+  ],
+  "detail": [
+   170,
+   190,
+   184
+  ],
+  "accent": [
+   130,
+   246,
+   206
+  ],
+  "effets": {
+   "principal": [
+    56,
+    200,
+    166
+   ],
+   "clair": [
+    206,
+    246,
+    222
+   ],
+   "sombre": [
+    10,
+    62,
+    56
+   ],
+   "second": [
+    156,
+    92,
+    222
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_Wormhole_Couleur.png"
+  },
+  "unis": {},
+  "couteau": {
+   "textures": {
+    "couleur": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_Wormhole_Couleur.png"
+   },
+   "unis": {},
+   "emissif": {
+    "defaut": {
+     "teinte": [
+      255,
+      255,
+      255
+     ],
+     "force": 1
+    }
+   }
+  },
+  "lumieres": {
+   "ciel": [
+    12,
+    54,
+    48
+   ],
+   "bras": [
+    64,
+    214,
+    178
+   ],
+   "nebuleuse": [
+    178,
+    112,
+    232
+   ],
+   "noyau": [
+    236,
+    246,
+    214
+   ],
+   "oro": [
+    176,
+    122,
+    74
+   ],
+   "or_clair": [
+    222,
+    172,
+    118
+   ],
+   "lave": [
+    132,
+    60,
+    210
+   ],
+   "terre": [
+    150,
+    98,
+    226
+   ],
+   "braise": [
+    84,
+    42,
+    150
+   ],
+   "voile_nuit": [
+    12,
+    54,
+    48
+   ],
+   "bras_fonce": [
+    16,
+    128,
+    112
+   ],
+   "neb_foncee": [
+    130,
+    60,
+    200
+   ],
+   "noyau_dore": [
+    150,
+    200,
+    120
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_Wormhole_Couleur.png",
+   "emissif": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_Wormhole_Emissif_Gris.png"
+  }
+ }
+]

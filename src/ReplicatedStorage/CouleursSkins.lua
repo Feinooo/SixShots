@@ -97,13 +97,16 @@ local ANCRES = {
 		{ 196, 146, 62, "detail" }, { 74, 40, 26, "crosse" }, { 62, 50, 44, "garde" } },
 	-- (2026-12-31, mission COUTEAUX) les couteaux à eux : leurs repères viennent de docs/couteaux/couleurs/ANCRES.lua
 	-- (en main : le foyer et la vapeur ; finisher : arêtes et rails, roues, fanal et fenêtres, volumes, fumée ; teintes dans p.lumieres)
-	K_LastTrain = { { 70, 16, 6, "eteint" }, { 204, 70, 16, "allume" }, { 235, 128, 34, "plein_feu" }, { 246, 249, 255, "vapeur" },
-		{ 200, 90, 20, "allume|principal" }, { 200, 54, 15, "allume|second" }, { 200, 118, 44, "plein_feu|clair" },
-		{ 70, 84, 110, "volume" }, { 206, 212, 222, "fumee" } },
-	-- (2027-01-01, mission BUNDLES) les Sheriffs assortis : les mêmes rôles que leur couteau, plus ce qui n'est qu'à eux
-	LastTrain = { { 70, 16, 6, "eteint" }, { 204, 70, 16, "allume" }, { 235, 128, 34, "plein_feu" }, { 246, 249, 255, "vapeur" },
-		{ 200, 90, 20, "allume|principal" }, { 200, 54, 15, "allume|second" }, { 200, 118, 44, "plein_feu|clair" },
-		{ 70, 84, 110, "volume" }, { 206, 212, 222, "fumee" }, { 216, 160, 70, "garde" } },
+	-- (2027-01-02, SKINS V3) BLACKTHORN : le couteau (PLANTED) et le Sheriff (ROPED IN) ont les mêmes rôles, dans p.lumieres
+	-- (docs/skins_v3/outils/rassembler_couleurs.py) ; les étincelles et la braise restent orange
+	K_Blackthorn = { { 104, 108, 112, "plat" }, { 212, 216, 220, "acier" }, { 58, 60, 62, "monture" }, { 158, 166, 146, "manche" },
+		{ 150, 154, 158, "boulon" }, { 170, 178, 156, "corde" }, { 206, 212, 192, "fibre" }, { 208, 208, 194, "bouffee" },
+		{ 236, 240, 244, "garde" }, { 152, 150, 148, "garde" }, { 206, 200, 188, "garde" }, { 255, 236, 190, "garde" }, { 255, 158, 62, "garde" },
+		{ 226, 84, 30, "garde" } },
+	Blackthorn = { { 104, 108, 112, "plat" }, { 212, 216, 220, "acier" }, { 58, 60, 62, "monture" }, { 158, 166, 146, "manche" },
+		{ 150, 154, 158, "boulon" }, { 170, 178, 156, "corde" }, { 206, 212, 192, "fibre" }, { 208, 208, 194, "bouffee" },
+		{ 236, 240, 244, "garde" }, { 152, 150, 148, "garde" }, { 206, 200, 188, "garde" }, { 255, 236, 190, "garde" }, { 255, 158, 62, "garde" },
+		{ 226, 84, 30, "garde" } },
 	-- (2027-01-02, SKINS V2) SWITCHBACK et ANDROMEDA : le couteau et le Sheriff ont les mêmes rôles (teintes dans p.lumieres, réunies par
 	-- docs/skins_v2/outils/rassembler_couleurs.py). QUICKDRAW n'a aucune teinte dans son module : pas de repère.
 	K_Switchback = { { 160, 176, 180, "manche" }, { 52, 61, 67, "rainure" }, { 190, 196, 202, "vis" }, { 198, 164, 104, "laiton" },
@@ -261,9 +264,8 @@ X.VITRINE = {
 	Seraph_Cameo = .30, Seraph_Eden = .55, Seraph_Fallen = .61, Seraph_Mosaic = .74, Specter_Sandstorm = .83, Specter_Thermal = .92,
 	Specter_Whiteout = .48, Titan_BigRig = .49, Titan_Locomotive = .60, Titan_Mecha = .52, Titan_Rescue = .55, WaterGun_Lemonade = .33,
 	WaterGun_Watermelon = .77, Wyrmfire_Albino = .32, Wyrmfire_Hoard = .55, Wyrmfire_Jade = .46, Wyrmfire_Thunder = .51,
-	-- (2027-01-01) les Sheriffs des bundles
-	LastTrain_GoldenSpike = .52,
-	LastTrain_NightOwl = .50, LastTrain_Snowplow = .29, LastTrain_Turquoise = .48,
+	-- (2027-01-02, SKINS V3) BLACKTHORN
+	Blackthorn_Sandstorm = .67, Blackthorn_Redwood = .54, Blackthorn_Snowblind = .44, Blackthorn_NightPatrol = 1,
 	-- (2027-01-02, SKINS V2)
 	Switchback_Rosewood = .53, Switchback_Ivory = .37, Switchback_Blackout = 1, Switchback_Emerald = .50, Andromeda_RedGiant = .58,
 	Andromeda_Pulsar = .49, Andromeda_Stardust = .44, Andromeda_Wormhole = .62,
@@ -333,8 +335,8 @@ local function matiere(nom)
 end
 local NEUTRES = { Mosquito = "MosquitoAilesNeutres", WaterGun = "WaterGunEauNeutre" }
 -- (2026-12-31) les lueurs d'un couteau (carte émissive) : la palette donne la teinte de chaque pièce, et sa force si elle change ;
--- sans palette, celles du couteau de base (le foyer du LAST TRAIN reste piloté par AnimsLastTrain)
--- (2027-01-01, bundles) pareil pour un Sheriff à carte émissive (LAST TRAIN) : sa palette a un champ `emissif`
+-- sans palette, celles du couteau de base (la braise du BLACKTHORN reste pilotée par AnimsBlackthorn)
+-- (2027-01-01, bundles) pareil pour un Sheriff à carte émissive (ANDROMEDA) : sa palette a un champ `emissif`
 local function lueurs(neuf, avant, emissif, piece)
 	local l = emissif and (emissif[piece] or emissif.defaut)
 	pcall(function()

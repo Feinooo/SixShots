@@ -1,0 +1,59 @@
+BLACKTHORN (couteau) : contrôles écrits par build_blackthorn.py le 2027-01-02 08:58
+
+1. TRIANGLES PAR PIÈCE (repères exclus)
+   Teinte_Lame       1312
+   Corps_Garde        344
+   Corps_Manche      1892
+   Corps_Boulons      880
+   Corps_Pommeau     1008
+   TOTAL             5436   (budget 5 000 à 12 000, aucune pièce au-dessus de 6 000)
+
+2. VOLUMES FERMÉS : arêtes qui n'ont pas exactement deux faces, dans le FBX réimporté
+   Teinte_Lame      0 ouverte sur 1968, 1 volume   <- la lame, dents comprises : un seul maillage soudé
+   Corps_Garde      0 ouverte sur 516, 1 volume
+   Corps_Manche     0 ouverte sur 2838, 3 volumes
+   Corps_Boulons    0 ouverte sur 1320, 4 volumes
+   Corps_Pommeau    0 ouverte sur 1512, 2 volumes
+
+3. RAYONS SUR LA LAME : 19562 points, 5 directions ; rayons qui passent au travers : 0
+
+4. PIÈCES QUI SE TOUCHENT : enfoncement (0,02 au moins ; les boulons : 0,01)
+   Teinte_Lame      dans Corps_Garde      0.037  (16 sommets)
+   Corps_Manche     dans Corps_Garde      0.049  (74 sommets)
+   Corps_Manche     dans Corps_Pommeau    0.022  (60 sommets)
+   Corps_Pommeau    dans Corps_Manche     0.019  (4 sommets)
+   Corps_Boulons    dans Corps_Manche     0.018  (122 sommets)
+
+5. REPÈRES, FBX réimporté (écart maximal avec blender/Knife.fbx)
+   Marqueur_Prise  0.000000
+   Marqueur_Haut   0.000000
+   Marqueur_Bout   0.000000
+   Pointe visible en y = -2.3000 (Marqueur_Bout : -2.3000)
+
+6. UN TOUR COMPLET DE « Pivot » : part du couteau dans la boîte du bras, selon « Avance »
+   0.0 : 64.6 %, 0.4 : 34.3 %, 0.6 : 9.0 %, 0.8 : 0.1 %, 1.0 : 0.0 %, 1.2 : 0.0 %, 1.4 : 0.0 %
+
+7. PIÈCES DU FBX : Corps_Boulons, Corps_Garde, Corps_Manche, Corps_Pommeau, Marqueur_AxePivot, Marqueur_Bout, Marqueur_Haut, Marqueur_Prise, Teinte_Lame
+   UV : une seule carte UVMap partout
+
+8. SILHOUETTE POSÉE SUR LA PHOTO DU USER (caler.py, planches dans le dossier privé) : voir JOURNAL.md
+
+9. CARTES (relues après écriture)
+   K_Blackthorn_NightPatrol_Couleur.png     2048 x 2048, 3 canal(aux), 1065 Ko  
+   K_Blackthorn_NightPatrol_Icone.png       1024 x 1024, 4 canal(aux), 298 Ko  couteau de 30 à 996 en x, 80 à 944 en y
+   K_Blackthorn_Redwood_Couleur.png         2048 x 2048, 3 canal(aux), 758 Ko  
+   K_Blackthorn_Redwood_Icone.png           1024 x 1024, 4 canal(aux), 290 Ko  couteau de 30 à 996 en x, 80 à 944 en y
+   K_Blackthorn_Sandstorm_Couleur.png       2048 x 2048, 3 canal(aux), 1200 Ko  
+   K_Blackthorn_Sandstorm_Icone.png         1024 x 1024, 4 canal(aux), 294 Ko  couteau de 30 à 996 en x, 80 à 944 en y
+   K_Blackthorn_Snowblind_Couleur.png       2048 x 2048, 3 canal(aux), 1098 Ko  
+   K_Blackthorn_Snowblind_Icone.png         1024 x 1024, 4 canal(aux), 290 Ko  couteau de 30 à 996 en x, 80 à 944 en y
+   K_Blackthorn_Snowblind_Metal.png         2048 x 2048, 3 canal(aux), 85 Ko  de 0.00 à 0.82
+   Blackthorn_Couleur.png                   2048 x 2048, 3 canal(aux), 1021 Ko  
+   Blackthorn_Emissif.png                   2048 x 2048, 3 canal(aux), 79 Ko  allumé sur 4.0 % de la carte, canal le plus fort 255
+   Blackthorn_Emissif_Gris.png              2048 x 2048, 1 canal(aux), 26 Ko  allumé sur 4.0 % de la carte, canal le plus fort 255
+   Blackthorn_Icone.png                     1024 x 1024, 4 canal(aux), 283 Ko  couteau de 30 à 996 en x, 80 à 944 en y
+   Blackthorn_Metal.png                     2048 x 2048, 3 canal(aux), 80 Ko  de 0.00 à 0.62
+   Blackthorn_Normale.png                   2048 x 2048, 3 canal(aux), 790 Ko  
+   Blackthorn_Rugosite.png                  2048 x 2048, 3 canal(aux), 521 Ko  minimum 0.33
+
+10. SILHOUETTE DU RENDU CONTRE LA PHOTO (rendre_blackthorn.py photo) : 2,02 % de la surface en désaccord, presque tout dans les creux des dents, creusés exprès
