@@ -204,11 +204,10 @@
   "matiere": null,
   "finC": 0.15
  },
- "LastTrain": {
+ "Blackthorn": {
   "coup": -6,
-  "matiere": -12,
-  "finM": 0.12,
-  "finC": 0.3
+  "matiere": null,
+  "finC": 0.22
  },
  "Switchback": {
   "coup": -6,

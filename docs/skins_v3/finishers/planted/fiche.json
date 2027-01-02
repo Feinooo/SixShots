@@ -1,0 +1,197 @@
+{
+ "nom": "PLANTED",
+ "skin": "K_Blackthorn (couteau BLACKTHORN, EPIC)",
+ "module": "FinisherBlackthorn",
+ "modele": "ReplicatedStorage.BlackthornEffets",
+ "duree": 1.5,
+ "corps_cache": 0.4,
+ "instants_figes": true,
+ "son": "KT_Finisher",
+ "instants": [
+  {
+   "t": 0.0,
+   "quoi": "il tombe du ciel (sifflement qui descend et se rapproche, 0,00 à 0,22)"
+  },
+  {
+   "t": 0.22,
+   "fort": 1,
+   "quoi": "IMPACT : le Bowie géant se plante ; acier + dalles qui sautent, souffle grave"
+  },
+  {
+   "t": 0.22,
+   "quoi": "la victime est soulevée et tourne (0,22 à 0,40)"
+  },
+  {
+   "t": 0.22,
+   "quoi": "LA NOTE : la lame vibre à 11 Hz, son volume bat toutes les 0,26 s (creux à 0,35 ; 0,61 ; 0,87 ; forts à 0,48 ; 0,74 ; 1,00), elle s'éteint avec exp(-3,6 t), finie à 1,09"
+  },
+  {
+   "t": 0.4,
+   "fort": 2,
+   "quoi": "DISPARITION : pouf de poussière, copeaux d'acier qui tintent"
+  },
+  {
+   "t": 0.7,
+   "quoi": "le reflet arrive au bas du fil (petits à 0,58 et 0,64, le grand à 0,70)"
+  },
+  {
+   "t": 1.04,
+   "quoi": "il s'enfonce en accélérant (1,10 à 1,42), frottement sourd"
+  },
+  {
+   "t": 1.27,
+   "quoi": "dernière bouffée, les dalles sont retombées (1,06 à 1,33)"
+  },
+  {
+   "t": 1.5,
+   "quoi": "fin, plus rien"
+  }
+ ],
+ "repere": "jeu : x la droite du tueur, y le haut, z vers le tueur ; l'avant (-z) s'éloigne de lui. Blender : (-x, z, y). 1 = 1 stud.",
+ "objets": {
+  "Lame": {
+   "triangles": 140,
+   "min": [
+    -0.4171,
+    0.0,
+    -0.105
+   ],
+   "max": [
+    0.5751,
+    4.3281,
+    0.105
+   ]
+  },
+  "Biseau": {
+   "triangles": 638,
+   "min": [
+    -0.5265,
+    0.0,
+    -0.111
+   ],
+   "max": [
+    0.6399,
+    4.2336,
+    0.111
+   ]
+  },
+  "Garde": {
+   "triangles": 198,
+   "min": [
+    -0.8302,
+    4.1877,
+    -0.4
+   ],
+   "max": [
+    1.215,
+    7.4871,
+    0.4
+   ]
+  },
+  "Manche": {
+   "triangles": 336,
+   "min": [
+    -0.4441,
+    4.4361,
+    -0.4099
+   ],
+   "max": [
+    0.7695,
+    7.0281,
+    0.4099
+   ]
+  },
+  "Boulons": {
+   "triangles": 464,
+   "min": [
+    -0.4563,
+    4.4361,
+    -0.4785
+   ],
+   "max": [
+    0.7816,
+    7.5789,
+    0.4785
+   ]
+  },
+  "Fantome": {
+   "triangles": 52,
+   "min": [
+    -0.8302,
+    0.0,
+    -0.01
+   ],
+   "max": [
+    1.1745,
+    7.4655,
+    0.01
+   ]
+  },
+  "Dalle": {
+   "triangles": 32,
+   "min": [
+    -0.5,
+    -0.31,
+    -0.42
+   ],
+   "max": [
+    0.52,
+    0.0,
+    0.44
+   ]
+  },
+  "Caillou": {
+   "triangles": 14,
+   "min": [
+    -0.4,
+    -0.26,
+    -0.34
+   ],
+   "max": [
+    0.44,
+    0.3,
+    0.34
+   ]
+  },
+  "Fissure": {
+   "triangles": 49,
+   "min": [
+    -0.8863,
+    0.0,
+    -0.6634
+   ],
+   "max": [
+    0.6239,
+    0.03,
+    0.7852
+   ]
+  },
+  "Ombre": {
+   "triangles": 18,
+   "min": [
+    -1.0,
+    0.0,
+    -0.9848
+   ],
+   "max": [
+    1.0,
+    0.03,
+    0.9848
+   ]
+  },
+  "Copeau": {
+   "triangles": 44,
+   "min": [
+    -0.2727,
+    -0.3009,
+    -0.3617
+   ],
+   "max": [
+    0.3455,
+    0.2317,
+    0.295
+   ]
+  }
+ },
+ "triangles": 1985
+}

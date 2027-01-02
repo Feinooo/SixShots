@@ -54,13 +54,13 @@ SKINS = {
     "Frostwyrm": (9118173992, .95, 9114858583, 1),
     "Gaia": (9114727561, 1, 9114086455, 1), "Pirate": (9116973607, 1, 9117982449, .95), "Mosquito": (9113852499, 1.06, 9114001369, 1),
     "Dawnlotus": (9119298326, 1, 9125573849, 1), "Requiem": (9114727327, .92, 9125675096, .9), "Reckoning": (9118174272, .92, 9114559389, .9),
-    "Wyrmfire": (9112912106, .88, 9117987817, .95), "Hollyquill": (86036041526253, 1, None, 1), "LastTrain": (9119297238, .97, 9117891377, .9),
+    "Wyrmfire": (9112912106, .88, 9117987817, .95), "Hollyquill": (86036041526253, 1, None, 1), "Blackthorn": (9119297238, 1, None, 1),
     "Switchback": (9117399285, 1.03, None, 1), "Andromeda": (9113024631, .95, 9116235720, .95),
 }
 
 
 def fichier(i):
-    for d in (ICI, RACINE + "/audio/skins_v2/" + i.lower()):
+    for d in (ICI, RACINE + "/audio/skins_v3/tir", RACINE + "/audio/skins_v2/" + i.lower()):
         for n in ("Tir_%s.wav" % i, {"Switchback": "SS_Tir.wav", "Andromeda": "SA_Tir.wav"}.get(i, "-")):
             if os.path.exists(d + "/" + n):
                 return d + "/" + n

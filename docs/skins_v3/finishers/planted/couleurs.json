@@ -1,0 +1,17 @@
+{
+ "note": "Teintes repères des deux finishers du BLACKTHORN et leurs valeurs dans les 4 couleurs (tirées de blender/skins_v3/blackthorn/couteau/palettes_blackthorn.py). Color est l'arête la plus claire : les sommets l'assombrissent (x 0,6 à 1). Même rôle = même teinte pour le couteau et le Sheriff. Rôle « garde » : ne change pas.",
+ "K_Blackthorn": {
+  "plat":  {"base": [104, 108, 112], "Sandstorm": [162, 157, 146], "Redwood": [232, 228, 222], "Snowblind": [236, 242, 250], "NightPatrol": [112, 98, 166]},
+  "acier":  {"base": [212, 216, 220], "Sandstorm": [214, 212, 206], "Redwood": [224, 224, 226], "Snowblind": [216, 222, 234], "NightPatrol": [196, 194, 222]},
+  "monture":    {"base": [58, 60, 62],    "Sandstorm": [66, 60, 54],    "Redwood": [58, 60, 62],    "Snowblind": [54, 58, 66],    "NightPatrol": [48, 52, 66]},
+  "manche": {"base": [158, 166, 146], "Sandstorm": [224, 198, 154], "Redwood": [148, 62, 44],   "Snowblind": [236, 233, 224], "NightPatrol": [62, 80, 124]},
+  "boulon":  {"base": [150, 154, 158], "Sandstorm": [164, 154, 138], "Redwood": [226, 184, 108], "Snowblind": [118, 156, 214], "NightPatrol": [146, 156, 188]},
+  "garde":   {"base": [[236, 240, 244], [152, 150, 148], [206, 200, 188]]}
+ },
+ "Blackthorn": {
+  "corde":   {"base": [170, 178, 156], "Sandstorm": [232, 206, 162], "Redwood": [176, 78, 56],   "Snowblind": [240, 237, 228], "NightPatrol": [72, 92, 142]},
+  "fibre":   {"base": [206, 212, 192], "Sandstorm": [244, 226, 190], "Redwood": [226, 156, 126], "Snowblind": [250, 248, 242], "NightPatrol": [146, 164, 212]},
+  "bouffee": {"base": [208, 208, 194], "Sandstorm": [226, 212, 184], "Redwood": [214, 192, 180], "Snowblind": [236, 236, 232], "NightPatrol": [176, 184, 206]},
+  "garde":   {"base": [[236, 240, 244]]}
+ }
+}
