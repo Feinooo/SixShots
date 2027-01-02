@@ -1104,6 +1104,7 @@ return {
 		["1 MATCH"] = "1 МАТЧ",
 		["Stay in a match until the end, for at least 90 seconds."] = "Останься в матче до конца, минимум 90 секунд.",
 		["Your crate arrives at the end of your match!"] = "Твой кейс придёт в конце матча!",
+		["Finish your next match to get it!"] = "Доиграй следующий матч и забирай!",
 		["Enjoying the game? A thumbs up helps us. It doesn't count for the crate."] = "Нравится игра? Палец вверх нам поможет. Для кейса он не считается.",
 		["On the game's Roblox page, press the thumbs up. Thank you for your support!"] = "На странице игры в Roblox нажми палец вверх. Спасибо за поддержку!",
 		["LIKE"] = "ЛАЙК",

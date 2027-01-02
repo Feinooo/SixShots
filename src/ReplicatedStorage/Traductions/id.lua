@@ -1104,6 +1104,7 @@ return {
 		["1 MATCH"] = "1 MATCH",
 		["Stay in a match until the end, for at least 90 seconds."] = "Bertahan di match sampai selesai, minimal 90 detik.",
 		["Your crate arrives at the end of your match!"] = "Petimu datang di akhir match!",
+		["Finish your next match to get it!"] = "Selesaikan match berikutnya untuk mendapatkannya!",
 		["Enjoying the game? A thumbs up helps us. It doesn't count for the crate."] = "Suka game ini? Jempol ke atas membantu kami. Ini tidak dihitung untuk peti.",
 		["On the game's Roblox page, press the thumbs up. Thank you for your support!"] = "Di halaman Roblox game ini, tekan jempol ke atas. Terima kasih atas dukunganmu!",
 		["LIKE"] = "SUKA",

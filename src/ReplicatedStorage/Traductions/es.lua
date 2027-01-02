@@ -1155,6 +1155,7 @@ return {
 		["1 MATCH"] = "1 PARTIDA",
 		["Stay in a match until the end, for at least 90 seconds."] = "Quédate en una partida hasta el final, al menos 90 segundos.",
 		["Your crate arrives at the end of your match!"] = "¡Tu caja llega al final de tu partida!",
+		["Finish your next match to get it!"] = "¡Termina tu próxima partida para conseguirla!",
 		["Enjoying the game? A thumbs up helps us. It doesn't count for the crate."] = "¿Te gusta el juego? Un pulgar arriba nos ayuda. No cuenta para la caja.",
 		["On the game's Roblox page, press the thumbs up. Thank you for your support!"] = "En la página del juego en Roblox, pulsa el pulgar arriba. ¡Gracias por tu apoyo!",
 		["LIKE"] = "ME GUSTA",

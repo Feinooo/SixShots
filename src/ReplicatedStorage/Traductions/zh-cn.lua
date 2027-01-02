@@ -1106,6 +1106,7 @@ return {
 		["1 MATCH"] = "1场比赛",
 		["Stay in a match until the end, for at least 90 seconds."] = "留在比赛中直到结束，至少90秒。",
 		["Your crate arrives at the end of your match!"] = "比赛结束时你的箱子就会到！",
+		["Finish your next match to get it!"] = "打完下一场比赛就能拿到！",
 		["Enjoying the game? A thumbs up helps us. It doesn't count for the crate."] = "喜欢这个游戏吗？点个赞能帮助我们。它不计入箱子条件。",
 		["On the game's Roblox page, press the thumbs up. Thank you for your support!"] = "在游戏的 Roblox 页面点击竖起大拇指。感谢你的支持！",
 		["LIKE"] = "点赞",

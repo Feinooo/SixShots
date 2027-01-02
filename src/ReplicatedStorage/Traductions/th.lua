@@ -1106,6 +1106,7 @@ return {
 		["1 MATCH"] = "1 แมตช์",
 		["Stay in a match until the end, for at least 90 seconds."] = "อยู่ในแมตช์จนจบ อย่างน้อย 90 วินาที",
 		["Your crate arrives at the end of your match!"] = "กล่องของคุณจะมาเมื่อจบแมตช์!",
+		["Finish your next match to get it!"] = "เล่นแมตช์ถัดไปให้จบเพื่อรับเลย!",
 		["Enjoying the game? A thumbs up helps us. It doesn't count for the crate."] = "ชอบเกมนี้ไหม? กดนิ้วโป้งขึ้นช่วยเราได้ แต่ไม่นับสำหรับรับกล่อง",
 		["On the game's Roblox page, press the thumbs up. Thank you for your support!"] = "ในหน้าเกมบน Roblox ให้กดปุ่มนิ้วโป้งขึ้น ขอบคุณที่สนับสนุน!",
 		["LIKE"] = "ถูกใจ",

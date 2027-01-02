@@ -1106,6 +1106,7 @@ return {
 		["1 MATCH"] = "경기 1판",
 		["Stay in a match until the end, for at least 90 seconds."] = "경기가 끝날 때까지 90초 이상 참여하세요.",
 		["Your crate arrives at the end of your match!"] = "경기가 끝나면 상자가 도착해요!",
+		["Finish your next match to get it!"] = "다음 경기를 끝까지 하면 받아요!",
 		["Enjoying the game? A thumbs up helps us. It doesn't count for the crate."] = "게임이 재미있나요? 엄지 척이 큰 힘이 돼요. 상자 조건에는 포함되지 않아요.",
 		["On the game's Roblox page, press the thumbs up. Thank you for your support!"] = "Roblox 게임 페이지에서 엄지 버튼을 누르세요. 응원해 줘서 고마워요!",
 		["LIKE"] = "좋아요",

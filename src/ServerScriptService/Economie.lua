@@ -967,6 +967,10 @@ local function fiche(joueur)
 	if not f then
 		f = { kills = 0, xp = 0, t0 = os.clock() }
 		E.match[joueur] = f
+		-- (2027-01-02) il reste moins de PRESENCE_MIN s : ce match ne comptera pas. Son bandeau « FREE CRATE » (CaissePremierMatch) ne
+		-- lui promet alors pas la caisse pour celui-ci, mais pour le prochain
+		local fin = ReplicatedStorage:GetAttribute("Fin") or 0
+		joueur:SetAttribute("ArriveTard", fin > 0 and fin - workspace:GetServerTimeNow() < C.ECO.PRESENCE_MIN or nil)
 	end
 	return f
 end
@@ -1002,16 +1006,17 @@ function E.finMatch(joueur, rang, classe, victoire)
 	local d = donnees(joueur)
 	local f = E.match[joueur]
 	if not d or not f or not rang then return 0, 0, "absent" end
-	-- (2026-12-23, demande du user) sa toute première partie jusqu'à la fin (même rejointe en route) : une FIRST SHOT CRATE (un
-	-- skin ou un couteau, RARE ou EPIC), UNE fois par compte. Parti avant la fin : il l'aura à la fin de la prochaine. Pas ouverte : elle
-	-- l'attend au lobby, sur tous les serveurs (elle est dans ses caisses).
-	if not d.premiereCaisse and joueur:GetAttribute("Pret") then
+	if os.clock() - f.t0 < C.ECO.PRESENCE_MIN or not joueur:GetAttribute("Pret") then return 0, 0, "absent" end
+	-- (2026-12-23, demande du user) sa toute première partie jusqu'à la fin : une FIRST SHOT CRATE (un skin ou un couteau, RARE ou
+	-- EPIC), UNE fois par compte. Parti avant la fin : il l'aura à la fin de la prochaine. Pas ouverte : elle l'attend au lobby, sur
+	-- tous les serveurs (elle est dans ses caisses). (2027-01-02, demande du user) rejointe en route : PRESENCE_MIN s au moins, contre les
+	-- comptes créés exprès qui n'arrivaient que pour la fin.
+	if not d.premiereCaisse then
 		d.premiereCaisse = true
 		d.caisses.Premiere = (d.caisses.Premiere or 0) + 1
 		ctx.publier(joueur)
 		ctx.sauvegarderAsync(joueur)
 	end
-	if os.clock() - f.t0 < C.ECO.PRESENCE_MIN or not joueur:GetAttribute("Pret") then return 0, 0, "absent" end
 	local pieces, xp
 	if classe then
 		pieces = C.ECO.PIECES_CLASSE_FIN + (victoire and C.ECO.PIECES_CLASSE_VICTOIRE or 0)

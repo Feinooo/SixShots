@@ -1104,6 +1104,7 @@ return {
 		["1 MATCH"] = "1 MAÇ",
 		["Stay in a match until the end, for at least 90 seconds."] = "Bir maçta sonuna kadar kal, en az 90 saniye.",
 		["Your crate arrives at the end of your match!"] = "Sandığın maçının sonunda gelecek!",
+		["Finish your next match to get it!"] = "Almak için bir sonraki maçını bitir!",
 		["Enjoying the game? A thumbs up helps us. It doesn't count for the crate."] = "Oyunu sevdin mi? Bir beğeni bize yardımcı olur. Sandık için sayılmaz.",
 		["On the game's Roblox page, press the thumbs up. Thank you for your support!"] = "Oyunun Roblox sayfasında beğen düğmesine bas. Desteğin için teşekkürler!",
 		["LIKE"] = "BEĞEN",

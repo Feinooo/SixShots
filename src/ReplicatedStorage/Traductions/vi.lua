@@ -1104,6 +1104,7 @@ return {
 		["1 MATCH"] = "1 TRẬN",
 		["Stay in a match until the end, for at least 90 seconds."] = "Ở lại trận đấu đến hết, ít nhất 90 giây.",
 		["Your crate arrives at the end of your match!"] = "Rương của bạn sẽ đến khi trận đấu kết thúc!",
+		["Finish your next match to get it!"] = "Chơi hết trận tiếp theo để nhận!",
 		["Enjoying the game? A thumbs up helps us. It doesn't count for the crate."] = "Bạn thích trò chơi chứ? Một lượt thích giúp chúng tôi. Nó không tính cho rương.",
 		["On the game's Roblox page, press the thumbs up. Thank you for your support!"] = "Trên trang Roblox của trò chơi, bấm nút thích. Cảm ơn bạn đã ủng hộ!",
 		["LIKE"] = "THÍCH",

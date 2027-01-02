@@ -1104,6 +1104,7 @@ return {
 		["1 MATCH"] = "1 MECZ",
 		["Stay in a match until the end, for at least 90 seconds."] = "Zostań w meczu do końca, co najmniej 90 sekund.",
 		["Your crate arrives at the end of your match!"] = "Twoja skrzynia pojawi się na koniec meczu!",
+		["Finish your next match to get it!"] = "Dokończ następny mecz, żeby ją zdobyć!",
 		["Enjoying the game? A thumbs up helps us. It doesn't count for the crate."] = "Podoba ci się gra? Kciuk w górę nam pomaga. Nie liczy się do skrzyni.",
 		["On the game's Roblox page, press the thumbs up. Thank you for your support!"] = "Na stronie gry w Roblox kliknij kciuk w górę. Dzięki za wsparcie!",
 		["LIKE"] = "POLUB",

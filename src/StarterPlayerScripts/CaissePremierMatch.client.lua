@@ -11,6 +11,8 @@
 	  - à l'écran de mort : au-dessus du bouton BACK TO LOBBY, avec la phrase (c'est là qu'on a envie de partir) ;
 	  - (2026-12-28) à la fin du match : « FREE CRATE UNLOCKED! », pendant toute la scène des deux premiers. La caisse n'arrive qu'au lobby,
 	    une douzaine de secondes plus tard, et rien ne disait qu'elle était gagnée : des nouveaux partaient juste avant.
+	  - (2027-01-02) arrivé trop tard pour que ce match compte (attribut « ArriveTard » du serveur : moins de PRESENCE_MIN s à jouer) :
+	    « Finish your next match to get it! », sans chrono ni barre, pendant ANNONCE s puis à l'écran de mort.
 	POUR QUI : ceux qui n'ont pas encore eu cette caisse (attribut « Lobby » du joueur, pc = true). Une fois donnée, plus jamais.
 	HONNÊTE : le temps est celui du match (attribut « Fin », heure du serveur), et on ne dit pas ce qu'il y a dedans.
 	CACHÉE : menus ouverts, chargement de la map, duel classé. Elle ne prend aucun clic.
@@ -102,6 +104,7 @@ end
 -- MISE À JOUR
 ---------------------------------------------------------------------------
 local vu = nil           -- dernier mode montré
+local vuTard = nil       -- habillé « prochain match » ?
 local grande = nil       -- en grand avec la phrase ?
 local annoncee = 0       -- le match déjà annoncé (sa fin)
 local grandeJusqua = 0
@@ -109,15 +112,16 @@ local rappelsFaits = {}  -- (au doigt) rappels déjà montrés pendant ce match
 local souffle = nil      -- la pastille respire pendant la scène de fin
 
 -- les textes et la largeur : pendant le match, ou une fois la caisse gagnée
-local function habiller(fin)
+local function habiller(fin, tard)
 	local l = fin and L_FIN or L
 	racine.Size = UDim2.fromOffset(l, H + H_PHRASE)
 	pastille.Size = UDim2.fromOffset(l, H)
 	titre.Text = fin and "FREE CRATE UNLOCKED!" or "FREE CRATE"
 	titre.TextXAlignment = fin and Enum.TextXAlignment.Center or Enum.TextXAlignment.Left
 	titre.Size = UDim2.new(1, -52 - (fin and 18 or 62), 1, -5)
-	phrase.Text = fin and "Open it in the lobby!" or "Finish this match to get it!"
-	temps.Visible = not fin
+	phrase.Text = fin and "Open it in the lobby!" or tard and "Finish your next match to get it!" or "Finish this match to get it!"
+	temps.Visible = not fin and not tard
+	piste.Visible = fin or not tard
 end
 
 local function maj()
@@ -141,7 +145,8 @@ local function maj()
 		rappelsFaits = {}
 	end
 	local reste = math.max(0, math.ceil(fin - workspace:GetServerTimeNow()))
-	if Ecran.TACTILE and mode == "match" then
+	local tard = mode ~= "fin" and joueur:GetAttribute("ArriveTard") == true
+	if Ecran.TACTILE and mode == "match" and not tard then
 		local function rappeler(cle)
 			if rappelsFaits[cle] then return end
 			rappelsFaits[cle] = true
@@ -152,13 +157,19 @@ local function maj()
 			if reste <= s and reste > s - 5 then rappeler(s) end
 		end
 	end
+	if tard and mode == "match" and os.clock() >= grandeJusqua then -- (dit une fois : rien à suivre pendant ce match-ci)
+		racine.Visible = false
+		vu, grande = nil, nil
+		return
+	end
 	temps.Text = string.format("%d:%02d", reste // 60, reste % 60)
 	plein.Size = UDim2.fromScale(mode == "fin" and 1 or math.clamp(1 - reste / duree, 0, 1), 1)
 
 	local s = Ecran.hud(vs)
 	local avecPhrase = mode ~= "match" or os.clock() < grandeJusqua
 	local but = s * ((mode ~= "mort" and avecPhrase) and GRAND or 1)
-	if mode ~= vu then habiller(mode == "fin") end
+	if mode ~= vu or tard ~= vuTard then habiller(mode == "fin", tard) end
+	vuTard = tard
 	if mode == "fin" then
 		-- aux pieds des deux premiers, au-dessus de la bande noire du bas (sa hauteur : CinematiqueFinClient.Ecran, hBande)
 		local bande = math.max(vs.Y * 0.075, 44 * math.clamp(vs.Y / 820, 0.66, 1.3) + 6)

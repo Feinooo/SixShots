@@ -1106,6 +1106,7 @@ return {
 		["1 MATCH"] = "1試合",
 		["Stay in a match until the end, for at least 90 seconds."] = "試合に最後まで参加しよう（90秒以上）。",
 		["Your crate arrives at the end of your match!"] = "試合が終わるとクレートが届くよ！",
+		["Finish your next match to get it!"] = "次の試合を最後までやるともらえるよ！",
 		["Enjoying the game? A thumbs up helps us. It doesn't count for the crate."] = "ゲームは楽しい？高評価で応援してね。クレートの条件には入らないよ。",
 		["On the game's Roblox page, press the thumbs up. Thank you for your support!"] = "ゲームのRobloxページで高評価ボタンを押してね。応援ありがとう！",
 		["LIKE"] = "いいね",
