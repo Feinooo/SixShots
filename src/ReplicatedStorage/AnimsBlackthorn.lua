@@ -61,7 +61,7 @@ M.ARTICULATIONS = {
 local MEULE = { 0.24, 0.30, 0.37, 0.45, 0.55 } -- (s) le passage du point chaud, du talon à la pointe, selon la série
 local DEBIT = { 46, 52, 58, 64, 72 } -- étincelles par seconde
 local RETOUR_LAME = 0.46 -- (s depuis le clic) pendant un coup ou la coupe, la meule attend que la lame soit revenue
-local FORGE = { monte = 0.12, tient = 0.50, descend = 0.38, force = 1.6, sombre = 0.45 } -- à 5 kills : le biseau rougit (1,0 s en tout)
+local FORGE = { monte = 0.12, tient = 0.50, descend = 0.38, force = 8, sombre = 0.4 } -- à 5 kills : le biseau rougit (1,0 s en tout)
 -- les repères de couleur (CouleursSkins change ceux-là)
 local BLANC_CHAUD = Color3.fromRGB(255, 236, 190) -- le point chaud
 local ORANGE = Color3.fromRGB(255, 158, 62) -- l'étincelle

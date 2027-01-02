@@ -265,7 +265,7 @@ X.VITRINE = {
 	Specter_Whiteout = .48, Titan_BigRig = .49, Titan_Locomotive = .60, Titan_Mecha = .52, Titan_Rescue = .55, WaterGun_Lemonade = .33,
 	WaterGun_Watermelon = .77, Wyrmfire_Albino = .32, Wyrmfire_Hoard = .55, Wyrmfire_Jade = .46, Wyrmfire_Thunder = .51,
 	-- (2027-01-02, SKINS V3) BLACKTHORN
-	Blackthorn_Sandstorm = .67, Blackthorn_Redwood = .54, Blackthorn_Snowblind = .44, Blackthorn_NightPatrol = 1,
+	Blackthorn_Sandstorm = .66, Blackthorn_Redwood = .53, Blackthorn_Snowblind = .43, Blackthorn_NightPatrol = .96,
 	-- (2027-01-02, SKINS V2)
 	Switchback_Rosewood = .53, Switchback_Ivory = .37, Switchback_Blackout = 1, Switchback_Emerald = .50, Andromeda_RedGiant = .58,
 	Andromeda_Pulsar = .49, Andromeda_Stardust = .44, Andromeda_Wormhole = .62,

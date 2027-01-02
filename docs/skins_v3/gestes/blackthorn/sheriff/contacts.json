@@ -1,0 +1,92 @@
+{
+ "_": "Écrit par banc/gestes.py. Secondes depuis le début du geste (recharge : sur 2,00 s). LAME : la baïonnette claque OUVERTE sur sa butée ; lame : elle se recouche dans sa fente ; CALE : l'arme bloquée dans la paume ; dent : un cran du cliquet ; fil : [début, fin, force], la lumière file sur un biseau (un souffle d'acier, à peine) ; tour : [début, fin, force], un tour autour de l'index. Gros calibre, acier épais, micarta : des sons secs et lourds, aucun tintement fin (comme KT_*).",
+ "GESTES": {
+  "ST_Sortie": [
+   ["air", 0.24, 0.7],
+   ["LAME", 0.3, 0.8],
+   ["CALE", 0.4, 1.1],
+   ["lame", 0.5, 0.9],
+   ["chien", 0.54, 0.5]
+  ],
+  "ST_Recharge": [
+   ["loquet", 0.1, 0.9],
+   [
+    "douilles",
+    [0.36, 0.402, 0.449, 0.496, 0.551, 0.6],
+    0.5
+   ],
+   [
+    "cartouches",
+    [0.8, 0.9, 1.0, 1.1, 1.2, 1.3],
+    0.7
+   ],
+   ["FERME", 1.36, 1.1],
+   ["LAME", 1.5, 0.8],
+   ["lame", 1.7, 0.9],
+   ["chien", 1.8, 0.6]
+  ],
+  "ST_Inspect": [
+   ["air", 0.15, 0.5],
+   ["LAME", 0.44, 1.0],
+   ["fil", 0.48, 0.72, 0.5],
+   ["air", 0.83, 0.7],
+   ["fil", 1.02, 1.26, 0.6],
+   ["air", 1.43, 0.8],
+   [
+    "crans",
+    [1.58, 1.625, 1.68, 1.75, 1.84, 1.96],
+    0.6
+   ],
+   ["air", 2.1, 1.0],
+   ["lame", 2.26, 1.1],
+   ["CALE", 2.5, 1.0]
+  ],
+  "ST_Attente_A": [
+   ["air", 0.2, 0.4],
+   ["tour", 0.2, 0.6, 1.0],
+   ["LAME", 0.47, 0.7],
+   ["CALE", 0.6, 0.9],
+   ["lame", 0.77, 0.8]
+  ],
+  "ST_Attente_B": [
+   ["dent", 0.24, 0.5],
+   ["dent", 0.33, 0.62],
+   ["dent", 0.42, 0.74],
+   ["dent", 0.51, 0.86],
+   ["fil", 0.54, 0.76, 0.4],
+   ["lame", 0.94, 0.9]
+  ]
+ },
+ "DUREES": {
+  "ST_Sortie": 0.6,
+  "ST_Recharge": 2.0,
+  "ST_Inspect": 2.8,
+  "ST_Attente_A": 1.2,
+  "ST_Attente_B": 1.2,
+  "ST_Tir_Meca": 0.2,
+  "ST_Vide": 0.32
+ },
+ "TIR": {
+  "ST_Tir": "joué par TirsSkins au clic (docs/skins_v2/CONTRAT_TIRS.md)",
+  "ST_Tir_Meca": "par-dessus, au clic : le barillet et le chien ; la baïonnette saute et retombe dans sa fente à 0,055 s (un petit clac sourd). En visée elle ne bouge pas : ce clac doit rester discret",
+  "ST_Vide": "clic à vide à 0 s, puis la baïonnette frémit de 0,05 à 0,25 s (court bourdon d'acier)"
+ },
+ "KILLS": {
+  "_": "ST_Kill_1 à 5, lancés au kill, par-dessus ST_Tir. La meule court de 0 à « etincelles », la baïonnette tombe (0,00 à 0,075 s) et se recouche : CLAC",
+  "etincelles": {
+   "1": 0.18,
+   "2": 0.22,
+   "3": 0.27,
+   "4": 0.33,
+   "5": 0.4
+  },
+  "CLAC": {
+   "1": 0.2,
+   "2": 0.24,
+   "3": 0.29,
+   "4": 0.35,
+   "5": 0.42
+  },
+  "forge": "à 5 et plus : les deux biseaux rougissent pendant 1.0 s dès le kill (souffle de forge)"
+ }
+}

@@ -3401,6 +3401,7 @@ local function charger(joueur)
 	LOBBY.SK.charger(joueur, d) -- (2026-12-23) l'offre de rachat dure une minute, même s'il a quitté entre-temps
 	d.niveau = math.max(1, tonumber(d.niveau) or 1)
 	if type(d.skins) ~= "table" then d.skins = {} end
+	LOBBY.E.remplacerAnciens(d) -- (2027-01-02) LAST TRAIN -> BLACKTHORN... : avant tout contrôle, pour garder l'arme équipée
 	-- (2026-12-10) MIGRATION vers le nouveau skin de départ (une seule fois, versionSkins 2). (2026-12-12, LOBBY v4) les
 	-- camos sont supprimés : un skin équipé qui n'existe plus repasse au skin de départ juste en dessous, et
 	-- Economie.migrer (versionSkins 3) enlève les skins supprimés de d.skins

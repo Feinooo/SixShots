@@ -325,12 +325,13 @@ local function peindrePlaques()
 	end
 end
 
--- les cartes émissives d'une arme (la galaxie d'ANDROMEDA) : au moins « mini », seulement les pièces qui ont vraiment une carte
+-- les cartes émissives d'une arme (la galaxie d'ANDROMEDA) : au moins « mini », seulement les pièces qui ont vraiment une carte et
+-- qui brillent déjà au repos (force 0 = éteinte exprès : le fil de BLACKTHORN ne rougit qu'à 5 kills)
 local function allumer(m, mini)
 	for _, d in ipairs(m:GetDescendants()) do
 		if d:IsA("SurfaceAppearance") then
 			pcall(function()
-				if (d :: any).EmissiveMaskContent.SourceType ~= Enum.ContentSourceType.None and (d :: any).EmissiveStrength < mini then
+				if (d :: any).EmissiveMaskContent.SourceType ~= Enum.ContentSourceType.None and (d :: any).EmissiveStrength > 0 and (d :: any).EmissiveStrength < mini then
 					(d :: any).EmissiveStrength = mini
 				end
 			end)

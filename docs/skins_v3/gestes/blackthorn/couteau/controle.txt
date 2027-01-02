@@ -1,0 +1,112 @@
+BLACKTHORN : contrôle des gestes, écrit par controler.py. Ne pas remplir à la main. Points : sommets du vrai FBX.
+
+1. FIDÉLITÉ : l'angle entre notre couteau et celui de la référence, face au regard (les mêmes images ; repos exclus, voir NOTES.md)
+-----------------------------------------------------------------------------------------------------------------------------------
+  sortie      OK      24 images : écart moyen 0.3 degré(s), au pire 0.5
+  inspection  OK      148 images : écart moyen 0.3 degré(s), au pire 0.8
+  coup 1      OK      13 images : écart moyen 0.1 degré(s), au pire 0.3
+  coup 2      OK      20 images : écart moyen 5.6 degré(s), au pire 8.6 (voulu : pointe relevée de 10 degrés pour qu'elle dépasse du poing, `incline` dans choregraphie.py ; sans elle : moins de 1 degré)
+
+2. LE BRAS ET LE COUTEAU (bloc 0,96 x 0,93) : ce que l'oeil voit
+----------------------------------------------------------------
+  Le manche DANS le poing est voulu (au repos il y est). Vu : points du couteau (hors manche) à moins de 0,12 stud sous une face du bras tournée vers l'oeil, dans l'écran : on le VERRAIT entrer.
+  Caché : dans le bras mais plus profond, donc invisible. Prise inversée : le manche est serré dans le poing, seul le manche y entre.
+  sortie      OK      on le verrait entrer : jamais ; caché dans le bras : jamais
+  inspection  OK      on le verrait entrer : jamais ; caché dans le bras : 2 image(s) entre 2.73 et 2.75 s
+  attente A   OK      on le verrait entrer : jamais ; caché dans le bras : jamais
+  attente B   OK      on le verrait entrer : jamais ; caché dans le bras : jamais
+  coup 1      OK      on le verrait entrer : jamais ; caché dans le bras : jamais
+  coup 2      OK      on le verrait entrer : jamais ; caché dans le bras : jamais
+  coupe       OK      on le verrait entrer : jamais ; caché dans le bras : jamais
+
+3. RÉTICULE ET HAUTEUR (1080p, champ 80 ; carré de 80 px au centre ; hauteur : part de l'écran, 0 en haut)
+----------------------------------------------------------------------------------------------------------
+  sortie      OK      couteau au réticule : jamais ; bras : jamais ; plus bas que 90 % : 0.00 à 0.20 s, 0.27 à 0.32 s
+  inspection  OK      couteau au réticule : jamais ; bras : jamais ; plus bas que 90 % : 0.38 à 1.17 s, 1.63 à 2.48 s, 2.70 à 2.72 s
+  attente A   OK      couteau au réticule : jamais ; bras : jamais ; plus bas que 90 % : jamais
+  attente B   OK      couteau au réticule : jamais ; bras : jamais ; plus bas que 90 % : jamais
+  coup 1      OK      couteau au réticule : 0.05 s (0.08 à 0.12) ; bras : 0.03 s ; plus bas que 90 % : 0.17 à 0.47 s
+  coup 2      OK      couteau au réticule : 0.08 s (0.25 à 0.32) ; bras : 0.02 s ; plus bas que 90 % : 0.00 à 0.03 s, 0.38 à 0.53 s
+  coupe       OK      couteau au réticule : 0.05 s (0.08 à 0.12) ; bras : 0.03 s ; plus bas que 90 % : 0.17 à 0.40 s, 0.48 à 0.50 s
+
+4. VITESSE du couteau à l'écran (limite 2 100 degrés par seconde, 35 par image)
+-------------------------------------------------------------------------------
+  sortie      OK      1098 au plus, à 0.192 s
+  inspection  OK       942 au plus, à 2.237 s
+  attente A   OK      1286 au plus, à 0.212 s
+  attente B   OK       223 au plus, à 1.046 s
+  coup 1      OK       964 au plus, à 0.167 s
+  coup 2      OK      1622 au plus, à 0.400 s
+  coupe       OK      2019 au plus, à 0.287 s
+
+5. FIN DES GESTES ET TEMPS DU JEU
+---------------------------------
+  sortie      OK      pièces à 0 ou à un tour entier ; couteau à 0.0020 stud de sa place au repos
+  inspection  OK      pièces à 0 ou à un tour entier ; couteau à 0.0030 stud de sa place au repos
+  attente A   OK      pièces à 0 ou à un tour entier ; couteau à 0.0000 stud de sa place au repos
+  attente B   OK      pièces à 0 ou à un tour entier ; couteau à 0.0000 stud de sa place au repos
+  coup 1      OK      pièces à 0 ou à un tour entier ; couteau à 0.0001 stud de sa place au repos
+  coup 2      OK      pièces à 0 ou à un tour entier ; couteau à 0.0000 stud de sa place au repos
+  coupe       OK      pièces à 0 ou à un tour entier ; couteau à 0.0004 stud de sa place au repos
+  Sortie, dernière image : main à 0.000 stud et 0.00 degré du repos : OK
+  coup 1      OK      la lame passe à moins de 240 px du réticule de 0.054 à 0.121 s (le jeu touche de 0.00 à 0.19 s, avec la lame fantôme du Classic)
+  coup 2      OK      la lame passe à moins de 240 px du réticule de 0.100 à 0.367 s (le jeu touche de 0.06 à 0.45 s, avec la lame fantôme du Classic)
+  coupe       OK      la lame passe à moins de 240 px du réticule de 0.054 à 0.121 s (le jeu touche de 0.00 à 0.19 s, avec la lame fantôme du Classic)
+
+6. ENCHAÎNEMENTS : plus grand déplacement de l'anneau et de la pointe d'une image à la suivante (1/60 s, pixels à 1080p), sans compter les coupes franches voulues
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  1-2-1-2 : au plus 1456 px (à 0.95 s) ; part du couteau visible à l'image d'avant et d'après chaque changement de coup : 0.48 s : 100 % et 16 %, 0.96 s : 0 % et 17 %, 1.44 s : 100 % et 100 %
+  V en plein inspection  OK      au plus 401 px d'une image à l'autre (coupé à 1.37 s ; jamais coupé : 133)
+  V en plein attente A   OK      au plus 321 px d'une image à l'autre (coupé à 0.37 s ; jamais coupé : 43)
+  V en plein attente B   OK      au plus 75 px d'une image à l'autre (coupé à 0.17 s ; jamais coupé : 15)
+  V en plein sortie      OK      au plus 75 px d'une image à l'autre (coupé à 0.62 s ; jamais coupé : 167)
+
+7. AUTRES ÉCRANS : bout du bras visible ? couteau trop près de l'oeil (plan proche : 0,40) ?
+--------------------------------------------------------------------------------------------
+  champ  70, écran 1.78 : OK
+  champ  80, écran 1.78 : OK
+  champ 100, écran 1.78 : OK
+  champ  80, écran 2.22 : OK
+  champ 100, écran 2.22 : OK
+
+8. LE VRAI CODE DU JEU (Couteaux.lua, les fonctions d'ArenaJeu et AnimsBlackthorn.lua, exécutés par LuaJIT) FACE AU SIMULATEUR
+------------------------------------------------------------------------------------------------------------------------------
+  Le module se charge et passe dans Couteaux.preparer sans avertissement ; sons appelés par les gestes, SWISH : 8 trouvés dans SONS : tous
+  sortie                  44 images : écart maximal pièces 9e-05, main 5e-12, bras 9e-12
+  inspection             184 images : écart maximal pièces 1e-04, main 2e-11, bras 9e-12
+  attente_A               76 images : écart maximal pièces 8e-05, main 2e-12, bras 9e-12
+  attente_B               82 images : écart maximal pièces 8e-05, main 2e-12, bras 9e-12
+  coup_1                  49 images : écart maximal pièces 8e-05, bras 1e-11, flip 0e+00
+  coup_2                  49 images : écart maximal pièces 8e-05, bras 1e-11, flip 0e+00
+  coupe                   50 images : écart maximal pièces 1e-04, bras 9e-12, flip 0e+00
+  coups_enchaines        135 images : écart maximal pièces 8e-05, bras 1e-11, flip 0e+00
+  coup_1_puis_coupe       57 images : écart maximal pièces 1e-04, bras 9e-12, flip 0e+00
+  coup_2_puis_coupe       58 images : écart maximal pièces 1e-04, bras 1e-11, flip 0e+00
+  sortie_frappe_016       59 images : écart maximal pièces 8e-05, main 5e-12, bras 9e-12, flip 0e+00
+  sortie_frappe_030       67 images : écart maximal pièces 9e-05, main 5e-12, bras 1e-11, flip 0e+00
+  sortie_V                67 images : écart maximal pièces 9e-05, main 1e-11, bras 9e-12
+  inspections_rafale     193 images : écart maximal pièces 9e-05, main 1e-11, bras 9e-12
+  inspection_coupee_bascule  79 images : écart maximal pièces 8e-05, main 1e-11, bras 1e-11, flip 0e+00
+  inspection_coupee_pose 157 images : écart maximal pièces 1e-04, main 2e-11, bras 9e-12, flip 0e+00
+  OK : places de toutes les pièces, main, flip des coups et avant-bras, vrai code face au simulateur, sur 1406 images (le second fondu d'ArenaJeu à part)
+
+9. LA MEULE ET LA FORGE (le vrai module, de fausses pièces)
+-----------------------------------------------------------
+  Pièces fabriquées avec la vue : 20 ; la pièce inconnue suit le couteau : OK
+  Écritures pendant les quatre gestes sans kill : 0 (OK)
+  kill 1, coupe :      étincelles de 0.48 à 0.92 s, 10 à la fois au plus ; biseau rouge : non ; une seconde plus tard, plus rien n'est écrit : OK
+  kill 1, sans coupe : étincelles de 0.02 à 0.43 s, 10 à la fois au plus ; biseau rouge : non ; une seconde plus tard, plus rien n'est écrit : OK
+  kill 2, coupe :      étincelles de 0.48 à 0.98 s, 10 à la fois au plus ; biseau rouge : non ; une seconde plus tard, plus rien n'est écrit : OK
+  kill 2, sans coupe : étincelles de 0.02 à 0.52 s, 11 à la fois au plus ; biseau rouge : non ; une seconde plus tard, plus rien n'est écrit : OK
+  kill 3, coupe :      étincelles de 0.48 à 1.08 s, 15 à la fois au plus ; biseau rouge : non ; une seconde plus tard, plus rien n'est écrit : OK
+  kill 3, sans coupe : étincelles de 0.02 à 0.62 s, 15 à la fois au plus ; biseau rouge : non ; une seconde plus tard, plus rien n'est écrit : OK
+  kill 4, coupe :      étincelles de 0.47 à 1.15 s, 15 à la fois au plus ; biseau rouge : non ; une seconde plus tard, plus rien n'est écrit : OK
+  kill 4, sans coupe : étincelles de 0.00 à 0.65 s, 15 à la fois au plus ; biseau rouge : non ; une seconde plus tard, plus rien n'est écrit : OK
+  kill 5, coupe :      étincelles de 0.47 à 1.20 s, 17 à la fois au plus ; biseau rouge : 0.48 à 1.43 s (force 1.60) ; une seconde plus tard, plus rien n'est écrit : OK
+  kill 5, sans coupe : étincelles de 0.00 à 0.80 s, 17 à la fois au plus ; biseau rouge : 0.02 à 0.97 s (force 1.60) ; une seconde plus tard, plus rien n'est écrit : OK
+  kill 6, coupe :      étincelles de 0.47 à 1.23 s, 18 à la fois au plus ; biseau rouge : 0.48 à 1.43 s (force 1.60) ; une seconde plus tard, plus rien n'est écrit : OK
+  kill 6, sans coupe : étincelles de 0.00 à 0.70 s, 18 à la fois au plus ; biseau rouge : 0.02 à 0.97 s (force 1.60) ; une seconde plus tard, plus rien n'est écrit : OK
+  Fabriquées en tout : 20 (OK)
+  Rangé en pleine meule : 0 étincelle vivante, lueur 0.00 (OK)
+
+À VOIR : rien

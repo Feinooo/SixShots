@@ -1,0 +1,67 @@
+1. CHARGEMENT ET INTERFACE
+  OK   le module se charge, l'interface est complète
+  OK   tout ce que SWITCHBACK expose y est
+  OK   noms des gestes : attenteSheriffAndromedaGriffe attenteSheriffAndromedaTour inspectionSheriffAndromeda sortieSheriffAndromeda
+  OK   4 teintes de référence (10 au plus) : 96,168,226 / 176,206,235 / 232,118,150 / 255,226,178
+  OK   treize sons, tous remplis : repris de la v2 : 13
+  OK   volumes : ceux de la v2
+  OK   plus rien qui pilote les anciennes pièces (gyroscope, planètes, galaxies, croissant, or)
+  OK   toutes les pièces citées existent dans la fiche : Barillet Barillet_Cartouche_ Chien Corps_Anneau Corps_Canon Detente Griffe
+  OK   chaque piste part de 0 (sauf la sortie, qui monte d'en bas) et finit exactement à 0
+  OK   recharge : le même trajet de la main, au nombre près, que SWITCHBACK
+  OK   sortie : 0,60 s, et le premier tir possible à 0,40 s comme les autres Sheriffs (équité) : calée 0.400, chien 0.540
+2. LA GRIFFE ET LE TOUR, à chaque image, à quatre cadences
+  OK   la griffe tourne sur l'axe de la fiche ; le reste de l'arme tourne d'un bloc autour de l'anneau : écart le plus grand 1.2e-08 stud
+  OK   la griffe reste dans sa course (100 degrés, 8 de rebond sur la butée) : de 0.0 à 100.0 degrés
+  OK   le tour : vitesse la plus grande 1646 degrés par seconde (inspection 2.39 s) ; le karambit de la vidéo : 1 941
+       la griffe : 2383 degrés par seconde au plus (kill_5 0.33 s)
+  OK   tout finit à sa place : pose 1.0e-06, chien 8.6e-07, ciel 0.0e+00, griffe 0.0e+00, tour 0.0e+00
+2 bis. VITESSE ET FLUIDITÉ à 60 images par seconde
+       Saut : l'image où l'arme tourne (ou se déplace) 2,5 fois plus que l'image d'avant ET celle d'après. Mou : la plus longue plage sous 25 degrés/s et 40 px/s avant le retour au repos.
+  OK   sortie : 1775 degrés/s au plus (30 par image, à 0.17 s) ; aucun saut ; tenue la plus longue 0.00 s (jusqu'à 0.65) ; immobile à partir de 0.68 s ; hors de l'écran : 0 image(s)
+  OK   inspection : 1640 degrés/s au plus (27 par image, à 2.37 s) ; aucun saut ; tenue la plus longue 0.03 s (jusqu'à 2.87) ; immobile à partir de 2.92 s ; hors de l'écran : 0 image(s)
+  OK   attente_tour : 1547 degrés/s au plus (26 par image, à 0.38 s) ; aucun saut ; tenue la plus longue 0.00 s (jusqu'à 1.05) ; immobile à partir de 1.08 s ; hors de l'écran : 0 image(s)
+  OK   attente_griffe : 454 degrés/s au plus (8 par image, à 0.95 s) ; aucun saut ; tenue la plus longue 0.05 s (jusqu'à 0.70) ; immobile à partir de 1.13 s ; hors de l'écran : 0 image(s)
+3. ÉTOILES : jamais à moins de 150 px du réticule (1080p), rien en visée, rien au repos
+  OK   gestes et kills, hors éclat de la bouche : 156 px (inspection, SheriffAndromedaEtoile à 0.33 s)
+       étoiles au plus par scène : sortie 19, tir_hanche 0, tir_visee 0, recharge 4, inspection 16, attente_tour 19, attente_griffe 1, mort 0, kill_1 0, kill_2 0, kill_3 0, kill_4 4, kill_5 0
+  OK   au repos, 14 s, par série : aucune (rien à calculer) : {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0}
+  OK   en visée, tirs et kills : seulement l'éclat de la bouche : {'SheriffAndromedaTir'}
+  OK   viser efface les étoiles déjà parties : []
+4. RIEN DE CRÉÉ PENDANT UN TIR
+  OK   trois tirs : aucune pièce, aucun émetteur : créés : 12 Sound (sons : la banque commune)
+  OK   tir et 4e kill : aucune pièce, aucun émetteur : créés : 5 Sound (sons : la banque commune)
+  OK   tir et 5e kill : aucune pièce, aucun émetteur : créés : 5 Sound (sons : la banque commune)
+  OK   une inspection : aucune pièce, aucun émetteur : créés : 1 Sound (sons : la banque commune)
+5. GESTE COUPÉ : repris en 0,12 s au plus ; INSPECTION RELANCÉE : pas de saut
+  OK   on vise pendant l'inspection : plus une étoile : 0.000 s (recharge à 4.75 s)
+  OK   V relancé à 49 moments : pas le plus grand 1.92 stud (Corps_Canon à 0.48 s, relancée à 0.42) ; inspection seule : 1.28 (Corps_Canon à 2.38 s) ; au-dessus de l'inspection seule : 4 moment(s)
+  OK   tir pendant l'attente du tour : le tour est rentré : 0.050 s au plus (coupé à 0.50)
+  OK   visée pendant l'inspection : le tour est rentré, la griffe aussi : 0.050 s au plus (coupé à 2.40)
+  OK   recharge pendant l'inspection : le tour est rentré : 0.050 s au plus (coupé à 2.40)
+6. CONTACTS : ce qu'on voit tombe sur les sons (15 ms au plus, à 240 images/s)
+  OK   45 contacts : le plus loin 11 ms
+7. LA SÉRIE MONTE : force des cartes émissives
+       série 0 : Griffe 0.10, Corps_Canon 0.10, Barillet 0.10, Corps_Anneau 0.05
+       série 1 : Griffe 0.40, Corps_Canon 0.15, Barillet 0.10, Corps_Anneau 0.05 ; au kill : griffe ouverte à 38 degrés, lueur jusqu'à 1.15
+  OK   1 est plus fort que 0
+       série 2 : Griffe 0.65, Corps_Canon 0.65, Barillet 0.30, Corps_Anneau 0.10 ; au kill : griffe ouverte à 52 degrés, lueur jusqu'à 1.50
+  OK   2 est plus fort que 1
+       série 3 : Griffe 0.95, Corps_Canon 0.95, Barillet 0.95, Corps_Anneau 0.20 ; au kill : griffe ouverte à 66 degrés, lueur jusqu'à 1.85
+  OK   3 est plus fort que 2
+       série 4 : Griffe 1.00, Corps_Canon 1.00, Barillet 1.00, Corps_Anneau 0.95 ; au kill : griffe ouverte à 80 degrés, lueur jusqu'à 2.00
+  OK   4 est plus fort que 3
+       série 5 : Griffe 1.05, Corps_Canon 1.05, Barillet 1.05, Corps_Anneau 1.05 ; respire de 0.70 à 1.40 ; au kill : griffe ouverte à 96 degrés, lueur jusqu'à 2.00
+  OK   5 est plus fort que 4
+  OK   mort : le ciel retombe : éteint en 1.17 s
+  OK   une cartouche de moins à chaque balle : visibles après chaque tir : [5, 4, 3, 2, 1, 0]
+8. LIGNE DE MIRE (volumes réels) : rien de mobile au-dessus de la mire, tirs rapides compris
+  OK   en visée, kills compris : la griffe ne bouge pas
+  OK   pièces mobiles et lumières sous la mire : la plus haute : Chien, 15.7 mm sous la mire
+9. LE BRAS (boîte de 0,58 x 0,56) : points de l'arme DANS la boîte, à moins de 0,12 stud sous une face tournée vers l'oeil : on la VERRAIT entrer ; la crosse et l'anneau ont droit à la main
+  OK   sortie : on la verrait entrer : jamais
+  OK   inspection : on la verrait entrer : jamais
+  OK   attente_tour : on la verrait entrer : 0.47 s (45 points, Barillet)
+  OK   attente_griffe : on la verrait entrer : jamais
+
+TOUT PASSE

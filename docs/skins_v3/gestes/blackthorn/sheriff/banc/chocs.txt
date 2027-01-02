@@ -1,0 +1,13 @@
+pièces déjà emboîtées dans la pose modelée (nombre de triangles qui se croisent) : Barillet / Grue 88
+  OK   sortie : baïonnette, chien (103 poses)
+  OK   recharge : baïonnette, barillet, grue, cartouches, chien (265 poses) ; douilles qui se touchent en tombant : 4 / 5 à 0.76, 3 / 6 à 0.71
+  OK   inspection : baïonnette, barillet, chien (361 poses)
+  OK   attente A (169 poses)
+  OK   attente B (169 poses)
+  OK   tir et kill 1 : baïonnette, barillet, chien, détente (169 poses)
+  OK   tir et kill 2 : baïonnette, barillet, chien, détente (169 poses)
+  OK   tir et kill 3 : baïonnette, barillet, chien, détente (169 poses)
+  OK   tir et kill 4 : baïonnette, barillet, chien, détente (169 poses)
+  OK   tir et kill 5 : baïonnette, barillet, chien, détente (169 poses)
+  OK   tirs rapides en visée (145 poses)
+  OK   inspection coupée par une recharge, un tir (6 moments) (510 poses)

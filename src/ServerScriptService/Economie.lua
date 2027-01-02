@@ -32,6 +32,46 @@ E.REMPLACES = { Wingbeat = "Switchback", K_Monarch = "K_Switchback", BigCatch = 
 	-- (2027-01-02, SKINS V3) LAST TRAIN -> BLACKTHORN
 	LastTrain = "Blackthorn", K_LastTrain = "K_Blackthorn",
 	GoldenSpike = "Sandstorm", Turquoise = "Redwood", Snowplow = "Snowblind", NightOwl = "NightPatrol" }
+-- le nouvel identifiant d'un skin remplacé ou d'une de ses couleurs ; nil : rien à changer (ou le nouveau n'existe pas : on garde l'ancien)
+function E.remplace(id)
+	id = tostring(id)
+	local base = string.match(id, "^K_[^_]+") or string.match(id, "^[^_]+")
+	local b = base and E.REMPLACES[base]
+	if not b then return nil end
+	local couleur = string.sub(id, #base + 2)
+	local neuf = couleur == "" and b or (E.REMPLACES[couleur] and b .. "_" .. E.REMPLACES[couleur])
+	return neuf and C.OBJET[neuf] and neuf or nil
+end
+-- (2027-01-02) un profil d'avant : skins, arme et couteau équipés, doublons et exemplaires liés passent au nouveau nom. Appelé par
+-- le Script principal AVANT ses contrôles (un skin inconnu y redevient le skin de départ). Sans effet la deuxième fois.
+function E.remplacerAnciens(d)
+	local function somme(t)
+		if type(t) ~= "table" then return end
+		local l = {}
+		for id, n in pairs(t) do if E.remplace(id) then table.insert(l, { id, n }) end end
+		for _, x in ipairs(l) do
+			local neuf = E.remplace(x[1])
+			t[neuf] = (tonumber(t[neuf]) or 0) + (tonumber(x[2]) or 0)
+			t[x[1]] = nil
+		end
+	end
+	somme(d.doublons) somme(d.lies) somme(d.killsArmes)
+	if type(d.secoursCouteaux) == "table" then somme(d.secoursCouteaux.dbl) somme(d.secoursCouteaux.lies) end
+	if type(d.skins) == "table" then
+		local l = {}
+		for id, v in pairs(d.skins) do if v == true and E.remplace(id) then table.insert(l, id) end end
+		for _, id in ipairs(l) do
+			local neuf = E.remplace(id)
+			if d.skins[neuf] == true and not C.OBJET[neuf].base then -- il avait déjà le nouveau : il lui reste deux exemplaires
+				if type(d.doublons) ~= "table" then d.doublons = {} end
+				d.doublons[neuf] = (tonumber(d.doublons[neuf]) or 0) + 1
+			end
+			d.skins[neuf], d.skins[id] = true, nil
+		end
+	end
+	if type(d.skin) == "string" then d.skin = E.remplace(d.skin) or d.skin end
+	if type(d.couteau) == "string" then d.couteau = E.remplace(d.couteau) or d.couteau end
+end
 local ctx -- donné par le Script principal (voir init)
 local STUDIO = RunService:IsStudio()
 local VERROU_EXPIRE = 150 -- s : un verrou plus vieux appartient à un serveur mort (sauvegarde auto toutes les 120 s)
@@ -623,17 +663,8 @@ function E.migrer(joueur, d)
 	end
 	-- (2027-01-02, missions SKINS V2 et V3) WINGBEAT, BIG CATCH et LAST TRAIN ont été remplacés : qui en a un (ou une de leurs couleurs
 	-- à 10 Robux, même produit) reçoit SWITCHBACK, ANDROMEDA ou BLACKTHORN à la place. Personne ne perd rien, même gagné sur un vieux serveur.
-	local echanges = {}
-	for id in pairs(d.skins) do
-		local base = string.match(tostring(id), "^K_[^_]+") or string.match(tostring(id), "^[^_]+")
-		if E.REMPLACES[base] then table.insert(echanges, { id, base }) end
-	end
-	for _, x in ipairs(echanges) do
-		local couleur = string.sub(x[1], #x[2] + 2)
-		local neuf = couleur == "" and E.REMPLACES[x[2]] or (E.REMPLACES[couleur] and E.REMPLACES[x[2]] .. "_" .. E.REMPLACES[couleur])
-		d.skins[x[1]] = nil
-		if neuf and C.OBJET[neuf] then d.skins[neuf] = true end
-	end
+	-- (E.remplacerAnciens : déjà fait par le Script principal au chargement ; ici au cas où un profil arrive autrement)
+	E.remplacerAnciens(d)
 	-- (2026-12-13, LOBBY v5) COULEURS DE SKIN (une seule fois : versionCouleurs 1) : une couleur possédée SANS son skin de
 	-- base (gagnée avant la v5 dans une caisse, comme un skin entier) reste équipable (d.couleursAnciennes) ; les
 	-- couleurs achetées ensuite (10 Robux) exigent la base. Rien n'est retiré à personne.
@@ -1240,7 +1271,7 @@ function E.indispo(joueur, d, caisseId, photo)
 	local neufs = false
 	if c and c.sansDoublon and d then
 		for _, id in ipairs(c.objets) do
-			if E.installe(id) and not E.possede(d, id) then neufs = true end
+			if E.installe(id) and not E.possede(d, id) and (not C.dateSortie(id) or photo[id]) then neufs = true end
 		end
 	end
 	return function(id)

@@ -1,5 +1,20 @@
 {
  "images": {
+  "Blackthorn_Couleur": 119481943122248,
+  "Blackthorn_Emissif_Gris": 140370211671633,
+  "Blackthorn_Icone": 125711832828900,
+  "Blackthorn_Metal": 74097715783685,
+  "Blackthorn_NightPatrol_Couleur": 101452893228085,
+  "Blackthorn_NightPatrol_Icone": 123059469546963,
+  "Blackthorn_Normale": 120544188781520,
+  "Blackthorn_Redwood_Couleur": 87787247034103,
+  "Blackthorn_Redwood_Icone": 122485689161837,
+  "Blackthorn_Rugosite": 129734312318804,
+  "Blackthorn_Sandstorm_Couleur": 86447445659067,
+  "Blackthorn_Sandstorm_Icone": 119350181780594,
+  "Blackthorn_Snowblind_Couleur": 121680934005832,
+  "Blackthorn_Snowblind_Icone": 109278130381644,
+  "Blackthorn_Snowblind_Metal": 118349842091751,
   "K_Andromeda_Couleur": 122347982949570,
   "K_Andromeda_Emissif_Gris": 88102883205145,
   "K_Andromeda_Icone": 92796503278355,
@@ -39,6 +54,7 @@
   "Knife_Andromeda": 133034746616947,
   "Knife_Blackthorn": 138395673444575,
   "SheriffBlackthorn_Effets": 78956282314268,
+  "Sheriff_Blackthorn": 100820888711603,
   "Stand_Bundles": 88446364761029
  },
  "sons": {

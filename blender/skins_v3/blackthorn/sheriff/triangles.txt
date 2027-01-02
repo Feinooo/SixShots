@@ -1,0 +1,33 @@
+SHERIFF BLACKTHORN : triangles et contrôles
+
+PIÈCES
+   Corps_Carcasse           4412
+   Corps_Canon              2688
+   Corps_Crosse             2812
+   Barillet                 1240
+   Barillet_Cartouche_1      144
+   Barillet_Cartouche_2      144
+   Barillet_Cartouche_3      144
+   Barillet_Cartouche_4      144
+   Barillet_Cartouche_5      144
+   Barillet_Cartouche_6      144
+   Grue                      376
+   Chien                     480
+   Detente                   300
+   Baionnette                532
+   TOTAL                   13704   (budget 12000 à 17000)
+MAILLAGES : arêtes ouvertes / sens contraire / faces doubles / normales de dos
+COLLISIONS
+   baïonnette, de 0 à 185.6 deg tous les 5 deg (et à fond), contre tout le reste : aucune ; jeu le plus petit 0.45 mm (Corps_Canon, à 0 deg)
+   chien 0 à 28, détente 0 à 26, barillet tourné, barillet ouvert de 0 à 80 (baïonnette à tous les angles) : voir ERREURS s'il y en a
+MIRE, repos : le plus haut dans l'axe hors guidon et hausse = Z 85.4 (Corps_Carcasse) ; partout = Z 85.4 (Corps_Carcasse) ; ligne à 90.0
+MIRE, tir : le plus haut dans l'axe hors guidon et hausse = Z 85.4 (Corps_Carcasse) ; partout = Z 85.4 (Corps_Carcasse) ; ligne à 90.0
+MIRE : jour entre les oreilles = 9.0 mm
+BRAS DU JOUEUR : la pièce la plus proche (au-dessus de Z 24) est Corps_Crosse, à 16.1 mm, vers (10, 35, 28)
+ERREURS : 0
+
+CONTRE-VÉRIFICATION du FBX réimporté seul
+   14 pièces, 13704 triangles relus dans le FBX (la plus lourde : Corps_Carcasse, 4412)
+   9 repères de fiche.json comparés au FBX (écart toléré 0,2 mm)
+   baïonnette rejouée depuis fiche.json, course entière tous les 5 degrés : 0 contact
+   ERREURS : 0

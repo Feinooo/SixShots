@@ -79,11 +79,11 @@ local function parRarete(caisseId, luck)
 end
 
 -- les caisses à montrer dans la fiche de la luck (pas les copies « X2 » ; la CHRISTMAS pendant Noël, et après pour qui a le passe
--- premium ou en garde une)
+-- premium ou en garde une). Ni la première caisse : la luck n'y change rien et ses pourcentages ne se montrent pas (sansPourcent)
 local function caissesLuck()
 	local res = {}
 	for _, cai in ipairs(C.CAISSES) do
-		if not cai.x2 and (cai.evenement ~= "noel" or Et.noelActif() or Et.etat.prem == true or Et.caisses(cai.id) > 0) and #chancesAvec(cai.id, 1) > 0 then table.insert(res, cai) end
+		if not cai.x2 and not cai.sansPourcent and (cai.evenement ~= "noel" or Et.noelActif() or Et.etat.prem == true or Et.caisses(cai.id) > 0) and #chancesAvec(cai.id, 1) > 0 then table.insert(res, cai) end
 	end
 	return res
 end

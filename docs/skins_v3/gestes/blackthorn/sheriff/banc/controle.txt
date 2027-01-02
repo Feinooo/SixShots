@@ -1,0 +1,69 @@
+1. CHARGEMENT ET INTERFACE
+  OK   le module se charge, l'interface est complète
+  OK   noms des gestes : attenteSheriffBlackthornA attenteSheriffBlackthornB inspectionSheriffBlackthorn sortieSheriffBlackthorn
+  OK   main droite seule
+  OK   5 teintes de référence (10 au plus) : 206,200,188 / 226,84,30 / 236,240,244 / 255,158,62 / 255,236,190
+  OK   durées : sortie 0,60 (on tire dès 0,40, comme tous les Sheriffs), inspection 2,80, attentes 1,20
+  OK   chaque piste part de 0 (sauf la sortie, qui monte d'en bas) et finit exactement à 0
+  OK   recharge : la main et le barillet font mot pour mot ceux du SWITCHBACK
+  OK   sortie : jusqu'à 0,40 s la main fait le même trajet, au même moment, que celle du SWITCHBACK : écart le plus grand 0.0001
+2. CHAQUE SCÈNE, À QUATRE CADENCES D'IMAGE : fin du geste, retour exact, baïonnette sur son axe et dans sa course à CHAQUE image
+  OK   elle tourne autour de sa vis, 7938 images : écart le plus grand 2.3e-08 stud
+  OK   jamais sous 0 ni au-delà de 185,6 degrés : 0.0 à 185.6
+  OK   tout finit : baïonnette à 0 exactement, pose, chien, lumières éteintes, air net, acier froid : baionnette 0.0e+00, pose 7.1e-05, chien 3.8e-06, lumieres 0.0e+00, etincelles 0.0e+00, particules 0.0e+00, forge 0.0e+00
+  OK   au repos 12 s (série 0 et 5) : rien ne bouge, rien ne brille
+3. LE RÉTICULE (px à 1080p) : particules et étincelles à 150 au moins, point chaud à 75 (posé sur l’arme), lumières à 60 ; les attentes n'y passent jamais
+  OK   particules, hors éclat de la bouche : 255 (recharge, SheriffBlackthornDouille à 0.85 s)
+  OK   étincelles de meule : 154 (kill_4 à 0.05 s)
+  OK   point chaud : 77 (kill_3 à 0.25 s)
+  OK   lumière des biseaux : 104 (inspection, baïonnette à 1.07 s)
+  OK   l'arme pendant les attentes : A 57 (Corps_Crosse à 0.42 s), B 46 (Corps_Canon à 0.08 s) ; au repos 61
+  OK   la baïonnette pendant les kills : 91 (kill 1, Baionnette à 0.10 s)
+       (éclat de la bouche, à la hanche : -11 px ; il dure 0,3 s, comme sur les autres Sheriffs)
+4. EN VISÉE : la baïonnette est COUCHÉE, rien ne brille, rien de mobile au-dessus de la mire
+  OK   rafale et trois kills (série de 5 à 7) : seulement l'éclat de la bouche : {'SheriffBlackthornTir'}
+  OK   ... et la baïonnette ne bouge pas d'un degré
+  OK   pièces mobiles sous la mire : la plus haute : Chien, 11.8 mm sous la mire
+  OK   viser pendant n'importe quel geste : elle est couchée dès la moitié de la visée : 0.0 degrés au plus sortie, visée à 2.22 s
+  OK   ... et les étincelles et lumières s'éteignent aussitôt : 0 ms au plus ()
+  OK   tir à vide en visée : elle ne bouge pas
+  OK   tir à vide à la hanche : elle frémit : 3.6 degrés au plus
+5. RIEN DE CRÉÉ PENDANT UN TIR, UN KILL, UNE INSPECTION
+  OK   trois tirs : aucune pièce, aucun faisceau, aucun émetteur : créés : rien (sons : la banque commune d'OutilsPremium)
+  OK   tir et 5e kill : aucune pièce, aucun faisceau, aucun émetteur : créés : 1 Sound (sons : la banque commune d'OutilsPremium)
+  OK   inspection : aucune pièce, aucun faisceau, aucun émetteur : créés : rien (sons : la banque commune d'OutilsPremium)
+  OK   recharge : aucune pièce, aucun faisceau, aucun émetteur : créés : rien (sons : la banque commune d'OutilsPremium)
+  OK   petites pièces visibles : 19 au plus (kill_3)
+6. GESTE COUPÉ : repris en 0,12 s au plus ; INSPECTION RELANCÉE : pas de saut
+  OK   la baïonnette se recouche : ads 0.042 s, recharge 0.100 s, tir 0.092 s
+  OK   V relancé à 27 moments (le jeu fond en 0,08 s) : 190 px au plus d'une image à l'autre (à 1.3 s) ; 86 pendant l'inspection elle-même
+7. jamais le canon dans l'axe de l'oeil, jamais l'arme dans l'avant-bras
+  OK   le plus près de l'avant-bras : 0.12 stud (Barillet, attente_a à 0.38 s)
+  OK   angle entre le canon et l'oeil : 101 degrés au moins (sortie à 0.01 s)
+8. CONTACTS : ce qu'on voit tombe sur contacts.json (15 ms au plus, à 240 images/s)
+  OK   inspection : la lumière file sur le biseau (canon) : 0.23 s visibles
+  OK   inspection : la lumière file sur le biseau (baïonnette) : 0.20 s visibles
+  OK   40 contacts : le plus loin 6 ms (inspection, cran 6)
+9. LA SÉRIE MONTE (baïonnette, étincelles, durée)
+       kill 1 : baïonnette 44 degrés, étincelles x secondes 2.48, visibles 0.42 s, acier rouge 0.00 s
+  OK   forge : non
+       kill 2 : baïonnette 64 degrés, étincelles x secondes 3.59, visibles 0.48 s, acier rouge 0.00 s
+  OK   le kill 2 est plus fort que le 1
+  OK   forge : non
+       kill 3 : baïonnette 83 degrés, étincelles x secondes 4.94, visibles 0.52 s, acier rouge 0.00 s
+  OK   le kill 3 est plus fort que le 2
+  OK   forge : non
+       kill 4 : baïonnette 100 degrés, étincelles x secondes 5.33, visibles 0.58 s, acier rouge 0.00 s
+  OK   le kill 4 est plus fort que le 3
+  OK   forge : non
+       kill 5 : baïonnette 116 degrés, étincelles x secondes 6.21, visibles 0.65 s, acier rouge 0.97 s
+  OK   le kill 5 est plus fort que le 4
+  OK   forge : oui
+  OK   rangée en plein 5e kill : plus une étincelle, l'acier froid : 0 0
+10. SONS : le tir du skin, la détonation de secours, les bruits de secours
+  OK   douze sons nommés ST_* : ids encore à 0 : 12
+  OK   TirsSkins joue ST_Tir : pas de détonation commune, la mécanique par-dessus : 1 son(s)
+  OK   TirsSkins ne répond pas : la détonation commune part, à 3,0 : volume 2.40 avec les effets à 0,8
+  OK   identifiants à 0 : rien ne casse, des bruits du jeu à la place : 22 bruits
+
+TOUT PASSE

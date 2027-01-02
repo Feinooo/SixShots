@@ -1,0 +1,181 @@
+{
+  "id": "Blackthorn",
+  "nom": "BLACKTHORN",
+  "modele": "SheriffMesh_Blackthorn",
+  "rarete": "EPIC",
+  "couteau": "K_Blackthorn",
+  "corps": [
+    66,
+    68,
+    70
+  ],
+  "crosse": [
+    120,
+    132,
+    112
+  ],
+  "detail": [
+    150,
+    153,
+    157
+  ],
+  "accent": [
+    158,
+    166,
+    146
+  ],
+  "reperes": {
+    "AxeBaionnette": [
+      0.0,
+      -0.184,
+      0.0295
+    ],
+    "AxeChien": [
+      0.0,
+      0.021,
+      0.041
+    ],
+    "AxeDetente": [
+      0.0,
+      -0.0075,
+      0.0115
+    ],
+    "AxeGrue": [
+      0.009,
+      -0.0455,
+      0.014
+    ],
+    "Bout": [
+      0.0,
+      -0.236,
+      0.06
+    ],
+    "Centre": [
+      0.0,
+      -0.0185,
+      0.0465
+    ],
+    "Haut": [
+      0.0,
+      0.028,
+      0.106
+    ],
+    "Prise": [
+      0.0,
+      0.028,
+      -0.014
+    ],
+    "Visee": [
+      0.0,
+      0.0285,
+      0.09
+    ]
+  },
+  "convention_pivots": "repère Blender en mètres (X+ = flanc gauche en jeu, -Y = avant, Z = haut), règle de la main droite ; pos = point + R(axe, angle) * (pos0 - point). Le FBX est modélisé BAÏONNETTE À 0 DEGRÉ (repliée dans la fente sous le canon, pointe vers la garde, fil en haut, dents dessous) : c'est la pose de repos. + = la pointe descend, passe sous l'arme et s'ouvre vers l'avant (fil en bas, dents en haut).",
+  "pivots": [
+    {
+      "pieces": [
+        "Baionnette"
+      ],
+      "point": [
+        0.0,
+        -0.184,
+        0.0295
+      ],
+      "axe": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "min_deg": 0.0,
+      "max_deg": 185.6,
+      "pose_deg": 0.0,
+      "role": "baïonnette pliante sous le canon",
+      "repere": "AxeBaionnette"
+    }
+  ],
+  "poses_deg": {
+    "repos": 0.0,
+    "ouverte": 185.6,
+    "course": [
+      0.0,
+      185.6
+    ],
+    "droit_vers_le_bas": 95.6,
+    "visee": 0.0
+  },
+  "libertes": "course exacte 0 à 185.6 degrés (à fond, la baïonnette est à l'horizontale, droit devant, sous la bouche) ; zéro contact sur toute la course, barillet fermé ou ouvert (0 à 80 degrés). Ne jamais dépasser 0 ni 185.6. Jamais ouverte en visée.",
+  "baionnette": {
+    "note": "points de la pièce à 0 degré ; rayon balayé en mm",
+    "pointe": [
+      0.0,
+      -0.079618,
+      0.04094
+    ],
+    "milieu_du_fil": [
+      0.0,
+      -0.123242,
+      0.045204
+    ],
+    "rayon_balaye_mm": 105.01
+  },
+  "biseau": {
+    "note": "le fil du canon, de la garde vers la bouche (les étincelles de meule de la série de kills le suivent) ; demi-épaisseur 4.9 mm dans la fente, puis un vrai fil devant",
+    "points": [
+      [
+        0.0,
+        -0.072,
+        0.042355
+      ],
+      [
+        0.0,
+        -0.1,
+        0.040893
+      ],
+      [
+        0.0,
+        -0.13,
+        0.038055
+      ],
+      [
+        0.0,
+        -0.16,
+        0.034086
+      ],
+      [
+        0.0,
+        -0.184,
+        0.032446
+      ],
+      [
+        0.0,
+        -0.205,
+        0.036772
+      ],
+      [
+        0.0,
+        -0.22,
+        0.044909
+      ],
+      [
+        0.0,
+        -0.227,
+        0.051049
+      ]
+    ]
+  },
+  "mecanique_deg": {
+    "chien_arme": 24,
+    "detente": 26,
+    "grue_ouverte": 80,
+    "barillet_par_tir": 60
+  },
+  "emissif": "Blackthorn_Emissif_Gris.png : le biseau seul (canon et baïonnette). Éteint au repos (EmissiveStrength 0) ; il rougit à 5 kills (teinte conseillée 255, 96, 28). Blackthorn_Emissif.png : le même en couleurs de forge.",
+  "textures": [
+    "Blackthorn_Couleur.png",
+    "Blackthorn_Metal.png",
+    "Blackthorn_Rugosite.png",
+    "Blackthorn_Normale.png",
+    "Blackthorn_Emissif_Gris.png"
+  ]
+}

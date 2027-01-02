@@ -36,6 +36,7 @@ Sortie 0,60 (calée à 0,40, comme tous les Sheriffs) ; inspection 3,00 ; attent
 - [x] `sheriff/` : module, contacts, `banc/controle.txt` (tout passe)
 - [x] planches et films (dossier privé)
 - [x] `NOTES.md`
+- [x] dernier passage (2 janvier, 9 h 43) sur l'export du Sheriff de 9 h 34 : pivots, module et contacts inchangés, tout passe ; 13 films et 11 planches écrits ; chaque geste regardé au moins une fois, sur son film ou sur sa planche. Films du Sheriff : peinture encore provisoire de l'agent du modèle.
 
 ## Relancer
 - `couteau/` : `points_modele.py <mailles.npz>` (si le FBX change), `gestes.py` (3 min), `controler.py` (2 min, avec `verif_moteur.py`) ; `minutage.py` (le rapport ralenti / réel).

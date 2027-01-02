@@ -1,0 +1,247 @@
+[
+ {
+  "id": "Blackthorn_Sandstorm",
+  "base": "Blackthorn",
+  "nom": "Blackthorn Sandstorm",
+  "court": "Sandstorm",
+  "idee": "Celui qui a traversé le désert : sable, poussière et acier poncé par le vent.",
+  "lueur": "Aucune",
+  "pastille": [
+   196,
+   164,
+   118
+  ],
+  "corps": [
+   118,
+   117,
+   113
+  ],
+  "crosse": [
+   196,
+   164,
+   118
+  ],
+  "detail": [
+   168,
+   168,
+   166
+  ],
+  "accent": [
+   222,
+   190,
+   140
+  ],
+  "effets": {
+   "principal": [
+    214,
+    180,
+    128
+   ],
+   "clair": [
+    238,
+    222,
+    190
+   ],
+   "sombre": [
+    104,
+    84,
+    58
+   ],
+   "second": [
+    150,
+    150,
+    146
+   ]
+  },
+  "matiere": "Plaquettes de micarta sable à grain de toile, canon et barillet gris grenaillés, biseau d'acier clair ; carcasse et pommeau brun noir",
+  "textures": {
+   "couleur": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_Sandstorm_Couleur.png"
+  },
+  "unis": {},
+  "icone": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_Sandstorm_Icone.png"
+ },
+ {
+  "id": "Blackthorn_Redwood",
+  "base": "Blackthorn",
+  "nom": "Blackthorn Redwood",
+  "court": "Redwood",
+  "idee": "Le revolver du grand-père : bois rouge verni, boulons de laiton, lame satinée.",
+  "lueur": "Aucune",
+  "pastille": [
+   128,
+   48,
+   32
+  ],
+  "corps": [
+   146,
+   146,
+   148
+  ],
+  "crosse": [
+   112,
+   44,
+   30
+  ],
+  "detail": [
+   206,
+   166,
+   96
+  ],
+  "accent": [
+   216,
+   116,
+   74
+  ],
+  "effets": {
+   "principal": [
+    206,
+    104,
+    62
+   ],
+   "clair": [
+    236,
+    206,
+    170
+   ],
+   "sombre": [
+    84,
+    30,
+    20
+   ],
+   "second": [
+    206,
+    166,
+    96
+   ]
+  },
+  "matiere": "Plaquettes de bois rouge sombre verni, boulons et cartouches de laiton ; canon et barillet d'acier satiné clair, carcasse noire",
+  "textures": {
+   "couleur": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_Redwood_Couleur.png"
+  },
+  "unis": {},
+  "icone": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_Redwood_Icone.png"
+ },
+ {
+  "id": "Blackthorn_Snowblind",
+  "base": "Blackthorn",
+  "nom": "Blackthorn Snowblind",
+  "court": "Snowblind",
+  "idee": "Blanc sur blanc : on ne le voit pas venir, on voit juste l'éclair du fil.",
+  "lueur": "Aucune",
+  "pastille": [
+   222,
+   218,
+   206
+  ],
+  "corps": [
+   150,
+   154,
+   162
+  ],
+  "crosse": [
+   222,
+   218,
+   206
+  ],
+  "detail": [
+   78,
+   112,
+   164
+  ],
+  "accent": [
+   132,
+   172,
+   224
+  ],
+  "effets": {
+   "principal": [
+    168,
+    198,
+    232
+   ],
+   "clair": [
+    236,
+    240,
+    244
+   ],
+   "sombre": [
+    66,
+    78,
+    98
+   ],
+   "second": [
+    92,
+    130,
+    186
+   ]
+  },
+  "matiere": "Plaquettes de micarta blanc os, canon et barillet polis, boulons d'acier bleui, cartouches nickelées ; carcasse noire",
+  "textures": {
+   "couleur": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_Snowblind_Couleur.png",
+   "metal": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_Snowblind_Metal.png"
+  },
+  "unis": {},
+  "icone": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_Snowblind_Icone.png"
+ },
+ {
+  "id": "Blackthorn_NightPatrol",
+  "base": "Blackthorn",
+  "nom": "Blackthorn Night Patrol",
+  "court": "Night Patrol",
+  "idee": "L'acier sorti de la trempe : violet, bleu, puis plus rien.",
+  "lueur": "Aucune",
+  "pastille": [
+   44,
+   60,
+   104
+  ],
+  "corps": [
+   70,
+   62,
+   104
+  ],
+  "crosse": [
+   34,
+   48,
+   82
+  ],
+  "detail": [
+   122,
+   84,
+   170
+  ],
+  "accent": [
+   112,
+   132,
+   224
+  ],
+  "effets": {
+   "principal": [
+    112,
+    108,
+    214
+   ],
+   "clair": [
+    196,
+    204,
+    240
+   ],
+   "sombre": [
+    28,
+    34,
+    64
+   ],
+   "second": [
+    142,
+    84,
+    184
+   ]
+  },
+  "matiere": "Plaquettes de micarta bleu nuit ; canon noir trempé, reflets violets et bleus le long du biseau, carcasse bleu noir",
+  "textures": {
+   "couleur": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_NightPatrol_Couleur.png"
+  },
+  "unis": {},
+  "icone": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_NightPatrol_Icone.png"
+ }
+]
