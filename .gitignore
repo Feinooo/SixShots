@@ -55,3 +55,14 @@ docs/bundles/finishers/*/etude/*.json
 blender/bundles/**/rendus/**
 !blender/bundles/**/rendus/paire.png
 docs/bundles/gestes/*/banc/images.json
+
+# Skins v2 (SWITCHBACK, ANDROMEDA) : calculs, rendus d'essai et etudes refaits par les scripts de chaque dossier
+blender/skins_v2/**/_cache/
+blender/skins_v2/**/rendus/**
+!blender/skins_v2/**/rendus/paire.png
+blender/skins_v2/**/releve/brut/
+docs/skins_v2/**/_cache/
+docs/skins_v2/finishers/*/etude/*.jpg
+docs/skins_v2/finishers/*/etude/*.mp4
+docs/skins_v2/gestes/*/planches/
+audio/skins_v2/**/*.png

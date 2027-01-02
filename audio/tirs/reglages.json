@@ -211,11 +211,11 @@
   "finC": 0.3
  },
  "Switchback": {
-  "coup": -5,
+  "coup": -6,
   "matiere": null
  },
  "Andromeda": {
-  "coup": -5,
-  "matiere": -8
+  "coup": -7,
+  "matiere": -14
  }
 }

@@ -1,0 +1,1464 @@
+[
+ {
+  "id": "K_Andromeda_RedGiant",
+  "base": "K_Andromeda",
+  "nom": "Andromeda Red Giant",
+  "court": "Red Giant",
+  "idee": "L'étoile rouge en fin de vie : une galaxie de braise dans un ciel brun-rouge, anneaux d'or rose.",
+  "matiere": "Laque brun-rouge, filets et anneaux d'or rose ; tranchant d'acier",
+  "lueur": "Braise et orange ; noyau crème",
+  "pastille": [
+   232,
+   104,
+   40
+  ],
+  "corps": [
+   70,
+   20,
+   20
+  ],
+  "crosse": [
+   46,
+   22,
+   22
+  ],
+  "detail": [
+   214,
+   138,
+   108
+  ],
+  "accent": [
+   255,
+   150,
+   70
+  ],
+  "effets": {
+   "principal": [
+    232,
+    104,
+    40
+   ],
+   "clair": [
+    255,
+    214,
+    150
+   ],
+   "sombre": [
+    96,
+    22,
+    16
+   ],
+   "second": [
+    214,
+    60,
+    64
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_RedGiant_Couleur.png"
+  },
+  "unis": {},
+  "couteau": {
+   "textures": {
+    "couleur": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_RedGiant_Couleur.png"
+   },
+   "unis": {},
+   "emissif": {
+    "defaut": {
+     "teinte": [
+      255,
+      255,
+      255
+     ],
+     "force": 1
+    }
+   }
+  },
+  "lumieres": {
+   "ciel": [
+    70,
+    20,
+    20
+   ],
+   "bras": [
+    232,
+    118,
+    40
+   ],
+   "nebuleuse": [
+    235,
+    84,
+    72
+   ],
+   "noyau": [
+    255,
+    236,
+    190
+   ],
+   "oro": [
+    214,
+    138,
+    108
+   ],
+   "or_clair": [
+    246,
+    190,
+    160
+   ],
+   "lave": [
+    210,
+    52,
+    16
+   ],
+   "terre": [
+    150,
+    62,
+    52
+   ],
+   "braise": [
+    150,
+    42,
+    24
+   ],
+   "voile_nuit": [
+    44,
+    28,
+    40
+   ],
+   "bras_fonce": [
+    176,
+    46,
+    18
+   ],
+   "neb_foncee": [
+    190,
+    26,
+    52
+   ],
+   "noyau_dore": [
+    214,
+    140,
+    70
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_RedGiant_Couleur.png",
+   "emissif": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_RedGiant_Emissif.png"
+  }
+ },
+ {
+  "id": "K_Andromeda_Pulsar",
+  "base": "K_Andromeda",
+  "nom": "Andromeda Pulsar",
+  "court": "Pulsar",
+  "idee": "L'étoile qui bat dans le noir : bras cyan glacé et blancs sur un ciel presque noir, anneaux d'argent.",
+  "matiere": "Laque noire bleutée, filets et anneaux d'argent ; tranchant d'acier",
+  "lueur": "Cyan glacé et blanc",
+  "pastille": [
+   70,
+   196,
+   226
+  ],
+  "corps": [
+   10,
+   24,
+   42
+  ],
+  "crosse": [
+   18,
+   22,
+   30
+  ],
+  "detail": [
+   178,
+   186,
+   198
+  ],
+  "accent": [
+   150,
+   232,
+   255
+  ],
+  "effets": {
+   "principal": [
+    70,
+    196,
+    226
+   ],
+   "clair": [
+    222,
+    246,
+    252
+   ],
+   "sombre": [
+    10,
+    44,
+    70
+   ],
+   "second": [
+    84,
+    130,
+    226
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Pulsar_Couleur.png"
+  },
+  "unis": {},
+  "couteau": {
+   "textures": {
+    "couleur": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Pulsar_Couleur.png"
+   },
+   "unis": {},
+   "emissif": {
+    "defaut": {
+     "teinte": [
+      255,
+      255,
+      255
+     ],
+     "force": 1
+    }
+   }
+  },
+  "lumieres": {
+   "ciel": [
+    10,
+    24,
+    42
+   ],
+   "bras": [
+    70,
+    196,
+    226
+   ],
+   "nebuleuse": [
+    110,
+    214,
+    235
+   ],
+   "noyau": [
+    236,
+    246,
+    250
+   ],
+   "oro": [
+    178,
+    186,
+    198
+   ],
+   "or_clair": [
+    226,
+    231,
+    235
+   ],
+   "lave": [
+    24,
+    120,
+    190
+   ],
+   "terre": [
+    206,
+    226,
+    234
+   ],
+   "braise": [
+    30,
+    92,
+    124
+   ],
+   "voile_nuit": [
+    10,
+    24,
+    42
+   ],
+   "bras_fonce": [
+    30,
+    84,
+    150
+   ],
+   "neb_foncee": [
+    60,
+    140,
+    200
+   ],
+   "noyau_dore": [
+    120,
+    190,
+    214
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Pulsar_Couleur.png",
+   "emissif": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Pulsar_Emissif.png"
+  }
+ },
+ {
+  "id": "K_Andromeda_Stardust",
+  "base": "K_Andromeda",
+  "nom": "Andromeda Stardust",
+  "court": "Stardust",
+  "idee": "La poussière d'étoiles : bras rose poudré et crème dans un ciel de lavande, anneaux d'or pâle.",
+  "matiere": "Laque lavande, filets et anneaux d'or pâle ; tranchant d'acier",
+  "lueur": "Rose poudré et crème",
+  "pastille": [
+   226,
+   146,
+   190
+  ],
+  "corps": [
+   84,
+   60,
+   128
+  ],
+  "crosse": [
+   66,
+   52,
+   98
+  ],
+  "detail": [
+   222,
+   190,
+   132
+  ],
+  "accent": [
+   255,
+   190,
+   214
+  ],
+  "effets": {
+   "principal": [
+    226,
+    146,
+    190
+   ],
+   "clair": [
+    252,
+    226,
+    214
+   ],
+   "sombre": [
+    78,
+    50,
+    116
+   ],
+   "second": [
+    166,
+    128,
+    214
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Stardust_Couleur.png"
+  },
+  "unis": {},
+  "couteau": {
+   "textures": {
+    "couleur": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Stardust_Couleur.png"
+   },
+   "unis": {},
+   "emissif": {
+    "defaut": {
+     "teinte": [
+      255,
+      255,
+      255
+     ],
+     "force": 1
+    }
+   }
+  },
+  "lumieres": {
+   "ciel": [
+    84,
+    60,
+    128
+   ],
+   "bras": [
+    232,
+    152,
+    186
+   ],
+   "nebuleuse": [
+    235,
+    176,
+    168
+   ],
+   "noyau": [
+    255,
+    240,
+    214
+   ],
+   "oro": [
+    222,
+    190,
+    132
+   ],
+   "or_clair": [
+    246,
+    226,
+    180
+   ],
+   "lave": [
+    214,
+    88,
+    130
+   ],
+   "terre": [
+    150,
+    128,
+    206
+   ],
+   "braise": [
+    176,
+    84,
+    120
+   ],
+   "voile_nuit": [
+    84,
+    60,
+    128
+   ],
+   "bras_fonce": [
+    150,
+    84,
+    160
+   ],
+   "neb_foncee": [
+    206,
+    84,
+    140
+   ],
+   "noyau_dore": [
+    214,
+    164,
+    120
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Stardust_Couleur.png",
+   "emissif": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Stardust_Emissif.png"
+  }
+ },
+ {
+  "id": "K_Andromeda_Wormhole",
+  "base": "K_Andromeda",
+  "nom": "Andromeda Wormhole",
+  "court": "Wormhole",
+  "idee": "Le trou de ver : bras turquoise et nébuleuses violettes dans un ciel vert nuit, anneaux de bronze.",
+  "matiere": "Laque vert nuit, filets et anneaux de bronze ; tranchant d'acier",
+  "lueur": "Turquoise et violet",
+  "pastille": [
+   56,
+   200,
+   166
+  ],
+  "corps": [
+   12,
+   54,
+   48
+  ],
+  "crosse": [
+   20,
+   42,
+   38
+  ],
+  "detail": [
+   176,
+   122,
+   74
+  ],
+  "accent": [
+   130,
+   246,
+   206
+  ],
+  "effets": {
+   "principal": [
+    56,
+    200,
+    166
+   ],
+   "clair": [
+    206,
+    246,
+    222
+   ],
+   "sombre": [
+    10,
+    62,
+    56
+   ],
+   "second": [
+    156,
+    92,
+    222
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Wormhole_Couleur.png"
+  },
+  "unis": {},
+  "couteau": {
+   "textures": {
+    "couleur": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Wormhole_Couleur.png"
+   },
+   "unis": {},
+   "emissif": {
+    "defaut": {
+     "teinte": [
+      255,
+      255,
+      255
+     ],
+     "force": 1
+    }
+   }
+  },
+  "lumieres": {
+   "ciel": [
+    12,
+    54,
+    48
+   ],
+   "bras": [
+    64,
+    214,
+    178
+   ],
+   "nebuleuse": [
+    178,
+    112,
+    232
+   ],
+   "noyau": [
+    236,
+    246,
+    214
+   ],
+   "oro": [
+    176,
+    122,
+    74
+   ],
+   "or_clair": [
+    222,
+    172,
+    118
+   ],
+   "lave": [
+    132,
+    60,
+    210
+   ],
+   "terre": [
+    150,
+    98,
+    226
+   ],
+   "braise": [
+    84,
+    42,
+    150
+   ],
+   "voile_nuit": [
+    12,
+    54,
+    48
+   ],
+   "bras_fonce": [
+    16,
+    128,
+    112
+   ],
+   "neb_foncee": [
+    130,
+    60,
+    200
+   ],
+   "noyau_dore": [
+    150,
+    200,
+    120
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Wormhole_Couleur.png",
+   "emissif": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Wormhole_Emissif.png"
+  }
+ },
+ {
+  "id": "Andromeda_RedGiant",
+  "base": "Andromeda",
+  "nom": "Andromeda Red Giant",
+  "court": "Red Giant",
+  "idee": "L'étoile rouge en fin de vie : une galaxie de braise dans un ciel brun-rouge, anneaux d'or rose.",
+  "matiere": "Laque brun-rouge étoilée, or rose, acier brossé ; six mondes de braise au culot du barillet",
+  "lueur": "Braise et orange ; noyau crème",
+  "pastille": [
+   232,
+   104,
+   40
+  ],
+  "corps": [
+   70,
+   20,
+   20
+  ],
+  "crosse": [
+   46,
+   22,
+   22
+  ],
+  "detail": [
+   214,
+   138,
+   108
+  ],
+  "accent": [
+   255,
+   150,
+   70
+  ],
+  "effets": {
+   "principal": [
+    232,
+    104,
+    40
+   ],
+   "clair": [
+    255,
+    214,
+    150
+   ],
+   "sombre": [
+    96,
+    22,
+    16
+   ],
+   "second": [
+    214,
+    60,
+    64
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_RedGiant_Couleur.png",
+   "metal": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_RedGiant_Metal.png"
+  },
+  "unis": {},
+  "emissif": {
+   "defaut": {
+    "teinte": [
+     255,
+     255,
+     255
+    ],
+    "force": 1
+   }
+  },
+  "lumieres": {
+   "ciel": [
+    70,
+    20,
+    20
+   ],
+   "bras": [
+    232,
+    118,
+    40
+   ],
+   "nebuleuse": [
+    235,
+    84,
+    72
+   ],
+   "noyau": [
+    255,
+    236,
+    190
+   ],
+   "oro": [
+    214,
+    138,
+    108
+   ],
+   "or_clair": [
+    246,
+    190,
+    160
+   ],
+   "lave": [
+    210,
+    52,
+    16
+   ],
+   "terre": [
+    150,
+    62,
+    52
+   ],
+   "braise": [
+    150,
+    42,
+    24
+   ],
+   "voile_nuit": [
+    44,
+    28,
+    40
+   ],
+   "bras_fonce": [
+    176,
+    46,
+    18
+   ],
+   "neb_foncee": [
+    190,
+    26,
+    52
+   ],
+   "noyau_dore": [
+    214,
+    140,
+    70
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_RedGiant_Couleur.png",
+   "metal": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_RedGiant_Metal.png",
+   "emissif": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_RedGiant_Emissif_Gris.png"
+  }
+ },
+ {
+  "id": "Andromeda_Pulsar",
+  "base": "Andromeda",
+  "nom": "Andromeda Pulsar",
+  "court": "Pulsar",
+  "idee": "L'étoile qui bat dans le noir : bras cyan glacé et blancs sur un ciel presque noir, anneaux d'argent.",
+  "matiere": "Laque noire bleutée étoilée, argent, acier brossé ; six mondes de glace et de roche au culot du barillet",
+  "lueur": "Cyan glacé et blanc",
+  "pastille": [
+   70,
+   196,
+   226
+  ],
+  "corps": [
+   10,
+   24,
+   42
+  ],
+  "crosse": [
+   18,
+   22,
+   30
+  ],
+  "detail": [
+   178,
+   186,
+   198
+  ],
+  "accent": [
+   150,
+   232,
+   255
+  ],
+  "effets": {
+   "principal": [
+    70,
+    196,
+    226
+   ],
+   "clair": [
+    222,
+    246,
+    252
+   ],
+   "sombre": [
+    10,
+    44,
+    70
+   ],
+   "second": [
+    84,
+    130,
+    226
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Pulsar_Couleur.png",
+   "metal": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Pulsar_Metal.png"
+  },
+  "unis": {},
+  "emissif": {
+   "defaut": {
+    "teinte": [
+     255,
+     255,
+     255
+    ],
+    "force": 1
+   }
+  },
+  "lumieres": {
+   "ciel": [
+    10,
+    24,
+    42
+   ],
+   "bras": [
+    70,
+    196,
+    226
+   ],
+   "nebuleuse": [
+    110,
+    214,
+    235
+   ],
+   "noyau": [
+    236,
+    246,
+    250
+   ],
+   "oro": [
+    178,
+    186,
+    198
+   ],
+   "or_clair": [
+    226,
+    231,
+    235
+   ],
+   "lave": [
+    24,
+    120,
+    190
+   ],
+   "terre": [
+    206,
+    226,
+    234
+   ],
+   "braise": [
+    30,
+    92,
+    124
+   ],
+   "voile_nuit": [
+    10,
+    24,
+    42
+   ],
+   "bras_fonce": [
+    30,
+    84,
+    150
+   ],
+   "neb_foncee": [
+    60,
+    140,
+    200
+   ],
+   "noyau_dore": [
+    120,
+    190,
+    214
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Pulsar_Couleur.png",
+   "metal": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Pulsar_Metal.png",
+   "emissif": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Pulsar_Emissif_Gris.png"
+  }
+ },
+ {
+  "id": "Andromeda_Stardust",
+  "base": "Andromeda",
+  "nom": "Andromeda Stardust",
+  "court": "Stardust",
+  "idee": "La poussière d'étoiles : bras rose poudré et crème dans un ciel de lavande, anneaux d'or pâle.",
+  "matiere": "Laque lavande étoilée, or pâle, acier brossé ; six mondes poudrés au culot du barillet",
+  "lueur": "Rose poudré et crème",
+  "pastille": [
+   226,
+   146,
+   190
+  ],
+  "corps": [
+   84,
+   60,
+   128
+  ],
+  "crosse": [
+   66,
+   52,
+   98
+  ],
+  "detail": [
+   222,
+   190,
+   132
+  ],
+  "accent": [
+   255,
+   190,
+   214
+  ],
+  "effets": {
+   "principal": [
+    226,
+    146,
+    190
+   ],
+   "clair": [
+    252,
+    226,
+    214
+   ],
+   "sombre": [
+    78,
+    50,
+    116
+   ],
+   "second": [
+    166,
+    128,
+    214
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Stardust_Couleur.png",
+   "metal": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Stardust_Metal.png"
+  },
+  "unis": {},
+  "emissif": {
+   "defaut": {
+    "teinte": [
+     255,
+     255,
+     255
+    ],
+    "force": 1
+   }
+  },
+  "lumieres": {
+   "ciel": [
+    84,
+    60,
+    128
+   ],
+   "bras": [
+    232,
+    152,
+    186
+   ],
+   "nebuleuse": [
+    235,
+    176,
+    168
+   ],
+   "noyau": [
+    255,
+    240,
+    214
+   ],
+   "oro": [
+    222,
+    190,
+    132
+   ],
+   "or_clair": [
+    246,
+    226,
+    180
+   ],
+   "lave": [
+    214,
+    88,
+    130
+   ],
+   "terre": [
+    150,
+    128,
+    206
+   ],
+   "braise": [
+    176,
+    84,
+    120
+   ],
+   "voile_nuit": [
+    84,
+    60,
+    128
+   ],
+   "bras_fonce": [
+    150,
+    84,
+    160
+   ],
+   "neb_foncee": [
+    206,
+    84,
+    140
+   ],
+   "noyau_dore": [
+    214,
+    164,
+    120
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Stardust_Couleur.png",
+   "metal": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Stardust_Metal.png",
+   "emissif": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Stardust_Emissif_Gris.png"
+  }
+ },
+ {
+  "id": "Andromeda_Wormhole",
+  "base": "Andromeda",
+  "nom": "Andromeda Wormhole",
+  "court": "Wormhole",
+  "idee": "Le trou de ver : bras turquoise et nébuleuses violettes dans un ciel vert nuit, anneaux de bronze.",
+  "matiere": "Laque vert nuit étoilée, bronze, acier brossé ; six mondes turquoise et violets au culot du barillet",
+  "lueur": "Turquoise et violet",
+  "pastille": [
+   56,
+   200,
+   166
+  ],
+  "corps": [
+   12,
+   54,
+   48
+  ],
+  "crosse": [
+   20,
+   42,
+   38
+  ],
+  "detail": [
+   176,
+   122,
+   74
+  ],
+  "accent": [
+   130,
+   246,
+   206
+  ],
+  "effets": {
+   "principal": [
+    56,
+    200,
+    166
+   ],
+   "clair": [
+    206,
+    246,
+    222
+   ],
+   "sombre": [
+    10,
+    62,
+    56
+   ],
+   "second": [
+    156,
+    92,
+    222
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Wormhole_Couleur.png",
+   "metal": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Wormhole_Metal.png"
+  },
+  "unis": {},
+  "emissif": {
+   "defaut": {
+    "teinte": [
+     255,
+     255,
+     255
+    ],
+    "force": 1
+   }
+  },
+  "lumieres": {
+   "ciel": [
+    12,
+    54,
+    48
+   ],
+   "bras": [
+    64,
+    214,
+    178
+   ],
+   "nebuleuse": [
+    178,
+    112,
+    232
+   ],
+   "noyau": [
+    236,
+    246,
+    214
+   ],
+   "oro": [
+    176,
+    122,
+    74
+   ],
+   "or_clair": [
+    222,
+    172,
+    118
+   ],
+   "lave": [
+    132,
+    60,
+    210
+   ],
+   "terre": [
+    150,
+    98,
+    226
+   ],
+   "braise": [
+    84,
+    42,
+    150
+   ],
+   "voile_nuit": [
+    12,
+    54,
+    48
+   ],
+   "bras_fonce": [
+    16,
+    128,
+    112
+   ],
+   "neb_foncee": [
+    130,
+    60,
+    200
+   ],
+   "noyau_dore": [
+    150,
+    200,
+    120
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Wormhole_Couleur.png",
+   "metal": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Wormhole_Metal.png",
+   "emissif": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Wormhole_Emissif_Gris.png"
+  }
+ },
+ {
+  "id": "K_Quickdraw_Outlaw",
+  "base": "K_Quickdraw",
+  "nom": "Quickdraw Outlaw",
+  "court": "Outlaw",
+  "idee": "Le hors-la-loi : manche noir mat, bandana rouge sombre, rinceau d'argent et lame d'acier noirci au fil clair.",
+  "matiere": "Peinture noire mate, pans et nez rouge sombre, rinceau et arêtes d'acier ; lame d'acier sombre à gorge noire, biseaux polis",
+  "lueur": "Aucune",
+  "pastille": [
+   140,
+   22,
+   28
+  ],
+  "corps": [
+   34,
+   31,
+   34
+  ],
+  "crosse": [
+   134,
+   16,
+   22
+  ],
+  "detail": [
+   190,
+   194,
+   203
+  ],
+  "accent": [
+   176,
+   34,
+   38
+  ],
+  "effets": {
+   "principal": [
+    176,
+    34,
+    38
+   ],
+   "clair": [
+    226,
+    230,
+    238
+   ],
+   "sombre": [
+    70,
+    12,
+    16
+   ],
+   "second": [
+    150,
+    156,
+    168
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_Outlaw_Couleur.png",
+   "metal": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_Outlaw_Metal.png",
+   "rugosite": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_Outlaw_Rugosite.png"
+  },
+  "unis": {},
+  "couteau": {
+   "textures": {
+    "couleur": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_Outlaw_Couleur.png",
+    "metal": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_Outlaw_Metal.png",
+    "rugosite": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_Outlaw_Rugosite.png"
+   },
+   "unis": {}
+  },
+  "cartes": {
+   "couleur": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_Outlaw_Couleur.png",
+   "metal": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_Outlaw_Metal.png",
+   "rugosite": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_Outlaw_Rugosite.png"
+  },
+  "icone": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_Outlaw_Icone.png"
+ },
+ {
+  "id": "K_Quickdraw_GoldRush",
+  "base": "K_Quickdraw",
+  "nom": "Quickdraw Gold Rush",
+  "court": "Gold Rush",
+  "idee": "La ruée vers l'or : un manche de noyer marqueté de laiton, et l'or qui remonte sur l'acier de la lame.",
+  "matiere": "Noyer huilé à veines, fil de laiton incrusté et viroles de laiton ; lame d'acier chauffée au reflet doré, pointe restée grise",
+  "lueur": "Aucune",
+  "pastille": [
+   218,
+   166,
+   60
+  ],
+  "corps": [
+   82,
+   42,
+   20
+  ],
+  "crosse": [
+   222,
+   172,
+   80
+  ],
+  "detail": [
+   236,
+   188,
+   88
+  ],
+  "accent": [
+   255,
+   192,
+   72
+  ],
+  "effets": {
+   "principal": [
+    226,
+    168,
+    58
+   ],
+   "clair": [
+    250,
+    222,
+    150
+   ],
+   "sombre": [
+    82,
+    46,
+    22
+   ],
+   "second": [
+    190,
+    124,
+    58
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_GoldRush_Couleur.png",
+   "metal": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_GoldRush_Metal.png",
+   "rugosite": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_GoldRush_Rugosite.png"
+  },
+  "unis": {},
+  "couteau": {
+   "textures": {
+    "couleur": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_GoldRush_Couleur.png",
+    "metal": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_GoldRush_Metal.png",
+    "rugosite": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_GoldRush_Rugosite.png"
+   },
+   "unis": {}
+  },
+  "cartes": {
+   "couleur": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_GoldRush_Couleur.png",
+   "metal": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_GoldRush_Metal.png",
+   "rugosite": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_GoldRush_Rugosite.png"
+  },
+  "icone": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_GoldRush_Icone.png"
+ },
+ {
+  "id": "K_Quickdraw_Copperhead",
+  "base": "K_Quickdraw",
+  "nom": "Quickdraw Copperhead",
+  "court": "Copperhead",
+  "idee": "Le serpent tête-cuivrée : écailles de cuivre, selles en sablier et vert-de-gris turquoise dans les gravures.",
+  "matiere": "Cuivre à écailles imbriquées, rinceau rempli de vert-de-gris ; lame d'acier à écailles gravées au talon, gorge oxydée",
+  "lueur": "Aucune",
+  "pastille": [
+   192,
+   106,
+   60
+  ],
+  "corps": [
+   184,
+   104,
+   62
+  ],
+  "crosse": [
+   72,
+   184,
+   164
+  ],
+  "detail": [
+   232,
+   162,
+   112
+  ],
+  "accent": [
+   86,
+   214,
+   190
+  ],
+  "effets": {
+   "principal": [
+    204,
+    116,
+    68
+   ],
+   "clair": [
+    240,
+    180,
+    132
+   ],
+   "sombre": [
+    92,
+    44,
+    30
+   ],
+   "second": [
+    64,
+    176,
+    156
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_Copperhead_Couleur.png",
+   "metal": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_Copperhead_Metal.png",
+   "rugosite": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_Copperhead_Rugosite.png"
+  },
+  "unis": {},
+  "couteau": {
+   "textures": {
+    "couleur": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_Copperhead_Couleur.png",
+    "metal": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_Copperhead_Metal.png",
+    "rugosite": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_Copperhead_Rugosite.png"
+   },
+   "unis": {}
+  },
+  "cartes": {
+   "couleur": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_Copperhead_Couleur.png",
+   "metal": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_Copperhead_Metal.png",
+   "rugosite": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_Copperhead_Rugosite.png"
+  }
+ },
+ {
+  "id": "K_Quickdraw_DesertRose",
+  "base": "K_Quickdraw",
+  "nom": "Quickdraw Desert Rose",
+  "court": "Desert Rose",
+  "idee": "La rose des sables : au coucher du soleil, un ciel rose poudré au-dessus des dunes claires, serti d'or rose.",
+  "matiere": "Céramique sable ridée par le vent, ciel rose poudré, or rose et une rose autour de la vis ; lame d'acier clair à talon rosé",
+  "lueur": "Aucune",
+  "pastille": [
+   230,
+   134,
+   156
+  ],
+  "corps": [
+   220,
+   190,
+   146
+  ],
+  "crosse": [
+   208,
+   112,
+   130
+  ],
+  "detail": [
+   238,
+   176,
+   152
+  ],
+  "accent": [
+   255,
+   150,
+   168
+  ],
+  "effets": {
+   "principal": [
+    224,
+    128,
+    142
+   ],
+   "clair": [
+    248,
+    218,
+    190
+   ],
+   "sombre": [
+    112,
+    54,
+    62
+   ],
+   "second": [
+    218,
+    168,
+    128
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_DesertRose_Couleur.png",
+   "metal": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_DesertRose_Metal.png",
+   "rugosite": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_DesertRose_Rugosite.png"
+  },
+  "unis": {},
+  "couteau": {
+   "textures": {
+    "couleur": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_DesertRose_Couleur.png",
+    "metal": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_DesertRose_Metal.png",
+    "rugosite": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_DesertRose_Rugosite.png"
+   },
+   "unis": {}
+  },
+  "cartes": {
+   "couleur": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_DesertRose_Couleur.png",
+   "metal": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_DesertRose_Metal.png",
+   "rugosite": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_DesertRose_Rugosite.png"
+  }
+ }
+]

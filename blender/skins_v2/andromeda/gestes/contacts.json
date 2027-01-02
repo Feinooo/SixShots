@@ -1,0 +1,20 @@
+{
+ "_": "Écrit par gestes.py. Secondes depuis le début du geste. tour / lent : début, fin, force ; air : sommet, force ; le reste : instant, force.",
+ "GESTES": {
+  "KA_Sortie": [["air", 0.05, 0.6], ["tour", 0.097, 0.392, 1.35], ["CALE", 0.51], ["etoile", 0.62]],
+  "KA_Inspect": [["air", 0.243, 0.5], ["air", 0.76, 0.7], ["tour", 0.898, 1.852, 1.2], ["cale", 1.984], ["pose", 2.45], ["etoile", 2.55, 0.6], ["etoile", 2.85, 0.6], ["etoile", 3.15, 0.6], ["etoile", 3.45, 0.6], ["air", 4.096, 0.6], ["tour", 4.556, 5.444, 1.35], ["CALE", 5.848], ["etoile", 6.05]],
+  "KA_Attente_A": [["planete", 0.55, 0.75], ["planete", 0.95, 0.9], ["planete", 1.5]],
+  "KA_Attente_B": [["air", 0.4, 0.5], ["lent", 1.065, 1.953, 1.0], ["or", 2.357], ["etoile", 2.42, 3.1], ["etoile", 2.53, 2.85], ["etoile", 2.64, 2.6], ["etoile", 2.75, 2.35]]
+ },
+ "DUREES": {
+  "KA_Sortie": 0.85,
+  "KA_Inspect": 6.45,
+  "KA_Attente_A": 2.3,
+  "KA_Attente_B": 3.0
+ },
+ "SWISH": {
+  "KA_Swish_1": "lancé à 0,080 s ; la lame traverse le centre à 0,125 s (souffle au sommet 0,045 s après le début du fichier)",
+  "KA_Swish_2": "lancé à 0,095 s ; la lame traverse le centre à 0,14 s, de bas en haut",
+  "coupe": "KA_Swish_1 lancé à 0,165 s (lame au centre à 0,21 s), puis KA_Tour lancé à 0,38 s : le karambit finit un tour de 0,43 à 0,70 s et se cale à 0,76 s"
+ }
+}
