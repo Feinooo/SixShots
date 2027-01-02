@@ -80,7 +80,7 @@ local VERT = Color3.fromRGB(112, 190, 84)     -- l'herbe
 -- (pas reteintées : la pierre, le sable et les nuages sont les mêmes pour toutes les couleurs)
 local function fixe(r, g, b) return Color3.new(r / 255, g / 255, b / 255) end
 local NOIR, BASALTE, CROUTE, SABLE, CREME, BLANC = fixe(0, 0, 0), fixe(64, 52, 58), fixe(160, 134, 132), fixe(226, 202, 150), fixe(236, 224, 204), fixe(255, 255, 255)
-local TRAIT = OR:Lerp(NOIR, 0.30)
+local TRAIT = OR:Lerp(NOIR, 0.18) -- (vu en jeu : à 0,30 le néon ressort orange, à 0,18 il est vraiment or)
 local BRAISE = LAVE:Lerp(NOIR, 0.72)
 local HAUT = Vector3.yAxis
 local PI = math.pi

@@ -1,0 +1,61 @@
+1. CHARGEMENT ET INTERFACE
+  OK   le module se charge, l'interface est complète
+  OK   tout ce que le Pirate expose y est (« gabarits » : ses pièces d'or, rien à voir)
+  OK   noms des gestes : attenteSheriffSwitchbackA attenteSheriffSwitchbackB inspectionSheriffSwitchback sortieSheriffSwitchback
+  OK   main droite seule
+  OK   3 teintes de référence (10 au plus) : 190,200,206 / 214,226,232 / 240,246,248
+  OK   identifiants des sons = identifiants.json : 12 sons
+  OK   chaque piste part de 0 (sauf la sortie, qui monte d'en bas) et finit exactement à 0
+  OK   recharge : la main et le barillet font mot pour mot ceux du LAST TRAIN
+  OK   sortie : la main fait le même trajet que celle du LAST TRAIN
+2. CHAQUE SCÈNE, À QUATRE CADENCES D'IMAGE : fin du geste, retour exact, bras bien sur leur axe à CHAQUE image
+  OK   les deux bras tournent autour de leur vis, 10763 images : écart le plus grand 2.4e-08 stud
+  OK   tout finit : bras à 0 exactement, pose, chien, arcs éteints, air net : bras 0.0e+00, pose 6.1e-04, chien 6.1e-05, arcs 0.0e+00, particules 0.0e+00
+  OK   au repos 12 s (série 0 et 5) : aucun arc, aucune particule, bras immobiles
+3. LE RÉTICULE : particules à 150 px au moins (1080p), arcs à 60 px au moins, rien des deux en visée
+  OK   particules des gestes et des kills, hors éclat de la bouche : 158 px (inspection, SheriffSwitchbackClac à 0.82 s)
+  OK   arcs, éventail, reflet : 65 px (recharge, faisceau 2 à 1.52 s)
+       (éclat de la bouche, à la hanche : -11 px ; il dure 0,3 s, comme sur les autres Sheriffs)
+  OK   en visée, rafale et trois kills : seulement l'éclat de la bouche, aucun arc : {'SheriffSwitchbackTir'}
+  OK   viser éteint les arcs déjà partis : plus rien -8 ms après
+4. EN VISÉE (volumes réels) : les bras restent entre -10 et +10 degrés, rien de mobile au-dessus de la mire, tirs rapides compris
+  OK   angle des bras : 4.9 degrés au plus
+  OK   pièces mobiles sous la mire : la plus haute : Manche_D, 8.2 mm sous la mire
+  OK   tir à vide en visée : 1.9 degrés au plus
+5. RIEN DE CRÉÉ PENDANT UN TIR, UN KILL, UNE INSPECTION
+  OK   trois tirs : aucune pièce, aucun faisceau, aucun émetteur : créés : 3 Sound (sons : la banque commune d'OutilsPremium)
+  OK   tir et 5e kill : aucune pièce, aucun faisceau, aucun émetteur : créés : 2 Sound (sons : la banque commune d'OutilsPremium)
+  OK   inspection : aucune pièce, aucun faisceau, aucun émetteur : créés : 1 Sound (sons : la banque commune d'OutilsPremium)
+  OK   recharge : aucune pièce, aucun faisceau, aucun émetteur : créés : 1 Sound (sons : la banque commune d'OutilsPremium)
+6. GESTE COUPÉ : repris en 0,12 s au plus ; INSPECTION RELANCÉE : pas de saut
+  OK   les deux bras reviennent : ads 0.100 s, recharge 0.100 s, tir 0.092 s
+  OK   V relancé à 18 moments : l'arme revient en fondu, 16 % du chemin au plus en une image de 1/120 s (à 4.39 s) ; pas le plus grand 1.07 stud, 0.55 pendant un flip normal
+  OK   ... et les bras aussi : 20 degrés par image au plus (720 pendant un flip normal)
+7. INSPECTION ET AUTRES GESTES : jamais le canon dans l'axe de l'oeil, jamais l'arme dans l'avant-bras
+  OK   le plus près de l'avant-bras : 0.15 stud (Barillet, inspection à 2.28 s)
+  OK   angle entre le canon et l'oeil : 91 degrés au moins (inspection à 2.27 s)
+8. CONTACTS : ce qu'on voit tombe sur les sons (15 ms au plus, à 240 images/s)
+  OK   kill 1 : 1 trait, un par note du son
+  OK   kill 2 : 2 traits, un par note du son
+  OK   kill 3 : 3 traits, un par note du son
+  OK   kill 4 : 5 traits, un par note du son
+  OK   kill 5 : 7 traits, un par note du son
+  OK   70 contacts : le plus loin 10 ms (inspection, arc3)
+9. LA SÉRIE MONTE (traits, longueur, tenue de l'éventail, force de l'arc)
+       kill 1 : 1 traits, lumière 0.0028, arc du bras droit 0.47, visible 0.30 s, 7 particules au plus
+       kill 2 : 2 traits, lumière 0.0067, arc du bras droit 0.57, visible 0.33 s, 7 particules au plus
+  OK   le kill 2 est plus fort que le 1
+       kill 3 : 3 traits, lumière 0.0121, arc du bras droit 0.67, visible 0.34 s, 9 particules au plus
+  OK   le kill 3 est plus fort que le 2
+       kill 4 : 5 traits, lumière 0.0247, arc du bras droit 0.76, visible 0.38 s, 11 particules au plus
+  OK   le kill 4 est plus fort que le 3
+       kill 5 : 7 traits, lumière 0.0464, arc du bras droit 0.85, visible 0.42 s, 13 particules au plus
+  OK   le kill 5 est plus fort que le 4
+  OK   9e kill = 5e kill, rien de spécial en plus (LEGENDARY)
+10. SONS : le tir du skin, la détonation de secours, les bruits de secours
+  OK   TirsSkins joue SS_Tir : pas de détonation commune, la mécanique par-dessus : 1 son(s)
+  OK   TirsSkins ne répond pas : la détonation commune part, à 3,0 : volume 2.40 avec les effets à 0,8
+  OK   identifiants à 0 : rien ne casse, des bruits du jeu à la place : 20 bruits
+  OK   même volume pour les kills 1 à 7 : 1.000
+
+TOUT PASSE

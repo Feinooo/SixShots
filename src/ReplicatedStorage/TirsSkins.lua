@@ -174,7 +174,7 @@ if RunService:IsStudio() and RunService:IsClient() and RunService:IsRunning() th
 		if not ok then return end
 		local manque = {}
 		for _, o in ipairs(C.OBJETS or {}) do
-			if o.type == "sheriff" and not M.A_PART[Couleurs.base(o.id)] and not M.TIRS[Couleurs.base(o.id)] then table.insert(manque, o.id) end
+			if o.type == "sheriff" and string.sub(o.id, 1, 4) ~= "RGX_" and not M.A_PART[Couleurs.base(o.id)] and not M.TIRS[Couleurs.base(o.id)] then table.insert(manque, o.id) end
 		end
 		if #manque > 0 then warn("[SIX SHOTS] skins sans tir à eux (TirsSkins) : " .. table.concat(manque, ", ")) end
 	end)

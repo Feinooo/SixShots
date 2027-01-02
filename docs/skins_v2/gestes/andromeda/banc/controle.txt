@@ -1,0 +1,53 @@
+1. CHARGEMENT ET INTERFACE
+  OK   le module se charge, l'interface est complète
+  OK   tout ce que le LAST TRAIN expose y est
+  OK   noms des gestes : attenteSheriffAndromedaAlignement attenteSheriffAndromedaRonde inspectionSheriffAndromeda sortieSheriffAndromeda
+  OK   5 teintes de référence (10 au plus) : 96,168,226 / 176,206,235 / 232,118,150 / 244,206,128 / 255,226,178
+  OK   identifiants des sons = docs/skins_v2/identifiants.json : 12 sons
+  OK   chaque piste part de 0 (sauf la sortie, qui monte d'en bas) et finit exactement à 0
+  OK   recharge : le même trajet de la main, au nombre près, que le LAST TRAIN
+  OK   sortie : mêmes durées, mêmes clés que le LAST TRAIN
+2. LE GYROSCOPE ET LA GALAXIE, à chaque image, à quatre cadences
+  OK   anneaux, planète, galaxies : chacun sur son axe de la fiche, centre fixe : écart le plus grand 1.4e-08 stud
+  OK   jamais un saut d'angle : vitesse la plus grande 2234 degrés par seconde
+  OK   tout finit : pose, chien, ciel : pose 5.3e-07, chien 5.7e-08, ciel 0.0e+00
+  OK   rien ne se touche, quels que soient les angles : planète 9.4 mm, anneau 1 10.5 à 14.0, anneau 2 14.4 à 17.8, pièces fixes à 18.5
+3. ÉTOILES : jamais à moins de 150 px du réticule (1080p), rien en visée, 20 au plus au repos
+  OK   gestes et kills, hors éclat de la bouche : 159 px (inspection, SheriffAndromedaEtoile à 3.73 s)
+       étoiles au plus par scène : sortie 1, tir_hanche 3, tir_visee 0, recharge 8, inspection 12, attente_ronde 0, attente_alignement 1, mort 0, kill_1 7, kill_2 9, kill_3 11, kill_4 17, kill_5 18
+  OK   au repos, 14 s, par série : {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 3}
+  OK   en visée, tirs et kills : seulement l'éclat de la bouche : {'SheriffAndromedaTir'}
+  OK   viser efface les étoiles déjà parties : []
+4. RIEN DE CRÉÉ PENDANT UN TIR
+  OK   trois tirs : aucune pièce, aucun émetteur : créés : 12 Sound (sons : la banque commune)
+  OK   tir et 4e kill : aucune pièce, aucun émetteur : créés : 5 Sound (sons : la banque commune)
+  OK   tir et 5e kill : aucune pièce, aucun émetteur : créés : 5 Sound (sons : la banque commune)
+  OK   une inspection : aucune pièce, aucun émetteur : créés : 1 Sound (sons : la banque commune)
+5. GESTE COUPÉ : repris en 0,12 s au plus ; INSPECTION RELANCÉE : pas de saut
+  OK   on vise pendant l'inspection : plus une étoile : 0.000 s (recharge à 4.75 s)
+  OK   V relancé à douze moments : pas le plus grand 0.059 stud (Anneau_1 à 1.28 s, relancée à 1.30) ; inspection seule : 0.062 (Anneau_1 à 1.18 s)
+  OK   tir pendant une attente : les anneaux reprennent leur élan
+6. CONTACTS : ce qu'on voit tombe sur les sons (15 ms au plus, à 240 images/s)
+  OK   62 contacts : le plus loin 13 ms
+7. LA SÉRIE MONTE
+       série 0 : hanche 0.20 (clarté 0.70), croissant 0.15, canon 0.10, carcasse 0.10, planète 0.30, 0 pièces de lumière, anneau à 30 degrés/s, galaxie 5 ; kill : 0 étoiles au plus
+       série 1 : hanche 0.40 (clarté 0.75), croissant 0.25, canon 0.10, carcasse 0.10, planète 0.40, 4 pièces de lumière, anneau à 42 degrés/s, galaxie 7 ; kill : 7 étoiles au plus
+  OK   1 est plus fort que 0
+       série 2 : hanche 1.45 (clarté 1.00), croissant 0.40, canon 0.20, carcasse 0.15, planète 0.50, 4 pièces de lumière, anneau à 54 degrés/s, galaxie 10 ; kill : 9 étoiles au plus
+  OK   2 est plus fort que 1
+       série 3 : hanche 1.55 (clarté 1.00), croissant 1.50, canon 1.10, carcasse 0.25, planète 0.60, 4 pièces de lumière, anneau à 70 degrés/s, galaxie 14 ; kill : 11 étoiles au plus
+  OK   3 est plus fort que 2
+       série 4 : hanche 1.60 (clarté 1.00), croissant 1.60, canon 1.20, carcasse 0.75, planète 0.75, 24 pièces de lumière, anneau à 90 degrés/s, galaxie 18 ; kill : 17 étoiles au plus
+  OK   4 est plus fort que 3
+       série 5 : hanche 1.90 (clarté 1.00), croissant 1.85, canon 1.45, carcasse 0.90, planète 1.00, 24 pièces de lumière, anneau à 165 degrés/s, galaxie 34 ; kill : 18 étoiles au plus
+  OK   5 est plus fort que 4
+  OK   mort : le ciel retombe : éteint en 1.18 s
+  OK   une planète s'éteint à chaque balle : allumées après chaque tir : [5, 4, 3, 2, 1, 0]
+8. LIGNE DE MIRE (volumes réels) : rien de mobile au-dessus de la mire, tirs rapides compris
+  OK   pièces mobiles et lumières sous la mire : la plus haute : Chien, 8.0 mm sous la mire
+9. LE BRAS pendant l'inspection et les attentes (points serrés du maillage dans la boîte du bras, à plus de 0,35 stud de la main)
+       inspection : 0 image(s) sur 301 où l'arme touche l'avant-bras
+       attente_ronde : 0 image(s) sur 157 où l'arme touche l'avant-bras
+       attente_alignement : 0 image(s) sur 133 où l'arme touche l'avant-bras
+
+TOUT PASSE
