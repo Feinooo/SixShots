@@ -1,0 +1,32 @@
+{
+  "BUNDLES": {
+    "fr": "PACKS", "es": "PAQUETES", "pt": "PACOTES", "de": "PAKETE", "it": "PACCHETTI", "pl": "PAKIETY", "tr": "PAKETLER", "ru": "НАБОРЫ", "id": "PAKET", "vi": "GÓI", "th": "บันเดิล", "ja": "バンドル", "ko": "번들",
+    "zh-cn": "礼包", "zh-tw": "組合包" },
+  "You get both, right away. Nothing random.": {
+    "fr": "Tu reçois les deux, tout de suite. Rien au hasard.", "es": "Recibes los dos al instante. Nada al azar.", "pt": "Você recebe os dois na hora. Nada aleatório.",
+    "de": "Du bekommst beide sofort. Kein Zufall.", "it": "Ricevi entrambi subito. Niente di casuale.", "pl": "Dostajesz oba od razu. Nic losowego.", "tr": "İkisini de hemen alırsın. Şansa bağlı değil.",
+    "ru": "Ты сразу получишь оба. Ничего случайного.", "id": "Kamu langsung dapat keduanya. Tidak acak.", "vi": "Nhận cả hai ngay lập tức. Không có gì ngẫu nhiên.", "th": "ได้ทั้งสองชิ้นทันที ไม่มีการสุ่ม",
+    "ja": "2つともすぐにもらえる。ランダムなし。", "ko": "둘 다 바로 받아요. 랜덤 요소 없음.", "zh-cn": "两件立即到手，没有随机。", "zh-tw": "兩件立即到手，沒有隨機。" },
+  "You already have this SHERIFF. You will get a second one, to trade or sell.": {
+    "fr": "Tu as déjà ce SHERIFF. Tu en recevras un deuxième, à échanger ou à vendre.", "es": "Ya tienes este SHERIFF. Recibirás otro para intercambiar o vender.", "pt": "Você já tem este SHERIFF. Vai receber outro para trocar ou vender.",
+    "de": "Du hast diesen SHERIFF schon. Du bekommst einen zweiten zum Handeln oder Verkaufen.", "it": "Hai già questo SHERIFF. Ne riceverai un secondo da scambiare o vendere.", "pl": "Masz już tego SHERIFFA. Dostaniesz drugi do wymiany lub sprzedaży.",
+    "tr": "Bu SHERIFF sende zaten var. Takas etmek veya satmak için ikincisini alırsın.", "ru": "У тебя уже есть этот SHERIFF. Ты получишь второй для обмена или продажи.", "id": "Kamu sudah punya SHERIFF ini. Kamu akan dapat satu lagi untuk ditukar atau dijual.",
+    "vi": "Bạn đã có SHERIFF này. Bạn sẽ nhận thêm một cái để trao đổi hoặc bán.", "th": "คุณมี SHERIFF นี้แล้ว คุณจะได้อีกกระบอกไว้แลกหรือขาย", "ja": "このSHERIFFはもう持っているよ。2つ目はトレードか売却に使える。",
+    "ko": "이 SHERIFF는 이미 있어요. 거래나 판매용으로 하나 더 받게 돼요.", "zh-cn": "你已拥有这把SHERIFF。你会再得到一把，可用于交易或出售。", "zh-tw": "你已擁有這把SHERIFF。你會再得到一把，可用於交易或出售。" },
+  "You already have this KNIFE. You will get a second one, to trade or sell.": {
+    "fr": "Tu as déjà ce COUTEAU. Tu en recevras un deuxième, à échanger ou à vendre.", "es": "Ya tienes este CUCHILLO. Recibirás otro para intercambiar o vender.", "pt": "Você já tem esta FACA. Vai receber outra para trocar ou vender.",
+    "de": "Du hast dieses MESSER schon. Du bekommst ein zweites zum Handeln oder Verkaufen.", "it": "Hai già questo COLTELLO. Ne riceverai un secondo da scambiare o vendere.", "pl": "Masz już ten NÓŻ. Dostaniesz drugi do wymiany lub sprzedaży.",
+    "tr": "Bu BIÇAK sende zaten var. Takas etmek veya satmak için ikincisini alırsın.", "ru": "У тебя уже есть этот НОЖ. Ты получишь второй для обмена или продажи.", "id": "Kamu sudah punya PISAU ini. Kamu akan dapat satu lagi untuk ditukar atau dijual.",
+    "vi": "Bạn đã có con DAO này. Bạn sẽ nhận thêm một con để trao đổi hoặc bán.", "th": "คุณมีมีดเล่มนี้แล้ว คุณจะได้อีกเล่มไว้แลกหรือขาย", "ja": "このナイフはもう持っているよ。2つ目はトレードか売却に使える。",
+    "ko": "이 칼은 이미 있어요. 거래나 판매용으로 하나 더 받게 돼요.", "zh-cn": "你已拥有这把刀。你会再得到一把，可用于交易或出售。", "zh-tw": "你已擁有這把刀。你會再得到一把，可用於交易或出售。" },
+  "YOU ALREADY HAVE HALF": {
+    "fr": "TU AS DÉJÀ LA MOITIÉ", "es": "YA TIENES LA MITAD", "pt": "VOCÊ JÁ TEM METADE", "de": "DU HAST SCHON DIE HÄLFTE", "it": "HAI GIÀ LA METÀ", "pl": "MASZ JUŻ POŁOWĘ", "tr": "YARISI SENDE VAR", "ru": "ПОЛОВИНА УЖЕ ЕСТЬ",
+    "id": "KAMU SUDAH PUNYA SETENGAH", "vi": "BẠN ĐÃ CÓ MỘT NỬA", "th": "คุณมีแล้วครึ่งหนึ่ง", "ja": "もう半分持っているよ", "ko": "이미 절반을 갖고 있어요", "zh-cn": "你已拥有一半", "zh-tw": "你已擁有一半" },
+  "ALSO IN THESE CRATES": {
+    "fr": "AUSSI DANS CES CAISSES", "es": "TAMBIÉN EN ESTAS CAJAS", "pt": "TAMBÉM NESTAS CAIXAS", "de": "AUCH IN DIESEN KISTEN", "it": "ANCHE IN QUESTE CASSE", "pl": "TAKŻE W TYCH SKRZYNIACH", "tr": "BU SANDIKLARDA DA VAR",
+    "ru": "ТАКЖЕ В ЭТИХ КЕЙСАХ", "id": "ADA JUGA DI PETI INI", "vi": "CŨNG CÓ TRONG CÁC RƯƠNG NÀY", "th": "มีในกล่องเหล่านี้ด้วย", "ja": "このクレートからも出る", "ko": "이 상자에서도 나와요", "zh-cn": "这些箱子里也有", "zh-tw": "這些箱子裡也有" },
+  "One weapon at a time, by luck.": {
+    "fr": "Une arme à la fois, avec de la chance.", "es": "Un arma cada vez, con suerte.", "pt": "Uma arma por vez, com sorte.", "de": "Immer nur eine Waffe, mit Glück.", "it": "Un'arma alla volta, con fortuna.", "pl": "Jedna broń naraz, przy odrobinie szczęścia.",
+    "tr": "Şansla, her seferinde bir silah.", "ru": "По одному оружию за раз, если повезёт.", "id": "Satu senjata setiap kali, kalau beruntung.", "vi": "Mỗi lần một vũ khí, nhờ may mắn.", "th": "ครั้งละหนึ่งชิ้น ตามดวง", "ja": "運がよければ、1回に1つずつ。",
+    "ko": "운이 좋으면 한 번에 하나씩.", "zh-cn": "每次一件，靠运气。", "zh-tw": "每次一件，靠運氣。" }
+}

@@ -1090,6 +1090,13 @@ return {
 		["DO BOTH, GET 1 OUTLAW CRATE!"] = "SELESAIKAN KEDUANYA, DAPAT 1 PETI OUTLAW!",
 		["2 QUICK STEPS"] = "2 LANGKAH CEPAT",
 		-- (2027-01-02, SKINS V3) caisses, caisse gratuite, bundles
+		["BUNDLES"] = "PAKET",
+		["You get both, right away. Nothing random."] = "Kamu langsung dapat keduanya. Tidak acak.",
+		["You already have this SHERIFF. You will get a second one, to trade or sell."] = "Kamu sudah punya SHERIFF ini. Kamu akan dapat satu lagi untuk ditukar atau dijual.",
+		["You already have this KNIFE. You will get a second one, to trade or sell."] = "Kamu sudah punya PISAU ini. Kamu akan dapat satu lagi untuk ditukar atau dijual.",
+		["YOU ALREADY HAVE HALF"] = "KAMU SUDAH PUNYA SETENGAH",
+		["ALSO IN THESE CRATES"] = "ADA JUGA DI PETI INI",
+		["One weapon at a time, by luck."] = "Satu senjata setiap kali, kalau beruntung.",
 		["ADD TO FAVORITES, GET 1 OUTLAW CRATE!"] = "TAMBAHKAN KE FAVORIT, DAPAT 1 PETI OUTLAW!",
 		["1 QUICK STEP"] = "1 LANGKAH CEPAT",
 		["Once per account."] = "Sekali per akun.",

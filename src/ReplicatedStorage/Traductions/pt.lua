@@ -1141,6 +1141,13 @@ return {
 		["DO BOTH, GET 1 OUTLAW CRATE!"] = "FAÇA OS 2 E GANHE 1 CAIXA FORA DA LEI!",
 		["2 QUICK STEPS"] = "2 PASSOS RÁPIDOS",
 		-- (2027-01-02, SKINS V3) caisses, caisse gratuite, bundles
+		["BUNDLES"] = "PACOTES",
+		["You get both, right away. Nothing random."] = "Você recebe os dois na hora. Nada aleatório.",
+		["You already have this SHERIFF. You will get a second one, to trade or sell."] = "Você já tem este SHERIFF. Vai receber outro para trocar ou vender.",
+		["You already have this KNIFE. You will get a second one, to trade or sell."] = "Você já tem esta FACA. Vai receber outra para trocar ou vender.",
+		["YOU ALREADY HAVE HALF"] = "VOCÊ JÁ TEM METADE",
+		["ALSO IN THESE CRATES"] = "TAMBÉM NESTAS CAIXAS",
+		["One weapon at a time, by luck."] = "Uma arma por vez, com sorte.",
 		["ADD TO FAVORITES, GET 1 OUTLAW CRATE!"] = "ADICIONE AOS FAVORITOS E GANHE 1 CAIXA FORA DA LEI!",
 		["1 QUICK STEP"] = "1 PASSO RÁPIDO",
 		["Once per account."] = "Uma vez por conta.",

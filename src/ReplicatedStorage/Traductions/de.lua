@@ -1141,6 +1141,13 @@ return {
 		["DO BOTH, GET 1 OUTLAW CRATE!"] = "MACH BEIDES, HOL DIR 1 BANDITENKISTE!",
 		["2 QUICK STEPS"] = "2 KURZE SCHRITTE",
 		-- (2027-01-02, SKINS V3) caisses, caisse gratuite, bundles
+		["BUNDLES"] = "PAKETE",
+		["You get both, right away. Nothing random."] = "Du bekommst beide sofort. Kein Zufall.",
+		["You already have this SHERIFF. You will get a second one, to trade or sell."] = "Du hast diesen SHERIFF schon. Du bekommst einen zweiten zum Handeln oder Verkaufen.",
+		["You already have this KNIFE. You will get a second one, to trade or sell."] = "Du hast dieses MESSER schon. Du bekommst ein zweites zum Handeln oder Verkaufen.",
+		["YOU ALREADY HAVE HALF"] = "DU HAST SCHON DIE HÄLFTE",
+		["ALSO IN THESE CRATES"] = "AUCH IN DIESEN KISTEN",
+		["One weapon at a time, by luck."] = "Immer nur eine Waffe, mit Glück.",
 		["ADD TO FAVORITES, GET 1 OUTLAW CRATE!"] = "ZU FAVORITEN HINZUFÜGEN, 1 BANDITENKISTE HOLEN!",
 		["1 QUICK STEP"] = "1 KURZER SCHRITT",
 		["Once per account."] = "Einmal pro Konto.",

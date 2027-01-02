@@ -1090,6 +1090,13 @@ return {
 		["DO BOTH, GET 1 OUTLAW CRATE!"] = "ZRÓB OBA, ZGARNIJ 1 SKRZYNIĘ BANDYTY!",
 		["2 QUICK STEPS"] = "2 SZYBKIE KROKI",
 		-- (2027-01-02, SKINS V3) caisses, caisse gratuite, bundles
+		["BUNDLES"] = "PAKIETY",
+		["You get both, right away. Nothing random."] = "Dostajesz oba od razu. Nic losowego.",
+		["You already have this SHERIFF. You will get a second one, to trade or sell."] = "Masz już tego SHERIFFA. Dostaniesz drugi do wymiany lub sprzedaży.",
+		["You already have this KNIFE. You will get a second one, to trade or sell."] = "Masz już ten NÓŻ. Dostaniesz drugi do wymiany lub sprzedaży.",
+		["YOU ALREADY HAVE HALF"] = "MASZ JUŻ POŁOWĘ",
+		["ALSO IN THESE CRATES"] = "TAKŻE W TYCH SKRZYNIACH",
+		["One weapon at a time, by luck."] = "Jedna broń naraz, przy odrobinie szczęścia.",
 		["ADD TO FAVORITES, GET 1 OUTLAW CRATE!"] = "DODAJ DO ULUBIONYCH, ZGARNIJ 1 SKRZYNIĘ BANDYTY!",
 		["1 QUICK STEP"] = "1 SZYBKI KROK",
 		["Once per account."] = "Raz na konto.",

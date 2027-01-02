@@ -1090,6 +1090,13 @@ return {
 		["DO BOTH, GET 1 OUTLAW CRATE!"] = "LÀM CẢ 2, NHẬN 1 RƯƠNG OUTLAW!",
 		["2 QUICK STEPS"] = "2 BƯỚC NHANH",
 		-- (2027-01-02, SKINS V3) caisses, caisse gratuite, bundles
+		["BUNDLES"] = "GÓI",
+		["You get both, right away. Nothing random."] = "Nhận cả hai ngay lập tức. Không có gì ngẫu nhiên.",
+		["You already have this SHERIFF. You will get a second one, to trade or sell."] = "Bạn đã có SHERIFF này. Bạn sẽ nhận thêm một cái để trao đổi hoặc bán.",
+		["You already have this KNIFE. You will get a second one, to trade or sell."] = "Bạn đã có con DAO này. Bạn sẽ nhận thêm một con để trao đổi hoặc bán.",
+		["YOU ALREADY HAVE HALF"] = "BẠN ĐÃ CÓ MỘT NỬA",
+		["ALSO IN THESE CRATES"] = "CŨNG CÓ TRONG CÁC RƯƠNG NÀY",
+		["One weapon at a time, by luck."] = "Mỗi lần một vũ khí, nhờ may mắn.",
 		["ADD TO FAVORITES, GET 1 OUTLAW CRATE!"] = "THÊM VÀO YÊU THÍCH, NHẬN 1 RƯƠNG OUTLAW!",
 		["1 QUICK STEP"] = "1 BƯỚC NHANH",
 		["Once per account."] = "Mỗi tài khoản một lần.",

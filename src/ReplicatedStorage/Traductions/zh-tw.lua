@@ -1092,6 +1092,13 @@ return {
 		["DO BOTH, GET 1 OUTLAW CRATE!"] = "完成2步，獲得1個亡命徒箱！",
 		["2 QUICK STEPS"] = "簡單2步",
 		-- (2027-01-02, SKINS V3) caisses, caisse gratuite, bundles
+		["BUNDLES"] = "組合包",
+		["You get both, right away. Nothing random."] = "兩件立即到手，沒有隨機。",
+		["You already have this SHERIFF. You will get a second one, to trade or sell."] = "你已擁有這把SHERIFF。你會再得到一把，可用於交易或出售。",
+		["You already have this KNIFE. You will get a second one, to trade or sell."] = "你已擁有這把刀。你會再得到一把，可用於交易或出售。",
+		["YOU ALREADY HAVE HALF"] = "你已擁有一半",
+		["ALSO IN THESE CRATES"] = "這些箱子裡也有",
+		["One weapon at a time, by luck."] = "每次一件，靠運氣。",
 		["ADD TO FAVORITES, GET 1 OUTLAW CRATE!"] = "加入收藏，獲得1個亡命徒箱！",
 		["1 QUICK STEP"] = "簡單1步",
 		["Once per account."] = "每個帳號一次。",

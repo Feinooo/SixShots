@@ -1092,6 +1092,13 @@ return {
 		["DO BOTH, GET 1 OUTLAW CRATE!"] = "2개 모두 하면 무법자 상자 1개!",
 		["2 QUICK STEPS"] = "간단한 2단계",
 		-- (2027-01-02, SKINS V3) caisses, caisse gratuite, bundles
+		["BUNDLES"] = "번들",
+		["You get both, right away. Nothing random."] = "둘 다 바로 받아요. 랜덤 요소 없음.",
+		["You already have this SHERIFF. You will get a second one, to trade or sell."] = "이 SHERIFF는 이미 있어요. 거래나 판매용으로 하나 더 받게 돼요.",
+		["You already have this KNIFE. You will get a second one, to trade or sell."] = "이 칼은 이미 있어요. 거래나 판매용으로 하나 더 받게 돼요.",
+		["YOU ALREADY HAVE HALF"] = "이미 절반을 갖고 있어요",
+		["ALSO IN THESE CRATES"] = "이 상자에서도 나와요",
+		["One weapon at a time, by luck."] = "운이 좋으면 한 번에 하나씩.",
 		["ADD TO FAVORITES, GET 1 OUTLAW CRATE!"] = "즐겨찾기에 추가하면 무법자 상자 1개!",
 		["1 QUICK STEP"] = "간단한 1단계",
 		["Once per account."] = "계정당 한 번.",

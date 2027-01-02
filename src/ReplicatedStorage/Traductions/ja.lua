@@ -1092,6 +1092,13 @@ return {
 		["DO BOTH, GET 1 OUTLAW CRATE!"] = "2つともでアウトロークレート1個！",
 		["2 QUICK STEPS"] = "かんたん2ステップ",
 		-- (2027-01-02, SKINS V3) caisses, caisse gratuite, bundles
+		["BUNDLES"] = "バンドル",
+		["You get both, right away. Nothing random."] = "2つともすぐにもらえる。ランダムなし。",
+		["You already have this SHERIFF. You will get a second one, to trade or sell."] = "このSHERIFFはもう持っているよ。2つ目はトレードか売却に使える。",
+		["You already have this KNIFE. You will get a second one, to trade or sell."] = "このナイフはもう持っているよ。2つ目はトレードか売却に使える。",
+		["YOU ALREADY HAVE HALF"] = "もう半分持っているよ",
+		["ALSO IN THESE CRATES"] = "このクレートからも出る",
+		["One weapon at a time, by luck."] = "運がよければ、1回に1つずつ。",
 		["ADD TO FAVORITES, GET 1 OUTLAW CRATE!"] = "お気に入り登録でアウトロークレート1個！",
 		["1 QUICK STEP"] = "かんたん1ステップ",
 		["Once per account."] = "1アカウント1回まで。",

@@ -2029,6 +2029,9 @@ end
 ---------------------------------------------------------------------------
 -- INIT
 ---------------------------------------------------------------------------
+-- (2027-01-02, demande du user) pour le stand des bundles (Bundles.lua) : les mêmes armes que les présentoirs
+M.outils = { modeleArme = modeleArme, copieArme = copieArme, orienterArme = orienterArme }
+
 function M.init(contexte)
 	ctx = contexte
 	C, S, Et = ctx.C, ctx.S, ctx.Et

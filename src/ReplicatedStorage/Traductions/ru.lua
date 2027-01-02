@@ -1090,6 +1090,13 @@ return {
 		["DO BOTH, GET 1 OUTLAW CRATE!"] = "СДЕЛАЙ ОБА И ПОЛУЧИ 1 КЕЙС БАНДИТА!",
 		["2 QUICK STEPS"] = "2 БЫСТРЫХ ШАГА",
 		-- (2027-01-02, SKINS V3) caisses, caisse gratuite, bundles
+		["BUNDLES"] = "НАБОРЫ",
+		["You get both, right away. Nothing random."] = "Ты сразу получишь оба. Ничего случайного.",
+		["You already have this SHERIFF. You will get a second one, to trade or sell."] = "У тебя уже есть этот SHERIFF. Ты получишь второй для обмена или продажи.",
+		["You already have this KNIFE. You will get a second one, to trade or sell."] = "У тебя уже есть этот НОЖ. Ты получишь второй для обмена или продажи.",
+		["YOU ALREADY HAVE HALF"] = "ПОЛОВИНА УЖЕ ЕСТЬ",
+		["ALSO IN THESE CRATES"] = "ТАКЖЕ В ЭТИХ КЕЙСАХ",
+		["One weapon at a time, by luck."] = "По одному оружию за раз, если повезёт.",
 		["ADD TO FAVORITES, GET 1 OUTLAW CRATE!"] = "ДОБАВЬ В ИЗБРАННОЕ И ПОЛУЧИ 1 КЕЙС БАНДИТА!",
 		["1 QUICK STEP"] = "1 БЫСТРЫЙ ШАГ",
 		["Once per account."] = "Один раз на аккаунт.",

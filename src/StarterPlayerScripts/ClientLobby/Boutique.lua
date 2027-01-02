@@ -61,6 +61,7 @@ local LARGEUR_RAIL = 184
 -- rubriques du rail (dans l'ordre) ; neuve = pastille « NEW » tant qu'on ne l'a pas ouverte
 local RUBRIQUES = {
 	{ id = "vedette", texte = "FEATURED" },
+	{ id = "bundles", texte = "BUNDLES", neuve = true }, -- (2027-01-02, demande du user) seulement quand il y en a (Et.bundles)
 	{ id = "caisses", texte = "CRATES" },
 	{ id = "luck", texte = "LUCK", neuve = true },
 	{ id = "vip", texte = "VIP", neuve = true },
@@ -69,12 +70,13 @@ local RUBRIQUES = {
 	{ id = "pieces", texte = "COINS" },
 	{ id = "offres", texte = "OFFERS" },
 }
-local PAGES = { "vedette", "caisses", "skins", "luck", "vip", "couleurs", "passe", "pieces", "offres" }
+local PAGES = { "vedette", "bundles", "caisses", "skins", "luck", "vip", "couleurs", "passe", "pieces", "offres" }
 local ALIAS = {
 	vedette = "vedette", featured = "vedette", home = "vedette", accueil = "vedette",
 	pieces = "pieces", coins = "pieces", passe = "passe", pass = "passe", offres = "offres", offers = "offres",
 	caisses = "caisses", crates = "caisses", skins = "skins", ["skin shop"] = "skins", skinshop = "skins",
 	luck = "luck", chance = "luck", vip = "vip", couleurs = "couleurs", couleur = "couleurs", colors = "couleurs", colours = "couleurs",
+	bundles = "bundles", bundle = "bundles", packs = "bundles",
 }
 
 local changerOnglet, majPage, majSkins, majAnim -- (déclarées plus bas)
@@ -488,7 +490,9 @@ local function resumer(lignes, apercu)
 				caisses[l.id] += tonumber(l.n) or 1
 			elseif l.t == "objet" and C.OBJET[l.id] then
 				local o = C.OBJET[l.id]
-				local it = { r = { t = "objet", id = o.id }, texte = string.upper(o.nom), couleur = S.couleurRarete(o.rarete), rarete = o.rarete }
+				-- (2027-01-02) le Sheriff et le couteau d'un bundle portent le même nom : THANK YOU dit lequel est lequel
+				local nom = (not apercu and C.paireDe(o.id)) and C.nomPrecis(o.id) or string.upper(o.nom)
+				local it = { r = { t = "objet", id = o.id }, texte = nom, couleur = S.couleurRarete(o.rarete), rarete = o.rarete }
 				if apercu then
 					it.sous = (C.RARETE[o.rarete] and C.RARETE[o.rarete].nom or o.rarete) .. (o.type == "couteau" and " KNIFE" or " SHERIFF")
 					it.couleurSous = it.couleur
@@ -893,6 +897,11 @@ end
 local function acheter(cle)
 	local p = C.PRODUIT[cle]
 	if not p then return end
+	-- (2027-01-02, demande du user) un bundle : un seul chemin d'achat (il prévient d'abord celui qui en a déjà une moitié)
+	if p.type == "bundle" and ctx.modules.Bundles then
+		ctx.modules.Bundles.acheter(p.bundle)
+		return
+	end
 	-- (2026-12-23) le VIP de la saison contient une luck : la fiche des chances avant de payer
 	if p.type == "vip" and Pg and Pg.ficheLuck then
 		Pg.ficheLuck(cle)
@@ -1418,6 +1427,7 @@ local function constructeur(nom)
 		if nom == "luck" then return Pg.pageLuck end
 		if nom == "vip" then return Pg.pageVip end
 		if nom == "couleurs" then return Pg.pageCouleurs end
+		if nom == "bundles" then return Pg.pageBundles end
 	end
 	return nil
 end
@@ -1436,6 +1446,7 @@ local function rubriqueVisible(id)
 		return C.PRODUIT.VIP ~= nil and (Et.saison() ~= nil or C.saisonProchaine(workspace:GetServerTimeNow()) ~= nil or Et.vip() or #Et.badges() > 0)
 	end
 	if id == "couleurs" then return Pg ~= nil and Pg.aDesCouleurs ~= nil and Pg.aDesCouleurs() end
+	if id == "bundles" then return Pg ~= nil and Pg.pageBundles ~= nil and #Et.bundles() > 0 end
 	if id == "vedette" then return Pg ~= nil end
 	return true
 end
@@ -1462,6 +1473,9 @@ local function iconeRubrique(z, id)
 		else
 			S.dessin(z, "gemme", { Size = UDim2.fromScale(1, 1) }, OR)
 		end
+	elseif id == "bundles" then
+		local b = Et.bundles()[1]
+		if b then D.arme3D(z, b.sheriff, nil, { genre = "Sheriff", angle = 14, recul = 0.95, fixe = true }) end
 	elseif id == "caisses" then
 		local img = S.img("caisse_Outlaw")
 		if img then S.image(z, { Image = img, Size = UDim2.fromScale(1, 1) }) else S.iconeMenu(z, "menu_caisses", { Size = UDim2.fromScale(1, 1) }) end
@@ -1564,10 +1578,16 @@ local function signature(nom)
 	local g = type(Et.global.noel) == "table" and Et.global.noel or {}
 	local l = luckTable()
 	local inv = type(e.inv) == "table" and table.concat(e.inv, ",") or ""
+	-- (2027-01-02) les bundles montrables, ce qu'il en a déjà, leur produit Roblox
+	local bun = {}
+	for _, b in ipairs(Et.bundles()) do
+		local s, c = Et.moities(b)
+		table.insert(bun, b.id .. tostring(s) .. tostring(c) .. tostring(C.ID_PRODUITS[b.cle]))
+	end
 	return table.concat({ nom, tostring(e.prem), tostring(e.x2), tostring(Et.restreint()), tostring(Et.sansCaisses()), tostring(Et.niveau()), tostring(Et.noelActif()),
 		tostring(g.restants), table.concat(off, ","), tostring(l.m), tostring(l.perm), tostring(l.temp), tostring(l.fin), tostring(l.bloque),
 		tostring(estVIP()), inv, tostring(e.eqS), tostring(C.ID_PRODUITS.VIP), tostring(l.vip), table.concat(Et.badges(), ","), tostring(e.badE),
-		tostring(Et.saison() ~= nil) }, "|")
+		tostring(Et.saison() ~= nil), table.concat(bun, ",") }, "|")
 end
 
 local function appliquerOnglets()
@@ -1695,7 +1715,8 @@ end
 local function merci(cle, lignes)
 	local p = C.PRODUIT[cle or ""]
 	S.son("Achat")
-	M.ecranGains("THANK YOU!", p and ("You got: " .. p.nom) or nil, lignes)
+	local b = p and p.type == "bundle" and C.BUNDLE[p.bundle] -- (2027-01-02) « ANDROMEDA BUNDLE » (traduit), ses deux armes dessous
+	M.ecranGains("THANK YOU!", (b and (b.nom .. " BUNDLE")) or (p and ("You got: " .. p.nom)) or nil, lignes)
 end
 
 ---------------------------------------------------------------------------

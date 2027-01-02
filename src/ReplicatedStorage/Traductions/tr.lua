@@ -1090,6 +1090,13 @@ return {
 		["DO BOTH, GET 1 OUTLAW CRATE!"] = "İKİSİNİ DE YAP, 1 OUTLAW SANDIĞI KAZAN!",
 		["2 QUICK STEPS"] = "2 HIZLI ADIM",
 		-- (2027-01-02, SKINS V3) caisses, caisse gratuite, bundles
+		["BUNDLES"] = "PAKETLER",
+		["You get both, right away. Nothing random."] = "İkisini de hemen alırsın. Şansa bağlı değil.",
+		["You already have this SHERIFF. You will get a second one, to trade or sell."] = "Bu SHERIFF sende zaten var. Takas etmek veya satmak için ikincisini alırsın.",
+		["You already have this KNIFE. You will get a second one, to trade or sell."] = "Bu BIÇAK sende zaten var. Takas etmek veya satmak için ikincisini alırsın.",
+		["YOU ALREADY HAVE HALF"] = "YARISI SENDE VAR",
+		["ALSO IN THESE CRATES"] = "BU SANDIKLARDA DA VAR",
+		["One weapon at a time, by luck."] = "Şansla, her seferinde bir silah.",
 		["ADD TO FAVORITES, GET 1 OUTLAW CRATE!"] = "FAVORİLERE EKLE, 1 OUTLAW SANDIĞI KAZAN!",
 		["1 QUICK STEP"] = "1 HIZLI ADIM",
 		["Once per account."] = "Hesap başına bir kez.",

@@ -12,7 +12,8 @@
 	    aperçu avec la tête et le pseudo du joueur, ses badges de saison (mettre / enlever) ; l'achat passe par la fiche des
 	    chances (il contient une luck) ;
 	  - COLORS : les couleurs de skin à 10 R$ (aperçu 3D, clic = vitrine), « GET <SKIN> FIRST » s'il n'a pas le skin de
-	    base (le bouton dit comment l'avoir), « OWNED ».
+	    base (le bouton dit comment l'avoir), « OWNED » ;
+	  - BUNDLES : (2027-01-02) un Sheriff et son couteau d'un seul achat (Et.bundles ; l'achat et l'écran complet : module Bundles).
 	Produits, prix et règles : agent ÉCONOMIE (docs/lobby_v5/economie/API.md). Tout est protégé : une fonction de
 	l'ÉCONOMIE absente (patch pas encore appliqué) = la rubrique se cache ou montre des chiffres sans luck, rien ne casse.
 ]]
@@ -1188,6 +1189,89 @@ function Pg.pageLuck(page, groupe)
 end
 
 ---------------------------------------------------------------------------
+-- (2027-01-02, demande du user) BUNDLES : un Sheriff ET son couteau, d'un seul achat (C.BUNDLES, module Bundles). Une carte chacun :
+-- les deux armes, la rareté, le prix (ou OWNED), DETAILS = l'écran BUNDLE. Une moitié déjà à lui : écrit sur la carte, avant le prix.
+---------------------------------------------------------------------------
+local function bundleEnVente(b)
+	local id = C.ID_PRODUITS[b.cle]
+	return id ~= nil and id ~= 0
+end
+-- les deux armes d'un bundle dans un cadre : le Sheriff en haut, son couteau dessous
+local function armesBundle(z, b, groupe)
+	local s = S.cadre(z, { Name = "Sheriff", Size = UDim2.fromScale(1, 0.57), BackgroundTransparency = 1, ZIndex = 2 })
+	D.arme3D(s, b.sheriff, groupe, { genre = "Sheriff", angle = 16, amplitude = 20, recul = 1.0 })
+	local c = S.cadre(z, { Name = "Couteau", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromScale(0.9, 0.45), BackgroundTransparency = 1, ZIndex = 2 })
+	D.arme3D(c, b.couteau, groupe, { genre = "Knife", angle = 16, amplitude = 20, recul = 1.0 })
+end
+
+local function carteBundle(parent, groupe, ordre, taille, b)
+	local hB = B.hBouton()
+	local coul = S.couleurRarete(b.rarete)
+	local aSheriff, aCouteau = Et.moities(b)
+	local aLui = aSheriff and aCouteau
+	local function details() ctx.ouvrir("bundles", { id = b.id }) end
+	local k = D.carte(parent, { Name = "Bundle_" .. b.id, LayoutOrder = ordre, Size = taille, couleur = coul, teinte = 0.3, reflet = not aLui, etincelles = aLui and 0 or 3, groupe = groupe })
+	local f = k.corps
+	ligne(f, b.nom, { Position = UDim2.fromOffset(10, 10), Size = UDim2.new(1, -20, 0, 32), ZIndex = 3 }, 28)
+	S.pastilleRarete(f, b.rarete, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 44), ZIndex = 3 })
+	-- bas : le prix, les détails, ce qu'on reçoit
+	local y = 10
+	local hA = S.tactile() and 74 or 48 -- (74 = ~44 vrais pixels au téléphone)
+	local function sup(h) return { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -y), Size = UDim2.new(1, -20, 0, h), ZIndex = 3 } end
+	if aLui or not bundleEnVente(b) then
+		local mot = aLui and "OWNED" or "COMING SOON"
+		B.desactiver(B.boutonDans("Gris", f, mot, sup(hA), 20), true, mot)
+	else
+		local achat = B.boutonPrixDans(f, b.cle, sup(hA), "Vert", "BUY", 24)
+		achat.Activated:Connect(function() B.acheter(b.cle) end)
+	end
+	y += hA + 6
+	B.boutonDans("Bleu", f, "DETAILS", sup(hB), 18).Activated:Connect(details)
+	y += hB + 6
+	local M = ctx.modules.Bundles
+	local note = M and M.note and M.note(b) or nil
+	if note then
+		local p = sup(40)
+		p.TextXAlignment = Enum.TextXAlignment.Center
+		paragraphe(f, note, p, 14, Color3.fromRGB(255, 214, 120))
+		y += 44
+	else
+		ligne(f, "SHERIFF + KNIFE", sup(22), 18)
+		y += 26
+	end
+	-- milieu : les deux armes (un clic : l'écran BUNDLE)
+	local zone = S.cadre(f, { Name = "Armes", Position = UDim2.fromOffset(8, 70), Size = UDim2.new(1, -16, 1, -(70 + y + 2)), BackgroundTransparency = 1, ZIndex = 2 })
+	D.halo(zone, coul, { Size = UDim2.fromScale(0.95, 0.95), ZIndex = 1 }, groupe, 0.55)
+	armesBundle(zone, b, groupe)
+	local clic = S.bouton(zone, { Name = "Details", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Selectable = false, ZIndex = 5 })
+	clic.Activated:Connect(details)
+	D.apparaitre(k.cadre, 0.05 * ordre)
+	return k
+end
+
+function Pg.pageBundles(page, groupe)
+	local liste = Et.bundles()
+	local n = #liste
+	if n == 0 then return end
+	ligne(page, "You get both, right away. Nothing random.", { Name = "Promesse", Size = UDim2.new(1, 0, 0, 26) }, 18, GRIS)
+	local props = { Name = "Bundles", Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 1, -34), BackgroundTransparency = 1 }
+	local rang = n <= 3 and S.cadre(page, props) or S.defilante(page, props, true) -- (plus de trois : la rangée défile)
+	S.marge(rang, 2, 2, 2, 2)
+	S.liste(rang, 10, true, n <= 3 and Enum.HorizontalAlignment.Center or nil)
+	for i, b in ipairs(liste) do
+		carteBundle(rang, groupe, i, n <= 3 and UDim2.new(math.min(1 / n, 0.5), -10, 1, 0) or UDim2.new(0, 300, 1, 0), b)
+	end
+end
+
+-- celui de l'accueil : le premier en vente qu'il n'a pas en entier
+local function bundleVedette()
+	for _, b in ipairs(Et.bundles()) do
+		if bundleEnVente(b) and Et.produitVisible(b.cle) then return b end
+	end
+	return nil
+end
+
+---------------------------------------------------------------------------
 -- FEATURED (accueil) : bannière qui tourne + 3 cartes rapides
 ---------------------------------------------------------------------------
 -- textes et visuels d'une diapo : puce, titre, sous-titre, ligne en plus, boutons (à gauche) ; visuel (à droite)
@@ -1276,6 +1360,22 @@ local function diapos(groupe)
 			end })
 			break
 		end
+	end
+	-- (2027-01-02, demande du user) un BUNDLE qu'il n'a pas en entier (Sheriff + couteau, rien d'aléatoire)
+	local bun = #res < 3 and bundleVedette() or nil
+	if bun then
+		pris.bundle = true
+		local coul = S.couleurRarete(bun.rarete)
+		table.insert(res, { fond = { coul:Lerp(Color3.fromRGB(20, 22, 34), 0.62), Color3.fromRGB(20, 22, 34) }, accent = coul, construire = function(f)
+			diapo(f, { groupe = groupe, puce = C.RARETE[bun.rarete] and C.RARETE[bun.rarete].nom or bun.rarete, couleurPuce = coul, titre = bun.nom .. " BUNDLE",
+				couleurTitre = coul:Lerp(BLANC, 0.55), sous = "SHERIFF + KNIFE", plus = "You get both, right away. Nothing random.", couleurPlus = Color3.fromRGB(226, 230, 244),
+				cle = bun.cle, prefixe = "BUY", texte2 = "DETAILS", action2 = function() ctx.ouvrir("bundles", { id = bun.id }) end,
+				visuel = function(v)
+					D.rayons(v, coul, { ZIndex = 1, Size = UDim2.fromScale(1.45, 1.45) }, groupe, 7, 0.4)
+					D.halo(v, coul, { Size = UDim2.fromScale(1, 1), ZIndex = 1 }, groupe, 0.55)
+					armesBundle(v, bun, groupe)
+				end })
+		end })
 	end
 	-- 2. le VIP (s'il ne l'a pas)
 	if Et.produitVisible("VIP") and #res < 3 then

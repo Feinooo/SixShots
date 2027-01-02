@@ -83,6 +83,8 @@ D.degradeSeq = degradeSeq
 ---------------------------------------------------------------------------
 local anims = {}     -- { { groupe, racine, f } }
 local actifs = {}    -- [groupe] = true
+local demandes = {}  -- (2027-01-02, demande du user) la dernière liste donnée à D.activer (la boutique)
+local gardes = {}    -- [groupe] = true : groupes d'un AUTRE menu (D.garder ; le panneau BUNDLE), que D.activer n'éteint pas
 local connexion = nil
 local t0 = os.clock()
 
@@ -117,9 +119,14 @@ end
 
 -- groupes = { "entete", "page_vedette", ... } : seuls ceux-là bougent ; liste vide / nil = tout s'arrête
 function D.activer(groupes)
+	demandes = groupes or {}
 	actifs = {}
 	local n = 0
-	for _, g in ipairs(groupes or {}) do
+	for _, g in ipairs(demandes) do
+		actifs[g] = true
+		n += 1
+	end
+	for g in pairs(gardes) do
 		actifs[g] = true
 		n += 1
 	end
@@ -129,6 +136,13 @@ function D.activer(groupes)
 		connexion:Disconnect()
 		connexion = nil
 	end
+end
+
+-- (2027-01-02, demande du user) un autre menu que la boutique anime ses propres groupes : D.garder("bundles", true) à son ouverture,
+-- false à sa fermeture
+function D.garder(groupe, oui)
+	gardes[groupe] = oui and true or nil
+	D.activer(demandes)
 end
 
 function D.temps() return os.clock() - t0 end

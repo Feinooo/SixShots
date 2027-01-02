@@ -1092,6 +1092,13 @@ return {
 		["DO BOTH, GET 1 OUTLAW CRATE!"] = "ทำครบ 2 รับกล่อง OUTLAW 1 ใบ!",
 		["2 QUICK STEPS"] = "2 ขั้นตอนง่ายๆ",
 		-- (2027-01-02, SKINS V3) caisses, caisse gratuite, bundles
+		["BUNDLES"] = "บันเดิล",
+		["You get both, right away. Nothing random."] = "ได้ทั้งสองชิ้นทันที ไม่มีการสุ่ม",
+		["You already have this SHERIFF. You will get a second one, to trade or sell."] = "คุณมี SHERIFF นี้แล้ว คุณจะได้อีกกระบอกไว้แลกหรือขาย",
+		["You already have this KNIFE. You will get a second one, to trade or sell."] = "คุณมีมีดเล่มนี้แล้ว คุณจะได้อีกเล่มไว้แลกหรือขาย",
+		["YOU ALREADY HAVE HALF"] = "คุณมีแล้วครึ่งหนึ่ง",
+		["ALSO IN THESE CRATES"] = "มีในกล่องเหล่านี้ด้วย",
+		["One weapon at a time, by luck."] = "ครั้งละหนึ่งชิ้น ตามดวง",
 		["ADD TO FAVORITES, GET 1 OUTLAW CRATE!"] = "เพิ่มในรายการโปรด รับกล่อง OUTLAW 1 ใบ!",
 		["1 QUICK STEP"] = "1 ขั้นตอนง่ายๆ",
 		["Once per account."] = "หนึ่งครั้งต่อบัญชี",
