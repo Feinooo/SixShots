@@ -1,14 +1,6 @@
 {
- "Monarch_Morpho": 3756860549,
- "Monarch_LunaMoth": 3756860579,
- "Monarch_Glasswing": 3756860608,
- "Monarch_Peacock": 3756860639,
  "LastTrain_GoldenSpike": 3756860659,
  "LastTrain_Snowplow": 3756860680,
  "LastTrain_Turquoise": 3756860724,
- "LastTrain_NightOwl": 3756860748,
- "BigCatch_FireTiger": 3756872647,
- "BigCatch_Bobber": 3756872665,
- "BigCatch_Bluegill": 3756872695,
- "BigCatch_RainbowTrout": 3756872720
+ "LastTrain_NightOwl": 3756860748
 }

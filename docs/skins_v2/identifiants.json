@@ -64,7 +64,10 @@
     "SwitchbackEffets": 140036534687945,
     "SheriffSwitchbackEffets": 135647932804788,
     "SheriffAndromedaEffets": 108550006257583,
-    "AndromedaEffets": 139938869454969
+    "AndromedaEffets": 139938869454969,
+    "K_Andromeda": 122068217120959,
+    "Andromeda": 139870440547167,
+    "K_Switchback": 83377011745084
   },
   "images": {
     "SB_Eclat": 112009485306965,
@@ -94,5 +97,21 @@
     "EH_Disque_Wormhole": 77718519865252,
     "EH_Lentille_Wormhole": 100927335659353,
     "MW_Galaxie_Wormhole": 100603074833715
+  },
+  "cartes": {
+    "K_Andromeda_Couleur": 121755222883603,
+    "K_Andromeda_Metal": 76911180042198,
+    "K_Andromeda_Rugosite": 75867707094962,
+    "K_Andromeda_Normale": 131072218152024,
+    "K_Andromeda_Emissif_Gris": 117815379431555,
+    "K_Switchback_Couleur": 115431474211132,
+    "K_Switchback_Metal": 110740181881239,
+    "K_Switchback_Rugosite": 100228860631066,
+    "K_Switchback_Normale": 85615685692568,
+    "Andromeda_Couleur": 98987073290475,
+    "Andromeda_Metal": 108671890966793,
+    "Andromeda_Rugosite": 119466639414724,
+    "Andromeda_Normale": 95832776151313,
+    "Andromeda_Emissif_Gris": 112896515748877
   }
 }

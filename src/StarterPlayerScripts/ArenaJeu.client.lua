@@ -1086,7 +1086,7 @@ local function jouerSonKill(auSheriff, auCouteau)
 			jouerSon("hqkKill", nil, 1, 1)
 		else
 			jouerSon("killCouteau", nil, 1, 1)
-			-- (2026-12-31) + la signature d'un couteau à lui (MONARCH, LAST TRAIN), selon la série
+			-- (2026-12-31) + la signature d'un couteau à lui (SWITCHBACK, LAST TRAIN), selon la série
 			if S.vue and S.vue.couteau then
 				local nomS, volS, hautS = S.couteaux.kill(S.vue, S.serieKillsRGX)
 				if nomS then jouerSon(nomS, nil, volS or 1, hautS or 1) end
@@ -1807,7 +1807,7 @@ do
 		-- sa rareté). Sans skin à afficher (couteau de base), le nom de l'arme descend seul au milieu de la zone de texte.
 		local nom = texte(f, { Position = UDim2.new(0, 9, 1, -26), Size = UDim2.new(1, -18, 0, 15), Text = info[2], Font = F.titre, TextSize = 13, TextStrokeTransparency = 0.5, TextTransparency = 0.4, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3 })
 		local nomSkin = texte(f, { Position = UDim2.new(0, 9, 1, -19), Size = UDim2.new(1, -18, 0, 11), Text = "", Font = F.gras, TextSize = 10, TextStrokeTransparency = 0.55, TextTransparency = 0.25, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Visible = false, ZIndex = 3, TextScaled = true })
-		Instance.new("UITextSizeConstraint", nomSkin).MaxTextSize = 10 -- (2026-12-31) un nom long (« WINGBEAT GLASSWING ») rétrécit au lieu d'être coupé
+		Instance.new("UITextSizeConstraint", nomSkin).MaxTextSize = 10 -- (2026-12-31) un nom long (« SWITCHBACK ROSEWOOD ») rétrécit au lieu d'être coupé
 		local barre = arrondi(cadre(f, { Position = UDim2.new(0, 8, 1, -7), Size = UDim2.new(1, -16, 0, 3), BackgroundColor3 = couleurRarete(0), BackgroundTransparency = 0.6, ZIndex = 3 }), 2)
 		if TACTILE then
 			-- (2026-12-21) petites cartes : l'image de l'arme et la barre de rareté suffisent (textes illisibles à cette taille)
@@ -4706,7 +4706,7 @@ local function construireVue(outil)
 		estEpic = outil.Name == "Sheriff" and modele:GetAttribute("Profil") == "Epic",
 		-- (2026-12-16) LÉGENDAIRE REQUIEM (Sheriff seulement : couteau de base) : reliquaire gothique maudit
 		estRequiem = outil.Name == "Sheriff" and modele:GetAttribute("Profil") == "Requiem",
-		-- (2026-12-31) couteau à lui (MONARCH, QUICKDRAW...) : son module d'animations (registre Couteaux) ; nil = Classic
+		-- (2026-12-31) couteau à lui (SWITCHBACK, QUICKDRAW...) : son module d'animations (registre Couteaux) ; nil = Classic
 		couteau = outil.Name == "Knife" and S.couteaux.anims(modele:GetAttribute("Profil"), outil:GetAttribute("Skin")) or nil,
 		-- sa lame ne compte jamais pour le touché, même si son module n'a pas pu se charger (lame fantôme)
 		aLui = outil.Name == "Knife" and not table.find({ "", "Hollyquill" }, modele:GetAttribute("Profil") or ""),
@@ -5247,7 +5247,7 @@ local function tirer()
 	elseif S.vue and S.vue.estRare and animsSkins and animsSkins.tirRare then
 		local colRare = S.vue.accentRGX or Color3.fromRGB(64, 214, 255)
 		lancerBalleVisu(origine, dir, depart, joueur.Character, colRare:Lerp(Color3.new(1, 1, 1), 0.35))
-		pcall(animsSkins.tirRare, depart, dir, (S.vue and S.vue.bout) and ECHELLE_VUE or 1, effetsLocaux, colRare, REG.volEffets)
+		pcall(animsSkins.tirRare, depart, dir, (S.vue and S.vue.bout) and ECHELLE_VUE or 1, effetsLocaux, colRare, REG.volEffets, S.vue.skinId)
 	elseif S.vue and S.vue.estEpic and animsSkins and animsSkins.tirEpic then
 		local colEpic = S.vue.accentRGX or Color3.fromRGB(165, 85, 255)
 		lancerBalleVisu(origine, dir, depart, joueur.Character, colEpic:Lerp(Color3.new(1, 1, 1), 0.38))
@@ -5355,7 +5355,7 @@ do
 		return true, dist, q
 	end
 	-- directions (repère caméra) de la pointe, du milieu et de la garde de la lame du couteau tenu
-	-- (2026-12-31) un couteau à lui (MONARCH, QUICKDRAW...) touche EXACTEMENT comme le Classic : sa lame affichée ne
+	-- (2026-12-31) un couteau à lui (SWITCHBACK, QUICKDRAW...) touche EXACTEMENT comme le Classic : sa lame affichée ne
 	-- compte pas, on prend la lame du Classic jouant les gestes du Classic aux mêmes instants (S.fantome)
 	local function dirsLame(cf)
 		local vueM = camera:FindFirstChild("ArenaVueArme")
@@ -8960,7 +8960,7 @@ local function cadreBras(F, piece, poidsCoup, poidsRigide, hautStable)
 	local main = F * b.grip
 	local coude = b.coude
 	if poidsCoup and poidsCoup > 0 then
-		local d = (EPAULE_COUP - main).Unit
+		local d = ((S.epaule or EPAULE_COUP) - main).Unit -- (2027-01-02) S.epaule : l'épaule à lui d'un coup (ANDROMEDA)
 		if POIGNET_COUP > 0 then
 			d = (d * (1 - POIGNET_COUP) + ((F.Rotation * b.refRot:Inverse()) * b.versCoude).Unit * POIGNET_COUP).Unit
 		end
@@ -9997,6 +9997,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 	-- COUP DE COUTEAU (si ça touche, le geste se fige 40 ms : la lame « mord »)
 	local coup, coupGauche = CFrame.new(), CFrame.new()
 	local poidsBrasCoup = 0 -- 0 = coude fixe (repos), 1 = bras en diagonale qui suit la main (coup)
+	S.epaule = nil -- l'épaule à lui d'un coup (champ « epaule » du geste), posée plus bas pendant ce coup seulement
 	local hautStableCoup = 0 -- 1 = le bras ne vrille pas avec le poignet (coupe du finisher, voir cadreBras)
 	if S.coupDebut and vue.type == "Knife" then
 		local tc = t - S.coupDebut
@@ -10058,6 +10059,10 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 					* (1 - doux(seg(tc, defCoup.brasFin and defCoup.brasFin[1] or 0.6, defCoup.brasFin and defCoup.brasFin[2] or 0.75)))
 			else
 				poidsBrasCoup = math.clamp(p / 0.12, 0, 1) * math.clamp((1 - p) / 0.15, 0, 1)
+			end
+			if defCoup.epaule then -- { x, y, z, t1, t2 } : cette épaule jusqu'à t1, celle de tous les coups à partir de t2
+				local ep = defCoup.epaule
+				S.epaule = Vector3.new(ep[1], ep[2], ep[3]):Lerp(EPAULE_COUP, doux(seg(tc, ep[4], ep[5])))
 			end
 			-- (2026-12-11) bras « sans vrille » pendant la coupe du finisher ET pendant un coup qui l'interrompt (S.coupStable,
 			-- sinon il revrille d'un coup au clic) ; il rejoint le bras normal à la fin, quand la main est revenue au repos

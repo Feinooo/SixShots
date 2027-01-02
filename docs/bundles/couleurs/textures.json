@@ -1,22 +1,8 @@
 {
- "BigCatch_FireTiger_Couleur": 84343073840247,
- "BigCatch_FireTiger_Metal": 113726006972315,
- "BigCatch_Bobber_Couleur": 124922475102769,
- "BigCatch_Bobber_Metal": 134001865519310,
- "BigCatch_Bluegill_Couleur": 80877206977277,
- "BigCatch_Bluegill_Metal": 119287957754304,
- "BigCatch_RainbowTrout_Couleur": 105723693294024,
- "BigCatch_RainbowTrout_Metal": 116221975874315,
  "LastTrain_GoldenSpike_Couleur": 118031897267870,
  "LastTrain_Snowplow_Couleur": 122032694815762,
  "LastTrain_Snowplow_Metal": 122069009538045,
  "LastTrain_Turquoise_Couleur": 79109281706444,
  "LastTrain_Turquoise_Metal": 128763980305689,
- "LastTrain_NightOwl_Couleur": 132735204341305,
- "Wingbeat_Morpho_Couleur": 112397386142106,
- "Wingbeat_Morpho_Metal": 118135420287898,
- "Wingbeat_LunaMoth_Couleur": 98302135293618,
- "Wingbeat_Glasswing_Couleur": 84750824937241,
- "Wingbeat_Glasswing_Metal": 121417562484504,
- "Wingbeat_Peacock_Couleur": 107525828896160
+ "LastTrain_NightOwl_Couleur": 132735204341305
 }

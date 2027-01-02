@@ -36,12 +36,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 M.CLASSIC = "Service" -- (= LobbyCommun.COUTEAU_CLASSIC : l'id du couteau de base)
 
 M.FICHES = {
-	-- WINGBEAT, le couteau papillon (finisher BUTTERFLY EFFECT)
-	Monarch = { anims = "AnimsMonarch", finisher = "FinisherMonarch", cache = 1.95 },
+	-- SWITCHBACK, le couteau papillon en acier (2027-01-02, finisher FOLDED : la victime se fait plier entre deux manches géants)
+	Switchback = { anims = "AnimsSwitchback", finisher = "FinisherSwitchback", cache = 0.42 },
 	-- QUICKDRAW, le couteau automatique (la coupe de tous les couteaux)
 	Quickdraw = { anims = "AnimsQuickdraw" },
-	-- BIG CATCH, le karambit en leurre de pêche ; cache = 1,00 s, le ploc : la victime a disparu
-	BigCatch = { anims = "AnimsBigCatch", finisher = "FinisherBigCatch", cache = 1.00 },
+	-- ANDROMEDA, le karambit galaxie (2027-01-02, EVENT HORIZON ; MILKY WAY à 5 kills d'affilée et plus)
+	Andromeda = { anims = "AnimsAndromeda", finisher = "FinisherAndromeda", cache = 0.70 },
 	-- LAST TRAIN, le Bowie en pièces de locomotive ; son finisher dit lui-même quand la victime a disparu (0,85 s ALL
 	-- ABOARD ; 1,55 s END OF THE LINE, à 5 kills d'affilée et plus)
 	LastTrain = { anims = "AnimsLastTrain", finisher = "FinisherLastTrain", cache = 0.85 },

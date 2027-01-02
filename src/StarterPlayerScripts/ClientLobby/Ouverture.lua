@@ -962,7 +962,7 @@ function UI.remplirSous(ss, it)
 	elseif it.r.id ~= "LIMITED" then
 		U.pilule(sous, "NEW!", VERT, 1, 20)
 		if it.objet and it.objet.bundle then U.pilule(sous, "BUNDLE: SHERIFF + KNIFE", OR_FONCE, 2, 18) end
-		-- (2027-01-01, mission BUNDLES) une moitié de bundle : « WINGBEAT BUNDLE » « 1/2 », ou « BUNDLE COMPLETE! » s'il avait déjà l'autre
+		-- (2027-01-01, mission BUNDLES) une moitié de bundle : « LAST TRAIN BUNDLE » « 1/2 », ou « BUNDLE COMPLETE! » s'il avait déjà l'autre
 		-- (les deux moitiés dans le même OPEN 5 : la première à sortir ne dévoile pas la deuxième)
 		local paire = it.objet and C.paireDe(C.baseDe(it.objet.id) or it.objet.id)
 		local aVoir = false

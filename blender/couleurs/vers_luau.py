@@ -3,7 +3,7 @@
    python.exe -I vers_luau.py
 (produits.json : { "Kitsune_Matcha": id Roblox du produit à 10 Robux, ... }, rempli à la création des produits)
 (2026-12-31) + les couleurs des couteaux : docs/couteaux/couleurs/palettes_couteaux.json, avec ses produits.json et textures.json à côté. Leurs
-identifiants prennent « K_ » (Monarch_Morpho -> K_Monarch_Morpho, base K_Monarch) ; une couleur sans texture envoyée n'est pas écrite.
+identifiants prennent « K_ » (LastTrain_Snowplow -> K_LastTrain_Snowplow, base K_LastTrain) ; une couleur sans texture envoyée n'est pas écrite.
 (2027-01-01) + les couleurs des Sheriffs des bundles : docs/bundles/couleurs/ (palettes_bundles.json, produits.json, textures.json), même règle, sans « K_ »."""
 import json, os
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -34,13 +34,24 @@ if os.path.exists(BD + "textures.json"):
             # (LastTrain_GoldenSpike : le couteau et le Sheriff ont le même nom de fichier ; « B_ » garde les deux)
             e["textures"] = {k: "B_" + os.path.basename(v) for k, v in e["textures"].items()}
             L.append(e)
+# (2027-01-02, SKINS V2) SWITCHBACK, ANDROMEDA et QUICKDRAW : docs/skins_v2/couleurs/, déjà réunies par docs/skins_v2/outils/rassembler_couleurs.py
+# (identifiants définitifs, « K_ » compris) ; une couleur sans texture envoyée n'est pas écrite
+VD = RACINE + "/docs/skins_v2/couleurs/"
+if os.path.exists(VD + "textures.json"):
+    vt, vp = json.load(open(VD + "textures.json", encoding="utf-8")), json.load(open(VD + "produits.json", encoding="utf-8"))
+    TEX.update(vt)
+    for e in json.load(open(VD + "palettes.json", encoding="utf-8")):
+        if e["id"] + "_Couleur" in vt:
+            if e["id"] in vp:
+                PROD[e["id"]] = vp[e["id"]]
+            L.append(e)
 # pastille des skins de base (inventaire, boutique) : la couleur qu'on retient de l'arme
 BASES = {"Astral": (54, 70, 128), "Obsidian": (110, 96, 108), "Seraph": (236, 230, 218), "Specter": (78, 88, 96), "Plasma": (226, 230, 240),
          "Kitsune": (198, 46, 56), "Kraken": (70, 116, 122), "Titan": (234, 170, 44), "Nova": (112, 76, 168), "Frostwyrm": (110, 150, 200),
          "Gaia": (235, 232, 224), "WaterGun": (24, 132, 230), "Requiem": (74, 70, 92), "Dawnlotus": (120, 50, 96), "Reckoning": (56, 53, 62),
          "Wyrmfire": (128, 70, 50), "Hollyquill": (176, 22, 38), "Mosquito": (186, 26, 52), "Pirate": (150, 104, 48),
-         "K_Monarch": (232, 100, 16), "K_BigCatch": (96, 124, 58), "K_LastTrain": (36, 46, 78),
-         "Wingbeat": (232, 100, 16), "BigCatch": (96, 124, 58), "LastTrain": (36, 46, 78)}
+         "K_LastTrain": (36, 46, 78), "LastTrain": (36, 46, 78), "K_Switchback": (150, 168, 172), "Switchback": (150, 168, 172),
+         "K_Andromeda": (72, 70, 190), "Andromeda": (72, 70, 190), "K_Quickdraw": (82, 68, 164)}
 
 
 def c(v):

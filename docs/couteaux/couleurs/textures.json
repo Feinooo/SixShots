@@ -1,20 +1,8 @@
 {
- "Monarch_Morpho_Couleur": 75390375773816,
- "Monarch_Morpho_Metal": 135002997990285,
- "Monarch_LunaMoth_Couleur": 135128709376089,
- "Monarch_Glasswing_Couleur": 85095919633054,
- "Monarch_Glasswing_Metal": 118835920347062,
- "Monarch_Peacock_Couleur": 90010278621931,
  "LastTrain_GoldenSpike_Couleur": 85714943143182,
  "LastTrain_Snowplow_Couleur": 107195736268784,
  "LastTrain_Snowplow_Metal": 108035272148424,
  "LastTrain_Turquoise_Couleur": 134112345324766,
  "LastTrain_Turquoise_Metal": 93438505192574,
- "LastTrain_NightOwl_Couleur": 133876957741584,
- "BigCatch_FireTiger_Couleur": 76567501529891,
- "BigCatch_Bobber_Couleur": 136336908016277,
- "BigCatch_Bobber_Metal": 71089909173526,
- "BigCatch_Bluegill_Couleur": 139552644447145,
- "BigCatch_RainbowTrout_Couleur": 99061806722580,
- "BigCatch_RainbowTrout_Metal": 72790446325807
+ "LastTrain_NightOwl_Couleur": 133876957741584
 }

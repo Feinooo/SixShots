@@ -614,6 +614,11 @@ function E.migrer(joueur, d)
 		end
 		d.versionSkins = 3
 	end
+	-- (2027-01-02, mission SKINS V2) WINGBEAT et BIG CATCH, remplacés avant leur sortie (seul le OWNER les avait) : ils quittent ses affaires
+	for id in pairs(d.skins) do
+		local base = string.match(tostring(id), "^K_[^_]+") or string.match(tostring(id), "^[^_]+")
+		if base == "Wingbeat" or base == "BigCatch" or base == "K_Monarch" or base == "K_BigCatch" then d.skins[id] = nil end
+	end
 	-- (2026-12-13, LOBBY v5) COULEURS DE SKIN (une seule fois : versionCouleurs 1) : une couleur possédée SANS son skin de
 	-- base (gagnée avant la v5 dans une caisse, comme un skin entier) reste équipable (d.couleursAnciennes) ; les
 	-- couleurs achetées ensuite (10 Robux) exigent la base. Rien n'est retiré à personne.

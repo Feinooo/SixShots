@@ -96,24 +96,26 @@ local ANCRES = {
 		{ 38, 214, 190, "maudit_allume" }, { 120, 250, 226, "maudit_plein_feu" }, { 255, 186, 78, "principal" }, { 255, 236, 190, "clair" },
 		{ 196, 146, 62, "detail" }, { 74, 40, 26, "crosse" }, { 62, 50, 44, "garde" } },
 	-- (2026-12-31, mission COUTEAUX) les couteaux à eux : leurs repères viennent de docs/couteaux/couleurs/ANCRES.lua
-	-- (orange des vitraux, de la lumière et de la traînée ; ambre du voile ; écailles. Les croissants d'air prennent la teinte CLAIRE :
-	-- rouges sur la victime (Peacock), ils faisaient penser à un coup de lame)
-	K_Monarch = { { 235, 118, 20, "principal" }, { 235, 132, 40, "clair" }, { 235, 166, 84, "clair" }, { 235, 104, 14, "second" }, { 150, 52, 8, "sombre" } },
-	-- (la ligne et la boucle ; leur bord foncé ; les ronds et les gouttes)
-	K_BigCatch = { { 150, 220, 150, "principal" }, { 58, 128, 84, "sombre" }, { 120, 205, 165, "second" } },
 	-- (en main : le foyer et la vapeur ; finisher : arêtes et rails, roues, fanal et fenêtres, volumes, fumée ; teintes dans p.lumieres)
 	K_LastTrain = { { 70, 16, 6, "eteint" }, { 204, 70, 16, "allume" }, { 235, 128, 34, "plein_feu" }, { 246, 249, 255, "vapeur" },
 		{ 200, 90, 20, "allume|principal" }, { 200, 54, 15, "allume|second" }, { 200, 118, 44, "plein_feu|clair" },
 		{ 70, 84, 110, "volume" }, { 206, 212, 222, "fumee" } },
 	-- (2027-01-01, mission BUNDLES) les Sheriffs assortis : les mêmes rôles que leur couteau, plus ce qui n'est qu'à eux
-	-- (l'émail de la chrysalide « jade » / « jade_f », l'or « dore » ; l'eau, la soie et le laiton de la pince ne changent jamais)
-	Wingbeat = { { 235, 118, 20, "principal" }, { 235, 132, 40, "clair" }, { 235, 166, 84, "clair" }, { 235, 104, 14, "second" }, { 150, 52, 8, "sombre" },
-		{ 42, 166, 124, "jade" }, { 18, 104, 80, "jade_f" }, { 216, 166, 72, "dore" }, { 235, 200, 120, "dore" }, { 58, 42, 18, "garde" }, { 150, 96, 24, "garde" },
-		{ 235, 232, 222, "garde" } },
-	BigCatch = { { 150, 220, 150, "principal" }, { 120, 205, 165, "garde" }, { 200, 235, 215, "garde" }, { 46, 98, 48, "garde" }, { 232, 218, 184, "garde" } },
 	LastTrain = { { 70, 16, 6, "eteint" }, { 204, 70, 16, "allume" }, { 235, 128, 34, "plein_feu" }, { 246, 249, 255, "vapeur" },
 		{ 200, 90, 20, "allume|principal" }, { 200, 54, 15, "allume|second" }, { 200, 118, 44, "plein_feu|clair" },
 		{ 70, 84, 110, "volume" }, { 206, 212, 222, "fumee" }, { 216, 160, 70, "garde" } },
+	-- (2027-01-02, SKINS V2) SWITCHBACK et ANDROMEDA : le couteau et le Sheriff ont les mêmes rôles (teintes dans p.lumieres, réunies par
+	-- docs/skins_v2/outils/rassembler_couleurs.py). QUICKDRAW n'a aucune teinte dans son module : pas de repère.
+	K_Switchback = { { 160, 176, 180, "manche" }, { 52, 61, 67, "rainure" }, { 190, 196, 202, "vis" }, { 198, 164, 104, "laiton" },
+		{ 222, 226, 232, "lame" }, { 166, 174, 184, "garde" }, { 214, 226, 232, "arc" }, { 150, 166, 178, "garde" } },
+	Switchback = { { 160, 176, 180, "manche" }, { 52, 61, 67, "rainure" }, { 190, 196, 202, "vis" }, { 198, 164, 104, "laiton" },
+		{ 222, 226, 232, "lame" }, { 166, 174, 184, "garde" }, { 214, 226, 232, "arc" }, { 150, 166, 178, "garde" } },
+	-- (« voile_nuit » : la nuit posée sur la victime ; jamais rouge, même pour Red Giant)
+	K_Andromeda = { { 212, 162, 74, "oro" }, { 255, 226, 178, "noyau" }, { 190, 92, 26, "braise" }, { 22, 26, 70, "ciel|voile_nuit" },
+		{ 96, 168, 226, "bras" }, { 58, 92, 190, "bras_fonce" }, { 196, 62, 140, "neb_foncee" }, { 190, 134, 62, "noyau_dore" },
+		{ 232, 118, 150, "nebuleuse" } },
+	Andromeda = { { 212, 162, 74, "oro" }, { 255, 226, 178, "noyau" }, { 22, 26, 70, "ciel|voile_nuit" }, { 96, 168, 226, "bras" },
+		{ 232, 118, 150, "nebuleuse" }, { 244, 206, 128, "or_clair" }, { 196, 62, 12, "lave" }, { 112, 190, 84, "terre" } },
 }
 
 -- OKLab : la distance et les mélanges y suivent l'œil (en RVB, un jaune assombri vire au vert)
@@ -258,9 +260,8 @@ X.VITRINE = {
 	Specter_Whiteout = .48, Titan_BigRig = .49, Titan_Locomotive = .60, Titan_Mecha = .52, Titan_Rescue = .55, WaterGun_Lemonade = .33,
 	WaterGun_Watermelon = .77, Wyrmfire_Albino = .32, Wyrmfire_Hoard = .55, Wyrmfire_Jade = .46, Wyrmfire_Thunder = .51,
 	-- (2027-01-01) les Sheriffs des bundles
-	BigCatch_Bluegill = .61, BigCatch_Bobber = .40, BigCatch_FireTiger = .49, BigCatch_RainbowTrout = .41, LastTrain_GoldenSpike = .52,
-	LastTrain_NightOwl = .50, LastTrain_Snowplow = .29, LastTrain_Turquoise = .48, Wingbeat_Glasswing = .53, Wingbeat_LunaMoth = .67,
-	Wingbeat_Morpho = .72, Wingbeat_Peacock = .86,
+	LastTrain_GoldenSpike = .52,
+	LastTrain_NightOwl = .50, LastTrain_Snowplow = .29, LastTrain_Turquoise = .48,
 }
 function X.vitrine(id, couteau)
 	local p = X.PAR_ID[id]
@@ -328,7 +329,7 @@ end
 local NEUTRES = { Mosquito = "MosquitoAilesNeutres", WaterGun = "WaterGunEauNeutre" }
 -- (2026-12-31) les lueurs d'un couteau (carte émissive) : la palette donne la teinte de chaque pièce, et sa force si elle change ;
 -- sans palette, celles du couteau de base (le foyer du LAST TRAIN reste piloté par AnimsLastTrain)
--- (2027-01-01, bundles) pareil pour un Sheriff à carte émissive (WINGBEAT, LAST TRAIN) : sa palette a un champ `emissif`
+-- (2027-01-01, bundles) pareil pour un Sheriff à carte émissive (LAST TRAIN) : sa palette a un champ `emissif`
 local function lueurs(neuf, avant, emissif, piece)
 	local l = emissif and (emissif[piece] or emissif.defaut)
 	pcall(function()
@@ -435,8 +436,8 @@ function X.preparer(id, noms)
 end
 local EFFETS = { WaterGun = { "AnimsWaterGun", "FinisherEau" }, Gaia = {} } -- (Gaia : ses effets lisent la palette directement)
 for _, b in ipairs({ "Hollyquill", "Wyrmfire", "Requiem", "Dawnlotus", "Reckoning", "Mosquito", "Pirate" }) do EFFETS[b] = { "Anims" .. b, "Finisher" .. b } end
--- (2027-01-01, mission BUNDLES) les Sheriffs assortis aux couteaux : « AnimsBigCatch » est le module du couteau, le leur dit « Sheriff »
-for _, b in ipairs({ "Wingbeat", "BigCatch", "LastTrain" }) do EFFETS[b] = { "AnimsSheriff" .. b, "FinisherSheriff" .. b } end
+-- (2027-01-01, mission BUNDLES) les Sheriffs assortis aux couteaux : « AnimsLastTrain » est le module du couteau, le leur dit « Sheriff »
+for _, b in ipairs({ "Switchback", "Andromeda", "LastTrain" }) do EFFETS[b] = { "AnimsSheriff" .. b, "FinisherSheriff" .. b } end
 table.insert(EFFETS.LastTrain, "FinisherSheriffLastTrainNuit") -- (NIGHT EXPRESS, son finisher à 5 kills)
 -- (2026-12-31) couleur d'un couteau à lui : les modules de sa fiche (Couteaux, lu à la demande : il charge déjà ce module)
 local function effets(base)
@@ -459,9 +460,16 @@ function X.veiller()
 		local ok, r = pcall(function() return m and require(m) end)
 		if ok and type(r) == "table" then r.demarrer() else warn("[SIX SHOTS] PretChargement : " .. tostring(r or "module absent")) end
 	end)
+	-- (2027-01-02) le tir à lui du Sheriff équipé (TirsSkins) : chargé dès le lobby, prêt au premier coup de feu. (lu à la demande : il
+	-- charge déjà ce module)
+	local function chargerTir(id)
+		local ok, T = pcall(function() return require(ReplicatedStorage:WaitForChild("TirsSkins")) end)
+		if ok then T.charger(id) end
+	end
 	local function equipee()
 		for _, cle in ipairs({ "eqS", "eqK" }) do
 			local id = string.match(tostring(moi:GetAttribute("Lobby")), '"' .. cle .. '":"([^"]+)"')
+			if id and cle == "eqS" then chargerTir(id) end
 			local p = id and X.PAR_ID[id]
 			if p then X.preparer(id, effets(p.base)) end
 		end
@@ -472,6 +480,7 @@ function X.veiller()
 		local id = o:IsA("Tool") and o:GetAttribute("Variante")
 		local p = id and X.PAR_ID[id]
 		if p then X.preparer(id, effets(p.base)) end
+		if o:IsA("Tool") and o.Name ~= "Knife" and o.Parent == moi.Character then chargerTir(o:GetAttribute("Skin")) end
 		if o:IsA("Tool") and o.Name == "Knife" and o:GetAttribute("Profil") ~= nil then -- (2026-12-31) couteau à lui
 			local ok, C = pcall(function() return require(ReplicatedStorage:WaitForChild("Couteaux")) end)
 			if ok then C.prechauffer(o) end

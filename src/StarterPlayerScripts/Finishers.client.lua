@@ -1597,7 +1597,7 @@ task.defer(function()
 	PREMIUM = ok and r or nil
 	for nom in pairs(PREMIUM and PREMIUM.FICHES or {}) do PREMIUM.finisher(nom) end
 end)
--- (2026-12-31) finishers des couteaux à eux (« CouteauMonarch »... : registre Couteaux), même interface et même lancement
+-- (2026-12-31) finishers des couteaux à eux (« CouteauSwitchback »... : registre Couteaux), même interface et même lancement
 local COUTEAUX
 task.defer(function()
 	local m = ReplicatedStorage:WaitForChild("Couteaux", 15)

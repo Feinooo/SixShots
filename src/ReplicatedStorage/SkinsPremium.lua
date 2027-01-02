@@ -1,6 +1,6 @@
 --[[
 	SIX SHOTS — REGISTRE DES SKINS « PREMIUM » (2026-12-22 : Dawnlotus, Reckoning ; 2026-12-23 : Mosquito, Pirate ;
-	2027-01-01 : Wingbeat, BigCatch, LastTrain, les Sheriffs assortis aux couteaux du même nom).
+	2027-01-01 : LastTrain, 2027-01-02 : Switchback, Andromeda, les Sheriffs assortis aux couteaux du même nom).
 	ModuleScript « SkinsPremium » dans ReplicatedStorage. Un skin premium = UNE ligne ici + ses deux modules :
 	  anims    : gestes, sons, pièces qui bougent, effet de tir (interface ci-dessous) ;
 	  finisher : M.demarrer(modele, impact, posTueur, serie, dossier, charge), M.eclat(serie), M.SERIE_SPECIAL.
@@ -23,9 +23,9 @@ M.FICHES = {
 	Dawnlotus = { anims = "AnimsDawnlotus", finisher = "FinisherDawnlotus", cache = 0.85, secousse = 0.65, vitrine = 0.35 },
 	Mosquito = { anims = "AnimsMosquito", finisher = "FinisherMosquito", cache = 1.65, secousse = 0.6, vitrine = 0.35 }, -- (2026-12-23)
 	Pirate = { anims = "AnimsPirate", finisher = "FinisherPirate", cache = 1.60, secousse = 0.55, vitrine = 0.45 }, -- (2026-12-23) « Cursed Treasure »
-	-- (2027-01-01, mission BUNDLES) leurs modules portent « Sheriff » : AnimsBigCatch, FinisherLastTrain... sont ceux des COUTEAUX
-	Wingbeat = { anims = "AnimsSheriffWingbeat", finisher = "FinisherSheriffWingbeat", cache = 2.40, secousse = 0.5, vitrine = 0.40 }, -- METAMORPHOSIS
-	BigCatch = { anims = "AnimsSheriffBigCatch", finisher = "FinisherSheriffBigCatch", cache = 0.70, secousse = 0.45, vitrine = 0.40 }, -- GULP
+	-- (2027-01-01, mission BUNDLES) leurs modules portent « Sheriff » : AnimsAndromeda, FinisherLastTrain... sont ceux des COUTEAUX
+	Switchback = { anims = "AnimsSheriffSwitchback", finisher = "FinisherSheriffSwitchback", cache = 0.62, secousse = 0.55, vitrine = 0.40 }, -- FANNED OUT
+	Andromeda = { anims = "AnimsSheriffAndromeda", finisher = "FinisherSheriffAndromeda", cache = 0.55, secousse = 0.65, vitrine = 0.40 }, -- CONSTELLATION ; NEW PLANET à 5 kills
 	LastTrain = { anims = "AnimsSheriffLastTrain", finisher = "FinisherSheriffLastTrain", cache = 0.62, secousse = 0.75, vitrine = 0.40 }, -- ONE WAY TICKET ; NIGHT EXPRESS à 5 kills
 }
 

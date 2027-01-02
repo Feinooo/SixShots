@@ -1,5 +1,5 @@
 -- Outils d'essai du pilote (Edit, par execute_luau) : crée deux modules PROVISOIRES, à retirer avant toute sauvegarde par _G.SANS_ESSAI().
---   client : T = require(ReplicatedStorage.ZZ_TestOutils)  -> T.entrer("Wingbeat", "K_Monarch", "Gridlock"), T.textes, T.boutons, T.A
+--   client : T = require(ReplicatedStorage.ZZ_TestOutils)  -> T.entrer("Switchback", "K_Switchback", "Gridlock"), T.textes, T.boutons, T.A
 --   serveur : S = require(ServerStorage.ZZ_TestServeur)    -> S.place(), S.kills(n, ecart, distance), S.renaitre()
 -- Les six objets des bundles sont visibles pendant l'essai : « Test », « sorties », 0 (Studio seulement).
 local RS, SS = game:GetService("ReplicatedStorage"), game:GetService("ServerStorage")

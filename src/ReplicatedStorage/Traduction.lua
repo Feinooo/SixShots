@@ -15,7 +15,7 @@
 		}
 	- Un modèle doit couvrir le texte ENTIER du label ; ses {n} peuvent changer de place dans la traduction.
 	- Une partie variable qui est elle-même un texte exact du dictionnaire est traduite aussi (« Swapped with Jump ») ;
-	  « WINGBEAT KNIFE » et « WINGBEAT SHERIFF » aussi (modèles « {1} KNIFE », « {1} SHERIFF » : LobbyCommun.nomPrecis).
+	  « LAST TRAIN KNIFE » et « LAST TRAIN SHERIFF » aussi (modèles « {1} KNIFE », « {1} SHERIFF » : LobbyCommun.nomPrecis).
 	- RichText : on essaie le texte entier, sinon chaque morceau entre les balises séparément ; texte sur plusieurs
 	  lignes : sinon chaque ligne séparément.
 	- Pas de traduction trouvée : le texte reste en anglais.
@@ -193,7 +193,7 @@ end
 ---------------------------------------------------------------------------
 -- TRADUIRE UN TEXTE
 ---------------------------------------------------------------------------
--- une partie variable : un texte connu, ou (2027-01-01, bundles) le nom précis d'une arme (« WINGBEAT KNIFE » -> « COUTEAU WINGBEAT »)
+-- une partie variable : un texte connu, ou (2027-01-01, bundles) le nom précis d'une arme (« LAST TRAIN KNIFE » -> « COUTEAU LAST TRAIN »)
 local function partie(d, v)
 	if d.exact[v] then return d.exact[v] end
 	local nom, genre = string.match(v, "^(.+) (%u+)$")

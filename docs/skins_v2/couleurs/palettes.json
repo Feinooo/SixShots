@@ -143,7 +143,7 @@
   },
   "cartes": {
    "couleur": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_RedGiant_Couleur.png",
-   "emissif": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_RedGiant_Emissif.png"
+   "emissif": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_RedGiant_Emissif_Gris.png"
   }
  },
  {
@@ -290,7 +290,7 @@
   },
   "cartes": {
    "couleur": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Pulsar_Couleur.png",
-   "emissif": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Pulsar_Emissif.png"
+   "emissif": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Pulsar_Emissif_Gris.png"
   }
  },
  {
@@ -437,7 +437,7 @@
   },
   "cartes": {
    "couleur": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Stardust_Couleur.png",
-   "emissif": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Stardust_Emissif.png"
+   "emissif": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Stardust_Emissif_Gris.png"
   }
  },
  {
@@ -584,7 +584,7 @@
   },
   "cartes": {
    "couleur": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Wormhole_Couleur.png",
-   "emissif": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Wormhole_Emissif.png"
+   "emissif": "blender/skins_v2/andromeda/couteau/couleurs/K_Andromeda_Wormhole_Emissif_Gris.png"
   }
  },
  {
@@ -643,8 +643,7 @@
    ]
   },
   "textures": {
-   "couleur": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_RedGiant_Couleur.png",
-   "metal": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_RedGiant_Metal.png"
+   "couleur": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_RedGiant_Couleur.png"
   },
   "unis": {},
   "emissif": {
@@ -726,8 +725,7 @@
   },
   "cartes": {
    "couleur": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_RedGiant_Couleur.png",
-   "metal": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_RedGiant_Metal.png",
-   "emissif": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_RedGiant_Emissif_Gris.png"
+   "emissif": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_RedGiant_Emissif.png"
   }
  },
  {
@@ -786,8 +784,7 @@
    ]
   },
   "textures": {
-   "couleur": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Pulsar_Couleur.png",
-   "metal": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Pulsar_Metal.png"
+   "couleur": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Pulsar_Couleur.png"
   },
   "unis": {},
   "emissif": {
@@ -869,8 +866,7 @@
   },
   "cartes": {
    "couleur": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Pulsar_Couleur.png",
-   "metal": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Pulsar_Metal.png",
-   "emissif": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Pulsar_Emissif_Gris.png"
+   "emissif": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Pulsar_Emissif.png"
   }
  },
  {
@@ -929,8 +925,7 @@
    ]
   },
   "textures": {
-   "couleur": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Stardust_Couleur.png",
-   "metal": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Stardust_Metal.png"
+   "couleur": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Stardust_Couleur.png"
   },
   "unis": {},
   "emissif": {
@@ -1012,8 +1007,7 @@
   },
   "cartes": {
    "couleur": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Stardust_Couleur.png",
-   "metal": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Stardust_Metal.png",
-   "emissif": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Stardust_Emissif_Gris.png"
+   "emissif": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Stardust_Emissif.png"
   }
  },
  {
@@ -1072,8 +1066,7 @@
    ]
   },
   "textures": {
-   "couleur": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Wormhole_Couleur.png",
-   "metal": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Wormhole_Metal.png"
+   "couleur": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Wormhole_Couleur.png"
   },
   "unis": {},
   "emissif": {
@@ -1155,8 +1148,7 @@
   },
   "cartes": {
    "couleur": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Wormhole_Couleur.png",
-   "metal": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Wormhole_Metal.png",
-   "emissif": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Wormhole_Emissif_Gris.png"
+   "emissif": "blender/skins_v2/andromeda/sheriff/couleurs/Andromeda_Wormhole_Emissif.png"
   }
  },
  {
@@ -1164,7 +1156,7 @@
   "base": "K_Quickdraw",
   "nom": "Quickdraw Outlaw",
   "court": "Outlaw",
-  "idee": "Le hors-la-loi : manche noir mat, bandana rouge sombre, rinceau d'argent et lame d'acier noirci au fil clair.",
+  "idee": "Le hors-la-loi : manche noir mat, col et liserés rouge sombre, rinceau d'argent et lame d'acier noirci au fil clair.",
   "matiere": "Peinture noire mate, pans et nez rouge sombre, rinceau et arêtes d'acier ; lame d'acier sombre à gorge noire, biseaux polis",
   "lueur": "Aucune",
   "pastille": [
@@ -1384,7 +1376,8 @@
    "couleur": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_Copperhead_Couleur.png",
    "metal": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_Copperhead_Metal.png",
    "rugosite": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_Copperhead_Rugosite.png"
-  }
+  },
+  "icone": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_Copperhead_Icone.png"
  },
  {
   "id": "K_Quickdraw_DesertRose",
@@ -1459,6 +1452,7 @@
    "couleur": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_DesertRose_Couleur.png",
    "metal": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_DesertRose_Metal.png",
    "rugosite": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_DesertRose_Rugosite.png"
-  }
+  },
+  "icone": "blender/skins_v2/quickdraw_couleurs/K_Quickdraw_DesertRose_Icone.png"
  }
 ]
