@@ -80,7 +80,7 @@ local ANIM_REPOS_MANNEQUIN = "rbxassetid://507766666" -- attente R15 de Roblox (
 local MODULE_SPECIAL = { Hollyquill = "FinisherHollyquill", CouteauHollyquill = "FinisherHollyquill", Wyrmfire = "FinisherWyrmfire", Requiem = "FinisherRequiem" }
 -- champs de l'état d'ArenaJeu (S) que la vitrine touche : sauvés à l'ouverture, rendus à la fermeture
 local CLES_ETAT = {
-	"outil", "balles", "dernierTir", "dernierCouteau", "rechargeDebut", "rechargeDepart", "ballesAffichees", "douillesEjectees",
+	"outil", "balles", "dernierTir", "tirReel", "dernierCouteau", "rechargeDebut", "rechargeDepart", "ballesAffichees", "douillesEjectees",
 	"ejecterMaintenant", "coupDebut", "coupDepart", "coupStable", "coupGel", "coupVariation", "coteCoup", "numCoup", "coupTest",
 	"coupSons", "coupActuel", "coupDecalY", "inspectDebut", "inspectEtapes", "geste", "serieKills", "serieKillsRGX", "killPunch",
 	"killCote", "recul", "secousse", "bloom", "yaw", "pitch", "recup", "sprint", "sprintMobile", "sprintBloque", "boostCouteau",
@@ -685,7 +685,7 @@ local function neutraliser(s, J)
 	s.rechargeDebut, s.ballesAffichees, s.inspectDebut, s.inspectEtapes, s.geste = nil, nil, nil, nil, nil
 	s.coupDebut, s.coupTest, s.coupGel, s.coupActuel, s.coupDepart = nil, nil, nil, nil, nil
 	s.balles = J.CFG and J.CFG.balles or 6
-	s.dernierTir, s.dernierCouteau = 0, 0
+	s.dernierTir, s.tirReel, s.dernierCouteau = 0, 0, 0
 	s.fovBase = (J.REG and J.REG.fov) or 80
 end
 

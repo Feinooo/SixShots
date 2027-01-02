@@ -4714,6 +4714,39 @@ local function construireVue(outil)
 		partEclat = outil.Name == "Knife" and string.sub(tostring(outil:GetAttribute("Skin")), 1, 2) == "K_" and 0.15 or 1,
 	}
 	if S.vue.couteau then S.couteaux.prechargerSons(S.vue.profil) end
+	-- (2027-01-02) l'AUTRE arme se charge pendant qu'on tient celle-ci : à sa toute première sortie, le couteau était invisible
+	S.armesChargees = S.armesChargees or {}
+	local sac = joueur:FindFirstChildOfClass("Backpack")
+	for _, o in ipairs(sac and sac:GetChildren() or {}) do
+		local cle = o.Name .. tostring(o:GetAttribute("Skin"))
+		if o:IsA("Tool") and not S.armesChargees[cle] then
+			S.armesChargees[cle] = true
+			task.spawn(function()
+				pcall(function() game:GetService("ContentProvider"):PreloadAsync({ o }) end)
+				-- téléchargée ne suffit pas : Roblox prépare sa peinture la première fois qu'elle est À L'ÉCRAN (essayé : hors champ, rien ne
+				-- se prépare). Une copie transparente à 99 % devant la caméra, 2 s : personne ne la voit
+				local copie, morceaux = Instance.new("Folder"), {}
+				copie.Name = "ArmePreparee"
+				for _, p in ipairs(o:GetDescendants()) do
+					if p:IsA("MeshPart") and p.Transparency < 1 then
+						local c = p:Clone()
+						for _, e in ipairs(c:GetChildren()) do if not e:IsA("SurfaceAppearance") then e:Destroy() end end
+						c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch, c.CastShadow = true, false, false, false, false
+						c.Transparency = 0.99
+						c.Parent = copie
+						table.insert(morceaux, c)
+					end
+				end
+				copie.Parent = camera
+				local fin = os.clock() + 2
+				while os.clock() < fin do
+					for _, c in ipairs(morceaux) do c.CFrame = camera.CFrame * CFrame.new(0, 0, -5) end
+					game:GetService("RunService").RenderStepped:Wait()
+				end
+				copie:Destroy()
+			end)
+		end
+	end
 	-- cache tout jusqu'au premier calcul de position (évite un flash à l'origine)
 	for _, piece in ipairs(parts) do piece.p.CFrame = camera.CFrame * CFrame.new(0, -50, 0) end
 	if jouerGeste then
@@ -5201,7 +5234,7 @@ local function tirer()
 		demanderRecharge()
 		return
 	end
-	S.dernierTir = t
+	S.dernierTir, S.tirReel = t, t -- (2027-01-02) tirReel : une balle est partie (le clic à vide faisait jouer le coup de feu du skin)
 	S.balles -= 1
 	S.inspectDebut = nil
 	if S.vue then
@@ -10380,7 +10413,7 @@ RunService:BindToRenderStep("ArenaJeu", Enum.RenderPriority.Camera.Value + 1, fu
 			or (vue.estEpic and (GESTES[(animsSkins and animsSkins.nomInspectEpic and animsSkins.nomInspectEpic(vue.skinId)) or "inspectionSheriffEpic"] or GESTES.inspectionSheriffEpic))
 			or GESTES.inspectionSheriff
 		local ok, r = pcall(animsSkins.offsets, vue, {
-			centre = S.centreBarillet, tir = S.dernierTir, sortie = vue.debut,
+			centre = S.centreBarillet, tir = S.tirReel or 0, sortie = vue.debut,
 			volume = REG.volEffets, ads = ads,
 			glisse = S.glisseAlpha or 0, vitesseH = S.vitesseH or 0,
 			enAir = S.enAirAlpha or 0, atterrissage = S.atterrissage or 0,

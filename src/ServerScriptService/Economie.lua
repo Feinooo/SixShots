@@ -25,6 +25,10 @@ local C = require(ReplicatedStorage:WaitForChild("LobbyCommun"))
 local Couleurs = require(ReplicatedStorage:WaitForChild("CouleursSkins")) -- (2026-12-23) les couleurs à 10 Robux
 
 local E = {}
+-- (2027-01-02, SKINS V2) les skins remplacés et leurs couleurs : ancien -> nouveau (voir la migration du profil)
+E.REMPLACES = { Wingbeat = "Switchback", K_Monarch = "K_Switchback", BigCatch = "Andromeda", K_BigCatch = "K_Andromeda",
+	Morpho = "Rosewood", LunaMoth = "Ivory", Glasswing = "Blackout", Peacock = "Emerald",
+	FireTiger = "RedGiant", Bobber = "Pulsar", Bluegill = "Stardust", RainbowTrout = "Wormhole" }
 local ctx -- donné par le Script principal (voir init)
 local STUDIO = RunService:IsStudio()
 local VERROU_EXPIRE = 150 -- s : un verrou plus vieux appartient à un serveur mort (sauvegarde auto toutes les 120 s)
@@ -614,10 +618,18 @@ function E.migrer(joueur, d)
 		end
 		d.versionSkins = 3
 	end
-	-- (2027-01-02, mission SKINS V2) WINGBEAT et BIG CATCH, remplacés avant leur sortie (seul le OWNER les avait) : ils quittent ses affaires
+	-- (2027-01-02, mission SKINS V2) WINGBEAT et BIG CATCH ont été remplacés : qui en a un (ou une de leurs couleurs à 10 Robux, même
+	-- produit) reçoit SWITCHBACK ou ANDROMEDA à la place. Personne ne perd rien, même gagné sur un vieux serveur.
+	local echanges = {}
 	for id in pairs(d.skins) do
 		local base = string.match(tostring(id), "^K_[^_]+") or string.match(tostring(id), "^[^_]+")
-		if base == "Wingbeat" or base == "BigCatch" or base == "K_Monarch" or base == "K_BigCatch" then d.skins[id] = nil end
+		if E.REMPLACES[base] then table.insert(echanges, { id, base }) end
+	end
+	for _, x in ipairs(echanges) do
+		local couleur = string.sub(x[1], #x[2] + 2)
+		local neuf = couleur == "" and E.REMPLACES[x[2]] or (E.REMPLACES[couleur] and E.REMPLACES[x[2]] .. "_" .. E.REMPLACES[couleur])
+		d.skins[x[1]] = nil
+		if neuf and C.OBJET[neuf] then d.skins[neuf] = true end
 	end
 	-- (2026-12-13, LOBBY v5) COULEURS DE SKIN (une seule fois : versionCouleurs 1) : une couleur possédée SANS son skin de
 	-- base (gagnée avant la v5 dans une caisse, comme un skin entier) reste équipable (d.couleursAnciennes) ; les
