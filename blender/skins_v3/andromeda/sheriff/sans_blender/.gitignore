@@ -1,0 +1,4 @@
+cache/
+v_*.png
+*.log
+__pycache__/

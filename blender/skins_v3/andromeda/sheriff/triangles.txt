@@ -1,0 +1,49 @@
+SIX SHOTS, Sheriff ANDROMEDA : triangles et contrôles
+
+   Corps_Carcasse           4594 triangles
+   Corps_Canon              1772 triangles
+   Corps_Crosse             2176 triangles
+   Corps_Anneau             1444 triangles
+   Griffe                   1004 triangles
+   Barillet                 1718 triangles
+   Barillet_Cartouche_1      214 triangles
+   Barillet_Cartouche_2      214 triangles
+   Barillet_Cartouche_3      214 triangles
+   Barillet_Cartouche_4      214 triangles
+   Barillet_Cartouche_5      214 triangles
+   Barillet_Cartouche_6      214 triangles
+   Grue                      356 triangles
+   Chien                     984 triangles
+   Detente                   236 triangles
+   TOTAL                   15568 triangles, 15 pièces (budget 14 000 à 20 000 ; plus grosse : Corps_Carcasse, 4594, limite 9 500)
+
+Maillages (arêtes ouvertes, sens, faces doubles ou nulles, volumes retournés, UV hors atlas) : 0 erreur
+Noms interdits : aucun
+Encombrement (mm) : X -21.3 à 21.3, Y -235.5 à 76.7, Z -118.1 à 90.0 ; bas de l'anneau Z -118.1, arrière Y 76.7
+
+Collisions (paires de pièces qui se touchent) : 0
+   barillet, un cran (0 à 60° par 3°)             aucune
+   barillet et grue sortis (0 à 80° par 4°)       aucune
+   barillet ouvert, un tour (80°)                 aucune
+   chien (0 abattu, 24 armé, 29)                  aucune
+   détente (0 à 26°)                              aucune
+   griffe (0 à 100° par 5°)                       aucune
+   griffe, barillet sorti (0, 40, 80°)            aucune
+   griffe : épaisse de 6.60 mm entre les joues écartées de 7.90 (jeu 0.65 de chaque côté)
+   griffe à   0° : Y -203 à -70, Z -1 à 48 ; à 1.1 mm du canon, 57.5 mm de la détente
+   griffe à  50° : Y -178 à -68, Z -59 à 36 ; à 13.6 mm du canon, 57.7 mm de la détente
+   griffe à 100° : Y -110 à -55, Z -105 à 32 ; à 17.2 mm du canon, 37.3 mm de la détente
+
+Ligne de mire (guidon et œil à Z 90.0) : 0 erreur
+   repos (chien armé)   plus haut point hors guidon 88.6 ; rien au-dessus de 89.3 ; dans le berceau : dégagé
+   tir (chien abattu)   plus haut point hors guidon 88.6 ; rien au-dessus de 89.3 ; dans le berceau : dégagé
+   chien armé + 5°      plus haut point hors guidon 88.6 ; rien au-dessus de 89.3 ; dans le berceau : dégagé
+   guidon : sommet Z 90.00, large de 3.2 ; berceau : fond Z 82.6, jour de 12.6 mm en haut
+
+Garde au bras (au moins 5 mm pour les pièces mobiles) :
+   Chien (0 à 29°)                            28.2 mm
+   Barillet et grue (0 à 80°)                 34.1 mm
+   Détente                                    22.7 mm
+   Griffe (0 à 100°)                          60.8 mm
+   Carcasse (au-dessus de Z 15)               5.7 mm
+   Anneau de crosse                           0.3 mm

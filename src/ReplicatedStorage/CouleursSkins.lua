@@ -266,9 +266,9 @@ X.VITRINE = {
 	WaterGun_Watermelon = .77, Wyrmfire_Albino = .32, Wyrmfire_Hoard = .55, Wyrmfire_Jade = .46, Wyrmfire_Thunder = .51,
 	-- (2027-01-02, SKINS V3) BLACKTHORN
 	Blackthorn_Sandstorm = .66, Blackthorn_Redwood = .53, Blackthorn_Snowblind = .43, Blackthorn_NightPatrol = .96,
+	Andromeda_RedGiant = .47, Andromeda_Pulsar = .43, Andromeda_Stardust = .43, Andromeda_Wormhole = .43,
 	-- (2027-01-02, SKINS V2)
-	Switchback_Rosewood = .53, Switchback_Ivory = .37, Switchback_Blackout = 1, Switchback_Emerald = .50, Andromeda_RedGiant = .58,
-	Andromeda_Pulsar = .49, Andromeda_Stardust = .44, Andromeda_Wormhole = .62,
+	Switchback_Rosewood = .53, Switchback_Ivory = .37, Switchback_Blackout = 1, Switchback_Emerald = .50,
 }
 function X.vitrine(id, couteau)
 	local p = X.PAR_ID[id]

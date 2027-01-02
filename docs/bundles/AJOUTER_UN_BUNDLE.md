@@ -2,16 +2,23 @@
 
 Un bundle = un Sheriff **et** le couteau qui va avec. Ce sont deux objets du catalogue, reliés par le champ `paire` du Sheriff (pourquoi, et quelles chances : [ECONOMIE_BUNDLES.md](ECONOMIE_BUNDLES.md)). HOLLYQUILL reste à part : un seul objet, deux armes.
 
-| | WINGBEAT (LEGENDARY) | BIG CATCH (EPIC) | LAST TRAIN (MYTHIC) |
-|---|---|---|---|
-| Objets | `S:Wingbeat` + `K:K_Monarch` | `S:BigCatch` + `K:K_BigCatch` | `S:LastTrain` + `K:K_LastTrain` |
-| Modèle (`ReplicatedStorage`) | `SheriffMesh_Wingbeat` | `SheriffMesh_BigCatch` | `SheriffMesh_LastTrain` |
-| Gestes, tir, série, sons | `AnimsSheriffWingbeat` | `AnimsSheriffBigCatch` | `AnimsSheriffLastTrain` |
-| Finisher | `FinisherSheriffWingbeat` (METAMORPHOSIS) | `FinisherSheriffBigCatch` (GULP) | `FinisherSheriffLastTrain` (ONE WAY TICKET), puis `FinisherSheriffLastTrainNuit` (NIGHT EXPRESS) à 5 kills et plus |
-| Décors du finisher | `SheriffWingbeatEffets` | `SheriffBigCatchEffets` | `SheriffLastTrainEffets`, `SheriffLastTrainNuitEffets` (et `LastTrainEffets`, celui du couteau) |
-| Sons, images | préfixe `SW_` | préfixe `SB_` | préfixe `SL_`, `OW_`, `NE_` |
+**Les bundles du jeu depuis le 2 janvier 2027** (WINGBEAT, BIG CATCH et LAST TRAIN n'existent plus ; leurs exemples plus bas restent valables comme méthode) :
 
-**Piège des noms** : `AnimsBigCatch`, `FinisherLastTrain`, `LastTrainEffets`… sont ceux du **couteau**. Ceux du Sheriff disent toujours « Sheriff ».
+| | ANDROMEDA (MYTHIC, 249 R$) | SWITCHBACK (LEGENDARY, 149 R$) | BLACKTHORN (EPIC, 79 R$) |
+|---|---|---|---|
+| Objets | `S:Andromeda` + `K:K_Andromeda` | `S:Switchback` + `K:K_Switchback` | `S:Blackthorn` + `K:K_Blackthorn` |
+| Modèle (`ReplicatedStorage`) | `SheriffMesh_Andromeda`, `KnifeMesh_Andromeda` | `SheriffMesh_Switchback`, `KnifeMesh_Switchback` | `SheriffMesh_Blackthorn`, `KnifeMesh_Blackthorn` |
+| Gestes, tir, série, sons | `AnimsSheriffAndromeda`, `AnimsAndromeda` | `AnimsSheriffSwitchback`, `AnimsSwitchback` | `AnimsSheriffBlackthorn`, `AnimsBlackthorn` |
+| Finisher | `FinisherSheriffAndromeda`, `FinisherAndromeda` | `FinisherSheriffSwitchback`, `FinisherSwitchback` | `FinisherSheriffBlackthorn` (ROPED IN), `FinisherBlackthorn` (PLANTED) |
+| Fichiers 3D | `blender/skins_v3/andromeda/` | `blender/skins_v2/switchback/` | `blender/skins_v3/blackthorn/` |
+
+**Piège des noms** : sans le mot « Sheriff », c'est le module du **couteau**.
+
+**Le vendre** : une ligne dans `C.BUNDLES` (`LobbyCommun.lua`) et un produit Robux `BUNDLE_<Id>`. Le stand du lobby, l'onglet PACKS de la boutique et l'écran du pack se remplissent seuls ([contrat](../skins_v3/CONTRAT_BUNDLES.md)). Icône du produit : `docs/skins_v3/bundles/icones_bundles.sh`.
+
+**Remplacer un skin déjà possédé par des joueurs** : `E.REMPLACES` + `E.remplacerAnciens(d)` (`Economie.lua`) convertit l'inventaire, l'arme équipée, les doublons et les compteurs. Il doit passer **avant** le contrôle de l'arme équipée dans `ArenaServer`, sinon le joueur perd son choix.
+
+**Lueur** : `EmissiveStrength` se règle pièce par pièce. Une pièce à 0 doit rester à 0 : le stand et la série de kills ne montent que celles qui brillent déjà.
 
 ## Ajouter un Sheriff premium
 

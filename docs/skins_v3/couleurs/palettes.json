@@ -1463,5 +1463,569 @@
    "couleur": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_Wormhole_Couleur.png"
   },
   "icone": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_Wormhole_Icone.png"
+ },
+ {
+  "id": "Andromeda_RedGiant",
+  "base": "Andromeda",
+  "nom": "Andromeda Red Giant",
+  "court": "Red Giant",
+  "idee": "L'étoile rouge en fin de vie : une galaxie de braise dans un ciel brun-rouge, de la bouche du canon à l'ergot de l'anneau.",
+  "matiere": "Laque brun-rouge étoilée sur le canon, le barillet et la griffe ; fil d'acier ; carcasse noire, vis de cuivre rosé",
+  "lueur": "Braise et orange ; noyau crème",
+  "pastille": [
+   232,
+   104,
+   40
+  ],
+  "corps": [
+   92,
+   20,
+   22
+  ],
+  "crosse": [
+   37,
+   32,
+   32
+  ],
+  "detail": [
+   198,
+   138,
+   112
+  ],
+  "accent": [
+   255,
+   150,
+   70
+  ],
+  "effets": {
+   "principal": [
+    232,
+    104,
+    40
+   ],
+   "clair": [
+    255,
+    214,
+    150
+   ],
+   "sombre": [
+    96,
+    22,
+    16
+   ],
+   "second": [
+    214,
+    60,
+    64
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v3/andromeda/sheriff/couleurs/Andromeda_RedGiant_Couleur.png"
+  },
+  "unis": {},
+  "emissif": {
+   "defaut": {
+    "teinte": [
+     255,
+     255,
+     255
+    ],
+    "force": 1
+   }
+  },
+  "icone": "blender/skins_v3/andromeda/sheriff/couleurs/Andromeda_RedGiant_Icone.png",
+  "lumieres": {
+   "ciel": [
+    70,
+    20,
+    20
+   ],
+   "bras": [
+    232,
+    118,
+    40
+   ],
+   "nebuleuse": [
+    235,
+    84,
+    72
+   ],
+   "noyau": [
+    255,
+    236,
+    190
+   ],
+   "oro": [
+    214,
+    138,
+    108
+   ],
+   "or_clair": [
+    246,
+    190,
+    160
+   ],
+   "lave": [
+    210,
+    52,
+    16
+   ],
+   "terre": [
+    150,
+    62,
+    52
+   ],
+   "braise": [
+    150,
+    42,
+    24
+   ],
+   "voile_nuit": [
+    44,
+    28,
+    40
+   ],
+   "bras_fonce": [
+    176,
+    46,
+    18
+   ],
+   "neb_foncee": [
+    190,
+    26,
+    52
+   ],
+   "noyau_dore": [
+    214,
+    140,
+    70
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v3/andromeda/sheriff/couleurs/Andromeda_RedGiant_Couleur.png"
+  }
+ },
+ {
+  "id": "Andromeda_Pulsar",
+  "base": "Andromeda",
+  "nom": "Andromeda Pulsar",
+  "court": "Pulsar",
+  "idee": "L'étoile qui bat dans le noir : bras cyan glacé et blancs sur un ciel presque noir.",
+  "matiere": "Laque noire bleutée étoilée sur le canon, le barillet et la griffe ; fil d'acier ; carcasse noire, vis d'argent",
+  "lueur": "Cyan glacé et blanc",
+  "pastille": [
+   70,
+   196,
+   226
+  ],
+  "corps": [
+   10,
+   30,
+   52
+  ],
+  "crosse": [
+   30,
+   33,
+   37
+  ],
+  "detail": [
+   206,
+   208,
+   212
+  ],
+  "accent": [
+   150,
+   232,
+   255
+  ],
+  "effets": {
+   "principal": [
+    70,
+    196,
+    226
+   ],
+   "clair": [
+    222,
+    246,
+    252
+   ],
+   "sombre": [
+    10,
+    44,
+    70
+   ],
+   "second": [
+    84,
+    130,
+    226
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v3/andromeda/sheriff/couleurs/Andromeda_Pulsar_Couleur.png"
+  },
+  "unis": {},
+  "emissif": {
+   "defaut": {
+    "teinte": [
+     255,
+     255,
+     255
+    ],
+    "force": 1
+   }
+  },
+  "icone": "blender/skins_v3/andromeda/sheriff/couleurs/Andromeda_Pulsar_Icone.png",
+  "lumieres": {
+   "ciel": [
+    10,
+    24,
+    42
+   ],
+   "bras": [
+    70,
+    196,
+    226
+   ],
+   "nebuleuse": [
+    110,
+    214,
+    235
+   ],
+   "noyau": [
+    236,
+    246,
+    250
+   ],
+   "oro": [
+    178,
+    186,
+    198
+   ],
+   "or_clair": [
+    226,
+    231,
+    235
+   ],
+   "lave": [
+    24,
+    120,
+    190
+   ],
+   "terre": [
+    206,
+    226,
+    234
+   ],
+   "braise": [
+    30,
+    92,
+    124
+   ],
+   "voile_nuit": [
+    10,
+    24,
+    42
+   ],
+   "bras_fonce": [
+    30,
+    84,
+    150
+   ],
+   "neb_foncee": [
+    60,
+    140,
+    200
+   ],
+   "noyau_dore": [
+    120,
+    190,
+    214
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v3/andromeda/sheriff/couleurs/Andromeda_Pulsar_Couleur.png"
+  }
+ },
+ {
+  "id": "Andromeda_Stardust",
+  "base": "Andromeda",
+  "nom": "Andromeda Stardust",
+  "court": "Stardust",
+  "idee": "La poussière d'étoiles : bras rose poudré et crème dans un ciel de lavande.",
+  "matiere": "Laque lavande étoilée sur le canon, le barillet et la griffe ; fil d'acier ; carcasse noire violacée, vis d'étain rosé",
+  "lueur": "Rose poudré et crème",
+  "pastille": [
+   226,
+   146,
+   190
+  ],
+  "corps": [
+   112,
+   80,
+   164
+  ],
+  "crosse": [
+   42,
+   38,
+   50
+  ],
+  "detail": [
+   222,
+   198,
+   176
+  ],
+  "accent": [
+   255,
+   190,
+   214
+  ],
+  "effets": {
+   "principal": [
+    226,
+    146,
+    190
+   ],
+   "clair": [
+    252,
+    226,
+    214
+   ],
+   "sombre": [
+    78,
+    50,
+    116
+   ],
+   "second": [
+    166,
+    128,
+    214
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v3/andromeda/sheriff/couleurs/Andromeda_Stardust_Couleur.png"
+  },
+  "unis": {},
+  "emissif": {
+   "defaut": {
+    "teinte": [
+     255,
+     255,
+     255
+    ],
+    "force": 1
+   }
+  },
+  "icone": "blender/skins_v3/andromeda/sheriff/couleurs/Andromeda_Stardust_Icone.png",
+  "lumieres": {
+   "ciel": [
+    84,
+    60,
+    128
+   ],
+   "bras": [
+    232,
+    152,
+    186
+   ],
+   "nebuleuse": [
+    235,
+    176,
+    168
+   ],
+   "noyau": [
+    255,
+    240,
+    214
+   ],
+   "oro": [
+    222,
+    190,
+    132
+   ],
+   "or_clair": [
+    246,
+    226,
+    180
+   ],
+   "lave": [
+    214,
+    88,
+    130
+   ],
+   "terre": [
+    150,
+    128,
+    206
+   ],
+   "braise": [
+    176,
+    84,
+    120
+   ],
+   "voile_nuit": [
+    84,
+    60,
+    128
+   ],
+   "bras_fonce": [
+    150,
+    84,
+    160
+   ],
+   "neb_foncee": [
+    206,
+    84,
+    140
+   ],
+   "noyau_dore": [
+    214,
+    164,
+    120
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v3/andromeda/sheriff/couleurs/Andromeda_Stardust_Couleur.png"
+  }
+ },
+ {
+  "id": "Andromeda_Wormhole",
+  "base": "Andromeda",
+  "nom": "Andromeda Wormhole",
+  "court": "Wormhole",
+  "idee": "Le trou de ver : bras turquoise et nébuleuses violettes dans un ciel vert nuit.",
+  "matiere": "Laque vert nuit étoilée sur le canon, le barillet et la griffe ; fil d'acier ; carcasse noire, vis d'acier verdi",
+  "lueur": "Turquoise et violet",
+  "pastille": [
+   56,
+   200,
+   166
+  ],
+  "corps": [
+   10,
+   66,
+   60
+  ],
+  "crosse": [
+   30,
+   36,
+   36
+  ],
+  "detail": [
+   170,
+   190,
+   184
+  ],
+  "accent": [
+   130,
+   246,
+   206
+  ],
+  "effets": {
+   "principal": [
+    56,
+    200,
+    166
+   ],
+   "clair": [
+    206,
+    246,
+    222
+   ],
+   "sombre": [
+    10,
+    62,
+    56
+   ],
+   "second": [
+    156,
+    92,
+    222
+   ]
+  },
+  "textures": {
+   "couleur": "blender/skins_v3/andromeda/sheriff/couleurs/Andromeda_Wormhole_Couleur.png"
+  },
+  "unis": {},
+  "emissif": {
+   "defaut": {
+    "teinte": [
+     255,
+     255,
+     255
+    ],
+    "force": 1
+   }
+  },
+  "icone": "blender/skins_v3/andromeda/sheriff/couleurs/Andromeda_Wormhole_Icone.png",
+  "lumieres": {
+   "ciel": [
+    12,
+    54,
+    48
+   ],
+   "bras": [
+    64,
+    214,
+    178
+   ],
+   "nebuleuse": [
+    178,
+    112,
+    232
+   ],
+   "noyau": [
+    236,
+    246,
+    214
+   ],
+   "oro": [
+    176,
+    122,
+    74
+   ],
+   "or_clair": [
+    222,
+    172,
+    118
+   ],
+   "lave": [
+    132,
+    60,
+    210
+   ],
+   "terre": [
+    150,
+    98,
+    226
+   ],
+   "braise": [
+    84,
+    42,
+    150
+   ],
+   "voile_nuit": [
+    12,
+    54,
+    48
+   ],
+   "bras_fonce": [
+    16,
+    128,
+    112
+   ],
+   "neb_foncee": [
+    130,
+    60,
+    200
+   ],
+   "noyau_dore": [
+    150,
+    200,
+    120
+   ]
+  },
+  "cartes": {
+   "couleur": "blender/skins_v3/andromeda/sheriff/couleurs/Andromeda_Wormhole_Couleur.png"
+  }
  }
 ]

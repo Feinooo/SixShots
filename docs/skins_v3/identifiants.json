@@ -1,5 +1,19 @@
 {
  "images": {
+  "Andromeda_Couleur": 114691766550114,
+  "Andromeda_Emissif_Gris": 109487939474322,
+  "Andromeda_Icone": 72541316979524,
+  "Andromeda_Metal": 120115213919635,
+  "Andromeda_Normale": 110771037197881,
+  "Andromeda_Pulsar_Couleur": 139966591994904,
+  "Andromeda_Pulsar_Icone": 99428180088266,
+  "Andromeda_RedGiant_Couleur": 137804783576391,
+  "Andromeda_RedGiant_Icone": 93928638544014,
+  "Andromeda_Rugosite": 121039130500588,
+  "Andromeda_Stardust_Couleur": 97082369285520,
+  "Andromeda_Stardust_Icone": 78394561050535,
+  "Andromeda_Wormhole_Couleur": 123575973219015,
+  "Andromeda_Wormhole_Icone": 128027715923551,
   "Blackthorn_Couleur": 119481943122248,
   "Blackthorn_Emissif_Gris": 140370211671633,
   "Blackthorn_Icone": 125711832828900,
@@ -54,6 +68,7 @@
   "Knife_Andromeda": 133034746616947,
   "Knife_Blackthorn": 138395673444575,
   "SheriffBlackthorn_Effets": 78956282314268,
+  "Sheriff_Andromeda": 114039104839576,
   "Sheriff_Blackthorn": 100820888711603,
   "Stand_Bundles": 88446364761029
  },

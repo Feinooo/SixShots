@@ -1,0 +1,335 @@
+{
+ "id": "Andromeda",
+ "nom": "ANDROMEDA",
+ "modele": "SheriffMesh_Andromeda",
+ "rarete": "MYTHIC",
+ "corps": [
+  44,
+  44,
+  48
+ ],
+ "crosse": [
+  40,
+  40,
+  44
+ ],
+ "detail": [
+  190,
+  194,
+  202
+ ],
+ "accent": [
+  150,
+  110,
+  240
+ ],
+ "repere": "Blender, mètres, +X = flanc gauche, -Y = avant, +Z = haut ; angles main droite",
+ "reperes": {
+  "AxeAnneau": [
+   0.0,
+   0.048358,
+   -0.092916
+  ],
+  "AxeChien": [
+   0.0,
+   0.021,
+   0.041
+  ],
+  "AxeDetente": [
+   0.0,
+   -0.0075,
+   0.0115
+  ],
+  "AxeGriffe": [
+   0.0,
+   -0.082,
+   0.019
+  ],
+  "AxeGrue": [
+   0.009,
+   -0.0457,
+   0.014
+  ],
+  "Bout": [
+   0.0,
+   -0.2355,
+   0.06
+  ],
+  "Centre": [
+   0.0,
+   -0.0185,
+   0.0465
+  ],
+  "Haut": [
+   0.0,
+   0.028,
+   0.106
+  ],
+  "Prise": [
+   0.0,
+   0.028,
+   -0.014
+  ],
+  "Visee": [
+   0.0,
+   0.0285,
+   0.09
+  ]
+ },
+ "pivots": [
+  {
+   "pieces": [
+    "Chien"
+   ],
+   "point": [
+    0.0,
+    0.021,
+    0.041
+   ],
+   "axe": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "min_deg": -24.0,
+   "max_deg": 0,
+   "pose_deg": 0,
+   "marqueur": "Marqueur_AxeChien",
+   "note": "modelé abattu ; armé = -24° (soit -0,42 rad) autour de +X"
+  },
+  {
+   "pieces": [
+    "Detente"
+   ],
+   "point": [
+    0.0,
+    -0.0075,
+    0.0115
+   ],
+   "axe": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "min_deg": 0,
+   "max_deg": 26.0,
+   "pose_deg": 0,
+   "marqueur": "Marqueur_AxeDetente",
+   "note": "tirée = +26°"
+  },
+  {
+   "pieces": [
+    "Barillet",
+    "Barillet_Cartouche_1",
+    "Barillet_Cartouche_2",
+    "Barillet_Cartouche_3",
+    "Barillet_Cartouche_4",
+    "Barillet_Cartouche_5",
+    "Barillet_Cartouche_6"
+   ],
+   "point": [
+    0.0,
+    -0.0185,
+    0.0465
+   ],
+   "axe": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "min_deg": -360,
+   "max_deg": 360,
+   "pose_deg": 0,
+   "marqueur": "Marqueur_Centre",
+   "note": "un cran = 60°"
+  },
+  {
+   "pieces": [
+    "Barillet",
+    "Barillet_Cartouche_1",
+    "Barillet_Cartouche_2",
+    "Barillet_Cartouche_3",
+    "Barillet_Cartouche_4",
+    "Barillet_Cartouche_5",
+    "Barillet_Cartouche_6",
+    "Grue"
+   ],
+   "point": [
+    0.009,
+    -0.0457,
+    0.014
+   ],
+   "axe": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "min_deg": 0,
+   "max_deg": 80,
+   "pose_deg": 0,
+   "marqueur": "Marqueur_AxeGrue",
+   "note": "barillet sorti vers le flanc gauche = +80°"
+  },
+  {
+   "pieces": [
+    "Griffe"
+   ],
+   "point": [
+    0.0,
+    -0.082,
+    0.019
+   ],
+   "axe": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "min_deg": 0,
+   "max_deg": 100.0,
+   "pose_deg": 0,
+   "marqueur": "Marqueur_AxeGriffe",
+   "note": "0° = repliée sous le canon, tranchant vers le haut ; l'angle + l'ouvre vers le bas et l'avant ; 100° = butée, pointe vers le bas, tranchant vers l'avant. Libre sur toute la course, barillet fermé ou sorti"
+  },
+  {
+   "pieces": [
+    "(tout le revolver)"
+   ],
+   "point": [
+    0.0,
+    0.048358,
+    -0.092916
+   ],
+   "axe": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "min_deg": -360,
+   "max_deg": 360,
+   "pose_deg": 0,
+   "marqueur": "Marqueur_AxeAnneau",
+   "tour_complet": true,
+   "note": "l'arme entière tourne autour de l'anneau de crosse, comme le karambit ; angle + = le canon descend"
+  }
+ ],
+ "griffe": {
+  "fil": [
+   [
+    0.0,
+    -0.093036,
+    0.041611
+   ],
+   [
+    0.0,
+    -0.101596,
+    0.036992
+   ],
+   [
+    0.0,
+    -0.110363,
+    0.032764
+   ],
+   [
+    0.0,
+    -0.119543,
+    0.029518
+   ],
+   [
+    0.0,
+    -0.129022,
+    0.027284
+   ],
+   [
+    0.0,
+    -0.138643,
+    0.025813
+   ],
+   [
+    0.0,
+    -0.148376,
+    0.025456
+   ],
+   [
+    0.0,
+    -0.158099,
+    0.025997
+   ],
+   [
+    0.0,
+    -0.167732,
+    0.027409
+   ],
+   [
+    0.0,
+    -0.177145,
+    0.0299
+   ],
+   [
+    0.0,
+    -0.186236,
+    0.033386
+   ],
+   [
+    0.0,
+    -0.194893,
+    0.037845
+   ],
+   [
+    0.0,
+    -0.203625,
+    0.04214
+   ]
+  ],
+  "pointe": [
+   0.0,
+   -0.203625,
+   0.04214
+  ],
+  "pointe_ouverte": [
+   0.0,
+   -0.083668,
+   -0.104795
+  ],
+  "note": "le tranchant à 0°, du talon à la pointe (traînées, étincelles)"
+ },
+ "anneau": {
+  "centre": [
+   0.0,
+   0.048358,
+   -0.092916
+  ],
+  "rayon_trou_m": 0.01546,
+  "rayon_exterieur_m": 0.02296,
+  "demi_epaisseur_m": 0.0035,
+  "piece": "Corps_Anneau",
+  "note": "pièce séparée, pour l'allumer seule à l'élimination 4"
+ },
+ "emissif": {
+  "carte": "Andromeda_Emissif.png : en couleurs, sur fond noir. Andromeda_Emissif_Gris.png : le même en masque gris, si la teinte doit venir d'EmissiveTint (Roblox multiplie alors par la carte de couleur).",
+  "pieces": {
+   "Corps_Canon": 1.0,
+   "Griffe": 1.0,
+   "Barillet": 1.0,
+   "Corps_Anneau": 1.0,
+   "Corps_Carcasse": 0.6,
+   "Corps_Crosse": 0.4
+  }
+ },
+ "triangles": {
+  "Corps_Carcasse": 4594,
+  "Corps_Canon": 1772,
+  "Corps_Crosse": 2176,
+  "Corps_Anneau": 1444,
+  "Griffe": 1004,
+  "Barillet": 1718,
+  "Barillet_Cartouche_1": 214,
+  "Barillet_Cartouche_2": 214,
+  "Barillet_Cartouche_3": 214,
+  "Barillet_Cartouche_4": 214,
+  "Barillet_Cartouche_5": 214,
+  "Barillet_Cartouche_6": 214,
+  "Grue": 356,
+  "Chien": 984,
+  "Detente": 236
+ }
+}

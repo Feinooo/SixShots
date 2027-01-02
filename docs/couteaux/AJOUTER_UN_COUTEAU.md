@@ -2,11 +2,15 @@
 
 Deux cas. Dans les deux, **un couteau est cosmétique : il touche exactement comme le Classic** (voir « Équité »).
 
-| | Camouflage du Classic | Couteau à lui (MONARCH, QUICKDRAW, BIG CATCH, LAST TRAIN) |
+| | Camouflage du Classic | Couteau à lui (QUICKDRAW, ANDROMEDA, SWITCHBACK, BLACKTHORN) |
 |---|---|---|
 | Modèle | `KnifeMesh_Camo` (le Classic, avec des textures) | son `KnifeMesh_<Id>` dans ReplicatedStorage |
 | Gestes, sons, finisher | ceux du Classic | les siens |
 | Code à écrire | aucun | `Anims<Id>` et, s'il en a un, `Finisher<Id>` |
+
+**Vitesse des gestes** : toujours la vitesse réelle, jamais le ralenti d'une vidéo de référence. Repères validés : sortie vers 0,6 s,
+inspection vers 3 s, coup de couteau suivi du suivant sans temps mort. Si la référence est au ralenti, mesurer son facteur (celle
+d'ANDROMEDA passait à 35 % de la vraie vitesse) et le corriger avant d'écrire le geste.
 
 ## 1. Le modèle
 
