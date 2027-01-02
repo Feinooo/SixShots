@@ -19,6 +19,7 @@
 ]]
 local M = {}
 local Color3 = require(game:GetService("ReplicatedStorage"):WaitForChild("CouleursSkins")).pour(script) -- (2026-12-23) couleurs à 10 Robux : voir CouleursSkins
+local Tirs = require(game:GetService("ReplicatedStorage"):WaitForChild("TirsSkins")) -- (2027-01-02) le tir de chaque skin
 
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
@@ -1750,11 +1751,13 @@ function M.tir(pos, dir, echelle, parent, couleur, vol, skinId)
 	local mix = MIX_TIR[id] or MIX_TIR.Astral
 	local custom = SONS_CUSTOM[id] or {}
 	-- 1) Détonation compétitive du Sheriff (toujours nette et lisible)
-	jouer2D(BASE_SON.tir, mix.tirVol * vol, mix.tirVit, 1.1, mix.eqHigh)
-	-- 2) Couche mécanique / matériau dédiée au skin
+	-- (2027-01-02) son tir à lui (TirsSkins) ; sinon (pas encore chargé) l'ancienne détonation commune
+	local propre = Tirs.jouer(id, vol)
+	if not propre then jouer2D(BASE_SON.tir, mix.tirVol * vol, mix.tirVit, 1.1, mix.eqHigh) end
+	-- 2) Couche mécanique / matériau dédiée au skin (plus discrète sous son tir à lui, qui a déjà la sienne)
 	if pret(custom.tirMeca) then
-		jouer2D(custom.tirMeca, mix.mecaVol * vol, 1.0, 0.85)
-	else
+		jouer2D(custom.tirMeca, mix.mecaVol * vol * (propre and 0.45 or 1), 1.0, 0.85)
+	elseif not propre then
 		jouer2D(BASE_SON.tirMeca, 0.92 * vol, mix.tirVit, 0.45)
 		if mix.fbId then
 			jouer2D(mix.fbId, mix.fbVol * vol, mix.fbVit, 0.38)

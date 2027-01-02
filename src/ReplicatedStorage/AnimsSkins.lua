@@ -113,7 +113,7 @@ do
 		warn("[SIX SHOTS] SkinsPremium : " .. tostring(r))
 	end
 end
--- (2026-12-31) couteaux à eux (MONARCH, QUICKDRAW...) : pièces mobiles et module d'animations (registre Couteaux)
+-- (2026-12-31) couteaux à eux (SWITCHBACK, QUICKDRAW...) : pièces mobiles et module d'animations (registre Couteaux)
 local Couteaux = require(script.Parent:WaitForChild("Couteaux"))
 local function animsPremium(vue)
 	return Premium and vue and vue.type == "Sheriff" and Premium.anims(vue.profil, vue.skinId) or nil
@@ -121,6 +121,7 @@ end
 -- (2026-12-23) COULEURS À 10 ROBUX (CouleursSkins) : le module d'un skin, ou sa copie aux teintes de la couleur (v = la vue,
 -- ou l'id du skin ; nil ou skin d'origine : le module lui-même)
 local Couleurs = require(script.Parent:WaitForChild("CouleursSkins"))
+local Tirs = require(script.Parent:WaitForChild("TirsSkins")) -- (2027-01-02) le tir de chaque skin
 local function de(mod, nom, v)
 	if type(v) == "table" then v = v.skinId end
 	return Couleurs.choisir(mod, nom, v)
@@ -1714,8 +1715,16 @@ local function offsetsBasique(info, vue, etat, t)
 	local detente = 0
 	local dtTir = t - (etat.tir or -99)
 	if dtTir >= 0 and dtTir < 0.34 then
-		jouerBasique(info, "tir", etat.tir, vol)
-		jouerBasique(info, "tirMeca", etat.tir, vol)
+		-- (2027-01-02) le tir à lui de ce skin (TirsSkins) ; sinon (pas encore chargé) l'ancienne détonation commune
+		if info.tirSkin ~= etat.tir then
+			info.tirSkin = etat.tir
+			info.tirPropre = Tirs.jouer(vue.skinId, vol)
+		end
+		-- (le clic de chien commun part avec elle : chaque tir à lui a déjà sa mécanique)
+		if not info.tirPropre then
+			jouerBasique(info, "tir", etat.tir, vol)
+			jouerBasique(info, "tirMeca", etat.tir, vol)
+		end
 		local ft = dtTir * 60
 		detente = 26 * seg(ft, 0, 1.2) * (1 - out3(seg(ft, 2.8, 10)))
 	end
@@ -1836,8 +1845,8 @@ function M.killRare(vue, rang, volume)
 	pcall(Rare.kill, (vue and vue.type == "Sheriff" and vue.profil == "Rare") and vue or nil, rang, volume)
 	return true
 end
-function M.tirRare(position, direction, echelle, parent, couleur, volume)
-	if Rare then Rare.tir(position, direction, echelle, parent, couleur, volume) end
+function M.tirRare(position, direction, echelle, parent, couleur, volume, skinId)
+	if Rare then Rare.tir(position, direction, echelle, parent, couleur, volume, skinId) end
 end
 function M.tirRareDistant(position, couleur, parent)
 	if Rare then Rare.tirDistant(position, couleur, parent) end
@@ -1980,7 +1989,12 @@ function M.offsets(vue, etat, t)
 
 	local ft = (t - (etat.tir or -99)) * 60
 	if ft >= 0 and ft < 16 then
-		sequence(info, "tir", etat.tir, ft / 60, SONS_TIR_GAIA, 0.1, etat.volume)
+		-- (2027-01-02) son tir à lui (TirsSkins) ; sinon (pas encore chargé) ses anciennes couches
+		if info.tirSkin ~= etat.tir then
+			info.tirSkin = etat.tir
+			info.tirPropre = Tirs.jouer(vue.skinId, etat.volume)
+		end
+		if not info.tirPropre then sequence(info, "tir", etat.tir, ft / 60, SONS_TIR_GAIA, 0.1, etat.volume) end
 		local vib = { 0, 3, 10, 4, 7, 2, 4, 0.5, 1.5, 0, 0, 0, 0, 0, 0, 0, 0 }
 		local i = math.floor(ft)
 		aile += vib[i + 1] + (vib[i + 2] - vib[i + 1]) * (ft - i)

@@ -28,6 +28,7 @@
 ]]
 local M = {}
 local Color3 = require(game:GetService("ReplicatedStorage"):WaitForChild("CouleursSkins")).pour(script) -- (2026-12-23) couleurs à 10 Robux : voir CouleursSkins
+local Tirs = require(game:GetService("ReplicatedStorage"):WaitForChild("TirsSkins")) -- (2027-01-02) le tir de chaque skin
 
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
@@ -538,12 +539,14 @@ function M.offsets(info, vue, etat, t)
 	local dtTir = t - (etat.tir or -99)
 	if dtTir >= 0 and dtTir < 0.34 then
 		if unique(h, "tir", etat.tir) then
-			if pret(SON.tir) then
-				jouerFichier(SON.tir, VOL.tir * vol, 0.98 + math.random() * 0.04, 2)
-			else
-				for _, x in ipairs(SECOURS.tir) do jouerFichier(x[2], x[3] * vol, x[4], x[5] + 0.3) end
+			if not Tirs.jouer("Hollyquill", vol) then -- son tir à lui ; sinon (pas encore chargé) l'ancien
+				if pret(SON.tir) then
+					jouerFichier(SON.tir, VOL.tir * vol, 0.98 + math.random() * 0.04, 2)
+				else
+					for _, x in ipairs(SECOURS.tir) do jouerFichier(x[2], x[3] * vol, x[4], x[5] + 0.3) end
+				end
+				if pret(SON.tirCouche) then jouerFichier(SON.tirCouche, VOL.tirCouche * vol, 1, 1.5) end
 			end
-			if pret(SON.tirCouche) then jouerFichier(SON.tirCouche, VOL.tirCouche * vol, 1, 1.5) end
 			if pret(SON.tirMeca) then jouerFichier(SON.tirMeca, VOL.tirMeca * vol, 1, 1) end
 		end
 		local ft = dtTir * 60

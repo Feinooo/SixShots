@@ -19,6 +19,7 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 local ContentProvider = game:GetService("ContentProvider")
+local Tirs = require(game:GetService("ReplicatedStorage"):WaitForChild("TirsSkins")) -- (2027-01-02) le tir de chaque skin
 
 local BLANC = Color3.new(1, 1, 1)
 local SOMBRE_LED = Color3.fromRGB(16, 20, 26)
@@ -592,12 +593,14 @@ local function flashBouche(pos, couleur, echelle, parent)
 	Debris:AddItem(att, 0.28)
 end
 
-function M.tir(pos, _dir, echelle, parent, couleur, vol)
+function M.tir(pos, _dir, echelle, parent, couleur, vol, skinId)
 	vol = vol or 0.8
-	-- Couche détonation serrée + mécanique cinétique + harmonique énergie discrète
-	jouer2D(SON.tir, 3.0 * vol, 1.07, 1.1)
-	jouer2D(SON.tirMeca, 1.05 * vol, 1.14, 0.5)
-	jouer2D(SON.clac, 0.24 * vol, 1.38, 0.25)
+	-- (2027-01-02) son tir à lui, complet (TirsSkins) ; sinon (pas encore chargé) l'ancien tir commun à tous les RARE
+	if not Tirs.jouer(skinId, vol) then
+		jouer2D(SON.tir, 3.0 * vol, 1.07, 1.1)
+		jouer2D(SON.tirMeca, 1.05 * vol, 1.14, 0.5)
+		jouer2D(SON.clac, 0.24 * vol, 1.38, 0.25)
+	end
 	flashBouche(pos, couleur, echelle or 1, parent)
 end
 

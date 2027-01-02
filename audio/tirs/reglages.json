@@ -1,0 +1,221 @@
+{
+ "Service": {
+  "coup": -4,
+  "matiere": null
+ },
+ "Frontier": {
+  "coup": -7,
+  "matiere": null,
+  "finC": 0.24
+ },
+ "Marshal": {
+  "coup": -6,
+  "matiere": null,
+  "finC": 0.2
+ },
+ "Ironclad": {
+  "coup": -5,
+  "matiere": -10
+ },
+ "Tactical": {
+  "coup": -8,
+  "matiere": null,
+  "finC": 0.07
+ },
+ "Sovereign": {
+  "coup": -7,
+  "matiere": null
+ },
+ "Glacier": {
+  "coup": -7,
+  "matiere": -9,
+  "finC": 0.15
+ },
+ "Venom": {
+  "coup": -7,
+  "matiere": -11,
+  "finM": 0.2
+ },
+ "Solaris": {
+  "coup": -5,
+  "matiere": -11,
+  "finM": 0.2
+ },
+ "Crimsonite": {
+  "coup": -7,
+  "matiere": -9
+ },
+ "Sakura": {
+  "coup": -8,
+  "matiere": -10
+ },
+ "Cobalt": {
+  "coup": -5,
+  "matiere": -11,
+  "finM": 0.15
+ },
+ "Viper": {
+  "coup": -8,
+  "matiere": -7,
+  "finC": 0.15,
+  "finM": 0.15
+ },
+ "Nebula": {
+  "coup": -8,
+  "matiere": -11
+ },
+ "Aegis": {
+  "coup": -7,
+  "matiere": -9,
+  "finM": 0.24
+ },
+ "Valkyrie": {
+  "coup": -7,
+  "matiere": -9,
+  "finC": 0.25,
+  "apresM": 0.07
+ },
+ "Tempest": {
+  "coup": -4,
+  "matiere": -7
+ },
+ "Phantom": {
+  "coup": -8,
+  "matiere": null,
+  "finC": 0.1
+ },
+ "Inferno": {
+  "coup": -6,
+  "matiere": -10
+ },
+ "Chronos": {
+  "coup": -7,
+  "matiere": -12,
+  "finC": 0.12,
+  "finM": 0.12
+ },
+ "Ronin": {
+  "coup": -5,
+  "matiere": null
+ },
+ "Pulse": {
+  "coup": -9,
+  "matiere": -11,
+  "finC": 0.12,
+  "finM": 0.12
+ },
+ "Eclipse": {
+  "coup": -6,
+  "matiere": -10
+ },
+ "Zenith": {
+  "coup": -7,
+  "matiere": -11,
+  "finC": 0.2,
+  "finM": 0.3
+ },
+ "Vortex": {
+  "coup": -8,
+  "matiere": -11,
+  "finC": 0.16,
+  "finM": 0.18
+ },
+ "Astral": {
+  "coup": -8,
+  "matiere": null
+ },
+ "Obsidian": {
+  "coup": -7,
+  "matiere": -8,
+  "finC": 0.3
+ },
+ "Seraph": {
+  "coup": -10,
+  "matiere": null,
+  "finC": 0.2
+ },
+ "Specter": {
+  "coup": -8,
+  "matiere": null,
+  "finC": 0.14
+ },
+ "Plasma": {
+  "coup": -7,
+  "matiere": -9,
+  "finM": 0.3
+ },
+ "Kitsune": {
+  "coup": -9,
+  "matiere": null
+ },
+ "Kraken": {
+  "coup": -6,
+  "matiere": -7
+ },
+ "Titan": {
+  "coup": -5,
+  "matiere": null,
+  "finC": 0.25
+ },
+ "Nova": {
+  "coup": -5,
+  "matiere": -7,
+  "apres": 0.09
+ },
+ "Frostwyrm": {
+  "coup": -6,
+  "matiere": -9
+ },
+ "Gaia": {
+  "coup": -5,
+  "matiere": -9,
+  "finM": 0.5
+ },
+ "Pirate": {
+  "coup": -4,
+  "matiere": -8
+ },
+ "Mosquito": {
+  "coup": -7,
+  "matiere": -9,
+  "finM": 0.05
+ },
+ "Dawnlotus": {
+  "coup": -10,
+  "matiere": -10,
+  "finM": 0.1
+ },
+ "Requiem": {
+  "coup": -5,
+  "matiere": null
+ },
+ "Reckoning": {
+  "coup": -7,
+  "matiere": -8,
+  "finM": 0.12
+ },
+ "Wyrmfire": {
+  "coup": -7,
+  "matiere": -12,
+  "finM": 0.25
+ },
+ "Hollyquill": {
+  "coup": -9,
+  "matiere": null,
+  "finC": 0.15
+ },
+ "LastTrain": {
+  "coup": -6,
+  "matiere": -12,
+  "finM": 0.12,
+  "finC": 0.3
+ },
+ "Switchback": {
+  "coup": -5,
+  "matiere": null
+ },
+ "Andromeda": {
+  "coup": -5,
+  "matiere": -8
+ }
+}

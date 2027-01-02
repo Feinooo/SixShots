@@ -22,6 +22,7 @@ local Color3 = require(game:GetService("ReplicatedStorage"):WaitForChild("Couleu
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local O = require(ReplicatedStorage:WaitForChild("OutilsPremium"))
+local Tirs = require(game:GetService("ReplicatedStorage"):WaitForChild("TirsSkins")) -- (2027-01-02) le tir de chaque skin
 local seg, out3, in2, doux, outBack, cloche, pic, autour = O.seg, O.out3, O.in2, O.doux, O.outBack, O.cloche, O.pic, O.autour
 local nombre, suite, unique, emettre = O.nombre, O.suite, O.unique, O.emettre
 
@@ -757,8 +758,10 @@ function M.offsets(info, vue, etat, t)
 
 	-- TIR : la détonation d'abord, nette ; la fonte et la mécanique dessous. Un quart de tour (plus d'élan à 4 et 5 kills), le foyer flambe
 	if dtTir >= 0 and dtTir < 0.3 and unique(w, "tir", etat.tir) then
-		if B.pret(M.SONS.tir) then B.jouer(M.SONS.tir, VOL.tir * vol, 0.98 + math.random() * 0.04, 2) end
-		if B.pret(M.SONS.tirCouche) then B.jouer(M.SONS.tirCouche, VOL.tirCouche * vol, 0.97 + math.random() * 0.06, 1.5) end
+		if not Tirs.jouer("LastTrain", vol) then -- son tir à lui ; sinon (pas encore chargé) l'ancien
+			if B.pret(M.SONS.tir) then B.jouer(M.SONS.tir, VOL.tir * vol, 0.98 + math.random() * 0.04, 2) end
+			if B.pret(M.SONS.tirCouche) then B.jouer(M.SONS.tirCouche, VOL.tirCouche * vol, 0.97 + math.random() * 0.06, 1.5) end
+		end
 		if B.pret(M.SONS.tirMeca) then B.jouer(M.SONS.tirMeca, VOL.tirMeca * vol, 1, 1) end
 		elan(w, PAR_BALLE[serie], w.but - w.a > 100 and math.max(w.frein, 0.10) or 0.035 + 0.02 * (PAR_BALLE[serie] - 1), 1900)
 		w.souffle = 1.1

@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 local O = require(ReplicatedStorage:WaitForChild("OutilsPremium"))
+local Tirs = require(game:GetService("ReplicatedStorage"):WaitForChild("TirsSkins")) -- (2027-01-02) le tir de chaque skin
 local seg, out3, in2, doux, outBack, cloche, pic, autour = O.seg, O.out3, O.in2, O.doux, O.outBack, O.cloche, O.pic, O.autour
 local nombre, suite, unique, emettre, regler, hasard = O.nombre, O.suite, O.unique, O.emettre, O.regler, O.hasard
 
@@ -453,8 +454,10 @@ function M.offsets(info, vue, etat, t)
 
 	-- tir : détonation + maillet + mécanique ; un sceau se brise
 	if dtTir >= 0 and dtTir < 0.3 and unique(w, "tir", etat.tir) then
-		if B.pret(M.SONS.tir) then B.jouer(M.SONS.tir, VOL.tir * vol, 0.90 + math.random() * 0.03, 2) end
-		if B.pret(M.SONS.tirCouche) then B.jouer(M.SONS.tirCouche, VOL.tirCouche * vol, 1, 1.5) end
+		if not Tirs.jouer("Reckoning", vol) then -- son tir à lui ; sinon (pas encore chargé) l'ancien
+			if B.pret(M.SONS.tir) then B.jouer(M.SONS.tir, VOL.tir * vol, 0.90 + math.random() * 0.03, 2) end
+			if B.pret(M.SONS.tirCouche) then B.jouer(M.SONS.tirCouche, VOL.tirCouche * vol, 1, 1.5) end
+		end
 		if B.pret(M.SONS.tirMeca) then B.jouer(M.SONS.tirMeca, VOL.tirMeca * vol, 1, 1) end
 		emettre(w.eCire, M.enVisee and 3 or 6)
 	end
