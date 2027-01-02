@@ -1,0 +1,128 @@
+ANDROMEDA : contrôle des gestes, écrit par controler.py. Ne pas remplir à la main. Points : sommets du vrai FBX.
+
+1. FIDÉLITÉ : l'angle entre notre couteau et celui de la référence, face au regard (les mêmes images ; repos exclus, voir NOTES.md)
+-----------------------------------------------------------------------------------------------------------------------------------
+  sortie      OK      19 images : écart moyen 0.2 degré(s), au pire 0.5
+  inspection  OK      167 images : écart moyen 0.3 degré(s), au pire 0.6
+  coup 1      OK      13 images : écart moyen 0.1 degré(s), au pire 0.3
+  coup 2      OK      23 images : écart moyen 0.2 degré(s), au pire 0.4
+
+2. LE BRAS ET LE COUTEAU (bloc 0,96 x 0,93) : ce que l'oeil voit
+----------------------------------------------------------------
+  Le manche DANS le poing est voulu (au repos il y est). Vu : points du couteau (hors manche et col de l'anneau) à moins de 0,12 stud sous une face du bras tournée vers l'oeil, dans l'écran : on le VERRAIT entrer.
+  Caché : dans le bras mais plus profond, donc invisible. Un tour autour du doigt ne doit rien toucher du tout ; la main qui se ferme ou s'ouvre peut cacher.
+  sortie      OK      on le verrait entrer : jamais ; caché dans le bras : 2 image(s) entre 0.33 et 0.35 s
+  inspection  OK      on le verrait entrer : 1 image(s) (2.97), 16 points sur 2 400 au pire ; caché dans le bras : 5 image(s) entre 0.03 et 2.98 s
+  attente A   OK      on le verrait entrer : jamais ; caché dans le bras : 5 image(s) entre 0.03 et 0.65 s
+  attente B   OK      on le verrait entrer : jamais ; caché dans le bras : jamais
+  coup 1      OK      on le verrait entrer : jamais ; caché dans le bras : 1 image(s) entre 0.40 et 0.40 s
+  coup 2      OK      on le verrait entrer : 1 image(s) (0.05), 16 points sur 2 400 au pire ; caché dans le bras : 1 image(s) entre 0.05 et 0.05 s
+  coupe       OK      on le verrait entrer : 1 image(s) (0.30), 22 points sur 2 400 au pire ; caché dans le bras : 3 image(s) entre 0.28 et 0.48 s
+
+3. RÉTICULE ET HAUTEUR (1080p, champ 80 ; carré de 80 px au centre ; hauteur : part de l'écran, 0 en haut)
+----------------------------------------------------------------------------------------------------------
+  sortie      OK      couteau au réticule : jamais ; bras : jamais ; plus bas que 90 % : 0.00 à 0.05 s, 0.23 à 0.33 s
+  inspection  OK      couteau au réticule : jamais ; bras : jamais ; plus bas que 90 % : 0.05 à 0.27 s, 0.62 à 0.72 s, 2.87 à 2.98 s
+  attente A   OK      couteau au réticule : jamais ; bras : jamais ; plus bas que 90 % : 0.05 à 0.23 s, 0.53 à 0.65 s
+  attente B   OK      couteau au réticule : jamais ; bras : jamais ; plus bas que 90 % : jamais
+  coup 1      OK      couteau au réticule : 0.02 s (0.08 à 0.08) ; bras : 0.03 s ; plus bas que 90 % : 0.00 à 0.02 s, 0.15 à 0.50 s
+  coup 2      OK      couteau au réticule : 0.02 s (0.15 à 0.15) ; bras : 0.03 s ; plus bas que 90 % : 0.03 à 0.10 s, 0.52 à 0.53 s
+  coupe       OK      couteau au réticule : 0.02 s (0.17 à 0.17) ; bras : 0.03 s ; plus bas que 90 % : 0.00 à 0.12 s, 0.42 à 0.50 s
+
+4. VITESSE ET FLUIDITÉ à 60 images par seconde (référence à la vraie vitesse : 1 941 degrés par seconde à la sortie, 1 697 à l'inspection, 1 114 et 1 333 aux coups)
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  Saut : l'image où le couteau tourne, ou se déplace, au moins 2,5 fois plus que l'image d'avant ET celle d'après. Mou : la plus longue plage sous 60 degrés/s et 60 px/s avant le retour au repos.
+  sortie      OK      2104 degrés/s au plus (à 0.150 s), 35 par image ; aucun saut ; mou : jamais ; immobile à partir de 0.52 s
+  inspection  OK      1683 degrés/s au plus (à 2.746 s), 27 par image ; aucun saut ; mou : jamais ; immobile à partir de 3.28 s
+  attente A   OK      1622 degrés/s au plus (à 0.421 s), 26 par image ; aucun saut ; mou : jamais ; immobile à partir de 0.97 s
+  attente B   OK       711 degrés/s au plus (à 0.208 s), 12 par image ; aucun saut ; mou : jamais ; immobile à partir de 1.25 s
+  coup 1      OK      1266 degrés/s au plus (à 0.125 s), 21 par image ; aucun saut ; mou : jamais ; immobile à partir de 0.65 s
+  coup 2      OK      1436 degrés/s au plus (à 0.158 s), 24 par image ; aucun saut ; mou : jamais ; immobile à partir de 0.77 s
+  coupe       OK      2636 degrés/s au plus (à 0.329 s), 36 par image ; aucun saut ; mou : jamais ; immobile à partir de 0.65 s
+
+4 bis. LES INSTANTS FORTS, face à la vidéo à VRAIE vitesse (mesurés : le moment où notre couteau ressemble le plus à l'image de la vidéo)
+-----------------------------------------------------------------------------------------------------------------------------------------
+  Temps de la vidéo : 85,7 images du relevé par seconde, depuis la première image du geste (ratio mesuré : ralenti à 35 %).
+  Sortie : la commande (0,60 s) est un cinquième plus vive que la vidéo (0,735 s) : on compare à la vidéo resserrée à 0,81.
+  sortie      (vidéo / nous, s) le couteau part 0.038 / 0.029 ; lame en haut 0.151 / 0.154 ; demi-tour 0.255 / 0.258 ; tour fini 0.369 / 0.358 ; en main 0.501 / 0.512 ; repos 0.595 / 0.508
+              écart au pire : 87 ms OK
+  inspection  (vidéo / nous, s) lame en bas, devant 0.175 / 0.175 ; le tour part 0.292 / 0.292 ; lame en haut 0.455 / 0.454 ; tour fini 0.618 / 0.617 ; pose 0.863 / 0.867 ; second tour : départ 2.590 / 2.592 ; lame en haut 2.765 / 2.767 ; second tour : fini 2.905 / 2.904 ; en main 3.057 / 3.046 ; repos 3.267 / 3.242
+              écart au pire : 25 ms OK
+  coup 1      (vidéo / nous, s) la lame entre 0.047 / 0.046 ; au centre 0.090 / 0.083 ; elle sort 0.140 / 0.129
+              écart au pire : 11 ms OK
+  coup 2      (vidéo / nous, s) elle monte 0.105 / 0.092 ; au centre 0.152 / 0.142 ; en haut 0.198 / 0.183
+              écart au pire : 15 ms OK
+
+5. FIN DES GESTES ET TEMPS DU JEU
+---------------------------------
+  sortie      OK      pièces à 0 ou à un tour entier ; couteau à 0.0005 stud de sa place au repos
+  inspection  OK      pièces à 0 ou à un tour entier ; couteau à 0.0020 stud de sa place au repos
+  attente A   OK      pièces à 0 ou à un tour entier ; couteau à 0.0001 stud de sa place au repos
+  attente B   OK      pièces à 0 ou à un tour entier ; couteau à 0.0000 stud de sa place au repos
+  coup 1      OK      pièces à 0 ou à un tour entier ; couteau à 0.0000 stud de sa place au repos
+  coup 2      OK      pièces à 0 ou à un tour entier ; couteau à 0.0019 stud de sa place au repos
+  coupe       OK      pièces à 0 ou à un tour entier ; couteau à 0.0002 stud de sa place au repos
+  Sortie à 0,60 s : main à 0.000 stud et 0.00 degré du repos : OK
+  coup 1      OK      la lame passe au milieu de l'écran de 0.079 à 0.083 s (le couteau de base : 0,092 ; 0,150 ; 0,217)
+  coup 2      OK      la lame passe au milieu de l'écran de 0.158 à 0.175 s (le couteau de base : 0,092 ; 0,150 ; 0,217)
+  coupe       OK      la lame passe au milieu de l'écran de 0.167 à 0.388 s (le couteau de base : 0,092 ; 0,150 ; 0,217)
+
+6. ENCHAÎNEMENTS : plus grand déplacement de l'anneau et de la pointe d'une image à la suivante (1/60 s, pixels à 1080p), sans compter les coupes franches voulues
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  1-2-1-2 : au plus 1857 px (à 0.95 s) ; part du couteau visible à l'image d'avant et d'après chaque changement de coup : 0.48 s : 99 % et 100 %, 0.96 s : 100 % et 13 %, 1.44 s : 91 % et 100 %
+  V en plein inspection  OK      au plus 568 px d'une image à l'autre (coupé à 0.63 s ; jamais coupé : 305 ; permis : la vitesse de la sortie, 600)
+  V en plein attente A   OK      au plus 521 px d'une image à l'autre (coupé à 0.50 s ; jamais coupé : 440 ; permis : la vitesse de la sortie, 600)
+  V en plein attente B   OK      au plus 370 px d'une image à l'autre (coupé à 1.17 s ; jamais coupé : 57 ; permis : la vitesse de la sortie, 600)
+  V en plein sortie      OK      au plus 0 px d'une image à l'autre (coupé à 0.00 s ; jamais coupé : 591 ; permis : la vitesse de la sortie, 600)
+
+7. AUTRES ÉCRANS : bout du bras visible ? couteau trop près de l'oeil (plan proche : 0,40) ?
+--------------------------------------------------------------------------------------------
+  champ  70, écran 1.78 : OK
+  champ  80, écran 1.78 : OK
+  champ 100, écran 1.78 : OK
+  champ  80, écran 2.22 : OK
+  champ 100, écran 2.22 : OK
+
+8. LE VRAI CODE DU JEU (Couteaux.lua, les fonctions d'ArenaJeu et AnimsAndromeda.lua, exécutés par LuaJIT) FACE AU SIMULATEUR
+-----------------------------------------------------------------------------------------------------------------------------
+  Le module se charge et passe dans Couteaux.preparer sans avertissement ; sons appelés par les gestes, SWISH : 8 trouvés dans SONS : tous
+  sortie                  40 images : écart maximal pièces 1e-04, main 7e-12, bras 9e-12
+  inspection             202 images : écart maximal pièces 1e-04, main 3e-11, bras 1e-11
+  attente_A               82 images : écart maximal pièces 1e-04, main 2e-11, bras 9e-12
+  attente_B               94 images : écart maximal pièces 8e-05, main 6e-12, bras 1e-11
+  coup_1                  49 images : écart maximal pièces 8e-05, bras 8e-12, flip 0e+00
+  coup_2                  49 images : écart maximal pièces 8e-05, bras 8e-12, flip 0e+00
+  coupe                   50 images : écart maximal pièces 1e-04, bras 9e-12, flip 0e+00
+  coups_enchaines        135 images : écart maximal pièces 8e-05, bras 1e-11, flip 0e+00
+  coup_1_puis_coupe       57 images : écart maximal pièces 1e-04, bras 1e-11, flip 0e+00
+  coup_2_puis_coupe       58 images : écart maximal pièces 1e-04, bras 9e-12, flip 0e+00
+  sortie_frappe_016       59 images : écart maximal pièces 9e-05, main 6e-12, bras 9e-12, flip 0e+00
+  sortie_frappe_030       67 images : écart maximal pièces 9e-05, main 7e-12, bras 9e-12, flip 0e+00
+  sortie_V                67 images : écart maximal pièces 1e-04, main 1e-11, bras 1e-11
+  inspections_rafale     217 images : écart maximal pièces 1e-04, main 1e-11, bras 1e-11
+  inspection_coupee_tour1  97 images : écart maximal pièces 1e-04, main 1e-11, bras 1e-11, flip 0e+00
+  inspection_coupee_paume 217 images : écart maximal pièces 1e-04, main 3e-11, bras 1e-11, flip 0e+00
+  OK : places de toutes les pièces, main, flip des coups et avant-bras, vrai code face au simulateur, sur 1540 images (le second fondu d'ArenaJeu à part)
+
+9. L'ÉTAT VIVANT (le vrai module, de fausses pièces)
+----------------------------------------------------
+  Pièces fabriquées avec la vue : 26 étoiles ; la pièce inconnue suit le couteau : OK
+  sortieAndromeda        série 0 : 25 étoiles à la fois au plus,  1580 écritures pendant, 0 pendant la seconde d'après : OK
+  sortieAndromeda        série 5 : 25 étoiles à la fois au plus,  1582 écritures pendant, 0 pendant la seconde d'après : OK
+  inspectionAndromeda    série 0 : 25 étoiles à la fois au plus,  3186 écritures pendant, 0 pendant la seconde d'après : OK
+  inspectionAndromeda    série 5 : 26 étoiles à la fois au plus,  3410 écritures pendant, 0 pendant la seconde d'après : OK
+  attenteAndromedaA      série 0 : 24 étoiles à la fois au plus,  1545 écritures pendant, 0 pendant la seconde d'après : OK
+  attenteAndromedaA      série 5 : 24 étoiles à la fois au plus,  1596 écritures pendant, 0 pendant la seconde d'après : OK
+  attenteAndromedaB      série 0 : 12 étoiles à la fois au plus,  1191 écritures pendant, 0 pendant la seconde d'après : OK
+  attenteAndromedaB      série 5 : 18 étoiles à la fois au plus,  1866 écritures pendant, 0 pendant la seconde d'après : OK
+  Fabriquées en tout après tous ces gestes : 26 (OK)
+  série 0 : lueur tenue Teinte_Lame 0.10, Corps_Manche 0.00, Corps_Anneau 0.05 : OK
+  série 1 : lueur tenue Teinte_Lame 0.35, Corps_Manche 0.00, Corps_Anneau 0.05 ; au kill Teinte_Lame 0.75 (à 0.08 s), Corps_Manche 0.00 (à 0.00 s), Corps_Anneau 0.15 (à 0.00 s) : OK
+  série 2 : lueur tenue Teinte_Lame 0.65, Corps_Manche 0.00, Corps_Anneau 0.10 ; au kill Teinte_Lame 1.55 (à 0.07 s), Corps_Manche 0.00 (à 0.00 s), Corps_Anneau 0.20 (à 0.00 s) : OK
+  série 3 : lueur tenue Teinte_Lame 0.95, Corps_Manche 0.10, Corps_Anneau 0.20 ; au kill Teinte_Lame 1.85 (à 0.07 s), Corps_Manche 0.20 (à 0.12 s), Corps_Anneau 0.40 (à 0.02 s) : OK
+  série 4 : lueur tenue Teinte_Lame 1.00, Corps_Manche 0.25, Corps_Anneau 0.95 ; au kill Teinte_Lame 2.05 (à 0.07 s), Corps_Manche 0.50 (à 0.03 s), Corps_Anneau 1.45 (à 0.05 s) : OK
+  série 5 : lueur tenue Teinte_Lame 0.70 à 1.40, Corps_Manche 0.25 à 0.55, Corps_Anneau 0.70 à 1.40 ; au kill Teinte_Lame 2.05 (à 0.07 s), Corps_Manche 1.10 (à 0.07 s), Corps_Anneau 2.10 (à 0.00 s) : OK
+  la série retombe : Teinte_Lame=0.1 Corps_Manche=0 Corps_Anneau=0.05 : OK
+  nettoyer : 0 étoile vivante
+
+À VOIR : rien

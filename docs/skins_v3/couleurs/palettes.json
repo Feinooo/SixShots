@@ -509,6 +509,7 @@
    "couleur": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_Sandstorm_Couleur.png"
   },
   "unis": {},
+  "icone": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_Sandstorm_Icone.png",
   "lumieres": {
    "plat": [
     162,
@@ -614,6 +615,7 @@
    "couleur": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_Redwood_Couleur.png"
   },
   "unis": {},
+  "icone": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_Redwood_Icone.png",
   "lumieres": {
    "plat": [
     232,
@@ -720,6 +722,7 @@
    "metal": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_Snowblind_Metal.png"
   },
   "unis": {},
+  "icone": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_Snowblind_Icone.png",
   "lumieres": {
    "plat": [
     236,
@@ -826,6 +829,7 @@
    "couleur": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_NightPatrol_Couleur.png"
   },
   "unis": {},
+  "icone": "blender/skins_v3/blackthorn/sheriff/couleurs/Blackthorn_NightPatrol_Icone.png",
   "lumieres": {
    "plat": [
     112,
@@ -1015,9 +1019,9 @@
    ]
   },
   "cartes": {
-   "couleur": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_RedGiant_Couleur.png",
-   "emissif": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_RedGiant_Emissif_Gris.png"
-  }
+   "couleur": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_RedGiant_Couleur.png"
+  },
+  "icone": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_RedGiant_Icone.png"
  },
  {
   "id": "K_Andromeda_Pulsar",
@@ -1162,9 +1166,9 @@
    ]
   },
   "cartes": {
-   "couleur": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_Pulsar_Couleur.png",
-   "emissif": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_Pulsar_Emissif_Gris.png"
-  }
+   "couleur": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_Pulsar_Couleur.png"
+  },
+  "icone": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_Pulsar_Icone.png"
  },
  {
   "id": "K_Andromeda_Stardust",
@@ -1309,9 +1313,9 @@
    ]
   },
   "cartes": {
-   "couleur": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_Stardust_Couleur.png",
-   "emissif": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_Stardust_Emissif_Gris.png"
-  }
+   "couleur": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_Stardust_Couleur.png"
+  },
+  "icone": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_Stardust_Icone.png"
  },
  {
   "id": "K_Andromeda_Wormhole",
@@ -1456,8 +1460,8 @@
    ]
   },
   "cartes": {
-   "couleur": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_Wormhole_Couleur.png",
-   "emissif": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_Wormhole_Emissif_Gris.png"
-  }
+   "couleur": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_Wormhole_Couleur.png"
+  },
+  "icone": "blender/skins_v3/andromeda/couteau/couleurs/K_Andromeda_Wormhole_Icone.png"
  }
 ]

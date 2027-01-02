@@ -1,0 +1,21 @@
+{
+ "_": "Écrit par gestes.py (karambit v3, à la vraie vitesse). Secondes depuis le début du geste. tour / lent : début, fin, force ; air : sommet, force ; le reste : instant, force.",
+ "GESTES": {
+  "KA_Sortie": [["air", 0.03, 0.8], ["tour", 0.03, 0.365, 1.5], ["CALE", 0.5, 1.1], ["etoile", 0.56, 0.8]],
+  "KA_Inspect": [["air", 0.07, 0.7], ["air", 0.245, 0.8], ["tour", 0.292, 0.618, 1.35], ["cale", 0.665], ["pose", 0.863], ["etoile", 1.1, 0.6], ["etoile", 1.32, 0.6], ["etoile", 1.54, 0.6], ["etoile", 1.76, 0.6], ["air", 2.45, 0.8], ["tour", 2.613, 2.917, 1.5], ["CALE", 3.057, 1.1], ["etoile", 3.17, 0.8]],
+  "KA_Attente_A": [["air", 0.08, 0.8], ["tour", 0.283, 0.587, 1.3], ["CALE", 0.727], ["etoile", 0.98], ["etoile", 1.05]],
+  "KA_Attente_B": [["air", 0.22, 1.0], ["cale", 0.33, 0.8], ["etoile", 0.46], ["etoile", 0.54], ["etoile", 0.62], ["air", 0.91, 0.9], ["CALE", 1.02]]
+ },
+ "DUREES": {
+  "KA_Sortie": 0.6,
+  "KA_Inspect": 3.3,
+  "KA_Attente_A": 1.3,
+  "KA_Attente_B": 1.5
+ },
+ "COUPS": {
+  "coupAndromeda1": {"son": "KA_Swish_1", "lance": 0.045, "lame_au_centre": 0.085, "traversee": [0.011, 0.141]},
+  "coupAndromeda2": {"son": "KA_Swish_2", "lance": 0.1, "lame_au_centre": 0.15, "traversee": [0.091, 0.205]},
+  "coupeAndromeda": {"son": "KA_Swish_1", "lance": 0.13, "lame_au_centre": 0.175, "traversee": [0.115, 0.235], "puis": "KA_Tour", "lance_tour": 0.285, "tour": [0.335, 0.575], "cale": 0.635}
+ },
+ "SWISH": "KA_Swish_1 et 2 : le souffle doit être au sommet 0,045 s après le début du fichier (inchangé) et PLUS COURT qu'en v2 : la lame ne met que 0,12 à 0,14 s à traverser l'écran ; KA_Tour : tour de 0,05 à 0,29 s après le début du fichier, cale à 0,35 s"
+}

@@ -46,6 +46,7 @@ for pre, d in SOURCES:
         for carte, fin in (("couleur", "Couleur"), ("metal", "Metal"), ("rugosite", "Rugosite"), ("emissif", "Emissif")):
             p = S + d + "/" + e["id"] + "_" + fin + ".png"
             if carte == "emissif" and os.path.exists(p.replace(".png", "_Gris.png")): p = p.replace(".png", "_Gris.png")
+            if carte == "emissif" and pre: continue  # (le masque gris est le même pour toutes les couleurs d'un couteau : celui de la base suffit)
             if os.path.exists(p): c[carte] = os.path.relpath(p, R).replace("\\", "/")
         if "couleur" not in c: manque.append(e["id"] + "_Couleur"); continue
         ids = {}

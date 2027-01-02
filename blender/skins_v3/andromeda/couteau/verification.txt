@@ -1,0 +1,40 @@
+ANDROMEDA (couteau) : contrôles écrits par build_andromeda.py le 2027-01-02 09:05
+
+1. TRIANGLES (6 000 à 12 000 ; aucune pièce au-dessus de 6 000)
+   Teinte_Lame           1798
+   Corps_Anneau          1274
+   Corps_Manche          4698
+   Corps_Vis              680
+   TOTAL                 8450
+
+2. ARÊTES OUVERTES / à plus de deux faces, à la construction ; puis ouvertes dans le FBX réimporté
+   Teinte_Lame          0 / 0    FBX 0
+   Corps_Anneau         0 / 0    FBX 0
+   Corps_Manche         0 / 0    FBX 0
+   Corps_Vis            0 / 0    FBX 0
+
+3. RAYONS SUR LA LAME : 8644 points ; perpendiculaire au plat, 0 traverse ; depuis l'oeil du joueur, 0 traverse
+   Jours fermés dans la vue du jeu, couteau seul (surface px, place) : [(4439, 1100, 678)]   (attendu : le trou de l'anneau)
+
+4. PIÈCES QUI SE TOUCHENT : enfoncement (0,02 au moins)
+   Teinte_Lame dans Corps_Manche                0.119  (242 points)
+   Corps_Anneau dans Corps_Manche               0.043  (368 points)
+   Corps_Vis dans Corps_Manche                  0.025  (1603 points)
+
+5. COURSE : aucune pièce ne bouge par rapport aux autres ; « Anneau » emporte tout le couteau (tour complet contre le bras : point 7)
+
+6. LE BRAS AU REPOS (part de chaque pièce dans la boîte du bras ; le manche traverse le poing, c'est la prise)
+   Teinte_Lame            2.2 %
+   Corps_Anneau           0.9 %
+   Corps_Manche          47.3 %
+   Corps_Vis             59.4 %
+   À l'écran (1920 x 1080) : x 1046 à 1523, y 538 à 836
+
+7. LE TOUR DE L'ANNEAU : écart de la main pour que rien ne touche le bras sur 360 degrés
+   vers l'oeil (normale du plat)            1.20 stud   (reste 0.0 %)
+   vers l'oeil (x- du modèle)               1.20 stud   (reste 0.0 %)
+   hors du poing, par la gauche du bras     1.60 stud   (reste 1.4 %)
+   devant le bout du poing                  1.60 stud   (reste 24.3 %)
+
+8. REPÈRES, FBX réimporté, écart avec blender/Knife.fbx : {'Prise': 0.0, 'Haut': 0.0, 'Bout': 1e-06}
+   UV : une carte UVMap partout
